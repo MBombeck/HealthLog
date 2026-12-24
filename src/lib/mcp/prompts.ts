@@ -36,7 +36,8 @@ import { buildBriefingIllnessCycleContext } from "@/lib/insights/illness-cycle-b
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import type { McpAuthContext } from "./auth";
 import { labUnitText } from "@/lib/labs/dimensionless";
-import { LAB_FIELDS_SELECT, resolveLabFields } from "@/lib/labs/serialise";
+import { LAB_READING_SELECT, resolveLabReading } from "@/lib/labs/serialise";
+import type { ReferenceRangeStatus } from "@/lib/labs/reference-range";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -187,10 +188,12 @@ async function safeSection<T>(
 /**
  * Per-analyte lab trajectory straight from the labs store, scoped to the
  * session user. `get_labs` returns only the latest-per-biomarker reading, so an
- * "is it up or down from last time" review reads the store directly here. Ranges
- * are the window the labs surfaces show (`resolveLabFields`); `status` is a
- * trivial in/below/above comparison against it, only when both a numeric value
- * and at least one bound are present.
+ * "is it up or down from last time" review reads the store directly here. Each
+ * row goes through `resolveLabReading`, the rule `get_labs` and the labs list
+ * follow: the number, its unit, its window and `status` come back on the
+ * marker's scale where the stored unit converts, in the row's own unit (judged
+ * only against its printed window) where it does not. `status` is null when
+ * there is no number or no window to judge it against.
  */
 async function collectLabTrajectories(
   userId: string,
@@ -206,12 +209,7 @@ async function collectLabTrajectories(
       deletedAt: null,
       ...(analyteFilter ? { analyte: textContains(analyteFilter) } : {}),
     },
-    select: {
-      ...LAB_FIELDS_SELECT,
-      value: true,
-      valueText: true,
-      takenAt: true,
-    },
+    select: { ...LAB_READING_SELECT, valueText: true, takenAt: true },
     orderBy: { takenAt: "desc" },
     take: 500,
   });
@@ -233,39 +231,30 @@ async function collectLabTrajectories(
   }
 
   const statusFor = (
-    value: number | null,
-    low: number | null,
-    high: number | null,
-  ): "below" | "above" | "in_range" | null => {
-    if (value === null || (low === null && high === null)) return null;
-    if (low !== null && value < low) return "below";
-    if (high !== null && value > high) return "above";
-    return "in_range";
-  };
+    status: ReferenceRangeStatus,
+  ): "below" | "above" | "in_range" | null =>
+    status === "unknown" ? null : status === "in-range" ? "in_range" : status;
 
   const analytes = Array.from(groups.values())
     .slice(0, 20)
     .map((readings) => {
       const latest = readings[0];
       const history = readings.slice(0, 12).map((r) => {
-        const { referenceLow, referenceHigh } = resolveLabFields(
-          r,
-          r.biomarker,
-        );
+        const reading = resolveLabReading(r, r.biomarker);
         return {
-          value: r.value,
+          value: reading.value,
           valueText: r.valueText,
-          unit: labUnitText(r.unit),
-          referenceLow,
-          referenceHigh,
+          unit: labUnitText(reading.unit),
+          referenceLow: reading.referenceLow,
+          referenceHigh: reading.referenceHigh,
           takenAt: r.takenAt.toISOString(),
-          status: statusFor(r.value, referenceLow, referenceHigh),
+          status: statusFor(reading.rangeStatus),
         };
       });
       return {
         analyte: latest.analyte,
         panel: latest.panel,
-        unit: labUnitText(latest.unit),
+        unit: history[0].unit,
         readingsOnFile: readings.length,
         latest: history[0],
         history,

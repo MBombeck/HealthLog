@@ -20,6 +20,8 @@ import { WorkoutsCustomizeSheet } from "@/components/workouts/workouts-customize
 import { TrainingLoadCard } from "@/components/workouts/training-load-card";
 import { useAuth } from "@/hooks/use-auth";
 import { useInfiniteWorkouts } from "@/hooks/use-workouts";
+import { hasCount } from "@/lib/data/shown";
+import { useInsightsPresence } from "@/lib/queries/use-insights-presence";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { useScrollResetOnRoute } from "@/hooks/use-scroll-reset-on-route";
 import { useTranslations } from "@/lib/i18n/context";
@@ -80,6 +82,16 @@ export default function InsightsWorkoutsPageClient() {
     translateOrNull(t, `insights.workouts.sport.${sport}`) ?? sport;
 
   const noWorkoutsAtAll = isEmpty && sportType === undefined;
+  // The calendar draws workouts and steps; with neither there is no month to
+  // show (`src/lib/data/shown.ts`). A failed answer hides nothing.
+  const presence = useInsightsPresence(user != null);
+  // While the answer is pending the card holds its place (it draws its own
+  // skeleton), so a page with workouts does not jump when it arrives.
+  const calendarHasData =
+    presence.isPending ||
+    presence.isError ||
+    presence.data?.hasWorkouts === true ||
+    hasCount(presence.data?.metrics.ACTIVITY_STEPS);
 
   return (
     <div data-slot="workouts-page" className="space-y-6">
@@ -113,8 +125,8 @@ export default function InsightsWorkoutsPageClient() {
 
       {/* Zone 3: the summary. It draws from steps alone too, so an account
           without workouts still sees its routine; "Seite anpassen" turns it
-          off. */}
-      {prefs.summary ? (
+          off, and without either there is none. */}
+      {prefs.summary && calendarHasData ? (
         <ActivityCalendarCard onMeasureChange={setSummaryMeasure} />
       ) : null}
 

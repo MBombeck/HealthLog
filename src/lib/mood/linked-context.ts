@@ -57,7 +57,10 @@ import {
   type SleepStageRow,
 } from "@/lib/analytics/sleep-night";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
-import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
+import {
+  keepOneExternalWriterPerHour,
+  metricKeyForType,
+} from "@/lib/measurements/cumulative-day-sum";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { readPrimaryHrvMeasure } from "@/lib/measurements/hrv-measure-read";
 
@@ -150,6 +153,8 @@ interface LinkedRow {
   measuredAt: Date;
   source: MeasurementSource;
   deviceType: string | null;
+  ingestTokenId: string | null;
+  externalId: string | null;
 }
 
 /** A read row: a stage row also carries what the night's writer is keyed by. */
@@ -176,7 +181,9 @@ export function canonicalRowsOfDay(
   const matching = rows.filter((r) => r.type === type);
   if (matching.length === 0) return [];
   const metricKey = metricKeyForType(type);
-  if (metricKey === null) return matching;
+  // A summed type without a ladder still keeps one EXTERNAL token (#1940).
+  if (metricKey === null)
+    return keepOneExternalWriterPerHour(matching, () => day);
   // The rows are already narrowed to one local day, so the picker's day key
   // is that day. It is not re-derived from the instant in `tz`: a reading
   // filed under this day by its own zone (iOS #181) would otherwise land
@@ -663,6 +670,8 @@ export async function resolveDayReadings(
         measuredAt: true,
         source: true,
         deviceType: true,
+        ingestTokenId: true,
+        externalId: true,
         timeZone: true,
       },
       // Same determinism precondition as the linked block above.

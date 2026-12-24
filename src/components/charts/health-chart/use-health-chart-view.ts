@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo } from "react";
 
+import { useWeekBucketStart } from "@/hooks/use-week-start";
+import type { IsoWeekday } from "@/lib/i18n/weekdays";
+
 import { bucketCaptionKey } from "@/lib/charts/bucket-caption";
 import type { makeBucketLabelFormatters } from "@/lib/charts/bucket-label";
 import {
@@ -44,6 +47,8 @@ interface VisibleSlice {
   bucketType: ChartBucketType;
   /** The window's first and last day, for clipping a week or month. */
   period: { firstDay: number | null; lastDay: number };
+  /** First day of a week bucket (`useWeekBucketStart`, #1809). */
+  weekStart: IsoWeekday;
 }
 
 /**
@@ -59,7 +64,7 @@ interface VisibleSlice {
  * "7-day" label, and over monthly means a seven-month one.
  */
 function bucketVisibleSeries(
-  { sliced, bucketType, period }: VisibleSlice,
+  { sliced, bucketType, period, weekStart }: VisibleSlice,
   {
     types,
     userTimezone,
@@ -97,7 +102,7 @@ function bucketVisibleSeries(
               }),
             ),
           })),
-          { bucket: bucketType, timeZone: userTimezone },
+          { bucket: bucketType, timeZone: userTimezone, weekStart },
         ).points.flatMap<ChartDataPoint>((point) => {
           const date = new Date(point.timestamp);
           const covered = bucketPeriod(point.timestamp, bucketType, period);
@@ -199,12 +204,14 @@ function mergePriorPeriod(
     baseline,
     bucketType,
     userTimezone,
+    weekStart,
   }: {
     types: string[];
     tzFmt: ReturnType<typeof makeBucketLabelFormatters>;
     baseline: Exclude<ComparisonBaseline, "none">;
     bucketType: ChartBucketType;
     userTimezone: string;
+    weekStart: IsoWeekday;
   },
 ): ChartDataPoint[] {
   const shifted = shiftDailySeriesForward(
@@ -229,6 +236,7 @@ function mergePriorPeriod(
       : bucketTimeSeries(shifted, {
           bucket: bucketType,
           timeZone: userTimezone,
+          weekStart,
         }).points.map((point) => ({
           key: point.timestamp as string | number,
           values: point.values as Record<string, number | undefined>,
@@ -300,6 +308,7 @@ export function useHealthChartView({
   // all read it. The slice
   // is a calendar-day window, as the range tabs promise and the fetch
   // requests, on the self-fetched and the batched path alike.
+  const weekStart = useWeekBucketStart();
   const visibleSlice = useMemo<VisibleSlice | null>(() => {
     if (!data?.length) return null;
     const now = new Date().getTime();
@@ -322,8 +331,9 @@ export function useHealthChartView({
           userDayKey(new Date(now), userTimezone),
         ).getTime(),
       },
+      weekStart,
     };
-  }, [data, rangePoints, userTimezone]);
+  }, [data, rangePoints, userTimezone, weekStart]);
 
   const chartData = useMemo(() => {
     if (!data?.length || !visibleSlice) return data;
@@ -377,6 +387,7 @@ export function useHealthChartView({
       baseline: effectiveCompareBaseline,
       bucketType: visibleSlice?.bucketType ?? "day",
       userTimezone,
+      weekStart,
     });
   }, [
     chartData,
@@ -386,6 +397,7 @@ export function useHealthChartView({
     tzFmt,
     visibleSlice,
     userTimezone,
+    weekStart,
   ]);
 
   // True when at least one visible day has a prior value. A partial overlay

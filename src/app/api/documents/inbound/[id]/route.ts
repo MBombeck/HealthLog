@@ -17,6 +17,7 @@ import { prisma } from "@/lib/db";
 import {
   loadConditionLinks,
   loadDocumentEncounterLinks,
+  loadDocumentImagingLinks,
   loadDocumentVaccinationLinks,
   narrowOwnedEncounterIds,
   narrowOwnedEpisodeIds,
@@ -111,13 +112,17 @@ export const GET = apiHandler(
     // The doses a page records live in the health background, not in the
     // vault. A grant that opened the vault was never consent for that side
     // of the seam, so the list is withheld (null) rather than read.
+    // The imaging exams live in the labs section: withheld the same way.
     const visible = await actingDomainVisibility(prisma, grantId);
-    const [links, visitLinks, doseLinks, contentIndex, thumbnail] =
+    const [links, visitLinks, doseLinks, examLinks, contentIndex, thumbnail] =
       await Promise.all([
         loadConditionLinks(user.id, [document.id]),
         loadDocumentEncounterLinks(user.id, [document.id]),
         visible("profile")
           ? loadDocumentVaccinationLinks(user.id, [document.id])
+          : Promise.resolve(null),
+        visible("labs")
+          ? loadDocumentImagingLinks(user.id, [document.id])
           : Promise.resolve(null),
         prisma.documentContentIndex.findUnique({
           where: { documentId: document.id },
@@ -150,6 +155,9 @@ export const GET = apiHandler(
     );
     // #1394 — the archive link, for the owner on their own record only.
     await attachOwnerSourceUrls(auth, [{ dto: detail, row: document }]);
+
+    detail.imagingLinks =
+      examLinks === null ? null : (examLinks.get(document.id) ?? []);
 
     return apiSuccess(
       await withRelated(prisma, detail, {

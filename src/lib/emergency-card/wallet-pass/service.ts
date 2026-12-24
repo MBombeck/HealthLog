@@ -66,6 +66,7 @@ export const WALLET_PASS_SELECT = {
   voidedAt: true,
   voidReason: true,
   lastFetchedAt: true,
+  qrCode: true,
   link: {
     select: {
       id: true,
@@ -92,6 +93,7 @@ export interface WalletPassRow {
   voidedAt: Date | null;
   voidReason: WalletPassVoidReason | null;
   lastFetchedAt: Date | null;
+  qrCode: boolean;
   link: {
     id: string;
     fields: EmergencyCardField[];
@@ -111,6 +113,7 @@ export interface WalletPassSummary {
   voidedAt: string | null;
   voidReason: Lowercase<WalletPassVoidReason> | null;
   lastFetchedAt: string | null;
+  qrCode: boolean;
   downloadPath: typeof WALLET_DOWNLOAD_PATH;
 }
 
@@ -130,6 +133,7 @@ export function toWalletPassSummary(
       ? (row.voidReason.toLowerCase() as Lowercase<WalletPassVoidReason>)
       : null,
     lastFetchedAt: row.lastFetchedAt?.toISOString() ?? null,
+    qrCode: row.qrCode,
     downloadPath: WALLET_DOWNLOAD_PATH,
   };
 }
@@ -158,7 +162,7 @@ export async function latestWalletPass(
            wp.content_changed_at AS "contentChangedAt",
            wp.created_at AS "createdAt", wp.voided_at AS "voidedAt",
            wp.void_reason::text AS "voidReason",
-           wp.last_fetched_at AS "lastFetchedAt",
+           wp.last_fetched_at AS "lastFetchedAt", wp.qr_code AS "qrCode",
            l.id AS "linkId", l.fields::text[] AS "linkFields",
            l.expires_at AS "linkExpiresAt", l.revoked_at AS "linkRevokedAt",
            l.token_encrypted AS "linkTokenEncrypted"
@@ -231,6 +235,8 @@ export interface PassBuildInput {
   serialNumber: string;
   rawLinkToken: string;
   origin: string;
+  /** The pass carries the QR code (`WalletPass.qrCode`). */
+  qrCode: boolean;
   contentChangedAt: Date;
   expiresAt: Date | null;
   voidedAt: Date | null;
@@ -280,6 +286,7 @@ export async function buildWalletPassFiles(
     ),
     origin: input.origin,
     linkUrl: cardLinkUrl(input.origin, input.rawLinkToken),
+    qrCode: input.qrCode,
     asOfDay: day(input.contentChangedAt),
     expiresAt: input.expiresAt,
     expiresOnDay: input.expiresAt ? day(input.expiresAt) : null,
@@ -361,6 +368,7 @@ export async function syncWalletPassContent(
     serialNumber: row.serialNumber,
     rawLinkToken: raw,
     origin: row.webServiceOrigin,
+    qrCode: row.qrCode,
     expiresAt: row.link.expiresAt,
     voidedAt: walletPassVoidedAt(row),
     now,

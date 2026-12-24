@@ -8,6 +8,11 @@ export const insightsKeys = {
   insightsComprehensive: () => ["insights", "comprehensive"] as const,
   /** Which Insights pages have data (`/api/insights/presence`), for the tab strip. */
   insightsPresence: () => ["insights", "presence"] as const,
+  /**
+   * The same answer with `records` and `scores` (`?detail=1`). Under the
+   * plain key, so invalidating that one refreshes this one too.
+   */
+  insightsPresenceDetail: () => ["insights", "presence", "detail"] as const,
   insightsTargets: () => ["insights", "targets"] as const,
   /**
    * Shared cache key for the rich `/api/insights/generate` advisor
@@ -95,6 +100,9 @@ export const insightsKeys = {
    */
   insightsPulseIntraday: (dateKey: string) =>
     ["insights", "pulse-intraday", dateKey] as const,
+  /** One day of SpO2 or HRV readings (`/api/insights/intraday`). */
+  insightsVitalIntraday: (kind: "spo2" | "hrv", dateKey: string) =>
+    ["insights", "vital-intraday", kind, dateKey] as const,
   /**
    * v1.10.0 — derived-wellness metrics. One generic route
    * (`/api/insights/derived?metric=…[&type=…]`) backs the vitals

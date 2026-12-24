@@ -21,6 +21,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { I18nProvider } from "@/lib/i18n/context";
 import { ShareLinkCreateForm } from "../share-link-create-form";
 
+// The presence read is the picker's data floor; these tests are about the
+// picker itself, so a failed answer (which hides nothing) stands in.
+vi.mock("@/lib/queries/use-insights-presence", () => ({
+  useInsightsPresence: () => ({
+    data: undefined,
+    isPending: false,
+    isError: true,
+  }),
+}));
+
 vi.mock("@tanstack/react-query", () => ({
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
   useMutation: () => ({ mutate: vi.fn(), isPending: false }),

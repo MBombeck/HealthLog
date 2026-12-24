@@ -1,5 +1,6 @@
 "use client";
 
+import { CharCount } from "@/components/ui/char-count";
 import { localDateTimeValue } from "@/components/day/prefill";
 import { useId, useState } from "react";
 import { createPortal } from "react-dom";
@@ -18,11 +19,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { DateTimeField } from "@/components/ui/date-time-field";
 import { FieldGroup } from "@/components/ui/field-group";
-import { Label } from "@/components/ui/label";
 import { ListChecks, Loader2, RotateCcw, StickyNote } from "lucide-react";
 import { toast } from "sonner";
 import { showEntrySavedToast } from "@/components/forms/entry-saved-toast";
@@ -69,6 +68,7 @@ import { moodFaceIcon } from "./mood-tag-icons";
 // writes. Split apart, the write side gained a locale and the read side did
 // not notice for four of them.
 import { GLP1_SIDE_EFFECT_TAGS } from "@/lib/medications/glp1-side-effect-tags";
+import { nowFieldValue } from "@/lib/tz/instant-field";
 
 // v1.12.0 — best-on-the-left face order for the "How are you?" hero,
 // mirroring the iOS `Mood1…Mood5` imageset order. The numeric `score`
@@ -104,13 +104,6 @@ interface MoodFormProps {
    * form is opened from that day. Defaults to now.
    */
   defaultDate?: string;
-}
-
-function getDefaultMoodLoggedAtValue() {
-  const now = new Date();
-  const offset = now.getTimezoneOffset();
-  const local = new Date(now.getTime() - offset * 60 * 1000);
-  return local.toISOString().slice(0, 16);
 }
 
 export function MoodForm({
@@ -395,7 +388,7 @@ export function MoodForm({
               value={moodLoggedAt}
               onChange={setMoodLoggedAt}
               // v1.17 — match the server bound: no future instant.
-              max={getDefaultMoodLoggedAtValue()}
+              max={nowFieldValue()}
               required
               aria-required="true"
               aria-invalid={!!error || undefined}
@@ -446,32 +439,17 @@ export function MoodForm({
               second symptom form. */}
           <MoodLinkedDaySection linked={linked} />
 
-          {/* v1.17.0 — "Note & details": free-text tags, GLP-1 quick-tags,
-              and the note field. The badge counts whichever of these carry
+          {/* v1.17.0 — "Note & details": GLP-1 quick-tags and the note
+              field. The badge counts whichever of these carry
               input. */}
           <SheetSection
             title={t("mood.sectionNoteDetails")}
             icon={<StickyNote />}
             summary={<SheetSectionCount count={detailsCount} />}
           >
+            {/* A new entry takes tags from the picker only; the free-text
+                field lives on in the edit dialog, for an entry that has some. */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-3">
-                <Label htmlFor="tags" optional>
-                  {t("mood.tags")}
-                </Label>
-                <span className="text-muted-foreground text-xs">
-                  {t("mood.tagsHelp")}
-                </span>
-              </div>
-              <Input
-                id="tags"
-                value={tagsInput}
-                onChange={(e) => setTagsInput(e.target.value)}
-                placeholder={t("mood.tagsPlaceholder")}
-                enterKeyHint="done"
-                autoCapitalize="none"
-                autoComplete="off"
-              />
               {/* GLP-1 side-effect quick-tags. Tapping a chip appends the
               localised label to the free-text tag list. The catalogue is
               shared with the server-side matcher, which indexes every shipped
@@ -531,22 +509,13 @@ export function MoodForm({
               optional
               labelAccessory={
                 /* v1.11.5 — character counter so the `maxLength` cap no
-                longer truncates silently. Turns destructive (warns) as the
-                input approaches the limit. */
-                <span
+                longer truncates silently; destructive at the limit. */
+                <CharCount
+                  inline
                   data-testid="mood-note-counter"
-                  className={`text-xs tabular-nums ${
-                    note.length >= NOTE_MAX_LENGTH
-                      ? "text-destructive"
-                      : "text-muted-foreground"
-                  }`}
-                  aria-live="polite"
-                >
-                  {t("mood.noteCharCount", {
-                    count: String(note.length),
-                    max: String(NOTE_MAX_LENGTH),
-                  })}
-                </span>
+                  used={note.length}
+                  max={NOTE_MAX_LENGTH}
+                />
               }
             >
               <Textarea

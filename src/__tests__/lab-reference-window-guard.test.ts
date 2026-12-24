@@ -1,5 +1,5 @@
 /**
- * Structural guard: a reading is judged against the window `resolveLabFields`
+ * Structural guard: a reading is judged against the window `resolveLabReading`
  * resolves, never against the band stamped onto the row when it was written.
  *
  * `LabResult.referenceLow` / `referenceHigh` are a write-time copy of the
@@ -9,14 +9,14 @@
  * score each did. Two rules close the class:
  *
  *  1. A file that selects `referenceLow` off a lab row also calls
- *     `resolveLabFields`, or is a write path listed below.
+ *     `resolveLabReading`, or is a write path listed below.
  *  2. `resolveEffectiveReferenceRange` (the precedence step under
- *     `resolveLabFields`) is called only where the catalog band handed to it
+ *     `resolveLabReading`) is called only where the catalog band handed to it
  *     is the marker's, listed below with the reason.
  *
  * Limit: a read without a `select` (whole row) is not seen by rule 1, nor is
- * a file that selects `LAB_FIELDS_SELECT` and then reads `referenceLow` off
- * the row directly instead of through `resolveLabFields`.
+ * a file that selects `LAB_READING_SELECT` and then reads `referenceLow` off
+ * the row directly instead of through `resolveLabReading`.
  */
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -40,16 +40,13 @@ const STAMP_WRITERS: Record<string, string> = {
 /** Callers of the precedence step, each handing it the marker's band. */
 const PRECEDENCE_CALLERS: Record<string, string> = {
   "lib/labs/reference-range.ts": "The implementation.",
-  "lib/labs/serialise.ts": "resolveLabFields itself.",
-  "lib/insights/biomarker-status.ts": "Passes marker.lowerBound/upperBound.",
-  "lib/timeline/lab-series.ts":
-    "Passes the marker band after converting the printed window.",
+  "lib/labs/serialise.ts": "The one resolver, `resolveLabReading`.",
   "lib/insights/labs-changes.ts":
-    "Pure; its route fills referenceLow/High from resolveLabFields.",
+    "Pure; its route fills referenceLow/High from resolveLabReading.",
 };
 
 const SELECTS_STAMPED_BAND = /\breferenceLow\s*:\s*true\b/;
-const CALLS_RESOLVER = /\bresolveLabFields\s*\(/;
+const CALLS_RESOLVER = /\bresolveLabReading\s*\(/;
 const CALLS_PRECEDENCE = /\bresolveEffectiveReferenceRange\s*\(/;
 
 function productionFiles(): string[] {
@@ -70,7 +67,7 @@ describe("one lab reference window", () => {
     expect(
       CALLS_PRECEDENCE.test("resolveEffectiveReferenceRange(\n  r.low"),
     ).toBe(true);
-    expect(CALLS_RESOLVER.test("resolveLabFields(r, r.biomarker)")).toBe(true);
+    expect(CALLS_RESOLVER.test("resolveLabReading(r, r.biomarker)")).toBe(true);
   });
 
   it("every file that reads the stamped band resolves the window", () => {
@@ -80,7 +77,7 @@ describe("one lab reference window", () => {
     );
     // The sweep read the real tree: the shared select itself matches.
     expect(selecting).toContain("lib/labs/serialise.ts");
-    expect(selecting.length).toBeGreaterThanOrEqual(8);
+    expect(selecting.length).toBeGreaterThanOrEqual(5);
     const offenders = selecting.filter(
       (file) =>
         !(file in STAMP_WRITERS) &&

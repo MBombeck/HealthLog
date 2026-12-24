@@ -17,6 +17,10 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+// The account's HRV measure is one indexed read; its rule has its own tests.
+vi.mock("@/lib/measurements/hrv-measure-read", () => ({
+  readPrimaryHrvMeasure: vi.fn(async () => "HEART_RATE_VARIABILITY"),
+}));
 vi.mock("@/lib/db", () => ({
   prisma: {
     // v1.4.37 — `ensureUserRollupsFresh` pokes `measurement.findFirst`
@@ -231,8 +235,8 @@ describe("GET /api/analytics", () => {
         healthScore: { composite: { status: string } } | null;
       };
     };
-    expect(body.data.summaries.PULSE.count).toBe(0);
-    expect(body.data.summaries.WEIGHT.count).toBe(0);
+    // A type without a reading is left off the wire; missing reads as 0.
+    expect(body.data.summaries).toEqual({});
     expect(body.data.bmi).toBeNull();
     // v1.34 — the versioned reference score always returns a structured
     // report, even with zero data; a brand-new user reads as an explicit
@@ -286,11 +290,9 @@ describe("GET /api/analytics", () => {
     // Types the user never logged report `null` — the tile-strip helper
     // falls through without painting a freshness caption.
     expect(body.data.lastSeenByType.BLOOD_GLUCOSE).toBeNull();
-    // v1.4.49.1 — `avg30LastMonth` plumbs through the default slice
-    // now that the slim narrow query carries it. The empty-mocks
-    // fixture produces null; the field must still EXIST on the shape
-    // so the dashboard's `tileCompareDelta` helper can `?? null`.
-    expect("avg30LastMonth" in (body.data.summaries.WEIGHT ?? {})).toBe(true);
+    // The empty-mocks fixture has no reading, so no type is on the wire;
+    // `avg30LastMonth` on a type with readings is pinned with the slice.
+    expect(body.data.summaries.WEIGHT).toBeUndefined();
   });
 
   // v1.4.33 — slim summaries slice. The route branches on
@@ -366,11 +368,14 @@ describe("GET /api/analytics", () => {
           { lastSeenAt: string; daysAgo: number } | null
         >;
         recoveryEmpty: string | null;
+        hrvMeasure: string | null;
       };
     };
     // A weight-only account without Oura: the recovery page's empty reason
     // is resolved here, not by the client.
     expect(body.data.recoveryEmpty).toBe("general");
+    // So is the HRV measure, from the one server helper.
+    expect(body.data.hrvMeasure).toBe("HEART_RATE_VARIABILITY");
     // The slim slice produced WEIGHT from the SQL pass; no chunked
     // findMany was called.
     expect(prisma.measurement.findMany).not.toHaveBeenCalled();
@@ -441,7 +446,7 @@ describe("GET /api/analytics", () => {
       };
     };
     // Core metrics still served — the route did NOT 403.
-    expect(body.data.summaries.WEIGHT.count).toBe(0);
+    expect(body.data.summaries).toBeDefined();
     // Glucose-only surfaces are nulled.
     expect(body.data.glucoseClinical).toBeNull();
     expect(body.data.glucoseByContext).toBeNull();

@@ -22,7 +22,7 @@ import { checkAnalyticsReadRateLimit } from "@/lib/rate-limit";
 import { requireModuleEnabled } from "@/lib/modules/gate";
 import { prisma } from "@/lib/db";
 import { summariseLabChanges } from "@/lib/insights/labs-changes";
-import { LAB_FIELDS_SELECT, resolveLabFields } from "@/lib/labs/serialise";
+import { LAB_READING_SELECT, resolveLabReading } from "@/lib/labs/serialise";
 
 export const dynamic = "force-dynamic";
 
@@ -44,31 +44,26 @@ export const GET = apiHandler(async () => {
 
   const rows = await prisma.labResult.findMany({
     where: { userId: user.id, deletedAt: null, value: { not: null } },
-    select: {
-      ...LAB_FIELDS_SELECT,
-      value: true,
-      sourceValue: true,
-      takenAt: true,
-    },
+    select: { ...LAB_READING_SELECT, takenAt: true },
     orderBy: { takenAt: "desc" },
   });
 
   const summary = summariseLabChanges(
     rows.map((r) => {
-      // The catalog band is the marker's current one, not the row's copy.
-      const fields = resolveLabFields(r, r.biomarker);
+      // The number, unit and window the labs page shows for the reading.
+      const reading = resolveLabReading(r, r.biomarker);
       return {
         analyte: r.analyte,
         biomarkerId: r.biomarkerId,
-        unit: r.unit,
-        value: r.value as number,
-        sourceValue: r.sourceValue,
-        referenceLow: fields.catalogReferenceLow,
-        referenceHigh: fields.catalogReferenceHigh,
-        sourceReferenceLow: r.sourceReferenceLow,
-        sourceReferenceHigh: r.sourceReferenceHigh,
-        sourceReferenceText: r.sourceReferenceText,
-        sourceUnit: r.sourceUnit,
+        unit: reading.unit,
+        value: reading.value as number,
+        sourceValue: reading.sourceValue,
+        referenceLow: reading.catalogReferenceLow,
+        referenceHigh: reading.catalogReferenceHigh,
+        sourceReferenceLow: reading.sourceReferenceLow,
+        sourceReferenceHigh: reading.sourceReferenceHigh,
+        sourceReferenceText: reading.sourceReferenceText,
+        sourceUnit: reading.sourceUnit,
         takenAt: r.takenAt,
       };
     }),

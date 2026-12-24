@@ -8,6 +8,7 @@
  * a value.
  */
 import { CsvTokenizer, type CsvDelimiter } from "@/lib/import/csv-stream";
+import { dateOrderSignal } from "@/lib/import/csv-values";
 
 export type RecordImportKind = "labs" | "medications";
 
@@ -303,26 +304,23 @@ export function guessFormat(
   const commaNumber = cells.some((c) => /^-?\d+,\d{1,2}$/.test(c.trim()));
   const decimal = head.delimiter === ";" || commaNumber ? "comma" : "dot";
 
-  let dateOrder: "iso" | "dmy" | "mdy" = "iso";
   const dates = data
     .map((r) => (dateColumn === undefined ? "" : (r[dateColumn] ?? "").trim()))
     .filter(Boolean);
-  for (const d of dates) {
-    if (/^\d{4}-\d{2}-\d{2}/.test(d)) {
-      dateOrder = "iso";
-      break;
-    }
-    const m = /^(\d{1,2})([./-])(\d{1,2})\2\d{4}/.exec(d);
-    if (!m) continue;
-    if (Number(m[1]) > 12) {
-      dateOrder = "dmy";
-      break;
-    }
-    if (Number(m[3]) > 12) {
-      dateOrder = "mdy";
-      break;
-    }
-    dateOrder = m[2] === "." ? "dmy" : "mdy";
+  // ISO first; then what the column itself says (`dateOrderSignal`); then the
+  // separator habit, a suggestion the person sees and can change.
+  let dateOrder: "iso" | "dmy" | "mdy" = "iso";
+  const first = dates.find((d) =>
+    /^(\d{4}-\d{2}-\d{2}|\d{1,2}[./-]\d{1,2}[./-]\d{4})/.test(d),
+  );
+  if (first !== undefined && !/^\d{4}-/.test(first)) {
+    const signal = dateOrderSignal(dates);
+    dateOrder =
+      signal === "dmy" || signal === "mdy"
+        ? signal
+        : first.includes(".")
+          ? "dmy"
+          : "mdy";
   }
   return { decimal, dateOrder };
 }

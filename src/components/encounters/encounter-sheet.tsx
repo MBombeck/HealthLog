@@ -57,13 +57,12 @@ import type { TreatmentSeries } from "@/hooks/use-treatment-series";
 import {
   EncounterForm,
   draftFromEncounter,
-  draftInstant,
   draftToBody,
   emptyDraft,
-  nowLocalValue,
   type EncounterDraft,
 } from "./encounter-form";
 import { EncounterRelatedLinks } from "./encounter-related-links";
+import { instantFromField, nowFieldValue } from "@/lib/tz/instant-field";
 
 export function EncounterSheet({
   open,
@@ -100,7 +99,7 @@ export function EncounterSheet({
     encounter
       ? draftFromEncounter(encounter)
       : emptyDraft({
-          occurredAt: nowLocalValue(),
+          occurredAt: nowFieldValue(),
           episodeIds: episodeId ? [episodeId] : [],
           ...(kind ? { kind } : {}),
           ...(series
@@ -119,7 +118,7 @@ export function EncounterSheet({
   const pending = create.isPending || update.isPending;
   // The one gate. A date that does not parse is not a visit; everything else
   // on this form is optional by design.
-  const dateUsable = draftInstant(draft.occurredAt) !== null;
+  const dateUsable = instantFromField(draft.occurredAt) !== null;
 
   const submit = async () => {
     const body = draftToBody(draft, { isEdit, reminderId });

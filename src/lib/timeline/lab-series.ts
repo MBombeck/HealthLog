@@ -9,28 +9,20 @@
  *
  * Only markers linked to a `Biomarker` are offered: every write links one,
  * the backfill links the rest, and the labs list itself shows an unlinked
- * group as not yet linked. A marker is read through `resolveLabFields`, the
- * resolver every lab surface shares, so its name, unit, panel and the window
- * each reading is judged against are the labs page's own.
+ * group as not yet linked. A marker is read through `resolveLabReading`, the
+ * resolver every lab surface shares, so its name, unit, panel, the number and
+ * the window each reading is judged against are the labs page's own.
  *
  * Units. A reading stored since v1.40 is in its marker's unit by
  * construction. Older ones were linked by the backfill under the unit of the
- * group's newest reading, and a marker's unit can be edited after its
- * readings were written, so a row's own `unit` can still differ from the
+ * group's newest reading, so a row's own `unit` can still differ from the
  * marker's. Such a row is converted through the unit-conversion registry
- * when the pair is known (its printed window with it) and otherwise left out
+ * when the pair is known, or by the factor the person set for that unit on
+ * the marker (its printed window with it), and otherwise left out
  * and counted in `excluded`: it is never drawn on a scale it is not in.
  */
-import {
-  classifyAgainstEffectiveRange,
-  resolveEffectiveReferenceRange,
-} from "@/lib/labs/reference-range";
-import { resolveLabFields, type LabFieldRow } from "@/lib/labs/serialise";
-import { sameLabUnit } from "@/lib/labs/unit-normalise";
-import {
-  convertLabRange,
-  convertLabValue,
-} from "@/lib/labs/unit-conversion/convert";
+import { resolveLabReading, type LabFieldRow } from "@/lib/labs/serialise";
+import type { MarkerUnitFactor } from "@/lib/labs/unit-conversion/convert";
 import {
   timelineLabKey,
   type TimelineLabMarker,
@@ -53,6 +45,8 @@ export interface LabLineMarker {
   upperBound: number | null;
   panel: string | null;
   analyteKey: string | null;
+  /** The further units the person gave the marker, with their factors. */
+  units?: readonly MarkerUnitFactor[];
 }
 
 /** One numeric reading of a marker, with the report it came from. */
@@ -69,52 +63,15 @@ function inMarkerUnit(
   row: LabLineRow,
   marker: LabLineMarker,
 ): Omit<TimelineLabPoint, "id" | "date" | "report"> | null {
-  if (sameLabUnit(row.unit, marker.unit)) {
-    const fields = resolveLabFields(row, marker);
-    return {
-      value: row.value,
-      sourceValue: row.sourceValue,
-      rangeStatus: classifyAgainstEffectiveRange(
-        row.value,
-        fields.effectiveRange,
-      ),
-      referenceLow: fields.referenceLow,
-      referenceHigh: fields.referenceHigh,
-    };
-  }
-  const converted = convertLabValue({
-    analyteKey: marker.analyteKey,
-    value: row.value,
-    from: row.unit,
-    to: marker.unit,
-  });
-  if (!converted.ok) return null;
-  // The printed window is in the row's unit; it moves with the value or is
-  // dropped (the marker's own band then judges the reading).
-  const printed = convertLabRange({
-    analyteKey: marker.analyteKey,
-    low: row.sourceReferenceLow,
-    high: row.sourceReferenceHigh,
-    from: row.unit,
-    to: marker.unit,
-  });
-  const effective = resolveEffectiveReferenceRange(
-    marker.lowerBound,
-    marker.upperBound,
-    {
-      sourceReferenceLow: printed.ok ? printed.low : null,
-      sourceReferenceHigh: printed.ok ? printed.high : null,
-      sourceReferenceText: null,
-      sourceUnit: row.unit,
-    },
-  );
+  const reading = resolveLabReading(row, marker);
+  if (!reading.onMarkerScale || reading.value === null) return null;
   return {
-    value: converted.value,
-    // The figure as stored sets the precision the converted one is shown with.
-    sourceValue: row.value,
-    rangeStatus: classifyAgainstEffectiveRange(converted.value, effective),
-    referenceLow: effective.low,
-    referenceHigh: effective.high,
+    value: reading.value,
+    // The figure the report printed sets the precision the value is shown with.
+    sourceValue: reading.sourceValue,
+    rangeStatus: reading.rangeStatus,
+    referenceLow: reading.referenceLow,
+    referenceHigh: reading.referenceHigh,
   };
 }
 
@@ -185,6 +142,7 @@ const MARKER_SELECT = {
   upperBound: true,
   panel: true,
   analyteKey: true,
+  units: { select: { unit: true, factor: true } },
 } as const;
 
 /**

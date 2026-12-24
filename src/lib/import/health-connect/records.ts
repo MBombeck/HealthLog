@@ -35,13 +35,23 @@ import {
   hcPeriodEpochDays,
   deviceClassFromHc,
   hcExternalId,
+  hcRecordingMethod,
+  hcSessionNote,
+  hcHourlyOxygenSaturationExternalId,
   hcHourlyPulseExternalId,
 } from "./mapper";
+import {
+  mapCycleDetail,
+  mapHeight,
+  mapSkinTemperature,
+  type HcCycleDetail,
+} from "./records-detail";
 import {
   isKnownSleepStage,
   mapHealthConnectSleepStage,
 } from "./sleep-stage-map";
 import { roundPendingRow, type PendingRow, type PendingWorkout } from "./sink";
+import { mapWorkoutDetail } from "./workout-detail";
 
 const HOUR_MS = 3_600_000;
 
@@ -56,7 +66,16 @@ export type MappedRecord =
       skipped: string[];
     }
   | { kind: "workout"; workout: PendingWorkout }
-  | { kind: "cycle"; days: HcCycleDay[] };
+  | { kind: "cycle"; days: HcCycleDay[] }
+  | { kind: "cycleDetail"; detail: HcCycleDetail }
+  | { kind: "height"; heightCm: number; at: Date };
+
+export {
+  HC_CYCLE_DETAIL_CLEARED,
+  type HcCycleDetail,
+  type HcCycleDetailField,
+  type HcCycleDetailValues,
+} from "./records-detail";
 
 /**
  * One cycle day a menstruation record names. `fromPeriod` marks a day a
@@ -79,6 +98,16 @@ export function mapLiveRecord(
   record: HcRecord,
   timezone: string,
 ): MappedRecord {
+  const mapped = mapRecordShape(record, timezone);
+  // How the record came about holds for every row it became.
+  const method = hcRecordingMethod(record.recordingMethod);
+  if (method !== null && mapped.kind === "rows") {
+    for (const row of mapped.rows) row.recordingMethod = method;
+  }
+  return mapped;
+}
+
+function mapRecordShape(record: HcRecord, timezone: string): MappedRecord {
   const deviceType = deviceClassFromHc(record.deviceType ?? null);
   const origin = buildHealthConnectOrigin({
     package: record.package,
@@ -86,6 +115,20 @@ export function mapLiveRecord(
     model: record.device?.model,
   });
   switch (record.type) {
+    case "IntermenstrualBleedingRecord":
+    case "BasalBodyTemperatureRecord":
+    case "OvulationTestRecord":
+    case "CervicalMucusRecord":
+    case "SexualActivityRecord":
+      return { kind: "cycleDetail", detail: mapCycleDetail(record, timezone) };
+    case "HeightRecord":
+      return { kind: "height", ...mapHeight(record) };
+    case "SkinTemperatureRecord":
+      return {
+        kind: "rows",
+        sameReadingCheck: false,
+        ...mapSkinTemperature(record, deviceType, origin),
+      };
     case "MenstruationFlowRecord": {
       const t = Date.parse(record.time);
       const dayKey =
@@ -151,60 +194,8 @@ export function mapLiveRecord(
           });
         }),
       };
-    case "SleepSessionRecord": {
-      const start = Date.parse(record.start);
-      const end = Date.parse(record.end);
-      if (record.stages.length === 0) {
-        // A session with no stages is one stretch of sleep.
-        return {
-          kind: "rows",
-          sameReadingCheck: false,
-          skipped: end > start ? [] : ["malformed"],
-          rows:
-            end > start
-              ? [
-                  roundPendingRow({
-                    type: "SLEEP_DURATION",
-                    value: (end - start) / 60_000,
-                    measuredAt: new Date(end),
-                    externalId: hcExternalId(record.id),
-                    sleepStage: "ASLEEP",
-                    deviceType,
-                    origin,
-                  }),
-                ]
-              : [],
-        };
-      }
-      const known = record.stages.some((s) => isKnownSleepStage(s.stage));
-      const rows: PendingRow[] = [];
-      const skipped: string[] = [];
-      for (const stage of record.stages) {
-        const s = Date.parse(stage.start);
-        const e = Date.parse(stage.end);
-        if (e <= s) {
-          skipped.push("malformed");
-          continue;
-        }
-        const mapped = mapHealthConnectSleepStage(stage.stage, known);
-        if ("skip" in mapped) {
-          skipped.push(mapped.skip);
-          continue;
-        }
-        rows.push(
-          roundPendingRow({
-            type: "SLEEP_DURATION",
-            value: (e - s) / 60_000,
-            measuredAt: new Date(e),
-            externalId: hcExternalId(record.id, s),
-            sleepStage: mapped.stage,
-            deviceType,
-            origin,
-          }),
-        );
-      }
-      return { kind: "rows", sameReadingCheck: false, skipped, rows };
-    }
+    case "SleepSessionRecord":
+      return mapSleepSession(record, deviceType, origin);
     // A meal is no measurement row: the batch writes it through the meal
     // path (`@/lib/nutrition/meals/write`) before it reaches this mapper.
     case "NutritionRecord":
@@ -226,6 +217,15 @@ export function mapLiveRecord(
           exerciseType: record.exerciseType,
           externalId: hcExternalId(record.id),
           origin,
+          title:
+            record.title === undefined
+              ? undefined
+              : record.title?.trim() || null,
+          notes:
+            record.notes === undefined
+              ? undefined
+              : record.notes?.trim() || null,
+          detail: mapWorkoutDetail(record),
         },
       };
     default: {
@@ -256,6 +256,83 @@ export function mapLiveRecord(
       };
     }
   }
+}
+
+/**
+ * A sleep session onto one row per stage (or one asleep row for a session
+ * without stages). The night's title and note ride on its first row.
+ */
+function mapSleepSession(
+  record: Extract<HcRecord, { type: "SleepSessionRecord" }>,
+  deviceType: string | null,
+  origin: string | null,
+): MappedRecord {
+  const start = Date.parse(record.start);
+  const end = Date.parse(record.end);
+  if (record.stages.length === 0) {
+    // A session with no stages is one stretch of sleep.
+    return {
+      kind: "rows",
+      sameReadingCheck: false,
+      skipped: end > start ? [] : ["malformed"],
+      rows:
+        end > start
+          ? [
+              roundPendingRow({
+                type: "SLEEP_DURATION",
+                value: (end - start) / 60_000,
+                measuredAt: new Date(end),
+                externalId: hcExternalId(record.id),
+                sleepStage: "ASLEEP",
+                deviceType,
+                origin,
+                note: hcSessionNote(record),
+              }),
+            ]
+          : [],
+    };
+  }
+  const known = record.stages.some((s) => isKnownSleepStage(s.stage));
+  const rows: PendingRow[] = [];
+  const skipped: string[] = [];
+  for (const stage of record.stages) {
+    const s = Date.parse(stage.start);
+    const e = Date.parse(stage.end);
+    if (e <= s) {
+      skipped.push("malformed");
+      continue;
+    }
+    const mapped = mapHealthConnectSleepStage(stage.stage, known);
+    if ("skip" in mapped) {
+      skipped.push(mapped.skip);
+      continue;
+    }
+    rows.push(
+      roundPendingRow({
+        type: "SLEEP_DURATION",
+        value: (e - s) / 60_000,
+        measuredAt: new Date(e),
+        externalId: hcExternalId(record.id, s),
+        sleepStage: mapped.stage,
+        deviceType,
+        origin,
+      }),
+    );
+  }
+  // The night's title and note ride on its earliest stage, so the night
+  // carries them once and on the same row each time it is sent.
+  const note = hcSessionNote(record);
+  const first = rows.reduce<PendingRow | undefined>(
+    (best, r) =>
+      best === undefined ||
+      r.measuredAt.getTime() - r.value * 60_000 <
+        best.measuredAt.getTime() - best.value * 60_000
+        ? r
+        : best,
+    undefined,
+  );
+  if (note !== undefined && first) first.note = note;
+  return { kind: "rows", sameReadingCheck: false, skipped, rows };
 }
 
 /**
@@ -290,6 +367,7 @@ function mapMindfulnessSession(
         sleepStage: null,
         deviceType,
         origin,
+        note: hcSessionNote(record),
       }),
     ],
   };
@@ -302,7 +380,26 @@ export const DAILY_METRIC_TYPE = {
   ACTIVE_CALORIES_TOTAL: { type: "ACTIVE_ENERGY_BURNED", factor: 1 / 1000 },
   DISTANCE_TOTAL: { type: "WALKING_RUNNING_DISTANCE", factor: 1 },
   FLOORS_CLIMBED_TOTAL: { type: "FLIGHTS_CLIMBED", factor: 1 },
+  // Health Connect integrates the basal metabolic rate over the day itself
+  // (`BasalMetabolicRateRecord.BASAL_CALORIES_TOTAL`); small calories to kcal.
+  BASAL_CALORIES_TOTAL: { type: "BASAL_ENERGY_BURNED", factor: 1 / 1000 },
+  WHEELCHAIR_PUSHES_COUNT_TOTAL: { type: "WHEELCHAIR_PUSHES", factor: 1 },
 } as const satisfies Record<string, { type: MeasurementType; factor: number }>;
+
+/** The middle of a local hour as an instant, from the hour's own offset. */
+function hourMiddle(hourKey: string, zoneOffsetSeconds: number) {
+  const dayKey = hourKey.slice(0, 10);
+  const hour = Number(hourKey.slice(11, 13));
+  // The local wall clock counted on the UTC axis, as the export's hourly
+  // fold counts `epoch + offset`; the offset is taken off below.
+  // eslint-disable-next-line healthlog/no-utc-day-key -- UTC by design: the local wall clock counted on the UTC axis, never a day boundary
+  const localHourStart = Date.parse(`${dayKey}T00:00:00Z`) + hour * HOUR_MS;
+  return {
+    dayKey,
+    hour,
+    at: new Date(localHourStart + HOUR_MS / 2 - zoneOffsetSeconds * 1000),
+  };
+}
 
 /**
  * An hourly heart-rate aggregate onto the row the export's hourly fold
@@ -311,22 +408,38 @@ export const DAILY_METRIC_TYPE = {
 export function mapHourlyPulse(
   agg: Extract<HcAggregate, { metric: "HEART_RATE_BPM" }>,
 ): PendingRow {
-  const dayKey = agg.hour.slice(0, 10);
-  const hour = Number(agg.hour.slice(11, 13));
-  // The local wall clock counted on the UTC axis, as the export's hourly
-  // fold counts `epoch + offset`; the offset is taken off below.
-  // eslint-disable-next-line healthlog/no-utc-day-key -- UTC by design: the local wall clock counted on the UTC axis, never a day boundary
-  const localHourStart = Date.parse(`${dayKey}T00:00:00Z`) + hour * HOUR_MS;
+  const { dayKey, hour, at } = hourMiddle(agg.hour, agg.zoneOffsetSeconds);
   return roundPendingRow({
     type: "PULSE",
     value: importValue(agg.avg, 1),
     valueMin: agg.min,
     valueMax: agg.max,
-    measuredAt: new Date(
-      localHourStart + HOUR_MS / 2 - agg.zoneOffsetSeconds * 1000,
-    ),
+    measuredAt: at,
     externalId: hcHourlyPulseExternalId(dayKey, hour),
     sleepStage: null,
     deviceType: null,
   });
+}
+
+/**
+ * An hourly SpO2 aggregate onto the row the nightly fold writes for the raw
+ * readings of that hour: the same id, the mean unrounded at the middle of the
+ * local hour, as the fold stores it. Min and max ride beside it, so the day's
+ * low (the overnight nadir) survives on the rollup as it does when the fold
+ * takes the day from raw readings.
+ */
+export function mapHourlyOxygenSaturation(
+  agg: Extract<HcAggregate, { metric: "OXYGEN_SATURATION_PCT" }>,
+): PendingRow {
+  const { dayKey, hour, at } = hourMiddle(agg.hour, agg.zoneOffsetSeconds);
+  return {
+    type: "OXYGEN_SATURATION",
+    value: agg.avg,
+    valueMin: agg.min,
+    valueMax: agg.max,
+    measuredAt: at,
+    externalId: hcHourlyOxygenSaturationExternalId(dayKey, hour),
+    sleepStage: null,
+    deviceType: null,
+  };
 }

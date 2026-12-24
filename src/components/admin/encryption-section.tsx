@@ -298,10 +298,6 @@ export function EncryptionSection() {
           )}
         </div>
 
-        <p className="text-muted-foreground text-xs">
-          {t("admin.section.encryption.cliNote")}
-        </p>
-
         <SettingsCardActions>
           <AlertDialog>
             <AlertDialogTrigger asChild>

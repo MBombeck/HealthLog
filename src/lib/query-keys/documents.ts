@@ -111,6 +111,8 @@ export const documentKeys = {
    * search or tag read here is a request to the person's Paperless-ngx or
    * Papra instance; a filing action in the vault must not re-send them.
    */
+  /** The folders documents are read from (`GET /api/documents/folders`). */
+  documentFolders: () => ["documentFolders"] as const,
   documentSources: () => ["documentSources"] as const,
   /** Availability + the person's connections (`GET /api/documents/sources`). */
   documentSourcesStatus: () => ["documentSources", "status"] as const,

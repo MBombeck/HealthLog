@@ -32,8 +32,9 @@ export function summaryLookups(reads: {
     MeasurementType,
     { allTimeCount: number; lastSeenAt: Date | null }
   >();
-  // The newest reading is the one `latestEver` already read per type; its
-  // instant is the metric's last-seen time.
+  // The headline reading is the one `latestEver` already read per type (of
+  // its newest day, the ladder-winning source); its instant is the metric's
+  // last-seen time.
   const lastSeenByType = new Map(
     latestEver.map((row) => [row.type, row.measured_at]),
   );

@@ -23,6 +23,7 @@ import { apiSuccess, returnAllZodIssues } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
 import { requireModuleEnabled } from "@/lib/modules/gate";
 import { readNutrientOverview } from "@/lib/nutrients/read";
+import { binaryReferenceSex } from "@/lib/profile/sex";
 import { nutrientOverviewQuerySchema } from "@/lib/validations/nutrients";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { ownRecord } from "@/lib/own-key";
@@ -116,11 +117,13 @@ export const GET = apiHandler(async (request: NextRequest) => {
   // `readNutrientOverview`, which also keeps the latest day's split by source
   // and judges it against the upper intake level.
   const userTz = user.timezone || DEFAULT_TIMEZONE;
-  const { nutrients, rowCount } = await readNutrientOverview(
-    user.id,
-    userTz,
-    days,
-  );
+  const { nutrients, rowCount, energyShares, firstDay } =
+    await readNutrientOverview(
+      user.id,
+      userTz,
+      days,
+      binaryReferenceSex(user.gender),
+    );
 
   // The account holder's only signal that a sync ever arrived is this
   // lookup — the read path stays honest instead of a bare "no data yet"
@@ -176,5 +179,11 @@ export const GET = apiHandler(async (request: NextRequest) => {
     },
   });
 
-  return apiSuccess({ windowDays: days, nutrients, lastAttempt });
+  return apiSuccess({
+    windowDays: days,
+    nutrients,
+    energyShares,
+    firstDay,
+    lastAttempt,
+  });
 });

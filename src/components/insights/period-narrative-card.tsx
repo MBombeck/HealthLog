@@ -208,15 +208,13 @@ export function PeriodNarrativeCard({
           data-slot="updated-stamp"
           className="text-muted-foreground text-right text-xs"
         >
-          {query.data?.revalidating
-            ? t("insights.narrativeUpdating")
-            : formatUpdatedLabel(
-                narrative.updatedAt,
-                t,
-                fmt.dateShort,
-                fmt.time,
-                displayTz,
-              )}
+          {formatUpdatedLabel(
+            narrative.updatedAt,
+            t,
+            fmt.dateShort,
+            fmt.time,
+            displayTz,
+          )}
         </p>
       </InsightSectionCard>
     </section>

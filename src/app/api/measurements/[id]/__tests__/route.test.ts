@@ -72,6 +72,14 @@ const EXISTING = {
   notesEncrypted: null,
 };
 
+/** The row the route reads before an edit: `EXISTING` with some columns changed. */
+function existingRow(overrides: Record<string, unknown> = {}) {
+  vi.mocked(prisma.measurement.findFirst).mockResolvedValue({
+    ...EXISTING,
+    ...overrides,
+  } as never);
+}
+
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
@@ -85,7 +93,7 @@ beforeEach(() => {
   vi.mocked(invalidateStatusInsightsForTypes).mockResolvedValue(
     undefined as never,
   );
-  vi.mocked(prisma.measurement.findFirst).mockResolvedValue(EXISTING as never);
+  existingRow();
   vi.mocked(prisma.measurement.update).mockImplementation((async (args: {
     data: Record<string, unknown>;
   }) => ({
@@ -180,11 +188,10 @@ describe("PUT /api/measurements/[id] — value guards (di-001)", () => {
   it("accepts a negative value on a signed type", async () => {
     // ANS_CHARGE runs -100..100; the former generic min(0) rejected every
     // legitimate negative edit.
-    vi.mocked(prisma.measurement.findFirst).mockResolvedValue({
-      ...EXISTING,
+    existingRow({
       type: "ANS_CHARGE",
       value: 12,
-    } as never);
+    });
     const res = await PUT(putReq({ value: -40 }), ROUTE_CTX);
     expect(res.status).toBe(200);
     const call = vi.mocked(prisma.measurement.update).mock.calls[0]?.[0] as {
@@ -194,10 +201,9 @@ describe("PUT /api/measurements/[id] — value guards (di-001)", () => {
   });
 
   it("409s a value edit on a server-owned source with a stable errorCode", async () => {
-    vi.mocked(prisma.measurement.findFirst).mockResolvedValue({
-      ...EXISTING,
+    existingRow({
       source: "WITHINGS",
-    } as never);
+    });
     const res = await PUT(putReq({ value: 81 }), ROUTE_CTX);
     expect(res.status).toBe(409);
     const body = (await res.json()) as {
@@ -210,10 +216,9 @@ describe("PUT /api/measurements/[id] — value guards (di-001)", () => {
   });
 
   it("still allows a timestamp-only edit on a server-owned source", async () => {
-    vi.mocked(prisma.measurement.findFirst).mockResolvedValue({
-      ...EXISTING,
+    existingRow({
       source: "WITHINGS",
-    } as never);
+    });
     const res = await PUT(
       putReq({ measuredAt: "2026-06-01T09:00:00.000Z" }),
       ROUTE_CTX,
@@ -263,5 +268,46 @@ describe("PUT /api/measurements/[id] — glucose context (#1407)", () => {
     };
     expect(body.details.issues.map((i) => i.path)).toContain("glucoseContext");
     expect(prisma.measurement.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("PUT /api/measurements/[id] — the night rating", () => {
+  // The rating's writer keys the row on its night and stores a whole level;
+  // the generic edit may not make it a fraction or move it to another night.
+  const RATING = {
+    type: "SLEEP_QUALITY_SELF",
+    value: 3,
+    unit: "score",
+    externalId: "sleep-rating:2026-06-01",
+  };
+
+  beforeEach(() => existingRow(RATING));
+
+  it("422s a value between two levels", async () => {
+    const res = await PUT(putReq({ value: 2.7 }), ROUTE_CTX);
+    expect(res.status).toBe(422);
+    const body = (await res.json()) as { meta?: { errorCode?: string } };
+    expect(body.meta?.errorCode).toBe("measurement.update.night_rating");
+    expect(prisma.measurement.update).not.toHaveBeenCalled();
+  });
+
+  it("422s a move to another instant", async () => {
+    const res = await PUT(
+      putReq({ measuredAt: "2026-06-03T08:00:00.000Z" }),
+      ROUTE_CTX,
+    );
+    expect(res.status).toBe(422);
+    const body = (await res.json()) as { meta?: { errorCode?: string } };
+    expect(body.meta?.errorCode).toBe("measurement.update.night_rating");
+    expect(prisma.measurement.update).not.toHaveBeenCalled();
+  });
+
+  it("takes another whole level, and the same instant sent back", async () => {
+    const res = await PUT(
+      putReq({ value: 4, measuredAt: EXISTING.measuredAt.toISOString() }),
+      ROUTE_CTX,
+    );
+    expect(res.status).toBe(200);
+    expect(prisma.measurement.update).toHaveBeenCalledTimes(1);
   });
 });

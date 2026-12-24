@@ -58,6 +58,8 @@ import { ecgRecordingBackupSchema } from "@/lib/export/ecg-backup-schema";
 import {
   dawarichDayBackupSchema,
   environmentContextBackupSchema,
+  environmentHomeBackupSchema,
+  environmentHomeDayBackupSchema,
   environmentTravelLocationBackupSchema,
 } from "@/lib/export/environment-backup-schema";
 import { familyHistoryBackupSchema } from "@/lib/export/family-history-backup-schema";
@@ -88,6 +90,7 @@ import {
   mealEntryBackupSchema,
   nutrientDaySchema,
 } from "@/lib/export/nutrients-backup-schema";
+import { screenTimeDayBackupSchema } from "@/lib/export/screen-time-backup-schema";
 import { onboardingRecordBackupSchema } from "@/lib/export/onboarding-backup-schema";
 import {
   correlationPatternBackupSchema,
@@ -124,8 +127,14 @@ import {
   encounterLinkBackupSchema,
   practitionerBackupSchema,
   treatmentSeriesBackupSchema,
+  treatmentSeriesConditionLinkBackupSchema,
 } from "@/lib/export/visits-backup-schema";
-import { workoutBackupSchema } from "@/lib/export/workouts-backup-schema";
+import { syncExclusionBackupListSchema } from "@/lib/export/sync-exclusions-backup-schema";
+import { documentFolderSourceBackupSchema } from "@/lib/export/document-folders-backup-schema";
+import {
+  workoutBackupSchema,
+  workoutTombstoneBackupSchema,
+} from "@/lib/export/workouts-backup-schema";
 import {
   BACKUP_SCHEMA_VERSION,
   LEGACY_BACKUP_SCHEMA_VERSION,
@@ -205,6 +214,9 @@ export const backupPayloadSchema = z
     allergies: z.array(allergyBackupSchema).default([]),
     familyHistory: z.array(familyHistoryBackupSchema).default([]),
     workouts: z.array(workoutBackupSchema).default([]),
+    // Workouts the person deleted (#1815). Defaulted: an older file carries
+    // no key.
+    workoutTombstones: z.array(workoutTombstoneBackupSchema).default([]),
     documents: z.array(documentBackupSchema).default([]),
     // What a document was filed against, and what was read out of it. Defaulted
     // for the same reason as the sections below: a file written before the
@@ -219,6 +231,16 @@ export const backupPayloadSchema = z
     nutrientDays: z.array(nutrientDaySchema).default([]),
     // Meal entries (#1116). Defaulted: a file from before v1.50 carries no key.
     mealEntries: z.array(mealEntryBackupSchema).default([]),
+    // What each integration keeps out of the sync (#1814). Defaulted: an
+    // older file carries no key.
+    syncExclusions: syncExclusionBackupListSchema.default([]),
+    // The folders documents are read from (#1617), without their keys; a
+    // file written before them has no key.
+    documentFolderSources: z
+      .array(documentFolderSourceBackupSchema)
+      .default([]),
+    // Screen-time days. Defaulted: a file from before v1.51 carries no key.
+    screenTimeDays: z.array(screenTimeDayBackupSchema).default([]),
     // Durable self-context and user-defined series. Defaulted so files written
     // before either rode the wire still parse; an account with neither writes
     // `null` / `[]`.
@@ -244,6 +266,11 @@ export const backupPayloadSchema = z
     practitioners: z.array(practitionerBackupSchema).default([]),
     // Treatment series; a file written before them has no key.
     treatmentSeries: z.array(treatmentSeriesBackupSchema).default([]),
+    // The conditions each series treats (1.51); a file written before them
+    // carries the one condition in the series' own `episodeId`.
+    treatmentSeriesConditionLinks: z
+      .array(treatmentSeriesConditionLinkBackupSchema)
+      .default([]),
     encounters: z.array(encounterBackupSchema).default([]),
     encounterDocumentLinks: z.array(encounterLinkBackupSchema).default([]),
     encounterLabLinks: z.array(encounterLinkBackupSchema).default([]),
@@ -306,6 +333,11 @@ export const backupPayloadSchema = z
     // v1.43 — the Dawarich movement days, restored with the environment
     // section. A file written before them carries no key.
     dawarichDays: z.array(dawarichDayBackupSchema).default([]),
+    // The saved homes and the home each day counted for. A file
+    // written before them carries no key; the restore then rebuilds the one
+    // home the account settings carry (`restoreEnvironmentData`).
+    environmentHomes: z.array(environmentHomeBackupSchema).default([]),
+    environmentHomeDays: z.array(environmentHomeDayBackupSchema).default([]),
     // The ECG strips. Defaulted for the same reason as the sections above: a
     // file written before the recordings travelled carries no key, and an
     // account whose watch has never taken one writes [].
@@ -318,30 +350,6 @@ export const backupPayloadSchema = z
   })
   .passthrough()
   .superRefine((payload, ctx) => {
-    // A marker without a unit is a qualitative one. A numeric reading filed
-    // under it would restore as a number with no unit, so the file is refused
-    // naming the marker rather than restored into that.
-    const numericByMarker = new Set<string>();
-    for (const reading of payload.labResults) {
-      if (reading.value === null || reading.value === undefined) continue;
-      if (reading.biomarkerId) numericByMarker.add(`id:${reading.biomarkerId}`);
-      if (reading.biomarkerName) {
-        numericByMarker.add(`name:${reading.biomarkerName}`);
-      }
-    }
-    payload.biomarkers.forEach((marker, index) => {
-      if (marker.unit.length > 0) return;
-      if (
-        (marker.id && numericByMarker.has(`id:${marker.id}`)) ||
-        numericByMarker.has(`name:${marker.name}`)
-      ) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["biomarkers", index, "unit"],
-          message: `Biomarker "${marker.name}" has numeric readings and needs its unit`,
-        });
-      }
-    });
     if (payload.schemaVersion !== BACKUP_SCHEMA_VERSION) return;
     payload.measurements.forEach((measurement, index) => {
       if (!measurement.id) {

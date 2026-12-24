@@ -11,9 +11,13 @@
  * data, so it reads as body text (`text-sm`, foreground), not as muted meta.
  */
 
-import { MEASUREMENT_TYPE_LABEL_KEYS } from "@/components/measurements/measurement-list-meta";
+import { MEASUREMENT_TYPE_LABEL_KEYS as LABEL_KEY_TABLE } from "@/lib/measurements/type-label-key-table";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import type { IntegrationStatusViewModel } from "./shared";
+
+/** The label table, read by a type name that arrives as a plain string. */
+const MEASUREMENT_TYPE_LABEL_KEYS: Readonly<Record<string, string>> =
+  LABEL_KEY_TABLE;
 
 export function HistoryEndsNote({
   provider,

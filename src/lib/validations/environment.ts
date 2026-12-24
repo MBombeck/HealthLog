@@ -42,6 +42,15 @@ export const homeLocationSchema = z
 
 export type HomeLocationInput = z.infer<typeof homeLocationSchema>;
 
+/** Switch the active home to a saved one, by its id. */
+export const activateHomeSchema = z
+  .object({
+    homeId: z.string().trim().min(1).max(64),
+  })
+  .strict();
+
+export type ActivateHomeInput = z.infer<typeof activateHomeSchema>;
+
 /** A manual travel override covering an inclusive date range. */
 export const travelLocationSchema = z
   .object({

@@ -11,7 +11,9 @@
  *                            the `/api/insights/correlations` route run).
  *   2. compare_metric      — two trailing-window or two-metric rollup snapshots
  *                            side by side (`readBestGranularityRollups` +
- *                            `aggregateWmyBuckets`) with structured deltas.
+ *                            `aggregateWmyBuckets`) with structured deltas;
+ *                            sleep by night and step-like totals by completed
+ *                            day (`readWindowSeries`).
  *   3. get_metric_baseline — the metric's personal usual range (median ± k·MAD)
  *                            + today's placement, via `buildCoachReadStrip`
  *                            (the same engine the metric-page "Coach read" strip
@@ -33,7 +35,6 @@ import type { MeasurementType } from "@/generated/prisma/client";
 
 import { prisma } from "@/lib/db";
 import { resolveMarkerForRead } from "@/lib/labs/biomarker-resolve";
-import { windowWeighting } from "@/lib/measurements/day-statistic";
 import {
   HRV_MEASURE_DISPLAY_NAME,
   isHrvMeasure,
@@ -54,18 +55,12 @@ import {
 } from "@/lib/i18n/localised-label-index";
 import { MEASUREMENT_TYPE_LABEL_KEYS } from "@/lib/measurements/type-label-keys";
 import {
-  readBestGranularityRollups,
-  aggregateWmyBuckets,
-  type RollupBucketRow,
-} from "@/lib/rollups/measurement-read-wmy";
-import {
   getMetricStatusMeta,
   METRIC_STATUS_IDS,
   type MetricStatusMetricId,
 } from "@/lib/insights/metric-status-registry";
 import { allSignals, getSignal } from "@/lib/signals/registry";
-import { classifyAgainstEffectiveRange } from "@/lib/labs/reference-range";
-import { resolveLabFields } from "@/lib/labs/serialise";
+import { resolveLabReading } from "@/lib/labs/serialise";
 import { sanitizeValueText } from "@/lib/ai/coach/labs-snapshot";
 import { scrubFenceMarkers } from "@/lib/ai/coach/data-fence";
 import { encodeOffsetCursor } from "@/lib/mcp/pagination";
@@ -76,6 +71,7 @@ import {
   type DetectLevelShiftOptions,
 } from "@/lib/insights/derived/changepoint";
 import { ownValue } from "@/lib/own-key";
+import { readWindowSeries } from "@/lib/analytics/period-values";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -841,77 +837,70 @@ interface SideSpec {
   range?: DateRange;
 }
 
+/**
+ * Snapshot a metric over `[fromMs, toMs)` through `readWindowSeries`, with
+ * the span read beside it (sleep is read over at most a year).
+ */
+async function snapshotSpan(
+  userId: string,
+  metric: RichMetric,
+  fromMs: number,
+  toMs: number,
+  opts: { now: number; trailing?: boolean },
+): Promise<{ snap: MetricWindowSnapshot; fromMs: number } | null> {
+  const read = await readWindowSeries(
+    userId,
+    metric.measurementType,
+    fromMs,
+    toMs,
+    opts,
+  );
+  if (!read || read.aggregate.count === 0) return null;
+  return {
+    fromMs: read.fromMs,
+    snap: {
+      label: metric.label,
+      unit: metric.unit,
+      band: metric.band,
+      windowDays: Math.max(1, Math.round((toMs - read.fromMs) / DAY_MS)),
+      granularity: read.granularity,
+      count: read.aggregate.count,
+      mean: read.aggregate.mean,
+      min: read.aggregate.min,
+      max: read.aggregate.max,
+    },
+  };
+}
+
+/** Snapshot a metric over one of the fixed trailing windows. */
 async function snapshotMetricWindow(
   userId: string,
   metric: RichMetric,
   windowDays: number,
 ): Promise<MetricWindowSnapshot | null> {
-  const read = await readBestGranularityRollups(
-    userId,
-    metric.measurementType,
-    windowDays,
-  );
-  if (!read || read.rows.length === 0) return null;
-  const agg = aggregateWmyBuckets(
-    read.rows,
-    windowWeighting(metric.measurementType),
-  );
-  if (agg.count === 0) return null;
-  return {
-    label: metric.label,
-    unit: metric.unit,
-    band: metric.band,
-    windowDays,
-    granularity: read.granularity,
-    count: agg.count,
-    mean: agg.mean,
-    min: agg.min,
-    max: agg.max,
-  };
+  const now = Date.now();
+  const from = now - windowDays * DAY_MS;
+  const read = await snapshotSpan(userId, metric, from, now, {
+    now,
+    trailing: true,
+  });
+  return read ? { ...read.snap, windowDays } : null;
 }
 
-/**
- * Snapshot a metric over an explicit `{from,to}` range. Reuses the SAME rollup
- * reader the trailing-window path uses: it fetches the trailing buckets reaching
- * back to `from` (so the largest granularity that still resolves that reach is
- * picked) and filters them to `[from, to]`. No new persisted analytics.
- */
+/** An explicit `{from,to}` range (`to` inclusive); `from` is the start read. */
 async function snapshotMetricRange(
   userId: string,
   metric: RichMetric,
   fromMs: number,
   toMs: number,
 ): Promise<MetricWindowSnapshot | null> {
-  // Reach back far enough to cover `from`; the upper bound is applied below.
-  const reachDays = Math.ceil((Date.now() - fromMs) / DAY_MS);
-  if (!Number.isFinite(reachDays) || reachDays <= 0) return null;
-  const read = await readBestGranularityRollups(
-    userId,
-    metric.measurementType,
-    reachDays,
-  );
-  if (!read) return null;
-  const rows = read.rows.filter((r) => {
-    const t = r.bucketStart.getTime();
-    return t >= fromMs && t <= toMs;
+  const read = await snapshotSpan(userId, metric, fromMs, toMs + 1, {
+    now: Date.now(),
   });
-  if (rows.length === 0) return null;
-  const agg = aggregateWmyBuckets(
-    rows,
-    windowWeighting(metric.measurementType),
-  );
-  if (agg.count === 0) return null;
+  if (!read) return null;
   return {
-    label: metric.label,
-    unit: metric.unit,
-    band: metric.band,
-    windowDays: Math.max(1, Math.round((toMs - fromMs) / DAY_MS)),
-    granularity: read.granularity,
-    count: agg.count,
-    mean: agg.mean,
-    min: agg.min,
-    max: agg.max,
-    from: new Date(fromMs).toISOString(),
+    ...read.snap,
+    from: new Date(read.fromMs).toISOString(),
     to: new Date(toMs).toISOString(),
   };
 }
@@ -1045,8 +1034,9 @@ export interface MetricBaselineResult {
   placement?: "within" | "above" | "below";
   /**
    * `"sameHours"` when today is still in progress for a metric whose day
-   * mean moves with the hour (glucose): `latest` is today's mean so far and
-   * the band is the usual range for the same hours of earlier days.
+   * mean moves with the hour (glucose) or a step-like total (steps, active
+   * energy, distance, flights): `latest` is today's mean or running total so
+   * far and the band is the usual range for the same hours of earlier days.
    */
   basis?: "sameHours";
   /** Population reference band, or `null` when none exists for the metric. */
@@ -1159,7 +1149,9 @@ function changepointOptions(type: MeasurementType): DetectLevelShiftOptions {
 /**
  * Surface level shifts in a metric over the rollup tier. Reads the trailing
  * window's rollup buckets (`readBestGranularityRollups` — DAY for ≤90 days,
- * coarser for longer windows; the resolved granularity is reported) and runs
+ * coarser for longer windows; the resolved granularity is reported), or for
+ * sleep its nights and for a step-like total its completed days
+ * (`readWindowSeries`, granularity `night` / `DAY`), and runs
  * the insights level-shift detector over the bucket means by binary
  * segmentation (`detectLevelShifts`): the same robust bar, per-metric floors
  * and drift rejection as the health-status scan. Returns `{ present: false }`
@@ -1177,41 +1169,28 @@ export async function detectChangepoints(
   }
   const metric = resolved.metric;
 
-  // Either an explicit `{from,to}` range (reach-back + filter) or one of the
-  // five fixed trailing windows — both land on the same rollup reader.
+  // An explicit `{from,to}` range or a fixed trailing window, both on the
+  // one window reader (`readWindowSeries`).
   const rangeMs = resolveRangeMs(args.range);
-  let windowDays: number;
-  let rangeRows: RollupBucketRow[] | null = null;
-  let read: Awaited<ReturnType<typeof readBestGranularityRollups>> = null;
+  const trailingDays = windowToDays(args.window ?? "last90days");
+  const now = Date.now();
+  const fromMs = rangeMs ? rangeMs.fromMs : now - trailingDays * DAY_MS;
+  // `to` is inclusive, as for the rollup buckets.
+  const toMs = rangeMs ? rangeMs.toMs + 1 : now;
 
-  if (rangeMs) {
-    windowDays = Math.max(
-      1,
-      Math.round((rangeMs.toMs - rangeMs.fromMs) / DAY_MS),
-    );
-    const reachDays = Math.ceil((Date.now() - rangeMs.fromMs) / DAY_MS);
-    read =
-      Number.isFinite(reachDays) && reachDays > 0
-        ? await readBestGranularityRollups(
-            userId,
-            metric.measurementType,
-            reachDays,
-          )
-        : null;
-    rangeRows =
-      read?.rows.filter((r) => {
-        const t = r.bucketStart.getTime();
-        return t >= rangeMs.fromMs && t <= rangeMs.toMs;
-      }) ?? null;
-  } else {
-    windowDays = windowToDays(args.window ?? "last90days");
-    read = await readBestGranularityRollups(
-      userId,
-      metric.measurementType,
-      windowDays,
-    );
-    rangeRows = read?.rows ?? null;
-  }
+  const read = await readWindowSeries(
+    userId,
+    metric.measurementType,
+    fromMs,
+    toMs,
+    { now, trailing: !rangeMs },
+  );
+  // A range reports the span read (sleep is read over at most a year).
+  const windowDays = rangeMs
+    ? Math.max(1, Math.round((toMs - (read?.fromMs ?? fromMs)) / DAY_MS))
+    : trailingDays;
+  const points = read?.points ?? null;
+  const granularity = read?.granularity ?? null;
 
   const miss = (reason: string): ChangepointsResult => {
     annotate({
@@ -1227,12 +1206,11 @@ export async function detectChangepoints(
     };
   };
 
-  if (!read || !rangeRows || rangeRows.length < 2 * MIN_SEGMENT) {
+  if (!points || granularity === null || points.length < 2 * MIN_SEGMENT) {
     return miss("insufficient_data");
   }
 
-  const rows = rangeRows;
-  const values = rows.map((r) => r.mean);
+  const values = points.map((p) => p.value);
   const found = detectLevelShifts(
     values,
     changepointOptions(metric.measurementType),
@@ -1246,7 +1224,7 @@ export async function detectChangepoints(
   if (found.length === 0) {
     return {
       ...miss("no_changepoint"),
-      granularity: read.granularity,
+      granularity,
       bucketsAnalysed: values.length,
     };
   }
@@ -1259,7 +1237,7 @@ export async function detectChangepoints(
     )
     .slice(0, MAX_CHANGEPOINTS)
     .map((cp) => ({
-      at: rows[cp.index].bucketStart.toISOString(),
+      at: points[cp.index].at.toISOString(),
       direction:
         cp.afterMean >= cp.beforeMean
           ? ("increase" as const)
@@ -1278,7 +1256,7 @@ export async function detectChangepoints(
     present: true,
     metric: metric.label,
     unit: metric.unit,
-    granularity: read.granularity,
+    granularity,
     windowDays,
     bucketsAnalysed: values.length,
     changepoints,
@@ -1387,6 +1365,7 @@ export async function getLabHistory(
       sourceReferenceHigh: true,
       sourceReferenceText: true,
       sourceUnit: true,
+      sourceValue: true,
       takenAt: true,
       biomarkerId: true,
       biomarker: {
@@ -1397,6 +1376,7 @@ export async function getLabHistory(
           lowerBound: true,
           upperBound: true,
           panel: true,
+          analyteKey: true,
         },
       },
     },
@@ -1414,17 +1394,14 @@ export async function getLabHistory(
   const page = hasMore ? rows.slice(0, limit) : rows;
 
   const readings: LabHistoryReading[] = page.map((row) => {
-    const resolved = resolveLabFields(row, row.biomarker);
+    const resolved = resolveLabReading(row, row.biomarker);
     return {
-      value: row.value,
+      value: resolved.value,
       valueText: row.valueText ? sanitizeValueText(row.valueText) : null,
       unit: resolved.unit,
       referenceLow: resolved.referenceLow,
       referenceHigh: resolved.referenceHigh,
-      rangeStatus: classifyAgainstEffectiveRange(
-        row.value,
-        resolved.effectiveRange,
-      ),
+      rangeStatus: resolved.rangeStatus,
       takenAt: row.takenAt.toISOString(),
       id: row.id,
     };
@@ -1435,7 +1412,7 @@ export async function getLabHistory(
   // the sibling fields already defend against) and sanitize control chars,
   // exactly like the default get_labs path treats the same name.
   const canonical = scrubFenceMarkers(
-    sanitizeValueText(resolveLabFields(page[0], page[0].biomarker).analyte),
+    sanitizeValueText(resolveLabReading(page[0], page[0].biomarker).analyte),
   );
 
   annotate({

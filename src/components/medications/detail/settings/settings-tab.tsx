@@ -177,7 +177,6 @@ export function MedicationSettingsTab({
   const nameValue = [medication.name, formatDose(medication.dose, t, locale)]
     .filter(Boolean)
     .join(", ");
-  const scheduleSnapshots = scheduleSnapshotsOf(schedules);
 
   return (
     <div className="space-y-10" data-slot="medication-settings-tab">
@@ -229,11 +228,7 @@ export function MedicationSettingsTab({
                   />
                 </InlineRow>
                 <InlineRow slot="medication-settings-grace">
-                  <GraceRow
-                    medicationId={id}
-                    schedules={scheduleSnapshots}
-                    compact
-                  />
+                  <GraceRow medicationId={id} schedules={schedules} compact />
                 </InlineRow>
                 {!asNeeded && medication.autoMarkTaken !== true && (
                   <ListItem
@@ -306,7 +301,6 @@ export function MedicationSettingsTab({
           recordOnly={recordOnly}
           ownRecord={ownRecord}
           times={times}
-          schedules={scheduleSnapshots}
           onOpenImport={() => {
             setSheet(null);
             setImportOpen(true);
@@ -406,7 +400,6 @@ function SettingsSheetView({
   recordOnly,
   ownRecord,
   times,
-  schedules,
   onOpenImport,
   onChangeDose,
 }: {
@@ -418,7 +411,6 @@ function SettingsSheetView({
   recordOnly: boolean;
   ownRecord: boolean;
   times: string[];
-  schedules: ScheduleSnapshotRow[];
   onOpenImport: () => void;
 }) {
   const { t } = useTranslations();
@@ -451,7 +443,7 @@ function SettingsSheetView({
           <ScheduleTimesEditor
             medicationId={medication.id}
             trackIntake={!recordOnly}
-            schedules={schedules}
+            schedules={medication.schedules}
           />
         )}
         {sheet === "supply" && <SupplyBody medication={medication} />}
@@ -502,28 +494,6 @@ function SettingsSheetView({
       </div>
     </ResponsiveSheet>
   );
-}
-
-type ScheduleSnapshotRow = ReturnType<typeof scheduleSnapshotsOf>[number];
-
-/** The stored schedules as the times editor and the grace row take them. */
-function scheduleSnapshotsOf(schedules: MedicationDetailSnapshot["schedules"]) {
-  return schedules.map((s) => ({
-    id: s.id,
-    windowStart: s.windowStart,
-    windowEnd: s.windowEnd,
-    label: s.label,
-    dose: s.dose,
-    daysOfWeek: s.daysOfWeek,
-    timesOfDay: s.timesOfDay,
-    rrule: s.rrule,
-    rollingIntervalDays: s.rollingIntervalDays,
-    reminderGraceMinutes: s.reminderGraceMinutes,
-    scheduleType: s.scheduleType,
-    cyclicOnWeeks: s.cyclicOnWeeks,
-    cyclicOffWeeks: s.cyclicOffWeeks,
-    doseWindows: s.doseWindows,
-  }));
 }
 
 /** The owner's data and delete groups. */

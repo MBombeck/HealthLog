@@ -28,7 +28,6 @@ export function BiomarkerPanelField({
 }) {
   const { t } = useTranslations();
   const listId = `${useId()}-panels`;
-  const hintId = `${listId}-hint`;
   const { data } = useQuery({
     queryKey: queryKeys.biomarkers(),
     queryFn: () => apiGet<BiomarkerListResponse>("/api/biomarkers"),
@@ -49,7 +48,6 @@ export function BiomarkerPanelField({
         placeholder={t("labs.biomarker.form.panelPlaceholder")}
         maxLength={120}
         list={listId}
-        aria-describedby={hintId}
         autoComplete="off"
       />
       <datalist id={listId} data-slot="biomarker-panel-suggestions">
@@ -57,9 +55,6 @@ export function BiomarkerPanelField({
           <option key={panel} value={panel} />
         ))}
       </datalist>
-      <p id={hintId} className="text-muted-foreground text-xs">
-        {t("labs.biomarker.form.panelHint")}
-      </p>
     </div>
   );
 }

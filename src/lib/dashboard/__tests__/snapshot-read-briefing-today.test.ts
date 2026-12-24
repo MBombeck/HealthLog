@@ -55,6 +55,10 @@ const buildDashboardSnapshot = vi.fn(async () => current);
 const cacheRow = vi.hoisted(() => ({
   current: null as { insightsCachedTextEncrypted: Uint8Array | null } | null,
 }));
+// The account's HRV measure is one indexed read; its rule has its own tests.
+vi.mock("@/lib/measurements/hrv-measure-read", () => ({
+  readPrimaryHrvMeasure: vi.fn(async () => "HRV_RMSSD"),
+}));
 vi.mock("@/lib/db", () => ({
   prisma: { user: { findUnique: async () => cacheRow.current } },
 }));

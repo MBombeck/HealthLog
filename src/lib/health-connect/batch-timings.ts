@@ -10,6 +10,8 @@ const HC_BATCH_STAGES = [
   "records",
   "meals",
   "cycle",
+  "cycleDetails",
+  "heights",
   "workouts",
   "aggregates",
   "deletes",

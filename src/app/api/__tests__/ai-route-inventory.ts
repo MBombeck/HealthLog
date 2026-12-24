@@ -253,6 +253,8 @@ export const DATA_ROUTES: Readonly<Record<string, string>> = {
     "Medication changes, illness episodes and cycle phases for chart marks, read from the timeline lanes; no model text.",
   "src/app/api/insights/pulse/intraday/route.ts":
     "The day's pulse shape, a core vital.",
+  "src/app/api/insights/intraday/route.ts":
+    "One day's SpO2 or HRV readings, no model text.",
   "src/app/api/insights/patterns/route.ts": "Stored correlation statistics.",
   "src/app/api/insights/patterns/[id]/route.ts":
     "Dismissing a stored correlation.",

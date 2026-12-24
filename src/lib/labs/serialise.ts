@@ -31,6 +31,11 @@
  *    `sourceReferenceText` (that would put two units in one statement): it
  *    travels as `printedReferenceText`, in `sourceUnit`.
  *
+ * The number travels with its unit. `resolveLabReading` is the one place a
+ * row's stored figure is put on its marker's scale (or, when its unit does not
+ * convert, kept in its own unit without the marker's band), so no surface
+ * prints a stored number beside a unit it is not in.
+ *
  * `referenceOrigin` names which window is in force and
  * `referenceDivergesFromCatalog` flags the case a reader must be told about.
  * Every value is resolved server-side; neither client recomputes a range,
@@ -47,7 +52,14 @@ import {
   resolveEffectiveReferenceRange,
   type EffectiveReferenceRange,
   type ReferenceRangeOrigin,
+  type ReferenceRangeStatus,
 } from "@/lib/labs/reference-range";
+import {
+  convertLabRange,
+  convertLabValue,
+  type MarkerUnitFactor,
+} from "@/lib/labs/unit-conversion/convert";
+import { sameLabUnit } from "@/lib/labs/unit-normalise";
 
 /** The minimal biomarker shape the resolver needs (no encrypted context). */
 export interface ResolvedBiomarker {
@@ -58,7 +70,13 @@ export interface ResolvedBiomarker {
   upperBound: number | null;
   panel: string | null;
   /** Which analyte the marker is (catalog slug or registry-only key), if known. */
-  analyteKey?: string | null;
+  analyteKey: string | null;
+  /**
+   * The further units the person gave the marker, with their factors. A reader
+   * that has them at hand passes them; the others lose nothing, because
+   * setting a factor rewrites the stored readings (`marker-unit-reconvert.ts`).
+   */
+  units?: readonly MarkerUnitFactor[];
 }
 
 /** The lab-result row shape the resolver reads (Prisma row subset). */
@@ -106,34 +124,6 @@ export type LabFieldRow = Pick<
   | "biomarkerId"
 >;
 
-/**
- * The Prisma `select` for everything `resolveLabFields` reads, the linked
- * marker's current band included. A surface that judges a reading spreads it
- * rather than picking the row's stamped `referenceLow` / `referenceHigh` alone.
- */
-export const LAB_FIELDS_SELECT = {
-  analyte: true,
-  unit: true,
-  panel: true,
-  referenceLow: true,
-  referenceHigh: true,
-  sourceReferenceLow: true,
-  sourceReferenceHigh: true,
-  sourceReferenceText: true,
-  sourceUnit: true,
-  biomarkerId: true,
-  biomarker: {
-    select: {
-      id: true,
-      name: true,
-      unit: true,
-      lowerBound: true,
-      upperBound: true,
-      panel: true,
-    },
-  },
-} as const;
-
 /** What every lab surface reads off a row: identity, unit, and one window. */
 export interface ResolvedLabFields {
   analyte: string;
@@ -171,10 +161,11 @@ export interface ResolvedLabFields {
  *  2. The window in force: the reading's printed source range wins over the
  *     catalog band, through `resolveEffectiveReferenceRange`.
  *
- * Every lab surface calls this, so the window a reading is judged against is
- * the same on the API, the doctor report, insights, the coach, MCP and FHIR.
+ * Not exported: the unit it names is the marker's, and the stored number is
+ * not always in it. Every reader goes through `resolveLabReading`, which
+ * returns the number together with the unit and the window it belongs to.
  */
-export function resolveLabFields(
+function resolveLabFields(
   row: LabFieldRow,
   biomarker: ResolvedBiomarker | null | undefined,
 ): ResolvedLabFields {
@@ -218,6 +209,161 @@ export function resolveLabFields(
   };
 }
 
+/** The columns `resolveLabReading` needs off a lab row. */
+export type LabReadingRow = LabFieldRow & Pick<LabRow, "value" | "sourceValue">;
+
+/**
+ * The columns `resolveLabReading` reads off a row and its marker, as a Prisma
+ * `select`, so a reader cannot leave out the one that makes a conversion
+ * possible (`analyteKey`).
+ */
+export const LAB_READING_SELECT = {
+  analyte: true,
+  panel: true,
+  value: true,
+  unit: true,
+  referenceLow: true,
+  referenceHigh: true,
+  sourceReferenceLow: true,
+  sourceReferenceHigh: true,
+  sourceReferenceText: true,
+  sourceUnit: true,
+  sourceValue: true,
+  biomarkerId: true,
+  biomarker: {
+    select: {
+      id: true,
+      name: true,
+      unit: true,
+      lowerBound: true,
+      upperBound: true,
+      panel: true,
+      analyteKey: true,
+    },
+  },
+} as const;
+
+/** One reading as every lab surface shows it: the number with its unit. */
+export interface ResolvedLabReading extends ResolvedLabFields {
+  /** The number in `unit`; null for a qualitative reading. */
+  value: number | null;
+  /** The verdict of `value` against `effectiveRange`. */
+  rangeStatus: ReferenceRangeStatus;
+  /** True when `value` is a conversion of what the report printed. */
+  converted: boolean;
+  /** The value and unit the report printed; both null when not converted. */
+  sourceValue: number | null;
+  sourceUnit: string | null;
+  /**
+   * False for a linked numeric reading stored in a unit that does not convert
+   * into its marker's: `value` and `unit` are then the row's own and the
+   * marker's band is not applied. A series in the marker's unit leaves it out.
+   */
+  onMarkerScale: boolean;
+}
+
+/**
+ * `value`, stored in `unit`, on the marker's scale: converted when the units
+ * differ and the registry or the marker's own factors have the pair, null when
+ * they do not. The one rule
+ * for a bare number; `resolveLabReading` applies it to a whole row.
+ */
+export function labValueOnMarkerScale(
+  value: number,
+  unit: string,
+  marker: Pick<ResolvedBiomarker, "unit" | "analyteKey" | "units">,
+): number | null {
+  if (sameLabUnit(unit, marker.unit)) return value;
+  const converted = convertLabValue({
+    analyteKey: marker.analyteKey,
+    value,
+    from: unit,
+    to: marker.unit,
+    markerUnits: marker.units,
+  });
+  return converted.ok ? converted.value : null;
+}
+
+/**
+ * Resolve a lab row to the reading every surface shows: name, panel, the
+ * number, its unit, the window it is judged against and the verdict, all in
+ * one unit.
+ *
+ * Every write stores a reading in its marker's unit, but an older one may
+ * still carry another (the backfill linked a group under the unit of its
+ * newest reading). Such a row is converted into the marker's unit through the
+ * unit-conversion registry, its printed window with it, and reports the
+ * stored figure as what was printed. When the pair does not convert, the row
+ * keeps its own number and unit and is judged only against the window its
+ * report printed: the marker's band is in another unit and would give a
+ * verdict about a number nobody measured.
+ */
+export function resolveLabReading(
+  row: LabReadingRow,
+  biomarker: ResolvedBiomarker | null | undefined,
+): ResolvedLabReading {
+  if (
+    !biomarker ||
+    row.value === null ||
+    sameLabUnit(row.unit, biomarker.unit)
+  ) {
+    return asReading(resolveLabFields(row, biomarker), row.value, row, true);
+  }
+  const value = labValueOnMarkerScale(row.value, row.unit, biomarker);
+  if (value === null) {
+    const ownScale = {
+      ...biomarker,
+      unit: row.unit,
+      lowerBound: null,
+      upperBound: null,
+    };
+    return asReading(resolveLabFields(row, ownScale), row.value, row, false);
+  }
+  // The printed window is in the row's unit; it moves with the value or is
+  // dropped (the marker's own band then judges the reading). Its text stays in
+  // the unit it was printed in, which `sourceUnit` names.
+  const printed = convertLabRange({
+    analyteKey: biomarker.analyteKey,
+    low: row.sourceReferenceLow,
+    high: row.sourceReferenceHigh,
+    from: row.unit,
+    to: biomarker.unit,
+    markerUnits: biomarker.units,
+  });
+  const printedAs = conversionFields(row);
+  const source = printedAs.converted
+    ? printedAs
+    : { sourceValue: row.value, sourceUnit: row.unit.trim() };
+  const fields = resolveLabFields(
+    {
+      ...row,
+      sourceReferenceLow: printed.ok ? printed.low : null,
+      sourceReferenceHigh: printed.ok ? printed.high : null,
+      sourceUnit: source.sourceUnit,
+    },
+    biomarker,
+  );
+  return asReading(fields, value, source, true);
+}
+
+function asReading(
+  fields: ResolvedLabFields,
+  value: number | null,
+  source: Pick<LabRow, "sourceValue" | "sourceUnit">,
+  onMarkerScale: boolean,
+): ResolvedLabReading {
+  const conversion = conversionFields(source);
+  return {
+    ...fields,
+    value,
+    rangeStatus: classifyAgainstEffectiveRange(value, fields.effectiveRange),
+    converted: conversion.converted,
+    sourceValue: conversion.sourceValue,
+    sourceUnit: conversion.sourceUnit,
+    onMarkerScale,
+  };
+}
+
 /**
  * Serialise a lab row to the list DTO — never echoes the encrypted note bytes
  * (only the `hasNote` flag) and resolves name/unit/range server-side.
@@ -226,19 +372,18 @@ export function serialiseLabResult(
   row: LabRow,
   biomarker?: ResolvedBiomarker | null,
 ) {
-  const resolved = resolveLabFields(row, biomarker);
-  const conversion = conversionFields(row);
+  const resolved = resolveLabReading(row, biomarker);
   return {
     id: row.id,
     biomarkerId: row.biomarkerId,
     panel: resolved.panel,
     analyte: resolved.analyte,
-    value: row.value,
+    value: resolved.value,
     valueText: row.valueText,
     unit: resolved.unit,
-    converted: conversion.converted,
-    sourceValue: conversion.sourceValue,
-    sourceUnit: conversion.sourceUnit,
+    converted: resolved.converted,
+    sourceValue: resolved.sourceValue,
+    sourceUnit: resolved.sourceUnit,
     referenceLow: resolved.referenceLow,
     referenceHigh: resolved.referenceHigh,
     catalogReferenceLow: resolved.catalogReferenceLow,
@@ -254,10 +399,7 @@ export function serialiseLabResult(
     hasNote: row.noteEncrypted !== null,
     // A qualitative row has no number to place against bounds, so it reports
     // the neutral "unknown" rather than a fabricated in/out verdict.
-    rangeStatus: classifyAgainstEffectiveRange(
-      row.value,
-      resolved.effectiveRange,
-    ),
+    rangeStatus: resolved.rangeStatus,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -286,19 +428,18 @@ export function serialiseLabResultDetail(
   biomarker: ResolvedBiomarker | null | undefined,
   note: string | null,
 ) {
-  const resolved = resolveLabFields(row, biomarker);
-  const conversion = conversionFields(row);
+  const resolved = resolveLabReading(row, biomarker);
   return {
     id: row.id,
     biomarkerId: row.biomarkerId,
     panel: resolved.panel,
     analyte: resolved.analyte,
-    value: row.value,
+    value: resolved.value,
     valueText: row.valueText,
     unit: resolved.unit,
-    converted: conversion.converted,
-    sourceValue: conversion.sourceValue,
-    sourceUnit: conversion.sourceUnit,
+    converted: resolved.converted,
+    sourceValue: resolved.sourceValue,
+    sourceUnit: resolved.sourceUnit,
     referenceLow: resolved.referenceLow,
     referenceHigh: resolved.referenceHigh,
     catalogReferenceLow: resolved.catalogReferenceLow,
@@ -312,10 +453,7 @@ export function serialiseLabResultDetail(
     takenAt: row.takenAt.toISOString(),
     source: row.source,
     note,
-    rangeStatus: classifyAgainstEffectiveRange(
-      row.value,
-      resolved.effectiveRange,
-    ),
+    rangeStatus: resolved.rangeStatus,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };

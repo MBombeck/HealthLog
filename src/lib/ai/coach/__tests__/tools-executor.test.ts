@@ -7,6 +7,19 @@
 import { DEFAULT_UNIT_PREFERENCES } from "@/lib/measurements/display-transform";
 import { describe, expect, it, vi, beforeEach, onTestFinished } from "vitest";
 
+// Nothing is kept from models on this record (`model-exclusions.ts`); the
+// exclusion rule has its own guard.
+vi.mock("@/lib/ai/coach/history-reach-read", async (importOriginal) => {
+  const { NO_MODEL_EXCLUSIONS } = await import("@/lib/ai/model-exclusions");
+  return {
+    ...(await importOriginal<
+      typeof import("@/lib/ai/coach/history-reach-read")
+    >()),
+    readCoachExclusions: async () => new Set(),
+    readModelExclusions: async () => NO_MODEL_EXCLUSIONS,
+  };
+});
+
 // The labs module is on unless a test switches it off.
 const { labsModule } = vi.hoisted(() => ({ labsModule: { on: true } }));
 vi.mock("@/lib/ai/coach/tools/measurement-sample", () => ({

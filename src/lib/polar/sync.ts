@@ -58,10 +58,8 @@ import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import type { SyncWriteResult } from "@/lib/outcome/written-outcome";
 import { maybeEnqueueMorningRefresh } from "@/lib/daily/morning-refresh-trigger";
 import type { InsertedMeasurementArrivalRow } from "@/lib/arrivals/measurement-emit";
-import {
-  MeasurementReconciliationError,
-  reconcileExternalMeasurements,
-} from "@/lib/measurements/reconcile-external-measurement";
+import { reconcileExternalMeasurements } from "@/lib/measurements/reconcile-external-measurement";
+import { MeasurementReconciliationError } from "@/lib/measurements/reconcile-contract";
 import { verdictChangedRows } from "@/lib/measurements/reconcile-rules";
 import {
   fetchActivities,

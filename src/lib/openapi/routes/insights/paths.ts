@@ -48,6 +48,7 @@ import {
   ecgIngestRequest,
   ecgIngestResponse,
   ecgDetailQuery,
+  insightsPresenceQuery,
   ecgDetailResponse,
   rhythmEventsResponse,
   analyticsQuery,
@@ -71,6 +72,8 @@ import {
   glp1TimelineResponse,
   intradayPulseQuery,
   intradayPulseResponse,
+  intradayVitalQuery,
+  intradayVitalResponse,
   scoreHistoryQuery,
   scoreHistoryResponse,
 } from "./schemas";
@@ -139,8 +142,9 @@ export const insightsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
     get: {
       tags: ["Insights"],
       summary: "Which Insights pages have data",
+      requestParams: { query: insightsPresenceQuery },
       description:
-        "What the Insights tab strip gates its pills on, for the record on screen: the reading count per measurement type (after the record's module switches) and whether the record has mood entries in the last 90 days, a tracked scheduled medication, workouts and ECG recordings. A flag whose module is off is false. Counts and flags only; each page reads its own data. No provider is called and no AI switch refuses it. Delegable at read level over the whole record. Cookie or Bearer auth.",
+        "What the Insights tab strip gates its pills on, for the record on screen: the reading count per measurement type (after the record's module switches) and whether the record has mood entries in the last 90 days, a tracked scheduled medication, workouts, ECG recordings, a device recovery score and something due in preventive care. The dashboard's data-backed cards read the same answer. A page flag whose module is off is false. `?detail=1` adds `records` (which record sections hold an entry, for the report picker) and `scores` (whether each HealthLog score ever had a value, for the score pages); those, ECG and preventive care are read whatever the module switches say. Counts and flags only; each page reads its own data. No provider is called and no AI switch refuses it. Delegable at read level over the whole record. Cookie or Bearer auth.",
       responses: {
         "200": {
           description: "The presence answer.",
@@ -541,6 +545,31 @@ export const insightsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       },
     },
   },
+  "/api/insights/intraday": {
+    get: {
+      tags: ["Insights"],
+      summary: "One day's intraday SpO2 or HRV readings",
+      description:
+        "The day's SpO2 or HRV readings in ten-minute buckets, the read behind the intraday chart on the SpO2 and HRV pages: the pulse day read without its baseline and tension window. A day outside the dense-retention window reads back at the hourly grain; `resolution` says which. HRV charts the measure with more samples that day, the account's measure (the one `hrvMeasure` names) on a tie, never a mix, and `type` names the one read. RMSSD belongs to the recovery module and is not read while that module is off, so the answer is then an empty day. `date` is strict: anything but a `YYYY-MM-DD` literal, or an unknown `kind`, is a 422. No AI on the path. Delegable at MANAGE level over the whole record. Cookie or Bearer auth.",
+      requestParams: { query: intradayVitalQuery },
+      responses: {
+        ...recordRefusal(),
+        "200": {
+          description:
+            "The day's series. `Cache-Control: private, no-store`, like every API answer.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                intradayVitalResponse,
+                "IntradayVitalEnvelope",
+              ),
+            },
+          },
+        },
+        ...stdResponses,
+      },
+    },
+  },
   "/api/insights/pulse/intraday": {
     get: {
       tags: ["Insights"],
@@ -571,7 +600,7 @@ export const insightsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Insights"],
       summary: "Read the account's AI-provider settings",
       description:
-        "Returns the account's own provider connection state and privacy mode alongside PRESENCE-ONLY flags for the operator's shared key and shared ChatGPT connection. No key, token or account id is ever on this wire. Cookie or Bearer auth; the caller is always resolved as themselves, so this read cannot be delegated to a shared record.",
+        "Returns the account's own provider connection state and the briefing's privacy mode alongside PRESENCE-ONLY flags for the operator's shared key and shared ChatGPT connection. No key, token or account id is ever on this wire. Cookie or Bearer auth; the caller is always resolved as themselves, so this read cannot be delegated to a shared record.",
       responses: {
         "200": {
           description: "The settings.",
@@ -589,7 +618,7 @@ export const insightsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
     },
     put: {
       tags: ["Insights"],
-      summary: "Update the account's AI privacy mode",
+      summary: "Update what the briefing sends to the AI provider",
       description:
         "Writes `privacyMode` and nothing else. Changing it clears the cached insight text and its timestamp so the next generation runs under the new mode. The body is inspected key by key rather than Zod-parsed: an unknown key is ignored rather than refused, and a body that recognises nothing is refused with 422 `No changes` rather than answered as a no-op — so a client cannot tell a typo'd field name from a rejected value except by reading the message. Body capped at 64 KiB. Cookie or Bearer auth; not delegable.",
       requestBody: {

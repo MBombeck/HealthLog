@@ -70,6 +70,7 @@ for (const tz of ["Asia/Kolkata", "America/New_York"]) {
         },
       ],
       userTz: tz,
+      weekStart: 1,
       cutoff: new Date(now.getTime() - 30 * DAY_MS),
       recentCutoff: new Date(now.getTime() - 7 * DAY_MS),
       now,

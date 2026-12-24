@@ -6,6 +6,7 @@
 import { weightTargetFor } from "@/lib/cycle/pregnancy-context";
 import { ageInYears } from "@/lib/tz/date-only";
 import { prisma } from "@/lib/db";
+import { readDayValueReadings } from "@/lib/measurements/day-series-read";
 import { summarize } from "@/lib/analytics/trends";
 import type { DataPoint } from "@/lib/analytics/trends";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
@@ -47,7 +48,6 @@ import {
 } from "@/lib/insights/feature-blocks";
 import {
   computeHistoricalComparison,
-  canonicalSignalRows,
   computeSignalsOfDay,
   type SignalOfDay,
 } from "@/lib/insights/signals-of-day";
@@ -1123,10 +1123,10 @@ export async function extractFeatures(
     typeof sinceDays === "number" && sinceDays > 0
       ? new Date(now - sinceDays * 24 * 60 * 60 * 1000)
       : null;
-  // Newest-first, capped per type (`FEATURE_MEASUREMENT_ROW_CAP`), oldest
-  // first on return. A scoped read asks for its blocks' types only and each
-  // gets the rows the full read gives it. The all-time extremes come from
-  // `readAllTimeExtremes`, so the cap never relabels an extreme.
+  // Newest-first, capped per type (`FEATURE_MEASUREMENT_ROW_CAP`), each day of
+  // a ranked type narrowed to its ladder source, oldest first on return. A
+  // scoped read asks for its blocks' types only. The all-time extremes come
+  // from `readAllTimeExtremes`, so the cap never relabels an extreme.
   const rowTypes = only ? allTimeTypes : FEATURE_ROW_TYPES;
   const [measurements, span] = !needsMeasurementRows
     ? [[], { oldest: null, newest: null }]
@@ -1134,6 +1134,10 @@ export async function extractFeatures(
         readNewestRowsPerType(userId, rowTypes, {
           perTypeCap: FEATURE_MEASUREMENT_ROW_CAP,
           since: sinceCutoff,
+          ladder: {
+            priorityJson: user?.sourcePriorityJson ?? null,
+            timeZone: user?.timezone ?? DEFAULT_TIMEZONE,
+          },
         }).then((read) => read.rows),
         // The account's span, any type; capped rows shrink it to hours.
         readLiveMeasurementSpan(userId, sinceCutoff),
@@ -1446,14 +1450,9 @@ export async function extractFeatures(
     };
   }
 
-  // Sleep Duration
-  //
-  // SLEEP_DURATION is stored ONE ROW PER STAGE per night, so summarising the
-  // raw stage rows would average individual stages (and double-count a bare
-  // ASLEEP aggregate against its granular CORE/DEEP/REM twin). Route the
-  // feature block through the per-night dedup reconstruction — the same helper
-  // the dashboard / series / status path use — so `avg7` / `avg30` / `latest`
-  // are per-night TIME-ASLEEP totals in minutes, never stage averages.
+  // Sleep Duration: one row per stage, so the block reads the per-night
+  // reconstruction the dashboard and series use; `avg7` / `avg30` / `latest`
+  // are per-night time-asleep totals in minutes, never stage averages.
   const sleepData = byType("SLEEP_DURATION");
   if (sleepData.length > 0) {
     const [sleepTz, sleepPriority] = await Promise.all([
@@ -1479,8 +1478,12 @@ export async function extractFeatures(
     };
   }
 
-  // Activity Steps
-  const activityData = byType("ACTIVITY_STEPS");
+  // Activity Steps, one canonical day total a day (`day-series.ts`)
+  const activityData = await readDayValueReadings(
+    userId,
+    "ACTIVITY_STEPS",
+    byType("ACTIVITY_STEPS"),
+  );
   if (activityData.length > 0) {
     const summary = summarize(toDataPoints(activityData));
     features.activity = {
@@ -1640,13 +1643,9 @@ export async function extractFeatures(
   // v1.18.7 — "Signals of the day", from the in-memory rows; they feed the
   // briefing prompt and the content-hash gate. Today is the reader's own
   // calendar day, and each day reads its ladder-winning source, as the
-  // metric page does (`canonicalSignalRows`).
+  // metric page does (the bulk read's `ladder`).
   const signalTz = await resolveUserTimezone(userId);
-  const signalsOfDay = computeSignalsOfDay(
-    canonicalSignalRows(byType, user?.sourcePriorityJson ?? null, signalTz),
-    now,
-    signalTz,
-  );
+  const signalsOfDay = computeSignalsOfDay(byType, now, signalTz);
   if (signalsOfDay.length > 0) {
     features.signalsOfDay = signalsOfDay;
   }

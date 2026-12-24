@@ -17,7 +17,7 @@ import {
   customLookupOf,
   resolveVaccineEntry,
 } from "@/lib/vaccinations/resolve-vaccine-entry";
-import { LAB_FIELDS_SELECT, resolveLabFields } from "@/lib/labs/serialise";
+import { LAB_READING_SELECT, resolveLabReading } from "@/lib/labs/serialise";
 import { getEvent } from "@/lib/logging/context";
 import { decryptAllergyReaction } from "@/lib/doctor-report-helpers";
 import type { DoctorReportData } from "@/lib/doctor-report-types";
@@ -56,10 +56,8 @@ export async function loadLabResults(
     where: { userId, takenAt: { gte: start, lte: end }, deletedAt: null },
     orderBy: { takenAt: "asc" },
     select: {
-      ...LAB_FIELDS_SELECT,
-      value: true,
+      ...LAB_READING_SELECT,
       valueText: true,
-      sourceValue: true,
       takenAt: true,
     },
   });
@@ -76,17 +74,16 @@ export async function loadLabResults(
       ? `bm:${r.biomarkerId}`
       : `analyte:${r.analyte.toLowerCase()}`;
     const prev = byAnalyte.get(key);
-    // The marker's current band, the reading's own report window first: the
-    // window the app and the API show for the same reading.
-    const fields = resolveLabFields(r, r.biomarker);
-    const range = fields.effectiveRange;
+    // The number, unit and window the app and the API show for the reading.
+    const reading = resolveLabReading(r, r.biomarker);
+    const range = reading.effectiveRange;
     byAnalyte.set(key, {
-      panel: fields.panel,
-      analyte: fields.analyte,
-      value: r.value,
+      panel: reading.panel,
+      analyte: reading.analyte,
+      value: reading.value,
       valueText: r.valueText,
-      unit: fields.unit,
-      sourceValue: r.sourceValue,
+      unit: reading.unit,
+      sourceValue: reading.sourceValue,
       referenceLow: range.low,
       referenceHigh: range.high,
       catalogReferenceLow: range.catalogLow,
@@ -258,7 +255,10 @@ export async function loadTreatmentSeriesReport(
       endedOn: true,
       prescriber: { select: { name: true } },
       performer: { select: { name: true } },
-      episode: { select: { label: true, deletedAt: true } },
+      conditionLinks: {
+        orderBy: { createdAt: "asc" },
+        select: { episode: { select: { label: true, deletedAt: true } } },
+      },
     },
   });
   if (rows.length === 0) return null;
@@ -309,10 +309,9 @@ export async function loadTreatmentSeriesReport(
         prescriberName: row.prescriber?.name ?? null,
         performerName: row.performer?.name ?? null,
         // A condition the person deleted is not named in a clinical document.
-        conditionLabel:
-          row.episode && row.episode.deletedAt === null
-            ? row.episode.label
-            : null,
+        conditionLabels: row.conditionLinks
+          .filter((link) => link.episode.deletedAt === null)
+          .map((link) => link.episode.label),
       },
     ];
   });
@@ -393,6 +392,7 @@ export async function loadImmunizations(
       antigenSlug: true,
       vaccineName: true,
       lotNumber: true,
+      lotExpiresOn: true,
       seriesDoses: true,
       doseNumber: true,
       site: true,
@@ -424,6 +424,7 @@ export async function loadImmunizations(
     vaccineName:
       row.vaccineName ?? resolveVaccineEntry(row, customs)?.name ?? null,
     lotNumber: row.lotNumber,
+    lotExpiresOn: row.lotExpiresOn ? dateOnlyKey(row.lotExpiresOn) : null,
     site: row.site,
     practitionerName: row.practitioner?.name ?? null,
     series: (series.get(row.id) ?? []).map((position) => ({
