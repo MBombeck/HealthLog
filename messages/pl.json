@@ -15014,7 +15014,7 @@
     },
     "records": {
       "loading": "Przeszukiwanie twoich wpisów…",
-      "empty": "Brak wyników w twoich wpisach dla „{query}”.",
+      "empty": "Brak wyników dla „{query}”.",
       "error": "Nie udało się przeszukać twoich wpisów. Spróbuj ponownie za chwilę.",
       "truncated": "Przeszukano tylko najnowsze wpisy.",
       "kind": {

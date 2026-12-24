@@ -15014,7 +15014,7 @@
     },
     "records": {
       "loading": "Pesquisando seus registros…",
-      "empty": "Nada nos seus registros para “{query}”.",
+      "empty": "Nenhum resultado para “{query}”.",
       "error": "Não foi possível pesquisar seus registros. Tente novamente em instantes.",
       "truncated": "Apenas as entradas mais recentes foram pesquisadas.",
       "kind": {

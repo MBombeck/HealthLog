@@ -15014,7 +15014,7 @@
     },
     "records": {
       "loading": "Searching your records…",
-      "empty": "Nothing in your records for “{query}”.",
+      "empty": "No matches for “{query}”.",
       "error": "Your records could not be searched. Try again in a moment.",
       "truncated": "Only the most recent entries were searched.",
       "kind": {

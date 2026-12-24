@@ -15014,7 +15014,7 @@
     },
     "records": {
       "loading": "Deine Einträge werden durchsucht…",
-      "empty": "Nichts in deinen Einträgen für „{query}“.",
+      "empty": "Keine Treffer für „{query}“.",
       "error": "Deine Einträge konnten nicht durchsucht werden. Versuch es gleich noch einmal.",
       "truncated": "Nur die neuesten Einträge wurden durchsucht.",
       "kind": {

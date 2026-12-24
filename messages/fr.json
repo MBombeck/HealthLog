@@ -15014,7 +15014,7 @@
     },
     "records": {
       "loading": "Recherche dans votre dossier…",
-      "empty": "Rien dans votre dossier pour « {query} ».",
+      "empty": "Aucun résultat pour « {query} ».",
       "error": "Votre dossier n’a pas pu être parcouru. Réessayez dans un instant.",
       "truncated": "Seules les entrées les plus récentes ont été parcourues.",
       "kind": {

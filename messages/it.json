@@ -15014,7 +15014,7 @@
     },
     "records": {
       "loading": "Ricerca nei tuoi dati…",
-      "empty": "Niente nei tuoi dati per «{query}».",
+      "empty": "Nessun risultato per «{query}».",
       "error": "Non è stato possibile cercare nei tuoi dati. Riprova tra un momento.",
       "truncated": "Sono state cercate solo le voci più recenti.",
       "kind": {
