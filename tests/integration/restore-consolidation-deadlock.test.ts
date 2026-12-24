@@ -32,7 +32,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { getPrismaClient, truncateAllTables } from "./setup";
-import { acceptingBoss } from "./restore-job-driver";
+import { startRestoreJob } from "./restore-job-driver";
 
 const OWNER = "restore-deadlock-owner";
 const DAY = "2026-01-10";
@@ -112,30 +112,6 @@ async function seedAccountWithBackup(): Promise<string> {
   return id;
 }
 
-async function startRestore(backupId: string) {
-  const prisma = getPrismaClient();
-  const jobs = await import("@/lib/jobs/backup-restore");
-  const { storedBackupIdentity, STORED_BACKUP_SELECT } =
-    await import("@/lib/export/stored-backup");
-  const backup = await prisma.dataBackup.findUniqueOrThrow({
-    where: { id: backupId },
-    select: STORED_BACKUP_SELECT,
-  });
-  const admitted = await jobs.admitBackupRestore({
-    userId: OWNER,
-    actorUserId: OWNER,
-    backupId,
-    backupDigest: jobs.backupDigest(storedBackupIdentity(backup)),
-    restoreInstanceSettings: false,
-    boss: acceptingBoss,
-  });
-  if (!admitted.admitted) throw new Error("restore not admitted");
-  return {
-    jobId: admitted.jobId,
-    done: jobs.runBackupRestoreJob(admitted.jobId),
-  };
-}
-
 /** Wait until a backend sits in the trigger's sleep. */
 async function untilHeldInTrigger() {
   const prisma = getPrismaClient();
@@ -179,7 +155,7 @@ describe("restore against a running consolidation (#1031)", () => {
       (error: unknown) => ({ ok: false as const, error }),
     );
     await untilHeldInTrigger();
-    const restore = await startRestore(backupId);
+    const restore = await startRestoreJob(OWNER, backupId);
 
     const [folded] = await Promise.all([consolidation, restore.done]);
     const { readBackupRestoreJob } =

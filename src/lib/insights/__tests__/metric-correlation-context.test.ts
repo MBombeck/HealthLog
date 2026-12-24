@@ -43,6 +43,17 @@ vi.mock("@/lib/insights/correlation-patterns", () => ({
 import { prisma } from "@/lib/db";
 import { getRelevantCorrelationsForMetric } from "../metric-correlation-context";
 
+const serveRows = (
+  rows: ReadonlyArray<{ type: string; value: number; measuredAt: Date }>,
+) => vi.mocked(prisma.measurement.findMany).mockResolvedValue(rows as never);
+
+/** The account row, with what the person keeps from models. */
+const serveUser = (excludeMetrics: string[]) =>
+  vi.mocked(prisma.user.findUnique).mockResolvedValue({
+    timezone: "Europe/Berlin",
+    coachPrefsJson: { excludeMetrics },
+  } as never);
+
 beforeEach(() => {
   vi.resetAllMocks();
   moduleMap.value = {};
@@ -98,7 +109,7 @@ describe("getRelevantCorrelationsForMetric", () => {
         measuredAt: next,
       });
     }
-    vi.mocked(prisma.measurement.findMany).mockResolvedValue(rows as never);
+    serveRows(rows);
 
     const out = await getRelevantCorrelationsForMetric(
       "u-1",
@@ -138,7 +149,7 @@ describe("getRelevantCorrelationsForMetric", () => {
         measuredAt: new Date(base.getTime() + (d + 1) * 86_400_000),
       });
     }
-    vi.mocked(prisma.measurement.findMany).mockResolvedValue(rows as never);
+    serveRows(rows);
 
     const on = await getRelevantCorrelationsForMetric("u-1", "WEIGHT", "en");
     expect(on.length).toBeGreaterThan(0);
@@ -146,6 +157,41 @@ describe("getRelevantCorrelationsForMetric", () => {
     moduleMap.value = { glucose: false };
     const off = await getRelevantCorrelationsForMetric("u-1", "WEIGHT", "en");
     expect(off).toEqual([]);
+  });
+
+  it("never names a measure the person keeps from models", async () => {
+    // Daylight today tracks tomorrow's sleep and weight; the daylight card
+    // cites both until weight is deselected.
+    const rows: Array<{ type: string; value: number; measuredAt: Date }> = [];
+    const base = new Date("2026-01-01T12:00:00Z");
+    for (let d = 0; d < 60; d++) {
+      const daylight = 30 + (d % 10) * 6;
+      const next = new Date(base.getTime() + (d + 1) * 86_400_000);
+      rows.push(
+        {
+          type: "TIME_IN_DAYLIGHT",
+          value: daylight,
+          measuredAt: new Date(base.getTime() + d * 86_400_000),
+        },
+        {
+          type: "RESTING_HEART_RATE",
+          value: 90 - daylight * 0.4,
+          measuredAt: next,
+        },
+        { type: "WEIGHT", value: 60 + daylight * 0.1, measuredAt: next },
+      );
+    }
+    serveRows(rows);
+    const cited = async () =>
+      (await getRelevantCorrelationsForMetric("u-1", "TIME_IN_DAYLIGHT", "en"))
+        .map((c) => c.interpretation.toLowerCase())
+        .join("\n");
+    expect(await cited()).toContain("weight");
+
+    serveUser(["weight"]);
+    const after = await cited();
+    expect(after).toContain("resting heart rate");
+    expect(after).not.toContain("weight");
   });
 
   it("is best-effort: a DB failure resolves to [] rather than throwing", async () => {

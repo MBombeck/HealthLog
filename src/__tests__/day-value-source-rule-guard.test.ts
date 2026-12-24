@@ -44,6 +44,10 @@
  *      the headline's job: `readLatestCanonical`. A lookup filtered to one
  *      source is that producer's own row and passes.
  *
+ *   5. No `measurement.aggregate(...)` in `src/lib` or `src/app` averages or
+ *      sums a value without a `source` filter: that blends every device, and
+ *      arm 2 passes it in a file that applies the rule elsewhere.
+ *
  * Comments are stripped before matching, the matchers are whitespace-tolerant,
  * and floors fail the guard if any arm stops finding anything. The planted
  * cases run each matcher over an offender. It is a tripwire, not a proof: arm
@@ -449,6 +453,51 @@ describe("no latest-reading lookup of a ranked type bypasses the headline", () =
       orderBy: { measuredAt: "desc" },
     });`;
     expect(findFirstCalls(planted).map(newestOfRankedType)).toEqual([
+      true,
+      false,
+      false,
+    ]);
+  });
+});
+
+/** Arm 5: the argument text of every `measurement.aggregate(` call. */
+function aggregateCalls(code: string): string[] {
+  return [...code.matchAll(/\.measurement\s*\.\s*aggregate\s*\(/g)].map(
+    (m) => callArgs(code.slice(m.index), "aggregate")[0] ?? "",
+  );
+}
+
+/** Whether an aggregate folds values of every source into one figure. */
+function foldsEverySource(args: string): boolean {
+  return /\b_(?:avg|sum):/.test(args) && !/\bsource:/.test(args);
+}
+
+describe("no aggregate averages a value over every source", () => {
+  const calls = files.flatMap((rel) =>
+    aggregateCalls(code.get(rel)!).map((args) => ({ file: rel, args })),
+  );
+
+  it("finds the aggregates at all", () => {
+    expect(calls.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("reads a window's mean through a canonical-source reader", () => {
+    expect(
+      calls.filter((c) => foldsEverySource(c.args)).map((c) => c.file),
+    ).toEqual([]);
+  });
+
+  it("the matcher catches a planted mean of every source", () => {
+    const planted = `const a = await prisma.measurement.aggregate({
+      where: { userId, type, deletedAt: null, measuredAt },
+      _avg: { value: true },
+    });
+    const b = await prisma.measurement.aggregate({
+      where: { userId, type, source: "COMPUTED" },
+      _avg: { value: true },
+    });
+    const c = await prisma.measurement.aggregate({ where: { userId }, _min: { value: true } });`;
+    expect(aggregateCalls(planted).map(foldsEverySource)).toEqual([
       true,
       false,
       false,

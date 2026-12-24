@@ -23,7 +23,11 @@
  *   3. every admin-only exemption names a real model that the per-account wipe
  *      DOES delete, so the entry is a deliberate subtraction rather than a
  *      stale name nobody re-read;
- *   4. the route carries no table list of its own — it iterates the plan.
+ *   4. the route carries no table list of its own — it iterates the plan;
+ *   5. every wiped model that can hold a row of no account is named in
+ *      `WIPE_CATALOGUE_MODELS`, which keeps those rows, or has an eraser that
+ *      takes them on purpose. The wipe deleted the built-in mood tags and
+ *      cycle symptoms, which only a migration ever inserts, for every account.
  *
  * Its honest limit is the same as its sibling's: it proves classification, not
  * judgement. It cannot tell that a model was excused for a bad reason, only
@@ -33,23 +37,31 @@
  *
  * Mutation check: remove any entry from `WIPE_MODELS` and this goes red naming
  * that model as unclassified; put an inline `tx.measurement.deleteMany({})`
- * back into the route and rule 4 goes red naming it.
+ * back into the route and rule 4 goes red naming it; remove `CycleSymptom`
+ * from `WIPE_CATALOGUE_MODELS` and rule 5 goes red naming it.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 
 import {
   parseWipeSchema,
   reachedByCascade,
 } from "@/__tests__/helpers/wipe-schema-shape";
 import {
+  resolveGlobalWipeDelegate,
+  WIPE_ERASERS,
+} from "@/lib/data-wipe/wipe-delegates";
+import {
   ADMIN_WIPE_EXEMPT,
   ADMIN_WIPE_MODELS,
   INSTANCE_SCOPED,
+  WIPE_CATALOGUE_MODELS,
   WIPE_EXEMPT,
   WIPE_MODELS,
+  WIPE_OWNER_FIELDS,
+  wipeDelegateKey,
 } from "@/lib/data-wipe/wipe-plan";
 
 const ROUTE = join(
@@ -139,6 +151,37 @@ describe("admin data-wipe completeness", () => {
         reason.length,
         `ADMIN_WIPE_EXEMPT.${name} needs a real reason`,
       ).toBeGreaterThan(30);
+    }
+  });
+
+  it("keeps the rows of no account in every wiped model that can hold one", async () => {
+    const ownerless = ADMIN_WIPE_MODELS.filter((name) => {
+      const owners = WIPE_OWNER_FIELDS[name] ?? ["userId"];
+      const optional = models.get(name)!.optionalScalars;
+      return owners.every((field) => optional.includes(field));
+    });
+    // A parser that stopped seeing optional columns would find nothing.
+    expect(ownerless).toContain("AuditLog");
+
+    expect(
+      ownerless.filter((name) => !WIPE_ERASERS[name]).sort(),
+      "a wiped model whose owner column is optional can hold rows that belong " +
+        "to every account (a seeded catalogue). Name it in " +
+        "WIPE_CATALOGUE_MODELS, or give it an eraser if those rows have to go.",
+    ).toEqual([...WIPE_CATALOGUE_MODELS].sort());
+
+    for (const name of ADMIN_WIPE_MODELS) {
+      if (WIPE_ERASERS[name]) continue;
+      const deleteMany = vi.fn(async () => ({ count: 0 }));
+      await resolveGlobalWipeDelegate(
+        { [wipeDelegateKey(name)]: { deleteMany } },
+        name,
+      ).deleteMany({});
+      expect(deleteMany, name).toHaveBeenCalledExactlyOnceWith({
+        where: WIPE_CATALOGUE_MODELS.includes(name)
+          ? { userId: { not: null } }
+          : {},
+      });
     }
   });
 
