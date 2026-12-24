@@ -202,7 +202,10 @@ export function PractitionerList({ enabled = true }: { enabled?: boolean }) {
       <PageHeader
         title={t("practitioners.title")}
         backLink={{ href: VISITS, label: t("encounters.sectionTitle") }}
-        actions={addButton}
+        // The empty state carries the add action, so the header has none then.
+        actions={
+          list.isSuccess && !debounced && rows.length === 0 ? null : addButton
+        }
       />
 
       <FilterBarSearch

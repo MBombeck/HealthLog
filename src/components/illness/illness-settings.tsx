@@ -37,13 +37,15 @@ export function IllnessSettings() {
   const reorderItems: ReorderItem[] = ordered.map((e) => ({
     id: e.id,
     name: e.label,
-    secondary: `${t(`illness.type.${e.type}`)} · ${
+    secondary: [
+      t(`illness.type.${e.type}`),
       e.resolvedAt
         ? t("illness.status.recovered")
         : e.lifecycle === "CHRONIC_ONGOING"
           ? t("illness.status.ongoing")
-          : t("illness.status.active")
-    } · ${fmt.dateShortSmart(new Date(e.onsetAt))}`,
+          : t("illness.status.active"),
+      fmt.dateShortSmart(new Date(e.onsetAt)),
+    ].join(", "),
   }));
 
   return (

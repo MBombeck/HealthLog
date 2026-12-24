@@ -173,7 +173,7 @@ describe("<InventorySection> — item-row dates", () => {
     );
     expect(html).toContain("Geöffnet 12.06.2026");
     expect(html).toContain(`Haltbar bis ${FUTURE_EXPIRY_DE}`);
-    expect(html).toContain("<span>·</span>");
+    expect(html).toContain("12.06.2026,");
   });
 
   it("shows no date line when neither date is recorded", () => {

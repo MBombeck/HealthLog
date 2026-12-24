@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ListRow } from "@/components/ui/list-row";
 import { formatBytes } from "@/lib/format/bytes";
 import { useInstant } from "@/hooks/use-instant";
-import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { useTranslations } from "@/lib/i18n/context";
 import type { BackupRow } from "@/types/backups";
 
 import { RestoreRowDialog } from "./restore-dialog";
@@ -175,7 +175,7 @@ export function BackupRowsCards({
             </div>
             <p className="text-muted-foreground text-xs">
               {t("admin.section.backups.colSize")}:{" "}
-              {formatBytes(row.sizeBytes, locale)} · {instant(row.createdAt)}
+              {formatBytes(row.sizeBytes, locale)}, {instant(row.createdAt)}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <BackupRowActions row={row} {...actions} />
