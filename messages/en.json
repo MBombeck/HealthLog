@@ -11144,7 +11144,6 @@
       "refLowLabel": "Reference low",
       "refHighLabel": "Reference high",
       "newBiomarker": "New biomarker, will be created",
-      "linksExisting": "Links to existing {name}",
       "duplicateWarning": "A matching reading already exists",
       "lowConfidence": "Please double-check this value",
       "lowConfidenceBadge": "Low confidence",
@@ -11210,6 +11209,7 @@
     },
     "match": {
       "chooseLabel": "Belongs to",
+      "suggestionsTitle": "Suggestions",
       "suggestionOption": "{name} ({unit})",
       "newMarkerOption": "A new biomarker"
     },

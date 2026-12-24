@@ -16,6 +16,7 @@
  * a tick. The verdict is the server's to compute; the dialog only renders it.
  */
 import { textEquals } from "@/lib/db-like";
+import { foldForMatch } from "@/lib/i18n/fold-for-match";
 import { NextRequest } from "next/server";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
@@ -28,12 +29,16 @@ import { invalidateUserHealthScore } from "@/lib/cache/invalidate";
 import { withIdempotency } from "@/lib/idempotency";
 import { enqueueReminderSatisfy } from "@/lib/jobs/reminder-satisfy";
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
-import { rememberImportAlias } from "@/lib/labs/biomarker-aliases";
+import {
+  namesOfSeveralMarkers,
+  rememberImportAlias,
+} from "@/lib/labs/biomarker-aliases";
 import {
   addAliasToIndex,
   loadMarkerIndex,
   resolveInIndex,
   type IndexedMarker,
+  type MarkerIndex,
 } from "@/lib/labs/biomarker-resolve";
 import { resolveOrMintBiomarker } from "@/lib/labs/biomarker-store";
 import { readingInMarkerUnit } from "@/lib/labs/reading-conversion";
@@ -150,6 +155,36 @@ function inBatchKey(
   return `${analyte}|${dayKey}|${valuePart}`;
 }
 
+/** The name as the report prints it, whatever the person typed over it. */
+function printedNameOf(row: OcrCommitRow): string {
+  return row.printedName ?? row.analyte;
+}
+
+/** The marker the row's name resolves to, or null for one not there yet. */
+function resolvedMarker(
+  index: MarkerIndex,
+  row: OcrCommitRow,
+): IndexedMarker | null {
+  const unit = row.valueText === undefined ? (row.unit ?? null) : null;
+  return resolveInIndex(index, row.analyte, unit)?.marker ?? null;
+}
+
+/** The printed names this commit files under more than one marker, folded. */
+function sharedNames(
+  index: MarkerIndex,
+  rows: readonly OcrCommitRow[],
+): ReadonlySet<string> {
+  return namesOfSeveralMarkers(
+    rows.map((row) => ({
+      printed: printedNameOf(row),
+      marker:
+        row.biomarkerId ??
+        resolvedMarker(index, row)?.id ??
+        `new:${foldForMatch(row.analyte)}`,
+    })),
+  );
+}
+
 async function commitOcrRows(request: NextRequest) {
   const { user } = await requireAuth();
 
@@ -193,6 +228,7 @@ async function commitOcrRows(request: NextRequest) {
   // The account's markers and aliases, loaded once: every row resolves its
   // name against them the way the review did, and finds one minted before it.
   const markerIndex = await loadMarkerIndex(prisma, user.id);
+  const several = sharedNames(markerIndex, parsed.data.rows);
   let aliasesRemembered = 0;
   for (const row of parsed.data.rows) {
     const isQualitative = row.valueText !== undefined;
@@ -209,29 +245,22 @@ async function commitOcrRows(request: NextRequest) {
         });
         continue;
       }
-      // The choice is remembered, so the next report spelled this way
-      // matches on its own.
-      if (row.rememberAlias !== false) {
-        const wrote = await rememberImportAlias(
-          prisma,
-          user.id,
-          chosen,
-          row.analyte,
-        );
-        if (wrote) {
-          addAliasToIndex(markerIndex, chosen.id, row.analyte);
-          aliasesRemembered += 1;
-        }
-      }
     }
-    const resolvedId =
-      chosen?.id ??
-      resolveInIndex(
-        markerIndex,
-        row.analyte,
-        isQualitative ? null : (row.unit ?? null),
-      )?.marker.id ??
-      null;
+    const existing = chosen ?? resolvedMarker(markerIndex, row);
+    const resolvedId = existing?.id ?? null;
+    // The person named the marker, by picking it or by typing its name over
+    // the printed one, so the next report spelled this way matches on its own.
+    const printedName = printedNameOf(row);
+    if (
+      existing &&
+      (chosen || row.printedName !== undefined) &&
+      row.rememberAlias !== false &&
+      !several.has(foldForMatch(printedName)) &&
+      (await rememberImportAlias(prisma, user.id, existing, printedName))
+    ) {
+      addAliasToIndex(markerIndex, existing.id, printedName);
+      aliasesRemembered += 1;
+    }
 
     const key = inBatchKey(row, tz, resolvedId);
     if (

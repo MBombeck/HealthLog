@@ -238,3 +238,96 @@ describe("POST /api/labs/ocr/commit write ceiling", () => {
     expect(resolveOrMintBiomarker).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * #2231 — the printed name a person typed a marker's name over is remembered
+ * as another spelling of that marker, as a picked marker's always was.
+ */
+describe("POST /api/labs/ocr/commit remembers the printed name", () => {
+  const PRINTED = "Red cell distribution width (RDW)";
+  const marker = (id: string, name: string) => ({
+    id,
+    name,
+    unit: "%",
+    lowerBound: null,
+    upperBound: null,
+    panel: null,
+    analyteKey: null,
+    hidden: false,
+    userId: "user-1",
+    contextEncrypted: null,
+    createdAt: new Date("2026-01-01T00:00:00.000Z"),
+    updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+    units: [],
+  });
+  const row = (patch: Record<string, unknown>) => ({
+    analyte: "RDW-CV",
+    value: 13.1,
+    unit: "%",
+    takenAt: TAKEN_AT,
+    ...patch,
+  });
+  const commit = async (...rows: unknown[]) => {
+    const res = await POST(postReq({ rows }));
+    expect(res.status).toBe(200);
+    return vi
+      .mocked(prisma.biomarkerAlias.upsert)
+      .mock.calls.map(([{ create }]) => [create.name, create.biomarkerId]);
+  };
+
+  beforeEach(() => {
+    vi.mocked(prisma.biomarker.findMany).mockResolvedValue([
+      marker("bm-rdw", "RDW-CV"),
+      marker("bm-blood", "pH (Blut)"),
+      marker("bm-urine", "pH (Urin)"),
+      marker("bm-ph", "Potenz"),
+    ]);
+    vi.mocked(resolveOrMintBiomarker).mockResolvedValue(
+      marker("bm-rdw", "RDW-CV"),
+    );
+  });
+
+  it("for a typed name of an existing marker", async () => {
+    expect(await commit(row({ printedName: PRINTED }))).toEqual([
+      [PRINTED, "bm-rdw"],
+    ]);
+  });
+
+  it("rather than the typed name, for a marker picked after a rename", async () => {
+    expect(
+      await commit(
+        row({
+          analyte: "Verteilung",
+          printedName: PRINTED,
+          biomarkerId: "bm-rdw",
+        }),
+      ),
+    ).toEqual([[PRINTED, "bm-rdw"]]);
+  });
+
+  it("not when nobody named the marker, or asked for it not to be", async () => {
+    expect(await commit(row({}))).toEqual([]);
+    expect(
+      await commit(row({ printedName: PRINTED, rememberAlias: false })),
+    ).toEqual([]);
+  });
+
+  it("not for a typed name that is a new marker", async () => {
+    expect(
+      await commit(row({ analyte: "Zink", printedName: PRINTED })),
+    ).toEqual([]);
+  });
+
+  it("not when the printed name is another marker's own", async () => {
+    expect(await commit(row({ printedName: "Potenz" }))).toEqual([]);
+  });
+
+  it("not when one printed name goes to two markers", async () => {
+    expect(
+      await commit(
+        row({ analyte: "pH", value: 7.4, biomarkerId: "bm-blood" }),
+        row({ analyte: "pH", value: 5.5, biomarkerId: "bm-urine" }),
+      ),
+    ).toEqual([]);
+  });
+});

@@ -143,11 +143,13 @@ export async function replaceAliases(
  * Remember a name the person mapped to a marker on a review screen, so the
  * next report with the same spelling resolves without asking. A spelling
  * already attached to another marker moves to this one: the choice is the
- * person's latest word on it. The marker's own name is not stored.
- * Returns whether an alias was written.
+ * person's latest word on it. The marker's own name is not stored, and neither
+ * is another marker's: a name always resolves before an alias, so such an
+ * alias could never answer, and it would block the next edit of the marker's
+ * aliases as taken. Returns whether an alias was written.
  */
 export async function rememberImportAlias(
-  client: Pick<PrismaClient, "biomarkerAlias">,
+  client: AliasClient,
   userId: string,
   marker: { id: string; name: string },
   printedName: string,
@@ -155,6 +157,13 @@ export async function rememberImportAlias(
   const name = printedName.trim().slice(0, BIOMARKER_ALIAS_MAX_LENGTH);
   const nameFolded = foldForMatch(name).slice(0, BIOMARKER_ALIAS_MAX_LENGTH);
   if (!nameFolded || nameFolded === foldForMatch(marker.name)) return false;
+  const others = await client.biomarker.findMany({
+    where: { userId, id: { not: marker.id } },
+    select: { name: true },
+  });
+  if (others.some((other) => foldForMatch(other.name) === nameFolded)) {
+    return false;
+  }
   await client.biomarkerAlias.upsert({
     where: { userId_nameFolded: { userId, nameFolded } },
     create: {
@@ -167,4 +176,23 @@ export async function rememberImportAlias(
     update: { biomarkerId: marker.id, name, source: "IMPORT_CHOICE" },
   });
   return true;
+}
+
+/**
+ * The names, folded, that one review files under more than one marker: a
+ * report that prints "pH" for the blood and for the urine. Such a name says
+ * nothing about the marker, so it is not remembered for either.
+ */
+export function namesOfSeveralMarkers(
+  rows: Iterable<{ printed: string; marker: string }>,
+): ReadonlySet<string> {
+  const first = new Map<string, string>();
+  const several = new Set<string>();
+  for (const { printed, marker } of rows) {
+    const name = foldForMatch(printed.trim());
+    const known = first.get(name);
+    if (known === undefined) first.set(name, marker);
+    else if (known !== marker) several.add(name);
+  }
+  return several;
 }

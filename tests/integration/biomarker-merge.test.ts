@@ -816,4 +816,84 @@ describe("a spelling resolves on its own once chosen", () => {
     const again = serialiseFact(fact, await loadMarkerIndex(prisma, USER_ID));
     expect(again).toMatchObject({ biomarkerId: alp.id, matchKind: "alias" });
   });
+
+  it("remembers the printed label a marker's name was typed over in a document", async () => {
+    const rdw = await seedMarker("RDW-CV", "%", 0);
+    const prisma = getPrismaClient();
+    const { encryptFactData, encryptFactProvenance } =
+      await import("@/lib/documents/store");
+    const document = await prisma.inboundDocument.create({
+      data: {
+        userId: USER_ID,
+        kind: "LAB_RESULT",
+        filename: "report.pdf",
+        mimeType: "application/pdf",
+        byteSize: 10,
+        contentEncrypted: new Uint8Array([1, 2, 3]),
+      },
+    });
+    const printed = "Red cell distribution width (RDW)";
+    const data = {
+      label: printed,
+      code: null,
+      codeSystem: null,
+      value: 13.1,
+      valueText: null,
+      unit: "%",
+      referenceLow: null,
+      referenceHigh: null,
+      referenceText: null,
+      effectiveDate: "2026-05-02",
+    };
+    const fact = await prisma.extractedFact.create({
+      data: {
+        userId: USER_ID,
+        documentId: document.id,
+        factType: "OBSERVATION",
+        status: "PENDING",
+        confidence: 0.4,
+        needsReview: true,
+        dataEncrypted: encryptFactData(data),
+        provenanceEncrypted: encryptFactProvenance({
+          sourceText: "",
+          anchored: false,
+          sourceOffset: null,
+          page: 1,
+          confidence: 0.4,
+        }),
+      },
+    });
+
+    const { PATCH } =
+      await import("@/app/api/documents/inbound/[id]/facts/[factId]/route");
+    const edited = await PATCH(
+      json(
+        { factType: "OBSERVATION", ...data, label: "RDW-CV" },
+        `http://localhost/api/documents/inbound/${document.id}/facts/${fact.id}`,
+        "PATCH",
+      ),
+      { params: Promise.resolve({ id: document.id, factId: fact.id }) },
+    );
+    expect(edited.status).toBe(200);
+    expect((await edited.json()).data).toMatchObject({
+      biomarkerId: rdw.id,
+      data: { label: "RDW-CV", printedLabel: printed },
+    });
+
+    const { POST: confirm } =
+      await import("@/app/api/documents/inbound/[id]/confirm/route");
+    const confirmed = await confirm(
+      json(
+        { decisions: [{ factId: fact.id, action: "approve" }] },
+        `http://localhost/api/documents/inbound/${document.id}/confirm`,
+      ),
+      { params: Promise.resolve({ id: document.id }) },
+    );
+    expect((await confirmed.json()).data.approved).toHaveLength(1);
+    expect(
+      await prisma.biomarkerAlias.findMany({
+        select: { name: true, biomarkerId: true },
+      }),
+    ).toEqual([{ name: printed, biomarkerId: rdw.id }]);
+  });
 });

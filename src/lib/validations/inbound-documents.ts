@@ -213,6 +213,8 @@ export interface ConditionFactData {
 /** Observation staging payload — maps to FHIR `Observation` (no range-flag). */
 export interface ObservationFactData {
   label: string;
+  /** The printed name once a person retyped `label`; set by the server only. */
+  printedLabel?: string;
   code: string | null;
   codeSystem: InboundCodeSystem | null;
   value: number | null;
@@ -223,9 +225,7 @@ export interface ObservationFactData {
   /**
    * The reference range as printed on the report, verbatim.
    *
-   * Optional because it genuinely is: a fact staged before this field existed
-   * carries no key for it, and that is an honest absence rather than a shim
-   * for a caller we do not ship. Read it as `?? null`.
+   * Absent on a fact staged before this field existed: read it as `?? null`.
    */
   referenceText?: string | null;
   effectiveDate: string | null;
@@ -506,7 +506,7 @@ export const inboundConfirmSchema = z.object({
          * `observation.unknownBiomarker`.
          */
         biomarkerId: z.string().trim().min(1).max(64).optional(),
-        /** With `biomarkerId`: remember the label as an alias. Default true. */
+        /** Remember the printed name as an alias of the named marker. Default true. */
         rememberAlias: z.boolean().optional(),
       }),
     )

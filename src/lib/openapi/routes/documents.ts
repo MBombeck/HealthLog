@@ -223,7 +223,11 @@ const extractedFact = z
     status: z.enum(["PENDING", "APPROVED", "REJECTED"]),
     confidence: z.number(),
     needsReview: z.boolean(),
-    data: z.record(z.string(), z.unknown()),
+    data: z
+      .record(z.string(), z.unknown())
+      .describe(
+        "The staged values. v1.51 — an OBSERVATION whose `label` was retyped on review also carries `printedLabel`, the name the document prints; read-only, the confirm remembers it as another spelling of the marker.",
+      ),
     provenance: factProvenance,
     committedRecordId: z.string().nullable(),
     committedRecordType: z.string().nullable(),

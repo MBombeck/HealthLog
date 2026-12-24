@@ -18,10 +18,8 @@ import { showErrorToast } from "@/lib/errors/error-toast";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
-import { useQuery } from "@tanstack/react-query";
 
-import { ApiError, apiGet } from "@/lib/api/api-fetch";
-import { queryKeys } from "@/lib/query-keys";
+import { ApiError } from "@/lib/api/api-fetch";
 import type {
   OcrExtractResponseDto,
   OcrSkippedRowDto,
@@ -30,12 +28,8 @@ import { EncounterSuggestionField } from "@/components/encounters/encounter-sugg
 import { useTranslations } from "@/lib/i18n/context";
 
 import { OcrRowEditor } from "./ocr-row-editor";
-import type { BiomarkerListResponse } from "./types";
-import {
-  markerIndexFromList,
-  seedReviewRows,
-  type OcrReviewRow,
-} from "./ocr-review-types";
+import { useMarkerIndex } from "./use-marker-index";
+import { seedReviewRows, type OcrReviewRow } from "./ocr-review-types";
 import { collectRowErrors, planSave } from "./ocr-review-validation";
 import { parseMarkerFactor } from "./biomarker-units";
 import {
@@ -242,19 +236,9 @@ export function OcrReviewDialog({
     () => withPendingUnits(rows, markerUnits.pending),
     [rows, markerUnits.pending],
   );
-  // v1.43 — the account's markers, so a matched row names its marker and a
-  // chosen suggestion brings the analyte it converts with. Only once rows are
-  // on screen; the review works without it (names fall back to the printed
-  // analyte).
-  const markers = useQuery({
-    queryKey: queryKeys.biomarkers(),
-    queryFn: () => apiGet<BiomarkerListResponse>("/api/biomarkers"),
-    enabled: rows.length > 0,
-  });
-  const markerIndex = useMemo(
-    () => (markers.data ? markerIndexFromList(markers.data.biomarkers) : null),
-    [markers.data],
-  );
+  // Only once rows are on screen; the review works without it (names fall
+  // back to the printed analyte).
+  const markerIndex = useMarkerIndex(rows.length > 0);
   // Text mode never accepts PDFs (tesseract.js can't read them).
   const allowPdf = mode === "vision" && pdfSupported;
 

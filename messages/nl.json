@@ -1954,7 +1954,7 @@
             "g": "g",
             "tablets": "tablet(ten)",
             "capsules": "capsule(s)",
-            "sachets": "sachet(s)",
+            "sachets": "zakje(s)",
             "drops": "druppels",
             "puffs": "puf",
             "sprays": "spray",
@@ -11144,7 +11144,6 @@
       "refLowLabel": "Referentie ondergrens",
       "refHighLabel": "Referentie bovengrens",
       "newBiomarker": "Nieuwe biomarker, wordt aangemaakt",
-      "linksExisting": "Wordt gekoppeld aan bestaande {name}",
       "duplicateWarning": "Er bestaat al een overeenkomende meting",
       "lowConfidence": "Controleer deze waarde nog eens",
       "lowConfidenceBadge": "Lage betrouwbaarheid",
@@ -11210,6 +11209,7 @@
     },
     "match": {
       "chooseLabel": "Hoort bij",
+      "suggestionsTitle": "Suggesties",
       "suggestionOption": "{name} ({unit})",
       "newMarkerOption": "Een nieuwe biomarker"
     },

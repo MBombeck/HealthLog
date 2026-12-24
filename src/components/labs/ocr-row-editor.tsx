@@ -118,6 +118,13 @@ function markerOf(index: MarkerIndex | null, id: string) {
   return index?.markers.find((m) => m.id === id) ?? null;
 }
 
+/** The marker the row's name resolved to, by the printed name while loading. */
+function matchedMarker(index: MarkerIndex | null, row: OcrReviewRow) {
+  const id = row.biomarkerId;
+  if (id === null) return null;
+  return { id, name: markerOf(index, id)?.name ?? row.analyte };
+}
+
 export function OcrRowEditor({
   row,
   onChange,
@@ -218,23 +225,17 @@ export function OcrRowEditor({
             {fieldError("analyteTooLong", "labs.ocr.errorTooLong", {
               max: String(OCR_ANALYTE_MAX),
             })}
-            {/* v1.43 — the marker this value goes to: the server's
-                match, or a choice between its suggestions and a new one. */}
+            {/* v1.43 — the marker this value goes to: the server's match, a
+                suggestion, any other marker, or a new one. */}
             <MarkerMatchField
-              matchedName={
-                row.biomarkerId !== null
-                  ? (markerOf(markerIndex, row.biomarkerId)?.name ??
-                    row.analyte)
-                  : null
-              }
+              matched={matchedMarker(markerIndex, row)}
               analyte={row.analyte}
               suggestions={row.suggestions}
+              index={markerIndex}
               chosenId={row.chosenBiomarkerId}
-              onChoose={(suggestion) =>
+              onChoose={(choice) =>
                 onChange(
-                  chooseMarker(row, suggestion, (id) =>
-                    markerOf(markerIndex, id),
-                  ),
+                  chooseMarker(row, choice, (id) => markerOf(markerIndex, id)),
                 )
               }
               slot="ocr-row-marker"
