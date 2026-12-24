@@ -11,6 +11,7 @@ import type { MeasurementType, PrismaClient } from "@/generated/prisma/client";
 import { prisma as defaultPrisma } from "@/lib/db";
 import { enqueueReminderSatisfy } from "@/lib/jobs/reminder-satisfy";
 import { getEvent } from "@/lib/logging/context";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 import { findSatisfyingEvent } from "@/lib/measurement-reminders/resolve";
 import { satisfyReminder } from "@/lib/measurement-reminders/satisfy";
 import { isModuleEnabled } from "@/lib/modules/gate";
@@ -123,5 +124,8 @@ export async function satisfyAfterEntry(userId: string): Promise<void> {
     const message = err instanceof Error ? err.message : String(err);
     getEvent()?.addWarning(`reminder satisfy on entry failed: ${message}`);
   }
-  await enqueueReminderSatisfy(userId);
+  // The worker's own cron tick picks up a job the queue did not take.
+  fireAndForget(() => enqueueReminderSatisfy(userId), {
+    action: "reminder.satisfy.enqueue",
+  });
 }
