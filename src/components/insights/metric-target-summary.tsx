@@ -212,6 +212,22 @@ interface TargetReferencePanelProps {
 }
 
 /**
+ * The 30-day mean of the blood pressure pair, as the card prints it. The
+ * category grades this mean, so both markers sit on it and not on the last
+ * reading: one high reading beside "High-normal" read as a contradiction.
+ * Without a mean there is no category either, and the markers show the last
+ * reading.
+ */
+function pairMean(
+  sys: number | null,
+  dia: number | null | undefined,
+): { sys: number; dia: number } | null {
+  return sys != null && dia != null
+    ? { sys: Math.round(sys), dia: Math.round(dia) }
+    : null;
+}
+
+/**
  * One compact reference panel: range + status pill + source, a range
  * bar (plus a diastolic bar for BP), the in-target share + 30-day
  * average, the 7-day consistency strip, and the guideline source.
@@ -310,13 +326,16 @@ function TargetReferencePanel({
   // the exception: it has no `<MetricPrimaryTile>` (this richer panel IS
   // its primary tile), so it keeps the stitched S/D 30-day average inline.
   let averageLabel: string | null = null;
+  const bpMean = isBp ? pairMean(average30, bpDiastolic?.average30) : null;
   if (isBp && average30 != null) {
-    const avgValue =
-      bpDiastolic?.average30 != null
-        ? `${Math.round(average30)}/${Math.round(bpDiastolic.average30)}`
-        : fmt.number(Math.round(average30 * 10) / 10);
+    const avgValue = bpMean
+      ? `${bpMean.sys}/${bpMean.dia}`
+      : fmt.number(Math.round(average30 * 10) / 10);
     averageLabel = `${t("targets.average30d")} ${avgValue} ${unit}`;
   }
+  const systolicMarker = bpMean?.sys ?? currentValue;
+  const diastolicMarker = bpMean?.dia ?? bpDiastolic?.current ?? null;
+  const meanLabel = bpMean ? t("targets.average30d") : undefined;
 
   const showConsistency =
     !target.insufficientData &&
@@ -363,10 +382,10 @@ function TargetReferencePanel({
         ) : null}
       </CardHeader>
       <CardContent className="space-y-3">
-        {/* Row 2: range bar — where today's value sits inside the band.
-          Blood pressure stacks two bars, so each one names its reading;
-          an unlabelled first bar read as the diastolic one's sibling. */}
-        {currentValue != null ? (
+        {/* Row 2: range bar — where today's value (blood pressure: the
+          30-day mean) sits inside the band. Blood pressure stacks two bars,
+          so each one names its reading. */}
+        {systolicMarker != null ? (
           <div className={isBp ? "space-y-1" : undefined}>
             {isBp ? (
               <p className="text-muted-foreground text-xs">
@@ -374,7 +393,8 @@ function TargetReferencePanel({
               </p>
             ) : null}
             <RangeBar
-              value={currentValue}
+              value={systolicMarker}
+              valueLabel={meanLabel}
               min={range.min}
               max={range.max}
               unit={unit}
@@ -385,13 +405,14 @@ function TargetReferencePanel({
         ) : null}
 
         {/* Row 2b: diastolic range bar for blood pressure. */}
-        {isBp && bpDiastolic?.range && bpDiastolic.current != null ? (
+        {isBp && bpDiastolic?.range && diastolicMarker != null ? (
           <div className="space-y-1">
             <p className="text-muted-foreground text-xs">
               {t("targets.diastolic")}
             </p>
             <RangeBar
-              value={bpDiastolic.current}
+              value={diastolicMarker}
+              valueLabel={meanLabel}
               min={bpDiastolic.range.min}
               max={bpDiastolic.range.max}
               unit="mmHg"
