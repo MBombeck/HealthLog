@@ -897,7 +897,6 @@
     "quickAddMedicationIntake": "복용 기록",
     "quickAddWorkout": "운동 기록",
     "quickAddLifeEvent": "삶의 사건 기록",
-    "customizeDashboard": "대시보드 맞춤 설정",
     "medicationIntakeQuickAdd": {
       "sheetDescription": "복용하거나 건너뛴 용량을 나중에라도 기록해요.",
       "emptyTitle": "등록된 약이 없어요",
@@ -1423,7 +1422,6 @@
     "bulkDeleteConfirmTitleOne": "이 기록을 삭제할까요?",
     "bulkDeleteConfirmBody": "선택한 기분 기록 {count, plural, other {#개를}} 삭제해요. 잠깐 동안은 되돌릴 수 있어요.",
     "bulkDeleteConfirmBodyOne": "선택한 기분 기록을 삭제해요. 잠깐 동안은 되돌릴 수 있어요.",
-    "customize": "기분 태그 관리",
     "addTagInline": "태그 추가",
     "tagSearch": "태그 검색",
     "manage": {
@@ -2627,7 +2625,6 @@
     "cardLowStockRunway": "재고: 약 {days, plural, other {#일}}",
     "reorderSaved": "순서를 저장했어요",
     "reorderSaveFailed": "순서를 저장하지 못했어요",
-    "customize": "복약 맞춤 설정",
     "efficacy": {
       "title": "효과",
       "intro": "이 약이 영향을 주려는 측정값이 복용을 시작한 무렵을 전후로 어떻게 움직였는지 보여줘요. 치료나 용량에 대한 조언은 아니에요.",
@@ -10768,7 +10765,6 @@
     "startCheckIn": "체크인 시작",
     "nextDueLabel": "다음 예정",
     "lastDoneLabel": "마지막 완료",
-    "customize": "건강검진 설정",
     "adherence": {
       "label": "주기 내",
       "onTrack": "정상 진행",
@@ -10810,7 +10806,6 @@
     "deletedToast": "결과를 삭제했어요",
     "deleteError": "결과를 삭제하지 못했어요",
     "loadError": "검사 결과를 불러오지 못했어요",
-    "customize": "검사 화면 설정",
     "localOcr": {
       "heading": "이 기기에서 스캔 읽기",
       "description": "사진을 이 기기에서 읽고 텍스트만 AI 제공자에게 보내요."
@@ -11500,7 +11495,6 @@
   },
   "illness": {
     "title": "아픈 날",
-    "customize": "아픈 날 맞춤 설정",
     "newEpisode": "아픈 기간 추가",
     "logDay": "하루 기록",
     "markRecovered": "회복 표시",

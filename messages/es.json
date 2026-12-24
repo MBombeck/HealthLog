@@ -897,7 +897,6 @@
     "quickAddMedicationIntake": "Registrar toma",
     "quickAddWorkout": "Registrar entrenamiento",
     "quickAddLifeEvent": "Registrar acontecimiento vital",
-    "customizeDashboard": "Personalizar panel",
     "medicationIntakeQuickAdd": {
       "sheetDescription": "Registra una dosis tomada u omitida, también después.",
       "emptyTitle": "Aún no hay medicamentos",
@@ -1423,7 +1422,6 @@
     "bulkDeleteConfirmTitleOne": "¿Eliminar esta entrada?",
     "bulkDeleteConfirmBody": "{count, plural, one {La entrada de estado de ánimo seleccionada se eliminará.} other {Las # entradas de estado de ánimo seleccionadas se eliminarán.}} Justo después podrás deshacerlo durante un breve momento.",
     "bulkDeleteConfirmBodyOne": "La entrada de estado de ánimo seleccionada se eliminará. Justo después podrás deshacerlo durante un breve momento.",
-    "customize": "Personalizar etiquetas de ánimo",
     "addTagInline": "Añadir etiqueta",
     "tagSearch": "Buscar etiquetas",
     "manage": {
@@ -2627,7 +2625,6 @@
     "cardLowStockRunway": "Reserva: ≈ {days, plural, one {# día} other {# días}}",
     "reorderSaved": "Orden guardado",
     "reorderSaveFailed": "No se pudo guardar el orden",
-    "customize": "Personalizar medicamentos",
     "efficacy": {
       "title": "Efecto",
       "intro": "Cómo han evolucionado las mediciones sobre las que actúa este medicamento en torno al momento en que empezaste a tomarlo. Muestra lo que coincide en el tiempo y nunca un consejo sobre tu tratamiento o dosis.",
@@ -10768,7 +10765,6 @@
     "startCheckIn": "Iniciar check-in",
     "nextDueLabel": "Próximo vencimiento",
     "lastDoneLabel": "Última vez",
-    "customize": "Personalizar revisiones",
     "adherence": {
       "label": "Dentro del intervalo",
       "onTrack": "Al día",
@@ -10810,7 +10806,6 @@
     "deletedToast": "Resultado eliminado",
     "deleteError": "No se pudo eliminar el resultado",
     "loadError": "No se pudieron cargar los resultados",
-    "customize": "Personalizar laboratorio",
     "localOcr": {
       "heading": "Leer escaneos en este dispositivo",
       "description": "Lee la foto en tu dispositivo y envía solo el texto a tu proveedor de IA."
@@ -11500,7 +11495,6 @@
   },
   "illness": {
     "title": "Enfermedad",
-    "customize": "Personalizar Enfermedad",
     "newEpisode": "Nuevo episodio",
     "logDay": "Registrar un día",
     "markRecovered": "Marcar como recuperado",

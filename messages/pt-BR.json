@@ -897,7 +897,6 @@
     "quickAddMedicationIntake": "Registrar tomada",
     "quickAddWorkout": "Registrar treino",
     "quickAddLifeEvent": "Registrar evento de vida",
-    "customizeDashboard": "Personalizar painel",
     "medicationIntakeQuickAdd": {
       "sheetDescription": "Registre uma dose tomada ou pulada, também depois.",
       "emptyTitle": "Nenhum medicamento ainda",
@@ -1423,7 +1422,6 @@
     "bulkDeleteConfirmTitleOne": "Excluir esta entrada?",
     "bulkDeleteConfirmBody": "{count, plural, =1 {A entrada de humor selecionada será excluída.} other {As # entradas de humor selecionadas serão excluídas.}} Você pode desfazer isso por um curto momento depois.",
     "bulkDeleteConfirmBodyOne": "A entrada de humor selecionada será excluída. Você pode desfazer isso por um curto momento depois.",
-    "customize": "Personalizar tags de humor",
     "addTagInline": "Adicionar tag",
     "tagSearch": "Buscar tags",
     "manage": {
@@ -2627,7 +2625,6 @@
     "cardLowStockRunway": "Estoque: ≈ {days, plural, one {# dia} other {# dias}}",
     "reorderSaved": "Ordem salva",
     "reorderSaveFailed": "A ordem não pôde ser salva",
-    "customize": "Personalizar medicamentos",
     "efficacy": {
       "title": "Efeito",
       "intro": "Como as medições que este medicamento deve influenciar se moveram por volta do momento em que você começou. Mostra o que se alinha no tempo e nunca conselho sobre seu tratamento ou dose.",
@@ -10768,7 +10765,6 @@
     "startCheckIn": "Iniciar check-in",
     "nextDueLabel": "Próximo vencimento",
     "lastDoneLabel": "Última conclusão",
-    "customize": "Personalizar prevenção",
     "adherence": {
       "label": "Dentro do intervalo",
       "onTrack": "No caminho",
@@ -10810,7 +10806,6 @@
     "deletedToast": "Resultado excluído",
     "deleteError": "Não foi possível excluir o resultado",
     "loadError": "Não foi possível carregar os resultados laboratoriais",
-    "customize": "Personalizar resultados laboratoriais",
     "localOcr": {
       "heading": "Ler digitalizações neste dispositivo",
       "description": "Lê a foto no seu dispositivo e envia apenas o texto ao seu provedor de IA."
@@ -11500,7 +11495,6 @@
   },
   "illness": {
     "title": "Doenças",
-    "customize": "Personalizar Doenças",
     "newEpisode": "Novo episódio",
     "logDay": "Registrar um dia",
     "markRecovered": "Marcar como recuperado",

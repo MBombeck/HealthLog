@@ -897,7 +897,6 @@
     "quickAddMedicationIntake": "Log intake",
     "quickAddWorkout": "Log workout",
     "quickAddLifeEvent": "Log life event",
-    "customizeDashboard": "Customize dashboard",
     "medicationIntakeQuickAdd": {
       "sheetDescription": "Log a dose you took or skipped, also afterwards.",
       "emptyTitle": "No medications yet",
@@ -1423,7 +1422,6 @@
     "bulkDeleteConfirmTitleOne": "Delete this entry?",
     "bulkDeleteConfirmBody": "{count, plural, one {The selected mood entry will be deleted.} other {The # selected mood entries will be deleted.}} You can undo this for a short moment afterwards.",
     "bulkDeleteConfirmBodyOne": "The selected mood entry will be deleted. You can undo this for a short moment afterwards.",
-    "customize": "Customize mood tags",
     "addTagInline": "Add tag",
     "tagSearch": "Search tags",
     "manage": {
@@ -2627,7 +2625,6 @@
     "cardLowStockRunway": "Supply: ≈ {days, plural, one {# day} other {# days}}",
     "reorderSaved": "Order saved",
     "reorderSaveFailed": "Order could not be saved",
-    "customize": "Customize medications",
     "efficacy": {
       "title": "Effect",
       "intro": "How the measurements this medication is meant to influence have moved around the time you started it. It shows what lines up in time and never advice about your treatment or dose.",
@@ -10768,7 +10765,6 @@
     "startCheckIn": "Start check-in",
     "nextDueLabel": "Next due",
     "lastDoneLabel": "Last done",
-    "customize": "Customize Care",
     "adherence": {
       "label": "Within interval",
       "onTrack": "On track",
@@ -10810,7 +10806,6 @@
     "deletedToast": "Result deleted",
     "deleteError": "Could not delete the result",
     "loadError": "Could not load lab results",
-    "customize": "Customize labs",
     "localOcr": {
       "heading": "Read scans on this device",
       "description": "Reads the photo on your device and sends only the text to your AI provider."
@@ -11500,7 +11495,6 @@
   },
   "illness": {
     "title": "Illness",
-    "customize": "Customize Illness",
     "newEpisode": "New episode",
     "logDay": "Log a day",
     "markRecovered": "Mark recovered",

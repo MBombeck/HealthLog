@@ -897,7 +897,6 @@
     "quickAddMedicationIntake": "Inname vastleggen",
     "quickAddWorkout": "Training vastleggen",
     "quickAddLifeEvent": "Levensgebeurtenis vastleggen",
-    "customizeDashboard": "Dashboard aanpassen",
     "medicationIntakeQuickAdd": {
       "sheetDescription": "Leg een ingenomen of overgeslagen dosis vast, ook achteraf.",
       "emptyTitle": "Nog geen medicatie",
@@ -1423,7 +1422,6 @@
     "bulkDeleteConfirmTitleOne": "Deze registratie verwijderen?",
     "bulkDeleteConfirmBody": "{count, plural, one {De geselecteerde stemmingsregistratie wordt verwijderd.} other {De # geselecteerde stemmingsregistraties worden verwijderd.}} Je kunt dit daarna nog even ongedaan maken.",
     "bulkDeleteConfirmBodyOne": "De geselecteerde stemmingsregistratie wordt verwijderd. Je kunt dit daarna nog even ongedaan maken.",
-    "customize": "Stemmingstags aanpassen",
     "addTagInline": "Tag toevoegen",
     "tagSearch": "Tags zoeken",
     "manage": {
@@ -2627,7 +2625,6 @@
     "cardLowStockRunway": "Voorraad: ≈ {days, plural, one {# dag} other {# dagen}}",
     "reorderSaved": "Volgorde opgeslagen",
     "reorderSaveFailed": "De volgorde kan niet worden opgeslagen",
-    "customize": "Medicatie aanpassen",
     "efficacy": {
       "title": "Effect",
       "intro": "Hoe de metingen die dit medicijn zou moeten beïnvloeden zich hebben ontwikkeld rond het moment dat je ermee begon. Het laat zien wat in de tijd samenvalt en is nooit een advies over je behandeling of dosis.",
@@ -10768,7 +10765,6 @@
     "startCheckIn": "Check-in starten",
     "nextDueLabel": "Volgende keer",
     "lastDoneLabel": "Laatst gedaan",
-    "customize": "Controles aanpassen",
     "adherence": {
       "label": "Binnen interval",
       "onTrack": "Op schema",
@@ -10810,7 +10806,6 @@
     "deletedToast": "Uitslag verwijderd",
     "deleteError": "De uitslag kon niet worden verwijderd",
     "loadError": "Labuitslagen konden niet worden geladen",
-    "customize": "Labuitslagen aanpassen",
     "localOcr": {
       "heading": "Scans op dit apparaat lezen",
       "description": "Leest de foto op je apparaat en stuurt alleen de tekst naar je AI-provider."
@@ -11500,7 +11495,6 @@
   },
   "illness": {
     "title": "Ziekte",
-    "customize": "Ziekte aanpassen",
     "newEpisode": "Nieuwe episode",
     "logDay": "Dag vastleggen",
     "markRecovered": "Markeren als hersteld",

@@ -897,7 +897,6 @@
     "quickAddMedicationIntake": "Registra assunzione",
     "quickAddWorkout": "Registra allenamento",
     "quickAddLifeEvent": "Registra evento di vita",
-    "customizeDashboard": "Personalizza dashboard",
     "medicationIntakeQuickAdd": {
       "sheetDescription": "Registra una dose assunta o saltata, anche in un secondo momento.",
       "emptyTitle": "Ancora nessun farmaco",
@@ -1423,7 +1422,6 @@
     "bulkDeleteConfirmTitleOne": "Eliminare questa voce?",
     "bulkDeleteConfirmBody": "{count, plural, one {La voce dell'umore selezionata verrà eliminata.} other {Le # voci dell'umore selezionate verranno eliminate.}} Subito dopo potrai annullare l’operazione per un breve momento.",
     "bulkDeleteConfirmBodyOne": "La voce dell'umore selezionata verrà eliminata. Subito dopo potrai annullare l’operazione per un breve momento.",
-    "customize": "Personalizza i tag dell’umore",
     "addTagInline": "Aggiungi tag",
     "tagSearch": "Cerca tag",
     "manage": {
@@ -2627,7 +2625,6 @@
     "cardLowStockRunway": "Scorta: ≈ {days, plural, one {# giorno} other {# giorni}}",
     "reorderSaved": "Ordine salvato",
     "reorderSaveFailed": "Impossibile salvare l’ordine",
-    "customize": "Personalizza i farmaci",
     "efficacy": {
       "title": "Effetto",
       "intro": "Come sono cambiate le misurazioni su cui agisce questo farmaco intorno al momento in cui hai iniziato a prenderlo. Mostra ciò che coincide nel tempo, mai un consiglio sul trattamento o sulla dose.",
@@ -10768,7 +10765,6 @@
     "startCheckIn": "Avvia il check-in",
     "nextDueLabel": "Prossima scadenza",
     "lastDoneLabel": "Ultima volta",
-    "customize": "Personalizza controlli",
     "adherence": {
       "label": "Nell'intervallo",
       "onTrack": "In linea",
@@ -10810,7 +10806,6 @@
     "deletedToast": "Risultato eliminato",
     "deleteError": "Impossibile eliminare il risultato",
     "loadError": "Impossibile caricare i risultati",
-    "customize": "Personalizza esami",
     "localOcr": {
       "heading": "Leggi le scansioni su questo dispositivo",
       "description": "Legge la foto sul tuo dispositivo e invia solo il testo al tuo provider IA."
@@ -11500,7 +11495,6 @@
   },
   "illness": {
     "title": "Malattia",
-    "customize": "Personalizza Malattia",
     "newEpisode": "Nuovo episodio",
     "logDay": "Registra un giorno",
     "markRecovered": "Segna come guarito",

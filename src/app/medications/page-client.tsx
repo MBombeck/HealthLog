@@ -8,7 +8,6 @@ import {
 } from "@/hooks/use-record-capabilities";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { useTranslations } from "@/lib/i18n/context";
@@ -48,6 +47,7 @@ import {
   useMedicationGroupsOpen,
 } from "@/components/medications/medication-list-groups";
 import { useMedicationCategories } from "@/components/medications/use-medication-categories";
+import { PageCustomizeButton } from "@/components/ui/page-customize";
 import { PageHeader } from "@/components/ui/page-header";
 import { ComplianceInfoTip } from "@/components/medications/card-parts/compliance-info-tip";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
@@ -58,7 +58,6 @@ import {
   Pill,
   Plus,
   Search,
-  Wrench,
 } from "lucide-react";
 import { apiGet } from "@/lib/api/api-fetch";
 import { refetchMedicationsOnMount } from "@/lib/queries/prefetch-medications";
@@ -488,20 +487,7 @@ export default function MedicationsPageClient() {
               44-px mobile tap floor as the dashboard and insights
               headers. */}
             {!inSharedRecord && (
-              <Button
-                asChild
-                variant="ghost"
-                size="icon"
-                className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
-              >
-                <Link
-                  href="/settings/layout/medications"
-                  aria-label={t("medications.customize")}
-                  title={t("medications.customize")}
-                >
-                  <Wrench className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </Button>
+              <PageCustomizeButton href="/settings/layout/medications" />
             )}
             {/* v1.14.0 — the "Add" button is now a choice: log an intake
               (incl. a backdated one) against an existing medication, or

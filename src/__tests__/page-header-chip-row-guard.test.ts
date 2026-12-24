@@ -112,4 +112,30 @@ describe("page headers carry no chip row", () => {
       "A setting or feed goes into the wrench sheet, a secondary link or meta line into <PageFoot> at the bottom",
     ).toEqual([]);
   });
+
+  it("draws the head's wrench from one block and keeps view switches out", () => {
+    // The Insights strip carries a wrench of its own among its pills.
+    const OWN_WRENCH = new Set([
+      "components/ui/page-customize.tsx",
+      "components/insights/insights-tab-strip.tsx",
+      "components/admin/measurement-maintenance-card.tsx",
+    ]);
+    const wrenches = SOURCES.filter(([, text]) => /<Wrench\b/.test(text)).map(
+      ([file]) => file.replace(/^src\//, ""),
+    );
+    expect(wrenches.length).toBeGreaterThan(0);
+    expect(wrenches.filter((file) => !OWN_WRENCH.has(file))).toEqual([]);
+
+    // A view switch is a row of the wrench sheet or of the page's settings.
+    const switches = SOURCES.flatMap(([file, text]) =>
+      [...text.matchAll(/<PageHeader\b/g)]
+        .filter((m) =>
+          /<(Segmented|ModuleViewToggle)\b|ViewToggle\b/.test(
+            text.slice(m.index, endOfElement(text, m.index)),
+          ),
+        )
+        .map(() => file),
+    );
+    expect(switches).toEqual([]);
+  });
 });

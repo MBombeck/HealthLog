@@ -897,7 +897,6 @@
     "quickAddMedicationIntake": "记录服药",
     "quickAddWorkout": "记录运动",
     "quickAddLifeEvent": "记录生活事件",
-    "customizeDashboard": "自定义总览",
     "medicationIntakeQuickAdd": {
       "sheetDescription": "记录你已服或跳过的某次用药，事后再补记也可以。",
       "emptyTitle": "还没有用药",
@@ -1423,7 +1422,6 @@
     "bulkDeleteConfirmTitleOne": "删除这条记录？",
     "bulkDeleteConfirmBody": "{count, plural, other {选中的 #条心情记录将被删除。}}之后短暂时间内可以撤销。",
     "bulkDeleteConfirmBodyOne": "选中的心情记录将被删除。之后短暂时间内可以撤销。",
-    "customize": "自定义心情标签",
     "addTagInline": "添加标签",
     "tagSearch": "搜索标签",
     "manage": {
@@ -2627,7 +2625,6 @@
     "cardLowStockRunway": "库存：约 {days, plural, other {#天}}",
     "reorderSaved": "顺序已保存",
     "reorderSaveFailed": "无法保存顺序",
-    "customize": "自定义用药",
     "efficacy": {
       "title": "效果",
       "intro": "这种药物本应影响的那些测量，在你开始用它前后是如何变化的。它只显示在时间上与它吻合的内容，从不给出关于你的治疗或剂量的建议。",
@@ -10768,7 +10765,6 @@
     "startCheckIn": "开始自评",
     "nextDueLabel": "下次到期",
     "lastDoneLabel": "上次完成",
-    "customize": "自定义保健模块",
     "adherence": {
       "label": "间隔内",
       "onTrack": "正常进行",
@@ -10810,7 +10806,6 @@
     "deletedToast": "结果已删除",
     "deleteError": "无法删除该结果",
     "loadError": "无法加载化验结果",
-    "customize": "自定义化验",
     "localOcr": {
       "heading": "在此设备上读取扫描件",
       "description": "在你的设备上读取照片，只把文字发送给你的 AI 提供商。"
@@ -11500,7 +11495,6 @@
   },
   "illness": {
     "title": "疾病",
-    "customize": "自定义疾病模块",
     "newEpisode": "新发作记录",
     "logDay": "记录一天",
     "markRecovered": "标记为已康复",

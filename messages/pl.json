@@ -897,7 +897,6 @@
     "quickAddMedicationIntake": "Zarejestruj przyjęcie",
     "quickAddWorkout": "Zarejestruj trening",
     "quickAddLifeEvent": "Zapisz wydarzenie życiowe",
-    "customizeDashboard": "Dostosuj pulpit",
     "medicationIntakeQuickAdd": {
       "sheetDescription": "Zapisz przyjętą lub pominiętą dawkę, także później.",
       "emptyTitle": "Brak leków",
@@ -1423,7 +1422,6 @@
     "bulkDeleteConfirmTitleOne": "Usunąć ten wpis?",
     "bulkDeleteConfirmBody": "{count, plural, one {# wybrany wpis nastroju zostanie usunięty.} few {# wybrane wpisy nastroju zostaną usunięte.} many {# wybranych wpisów nastroju zostanie usuniętych.} other {# wybranego wpisu nastroju zostanie usunięte.}} Zaraz po usunięciu możesz to przez chwilę cofnąć.",
     "bulkDeleteConfirmBodyOne": "Wybrany wpis nastroju zostanie usunięty. Zaraz po usunięciu możesz to przez chwilę cofnąć.",
-    "customize": "Dostosuj tagi nastroju",
     "addTagInline": "Dodaj tag",
     "tagSearch": "Szukaj tagów",
     "manage": {
@@ -2627,7 +2625,6 @@
     "cardLowStockRunway": "Zapas: ≈ {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
     "reorderSaved": "Kolejność zapisana",
     "reorderSaveFailed": "Nie udało się zapisać kolejności",
-    "customize": "Dostosuj leki",
     "efficacy": {
       "title": "Działanie",
       "intro": "Jak zmieniały się pomiary, na które ma wpływać ten lek, w okolicach rozpoczęcia jego przyjmowania. Pokazuje to, co zbiega się w czasie, i nigdy porady dotyczącej leczenia ani dawki.",
@@ -10768,7 +10765,6 @@
     "startCheckIn": "Rozpocznij check-in",
     "nextDueLabel": "Następny termin",
     "lastDoneLabel": "Ostatnio wykonano",
-    "customize": "Dostosuj profilaktykę",
     "adherence": {
       "label": "W interwale",
       "onTrack": "Zgodnie z planem",
@@ -10810,7 +10806,6 @@
     "deletedToast": "Wynik usunięty",
     "deleteError": "Nie udało się usunąć wyniku",
     "loadError": "Nie udało się wczytać wyników",
-    "customize": "Dostosuj wyniki badań",
     "localOcr": {
       "heading": "Odczytuj skany na tym urządzeniu",
       "description": "Odczytuje zdjęcie na Twoim urządzeniu i wysyła do dostawcy AI tylko tekst."
@@ -11500,7 +11495,6 @@
   },
   "illness": {
     "title": "Choroby",
-    "customize": "Dostosuj Choroby",
     "newEpisode": "Nowy epizod",
     "logDay": "Zapisz dzień",
     "markRecovered": "Oznacz jako wyleczone",

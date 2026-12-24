@@ -897,7 +897,6 @@
     "quickAddMedicationIntake": "Einnahme erfassen",
     "quickAddWorkout": "Training erfassen",
     "quickAddLifeEvent": "Lebensereignis erfassen",
-    "customizeDashboard": "Dashboard anpassen",
     "medicationIntakeQuickAdd": {
       "sheetDescription": "Erfasse eine genommene oder übersprungene Dosis, auch nachträglich.",
       "emptyTitle": "Noch keine Medikamente angelegt",
@@ -1423,7 +1422,6 @@
     "bulkDeleteConfirmTitleOne": "Diesen Eintrag löschen?",
     "bulkDeleteConfirmBody": "{count, plural, one {Der ausgewählte Stimmungseintrag wird gelöscht.} other {Die # ausgewählten Stimmungseinträge werden gelöscht.}} Direkt danach kannst du das kurz rückgängig machen.",
     "bulkDeleteConfirmBodyOne": "Der ausgewählte Stimmungseintrag wird gelöscht. Direkt danach kannst du das kurz rückgängig machen.",
-    "customize": "Stimmungs-Tags anpassen",
     "addTagInline": "Tag hinzufügen",
     "tagSearch": "Tags durchsuchen",
     "manage": {
@@ -2627,7 +2625,6 @@
     "cardLowStockRunway": "Vorrat: ≈ {days, plural, one {# Tag} other {# Tage}}",
     "reorderSaved": "Reihenfolge gespeichert",
     "reorderSaveFailed": "Reihenfolge konnte nicht gespeichert werden",
-    "customize": "Medikamente anpassen",
     "efficacy": {
       "title": "Wirkung",
       "intro": "Wie sich die Messwerte, die dieses Medikament beeinflussen soll, rund um den Beginn der Einnahme entwickelt haben. Es zeigt den zeitlichen Zusammenhang und keine Empfehlung zu Behandlung oder Dosis.",
@@ -10768,7 +10765,6 @@
     "startCheckIn": "Check-in starten",
     "nextDueLabel": "Nächste Fälligkeit",
     "lastDoneLabel": "Zuletzt erledigt",
-    "customize": "Vorsorge anpassen",
     "adherence": {
       "label": "Im Intervall",
       "onTrack": "Im Plan",
@@ -10810,7 +10806,6 @@
     "deletedToast": "Wert gelöscht",
     "deleteError": "Wert konnte nicht gelöscht werden",
     "loadError": "Laborwerte konnten nicht geladen werden",
-    "customize": "Laborwerte anpassen",
     "localOcr": {
       "heading": "Scans auf diesem Gerät lesen",
       "description": "Liest das Foto auf deinem Gerät und sendet nur den Text an deinen KI-Anbieter."
@@ -11500,7 +11495,6 @@
   },
   "illness": {
     "title": "Krankheit",
-    "customize": "Krankheit anpassen",
     "newEpisode": "Neue Episode",
     "logDay": "Tag erfassen",
     "markRecovered": "Als genesen markieren",
