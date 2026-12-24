@@ -366,12 +366,21 @@ describe("generateBmiStatusForUser — a record without an assessment", () => {
       vi.mocked(prisma.user.findUnique).mockResolvedValue(row as never);
       const texts = new Set<string>();
       for (const locale of locales) {
-        const { text } = await generateBmiStatusForUser("user-1", { locale });
-        expect(text).toBe(
-          resolveKey(allMessages[locale], `serverText.bmiStatus.${reason}`),
-        );
-        texts.add(text!);
+        // The page visit (`readOnly`) and the generation say the same, and
+        // neither asks for a stored note.
+        for (const readOnly of [true, false]) {
+          const result = await generateBmiStatusForUser("user-1", {
+            locale,
+            readOnly,
+          });
+          expect(result.preparing).toBeFalsy();
+          expect(result.text).toBe(
+            resolveKey(allMessages[locale], `serverText.bmiStatus.${reason}`),
+          );
+          texts.add(result.text!);
+        }
       }
+      expect(prisma.insightStatusCache.findUnique).not.toHaveBeenCalled();
       expect(texts.size).toBe(locales.length);
       expect(runStatusCompletion).not.toHaveBeenCalled();
     },
