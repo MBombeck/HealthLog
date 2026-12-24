@@ -868,7 +868,9 @@ describe("sleep and step-like totals are read per night and per day", () => {
   }
 
   it("compare_metric reads sleep as nights asleep, not a mean of stage rows", async () => {
-    serveSleep(Array.from({ length: 20 }, (_, i) => night(i)).flat());
+    // Before 07:00 UTC today's night has not ended yet: start one day back.
+    const newest = Date.now() < todayUtc + 7 * 60 * 60 * 1000 ? 1 : 0;
+    serveSleep(Array.from({ length: 20 }, (_, i) => night(i + newest)).flat());
     const res = await compareMetric(USER, {
       metric: "sleep",
       window: "last7days",

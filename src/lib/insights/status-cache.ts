@@ -1,7 +1,6 @@
 import type { MeasurementType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { decryptFromBytes, encryptToBytes } from "@/lib/ai/coach/bytes-codec";
-import { aiCapabilityToServe } from "@/lib/ai/capabilities/gate";
 import type { AiUnavailableReason } from "@/lib/ai/capabilities/types";
 import { probeProviderPresence } from "@/lib/ai/provider";
 import {
@@ -9,6 +8,7 @@ import {
   type InsightStatusScope,
 } from "@/lib/jobs/insight-status-generate-shared";
 import { hashInsightSnapshot } from "@/lib/insights/snapshot-hash";
+import { statusNoteRefusal } from "@/lib/insights/status-note-refusal";
 import { readMeasurementInputStamps } from "@/lib/insights/measurement-input-stamps";
 import {
   discoveryMeasurementTypes,
@@ -69,8 +69,10 @@ const CORRELATION_CHANNEL_TYPES: readonly MeasurementType[] =
  *
  * Nothing here serves a note while the `statusText` capability is unavailable
  * for the record, whatever the reason: an operator switch, the person's AI
- * opt-out, a missing provider, a withdrawn consent. The note stays stored (a
- * switch flipped back costs nothing) unless consent withdrawal purges it.
+ * opt-out, a missing provider, a withdrawn consent. The same holds for a note
+ * about a measure the person keeps from models, which no run writes again. The
+ * note stays stored (a switch flipped back costs nothing) unless consent
+ * withdrawal purges it.
  */
 
 /**
@@ -166,8 +168,12 @@ async function readStatusNote(
  * the record's own state, so a delegate reads the owner's notes exactly when
  * the owner would; starting work is a separate question (see below).
  */
-async function statusTextServable(userId: string): Promise<boolean> {
-  return (await aiCapabilityToServe(userId, "statusText")).available;
+async function statusTextServable(
+  userId: string,
+  cacheAction: string,
+): Promise<boolean> {
+  const metric = statusCacheKey(cacheAction)?.metric;
+  return (await statusNoteRefusal(userId, metric)) === null;
 }
 
 /**
@@ -263,7 +269,7 @@ export async function readFreshStatusText(args: {
 }): Promise<FreshStatusCacheHit | null> {
   const { userId, cacheAction, todayKey, force } = args;
   if (force) return null;
-  if (!(await statusTextServable(userId))) return null;
+  if (!(await statusTextServable(userId, cacheAction))) return null;
 
   const note = await readStatusNote(userId, cacheAction);
   if (!note?.text || note.dateKey !== todayKey || !note.generatedAt) {
@@ -288,7 +294,7 @@ export async function readFreshStatusItems(args: {
   cacheAction: string;
   todayKey: string;
 }): Promise<{ text: string; items: unknown; updatedAt: string } | null> {
-  if (!(await statusTextServable(args.userId))) return null;
+  if (!(await statusTextServable(args.userId, args.cacheAction))) return null;
   const note = await readStatusNote(args.userId, args.cacheAction);
   if (!note?.text || note.dateKey !== args.todayKey || !note.generatedAt) {
     return null;
@@ -321,7 +327,7 @@ export async function refreshUnchangedStatusInsight(args: {
   todayKey: string;
   snapshotHash: string;
 }): Promise<FreshStatusCacheHit | null> {
-  if (!(await statusTextServable(args.userId))) {
+  if (!(await statusTextServable(args.userId, args.cacheAction))) {
     annotate({
       action: { name: "insights.status.unavailable" },
       meta: { cache_action: args.cacheAction, gate: "unchanged-refresh" },
@@ -360,7 +366,7 @@ export async function refreshUnchangedStatusItems(args: {
   todayKey: string;
   snapshotHash: string;
 }): Promise<{ text: string; items: unknown; updatedAt: string } | null> {
-  if (!(await statusTextServable(args.userId))) return null;
+  if (!(await statusTextServable(args.userId, args.cacheAction))) return null;
   const note = await readStatusNote(args.userId, args.cacheAction);
   if (!note?.text || note.snapshotHash !== args.snapshotHash) return null;
   const generatedAt = await redateStatusNote(
@@ -530,7 +536,7 @@ export async function gateUnchangedStatusInput(args: {
 }): Promise<FreshStatusCacheHit | null> {
   if (args.force) return null;
 
-  if (!(await statusTextServable(args.userId))) {
+  if (!(await statusTextServable(args.userId, args.cacheAction))) {
     annotate({
       action: { name: "insights.status.unavailable" },
       meta: { cache_action: args.cacheAction, gate: "unchanged-input" },
@@ -580,7 +586,7 @@ export async function readLastGoodStatusText(args: {
   userId: string;
   cacheAction: string;
 }): Promise<LastGoodStatusHit | null> {
-  if (!(await statusTextServable(args.userId))) return null;
+  if (!(await statusTextServable(args.userId, args.cacheAction))) return null;
   const note = await readStatusNote(args.userId, args.cacheAction);
   if (!note?.text || !note.generatedAt) return null;
   return { text: note.text, updatedAt: note.generatedAt.toISOString() };
@@ -676,10 +682,10 @@ export type ReadOnlyMissOutcome =
  * heavy SQL gather or a blocking model round-trip: a navigation request never
  * awaits a provider.
  *
- * The `statusText` capability decides first. Unavailable, for any reason,
- * means no enqueue and no stored text. Available means: serve the last note
- * (if any) and enqueue a generation out of band, unless a recent stall opened
- * a negative-cache window.
+ * The `statusText` capability and the person's selection decide first.
+ * Unavailable, for any reason, means no enqueue and no stored text. Available
+ * means: serve the last note (if any) and enqueue a generation out of band,
+ * unless a recent stall opened a negative-cache window.
  */
 export async function resolveReadOnlyStatusMiss(args: {
   userId: string;
@@ -688,9 +694,9 @@ export async function resolveReadOnlyStatusMiss(args: {
 }): Promise<ReadOnlyMissOutcome> {
   // Serving view: whether the record's notes may be shown at all. Starting
   // work for a delegate is refused by the suppression branch below.
-  const capability = await aiCapabilityToServe(args.userId, "statusText");
-  if (!capability.available) {
-    const reason = capability.reason ?? "check_failed";
+  const cacheAction = statusCacheAction(args.metric, args.locale);
+  const reason = await statusNoteRefusal(args.userId, args.metric);
+  if (reason !== null) {
     annotate({
       action: { name: "insights.status.unavailable" },
       meta: { metric: args.metric, reason, read_only_miss: true },
@@ -714,7 +720,7 @@ export async function resolveReadOnlyStatusMiss(args: {
   if (delegatedGenerationSuppressed()) {
     const lastGood = await readLastGoodStatusText({
       userId: args.userId,
-      cacheAction: statusCacheAction(args.metric, args.locale),
+      cacheAction,
     });
     annotate({
       action: { name: "insights.status.preparing" },
@@ -727,7 +733,6 @@ export async function resolveReadOnlyStatusMiss(args: {
     return { kind: "preparing", lastGood, revalidating: false };
   }
 
-  const cacheAction = statusCacheAction(args.metric, args.locale);
   const lastGood = await readLastGoodStatusText({
     userId: args.userId,
     cacheAction,
