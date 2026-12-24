@@ -332,6 +332,7 @@ describe("buildDashboardSnapshot — the shared summaries cell", () => {
         nutrient: "water",
         day: new Date().toISOString().slice(0, 10),
         amount: 1500,
+        source: "MANUAL",
       },
     ]);
 
@@ -1277,6 +1278,7 @@ describe("buildDashboardSnapshot — module gating (v1.18.0)", () => {
         nutrient: "water",
         day: new Date().toISOString().slice(0, 10),
         amount: 1500,
+        source: "MANUAL",
       },
     ]);
   });
