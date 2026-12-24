@@ -19,6 +19,7 @@
  */
 import { z } from "zod/v4";
 import { isoDateTime } from "@/lib/validations/datetime";
+import { encounterQuestionListSchema } from "@/lib/validations/encounter-questions";
 
 /** Ten years out. Long enough for any real appointment, short enough that a
  *  mistyped year lands as a 422 rather than as a row nobody sees again. */
@@ -137,10 +138,18 @@ export const encounterUpdateSchema = z
     documentIds: linkIds,
     labResultIds: linkIds,
     episodeIds: linkIds,
+    /** The whole list in order; what it leaves out is removed. */
+    questions: encounterQuestionListSchema.optional(),
+    /** The list `questions` was edited from. A stale one is refused. */
+    questionsRevision: z.string().min(1).max(64).optional(),
   })
   .strict()
   .refine((body) => Object.keys(body).length > 0, {
     message: "name at least one field to change",
+  })
+  .refine((body) => body.questions || body.questionsRevision === undefined, {
+    path: ["questionsRevision"],
+    message: "goes with questions",
   });
 
 export type EncounterUpdate = z.infer<typeof encounterUpdateSchema>;

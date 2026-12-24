@@ -122,6 +122,8 @@ export const WIPE_MODELS = [
   // A series' condition links cascade from the series and from the condition
   // alike, so they go before either, for the same reason.
   "TreatmentSeriesConditionLink",
+  // A visit's questions cascade from it, so they go first for a true count.
+  "EncounterQuestion",
   "Encounter",
   // The series after the sessions that name it (SetNull), before the
   // practitioners and conditions it names.

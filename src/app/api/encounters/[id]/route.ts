@@ -29,7 +29,12 @@ import { encounterKindLabel } from "@/lib/encounters/kind-label";
 import { toEncounterDTO } from "@/lib/encounters/dto";
 import { encounterFieldUpdate } from "@/lib/encounters/field-update";
 import {
-  ENCOUNTER_INCLUDE,
+  planQuestionReplace,
+  questionRefusal,
+  type QuestionRefusal,
+} from "@/lib/encounters/question-writes";
+import {
+  ENCOUNTER_WITH_QUESTIONS_INCLUDE,
   applyEncounterLinks,
   closeCheckupForVisit,
   findOwnAppointmentReminderId,
@@ -63,7 +68,7 @@ export const GET = apiHandler(
     const { id } = await params;
     const row = await prisma.encounter.findUnique({
       where: { id },
-      include: ENCOUNTER_INCLUDE,
+      include: ENCOUNTER_WITH_QUESTIONS_INCLUDE,
     });
     if (!row || row.userId !== user.id || row.deletedAt !== null) {
       return apiError("Visit not found", 404);
@@ -98,6 +103,39 @@ export const GET = apiHandler(
   },
 );
 
+/** The answer to a visit edit that was refused. */
+function editRefusal(
+  refusal:
+    | "contradictory-reminder"
+    | "unknown-practitioner"
+    | "unknown-series"
+    | "unknown-reminder"
+    | QuestionRefusal,
+): Response {
+  switch (refusal) {
+    case "contradictory-reminder":
+      return apiError(
+        "A booked visit cannot also close a checkup. It has not happened yet",
+        422,
+        { errorCode: "encounter.reminder-conflict" },
+      );
+    case "unknown-practitioner":
+      return apiError("Practitioner not found", 404, {
+        errorCode: "encounter.practitioner-not-found",
+      });
+    case "unknown-series":
+      return apiError("Treatment series not found", 404, {
+        errorCode: "encounter.series-not-found",
+      });
+    case "unknown-reminder":
+      return apiError("Checkup not found", 404, {
+        errorCode: "encounter.reminder-not-found",
+      });
+    default:
+      return questionRefusal(refusal);
+  }
+}
+
 export const PATCH = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
     const { user, grantId } = await requireRecordAuth("manage", "profile");
@@ -113,7 +151,8 @@ export const PATCH = apiHandler(
     }
 
     const parsed = await parseJsonBody(request, encounterUpdateSchema, {
-      maxBytes: 32 * 1024,
+      // Fifty questions of 500 characters each, beside the visit's own text.
+      maxBytes: 256 * 1024,
       errorCode: "encounter.invalid",
     });
     if (!parsed.ok) return parsed.error;
@@ -134,6 +173,9 @@ export const PATCH = apiHandler(
     const skips: RestoreSkipLog = [];
 
     const outcome = await prisma.$transaction(async (tx) => {
+      const scope = { userId: user.id, encounterId: id };
+      const writeQuestions = await planQuestionReplace(tx, scope, entry);
+      if (typeof writeQuestions === "string") return writeQuestions;
       const visible = await actingDomainVisibility(tx, grantId);
       let practitionerId = existing.practitionerId;
       let practitionerName: string | null = null;
@@ -231,6 +273,7 @@ export const PATCH = apiHandler(
 
       const updated = await tx.encounter.update({ where: { id }, data });
 
+      await writeQuestions();
       await applyEncounterLinks(tx, user.id, id, entry);
 
       // Filing the visit as done closes the checkup it names — on the
@@ -276,32 +319,11 @@ export const PATCH = apiHandler(
       return { updated };
     });
 
-    if (outcome === "contradictory-reminder") {
-      return apiError(
-        "A booked visit cannot also close a checkup. It has not happened yet",
-        422,
-        { errorCode: "encounter.reminder-conflict" },
-      );
-    }
-    if (outcome === "unknown-practitioner") {
-      return apiError("Practitioner not found", 404, {
-        errorCode: "encounter.practitioner-not-found",
-      });
-    }
-    if (outcome === "unknown-series") {
-      return apiError("Treatment series not found", 404, {
-        errorCode: "encounter.series-not-found",
-      });
-    }
-    if (outcome === "unknown-reminder") {
-      return apiError("Checkup not found", 404, {
-        errorCode: "encounter.reminder-not-found",
-      });
-    }
+    if (typeof outcome === "string") return editRefusal(outcome);
 
     const row = await prisma.encounter.findUniqueOrThrow({
       where: { id },
-      include: ENCOUNTER_INCLUDE,
+      include: ENCOUNTER_WITH_QUESTIONS_INCLUDE,
     });
     const visible = await actingDomainVisibility(prisma, grantId);
     const [links, seriesRefs] = await Promise.all([
@@ -333,6 +355,7 @@ export const PATCH = apiHandler(
             practitionerId: outcome.updated.practitionerId,
             seriesId: outcome.updated.seriesId,
           },
+          redacted: entry.questions ? ["questions"] : [],
         }),
       },
     });

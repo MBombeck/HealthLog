@@ -255,6 +255,8 @@ const COUNT_BACK: Record<
     p.inboundDocument.count({ where: { userId } }),
   Practitioner: (p, userId) => p.practitioner.count({ where: { userId } }),
   Encounter: (p, userId) => p.encounter.count({ where: { userId } }),
+  EncounterQuestion: (p, userId) =>
+    p.encounterQuestion.count({ where: { userId } }),
   TreatmentSeries: (p, userId) =>
     p.treatmentSeries.count({ where: { userId } }),
   TreatmentSeriesConditionLink: (p, userId) =>

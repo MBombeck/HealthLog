@@ -538,6 +538,26 @@ async function makeVisit(userId: string) {
   });
 }
 
+/** A planned visit with one question. */
+async function makePlannedVisit(userId: string) {
+  const row = await getPrismaClient().encounter.create({
+    data: {
+      userId,
+      occurredAt: new Date(ISO),
+      status: "PLANNED",
+      questions: {
+        create: {
+          userId,
+          textEncrypted: encryptToBytes("Can I travel by plane?"),
+          position: 0,
+        },
+      },
+    },
+    include: { questions: true },
+  });
+  return { id: row.id, questionId: row.questions[0].id };
+}
+
 /** One treatment series of six sessions. */
 async function makeSeries(userId: string) {
   return getPrismaClient().treatmentSeries.create({
@@ -2088,6 +2108,83 @@ manageContract("DELETE /api/encounters/[id]", {
   applied: async (row) =>
     (await getPrismaClient().encounter.findUnique({ where: { id: row.id } }))
       ?.deletedAt !== null,
+});
+
+manageContract("POST /api/encounters/[id]/questions", {
+  contract: ADMITTED_MUTATING_HANDLERS.find(
+    (entry) => entry.route === "/api/encounters/[id]/questions",
+  )!,
+  prepare: (ownerId) => makePlannedVisit(ownerId),
+  act: async (row) => {
+    const { POST } = await import("@/app/api/encounters/[id]/questions/route");
+    return call(
+      POST as Handler,
+      "POST",
+      `/api/encounters/${row.id}/questions`,
+      { text: "Is a new blood test needed?" },
+      { id: row.id },
+    );
+  },
+  ok: 201,
+  auditAction: "encounter.questions.update",
+  applied: async (row) =>
+    (await getPrismaClient().encounterQuestion.count({
+      where: { encounterId: row.id },
+    })) === 2,
+});
+
+manageContract("PATCH /api/encounters/[id]/questions/[questionId]", {
+  contract: ADMITTED_MUTATING_HANDLERS.find(
+    (entry) =>
+      entry.route === "/api/encounters/[id]/questions/[questionId]" &&
+      entry.action === "PATCH",
+  )!,
+  prepare: (ownerId) => makePlannedVisit(ownerId),
+  act: async (row) => {
+    const { PATCH } =
+      await import("@/app/api/encounters/[id]/questions/[questionId]/route");
+    return call(
+      PATCH as Handler,
+      "PATCH",
+      `/api/encounters/${row.id}/questions/${row.questionId}`,
+      { done: true },
+      { id: row.id, questionId: row.questionId },
+    );
+  },
+  ok: 200,
+  auditAction: "encounter.questions.update",
+  applied: async (row) =>
+    (
+      await getPrismaClient().encounterQuestion.findUnique({
+        where: { id: row.questionId },
+      })
+    )?.done === true,
+});
+
+manageContract("DELETE /api/encounters/[id]/questions/[questionId]", {
+  contract: ADMITTED_MUTATING_HANDLERS.find(
+    (entry) =>
+      entry.route === "/api/encounters/[id]/questions/[questionId]" &&
+      entry.action === "DELETE",
+  )!,
+  prepare: (ownerId) => makePlannedVisit(ownerId),
+  act: async (row) => {
+    const { DELETE } =
+      await import("@/app/api/encounters/[id]/questions/[questionId]/route");
+    return call(
+      DELETE as Handler,
+      "DELETE",
+      `/api/encounters/${row.id}/questions/${row.questionId}`,
+      undefined,
+      { id: row.id, questionId: row.questionId },
+    );
+  },
+  ok: 200,
+  auditAction: "encounter.questions.update",
+  applied: async (row) =>
+    (await getPrismaClient().encounterQuestion.findUnique({
+      where: { id: row.questionId },
+    })) === null,
 });
 
 manageContract("POST /api/encounters/[id]/restore", {

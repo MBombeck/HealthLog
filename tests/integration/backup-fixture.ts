@@ -1358,6 +1358,21 @@ export async function seedEveryTwoEndedModel(
         "ferritin back in range, recheck in a year",
       ),
       reminderId: reminder.id,
+      questions: {
+        create: [
+          {
+            userId: OWNER_ID,
+            textEncrypted: encryptToBytes("Is a new blood test needed?"),
+            done: true,
+            position: 0,
+          },
+          {
+            userId: OWNER_ID,
+            textEncrypted: encryptToBytes("Can I travel by plane?"),
+            position: 1,
+          },
+        ],
+      },
     },
   });
   await prisma.encounterDocumentLink.create({

@@ -1263,6 +1263,7 @@ model User {
   // book, and the three link tables are what the visit produced. No
   // module gate: a visit is core, like the checkups page it lives on.
   encounters                                Encounter[]
+  encounterQuestions                        EncounterQuestion[]
   practitioners                             Practitioner[]
   encounterDocumentLinks                    EncounterDocumentLink[]
   encounterLabLinks                         EncounterLabLink[]
@@ -11362,6 +11363,8 @@ model Encounter {
   /// Doses administered at this visit. SetNull on the far side: deleting the
   /// visit leaves the immunization history intact.
   vaccinations     VaccinationRecord[]
+  /// What the person wants to ask at this visit, in their order.
+  questions        EncounterQuestion[]
 
   @@index([userId, deletedAt, occurredAt])
   @@index([userId, status, occurredAt])
@@ -11542,6 +11545,34 @@ model Practitioner {
   // migration 0361 for the encryption backfill's discovery scan. Raw SQL only
   // (partial predicate not expressible in Prisma).
   @@map("practitioners")
+}
+
+/// One question the person wrote down for a visit.
+///
+/// A row per question rather than one sealed list on the visit, so two devices
+/// change different questions without overwriting each other. Writable while
+/// the visit is PLANNED and kept as it was afterwards
+/// (`src/lib/encounters/questions.ts`). The app never writes one itself, and
+/// no language model reads this table
+/// (`encounter-question-readers-guard.test.ts`).
+model EncounterQuestion {
+  id            String   @id @default(cuid())
+  userId        String   @map("user_id")
+  encounterId   String   @map("encounter_id")
+  /// The question in the person's words, AES-256-GCM like the visit reason.
+  textEncrypted Bytes    @map("text_encrypted")
+  done          Boolean  @default(false)
+  /// Place in the list, from 0. Rewritten under the visit's row lock.
+  position      Int
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  encounter Encounter @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+
+  @@index([encounterId, position])
+  @@index([userId])
+  @@map("encounter_questions")
 }
 
 /// Visit ↔ stored document. Never mandatory: a visit saves without one,

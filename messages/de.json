@@ -287,7 +287,11 @@
       "practitioner-not-found": "Diese Praxis bzw. dieser Arzt existiert nicht mehr. Wähle einen anderen Eintrag oder keinen.",
       "reminder-not-found": "Diese Vorsorge existiert nicht mehr. Wähle eine andere oder keine.",
       "reminder-conflict": "Ein geplanter Termin kann keine Vorsorge abschließen, denn er hat noch nicht stattgefunden.",
-      "series-not-found": "Diese Behandlungsserie gibt es nicht mehr. Wähle eine andere oder keine."
+      "series-not-found": "Diese Behandlungsserie gibt es nicht mehr. Wähle eine andere oder keine.",
+      "question-not-found": "Diese Frage gibt es nicht mehr. Lade den Termin neu.",
+      "questions-changed": "Die Fragen haben sich geändert, seit du den Termin geöffnet hast. Lade ihn neu und versuche es erneut.",
+      "questions-limit": "Ein Termin fasst höchstens 50 Fragen.",
+      "questions-locked": "Fragen lassen sich nur ändern, solange der Termin geplant ist."
     },
     "vaccination": {
       "invalid": "Prüfe die Angaben zur Impfung und versuche es erneut.",
@@ -13946,6 +13950,7 @@
       "illnessEpisodeRestore": "{name} hat einen Krankheitseintrag wiederhergestellt",
       "encounterVisitCreate": "{name} hat einen Termin angelegt",
       "encounterVisitUpdate": "{name} hat einen Termin bearbeitet",
+      "encounterQuestionsUpdate": "{name} hat die Fragen zu einem Termin geändert",
       "encounterVisitDelete": "{name} hat einen Termin gelöscht",
       "encounterVisitRestore": "{name} hat einen Termin wiederhergestellt",
       "vaccinationRecordCreate": "{name} hat eine Impfung eingetragen",
@@ -14220,6 +14225,11 @@
       "linkLabResults": "Laborwerte",
       "linkConditions": "Erkrankungen",
       "linkNothingToOffer": "Nichts zum Verknüpfen vorhanden."
+    },
+    "questions": {
+      "title": "Fragen zum Termin",
+      "add": "Frage hinzufügen",
+      "saveFailed": "Die Frage konnte nicht gespeichert werden."
     },
     "deleteTitle": "Termin löschen?",
     "deleteDescription": "Der Eintrag wird entfernt. Ist der Termin gebucht, entfällt auch die Erinnerung dazu.",

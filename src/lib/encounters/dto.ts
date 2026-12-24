@@ -22,6 +22,11 @@ import type {
   Practitioner,
 } from "@/generated/prisma/client";
 import type { EncounterPreparationDTO } from "@/lib/encounters/preparation";
+import {
+  toQuestionList,
+  type EncounterQuestionListDTO,
+  type EncounterQuestionRow,
+} from "@/lib/encounters/questions";
 import type { RestoreSkipSummary } from "@/lib/export/restore-skips";
 import type { EncounterSeriesRefDTO } from "@/lib/treatment-series/dto";
 import {
@@ -52,7 +57,12 @@ export interface EncounterLinksDTO {
   conditions: EncounterLinkDTO[];
 }
 
-export interface EncounterDTO {
+/**
+ * `questions` and `questionsRevision` ride the list, the detail and every
+ * write response. Absent on the procedure history and on a series' sessions,
+ * which reads as "not loaded", never as "no questions".
+ */
+export interface EncounterDTO extends Partial<EncounterQuestionListDTO> {
   id: string;
   occurredAt: string;
   status: EncounterStatus;
@@ -133,6 +143,7 @@ export function decryptField(
 export type EncounterWithRelations = Encounter & {
   practitioner?: Practitioner | null;
   reminder?: Pick<MeasurementReminder, "nextDueAt"> | null;
+  questions?: EncounterQuestionRow[];
 };
 
 export function toEncounterDTO(
@@ -151,6 +162,7 @@ export function toEncounterDTO(
     bodySite: decryptField(row.bodySiteEncrypted, "bodySite"),
     laterality: row.laterality,
     reminderNextDueAt: row.reminder?.nextDueAt?.toISOString() ?? null,
+    ...(row.questions ? toQuestionList(row.questions) : {}),
     ...(links ? { links } : {}),
     ...(skipped ? { skipped } : {}),
     createdAt: row.createdAt.toISOString(),
