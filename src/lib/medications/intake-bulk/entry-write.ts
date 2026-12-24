@@ -1,6 +1,6 @@
 /**
  * The row one bulk intake entry lands on: the canonical slot write, the
- * idempotency replay, the convergence probe onto a row already on the named
+ * convergence probe onto a row already on the named
  * instant, or the standalone insert, with the inventory hook each one owes.
  */
 import { prisma } from "@/lib/db";
@@ -14,6 +14,7 @@ import {
   applyCanonicalSlotWrite,
   mayConvergeOntoSuppliedSlot,
 } from "@/lib/medications/scheduling/slot-upsert";
+import { anotherDoseThan } from "@/lib/medications/scheduling/extra-dose";
 import {
   consumeForIntake,
   restoreForIntake,
@@ -42,7 +43,7 @@ async function writeOntoSlot(
   write: EntryWrite,
   state: BatchState,
   canonicalSlot: Date,
-): Promise<void> {
+): Promise<Date> {
   const { user, entry, index: i, isExplicitTaken, isExplicitSkip } = write;
   const applied = await applyCanonicalSlotWrite({
     client: prisma,
@@ -64,7 +65,22 @@ async function writeOntoSlot(
     // External dose-event UUID rides onto the landed row.
     externalId: entry.externalId ?? null,
     takenVia: entry.source === "APPLE_HEALTH" ? "APPLE_HEALTH" : "APP",
+    // A take of another writer may have landed since the slot was chosen.
+    ...(entry.externalId !== undefined &&
+      isExplicitTaken && {
+        isAnotherDose: anotherDoseThan({
+          canonicalSlot,
+          takenAt: entry.takenAt as Date,
+          externalId: entry.externalId,
+          scheduledFor: entry.scheduledFor ?? null,
+          userTz: user.timezone,
+        }),
+      }),
   });
+  if (applied.anotherDose) {
+    state.extraDosesUnscheduled += 1;
+    return insertStandalone(write, state);
+  }
   const slotInstant = canonicalSlot.toISOString();
   if (applied.alreadyTaken && entry.source !== "APPLE_HEALTH") {
     // The slot already holds a take: nothing written, and the entry says
@@ -135,29 +151,7 @@ async function writeOntoSlot(
       eventId: applied.row.id,
     });
   }
-}
-
-/**
- * The idempotencyKey replay pre-check: a re-submission returns the existing
- * row as "duplicate" (previously reached via the P2002 catch; the explicit
- * probe keeps that contract now that a replay could otherwise converge as
- * "updated"). Scoped to the caller. The key is client-supplied, so an
- * unscoped read would resolve another user's row and hand its id back here
- * (migration 0273 made the unique per user).
- */
-async function replayedRowId(write: EntryWrite): Promise<string | null> {
-  const { user, entry } = write;
-  if (!entry.idempotencyKey) return null;
-  const replay = await prisma.medicationIntakeEvent.findUnique({
-    where: {
-      userId_idempotencyKey: {
-        userId: user.id,
-        idempotencyKey: entry.idempotencyKey,
-      },
-    },
-    select: { id: true },
-  });
-  return replay?.id ?? null;
+  return canonicalSlot;
 }
 
 /**
@@ -227,40 +221,27 @@ async function insertStandalone(
 /**
  * Write the entry. The answer is the `scheduledFor` instant the row actually
  * lands on, so the dose-day refresh keys the same day the stored row anchors
- * to, or null when an idempotency replay answered the entry and nothing
- * after the write applies to it.
+ * to. A repeat under the entry's key was answered before (`entry.ts`).
  */
 export async function writeEntry(
   write: EntryWrite,
   state: BatchState,
-): Promise<Date | null> {
-  const { user, entry, index: i, incomingScheduledFor } = write;
+): Promise<Date> {
+  const { user, entry, incomingScheduledFor } = write;
   const { canonicalSlot, heldByAnotherDose } = write.attribution;
   if (canonicalSlot) {
     // Scheduled dose — converge onto the one canonical slot row.
-    await writeOntoSlot(write, state, canonicalSlot);
-    return canonicalSlot;
+    return writeOntoSlot(write, state, canonicalSlot);
   }
   // Resolver-null: PRN / off-slot / future-slot-guarded. Before the
-  // standalone insert, two guards keep the slot from forking into a
-  // second live row:
-  //
-  //   1. idempotencyKey replay pre-check (see `replayedRowId`);
-  //   2. source-agnostic convergence probe — when ANY live row already
-  //      sits on the incoming instant (e.g. the pending REMINDER row
-  //      the worker pre-minted on a slot the taken-write future guard
-  //      refused to snap to), converge onto THAT row through the shared
-  //      slot upsert instead of inserting a sibling that differs only
-  //      by `source`. The partial unique index carries `source`, so it
-  //      cannot catch this duplicate; the probe must. A row recording
-  //      another Apple dose event is not the slot: two events on one
-  //      minute are two doses (`findRowForExternalDoseAt`).
-  const replayId = await replayedRowId(write);
-  if (replayId !== null) {
-    state.duplicates += 1;
-    state.results.push({ index: i, status: "duplicate", id: replayId });
-    return null;
-  }
+  // standalone insert, a source-agnostic convergence probe keeps the slot
+  // from forking into a second live row: when ANY live row already sits on
+  // the incoming instant (e.g. the pending REMINDER row the worker pre-minted
+  // on a slot the taken-write future guard refused to snap to), converge onto
+  // THAT row through the shared slot upsert instead of inserting a sibling
+  // that differs only by `source`. A row recording another Apple dose event
+  // is not the slot: two events on one minute are two doses
+  // (`findRowForExternalDoseAt`).
   // Only an explicit client `scheduledFor` names a slot a row could
   // already sit on; a defaulted anchor (takenAt / now) never does, so
   // the probe is skipped on that path.
@@ -288,8 +269,7 @@ export async function writeEntry(
         })
       : null;
   if (existingSlotRow) {
-    await writeOntoSlot(write, state, incomingScheduledFor);
-    return incomingScheduledFor;
+    return writeOntoSlot(write, state, incomingScheduledFor);
   }
   return insertStandalone(write, state);
 }

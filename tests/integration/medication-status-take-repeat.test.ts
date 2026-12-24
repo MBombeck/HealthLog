@@ -16,6 +16,7 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { behindSlotLock } from "./behind-slot-lock";
 import { cookieJar, headerJar } from "./mock-next-headers";
 import { getPrismaClient, truncateAllTables } from "./setup";
 
@@ -121,6 +122,7 @@ function request(
 
 interface Answer {
   status: number;
+  code?: string;
   data: {
     id: string;
     takenAt: string | null;
@@ -146,7 +148,12 @@ async function mark(
       key,
     ),
   );
-  return { status: res.status, data: (await res.json()).data };
+  const { data, meta } = await res.json();
+  return {
+    status: res.status,
+    ...(meta?.errorCode && { code: meta.errorCode }),
+    data,
+  };
 }
 
 const taken = (minutes: number, key?: string) =>
@@ -393,8 +400,13 @@ describe("what a tap may still change", () => {
   });
 
   it("the undo of a skip puts the take back", async () => {
-    await taken(5, "tap-key-1");
-    expect(await mark({ status: "skipped" }, "skip-key-1")).toMatchObject({
+    const { syncVersion } = (await taken(5, "tap-key-1")).data;
+    expect(
+      await mark(
+        { status: "skipped", expectedSyncVersion: syncVersion },
+        "skip-key-1",
+      ),
+    ).toMatchObject({
       status: 200,
       data: { alreadyTaken: false, skipped: true },
     });
@@ -485,5 +497,253 @@ describe("a take without a key over a keyed skip", () => {
     await takenElsewhere(5);
     expect(await undo({ expectedIdempotencyKey: "skip-key-1" })).toBe(409);
     expect(await liveRows()).toMatchObject([{ takenAt: at(5) }]);
+  });
+});
+
+/** Requests of one dose that queue behind each other on its slot. */
+const queued = <T>(...requests: Array<() => Promise<T>>) =>
+  behindSlotLock({ userId: USER, medicationId, slot: SLOT }, requests);
+
+const skipped = (key?: string, body: Record<string, unknown> = {}) =>
+  mark({ status: "skipped", takenAt: at(10).toISOString(), ...body }, key);
+
+async function bulk(entry: Record<string, unknown>) {
+  const { POST } = await import("@/app/api/medications/intake/bulk/route");
+  const res = await POST(
+    request("/api/medications/intake/bulk", "POST", {
+      entries: [{ medicationId, scheduledFor: SLOT.toISOString(), ...entry }],
+    }),
+  );
+  return (await res.json()).data.entries[0] as {
+    status: string;
+    reason?: string;
+    id?: string;
+  };
+}
+
+describe("a skip never removes a take its sender did not know", () => {
+  it("answers alreadyTaken for a card that still shows the dose open", async () => {
+    await takenElsewhere(5);
+    const [recorded] = await liveRows();
+    expect(await skipped("skip-key-1")).toMatchObject({
+      status: 200,
+      data: { alreadyTaken: true, takenAt: at(5).toISOString() },
+    });
+    expect(await liveRows()).toEqual([recorded]);
+    expect(await unitsLeft()).toBe(STOCK - 1);
+  });
+
+  it("nor when it waited behind the take", async () => {
+    const [take, skip] = await queued(
+      () => taken(5, "tap-key-1"),
+      () => skipped("skip-key-1"),
+    );
+    expect(take.data.alreadyTaken).toBe(false);
+    expect(skip.data.alreadyTaken).toBe(true);
+    expect(await liveRows()).toMatchObject([{ takenAt: at(5) }]);
+    expect(await unitsLeft()).toBe(STOCK - 1);
+  });
+
+  it("nor when it is sent again days later", async () => {
+    await skipped("skip-key-1");
+    await takenElsewhere(5);
+    await forgetStoredAnswers();
+    expect(await skipped("skip-key-1")).toMatchObject({
+      status: 200,
+      data: { alreadyTaken: false, takenAt: at(5).toISOString() },
+    });
+    expect(await liveRows()).toMatchObject([{ takenAt: at(5) }]);
+    expect(await unitsLeft()).toBe(STOCK - 1);
+  });
+
+  it("but does with the version of the take it saw", async () => {
+    await takenElsewhere(5);
+    const [{ syncVersion }] = await liveRows();
+    expect(
+      await skipped("skip-key-1", { expectedSyncVersion: syncVersion + 1 }),
+    ).toMatchObject({ status: 409 });
+    expect(await unitsLeft()).toBe(STOCK - 1);
+    expect(
+      await skipped("skip-key-2", { expectedSyncVersion: syncVersion }),
+    ).toMatchObject({ status: 200, data: { skipped: true } });
+    expect(await unitsLeft()).toBe(STOCK);
+  });
+
+  it("and still replaces a take the server recorded on its own", async () => {
+    await prisma().medicationIntakeEvent.update({
+      where: { id: rowId },
+      data: { takenAt: at(0), autoRecorded: true, takenVia: "AUTO" },
+    });
+    expect(await skipped("skip-key-1")).toMatchObject({
+      status: 200,
+      data: { skipped: true, alreadyTaken: false },
+    });
+  });
+});
+
+describe("a key whose outcome was replaced since", () => {
+  it("does not take a dose again that was corrected to skipped", async () => {
+    await taken(5, "tap-key-1");
+    const [{ syncVersion }] = await liveRows();
+    await skipped("skip-key-1", { expectedSyncVersion: syncVersion });
+    await forgetStoredAnswers();
+    expect(await taken(5, "tap-key-1")).toMatchObject({
+      status: 200,
+      data: { alreadyTaken: false, skipped: true },
+    });
+    expect(
+      await bulk({
+        takenAt: at(5).toISOString(),
+        idempotencyKey: "tap-key-1",
+      }),
+    ).toMatchObject({ status: "duplicate", id: rowId });
+    expect(await liveRows()).toMatchObject([{ skipped: true, takenAt: null }]);
+    expect(await unitsLeft()).toBe(STOCK);
+  });
+
+  it("nor through the batch, for a dose that came through it", async () => {
+    const entry = {
+      takenAt: at(5).toISOString(),
+      idempotencyKey: "widget-key-1",
+    };
+    await bulk(entry);
+    const [{ syncVersion }] = await liveRows();
+    await skipped("skip-key-1", { expectedSyncVersion: syncVersion });
+    expect(await bulk(entry)).toMatchObject({ status: "duplicate" });
+    expect(await liveRows()).toMatchObject([{ skipped: true, takenAt: null }]);
+    expect(await unitsLeft()).toBe(STOCK);
+  });
+
+  it("finds the dose after an edit moved it to another slot", async () => {
+    await taken(5, "tap-key-1");
+    const { PUT } =
+      await import("@/app/api/medications/[id]/intake/[eventId]/route");
+    const res = await PUT(
+      request(`/api/medications/${medicationId}/intake/${rowId}`, "PUT", {
+        scheduledFor: at(300).toISOString(),
+      }),
+      { params: Promise.resolve({ id: medicationId, eventId: rowId }) },
+    );
+    const moved = (await res.json()).data.id as string;
+    await forgetStoredAnswers();
+    expect(await taken(5, "tap-key-1")).toMatchObject({
+      status: 200,
+      data: { id: moved, alreadyTaken: false },
+    });
+    expect(await liveRows()).toHaveLength(1);
+  });
+
+  it("is refused for another medication, on every way", async () => {
+    await taken(5, "tap-key-1");
+    const other = await prisma().medication.create({
+      data: { userId: USER, name: "Ramipril", dose: "5 mg" },
+    });
+    const open = await prisma().medicationIntakeEvent.create({
+      data: {
+        userId: USER,
+        medicationId: other.id,
+        scheduledFor: SLOT,
+        source: "REMINDER",
+      },
+    });
+    const REUSED = "medications.intake.idempotencyKey.reused";
+    const byRow = await mark(
+      { intakeId: open.id, status: "taken", takenAt: at(9).toISOString() },
+      "tap-key-1",
+    );
+    expect([byRow.status, byRow.code]).toEqual([422, REUSED]);
+
+    const { POST } = await import("@/app/api/medications/[id]/intake/route");
+    const direct = await POST(
+      request(`/api/medications/${other.id}/intake`, "POST", {
+        takenAt: at(9).toISOString(),
+        idempotencyKey: "tap-key-1",
+      }),
+      { params: Promise.resolve({ id: other.id }) },
+    );
+    expect(direct.status).toBe(422);
+    expect((await direct.json()).meta.errorCode).toBe(REUSED);
+
+    expect(
+      await bulk({
+        medicationId: other.id,
+        takenAt: at(9).toISOString(),
+        idempotencyKey: "tap-key-1",
+      }),
+    ).toMatchObject({ status: "skipped", reason: "idempotency_key_reused" });
+    expect(
+      await prisma().medicationIntakeEvent.count({
+        where: { medicationId: other.id, takenAt: { not: null } },
+      }),
+    ).toBe(0);
+  });
+
+  it("with two bodies in flight is the person's own tap both times", async () => {
+    const answers = await queued(
+      () => taken(5, "tap-key-1"),
+      () => taken(6, "tap-key-1"),
+    );
+    expect(answers.map((a) => [a.status, a.data.alreadyTaken])).toEqual([
+      [200, false],
+      [200, false],
+    ]);
+    expect(await liveRows()).toMatchObject([{ takenAt: at(5) }]);
+    expect(await unitsLeft()).toBe(STOCK - 1);
+  });
+});
+
+describe("a pin onto a slot that is answered", () => {
+  it("is refused on the dose's own slot as well", async () => {
+    await takenElsewhere(5);
+    const before = await liveRows();
+    const answer = await mark(
+      {
+        status: "taken",
+        takenAt: at(40).toISOString(),
+        forceSlotInstant: SLOT.toISOString(),
+      },
+      "pin-key-1",
+    );
+    expect([answer.status, answer.code]).toEqual([
+      422,
+      "medications.intake.force_slot.occupied",
+    ]);
+    expect(await liveRows()).toEqual(before);
+  });
+});
+
+describe("somebody who looks after the record", () => {
+  it("cannot skip a dose the owner took while the skip waited", async () => {
+    const { updateIntakeStatus } =
+      await import("@/lib/medications/update-intake-status/update-intake-status");
+    const { findIntakeForStatusUpdate } =
+      await import("@/lib/medications/update-intake-status/admission");
+    const existing = await findIntakeForStatusUpdate({
+      userId: USER,
+      intakeId: rowId,
+    });
+    const [, skip] = await queued<unknown>(
+      () => taken(5, "tap-key-1"),
+      () =>
+        updateIntakeStatus(
+          {
+            user: { id: USER, timezone: "UTC" },
+            actorId: "guardian",
+            existing: existing!,
+            ipAddress: null,
+            originDeviceToken: null,
+            takenVia: "WEB",
+            idempotencyKey: null,
+          },
+          { intakeId: rowId, status: "skipped" },
+        ),
+    );
+    expect(skip).toMatchObject({
+      kind: "refused",
+      status: 403,
+      errorCode: "sharing.not_permitted",
+    });
+    expect(await liveRows()).toMatchObject([{ takenAt: at(5) }]);
+    expect(await unitsLeft()).toBe(STOCK - 1);
   });
 });

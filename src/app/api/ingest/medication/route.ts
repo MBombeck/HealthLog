@@ -32,6 +32,7 @@ import {
 import { consumeForIntake } from "@/lib/medications/inventory/consumption";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
 import { recordedEventOf } from "@/lib/notifications/medication-intake-recorded";
+import { findKeyedIntake } from "@/lib/medications/scheduling/replaced-outcome";
 import { claimTake } from "@/lib/medications/scheduling/slot-move";
 import { resolveNewTake } from "@/lib/medications/scheduling/nearest-open-slot";
 import { isP2002 } from "@/lib/prisma-errors";
@@ -165,9 +166,7 @@ async function replayAnswer(
   medicationId: string,
   idempotencyKey: string,
 ) {
-  const existing = await prisma.medicationIntakeEvent.findFirst({
-    where: { idempotencyKey, userId },
-  });
+  const existing = await findKeyedIntake(prisma, userId, idempotencyKey);
   if (!existing) return null;
   if (existing.medicationId !== medicationId) {
     return apiError("Idempotency key already used for another medication", 409);
@@ -193,8 +192,7 @@ function foldMedicationName(name: string): string {
 }
 
 /** A dose reported twice: no new dose, the recorded row (see OpenAPI). */
-async function alreadyTakenAnswer(recorded: MedicationIntakeEvent) {
-  const row = await claimTake(prisma, recorded, "INTEGRATION");
+function alreadyTakenAnswer(row: MedicationIntakeEvent) {
   annotate({
     action: { name: "ingest.medication.already_taken" },
     meta: { medication_id: row.medicationId, event_id: row.id },
@@ -225,7 +223,8 @@ async function createAdHocIngest(input: {
       },
     },
   });
-  if (recent) return { kind: "existing", row: recent };
+  const held = recent && (await claimTake(prisma, recent, "INTEGRATION"));
+  if (held) return { kind: "existing", row: held };
   try {
     const row = await createAdHocIntake(prisma, {
       userId: input.userId,
@@ -406,6 +405,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
     userTz,
     takenAt: effectiveTakenAt,
     bandSlot: attribution.slotInstant,
+    takenVia: "INTEGRATION",
   });
   if (resolution.kind === "alreadyTaken") {
     return alreadyTakenAnswer(resolution.row);

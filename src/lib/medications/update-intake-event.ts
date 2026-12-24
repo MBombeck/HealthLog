@@ -366,6 +366,12 @@ async function editIntakeInPlace(
         // (`dose-rule.ts` reads its origin); a corrected time keeps the origin.
         ...(!isTaken(row) &&
           next.takenAt !== null && { takenVia: ctx.takenVia }),
+        // The key names the write whose outcome the row holds: another
+        // outcome takes it off (`replaced-outcome.ts`), a corrected time not.
+        ...((next.skipped !== row.skipped ||
+          (next.takenAt === null) !== (row.takenAt === null)) && {
+          idempotencyKey: null,
+        }),
         // A recorded outcome is no longer an auto-miss.
         ...((next.skipped || next.takenAt !== null) && { autoMissed: false }),
         // Sync — bump the reconciliation counter on every server-side mutation

@@ -21,12 +21,17 @@ import {
 import { CHANGED_SINCE_SEEN } from "@/lib/medications/scheduling/slot-move";
 import { NextRequest } from "next/server";
 import { auditLog } from "@/lib/auth/audit";
+import { withIdempotency } from "@/lib/idempotency";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 type RouteParams = { params: Promise<{ id: string; eventId: string }> };
 
+// Both writes answer a repeat under the same `Idempotency-Key` with the first
+// answer: after a lost one, the version the client names is no longer the
+// row's, and its own edit read as somebody else's change (409) or as a dose
+// that is gone (404).
 export const PUT = apiHandler(
-  async (request: NextRequest, { params }: RouteParams) => {
+  withIdempotency<[NextRequest, RouteParams]>(async (request, { params }) => {
     // v1.37.0 — MANAGE. Correcting a dose tombstones the original and
     // re-creates it on the corrected slot, so the write is reconstructable by
     // the rows; what it must not do is restamp where the dose came from.
@@ -106,11 +111,11 @@ export const PUT = apiHandler(
     }
 
     return apiSuccess(outcome.row);
-  },
+  }),
 );
 
 export const DELETE = apiHandler(
-  async (request: NextRequest, { params }: RouteParams) => {
+  withIdempotency<[NextRequest, RouteParams]>(async (request, { params }) => {
     // v1.37.0 — MANAGE. Soft delete: the row stays, the sync feed carries the
     // tombstone, and the inventory stamp is refunded.
     const { user } = await requireRecordAuth("manage", "medications");
@@ -155,5 +160,5 @@ export const DELETE = apiHandler(
     }
 
     return apiSuccess({ deleted: true });
-  },
+  }),
 );

@@ -26,6 +26,7 @@ import type { WorkerScheduleRow } from "@/lib/medications/scheduling/worker-help
 import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
 import * as autoTake from "./auto-take-correction";
 import { decideDose } from "./dose-rule";
+import { keepReplacedOutcome } from "./replaced-outcome";
 import { claimTake } from "./slot-move";
 
 type PrismaLike = autoTake.SlotWriteClient;
@@ -119,6 +120,11 @@ export interface ApplyCanonicalSlotWriteInput {
   externalId?: string | null;
   /** Where a take came from; stamped only on a write that records a take. */
   takenVia?: IntakeTakenVia;
+  /**
+   * Whether this take is another dose than the one the row holds, asked under
+   * the slot's lock. The caller then records it as a dose of its own.
+   */
+  isAnotherDose?: (held: SlotIntakeRow) => boolean;
 }
 
 export interface ApplyCanonicalSlotWriteResult {
@@ -149,6 +155,8 @@ export interface ApplyCanonicalSlotWriteResult {
   outcomeChangeRefused: boolean;
   /** The slot already held a take; nothing was written. */
   alreadyTaken?: boolean;
+  /** The slot holds a different dose (`isAnotherDose`); nothing was written. */
+  anotherDose?: boolean;
 }
 
 const NO_OP = {
@@ -367,6 +375,9 @@ async function applyToExisting(
     refuseOutcomeChange = false,
   } = input;
 
+  if (input.isAnotherDose?.(existing)) {
+    return { ...NO_OP, row: existing, anotherDose: true };
+  }
   const existingActioned = existing.takenAt !== null || existing.skipped;
   const incomingIsPendingEcho = !isExplicitTaken && !isExplicitSkip;
   // The one rule for a dose recorded twice; its table is in `dose-rule.ts`.
@@ -381,10 +392,8 @@ async function applyToExisting(
   // `alreadyTaken` too. Over a take only Apple Health recorded, the row also
   // becomes the person's own.
   if (decision === "claim") {
-    const row = takenVia
-      ? await claimTake(client, existing, takenVia)
-      : existing;
-    return { ...NO_OP, row, alreadyTaken: true };
+    const row = takenVia && (await claimTake(client, existing, takenVia));
+    return { ...NO_OP, row: row || existing, alreadyTaken: true };
   }
   if (isExplicitTaken && decision === "alreadyTaken") {
     const replay =
@@ -477,6 +486,9 @@ async function applyToExisting(
     },
   })) as SlotIntakeRow;
 
+  if (!incomingIsPendingEcho) {
+    await keepReplacedOutcome(client, existing, idempotencyKey);
+  }
   if (isExplicitSkip) await autoTake.refundCorrectedAutoTake(client, existing);
   return {
     row,

@@ -7,16 +7,12 @@
  * site sent without a time is added to it. `forceSlotInstant` pins onto a
  * named real slot (422 if it is not one).
  */
-import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import {
   applyCanonicalSlotWrite,
   resolveForcedSlotForWrite,
 } from "@/lib/medications/scheduling/slot-upsert";
-import {
-  decideDose,
-  type DoseDecision,
-} from "@/lib/medications/scheduling/dose-rule";
+import { decideDose } from "@/lib/medications/scheduling/dose-rule";
 import { holdsTake } from "@/lib/medications/scheduling/holds-take";
 import { resolveTakeSlotForExistingRow } from "@/lib/medications/scheduling/existing-row-slot";
 import {
@@ -25,14 +21,22 @@ import {
 } from "@/lib/medications/inventory/consumption";
 import {
   CHANGED_SINCE_SEEN,
-  claimTake,
   isRowWriteRefusal,
   moveRowToSlot,
   updateLiveRow,
   type RowWriteRefusal,
 } from "@/lib/medications/scheduling/slot-move";
 import type { InjectionSiteValue } from "@/lib/validations/medication";
-import type { IntakeStatusRefusal, StatusUpdateEvent } from "./admission";
+import {
+  findPinConflictRow,
+  pinConflictWire,
+} from "@/lib/medications/scheduling/pin-conflict";
+import {
+  isAnswered,
+  type IntakeStatusRefusal,
+  type StatusUpdateEvent,
+  type StatusWrite,
+} from "./admission";
 
 interface TakeInput {
   userId: string;
@@ -45,6 +49,10 @@ interface TakeInput {
   takenVia: "WEB" | "APP";
   /** The key the write keeps on the row; null for a client that sent none. */
   idempotencyKey: string | null;
+  /** The version of the row the client saw, when it named one. */
+  expectedSyncVersion: number | undefined;
+  /** The owner; anybody else only marks a dose that is still open. */
+  mayEdit: boolean;
 }
 
 interface TargetSlot {
@@ -77,6 +85,14 @@ async function targetSlotOf(
         errorCode: "medications.intake.force_slot.invalid",
       };
     }
+    // Refused on an answered slot, the way every pin is, the dose's own too.
+    const held = await findPinConflictRow({
+      userId,
+      medicationId: existing.medicationId,
+      canonicalSlot: forced,
+      incomingTakenAt: resolvedTakenAt,
+    });
+    if (held) return { ...OCCUPIED, meta: pinConflictWire(held) };
     return { slot: forced, attributionSource: "USER_PIN" };
   }
   const bound = await resolveTakeSlotForExistingRow({
@@ -93,23 +109,25 @@ async function targetSlotOf(
   };
 }
 
+const OCCUPIED = {
+  kind: "refused",
+  message: "The slot the dose would move to already holds a take",
+  status: 422,
+  errorCode: "medications.intake.force_slot.occupied",
+} as const;
+
 /** The refusal of a by-id write that found its row gone or its slot taken. */
 export function rowWriteRefused(reason: RowWriteRefusal): IntakeStatusRefusal {
   if (reason === "changedSinceSeen") {
     return { kind: "refused", ...CHANGED_SINCE_SEEN };
   }
-  return reason === "gone"
-    ? {
+  return reason === "occupied"
+    ? OCCUPIED
+    : {
         kind: "refused",
         message: "Intake event not found",
         status: 404,
         errorCode: "medications.notFound",
-      }
-    : {
-        kind: "refused",
-        message: "The slot the dose would move to already holds a take",
-        status: 422,
-        errorCode: "medications.intake.force_slot.occupied",
       };
 }
 
@@ -129,20 +147,43 @@ async function takeInPlace(
     documents: boolean;
     pins: boolean;
   },
-) {
+): Promise<IntakeStatusRefusal | StatusWrite> {
   const { userId, intakeId, existing, resolvedInjectionSite, takenVia } = input;
-  const { attributionSource, documents, pins } = take;
-  let decision = "apply" as DoseDecision;
+  const { idempotencyKey } = input;
+  let verdict = "updated" as StatusWrite["kind"] | "occupied";
   const row = await updateLiveRow(
     {
       userId,
       medicationId: existing.medicationId,
       id: intakeId,
       slot: existing.scheduledFor,
+      seenVersion: input.expectedSyncVersion,
     },
     (held) => {
-      decision = decideDose(held, { outcome: "taken", fromAppleHealth: false });
-      if (decision !== "apply" && !documents && !pins) return null;
+      const decision = decideDose(held, {
+        outcome: "taken",
+        fromAppleHealth: false,
+      });
+      const repeats = decision !== "apply" && !take.documents;
+      if (idempotencyKey !== null && held.idempotencyKey === idempotencyKey) {
+        verdict = "existing";
+        return null;
+      }
+      if (repeats && !take.pins) {
+        verdict = "alreadyTaken";
+        // Recorded here too, in the transaction that answers it.
+        return decision === "claim"
+          ? { takenVia, syncVersion: { increment: 1 } }
+          : null;
+      }
+      if (repeats && held.takenAt?.getTime() !== take.takenAt.getTime()) {
+        verdict = "occupied";
+        return null;
+      }
+      if (!input.mayEdit && isAnswered(held)) {
+        verdict = "edit";
+        return null;
+      }
       return {
         takenAt: take.takenAt,
         skipped: false,
@@ -150,8 +191,10 @@ async function takeInPlace(
         autoRecorded: false,
         autoMissed: false,
         ...(decision !== "alreadyTaken" && { takenVia }),
-        ...(!documents && { idempotencyKey: input.idempotencyKey }),
-        ...(attributionSource !== undefined && { attributionSource }),
+        ...(!take.documents && { idempotencyKey }),
+        ...(take.attributionSource !== undefined && {
+          attributionSource: take.attributionSource,
+        }),
         syncVersion: { increment: 1 },
         ...(resolvedInjectionSite !== null && {
           injectionSite: resolvedInjectionSite,
@@ -159,6 +202,7 @@ async function takeInPlace(
       };
     },
     async (tx, held) => {
+      if (verdict !== "updated") return;
       await tx.medication.update({
         where: { id: existing.medicationId },
         data: { snoozedUntil: null },
@@ -179,13 +223,7 @@ async function takeInPlace(
     },
   );
   if (isRowWriteRefusal(row)) return rowWriteRefused(row);
-  if (decision === "apply" || documents || pins) {
-    return { kind: "updated" as const, row };
-  }
-  return {
-    kind: "alreadyTaken" as const,
-    row: await claimTake(prisma, row, takenVia),
-  };
+  return verdict === "occupied" ? OCCUPIED : { kind: verdict, row };
 }
 
 /**
@@ -268,8 +306,10 @@ async function moveTake(
  * when somebody recorded the dose first: nothing was written, the row is
  * theirs. A recorded time is corrected on the edit route, never here.
  */
-export async function applyTakenStatus(input: TakeInput) {
-  const { existing, takenAt, forceSlotInstant } = input;
+export async function applyTakenStatus(
+  input: TakeInput,
+): Promise<IntakeStatusRefusal | StatusWrite> {
+  const { existing, takenAt, forceSlotInstant, expectedSyncVersion } = input;
   const pins = forceSlotInstant !== undefined;
   // A "taken" on a taken row that brings only the injection site documents
   // the dose (the site confirmed after the tap) and is not a new take.
@@ -292,6 +332,11 @@ export async function applyTakenStatus(input: TakeInput) {
     });
   if (holdsTake(existing) && !pins) return inPlace(undefined);
 
+  // The move below reads the row as `existing` was.
+  if ((expectedSyncVersion ?? existing.syncVersion) !== existing.syncVersion) {
+    return rowWriteRefused("changedSinceSeen");
+  }
+  if (!input.mayEdit && isAnswered(existing)) return inPlace(undefined);
   const target = await targetSlotOf(input, resolvedTakenAt);
   if ("kind" in target) return target;
   if (target.slot.getTime() === existing.scheduledFor.getTime()) {
@@ -307,5 +352,5 @@ export async function applyTakenStatus(input: TakeInput) {
   // The row changed since it was read: what it holds now decides.
   if (moved === "changedSinceSeen" && !pins) return inPlace(undefined);
   if (isRowWriteRefusal(moved)) return rowWriteRefused(moved);
-  return { kind: "updated" as const, row: moved };
+  return { kind: "updated", row: moved };
 }

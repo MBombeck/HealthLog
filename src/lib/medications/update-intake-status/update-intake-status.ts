@@ -11,8 +11,12 @@
  * OWNER's day. The owner is told who marked the dose at the end.
  */
 import type { MedicationIntakeEvent } from "@/generated/prisma/client";
-import { findKeyedIntake } from "@/lib/medications/record-intake/write";
-import { holdsTake } from "@/lib/medications/scheduling/holds-take";
+import { decideDose } from "@/lib/medications/scheduling/dose-rule";
+import {
+  findKeyedIntake,
+  KEY_REUSED,
+  replacedASkip,
+} from "@/lib/medications/scheduling/replaced-outcome";
 import { snoozeData } from "@/lib/medications/snooze-scope";
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
@@ -26,12 +30,14 @@ import { afterDoseChange } from "@/lib/medications/after-dose-change";
 import { recordedEventOf } from "@/lib/notifications/medication-intake-recorded";
 import { notifyDelegatedIntake } from "@/lib/notifications/delegated-intake";
 import {
-  refuseDelegatedChange,
+  isAnswered,
+  refuseDelegatedEdit,
   refusesUntrackedIntake,
   resolveStatusInjectionSite,
   type IntakeStatusRefusal,
   type IntakeStatusUpdate,
   type StatusUpdateEvent,
+  type StatusWrite,
 } from "./admission";
 import { applyTakenStatus, rowWriteRefused } from "./take";
 import {
@@ -70,33 +76,66 @@ async function snoozeMinutesOf(userId: string): Promise<number> {
   return resolveSnoozeMinutes(row?.notificationPrefs ?? null);
 }
 
-/** The skip and the snooze; the take has its own module. */
-async function applySkipOrSnooze(ctx: StatusContext, data: IntakeStatusUpdate) {
-  const { user, existing } = ctx;
-  const { intakeId, status, snoozedUntil } = data;
-  if (status === "skipped") {
-    // Under the slot lock and only on a live row (`slot-move.ts`). A skip
-    // the person records clears the automatic marker; the row stopped being
-    // taken, so its consumption stamp is refunded in the same transaction.
-    return updateLiveRow(
-      {
-        userId: user.id,
-        medicationId: existing.medicationId,
-        id: intakeId,
-        slot: existing.scheduledFor,
-      },
-      () => ({
+/**
+ * The skip, under the slot lock and only on a live row (`slot-move.ts`), on
+ * what the row holds there. It leaves a take somebody recorded alone, because
+ * whoever sends it may not know that take: a card that had not caught up, a
+ * queue that waited for days. Two senders do know it: one that names its
+ * version, and the undo of a take, which puts back the skip that take
+ * replaced. A skip the person records clears the automatic marker; a row that
+ * stopped being taken gives its stock back in the same transaction.
+ */
+async function applySkip(
+  ctx: StatusContext,
+  data: IntakeStatusUpdate,
+): Promise<IntakeStatusRefusal | StatusWrite> {
+  const { user, existing, idempotencyKey } = ctx;
+  const { intakeId } = data;
+  let verdict = "updated" as StatusWrite["kind"];
+  const row = await updateLiveRow(
+    {
+      userId: user.id,
+      medicationId: existing.medicationId,
+      id: intakeId,
+      slot: existing.scheduledFor,
+      seenVersion: data.expectedSyncVersion,
+    },
+    async (held, tx) => {
+      const taken =
+        decideDose(held, { outcome: "skipped", fromAppleHealth: false }) ===
+        "alreadyTaken";
+      if (idempotencyKey !== null && held.idempotencyKey === idempotencyKey) {
+        verdict = "existing";
+      } else if (ctx.actorId !== user.id && isAnswered(held)) {
+        verdict = "edit";
+      } else if (
+        taken &&
+        data.expectedSyncVersion === undefined &&
+        !(await replacedASkip(tx, held))
+      ) {
+        verdict = "alreadyTaken";
+      }
+      if (verdict !== "updated") return null;
+      return {
         takenAt: null,
         skipped: true,
         autoRecorded: false,
         autoMissed: false,
-        idempotencyKey: ctx.idempotencyKey,
+        idempotencyKey,
         syncVersion: { increment: 1 },
-      }),
-      (tx) =>
-        restoreForIntake({ client: tx, userId: user.id, eventId: intakeId }),
-    );
-  }
+      };
+    },
+    (tx) =>
+      restoreForIntake({ client: tx, userId: user.id, eventId: intakeId }),
+  );
+  if (isRowWriteRefusal(row)) return rowWriteRefused(row);
+  return { kind: verdict, row };
+}
+
+/** The snooze; it writes the medication, never the dose. */
+async function applySnooze(ctx: StatusContext, data: IntakeStatusUpdate) {
+  const { user, existing } = ctx;
+  const { intakeId, snoozedUntil } = data;
   // snoozed: snoozedUntil lives on the Medication row. Without an explicit
   // instant the deferral is the person's own snooze length (default 30
   // minutes), the same value Telegram's button and the web card use.
@@ -209,9 +248,9 @@ function startTails(
 }
 
 /**
- * The dose a take or skip under this key already wrote, on whichever row it
- * landed: a take can move onto another slot's row, and the one the client
- * names is a tombstone then. A snooze writes no row and keeps no key.
+ * The answer to a take or skip whose key the ledger knows, on whichever row
+ * the dose is now: a take can move onto another slot's row, and the one the
+ * client names is a tombstone then. A snooze writes no row and keeps no key.
  */
 export async function findRepeatedStatusUpdate(
   userId: string,
@@ -219,12 +258,16 @@ export async function findRepeatedStatusUpdate(
   { intakeId, status }: IntakeStatusUpdate,
 ): Promise<IntakeStatusOutcome | null> {
   if (idempotencyKey === null || status === "snoozed") return null;
-  const row = await findKeyedIntake({
-    userId,
-    idempotencyKey,
-    medication: { intakeEvents: { some: { id: intakeId } } },
+  const row = await findKeyedIntake(prisma, userId, idempotencyKey);
+  if (!row) return null;
+  const named = await prisma.medicationIntakeEvent.findFirst({
+    where: { id: intakeId, userId },
+    select: { medicationId: true },
   });
-  return row && { kind: "existing", row };
+  if (!named) return null;
+  return named.medicationId === row.medicationId
+    ? { kind: "existing", row }
+    : { kind: "refused", ...KEY_REUSED };
 }
 
 /** Apply the status update to the event the route found. */
@@ -237,19 +280,18 @@ export async function updateIntakeStatus(
 
   if (refusesUntrackedIntake(existing)) return { kind: "untracked" };
 
-  const refused = await refuseDelegatedChange({
+  const refusal = {
     userId: user.id,
-    actorId: ctx.actorId,
-    existing,
     intakeId,
     status,
-    changesNothing:
-      status === "taken" &&
-      holdsTake(existing) &&
-      data.injectionSite === undefined &&
-      data.forceSlotInstant === undefined,
     ipAddress: ctx.ipAddress,
-  });
+  };
+  // Whether a delegate may change what the row holds is decided under the
+  // slot lock, with the write; a snooze is refused whatever it holds.
+  const refused =
+    ctx.actorId !== user.id && status === "snoozed"
+      ? await refuseDelegatedEdit(refusal, "snooze")
+      : null;
   if (refused) return refused;
 
   const site = await resolveStatusInjectionSite({
@@ -263,31 +305,41 @@ export async function updateIntakeStatus(
   const userTzForHook = user.timezone ?? DEFAULT_TIMEZONE;
 
   let updated: UpdatedRow | null;
-  if (status === "taken") {
-    const taken = await applyTakenStatus({
-      userId: user.id,
-      intakeId,
-      existing,
-      takenAt: data.takenAt,
-      forceSlotInstant: data.forceSlotInstant,
-      resolvedInjectionSite: site.site,
-      userTz: userTzForHook,
-      takenVia: ctx.takenVia,
-      idempotencyKey: ctx.idempotencyKey,
-    });
-    if (taken.kind === "refused") return taken;
-    if (taken.kind === "alreadyTaken") {
-      annotate({
-        action: { name: "medication.intake.already_taken" },
-        meta: { medication_id: existing.medicationId, event_id: taken.row.id },
-      });
-      return taken;
-    }
-    updated = taken.row;
+  if (status === "snoozed") {
+    updated = await applySnooze(ctx, data);
   } else {
-    const written = await applySkipOrSnooze(ctx, data);
-    if (isRowWriteRefusal(written)) return rowWriteRefused(written);
-    updated = written;
+    const written =
+      status === "skipped"
+        ? await applySkip(ctx, data)
+        : await applyTakenStatus({
+            userId: user.id,
+            intakeId,
+            existing,
+            takenAt: data.takenAt,
+            forceSlotInstant: data.forceSlotInstant,
+            resolvedInjectionSite: site.site,
+            userTz: userTzForHook,
+            takenVia: ctx.takenVia,
+            idempotencyKey: ctx.idempotencyKey,
+            expectedSyncVersion: data.expectedSyncVersion,
+            mayEdit: ctx.actorId === user.id,
+          });
+    if (written.kind === "edit") {
+      return refuseDelegatedEdit(refusal, "resolved_event");
+    }
+    if (written.kind !== "updated") {
+      if (written.kind === "alreadyTaken") {
+        annotate({
+          action: { name: "medication.intake.already_taken" },
+          meta: {
+            medication_id: existing.medicationId,
+            event_id: written.row.id,
+          },
+        });
+      }
+      return written;
+    }
+    updated = written.row;
   }
 
   await recordAfterUpdate(ctx, data, updated, userTzForHook);

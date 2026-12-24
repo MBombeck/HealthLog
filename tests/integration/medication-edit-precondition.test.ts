@@ -147,24 +147,26 @@ async function mark(
 const taken = (minutes: number, key?: string) =>
   mark({ status: "taken", takenAt: at(minutes).toISOString() }, key);
 
-async function undo(precondition: Record<string, string>) {
+async function undo(precondition: Record<string, string>, key?: string) {
   const { DELETE } =
     await import("@/app/api/medications/[id]/intake/[eventId]/route");
   const res = await DELETE(
     request(
       `/api/medications/${medicationId}/intake/${rowId}?${new URLSearchParams(precondition)}`,
       "DELETE",
+      undefined,
+      key,
     ),
     { params: Promise.resolve({ id: medicationId, eventId: rowId }) },
   );
   return res.status;
 }
 
-async function edit(body: Record<string, unknown>, id = rowId) {
+async function edit(body: Record<string, unknown>, id = rowId, key?: string) {
   const { PUT } =
     await import("@/app/api/medications/[id]/intake/[eventId]/route");
   const res = await PUT(
-    request(`/api/medications/${medicationId}/intake/${id}`, "PUT", body),
+    request(`/api/medications/${medicationId}/intake/${id}`, "PUT", body, key),
     { params: Promise.resolve({ id: medicationId, eventId: id }) },
   );
   const { data, meta } = await res.json();
@@ -272,6 +274,34 @@ describe("an edit on the version it was read at", () => {
     const [row, ...others] = await liveRows();
     expect(others).toEqual([]);
     expect(await unitsLeft()).toBe(row.takenAt ? STOCK - 1 : STOCK);
+  });
+
+  it.each([
+    ["in place", { takenAt: null, skipped: true }],
+    [
+      "onto another slot",
+      { takenAt: null, skipped: false, scheduledFor: at(300).toISOString() },
+    ],
+  ])("answers its own repeat %s with the first answer", async (_name, body) => {
+    const expectedSyncVersion = (await taken(5)).data.syncVersion;
+    const first = await edit(
+      { ...body, expectedSyncVersion },
+      rowId,
+      "edit-key-1",
+    );
+    expect(first.status).toBe(200);
+    expect(
+      await edit({ ...body, expectedSyncVersion }, rowId, "edit-key-1"),
+    ).toEqual(first);
+    expect(await unitsLeft()).toBe(STOCK);
+  });
+
+  it("answers the repeat of an undo with the first answer", async () => {
+    const { syncVersion } = (await taken(5)).data;
+    const seen = { expectedSyncVersion: String(syncVersion) };
+    expect(await undo(seen, "undo-key-1")).toBe(200);
+    expect(await undo(seen, "undo-key-1")).toBe(200);
+    expect(await unitsLeft()).toBe(STOCK);
   });
 
   it("answers 404 for a dose removed since", async () => {

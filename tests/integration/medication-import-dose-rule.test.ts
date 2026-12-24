@@ -198,6 +198,41 @@ describe("a history file and the doses already there", () => {
     expect((await liveRow(9)).takenAt).toEqual(at(9, 8, 10));
   });
 
+  it("leaves a dose skipped since it was imported skipped", async () => {
+    await importFile([{ day: 9, takenAt: at(9, 8, 10) }]);
+    const imported = await liveRow(9);
+    const { updateIntakeStatus } =
+      await import("@/lib/medications/update-intake-status/update-intake-status");
+    const { findIntakeForStatusUpdate } =
+      await import("@/lib/medications/update-intake-status/admission");
+    await updateIntakeStatus(
+      {
+        user: { id: USER, timezone: "UTC" },
+        actorId: USER,
+        existing: (await findIntakeForStatusUpdate({
+          userId: USER,
+          intakeId: imported.id,
+        }))!,
+        ipAddress: null,
+        originDeviceToken: null,
+        takenVia: "WEB",
+        idempotencyKey: "skip-key-1",
+      },
+      {
+        intakeId: imported.id,
+        status: "skipped",
+        expectedSyncVersion: imported.syncVersion,
+      },
+    );
+    expect(await liveRow(9)).toMatchObject({ skipped: true });
+
+    expect(await importFile([{ day: 9, takenAt: at(9, 8, 10) }])).toMatchObject(
+      { imported: 0, skipped: 1 },
+    );
+    expect(await liveRow(9)).toMatchObject({ skipped: true, takenAt: null });
+    expect(await unitsLeft()).toBe(30);
+  });
+
   it("leaves a dose the person deleted deleted", async () => {
     await importFile([{ day: 9, takenAt: at(9, 8, 10) }]);
     await prisma().medicationIntakeEvent.updateMany({

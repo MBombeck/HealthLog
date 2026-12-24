@@ -7,6 +7,7 @@ import { jobDone, jobFailed, type JobOutcome } from "@/lib/jobs/job-outcome";
 import { jobBudget } from "@/lib/jobs/job-budget";
 import { enqueueSupplementNutrientRecompute } from "@/lib/medications/ingredients/recompute-job";
 import { answerHeldSlots } from "@/lib/medications/intake-import-converge";
+import { replacedKeys } from "@/lib/medications/scheduling/replaced-outcome";
 import { consumeImportedIntakesBatch } from "@/lib/medications/inventory/consumption";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
 export const MEDICATION_INTAKE_IMPORT_CHUNK_SIZE = 100;
@@ -598,8 +599,17 @@ async function processNextChunk(
         return medicationId;
       };
 
+      // A dose imported before and corrected since stays as it was corrected.
+      const replaced = await replacedKeys(
+        tx,
+        row.recordUserId,
+        uniqueEntries.map((entry) => entry.idempotencyKey),
+      );
+      const newEntries = uniqueEntries.filter(
+        (entry) => !replaced.has(entry.idempotencyKey),
+      );
       const created = await tx.medicationIntakeEvent.createManyAndReturn({
-        data: uniqueEntries.map((entry) => {
+        data: newEntries.map((entry) => {
           const scheduledFor = new Date(entry.scheduledFor);
           const takenAt =
             entry.takenAt === null ? null : new Date(entry.takenAt);
@@ -635,7 +645,7 @@ async function processNextChunk(
       // A slot nobody answered has a row too; its dose is written onto it.
       const landed = await answerHeldSlots(tx, {
         userId: row.recordUserId,
-        entries: uniqueEntries,
+        entries: newEntries,
         inserted: created,
         medicationIdOf: resolveMedicationId,
       });

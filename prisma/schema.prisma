@@ -1001,6 +1001,7 @@ model User {
   measurements                              Measurement[]
   medications                               Medication[]
   intakeEvents                              MedicationIntakeEvent[]
+  intakeReplacedOutcomes                    MedicationIntakeReplacedOutcome[]
   medicationPauseEras                       MedicationPauseEra[]
   medicationCategoryLabels                  MedicationCategoryLabel[]
   medicationCourses                         MedicationCourse[]
@@ -4084,6 +4085,7 @@ model MedicationIntakeEvent {
   /// The seizure-diary rescue dose this intake was written
   /// for, when it was written from the diary.
   seizureRescueDoses SeizureRescueDose[]
+  replacedOutcomes   MedicationIntakeReplacedOutcome[]
 
   /// v1.4.39 — both the intake route and the dashboard
   /// summary route project active schedules through `expandTodayIntakes`
@@ -4132,6 +4134,31 @@ model MedicationIntakeEvent {
   // Leads the foreign key, so a cascade from the parent row is an index lookup.
   @@index([medicationId])
   @@map("medication_intake_events")
+}
+
+/// What a dose row held before somebody replaced it (migration 0729). The
+/// key keeps a repeat of the replaced write, days later or from a second
+/// import of a file, from writing its outcome back; `skipped` with
+/// `syncVersion` lets the undo of a take put the skip back that it replaced.
+/// Read by `src/lib/medications/scheduling/replaced-outcome.ts`.
+model MedicationIntakeReplacedOutcome {
+  id             String   @id @default(cuid())
+  userId         String   @map("user_id")
+  intakeEventId  String   @map("intake_event_id")
+  /// The key of the replaced write, null when it carried none.
+  idempotencyKey String?  @map("idempotency_key")
+  /// The replaced outcome was a skip.
+  skipped        Boolean
+  /// The row's version once it was replaced.
+  syncVersion    Int      @map("sync_version")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  user        User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  intakeEvent MedicationIntakeEvent @relation(fields: [intakeEventId], references: [id], onDelete: Cascade)
+
+  @@index([userId, idempotencyKey])
+  @@index([intakeEventId])
+  @@map("medication_intake_replaced_outcomes")
 }
 
 /// v1.4.25 — titration history for any medication, optimised for

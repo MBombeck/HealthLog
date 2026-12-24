@@ -39,6 +39,7 @@ import {
 import { slotOfStoredRow } from "@/lib/medications/ad-hoc-intake";
 import { getIdempotencyKey, withIdempotency } from "@/lib/idempotency";
 import { auditLog } from "@/lib/auth/audit";
+import { isP2002 } from "@/lib/prisma-errors";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /** The instant the today rows were read (`scope=today`, 200 and 304). */
@@ -169,11 +170,9 @@ async function postStatus(request: NextRequest): Promise<Response> {
   // The key lives on the row as well as in the stored answer, so a repeat
   // that arrives after that answer has expired still writes nothing.
   const idempotencyKey = getIdempotencyKey(request);
-  let outcome = await findRepeatedStatusUpdate(
-    user.id,
-    idempotencyKey,
-    parsed.data,
-  );
+  const repeated = () =>
+    findRepeatedStatusUpdate(user.id, idempotencyKey, parsed.data);
+  let outcome = await repeated();
   if (!outcome) {
     const existing = await findIntakeForStatusUpdate({
       userId: user.id,
@@ -193,12 +192,18 @@ async function postStatus(request: NextRequest): Promise<Response> {
         idempotencyKey,
       },
       parsed.data,
-    );
+    ).catch(async (err: unknown) => {
+      // The same key, written by a request that ran beside this one.
+      const raced = isP2002(err) ? await repeated() : null;
+      if (raced) return raced;
+      throw err;
+    });
   }
   if (outcome.kind === "untracked") return refuseUntrackedIntake();
   if (outcome.kind === "refused") {
     return apiError(outcome.message, outcome.status, {
       errorCode: outcome.errorCode,
+      ...outcome.meta,
     });
   }
   if (outcome.row === null) return apiSuccess(null);

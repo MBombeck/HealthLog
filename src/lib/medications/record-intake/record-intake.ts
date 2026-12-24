@@ -12,6 +12,8 @@ import type { z } from "zod/v4";
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
+import { isP2002 } from "@/lib/prisma-errors";
+import { slotOfStoredRow } from "@/lib/medications/ad-hoc-intake";
 import type { SessionUser } from "@/lib/auth/session-user";
 import type { intakeSchema } from "@/lib/validations/medication";
 import { resolveInjectionSiteForWrite } from "@/lib/medications/injection-site-write";
@@ -27,7 +29,10 @@ import { recordedEventOf } from "@/lib/notifications/medication-intake-recorded"
 import { notifyDelegatedIntake } from "@/lib/notifications/delegated-intake";
 import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
 import { resolveNewTake } from "@/lib/medications/scheduling/nearest-open-slot";
-import { claimTake } from "@/lib/medications/scheduling/slot-move";
+import {
+  findKeyedIntake,
+  KEY_REUSED,
+} from "@/lib/medications/scheduling/replaced-outcome";
 import type { MedicationIntakeEvent } from "@/generated/prisma/client";
 import {
   resolveIntakeAttribution,
@@ -37,6 +42,7 @@ import {
   findReplayedIntake,
   writeIntake,
   type IntakeWriteResult,
+  takenViaOf,
 } from "./write";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
@@ -293,6 +299,7 @@ async function bindUnnamedTake(
     userTz: ctx.user.timezone,
     takenAt: data.takenAt ?? new Date(),
     bandSlot: attribution.canonicalSlot,
+    takenVia: takenViaOf(ctx.intakeSource),
   });
   if (resolution.kind === "alreadyTaken") {
     return {
@@ -311,8 +318,43 @@ async function bindUnnamedTake(
   return kept;
 }
 
-/** Record the dose the route parsed. */
+/** The answer to a write whose key the ledger knows, null for a new key. */
+async function answerKnownKey(
+  ctx: RecordIntakeContext,
+  idempotencyKey: string | undefined,
+): Promise<RecordIntakeOutcome | null> {
+  if (!idempotencyKey) return null;
+  const row = await findKeyedIntake(prisma, ctx.user.id, idempotencyKey);
+  if (!row) return null;
+  if (row.medicationId !== ctx.medicationId) {
+    return { kind: "refused", ...KEY_REUSED };
+  }
+  return { kind: "existing", row, slotInstant: slotOfStoredRow(row) };
+}
+
+/**
+ * Record the dose the route parsed. A repeat under a known key writes nothing
+ * and is answered with the row as it stands (`replaced-outcome.ts`).
+ */
 export async function recordIntake(
+  ctx: RecordIntakeContext,
+  data: IntakeInput,
+): Promise<RecordIntakeOutcome> {
+  const known = await answerKnownKey(ctx, data.idempotencyKey);
+  if (known) return known;
+  try {
+    return await recordNewIntake(ctx, data);
+  } catch (err) {
+    // The same key, written by a request that ran beside this one.
+    const raced = isP2002(err)
+      ? await answerKnownKey(ctx, data.idempotencyKey)
+      : null;
+    if (raced) return raced;
+    throw err;
+  }
+}
+
+async function recordNewIntake(
   ctx: RecordIntakeContext,
   data: IntakeInput,
 ): Promise<RecordIntakeOutcome> {
@@ -358,7 +400,6 @@ export async function recordIntake(
     resolvedInjectionSite: site.site,
     resolvedDoseTaken,
   };
-  const via = ctx.intakeSource === "WEB" ? "WEB" : "APP";
   const replayed = await findReplayedIntake(write);
   if (replayed?.kind === "existing") return replayed;
   if (replayed?.kind === "alreadyTaken") {
@@ -366,7 +407,7 @@ export async function recordIntake(
       action: { name: "medication.intake.repeat_tap" },
       meta: { medication_id: id, event_id: replayed.row.id },
     });
-    return { ...replayed, row: await claimTake(prisma, replayed.row, via) };
+    return replayed;
   }
   if (bound.alreadyTaken) {
     annotate({
@@ -375,7 +416,7 @@ export async function recordIntake(
     });
     return {
       kind: "alreadyTaken",
-      row: await claimTake(prisma, bound.alreadyTaken, via),
+      row: bound.alreadyTaken,
       slotInstant: bound.canonicalSlot,
     };
   }

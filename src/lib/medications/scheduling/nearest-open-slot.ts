@@ -38,11 +38,15 @@
  * opened yet still counts. An as-needed medication has no slots, so the
  * rules are inert for it.
  */
-import type { MedicationIntakeEvent } from "@/generated/prisma/client";
+import type {
+  IntakeTakenVia,
+  MedicationIntakeEvent,
+} from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
 import { projectTodayIntakesAndRecompute } from "@/lib/medications/scheduling/project-today-intakes";
 import { resolveForcedSlotForWrite } from "@/lib/medications/scheduling/slot-upsert";
+import { claimTake } from "@/lib/medications/scheduling/slot-move";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import { NEAR_SLOT_CEILING_MINUTES } from "@/lib/medications/dose-state/take-rule";
 import {
@@ -157,6 +161,8 @@ export async function resolveNewTake(input: {
   userTz: string;
   takenAt: Date;
   bandSlot: Date | null;
+  /** Where the take comes from, for a dose only Apple Health had recorded. */
+  takenVia: IntakeTakenVia;
 }): Promise<TakeResolution> {
   const { bandSlot } = input;
   if (bandSlot !== null) {
@@ -195,7 +201,11 @@ export async function resolveNewTake(input: {
       holdsTake(s.answered) &&
       isRepeatOf(s.answered.takenAt as Date, input.takenAt),
   );
-  if (repeat?.answered) return { kind: "alreadyTaken", row: repeat.answered };
+  if (repeat?.answered) {
+    const row = await claimTake(prisma, repeat.answered, input.takenVia);
+    // Undone since it was read: the take is no repeat of it any more.
+    return row ? { kind: "alreadyTaken", row } : resolveNewTake(input);
+  }
   return firstOpen(slots);
 }
 

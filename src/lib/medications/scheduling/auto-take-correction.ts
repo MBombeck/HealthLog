@@ -20,7 +20,12 @@ export type SlotWriteClient = Pick<
   PrismaClient,
   "medication" | "medicationIntakeEvent"
 > &
-  Partial<Pick<PrismaClient, "medicationInventoryItem">>;
+  Partial<
+    Pick<
+      PrismaClient,
+      "medicationInventoryItem" | "medicationIntakeReplacedOutcome"
+    >
+  >;
 
 /**
  * Give back the stock of an automatic take a skip corrects. The refund is
