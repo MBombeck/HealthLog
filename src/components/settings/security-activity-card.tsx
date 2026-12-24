@@ -24,6 +24,7 @@ import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { useTranslations, useFormatters } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { apiGetList } from "@/lib/api/api-fetch";
+import { auditActionLabelKey } from "@/lib/auth/audit-action-label";
 import { ListCapNotice } from "@/components/ui/list-cap-notice";
 
 interface ActivityRow {
@@ -32,37 +33,6 @@ interface ActivityRow {
   location: string | null;
   ipMasked: string | null;
   carrier: string | null;
-}
-
-/** Map an audit action onto a stable, translatable label key. */
-function actionLabelKey(action: string): string {
-  if (action === "auth.login.new_device")
-    return "settings.security.action.newDevice";
-  if (action === "auth.login.failed")
-    return "settings.security.action.loginFailed";
-  // v1.42 (#959) — claiming a managed profile is the account's first sign-in.
-  if (
-    action.startsWith("auth.login") ||
-    action === "auth.register" ||
-    action === "auth.claim"
-  )
-    return "settings.security.action.login";
-  if (action.startsWith("auth.password"))
-    return "settings.security.action.passwordChange";
-  if (action === "auth.mfa.sso_choice.provider")
-    return "settings.security.action.ssoFactorOff";
-  if (action === "auth.mfa.sso_choice.app")
-    return "settings.security.action.ssoFactorOn";
-  if (action.startsWith("auth.mfa")) return "settings.security.action.mfa";
-  if (action.startsWith("auth.session"))
-    return "settings.security.action.sessionRevoke";
-  if (action.startsWith("auth.token") || action.startsWith("auth.bearer"))
-    return "settings.security.action.token";
-  if (action === "user.account.delete")
-    return "settings.security.action.accountDelete";
-  if (action === "user.data.clear") return "settings.security.action.dataClear";
-  if (action.includes("export")) return "settings.security.action.export";
-  return "settings.security.action.other";
 }
 
 export function SecurityActivityCard({
@@ -146,7 +116,7 @@ export function SecurityActivityCard({
               >
                 <div className="min-w-0 space-y-0.5">
                   <p className="truncate text-sm font-medium">
-                    {t(actionLabelKey(e.action))}
+                    {t(auditActionLabelKey(e.action))}
                   </p>
                   <p className="text-muted-foreground truncate text-xs">
                     {[

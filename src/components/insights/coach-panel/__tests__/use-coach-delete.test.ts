@@ -1,3 +1,4 @@
+import { UNDO_TOAST_MS } from "@/lib/undo-toast";
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,7 +12,6 @@ import {
   writeCoachDeleteJournal,
 } from "@/lib/ai/coach/delete-journal";
 import {
-  CONVERSATION_DELETE_UNDO_MS,
   commitCoachConversationDelete,
   createCoachConversationDeleteQueue,
   deleteCoachConversationRequest,
@@ -47,7 +47,7 @@ describe("Coach conversation delete queue", () => {
     const commit = vi.fn();
     const queue = createCoachConversationDeleteQueue(commit);
     queue.request("c1");
-    vi.advanceTimersByTime(CONVERSATION_DELETE_UNDO_MS - 1);
+    vi.advanceTimersByTime(UNDO_TOAST_MS - 1);
     expect(commit).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(commit).toHaveBeenCalledExactlyOnceWith("c1");
@@ -65,7 +65,7 @@ describe("Coach conversation delete queue", () => {
     expect(commit.mock.calls).toEqual([["c1"], ["c2"]]);
 
     // Committed once: neither the timer nor a second flush repeats it.
-    vi.advanceTimersByTime(CONVERSATION_DELETE_UNDO_MS);
+    vi.advanceTimersByTime(UNDO_TOAST_MS);
     queue.flush();
     expect(commit).toHaveBeenCalledTimes(2);
   });
@@ -76,7 +76,7 @@ describe("Coach conversation delete queue", () => {
     queue.request("c1");
     expect(queue.undo("c1")).toBe(true);
     queue.flush();
-    vi.advanceTimersByTime(CONVERSATION_DELETE_UNDO_MS);
+    vi.advanceTimersByTime(UNDO_TOAST_MS);
     expect(commit).not.toHaveBeenCalled();
 
     queue.request("c2");

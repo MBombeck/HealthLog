@@ -41,6 +41,7 @@ import {
 } from "./_shared";
 import { LogDetailSheet, parseAuditDetails } from "./log-detail-sheet";
 import { LoginOverviewRow } from "./login-overview-row";
+import { auditActionLabelKey } from "@/lib/auth/audit-action-label";
 import { apiGet } from "@/lib/api/api-fetch";
 
 type DateRangePreset = "all" | "24h" | "7d" | "30d";
@@ -543,7 +544,8 @@ function LoginOverviewTable({
         <tbody className="divide-border divide-y">
           {entries.map((entry, i) => {
             const actionLabel =
-              AUTH_ACTION_LABELS[entry.action] ?? entry.action;
+              AUTH_ACTION_LABELS[entry.action] ??
+              t(auditActionLabelKey(entry.action));
             const timestamp = instant(entry.createdAt);
             return (
               <LoginOverviewRow
@@ -581,7 +583,8 @@ function LoginOverviewTable({
         title={
           <span className="font-mono text-sm">
             {selected
-              ? (AUTH_ACTION_LABELS[selected.action] ?? selected.action)
+              ? (AUTH_ACTION_LABELS[selected.action] ??
+                t(auditActionLabelKey(selected.action)))
               : null}
           </span>
         }
@@ -630,7 +633,7 @@ function AuditActionSelect({
             </SelectItem>
             {group.actions.map((a) => (
               <SelectItem key={a} value={a}>
-                {AUTH_ACTION_LABELS[a] ?? a}
+                {AUTH_ACTION_LABELS[a] ?? t(auditActionLabelKey(a))}
               </SelectItem>
             ))}
           </SelectGroup>

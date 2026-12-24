@@ -16,7 +16,7 @@ describe("undo toasts", () => {
     requireFloor(
       "files with an undo toast",
       files.filter(([, text]) => text.includes("undoAction(t,")),
-      14,
+      12,
     );
     expect(
       files

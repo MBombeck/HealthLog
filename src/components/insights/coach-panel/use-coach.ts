@@ -361,11 +361,6 @@ export function deleteCoachConversationRequest(id: string): Promise<unknown> {
   });
 }
 
-// v1.30.1 — delayed-commit delete window, in milliseconds. Long
-// enough to read + tap Undo, short enough that the eventual DELETE
-// isn't a surprise days later.
-export const CONVERSATION_DELETE_UNDO_MS = UNDO_TOAST_MS;
-
 export interface CoachConversationDeleteQueue {
   /** Schedule the delete; it commits when the window runs out. */
   request(id: string): void;
@@ -383,7 +378,7 @@ export interface CoachConversationDeleteQueue {
  */
 export function createCoachConversationDeleteQueue(
   commit: (id: string) => void,
-  delayMs: number = CONVERSATION_DELETE_UNDO_MS,
+  delayMs: number = UNDO_TOAST_MS,
 ): CoachConversationDeleteQueue {
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
   const fire = (id: string) => {
@@ -486,7 +481,7 @@ export function commitCoachConversationDelete(
 
 /**
  * v1.30.1 — one tap hides the row and schedules the real
- * `DELETE /api/insights/chat/[id]` after `CONVERSATION_DELETE_UNDO_MS`;
+ * `DELETE /api/insights/chat/[id]` after `UNDO_TOAST_MS`;
  * `undoDelete` within that window cancels it. `pendingDeleteIds` is the
  * hide filter every surface subtracts from what it renders.
  *
