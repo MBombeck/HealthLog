@@ -25,8 +25,9 @@ import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import { collectDoctorReportData } from "@/lib/doctor-report-data";
 import { resolveSavedSelection } from "@/lib/report-selection/saved-profile";
+import { selectionWithout } from "@/lib/report-selection/selection";
 import { isModuleEnabled } from "@/lib/modules/gate";
-import { summariseForVisit } from "./doctor-visit-summary";
+import { MCP_WITHHELD_LEAVES, summariseForVisit } from "./doctor-visit-summary";
 import { coachScopeWindowSchema } from "@/lib/ai/coach/types";
 import type { CoachScopeWindow } from "@/lib/ai/coach/types";
 import { executeCoachTool } from "@/lib/ai/coach/tools/executor";
@@ -312,7 +313,10 @@ export const MCP_PROMPTS: McpPromptDefinition[] = [
       // saved one resolves to the empty selection and this surface says so,
       // rather than inventing a scope. It used to assemble the full record at
       // server defaults, on the one wire that egresses to a third party.
-      const selection = await resolveSavedSelection(ctx.userId);
+      const selection = selectionWithout(
+        await resolveSavedSelection(ctx.userId),
+        MCP_WITHHELD_LEAVES,
+      );
       const data = await collectDoctorReportData(
         ctx.userId,
         { start, end, days },

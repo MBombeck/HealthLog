@@ -21,7 +21,15 @@ import { getMetricStatusMeta } from "@/lib/insights/metric-status-registry";
 import { fenceUserText } from "@/lib/ai/coach/data-fence";
 import { labUnitText } from "@/lib/labs/dimensionless";
 import { ownValue } from "@/lib/own-key";
+import type { ReportLeafId } from "@/lib/report-selection/catalogue";
 import { recoverySourceLabelEn } from "@/lib/scores/registry";
+
+/**
+ * Leaves the saved selection may carry and this wire does not: the questions
+ * a person writes down for a visit go to no language model, so both callers
+ * take them out before anything is read.
+ */
+export const MCP_WITHHELD_LEAVES: readonly ReportLeafId[] = ["VISIT_QUESTIONS"];
 
 /**
  * Fallback units for the headline specialised metric types the generic

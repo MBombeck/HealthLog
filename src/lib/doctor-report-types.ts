@@ -14,7 +14,10 @@ import type { SeizureReportSection } from "@/lib/seizures/report-types";
 import type { LifeClinicalSummary } from "@/lib/profile/life-derived";
 import type { GlucoseUnit } from "@/lib/glucose";
 import type { GlucoseClinicalMetrics } from "@/lib/analytics/glucose-metrics";
-import type { MeasurementSource } from "@/generated/prisma/client";
+import type {
+  EncounterKind,
+  MeasurementSource,
+} from "@/generated/prisma/client";
 import type { ModuleKey } from "@/lib/modules/gate";
 import type { EfficacySegmented } from "@/lib/medications/efficacy/segmented-effect";
 import type { Glp1SideEffectTag } from "@/lib/medications/glp1-side-effect-tags";
@@ -349,6 +352,23 @@ export interface DoctorReportData {
    * module is off or no episode overlaps the window; both builders then skip
    * the section. Optional so pre-v1.18.1 fixtures still typecheck.
    */
+  /**
+   * The open questions of the visit the report is made for: the PLANNED visit
+   * (or visits) on the window's last day, while that day is today or ahead.
+   * Null without the VISIT_QUESTIONS leaf or without an open question; every
+   * format then leaves the section out. The one part of the record in here
+   * the person wrote for this reader, so it opens the report. No language
+   * model reads it (`doctor-visit-summary.ts`).
+   */
+  visitQuestions?: Array<{
+    /** The visit's day in the record's timezone, `YYYY-MM-DD`. */
+    day: string;
+    occurredAt: string;
+    kind: EncounterKind;
+    practitionerName: string | null;
+    /** The text of each open question, in the person's order. */
+    questions: string[];
+  }> | null;
   /**
    * Visits inside the window — the contacts with the healthcare system this
    * period held. Null when the leaf was not selected or none fell inside the

@@ -44,6 +44,7 @@ export {
   seizureBundleResources,
   seizureCompositionSection,
 } from "@/lib/fhir/resources/seizures";
+export { visitQuestionsCompositionSection } from "@/lib/fhir/resources/visit-questions";
 export {
   medicationStatementsFromReportData,
   medicationAdministrationsFromReportData,

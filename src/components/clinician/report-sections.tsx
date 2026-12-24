@@ -199,6 +199,26 @@ export function LeafSection({
   );
 }
 
+/** The body-mass index, when the report carries one and the link its leaf. */
+export function BmiSection({
+  t,
+  report,
+  scope,
+  fmtNum,
+}: {
+  t: Translate;
+  report: DoctorReportData;
+  scope: LeafScope;
+  fmtNum: (n: number) => string;
+}) {
+  if (report.bmi == null || !scope.admits("BODY_MASS_INDEX")) return null;
+  return (
+    <Section title={t("clinicianView.bmiSection")} leaves={["BODY_MASS_INDEX"]}>
+      <StatRow label={t("clinicianView.bmi")} value={fmtNum(report.bmi)} />
+    </Section>
+  );
+}
+
 /**
  * The measurement groups that carry data, in selection order. The aggregator
  * has already applied the selection; the scope is re-asked here anyway, so a
