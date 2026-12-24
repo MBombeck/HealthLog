@@ -12,7 +12,10 @@ const { writeNutrientDayTotals } = vi.hoisted(() => ({
     }),
   ),
 }));
-vi.mock("@/lib/nutrients/day-total-write", () => ({ writeNutrientDayTotals }));
+vi.mock("@/lib/nutrients/day-total-write", () => ({
+  writeNutrientDayTotals,
+  confirmTotals: vi.fn(),
+}));
 
 import type { PrismaClient } from "@/generated/prisma/client";
 
