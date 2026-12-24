@@ -18,7 +18,8 @@ import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
-import { apiDelete, apiGet, apiPost } from "@/lib/api/api-fetch";
+import { apiDelete, apiGet } from "@/lib/api/api-fetch";
+import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import type { HealthProfileFactsPayload } from "@/lib/profile/health-facts";
@@ -44,10 +45,11 @@ export function AuditCPanel({
   ]);
   const { instrument, latest } = data;
 
+  const post = useIdempotentPost();
   const submit = useMutation({
     mutationKey: queryKeys.lifeCircumstances(),
     mutationFn: (items: number[]) =>
-      apiPost("/api/anamnesis/audit-c", {
+      post("/api/anamnesis/audit-c", {
         items,
         // The language of the wording actually answered; the cut-off follows it.
         locale: instrument.locale,

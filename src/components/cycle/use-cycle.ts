@@ -30,6 +30,7 @@ import {
   apiPatch,
   apiPost,
 } from "@/lib/api/api-fetch";
+import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { randomId } from "@/lib/random-id";
@@ -226,10 +227,11 @@ export class CustomSymptomError extends Error {
 /** Create a custom symptom (mint `custom:<uuid>`, encrypt the label). */
 export function useCreateCustomSymptom() {
   const qc = useQueryClient();
+  const post = useIdempotentPost();
   return useMutation({
     mutationFn: async (input: { label: string; icon?: string | null }) => {
       try {
-        return await apiPost<CustomSymptomDTO>(
+        return await post<CustomSymptomDTO>(
           "/api/cycle/symptoms/custom",
           input,
         );

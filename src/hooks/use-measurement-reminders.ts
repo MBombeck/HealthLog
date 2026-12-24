@@ -17,6 +17,7 @@ import {
 } from "@tanstack/react-query";
 
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api-fetch";
+import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 import {
   dailyReadKeys,
   invalidateKeys,
@@ -133,6 +134,7 @@ export function putReminderRow(
 
 export function useMeasurementReminderMutations() {
   const qc = useQueryClient();
+  const post = useIdempotentPost();
   // Not returned: a mutation would wait for every refetch before it settles.
   const invalidate = () => void invalidateReminderReads(qc);
   const answered = (reminder: MeasurementReminder) => {
@@ -143,7 +145,7 @@ export function useMeasurementReminderMutations() {
   const create = useMutation({
     mutationKey: queryKeys.measurementReminderCreate(),
     mutationFn: (body: CreateMeasurementReminderBody) =>
-      apiPost<MeasurementReminder>(BASE, body),
+      post<MeasurementReminder>(BASE, body),
     onSuccess: invalidate,
   });
 

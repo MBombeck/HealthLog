@@ -50,7 +50,8 @@ import {
   severityLikertLabel,
 } from "@/lib/medications/side-effects/taxonomy";
 import { MedicationDetailSection } from "@/components/medications/medication-detail-section";
-import { apiDelete, apiGetList, apiPost } from "@/lib/api/api-fetch";
+import { apiDelete, apiGetList } from "@/lib/api/api-fetch";
+import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { queryKeys } from "@/lib/query-keys";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -194,6 +195,7 @@ export function SideEffectsSection({ medicationId }: SideEffectsSectionProps) {
     staleTime: 30 * 1000,
   });
 
+  const post = useIdempotentPost();
   const createMutation = useMutation({
     mutationFn: async (payload: {
       entry: MedicationSideEffectEntry;
@@ -204,7 +206,7 @@ export function SideEffectsSection({ medicationId }: SideEffectsSectionProps) {
       // from the wire payload. The server derives it from the entry
       // via `categoryForEntry`. Backwards-compatible with older
       // clients during the cut window (route accepts both shapes).
-      return apiPost<SideEffectRow>(
+      return post<SideEffectRow>(
         `/api/medications/${medicationId}/side-effects`,
         payload,
       );

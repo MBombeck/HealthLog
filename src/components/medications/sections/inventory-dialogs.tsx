@@ -34,7 +34,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useTranslations } from "@/lib/i18n/context";
-import { apiPatch, apiPost, apiPut } from "@/lib/api/api-fetch";
+import { apiPatch, apiPut } from "@/lib/api/api-fetch";
+import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 import { queryKeys } from "@/lib/query-keys";
 import {
   floorWhole,
@@ -103,6 +104,7 @@ export function AddInventoryDialog({
 }) {
   const { t } = useTranslations();
   const queryClient = useQueryClient();
+  const post = useIdempotentPost();
   const [quantity, setQuantity] = useState(
     defaultUnitsTotal && defaultUnitsTotal >= 1 && defaultUnitsTotal <= 1000
       ? String(defaultUnitsTotal)
@@ -133,7 +135,7 @@ export function AddInventoryDialog({
     if (!quantityValid || busy) return;
     setBusy(true);
     try {
-      await apiPost(`/api/medications/${medicationId}/inventory`, {
+      await post(`/api/medications/${medicationId}/inventory`, {
         // The wire field carries UNITS (v1.16.10 symmetric naming).
         unitsTotal: units,
         containerType,
