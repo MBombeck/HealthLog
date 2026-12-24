@@ -8430,7 +8430,6 @@
     "authTokenRefresh": "토큰 갱신됨",
     "authTokenRevoke": "토큰 취소됨",
     "medicationReminders": "복약 알림",
-    "medicationRemindersDescription": "약 카드의 알림 배지 색이 바뀌는 기준선이에요.",
     "notificationHealth": {
       "title": "알림 상태",
       "description": "최근 24시간 동안 모든 사용자의 발송 결과예요.",
@@ -8441,10 +8440,8 @@
       "autoDisabled": "자동으로 꺼진 채널",
       "loadError": "전송 상태를 불러오지 못했습니다."
     },
-    "reminderLateMinutes": "지연 기준선 (분)",
-    "reminderLateMinutesDescription": "복용 시간대가 끝난 뒤 배지가 노랑에서 주황으로 바뀌기까지의 분이에요.",
-    "reminderMissedMinutes": "놓침 기준선 (분)",
-    "reminderMissedMinutesDescription": "복용 시간대가 끝난 뒤 복용을 놓친 것으로 보기까지의 분이에요.",
+    "reminderLateMinutes": "iPhone 앱의 지연 기준선 (분)",
+    "reminderMissedMinutes": "iPhone 앱의 놓침 기준선 (분)",
     "notificationTestSend": "테스트 발송",
     "notificationTestSuccess": "테스트 알림을 보냈어요",
     "notificationTestFailed": "테스트 알림을 보내지 못했어요",

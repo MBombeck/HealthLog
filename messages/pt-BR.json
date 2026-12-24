@@ -8455,7 +8455,6 @@
     "authTokenRefresh": "Token atualizado",
     "authTokenRevoke": "Token revogado",
     "medicationReminders": "Lembretes de medicamentos",
-    "medicationRemindersDescription": "Limites para as transições de cor do selo de lembrete nos cartões de medicamentos.",
     "notificationHealth": {
       "title": "Saúde das notificações",
       "description": "Resultados de entrega em todos os usuários nas últimas 24 horas.",
@@ -8466,10 +8465,8 @@
       "autoDisabled": "Canais desativados automaticamente",
       "loadError": "Não foi possível carregar o estado das entregas."
     },
-    "reminderLateMinutes": "Limite de atraso (minutos)",
-    "reminderLateMinutesDescription": "Minutos após o fim da janela até o selo mudar de amarelo para laranja.",
-    "reminderMissedMinutes": "Limite de perda (minutos)",
-    "reminderMissedMinutesDescription": "Minutos após o fim da janela até a tomada ser considerada perdida.",
+    "reminderLateMinutes": "Limite de atraso, app do iPhone (minutos)",
+    "reminderMissedMinutes": "Limite de perda, app do iPhone (minutos)",
     "notificationTestSend": "Enviar teste",
     "notificationTestSuccess": "Notificação de teste enviada",
     "notificationTestFailed": "Falha ao enviar a notificação de teste",

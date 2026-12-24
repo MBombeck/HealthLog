@@ -8455,7 +8455,6 @@
     "authTokenRefresh": "Token odświeżony",
     "authTokenRevoke": "Token unieważniony",
     "medicationReminders": "Przypomnienia o lekach",
-    "medicationRemindersDescription": "Progi zmian koloru oznaczeń przypomnień na kartach leków.",
     "notificationHealth": {
       "title": "Stan dostarczania",
       "description": "Wyniki dostarczania wszystkich użytkowników z ostatnich 24 godzin.",
@@ -8466,10 +8465,8 @@
       "autoDisabled": "Automatycznie wyłączone kanały",
       "loadError": "Nie udało się wczytać stanu dostarczania."
     },
-    "reminderLateMinutes": "Próg opóźnienia (minuty)",
-    "reminderLateMinutesDescription": "Minuty po końcu okna, zanim oznaczenie zmieni kolor z żółtego na pomarańczowy.",
-    "reminderMissedMinutes": "Próg nieprzyjęcia (minuty)",
-    "reminderMissedMinutesDescription": "Minuty po końcu okna, zanim dawka zostanie uznana za nieprzyjętą.",
+    "reminderLateMinutes": "Próg opóźnienia, aplikacja na iPhone’a (minuty)",
+    "reminderMissedMinutes": "Próg nieprzyjęcia, aplikacja na iPhone’a (minuty)",
     "notificationTestSend": "Wyślij test",
     "notificationTestSuccess": "Wysłano powiadomienie testowe",
     "notificationTestFailed": "Nie udało się wysłać powiadomienia testowego",

@@ -11,8 +11,8 @@ import {
 } from "@/lib/api-response";
 import { adminReminderCheckSchema } from "@/lib/validations/notifications";
 import { parseScheduleRecurrence } from "@/lib/medication-schedule";
-import { dispatchNotification } from "@/lib/notifications/dispatcher";
-import { getPhaseMessage, slotClock } from "@/lib/jobs/reminder-phases";
+import { sendDoseReminder } from "@/lib/notifications/dose-reminder";
+import { spanLabel } from "@/lib/jobs/reminder-phases";
 import { getUserTodayBounds, getDayOfWeekInTz } from "@/lib/tz/local-day";
 import { sendsMedicationReminders } from "@/lib/medications/auto-mark-taken";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
@@ -22,9 +22,10 @@ import {
   reminderSlotKey,
 } from "@/lib/medications/scheduling/reminder-slots";
 import { LIVE_ERA_REVISION_ARGS } from "@/lib/medications/scheduling/live-era";
-import { DEFAULT_TIMEZONE, formatInUserTz } from "@/lib/tz/format";
-import { coerceLocale, type Locale } from "@/lib/i18n/config";
+import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import type { Locale } from "@/lib/i18n/config";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
+import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { isoWeekdayOf, weekdayName } from "@/lib/i18n/weekdays";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
 
@@ -37,6 +38,7 @@ function dayLabel(locale: Locale, jsDay: number): string {
 
 interface ScheduleStatus {
   window: string;
+  /** Weekdays or "every day"; empty for a plan with another rhythm. */
   days: string;
   status: "open" | "late" | "threshold" | "missed" | "skipped";
   label: string;
@@ -84,6 +86,7 @@ interface MedicationResult {
 export const POST = apiHandler(async (request: NextRequest) => {
   await requireAdmin();
   const locale = await resolveServerLocale({ request });
+  const { t } = getServerTranslator(locale);
 
   // A bodyless POST is the admin console's own call (`apiPost(path)` sends no
   // body and no content-type), so the parse only runs when a JSON body is
@@ -171,10 +174,15 @@ export const POST = apiHandler(async (request: NextRequest) => {
 
     for (const schedule of med.schedules) {
       const recurrence = parseScheduleRecurrence(schedule.daysOfWeek);
+      const daily =
+        schedule.rollingIntervalDays === null &&
+        /^(?:FREQ=DAILY(?:;INTERVAL=1)?)?$/.test(schedule.rrule ?? "");
       const days =
         recurrence.daysOfWeek.length > 0
           ? recurrence.daysOfWeek.map((d) => dayLabel(locale, d)).join(", ")
-          : "Täglich";
+          : daily
+            ? t("medications.scheduling.cadence.kind.daily")
+            : "";
       // Today's doses, and an earlier one still open: a weekly dose stays
       // takeable for days.
       const doses = remindable.filter(
@@ -187,7 +195,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
           window: `${schedule.windowStart}–${schedule.windowEnd}`,
           days,
           status: "skipped",
-          label: "Heute kein geplanter Tag",
+          label: t("medications.detail.overview.today.noneToday"),
           minutesPastEnd: null,
           notificationSent: false,
         });
@@ -211,24 +219,13 @@ export const POST = apiHandler(async (request: NextRequest) => {
           sendsMedicationReminders(med, { now, timeZone: userTz })
         ) {
           try {
-            // The worker's own words, in the language of the person whose
-            // dose it is, not of the admin running the check.
-            const clock = slotClock(dose.slotInstant, userTz, med.user);
-            const render = (recipient: Locale) =>
-              getPhaseMessage(
-                missed ? "RED" : "ORANGE",
-                med.name,
-                schedule.dose ?? med.dose,
-                clock(recipient),
-                -minutesPastEnd,
-                recipient,
-              );
-            await dispatchNotification({
-              userId: med.user.id,
-              eventType: "MEDICATION_REMINDER",
-              ...render(coerceLocale(med.user.locale)),
-              renderForRecipient: render,
-              metadata: { medicationId: med.id },
+            await sendDoseReminder({
+              medication: { ...med, dose: schedule.dose ?? med.dose },
+              recipient: med.user,
+              timeZone: userTz,
+              slotInstant: dose.slotInstant,
+              missed,
+              minutesOverdue: minutesPastEnd,
             });
             notificationSent = true;
             notificationsSent++;
@@ -244,10 +241,12 @@ export const POST = apiHandler(async (request: NextRequest) => {
           days,
           status: missed ? "missed" : past ? "threshold" : "open",
           label: missed
-            ? "Verpasst"
+            ? t("medications.dose.state.missed")
             : past
-              ? `Überfällig seit ${minutesPastEnd} Min`
-              : `Fenster noch offen (überfällig ab ${formatInUserTz(dose.overdueSince, userTz, "wall-clock")})`,
+              ? `${t("medications.dose.state.overdue")}, ${spanLabel(minutesPastEnd, locale)}`
+              : state === "due"
+                ? t("medications.dose.state.due")
+                : t("medications.dose.state.pending"),
           minutesPastEnd: past ? minutesPastEnd : null,
           notificationSent,
         });
@@ -273,9 +272,6 @@ export const POST = apiHandler(async (request: NextRequest) => {
     scoped: scopedUserId !== null,
     medications: results,
     notificationsSent,
-    message:
-      results.length > 0
-        ? `${results.length} Medikamente geprüft, ${notificationsSent} Erinnerungen gesendet`
-        : "Keine aktiven Medikamente gefunden",
+    message: t("admin.reminderCheckSuccess"),
   });
 });

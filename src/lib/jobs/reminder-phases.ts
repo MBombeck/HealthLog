@@ -233,7 +233,7 @@ const resolveLocale = coerceLocale;
  * beyond, so a weekly dose reads "24 hr" and not "1440 min". The space
  * before the unit does not break.
  */
-function spanLabel(minutes: number, locale: Locale): string {
+export function spanLabel(minutes: number, locale: Locale): string {
   const inHours = minutes >= 120;
   return getNumberFormat(resolveIntlLocale(locale), {
     style: "unit",

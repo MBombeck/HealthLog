@@ -8455,7 +8455,6 @@
     "authTokenRefresh": "Token vernieuwd",
     "authTokenRevoke": "Token ingetrokken",
     "medicationReminders": "Medicatieherinneringen",
-    "medicationRemindersDescription": "Drempelwaarden voor de kleurovergangen van het herinneringslabel op medicatiekaarten.",
     "notificationHealth": {
       "title": "Status van meldingen",
       "description": "Afleverresultaten van alle gebruikers over de afgelopen 24 uur.",
@@ -8466,10 +8465,8 @@
       "autoDisabled": "Automatisch uitgeschakelde kanalen",
       "loadError": "De bezorgstatus kon niet worden geladen."
     },
-    "reminderLateMinutes": "Drempelwaarde te laat (minuten)",
-    "reminderLateMinutesDescription": "Minuten na het einde van het tijdvenster tot het label van geel naar oranje gaat.",
-    "reminderMissedMinutes": "Drempelwaarde gemist (minuten)",
-    "reminderMissedMinutesDescription": "Minuten na het einde van het tijdvenster tot de inname als gemist geldt.",
+    "reminderLateMinutes": "Drempelwaarde te laat, iPhone-app (minuten)",
+    "reminderMissedMinutes": "Drempelwaarde gemist, iPhone-app (minuten)",
     "notificationTestSend": "Test versturen",
     "notificationTestSuccess": "Testmelding verstuurd",
     "notificationTestFailed": "Testmelding versturen mislukt",

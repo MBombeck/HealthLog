@@ -8455,7 +8455,6 @@
     "authTokenRefresh": "Token renovado",
     "authTokenRevoke": "Token revocado",
     "medicationReminders": "Recordatorios de medicación",
-    "medicationRemindersDescription": "Umbrales para los cambios de color de las insignias de recordatorio en las tarjetas de medicación.",
     "notificationHealth": {
       "title": "Estado de entrega",
       "description": "Resultados de entrega de todos los usuarios en las últimas 24 horas.",
@@ -8466,10 +8465,8 @@
       "autoDisabled": "Canales desactivados automáticamente",
       "loadError": "No se pudo cargar el estado de entrega."
     },
-    "reminderLateMinutes": "Umbral de retraso (minutos)",
-    "reminderLateMinutesDescription": "Minutos tras el fin de la ventana hasta que la insignia cambia de amarillo a naranja.",
-    "reminderMissedMinutes": "Umbral de omisión (minutos)",
-    "reminderMissedMinutesDescription": "Minutos tras el fin de la ventana hasta que la toma se considera omitida.",
+    "reminderLateMinutes": "Umbral de retraso, app de iPhone (minutos)",
+    "reminderMissedMinutes": "Umbral de omisión, app de iPhone (minutos)",
     "notificationTestSend": "Enviar prueba",
     "notificationTestSuccess": "Notificación de prueba enviada",
     "notificationTestFailed": "No se pudo enviar la notificación de prueba",

@@ -8455,7 +8455,6 @@
     "authTokenRefresh": "Jeton renouvelé",
     "authTokenRevoke": "Jeton révoqué",
     "medicationReminders": "Rappels de médicaments",
-    "medicationRemindersDescription": "Seuils des transitions de couleur des badges de rappel sur les fiches de médicaments.",
     "notificationHealth": {
       "title": "État de distribution",
       "description": "Résultats de distribution de tous les utilisateurs sur les dernières 24 heures.",
@@ -8466,10 +8465,8 @@
       "autoDisabled": "Canaux désactivés automatiquement",
       "loadError": "L'état de la diffusion n'a pas pu être chargé."
     },
-    "reminderLateMinutes": "Seuil de retard (minutes)",
-    "reminderLateMinutesDescription": "Minutes après la fin de la fenêtre avant que le badge passe du jaune à l'orange.",
-    "reminderMissedMinutes": "Seuil d'oubli (minutes)",
-    "reminderMissedMinutesDescription": "Minutes après la fin de la fenêtre avant que la prise soit considérée comme manquée.",
+    "reminderLateMinutes": "Seuil de retard, app iPhone (minutes)",
+    "reminderMissedMinutes": "Seuil d'oubli, app iPhone (minutes)",
     "notificationTestSend": "Envoyer un test",
     "notificationTestSuccess": "Notification de test envoyée",
     "notificationTestFailed": "Échec de l'envoi de la notification de test",

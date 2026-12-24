@@ -8455,7 +8455,6 @@
     "authTokenRefresh": "Токен обновлён",
     "authTokenRevoke": "Токен отозван",
     "medicationReminders": "Напоминания о лекарствах",
-    "medicationRemindersDescription": "Пороги смены цвета значка напоминания на карточках лекарств.",
     "notificationHealth": {
       "title": "Состояние уведомлений",
       "description": "Результаты доставки по всем пользователям за последние 24 часа.",
@@ -8466,10 +8465,8 @@
       "autoDisabled": "Автоматически выключенные каналы",
       "loadError": "Не удалось загрузить состояние доставки."
     },
-    "reminderLateMinutes": "Порог опоздания (минуты)",
-    "reminderLateMinutesDescription": "Минуты после окончания окна до смены значка с жёлтого на оранжевый.",
-    "reminderMissedMinutes": "Порог непринятия (минуты)",
-    "reminderMissedMinutesDescription": "Минуты после окончания окна до того, как приём считается непринятым.",
+    "reminderLateMinutes": "Порог опоздания, приложение для iPhone (минуты)",
+    "reminderMissedMinutes": "Порог непринятия, приложение для iPhone (минуты)",
     "notificationTestSend": "Отправить тест",
     "notificationTestSuccess": "Тестовое уведомление отправлено",
     "notificationTestFailed": "Не удалось отправить тестовое уведомление",
