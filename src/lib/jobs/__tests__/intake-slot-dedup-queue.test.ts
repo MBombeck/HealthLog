@@ -11,12 +11,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { dedupeUserIntakeSlots, enqueueBootTimeIntakeSlotDedup } = vi.hoisted(
   () => ({
-    dedupeUserIntakeSlots: vi.fn(async () => ({
-      slotsCollapsed: 0,
-      rowsSoftDeleted: 0,
-      rowsNormalised: 0,
-      daysRecomputed: 0,
-    })),
+    dedupeUserIntakeSlots: vi.fn(async () => ({ rowsSoftDeleted: 0 })),
     enqueueBootTimeIntakeSlotDedup: vi.fn(async () => ({
       enqueued: 0,
       skipped: 0,

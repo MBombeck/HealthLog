@@ -15,9 +15,12 @@ vi.mock("@/lib/db", () => ({
       findMany: vi.fn(),
       findFirst: vi.fn(),
     },
-    measurement: { findFirst: vi.fn() },
     user: { findUnique: vi.fn() },
   },
+}));
+
+vi.mock("@/lib/measurements/latest-canonical", () => ({
+  readLatestCanonical: vi.fn(),
 }));
 
 vi.mock("@/lib/modules/gate", () => ({
@@ -37,6 +40,7 @@ vi.mock("next/headers", () => ({
 
 import { GET } from "../route";
 import { prisma } from "@/lib/db";
+import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
 import { apiError } from "@/lib/api-response";
 import { getSession } from "@/lib/auth/session";
 import { requireModuleEnabled } from "@/lib/modules/gate";
@@ -74,7 +78,7 @@ beforeEach(() => {
   vi.mocked(requireModuleEnabled).mockResolvedValue({ enabled: true } as never);
   vi.mocked(prisma.nutrientIntakeDay.findMany).mockResolvedValue([] as never);
   vi.mocked(prisma.nutrientIntakeDay.findFirst).mockResolvedValue(null);
-  vi.mocked(prisma.measurement.findFirst).mockResolvedValue(null);
+  vi.mocked(readLatestCanonical).mockResolvedValue([]);
   // No targets set: the account row carries none.
   vi.mocked(prisma.user.findUnique).mockResolvedValue(null);
 });
