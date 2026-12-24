@@ -14,9 +14,6 @@ import { resolveUserTimezone } from "@/lib/tz/resolver";
 import type { EntryResult, PreparedEntry } from "./entries";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
-/** How old a typed-in reading may be for the safety check to ask about it. */
-const RECENT_READING_MS = 24 * 60 * 60 * 1000;
-
 type Identity = { type: MeasurementType; measuredAt: Date };
 
 export async function afterBatchWrite(args: {
@@ -104,10 +101,8 @@ async function afterMeasurementsWritten(args: {
   });
 
   // A reading typed into the app arrives here too, and the safety check asks
-  // about it as it does for the form. Only what was just taken: an outbox that
-  // drains days later has nothing urgent left to say. Newest first, since the
-  // check reads one reading per type.
-  const since = Date.now() - RECENT_READING_MS;
+  // about it as it does for the form. Newest first, since the check reads one
+  // reading per type.
   const typedIn = args.insertedPrepared
     .filter((p) => p.row.source === "MANUAL")
     .map((p) => ({
@@ -116,7 +111,6 @@ async function afterMeasurementsWritten(args: {
       measuredAt: new Date(p.row.measuredAt),
       glucoseContext: p.row.glucoseContext ?? null,
     }))
-    .filter((r) => r.measuredAt.getTime() >= since)
     .sort((a, b) => b.measuredAt.getTime() - a.measuredAt.getTime());
   if (typedIn.length > 0) {
     fireAndForget(
