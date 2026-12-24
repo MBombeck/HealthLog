@@ -25,9 +25,11 @@
  *
  * A derived score leaves with every input it is built from
  * (`derived/registry.ts`), because its number carries what the person kept
- * back. A switched-off module is not such a choice: its own data leaves, and
- * a score over many measures that could also read it stays. A flag over
- * several vitals leaves with any of the vitals that set it off.
+ * back. A switched-off module whose sources can also be deselected (mood,
+ * sleep, recovery) counts as that deselection, as it always has for `get_day`.
+ * One without such a source (glucose, workouts, environment) takes only its
+ * own data, and a score over many measures that could also read it stays. A
+ * flag over several vitals leaves with any of the vitals that set it off.
  * `model-exclusions-guard.test.ts` holds every token, every briefing field
  * and every model-bound exit to this rule.
  */
@@ -63,6 +65,9 @@ const COMPLIANCE_WORDS = [
   ["intakes"],
 ];
 
+/** With the weight beside it the BMI gives the height, and the reverse. */
+const BMI_WORDS = [["bmi"], ["body", "mass", "index"]];
+
 /**
  * Every token's data, by the names a payload gives it. Typed as a full
  * record, so a new token does not compile without an entry.
@@ -89,14 +94,15 @@ const TOKEN_KINDS: Readonly<Record<CoachExcludeMetric, TokenKinds>> = {
     types: ["BODY_MASS_INDEX"],
     typePrefixes: [],
     names: ["weight"],
-    words: [["weight"], ["bmi"], ["body", "composition"]],
+    words: [["weight"], ...BMI_WORDS, ["body", "composition"]],
     keys: [],
   },
   pulse: {
-    types: ["STRAIN_SCORE"],
+    // A band's own day strain is the strain score where none is computed.
+    types: ["STRAIN_SCORE", "DAY_STRAIN"],
     typePrefixes: [],
     names: ["pulse"],
-    words: [["pulse"], ["rate", "pressure"], ["rpp"]],
+    words: [["pulse"], ["rate", "pressure"], ["rpp"], ["day", "strain"]],
     keys: [],
   },
   mood: {
@@ -131,7 +137,7 @@ const TOKEN_KINDS: Readonly<Record<CoachExcludeMetric, TokenKinds>> = {
   },
   resting_hr: {
     // Strain weighs the heart rate against the resting one.
-    types: ["RECOVERY_SCORE", "STRAIN_SCORE"],
+    types: ["RECOVERY_SCORE", "STRAIN_SCORE", "DAY_STRAIN"],
     typePrefixes: [],
     names: ["resting_hr", "resting-hr", "restinghr", "resting-heart-rate"],
     words: [
@@ -139,6 +145,7 @@ const TOKEN_KINDS: Readonly<Record<CoachExcludeMetric, TokenKinds>> = {
       ["resting", "heart"],
       ["resting", "pulse"],
       ["rhr"],
+      ["day", "strain"],
     ],
     keys: [],
   },
@@ -174,16 +181,19 @@ const TOKEN_KINDS: Readonly<Record<CoachExcludeMetric, TokenKinds>> = {
   },
   anthropometrics: {
     // The three scores that place a reading against age, sex or height; the
-    // vascular age beside its distance to the person's age gives the age away.
+    // vascular age beside its distance to the person's age gives the age away,
+    // and the weight or the waist beside its ratio to the height the height.
     types: [
       "HEIGHT",
+      "BODY_MASS_INDEX",
+      "WAIST_TO_HEIGHT",
       "FITNESS_AGE",
       "VASCULAR_AGE_DELTA",
       "SIX_MINUTE_WALK_BAND",
     ],
     typePrefixes: [],
     names: [],
-    words: [],
+    words: [...BMI_WORDS, ["whtr"], ["waist", "to", "height"]],
     keys: [
       "heightCm",
       "height",
@@ -205,6 +215,13 @@ const TOKEN_KINDS: Readonly<Record<CoachExcludeMetric, TokenKinds>> = {
  * workouts, environment) leaves the score: its data is not counted in it.
  */
 const HEALTH_SCORE_WORDS: readonly string[] = ["health", "score"];
+
+/**
+ * The stored monthly review the Coach recalls. It is prose over the whole
+ * record, and without a model it is composed from the unfiltered record for
+ * the person's own page, so no key inside it can be filtered: it leaves whole.
+ */
+const STORED_REVIEW_WORDS: readonly string[] = ["prior", "narrative"];
 
 /** Fields whose string value says which data the object holds. */
 const DISCRIMINATOR_KEYS: ReadonlySet<string> = new Set([
@@ -264,7 +281,9 @@ export function modelExclusionsFor(tokens: Iterable<string>): ModelExclusions {
     words.push(...kinds.words);
     for (const key of kinds.keys) keys.add(key.toLowerCase());
   }
-  if (words.length > 0 || keys.size > 0) words.push(HEALTH_SCORE_WORDS);
+  if (words.length > 0 || keys.size > 0) {
+    words.push(HEALTH_SCORE_WORDS, STORED_REVIEW_WORDS);
+  }
   // A derived score leaves with any input that was deselected, and with a
   // switched-off module only when nothing else feeds it.
   const covers = (set: ReadonlySet<string>) => (type: string) =>

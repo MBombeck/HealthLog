@@ -16,6 +16,7 @@
  * weekly buckets so the prompt budget stays tight.
  */
 import {
+  isExcludedFromModels,
   modelExclusionsFor,
   withoutExcludedData,
   type ModelExclusions,
@@ -41,7 +42,6 @@ import {
 } from "./series-condense";
 import {
   buildReferenceGroundingBlock,
-  type GroundingMetricInput,
   type GroundingValues,
 } from "./reference-grounding";
 import { COACH_SOURCE_MEASUREMENT_TYPES } from "@/lib/ai/coach/source-measurement-types";
@@ -513,9 +513,10 @@ function finaliseSnapshot(input: {
   // covered by the reference backbone. Insertion order follows the block-build
   // order (BP first), giving a stable, inspectable block for the
   // hallucination-QA pass.
-  const groundingMetrics: GroundingMetricInput[] = Array.from(
-    input.groundingValues.entries(),
-  ).map(([metric, value]) => ({ metric, value }));
+  const groundingMetrics = Array.from(
+    input.groundingValues,
+    ([metric, value]) => ({ metric, value }),
+  ).filter(({ metric }) => !isExcludedFromModels(metric, input.exclusions));
   const referenceGrounding = buildReferenceGroundingBlock({
     metrics: groundingMetrics,
     hasDiabetes: input.hasDiabetes,

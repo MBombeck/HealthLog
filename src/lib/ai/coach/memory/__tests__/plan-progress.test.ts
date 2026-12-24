@@ -58,7 +58,11 @@ import { readDayAggregates } from "@/lib/measurements/day-aggregates";
 import { readPrimaryHrvMeasure } from "@/lib/measurements/hrv-measure-read";
 import { DEFAULT_UNIT_PREFERENCES } from "@/lib/measurements/display-transform";
 
-import { buildPlanProgressLines, computePlanProgress } from "../plan-progress";
+import {
+  buildPlanProgressLines,
+  computePlanProgress,
+  plansForModels,
+} from "../plan-progress";
 
 const NOW = new Date("2026-10-06T12:00:00Z");
 const START = new Date("2026-09-15T09:00:00Z");
@@ -230,6 +234,15 @@ describe("buildPlanProgressLines", () => {
       [],
     );
     expect(readDayAggregates).not.toHaveBeenCalled();
+  });
+
+  it("keeps back a plan on a measure that has no series, by its own name", async () => {
+    const plans = ["MOOD", "BMI", "MEDITATION"].map((metric) => ({ metric }));
+    await expect(plansForModels("u1", plans)).resolves.toEqual(plans);
+    state.excluded = ["mood", "anthropometrics"];
+    await expect(plansForModels("u1", plans)).resolves.toEqual([
+      { metric: "MEDITATION" },
+    ]);
   });
 
   it("reads the HRV measure once when a plan names HRV", async () => {

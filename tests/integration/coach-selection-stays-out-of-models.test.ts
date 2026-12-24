@@ -13,8 +13,10 @@
  * may carry a weight figure or the weight type. The same reads with nothing
  * deselected must carry them, or the absence would prove nothing.
  *
- * Beside weight: the profile (age and gender) in the self-context, and the
- * pulse behind a workout without a series of its own. And the card of a
+ * Beside weight: the profile (age and gender in the self-context, the height
+ * a BMI or a waist ratio gives away), the pulse behind a workout without a
+ * series of its own, a band's own day strain, and the monthly review composed
+ * without a model after the measure was deselected. And the card of a
  * deselected measure answers its plain text at once, before and after the
  * worker ran, instead of asking the client to wait for a note nobody writes.
  */
@@ -48,6 +50,7 @@ import {
 import { prepareGeneralStatusForUser } from "@/lib/insights/general-status";
 import { applyInsightsExcludeFilter } from "@/lib/insights/exclude-filter";
 import { extractFeatures } from "@/lib/insights/features";
+import { generatePeriodNarrative } from "@/lib/insights/narrative/period-narrative-generate";
 import {
   statusCacheAction,
   writeStatusNote,
@@ -83,6 +86,8 @@ async function seedRecord(): Promise<string> {
       createdAt: new Date(now - 400 * DAY),
       dateOfBirth: new Date("1980-03-04T00:00:00Z"),
       gender: "FEMALE",
+      heightCm: 181,
+      locale: "en",
       // The Coach and the notes may reach a model: the person's own key.
       aiProvider: "ANTHROPIC",
       aiAnthropicKeyEncrypted: "v1:presence-only",
@@ -106,11 +111,17 @@ async function seedRecord(): Promise<string> {
   });
   const rows: Array<{
     userId: string;
-    type: "WEIGHT" | "BLOOD_PRESSURE_SYS" | "BLOOD_PRESSURE_DIA" | "PULSE";
+    type:
+      | "WEIGHT"
+      | "BLOOD_PRESSURE_SYS"
+      | "BLOOD_PRESSURE_DIA"
+      | "PULSE"
+      | "WAIST_CIRCUMFERENCE"
+      | "DAY_STRAIN";
     value: number;
     unit: string;
     measuredAt: Date;
-    source: "MANUAL";
+    source: "MANUAL" | "WHOOP";
   }> = [];
   for (let i = 1; i <= 60; i += 1) {
     const at = daysAgo(i);
@@ -147,6 +158,22 @@ async function seedRecord(): Promise<string> {
         measuredAt: at,
         source: "MANUAL",
       },
+      {
+        userId: user.id,
+        type: "WAIST_CIRCUMFERENCE",
+        value: 96,
+        unit: "cm",
+        measuredAt: at,
+        source: "MANUAL",
+      },
+      {
+        userId: user.id,
+        type: "DAY_STRAIN",
+        value: 12.6,
+        unit: "score",
+        measuredAt: at,
+        source: "WHOOP",
+      },
     );
   }
   await prisma.measurement.createMany({ data: rows });
@@ -169,6 +196,7 @@ async function modelBoundPayloads(): Promise<Array<[string, string]>> {
   const out: Array<[string, string]> = [];
   const snapshot = await buildCoachSnapshot(userId, { window: "last90days" });
   out.push(["coach snapshot", snapshot.snapshotJson]);
+  out.push(["coach grounding", snapshot.referenceGrounding ?? ""]);
   for (const name of COACH_TOOL_NAMES) {
     const args = name === "get_metric_series" ? { metric: "weight" } : {};
     out.push([
@@ -259,6 +287,85 @@ describe("a deselected measure stays out of every model-bound payload", () => {
     const text = await getSelfContextTextForUser(userId, "en");
     expect(text).toContain("I like tea.");
     expect(text).not.toMatch(/Age|Gender|female/);
+  });
+
+  it("no BMI and no waist ratio gives the height away with the profile", async () => {
+    // 93.7 kg at 181 cm is a BMI of 28.6; 96 cm of waist a ratio of 0.53.
+    const HEIGHT_MARKERS = /181|28\.6|BODY_MASS_INDEX|"BMI"|- BMI:|0\.53/;
+    await select([]);
+    const carrying = (await modelBoundPayloads())
+      .filter(([, text]) => HEIGHT_MARKERS.test(text))
+      .map(([label]) => label);
+    expect(carrying).toEqual(
+      expect.arrayContaining([
+        "coach snapshot",
+        "coach grounding",
+        "coach get_metric_series",
+        "briefing features",
+        "briefing features (raw)",
+      ]),
+    );
+    await select(["anthropometrics"]);
+    const payloads = await modelBoundPayloads();
+    const leaks = payloads
+      .map(([label, text]) => [label, text.match(HEIGHT_MARKERS)?.[0]])
+      .filter(([, hit]) => hit !== undefined);
+    expect(leaks).toEqual([]);
+    // The weight itself was not deselected.
+    expect(payloads[0][1]).toMatch(/93\.7/);
+  });
+
+  it.each(["pulse", "resting_hr"])(
+    "a band's own day strain stays out with %s",
+    async (token) => {
+      const STRAIN_MARKERS = /dayStrain|DAY_STRAIN|12\.6/;
+      const carrying = async () =>
+        (await modelBoundPayloads())
+          .filter(([, text]) => STRAIN_MARKERS.test(text))
+          .map(([label]) => label);
+      await select([]);
+      expect(await carrying()).toEqual(
+        expect.arrayContaining([
+          "coach snapshot",
+          "coach get_illness_recovery",
+          "overview status prompt",
+        ]),
+      );
+      await select([token]);
+      expect(await carrying()).toEqual([]);
+    },
+  );
+
+  it("the Coach does not recall a review composed without a model after the change", async () => {
+    const prisma = getPrismaClient();
+    // The Coach may reach a model, the reviews may not: the monthly review is
+    // composed on the server, from the whole record.
+    await prisma.consentReceipt.updateMany({
+      where: { userId },
+      data: { kind: "ai_coach" },
+    });
+    await select(["weight"]);
+    expect(
+      await generatePeriodNarrative(userId, {
+        period: "month",
+        locale: "en",
+        force: true,
+      }),
+    ).toMatchObject({ status: "generated", providerType: "deterministic" });
+    const recall = async () => {
+      const { snapshotJson } = await buildCoachSnapshot(userId, {
+        window: "last90days",
+      });
+      return snapshotJson;
+    };
+    expect(await recall()).not.toMatch(/priorNarrative|your weight/);
+    // Selected again, the same row is recalled, weight included.
+    await select([]);
+    expect(await recall()).toMatch(/priorNarrative[^}]*your weight/);
+    await prisma.consentReceipt.updateMany({
+      where: { userId },
+      data: { kind: "ai_full" },
+    });
   });
 
   it("the Coach's workout evidence rebuilds no curve from deselected pulse", async () => {

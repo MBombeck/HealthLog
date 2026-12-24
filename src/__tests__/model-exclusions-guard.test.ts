@@ -65,7 +65,11 @@ const { owners, n } = numberRegistry();
  * compile until it is listed here with the tokens its numbers belong to.
  */
 const BRIEFING_FIXTURE: Record<keyof RawFeatures, unknown> = {
-  weight: { latest: n("weight"), avg30: n("weight"), bmi: n("weight") },
+  weight: {
+    latest: n("weight"),
+    avg30: n("weight"),
+    bmi: n("weight", "anthropometrics"),
+  },
   bloodPressure: {
     avgSys30: n("bp"),
     avgDia30: n("bp"),
@@ -74,7 +78,7 @@ const BRIEFING_FIXTURE: Record<keyof RawFeatures, unknown> = {
   pulse: { avg30: n("pulse"), latest: n("pulse") },
   bodyFat: { latest: n() },
   gripStrength: { latest: n() },
-  waist: { latest: n() },
+  waist: { latest: n(), whtrLatest: n("anthropometrics") },
   pain: { avg30: n() },
   mood: { avg30: n("mood"), latest: n("mood") },
   sleep: [{ day: "2026-12-01", minutes: n("sleep") }],
@@ -272,6 +276,60 @@ describe("the Coach and status payloads", () => {
     expect(json).not.toContain("0.41");
   });
 
+  it("takes the ratios that give the height away with the profile", () => {
+    const { value } = withoutExcludedData(
+      {
+        weight: { aggregate: { latest: 82.7, bmi: 26.1 } },
+        bodyMassIndex: { timeline: { recent: [{ value: 26.2 }] } },
+        waist: { latest: 94.5, whtrLatest: 0.53 },
+        trend: [{ type: "BODY_MASS_INDEX", mean: 26.3 }],
+        ratio: [{ type: "WAIST_TO_HEIGHT", mean: 0.54 }],
+      },
+      modelExclusionsFor(["anthropometrics"]),
+    );
+    expect(value).toEqual({
+      weight: { aggregate: { latest: 82.7 } },
+      waist: { latest: 94.5 },
+      trend: [],
+      ratio: [],
+    });
+    // The scale's own BMI gives the weight away the same way.
+    expect(
+      withoutExcludedData(
+        { bodyMassIndex: { timeline: { recent: [{ value: 26.2 }] } } },
+        modelExclusionsFor(["weight"]),
+      ).value,
+    ).toEqual({});
+  });
+
+  it.each(["pulse", "resting_hr"])(
+    "takes a band's own day strain with %s",
+    (token) => {
+      const { value } = withoutExcludedData(
+        {
+          dayStrain: { source: "WHOOP-native", latest: 12.6 },
+          series: [{ type: "DAY_STRAIN", mean: 11.4 }],
+        },
+        modelExclusionsFor([token]),
+      );
+      expect(value).toEqual({ series: [] });
+    },
+  );
+
+  it.each(TOKENS)("%s: takes the recalled monthly review whole", (token) => {
+    const memory = {
+      priorNarrative: { headline: "The clearest change was your weight." },
+      trendMemory: { BODY_FAT: { currentBand: "above" } },
+    };
+    expect(
+      withoutExcludedData({ memory }, modelExclusionsFor([token])).value,
+    ).toEqual({ memory: { trendMemory: memory.trendMemory } });
+    // A module that is no measure to deselect leaves it.
+    expect(
+      withoutExcludedData({ memory }, modelExclusionsFor(["daylight"])).value,
+    ).toEqual({ memory });
+  });
+
   it.each([
     ["hrv", ["READINESS", "STRESS_SCORE", "TENSION"]],
     ["resting_hr", ["READINESS", "STRAIN_SCORE", "TENSION"]],
@@ -414,14 +472,17 @@ const EXITS: Readonly<Record<string, RegExp>> = {
 const NO_MEASUREMENT = "no measurement of the record";
 
 /**
- * Every awaited read of the record in a file that assembles a prompt from
- * several, and why what it returns is held: the exit that filters it, or a
- * reason. A read added to one of these files fails until it is listed.
+ * Every read of the record in a file that assembles a prompt from several,
+ * and why what it returns is held: the exit that filters it, or a reason. A
+ * read is a call handed the `userId`, awaited on its own or inside a
+ * `Promise.all`, or a table read directly. One added to these files fails
+ * until it is listed.
  */
 const PROMPT_INPUTS: Readonly<
   Record<string, Readonly<Record<string, string>>>
 > = {
   "src/lib/ai/coach/turn/context.ts": {
+    "prisma.user": "preferences and the display name",
     buildCoachSnapshot: "src/lib/ai/coach/snapshot.ts",
     buildWorkoutEvidenceSection: "src/lib/ai/coach/workout-evidence-builder.ts",
     getSelfContextTextForUser: "src/lib/ai/coach/about-me.ts",
@@ -441,12 +502,17 @@ const PROMPT_INPUTS: Readonly<
     buildComparisonSnapshotForUser: "src/lib/insights/exclude-filter.ts",
     detectGlp1Plateau: "src/lib/insights/exclude-filter.ts",
     detectDerivedBriefingSignals: "src/lib/insights/exclude-filter.ts",
+    buildBriefingPersonalisationBlock: NO_MEASUREMENT,
     getSelfContextTextForUser: "src/lib/ai/coach/about-me.ts",
     buildBriefingIllnessCycleContext: "labels, dates and the cycle phase",
     briefingFormForRecord: NO_MEASUREMENT,
     resolveUserTimezone: NO_MEASUREMENT,
   },
   "src/lib/insights/comprehensive-generate.ts": {
+    "prisma.user": "the user row; its texts pass the features",
+    extractFeatures: "src/lib/insights/exclude-filter.ts",
+    buildBriefingPersonalisationBlock: NO_MEASUREMENT,
+    failBeforeProvider: NO_MEASUREMENT,
     buildComparisonSnapshotForUser: "src/lib/insights/exclude-filter.ts",
     detectGlp1Plateau: "src/lib/insights/exclude-filter.ts",
     extractBriefingFeatures: "src/lib/insights/exclude-filter.ts",
@@ -475,6 +541,7 @@ const PROMPT_INPUTS: Readonly<
     resolveReadOnlyStatusMiss: "src/lib/insights/status-note-refusal.ts",
     loadPregnancySnapshotBlock: "a state and a week",
     openStatusCard: NO_MEASUREMENT,
+    pickVarietyLead: NO_MEASUREMENT,
     persistStatusInsight: "a write",
     readModelExclusions: "the rule's own input",
     resolveUserTimezone: NO_MEASUREMENT,
@@ -482,9 +549,19 @@ const PROMPT_INPUTS: Readonly<
   },
 };
 
-/** `await read(userId, …)` or `await read({ userId, … })`, by the read's name. */
+/** `read(userId, …)` or `read({ userId, … })`, not a function's own head. */
 const RECORD_READ =
-  /\bawait\s+([A-Za-z]\w*)\(\s*(?:\{\s*)?(?:userId:\s*)?(?:(?:args|ctx)\.)?userId\b/g;
+  /(?<!\bfunction\s)\b([A-Za-z]\w*)\(\s*(?:\{\s*)?(?:userId:\s*)?(?:(?:args|ctx)\.)?userId\b(?!\s*:)/g;
+/** `prisma.measurement.findMany(…)`, listed as `prisma.measurement`. */
+const TABLE_READ =
+  /\b((?:prisma|tx|db)\.\w+)\.(?:find|aggregate|group|count)\w*\(/g;
+
+function recordReads(source: string): string[] {
+  const names = [RECORD_READ, TABLE_READ].flatMap((pattern) =>
+    [...source.matchAll(pattern)].map((match) => match[1]),
+  );
+  return [...new Set(names)].sort();
+}
 
 const CALLERS: Readonly<Record<string, string>> = {
   // Exits.
@@ -626,16 +703,24 @@ describe("every model call is held", () => {
   it("every read a prompt is assembled from is an exit or has a reason", () => {
     for (const [path, inputs] of Object.entries(PROMPT_INPUTS)) {
       const source = stripComments(readSourceText(path), path);
-      const reads = new Set(
-        [...source.matchAll(RECORD_READ)].map((match) => match[1]),
-      );
-      expect([...reads].sort(), path).toEqual(Object.keys(inputs).sort());
+      expect(recordReads(source), path).toEqual(Object.keys(inputs).sort());
       for (const [read, how] of Object.entries(inputs)) {
         if (how.startsWith("src/")) {
           expect(EXITS[how], `${path}: ${read}`).toBeDefined();
         }
       }
     }
+  });
+
+  it("a read inside a Promise.all is seen, a function's own head is not", () => {
+    expect(
+      recordReads(`async function own(userId: string) {
+        const [rows, sleep] = await Promise.all([
+          prisma.measurement.findMany({ where: { userId } }),
+          readSleep({ userId, days: 7 }),
+        ]);
+      }`),
+    ).toEqual(["prisma.measurement", "readSleep"]);
   });
 
   it("the selection writes clear the cached Coach snapshot", () => {
