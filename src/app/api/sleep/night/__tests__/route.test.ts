@@ -251,13 +251,9 @@ describe("GET /api/sleep/night", () => {
     // Years past any trailing window, the night is still served.
     expect(body.data.main.asleepMinutes).toBe(420);
     const where = vi.mocked(prisma.measurement.findMany).mock.calls[0][0]!
-      .where as { AND: Array<{ measuredAt: { gte: Date; lte: Date } }> };
-    expect(where.AND[0].measuredAt.gte.toISOString()).toBe(
-      "2019-02-27T12:00:00.000Z",
-    );
-    expect(where.AND[0].measuredAt.lte.toISOString()).toBe(
-      "2019-03-03T12:00:00.000Z",
-    );
+      .where as { measuredAt: { gte: Date; lte: Date } };
+    expect(where.measuredAt.gte.toISOString()).toBe("2019-02-27T12:00:00.000Z");
+    expect(where.measuredAt.lte.toISOString()).toBe("2019-03-03T12:00:00.000Z");
   });
 
   it("answers a day of naps alone with its naps and no main night", async () => {

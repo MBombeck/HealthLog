@@ -60,7 +60,7 @@ test.describe("eye and hearing test markers in the marker form", () => {
     await seed.click();
     await expect(
       page.getByRole("group", { name: "Sehtest" }).getByRole("option"),
-    ).toHaveCount(6);
+    ).toHaveCount(13);
     await page.getByRole("option", { name: "Visus, linkes Auge" }).click();
     await expect(page.locator("#biomarker-name")).toHaveValue(
       "Visus, linkes Auge",
@@ -69,6 +69,17 @@ test.describe("eye and hearing test markers in the marker form", () => {
     await expect(page.locator("#biomarker-unit")).toBeDisabled();
     await expect(page.locator("#biomarker-upper")).toHaveValue("");
     await expect(page.locator("#biomarker-panel")).toHaveValue("Sehtest");
+
+    // Axis, ADD and PD (#1786) carry their unit and no window.
+    await seed.click();
+    await page.getByRole("option", { name: "Achse, rechtes Auge" }).click();
+    await expect(page.locator("#biomarker-unit")).toHaveValue("°");
+    await expect(page.locator("#biomarker-upper")).toHaveValue("");
+    await seed.click();
+    await page
+      .getByRole("option", { name: "Pupillendistanz (PD), beide Augen" })
+      .click();
+    await expect(page.locator("#biomarker-unit")).toHaveValue("mm");
 
     expect(writes).toBe(0);
   });

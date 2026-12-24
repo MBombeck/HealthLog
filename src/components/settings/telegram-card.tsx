@@ -32,6 +32,8 @@ interface TelegramSettings {
   enabled: boolean;
   hasBotToken: boolean;
   chatId: string | null;
+  /** Null while the channel is off. */
+  webhook: "active" | "unreachable" | null;
 }
 
 export function TelegramCard({
@@ -126,6 +128,11 @@ export function TelegramCard({
           <SwitchRow
             label={t("settings.enableNotifications")}
             id="tg-enabled"
+            description={
+              settings?.webhook === "unreachable"
+                ? t("settings.telegramSendOnly")
+                : undefined
+            }
             checked={settings?.enabled ?? false}
             onCheckedChange={(checked) => toggle.mutate(checked)}
             disabled={!settings || saving || toggle.isPending}

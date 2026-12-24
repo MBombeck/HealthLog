@@ -53,6 +53,9 @@ import { buildMeasurementsBackupPart } from "@/lib/export/measurements-backup";
 import { buildMedicationsBackupPart } from "@/lib/export/medications-backup";
 import { buildMoodBackupPart } from "@/lib/export/mood-backup";
 import { buildNutrientsBackupPart } from "@/lib/export/nutrients-backup";
+import { buildSyncExclusionsBackupPart } from "@/lib/export/sync-exclusions-backup";
+import { buildDocumentFoldersBackupPart } from "@/lib/export/document-folders-backup";
+import { buildScreenTimeBackupPart } from "@/lib/export/screen-time-backup";
 import {
   buildOnboardingBackupSection,
   countOnboardingBackupSection,
@@ -425,6 +428,11 @@ export const BACKUP_EXPORT_SECTIONS: readonly BackupExportSection[] = [
     },
   },
   { name: "nutrients", build: buildNutrientsBackupPart },
+  { name: "syncExclusions", build: buildSyncExclusionsBackupPart },
+  // The folders documents are read from, without their keys.
+  { name: "documentFolders", build: buildDocumentFoldersBackupPart },
+  // What a screen-time day's minutes went to.
+  { name: "screenTime", build: buildScreenTimeBackupPart },
 ];
 
 /**
@@ -458,4 +466,7 @@ export const BACKUP_EXPORT_COUNT_ORDER: readonly string[] = [
   "relationLinks",
   "seizures",
   "imaging",
+  "syncExclusions",
+  "screenTime",
+  "documentFolders",
 ];

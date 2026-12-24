@@ -32,6 +32,8 @@
  * shape-bounded before it can ship. The user's raw self-context focus is NEVER
  * passed to the model — only its presence, abstractly.
  */
+import { isExcludedFromModels } from "@/lib/ai/model-exclusions";
+import { readModelExclusions } from "@/lib/ai/coach/history-reach-read";
 import type { CoachNudgeTrigger } from "@/lib/jobs/coach-nudge";
 import type { Locale } from "@/lib/i18n/config";
 import { resolveProviderChain } from "@/lib/ai/provider";
@@ -108,6 +110,17 @@ const TRIGGER_TOPIC: Record<CoachNudgeTrigger, string> = {
   measurementGap: "they have not logged any readings for about a week",
   selfContext:
     "a quick refresh of their self-description would help the coach know them better",
+};
+
+/** The metric each trigger is about, in the exclusion vocabulary. */
+const TRIGGER_SUBJECT: Record<CoachNudgeTrigger, string | null> = {
+  compliance: "compliance",
+  bp: "bp",
+  score: "RECOVERY_SCORE",
+  weight: "weight",
+  sleepDebt: "sleep",
+  measurementGap: null,
+  selfContext: null,
 };
 
 function buildNudgeSystemPrompt(locale: Locale): string {
@@ -191,6 +204,20 @@ const composeNudge: ComposeNudgeWithAI = async (params) => {
       annotate({
         action: { name: "coach.nudge.ai.unavailable" },
         meta: { reason: coach.reason },
+      });
+      return null;
+    }
+
+    // A nudge about a metric the person keeps from models ships as its
+    // template (`model-exclusions.ts`).
+    const subject = TRIGGER_SUBJECT[params.trigger];
+    if (
+      subject !== null &&
+      isExcludedFromModels(subject, await readModelExclusions(params.userId))
+    ) {
+      annotate({
+        action: { name: "coach.nudge.ai.unavailable" },
+        meta: { reason: "excluded" },
       });
       return null;
     }

@@ -10,6 +10,7 @@
  * `fetchMoodAggregates`.
  */
 
+import { isoWeekdayOf } from "@/lib/i18n/weekdays";
 import { dayOffsetToDayKey } from "@/lib/insights/bucket-series";
 import { MOOD_GREEN_MAX, MOOD_GREEN_MIN } from "@/lib/insights/mood-bands";
 import type {
@@ -89,7 +90,7 @@ export function computeWeekdayAverages(
   for (const bucket of daily) {
     const dayKey = dayOffsetToDayKey(now, bucket.dayOffset, tz);
     const d = new Date(dayKey + "T00:00:00Z");
-    const weekday = (d.getUTCDay() + 6) % 7; // Monday = 0
+    const weekday = isoWeekdayOf(d.getUTCDay()) - 1; // Monday = 0
     const cur = sums.get(weekday) ?? { sum: 0, count: 0 };
     cur.sum += bucket.value;
     cur.count += 1;

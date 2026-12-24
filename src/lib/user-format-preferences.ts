@@ -16,6 +16,8 @@
  * obligation to every write path in exchange for nothing measurable.
  */
 import { prisma } from "@/lib/db";
+import { memoizePerRequest } from "@/lib/request-cache";
+import { type IsoWeekday, resolveWeekStart } from "@/lib/week-start";
 import type {
   DateFormatPreference,
   TimeFormatPreference,
@@ -47,5 +49,36 @@ export async function resolveUserFormatPreferences(
     };
   } catch {
     return { timeFormat: "AUTO", dateFormat: "AUTO" };
+  }
+}
+
+/**
+ * The first day of the week for the server's weekly numbers (#1809): the
+ * pinned choice, or Monday under AUTO (`resolveWeekStart` with no region,
+ * the server cannot see the browser). An unknown id or an unreachable
+ * database resolves to Monday, the ISO week every reader used before.
+ */
+export async function loadUserWeekStart(userId: string): Promise<IsoWeekday> {
+  if (!userId) return 1;
+  const read = async (): Promise<IsoWeekday> => {
+    try {
+      const row = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { weekStart: true },
+      });
+      return resolveWeekStart(row?.weekStart);
+    } catch {
+      return 1;
+    }
+  };
+  // One read per request: the charts, insights and the Coach each ask, and an
+  // insight page asks once per series. Never shared across a write request.
+  // Outside a request scope (a worker, a test) it simply reads.
+  try {
+    return await memoizePerRequest(`week-start:${userId}`, read, {
+      readsOnly: true,
+    });
+  } catch {
+    return read();
   }
 }

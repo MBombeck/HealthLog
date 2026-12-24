@@ -9,7 +9,9 @@
  *      relative to it (within / above / below). A type whose day mean moves
  *      with the hour (glucose) is placed by its day mean instead, and a day
  *      still in progress against the same hours of the earlier days (see
- *      `placeByDayMean`). Below the engine's 7-day
+ *      `placeByDayMean`). Sleep and a step-like total are placed by night
+ *      or by completed day, and a step-like day in progress against the
+ *      same hours of earlier days (see `placeByPeriod`). Below the engine's 7-day
  *      history floor the band is `insufficient` and the strip says
  *      "still learning your range" — never a fabricated range.
  *   2. one lagged association — the single strongest discovered driver
@@ -39,9 +41,14 @@ import { annotate } from "@/lib/logging/context";
 import { resolveModuleMap } from "@/lib/modules/gate";
 import { MODULE_KEYS } from "@/lib/modules/registry";
 import {
+  BASELINE_MIN_HISTORY_DAYS,
+  buildBaselineBand,
   loadBaselineProfile,
   computeVitalsBaseline,
 } from "@/lib/insights/derived/baseline";
+import { periodKindOf, readPeriodValues } from "@/lib/analytics/period-values";
+import { isSameTimeBaselineType } from "@/lib/insights/derived/registry";
+import { computeSameTimeBaseline } from "@/lib/insights/derived/same-time-baseline";
 import { isDerivedOk } from "@/lib/insights/derived";
 import {
   readLatestDayMean,
@@ -192,6 +199,65 @@ async function placeByDayMean(
 }
 
 /**
+ * Placement for sleep and a step-like total (`readPeriodValues`). A stored
+ * row of either is a piece of a night or of a day, so the band is built from
+ * nights asleep or completed daily totals and the value placed against it is
+ * the latest such night or day, never one stage row or a running total. A
+ * step-like day still in progress is held against the person's usual total
+ * by the same hour (`computeSameTimeBaseline`, the same-time card's own
+ * comparison) when that comparison has the hours; otherwise the latest
+ * completed day is placed, with its date. `null` below the history floor.
+ */
+async function placeByPeriod(
+  userId: string,
+  type: MeasurementType,
+  now: Date,
+  tz: string,
+): Promise<CoachReadBaseline | null> {
+  const read = await readPeriodValues(
+    userId,
+    type,
+    now.getTime() - BAND_WINDOW_DAYS * 24 * 60 * 60 * 1000,
+    now.getTime(),
+    { now: now.getTime(), timezone: tz },
+  );
+  const points = read?.points ?? [];
+  if (points.length < BASELINE_MIN_HISTORY_DAYS) return null;
+  const band = buildBaselineBand(
+    points.map((p) => p.value),
+    type,
+  );
+  if (!band) return null;
+  if (read?.kind === "day" && isSameTimeBaselineType(type)) {
+    const sameTime = await computeSameTimeBaseline(userId, null, {
+      type,
+      now,
+    });
+    if (sameTime.status === "ok" && sameTime.value.mode === "hourly") {
+      const v = sameTime.value;
+      return {
+        low: v.typicalLow,
+        high: v.typicalHigh,
+        latest: v.todayValue,
+        ...latestDay(v.dateKey, now, tz),
+        placement: v.band,
+        sampleDays: v.baselineDays,
+        basis: "sameHours",
+      };
+    }
+  }
+  const last = points[points.length - 1];
+  return {
+    low: band.low,
+    high: band.high,
+    latest: last.value,
+    ...latestDay(last.day, now, tz),
+    placement: placeAgainstBand(last.value, band.low, band.high),
+    sampleDays: band.sampleDays,
+  };
+}
+
+/**
  * Build the "Coach read" strip payload for one metric. Pure orchestration
  * over the baseline + correlations engines; never throws on a partial read
  * (a correlations hiccup degrades line 2 to `null`, the band stands alone).
@@ -213,18 +279,24 @@ export async function buildCoachReadStrip(
   const now = opts.now ?? new Date();
   const profile = await loadBaselineProfile(prisma, userId);
 
-  const [baselineDerived, latest, drivers] = await Promise.all([
-    computeVitalsBaseline(userId, profile, { type, now }),
-    readLatestValue(userId, type),
+  // Sleep and step-like totals are placed by night or by day.
+  const byPeriod = periodKindOf(type) !== null;
+  const [baselineDerived, latest, drivers, periodPlaced] = await Promise.all([
+    byPeriod ? null : computeVitalsBaseline(userId, profile, { type, now }),
+    byPeriod ? null : readLatestValue(userId, type),
     // Line 2 is best-effort: a correlation failure must never sink the band.
     readDrivers(userId, locale, opts.tz).catch(() => null),
+    byPeriod ? placeByPeriod(userId, type, now, opts.tz) : null,
   ]);
 
   let baseline: CoachReadBaseline | null = null;
   let learning = false;
 
   const byDayMean = SAME_HOURS_TYPES.has(type);
-  if (isDerivedOk(baselineDerived) && byDayMean) {
+  if (byPeriod) {
+    if (periodPlaced) baseline = periodPlaced;
+    else learning = true;
+  } else if (baselineDerived && isDerivedOk(baselineDerived) && byDayMean) {
     const { low, high, sampleDays } = baselineDerived.value;
     const placed = await placeByDayMean(
       userId,
@@ -236,7 +308,11 @@ export async function buildCoachReadStrip(
     // Nothing like-for-like to place today against yet: no verdict.
     if (placed === "no-basis" || placed === null) learning = true;
     else baseline = placed;
-  } else if (isDerivedOk(baselineDerived) && latest !== null) {
+  } else if (
+    baselineDerived &&
+    isDerivedOk(baselineDerived) &&
+    latest !== null
+  ) {
     const { low, high, sampleDays } = baselineDerived.value;
     baseline = {
       low,

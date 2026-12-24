@@ -19,6 +19,10 @@ import type { SessionUser } from "@/lib/auth/session-user";
 const buildDashboardSnapshot = vi.fn(async () => ({ tiles: {} }));
 const resolveServerLocale = vi.fn(async () => "de");
 
+// The account's HRV measure is one indexed read; its rule has its own tests.
+vi.mock("@/lib/measurements/hrv-measure-read", () => ({
+  readPrimaryHrvMeasure: vi.fn(async () => "HRV_RMSSD"),
+}));
 vi.mock("@/lib/db", () => ({
   prisma: { user: { findUnique: async () => null } },
 }));
@@ -62,6 +66,7 @@ afterEach(() => {
 describe("dashboard snapshot cache key", () => {
   it("writes the cell at the key the builder composes", async () => {
     const { body } = await readDashboardSnapshotCached(USER);
+    const built = await buildDashboardSnapshot.mock.results[0]!.value;
 
     // Exact key, not a prefix: `deleteByPrefix` would forgive a suffix change
     // on the read side and leave the drift undetected until a user saw it.
@@ -69,7 +74,10 @@ describe("dashboard snapshot cache key", () => {
       caches.analytics.get(
         dayCellKey(`${dashboardSnapshotCacheKey(USER.id)}|de`, USER.timezone),
       ),
-    ).toBe(body);
+    ).toBe(built);
+    // The per-read HRV measure rides a copy, never the cached cell.
+    expect(body.tiles.hrvMeasure).toBe("HRV_RMSSD");
+    expect(built.tiles).not.toHaveProperty("hrvMeasure");
   });
 
   it("serves the second read from the cell the first read wrote", async () => {

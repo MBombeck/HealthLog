@@ -9,10 +9,9 @@ import { SettingsCard } from "@/components/settings/settings-card";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { useMounted } from "@/hooks/use-mounted";
-import { HERO_ITEM_KINDS } from "@/lib/daily/priority-item";
-import { DEFAULT_DASHBOARD_LAYOUT } from "@/lib/dashboard-layout";
 import { useTranslations } from "@/lib/i18n/context";
 
+import { HeroRingPicker } from "./dashboard-layout/hero-ring-picker";
 import { HeroSettingsFieldset } from "./dashboard-layout/hero-settings-fieldset";
 import { useDashboardLayoutDraft } from "./dashboard-layout/use-dashboard-layout-draft";
 import {
@@ -21,9 +20,9 @@ import {
 } from "./dashboard-layout/widget-lists";
 
 /**
- * Settings → Dashboard: the top card's settings, the widget list (tile and
- * chart switches, order by arrows or drag), the native-only widgets, and
- * save / cancel / reset. The draft and its writes live in
+ * Settings → Dashboard: the top card's settings, the score rings, the widget
+ * list (a tile and a chart switch per widget, order by arrows or drag), the
+ * native-only widgets, and save / cancel / reset. The draft and its writes live in
  * `./dashboard-layout/`.
  */
 export function DashboardLayoutSection({ id }: { id: string }) {
@@ -43,15 +42,8 @@ export function DashboardLayoutSection({ id }: { id: string }) {
   // `LayoutModuleGate` already uses for the same class of mismatch.
   const hydrated = useMounted();
   const draft = useDashboardLayoutDraft();
-  const {
-    remote,
-    isLoading,
-    layout,
-    setDraft,
-    dirty,
-    saveMutation,
-    resetMutation,
-  } = draft;
+  const { isLoading, layout, setDraft, dirty, saveMutation, resetMutation } =
+    draft;
 
   return (
     <SettingsCard id={id} className="scroll-mt-28">
@@ -62,6 +54,7 @@ export function DashboardLayoutSection({ id }: { id: string }) {
       {hydrated && layout && (
         <HeroSettingsFieldset layout={layout} draft={draft} />
       )}
+      {hydrated && layout && <HeroRingPicker layout={layout} draft={draft} />}
 
       {isLoading || !layout ? (
         <div className="text-muted-foreground flex items-center gap-2 text-sm">
@@ -77,28 +70,7 @@ export function DashboardLayoutSection({ id }: { id: string }) {
         // second vertical scrollbar next to the shell-owned `<main>` scroll
         // (ui-standards.md §9 one-scroll-floor; guarded by
         // e2e/settings-overscroll.spec.ts).
-        <div className="relative space-y-2">
-          {/* The column header names the two switches (the tile in the
-              upper strip, the chart in the lower row); the spacers reserve
-              the drag handle and the arrow pair so the headings line up with
-              the switches below. */}
-          <div className="text-muted-foreground flex items-center gap-2 px-3 pb-1 text-xs font-medium">
-            <span className="w-7" aria-hidden="true" />
-            <span className="flex-1" aria-hidden="true" />
-            <span className="w-12 text-center">
-              {t("dashboard.layoutTileColumn")}
-            </span>
-            <span
-              className="w-12 text-center"
-              title={t("dashboard.layoutPinColumn")}
-            >
-              {t("dashboard.layoutPinShort")}
-            </span>
-            <span className="w-12 text-center">
-              {t("dashboard.layoutChartColumn")}
-            </span>
-            <span className="w-22 sm:w-18" aria-hidden="true" />
-          </div>
+        <div className="relative space-y-6">
           <WebWidgetList
             layout={layout}
             draft={draft}
@@ -117,20 +89,6 @@ export function DashboardLayoutSection({ id }: { id: string }) {
 
           <NativeWidgetList layout={layout} draft={draft} />
         </div>
-      )}
-
-      {!dirty && remote && (
-        <p className="text-muted-foreground text-xs">
-          {layout &&
-          JSON.stringify(layout.widgets) ===
-            JSON.stringify(DEFAULT_DASHBOARD_LAYOUT.widgets) &&
-          JSON.stringify(layout.enabledHeroItemKinds ?? HERO_ITEM_KINDS) ===
-            JSON.stringify(DEFAULT_DASHBOARD_LAYOUT.enabledHeroItemKinds) &&
-          (layout.hero ?? "score") === DEFAULT_DASHBOARD_LAYOUT.hero &&
-          layout.todayCardVisible !== false
-            ? t("dashboard.layoutUsingDefaults")
-            : t("dashboard.layoutCustomized")}
-        </p>
       )}
 
       {/* Reset is a secondary action, so it reads in the same row as save
@@ -163,7 +121,9 @@ export function DashboardLayoutSection({ id }: { id: string }) {
               size="sm"
               data-slot="settings-dashboard-layout-save"
               onClick={() => layout && saveMutation.mutate(layout)}
-              disabled={saveMutation.isPending}
+              disabled={
+                saveMutation.isPending || draft.heroRingsPending !== null
+              }
             >
               {saveMutation.isPending && (
                 <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />

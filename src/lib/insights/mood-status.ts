@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import { getMoodSystemPrompt, getMoodUserPrompt } from "@/lib/ai/prompts/mood";
 import { getNoKeyMoodStatusText } from "@/lib/insights/no-key-fallbacks";
 import { computeSteadyRun } from "@/lib/insights/assessment-context";
@@ -160,7 +161,12 @@ async function buildMoodSnapshot(
   // `applyPayloadBudget` daily buckets drive the in-target %, latest,
   // and correlations; the compact graded series reaches the prompt.
   const moodSeries = applyPayloadBudget(moodPoints, { now, tz: userTz });
-  const moodGraded = buildGradedSeriesFromPoints(moodPoints, now, userTz);
+  const moodGraded = buildGradedSeriesFromPoints(
+    moodPoints,
+    now,
+    userTz,
+    await loadUserWeekStart(userId),
+  );
   const moodSummary = summarizeSeries(
     moodSeries.daily.map((bucket) => ({ value: bucket.value })),
   );
@@ -489,6 +495,9 @@ async function readCrossMetricMeasurements(
       measuredAt: row.measuredAt,
       source: row.source,
       deviceType: row.deviceType,
+      ingestTokenId: row.ingestTokenId,
+      externalId: row.externalId,
+      sleepStage: row.sleepStage,
     }));
   for (const [type, cells] of cellsByType) {
     for (const cell of cells) {
@@ -499,6 +508,9 @@ async function readCrossMetricMeasurements(
         // `bySource` sets the source on every cell.
         source: cell.source!,
         deviceType: cell.deviceType,
+        ingestTokenId: null,
+        externalId: null,
+        sleepStage: null,
       });
     }
   }

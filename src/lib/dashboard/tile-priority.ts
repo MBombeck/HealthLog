@@ -1,21 +1,16 @@
 /**
- * The order of the dashboard's tiles, and what lets one move up.
+ * The order of the dashboard's tiles, and what a tile has to say.
  *
- * The tile row shows only as many tiles as fit one row at the current width;
- * the rest wait under "All values". Which tiles make the row is decided here,
- * in this order:
- *
- *   1. the tiles the person pinned in the layout settings, in their saved
- *      order;
- *   2. the tiles with something to say (`TileAttention`), the strongest
- *      reason first, then by saved order;
- *   3. everything else, by saved order.
+ * Since 1.51 the person's switches and saved order decide alone: every
+ * switched-on tile in its saved order, on the web and in the apps alike.
+ * Nothing moves a tile up on its own. `TileAttention` still feeds the
+ * comparison line under a ranged tile (`tile-comparison.ts`).
  *
  * Pure and shared: the snapshot builder publishes the result as
- * `tiles.order` for the native client, and the web dashboard calls the same
- * function with its live layout, so both clients order the row the same way.
+ * `tiles.order` for the native client, and the web dashboard shows the strip
+ * in that order.
  */
-import type { DashboardLayout } from "@/lib/dashboard-layout";
+import { tileOn, type DashboardLayout } from "@/lib/dashboard-layout";
 
 /**
  * Why a tile has something to say, strongest first:
@@ -32,23 +27,12 @@ export type TileAttention = (typeof TILE_ATTENTION_REASONS)[number];
 /** Tile widget id to the strongest reason it has something to say. */
 export type TileAttentionMap = Partial<Record<string, TileAttention>>;
 
-/**
- * Every tile-switched-on widget id, pinned first, then those with something
- * to say, then the rest; each group by saved order. Widgets whose tile is
- * switched off are left out.
- */
+/** Every widget id whose tile is switched on, in saved order. */
 export function orderStripWidgets(
   layout: Pick<DashboardLayout, "widgets">,
-  attention: TileAttentionMap | null | undefined,
 ): string[] {
-  const rank = (id: string, pinned: boolean | undefined) => {
-    if (pinned) return 0;
-    const reason = attention?.[id];
-    return reason ? 1 + TILE_ATTENTION_REASONS.indexOf(reason) : 9;
-  };
   return layout.widgets
-    .filter((w) => w.tileVisible ?? w.visible)
-    .map((w) => ({ id: w.id, order: w.order, rank: rank(w.id, w.pinned) }))
-    .sort((a, b) => a.rank - b.rank || a.order - b.order)
+    .filter(tileOn)
+    .sort((a, b) => a.order - b.order)
     .map((w) => w.id);
 }

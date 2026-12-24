@@ -13,7 +13,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { getPrismaClient, truncateAllTables } from "./setup";
 import { deriveRestingProxyFromPulse } from "@/lib/analytics/resting-pulse";
-import { readSevenDayMeans } from "@/lib/analytics/seven-day-means";
+import { readWindowMeans } from "@/lib/analytics/window-means";
 import { computeSummariesSlice } from "@/lib/analytics/summaries-slice";
 import { buildTargetsResponse } from "@/lib/targets/build-response";
 import { buildGlucoseTargets } from "@/lib/targets/glucose-builder";
@@ -294,19 +294,25 @@ describe("targets fold equals the raw-reading fold", () => {
 });
 
 // The target verdict is placed with the dashboard tile's basis. Proven on
-// the database, not assumed: the seven-day means the targets read equal the
-// `avg7` the dashboard slice serves, type for type, on both accounts.
+// the database, not assumed: the seven- and thirty-day means the targets read
+// equal the `avg7` and `avg30` the dashboard slice serves, type for type, on
+// both accounts.
 describe("target verdict basis equals the dashboard's", () => {
   for (const userId of [SPARSE, DENSE]) {
-    it(`reads the slice's seven-day mean (${userId})`, async () => {
+    it(`reads the slice's seven- and thirty-day means (${userId})`, async () => {
       const [means, slice] = await Promise.all([
-        readSevenDayMeans(userId),
+        readWindowMeans(userId),
         computeSummariesSlice(userId),
       ]);
       const withData = Object.keys(means);
       expect(withData.length).toBeGreaterThan(0);
       for (const type of withData) {
-        expect(means[type], type).toBe(slice.summaries[type]?.avg7 ?? null);
+        expect(means[type].avg7, type).toBe(
+          slice.summaries[type]?.avg7 ?? null,
+        );
+        expect(means[type].avg30, type).toBe(
+          slice.summaries[type]?.avg30 ?? null,
+        );
       }
     });
   }

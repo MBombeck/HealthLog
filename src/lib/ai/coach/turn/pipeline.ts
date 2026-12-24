@@ -94,12 +94,8 @@ async function runTurn(
   const { userId, locale, message } = input;
 
   // ── Conversation resolution ──────────────────────────────────
-  const resolved = await resolveTurnConversation({
-    userId,
-    conversationId: input.conversationId,
-    message,
-    locale,
-  });
+  // The launch workout rides along; only a new conversation keeps it.
+  const resolved = await resolveTurnConversation(input);
   if ("refusal" in resolved) return resolved.refusal;
   const conversation = resolved.conversation;
   const workingConversationId = conversation.conversationId;

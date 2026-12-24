@@ -147,7 +147,6 @@ export function CentralCodexSection() {
       <SettingsCardHeader
         icon={Sparkles}
         title={t("admin.centralCodex.title")}
-        description={<p>{t("admin.centralCodex.description")}</p>}
         status={
           <Badge
             variant={isConnected ? "default" : "outline"}

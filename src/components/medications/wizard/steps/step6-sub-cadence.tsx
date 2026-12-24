@@ -11,7 +11,8 @@ import {
   WEEKDAY_TOKENS,
 } from "@/lib/medications/scheduling/weekday-tokens";
 import { useTranslations } from "@/lib/i18n/context";
-import { type IsoWeekday, weekdayName } from "@/lib/i18n/weekdays";
+import { weekdayName, weekdayOrder } from "@/lib/i18n/weekdays";
+import { useWeekStart } from "@/hooks/use-week-start";
 
 import type { StepProps } from "./step1-name";
 
@@ -30,14 +31,15 @@ import type { StepProps } from "./step1-name";
 export function Step6SubCadence({ payload, applyPartial }: StepProps) {
   const { t } = useTranslations();
   const kind = payload.cadence.kind;
+  if (kind === "custom") return null;
 
-  function patchSub(patch: Partial<CadenceSubControls>) {
+  const patchSub = (patch: Partial<CadenceSubControls>) => {
     const nextSub = { ...payload.subControls, ...patch };
     applyPartial({
       subControls: nextSub,
       cadence: encodeCadence(kind, nextSub),
     });
-  }
+  };
 
   if (kind === "weekdays" || kind === "everyNWeeks") {
     return (
@@ -142,6 +144,7 @@ interface WeekdayChipsProps {
 function WeekdayChips({ selected, onChange }: WeekdayChipsProps) {
   const { t, locale } = useTranslations();
   const set = useMemo(() => new Set(selected), [selected]);
+  const firstDay = useWeekStart();
   function toggle(tok: WeekdayToken) {
     const next = new Set(set);
     if (next.has(tok)) next.delete(tok);
@@ -155,11 +158,13 @@ function WeekdayChips({ selected, onChange }: WeekdayChipsProps) {
       className="flex flex-wrap gap-1.5"
       data-slot="wizard-weekday-chips"
     >
-      {WEEKDAY_TOKENS.map((tok) => {
+      {weekdayOrder(firstDay).map((iso) => {
+        // Chips from the reader's first day of the week (#1809); the stored
+        // list keeps its Monday-first order (`WEEKDAY_TOKENS`).
+        const tok = WEEKDAY_TOKENS[iso - 1];
         const isOn = set.has(tok);
-        const iso = WEEKDAY_TOKENS.indexOf(tok) + 1;
-        const short = weekdayName(locale, iso as IsoWeekday, "short");
-        const long = weekdayName(locale, iso as IsoWeekday, "long");
+        const short = weekdayName(locale, iso, "short");
+        const long = weekdayName(locale, iso, "long");
         return (
           <button
             key={tok}

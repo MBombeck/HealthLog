@@ -251,7 +251,8 @@
       "standard": {
         "name": "Hirshkowitz et al. 2015, Sleep Health",
         "url": "https://doi.org/10.1016/j.sleh.2014.12.010"
-      }
+      },
+      "references": []
     }
   }
 }

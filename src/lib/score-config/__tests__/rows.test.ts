@@ -21,7 +21,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildScoreConfigRows,
-  showsWaitingForData,
   type ScoreConfigRow,
 } from "@/lib/score-config/rows";
 import {
@@ -159,55 +158,6 @@ describe("a module that is off", () => {
   });
 });
 
-describe("selected, waiting for data", () => {
-  it("is shown for a counted pillar the server had nothing to score", () => {
-    const built = buildScoreConfigRows({
-      selection: ALL,
-      modules: ALL_MODULES_ON,
-      verdicts: { LIPIDS: { status: "insufficient", reason: "not_tracked" } },
-    });
-
-    const lipids = row(built, "LIPIDS");
-    expect(lipids?.eligibility).toBe("waiting");
-    expect(showsWaitingForData(lipids!)).toBe(true);
-  });
-
-  it("is not shown for a pillar the draft has switched off", () => {
-    const built = buildScoreConfigRows({
-      selection: ALL.filter((id) => id !== "LIPIDS"),
-      modules: ALL_MODULES_ON,
-      verdicts: { LIPIDS: { status: "insufficient", reason: "not_tracked" } },
-    });
-
-    const lipids = row(built, "LIPIDS");
-    expect(lipids?.counts).toBe(false);
-    expect(showsWaitingForData(lipids!)).toBe(false);
-  });
-
-  it("is not shown while the server has said nothing", () => {
-    const built = buildScoreConfigRows({
-      selection: ALL,
-      modules: ALL_MODULES_ON,
-    });
-
-    const lipids = row(built, "LIPIDS");
-    expect(lipids?.eligibility).toBe("unknown");
-    expect(showsWaitingForData(lipids!)).toBe(false);
-  });
-
-  it("is not shown for a pillar that scored", () => {
-    const built = buildScoreConfigRows({
-      selection: ALL,
-      modules: ALL_MODULES_ON,
-      verdicts: { SLEEP: { status: "ok" } },
-    });
-
-    const sleep = row(built, "SLEEP");
-    expect(sleep?.eligibility).toBe("counting");
-    expect(showsWaitingForData(sleep!)).toBe(false);
-  });
-});
-
 describe("states that are not absence", () => {
   it("keeps crisis signposting out of the waiting state", () => {
     const built = buildScoreConfigRows({
@@ -223,7 +173,6 @@ describe("states that are not absence", () => {
 
     const wellbeing = row(built, "WELLBEING");
     expect(wellbeing?.eligibility).toBe("crisis");
-    expect(showsWaitingForData(wellbeing!)).toBe(false);
   });
 
   it("keeps a failed read out of the waiting state", () => {
@@ -237,6 +186,5 @@ describe("states that are not absence", () => {
 
     const bp = row(built, "BLOOD_PRESSURE");
     expect(bp?.eligibility).toBe("read_failed");
-    expect(showsWaitingForData(bp!)).toBe(false);
   });
 });

@@ -39,3 +39,20 @@ export interface DocumentVaccinationLinkDto {
   catalogSlug: string | null;
   vaccineName: string | null;
 }
+
+/**
+ * One imaging exam a document is filed against — "this is that exam's report
+ * or picture". The modality and side as enum constants for the reader's own
+ * bundle, the body part as the person typed it. Written from the exam's
+ * sheet; the document only reads it.
+ */
+export interface DocumentImagingLinkDto {
+  examId: string;
+  /** `MRI` | `CT` | … — the client renders the name. */
+  modality: string;
+  bodyPart: string | null;
+  /** `LEFT` | `RIGHT` | `BOTH`, or null. */
+  side: string | null;
+  /** ISO-8601 instant of the exam day (UTC midnight). */
+  performedAt: string;
+}

@@ -18,6 +18,7 @@
  */
 import { decryptFromBytes } from "@/lib/ai/coach/bytes-codec";
 import { getEvent } from "@/lib/logging/context";
+import { dateOnlyKey } from "@/lib/tz/date-only";
 import type {
   CustomVaccine,
   Encounter,
@@ -115,6 +116,8 @@ export interface VaccinationDTO {
   doseNumber: number | null;
   seriesDoses: number | null;
   lotNumber: string | null;
+  /** The batch's expiry date, `YYYY-MM-DD`. */
+  lotExpiresOn: string | null;
   site: VaccinationSite | null;
   /**
    * The catalogue's view of `antigenSlug`, or `null` when this release does
@@ -192,6 +195,7 @@ export function toVaccinationDTO(
     doseNumber: row.doseNumber,
     seriesDoses: row.seriesDoses,
     lotNumber: row.lotNumber,
+    lotExpiresOn: row.lotExpiresOn ? dateOnlyKey(row.lotExpiresOn) : null,
     site: row.site,
     catalogEntry:
       entry?.slug && entry.atc && entry.category

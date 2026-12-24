@@ -34,13 +34,19 @@ interface PresenceBody {
   hasMedication: boolean;
   hasWorkouts: boolean;
   hasEcgRecordings: boolean;
+  hasDeviceRecovery: boolean;
+  hasPreventiveCare: boolean;
+  records?: Record<string, boolean>;
+  scores?: Record<string, boolean>;
+  hrvMeasure: string | null;
 }
 
-async function presence(auth: RouteAuth) {
+async function presence(auth: RouteAuth, detail = false) {
   const res = await callRoute<PresenceBody>(getPresence, {
     method: "GET",
     route: "/api/insights/presence",
     auth,
+    query: detail ? { detail: "1" } : undefined,
   });
   expect(res.status).toBe(200);
   return res.data;
@@ -94,6 +100,9 @@ describe("GET /api/insights/presence", () => {
       hasMedication: true,
       hasWorkouts: true,
       hasEcgRecordings: true,
+      hasDeviceRecovery: false,
+      hasPreventiveCare: false,
+      hrvMeasure: null,
     });
   });
 
@@ -105,6 +114,9 @@ describe("GET /api/insights/presence", () => {
       hasMedication: false,
       hasWorkouts: false,
       hasEcgRecordings: false,
+      hasDeviceRecovery: false,
+      hasPreventiveCare: false,
+      hrvMeasure: null,
     });
   });
 
@@ -127,6 +139,104 @@ describe("GET /api/insights/presence", () => {
     const body = await presence(await makeSession(user));
     expect(body.hasMood).toBe(false);
     expect(body.hasMedication).toBe(false);
+  });
+
+  it("names the record sections that hold an entry", async () => {
+    const user = await makeUser();
+    const auth = await makeSession(user);
+    // The tab strip's plain read carries no sections.
+    expect((await presence(auth)).records).toBeUndefined();
+    expect(
+      Object.values((await presence(auth, true)).records ?? {}),
+    ).not.toContain(true);
+
+    await makeMedication(user);
+    const records = (await presence(auth, true)).records;
+    expect(records?.medications).toBe(true);
+    expect(records?.labs).toBe(false);
+  });
+
+  it("names mood in the record sections at any age", async () => {
+    // The report picker reads this, not the overview's 90-day `hasMood`.
+    const user = await makeUser();
+    const loggedAt = new Date(Date.now() - 400 * DAY_MS);
+    await prisma.moodEntry.create({
+      data: {
+        userId: user.id,
+        date: loggedAt.toISOString().slice(0, 10),
+        mood: "GUT",
+        score: 4,
+        moodLoggedAt: loggedAt,
+      },
+    });
+    const body = await presence(await makeSession(user), true);
+    expect(body.hasMood).toBe(false);
+    expect(body.records?.mood).toBe(true);
+  });
+
+  it("names the HealthLog scores that ever had a value", async () => {
+    const user = await makeUser();
+    const auth = await makeSession(user);
+    expect((await presence(auth)).scores).toBeUndefined();
+    expect(
+      Object.values((await presence(auth, true)).scores ?? {}),
+    ).not.toContain(true);
+
+    // Older than the score page's 30-day window: the page must not leave.
+    const old = new Date(Date.now() - 90 * DAY_MS);
+    await makeMeasurement(user, {
+      type: "RECOVERY_SCORE",
+      value: 61,
+      unit: "%",
+      source: "COMPUTED",
+      measuredAt: old,
+    });
+    await makeMeasurement(user, {
+      type: "DAY_STRAIN",
+      value: 11,
+      unit: "",
+      measuredAt: old,
+    });
+    await prisma.healthScoreRecord.create({
+      data: {
+        userId: user.id,
+        dayKey: "2026-01-05",
+        timezone: "Europe/Berlin",
+        composite: 72,
+        band: "green",
+        scoreVersion: 1,
+        composition: [],
+        pillarScores: {},
+        inputFingerprint: "f".repeat(64),
+      },
+    });
+    expect((await presence(auth, true)).scores).toEqual({
+      READINESS: true,
+      SLEEP_SCORE: false,
+      HEALTH_SCORE: true,
+      STRESS_SCORE: false,
+      STRAIN_SCORE: true,
+    });
+  });
+
+  it("names something due in preventive care: an enabled checkup or a visit within 14 days", async () => {
+    const user = await makeUser();
+    const auth = await makeSession(user);
+    const visit = (daysAhead: number) =>
+      prisma.encounter.create({
+        data: {
+          userId: user.id,
+          kind: "PREVENTIVE",
+          status: "PLANNED",
+          occurredAt: new Date(Date.now() + daysAhead * DAY_MS),
+        },
+      });
+
+    await visit(30);
+    expect((await presence(auth)).hasPreventiveCare).toBe(false);
+
+    await visit(5);
+    expect((await presence(auth)).hasPreventiveCare).toBe(true);
   });
 
   it("reads nothing a switched-off module hides", async () => {
@@ -164,13 +274,68 @@ describe("GET /api/insights/presence", () => {
       hasMedication: true,
       hasWorkouts: true,
       hasEcgRecordings: true,
+      hasDeviceRecovery: false,
+      hasPreventiveCare: false,
+      hrvMeasure: null,
     });
   });
 
-  it("answers a delegate whose grant only reads", async () => {
-    // Counts and flags only, nothing a read grant over the whole record does
-    // not already see. A refusal inside a shared record is the grant-loss
-    // code, which throws the visitor out of the record.
+  it("names the record's HRV measure as the one rule decides it", async () => {
+    // ios-dev#233: the row and the apps read the measure; none picks it.
+    const user = await makeUser();
+    const hrv = (type: "HRV_RMSSD" | "HEART_RATE_VARIABILITY") =>
+      makeMeasurement(user, {
+        type,
+        value: 50,
+        unit: "ms",
+        measuredAt: new Date(Date.now() - DAY_MS),
+      });
+    await hrv("HEART_RATE_VARIABILITY");
+    const auth = await makeSession(user);
+    expect((await presence(auth)).hrvMeasure).toBe("HEART_RATE_VARIABILITY");
+    await hrv("HRV_RMSSD");
+    expect((await presence(auth)).hrvMeasure).toBe("HRV_RMSSD");
+    // Recovery off hides the RMSSD summary, so SDNN leads again.
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { modulePreferencesJson: { recovery: false } },
+    });
+    expect((await presence(auth)).hrvMeasure).toBe("HEART_RATE_VARIABILITY");
+  });
+
+  it("names a device recovery score and not HealthLog's own readiness", async () => {
+    // The Device scores pill hangs on this: the RECOVERY_SCORE summary also
+    // counts the readiness HealthLog stores, so the device row is asked for
+    // by source, as the page itself does.
+    const user = await makeUser();
+    const auth = await makeSession(user);
+    const score = (source: "COMPUTED" | "WHOOP") =>
+      makeMeasurement(user, {
+        type: "RECOVERY_SCORE",
+        value: 64,
+        unit: "%",
+        source,
+        measuredAt: new Date(Date.now() - DAY_MS),
+      });
+
+    await score("COMPUTED");
+    expect((await presence(auth)).hasDeviceRecovery).toBe(false);
+
+    await score("WHOOP");
+    expect((await presence(auth)).hasDeviceRecovery).toBe(true);
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { modulePreferencesJson: { recovery: false } },
+    });
+    expect((await presence(auth)).hasDeviceRecovery).toBe(false);
+  });
+
+  it("answers a delegate whose grant only reads: the dashboard's cards have data", async () => {
+    // The dashboard opens to every grant over the whole record, read level
+    // included, and its medication, workout and preventive-care cards show
+    // only where this answer says there is data. A refusal here left a read
+    // delegate with cards and nothing behind them.
     const owner = await makeUser();
     const delegate = await makeUser();
     await seedEverything(owner);
@@ -183,10 +348,14 @@ describe("GET /api/insights/presence", () => {
       hasMedication: true,
       hasWorkouts: true,
     });
+    expect((await presence(auth, true)).records).toMatchObject({
+      medications: true,
+    });
   });
 
   it("refuses a delegate whose grant covers sections only", async () => {
-    // The answer spans every section, so it stays a whole-record read.
+    // A sectioned grant opens no dashboard, and the answer spans every
+    // section, so it stays a whole-record read.
     const owner = await makeUser();
     const delegate = await makeUser();
     await seedEverything(owner);

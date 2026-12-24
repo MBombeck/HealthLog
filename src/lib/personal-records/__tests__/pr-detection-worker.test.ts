@@ -13,6 +13,12 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
+// The account's HRV measure is read through the one rule (global client);
+// these fixtures carry no HRV.
+vi.mock("@/lib/measurements/hrv-measure-read", () => ({
+  readPrimaryHrvMeasure: vi.fn(async () => null),
+}));
+
 import {
   PR_DETECTION_WARMUP_THRESHOLD,
   __test__,
@@ -28,7 +34,7 @@ import {
  * v1.34 — the fixtures below carry no weight target, so the resolver answers
  * for an account that has set no goal (the historical behaviour).
  */
-const NO_GOAL: PRDirectionContext = { weightGoal: null };
+const NO_GOAL: PRDirectionContext = { weightGoal: null, hrvMeasure: null };
 import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
 import { measurementTypeEnum } from "@/lib/validations/measurement";
 import {

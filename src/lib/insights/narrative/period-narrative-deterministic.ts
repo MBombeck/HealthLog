@@ -19,7 +19,7 @@
  */
 import type { PeriodNarrativeContext, MetricDelta } from "./period-narrative";
 import { NBSP } from "@/lib/format/unit-join";
-import { isWholeNumberType } from "@/lib/measurements/vital-precision";
+import { isWholeNumberMetric } from "@/lib/measurements/value-domain";
 
 /** Marker stored in `InsightNarrative.providerType` for a fallback row. */
 export const DETERMINISTIC_PROVIDER_TYPE = "deterministic" as const;
@@ -81,11 +81,11 @@ function labelFor(type: string, locale: Locale): string {
 /**
  * Fraction digits a change is written with. Counts, blood pressure, heart
  * rate, heart-rate variability, SpO2 and breathing rate are whole numbers on
- * every screen (`isWholeNumberType`); weight, body fat, sleep hours, glucose
+ * every screen (`isWholeNumberMetric`); weight, body fat, sleep hours, glucose
  * and anything else carry one decimal, in whichever unit the reader chose.
  */
 function fractionDigitsFor(type: string): number {
-  return isWholeNumberType(type) ? 0 : 1;
+  return isWholeNumberMetric(type) ? 0 : 1;
 }
 
 /**

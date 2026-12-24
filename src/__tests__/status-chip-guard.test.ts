@@ -55,7 +55,6 @@ const RATCHET: Record<string, number> = {
   "components/illness/illness-view.tsx": 2,
   "components/medications/card-parts/medication-state-badges.tsx": 1,
   "components/medications/intake-history-list-v2.tsx": 1,
-  "app/insights/catalog/page.tsx": 1,
 };
 
 const BADGE_RE = /<Badge\b([^>]*)>([\s\S]*?)<\/Badge>/g;

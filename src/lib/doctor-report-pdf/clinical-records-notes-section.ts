@@ -22,6 +22,24 @@ import { drawImagingTable } from "./imaging-section";
 import { drawSurgicalHistoryTable } from "./surgical-history-section";
 import { drawTreatmentSeriesTable } from "./treatment-series-section";
 
+type Immunization = NonNullable<
+  DoctorReportPdfRenderContext["data"]["immunizations"]
+>[number];
+
+/** The lot cell: the batch code, and its expiry date on a line below. */
+function lotCell(
+  row: Immunization,
+  t: DoctorReportPdfRenderContext["t"],
+  fmtCalendarDate: (iso: string) => string,
+): string {
+  const expiry = row.lotExpiresOn
+    ? t("vaccinations.row.lotExpires", {
+        date: fmtCalendarDate(row.lotExpiresOn),
+      })
+    : null;
+  return [row.lotNumber, expiry].filter(Boolean).join("\n") || "—";
+}
+
 export function buildClinicalRecordsNotesSection(
   context: DoctorReportPdfRenderContext,
   state: DoctorReportPdfCursorState,
@@ -374,7 +392,7 @@ export function buildClinicalRecordsNotesSection(
         ? t(`vaccinations.catalog.${row.antigenSlug}`)
         : (row.vaccineName ?? "—"),
       doseDisplay(row.series),
-      row.lotNumber ?? "—",
+      lotCell(row, t, context.fmtCalendarDate),
     ]);
 
     autoTable(doc, {

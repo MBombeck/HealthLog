@@ -3,22 +3,13 @@
 import { Moon } from "lucide-react";
 
 import { useTranslations } from "@/lib/i18n/context";
+import { splitHoursMinutes } from "@/lib/i18n/duration";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { InfoPopover } from "@/components/ui/info-popover";
 import { TileHeader } from "@/components/insights/tile-header";
 import { LearningGate } from "@/components/ui/learning-gate";
 import { MEASUREMENT_SOURCE_SETTINGS_LABEL_KEYS } from "@/lib/i18n/source-labels";
 import type { SleepDebtDto } from "./use-sleep-rhythm";
-
-/** Whole hours + minutes from a minute total, for the headline figure. */
-function hoursMinutes(totalMinutes: number): {
-  hours: number;
-  minutes: number;
-} {
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = Math.round(totalMinutes - hours * 60);
-  return { hours, minutes };
-}
 
 /**
  * v1.17.0 — sleep-debt headline.
@@ -68,7 +59,7 @@ export function SleepDebtCard({ debt }: { debt: SleepDebtDto }) {
     );
   }
 
-  const { hours, minutes } = hoursMinutes(debt.debtMinutes);
+  const { hours, minutes } = splitHoursMinutes(debt.debtMinutes);
   const isClear = debt.debtMinutes === 0;
 
   return (
@@ -77,39 +68,44 @@ export function SleepDebtCard({ debt }: { debt: SleepDebtDto }) {
         {/* v1.25.0 — the resolved full-debt card is the common case and the
             place the figure most needs context: explain the COMPUTED engine
             and that it differs from a wearable's native number here too, not
-            only in the still-learning `partial` state above. */}
+            only in the still-learning `partial` state above. The (i) also
+            names the window the balance runs over; a device's own debt is
+            one record's figure, so there it names the device instead. */}
         <TileHeader
           icon={Moon}
           title={t("insights.sleep.debt.title")}
           right={
-            debt.source === "COMPUTED" ? (
-              <InfoPopover content={t("insights.sleep.debt.computedInfo")} />
-            ) : undefined
+            <InfoPopover
+              content={
+                debt.source !== "COMPUTED" ? (
+                  t(MEASUREMENT_SOURCE_SETTINGS_LABEL_KEYS[debt.source])
+                ) : (
+                  <>
+                    <span className="block">
+                      {isClear
+                        ? t("insights.sleep.debt.clearCaption", {
+                            nights: debt.windowNights,
+                          })
+                        : t("insights.sleep.debt.caption", {
+                            nights: debt.windowNights,
+                          })}
+                    </span>
+                    <span className="mt-2 block">
+                      {t("insights.sleep.debt.computedInfo")}
+                    </span>
+                  </>
+                )
+              }
+            />
           }
         />
       </CardHeader>
       <CardContent>
-        <div className="space-y-0.5">
-          <p className="text-2xl font-semibold tabular-nums">
-            {isClear
-              ? t("insights.sleep.debt.clearValue")
-              : t("insights.sleep.debt.value", { hours, minutes })}
-          </p>
-          <p className="text-muted-foreground text-xs">
-            {/* A device's own debt is one record's figure, not a balance
-                over a window of nights: the line names the device, where the
-                computed balance names its window. */}
-            {debt.source !== "COMPUTED"
-              ? t(MEASUREMENT_SOURCE_SETTINGS_LABEL_KEYS[debt.source])
-              : isClear
-                ? t("insights.sleep.debt.clearCaption", {
-                    nights: debt.windowNights,
-                  })
-                : t("insights.sleep.debt.caption", {
-                    nights: debt.windowNights,
-                  })}
-          </p>
-        </div>
+        <p className="text-2xl font-semibold tabular-nums">
+          {isClear
+            ? t("insights.sleep.debt.clearValue")
+            : t("insights.sleep.debt.value", { hours, minutes })}
+        </p>
       </CardContent>
     </Card>
   );

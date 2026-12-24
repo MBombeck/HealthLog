@@ -11,17 +11,11 @@
  * hero because the note's whole subject is what counts toward the score,
  * and the person reading it is one tap from acting on it.
  *
- * Two notes ride one key, told apart by the account's own recipe version.
- *
- *   - **Version 0** — nobody has chosen yet. The note says that what
- *     counts is now decided here. It is the one-time note for accounts
- *     that existed before the choice did, and it is written to be true for
- *     a fresh account as well, because the stored recipe cannot tell the
- *     two apart and inventing a distinction from the account's age would
- *     be guessing.
- *   - **Version 1 and up** — the person changed what counts, on a date
- *     the recipe records. The note names the date and the one thing the
- *     change does to the history: the weekly change pauses.
+ * It speaks only once the person changed what counts (recipe version 1 and
+ * up), on a date the recipe records: it names the date and the one thing
+ * the change does to the history, the weekly change pauses. An account
+ * that never chose (version 0) gets no note; "what counts is now yours to
+ * choose" was news about the page, not about the person's number.
  *
  * One row: one sentence, at most one meta line, and the button that
  * acknowledges it. The rest is the documentation's to explain, behind the
@@ -57,32 +51,23 @@ export function ScoreChangeNotice({
 }: ScoreChangeNoticeProps) {
   const { t } = useTranslations();
   const fmt = useFormatters();
-  const kind = configVersion >= 1 ? "changed" : "upgrade";
+  if (configVersion < 1) return null;
   const parsed = changedAt ? new Date(changedAt) : null;
   const dateLabel =
     parsed && !Number.isNaN(parsed.getTime()) ? fmt.date(parsed) : null;
 
-  // Written out rather than assembled from the discriminator so the i18n
-  // call-site guard can see every key this component can reach.
-  const title =
-    kind === "changed"
-      ? t("settings.sections.score.notice.changed.title")
-      : t("settings.sections.score.notice.upgrade.title");
-
   return (
     <ScoreNoticeRow
       slot="score-change-notice"
-      kind={kind}
-      title={title}
+      kind="changed"
+      title={t("settings.sections.score.notice.changed.title")}
       // What the change does to the history is the one consequence the page
       // does not show, so it stays, after the date the recipe records.
       meta={
-        kind === "changed" ? (
-          <span className="flex flex-wrap gap-x-3">
-            {dateLabel ? <span>{dateLabel}</span> : null}
-            <span>{t("settings.sections.score.notice.changed.paused")}</span>
-          </span>
-        ) : undefined
+        <span className="flex flex-wrap gap-x-3">
+          {dateLabel ? <span>{dateLabel}</span> : null}
+          <span>{t("settings.sections.score.notice.changed.paused")}</span>
+        </span>
       }
       dismissLabel={t("settings.sections.score.notice.dismiss")}
       dismissing={dismissing}

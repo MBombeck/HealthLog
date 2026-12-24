@@ -16,15 +16,14 @@ import {
   createScale,
   estimateTextWidth,
   fitText,
-  gridTicks,
   layoutLane,
   layoutTimeline,
-  todayLabelFits,
   windowFor,
   wrapToWidth,
   type LaneLayout,
   type TimelineLayout,
 } from "../timeline-geometry";
+import { gridTicks, todayLabelFits } from "../timeline-grid";
 import {
   dateAtPointer,
   itemsInPeriod,
@@ -39,6 +38,7 @@ import { TODAY, fullTimeline, item, wordsIn } from "./timeline-fixture";
 const WORDS = wordsIn("de");
 
 const FMT = {
+  weekStart: 1 as const,
   year: (k: string) => k.slice(0, 4),
   monthShort: (k: string) => k.slice(5, 7),
   monthYear: (k: string) => `Monat ${k.slice(0, 7)}`,

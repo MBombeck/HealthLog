@@ -104,7 +104,11 @@ async function postRestore(request: NextRequest): Promise<Response> {
     // keeps the count honest (a live row doesn't re-count).
     const { count } = await tx.measurement.updateMany({
       where: { id: { in: rowIds }, userId: user.id, deletedAt: { not: null } },
-      data: { deletedAt: null, syncVersion: { increment: 1 } },
+      data: {
+        deletedAt: null,
+        deletedByPersonAt: null,
+        syncVersion: { increment: 1 },
+      },
     });
     return { affected: [...selected, ...siblings], count };
   });

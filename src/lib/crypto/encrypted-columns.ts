@@ -85,6 +85,10 @@ export const DAWARICH_DAY_COUNTRY_AAD = "healthlog/dawarich-day-country/v1";
  */
 export const INSIGHTS_CACHED_TEXT_AAD = "healthlog/insights-cached-text/v1";
 
+/** The label the instance's health card signing key is sealed with (#1437). */
+export const HEALTH_CARD_SIGNING_KEY_AAD =
+  "healthlog/health-card-signing-key/v1";
+
 export interface EncryptedColumn {
   /** Prisma model name (PascalCase, as declared in schema.prisma). */
   readonly model: string;
@@ -206,6 +210,12 @@ export const ENCRYPTED_COLUMNS: readonly EncryptedColumn[] = [
   {
     model: "DocumentSourceConnection",
     field: "tokenEncrypted",
+    kind: "string",
+  },
+  // A Google service account key of a Drive folder source (#1617).
+  {
+    model: "DocumentFolderSource",
+    field: "serviceAccountKeyEncrypted",
     kind: "string",
   },
   // ───── Apple Wallet passes of the emergency card (v1.50) ─────
@@ -379,6 +389,10 @@ export const ENCRYPTED_COLUMNS: readonly EncryptedColumn[] = [
   // NOT nullable: a row exists only once a paragraph was actually generated,
   // so every row here carries ciphertext and every one must rotate.
   { model: "WorkoutInsight", field: "paragraphEncrypted", kind: "bytes" },
+  // The recording app's own title and note on a workout (Health Connect
+  // sync). Nullable; same note codec as a measurement's note.
+  { model: "Workout", field: "titleEncrypted", kind: "bytes" },
+  { model: "Workout", field: "notesEncrypted", kind: "bytes" },
 
   // ───── v1.18.1 clinical-spine notes (Bytes columns) ─────
   { model: "LabResult", field: "noteEncrypted", kind: "bytes" },
@@ -401,6 +415,8 @@ export const ENCRYPTED_COLUMNS: readonly EncryptedColumn[] = [
   { model: "SeizureEvent", field: "noteEncrypted", kind: "bytes" },
   // Meal entries (#1116): the food or meal name a tracker wrote.
   { model: "MealEntry", field: "nameEncrypted", kind: "bytes" },
+  // Screen-time days: the per-app minutes, only while the phone sends them.
+  { model: "ScreenTimeDay", field: "appsEncrypted", kind: "bytes" },
   // Imaging exams (#1672): the person's own words about one exam.
   { model: "ImagingExam", field: "bodyPartEncrypted", kind: "bytes" },
   { model: "ImagingExam", field: "facilityEncrypted", kind: "bytes" },
@@ -513,6 +529,20 @@ export const ENCRYPTED_COLUMNS: readonly EncryptedColumn[] = [
   },
   {
     model: "EnvironmentContext",
+    field: "locationEncrypted",
+    kind: "bytes",
+    codec: "binary2",
+    aad: ENVIRONMENT_LOCATION_AAD,
+  },
+  {
+    model: "EnvironmentHome",
+    field: "locationEncrypted",
+    kind: "bytes",
+    codec: "binary2",
+    aad: ENVIRONMENT_LOCATION_AAD,
+  },
+  {
+    model: "EnvironmentHomeDay",
     field: "locationEncrypted",
     kind: "bytes",
     codec: "binary2",
@@ -667,6 +697,15 @@ export const ENCRYPTED_COLUMNS: readonly EncryptedColumn[] = [
     aad: BACKUP_CHUNK_AAD,
   },
 
+  // The instance's health card ES256 key; NULL (skipped) once retired.
+  {
+    model: "HealthCardSigningKey",
+    field: "privateKeyEncrypted",
+    kind: "bytes",
+    codec: "binary2",
+    aad: HEALTH_CARD_SIGNING_KEY_AAD,
+  },
+
   // ───── Idempotent-replay response cache (String, disposable) ─────
   // The cached response body, encrypted because the PHI-returning creates echo
   // their own decrypted DTO. Rows live 24 hours. It is registered so a key
@@ -701,81 +740,4 @@ export const RETIRED_ENCRYPTED_COLUMNS: ReadonlySet<string> = new Set([
   "FitbitConnection.refreshToken",
 ]);
 
-/**
- * The registry models that carry a Prisma `@updatedAt` column. Re-sealing a
- * value under a new key is not an edit, so the rotation carries each row's
- * own `updatedAt` through the write instead of letting Prisma stamp the run
- * time: the Coach panel orders conversations by it and it is the sync cursor
- * for measurements and mood entries. `encrypted-columns.test.ts` derives the
- * set from `schema.prisma` and fails when it drifts.
- */
-export const UPDATED_AT_MODELS: ReadonlySet<string> = new Set([
-  "Allergy",
-  "Biomarker",
-  "CoachConversation",
-  "CoachFact",
-  "CoachPlan",
-  "CoachReminder",
-  "CycleDayLog",
-  "CycleProfile",
-  "DawarichDay",
-  "DocumentContentIndex",
-  "DocumentSourceConnection",
-  "DocumentThumbnail",
-  "EcgRecording",
-  "Encounter",
-  "EnvironmentContext",
-  "EnvironmentTravelLocation",
-  "ExtractedFact",
-  "FamilyHistoryEntry",
-  "GoogleHealthConnection",
-  "HealthConnectRemoteSource",
-  "IllnessDayLog",
-  "IllnessEpisode",
-  "InboundDocument",
-  "InsightNarrative",
-  "InsightStatusCache",
-  "ImagingExam",
-  "IntegrationStatus",
-  "MealEntry",
-  "LabResult",
-  "LifeEvent",
-  "Measurement",
-  "Medication",
-  "MedicationCategoryLabel",
-  "MedicationCourse",
-  "MedicationInventoryItem",
-  "MentalHealthAssessment",
-  "MoodContext",
-  "MoodEntry",
-  "PushEnvelopeKeys",
-  "PushRelayRegistration",
-  "NotificationChannel",
-  "Practitioner",
-  "SeizureEvent",
-  "SeizureTypeProfile",
-  "SymptomDefinition",
-  "SymptomEvent",
-  "TreatmentSeries",
-  "User",
-  "UserHealthProfile",
-  "VaccinationRecord",
-  "WalletPassRegistration",
-  "WhoopConnection",
-  "WithingsConnection",
-]);
-
-/**
- * The `where` filter and `data` fields that keep a row's `updatedAt` through
- * a storage-only write: match on the value read (a row edited meanwhile is
- * left for the next run, as Prisma's P2025) and write it back unchanged.
- * Empty for a model without the column.
- */
-export function preserveUpdatedAt(
-  model: string,
-  updatedAt: unknown,
-): { updatedAt?: Date } {
-  return UPDATED_AT_MODELS.has(model) && updatedAt instanceof Date
-    ? { updatedAt }
-    : {};
-}
+export { UPDATED_AT_MODELS, preserveUpdatedAt } from "./updated-at-models";

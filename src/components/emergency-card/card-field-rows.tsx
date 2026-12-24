@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -17,14 +17,18 @@ import { useTranslations } from "@/lib/i18n/context";
  * The two choices a QR link and a Wallet pass are made with, as two rows of
  * their card: what it shows (a count, the list in a sheet) and when it ends
  * (a select on the right). The twelve tick boxes used to stand open in each
- * card, one per line, twice on the page.
+ * card, one per line, twice on the page. `children` are further rows of the
+ * same list (the Wallet pass's QR code switch).
  */
 
 export const EXPIRY_CHOICES = ["none", "30", "365", "730"] as const;
 export type ExpiryChoice = (typeof EXPIRY_CHOICES)[number];
 
 /** Rows edge to edge in a card, a line above each (settings-pattern 3.2). */
-const ROW = "border-t md:[&>div]:px-6";
+export const CARD_ROW = "border-t md:[&>div]:px-6";
+/** The list those rows stand in, edge to edge in the card. */
+export const CARD_ROWS = "-mx-4 border-b md:-mx-6";
+const ROW = CARD_ROW;
 
 export function CardFieldRows({
   idPrefix,
@@ -34,6 +38,7 @@ export function CardFieldRows({
   onFieldsChange,
   expiry,
   onExpiryChange,
+  children,
 }: {
   idPrefix: string;
   fieldsLabel: string;
@@ -42,6 +47,7 @@ export function CardFieldRows({
   onFieldsChange: (next: Set<EmergencyCardField>) => void;
   expiry: ExpiryChoice;
   onExpiryChange: (next: ExpiryChoice) => void;
+  children?: ReactNode;
 }) {
   const { t } = useTranslations();
   const [open, setOpen] = useState(false);
@@ -53,7 +59,7 @@ export function CardFieldRows({
   };
   return (
     <>
-      <ul className="-mx-4 border-b md:-mx-6" data-slot={`${idPrefix}-rows`}>
+      <ul className={CARD_ROWS} data-slot={`${idPrefix}-rows`}>
         <ListItem
           className={ROW}
           data-slot={`${idPrefix}-fields-row`}
@@ -89,6 +95,7 @@ export function CardFieldRows({
             </RowValueSelect>
           }
         />
+        {children}
       </ul>
       <ResponsiveSheet open={open} onOpenChange={setOpen} title={fieldsLabel}>
         <ListGroup data-slot={`${idPrefix}-fields`}>

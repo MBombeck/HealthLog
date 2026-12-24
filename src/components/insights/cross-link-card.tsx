@@ -7,7 +7,8 @@ import { TileHeader } from "@/components/insights/tile-header";
 import { cn } from "@/lib/utils";
 
 /**
- * A whole card that points to another page: the tile header, one meta line,
+ * A whole card that points to another page: the tile header, an optional
+ * meta line (a fact such as a count, never a sentence explaining the link),
  * and the call to action. The pulse page's way to VO₂ max and the ECG pointer
  * on the heart pages were two hand-rolled copies of it, one of them without
  * the `md:p-6` step every other card on the page has.
@@ -31,7 +32,7 @@ export function CrossLinkCard({
   slot: string;
   icon: LucideIcon;
   title: string;
-  body: string;
+  body?: string;
   cta: string;
   className?: string;
   /** Classes on the card surface (an identity edge such as `metric-accent`). */
@@ -55,9 +56,11 @@ export function CrossLinkCard({
         style={style}
       >
         <TileHeader icon={icon} title={title} />
-        <span className="text-muted-foreground block text-xs leading-snug">
-          {body}
-        </span>
+        {body ? (
+          <span className="text-muted-foreground block text-xs leading-snug">
+            {body}
+          </span>
+        ) : null}
         <span className="text-primary inline-flex shrink-0 items-center gap-1 text-xs font-medium">
           {cta}
           <ArrowRight className="size-4" aria-hidden="true" />

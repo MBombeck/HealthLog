@@ -7,17 +7,19 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  ALCOHOL_CHANNEL_KEY,
-  CAFFEINE_CHANNEL_KEY,
   discoverCorrelations,
-  HYDRATION_CHANNEL_KEY,
-  INDOOR_CLIMATE_TARGETS,
   metricFamily,
-  MODEL_FENCED_CHANNELS,
-  withoutModelFencedPairs,
   type DailySeriesPoint,
   type NamedSeries,
 } from "../correlation-discovery";
+import {
+  ALCOHOL_CHANNEL_KEY,
+  CAFFEINE_CHANNEL_KEY,
+  HYDRATION_CHANNEL_KEY,
+  INDOOR_CLIMATE_TARGETS,
+  MODEL_FENCED_CHANNELS,
+  withoutModelFencedPairs,
+} from "../correlation-channels";
 import {
   buildAlcoholDailySeries,
   buildNutrientDailySeries,

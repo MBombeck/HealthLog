@@ -26,7 +26,10 @@ import {
   CUMULATIVE_HK_TYPES,
   HIGH_FREQUENCY_MEAN_TYPES,
 } from "../apple-health-mapping";
-import { DENSE_INTRADAY_RETENTION_TYPES } from "../dense-intraday-sources";
+import {
+  DENSE_INTRADAY_RETENTION_TYPES,
+  HEALTH_STORE_DENSE_TYPES,
+} from "../dense-intraday-sources";
 
 describe("dense intra-day retention — drain exemption (WX-E)", () => {
   it("EXEMPTS HEART_RATE_VARIABILITY from the destructive daily-mean drain", () => {
@@ -65,10 +68,22 @@ describe("dense intra-day retention — drain exemption (WX-E)", () => {
     }
   });
 
-  it("scopes the dense tier to exactly HEART_RATE_VARIABILITY + PULSE + OXYGEN_SATURATION", () => {
+  it("scopes the dense tier to exactly HEART_RATE_VARIABILITY + PULSE + OXYGEN_SATURATION + HRV_RMSSD", () => {
+    // HRV_RMSSD folds for Garmin's overnight readings only; the health
+    // stores keep the three types they always folded.
     expect(Array.from(DENSE_INTRADAY_RETENTION_TYPES).sort()).toEqual(
-      ["HEART_RATE_VARIABILITY", "PULSE", "OXYGEN_SATURATION"].sort(),
+      [
+        "HEART_RATE_VARIABILITY",
+        "PULSE",
+        "OXYGEN_SATURATION",
+        "HRV_RMSSD",
+      ].sort(),
     );
+    expect(Array.from(HEALTH_STORE_DENSE_TYPES)).toEqual([
+      "HEART_RATE_VARIABILITY",
+      "PULSE",
+      "OXYGEN_SATURATION",
+    ]);
   });
 
   it("keeps the dense tier strictly disjoint from the daily-mean drain", () => {

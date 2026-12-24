@@ -22,7 +22,7 @@ import {
   runDenseIntradayRetention,
   DENSE_INTRADAY_RETENTION_DAYS,
 } from "../dense-intraday-retention";
-import { DENSE_INTRADAY_RETENTION_TYPES } from "../dense-intraday-sources";
+import { HEALTH_STORE_DENSE_TYPES } from "../dense-intraday-sources";
 import type { PerSampleRow } from "../drain-per-sample-cumulative";
 import { foldBoundary } from "../consolidation-tz";
 import type { MeasurementType, PrismaClient } from "@/generated/prisma/client";
@@ -179,17 +179,25 @@ describe("runDenseIntradayRetention — retention bound", () => {
       const where = (c[0] as { where: { type: string; source: string } }).where;
       return `${where.source}:${where.type}`;
     });
-    const types = Array.from(DENSE_INTRADAY_RETENTION_TYPES);
+    const types = Array.from(HEALTH_STORE_DENSE_TYPES);
     // One walk per source, each scoped to its one source: two sources
     // never share a mean, and manual or Withings rows are never scanned.
     // The provider syncs fold only what they store sample by sample: heart
-    // rate, never their daily SpO2 (#1297).
+    // rate, never their daily SpO2 (#1297). Garmin also has SpO2 and HRV
+    // readings through the night, and folds only those (its sample prefix).
     expect(scans).toEqual([
       ...types.map((type) => `APPLE_HEALTH:${type}`),
       ...types.map((type) => `HEALTH_CONNECT:${type}`),
       "GOOGLE_HEALTH:PULSE",
       "OURA:PULSE",
+      "GARMIN:PULSE",
+      "GARMIN:OXYGEN_SATURATION",
+      "GARMIN:HRV_RMSSD",
     ]);
+    const garminScan = findManyMeasurement.mock.calls
+      .map((c) => (c[0] as { where: Record<string, unknown> }).where)
+      .find((where) => where.source === "GARMIN");
+    expect(garminScan?.externalId).toEqual({ startsWith: "intraday:" });
   });
 });
 
@@ -304,11 +312,12 @@ describe("runDenseIntradayRetention — hourly fold flow", () => {
     );
     expect(updateArg.data.deletedAt).toBeNull();
 
-    // The delete excludes the adopted canonical row ids.
+    // The delete takes the folded samples and never the adopted row.
     const delArg = deleteMany.mock.calls[0]?.[0] as {
-      where: { id: { notIn: string[] } };
+      where: { id: { in: string[] } };
     };
-    expect(delArg.where.id.notIn).toContain("existing-canonical-row");
+    expect(delArg.where.id.in).toEqual(["a"]);
+    expect(delArg.where.id.in).not.toContain("existing-canonical-row");
   });
 
   it("retires a live pre-hourly DAILY stats row in the same fold transaction", async () => {
