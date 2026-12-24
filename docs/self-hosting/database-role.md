@@ -55,8 +55,8 @@ when it migrates (and in the index builds a migration leaves in
 does not use. So the start installs and migrates the queue schema as the
 owner, with pg-boss's own plans, before the app runs, and the worker starts
 pg-boss with `migrate: false`: it only reads and writes rows, and refuses to
-run on a schema that is not at its version rather than change it. A new queue
-is a row.
+run on a schema older than its version rather than change it. A new queue is
+a row.
 
 The role may not write the two tables whose contents decide what runs as the
 owner: `pgboss.bam` holds SQL that pg-boss's migration runner executes, and
