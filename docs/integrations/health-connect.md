@@ -564,6 +564,36 @@ same row, minus the hour's minimum and maximum, which the fold keeps on the
 day's figures instead. An hour that already holds raw readings keeps them,
 and the aggregate is answered `skipped`, reason `hour_already_raw`.
 
+A phone's total says what that phone knows. A new phone whose Health Connect
+is only partly filled has a small figure for a day the old phone counted whole,
+and Health Connect answers nothing for a day it does not let the app read, as
+for a day without a record. When `state` lists `day-total-replaces` under
+`capabilities`, every day total carries `replaces`:
+
+```json
+{
+  "metric": "STEPS_COUNT_TOTAL",
+  "day": "2026-11-29",
+  "value": 700,
+  "replaces": 9123,
+  "computedAt": "…Z"
+}
+```
+
+`replaces` is the total this phone last sent for the day, or `null` when it
+never sent one. A total at least as high as the stored one is taken as before.
+A lower one is taken only when `replaces` equals the stored total, in the unit
+and rounding it is stored in; otherwise it is answered `skipped`, reason
+`lower_than_stored`, and the phone neither sends it again nor remembers it as
+sent. A 0 that carries `replaces` takes the day's total back: the day then has
+no figure, not a figure of 0. A total sent for the day afterwards is stored
+again, unless it was computed before that. Without the field the last total
+stands, and a 0 is stored as 0.
+
+The remembered totals belong to the phone that sent them. The app keeps them
+out of every backup and device transfer; on a new or restored phone there are
+none, and it sends `null`.
+
 When `state` lists `gzip` under `capabilities`, the app may send a batch with
 `Content-Encoding: gzip`. The 4 MiB cap then holds for the decompressed body,
 and a body that inflates past it is refused 413 as soon as it does. A

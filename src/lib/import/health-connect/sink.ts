@@ -54,6 +54,11 @@ import {
   type MeasurementRangeRejection,
 } from "@/lib/measurements/plausibility-gate";
 import { noteRefusedValues } from "./refused-values";
+import {
+  LOWER_THAN_STORED_REASON,
+  type ReplacedTotal,
+} from "@/lib/measurements/day-total-replaces";
+import { takeBackDayTotal } from "@/lib/health-connect/emptied-days";
 import type { PendingRow, PendingWorkout, RowOutcome } from "./pending";
 
 import {
@@ -433,11 +438,18 @@ export class HealthConnectSink {
   /**
    * Write day totals as `stats:<id>:<day>` rows, overwriting a stored total
    * of another value. `tz` anchors the day's instant. A total carrying
-   * `computedAt` is refused (`stale`) when the stored one was computed later.
+   * `computedAt` is refused (`stale`) when the stored one was computed later,
+   * one that lowers the stored total without naming it in `replaces` is too
+   * (`lower_than_stored`), and with `replaces` a total of 0 takes the row back.
    */
   async writeDayTotals(
     type: MeasurementType,
-    days: ReadonlyArray<{ dayKey: string; value: number; computedAt?: Date }>,
+    days: ReadonlyArray<{
+      dayKey: string;
+      value: number;
+      computedAt?: Date;
+      replaces?: ReplacedTotal;
+    }>,
     tz: string,
   ): Promise<{ outcomes: RowOutcome[]; measuredAt: Date[] }> {
     const outcomes: RowOutcome[] = new Array(days.length);
@@ -462,12 +474,18 @@ export class HealthConnectSink {
     const refused: MeasurementRangeRejection[] = [];
     const refusedValues: Array<{ type: string; value: number }> = [];
     for (let i = 0; i < days.length; i++) {
-      const { value, computedAt } = days[i]!;
+      const { value, computedAt, replaces } = days[i]!;
       const rejection = classifyRangeRejection(type, value);
       if (rejection) {
         refused.push(rejection);
         refusedValues.push({ type, value });
         outcomes[i] = { status: "skipped", reason: "out_of_range" };
+        continue;
+      }
+      if (value === 0 && replaces !== undefined) {
+        const row = { userId: this.userId, type, externalId: ids[i]! };
+        const sent = { computedAt, replaces };
+        outcomes[i] = await takeBackDayTotal(this.prisma, row, sent);
         continue;
       }
       const prior = existing.get(ids[i]);
@@ -496,13 +514,24 @@ export class HealthConnectSink {
     }
     recordRangeRejections(HC_SOURCE, refused);
     noteRefusedValues(refusedValues);
+    const replaces = new Map(
+      writes.map((write, at) => [write, days[writeIndex[at]!]!.replaces]),
+    );
     const verdicts = await reconcileExternalMeasurementsInChunks(
       this.prisma,
       writes,
-      { exactExternalMatch: "update", origin: this.origin },
+      {
+        exactExternalMatch: "update",
+        origin: this.origin,
+        replaces: (write) => replaces.get(write),
+      },
     );
     verdicts.forEach((verdict, at) => {
       const i = writeIndex[at]!;
+      if ("lower" in verdict && verdict.lower) {
+        outcomes[i] = { status: "skipped", reason: LOWER_THAN_STORED_REASON };
+        return;
+      }
       if (verdict.status === "duplicate") {
         outcomes[i] =
           "stale" in verdict && verdict.stale

@@ -50,6 +50,14 @@ export const nutrientEntrySchema = z
     unit: z.string().min(1).max(10),
     amount: z.number().finite().min(0),
     externalSourceVersion: z.string().min(1).max(120).optional(),
+    computedAt: isoDateTime().optional().meta({
+      description:
+        "When the client computed the total. An entry computed earlier than the stored total is answered `skipped`, reason `stale`, and the later total stays; without it the last write wins. Server feature `nutrients.computed-at`; an older server ignores the field.",
+    }),
+    replaces: z.number().finite().min(0).nullable().optional().meta({
+      description:
+        "The total this device last sent for the day, in the same unit, or null when it never sent one. An entry lower than the stored total, 0 included, is taken only when this equals the stored one; otherwise it is answered `skipped`, reason `lower_than_stored`: the server knows more of the day than this device does, so the device neither sends the entry again nor remembers it as sent. Without the field the last write wins, and the reason never comes. Server feature `nutrients.replaces`; an older server ignores the field.",
+    }),
   })
   .meta({
     id: "NutrientIntakeEntry",
@@ -67,7 +75,7 @@ export const nutrientBatchSchema = z
   .meta({
     id: "NutrientBatchRequest",
     description:
-      "Bulk day-total upsert, max 500 entries. Upsert key is the composite primary key (userId, day, nutrient, source). The credential decides the source, never the body: a cookie session or a native-login token writes the APPLE_HEALTH row, a `measurements:write` token the EXTERNAL row. A manual water entry is never clobbered. A re-post replaces the stored total (last-writer-wins day-total contract); post 0 to correct a day.",
+      "Bulk day-total upsert, max 500 entries. Upsert key is the composite primary key (userId, day, nutrient, source). The credential decides the source, never the body: a cookie session or a native-login token writes the APPLE_HEALTH row, a `measurements:write` token the EXTERNAL row. A manual water entry is never clobbered. A re-post replaces the stored total, unless both carry `computedAt` and the stored one is later, or the entry carries `replaces`, is lower and does not name it; post 0 to correct a day.",
   });
 
 /** Per-entry outcome — a re-post is by definition an update, never a duplicate. */
@@ -80,7 +88,7 @@ export const nutrientEntryResultSchema = z
   .meta({
     id: "NutrientEntryResult",
     description:
-      "Per-entry ingest outcome. skipped reasons: unit_mismatch | value_out_of_range | day_invalid | upsert_failed. The first three are verdicts on the entry itself and terminal: resending it unchanged is skipped again, so log and drop it. `upsert_failed` is a write failure on the server's side, not a verdict on the entry: nothing was stored for it, and it should be sent again on a later sync. A write failure takes out the whole group it was written in (every new day total, or every existing one), so several entries can carry it at once. A response carrying it is marked `Cache-Control: no-store` and is not kept for `Idempotency-Key` replay, so the retry writes again rather than replaying the failure.",
+      "Per-entry ingest outcome. skipped reasons: unit_mismatch | value_out_of_range | day_invalid | stale | lower_than_stored | upsert_failed. `stale`: the stored total was computed later than this one (`computedAt`) and stays; drop the entry. `lower_than_stored`: the stored total is higher and the entry's `replaces` does not name it; drop the entry. The first three are verdicts on the entry itself and terminal: resending it unchanged is skipped again, so log and drop it. `upsert_failed` is a write failure on the server's side, not a verdict on the entry: nothing was stored for it, and it should be sent again on a later sync. A write failure takes out the whole group it was written in (every new day total, or every existing one), so several entries can carry it at once. A response carrying it is marked `Cache-Control: no-store` and is not kept for `Idempotency-Key` replay, so the retry writes again rather than replaying the failure.",
   });
 
 export const nutrientBatchResponseSchema = z

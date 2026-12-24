@@ -37,6 +37,7 @@ export const HC_SYNC_CAPABILITIES = [
   "record-detail",
   "workout-detail",
   "gzip",
+  "day-total-replaces",
 ] as const;
 
 /** Batches per account per minute, the bucket the batch route enforces. */

@@ -88,6 +88,10 @@ export const SERVER_FEATURES = [
   "dashboard.hero-rings",
   "dashboard.saved-tile-order",
   "care.treatment-series-conditions",
+  "nutrition.meal-source-deletions",
+  "measurements.stats-deletion-computed-at",
+  "nutrients.computed-at",
+  "nutrients.replaces",
   "practitioners.suggestions",
   "sleep.night-rating",
   "measurements.batch-gzip",
@@ -277,4 +281,12 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "POST /api/workouts/batch APPLE_HEALTH entries take heartRateZones { source: system | user | app, zones: [{ zone, lowBpm?, highBpm?, seconds }] } with 3 to 9 zones, and GET /api/workouts/{id} returns them in the same shape, null without. A re-post attaches them to a stored workout that has none (enriched); invalid ones are left out, the workout is stored and its entry carries reason invalid_heart_rate_zones. Show them in place of zones when present.",
   "care.treatment-series-conditions":
     "A treatment series links any number of conditions: POST and PATCH /api/treatment-series take episodeIds (replace semantics, up to 100, every id a live condition of the caller or a 404), and every series read carries conditions[] in link order. The single episodeId on writes and condition on reads remain for one minor, deprecated, and go in 1.52.",
+  "nutrition.meal-source-deletions":
+    "A meal deleted through deletes of POST /api/nutrition/meals/batch comes back when the same source sends it again: it answers updated with its old id, instead of skipped deleted. A meal deleted in HealthLog (DELETE /api/nutrition/meals/{id}) still answers skipped deleted for good. Meals deleted through deletes before the server kept the origin come back too where its audit log proves who deleted them.",
+  "measurements.stats-deletion-computed-at":
+    "DELETE /api/measurements/by-external-ids takes an optional computedAt (ISO 8601): when the phone found the stats: rows of the list empty. A stats: total or heart-rate window sent later with an earlier computedAt answers skipped with reason stale instead of bringing the row back, and a row computed after it is not deleted. Without the key the field is refused with 422.",
+  "nutrients.computed-at":
+    "POST /api/nutrients/batch accepts an optional computedAt (ISO 8601) per entry; a day total computed earlier than the stored one answers skipped with reason stale, and without computedAt the last write wins.",
+  "nutrients.replaces":
+    "POST /api/nutrients/batch accepts an optional replaces per entry: the total this device last sent for the day, or null when it never sent one. An entry lower than the stored total answers skipped with reason lower_than_stored unless replaces equals the stored one; settled for the device, which neither sends it again nor remembers it as sent. Without the field the last write wins and the reason never comes.",
 };

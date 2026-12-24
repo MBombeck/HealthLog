@@ -19,6 +19,10 @@
  * not meals, and both paths write it through the same day-total write
  * ({@link writeHealthConnectDayTotals}).
  */
+import type {
+  DayTotalRefusal,
+  ReplacedTotal,
+} from "@/lib/measurements/day-total-replaces";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import {
   NUTRIENT_CATALOG,
@@ -183,11 +187,17 @@ export interface HcDayTotal {
   code: NutrientCode;
   /** In the catalog's canonical unit. */
   amount: number;
+  /** When the phone computed it, and the total it last sent for the day. */
+  computedAt?: Date;
+  replaces?: ReplacedTotal;
 }
 
 export type HcDayTotalOutcome =
   | { status: "inserted" | "updated" | "unchanged" }
-  | { status: "skipped"; reason: "out_of_range" };
+  | {
+      status: "skipped";
+      reason: "out_of_range" | DayTotalRefusal;
+    };
 
 /**
  * The one write of the `HEALTH_CONNECT` day totals, for the meal refresh above
@@ -231,8 +241,6 @@ export async function writeHealthConnectDayTotals(
   const last = new Map<string, number>();
   totals.forEach((t, i) => last.set(`${t.day}|${t.code}`, i));
   const entries: ValidNutrientEntry[] = [];
-  const removals: Array<{ index: number; day: string; code: NutrientCode }> =
-    [];
   for (const [key, i] of last) {
     const t = totals[i]!;
     const def = NUTRIENT_CATALOG[t.code];
@@ -243,8 +251,6 @@ export async function writeHealthConnectDayTotals(
       outcomes[i] = { status: "skipped", reason: "out_of_range" };
     } else if (amount === (stored.get(key) ?? 0)) {
       outcomes[i] = { status: "unchanged" };
-    } else if (amount === 0 && options.zeroRemoves === true) {
-      removals.push({ index: i, day: t.day, code: t.code });
     } else {
       entries.push({
         index: i,
@@ -253,6 +259,9 @@ export async function writeHealthConnectDayTotals(
         amount,
         unit: def.unit,
         externalSourceVersion: null,
+        computedAt: t.computedAt,
+        replaces: t.replaces == null ? t.replaces : importValue(t.replaces, 3),
+        removes: amount === 0 && options.zeroRemoves === true,
       });
     }
   }
@@ -265,18 +274,12 @@ export async function writeHealthConnectDayTotals(
   if (written.statuses.some((s) => s.status === "failed")) {
     throw new Error("Health Connect day totals could not be written");
   }
-  if (removals.length > 0) {
-    await db.nutrientIntakeDay.deleteMany({
-      where: {
-        userId,
-        source: NUTRIENT_SOURCE.HEALTH_CONNECT,
-        OR: removals.map((r) => ({ day: r.day, nutrient: r.code })),
-      },
-    });
-    for (const r of removals) outcomes[r.index] = { status: "updated" };
-  }
-  for (const s of written.statuses) {
-    outcomes[s.index] = { status: s.status as "inserted" | "updated" };
+  for (const { index, status } of written.statuses) {
+    if (status === "failed") continue; // thrown above
+    outcomes[index] =
+      status === "inserted" || status === "updated"
+        ? { status }
+        : { status: "skipped", reason: status };
   }
   totals.forEach((t, i) => {
     outcomes[i] ??= outcomes[last.get(`${t.day}|${t.code}`)!]!;

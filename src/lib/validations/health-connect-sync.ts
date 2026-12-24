@@ -494,11 +494,15 @@ export const hcDailyAggregateSchema = z
     }),
     value: z.number().min(0).meta({
       description:
-        "Steps, floors climbed and wheelchair pushes as a count, active and basal energy in small calories (`Energy.inCalories`), distance in metres, hydration in litres (`Volume.inLiters`). A hydration total of 0 removes the day's Health Connect water figure.",
+        "Steps, floors climbed and wheelchair pushes as a count, active and basal energy in small calories (`Energy.inCalories`), distance in metres, hydration in litres (`Volume.inLiters`). A hydration total of 0 removes the day's Health Connect water figure; so does a 0 of any other metric that carries `replaces`, while without it a 0 is stored as a total of 0.",
     }),
     computedAt: isoDateTime().optional().meta({
       description:
         "When the phone computed the total. A total computed earlier than the stored one is answered `skipped`, reason `stale`.",
+    }),
+    replaces: z.number().min(0).nullable().optional().meta({
+      description:
+        "The total this phone last sent for the day, in the metric's unit, or null when it never sent one. A total lower than the stored one, 0 included, is taken only when this equals the stored one; otherwise it is answered `skipped`, reason `lower_than_stored`: the server knows more of the day than this phone does, so the phone neither sends the total again nor remembers it as sent. Without the field the last total stands, as before. Sent only when `state` lists the `day-total-replaces` capability.",
     }),
   })
   .strict()
@@ -624,6 +628,7 @@ export const HC_SKIP_REASONS = [
   "hour_already_raw",
   "folded_window",
   "stale",
+  "lower_than_stored",
   "day_logged_elsewhere",
   "heavier_flow_same_day",
   // Removed in HealthLog; a sync does not bring it back.
@@ -754,7 +759,7 @@ export const hcStateResultSchema = z
     }),
     capabilities: z.array(z.string()).meta({
       description:
-        "What this server understands beyond the first contract, so an app can send a newer field without an older server refusing the batch. `record-origin`: a record may carry `device`. `record-detail`: a record may carry `recordingMethod`, and a sleep, exercise or mindfulness session `title` and `notes`. `workout-detail`: an exercise session may carry `totals`, `samples` and `route`. `gzip`: a batch may be sent with `Content-Encoding: gzip`; the decompressed body is held to `maxBytes`.",
+        "What this server understands beyond the first contract, so an app can send a newer field without an older server refusing the batch. `record-origin`: a record may carry `device`. `record-detail`: a record may carry `recordingMethod`, and a sleep, exercise or mindfulness session `title` and `notes`. `workout-detail`: an exercise session may carry `totals`, `samples` and `route`. `gzip`: a batch may be sent with `Content-Encoding: gzip`; the decompressed body is held to `maxBytes`. `day-total-replaces`: a day total may carry `replaces`.",
     }),
     types: z
       .record(

@@ -49,7 +49,7 @@ export const mealEntryInputSchema = z
   .object({
     externalId: externalId.meta({
       description:
-        "The source's own id, 1 to 200 characters, opaque to the server and unique per account and source. iOS sends the UUID of an HKCorrelationTypeIdentifierFood sample, or `hkg:<sha256 hex>` for a group of loose dietary samples without a correlation (grouped on the device by source, start, end and food type). A re-post of the same id replaces the meal whole and answers `updated` (a group that lost members included); a deletion is final.",
+        "The source's own id, 1 to 200 characters, opaque to the server and unique per account and source. iOS sends the UUID of an HKCorrelationTypeIdentifierFood sample, or `hkg:<sha256 hex>` for a group of loose dietary samples without a correlation (grouped on the device by source, start, end and food type). A re-post of the same id replaces the meal whole and answers `updated` (a group that lost members included), also after the source had it deleted; a deletion in HealthLog is final.",
     }),
     occurredAt: isoDateTime().meta({
       description: "When the meal was eaten (HealthKit `startDate`).",
@@ -89,7 +89,7 @@ export const mealBatchSchema = z
     meals: z.array(mealEntryInputSchema).default([]),
     deletes: z.array(externalId).default([]).meta({
       description:
-        "External ids the source deleted (HealthKit `HKDeletedObject.uuid`). Each becomes a tombstone.",
+        "External ids the source deleted (HealthKit `HKDeletedObject.uuid`). Each becomes a tombstone the same source may lift by sending the meal again.",
     }),
   })
   .strict()
@@ -142,7 +142,7 @@ export const mealBatchResponseSchema = z
   .meta({
     id: "MealBatchResponse",
     description:
-      "One result per meal and per delete, index-aligned with the request. `skipped` never fails the request. Reasons: unit_mismatch, unknown_nutrient, value_out_of_range, time_invalid, empty (no nutrient and no name), deleted (a tombstone: deleted in HealthLog or by the source; do not retry), upsert_failed (transient; send again, the answer is not cached under the Idempotency-Key).",
+      "One result per meal and per delete, index-aligned with the request. `skipped` never fails the request. Reasons: unit_mismatch, unknown_nutrient, value_out_of_range, time_invalid, empty (no nutrient and no name), deleted (deleted in HealthLog; do not retry), upsert_failed (transient; send again, the answer is not cached under the Idempotency-Key).",
   });
 
 export const mealEntrySchema = z
