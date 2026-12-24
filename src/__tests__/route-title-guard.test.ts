@@ -296,7 +296,7 @@ describe("navRouteTitleKey", () => {
     ["/labs", "nav.labs"],
     ["/labs/abc", "palette.records.kind.lab"],
     ["/labs/abc/values", "insights.scorePage.allValues"],
-    ["/medications/new", "medications.wizard.header.createTitle"],
+    ["/medications/abc", "palette.records.kind.medication"],
     ["/insights/workouts/abc", "nav.insights"],
     ["/emergency-card", "nav.emergencyCard"],
     ["/labsx", null],

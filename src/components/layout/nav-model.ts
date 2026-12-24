@@ -667,7 +667,6 @@ export function mobileMoreHubDestinations(opts: {
  * marker) stays out: a title lands in the browser's history and its sync.
  */
 const RECORD_PAGE_TITLES: ReadonlyArray<readonly [RegExp, string]> = [
-  [/^\/medications\/new$/, "medications.wizard.header.createTitle"],
   [/^\/medications\/[^/]+/, "palette.records.kind.medication"],
   [/^\/labs\/[^/]+\/values$/, "insights.scorePage.allValues"],
   [/^\/labs\/[^/]+$/, "palette.records.kind.lab"],
