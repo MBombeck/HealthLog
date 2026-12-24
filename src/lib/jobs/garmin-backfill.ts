@@ -32,6 +32,7 @@
  * of years is thousands of them. A rate limit stops the slice like any other.
  */
 import { ACTIVE_ACCOUNT } from "@/lib/account-deletion/active-account";
+import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { prisma } from "@/lib/db";
 import { annotate, getEvent } from "@/lib/logging/context";
 import { getGlobalBoss } from "@/lib/jobs/boss-instance";
@@ -309,6 +310,8 @@ async function readStepWindow(
   written += await upsertGarminWorkouts(userId, read.workouts, {
     emitArrivals: false,
   });
+  // The measurement tail clears its own cells; a workout has no tail here.
+  if (read.workouts.length > 0) invalidateUserMeasurements(userId);
   if (HISTORY_PROBES.includes(step)) {
     progress.oldestSeen = minDay(progress.oldestSeen, read.oldestDay);
   }

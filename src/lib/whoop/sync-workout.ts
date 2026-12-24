@@ -14,8 +14,7 @@
  * (E-slice, W6) collapses the cross-source twin at read time.
  *
  * `sportType` writes the canonical `WorkoutSportType` bucket via
- * `mapWhoopSportType()` (`./sport-map.ts`) — mirroring the Fitbit / Google
- * Health mappers — so a WHOOP row clusters and icons the same as any other
+ * `mapWhoopSportType()` (`./sport-map.ts`), as the Google Health mapper does, so a WHOOP row clusters and icons the same as any other
  * source's. Raw `sport_id` / `sport_name` still live in `Workout.metadata`
  * for traceability.
  */
@@ -28,6 +27,7 @@ import {
   incrementalStart,
   handleCollectionFetchError,
   markResourceSynced,
+  noteHardFailure,
   resolveResourceCursor,
   WHOOP_RECOVERY_SLEEP_OVERLAP_MS,
 } from "./sync-core";
@@ -110,8 +110,9 @@ export async function syncWhoopWorkoutById(
 /**
  * Upsert one WHOOP workout into the `Workout` table keyed on
  * `(userId, source = WHOOP, externalId)`. Returns 1 when a row was written, 0
- * for an unscored record (nothing to store yet) or an upsert failure (logged,
- * never thrown — a single bad record must not fail the surrounding sync).
+ * for an unscored record (nothing to store yet) or an upsert failure (logged
+ * and noted on the cycle, never thrown: a single bad record must not keep the
+ * others out, but the sync does not report success either).
  * Shared by the collection walk and the webhook-driven fetch-by-id refresh so
  * both write an identical row shape.
  */
@@ -201,6 +202,9 @@ export async function upsertWhoopWorkout(
     return 1;
   } catch (err) {
     getEvent()?.addWarning(`WHOOP: failed to upsert workout: ${err}`);
+    // The cycle did not succeed: a history import that lost a workout here
+    // must run again rather than count as complete.
+    noteHardFailure("workout write");
     return 0;
   }
 }

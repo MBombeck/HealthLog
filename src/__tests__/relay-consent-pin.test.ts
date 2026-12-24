@@ -155,6 +155,13 @@ const PINS: ReadonlyArray<{
     covered:
       "The silent sync that activates a new binding goes over the relay also on a server with its own APNs key, and the Live Activity pass sends it again, at most every half hour, while no push for the binding was accepted, instead of a start the relay refuses. Same kind, class and lifetime: the sync the texts already name (`seesWhen`, a silent push and when), sent to the person's own device that consented to the relay and to its Live Activities, at the moment it bound or would have got a start. The pass reaches it through `binding-activation.ts`, and a refused or dropped activation is not owed over this server's key. The docs say so where they list the sync.",
   },
+  {
+    version: "2026-11-22",
+    fingerprint:
+      "bec1260d07f7af68c33d063b561f80454859126a376d31b7a38f4aca978cb0b9",
+    covered:
+      "The silent wake after a server-side sync also goes out for a workout history from Oura or Garmin, which reached the phone only with the next hourly workout (`noteDataChanged` in `oura/sync-workouts.ts` and `garmin/sync-workouts.ts`). Same kind, class and lifetime, coalesced and budgeted like every other: the wake the texts already name (`seesWhen`, a silent sync) and the docs list (a server-side sync stored new readings), to the person's own device at the moment something was stored.",
+  },
 ];
 
 /**
