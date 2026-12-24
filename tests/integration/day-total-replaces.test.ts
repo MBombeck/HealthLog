@@ -447,3 +447,130 @@ describe("Health Connect day totals", () => {
     expect(await live(p.user.id, "ACTIVITY_STEPS")).toEqual([]);
   });
 });
+
+describe("Health Connect day totals of two phones", () => {
+  const shownSteps = (userId: string) => live(userId, "ACTIVITY_STEPS");
+  const shownWater = async (userId: string) =>
+    (
+      await prisma.nutrientIntakeDay.findMany({
+        where: { userId, nutrient: "water" },
+        select: { amount: true },
+      })
+    ).map((r) => r.amount / 1000);
+  const kinds = [
+    ["steps", "STEPS_COUNT_TOTAL", 1000, shownSteps],
+    ["water", "HYDRATION_VOLUME_TOTAL", 1, shownWater],
+  ] as const;
+
+  async function two() {
+    const p = await person();
+    return {
+      userId: p.user.id,
+      a: await pairPhone(p, "Pixel-8"),
+      b: await pairPhone(p, "Galaxy-S24"),
+    };
+  }
+
+  it.each(kinds)(
+    "%s: each lowers its own figure, the day shows the largest",
+    async (_, metric, unit, shown) => {
+      const { userId, a, b } = await two();
+      const send = (phone: RouteAuth, n: number, replaces: Replaces) =>
+        sendPhone(phone, [
+          hc(
+            metric,
+            n * unit,
+            typeof replaces === "number" ? replaces * unit : replaces,
+          ),
+        ]);
+      const day = async () => (await shown(userId)).map((v) => v / unit);
+      await send(a, 4, null);
+      expect(await send(b, 5, null)).toEqual(["updated"]);
+      expect(await day()).toEqual([5]);
+      // Named is the figure shown, which is the other phone's.
+      expect(await send(a, 1, 5)).toEqual([LOWER]);
+      expect(await day()).toEqual([5]);
+      // Its own: taken, and the day keeps the larger.
+      expect(await send(a, 3, 4)).toEqual(["unchanged"]);
+      expect(await send(b, 2, 5)).toEqual(["updated"]);
+      expect(await day()).toEqual([3]);
+    },
+  );
+
+  it.each(kinds)(
+    "%s: a 0 takes back one phone's figure, the day is empty without any",
+    async (_, metric, unit, shown) => {
+      const { userId, a, b } = await two();
+      const send = (phone: RouteAuth, n: number, replaces: Replaces) =>
+        sendPhone(phone, [
+          hc(
+            metric,
+            n * unit,
+            typeof replaces === "number" ? replaces * unit : replaces,
+          ),
+        ]);
+      const day = async () => (await shown(userId)).map((v) => v / unit);
+      await send(a, 4, null);
+      await send(b, 5, null);
+      expect(await send(b, 0, 5)).toEqual(["updated"]);
+      expect(await day()).toEqual([4]);
+      expect(await send(a, 0, 4)).toEqual(["updated"]);
+      expect(await day()).toEqual([]);
+    },
+  );
+
+  it.each(kinds)(
+    "%s: a refused figure is not kept as the phone's own",
+    async (_, metric, unit, shown) => {
+      const { userId, a, b } = await two();
+      await sendPhone(a, [hc(metric, 4 * unit, null)]);
+      expect(await sendPhone(b, [hc(metric, unit, null)])).toEqual([LOWER]);
+      expect(await prisma.healthConnectPhoneFigure.count()).toBe(1);
+      // Without the refused one the day is empty once the first takes its own.
+      await sendPhone(a, [hc(metric, 0, 4 * unit)]);
+      expect(await shown(userId)).toEqual([]);
+    },
+  );
+
+  it("a total no phone is known for is lowered only by naming it", async () => {
+    const { userId, a } = await two();
+    await sendPhone(a, [steps(9000, null)]);
+    // As a restored backup leaves it: the row, and no phone behind it.
+    await prisma.healthConnectPhoneFigure.deleteMany({ where: { userId } });
+    expect(await sendPhone(a, [steps(300, null)])).toEqual([LOWER]);
+    expect(await sendPhone(a, [steps(300, 9000)])).toEqual(["updated"]);
+    expect(await shownSteps(userId)).toEqual([300]);
+  });
+
+  it("what a phone counted is written under the account's lock", async () => {
+    const { userId, a } = await two();
+    const figures = () => prisma.healthConnectPhoneFigure.count();
+    const { sent, during } = await prisma.$transaction(
+      async (tx) => {
+        await lockMeasurementUser(tx, userId);
+        const sent = sendPhone(a, [
+          steps(500, null),
+          hc("HYDRATION_VOLUME_TOTAL", 1, null),
+          {
+            metric: "SCREEN_TIME_DAY",
+            day: DAY,
+            totalMinutes: 90,
+            eveningMinutes: 10,
+            unlocks: 5,
+            categories: {},
+            partial: false,
+            computedAt: T1,
+            appLevel: false,
+          },
+        ]);
+        await new Promise((r) => setTimeout(r, 1500));
+        // "Delete all data" holds this lock while it empties the same table.
+        return { sent, during: await figures() };
+      },
+      { timeout: 20_000 },
+    );
+    expect(during).toBe(0);
+    expect(await sent).toEqual(["inserted", "inserted", "inserted"]);
+    expect(await figures()).toBe(3);
+  });
+});

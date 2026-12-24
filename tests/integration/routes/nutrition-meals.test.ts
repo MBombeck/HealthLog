@@ -720,6 +720,20 @@ describe("Health Connect meals and their derived day totals", () => {
       list.data.meals.reduce((sum, m) => sum + m.nutrients.energy.amount, 0),
     ).toBe(total.amount);
 
+    // The nutrient's page says which of the two apps the day counted.
+    const { readNutrientDaily } = await import("@/lib/nutrients/read");
+    const { days } = await readNutrientDaily(
+      user.id,
+      "Europe/Berlin",
+      "energy",
+      3650,
+      null,
+    );
+    expect(days.find((d) => d.day === "2026-11-30")).toMatchObject({
+      amount: total.amount,
+      sourceApp: "com.yazio",
+    });
+
     // The day view reads the same rows.
     const { readDayMeals } = await import("@/lib/day/meals");
     const { localDayWindow } = await import("@/lib/tz/local-day");

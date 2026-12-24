@@ -19,6 +19,7 @@
  * source's. Raw `sport_id` / `sport_name` still live in `Workout.metadata`
  * for traceability.
  */
+import { withSettledSports } from "@/lib/workouts/stored-sport";
 import { withoutDeletedWorkouts } from "@/lib/workouts/tombstones";
 import { fetchWorkouts, fetchWorkoutById } from "./client";
 import { KJ_TO_KCAL } from "./map";
@@ -74,9 +75,12 @@ export async function syncUserWorkout(
 
   // One DATA_CHANGED note for the walk, not one per workout.
   const imported = await batchDataChanges(async () => {
-    let written = 0;
-    for (const w of records) written += await upsertWhoopWorkout(userId, w);
-    return written;
+    if (records.length === 0) return 0;
+    return withSettledSports(userId, async () => {
+      let written = 0;
+      for (const w of records) written += await upsertWhoopWorkout(userId, w);
+      return written;
+    });
   });
 
   await markResourceSynced(userId, "workout");
@@ -104,7 +108,7 @@ export async function syncWhoopWorkoutById(
     return handleCollectionFetchError("workout", userId, err);
   }
 
-  return upsertWhoopWorkout(userId, record);
+  return withSettledSports(userId, () => upsertWhoopWorkout(userId, record));
 }
 
 /**

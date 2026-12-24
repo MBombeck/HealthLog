@@ -213,6 +213,10 @@ describe("a time from a clock that runs ahead", () => {
       where: { userId: user.id },
       data: { statsComputedAt: new Date(AHEAD) },
     });
+    await prisma.healthConnectPhoneFigure.updateMany({
+      where: { userId: user.id },
+      data: { computedAt: new Date(AHEAD) },
+    });
     expect(await total(auth, "STEPS_COUNT_TOTAL", 900, T1)).toBe("updated");
     expect(await total(auth, "STEPS_COUNT_TOTAL", 0, T2, 900)).toBe("updated");
   });
@@ -278,7 +282,7 @@ describe("a total sent again unchanged", () => {
       }).toEqual(before);
       expect(await total(auth, metric, old, T2)).toBe("stale");
       // A confirmation from before does not take the time back.
-      expect(await total(auth, metric, full, T1)).toBe("unchanged");
+      expect(await total(auth, metric, full, T1)).toBe("stale");
       expect(await total(auth, metric, old, T2)).toBe("stale");
       expect(await total(auth, metric, old, T4)).toBe("updated");
     },

@@ -351,8 +351,9 @@ model User {
   garminBackfillProgress    Json?     @map("garmin_backfill_progress")
   /// v1.47 — the Garmin history backfill finished (discovery predicate `garmin_backfill_completed_at IS NULL`). Cleared on connect.
   garminBackfillCompletedAt DateTime? @map("garmin_backfill_completed_at")
-  /// The app switch of the Android sync's screen time as its last send
-  /// stated it; null before any send. A restore drops a file's per-app names
+  /// Whether every Android phone of the account sends app names with its
+  /// screen time (`Device.screenTimeAppLevel`), as of the last send; null
+  /// before any send. A restore drops a file's per-app names
   /// while it is false (`src/lib/export/screen-time-backup.ts`).
   /// @internal: the phone's switch, not the person's data; no backup carries it.
   screenTimeAppLevel        Boolean?  @map("screen_time_app_level")
@@ -1228,9 +1229,10 @@ model User {
   nutrientIntakeDays                        NutrientIntakeDay[]
   mealEntries                               MealEntry[]
   mealImportKeys                            MealImportKey[]
-  nutrientDayRemovals                       NutrientDayRemoval[]
   syncExclusions                            SyncExclusion[]
   screenTimeDays                            ScreenTimeDay[]
+  healthConnectPhoneFigures                 HealthConnectPhoneFigure[]
+  healthConnectRereads                      HealthConnectReread[]
   // v1.25 (W-DOCS-IN) — inbound clinical documents (doctor reports /
   // discharge letters) the user uploads. The raw document is encrypted at
   // rest; extracted facts land in a review-then-confirm staging area
@@ -6999,6 +7001,11 @@ model Device {
   pushWakes                  PushWake[]
   /// The DATA_CHANGED wake owed to the device (`push-relay/data-changed.ts`).
   pushDataChange             PushDataChange?
+  /// Whether this phone sends single app names with its screen time, as its
+  /// last send said; null for a device that never sent any. Reader: the
+  /// screen-time write, which keeps `User.screenTimeAppLevel` false while any
+  /// phone of the account has its switch off.
+  screenTimeAppLevel         Boolean?                 @map("screen_time_app_level")
   /// When this device last delivered Apple Health data of a type iOS hands
   /// over in the background (`STALL_LIVENESS_TYPES`: steps, sleep, heart and
   /// the other vitals), from the batch ingest that carried its `X-Device-Id`.
@@ -11208,23 +11215,6 @@ model NutrientIntakeDay {
   @@map("nutrient_intake_days")
 }
 
-/// When a day total was taken back, for a day that has no `NutrientIntakeDay`
-/// row left to say so: Health Connect found the day without a water record. A
-/// total computed before that and delivered late is refused (`stale`). Reader:
-/// `writeNutrientDayTotals`.
-model NutrientDayRemoval {
-  userId     String   @map("user_id")
-  day        String
-  nutrient   String
-  source     String
-  computedAt DateTime @map("computed_at") @db.Timestamptz(3)
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@id([userId, day, nutrient, source])
-  @@map("nutrient_day_removals")
-}
-
 /// One meal or food entry as a food tracker logged it (#1116), the detail
 /// layer under `NutrientIntakeDay`. HealthLog is not a food tracker: rows
 /// arrive from Apple Health (a `HKCorrelationTypeIdentifierFood` sample),
@@ -12843,11 +12833,63 @@ model ScreenTimeDay {
   appsEncrypted Bytes?   @map("apps_encrypted")
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
+  /// The `Device` whose day this is: with several phones on the account, the
+  /// one with the most screen time that day (`phone-figures.ts`). Its app
+  /// switch and its removal clear the app names, another phone's do not. Null
+  /// on a day no known phone wrote or one restored from a backup; not a
+  /// relation, because a day stays when its phone is removed.
+  deviceId      String?  @map("device_id")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, day])
   @@map("screen_time_days")
+}
+
+/// What each paired Android phone last counted for a day. Two
+/// phones on one account each send a total of their own for the same day;
+/// the shown row holds the largest, and this is where the others stay, so a
+/// phone's correction or its 0 changes its own count only
+/// (`src/lib/health-connect/phone-figures.ts`).
+model HealthConnectPhoneFigure {
+  userId     String    @map("user_id")
+  /// The measurement type of the figure, or `water`.
+  figure     String
+  /// The local day `YYYY-MM-DD`.
+  slot       String
+  /// The sending `Device`. Not a relation: what a removed phone counted
+  /// still stands against the other phones' figures of the same day.
+  deviceId   String    @map("device_id")
+  /// The phone's model, as `Device.model`: the app installed again on the same
+  /// phone is a new device and replaces what the earlier install counted.
+  model      String?
+  amount     Float
+  /// When the phone computed the figure; an earlier computation of the same
+  /// phone never replaces a later one.
+  computedAt DateTime? @map("computed_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, figure, slot, deviceId])
+  @@map("health_connect_phone_figures")
+}
+
+/// What the server asks the account's Android phones to read again from
+/// Health Connect: a record type or day total whose readings it turned away
+/// or lost (`src/lib/health-connect/rereads.ts`). One row per kind, the
+/// latest request; `GET /api/health-connect/state` hands it out.
+model HealthConnectReread {
+  userId  String    @map("user_id")
+  /// A record type or aggregate metric, as `state` lists them.
+  kind    String
+  askedAt DateTime  @map("asked_at")
+  /// From when on to read; null for the whole history.
+  fromAt  DateTime? @map("from_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, kind])
+  @@map("health_connect_rereads")
 }
 
 /// #1437: the instance's SMART Health Card signing keys (ES256, P-256). The

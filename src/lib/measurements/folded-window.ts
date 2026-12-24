@@ -54,7 +54,10 @@
  * hour rule per source, and a covering row is always looked up under the
  * sample's own source. The provider syncs ask the same question before they
  * write (`withoutFoldedSamples`). The day rule stays Apple Health only: the
- * nightly mean consolidation reads no other source.
+ * nightly mean consolidation reads no other source. A type can therefore fold
+ * by the hour for one source and by the day for another (`RESPIRATORY_RATE`:
+ * Health Connect and Apple Health), so the grain is always the rule's, asked
+ * with the source, never the type's alone.
  */
 import type {
   MeasurementSource,
@@ -79,7 +82,6 @@ import {
   DENSE_INTRADAY_FOLD_SOURCES,
   DENSE_INTRADAY_FOLD_TYPES_BY_SOURCE,
   SERVER_PULLED_FOLD_SOURCES,
-  DENSE_INTRADAY_RETENTION_TYPES,
   isDenseIntradaySample,
 } from "@/lib/measurements/dense-intraday-sources";
 import { userDayKey } from "@/lib/tz/format";
@@ -152,8 +154,7 @@ export function isWindowFoldedAt(
 
 /** Every type either rule folds. */
 export const FOLDED_TYPES: readonly MeasurementType[] = [
-  ...DENSE_INTRADAY_RETENTION_TYPES,
-  ...HIGH_FREQUENCY_MEAN_TYPES,
+  ...new Set(FOLDED_WINDOW_RULES.flatMap((rule) => [...rule.types])),
 ];
 
 /** The fields of an incoming row the guard reads. */
@@ -192,28 +193,21 @@ export function isFoldedWindowCandidate(
 }
 
 /**
- * The externalId of the `stats:` row the fold writes for a sample's hour
- * (dense types) or day (mean types), in `tz`. Null for a type outside both
- * rules or without an HK identifier. Pure.
+ * The externalId of the `stats:` row the fold writes for a sample's hour or
+ * day, whichever its source folds the type into, in `tz`. Null for a source
+ * and type no rule folds, or a type without an HK identifier. Pure.
  */
 export function coveringStatsExternalId(
-  row: Pick<FoldedWindowCandidateRow, "type" | "measuredAt">,
+  row: Pick<FoldedWindowCandidateRow, "type" | "source" | "measuredAt">,
   tz: string,
 ): string | null {
   const hk = hkIdentifierForType(row.type);
-  if (!hk) return null;
+  const rule = ruleFor(row);
+  if (!hk || !rule) return null;
   const dateKey = userDayKey(row.measuredAt, tz);
-  if (DENSE_INTRADAY_RETENTION_TYPES.has(row.type)) {
-    return hourlyStatsExternalId(
-      hk,
-      dateKey,
-      hourOfDayForUserTz(row.measuredAt, tz),
-    );
-  }
-  if (HIGH_FREQUENCY_MEAN_TYPES.has(row.type)) {
-    return dailyStatsExternalId(hk, dateKey);
-  }
-  return null;
+  return rule.window === "hour"
+    ? hourlyStatsExternalId(hk, dateKey, hourOfDayForUserTz(row.measuredAt, tz))
+    : dailyStatsExternalId(hk, dateKey);
 }
 
 type LookupClient = {
