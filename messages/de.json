@@ -16074,6 +16074,12 @@
       "systolicBloodPressure": "Systolischer Blutdruck",
       "diastolicBloodPressure": "Diastolischer Blutdruck"
     },
+    "bmiStatus": {
+      "noHeight": "Für die BMI-Einschätzung fehlt die Größe im Profil.",
+      "pregnancy": "Während der Schwangerschaft und in den Wochen danach gibt es keine BMI-Einschätzung.",
+      "notAdult": "Die BMI-Einschätzung nach WHO gilt nur für Erwachsene.",
+      "noDateOfBirth": "Für die BMI-Einschätzung fehlt das Geburtsdatum im Profil."
+    },
     "efficacyResult": {
       "lower": "Seit dem Start liegt der Mittelwert {amount} niedriger.",
       "higher": "Seit dem Start liegt der Mittelwert {amount} höher.",

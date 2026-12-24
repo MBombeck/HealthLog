@@ -74,6 +74,9 @@ vi.mock("@/lib/insights/memory", () => ({
 
 import { prisma } from "@/lib/db";
 import { runStatusCompletion } from "@/lib/insights/status-provider";
+import { locales } from "@/lib/i18n/config";
+import { resolveKey } from "@/lib/i18n/resolve-key";
+import { allMessages } from "@/lib/i18n/shared-resolve";
 import { generateBmiStatusForUser } from "../bmi-status";
 import { noteRow, upsertedNotes, writtenNotes } from "./status-note-fixtures";
 
@@ -347,4 +350,30 @@ describe("generateBmiStatusForUser — token-leak hardening (v1.4.27 F16)", () =
     expect(notes.length).toBeGreaterThan(0);
     expect(notes[0].text).not.toContain("metric:");
   });
+});
+
+describe("generateBmiStatusForUser — a record without an assessment", () => {
+  const user = { heightCm: 175, dateOfBirth: null, managedProfileAt: null };
+  const childBirth = new Date(Date.now() - 8 * 365 * dayMs);
+
+  it.each([
+    ["noHeight", { ...user, heightCm: null }],
+    ["notAdult", { ...user, dateOfBirth: childBirth }],
+    ["noDateOfBirth", { ...user, managedProfileAt: new Date() }],
+  ])(
+    "says why (%s) in every language, without a model call",
+    async (reason, row) => {
+      vi.mocked(prisma.user.findUnique).mockResolvedValue(row as never);
+      const texts = new Set<string>();
+      for (const locale of locales) {
+        const { text } = await generateBmiStatusForUser("user-1", { locale });
+        expect(text).toBe(
+          resolveKey(allMessages[locale], `serverText.bmiStatus.${reason}`),
+        );
+        texts.add(text!);
+      }
+      expect(texts.size).toBe(locales.length);
+      expect(runStatusCompletion).not.toHaveBeenCalled();
+    },
+  );
 });

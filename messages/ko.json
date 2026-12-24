@@ -16074,6 +16074,12 @@
       "systolicBloodPressure": "수축기 혈압",
       "diastolicBloodPressure": "이완기 혈압"
     },
+    "bmiStatus": {
+      "noHeight": "BMI를 평가하려면 프로필에 키가 필요해요.",
+      "pregnancy": "임신 중과 출산 후 몇 주 동안은 BMI를 평가하지 않아요.",
+      "notAdult": "WHO 기준 BMI 평가는 성인에게만 적용돼요.",
+      "noDateOfBirth": "BMI를 평가하려면 프로필에 생년월일이 필요해요."
+    },
     "efficacyResult": {
       "lower": "시작 이후 평균이 {amount} 낮아졌어요.",
       "higher": "시작 이후 평균이 {amount} 높아졌어요.",

@@ -16074,6 +16074,12 @@
       "systolicBloodPressure": "Pressão arterial sistólica",
       "diastolicBloodPressure": "Pressão arterial diastólica"
     },
+    "bmiStatus": {
+      "noHeight": "Falta a altura no perfil para avaliar o IMC.",
+      "pregnancy": "Durante a gravidez e nas semanas seguintes não há avaliação do IMC.",
+      "notAdult": "A avaliação do IMC segundo a OMS vale apenas para adultos.",
+      "noDateOfBirth": "Falta a data de nascimento no perfil para avaliar o IMC."
+    },
     "efficacyResult": {
       "lower": "Desde o início, a média está {amount} mais baixa.",
       "higher": "Desde o início, a média está {amount} mais alta.",
