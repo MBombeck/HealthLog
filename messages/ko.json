@@ -13976,6 +13976,7 @@
       "medicationEfficacyTargetSet": "{name} 님이 약 효과를 볼 지표를 골랐어요",
       "medicationEfficacyTargetClear": "{name} 님이 약 효과를 볼 지표를 기본값으로 되돌렸어요",
       "medicationDelete": "{name} 님이 약을 삭제했어요",
+      "medicationArchive": "{name} 님이 약을 보관했어요",
       "medicationGlp1Update": "{name} 님이 GLP-1 요법을 수정했어요",
       "medicationGlp1DoseChangeDelete": "{name} 님이 GLP-1 용량 단계를 삭제했어요",
       "medicationScheduleCreate": "{name} 님이 복용 일정을 추가했어요",

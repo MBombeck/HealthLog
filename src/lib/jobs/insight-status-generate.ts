@@ -59,6 +59,8 @@ import {
   INSIGHT_STATUS_GENERATE_CONCURRENCY,
 } from "@/lib/jobs/insight-status-generate-queue";
 import { aiCapabilityForJob } from "@/lib/ai/capabilities/gate";
+import { readModelExclusions } from "@/lib/ai/coach/history-reach-read";
+import { isExcludedFromModels } from "@/lib/ai/model-exclusions";
 import {
   mayDispatchProviderWork,
   withProviderWorkAuthority,
@@ -127,6 +129,16 @@ async function dispatchInsightStatusGenerate(
     annotate({
       action: { name: "insights.status.generate.skipped" },
       meta: { metric: payload.metric, reason: capability.reason },
+    });
+    return;
+  }
+  // A sync dirties the note of every measure it writes, the deselected ones
+  // too. Nothing is gathered for a note that is never written.
+  const exclusions = await readModelExclusions(payload.userId);
+  if (isExcludedFromModels(payload.metric, exclusions)) {
+    annotate({
+      action: { name: "insights.status.generate.skipped" },
+      meta: { metric: payload.metric, reason: "user_disabled" },
     });
     return;
   }

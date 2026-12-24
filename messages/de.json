@@ -13976,6 +13976,7 @@
       "medicationEfficacyTargetSet": "{name} hat festgelegt, woran die Wirkung eines Medikaments gemessen wird",
       "medicationEfficacyTargetClear": "{name} hat zurückgesetzt, woran die Wirkung eines Medikaments gemessen wird",
       "medicationDelete": "{name} hat ein Medikament gelöscht",
+      "medicationArchive": "{name} hat ein Medikament archiviert",
       "medicationGlp1Update": "{name} hat eine GLP-1-Therapie geändert",
       "medicationGlp1DoseChangeDelete": "{name} hat eine GLP-1-Dosisstufe gelöscht",
       "medicationScheduleCreate": "{name} hat einen Einnahmeplan angelegt",
