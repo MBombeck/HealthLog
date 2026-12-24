@@ -4,7 +4,7 @@
  * this server below `DOCUMENT_FOLDER_ROOT`, read for new documents on a
  * schedule.
  *
- * Every operation is cookie-only (declared per operation as `cookieAuth`): a
+ * Every operation is cookie-only (declared as `cookieAuth` by `./transport`): a
  * Bearer, even a `["*"]` one, is refused 403 `documents.folders.browserOnly`,
  * and so is a request acting on another person's record. The native client
  * does not use these routes. Request bodies reuse the runtime Zod schemas.
@@ -22,8 +22,6 @@ import {
 } from "@/lib/validations/document-folders";
 
 import { dataEnvelope, errorEnvelope, stdResponses } from "./shared";
-
-const cookieOnly = [{ cookieAuth: [] }];
 
 const kindParameter = {
   name: "kind",
@@ -93,7 +91,6 @@ export const documentFolderPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       summary: "Folder sources: availability and the caller's folders",
       description:
         "Which kinds of folder the caller can set up and the folders already stored, never with a key. No request leaves the server. Needs neither the Documents module nor the server's folder root, so a stored folder can always be removed. Cookie session only; not delegable.",
-      security: cookieOnly,
       responses: {
         "200": {
           description: "The caller's folder sources.",
@@ -117,7 +114,6 @@ export const documentFolderPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       summary: "Save a folder documents are read from",
       description:
         "`drive`: the folder id or its `https://drive.google.com/drive/folders/<id>` link, and the service account's JSON key as text (required on the first save, optional afterwards, which keeps the stored key). Only the key's address, key id and private key are kept, sealed with AES-256-GCM; the token endpoint is fixed, whatever the key file names. The folder is checked with the key before anything is stored. `server`: the path below `DOCUMENT_FOLDER_ROOT`, resolved on real paths; it must be a folder inside the root (a symlink leading out of it is refused). Administrators only. Read only either way: HealthLog never writes to or deletes from the folder. Ten saves an hour per person. Cookie session only; not delegable.",
-      security: cookieOnly,
       parameters: [kindParameter],
       requestBody: {
         required: true,
@@ -168,7 +164,6 @@ export const documentFolderPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       summary: "Remove a folder documents are read from",
       description:
         "Deletes the caller's folder of this kind, and its key with it. Documents already imported stay in the vault. Works with Documents switched off. `deleted` is false when there was nothing to delete. Cookie session only; not delegable.",
-      security: cookieOnly,
       parameters: [kindParameter],
       responses: {
         "200": {
@@ -199,7 +194,6 @@ export const documentFolderPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       summary: "Read a folder now",
       description:
         "Marks the caller's folder due (and switches it back on when it was paused) and queues one run of the scheduled read; no download runs in the request. Follow the outcome through `GET /api/documents/folders`. A read stores at most 25 new documents, and an account's folders at most 100 an hour; past either the folder reads `more_pending` and is due again in an hour. Six reads an hour per person. Cookie session only; not delegable.",
-      security: cookieOnly,
       parameters: [kindParameter],
       responses: {
         "202": {
