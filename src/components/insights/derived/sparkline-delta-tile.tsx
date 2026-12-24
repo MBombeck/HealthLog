@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { useTranslations, useFormatters } from "@/lib/i18n/context";
 import {
   getTrendSentiment,
+  isFlatChange,
   sentimentColorClass,
   type TrendDirectionSentiment,
 } from "@/lib/insights/trend-sentiment";
@@ -131,17 +132,21 @@ export function SparklineDeltaTile({
   const { t } = useTranslations();
   const fmt = useFormatters();
 
-  const arrowSentiment = getTrendSentiment(delta ?? null, directionSentiment);
+  const arrowSentiment = getTrendSentiment(
+    delta ?? null,
+    directionSentiment,
+    precision,
+  );
   const trendColor = sentimentColorClass(arrowSentiment);
 
   const TrendIcon = ((): typeof ArrowUp => {
     if (delta == null) return Minus;
-    if (Math.abs(delta) < 0.05) return ArrowRight;
+    if (isFlatChange(delta, precision)) return ArrowRight;
     return delta > 0 ? ArrowUp : ArrowDown;
   })();
 
   const formatDelta = (d: number): string => {
-    if (Math.abs(d) < 0.05) return "±0";
+    if (isFlatChange(d, precision)) return "±0";
     const sign = d > 0 ? "+" : "−";
     return `${sign}${fmt.number(Math.abs(d), precision)}`;
   };
