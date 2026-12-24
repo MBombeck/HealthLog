@@ -1656,13 +1656,14 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Medications"],
       summary: "Delete a medication",
       description:
-        "Cascades to the medication's schedules, intake events, dose changes, inventory rows, and side-effect logs. Revokes every API token scoped to `medication:<id>:ingest`. Audits as `medication.delete`. The owner, or the guardian of a managed profile acting inside it; an adult's delegate is refused at every level.",
+        "Cascades to the medication's schedules, intake events, dose changes, inventory rows, and side-effect logs. Revokes every API token scoped to `medication:<id>:ingest`. Audits as `medication.delete`. The owner, or the guardian of a managed profile acting inside it; an adult's delegate is refused at every level. The iPhone app up to 1.7.3 (`User-Agent: HealthLog-iOS/<version>`, or one whose version is not plain numbers) sends this call to archive: from it the medication is set inactive exactly as `PUT { active: false }` does, nothing is deleted, the answer is the same and the audit action is `medication.delete.archived`.",
       requestParams: {
         path: z.object({ id: z.string() }),
       },
       responses: {
         "200": {
-          description: "Deletion succeeded.",
+          description:
+            "Deletion succeeded, or the medication was archived for an iPhone app up to 1.7.3.",
           content: {
             "application/json": {
               schema: dataEnvelope(

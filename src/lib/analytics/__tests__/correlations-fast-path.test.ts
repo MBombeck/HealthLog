@@ -278,6 +278,7 @@ describe("computeCorrelationHypothesesFastPath", () => {
         userId: "user-bp",
         userTz: "UTC",
         now,
+        unitSystem: "metric",
       });
 
       // Day 2 (skip) has no point; day 3 (due, unrecorded) reads 0 %.

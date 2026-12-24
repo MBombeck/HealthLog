@@ -5,6 +5,7 @@
 import { prisma } from "@/lib/db";
 import { formatRecordedNumber } from "@/lib/format/recorded-number";
 import { withUnit } from "@/lib/format/unit-join";
+import { withMarkerUnits } from "@/lib/labs/biomarker-units";
 import { labUnitDisplay } from "@/lib/labs/dimensionless";
 import { LAB_READING_SELECT, resolveLabReading } from "@/lib/labs/serialise";
 import { labHref } from "@/lib/links/hrefs";
@@ -46,11 +47,18 @@ export async function labsPart(frame: DayFrame): Promise<SectionPart> {
           select: MARKER_RELATION.select,
         });
   const markerById = new Map(markers.map((marker) => [marker.id, marker]));
+  const linked = await withMarkerUnits(
+    prisma,
+    frame.userId,
+    rows.map((row) => ({
+      ...row,
+      biomarker: markerById.get(row.biomarkerId ?? "") ?? null,
+    })),
+  );
   return {
     running: [],
-    events: rows.map((row): DayEvent => {
-      const marker = row.biomarkerId ? markerById.get(row.biomarkerId) : null;
-      const reading = resolveLabReading(row, marker);
+    events: linked.map((row): DayEvent => {
+      const reading = resolveLabReading(row, row.biomarker);
       return {
         meta:
           reading.value !== null
