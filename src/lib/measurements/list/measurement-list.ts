@@ -40,6 +40,7 @@ import type {
   Prisma,
 } from "@/generated/prisma/client";
 import type { BpPartOfDay } from "@/lib/analytics/bp-time-of-day";
+import type { HiddenMeasurements } from "@/lib/sharing/acting-domains";
 
 /**
  * The columns a measurement row answers with (`MeasurementResource`), plus
@@ -88,20 +89,22 @@ type ListQuery = z.output<typeof listMeasurementsSchema>;
 type ListUser = { id: string; timezone: string | null };
 
 /**
- * `hiddenTypes` are the kinds the caller's grant does not open
- * (`actingHiddenMeasurementTypes`); empty for the owner. A query for one of
- * them is answered here, before any mode runs, and the two modes that read
- * without a type leave them out.
+ * `hidden` is what the caller's grant does not open
+ * (`actingHiddenMeasurements`); nothing for the owner. A query for a hidden
+ * kind is answered here, before any mode runs, and the two modes that read
+ * without a type leave those kinds out. The stored readiness shares its kind
+ * with a device's recovery, so every mode that can serve that kind leaves it
+ * out itself.
  */
 export async function measurementListResponse(
   user: ListUser,
   query: ListQuery,
-  hiddenTypes: readonly MeasurementType[],
+  hidden: HiddenMeasurements,
 ): Promise<Response> {
   const { type, from, to, limit, offset, sortDir, groupBy, dayKey } = query;
   const { aggregate, source, sourceEq, partOfDay } = query;
 
-  if (type && hiddenTypes.includes(type)) return emptyListResponse(query);
+  if (type && hidden.types.includes(type)) return emptyListResponse(query);
 
   // Sleep is read row-per-STAGE (≈5 rows/night × source-count), not a spot
   // sample and not a cumulative day-sum. A plain list query for
@@ -176,7 +179,7 @@ export async function measurementListResponse(
     const series = await rollupSeriesResponse(
       user.id,
       type as MeasurementType,
-      { from, to, limit, partOfDay, sourceEq },
+      { from, to, limit, partOfDay, sourceEq, hidden },
     );
     if (series) return series;
     // An empty result means the window genuinely holds no rows. Fall
@@ -190,11 +193,11 @@ export async function measurementListResponse(
     return liveAggregateResponse(user.id, query, aggregate, {
       from,
       to,
-      hiddenTypes,
+      hidden,
     });
   }
 
-  return plainPageResponse(user.id, query, hiddenTypes);
+  return plainPageResponse(user.id, query, hidden);
 }
 
 /** The answer for a kind with no rows, whatever mode the query asked for. */
@@ -276,9 +279,10 @@ async function rollupSeriesResponse(
     limit: number;
     partOfDay?: BpPartOfDay;
     sourceEq?: MeasurementSource;
+    hidden: HiddenMeasurements;
   },
 ): Promise<Response | null> {
-  const { from, to, limit, partOfDay, sourceEq } = window;
+  const { from, to, limit, partOfDay, sourceEq, hidden } = window;
   // Shared with the batched series endpoint, so both read the same rows.
   const cap = Math.min(limit, BUCKET_CAP.daily);
   const priorityJson = await loadUserSourcePriority(userId);
@@ -291,6 +295,7 @@ async function rollupSeriesResponse(
     priorityJson,
     partOfDay,
     sourceEq,
+    withoutReadiness: hidden.readiness,
   });
   // A narrowed read answers even when empty: the live branch below knows
   // neither a part of the day nor a source.
@@ -311,7 +316,7 @@ async function liveAggregateResponse(
   userId: string,
   query: ListQuery,
   aggregate: Exclude<AggregateGrain, "raw">,
-  window: { from: Date; to: Date; hiddenTypes: readonly MeasurementType[] },
+  window: { from: Date; to: Date; hidden: HiddenMeasurements },
 ): Promise<Response> {
   const { type, limit } = query;
   const grain: Exclude<AggregateGrain, "raw"> = aggregate;
@@ -324,7 +329,8 @@ async function liveAggregateResponse(
   const measurements = await readLiveBuckets({
     userId,
     type: (type as MeasurementType | undefined) ?? null,
-    excludeTypes: window.hiddenTypes,
+    excludeTypes: window.hidden.types,
+    withoutReadiness: window.hidden.readiness,
     from: window.from,
     to: window.to,
     cap,
@@ -350,14 +356,14 @@ async function liveAggregateResponse(
 async function plainPageResponse(
   userId: string,
   query: ListQuery,
-  hiddenTypes: readonly MeasurementType[],
+  hidden: HiddenMeasurements,
 ): Promise<Response> {
   const { type, from, to, limit, offset, sortBy, sortDir } = query;
   const { sourceEq, valueMin, valueMax, appleHealthMirror } = query;
   const where = {
     ...measurementFilterWhere(userId, {
       type: type as MeasurementType | undefined,
-      hiddenTypes,
+      hidden,
       sourceEq,
       from,
       to,

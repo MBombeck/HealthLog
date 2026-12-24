@@ -93,8 +93,8 @@ export const SHARE_DOMAINS = [
   /**
    * Mood entries and mental-health screener history.
    *
-   * One write in this section lands outside it, and the consent copy names it:
-   * completing a screener also files the instrument's total as a `COMPUTED`
+   * One write in this section lands in the measurement table: completing a
+   * screener also files the instrument's total as a `COMPUTED`
    * measurement, so the trend reads through the chart and rollup tier without
    * the encrypted item content going anywhere. It is a projection of the
    * administration rather than a second reading, and withholding it would file
@@ -167,3 +167,14 @@ export const MEASUREMENT_TYPE_SHARE_DOMAIN: Readonly<
   MENOPAUSAL_STATE: "cycle",
   BLEEDING_AFTER_MENOPAUSE: "cycle",
 });
+
+/**
+ * HealthLog's own readiness, stored nightly among the readings. It blends the
+ * mood with resting pulse, HRV and sleep, so it belongs to no single section
+ * and only a grant over the whole record opens it, like the readiness score
+ * itself. The same kind from a device (WHOOP, Oura, Polar) is a reading.
+ */
+export const COMPUTED_READINESS = Object.freeze({
+  type: "RECOVERY_SCORE",
+  source: "COMPUTED",
+} as const);

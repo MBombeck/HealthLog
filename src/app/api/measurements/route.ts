@@ -39,7 +39,10 @@ import { SYNC_EXCLUDED_REASON } from "@/lib/sync-exclusions/filter";
 import { NextRequest } from "next/server";
 import { auditLog } from "@/lib/auth/audit";
 import { prisma } from "@/lib/db";
-import { actingHiddenMeasurementTypes } from "@/lib/sharing/acting-domains";
+import {
+  actingHiddenMeasurements,
+  actingHiddenMeasurementTypes,
+} from "@/lib/sharing/acting-domains";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 const DUPLICATE_MESSAGE = "A measurement with this data already exists";
@@ -91,7 +94,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
   return measurementListResponse(
     user,
     parsed.data,
-    await actingHiddenMeasurementTypes(prisma, grantId),
+    await actingHiddenMeasurements(prisma, grantId),
   );
 });
 

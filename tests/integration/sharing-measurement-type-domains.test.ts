@@ -10,6 +10,10 @@
  * Driven through the real route handlers, every list mode on its own: each
  * mode builds its own query, so one filtered mode proves nothing about the
  * next.
+ *
+ * The readiness HealthLog stores each night blends in the mood and opens to a
+ * grant over the whole record only, while a device's recovery of the same
+ * kind is a reading.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -18,7 +22,8 @@ process.env.ENCRYPTION_KEY ??=
 
 import type { MeasurementType } from "@/generated/prisma/client";
 import { getUnitForType } from "@/lib/measurements/unit-map";
-import type { ShareDomain } from "@/lib/sharing/scope";
+import { recomputeUserRollups } from "@/lib/rollups/measurement-rollups";
+import { SHARE_DOMAINS, type ShareDomain } from "@/lib/sharing/scope";
 
 import { cookieJar, headerJar } from "./mock-next-headers";
 import { getPrismaClient, switchSessionTo, truncateAllTables } from "./setup";
@@ -114,6 +119,9 @@ async function route(path: string, verb = "GET"): Promise<Handler> {
     reminders: () => import("@/app/api/measurement-reminders/route"),
     reminder: () => import("@/app/api/measurement-reminders/[id]/route"),
     history: () => import("@/app/api/measurement-reminders/[id]/history/route"),
+    screenTime: () => import("@/app/api/screen-time/route"),
+    rating: () => import("@/app/api/sleep/rating/route"),
+    intraday: () => import("@/app/api/insights/intraday/route"),
   };
   const mod = (await modules[path]()) as Record<string, Handler>;
   return ((request: Request, context: never) =>
@@ -522,5 +530,258 @@ describe("writing", () => {
     expect(weight.status).toBe(201);
     expect((await post(entry("MINDFUL_MINUTES"))).status).toBe(201);
     expect((await post(entry("MENOPAUSAL_STATE"))).status).toBe(403);
+  });
+});
+
+describe("the readiness HealthLog stores", () => {
+  /** A day with both, a day with the readiness alone, a day long ago. */
+  const BOTH_DAY = FULL_DAY;
+  const ALONE_DAY = daysAgo(16);
+  const OLD_DAY = daysAgo(1200);
+  const DEVICE = 77;
+  const READINESS = [41, 42, 43];
+  /** Every section ticked is still not the whole record. */
+  const EVERY_SECTION = [...SHARE_DOMAINS];
+
+  const ids: { readiness: string; device: string } = {
+    readiness: "",
+    device: "",
+  };
+
+  beforeEach(async () => {
+    const prisma = getPrismaClient();
+    const add = async (
+      day: string,
+      value: number,
+      source: "COMPUTED" | "WHOOP",
+    ) =>
+      (
+        await prisma.measurement.create({
+          data: {
+            userId: OWNER,
+            type: "RECOVERY_SCORE",
+            value,
+            unit: "score",
+            source,
+            measuredAt: new Date(`${day}T12:00:00Z`),
+          },
+        })
+      ).id;
+    ids.readiness = await add(BOTH_DAY, READINESS[0], "COMPUTED");
+    ids.device = await add(BOTH_DAY, DEVICE, "WHOOP");
+    await add(ALONE_DAY, READINESS[1], "COMPUTED");
+    await add(OLD_DAY, READINESS[2], "COMPUTED");
+    // The long range is served from the rollups, which hold one pick per day.
+    await recomputeUserRollups(OWNER, {
+      types: ["RECOVERY_SCORE"],
+      from: new Date(`${daysAgo(1300)}T00:00:00Z`),
+    });
+  });
+
+  const listed = async (query: string): Promise<number[]> => {
+    const { status, data } = await call(
+      await route("list"),
+      `/api/measurements?${query}`,
+    );
+    expect(status, query).toBe(200);
+    return (data.measurements as Array<{ type: string; value: number }>)
+      .filter((r) => r.type === "RECOVERY_SCORE")
+      .map((r) => r.value);
+  };
+  const dayOf = async (date: string) =>
+    (await call(await route("day"), `/api/day/${date}`, { date })).data;
+  const dayValues = async (date: string): Promise<number[]> =>
+    ((await dayOf(date)).values as Array<{ type: string; value: number }>)
+      .filter((v) => v.type === "RECOVERY_SCORE")
+      .map((v) => v.value);
+  const compared = async () =>
+    (
+      await call(
+        await route("compare"),
+        `/api/measurements/provenance/compare?type=RECOVERY_SCORE&from=${FROM}&to=${TO}`,
+      )
+    ).data;
+
+  /** The recovery values one read answers with. */
+  const READS: Record<string, () => Promise<unknown>> = {
+    "list, no type": () => listed("limit=100"),
+    "list, type": () => listed("type=RECOVERY_SCORE"),
+    "list, the readiness by its source": () =>
+      listed("type=RECOVERY_SCORE&sourceEq=COMPUTED"),
+    "aggregate, no type": () => listed(`aggregate=daily&${WINDOW}`),
+    "aggregate, type": () =>
+      listed(`aggregate=daily&type=RECOVERY_SCORE&${WINDOW}`),
+    "chart series": () =>
+      listed(`source=rollup&aggregate=daily&type=RECOVERY_SCORE&${WINDOW}`),
+    "chart series, all time": () =>
+      listed(
+        `source=rollup&aggregate=daily&type=RECOVERY_SCORE&${LONG_WINDOW}`,
+      ),
+    "series batch": async () =>
+      (
+        await call(
+          await route("batch"),
+          `/api/measurements/series-batch?types=RECOVERY_SCORE&${WINDOW}`,
+        )
+      ).data.series.RECOVERY_SCORE.map((r: { value: number }) => r.value),
+    "one reading": async () => {
+      const { status, data } = await call(
+        await route("one"),
+        `/api/measurements/${ids.readiness}`,
+        { id: ids.readiness },
+      );
+      expect([200, 404]).toContain(status);
+      const device = await call(
+        await route("one"),
+        `/api/measurements/${ids.device}`,
+        { id: ids.device },
+      );
+      return [...(status === 200 ? [data.value] : []), device.data.value];
+    },
+    provenance: async () => {
+      const out: number[] = [];
+      for (const date of [ALONE_DAY, BOTH_DAY]) {
+        const { data } = await call(
+          await route("provenance"),
+          `/api/measurements/provenance?type=RECOVERY_SCORE&date=${date}`,
+        );
+        out.push(...data.sources.map((r: { value: number }) => r.value));
+      }
+      return out;
+    },
+    "source comparison": async () =>
+      (await compared()).days.flatMap(
+        (d: { a: number | null; b: number | null }) =>
+          [d.a, d.b].filter((v) => v !== null),
+      ),
+    "day values": async () => [
+      ...(await dayValues(ALONE_DAY)),
+      ...(await dayValues(BOTH_DAY)),
+    ],
+  };
+
+  it.each(Object.keys(READS))(
+    "keeps to the device's recovery without the whole record: %s",
+    async (read) => {
+      await switchInto("READ", ["measurements"]);
+      expect(await READS[read]()).toEqual(
+        read === "list, the readiness by its source" ? [] : [DEVICE],
+      );
+    },
+  );
+
+  it("does not count, date or name it either", async () => {
+    await switchInto("READ", ["measurements"]);
+    const typed = await call(
+      await route("list"),
+      "/api/measurements?type=RECOVERY_SCORE&limit=1",
+    );
+    expect(typed.data.meta.total).toBe(1);
+    const index = await call(
+      await route("index"),
+      `/api/day/index?from=${FROM}&to=${TO}`,
+    );
+    expect(index.data.days[ALONE_DAY]).toBeUndefined();
+    expect(index.data.days[BOTH_DAY]).toContain("values");
+    // The first reading ever is the readiness of the old day, the first the
+    // delegate may know of is the device's.
+    expect((await dayOf(OLD_DAY)).notable).toEqual([]);
+    expect((await dayOf(BOTH_DAY)).notable).toContainEqual(
+      expect.objectContaining({ kind: "firstValue", type: "RECOVERY_SCORE" }),
+    );
+    expect((await compared()).sources).toEqual([{ source: "WHOOP", days: 1 }]);
+  });
+
+  it("stays closed with every section ticked", async () => {
+    await switchInto("READ", EVERY_SECTION);
+    expect(await READS["list, type"]()).toEqual([DEVICE]);
+    expect(await READS["day values"]()).toEqual([DEVICE]);
+  });
+
+  it.each(["owner", "whole record"] as const)(
+    "is unchanged for the %s",
+    async (reader) => {
+      if (reader === "owner") await signIn(OWNER);
+      else await switchInto("READ", null);
+      const all = (values: unknown) => [...(values as number[])].sort();
+      expect(all(await READS["list, type"]())).toEqual([...READINESS, DEVICE]);
+      expect(all(await READS["one reading"]())).toEqual([41, DEVICE]);
+      expect(all(await READS["chart series"]())).toEqual([42, DEVICE]);
+      expect(await READS["chart series, all time"]()).toContain(43);
+      expect(all(await READS["provenance"]())).toEqual([41, 42, DEVICE]);
+      // The day shows it with the scores, never among the values.
+      expect(await READS["day values"]()).toEqual([]);
+    },
+  );
+});
+
+describe("the routes that answer about fixed kinds", () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const rate = async () =>
+    call(
+      await route("rating", "PUT"),
+      "/api/sleep/rating",
+      {},
+      { date: FULL_DAY, rating: 4 },
+    );
+  const screenTime = async () =>
+    call(await route("screenTime"), "/api/screen-time?days=30");
+
+  beforeEach(async () => {
+    await getPrismaClient().screenTimeDay.create({
+      data: {
+        userId: OWNER,
+        day: new Date(`${FULL_DAY}T00:00:00Z`),
+        partial: false,
+        computedAt: new Date(`${FULL_DAY}T23:59:00Z`),
+        categories: { social: 30 },
+      },
+    });
+    await getPrismaClient().measurement.create({
+      data: {
+        userId: OWNER,
+        type: "SCREEN_TIME",
+        value: 90,
+        unit: getUnitForType("SCREEN_TIME"),
+        source: "HEALTH_CONNECT",
+        externalId: `stats:SCREEN_TIME:${FULL_DAY}`,
+        measuredAt: new Date(`${FULL_DAY}T12:00:00Z`),
+      },
+    });
+  });
+
+  it("answer a grant over the readings with their own kinds only", async () => {
+    await switchInto("WRITE", ["measurements"]);
+    const screen = await screenTime();
+    expect(screen.status).toBe(200);
+    expect(screen.data.days).toEqual([
+      {
+        day: FULL_DAY,
+        partial: false,
+        totalMinutes: 90,
+        eveningMinutes: null,
+        unlocks: null,
+        categories: { social: 30 },
+        apps: null,
+      },
+    ]);
+    const rating = await rate();
+    expect(rating.status).toBe(201);
+    expect(rating.data).toEqual({ date: FULL_DAY, rating: 4 });
+  });
+
+  it("refuse a grant without the readings", async () => {
+    await switchInto("WRITE", ["mind", "cycle"]);
+    expect((await screenTime()).status).toBe(403);
+    expect((await rate()).status).toBe(403);
+  });
+
+  it("keep the intraday read to the whole record at manage", async () => {
+    await switchInto("WRITE", [...SHARE_DOMAINS]);
+    const intraday = await call(
+      await route("intraday"),
+      `/api/insights/intraday?kind=hrv&date=${today}`,
+    );
+    expect(intraday.status).toBe(403);
   });
 });

@@ -19,6 +19,7 @@ import type { MeasurementType, Prisma } from "@/generated/prisma/client";
 
 import { grantAllows, grantCoversDomain } from "@/lib/sharing/grant-access";
 import {
+  ENTIRE_RECORD,
   MEASUREMENT_TYPE_SHARE_DOMAIN,
   type ShareScope,
 } from "@/lib/sharing/scope";
@@ -52,12 +53,36 @@ export function measurementTypesOutside(
     .map(([type]) => type);
 }
 
+/** What of the measurement table a grant does not open. */
+export interface HiddenMeasurements {
+  /** The kinds of a section it does not cover. */
+  types: readonly MeasurementType[];
+  /** `COMPUTED_READINESS`: hidden unless the grant covers the whole record. */
+  readiness: boolean;
+}
+
 /**
- * The kinds of measurement this request must not learn anything about, for a
- * route that resolved under `measurements`.
+ * What this request must not learn anything about, for a route under
+ * `measurements` that answers with rows or values of the table.
  *
- * A read answers for them as for a kind the record holds nothing of: no row,
- * no count, no date, and a 404 for a row by its id. A write refuses them.
+ * A read answers as if the record held none of it: no row, no count, no date,
+ * and a 404 for a row by its id.
+ */
+export async function actingHiddenMeasurements(
+  tx: Prisma.TransactionClient,
+  grantId: string | null,
+): Promise<HiddenMeasurements> {
+  const domainVisible = await actingDomainVisibility(tx, grantId);
+  return {
+    types: measurementTypesOutside(domainVisible),
+    readiness: !domainVisible(ENTIRE_RECORD),
+  };
+}
+
+/**
+ * The kinds alone, for a route that names kinds but never a stored value of
+ * one (a check-up's kind, a personal record's, the kind of a write). A write
+ * refuses them.
  */
 export async function actingHiddenMeasurementTypes(
   tx: Prisma.TransactionClient,

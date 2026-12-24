@@ -11,7 +11,7 @@ import { apiSuccess, returnAllZodIssues } from "@/lib/api-response";
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import { readSourceComparison } from "@/lib/provenance/source-provenance";
-import { actingHiddenMeasurementTypes } from "@/lib/sharing/acting-domains";
+import { actingHiddenMeasurements } from "@/lib/sharing/acting-domains";
 import { sourceComparisonQuerySchema } from "@/lib/validations/source-provenance";
 
 export const dynamic = "force-dynamic";
@@ -32,9 +32,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
   const result = await readSourceComparison({
     userId: user.id,
     ...parsed.data,
-    withheld: (await actingHiddenMeasurementTypes(prisma, grantId)).includes(
-      parsed.data.type,
-    ),
+    hidden: await actingHiddenMeasurements(prisma, grantId),
   });
   annotate({
     meta: {

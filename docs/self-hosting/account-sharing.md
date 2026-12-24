@@ -81,6 +81,11 @@ other person needs both sections, Readings and the one in the table. Before
 1.50.3 Readings alone opened them too; a grant written then follows the table
 as well, with nothing to change.
 
+The readiness HealthLog computes each night is stored among the readings too.
+It blends the mood with resting pulse, HRV and sleep, so only somebody who
+was given the entire record sees it. The recovery a device measured (WHOOP,
+Oura, Polar) is a reading and is shared with Readings.
+
 Aggregate surfaces (the dashboard overview, the health score, the daily
 digest, every insight) read across sections, so a grant naming sections
 never opens one. A figure derived from part of a record reads as a figure

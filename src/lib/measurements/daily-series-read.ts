@@ -24,6 +24,8 @@ import {
   weightedHourMeanSql,
 } from "@/lib/measurements/day-mean";
 import { HOURLY_MEAN_DAY_TYPES } from "@/lib/measurements/day-statistic";
+import { withoutReadinessSql } from "@/lib/measurements/computed-readiness";
+import { COMPUTED_READINESS } from "@/lib/sharing/scope";
 import { readTieredRollupSeries } from "@/lib/rollups/measurement-read-wmy";
 import {
   buildSourceRankCase,
@@ -78,6 +80,8 @@ export async function readDailySeries(opts: {
    * from another source on the days it did not write.
    */
   sourceEq?: MeasurementSource;
+  /** The caller's grant does not open the stored readiness. */
+  withoutReadiness?: boolean;
 }): Promise<DailySeriesRow[]> {
   const { userId, type, from, to, priorityJson, partOfDay, sourceEq } = opts;
   const cap = Math.min(opts.limit ?? BUCKET_CAP.daily, BUCKET_CAP.daily);
@@ -103,8 +107,11 @@ export async function readDailySeries(opts: {
     return readPartOfDaySeries({ ...opts, partOfDay, windowDaysFull, cap });
   }
   // The rollups hold the canonical pick across sources, so one source alone
-  // is folded live, weekly past the day cap like a part of the day.
-  if (sourceEq) {
+  // is folded live, weekly past the day cap like a part of the day. So is a
+  // recovery without the stored readiness, which that pick may have chosen.
+  const withoutReadiness =
+    opts.withoutReadiness && type === COMPUTED_READINESS.type;
+  if (sourceEq || withoutReadiness) {
     const weekly = windowDaysFull > cap;
     return readLiveBuckets({
       userId,
@@ -116,6 +123,7 @@ export async function readDailySeries(opts: {
       grain: weekly ? "weekly" : "daily",
       timeZone: opts.timeZone ?? (await resolveUserTimezone(userId)),
       sourceEq,
+      withoutReadiness,
     });
   }
   if (windowDaysFull > cap) {
@@ -369,6 +377,8 @@ export async function readLiveBuckets(opts: {
   type: MeasurementType | null;
   /** Kinds the multi-type form leaves out (bound as parameters). */
   excludeTypes?: readonly MeasurementType[];
+  /** Leaves the stored readiness out (`COMPUTED_READINESS`). */
+  withoutReadiness?: boolean;
   from: Date;
   to: Date;
   cap: number;
@@ -482,6 +492,7 @@ export async function readLiveBuckets(opts: {
         AND m."deleted_at" IS NULL
         ${typeFilter}
         ${sourceFilter}
+        ${withoutReadinessSql(opts.withoutReadiness)}
         ${clock.filter}
         AND ${oneExternalWriterPerHourSql({
           alias: "m",

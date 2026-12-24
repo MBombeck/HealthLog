@@ -724,7 +724,7 @@ export const SHARING_NOT_PERMITTED_DESCRIPTION =
  * sentence for the reason the refusals above are one.
  */
 export const SHARED_KINDS_DESCRIPTION =
-  "Under a grant over some sections, the kinds of measurement that belong to another section are answered as if the record held none, unless the grant opens that section too: `PHQ9_SCORE`, `GAD7_SCORE`, `WHO5_SCORE`, `SCI_SCORE`, `STATE_OF_MIND_VALENCE` and `MINDFUL_MINUTES` belong to `mind`, `MENOPAUSAL_STATE` and `BLEEDING_AFTER_MENOPAUSE` to `cycle`.";
+  "Under a grant over some sections, the kinds of measurement that belong to another section are answered as if the record held none, unless the grant opens that section too: `PHQ9_SCORE`, `GAD7_SCORE`, `WHO5_SCORE`, `SCI_SCORE`, `STATE_OF_MIND_VALENCE` and `MINDFUL_MINUTES` belong to `mind`, `MENOPAUSAL_STATE` and `BLEEDING_AFTER_MENOPAUSE` to `cycle`. HealthLog's own stored readiness (`RECOVERY_SCORE` with the source `COMPUTED`) blends in the mood and is answered the same way unless the grant covers the whole record; a device's `RECOVERY_SCORE` is a reading.";
 
 /**
  * The 403 above, optionally sharing the status with the reasons a route already

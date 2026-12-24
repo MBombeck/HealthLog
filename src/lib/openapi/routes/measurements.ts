@@ -1361,7 +1361,7 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Measurements"],
       summary: "Measurement detail",
       description:
-        "Single stored row, scoped to the caller. A row owned by another user surfaces as 404 (existence channel sealed), and so does a row of a kind that belongs to a section the caller's grant does not open.",
+        "Single stored row, scoped to the caller. A row owned by another user surfaces as 404 (existence channel sealed), and so does a row the caller's grant does not open: a kind of another section, or HealthLog's own stored readiness (`RECOVERY_SCORE` from `COMPUTED`) under a grant that does not cover the whole record.",
       requestParams: { path: z.object({ id: z.string() }) },
       responses: {
         ...recordRefusal(),

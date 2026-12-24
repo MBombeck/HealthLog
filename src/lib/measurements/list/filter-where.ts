@@ -8,15 +8,17 @@ import type {
   MeasurementType,
   Prisma,
 } from "@/generated/prisma/client";
+import type { HiddenMeasurements } from "@/lib/sharing/acting-domains";
+import { COMPUTED_READINESS } from "@/lib/sharing/scope";
 
 export interface MeasurementListFilter {
   type?: MeasurementType;
   /**
-   * Kinds the caller's grant does not open (`actingHiddenMeasurementTypes`),
-   * left out when no `type` is named; a query for one of them is answered
-   * before it gets here.
+   * What the caller's grant does not open (`actingHiddenMeasurements`). The
+   * kinds are left out when no `type` is named; a query for one of them is
+   * answered before it gets here.
    */
-  hiddenTypes?: readonly MeasurementType[];
+  hidden?: HiddenMeasurements;
   sourceEq?: MeasurementSource;
   from?: Date;
   to?: Date;
@@ -28,8 +30,8 @@ export function measurementFilterWhere(
   userId: string,
   filter: MeasurementListFilter,
 ) {
-  const { type, sourceEq, from, to, valueMin, valueMax } = filter;
-  const hiddenTypes = filter.hiddenTypes ?? [];
+  const { type, hidden, sourceEq, from, to, valueMin, valueMax } = filter;
+  const hiddenTypes = hidden?.types ?? [];
   return {
     userId,
     // Soft-deleted readings are invisible to every list / count / aggregate
@@ -40,6 +42,7 @@ export function measurementFilterWhere(
     ...(type
       ? { type }
       : hiddenTypes.length > 0 && { type: { notIn: [...hiddenTypes] } }),
+    ...(hidden?.readiness && { NOT: COMPUTED_READINESS }),
     // Management-list source filter. Distinct from the `source=rollup`
     // opt-in (which selects the rollup read tier); `sourceEq` narrows the
     // plain list to one ingest source.

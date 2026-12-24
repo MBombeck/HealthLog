@@ -28,7 +28,7 @@ import { apiSuccess } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
 import { prisma } from "@/lib/db";
 import { readSeriesBatch } from "@/lib/measurements/series-batch-read";
-import { actingHiddenMeasurementTypes } from "@/lib/sharing/acting-domains";
+import { actingHiddenMeasurements } from "@/lib/sharing/acting-domains";
 import {
   seriesBatchQuerySchema,
   SERIES_BATCH_MAX_TYPES,
@@ -47,16 +47,17 @@ export const GET = apiHandler(async (request: NextRequest) => {
 
   // A kind the grant does not open is not read, and its key answers `[]` like
   // a kind with no rows.
-  const hidden = await actingHiddenMeasurementTypes(prisma, grantId);
+  const hidden = await actingHiddenMeasurements(prisma, grantId);
 
   // Shared core: priority ladder once, `p-limit(4)` per-type fan-out, per-type
   // fault isolation to `[]`. The RSC dashboard prefetch calls the same
   // function so the two paths never drift.
   const { series, degradedTypes } = await readSeriesBatch(
     user.id,
-    types.filter((type) => !hidden.includes(type)),
+    types.filter((type) => !hidden.types.includes(type)),
     from,
     to,
+    hidden.readiness,
   );
   for (const type of types) series[type] ??= [];
 

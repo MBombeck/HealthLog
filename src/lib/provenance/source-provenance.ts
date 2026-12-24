@@ -25,6 +25,7 @@ import {
   oneExternalWriterPerHourText,
 } from "@/lib/analytics/source-rank-sql";
 import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
+import { isHiddenMeasurement } from "@/lib/measurements/computed-readiness";
 import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
@@ -33,6 +34,7 @@ import {
   getSourceLadder,
   parseSourcePriority,
 } from "@/lib/validations/source-priority";
+import type { HiddenMeasurements } from "@/lib/sharing/acting-domains";
 import { mean } from "@/lib/stats/central";
 
 /** The rank the CASE gives a source that is not on the type's ladder. */
@@ -203,6 +205,18 @@ async function readSourceDays(
   );
 }
 
+/** The rows the caller's grant opens: a hidden source is as if it never wrote. */
+function openRows<T extends RawSourceRow>(
+  type: MeasurementType,
+  rows: T[],
+  hidden: HiddenMeasurements | undefined,
+): T[] {
+  if (!hidden) return rows;
+  return rows.filter(
+    ({ source }) => !isHiddenMeasurement({ type, source }, hidden),
+  );
+}
+
 function dayValue(type: MeasurementType, row: RawSourceRow): number | null {
   if (type === "SLEEP_DURATION") return row.asleep;
   return dayAggregation(type) === "sum" ? row.total : row.mean;
@@ -264,16 +278,18 @@ export async function readDayProvenance(args: {
   userId: string;
   type: MeasurementType;
   date: string;
-  /** The caller's grant does not open this kind: answered without a source. */
-  withheld?: boolean;
+  /** What the caller's grant does not open: answered without that source. */
+  hidden?: HiddenMeasurements;
 }): Promise<DayProvenance> {
   const { userId, type, date } = args;
   const priorityJson = await loadUserSourcePriority(userId);
   const ladder = ladderFor(priorityJson, type);
   const { from, to } = utcDayBounds(date);
-  const raw = args.withheld
-    ? []
-    : await readSourceDays(userId, priorityJson, type, from, to);
+  const raw = openRows(
+    type,
+    await readSourceDays(userId, priorityJson, type, from, to),
+    args.hidden,
+  );
   const rows = raw.map((r) => toSourceRow(type, r));
   const { picked, pickReason, passes } = explainPick(ladder.ranked, rows);
   return {
@@ -400,21 +416,23 @@ export async function readSourceComparison(args: {
   to: string;
   a?: string | null;
   b?: string | null;
-  /** The caller's grant does not open this kind: answered without a source. */
-  withheld?: boolean;
+  /** What the caller's grant does not open: answered without that source. */
+  hidden?: HiddenMeasurements;
 }): Promise<SourceComparison> {
   const { userId, type, from, to } = args;
   const priorityJson = await loadUserSourcePriority(userId);
   const ladder = ladderFor(priorityJson, type);
-  const raw = args.withheld
-    ? []
-    : await readSourceDays(
-        userId,
-        priorityJson,
-        type,
-        utcDayBounds(from).from,
-        utcDayBounds(to).to,
-      );
+  const raw = openRows(
+    type,
+    await readSourceDays(
+      userId,
+      priorityJson,
+      type,
+      utcDayBounds(from).from,
+      utcDayBounds(to).to,
+    ),
+    args.hidden,
+  );
   return buildComparison({
     type,
     from,

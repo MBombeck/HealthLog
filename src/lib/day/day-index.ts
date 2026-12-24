@@ -68,6 +68,8 @@ interface IndexFrame {
   marks: DayMarks;
   /** {@link DayAccess.hiddenTypes}, for the check-ups that watch one. */
   hiddenTypes: readonly MeasurementTypeValue[];
+  /** The scores are not shared, and the stored readiness with them. */
+  withoutReadiness: boolean;
 }
 
 /** Mark every instant's local day. */
@@ -101,6 +103,7 @@ async function measurementDays(
     to: frame.end,
     tz: frame.tz,
     shiftHours,
+    withoutReadiness: frame.withoutReadiness,
   });
   for (const day of days) mark(frame.marks, day, section, frame.from, frame.to);
 }
@@ -458,6 +461,7 @@ export async function loadDayIndex(args: {
     end: startOfLocalDayKey(shiftDateKey(to, 1), tz),
     marks: new Map(),
     hiddenTypes: access.hiddenTypes,
+    withoutReadiness: !access.readable.has("scores"),
   };
   const visible = (type: MeasurementTypeValue) =>
     dayReadingVisible(type, access);
