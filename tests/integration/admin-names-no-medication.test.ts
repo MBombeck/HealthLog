@@ -61,7 +61,7 @@ beforeEach(async () => {
   cookieJar.clear();
   headerJar.clear();
   await prisma.appSettings.create({
-    data: { id: "singleton", apiEnabled: true, mfaRequiredForAdmins: false },
+    data: { id: "singleton", apiGlobal: true, mfaRequiredForAdmins: false },
   });
   for (const [id, role] of [
     ["the-owner", "USER"],

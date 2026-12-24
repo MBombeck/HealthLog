@@ -61,9 +61,11 @@ beforeEach(async () => {
       locale: "en",
       devices: {
         create: {
+          platform: "ios",
           token: "phone",
           bundleId: "test",
           apnsToken: "ab".repeat(32),
+          apnsEnvironment: "sandbox",
         },
       },
       notificationChannels: {
