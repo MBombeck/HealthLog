@@ -296,8 +296,6 @@ function PhaseConfigForm({
               <NumberInput
                 id={inputId}
                 whole
-                min={0}
-                max={1440}
                 value={cfg[key].value}
                 onValue={(value) => {
                   if (value !== null) patch(key, { value });

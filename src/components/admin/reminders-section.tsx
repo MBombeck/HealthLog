@@ -85,8 +85,6 @@ export function RemindersSection() {
                 id="admin-reminder-late"
                 whole
                 enterKeyHint="next"
-                min={15}
-                max={480}
                 value={
                   reminderLateDraft ?? settings?.reminderLateMinutes ?? 120
                 }
@@ -106,8 +104,6 @@ export function RemindersSection() {
                 id="admin-reminder-missed"
                 whole
                 enterKeyHint="done"
-                min={30}
-                max={720}
                 value={
                   reminderMissedDraft ?? settings?.reminderMissedMinutes ?? 240
                 }

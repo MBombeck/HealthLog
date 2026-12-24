@@ -22,6 +22,11 @@ import {
  * unless the form asks through `onUnreadable`. Leaving the field puts the
  * committed number back; a form that took the unreadable text as `NaN` keeps
  * it on screen beside its error.
+ *
+ * Give a range only where the field may put the old number back by itself. A
+ * form with a Save beside the field leaves it out and lets the save refuse the
+ * number: otherwise "1000" typed under a limit of 480 is saved as the 100 it
+ * passed through, or as the old number, and reported as done.
  */
 export function NumberInput({
   value,

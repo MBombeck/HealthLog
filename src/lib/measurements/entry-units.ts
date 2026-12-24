@@ -100,11 +100,11 @@ export function parseDecimalEntry(
     text = text.replace(/\s/g, "");
   }
   if (/\s/.test(text)) return null;
+  // A leading zero never opens a group, so this is a decimal in every language.
+  if (/^[+-]?0?[.,]\d+$/.test(text)) return Number(text.replace(",", "."));
   if (whole && /^[+-]?\d{1,3}([.,])\d{3}(?:\1\d{3})*$/.test(text)) {
     return Number(text.replace(/[.,]/g, ""));
   }
-  // A leading zero never opens a group, so this is a decimal in every language.
-  if (/^[+-]?0?[.,]\d+$/.test(text)) return Number(text.replace(",", "."));
   const read = parseLocaleNumber(text, decimalMark(locale));
   return read.ok ? read.value : null;
 }

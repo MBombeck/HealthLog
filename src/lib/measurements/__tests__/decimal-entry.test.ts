@@ -43,6 +43,8 @@ describe("parseDecimalEntry", () => {
     for (const locale of ["de", "en"] as const) {
       expect(parseDecimalEntry("10.000", locale, { whole: true })).toBe(10_000);
       expect(parseDecimalEntry("10,000", locale, { whole: true })).toBe(10_000);
+      // A leading zero groups nothing, here as little as elsewhere.
+      expect(parseDecimalEntry("0.450", locale, { whole: true })).toBe(0.45);
     }
   });
 

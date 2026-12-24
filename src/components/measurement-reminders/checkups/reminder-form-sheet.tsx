@@ -257,8 +257,6 @@ function CadenceFields({
           <NumberInput
             id="vorsorge-custom-interval"
             whole
-            min={1}
-            max={3650}
             value={form.customIntervalDays}
             onValue={(days) => {
               if (days !== null) {
