@@ -141,8 +141,9 @@ export interface LowStockEvaluation {
    */
   expiredUnits: number;
   /**
-   * Taken only as needed: no schedule consumes on a cadence, and at least
-   * one is PRN. Such a medication warns on the dose floor, not on days.
+   * Taken only as needed: the medication says so (it then has no schedule at
+   * all), or its schedules are PRN and none consumes on a cadence. Such a
+   * medication warns on the dose floor, not on days.
    */
   asNeeded: boolean;
 }
@@ -157,6 +158,8 @@ export function evaluateMedicationRunway(
   items: readonly SupplyItem[],
   unitsPerDose: number,
   schedules: RunwaySchedule[],
+  /** `Medication.asNeeded`: such a medication carries no schedule row. */
+  asNeeded: boolean,
 ): LowStockEvaluation {
   // v1.37.19 — divide the pool by the schedule-weighted average units per
   // dose, so a per-slot medication's doses/runway match the wire figures.
@@ -187,7 +190,8 @@ export function evaluateMedicationRunway(
       dosesRemaining: supply.dosesRemaining,
       unitsRemaining: supply.unitsRemaining,
       expiredUnits: supply.expiredUnits,
-      asNeeded: schedules.some((sched) => sched.scheduleType === "PRN"),
+      asNeeded:
+        asNeeded || schedules.some((sched) => sched.scheduleType === "PRN"),
     };
   }
   const runwayDays = runwayDaysFromDoses(supply.dosesRemaining, schedules) ?? 0;
@@ -439,6 +443,7 @@ export async function runMedicationLowStockTick(
         select: {
           id: true,
           name: true,
+          asNeeded: true,
           unitsPerDose: true,
           // v1.17.0 — per-medication reorder lead override (null =
           // inherit the user-level default).
@@ -496,6 +501,7 @@ export async function runMedicationLowStockTick(
           })),
           Number(med.unitsPerDose),
           runwaySchedules,
+          med.asNeeded,
         );
 
         // v1.17.0 — effective reorder lead (per-med override beats the
