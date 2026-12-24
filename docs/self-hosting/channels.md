@@ -53,8 +53,8 @@ and change again before the minor ships. Three things hold all the same:
 - **Migrations are never edited.** Once a migration is merged into a release
   branch or `main`, it is not changed, renamed or deleted; CI refuses that
   (`docs/contributing/release-policy.md`, "Migrations"). A database a nightly
-  migrated therefore moves on to the next nightly and to the release without
-  a checksum error.
+  migrated therefore moves on to the next nightly and to the release with
+  the same schema as every other install.
 
 ### Before you switch
 

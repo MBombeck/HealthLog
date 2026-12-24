@@ -72,6 +72,14 @@ echo "ENCRYPTION_KEY=$(openssl rand -hex 32)"       >> .env
 echo "API_TOKEN_HMAC_KEY=$(openssl rand -hex 32)"   >> .env
 ```
 
+If you will open HealthLog over plain `http://` in your network (a NAS, a
+home server without TLS), add one line more, or the browser drops the
+sign-in cookie and the first page says so:
+
+```bash
+echo "SESSION_COOKIE_SECURE=false" >> .env
+```
+
 | Variable             | Purpose                                                                                | Rotation cost                                                                                                        |
 | -------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `POSTGRES_PASSWORD`  | Bundled Postgres password — used by both the `db` service and `DATABASE_URL`           | Database restart + connection-string update                                                                          |
@@ -128,7 +136,7 @@ Compose starts two services and one short-lived step:
   to the PostgreSQL client major in the image (19 today); the app refuses a
   newer one, see
   [the highest supported major](../ops/postgres-major-upgrade.md#the-highest-server-major-this-image-supports).
-- `app` — HealthLog itself, listening on `localhost:3000`. The image
+- `app` — HealthLog itself, on port 3000 of the host. The image
   runs `prisma migrate deploy` on boot so the schema lands
   automatically; subsequent restarts no-op when the database is
   already current.
@@ -139,9 +147,10 @@ banner, the instance is live.
 
 ## 4. Create the first user
 
-Open `http://localhost:3000` in a browser. The first account becomes the
-admin, so a fresh instance first asks for its **setup token**: the app
-prints it to its log at every start while no account exists.
+Open `http://localhost:3000`, or `http://<host>:3000` from another
+machine. The first account becomes the admin, so a fresh instance first
+asks for its **setup token**: the app prints it to its log at every start
+while no account exists.
 
 ```bash
 docker compose logs app | grep "\[setup\]"
@@ -151,9 +160,12 @@ Paste the `hlu_…` token, then register with a username, email and password
 (or sign in with single sign-on, if configured). To choose the token
 yourself, set `SETUP_TOKEN` (at least 32 characters) before the first
 start; the log then names the variable instead of printing a token. Once
-the first account exists the token opens nothing. Every later
-registration creates a regular user; close open registration in the admin
-settings once everyone has an account (invites work either way).
+the first account exists the token opens nothing.
+
+Creating that account closes open registration: from then on only people
+you invite can create one, until you open it in the setup's Sign-ups step
+or under Admin, General. A server claimed through single sign-on keeps its
+setting, because there the identity provider decides who may sign in.
 
 The admin account is asked to add a second factor (an authenticator app,
 a security key or a passkey) within 14 days; after that it can only be
@@ -162,30 +174,28 @@ used to add one. See [Require a second factor](../ops/mfa-enforcement.md).
 After the first user lands, two short setups are offered. Neither is
 forced, every step can be skipped, and everything stays changeable later.
 
-**The server setup** (for the admin, at `/onboarding/server`). The welcome
-screen of your own setup, its last screen and a notice on the admin start
-page all point at it; you can run it before your own setup or after it.
-Five steps, each one the admin cards you would otherwise find under
-`/admin`, put in an order:
+**The server setup** (for the admin, at `/onboarding/server`). It comes
+first, right after the account. Each step asks one thing and every step can
+be left for later:
 
-1. **Accounts.** Whether people may sign up on their own (invite links work
-   either way), whether every account needs a second factor, and whether
-   single sign-on (OIDC) is configured in the environment.
-2. **Notifications.** Which channels people may use, whether email (SMTP)
-   is configured and which variables are missing, whether Telegram replies
-   work, and the push relay for the App Store app, which stays off unless
-   you answer yes when the server asks (once, for the whole server).
-3. **AI.** Off, people's own keys, this server's key, or a local model, and
+1. **Account.** A second factor for the admin: a passkey, or an
+   authenticator app. Over plain `http://` only the app works; browsers
+   offer passkeys on `https://` and on localhost.
+2. **Sign-ups.** Who may create an account: only people you invite, or
+   anybody who opens the page.
+3. **Notifications.** Whether the push relay for the App Store iPhone app
+   is used. It stays off unless you say yes.
+4. **AI.** Off, people's own keys, this server's key, or a local model, and
    what leaves the server in each case.
-4. **Privacy.** How sign-in locations are looked up (the local GeoLite2
-   databases, an online service, or off), and the analytics and error
-   reporting switches.
-5. **Setup check.** A read-only list: encryption keys loaded, the
-   `SESSION_COOKIE_SECURE` setting against how you reached the page, the
-   nightly database dump, and `NEXT_PUBLIC_APP_URL` against the address you
-   used. It stays under Admin, System status, where the setup can be opened
-   again. Keep a copy of your encryption keys somewhere other than the
-   server; the recovery kit on the same step walks you through it.
+5. **Data.** How long heart rate and the other dense readings are kept
+   sample by sample before each hour becomes one mean.
+6. **Recovery kit.** Your encryption keys, to keep somewhere other than the
+   server.
+
+Under Admin, System status, the setup check lists what is worth a look on
+the first day: `NEXT_PUBLIC_APP_URL` against the address you used, the
+`SESSION_COOKIE_SECURE` setting against how you reached the page, the
+encryption keys and the nightly database dump.
 
 An instance that already had accounts when it was updated to 1.49 counts
 the server setup as done and does not offer it. A demo deploy
@@ -213,13 +223,10 @@ Then:
 - Open `/measurements` and add a weight or blood pressure to confirm
   the data path is wired end-to-end.
 
-> **Close public registration if you expose the instance to the
-> internet.** Registration stays **open** after the first admin so you
-> can invite the rest of your household — but on a publicly reachable
-> host that means strangers can still sign up. Once everyone who needs
-> an account has one, turn it off in **`/admin` > registration toggle**
-> (or keep it open and hand out invite links instead). The admin
-> settings show a reminder underneath the toggle while registration is
+> **Keep registration closed on a public host.** If you opened it so your
+> household could sign up, close it again under Admin, General once everybody
+> has an account; an invitation works either way. The settings show a
+> reminder while it is open. A server set up before 1.50 may still have it
 > open.
 
 > **No email is configured out of the box** — a deliberate first-boot
@@ -228,6 +235,12 @@ Then:
 > you are the sole admin, **save your password in a manager now**: a
 > locked-out solo admin with no SMTP recovers only via the CLI script in
 > `docs/ops/password-reset.md`.
+
+> **Nightly work runs on Berlin time.** The database dump and the nightly
+> calculations are scheduled in `Europe/Berlin`, whatever the host's or a
+> person's time zone. In America that is the evening before, in
+> Asia and Oceania the day, so figures computed overnight appear later there.
+> Reminders and days follow each person's own time zone.
 
 ## 5. Point the instance at a public hostname
 
@@ -240,10 +253,9 @@ NEXT_PUBLIC_APP_URL="https://your-instance.example.com"
 APP_URL="https://your-instance.example.com"
 ```
 
-Both vars must match. `NEXT_PUBLIC_APP_URL` lands in the client bundle
-at build time and drives every absolute URL the UI emits (OAuth
-redirects, share links, manifest icons). `APP_URL` is the server-side
-mirror used by background jobs that have no request context.
+Set both to the same address, the one people open. Sign-in with single
+sign-on, OAuth redirects, invitations, passkeys and the links in
+notifications are built from them.
 
 Restart the app container after editing:
 
@@ -255,9 +267,10 @@ The pre-built image reads both values at startup; no rebuild needed.
 
 ## 6. Pick a reverse-proxy
 
-The bundled stack exposes plain HTTP on `localhost:3000`. Production
-deployments terminate TLS in front of the container. The
-`docs/self-hosting/reverse-proxy.md` guide carries copy-paste
+The bundled stack answers plain HTTP on port 3000 of every network the
+host is on. Production deployments terminate TLS in front of the container
+and [bind that port to the host](reverse-proxy.md#keep-port-3000-to-the-host).
+The `docs/self-hosting/reverse-proxy.md` guide carries copy-paste
 configurations for Caddy, Traefik, Nginx Proxy Manager, Coolify, and
 bare Nginx — including the `X-Forwarded-For` chain shape that the
 rate-limiter trusts and the `TRUST_PROXY_HOPS` env var that pins how
@@ -294,10 +307,9 @@ many hops to read back.
   Postgres healthcheck races the migration on slow disks. Run
   `docker compose restart app` once the database has stabilised —
   migrations are idempotent.
-- **First-user registration shows "registration disabled".** The
-  bundled image ships with registration enabled; the toggle lives in
-  `app_settings.singleton.registrationEnabled`. The admin panel can
-  flip it back if a previous owner closed it.
+- **Somebody else gets "Registration is disabled".** Only invited people
+  can create an account until you open registration. Send an invitation
+  (Admin, Users), or open it under Admin, General.
 - **Service unreachable on `localhost:3000`.** Check `docker compose
 ps` — the `app` healthcheck polls `/api/health` every 30 seconds
   (it returns 503 while the database or worker is down) and will mark

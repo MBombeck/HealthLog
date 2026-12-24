@@ -510,8 +510,8 @@ export const MIGRATIONS_DIR = "prisma/migrations/";
 /**
  * A merged migration is never edited, renamed or deleted; only new files
  * may appear. A database that ran a nightly of `release/vX.Y.0`, or an
- * `:edge` of `main`, has applied the branch's migrations already, and Prisma
- * refuses to start against a migration whose checksum changed since.
+ * `:edge` of `main`, has applied the branch's migrations already, and an
+ * edit to one of them never reaches it.
  *
  * @param {string} nameStatus  `git diff --name-status --no-renames` output
  * @returns {string[]} one line per offending change
@@ -1152,7 +1152,7 @@ export function main(
     );
     for (const edit of edits) {
       error(
-        `::error::${edit}. A merged migration is never changed: a database on :edge or :nightly has applied it, and Prisma refuses to start when its checksum differs. Add a new migration instead.`,
+        `::error::${edit}. A merged migration is never changed: a database on :edge or :nightly has applied it and would never receive the change. Add a new migration instead.`,
       );
     }
     if (edits.length > 0) return 1;

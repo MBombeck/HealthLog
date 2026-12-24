@@ -220,7 +220,7 @@ Once the table tips into the "0 headroom" row, every other client of
 the same Postgres — `psql` sessions, ad-hoc backups, the Prisma CLI
 during a migration deploy — will get `FATAL: sorry, too many clients
 already`. Either raise `max_connections` on the Postgres side, lower
-`DATABASE_POOL_MAX`, or front the database with PgBouncer in
+`DB_CONNECTION_LIMIT`, or front the database with PgBouncer in
 transaction-pooling mode.
 
 The app sets its statement timeout, `work_mem` and `TimeZone=UTC` on every
@@ -322,7 +322,8 @@ turns the limit off).
   hands the remaining years to a follow-up job. The readers that fall back to
   the raw readings while that tier is incomplete are fast again once it has
   finished.
-- Heart rate older than 90 days is folded into one mean per hour, for Apple
+- Heart rate older than a set window, 90 days unless changed, is folded into one
+  mean per hour, for Apple
   Health, Health Connect, Google Health, Oura and Garmin alike (Garmin's SpO2
   and overnight HRV readings too). Admin, System status sets how long raw
   samples stay (90, 180 or 365 days) or switches the fold off; a new install

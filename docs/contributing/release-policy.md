@@ -60,8 +60,8 @@ A migration merged into `main` or a `release/vX.Y.0` branch is never changed
 again: not edited, not renamed, not renumbered, not deleted. Only new files
 appear under `prisma/migrations/`. An `:edge` host has applied every
 migration on `main` and a `:nightly` host every one on the release branch,
-and Prisma refuses to start when a migration it ran has a different checksum
-now. A mistake in a merged migration is corrected by a new migration.
+and a change to a migration that already ran never reaches those databases:
+the start applies what is new and passes over the rest. A mistake in a merged migration is corrected by a new migration.
 `.github/workflows/migration-immutability.yml` fails any push or pull request
 to `main` or `release/**` that changes an existing file there
 (`node scripts/release-policy.mjs migrations`).
