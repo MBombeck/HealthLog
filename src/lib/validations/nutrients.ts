@@ -99,10 +99,98 @@ export const nutrientBatchResponseSchema = z
       "Always 200 when the envelope parses; per-entry failures surface as skipped entries, never a batch failure.",
   });
 
+/**
+ * The longest window a nutrient read takes: the "All" range (about ten
+ * years, the chart standard's `ALL_RANGE_DAYS`).
+ */
+export const NUTRIENT_MAX_WINDOW_DAYS = 3650;
+
 /** `GET /api/nutrients` query — window size in days, default 14. */
 export const nutrientOverviewQuerySchema = z.object({
-  days: z.coerce.number().int().min(1).max(365).default(14),
+  days: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(NUTRIENT_MAX_WINDOW_DAYS)
+    .default(14),
 });
+
+/** What the finished days of a window add up to. */
+export const nutrientPeriodSummarySchema = z
+  .object({
+    mean: z
+      .number()
+      .nullable()
+      .describe(
+        "Mean per logged day; null without one. Missing days never count as zero.",
+      ),
+    loggedDays: z.number().int().min(0),
+    coverageDays: z
+      .number()
+      .int()
+      .min(0)
+      .describe(
+        "The days the code could have been logged on: days with energy logged or the code itself; for water, caffeine and alcohol every day from the code's first logged day in the window.",
+      ),
+    percent: z
+      .number()
+      .int()
+      .nullable()
+      .describe(
+        "Rounded share of the mean in `effectiveTarget` when that is an amount to reach; null below seven logged days, for a limit, or without a target.",
+      ),
+    percentOf: z.enum(["personal", "reference"]).nullable(),
+    daysAboveLimit: z
+      .number()
+      .int()
+      .nullable()
+      .describe(
+        "Logged days above `effectiveTarget` when that is a limit (sodium, caffeine, or a limit the person set); null otherwise.",
+      ),
+    daysAboveUpperLimit: z
+      .number()
+      .int()
+      .nullable()
+      .describe("Logged days above the upper intake level; null without one."),
+    daysWithIntake: z
+      .number()
+      .int()
+      .describe("Logged days with an amount above zero."),
+  })
+  .meta({
+    id: "NutrientPeriodSummary",
+    description:
+      "The window's finished days (today is still running and stays out), summarised by the server so every client shows the same numbers. A day without a row is missing, never zero intake; a logged zero counts.",
+  });
+
+/** The line a series is measured against. */
+export const effectiveNutrientTargetSchema = z
+  .object({
+    value: z.number(),
+    origin: z.enum(["personal", "reference"]),
+    direction: z.enum(["target", "limit"]),
+  })
+  .meta({
+    id: "EffectiveNutrientTarget",
+    description:
+      "The person's own target if set, else the dietary reference (an upper-guidance reference reads as `limit`). Null when neither exists. Clients draw and compare against this and never rank the two themselves.",
+  });
+
+/** The energy shares of the macronutrients. */
+export const nutrientEnergySharesSchema = z
+  .object({
+    days: z.number().int().min(1),
+    carbohydrates: z.number().int(),
+    fat: z.number().int(),
+    protein: z.number().int(),
+    alcohol: z.number().int().nullable(),
+    proteinPerKg: z.number().nullable(),
+  })
+  .meta({
+    id: "NutrientEnergyShares",
+    description:
+      "Percent of energy from carbohydrates, fat, protein and alcohol (4, 4, 9 and 7 kcal per gram) over the window's finished days that log all three macronutrients; `alcohol` is null when none was logged on those days. `proteinPerKg` is the mean protein per kilogram of the latest weight, null without one. EFSA ranges: carbohydrates 45 to 60 %, fat 20 to 35 %, protein 0.83 g/kg.",
+  });
 
 /**
  * v1.43 — the tolerable upper intake level of a nutrient (EFSA), applied by
@@ -170,8 +258,28 @@ export const nutrientOverviewSchema = z
           .describe(
             "v1.43 — whether the latest day is above the upper limit; null without one.",
           ),
+        summary: nutrientPeriodSummarySchema
+          .optional()
+          .describe("v1.51 — the window's finished days, summarised."),
+        effectiveTarget: effectiveNutrientTargetSchema
+          .nullable()
+          .optional()
+          .describe("v1.51 — the line the summary is measured against."),
       }),
     ),
+    energyShares: nutrientEnergySharesSchema
+      .nullable()
+      .optional()
+      .describe(
+        "v1.51 — the energy shares of the macronutrients over the window; null without a day logging all three.",
+      ),
+    firstDay: z
+      .string()
+      .nullable()
+      .optional()
+      .describe(
+        "v1.51 — the first day the record holds any nutrient, or null.",
+      ),
     lastAttempt: z
       .object({
         at: isoDateTime(),
@@ -246,7 +354,12 @@ export const nutrientPersonalTargetSchema = z
 /** `GET /api/nutrients/daily` query — one nutrient's day-bucketed series. */
 export const nutrientDailyQuerySchema = z.object({
   nutrient: nutrientCodeEnum,
-  days: z.coerce.number().int().min(1).max(90).default(30),
+  days: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(NUTRIENT_MAX_WINDOW_DAYS)
+    .default(30),
 });
 
 /** `GET /api/nutrients/energy-balance?days=N`. */
@@ -337,6 +450,16 @@ export const nutrientDailySeriesSchema = z
           .describe(
             "v1.43 — whether the day is above the upper limit; null without one.",
           ),
+        logged: z
+          .boolean()
+          .optional()
+          .describe(
+            "v1.51 — whether the day holds a recorded amount. False is a missing day (its `amount` 0 is a placeholder, not intake); a logged zero is true.",
+          ),
+        partial: z
+          .boolean()
+          .optional()
+          .describe("v1.51 — today, still running: outside `summary`."),
       }),
     ),
     reference: resolvedNutrientReferenceSchema.nullable(),
@@ -350,9 +473,23 @@ export const nutrientDailySeriesSchema = z
       .nullable()
       .optional()
       .describe("v1.43 — the nutrient's upper intake level, or null."),
+    effectiveTarget: effectiveNutrientTargetSchema
+      .nullable()
+      .optional()
+      .describe("v1.51 — the line the series is measured against."),
+    summary: nutrientPeriodSummarySchema
+      .optional()
+      .describe("v1.51 — the window's finished days, summarised."),
+    firstDay: z
+      .string()
+      .nullable()
+      .optional()
+      .describe(
+        "v1.51 — the first day the record holds any nutrient, or null.",
+      ),
   })
   .meta({
     id: "NutrientDailySeries",
     description:
-      "Dense day-bucketed series (one entry per day in the window, 0 for a day with no data). A day's amount is the largest of the day-total sources plus the additive ones (see NutrientAmountBySource). Carries the dietary reference resolved against the caller's profile sex (null when sex is unknown on the profile or the nutrient has none) and the user's own target, if set.",
+      "Dense day-bucketed series (one entry per day in the window, 0 and `logged: false` for a day with no data; a window above 90 days starts at `firstDay`). A day's amount is the largest of the day-total sources plus the additive ones (see NutrientAmountBySource). Carries the dietary reference resolved against the caller's profile sex (null when sex is unknown on the profile or the nutrient has none) and the user's own target, if set.",
   });

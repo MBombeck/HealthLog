@@ -20,7 +20,10 @@ import { binaryReferenceSex } from "@/lib/profile/sex";
 import { getBpTargets, type BpTargets } from "./bp-targets";
 import { ageInYears } from "@/lib/tz/date-only";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
-import { getPersonalizedPulseTarget } from "./pulse-targets";
+import {
+  getPersonalizedPulseTarget,
+  type PersonalizedPulseTarget,
+} from "./pulse-targets";
 import {
   buildWeightRangeFromHeight,
   getBodyFatTargetRange,
@@ -419,6 +422,25 @@ export function resolvePulseTargetOverride(
 ): TrafficRange | null {
   const own = resolveThresholdOverride(thresholdsJson, "PULSE");
   return own ? getEffectiveRange("PULSE", profile, { PULSE: own }).range : null;
+}
+
+/**
+ * The resting-pulse band a resting day is judged against: the person's own
+ * band labelled Custom, else the age and sex default. The pulse assessment,
+ * the targets card and the pulse badges all judge a resting day by it
+ * (`isRestingPulseInTarget`).
+ */
+export function resolveRestingPulseTarget(
+  profile: UserProfileForRange,
+  thresholdsJson: unknown,
+): PersonalizedPulseTarget {
+  const own = resolvePulseTargetOverride(profile, thresholdsJson);
+  return own
+    ? { ...own, source: "Custom" }
+    : getPersonalizedPulseTarget(
+        ageInYears(profile.dateOfBirth, profileTimezone(profile)),
+        binaryReferenceSex(profile.gender),
+      );
 }
 
 /**

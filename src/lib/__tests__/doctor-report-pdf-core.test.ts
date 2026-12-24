@@ -1258,6 +1258,7 @@ describe("doctor report — the user's date order", () => {
               antigenSlug: null,
               vaccineName: "Influenza",
               lotNumber: null,
+              lotExpiresOn: null,
               site: null,
               practitionerName: null,
               series: [],

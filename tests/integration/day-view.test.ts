@@ -1885,3 +1885,99 @@ describe("performance smoke", () => {
     expect(elapsed).toBeLessThan(1000);
   });
 });
+
+describe("weather", () => {
+  async function seedWeather(userId: string, date: string) {
+    await getPrismaClient().environmentContext.create({
+      data: {
+        userId,
+        date,
+        source: "HOME",
+        tempMin: 21.4,
+        tempMax: 30.2,
+        precipSum: 4.2499,
+        pressureDelta: 7.34,
+        eaqiMax: 85,
+        pollenBirchMax: 150,
+        pollenGrassMax: 10,
+        aqFetchedAt: new Date("2026-07-11T01:00:00.000Z"),
+      },
+    });
+  }
+
+  it("shows the stored row of that day, flags resolved, and nothing on a day without one", async () => {
+    const owner = await makeUser("wx", { environment: true });
+    await seedWeather(owner.id, "2026-07-10");
+    await signIn(owner.id);
+
+    const day = await json<Day>(await getDay("2026-07-10"));
+    expect(day.weather).toEqual({
+      temperature: { unit: "celsius", min: 21.4, max: 30.2 },
+      precipitation: { unit: "mm", total: 4.2 },
+      pressureSwingHpa: 7.3,
+      // A lone night has no reference at its place yet, so it is not a warm
+      // night (the place rule; the hot-night tests cover a flagged one).
+      flags: { hotNight: false, veryPoorAir: true, highPollen: ["birch"] },
+    });
+
+    const empty = await json<Day>(await getDay("2026-07-11"));
+    expect(empty.weather).toBeUndefined();
+  });
+
+  it("follows the account's unit preference", async () => {
+    const owner = await makeUser("wx-imp", { environment: true });
+    await getPrismaClient().user.update({
+      where: { id: owner.id },
+      data: { unitPreference: "imperial" },
+    });
+    await seedWeather(owner.id, "2026-07-10");
+    await signIn(owner.id);
+    const day = await json<Day>(await getDay("2026-07-10"));
+    expect(day.weather?.temperature).toEqual({
+      unit: "fahrenheit",
+      min: 70.5,
+      max: 86.4,
+    });
+    expect(day.weather?.precipitation).toEqual({ unit: "in", total: 0.17 });
+  });
+
+  it("raises no air flag while air quality is off for the account", async () => {
+    const owner = await makeUser("wx-noair", { environment: true });
+    await getPrismaClient().user.update({
+      where: { id: owner.id },
+      data: { environmentAirQualityEnabled: false },
+    });
+    await seedWeather(owner.id, "2026-07-10");
+    await signIn(owner.id);
+    const day = await json<Day>(await getDay("2026-07-10"));
+    expect(day.weather?.flags).toEqual({
+      hotNight: false,
+      veryPoorAir: false,
+      highPollen: [],
+    });
+  });
+
+  it("never shows another account's row", async () => {
+    const other = await makeUser("wx-other", { environment: true });
+    await seedWeather(other.id, "2026-07-10");
+    const reader = await makeUser("wx-reader", { environment: true });
+    await signIn(reader.id);
+    const day = await json<Day>(await getDay("2026-07-10"));
+    expect(day.weather).toBeUndefined();
+  });
+
+  it("keeps the row from a delegate and from a switched-off module", async () => {
+    const owner = await makeUser("wx-share", { environment: true });
+    await seedWeather(owner.id, "2026-07-10");
+    const delegate = await makeUser("wx-delegate", { environment: true });
+    await shareWith(owner.id, delegate.id, null);
+    const shared = await json<Day>(await getDay("2026-07-10"));
+    expect(shared.weather).toBeUndefined();
+
+    const off = await makeUser("wx-off", { environment: false });
+    await seedWeather(off.id, "2026-07-10");
+    await signIn(off.id);
+    const day = await json<Day>(await getDay("2026-07-10"));
+    expect(day.weather).toBeUndefined();
+  });
+});

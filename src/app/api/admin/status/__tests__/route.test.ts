@@ -12,6 +12,10 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
+vi.mock("@/lib/telegram-webhook-state", () => ({
+  sendOnlyTelegramReasons: vi.fn(),
+}));
+
 vi.mock("@/lib/api-handler", async () => {
   const actual =
     await vi.importActual<typeof import("@/lib/api-handler")>(
@@ -85,6 +89,7 @@ import { prisma } from "@/lib/db";
 import { requireAdmin, HttpError } from "@/lib/api-handler";
 import { readFailingQueues } from "@/lib/jobs/job-failures";
 import { readGoneHolds } from "@/lib/notifications/gone-registrations";
+import { sendOnlyTelegramReasons } from "@/lib/telegram-webhook-state";
 
 const ADMIN_CTX = {
   authMethod: "cookie" as const,
@@ -106,6 +111,7 @@ beforeEach(() => {
   vi.mocked(prisma.apiToken.count).mockResolvedValue(0);
   vi.mocked(prisma.session.count).mockResolvedValue(0);
   vi.mocked(prisma.appSettings.findUnique).mockResolvedValue(null);
+  vi.mocked(sendOnlyTelegramReasons).mockResolvedValue([]);
   vi.mocked(readFailingQueues).mockResolvedValue([]);
   vi.mocked(readGoneHolds).mockResolvedValue([]);
 });
@@ -129,6 +135,22 @@ describe("GET /api/admin/status (integration health summary)", () => {
       umami: null,
       glitchtip: null,
       webPush: null,
+      telegram: null,
+    });
+  });
+
+  it("counts the send-only Telegram channels and names the most frequent reason", async () => {
+    vi.mocked(sendOnlyTelegramReasons).mockResolvedValue([
+      { reason: "telegram.webhook.tls", count: 2 },
+      { reason: "telegram.webhook.notHttps", count: 1 },
+    ]);
+    const res = await GET();
+    const body = (await res.json()) as {
+      data: { integrations: { telegram: unknown } };
+    };
+    expect(body.data.integrations.telegram).toEqual({
+      sendOnly: 3,
+      reason: "telegram.webhook.tls",
     });
   });
 

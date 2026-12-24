@@ -23,7 +23,7 @@ import type { MeasurementType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
 import { reconstructSleepNights } from "@/lib/analytics/sleep-night";
-import { readRollupBuckets } from "@/lib/rollups/measurement-rollups";
+import { readRollupBuckets } from "@/lib/rollups/measurement-rollup-reads";
 import { windowWeighting } from "@/lib/measurements/day-statistic";
 import {
   aggregateWmyBuckets,

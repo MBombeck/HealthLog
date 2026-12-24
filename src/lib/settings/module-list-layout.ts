@@ -1,6 +1,6 @@
 /**
- * List presentation for the labs, illness, checkups and workouts pages,
- * persisted in `User.moduleListLayoutJson`.
+ * List presentation for the labs, illness, checkups, workouts and
+ * vaccinations pages, persisted in `User.moduleListLayoutJson`.
  *
  * Three independent choices per list, all display-only:
  *
@@ -13,7 +13,9 @@
  * - `groupBy` / `groupsOpen`: only the labs list reads them. `groupBy` shows
  *   the list under its server-resolved categories (`"category"`) or flat
  *   (`"none"`, the default); `groupsOpen` says which categories start open:
- *   all of them, only those with a value outside its range, or none.
+ *   all of them, only those with a value outside its range, or none. The
+ *   vaccinations list reads `groupBy` too: grouped by vaccine (`"category"`,
+ *   its default) or every dose by date, newest first (`"none"`).
  * - `categoryOrder`: only the labs list reads it, and only on the server: a
  *   category-key allow-list `GET /api/labs/overview` applies before it
  *   answers `categories` (`applyCategoryOrder` in this module), so every client receives the
@@ -38,6 +40,7 @@ export const MODULE_LIST_KEYS = [
   "illness",
   "vorsorge",
   "workouts",
+  "vaccinations",
 ] as const;
 export type ModuleListKey = (typeof MODULE_LIST_KEYS)[number];
 
@@ -164,6 +167,8 @@ const LIST_DEFAULTS: Record<ModuleListKey, ModuleListPrefs> = {
   illness: { ...BASE_DEFAULTS },
   vorsorge: { ...BASE_DEFAULTS },
   workouts: { ...BASE_DEFAULTS },
+  // The Impfpass opens grouped by vaccine, the view it always had.
+  vaccinations: { ...BASE_DEFAULTS, groupBy: "category" },
 };
 
 export function moduleListDefaults(list: ModuleListKey): ModuleListPrefs {

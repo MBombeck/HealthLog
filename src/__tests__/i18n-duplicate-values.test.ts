@@ -80,10 +80,6 @@ const EXCEPTIONS: { match: RegExp; reason: string }[] = [
     reason: "one band shows at a time",
   },
   {
-    match: /^insights\.mood\.(?:influence\.detail|crosstab\.detailSameDay)$/,
-    reason: "a data template filled with different values",
-  },
-  {
     match: /^mentalHealth\.followUpHint\./,
     reason: "a result page shows one questionnaire",
   },
@@ -118,11 +114,6 @@ const KNOWN: string[][] = [
   [
     "insights.deviceScores.description",
     "insights.subPage.explainer.recoveryPageBody",
-  ],
-  [
-    "insights.trendAnnotation.emptyBp",
-    "insights.trendAnnotation.emptyMood",
-    "insights.trendAnnotation.emptyWeight",
   ],
 ];
 

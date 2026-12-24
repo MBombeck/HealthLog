@@ -12,6 +12,8 @@ import {
   isMedicationActiveAt,
   pauseErasInCourse,
 } from "@/lib/medications/medication-active";
+import { lastDayEnd } from "@/lib/doctor-report-range";
+import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import { userDayKey } from "@/lib/tz/format";
 import type { ReportMedicationState } from "@/lib/doctor-report-types";
 import {
@@ -174,6 +176,27 @@ interface ReportMedicationWindow {
   firstDay: Date;
   lastDay: Date;
   timeZone: string;
+}
+
+/**
+ * The report's window in the report's zone. A medication's `startsOn` and
+ * `endsOn` are calendar dates (stored as UTC midnight), so they compare
+ * against the window's first and last day in that zone, not its instants:
+ * west of UTC the window starts hours after UTC midnight, and a course that
+ * ended on the first day read as over before it began.
+ */
+export function reportWindowOf(
+  range: { start: Date; end: Date },
+  timeZone: string,
+): ReportMedicationWindow & { start: Date } {
+  const end = lastDayEnd(range.end, new Date(), timeZone);
+  return {
+    start: range.start,
+    end,
+    firstDay: dayKeyAsUtcMidnight(userDayKey(range.start, timeZone)),
+    lastDay: dayKeyAsUtcMidnight(userDayKey(end, timeZone)),
+    timeZone,
+  };
 }
 
 /**

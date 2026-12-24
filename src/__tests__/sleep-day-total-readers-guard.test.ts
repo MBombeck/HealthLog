@@ -14,6 +14,8 @@ const READERS: Record<string, string> = {
   "lib/analytics/sleep-night.ts": "defines the day total beside the night",
   "lib/insights/derived/sleep-score.ts":
     "carries the day total beside the night for the sleep debt",
+  "lib/insights/derived/readiness-factors.ts":
+    "the readiness sleep-debt part weighs the day's sleep, naps included, as the sleep page's debt does",
   "lib/insights/derived/sleep-rhythm.ts":
     "the sleep debt weighs the day's sleep, naps included, against the need",
   "lib/ai/coach/snapshot-blocks/sleep-block.ts":

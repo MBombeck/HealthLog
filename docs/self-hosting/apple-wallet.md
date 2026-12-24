@@ -4,6 +4,19 @@ From v1.50 the emergency card can be added to Apple Wallet. A pass has to be
 signed with a Pass Type ID certificate from an Apple developer account. There
 are two ways a server gets one.
 
+## The QR code
+
+From v1.51 the owner chooses whether the pass carries its QR code. The code
+links to the full card on this server, so it only helps someone whose phone
+can reach the server. Without the code, the front of the pass shows the
+allergies, the medications and the emergency contact instead. The choice can
+be changed on the card page at any time; the pass in Wallet updates by itself.
+
+A new pass starts with the code when `NEXT_PUBLIC_APP_URL` (or `APP_URL`) is a
+public https address, and without it otherwise. The server cannot tell from
+inside whether it is reachable from outside (a reverse proxy, split DNS and a
+VPN all look the same), so this is only where the switch starts.
+
 ## Default: the project's signing service
 
 Nothing to configure. When the push relay is on (Admin, Push and channels;

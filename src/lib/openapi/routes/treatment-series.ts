@@ -31,18 +31,19 @@ import {
 const createRequest = treatmentSeriesCreateSchema.meta({
   id: "CreateTreatmentSeriesRequest",
   description:
-    "Start a treatment series: a course of several visits such as a physiotherapy prescription. `title` and `startsOn` are required; `title` and `note` are encrypted at rest. `plannedSessions` is the count the prescription covers (null: open-ended), `validUntil` its last valid day. `prescriberId` and `performerId` name two entries of the caller's address book (who ordered it, who gives it), `episodeId` the condition it treats. An id naming nothing the caller owns is a 404. The sessions are visits filed with this series' id (`seriesId` on `POST /api/encounters`).",
+    "Start a treatment series: a course of several visits such as a physiotherapy prescription. `title` and `startsOn` are required; `title` and `note` are encrypted at rest. `plannedSessions` is the count the prescription covers (null: open-ended), `validUntil` its last valid day. `prescriberId` and `performerId` name two entries of the caller's address book (who ordered it, who gives it), `episodeIds` the conditions it treats (the deprecated `episodeId` still names one; sending both is a 422). An id naming nothing the caller owns, or a condition in the trash, is a 404 and nothing is written. The sessions are visits filed with this series' id (`seriesId` on `POST /api/encounters`).",
 });
 
 const updateRequest = treatmentSeriesUpdateSchema.meta({
   id: "UpdateTreatmentSeriesRequest",
   description:
-    "Partial edit; an omitted key is left alone, an explicit null clears it, and a body naming nothing is a 422. `endedOn` ends the series on that day (completed, whatever the count says); null reopens it.",
+    "Partial edit; an omitted key is left alone, an explicit null clears it, and a body naming nothing is a 422. `endedOn` ends the series on that day (completed, whatever the count says); null reopens it. `episodeIds` replaces the condition set, the way a visit's does.",
 });
 
 const listQuery = treatmentSeriesListQuerySchema.meta({
   id: "ListTreatmentSeriesQuery",
-  description: "`episodeId` narrows to the series given for one condition.",
+  description:
+    "`episodeId` narrows to the series that name this condition among theirs.",
 });
 
 const sessions = z
@@ -78,11 +79,16 @@ const series = z
     nextSessionAt: z.string().nullable(),
     prescriber: practitioner.nullable(),
     performer: practitioner.nullable(),
-    condition: linkedTarget
-      .nullable()
+    conditions: z
+      .array(linkedTarget)
       .describe(
-        "The condition it treats. `redacted: true` with no label when the caller's grant does not cover the illness section.",
+        "The conditions it treats, in the order they were linked (1.51). Each is `redacted: true` with no label when the caller's grant does not cover the illness section. A condition in the trash is left out.",
       ),
+    condition: linkedTarget.nullable().meta({
+      deprecated: true,
+      description:
+        "Deprecated since 1.51, removed in 1.52: the first of `conditions`, or null.",
+    }),
     note: z.string().nullable(),
     visits: z
       .array(encounter)

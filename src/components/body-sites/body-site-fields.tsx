@@ -44,7 +44,8 @@ export function BodySiteFields({
   laterality: BodySiteSideValue;
   onBodySiteChange: (value: string) => void;
   onLateralityChange: (value: BodySiteSideValue) => void;
-  hint?: string;
+  /** Fine print under the site field; `null` shows none. */
+  hint?: string | null;
 }) {
   const { t } = useTranslations();
   const listId = `${useId()}-body-sites`;
@@ -63,7 +64,7 @@ export function BodySiteFields({
       <FieldGroup
         htmlFor={`${idPrefix}-body-site`}
         label={t("encounters.form.bodySite")}
-        hint={hint ?? t("encounters.form.bodySiteHint")}
+        hint={hint === undefined ? t("encounters.form.bodySiteHint") : hint}
       >
         <Input
           id={`${idPrefix}-body-site`}

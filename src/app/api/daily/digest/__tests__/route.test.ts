@@ -135,6 +135,8 @@ describe("GET /api/daily/digest — the reader's language (#176)", () => {
     // offer is weighed at the origin the request reached.
     expect(vi.mocked(loadDailyDigest).mock.calls[0][2]).toEqual({
       adminAsks: true,
+      // The browser on its own record is asked about last night.
+      sleepAsk: true,
       walletOrigin: "http://localhost",
     });
   });

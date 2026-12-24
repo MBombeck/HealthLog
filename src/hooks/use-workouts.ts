@@ -318,6 +318,10 @@ export type WorkoutActivityInsight = {
 } | null;
 
 export interface WorkoutDetailPayload extends WorkoutListEntry {
+  /** The session's own title from the recording app, or null. */
+  title?: string | null;
+  /** The note written on the session in the recording app, or null. */
+  notes?: string | null;
   /**
    * The session's local calendar day, `YYYY-MM-DD`. Computed server-side
    * from `startedAt` in the user's timezone — never re-derived here, so a

@@ -102,6 +102,8 @@ export async function detectGlp1Plateau(
         measuredAt: true,
         source: true,
         deviceType: true,
+        ingestTokenId: true,
+        externalId: true,
         type: true,
       },
     }),

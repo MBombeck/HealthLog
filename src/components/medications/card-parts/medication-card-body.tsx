@@ -72,8 +72,6 @@ export interface MedicationCardBodyProps {
    * baseline across a grid row. Null or empty renders nothing.
    */
   note?: string | null;
-  /** Localised category label for the header badge. */
-  categoryLabel: string;
   /** Whether the medication is active (greys out + hides the action row). */
   active: boolean;
   /** Detail-page link target for the header region. */
@@ -108,10 +106,8 @@ export interface MedicationCardBodyProps {
    * flight (the body then renders the constant-height skeleton).
    */
   compliance: {
-    rate7: number | null;
     rate30: number | null;
     streak: number;
-    shortDays: number;
     longDays: number;
   } | null;
 
@@ -195,7 +191,6 @@ export function MedicationCardBody({
   name,
   dose,
   note = null,
-  categoryLabel,
   active,
   href,
   linkLabel,
@@ -281,7 +276,6 @@ export function MedicationCardBody({
       <MedicationCardHeader
         name={name}
         dose={dose}
-        categoryLabel={categoryLabel}
         stateBadges={stateBadges}
         actions={headerActions}
         href={href}
@@ -330,10 +324,8 @@ export function MedicationCardBody({
               />
             ) : compliance ? (
               <MedicationComplianceBars
-                rate7={compliance.rate7}
                 rate30={compliance.rate30}
                 streak={compliance.streak}
-                shortDays={compliance.shortDays}
                 longDays={compliance.longDays}
                 lowStockRunwayDays={lowStockRunwayDays}
               />

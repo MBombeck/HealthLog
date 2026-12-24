@@ -50,25 +50,30 @@ refusal that passes on its own clears without you doing anything.
 
 ## What comes through
 
-| Garmin data                                                           | HealthLog type             | Unit          |
-| --------------------------------------------------------------------- | -------------------------- | ------------- |
-| Steps                                                                 | `ACTIVITY_STEPS`           | steps         |
-| Step distance                                                         | `WALKING_RUNNING_DISTANCE` | m             |
-| Floors climbed                                                        | `FLIGHTS_CLIMBED`          | flights       |
-| Active calories                                                       | `ACTIVE_ENERGY_BURNED`     | kcal          |
-| Resting calories                                                      | `BASAL_ENERGY_BURNED`      | kcal          |
-| Resting heart rate                                                    | `RESTING_HEART_RATE`       | bpm           |
-| All-day average stress level                                          | `STRESS_LEVEL`             | 0–100         |
-| Body Battery (the day's high)                                         | `BODY_BATTERY`             | 0–100         |
-| Sleep stages (light, deep, REM, awake)                                | `SLEEP_DURATION` per stage | minutes       |
-| Sleep score                                                           | `SLEEP_SCORE`              | 0–100         |
-| Average overnight SpO₂                                                | `OXYGEN_SATURATION`        | %             |
-| Average overnight breathing rate                                      | `RESPIRATORY_RATE`         | breaths/min   |
-| Overnight HRV (RMSSD)                                                 | `HRV_RMSSD`                | ms            |
-| Weight, BMI, body fat, body water, muscle and bone mass, visceral fat | the body-composition types | kg, %, rating |
-| Activities                                                            | workouts                   |               |
-| Heart rate over each new activity, from its original file             | the workout's series       | bpm           |
-| Logged period days                                                    | the cycle tracker          |               |
+| Garmin data                                                           | HealthLog type                                           | Unit          |
+| --------------------------------------------------------------------- | -------------------------------------------------------- | ------------- |
+| Steps                                                                 | `ACTIVITY_STEPS`                                         | steps         |
+| Step distance                                                         | `WALKING_RUNNING_DISTANCE`                               | m             |
+| Floors climbed                                                        | `FLIGHTS_CLIMBED`                                        | flights       |
+| Active calories                                                       | `ACTIVE_ENERGY_BURNED`                                   | kcal          |
+| Resting calories                                                      | `BASAL_ENERGY_BURNED`                                    | kcal          |
+| Resting heart rate                                                    | `RESTING_HEART_RATE`                                     | bpm           |
+| All-day average stress level                                          | `STRESS_LEVEL`                                           | 0–100         |
+| Body Battery (the day's high)                                         | `BODY_BATTERY`                                           | 0–100         |
+| Intensity minutes, moderate and vigorous                              | `MODERATE_ACTIVITY_MINUTES`, `VIGOROUS_ACTIVITY_MINUTES` | minutes       |
+| Sleep stages (light, deep, REM, awake)                                | `SLEEP_DURATION` per stage                               | minutes       |
+| Sleep score                                                           | `SLEEP_SCORE`                                            | 0–100         |
+| Average overnight SpO₂                                                | `OXYGEN_SATURATION`                                      | %             |
+| Average overnight breathing rate                                      | `RESPIRATORY_RATE`                                       | breaths/min   |
+| The night's sleep need                                                | `SLEEP_NEED`                                             | minutes       |
+| Overnight HRV (RMSSD)                                                 | `HRV_RMSSD`                                              | ms            |
+| Heart rate through the day, a reading every two minutes               | `PULSE`                                                  | bpm           |
+| SpO₂ readings through the day and night                               | `OXYGEN_SATURATION`                                      | %             |
+| Overnight HRV readings, one every five minutes                        | `HRV_RMSSD`                                              | ms            |
+| Weight, BMI, body fat, body water, muscle and bone mass, visceral fat | the body-composition types                               | kg, %, rating |
+| Activities                                                            | workouts                                                 |               |
+| Heart rate over each new activity, from its original file             | the workout's series                                     | bpm           |
+| Logged period days                                                    | the cycle tracker                                        |               |
 
 Notes:
 
@@ -95,7 +100,17 @@ Notes:
   and is listed under **Details for a bug report** on the card.
 - When the same data also arrives through Apple Health or Health Connect, the
   source order in **Settings > Sources** decides which one a chart shows.
-  Garmin ranks with the other watches.
+  Garmin ranks with the other watches, under pulse, SpO₂ and HRV alike.
+
+## The original FIT file of an activity
+
+A workout synced from Garmin has a download button on its detail page. It
+hands out the activity's original FIT file, the one Garmin Connect's "Export
+original" gives, fetched from Garmin when you press it and never stored on
+the server. The file can go into another app, or back into HealthLog through
+the FIT import. Workouts from other sources have no original to hand out and
+show no button. The route is `GET /api/export/workouts/{id}/fit` and counts
+towards the ten exports an hour.
 
 ## Heart rate over an activity
 
@@ -120,6 +135,37 @@ original**) and drop the ZIP onto the **Activity file (FIT)** card: it finds
 the Garmin workout and adds the curve there instead of creating a second one.
 See [Data import](./data-import.md#4-activity-files-fit).
 
+## Readings through the day
+
+Besides the summaries, HealthLog reads three series Garmin keeps per day:
+heart rate through the day (a reading every two minutes), the SpO₂ readings
+and the HRV readings of the night (one every five minutes). They land as
+ordinary readings: each has a chart of the day on its page (Pulse, SpO₂,
+HRV) that pages back day by day, and HRV and SpO₂ also show as lines over the
+night on the sleep page, where the night has a timeline. The summaries stay as they were: resting heart rate, the
+night's average SpO₂ and the night's HRV average are still their own values,
+and the heart rate of a workout still comes from the activity file.
+
+- The hourly sync reads yesterday and today, and up to a week back when the
+  watch has not synced for a while. Your history is read once in the
+  background, one day per request, newest first, as far back as your Garmin
+  history goes; a kind your watch of that time did not record stops after a
+  year of empty days. An account connected before this existed reads it back
+  the same way after the update.
+- Each reading is stored under its own time, so reading the same day twice,
+  or two ranges that overlap, adds nothing.
+- On days where Garmin has no single SpO₂ readings, which is common, the
+  hourly averages are stored instead, each on its hour.
+- A night's HRV readings start the evening before the day Garmin files them
+  under; each is stored at the time it was taken, so the evening part counts
+  toward the evening's day.
+- Like Apple Health and Health Connect samples, readings older than 90 days
+  are folded into one value per hour. Garmin's nightly averages are not
+  folded.
+- Body Battery over the day and a timeline of the sleep stages are not part
+  of this: the first is planned without a date, and the Personal API does not
+  provide the second.
+
 ## What the Personal API does not carry
 
 Training Readiness, Training Status, acute training load and recovery time
@@ -133,7 +179,8 @@ beside Body Battery.
 
 - Garmin sets how many requests a key may make. HealthLog reads one resource
   at a time and stops the hour's run at Garmin's first rate-limit answer; the
-  history backfill waits as long as Garmin asks before it goes on.
+  history backfill waits as long as Garmin asks before it goes on, and spaces
+  the day-by-day reads of the readings through the day two seconds apart.
 - Disconnecting removes the key from HealthLog. It stays valid at Garmin until
   you revoke it there.
 

@@ -24,9 +24,6 @@ export const CUSTOM_TAG_KEY_PREFIX = "custom:";
 /** Stable category key + seeded id every custom tag hangs under. */
 export const CUSTOM_CATEGORY_ID = "mtc_custom";
 
-/** Per-user ceiling on custom tags (422 over the cap). */
-export const MAX_CUSTOM_TAGS_PER_USER = 50;
-
 /** v1.17.0 — reserved key prefix for a user-minted custom group. */
 export const CUSTOM_CATEGORY_KEY_PREFIX = "customcat:";
 

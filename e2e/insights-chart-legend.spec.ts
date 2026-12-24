@@ -84,6 +84,38 @@ test.describe("metric chart legend and controls", () => {
         } catch {}
       }, theme);
       await mockContext(page);
+      // A part without a mean is not offered, so every part gets one here:
+      // the spec measures the four-segment row.
+      const part = (name: string, startHour: number) => ({
+        part: name,
+        startHour,
+        endHour: (startHour + 7) % 24,
+        readingCount: 6,
+        systolic: 128,
+        diastolic: 82,
+        pulseReadingCount: 0,
+        pulse: null,
+      });
+      await page.route("**/api/measurements/blood-pressure/time-of-day*", (r) =>
+        r.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            data: {
+              timeZone: "Europe/Berlin",
+              minReadings: 3,
+              readingCount: 18,
+              parts: [
+                part("morning", 4),
+                part("midday", 11),
+                part("evening", 18),
+              ],
+              morningEveningDifference: { systolic: 0, diastolic: 0 },
+            },
+            error: null,
+          }),
+        }),
+      );
       await page.goto("/insights/blood-pressure");
 
       // The part-of-day choice sits in the time-of-day card's header, not in

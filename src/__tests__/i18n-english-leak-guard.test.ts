@@ -84,6 +84,10 @@ function isMaskPlaceholder(words: string[]): boolean {
  * reason. Prune an entry only when the value genuinely diverges in a locale.
  */
 const LEGIT_IDENTICAL = new Set<string>([
+  // A number and the SI unit grams per kilogram, the same in every Latin script.
+  "nutrients.shares.perKg",
+  // The app's name and the file type, the same in every language.
+  "recordImport.row.daylio",
   // Telegram calls the field "Chat ID" in Chinese too.
   "settings.chatId",
   // A device's own name for its score, which the vendor does not translate

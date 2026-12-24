@@ -89,6 +89,7 @@ const EXPECTED_TYPES = [
   "SLEEP_EFFICIENCY",
   "SLEEP_CONSISTENCY",
   "SLEEP_NEED",
+  "SLEEP_QUALITY_SELF",
   "ENERGY_EXPENDITURE_KJ",
   // ── v1.12.8 — WHOOP cycle + sleep coverage completion ──
   "AVERAGE_HEART_RATE",
@@ -157,6 +158,18 @@ const EXPECTED_TYPES = [
   "RUNNING_VERTICAL_OSCILLATION",
   "RUNNING_STRIDE_LENGTH",
   "SLEEP_DEBT",
+  // Wheelchair activity.
+  "WHEELCHAIR_PUSHES",
+  "WHEELCHAIR_DISTANCE",
+  // Phone usage from the Android sync.
+  "SCREEN_TIME",
+  "SCREEN_TIME_EVENING",
+  "PHONE_UNLOCKS",
+  "EXTRACELLULAR_WATER",
+  "INTRACELLULAR_WATER",
+  "NERVE_RESPONSE_SCORE",
+  "MODERATE_ACTIVITY_MINUTES",
+  "VIGOROUS_ACTIVITY_MINUTES",
 ] as const;
 
 describe("measurementTypeEnum coverage", () => {

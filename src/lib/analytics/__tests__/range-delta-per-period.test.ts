@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/db", () => ({
   prisma: { measurement: { findMany: mocks.findMany } },
 }));
-vi.mock("@/lib/rollups/measurement-rollups", () => ({
+vi.mock("@/lib/rollups/measurement-rollup-reads", () => ({
   readRollupBuckets: mocks.readRollupBuckets,
 }));
 vi.mock("@/lib/rollups/measurement-read", () => ({

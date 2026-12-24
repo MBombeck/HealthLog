@@ -590,6 +590,8 @@ describe("collapseMeasurementsToCanonical (doctor-report ↔ dashboard parity)",
       measuredAt: new Date(iso),
       source: source as never,
       deviceType: null,
+      ingestTokenId: null,
+      externalId: null,
     };
   }
 

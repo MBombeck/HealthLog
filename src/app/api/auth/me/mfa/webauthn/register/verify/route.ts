@@ -12,6 +12,7 @@ import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
+import { resetSsoFactorChoice } from "@/lib/auth/sso-second-factor";
 import { prisma } from "@/lib/db";
 import { forgetMfaFactors } from "@/lib/auth/mfa-enrollment";
 import { destroyOtherSessions } from "@/lib/auth/session";
@@ -88,6 +89,8 @@ export const POST = apiHandler(async (request: NextRequest) => {
     userId: user.id,
     ipAddress: getClientIp(request),
   });
+  // A first factor starts the SSO second-factor choice over.
+  await resetSsoFactorChoice(user.id, "factor_added", getClientIp(request));
   annotate({ action: { name: "auth.mfa.webauthn.register" } });
 
   return apiSuccess(created);

@@ -23,6 +23,7 @@ const t = ((key: string) =>
   ({
     "measurements.sourceAppleHealth": "Apple Health",
     "measurements.sourceHealthConnect": "Health Connect",
+    "measurements.recordingMethodManual": "entered by hand",
   })[key] ?? key) as unknown as Parameters<
   typeof measurementSourceWithOrigin
 >[1];
@@ -100,6 +101,24 @@ describe("measurementSourceWithOrigin", () => {
         t,
       ),
     ).toBe("Health Connect, Samsung Health · Samsung Galaxy Watch6");
+  });
+
+  it("adds how the reading came about, with or without an app", () => {
+    expect(
+      measurementSourceWithOrigin(
+        {
+          ...reading("e", "HEALTH_CONNECT", "com.withings.wiscale2|"),
+          recordingMethod: "MANUAL",
+        },
+        t,
+      ),
+    ).toBe("Health Connect, Withings, entered by hand");
+    expect(
+      measurementSourceWithOrigin(
+        { ...reading("f", "HEALTH_CONNECT"), recordingMethod: "MANUAL" },
+        t,
+      ),
+    ).toBe("Health Connect, entered by hand");
   });
 
   it("is null for a row without an origin", () => {

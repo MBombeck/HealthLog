@@ -77,12 +77,29 @@ export const SERVER_FEATURES = [
   "dashboard.hero-item-kinds-declared",
   "insights.score-detail-v2",
   "seizures.event-read",
+  "measurements.delete-matching",
+  "integrations.sync-exclusions",
+  "health-connect.screen-time",
+  "insights.vital-intraday",
+  "environment.homes",
+  "records.smart-health-card",
+  "insights.score-activity-parts",
+  "insights.readiness-night-parts",
+  "dashboard.hero-rings",
+  "dashboard.saved-tile-order",
+  "care.treatment-series-conditions",
+  "practitioners.suggestions",
+  "sleep.night-rating",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
 
 /** What each key promises, one line, kept beside the key. */
 export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
+  "measurements.delete-matching":
+    "POST /api/measurements/delete-matching previews and tombstones every reading a list filter matches; a reading the person deleted is never written back by a sync, a provider's re-score included.",
+  "integrations.sync-exclusions":
+    "GET/POST /api/integrations/sync-exclusions and DELETE /api/integrations/sync-exclusions/{id}: per source, a metric switched off or a date range of it ignored; every sync drops those readings, the batch routes answer them skipped with reason excluded.",
   "medication.intake-recorded-push":
     "A take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since v1.49.0 so does its undo (outcome reopened), and every one carries asOf.",
   "medication.already-taken":
@@ -163,6 +180,18 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "GET /api/insights/context returns the marks a metric chart draws: medications[] (start, stop, doseChange, pause, resume with date, name, dose, estimated, href), illnesses[] (acute episodes, start, end, label, href) and cyclePhases[] (phase, start, end inclusive), read from the timeline lanes, each empty when its module is off or its section not shared; optional from/to cut the window.",
   "account.dismissed-hints":
     "GET /api/auth/me carries dismissedHints, the ids of the one-time hints the account has closed (a family such as timeline-readiness, or family.member such as i18n-banner.fr); PATCH /api/auth/me/dismissed-hints with dismiss and/or restore changes it and answers the stored list. Restoring a family restores its members. Show a hint only while neither its id nor its family is listed.",
+  "environment.homes":
+    "Several saved homes, one active: GET /api/environment carries homes, activeHomeId and firstHomeDay; POST /api/environment/homes saves one, DELETE /api/environment/homes/{id} removes an inactive one, PUT /api/environment/homes/active switches (for the whole UTC day; earlier days keep theirs); POST /api/tokens/environment-home mints a token that can only switch.",
+  "insights.score-activity-parts":
+    "The health score's ACTIVITY pillar value (GET /api/analytics healthScore.pillars, GET /api/insights/derived HEALTH_SCORE pillars) carries activityParts: decidedBy (steps | exercise), capped, steps { score, stepsPerDay, plateau } or null, exercise { score, aerobicScore, strengthScore, moderateMinPerWeek, vigorousMinPerWeek, strengthDaysPerWeek } or null. The pillar score is the higher part, exercise held to 50 points above steps; observed and reference are the deciding part's. Show the parts as given, never recompute them.",
+  "insights.readiness-night-parts":
+    "READINESS reads resting pulse and HRV from the night (the main sleep session) against the device's own last 60 nights when it has seven, HRV the account's one measure (hrvMeasure: RMSSD whenever it has any, SDNN only without), else the day's value as before. components adds load (7-day against 42-day training load), sleepDebt (five-night balance) and the dampers temperature and spo2 (weight 0, they only take points off). ScoreDetail.method carries references (one row per input with its own study). STRAIN_SCORE counts a workout without a heart-rate series by its rated effort.",
+  "dashboard.hero-rings":
+    "The start page's score row holds the rings the person chose, in their order: three by default (HEALTH_SCORE, SLEEP_SCORE, READINESS), any number of rings may be chosen, from one up to every ring (no cap on selectedScoreRings or heroRingOrder, each id once; HEALTH_SCORE is in heroRingOrder only when chosen). A layout last saved with heroRingOrder before 1.51 (no heroRingsVersion) that holds HEALTH_SCORE and three rings more shows its first three; a PUT carrying heroRingOrder marks the choice as made under these rules. GET /api/daily/morning heroRings carries chosen (the full choice in order), shown (the chosen rings with a value today, in order, filled to three with the next rings that have one: HEALTH_SCORE, SLEEP_SCORE, READINESS, RECOVERY_SCORE, MED_COMPLIANCE, never CYCLE, which shows only when chosen; so a choice of one or two still shows three; more than three only when chosen) and choices (the rings a picker offers: those with a value, the chosen ones, and CYCLE while the cycle module is on and a cycle profile exists; never CYCLE under the cycle's discreet mode); scores adds recovery (the device's own score of today; ring.band from the vendor's own zones, WHOOP green from 67, yellow 34 to 66, red up to 33, null for other sources), medications (today's doses, line is the tally) and cycle (the CYCLE ring: ring.score the progress through the cycle, band null, line the cycle day, cycle { day, phase, nextStart }). The snapshot's scoreRings keeps resolving at most three known rings for builds that predate this. Draw shown and offer choices as given.",
+  "practitioners.suggestions":
+    "GET /api/practitioners/suggestions returns the practices (practice, location, phone, decrypted) and specialties the caller's own address book holds, newest first, at most 50 each, folded across case and spacing. Offer them while a practitioner is added; picking a practice fills its address and phone into the fields still empty.",
+  "records.smart-health-card":
+    "GET /api/health-cards says whether the instance can issue SMART Health Cards (issuer, refusal); POST /api/health-cards issues one over the caller's own lab results and vaccinations (labResultIds, vaccinationIds, 1 to 30) and answers the JWS and its shc:/ QR strings. Owner only; the key set is /.well-known/jwks.json.",
   "daily.morning":
     "GET /api/daily/morning returns the morning read: lead (rank 0 to 10, key, one sentence, language) chosen by fixed rules from the day's own readings, cards night and today_different with ring (score and band null unless fresh, asOfDay), up to three lines and sourceValues (device scores under the vendor's name and scale, no band), and scores.sleep / scores.readiness (ring, one line, href; null when the record has no such score) for the start page's score tiles beside DailyDigest.score.",
   "measurements.series-kinds":
@@ -200,9 +229,11 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
   "dashboard.tile-comparison-bands":
     "GET /api/dashboard/snapshot carries tiles.comparison: per ranged tile (weight, bp, pulse when it shows the resting heart rate) avg7 and avg30 as { band: good | fair | low | null, side: above | below | null }, placed in targetBands by the same rule as tiles.attention (bp is the side further from its band), and line, the deviation line in the response language, non-null only while tiles.attention[id] is range (the side of the latest value). Colour the comparison lines and show the line as served.",
   "dashboard.default-six-tiles":
-    "GET /api/dashboard/snapshot carries tiles.defaultTiles: while the owner has not chosen the tiles, at most six widget ids (bp, pulse, sleep, steps, weight, mood, glucose, oxygenSaturation, hrv, respiratoryRate, bodyFat, vo2Max, then the rest, among the switched-on tiles with a reading from the last 90 days, an odd count included), and the published layout switches every other tile off, so tiles.order is that set; null once the owner chose (tilesCustomized, a pinned tile, or any tile switched on or off against the default), and a chosen set shows whole. The layout carries tilesCustomized: send true with a save that changes a tile; the server marks an unmarked tile change too and keeps the stored tiles when a save sends the served set back. Show every tile in tiles.order (two to a row on a phone); there is no All values switch.",
+    "GET /api/dashboard/snapshot carries tiles.defaultTiles: while the owner has not chosen the tiles, at most six widget ids (bp, pulse, sleep, steps, weight, mood, glucose, oxygenSaturation, hrv, respiratoryRate, bodyFat, vo2Max, then the rest, among the switched-on tiles with a reading from the last 90 days, an odd count included), and the published layout switches every other tile off, so tiles.order is that set; null once the owner chose (tilesCustomized, or any tile switched on or off against the default), and a chosen set shows whole. The layout carries tilesCustomized: send true with a save that changes a tile; the server marks an unmarked tile change too and keeps the stored tiles when a save sends the served set back. Show every tile in tiles.order (two to a row on a phone); there is no All values switch.",
   "health-connect.sync":
     "The Android Health Connect sync: POST /api/health-connect/pairing mints a one-time code (QR healthlog-sync://pair?server=…&code=…), POST /api/health-connect/pair exchanges it for a health-connect:write token bound to a Device, GET /api/health-connect/state answers the wanted types and limits, and POST /api/health-connect/batch takes records, aggregates and deletes with one result per item. Early preview.",
+  "health-connect.screen-time":
+    "Screen time from the Android sync: GET /api/health-connect/state lists SCREEN_TIME_DAY in wantedAggregates, and POST /api/health-connect/batch takes one SCREEN_TIME_DAY aggregate per local day (totalMinutes, eveningMinutes, unlocks, categories, partial, computedAt, appLevel, and apps only with appLevel true). The day figures are the measurement types SCREEN_TIME, SCREEN_TIME_EVENING and PHONE_UNLOCKS; GET /api/screen-time?days= serves the days with their categories and, to the record's owner only, the apps.",
   "insights.score-detail-v2":
     "GET /api/insights/derived for READINESS, SLEEP_SCORE, HEALTH_SCORE, STRESS_SCORE and STRAIN_SCORE carries detail (ScoreDetail): the day's score, band and coverage, comparison.mean30, the 30-day window's daily values (days), the day's parts (components: key, value, weight, observed { value, unit, asOf, label }, usual { value }, valuesRoute) and the method as criteria rows (method: origin, inputs with weight and window, criteria with range and band, minimum, standard); a day=YYYY-MM-DD within the window picks the day. READINESS components and SLEEP_SCORE subScores carry observed and usual too. Render only these values; the method replaces the explanation prose.",
   "daily.ask-emergency-wallet":
@@ -223,4 +254,12 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "GET /api/seizures/events/{id} answers one seizure of the record, whatever its age, shaped exactly as an entry of GET /api/seizures events (SeizureEvent, rescue doses included); 404 seizures.event.notFound for an id the record does not hold, the module refusal while the diary is off, READ on a shared record. Open a link to a seizure outside the diary's period through it.",
   "dashboard.hero-item-kinds-declared":
     "PUT /api/dashboard/widgets over Bearer keeps the stored state of every ask-only category in enabledHeroItemKinds (feature_offer) unless the request names it in the X-HealthLog-Hero-Item-Kinds header (comma-separated). A client that shows the feature-offer switch sends the header; one that does not know it can write back the rail kinds it knows without switching the offers off.",
+  "sleep.night-rating":
+    "The person's own rating of a night, 1 very poor to 5 very good (Consensus Sleep Diary quality item): PUT /api/sleep/rating { date, rating } stores it per wake day (201 first, 200 replaced; 422 sleep.rating.future_night for a night after today, sleep.rating.too_old for one more than a year back), GET /api/sleep/night carries it as rating (null when unrated). Stored as a SLEEP_QUALITY_SELF measurement (MANUAL, externalId sleep-rating:<date>), removed by deleting that reading, part of no score. GET /api/daily/digest asks may carry kind sleep_rating (tier due, itemKey sleep_rating:<today>) once last night is in and unrated, only on the reader's own record and, over Bearer, only when the request names sleep_rating in X-HealthLog-Hero-Item-Kinds; three mornings left unanswered within 14 days (Later, or the question delivered in a digest response, a background fetch included, and the night not rated that day) with no night rated since pause it until the oldest leaves the window: title Last night, body its time asleep; actions Rate (intent sleep.rate, no href: the web opens the five faces in a sheet, the app its own) and Later (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It follows the ask-only category sleep_rating in enabledHeroItemKinds (on for every account, stored layouts included, unless every category is off), which a Bearer save keeps unless named in X-HealthLog-Hero-Item-Kinds.",
+  "insights.vital-intraday":
+    "GET /api/insights/intraday?kind=spo2|hrv&date=YYYY-MM-DD answers one local day of SpO2 or HRV readings in ten-minute buckets (hourly outside the dense raw window, resolution says which), from one source, the one the account's source order ranks first, with type and source named. HRV is the measure with more samples that day, the account's measure on a tie, never both; type names it. Draw the series as given.",
+  "dashboard.saved-tile-order":
+    "GET /api/dashboard/snapshot tiles.order is every switched-on tile in the layout's saved order (widgets[].order), nothing else: no tile moves up for tiles.attention, and widgets[].pinned is gone (never stored or served; a PUT that still sends it has it dropped, and it switches nothing). The chart row follows the same saved order. Show the tiles in tiles.order.",
+  "care.treatment-series-conditions":
+    "A treatment series links any number of conditions: POST and PATCH /api/treatment-series take episodeIds (replace semantics, up to 100, every id a live condition of the caller or a 404), and every series read carries conditions[] in link order. The single episodeId on writes and condition on reads remain for one minor, deprecated, and go in 1.52.",
 };

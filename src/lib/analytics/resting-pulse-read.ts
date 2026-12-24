@@ -49,6 +49,7 @@ import { closedBlockKeyPart } from "@/lib/cache/closed-block";
 import { PROCESS_CACHE_MAX_TTL_MS } from "@/lib/cache/ttl-ceiling";
 import { caches, type ServerCache } from "@/lib/cache/server-cache";
 import { prisma } from "@/lib/db";
+import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { isValidTimezone, userDayKey } from "@/lib/tz/format";
 import { localDayWindow } from "@/lib/tz/local-day";
@@ -220,4 +221,50 @@ export async function readRestingPulseProxy(opts: {
   return days
     .map((p) => ({ measuredAt: p.measuredAt, value: p.value }))
     .sort((a, b) => a.measuredAt.getTime() - b.measuredAt.getTime());
+}
+
+/**
+ * The person's resting-heart-rate rows, oldest first: of a local day with
+ * rows from two sources, the one their `restingHeartRate` ladder puts first,
+ * as the resting-pulse chart keeps it. With `take`, the newest `take` rows;
+ * with `since`, the rows from then on. `excludeImported` leaves out the rows
+ * of a file import, for a reader that counts only what was recorded.
+ *
+ * A day with such a row is that row; a day without one is the proxy above
+ * (`mergeRestingWithProxy`). The pulse assessment and the pulse badges read
+ * a resting day this way.
+ */
+export async function readRestingRows(opts: {
+  userId: string;
+  timeZone: string;
+  since?: Date;
+  take?: number;
+  excludeImported?: boolean;
+}): Promise<PulseSample[]> {
+  const rows = await prisma.measurement.findMany({
+    where: {
+      userId: opts.userId,
+      type: "RESTING_HEART_RATE",
+      deletedAt: null,
+      ...(opts.since ? { measuredAt: { gte: opts.since } } : {}),
+      ...(opts.excludeImported ? { source: { not: "IMPORT" } } : {}),
+    },
+    orderBy: [{ measuredAt: "desc" }, { id: "desc" }],
+    ...(opts.take ? { take: opts.take } : {}),
+    select: {
+      value: true,
+      measuredAt: true,
+      source: true,
+      deviceType: true,
+      ingestTokenId: true,
+      externalId: true,
+      type: true,
+    },
+  });
+  return pickCanonicalSourceRows(
+    rows.reverse(),
+    "restingHeartRate",
+    await loadUserSourcePriority(opts.userId),
+    (d) => userDayKey(d, opts.timeZone),
+  ).canonicalRows.map((r) => ({ measuredAt: r.measuredAt, value: r.value }));
 }

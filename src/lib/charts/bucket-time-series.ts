@@ -7,7 +7,7 @@
  * still sees the trend without paying the rendering cost:
  *
  *   - range ≤ 90 days  → "day"   (no change, daily points)
- *   - range 91-730     → "week"  (ISO weekly mean per metric)
+ *   - range 91-730     → "week"  (weekly mean, from the account's week start)
  *   - range > 730 days → "month" (Berlin calendar monthly mean)
  *
  * That span ladder is what the "All" tab uses. The fixed tabs name their
@@ -19,6 +19,8 @@
  * input order, so the chart-data adapter can call it as part of its
  * memoised render path without surprise.
  */
+
+import { type IsoWeekday, weekStartOfUtcDay } from "@/lib/week-start";
 
 export type ChartBucketType = "day" | "week" | "month";
 
@@ -46,8 +48,6 @@ export interface BucketedChartSeries {
   bucket: ChartBucketType;
   points: ChartBucketPoint[];
 }
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /**
  * One formatter per timezone. Building an `Intl.DateTimeFormat` is expensive
@@ -90,16 +90,18 @@ function utcMidnight({ year, month, day }: ZonedYmd): number {
 }
 
 /**
- * ISO 8601 week starts on Monday. Week 1 of a year is the week
- * containing the first Thursday of that year. Returns the UTC
- * midnight of the Monday of the week containing `date`.
+ * UTC midnight of the first day (`firstDay`, the account's week start) of
+ * the week containing `date` in `timeZone`.
  */
-function isoWeekStartUtc(date: Date, timeZone: string): number {
-  const ymd = toZonedYmd(date, timeZone);
-  const utc = utcMidnight(ymd);
-  // Day of week, 1=Mon..7=Sun (ISO).
-  const dow = ((new Date(utc).getUTCDay() + 6) % 7) + 1;
-  return utc - (dow - 1) * MS_PER_DAY;
+function weekStartUtc(
+  date: Date,
+  timeZone: string,
+  firstDay: IsoWeekday,
+): number {
+  return weekStartOfUtcDay(
+    new Date(utcMidnight(toZonedYmd(date, timeZone))),
+    firstDay,
+  ).getTime();
 }
 
 function monthStartUtc(date: Date, timeZone: string): number {
@@ -135,11 +137,17 @@ export interface BucketTimeSeriesOptions {
    * silently. Required turns that into a compile error instead.
    */
   timeZone: string;
+  /**
+   * The first day of a week bucket (#1809): `useWeekBucketStart()` in the
+   * browser, `loadUserWeekStart()` on the server. Required for the reason
+   * `timeZone` is: a default would let a caller forget it silently.
+   */
+  weekStart: IsoWeekday;
 }
 
 /**
  * Bucket a daily-aggregated chart series into day/week/month groups.
- * Weeks use ISO 8601 (Monday start); every boundary is drawn in the caller's
+ * Weeks start on `weekStart`; every boundary is drawn in the caller's
  * `timeZone`. Empty buckets are skipped so a sparse user does not get a flat
  * zero baseline.
  */
@@ -147,7 +155,7 @@ export function bucketTimeSeries(
   points: BucketInputPoint[],
   options: BucketTimeSeriesOptions,
 ): BucketedChartSeries {
-  const { bucket, timeZone } = options;
+  const { bucket, timeZone, weekStart } = options;
   const sorted = [...points].sort(
     (a, b) => toMs(a.timestamp) - toMs(b.timestamp),
   );
@@ -162,7 +170,7 @@ export function bucketTimeSeries(
   }
   if (bucket === "week") {
     return aggregate(sorted, bucket, (ts) =>
-      isoWeekStartUtc(new Date(toMs(ts)), timeZone),
+      weekStartUtc(new Date(toMs(ts)), timeZone, weekStart),
     );
   }
   return aggregate(sorted, bucket, (ts) =>

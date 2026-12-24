@@ -1,7 +1,11 @@
 "use client";
 
 import { WrittenOutcomeLine } from "@/components/outcome/written-outcome-line";
-import { useTranslations } from "@/lib/i18n/context";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import {
+  expectedRangeText,
+  type ExpectedRangeOf,
+} from "@/lib/measurements/expected-range-text";
 import {
   classifyWrittenOutcome,
   groupSkipReasons,
@@ -14,7 +18,7 @@ export interface CsvImportResult {
   skipped: number;
   total: number;
   dryRun: boolean;
-  rows: WrittenRowResult[];
+  rows: Array<WrittenRowResult & { expected?: ExpectedRangeOf }>;
 }
 
 /**
@@ -66,12 +70,25 @@ function useSkipReasonLabel(): (reason: string) => string {
  */
 export function CsvImportResultView({ result }: { result: CsvImportResult }) {
   const { t, tCount } = useTranslations();
-  const labelFor = useSkipReasonLabel();
+  const fmt = useFormatters();
+  const reasonLabel = useSkipReasonLabel();
+
+  // An out-of-range row names its metric and band, grouped per metric, so a
+  // column in the wrong unit reads as that.
+  const ranges = new Map<string, string>();
+  const rows = result.rows.map((row) => {
+    if (!row.expected) return row;
+    const key = `range:${row.expected.type}`;
+    ranges.set(key, expectedRangeText(row.expected, t, fmt));
+    return { ...row, reason: key };
+  });
+  const labelFor = (reason: string) =>
+    ranges.get(reason) ?? reasonLabel(reason);
 
   const written = result.inserted + result.updated;
   const outcome = classifyWrittenOutcome({ written, skipped: result.skipped });
-  const groups = groupSkipReasons(result.rows);
-  const skippedRows = result.rows.filter((row) => row.status === "skipped");
+  const groups = groupSkipReasons(rows);
+  const skippedRows = rows.filter((row) => row.status === "skipped");
 
   const message = (() => {
     if (outcome === "empty") {

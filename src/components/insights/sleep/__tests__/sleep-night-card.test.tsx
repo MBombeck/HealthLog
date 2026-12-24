@@ -29,6 +29,14 @@ vi.mock("@/hooks/use-sleep-night", () => ({
     };
   },
 }));
+// The rating row reads the record's capabilities and saves through the
+// query client; `sleep-rating.test.tsx` covers it.
+vi.mock("@/components/insights/sleep/sleep-rating", () => ({
+  SleepNightRating: ({ rating }: { rating: number | null }) => (
+    <div data-slot="sleep-night-rating" data-rating={rating ?? ""} />
+  ),
+}));
+
 vi.mock("next/dynamic", () => ({
   default: () =>
     function Chart(props: {
@@ -163,6 +171,17 @@ describe("<SleepNightCard>", () => {
     expect(html).toContain('data-slot="hypnogram-chart"');
     expect(html).toContain(en.insights.sleep.hypnogram.title);
     expect(html).not.toContain('data-slot="sleep-hypnogram-estimate-note"');
+  });
+
+  it("carries the night's own rating to the rating row, and none without a night", () => {
+    reads.latest = {
+      data: { night: "2026-06-02", main: session(false), naps: [], rating: 4 },
+    };
+    expect(render()).toMatch(/data-slot="sleep-night-rating" data-rating="4"/);
+    reads.latest = {
+      data: { night: "2026-06-02", main: null, naps: [], rating: null },
+    };
+    expect(render()).not.toContain('data-slot="sleep-night-rating"');
   });
 
   it("does not invent an order for a night laid out from totals", () => {

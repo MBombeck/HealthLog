@@ -16,7 +16,7 @@ import {
   measurementTypeHref,
   measurementValuesHref,
   metricHref,
-} from "@/lib/links/hrefs";
+} from "@/lib/links/metric-hrefs";
 import { SIGNALS } from "@/lib/signals/registry";
 import { measurementTypeEnum } from "@/lib/validations/measurement";
 
