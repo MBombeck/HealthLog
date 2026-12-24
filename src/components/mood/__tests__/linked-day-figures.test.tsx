@@ -54,7 +54,11 @@ describe("formatLinkedFigure", () => {
   });
 
   it("writes a decimal with the locale's separator", () => {
-    expect(read(41.5, "ms", "HEART_RATE_VARIABILITY")).toBe(`41,5${NBSP}ms`);
+    expect(read(71.5, "kg", "WEIGHT")).toBe(`71,5${NBSP}kg`);
+  });
+
+  it("reads heart rate variability in whole milliseconds, as everywhere", () => {
+    expect(read(41.5, "ms", "HEART_RATE_VARIABILITY")).toBe(`42${NBSP}ms`);
   });
 
   it("keeps an absent figure absent", () => {
