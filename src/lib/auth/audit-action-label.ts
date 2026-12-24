@@ -8,7 +8,7 @@ export function auditActionLabelKey(action: string): string {
     return "settings.security.action.newDevice";
   if (action === "auth.login.failed")
     return "settings.security.action.loginFailed";
-  // v1.42 (#959) — claiming a managed profile is the account's first sign-in.
+  // Claiming a managed profile (#959) is the account's first sign-in.
   if (
     action.startsWith("auth.login") ||
     action === "auth.register" ||

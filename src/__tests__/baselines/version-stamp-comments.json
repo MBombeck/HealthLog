@@ -1292,7 +1292,7 @@
     "components/settings/record-anamnesis-section.tsx": 1,
     "components/settings/record-settings-section-gate.tsx": 1,
     "components/settings/report-selection/selection-panel.tsx": 1,
-    "components/settings/security-activity-card.tsx": 2,
+    "components/settings/security-activity-card.tsx": 1,
     "components/settings/security-section/__tests__/totp-card.test.tsx": 1,
     "components/settings/security-sessions-card.tsx": 1,
     "components/settings/settings-anchor-forward.tsx": 3,
