@@ -1,13 +1,15 @@
 /**
  * What an event does on a channel that carries no stored preference row.
  *
- * Most events have a constant answer (`EVENT_DEFAULT_ENABLED`). Two do not.
- * The confirmation of a dose recorded elsewhere is on for an account whose
- * phone keeps its own medication reminders. And the mood reminder has no switch of its own at the channel layer, it follows
- * the reminder card (`User.moodReminderEnabled`). The dispatcher has resolved
- * it that way since v1.7.0, while the `/notifications` matrix read the
- * constant table and showed the reminder as off on every channel of an account
- * that was receiving it.
+ * Most events have a constant answer (`EVENT_DEFAULT_ENABLED`). Two do not:
+ *
+ *  - The mood reminder has no switch of its own at the channel layer, it
+ *    follows the reminder card (`User.moodReminderEnabled`).
+ *  - The confirmation of a dose recorded elsewhere is on for an account whose
+ *    phone keeps its own medication reminders, which only that push withdraws.
+ *
+ * The dispatcher resolved both while the `/notifications` matrix read the
+ * constant table, and showed them as off on accounts that were receiving them.
  *
  * This module is the one answer both read. The dispatcher asks per event, the
  * preferences read publishes the whole map as `eventDefaults`, and a client
