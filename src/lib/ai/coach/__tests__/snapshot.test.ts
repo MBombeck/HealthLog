@@ -1518,6 +1518,31 @@ describe("buildCoachSnapshot — reference grounding (W7)", () => {
     );
   });
 
+  it.each([
+    [false, "RANDOM"],
+    [false, null],
+    [true, "POSTPRANDIAL"],
+    [true, null],
+  ])(
+    "never places a non-fasting mean on the fasting band (diabetes %s, context %s)",
+    async (hasDiabetes, glucoseContext) => {
+      featuresMock.mockResolvedValue({});
+      prismaMock.measurement.findMany.mockResolvedValue([
+        { ...daysAgo(2, 115, "BLOOD_GLUCOSE"), glucoseContext },
+      ]);
+      prismaMock.user.findUnique.mockResolvedValue({
+        coachPrefsJson: null,
+        hasDiabetes,
+      });
+
+      const out = await buildCoachSnapshot("user-1", { sources: ["glucose"] });
+      expect(out.referenceGrounding).toContain(
+        "No fasting reading among the readings used here",
+      );
+      expect(out.referenceGrounding).not.toMatch(/Yours (?:is|sits|has)/);
+    },
+  );
+
   it("never emits a commercial brand token in the grounding block", async () => {
     featuresMock.mockResolvedValue({
       bloodPressure: { avgSys30: 120, coverage: { count: 4 } },

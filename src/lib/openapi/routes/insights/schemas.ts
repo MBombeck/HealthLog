@@ -3244,7 +3244,7 @@ export const insightsSettingsResponse = z
     privacyMode: z
       .enum(["aggregated", "raw"])
       .describe(
-        "What leaves for the provider: aggregated figures or raw readings. `aggregated` when the account has never chosen.",
+        "What the briefing sends to the provider. `aggregated`: summary figures only. `raw`: also daily, weekly and monthly averages; despite the name it adds no single readings. It covers the briefing alone; status notes and the Coach send dated daily values in both modes. `aggregated` when the account has never chosen.",
       ),
     lastInsightAt: isoDateTime()
       .nullable()

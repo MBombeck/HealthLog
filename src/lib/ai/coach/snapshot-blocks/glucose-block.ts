@@ -22,7 +22,7 @@ import {
   GLUCOSE_PANEL_WINDOW_DAYS,
   TIME_IN_RANGE_MGDL,
 } from "@/lib/analytics/glucose-metrics";
-import type { ReferenceMetric } from "@/lib/reference-ranges";
+import type { GroundingValues } from "../reference-grounding";
 import { bucketWeekly, buildDailyValueRows } from "../snapshot-series";
 import type { RegisterBlock } from "../series-condense";
 import type { CoachProvenance, CoachProvenanceMetric } from "../types";
@@ -54,7 +54,7 @@ interface GlucoseBlockContext {
   metrics: Set<CoachProvenanceMetric>;
   counts: NonNullable<CoachProvenance["counts"]>;
   registerBlock: RegisterBlock;
-  groundingValues: Map<ReferenceMetric, number>;
+  groundingValues: GroundingValues;
 }
 
 export function buildGlucoseBlock(ctx: Readonly<GlucoseBlockContext>): void {
@@ -211,18 +211,18 @@ export function buildGlucoseBlock(ctx: Readonly<GlucoseBlockContext>): void {
     // grounding: fasting glucose mean in RAW mg/dL (the reference band's
     // unit), independent of the user's mmol/L display preference. The
     // grounding line's band selection respects the W6 `hasDiabetes` opt-in;
-    // here we only feed the representative fasting value. Fall back to the
-    // overall mean when no row is tagged FASTING so the band is still cited.
-    const fastingRows = glucoseRows.filter(
-      (r) => String(r.glucoseContext).toUpperCase() === "FASTING",
+    // here we only feed the representative fasting value. The band is a
+    // fasting band, so without a fasting reading there is no value to place:
+    // the line cites the band and says so. The mean of every reading is a
+    // different quantity and is never handed on as the fasting one.
+    const fastingValues = glucoseRows
+      .filter((r) => String(r.glucoseContext).toUpperCase() === "FASTING")
+      .map((r) => r.value);
+    groundingValues.set(
+      "BLOOD_GLUCOSE",
+      fastingValues.length > 0
+        ? fastingValues.reduce((s, v) => s + v, 0) / fastingValues.length
+        : null,
     );
-    const glucoseScalarRows =
-      fastingRows.length > 0 ? fastingRows : glucoseRows;
-    const glucoseMeanMgdl =
-      glucoseScalarRows.reduce((s, r) => s + r.value, 0) /
-      glucoseScalarRows.length;
-    if (Number.isFinite(glucoseMeanMgdl)) {
-      groundingValues.set("BLOOD_GLUCOSE", glucoseMeanMgdl);
-    }
   }
 }

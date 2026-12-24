@@ -571,7 +571,7 @@ export const insightsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Insights"],
       summary: "Read the account's AI-provider settings",
       description:
-        "Returns the account's own provider connection state and privacy mode alongside PRESENCE-ONLY flags for the operator's shared key and shared ChatGPT connection. No key, token or account id is ever on this wire. Cookie or Bearer auth; the caller is always resolved as themselves, so this read cannot be delegated to a shared record.",
+        "Returns the account's own provider connection state and the briefing's privacy mode alongside PRESENCE-ONLY flags for the operator's shared key and shared ChatGPT connection. No key, token or account id is ever on this wire. Cookie or Bearer auth; the caller is always resolved as themselves, so this read cannot be delegated to a shared record.",
       responses: {
         "200": {
           description: "The settings.",
@@ -589,7 +589,7 @@ export const insightsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
     },
     put: {
       tags: ["Insights"],
-      summary: "Update the account's AI privacy mode",
+      summary: "Update what the briefing sends to the AI provider",
       description:
         "Writes `privacyMode` and nothing else. Changing it clears the cached insight text and its timestamp so the next generation runs under the new mode. The body is inspected key by key rather than Zod-parsed: an unknown key is ignored rather than refused, and a body that recognises nothing is refused with 422 `No changes` rather than answered as a no-op — so a client cannot tell a typo'd field name from a rejected value except by reading the message. Body capped at 64 KiB. Cookie or Bearer auth; not delegable.",
       requestBody: {
