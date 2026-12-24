@@ -9,6 +9,10 @@ import { NextRequest } from "next/server";
 import { z } from "zod/v4";
 import { isoDateTime } from "@/lib/validations/datetime";
 import {
+  adminAuditDetails,
+  adminAuditTargetWhere,
+} from "@/lib/auth/admin-audit-details";
+import {
   AUDIT_ACTION_FAMILIES,
   AUDIT_ACTION_FAMILY_KEYS,
   FAILED_AUTH_ACTIONS,
@@ -42,6 +46,12 @@ const querySchema = z.object({
   outcome: z.enum(["failed"]).optional(),
 });
 
+/** What the row may show an admin, with any credential in it scrubbed. */
+function withoutRecordValues(action: string, details: string | null) {
+  const shown = adminAuditDetails(action, details);
+  return shown && redactSecrets(shown);
+}
+
 export const dynamic = "force-dynamic";
 
 /**
@@ -51,7 +61,8 @@ export const dynamic = "force-dynamic";
  *   - actor    — substring match against `userId` OR `user.username`, and
  *                the same against the acting account (`actorUserId`)
  *   - action   — exact match (e.g. `auth.login.failed`)
- *   - target   — substring match against the JSON-encoded `details` field
+ *   - target   — substring match against the `details` of administrative
+ *                rows, a whole id everywhere else (`adminAuditTargetWhere`)
  *   - since    — ISO-8601 lower bound on `createdAt`. Absent, the scan
  *                floors at the audit-log retention horizon so an
  *                open-ended sweep can't seqscan the table unbounded.
@@ -156,9 +167,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
   }
 
   if (parsed.target) {
-    // `details` is a JSON-encoded string column, so a substring match on
-    // the raw text is the cheapest cross-field "target" filter.
-    ands.push({ details: { contains: parsed.target } });
+    ands.push(adminAuditTargetWhere(parsed.target));
   }
 
   // Bound the lower edge of the scan. `actor`/`target` are substring
@@ -240,7 +249,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
 
   const redactedEntries = entries.map(({ actorUserId, ...entry }) => ({
     ...entry,
-    details: entry.details ? redactSecrets(entry.details) : entry.details,
+    details: withoutRecordValues(entry.action, entry.details),
     actor:
       actorUserId === null
         ? null
