@@ -49,6 +49,7 @@ const LB_ALIASES: ReadonlySet<string> = new Set([
   "pounds",
 ]);
 const IN_ALIASES: ReadonlySet<string> = new Set(["in", "inch", "inches", '"']);
+const METRE_ALIASES: ReadonlySet<string> = new Set(["meters", "metres"]);
 const FAHRENHEIT_ALIASES: ReadonlySet<string> = new Set([
   "f",
   "°f",
@@ -80,6 +81,11 @@ export function resolveToCanonicalUnit(
 
   // Canonical match (case-insensitive: "mg/dL" vs "MG/DL", "kg" vs "KG").
   if (lower === canonical.toLowerCase()) {
+    return { value, unit: canonical };
+  }
+
+  // Metres spelled out, as an earlier CSV export of Polar distances wrote it.
+  if (canonical === "m" && METRE_ALIASES.has(lower)) {
     return { value, unit: canonical };
   }
 
