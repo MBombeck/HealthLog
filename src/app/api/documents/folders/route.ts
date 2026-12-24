@@ -11,7 +11,7 @@
  * neither the module nor the root: a stored folder stays visible so it can be
  * removed.
  */
-import { apiHandler, requireAuth } from "@/lib/api-handler";
+import { apiHandler, requireSelfAuth } from "@/lib/api-handler";
 import { apiSuccess } from "@/lib/api-response";
 import {
   admitFolderCaller,
@@ -22,7 +22,7 @@ import { annotate } from "@/lib/logging/context";
 export const dynamic = "force-dynamic";
 
 export const GET = apiHandler(async () => {
-  const auth = await requireAuth();
+  const auth = await requireSelfAuth();
   const refused = await admitFolderCaller(auth, null, { needsModule: false });
   if (refused) return refused;
   annotate({ action: { name: "documents.folders.status" } });

@@ -39,7 +39,7 @@ import { createReadStream } from "node:fs";
 import { rm } from "node:fs/promises";
 import { Readable } from "node:stream";
 
-import { OWNED_BY_ACTIVE_ACCOUNT } from "@/lib/account-deletion/active-account";
+import { ownedByActiveAccount } from "@/lib/account-deletion/active-account";
 import { prisma } from "@/lib/db";
 import { ingestDocument, type IngestResult } from "@/lib/documents/ingest";
 import { findSourceKey, findSourceKeyStates } from "@/lib/documents/source-key";
@@ -507,7 +507,11 @@ export const FOLDER_READ_CONCURRENCY = 4;
 /** How long a pass keeps starting folders (see the Health Connect fetch). */
 export const FOLDER_READ_START_BUDGET_MS = 4 * 60 * 1000;
 
-/** Every enabled folder that is due, oldest first, a few at a time. */
+/**
+ * Every enabled folder that is due, oldest first, a few at a time. A managed
+ * profile's folders are never read: only its owner may set one up, and a
+ * profile has none until it is claimed (a claim drops what a guardian stored).
+ */
 export async function readDueFolderSources(
   now: Date = new Date(),
   limit = 20,
@@ -521,7 +525,7 @@ export async function readDueFolderSources(
     where: {
       enabled: true,
       nextAttemptAt: { lte: now },
-      ...OWNED_BY_ACTIVE_ACCOUNT,
+      ...ownedByActiveAccount({ user: { managedProfileAt: null } }),
     },
     orderBy: { nextAttemptAt: "asc" },
     take: limit,

@@ -9,10 +9,11 @@
  *   - a folder on this server, below the operator's `DOCUMENT_FOLDER_ROOT`,
  *     for an administrator only.
  *
- * Only in the person's own record (a delegate never manages the owner's
- * folders), and only while a kind can be set up or one is still stored (so
- * it can be removed). Save checks the folder before it is stored and says why
- * when it cannot be used. The last read is a row with its outcome; the one
+ * Only in the person's own record (a delegate or a managed profile's guardian
+ * never manages the record's folders; the routes refuse every switch), and
+ * only while a kind can be set up or one is still stored (so it can be
+ * removed). Save checks the folder before it is stored and says why when it
+ * cannot be used. The last read is a row with its outcome; the one
  * guide link sits at the end. No help text (aus-einem-guss rule 4).
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -33,10 +34,7 @@ import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { SettingLinkRow } from "@/components/ui/setting-link-row";
 import { SettingRows } from "@/components/ui/setting-row";
 import { useAuth } from "@/hooks/use-auth";
-import {
-  holdsOwnerRights,
-  useRecordCapabilities,
-} from "@/hooks/use-record-capabilities";
+import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import {
   ApiError,
   apiDelete,
@@ -68,11 +66,7 @@ const K = "settings.documentFolders";
 export function useDocumentFolders() {
   const { user } = useAuth();
   const caps = useRecordCapabilities();
-  const ownRecord =
-    user !== null &&
-    user !== undefined &&
-    holdsOwnerRights(caps) &&
-    caps.canManageDomain("documents");
+  const ownRecord = user !== null && user !== undefined && !caps.inSharedRecord;
   const query = useQuery({
     queryKey: queryKeys.documentFolders(),
     enabled: ownRecord,

@@ -28,8 +28,8 @@ import {
 /**
  * @param actingForAnother the request serves a record that is not the
  *   caller's own (a guardian inside a managed profile). The document archive
- *   routes refuse such a request (`requireSelfAuth`), so its row is neither
- *   offered nor shown as set up.
+ *   and folder routes refuse such a request (`requireSelfAuth`), so their row
+ *   is neither offered nor shown as set up.
  */
 export async function loadIntegrationOverview(
   userId: string,

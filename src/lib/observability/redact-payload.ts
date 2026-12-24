@@ -108,6 +108,13 @@ export const SENSITIVE_KEY_PATTERNS: readonly RegExp[] = [
   // keeps it out of any excerpt a future change might take. Anchored so
   // counts and flags named after invites stay readable.
   /^invite(?:[_-]?code)?$/i,
+  // The Google service account key a document folder is read with
+  // (`PUT /api/documents/folders/drive` `serviceAccountKey`), and the
+  // `private_key` inside that JSON. The route never logs its body; this keeps
+  // both out of any excerpt a future change might take. Anchored so
+  // `serviceAccountEmail` and `privateKeyEncrypted` stay readable.
+  /^service[_-]?account[_-]?key$/i,
+  /^private[_-]?key$/i,
 ];
 
 /**

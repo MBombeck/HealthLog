@@ -635,6 +635,19 @@ export async function clearManagedProfileMarker(
           client,
         });
       }
+      // A document folder on the profile is read with a Guardian's service
+      // account key, or names a folder on the server, stored before a switched
+      // session was refused at those routes. The grown-up does not inherit it.
+      const folders = await client.documentFolderSource.deleteMany({
+        where: { userId: profile.id },
+      });
+      if (folders.count > 0) {
+        await auditLog("documents.folders.delete.handover", {
+          userId: profile.id,
+          details: { removed: folders.count },
+          client,
+        });
+      }
       // A document archive connection on the profile holds a Guardian's token
       // to a system outside HealthLog, stored before a switched session was
       // refused at those routes. The grown-up does not inherit it.

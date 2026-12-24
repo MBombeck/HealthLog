@@ -365,6 +365,72 @@ describe("saving a Drive folder", () => {
     const res = await status();
     expect([401, 403]).toContain(res.status);
   });
+
+  it("refuses a guardian acting for a managed profile", async () => {
+    await seedUser("ADMIN");
+    const { createManagedProfile } =
+      await import("@/lib/managed-profiles/create");
+    const { profile } = await createManagedProfile({
+      creatorId: userId,
+      displayName: "Managed record",
+      dateOfBirth: null,
+      locale: "en",
+      timezone: "UTC",
+    });
+    const prisma = getPrismaClient();
+    await prisma.user.update({
+      where: { id: profile.id },
+      data: { modulePreferencesJson: { inboundDocuments: true } },
+    });
+    // A folder stored on the profile before the routes refused a switch.
+    userId = profile.id;
+    await storeDrive();
+    const switched = await prisma.session.update({
+      where: { id: cookieJar.get("healthlog_session")! },
+      data: { actingAsUserId: profile.id },
+    });
+    headerJar.set("x-healthlog-record-epoch", String(switched.recordEpoch));
+    headerJar.set("x-healthlog-record-scope", profile.id);
+
+    const { POST: readNow } =
+      await import("@/app/api/documents/folders/[kind]/read/route");
+    for (const res of [
+      await status(),
+      await save("drive", {
+        folder: FAKE_FOLDER_ID,
+        serviceAccountKey: account.json,
+      }),
+      await save("server", { folder: "inbox" }),
+      await (readNow as unknown as Handler)(
+        jsonRequest("/api/documents/folders/drive/read", "POST"),
+        params("drive"),
+      ),
+      await remove("drive"),
+    ]) {
+      expect(res.status).toBe(403);
+      expect((await res.json()).meta.errorCode).toBe("sharing.not_permitted");
+    }
+    expect(net.calls).toHaveLength(0);
+    expect(await prisma.documentFolderSource.count()).toBe(1);
+
+    // Nor does the scheduled read reach it with the guardian's key.
+    drive.state.files = [pdfFile(1)];
+    const { readDueFolderSources } =
+      await import("@/lib/documents/folders/read-folder");
+    expect((await readDueFolderSources()).imported).toBe(0);
+    expect(drive.state.requests).toHaveLength(0);
+
+    // The integrations list follows the routes: the stored folder is neither
+    // offered nor shown as set up while acting for the profile.
+    const { GET: overview } =
+      await import("@/app/api/integrations/overview/route");
+    const res = await (overview as unknown as () => Promise<Response>)();
+    expect(res.status).toBe(200);
+    const items = (await res.json()).data.items as Array<{ key: string }>;
+    expect(items.find((item) => item.key === "document-sources")).toMatchObject(
+      { offered: false, setUp: false },
+    );
+  });
 });
 
 // ── 2. Reading ─────────────────────────────────────────────────────────────

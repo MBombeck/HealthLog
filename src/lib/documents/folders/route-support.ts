@@ -2,9 +2,12 @@
  * What every folder-source route does before its own work (#1617), and the one
  * shape a source leaves the server in.
  *
- * Admission, after the route's own bare `requireAuth()` (a session or a
- * `["*"]` token; a narrow token and anyone acting on another person's record
- * are refused there):
+ * Admission, after the route's own bare `requireSelfAuth()` (a session or a
+ * `["*"]` token; a narrow token and every request acting on another person's
+ * record, a managed profile's guardian included, are refused there with 403
+ * `sharing.not_permitted`). `requireAuth()` would not do: it admits a managed
+ * profile's guardian with the owner's rights (#1615), and a folder source is
+ * one person's credential to a system outside HealthLog. Then:
  *
  *   - the transport must be the cookie: a service account key is a credential
  *     to a system outside HealthLog, managed only from a browser session, as

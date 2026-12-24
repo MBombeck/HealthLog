@@ -127,3 +127,112 @@ describe("document-source routes are owner-only and cookie-only", () => {
     expect(branch).toMatch(/offered: !actingForAnother && /);
   });
 });
+
+/**
+ * The document folders (#1617) follow the same rule: a Google Drive service
+ * account key, or a folder on this server, is one person's credential to a
+ * system outside HealthLog. Every module calls a bare `requireSelfAuth()`,
+ * which refuses every request acting on another record, a managed profile's
+ * guardian included (`requireAuth()` admits that guardian with the owner's
+ * rights, #1615), and passes the result through `admitFolderCaller`, which
+ * refuses any transport but the cookie.
+ *
+ * The scheduled read skips a managed profile's folders, so a folder a guardian
+ * stored before the routes refused one is not read with that guardian's key.
+ *
+ * Mutation check: swap one folder route's `requireSelfAuth()` for
+ * `requireAuth()`, drop its `admitFolderCaller` call, or drop the
+ * `managedProfileAt` filter from `readDueFolderSources`, and this block fails.
+ */
+const FOLDERS_ROOT = join(process.cwd(), "src/app/api/documents/folders");
+
+const FOLDERS_EXPECTED = [
+  "[kind]/read/route.ts",
+  "[kind]/route.ts",
+  "route.ts",
+];
+
+describe("document-folder routes are owner-only and cookie-only", () => {
+  it("finds exactly the route modules it freezes", () => {
+    const out: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (entry.name === "route.ts") out.push(full);
+      }
+    };
+    walk(FOLDERS_ROOT);
+    expect(out.map((file) => relative(FOLDERS_ROOT, file)).sort()).toEqual(
+      FOLDERS_EXPECTED,
+    );
+  });
+
+  it.each(FOLDERS_EXPECTED)(
+    "%s resolves every handler with a bare requireSelfAuth, then the cookie check",
+    (rel) => {
+      const source = stripComments(
+        readFileSync(join(FOLDERS_ROOT, rel), "utf8"),
+      );
+      for (const wider of [
+        "requireAuth",
+        "requireRecordAuth",
+        "requireGuardianAuth",
+        "requireActorAuth",
+        "requireCookieAuth",
+        "requireBearerAuth",
+      ]) {
+        expect(source, `${rel} names ${wider}`).not.toMatch(
+          new RegExp(`\\b${wider}\\b`),
+        );
+      }
+      const handlers = source.match(
+        /export const (GET|POST|PUT|PATCH|DELETE)\b/g,
+      );
+      expect(handlers?.length ?? 0).toBeGreaterThan(0);
+      const auths = source.match(/await requireSelfAuth\(\s*\)/g) ?? [];
+      const admits = source.match(/await admitFolderCaller\(/g) ?? [];
+      expect(auths.length).toBe(handlers!.length);
+      expect(admits.length).toBe(handlers!.length);
+    },
+  );
+
+  it("the cookie check refuses every transport but the cookie", () => {
+    const support = stripComments(
+      readFileSync(
+        join(process.cwd(), "src/lib/documents/folders/route-support.ts"),
+        "utf8",
+      ),
+    );
+    expect(support).toContain('auth.authMethod !== "cookie"');
+    expect(support).toContain('"documents.folders.browserOnly"');
+  });
+
+  it("the scheduled read skips a managed profile's folders", () => {
+    const source = stripComments(
+      readFileSync(
+        join(process.cwd(), "src/lib/documents/folders/read-folder.ts"),
+        "utf8",
+      ),
+    );
+    const at = source.indexOf("export async function readDueFolderSources(");
+    expect(at).toBeGreaterThan(-1);
+    const where = source.slice(at, source.indexOf("orderBy:", at));
+    expect(where).toMatch(/user:\s*\{\s*managedProfileAt:\s*null\s*\}/);
+  });
+
+  it("the integrations list does not offer the row to a request acting for another record", () => {
+    const read = (rel: string) =>
+      stripComments(readFileSync(join(process.cwd(), rel), "utf8"));
+    const route = read("src/app/api/integrations/overview/route.ts");
+    expect(route).toMatch(/actingForAnother:\s*actor\.id\s*!==\s*user\.id/);
+    const load = read("src/lib/integrations/overview-load.ts");
+    const at = load.indexOf('key === "document-sources"');
+    expect(at).toBeGreaterThan(-1);
+    const branch = load.slice(at, load.indexOf("const fact", at));
+    expect(branch).toMatch(/const stored =\s*!actingForAnother && /);
+    expect(branch).toMatch(/connected: stored,/);
+    expect(branch).toMatch(/configured: stored,/);
+    expect(branch).toMatch(/offered: !actingForAnother && /);
+  });
+});
