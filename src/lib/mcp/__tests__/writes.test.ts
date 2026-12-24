@@ -30,16 +30,12 @@ const runSafetyFloorCheck = vi.fn().mockResolvedValue(undefined);
 vi.mock("@/lib/illness/safety-floor-check", () => ({
   runSafetyFloorCheck: (...args: unknown[]) => runSafetyFloorCheck(...args),
 }));
-const enqueueReminderSatisfy = vi.fn().mockResolvedValue(undefined);
-vi.mock("@/lib/jobs/reminder-satisfy", () => ({
-  enqueueReminderSatisfy: (...args: unknown[]) =>
-    enqueueReminderSatisfy(...args),
+const satisfyAfterEntry = vi.fn().mockResolvedValue(undefined);
+vi.mock("@/lib/measurement-reminders/satisfy-due", () => ({
+  satisfyAfterEntry: (...args: unknown[]) => satisfyAfterEntry(...args),
 }));
 vi.mock("@/lib/arrivals/measurement-emit", () => ({
   emitInsertedMeasurementArrivals: vi.fn().mockResolvedValue(undefined),
-}));
-vi.mock("@/lib/tz/resolver", () => ({
-  resolveUserTimezone: vi.fn().mockResolvedValue("Europe/Berlin"),
 }));
 
 vi.mock("@/lib/rollups/mood-rollups", () => ({
@@ -62,6 +58,7 @@ import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutati
 
 beforeEach(() => {
   vi.clearAllMocks();
+  user.findUnique.mockResolvedValue({ timezone: "Europe/Berlin" });
   measurement.findUnique.mockResolvedValue(null);
   measurement.create.mockImplementation(async ({ data }) => ({
     id: "m-1",
@@ -108,7 +105,7 @@ describe("what a reading logged by an assistant starts", () => {
       timezone: "Europe/Berlin",
       written: written.map(({ type, value }) => ({ type, value })),
     });
-    expect(enqueueReminderSatisfy).toHaveBeenCalledWith("u-1");
+    expect(satisfyAfterEntry).toHaveBeenCalledWith("u-1");
   });
 
   it("keeps when a glucose reading was taken, and nothing for another type", async () => {
@@ -149,7 +146,7 @@ describe("what a reading logged by an assistant starts", () => {
       value: 80,
       idempotencyKey: "again",
     });
-    expect(enqueueReminderSatisfy).not.toHaveBeenCalled();
+    expect(satisfyAfterEntry).not.toHaveBeenCalled();
   });
 });
 

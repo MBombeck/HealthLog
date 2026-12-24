@@ -23,10 +23,9 @@ const runSafetyFloorCheck = vi.fn().mockResolvedValue(undefined);
 vi.mock("@/lib/illness/safety-floor-check", () => ({
   runSafetyFloorCheck: (...args: unknown[]) => runSafetyFloorCheck(...args),
 }));
-const enqueueReminderSatisfy = vi.fn().mockResolvedValue(undefined);
-vi.mock("@/lib/jobs/reminder-satisfy", () => ({
-  enqueueReminderSatisfy: (...args: unknown[]) =>
-    enqueueReminderSatisfy(...args),
+const satisfyAfterEntry = vi.fn().mockResolvedValue(undefined);
+vi.mock("@/lib/measurement-reminders/satisfy-due", () => ({
+  satisfyAfterEntry: (...args: unknown[]) => satisfyAfterEntry(...args),
 }));
 vi.mock("@/lib/arrivals/measurement-emit", () => ({
   emitInsertedMeasurementArrivals: vi.fn().mockResolvedValue(undefined),
@@ -113,7 +112,7 @@ describe("logTelegramMeasurement", () => {
       { source: "manual", label: "telegram-measurement" },
     );
     expect(runSafetyFloorCheck).toHaveBeenCalledTimes(1);
-    expect(enqueueReminderSatisfy).toHaveBeenCalledWith("user-1");
+    expect(satisfyAfterEntry).toHaveBeenCalledWith("user-1");
   });
 
   it("rejects a non-numeric reply without writing", async () => {
