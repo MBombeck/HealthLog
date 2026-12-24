@@ -173,8 +173,9 @@ docker compose exec db dropdb -U healthlog healthlog_old
 The medication is as it was in the dump, so usually active, with its reminders
 running: pause it in the web if it should stay archived. Three things do not
 come back this way: its API tokens stay revoked, a seizure type that named it as
-its rescue medication has to be given it again, and a link to a visit, condition
-or document that has been deleted since is left out.
+its rescue medication has to be given it again, and when a visit, condition or
+document it was linked to has been deleted since, the links of that kind are left
+out (the output says so).
 
 ### From an off-host object
 
