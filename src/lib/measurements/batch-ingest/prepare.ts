@@ -3,6 +3,7 @@
  * become, or to the per-entry refusal that keeps it out. Nothing is written
  * here; hourly sums are validated and set aside for their own write.
  */
+import { sentComputedAt } from "@/lib/measurements/computed-at";
 import { storedReplaces } from "@/lib/measurements/day-total-replaces";
 import type { MeasurementType, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
@@ -411,7 +412,7 @@ function prepareMeasurementEntry(
             statsComputedAt:
               entry.computedAt === undefined
                 ? null
-                : new Date(entry.computedAt),
+                : sentComputedAt(entry.computedAt),
           }
         : {}),
       sleepStage: mapped.sleepStage ?? null,

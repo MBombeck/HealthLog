@@ -28,7 +28,15 @@ import {
   statsWriteUnchanged,
   type StoredSampleIdentity,
 } from "@/lib/measurements/batch-stored-rows";
-import { lockMeasurementUser } from "@/lib/export/restore-lock";
+import { computedLater } from "@/lib/measurements/computed-at";
+import {
+  confirmComputedAt,
+  type ConfirmedTotal,
+} from "@/lib/measurements/confirm-computed-at";
+import {
+  lockMeasurementUser,
+  underMeasurementLock,
+} from "@/lib/export/restore-lock";
 import { type MeasurementReconciliationVerdict } from "@/lib/measurements/reconcile-contract";
 import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-in-chunks";
 import type { ReplacedTotal } from "@/lib/measurements/day-total-replaces";
@@ -277,6 +285,8 @@ export class MeasurementBatchWriter {
    */
   unchangedStatsCount = 0;
   readonly unchangedStatsRows = new Set<PreparedEntry>(); // #1259: not an arrival
+  /** Those re-posts, for the later time each may carry. */
+  private readonly confirmed: ConfirmedTotal[] = [];
   duplicateCount = 0;
   failedCount = 0;
   /** Subset of `insertedCount` written by the set-based insert. */
@@ -353,6 +363,11 @@ export class MeasurementBatchWriter {
     }
     await this.flushPendingInserts();
     await this.flushPendingReconciles();
+    if (this.confirmed.some((c) => c.sent)) {
+      await underMeasurementLock(prisma, this.userId, (tx) =>
+        confirmComputedAt(tx, this.userId, this.confirmed),
+      );
+    }
     ({ contextsFilled: this.contextsFilled } = await completeDuplicates(
       prisma,
       this.userId,
@@ -396,6 +411,9 @@ export class MeasurementBatchWriter {
     }
 
     if (statsRow && this.isUnchangedStatsRow(p)) {
+      const { id, value, statsComputedAt } = this.storedStatsRow(p)!;
+      const sent = p.row.statsComputedAt as Date | null;
+      this.confirmed.push({ id, value, stored: statsComputedAt, sent });
       this.results[p.index] = { index: p.index, status: "updated" };
       this.unchangedStatsCount++;
       this.unchangedStatsRows.add(p);
@@ -523,14 +541,15 @@ export class MeasurementBatchWriter {
   }
 
   private isStaleStatsRow(p: PreparedEntry): boolean {
-    const incoming = p.row.statsComputedAt;
-    const stored = this.stored.storedStats.get(
+    return computedLater(
+      this.storedStatsRow(p)?.statsComputedAt,
+      p.row.statsComputedAt as Date | null | undefined,
+    );
+  }
+
+  private storedStatsRow(p: PreparedEntry) {
+    return this.stored.storedStats.get(
       externalKeyOf(p.row.type, p.row.source, p.row.externalId),
-    )?.statsComputedAt;
-    return (
-      incoming instanceof Date &&
-      stored instanceof Date &&
-      stored.getTime() > incoming.getTime()
     );
   }
 
@@ -541,12 +560,7 @@ export class MeasurementBatchWriter {
         p.row.type as MeasurementType,
         p.row.value as number,
       ) === null &&
-      statsWriteUnchanged(
-        this.stored.storedStats.get(
-          externalKeyOf(p.row.type, p.row.source, p.row.externalId),
-        ),
-        desiredFor(this.userId, p),
-      )
+      statsWriteUnchanged(this.storedStatsRow(p), desiredFor(this.userId, p))
     );
   }
 

@@ -118,7 +118,7 @@ const batchEntrySchema = z
     computedAt: isoDateTime()
       .optional()
       .describe(
-        "Since v1.49.0, on a `stats:` entry: when the client computed this day total. A write of the same row carrying an earlier `computedAt` than the stored row's is refused, `skipped` with reason `stale`, so an out-of-order replay never replaces a newer total; an equal or later one writes. Without it the entry overwrites as before and the stored row forgets its time, so the next entry that states one writes. Ignored on every other entry.",
+        "Since v1.49.0, on a `stats:` entry: when the client computed this day total. A write of the same row carrying an earlier `computedAt` than the stored row's is refused, `skipped` with reason `stale`, so an out-of-order replay never replaces a newer total; an equal or later one writes. Without it the entry overwrites as before and the stored row forgets its time, so the next entry that states one writes. Ignored on every other entry. A time more than five minutes ahead of the server's clock counts as the moment it arrives, and an entry sent again unchanged takes the later time.",
       ),
     // On a day total only; ignored on hourly sums, heart-rate windows and
     // samples. Server feature `measurements.stats-replaces`.

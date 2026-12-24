@@ -37617,7 +37617,8 @@ components:
             carrying an earlier `computedAt` than the stored row's is refused, `skipped` with reason `stale`, so an
             out-of-order replay never replaces a newer total; an equal or later one writes. Without it the entry
             overwrites as before and the stored row forgets its time, so the next entry that states one writes. Ignored
-            on every other entry."
+            on every other entry. A time more than five minutes ahead of the server's clock counts as the moment it
+            arrives, and an entry sent again unchanged takes the later time."
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$

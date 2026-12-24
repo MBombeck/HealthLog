@@ -117,7 +117,12 @@ const STATS_COLUMNS = [
 export type StoredStatsRow = Record<
   (typeof STATS_COLUMNS)[number] | "aggregationProvenance",
   unknown
-> & { measuredAt: Date; statsComputedAt: Date | null };
+> & {
+  id: string;
+  value: number;
+  measuredAt: Date;
+  statsComputedAt: Date | null;
+};
 
 /** Live stored rows at the batch's `stats:` ids, with every written column. */
 export async function readStoredStatsRows(
@@ -130,6 +135,7 @@ export async function readStoredStatsRows(
   const rows = await db.measurement.findMany({
     where: { userId, externalId: { in: [...externalIds] }, deletedAt: null },
     select: {
+      id: true,
       type: true,
       source: true,
       externalId: true,

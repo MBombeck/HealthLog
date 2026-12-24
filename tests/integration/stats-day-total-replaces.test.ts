@@ -154,6 +154,44 @@ describe("replaces on a stats: day total", () => {
     expect(await live(user.id)).toEqual([300]);
   });
 
+  it("a total sent again unchanged keeps out what was computed before that", async () => {
+    const { user, session } = await person();
+    const row = () =>
+      prisma.measurement.findMany({
+        where: { userId: user.id },
+        select: { value: true, syncVersion: true, updatedAt: true },
+      });
+    await send(session, [steps(1000, { computedAt: T1 })]);
+    const before = await row();
+    expect(await send(session, [steps(1000, { computedAt: T3 })])).toEqual([
+      "updated",
+    ]);
+    // Only the time moved, nothing a device would fetch.
+    expect(await row()).toEqual(before);
+    expect(await send(session, [steps(500, { computedAt: T2 })])).toEqual([
+      "stale",
+    ]);
+  });
+
+  it("a time from a clock that runs ahead holds no later total", async () => {
+    const { user, session } = await person();
+    const ahead = "2031-01-01T00:00:00.000Z";
+    const now = () => new Date(Date.now() + 1000).toISOString();
+    await send(session, [steps(500, { computedAt: ahead })]);
+    expect(await send(session, [steps(700, { computedAt: now() })])).toEqual([
+      "updated",
+    ]);
+    // One stored before the rule says nothing either.
+    await prisma.measurement.updateMany({
+      where: { userId: user.id },
+      data: { statsComputedAt: new Date(ahead) },
+    });
+    expect(await send(session, [steps(900, { computedAt: T1 })])).toEqual([
+      "updated",
+    ]);
+    expect(await live(user.id)).toEqual([900]);
+  });
+
   it("compares and writes in one step", async () => {
     const { user, session } = await person();
     await send(session, [steps(1000)]);
