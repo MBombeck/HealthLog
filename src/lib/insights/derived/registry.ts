@@ -251,6 +251,13 @@ const REGISTRY: Record<DerivedMetricId, DerivedMetricMeta> = {
       "SLEEP_DURATION",
       "RESPIRATORY_RATE",
       "MOOD",
+      // The training load is the strain of the last weeks; the temperatures
+      // and the blood oxygen only take points off (`readiness-factors.ts`).
+      "STRAIN_SCORE",
+      "WRIST_TEMPERATURE",
+      "SKIN_TEMPERATURE",
+      "BODY_TEMPERATURE_DEVIATION",
+      "OXYGEN_SATURATION",
     ],
     minHistoryDays: 7,
     minInputs: 2,
