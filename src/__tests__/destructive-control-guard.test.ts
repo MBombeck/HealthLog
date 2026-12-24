@@ -223,11 +223,11 @@ const REGISTRY: DestructiveEntry[] = [
     file: "components/insights/coach-panel/use-coach-facts.ts",
     destroys: "one remembered Coach fact",
     triggers: [
-      "components/settings/coach-memory-section.tsx",
+      "components/settings/access-table.tsx",
       "components/insights/coach-panel/memory-note.tsx",
     ],
     recovery: "tombstoned-no-restore",
-    confirm: ["ConfirmButton"],
+    confirm: ["ConfirmDialog"],
     unconfirmed: [
       {
         control: "Undo on the memory note under an answer — memory-note.tsx",
@@ -239,9 +239,9 @@ const REGISTRY: DestructiveEntry[] = [
   {
     file: "hooks/use-coach-reminders.ts",
     destroys: "a Coach reminder",
-    triggers: ["components/settings/coach-reminders-section.tsx"],
+    triggers: ["components/settings/access-table.tsx"],
     recovery: "tombstoned-no-restore",
-    confirm: ["ConfirmButton"],
+    confirm: ["ConfirmDialog"],
   },
   {
     file: "hooks/use-coach-plans.ts",

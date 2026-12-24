@@ -74,10 +74,6 @@ const CONTROLS: { file: string; slots: string[]; arrange?: true }[] = [
     file: "components/settings/account-section/avatar-section.tsx",
     slots: ["settings-avatar-remove"],
   },
-  {
-    file: "components/settings/coach-memory-section.tsx",
-    slots: ["settings-coach-memory-forget"],
-  },
   // The arrangement editors hand their reset to `ArrangeActions`, which
   // wraps it in `ConfirmButton` when the reset carries a `confirm`.
   {

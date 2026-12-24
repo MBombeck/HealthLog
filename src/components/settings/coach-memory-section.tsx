@@ -39,9 +39,11 @@ import { Button } from "@/components/ui/button";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { ConfirmButton } from "@/components/ui/confirm-button";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { AccessRowMenu } from "@/components/settings/access-table";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
-import { formatDateOrRelative } from "@/lib/i18n/relative-time";
+import { formatInstant } from "@/lib/i18n/relative-time";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { toast } from "sonner";
@@ -86,6 +88,11 @@ const CATEGORY_LABEL_KEY: Record<FactCategory, string> = {
   context: "settings.ai.coachMemory.categoryContext",
 };
 
+/** A category the list does not know (an older extraction's) is context. */
+function factCategory(category: string): FactCategory {
+  return FACT_CATEGORIES.find((known) => known === category) ?? "context";
+}
+
 /** "from you" for what the person asked to keep; everything else the Coach. */
 export function factSourceKey(
   fact: Pick<CoachFactDTO, "source">,
@@ -99,12 +106,10 @@ export function factSourceKey(
 /** One entry, read or being edited. */
 function FactRow({
   fact,
-  isAuthenticated,
   forgetting,
   onForget,
 }: {
   fact: CoachFactDTO;
-  isAuthenticated: boolean;
   forgetting: boolean;
   onForget: () => void;
 }) {
@@ -159,7 +164,7 @@ function FactRow({
                 setEditing(false);
               }}
             >
-              {t("settings.ai.coachMemory.cancel")}
+              {t("common.cancel")}
             </Button>
             <Button
               type="submit"
@@ -182,8 +187,9 @@ function FactRow({
           <div className="min-w-0">
             <p className="text-sm break-words">{fact.text}</p>
             <p className="text-muted-foreground mt-1 text-xs">
+              {t(CATEGORY_LABEL_KEY[factCategory(fact.category)])},{" "}
               {t("settings.ai.coachMemory.learnedPrefix", {
-                when: formatDateOrRelative(fact.createdAt, t, fmt),
+                when: formatInstant(fact.createdAt, t, fmt),
               })}
               {sourceKey ? (
                 <span data-slot="settings-coach-memory-source">
@@ -194,41 +200,28 @@ function FactRow({
               ) : null}
             </p>
           </div>
-          <div className="flex shrink-0 items-center gap-1">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
+          <AccessRowMenu
+            label={t("settings.tokenList.menuLabel", { name: fact.text })}
+            slot="settings-coach-memory"
+            revoke={{
+              label: t("settings.ai.coachMemory.forgetConfirm"),
+              title: t("settings.ai.coachMemory.forgetTitle"),
+              body: t("settings.ai.coachMemory.forgetBody"),
+              pending: forgetting,
+              onConfirm: onForget,
+            }}
+          >
+            <DropdownMenuItem
               data-slot="settings-coach-memory-edit"
-              aria-label={t(COACH_MEMORY_LIST_KEYS.edit)}
-              title={t(COACH_MEMORY_LIST_KEYS.edit)}
-              disabled={!isAuthenticated}
-              onClick={() => {
+              onSelect={() => {
                 setDraft(fact.text);
                 setEditing(true);
               }}
             >
-              <Pencil className="size-4" aria-hidden />
-            </Button>
-            {/* Two icons of one size: a labelled Forget beside the icon-only
-                edit squeezed the entry to three lines at 390 px. The
-                accessible name and the confirmation carry the words. */}
-            <ConfirmButton
-              slot="settings-coach-memory-forget"
-              destructive
-              variant="ghost"
-              size="icon"
-              ariaLabel={t("settings.ai.coachMemory.forgetAria")}
-              icon={<Trash2 className="size-4" aria-hidden />}
-              label=""
-              title={t("settings.ai.coachMemory.forgetTitle")}
-              body={t("settings.ai.coachMemory.forgetBody")}
-              confirmLabel={t("settings.ai.coachMemory.forgetConfirm")}
-              disabled={!isAuthenticated}
-              pending={forgetting}
-              onConfirm={onForget}
-            />
-          </div>
+              <Pencil aria-hidden="true" />
+              {t(COACH_MEMORY_LIST_KEYS.edit)}
+            </DropdownMenuItem>
+          </AccessRowMenu>
         </div>
       )}
     </li>
@@ -276,23 +269,18 @@ export function CoachMemorySection({
 
   const facts = useMemo(() => query.data ?? [], [query.data]);
 
-  // Group by category in the canonical category order so the panel
-  // reads the same way every render regardless of insertion order.
-  const grouped = useMemo(() => {
-    // A category the list does not know (an older extraction's) reads as
-    // context rather than vanishing.
-    const known = new Set<string>(FACT_CATEGORIES);
-    return FACT_CATEGORIES.map((category) => ({
-      category,
-      items: facts.filter((f) =>
-        known.has(f.category)
-          ? f.category === category
-          : category === "context",
+  // In the canonical category order, so the list reads the same way every
+  // render regardless of insertion order.
+  const ordered = useMemo(
+    () =>
+      FACT_CATEGORIES.flatMap((category) =>
+        facts.filter((f) => factCategory(f.category) === category),
       ),
-    })).filter((g) => g.items.length > 0);
-  }, [facts]);
+    [facts],
+  );
 
-  if (hideWhenEmpty && (query.isPending || query.isError)) return null;
+  // A failed read is not an empty one: it shows its error (UI standards §6).
+  if (hideWhenEmpty && query.isPending) return null;
   // Nothing remembered: no card (`src/lib/data/shown.ts`).
   if (query.isSuccess && facts.length === 0) return null;
 
@@ -319,32 +307,19 @@ export function CoachMemorySection({
       )}
 
       {facts.length === 0 ? null : (
-        <div className="space-y-4">
-          {grouped.map((group) => (
-            <div key={group.category} className="space-y-2">
-              <h3
-                data-testid={`settings-coach-memory-group-${group.category}`}
-                className="text-muted-foreground text-xs font-medium"
-              >
-                {t(CATEGORY_LABEL_KEY[group.category])}
-              </h3>
-              <ul className="divide-border/70 divide-y">
-                {group.items.map((fact) => (
-                  <FactRow
-                    key={fact.id}
-                    fact={fact}
-                    isAuthenticated={isAuthenticated}
-                    // Per-id pending: only the row being deleted spins.
-                    forgetting={
-                      forgetOne.isPending && forgetOne.variables === fact.id
-                    }
-                    onForget={() => forgetOne.mutate(fact.id)}
-                  />
-                ))}
-              </ul>
-            </div>
+        <ul className="divide-border/70 divide-y">
+          {ordered.map((fact) => (
+            <FactRow
+              key={fact.id}
+              fact={fact}
+              // Per-id pending: only the row being deleted spins.
+              forgetting={
+                forgetOne.isPending && forgetOne.variables === fact.id
+              }
+              onForget={() => forgetOne.mutate(fact.id)}
+            />
           ))}
-        </div>
+        </ul>
       )}
 
       <p className="text-muted-foreground text-xs">
