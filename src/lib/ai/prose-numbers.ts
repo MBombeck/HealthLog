@@ -186,6 +186,33 @@ const SMALL_VALUE_UNIT_ALTERNATION: string = alternation([
 ]);
 
 /**
+ * Units outside the bank that still make the number in front of them a value:
+ * energy, volume, doses and further step words, whose daily figures run
+ * through 1900 to 2099. For the year pass alone, so they need no kind.
+ */
+const FURTHER_UNITS: string = [
+  String.raw`kcals?|cals?|k?calorie[sën]*|calor[ií]as?|kalorien|kalori[iea]|kj|kilojoules?`,
+  String.raw`ml|dl|µg|μg|mcg|ug|mg|g|iu|ie|ui|ms|met(?:er|re)s?|mètres?|metros?|metri|metr(?:ów|y)`,
+  String.raw`schritten|stap(?:pen)?|kroków`,
+  String.raw`ккал|кдж|калори[йяи]|шаг(?:а|ов|и)?|мин(?:ут[аы]?)?|мк?г|мл|метр(?:а|ов)?`,
+].join("|");
+
+/** The same for the languages that write no space or boundary after a unit. */
+const UNSPACED_UNITS =
+  "걸음|킬로칼로리|칼로리|밀리리터|步|千卡|大卡|卡路里|毫升|毫克|分钟";
+
+/**
+ * A year standing alone: 19xx / 20xx, not part of a larger number or a decimal
+ * (a trailing sentence comma or period is fine), and with no unit behind it or
+ * behind the other end of its range. "1987 steps" and "2050 to 2100 kcal" are
+ * figures, "in 2026" is a year.
+ */
+const BARE_YEAR = new RegExp(
+  String.raw`(?<![\d.,])(?:19|20)\d{2}(?!\d|[.,]\d)(?!(?:\s*(?:-|–|—|to|and|bis|und|à|et|a|y|e|do|tot|en|до|и|到|至)\s*\d[\d.,]*)?[\s-]*(?:(?:${UNIT_ALTERNATION}|${FURTHER_UNITS})(?![\p{L}\p{N}])|${UNSPACED_UNITS}))`,
+  "giu",
+);
+
+/**
  * Test seam: the guard suite asserts each kind's bank is non-empty and that
  * every entry classifies back to its own kind, so a typo cannot silently
  * unkind a unit.
@@ -385,9 +412,8 @@ export function tokenizeMagnitudes(
     claim(m.index, m.index + m[0].length);
   });
 
-  // (6) Bare years — 19xx / 20xx standing alone (not part of a larger number
-  //     or a decimal; a trailing sentence comma / period is fine).
-  runPass(/(?<![\d.,])(?:19|20)\d{2}(?![\d]|[.,]\d)/g, (m) => {
+  // (6) Bare years.
+  runPass(BARE_YEAR, (m) => {
     claim(m.index, m.index + m[0].length);
   });
 

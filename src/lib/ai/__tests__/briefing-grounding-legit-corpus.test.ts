@@ -69,6 +69,13 @@ const LEGIT: Array<[Locale, string]> = [
   ["en", "Measured at 07:45, your weight was 82.4 kg."],
   ["en", "Adherence was 93 % this month."],
   ["en", "Your weight is 82.4 kg, down 1.2 kg on your monthly average."],
+  ["en", "Your lowest weight in 2026 so far is 82.4 kg."],
+  ["en", "Between 2024 and 2026, your weight settled at 82.4 kg."],
+  ["de", "Seit 2025 liegt dein Gewicht bei 82,4 kg."],
+  ["fr", "Depuis 2025, votre poids est de 82,4 kg."],
+  ["ru", "В 2026 году ваш вес 82,4 kg."],
+  ["ko", "2026년 체중은 82.4 kg이에요."],
+  ["zh-CN", "2026年你的体重是 82.4 kg。"],
 ];
 
 const INVENTED: Array<[Locale, string, string]> = [
@@ -86,6 +93,24 @@ const INVENTED: Array<[Locale, string, string]> = [
   // A guideline target grounds itself, not the figures around it.
   ["en", "Your systolic pressure averaged 138.", "138"],
   ["de", "Dein Ruhepuls lag bei 99.", "99"],
+  // A figure in the range of a year is a figure once a unit follows it.
+  ["en", "You walked 1987 steps yesterday.", "1987"],
+  ["en", "You burned 2050 kcal.", "2050"],
+  ["en", "A 2050-calorie day.", "2050"],
+  ["en", "You walked between 1950 and 2050 steps.", "1950"],
+  ["en", "You burned 2050 to 2090 kcal.", "2050"],
+  ["de", "Du bist 1987 Schritte gegangen.", "1987"],
+  ["de", "Mit 1987 Schritten war es ruhig.", "1987"],
+  ["de", "Du hast 2050 kcal verbraucht.", "2050"],
+  ["fr", "Vous avez fait 1987 pas.", "1987"],
+  ["es", "Has quemado 2050 calorías.", "2050"],
+  ["it", "Hai fatto 1987 passi.", "1987"],
+  ["nl", "Je zette 1987 stappen.", "1987"],
+  ["pl", "Masz 1987 kroków.", "1987"],
+  ["pt-BR", "Você deu 1987 passos.", "1987"],
+  ["ru", "Вы прошли 1987 шагов.", "1987"],
+  ["ko", "어제 1987걸음을 걸었어요.", "1987"],
+  ["zh-CN", "你昨天走了1987步。", "1987"],
 ];
 
 describe("the briefing number check reads honest numbers as written", () => {
