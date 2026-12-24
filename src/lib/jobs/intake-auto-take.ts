@@ -52,6 +52,7 @@
  * The hourly auto-miss pass (`intake-auto-skip.ts`) leaves the slots this job
  * owns alone, so the two never write the same slot.
  */
+import { accountsWithModule } from "@/lib/modules/gate";
 import { OWNED_BY_ACTIVE_ACCOUNT } from "@/lib/account-deletion/active-account";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { MEDICATION_WINDOW_SELECT } from "@/lib/medications/course-window";
@@ -293,8 +294,19 @@ export async function runIntakeAutoTakePass(
   let failedCount = 0;
   const touchedUsers = new Set<string>();
 
+  // With the Medications module off no dose is expected, so none is recorded
+  // on the person's behalf.
+  const expecting = await accountsWithModule(
+    medications.map((medication) => medication.userId),
+    "medications",
+  );
+
   for (const medication of medications) {
-    if (!medication.autoMarkTakenSince || medication.schedules.length === 0) {
+    if (
+      !medication.autoMarkTakenSince ||
+      medication.schedules.length === 0 ||
+      !expecting.has(medication.userId)
+    ) {
       continue;
     }
     // One bad row never stops the pass for everyone else: it is named in a

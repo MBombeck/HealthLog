@@ -502,7 +502,15 @@ export function buildVitalTargets({
     label: "serverText.targetLabels.stepsPerDay",
     current: latestByType.ACTIVITY_STEPS ?? null,
     average30: average30ByType.ACTIVITY_STEPS ?? null,
-    trend: computeTrend(recentMeasurements, "ACTIVITY_STEPS"),
+    // A day still running is no day's total and reads low every morning.
+    trend: computeTrend(
+      recentMeasurements.filter(
+        (m) =>
+          userDayKey(m.measuredAt, consistencyClock.timezone) <
+          userDayKey(consistencyClock.now, consistencyClock.timezone),
+      ),
+      "ACTIVITY_STEPS",
+    ),
     unit: "steps",
     range: stepsRange,
     classification: stepsClassification,

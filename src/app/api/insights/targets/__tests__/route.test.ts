@@ -732,7 +732,8 @@ describe("GET /api/insights/targets — mood-rollup tier swap", () => {
             label: "Steps/day",
             current: 10_000,
             average30: 10_000,
-            trend: "stable",
+            // Three of the four days have ended: too few for a trend.
+            trend: null,
             unit: "steps",
             range: { min: 8_000, max: 15_000 },
             classification: {

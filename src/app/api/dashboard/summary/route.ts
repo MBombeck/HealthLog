@@ -142,5 +142,12 @@ export const GET = apiHandler(async (request: NextRequest) => {
     },
   });
 
-  return apiSuccess({ ...body, metrics });
+  // The dose tally is shape-bound on the apps, so a switched-off module reads
+  // as a day without doses rather than a missing field.
+  const compliance =
+    modules.medications === false
+      ? { ...body.compliance, scheduledToday: 0, takenToday: 0 }
+      : body.compliance;
+
+  return apiSuccess({ ...body, compliance, metrics });
 });

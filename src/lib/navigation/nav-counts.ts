@@ -14,6 +14,7 @@
  * booked visit, due before the end of the local day), kept when they are due
  * now by `isCheckupDueNow`, the rule the rail uses.
  */
+import { isModuleEnabled } from "@/lib/modules/gate";
 import { prisma } from "@/lib/db";
 import {
   DOSE_LEDGER_MEDICATION_INCLUDE,
@@ -43,6 +44,7 @@ async function countDosesDue(
   todayStart: Date,
   todayEndExclusive: Date,
 ): Promise<number> {
+  if (!(await isModuleEnabled(userId, "medications"))) return 0;
   const medications = await withSnoozeRecords(
     await prisma.medication.findMany({
       where: { userId, active: true, ...TRACKED_INTAKE_WHERE },

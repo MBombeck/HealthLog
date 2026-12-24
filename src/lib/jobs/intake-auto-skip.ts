@@ -61,6 +61,7 @@
  * cached compliance / intake / summary payloads were built on the
  * pre-flip denominator and would otherwise serve it for up to their TTL.
  */
+import { accountsWithModule } from "@/lib/modules/gate";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
 import { OWNED_BY_ACTIVE_ACCOUNT } from "@/lib/account-deletion/active-account";
 import type { PrismaClient } from "@/generated/prisma/client";
@@ -253,8 +254,14 @@ export async function runIntakeAutoSkipPass(
     return { skippedCount: 0, cutoff: baseCutoff, invalidatedUserIds: [] };
   }
 
+  // With the Medications module off no dose is expected, so none is missed.
+  const expecting = await accountsWithModule(
+    candidates.map((candidate) => candidate.userId),
+    "medications",
+  );
   const usersByMedication = new Map<string, Set<string>>();
   for (const candidate of candidates) {
+    if (!expecting.has(candidate.userId)) continue;
     const users = usersByMedication.get(candidate.medicationId) ?? new Set();
     users.add(candidate.userId);
     usersByMedication.set(candidate.medicationId, users);

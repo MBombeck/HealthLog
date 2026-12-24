@@ -6,7 +6,6 @@
 import { weightTargetFor } from "@/lib/cycle/pregnancy-context";
 import { ageInYears } from "@/lib/tz/date-only";
 import { prisma } from "@/lib/db";
-import { readDayValueReadings } from "@/lib/measurements/day-series-read";
 import { summarize } from "@/lib/analytics/trends";
 import type { DataPoint } from "@/lib/analytics/trends";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
@@ -66,6 +65,7 @@ import {
   type WeightTargetFeature,
 } from "@/lib/targets/weight-trend";
 import { bmiOf } from "@/lib/analytics/classifications";
+import { readActivityFeature } from "@/lib/insights/activity-feature";
 import { readMedicationFeatures } from "@/lib/insights/feature-medications";
 // The briefing read blocks and the signals-of-day builder moved to
 // sibling modules; re-exported so every existing call site keeps
@@ -1478,20 +1478,15 @@ export async function extractFeatures(
     };
   }
 
-  // Activity Steps, one canonical day total a day (`day-series.ts`)
-  const activityData = await readDayValueReadings(
+  const activity = await readActivityFeature(
     userId,
-    "ACTIVITY_STEPS",
     byType("ACTIVITY_STEPS"),
+    now,
+    historyFloor,
   );
-  if (activityData.length > 0) {
-    const summary = summarize(toDataPoints(activityData));
-    features.activity = {
-      avg7: summary.avg7,
-      avg30: summary.avg30,
-      latest: summary.latest,
-      coverage: computeCoverage(activityData, now),
-    };
+  if (activity) {
+    const { days, ...means } = activity;
+    features.activity = { ...means, coverage: computeCoverage(days, now) };
   }
 
   // Mood — see `readMoodFeature`.

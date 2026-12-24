@@ -8,6 +8,7 @@
  * buckets per type for the sparkline, the all-time counts from the DAY
  * rollups, and the set of local day keys with activity in the streak window.
  */
+import { readLatestDayValues } from "@/lib/analytics/summaries-slice-passes";
 import { pregnancyContextActive } from "@/lib/cycle/pregnancy-context";
 import { prisma } from "@/lib/db";
 import type { MeasurementType } from "@/generated/prisma/client";
@@ -174,10 +175,27 @@ async function readSummaryInputs(
     // type" has to be driven FROM the type list or it degrades to a full
     // pass over the account.
     // Every card reads its type as the web tile's headline, in the same
-    // statement (`readLatestEver`'s canonical arm).
-    time("latestEver", () =>
-      readLatestEver(prisma, userId, measurementTypes, null, { priorityJson }),
-    ),
+    // statement (`readLatestEver`'s canonical arm); the headline of a type
+    // sent all day long, pulse, is its latest day's value, as on the tile.
+    time("latestEver", async () => {
+      const latest = await readLatestEver(
+        prisma,
+        userId,
+        measurementTypes,
+        null,
+        { priorityJson },
+      );
+      const dayValues = await readLatestDayValues(
+        userId,
+        latest,
+        priorityJson,
+        async () => userTz,
+      );
+      return latest.map((row) => ({
+        ...row,
+        value: dayValues.get(row.type) ?? row.value,
+      }));
+    }),
     time("sparkline", () =>
       readSparkBuckets(
         prisma,

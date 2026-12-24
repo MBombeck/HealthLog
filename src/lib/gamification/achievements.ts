@@ -1,3 +1,4 @@
+import type { ModuleKey } from "@/lib/modules/registry";
 export const GAMIFICATION_ROLLOUT_AT = new Date("2026-02-20T00:00:00.000Z");
 
 export type AchievementMetricKey =
@@ -71,29 +72,46 @@ export interface AchievementDefinition {
 }
 
 /**
- * v1.18.0 — module ownership for an achievement metric. Returns the
- * `ModuleKey` whose enable/disable state governs the badge, or `null`
- * when the badge belongs to a core domain (vitals, medications) or to
- * an account-wide capability (security, login) that has no
- * toggleable module behind it.
- *
- * The string literals here intentionally mirror `MODULE_KEYS` in
- * `@/lib/modules/registry` without importing it, so this pure lib stays
- * free of the gate's transitive dependencies. The module gate reads
- * this map to skip badge categories whose owning module is turned off —
- * a sleep badge must not unlock while the sleep module is disabled.
+ * The module whose switch governs the badges of a metric, or `null` for one
+ * that belongs to no module (vitals, security, the hidden ones). A badge of a
+ * switched-off module is neither shown nor unlocked. The record is complete,
+ * so a new metric does not compile without an answer.
  */
-export function moduleForMetric(metric: AchievementMetricKey): string | null {
-  switch (metric) {
-    case "moodEntryCount":
-    case "moodDayStreak":
-    case "moodImprovementHit":
-      return "mood";
-    case "sleepLogDayStreak":
-      return "sleep";
-    default:
-      return null;
-  }
+const METRIC_MODULE: Record<AchievementMetricKey, ModuleKey | null> = {
+  totalTakenIntakes: "medications",
+  bmiGreenStreak: null,
+  bpGreenStreak: null,
+  pulseGreenStreak: null,
+  onTimePerfectDayStreak: "medications",
+  compliance80DayStreak: "medications",
+  passkeyCreatedCount: null,
+  passkeyLoginCount: null,
+  passwordLoginCount: null,
+  loginDayStreak: null,
+  moodEntryCount: "mood",
+  moodDayStreak: "mood",
+  moodImprovementHit: "mood",
+  weightMeasurementCount: null,
+  bpMeasurementCount: null,
+  pulseMeasurementCount: null,
+  consistentMonthCount: null,
+  entryDayStreak: null,
+  weekendStreakCount: null,
+  nightOwlCount: null,
+  earlyBirdCount: null,
+  leapDayCount: null,
+  doctorPdfCount: "doctorReport",
+  localeFlipCount: null,
+  missFreeDayStreak: "medications",
+  measurementConsistencyWeeks: null,
+  selfContextCompleteCount: null,
+  sleepLogDayStreak: "sleep",
+};
+
+export function moduleForMetric(
+  metric: AchievementMetricKey,
+): ModuleKey | null {
+  return METRIC_MODULE[metric];
 }
 
 /**

@@ -614,13 +614,12 @@ export async function buildAchievementsResult(
   // v1.18.0 — drop badges whose owning module is disabled BEFORE both
   // unlock-persistence and serialisation. A sleep badge must never unlock
   // (or render) while the sleep module is off; same for mood badges when
-  // mood is off, etc. Core-domain and account-wide badges return a null
-  // owner from `moduleForMetric` and always pass through.
+  // mood is off, etc. A badge without an owner always passes through.
   const held = holdEarnedGreenBadges(fullResult.achievements, persisted);
   const moduleEnabledAchievements = held.filter((a) => {
     const owner = moduleForMetric(a.metric);
     if (owner === null) return true;
-    return moduleMap[owner as ModuleKey] !== false;
+    return moduleMap[owner] !== false;
   });
 
   // v1.18.0 — compute the newly unlocked rows here but DON'T write them

@@ -591,6 +591,7 @@ export async function collectDoctorReportData(
           cycle: gate.admits("CYCLE"),
           sleep: gate.admits("SLEEP_DURATION"),
           illness: gate.admits("ILLNESS_EPISODES"),
+          medicationMarkers: gate.admits("MEDICATION_LIST"),
         })
       : Promise.resolve(null),
     gate.admits("VISITS")

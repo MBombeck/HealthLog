@@ -19,6 +19,7 @@ import { resolveJobLocale } from "@/lib/i18n/job-locale";
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import { resolveModuleMap } from "@/lib/modules/gate";
+import { isVitalVisible } from "@/lib/modules/surface";
 import { readDashboardSnapshotCached } from "@/lib/dashboard/snapshot-read";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import type { Locale } from "@/lib/i18n/config";
@@ -159,6 +160,10 @@ async function gatherFreshMilestone(
   timezone: string,
   now: Date,
 ): Promise<Milestone | null> {
+  const modules = await resolveModuleMap(userId);
+  const types = MILESTONE_SALIENT_TYPES.filter((type) =>
+    isVitalVisible(type, modules),
+  );
   // Every day key here is the user's own calendar day: today's key, the
   // streak series (folded on local days) and each record's day. UTC keys
   // named tomorrow "today" through a New York evening.
@@ -168,7 +173,7 @@ async function gatherFreshMilestone(
   const coverage = await probeRollupCoverage(userId).catch(() => null);
   if (coverage) {
     const perMetric = await Promise.all(
-      MILESTONE_SALIENT_TYPES.map(async (type) => {
+      types.map(async (type) => {
         try {
           const { points } = await readDayMeanSeries(
             userId,
@@ -197,7 +202,7 @@ async function gatherFreshMilestone(
     const records = await prisma.personalRecord.findMany({
       where: {
         userId,
-        metricType: { in: [...MILESTONE_SALIENT_TYPES] },
+        metricType: { in: types },
         achievedAt: {
           gte: new Date(now.getTime() - MILESTONE_RECORD_LOOKBACK_MS),
         },

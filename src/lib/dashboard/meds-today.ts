@@ -24,6 +24,7 @@
  * anchor passed AFTER the block was built — render the plain day
  * summary, never an overdue state, until a fresh block arrives.
  */
+import { isModuleEnabled } from "@/lib/modules/gate";
 import { isMedicationActiveAt } from "@/lib/medications/medication-active";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { projectTodayIntakesAndRecompute } from "@/lib/medications/scheduling/project-today-intakes";
@@ -123,12 +124,27 @@ export interface MedsTodayBlock {
   dueCandidates?: MedsTodayDueCandidate[];
 }
 
+const NO_MEDICATIONS: MedsTodayBlock = {
+  activeCount: 0,
+  scheduledToday: 0,
+  takenToday: 0,
+  skippedToday: 0,
+  scheduledTodayAt: [],
+  nextDueAt: null,
+  nextDueOverdue: false,
+  nextDueMedicationName: null,
+  nextDueMedicationId: null,
+  dueCandidates: [],
+};
+
 export async function buildMedsTodayBlock(
   prisma: PrismaClient,
   userId: string,
   userTz: string,
   now: Date,
 ): Promise<MedsTodayBlock> {
+  // With the Medications module off the day holds no dose and nothing is due.
+  if (!(await isModuleEnabled(userId, "medications"))) return NO_MEDICATIONS;
   const { start: todayStart, end: todayEnd } = getUserTodayBounds(now, userTz);
   // The projector + tally read use an exclusive upper bound (`lt`),
   // matching the summary route's window convention. `todayEnd` is the

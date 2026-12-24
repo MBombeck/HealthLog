@@ -40,6 +40,7 @@ vi.mock("@/components/dashboard/medication-intake-quick-add", () => ({
   MedicationIntakeQuickAdd: () => null,
 }));
 
+import { isSentEventType } from "@/lib/notifications/types";
 import {
   walkSourceFiles,
   stripComments,
@@ -197,6 +198,12 @@ describe("every surface id names a surface that exists", () => {
     const keys = new Set<string>(PERSON_TASK_IDS);
     for (const id of localIds("setup-task")) {
       expect(keys.has(id), id).toBe(true);
+    }
+  });
+
+  it("notification: an event a person is shown a switch for", () => {
+    for (const id of localIds("notification")) {
+      expect(isSentEventType(id), id).toBe(true);
     }
   });
 
