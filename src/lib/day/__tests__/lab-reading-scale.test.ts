@@ -71,19 +71,19 @@ describe("the day view's lab reading", () => {
     rows.push(reading("lr_1", 5, "mmol/L"));
     const part = await RECORD_SECTION_READERS.labs!(FRAME);
     // The stored 5 beside mmol/L would differ from the list's 90.1 mg/dL.
-    expect(part.events[0].meta).toBe("90.1 mg/dL");
+    expect(part.events[0].meta).toBe("90.1\u00a0mg/dL");
   });
 
   it("keeps its own number and unit when the stored unit does not convert", async () => {
     rows.push(reading("lr_2", 5, "IU/L"));
     const part = await RECORD_SECTION_READERS.labs!(FRAME);
-    expect(part.events[0].meta).toBe("5 IU/L");
+    expect(part.events[0].meta).toBe("5\u00a0IU/L");
   });
 
   it("reads no marker when no reading of the day names one", async () => {
     rows.push({ ...reading("lr_3", 5, "mmol/L"), biomarkerId: null });
     const part = await RECORD_SECTION_READERS.labs!(FRAME);
     expect(markerQuery).not.toHaveBeenCalled();
-    expect(part.events[0].meta).toBe("5 mmol/L");
+    expect(part.events[0].meta).toBe("5\u00a0mmol/L");
   });
 });
