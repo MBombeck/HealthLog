@@ -89,7 +89,7 @@ import {
   isKnownSleepStage,
   mapHealthConnectSleepStage,
 } from "./sleep-stage-map";
-import { packagesToSkip, type DirectIntegration } from "./skip-packages";
+import { leavesOut, type DirectIntegration } from "./skip-packages";
 import { HcDeviceLookup } from "./devices";
 import { HcCycleWriter } from "./cycle-days";
 import { ownRecord } from "@/lib/own-key";
@@ -204,7 +204,7 @@ class ImportRun {
   /** The shared write path, which also holds the account's fold zone. */
   private readonly sink: HealthConnectSink;
   private readonly apps = new Map<number, string>();
-  private readonly leftOutApps = new Set<number>();
+  private readonly leavesOut: ReturnType<typeof leavesOut>;
   private readonly devices = new HcDeviceLookup();
   private ranking = new AppRanking([]);
   private readonly perType = ownRecord<HealthConnectTypeStat>();
@@ -247,6 +247,7 @@ class ImportRun {
     this.userId = options.userId;
     this.tz = options.userTimezone;
     this.now = options.now ?? new Date();
+    this.leavesOut = leavesOut(options.connectedIntegrations);
     this.sink = new HealthConnectSink(this.prisma, this.userId, options.origin);
   }
 
@@ -318,7 +319,6 @@ class ImportRun {
   }
 
   private async loadApps(): Promise<void> {
-    const skip = packagesToSkip(this.options.connectedIntegrations);
     for (const row of await this.hc.all(
       "SELECT row_id, package_name FROM application_info_table",
     )) {
@@ -326,7 +326,6 @@ class ImportRun {
       const pkg = typeof row.package_name === "string" ? row.package_name : "";
       if (id === null || pkg === "") continue;
       this.apps.set(id, pkg);
-      if (skip.has(pkg)) this.leftOutApps.add(id);
     }
   }
 
@@ -353,10 +352,10 @@ class ImportRun {
    * out; a record without a known app is imported (Health Connect keeps the
    * app row as long as any record points at it, so this is a damaged file).
    */
-  private admit(appId: number | null, records = 1): boolean {
+  private admit(appId: number | null, records = 1, workout = false): boolean {
     const pkg =
       appId === null ? "unknown" : (this.apps.get(appId) ?? "unknown");
-    const leftOut = appId !== null && this.leftOutApps.has(appId);
+    const leftOut = this.leavesOut(pkg, workout);
     const entry = (this.perApp[pkg] ??= { records: 0, leftOut });
     entry.records += records;
     this.recordsRead += records;
@@ -579,7 +578,8 @@ class ImportRun {
     )) {
       const lh = hcInt(row.lh);
       const app = hcInt(row.app);
-      if (lh === null || app === null || this.leftOutApps.has(app)) continue;
+      if (lh === null || app === null) continue;
+      if (this.leavesOut(this.apps.get(app) ?? "", false)) continue;
       const current = chosen.get(lh);
       chosen.set(
         lh,
@@ -821,7 +821,7 @@ class ImportRun {
     )) {
       for (const row of batch) {
         const app = hcInt(row.app_info_id);
-        if (!this.admit(app)) continue;
+        if (!this.admit(app, 1, true)) continue;
         this.workouts.read += 1;
         const uuid = hcUuid(row.uuid);
         const start = hcInt(row.start_time);

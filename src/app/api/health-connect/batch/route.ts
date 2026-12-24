@@ -31,7 +31,7 @@ import { countBatchResults } from "@/lib/health-connect/batch-log";
 import { HC_BATCHES_PER_MINUTE } from "@/lib/health-connect/state";
 import {
   connectedDirectIntegrations,
-  packagesToSkip,
+  leavesOut,
 } from "@/lib/import/health-connect/skip-packages";
 import { recordPairedDeviceIngest } from "@/lib/sync-stall/device-ingest";
 import {
@@ -123,16 +123,14 @@ async function postBatch(request: NextRequest): Promise<Response> {
     );
   }
 
-  const skipPackages = packagesToSkip(
-    await connectedDirectIntegrations(prisma, user.id),
-  );
+  const integrations = await connectedDirectIntegrations(prisma, user.id);
   const outcome = await ingestHealthConnectBatch({
     userId: user.id,
     timezone: user.timezone,
     records: body.records,
     aggregates: body.aggregates,
     deletes: body.deletes,
-    skipPackages,
+    leavesOut: leavesOut(integrations),
   });
 
   const now = new Date();

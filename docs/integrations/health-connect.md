@@ -144,7 +144,9 @@ count a step the phone and the watch both saw twice, so:
 If your account has the Withings, Google Health, Oura, Polar or WHOOP
 integration connected, that app's records in the export are
 left out: HealthLog already receives them directly, and importing them
-again would put every reading in twice. As a further safety net, a
+again would put every reading in twice. With Garmin or Strava connected
+only that app's workouts are left out; Garmin's other readings come in
+from both sides and the source order picks one. As a further safety net, a
 reading that matches one already stored under another source (same
 type and value within two seconds) is left out too. The job result
 lists how many records each app contributed and which apps were left

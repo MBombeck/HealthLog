@@ -2863,6 +2863,42 @@ describe("batch: record detail (recording method, titles, notes, nutrients)", ()
     );
   });
 
+  it("leaves out a Strava workout while Strava is connected here, not its readings", async () => {
+    const p = await pairDevice();
+    await getPrismaClient().user.update({
+      where: { id: p.userId },
+      data: { stravaAccessTokenEncrypted: "sealed" },
+    });
+    const run = {
+      type: "ExerciseSessionRecord",
+      start: new Date(t0).toISOString(),
+      end: new Date(t0 + 1_800_000).toISOString(),
+      exerciseType: 56,
+    };
+    const sent = await send(p, {
+      phase: "live",
+      records: [
+        { ...run, id: uuid(21), package: "com.strava" },
+        {
+          id: uuid(22),
+          type: "WeightRecord",
+          time: new Date(t0).toISOString(),
+          package: "com.strava",
+          fields: { weight: 80_000 },
+        },
+      ],
+    });
+    expect(sent.data.results).toEqual([
+      {
+        kind: "record",
+        index: 0,
+        status: "skipped",
+        reason: "skipped_package",
+      },
+      { kind: "record", index: 1, status: "inserted" },
+    ]);
+  });
+
   it("keeps a session's title and note, sealed, and never over the person's own note", async () => {
     const p = await pairDevice();
     const prisma = getPrismaClient();

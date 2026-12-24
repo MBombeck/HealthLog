@@ -440,6 +440,18 @@ describe("Health Connect import, duplicates from other paths", () => {
     expect(await connectedDirectIntegrations(prisma, user.id)).toEqual([
       "oura",
     ]);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        garminApiKeyEncrypted: "sealed",
+        stravaAccessTokenEncrypted: "sealed",
+      },
+    });
+    expect(await connectedDirectIntegrations(prisma, user.id)).toEqual([
+      "oura",
+      "garmin",
+      "strava",
+    ]);
   });
 
   it("leaves out a reading already stored under another source", async () => {

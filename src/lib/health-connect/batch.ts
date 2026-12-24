@@ -22,6 +22,7 @@ import {
   mapHourlyPulse,
   mapLiveRecord,
 } from "@/lib/import/health-connect/records";
+import type { LeavesOut } from "@/lib/import/health-connect/skip-packages";
 import { importValue } from "@/lib/integrations/import-value";
 import {
   hcExternalId,
@@ -93,8 +94,8 @@ export interface HcBatchInput {
   records: readonly unknown[];
   aggregates: readonly unknown[];
   deletes: readonly unknown[];
-  /** Packages whose records arrive through a direct integration. */
-  skipPackages: ReadonlySet<string>;
+  /** The records that arrive through a direct integration. */
+  leavesOut: LeavesOut;
 }
 
 export interface HcBatchOutcome {
@@ -237,7 +238,8 @@ async function writeRecords(run: BatchRun): Promise<void> {
       return;
     }
     const record = parsed.data;
-    if (record.package && run.input.skipPackages.has(record.package)) {
+    const isWorkout = record.type === "ExerciseSessionRecord";
+    if (record.package && run.input.leavesOut(record.package, isWorkout)) {
       run.results.push({
         kind: "record",
         index,
@@ -363,7 +365,6 @@ async function writeRecords(run: BatchRun): Promise<void> {
       });
       if (o.status !== "skipped") run.delivered = true;
     });
-    // A session sent again with new totals, curve or route reads anew too.
     if (
       outcomes.some((o) => o.status === "inserted" || o.status === "updated")
     ) {
