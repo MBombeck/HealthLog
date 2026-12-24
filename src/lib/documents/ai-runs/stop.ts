@@ -2,15 +2,16 @@
 import { prisma } from "@/lib/db";
 
 import { RUN_STOPPED, failAiRun, settleAiRunBudget } from "./store";
-import { markQueuedSummaryUnavailable } from "./summary-run";
 import type { AiRunParams } from "./types";
 
 /**
- * Stop one of the record's runs. A queued one never starts and its
- * reservation goes back; a running one ends now, and what the call in flight
- * still returns is thrown away, because every read asks
- * `isRunLive` before it writes to the document. Null when there is no
- * such run, false when it had already ended.
+ * Stop a read: the run named, and every other queued or running read of the
+ * same document (a summary beside an extraction), since the person asked for
+ * the reading to stop and the card shows one state. A queued run never starts
+ * and its reservation goes back; a running one ends now, and what the call in
+ * flight still returns is thrown away, because every read asks `isRunWanted`
+ * before it writes to the document. Null when there is no such run, false
+ * when nothing was left to stop.
  */
 export async function stopAiRun(
   userId: string,
@@ -18,15 +19,38 @@ export async function stopAiRun(
 ): Promise<{ stopped: boolean } | null> {
   const run = await prisma.documentAiRun.findFirst({
     where: { id, userId },
-    select: { id: true, kind: true, documentId: true, paramsJson: true },
+    select: { documentId: true },
   });
   if (!run) return null;
-  const params = run.paramsJson as unknown as AiRunParams | null;
-  const queued = await failAiRun(id, RUN_STOPPED, "QUEUED");
-  if (queued) await settleAiRunBudget(userId, params?.budget, 0, null);
-  const stopped = queued || (await failAiRun(id, RUN_STOPPED, "RUNNING"));
-  if (stopped && run.documentId && params?.summary?.persist) {
-    await markQueuedSummaryUnavailable(userId, run.documentId);
+  const live = await prisma.documentAiRun.findMany({
+    where: {
+      userId,
+      status: { in: ["QUEUED", "RUNNING"] },
+      ...(run.documentId ? { documentId: run.documentId } : { id }),
+    },
+    select: { id: true, documentId: true, paramsJson: true },
+  });
+  let stopped = false;
+  for (const one of live) {
+    if (await endRun(userId, one)) stopped = true;
   }
   return { stopped };
+}
+
+async function endRun(
+  userId: string,
+  run: { id: string; documentId: string | null; paramsJson: unknown },
+): Promise<boolean> {
+  const params = run.paramsJson as AiRunParams | null;
+  const queued = await failAiRun(run.id, RUN_STOPPED, "QUEUED");
+  if (queued) await settleAiRunBudget(userId, params?.budget, 0, null);
+  const ended = queued || (await failAiRun(run.id, RUN_STOPPED, "RUNNING"));
+  if (ended && run.documentId && params?.summary?.persist) {
+    // Back to "no summary yet": it was not wanted, so nothing failed.
+    await prisma.inboundDocument.updateMany({
+      where: { id: run.documentId, userId, summaryState: "PENDING" },
+      data: { summaryState: "NONE" },
+    });
+  }
+  return ended;
 }

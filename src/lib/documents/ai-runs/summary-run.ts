@@ -201,30 +201,14 @@ export async function executeDocumentSummary(args: {
     };
   }
 
-  let result: DocumentSummaryRunResult;
+  let read:
+    | Awaited<ReturnType<typeof transcribeDocument>>
+    | Awaited<ReturnType<typeof runDocumentSummary>>;
   try {
-    if (output === "text") {
-      result = await transcribeDocument(describeInput);
-    } else {
-      const { summary, blocked } = await runDocumentSummary({
-        ...describeInput,
-        locale,
-      });
-      if (await readWasStopped(origin)) return { ok: false, ...RUN_STOPPED };
-      const persistence = args.persist
-        ? await persistSummary(
-            userId,
-            document.id,
-            args.persist,
-            summary,
-            blocked,
-          )
-        : undefined;
-      result = {
-        summary: blocked ? documentSummaryBlockedCopy(locale) : summary,
-        ...(persistence ? { persistence } : {}),
-      };
-    }
+    read =
+      output === "text"
+        ? await transcribeDocument(describeInput)
+        : await runDocumentSummary({ ...describeInput, locale });
   } catch (err) {
     await settleAiRunBudget(userId, budget, 0, null);
     if (!(err instanceof DocumentDescribeError)) {
@@ -235,7 +219,29 @@ export async function executeDocumentSummary(args: {
     }
     return unreadableDocument(err instanceof DocumentDescribeError);
   }
+  // The call was made, so it is booked before the stop is asked about.
   await settleAiRunBudget(userId, budget, budget.reserved, servedBy);
+  if (await readWasStopped(origin)) return { ok: false, ...RUN_STOPPED };
+
+  let result: DocumentSummaryRunResult;
+  if ("summary" in read) {
+    const { summary, blocked } = read;
+    const persistence = args.persist
+      ? await persistSummary(
+          userId,
+          document.id,
+          args.persist,
+          summary,
+          blocked,
+        )
+      : undefined;
+    result = {
+      summary: blocked ? documentSummaryBlockedCopy(locale) : summary,
+      ...(persistence ? { persistence } : {}),
+    };
+  } else {
+    result = read;
+  }
 
   await auditLog("documents.inbound.summary", {
     userId,

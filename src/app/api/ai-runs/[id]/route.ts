@@ -49,7 +49,8 @@ export const GET = apiHandler(
 );
 
 /**
- * Stop a read (#1403). The same people who may queue one may stop it.
+ * Stop a read (#1403), and every other live read of the same document. The
+ * same people who may queue one may stop it.
  * Nothing more is written to the document; a run that had already ended
  * answers `stopped: false`, so a second tap is harmless.
  */

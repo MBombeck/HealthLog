@@ -332,13 +332,20 @@ export const RUN_STOPPED: AiRunFailure = {
   message: "The read was stopped.",
 };
 
-/** False once a run was stopped (or timed out) while its call was in flight. */
-export async function isRunLive(id: string): Promise<boolean> {
+/**
+ * False once the person stopped the run, or its document went with it. A run
+ * the reaper timed out is still wanted: its answer arrived late, and the
+ * person never said they no longer want it.
+ */
+export async function isRunWanted(id: string): Promise<boolean> {
   const row = await prisma.documentAiRun.findUnique({
     where: { id },
-    select: { status: true },
+    select: { status: true, errorCode: true },
   });
-  return row?.status === "RUNNING";
+  return (
+    row !== null &&
+    !(row.status === "FAILED" && row.errorCode === AI_RUN_ERROR_CODES.stopped)
+  );
 }
 
 export interface ReapSummary {

@@ -67,7 +67,7 @@ import {
   settleAiRunBudget,
   type AiRunFailure,
   type ClaimedAiRun,
-  isRunLive,
+  isRunWanted,
 } from "@/lib/documents/ai-runs/store";
 import {
   AI_RUN_ERROR_CODES,
@@ -233,7 +233,7 @@ export async function moveRunDeadline(
 const runOrigin = (runId: string): RunOrigin => ({
   ipAddress: null,
   worker: true,
-  stillWanted: () => isRunLive(runId),
+  stillWanted: () => isRunWanted(runId),
 });
 
 async function runDocumentIndex(
@@ -680,6 +680,7 @@ export async function runDocumentAiRun(
             job: RUN_JOB_KIND[run.kind],
             documentId: run.documentId,
             requested: true,
+            stillWanted: () => isRunWanted(run.id),
           },
           () => RUN_DISPATCH[run.kind](run, deadlineAt, now),
         ),

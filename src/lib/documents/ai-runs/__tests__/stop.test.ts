@@ -17,7 +17,7 @@ vi.mock("@/lib/ai/coach/budget", () => ({
 }));
 
 const { stopAiRun } = await import("../stop");
-const { isRunLive, liveDocumentRuns } = await import("../store");
+const { isRunWanted, liveDocumentRuns } = await import("../store");
 const { readWasStopped } = await import("../run-support");
 
 const RUN = {
@@ -33,7 +33,8 @@ const RUN = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  findFirst.mockResolvedValue(RUN);
+  findFirst.mockResolvedValue({ documentId: "doc-1" });
+  findMany.mockResolvedValue([RUN]);
   docUpdateMany.mockResolvedValue({ count: 1 });
 });
 
@@ -57,7 +58,10 @@ describe("stopAiRun", () => {
       expect.anything(),
     );
     expect(docUpdateMany).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { summaryState: "UNAVAILABLE" } }),
+      expect.objectContaining({
+        where: { id: "doc-1", userId: "user-1", summaryState: "PENDING" },
+        data: { summaryState: "NONE" },
+      }),
     );
   });
 
@@ -75,22 +79,67 @@ describe("stopAiRun", () => {
     expect(docUpdateMany).not.toHaveBeenCalled();
   });
 
+  it("ends every other live read of the same document with it", async () => {
+    findMany.mockResolvedValue([RUN, { ...RUN, id: "run-2" }]);
+    updateMany.mockResolvedValue({ count: 1 });
+    expect(await stopAiRun("user-1", "run-1")).toEqual({ stopped: true });
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          userId: "user-1",
+          status: { in: ["QUEUED", "RUNNING"] },
+          documentId: "doc-1",
+        },
+      }),
+    );
+    expect(updateMany.mock.calls.map(([args]) => args.where.id)).toEqual([
+      "run-1",
+      "run-2",
+    ]);
+    expect(reconcileSpend).toHaveBeenCalledTimes(2);
+  });
+
+  it("ends only itself when the run reads no stored document", async () => {
+    findFirst.mockResolvedValue({ documentId: null });
+    findMany.mockResolvedValue([{ ...RUN, documentId: null }]);
+    updateMany.mockResolvedValue({ count: 1 });
+    expect(await stopAiRun("user-1", "run-1")).toEqual({ stopped: true });
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ id: "run-1" }),
+      }),
+    );
+    expect(docUpdateMany).not.toHaveBeenCalled();
+  });
+
   it("finds only the record's own run", async () => {
     findFirst.mockResolvedValue(null);
     expect(await stopAiRun("user-2", "run-1")).toBeNull();
     expect(findFirst).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: "run-1", userId: "user-2" } }),
     );
+    expect(findMany).not.toHaveBeenCalled();
     expect(updateMany).not.toHaveBeenCalled();
   });
 });
 
 describe("a read whose run was stopped", () => {
   it("is not written: the origin says so once the run has ended", async () => {
-    findUnique.mockResolvedValue({ status: "FAILED" });
-    const origin = { stillWanted: () => isRunLive("run-1") };
+    findUnique.mockResolvedValue({
+      status: "FAILED",
+      errorCode: "aiRuns.stopped",
+    });
+    const origin = { stillWanted: () => isRunWanted("run-1") };
     expect(await readWasStopped(origin)).toBe(true);
-    findUnique.mockResolvedValue({ status: "RUNNING" });
+    findUnique.mockResolvedValue(null);
+    expect(await readWasStopped(origin)).toBe(true);
+    findUnique.mockResolvedValue({ status: "RUNNING", errorCode: null });
+    expect(await readWasStopped(origin)).toBe(false);
+    // Timed out is not stopped: a late answer is still what was asked for.
+    findUnique.mockResolvedValue({
+      status: "FAILED",
+      errorCode: "aiRuns.timedOut",
+    });
     expect(await readWasStopped(origin)).toBe(false);
     // A request without a run is never stopped.
     expect(await readWasStopped({})).toBe(false);

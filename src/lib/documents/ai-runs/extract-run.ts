@@ -286,6 +286,7 @@ export async function executeDocumentExtract(args: {
     userId,
     budget,
     servedBy,
+    { stillWanted: origin.stillWanted },
   );
   // A miss before any provider dispatch: the reservation and the slot go back.
   const refused = async (outcome: AiRunOutcome<never>) => {
@@ -335,7 +336,7 @@ export async function executeDocumentExtract(args: {
     return unreadableDocument(false);
   }
   await settle(true);
-  if (await readWasStopped(args.origin)) return { ok: false, ...RUN_STOPPED };
+  if (await readWasStopped(origin)) return { ok: false, ...RUN_STOPPED };
   const incomplete = result.incomplete || plan.partial;
 
   let staged: StagedDocument;

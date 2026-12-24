@@ -21609,10 +21609,11 @@ paths:
       tags:
         - Documents
       summary: Stop a background document AI run (v1.51)
-      description: "Ends a queued or running read; it then answers `FAILED` with `aiRuns.stopped`. Nothing more is written to
-        the document, whatever the call in flight still returns; tokens already spent stay spent, and a run that had not
-        started costs nothing. `stopped` is false when the run had already ended. Scoped like the read: the same people
-        who may queue a run may stop it. Auth via cookie or Bearer."
+      description: "Ends a queued or running read, and every other queued or running read of the same document; each then
+        answers `FAILED` with `aiRuns.stopped`. Nothing more is written to the document, whatever the call in flight
+        still returns; tokens already spent stay spent, and a run that had not started costs nothing. `stopped` is false
+        when nothing was left to stop. Scoped like the read: the same people who may queue a run may stop it. Auth via
+        cookie or Bearer."
       parameters:
         - name: id
           in: path
