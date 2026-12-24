@@ -41,7 +41,7 @@ import type { BiomarkerDto } from "./types";
 const CONTEXT_MAX_LENGTH = 2000;
 
 const RANGE_ERROR_KEYS = {
-  unreadable: "measurements.invalidValue",
+  unreadable: "customMetrics.entry.valueError",
   order: "labs.biomarker.form.rangeOrderError",
 } as const;
 

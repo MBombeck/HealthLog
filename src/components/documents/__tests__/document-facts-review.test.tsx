@@ -260,6 +260,17 @@ describe("<FactRow>", () => {
     expect(html).toContain("A numeric value needs a unit");
   });
 
+  it("says that the value is missing when it is", () => {
+    const html = render(
+      <FactRow
+        {...rowProps}
+        fact={unitless}
+        failure="observation.valueRequired"
+      />,
+    );
+    expect(html).toContain("Enter a value.");
+  });
+
   it("leaves a confident row without a refusal free of the edit control", () => {
     const html = render(<FactRow {...rowProps} fact={fact()} failure={null} />);
     expect(html).not.toContain('data-slot="document-fact-verify-open"');

@@ -36,13 +36,9 @@ import { localizedApiError } from "@/lib/api/localized-error";
 import { formatLabReading } from "@/lib/labs/format-value";
 import { LabConvertedNote } from "./lab-converted-note";
 import { resolveNoteForUpdate } from "@/lib/labs/note-update";
-import { resolveValueForUpdate } from "@/lib/labs/value-update";
-import { recordedPrecision } from "@/lib/format/recorded-number";
+import { resolveValueForUpdate, valueEditSeed } from "@/lib/labs/value-update";
 import { useTranslations } from "@/lib/i18n/context";
-import {
-  formatDecimalEntry,
-  parseDecimalEntry,
-} from "@/lib/measurements/entry-units";
+import { parseDecimalEntry } from "@/lib/measurements/entry-units";
 import { invalidateKeys, labDependentKeys, queryKeys } from "@/lib/query-keys";
 
 import { ReferenceRangeBadge } from "./reference-range-badge";
@@ -56,6 +52,7 @@ import {
 import type { LabResultDto } from "./types";
 import { LabDayLink, useLabDate, useLabNumber } from "./use-lab-format";
 import { labUnitDisplay } from "@/lib/labs/dimensionless";
+import { instantFieldValue, instantFromField } from "@/lib/tz/instant-field";
 
 const NOTE_MAX_LENGTH = 2000;
 
@@ -71,13 +68,6 @@ const RANGE_RANK: Record<string, number> = {
   above: 2,
   unknown: 3,
 };
-
-function toDateTimeLocal(iso: string): string {
-  const d = new Date(iso);
-  const offset = d.getTimezoneOffset();
-  const local = new Date(d.getTime() - offset * 60 * 1000);
-  return local.toISOString().slice(0, 16);
-}
 
 /**
  * v1.18.1 — reverse-chronological reading history for one biomarker, with
@@ -224,16 +214,9 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
 
   async function openEdit(reading: LabResultDto) {
     const seed = {
-      value:
-        reading.value !== null
-          ? // The digits every lab surface shows for it.
-            formatDecimalEntry(
-              recordedPrecision(reading.value, reading.sourceValue).value,
-              locale,
-            )
-          : "",
+      value: valueEditSeed(reading, locale),
       valueText: reading.valueText ?? "",
-      takenAt: toDateTimeLocal(reading.takenAt),
+      takenAt: instantFieldValue(reading.takenAt),
       note: "",
     };
     setEditingId(reading.id);
@@ -304,8 +287,8 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
           parsed,
         }) ?? null;
     }
-    const takenDate = new Date(editTakenAt);
-    if (Number.isNaN(takenDate.getTime())) {
+    const takenAt = instantFromField(editTakenAt, editingTakenAt);
+    if (takenAt === null) {
       setEditError(t("labs.editTimestampError"));
       return;
     }
@@ -313,7 +296,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
       id: editingId,
       value: numericValue,
       valueText: qualitativeValue,
-      takenAt: takenDate.toISOString(),
+      takenAt,
       // `undefined` → omit `note` (server preserves the stored note when its
       // decrypted load failed); `null` → clear; text → set.
       note: resolveNoteForUpdate({

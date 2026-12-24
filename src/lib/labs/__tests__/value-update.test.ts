@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveValueForUpdate } from "../value-update";
+import { parseDecimalEntry } from "@/lib/measurements/entry-units";
+
+import { resolveValueForUpdate, valueEditSeed } from "../value-update";
+
+describe("valueEditSeed", () => {
+  it("opens three decimals so that the same reader takes them back", () => {
+    const seed = valueEditSeed({ value: 1.234 }, "de");
+    expect(seed).toBe("1,234");
+    expect(parseDecimalEntry(seed, "de")).toBe(1.234);
+  });
+
+  it("opens a text result empty", () => {
+    expect(valueEditSeed({ value: null }, "de")).toBe("");
+  });
+});
 
 describe("resolveValueForUpdate", () => {
   it("leaves an untouched value out of the update", () => {

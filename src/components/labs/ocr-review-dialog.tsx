@@ -31,7 +31,11 @@ import { useTranslations } from "@/lib/i18n/context";
 
 import { OcrRowEditor } from "./ocr-row-editor";
 import type { BiomarkerListResponse } from "./types";
-import { seedReviewRows, type OcrReviewRow } from "./ocr-review-types";
+import {
+  markerIndexFromList,
+  seedReviewRows,
+  type OcrReviewRow,
+} from "./ocr-review-types";
 import { collectRowErrors, planSave } from "./ocr-review-validation";
 import { parseMarkerFactor } from "./biomarker-units";
 import {
@@ -247,15 +251,10 @@ export function OcrReviewDialog({
     queryFn: () => apiGet<BiomarkerListResponse>("/api/biomarkers"),
     enabled: rows.length > 0,
   });
-  const markerLookup = useMemo(() => {
-    const byId = new Map(
-      (markers.data?.biomarkers ?? []).map((m) => [
-        m.id,
-        { name: m.name, analyteKey: m.analyteKey, units: m.units ?? [] },
-      ]),
-    );
-    return (id: string) => byId.get(id) ?? null;
-  }, [markers.data]);
+  const markerIndex = useMemo(
+    () => (markers.data ? markerIndexFromList(markers.data.biomarkers) : null),
+    [markers.data],
+  );
   // Text mode never accepts PDFs (tesseract.js can't read them).
   const allowPdf = mode === "vision" && pdfSupported;
 
@@ -495,7 +494,7 @@ export function OcrReviewDialog({
             <OcrRowEditor
               key={row.key}
               row={row}
-              markerLookup={markerLookup}
+              markerIndex={markerIndex}
               errors={showErrors ? rowErrors.get(row.key) : undefined}
               factor={draftFor(markerUnits.drafts, row)?.raw ?? null}
               onFactor={(raw) => {

@@ -181,6 +181,12 @@ export interface WorkoutHrSeriesInput {
   storedSamples: unknown;
   /** Reference clock for the retention cut — defaults to `now`. */
   now?: Date;
+  /**
+   * Whether the pulse-window fallback may read the person's `PULSE` rows.
+   * A model-bound read passes `false` when pulse is kept from models
+   * (`model-exclusions.ts`); the person's own view reads them.
+   */
+  pulseWindow?: boolean;
 }
 
 /**
@@ -220,6 +226,7 @@ export async function buildWorkoutHrSeries(
 
   // 2. Pulse-window fallback — only within the operator's raw window
   // (`loadDenseIntradayFold`); older days keep only hourly folds.
+  if (input.pulseWindow === false) return null;
   const ageDays = (now.getTime() - startMs) / (24 * 60 * 60 * 1000);
   if (ageDays > rawSampleWindowDays(await loadDenseIntradayFold())) return null;
 

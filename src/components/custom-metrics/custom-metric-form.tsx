@@ -12,23 +12,20 @@ import { Label } from "@/components/ui/label";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError, apiPatch } from "@/lib/api/api-fetch";
+import { changedFields } from "@/lib/api/changed-fields";
 import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 import { localizedApiError } from "@/lib/api/localized-error";
 import type { Locale } from "@/lib/i18n/config";
 import { useTranslations } from "@/lib/i18n/context";
 import {
   formatDecimalEntry,
+  parseDecimalEntry,
   readRangeEntry,
 } from "@/lib/measurements/entry-units";
 
 import type { CustomMetricDto } from "./types";
 
 const DESCRIPTION_MAX_LENGTH = 2000;
-
-const RANGE_ERROR_KEYS = {
-  unreadable: "measurements.invalidValue",
-  order: "customMetrics.form.rangeOrderError",
-} as const;
 
 /** Parse a free-text non-negative integer (display decimals). */
 function parseInteger(raw: string): number | null {
@@ -66,7 +63,10 @@ interface CustomMetricFormProps {
 }
 
 /** What the form opens with: the edited metric, or an empty definition. */
-function metricFields(existing: CustomMetricDto | undefined, locale: Locale) {
+export function metricFields(
+  existing: CustomMetricDto | undefined,
+  locale: Locale,
+) {
   const text = (n: number | null | undefined) => formatDecimalEntry(n, locale);
   return {
     name: existing?.name ?? "",
@@ -77,6 +77,59 @@ function metricFields(existing: CustomMetricDto | undefined, locale: Locale) {
     description: existing?.description ?? "",
     correlationEnabled: existing?.correlationEnabled ?? false,
   };
+}
+
+type MetricFields = ReturnType<typeof metricFields>;
+
+/** The create body of the fields; an empty optional field is left out. */
+function metricBody(fields: MetricFields, locale: Locale) {
+  const targetLow = parseDecimalEntry(fields.low, locale);
+  const targetHigh = parseDecimalEntry(fields.high, locale);
+  const decimals = parseInteger(fields.decimals);
+  const description = fields.description.trim();
+  return {
+    name: fields.name.trim(),
+    unit: fields.unit.trim(),
+    ...(targetLow !== null && { targetLow }),
+    ...(targetHigh !== null && { targetHigh }),
+    ...(decimals !== null && { decimals }),
+    ...(description && { description }),
+    correlationEnabled: fields.correlationEnabled,
+  };
+}
+
+/**
+ * What a save sends: the whole definition for a new metric, and for an edit
+ * what changed, with `null` for an optional field the person emptied.
+ */
+export function metricSaveBody(
+  seed: MetricFields,
+  fields: MetricFields,
+  editing: boolean,
+  locale: Locale,
+) {
+  const body = metricBody(fields, locale);
+  return editing
+    ? changedFields(metricBody(seed, locale), body, [
+        "targetLow",
+        "targetHigh",
+        "decimals",
+        "description",
+      ])
+    : body;
+}
+
+/** The key of what is wrong with the typed numbers, or null. */
+function numberError(
+  { low, high, decimals }: MetricFields,
+  locale: Locale,
+): string | null {
+  const range = readRangeEntry(low, high, locale);
+  if (range === "order") return "customMetrics.form.rangeOrderError";
+  const unreadable =
+    range === "unreadable" ||
+    (decimals.trim() !== "" && parseInteger(decimals) === null);
+  return unreadable ? "customMetrics.entry.valueError" : null;
 }
 
 /**
@@ -117,9 +170,16 @@ export function CustomMetricForm({
   const [correlationEnabled, setCorrelationEnabled] = useState(
     seed.correlationEnabled,
   );
-  const fields = { name, unit, low, high, decimals, description };
-  const dirty =
-    JSON.stringify({ ...fields, correlationEnabled }) !== JSON.stringify(seed);
+  const fields: MetricFields = {
+    name,
+    unit,
+    low,
+    high,
+    decimals,
+    description,
+    correlationEnabled,
+  };
+  const dirty = JSON.stringify(fields) !== JSON.stringify(seed);
   useEffect(() => {
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
@@ -136,26 +196,17 @@ export function CustomMetricForm({
       return;
     }
 
-    const range = readRangeEntry(low, high, locale);
-    if (typeof range === "string") {
-      setError(t(RANGE_ERROR_KEYS[range]));
+    const problem = numberError(fields, locale);
+    if (problem !== null) {
+      setError(t(problem));
       return;
     }
-    const decimalsVal = parseInteger(decimals);
-
-    const body = {
-      name: name.trim(),
-      unit: unit.trim(),
-      ...(range.low !== null ? { targetLow: range.low } : {}),
-      ...(range.high !== null ? { targetHigh: range.high } : {}),
-      ...(decimalsVal !== null ? { decimals: decimalsVal } : {}),
-      ...(description.trim() ? { description: description.trim() } : {}),
-      correlationEnabled,
-    };
 
     setSubmitting(true);
     try {
-      const saved = await save(body);
+      const saved = await save(
+        metricSaveBody(seed, fields, Boolean(existing), locale),
+      );
       toast.success(
         existing
           ? t("customMetrics.form.updatedToast")

@@ -110,7 +110,7 @@ describe("<CustomMetricForm>", () => {
     await userEvent.fill(low, "40 kg");
     await screen.getByRole("button", { name: "Save" }).click();
     await expect
-      .element(screen.getByText("Please enter a valid value."))
+      .element(screen.getByText("Enter a numeric value"))
       .toBeVisible();
     expect(api.calls("PATCH", "/api/custom-metrics/cm-1")).toEqual([]);
   });

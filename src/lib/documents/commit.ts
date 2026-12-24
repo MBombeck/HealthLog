@@ -123,6 +123,14 @@ async function commitObservation(
   document: FactDocumentDates | null = null,
 ): Promise<CommittedRecordRef> {
   const isQualitative = typeof data.value !== "number";
+  // Neither a number nor a text is not a reading: the review form may still be
+  // half filled in, and a row of nothing says no more than no row.
+  if (isQualitative && !data.valueText?.trim()) {
+    throw new FactCommitError(
+      "observation.valueRequired",
+      "A reading needs a number or a text before it can be saved",
+    );
+  }
   // A numeric reading needs a unit so the catalog has something to mint with —
   // we never coerce or assume one (fail closed; the user adds it on the review
   // screen).

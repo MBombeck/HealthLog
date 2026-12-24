@@ -38,16 +38,11 @@ import { queryKeys } from "@/lib/query-keys";
 
 import { formatMetricValue } from "./format-value";
 import type { CustomMetricEntryDto } from "./types";
+import { instantFieldValue, instantFromField } from "@/lib/tz/instant-field";
 
 const NOTE_MAX_LENGTH = 2000;
 
 const DESC_COLUMNS = new Set(["measuredAt"]);
-
-function toDateTimeLocal(iso: string): string {
-  const d = new Date(iso);
-  const offset = d.getTimezoneOffset();
-  return new Date(d.getTime() - offset * 60 * 1000).toISOString().slice(0, 16);
-}
 
 /**
  * The number an edit sends. A field left as it opened keeps the stored value:
@@ -139,25 +134,23 @@ export function CustomMetricHistoryList({
   });
 
   const updateMutation = useMutation({
-    mutationFn: (body: {
+    mutationFn: ({
+      id,
+      ...body
+    }: {
       id: string;
       value: number;
       measuredAt: string;
       note: string | null;
     }) =>
       apiPatch<CustomMetricEntryDto>(
-        `/api/custom-metrics/${customMetricId}/entries/${body.id}`,
-        {
-          value: body.value,
-          measuredAt: body.measuredAt,
-          note: body.note,
-        },
+        `/api/custom-metrics/${customMetricId}/entries/${id}`,
+        body,
       ),
     onSuccess: () => {
       invalidate();
       toast.success(t("customMetrics.entry.editedToast"));
-      // Not `closeEdit`: the mutation still counts as pending in here.
-      dismissEdit();
+      setEditingId(null); // `closeEdit` still sees the save pending.
     },
     onError: (err) => {
       setEditError(localizedApiError(err, t, "customMetrics.entry.editError"));
@@ -167,18 +160,15 @@ export function CustomMetricHistoryList({
   function openEdit(entry: CustomMetricEntryDto) {
     setEditingId(entry.id);
     setEditValue(formatDecimalEntry(entry.value, locale));
-    setEditMeasuredAt(toDateTimeLocal(entry.measuredAt));
+    setEditMeasuredAt(instantFieldValue(entry.measuredAt));
     setEditNote(entry.note ?? "");
     setEditError(null);
   }
 
-  function dismissEdit() {
+  function closeEdit() {
+    if (updateMutation.isPending) return;
     setEditingId(null);
     setEditError(null);
-  }
-
-  function closeEdit() {
-    if (!updateMutation.isPending) dismissEdit();
   }
 
   function submitEdit(e: React.FormEvent) {
@@ -190,15 +180,15 @@ export function CustomMetricHistoryList({
       setEditError(t("customMetrics.entry.valueError"));
       return;
     }
-    const measuredDate = new Date(editMeasuredAt);
-    if (Number.isNaN(measuredDate.getTime())) {
+    const at = instantFromField(editMeasuredAt, stored?.measuredAt);
+    if (at === null) {
       setEditError(t("customMetrics.entry.timestampError"));
       return;
     }
     updateMutation.mutate({
       id: editingId,
       value: numeric,
-      measuredAt: measuredDate.toISOString(),
+      measuredAt: at,
       note: editNote.trim() ? editNote.trim() : null,
     });
   }

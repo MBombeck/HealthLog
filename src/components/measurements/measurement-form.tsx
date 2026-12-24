@@ -60,6 +60,7 @@ import {
   MeasurementFormFooter,
   PairedGlucoseField,
 } from "./measurement-form-parts";
+import { nowFieldValue } from "@/lib/tz/instant-field";
 
 interface MeasurementFormProps {
   onSuccess?: () => void;
@@ -92,13 +93,6 @@ interface MeasurementFormProps {
 
 /** What the create route answers: the stored row, or the rows of a batch. */
 type SavedRows = { id: string } | Array<{ id: string }>;
-
-function getDefaultMeasuredAtValue() {
-  const now = new Date();
-  const offset = now.getTimezoneOffset();
-  const local = new Date(now.getTime() - offset * 60 * 1000);
-  return local.toISOString().slice(0, 16);
-}
 
 export function MeasurementForm({
   onSuccess,
@@ -448,7 +442,7 @@ export function MeasurementForm({
         }
         measuredAt={measuredAt}
         onMeasuredAtChange={setMeasuredAt}
-        maxMeasuredAt={getDefaultMeasuredAtValue()}
+        maxMeasuredAt={nowFieldValue()}
         notes={notes}
         onNotesChange={setNotes}
         invalid={!!error}

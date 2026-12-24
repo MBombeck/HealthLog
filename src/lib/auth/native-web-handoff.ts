@@ -35,15 +35,10 @@ export const NATIVE_WEB_HANDOFF_REDIRECT_URI = "healthlog://login-callback";
  * The encrypted state cookie carrying `{ appCodeChallenge, startedAt }` from the
  * authorize entry (`/api/auth/native/login`) to the completion endpoint
  * (`/api/auth/native/complete`). AES-256-GCM (fresh IV + auth tag per write, via
- * `encrypt`), httpOnly, SameSite=Lax, path-scoped, short-lived — the exact
- * proven shape of `oidc_auth_state`.
+ * `encrypt`), httpOnly, SameSite=Lax, short-lived, and `__Host-` wherever
+ * cookies are `Secure` (`host-cookie.ts`), the same shape as the OIDC state.
  */
 export const NATIVE_HANDOFF_STATE_COOKIE = "native_auth_state";
-/**
- * RFC 6265 keys a cookie by (name, domain, path) — a delete must repeat the
- * exact path the set used. Only the completion endpoint ever reads it.
- */
-export const NATIVE_HANDOFF_STATE_COOKIE_PATH = "/api/auth/native";
 /**
  * 10-minute state TTL — a human typing a password (and possibly a TOTP) fits
  * comfortably. The 90-second window applies to the minted CODE, not the login.
