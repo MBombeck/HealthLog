@@ -324,6 +324,47 @@ describe("PUT /api/insights/provider-chain", () => {
       ).toEqual(["admin-openai"]);
     });
 
+    it.each([
+      ["never edited", null],
+      [
+        "with it switched on",
+        [
+          {
+            providerType: "openai-compatible",
+            priority: 1,
+            enabled: true,
+            reasoningEffort: "low",
+          },
+          { providerType: "admin-openai", priority: 2, enabled: true },
+        ],
+      ],
+      [
+        "with it already switched off",
+        [
+          { providerType: "admin-openai", priority: 1, enabled: true },
+          { providerType: "openai-compatible", priority: 2, enabled: false },
+        ],
+      ],
+    ])(
+      "keeps a picked gateway off once it is removed from a chain %s",
+      async (_case, stored) => {
+        storedChain(stored, "OPENAI_COMPATIBLE");
+        await put([{ providerType: "admin-openai", enabled: true }]);
+        expect(persisted()).toEqual([
+          { providerType: "admin-openai", priority: 1, enabled: true },
+          { providerType: "openai-compatible", priority: 2, enabled: false },
+        ]);
+      },
+    );
+
+    it("adds no gateway entry when another provider is picked", async () => {
+      storedChain(null, "OPENAI");
+      await put([{ providerType: "openai", enabled: true }]);
+      expect(persisted()).toEqual([
+        { providerType: "openai", priority: 1, enabled: true },
+      ]);
+    });
+
     it("clears it on null", async () => {
       storedChain([
         {

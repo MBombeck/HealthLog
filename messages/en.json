@@ -6625,7 +6625,7 @@
         "saveFailed": "Saving the chain failed",
         "resetDefaults": "Reset to defaults",
         "resetConfirmTitle": "Reset chain to defaults?",
-        "resetConfirmBody": "The chain reverts to Codex, OpenAI, Anthropic, Local, Admin OpenAI. Your saved credentials are not touched."
+        "resetConfirmBody": "The chain reverts to {chain}. Your saved credentials are not touched."
       },
       "namedChains": {
         "title": "Chains per task",

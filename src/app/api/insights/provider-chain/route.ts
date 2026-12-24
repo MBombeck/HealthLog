@@ -157,11 +157,22 @@ export const PUT = apiHandler(async (request: NextRequest) => {
         aiProvider: stored?.aiProvider ?? null,
         aiProviderChain: stored?.aiProviderChain ?? null,
       }).find((e) => e.providerType === "openai-compatible")?.enabled === true;
-    const chain = parsed.data.chain.map((entry, idx) => {
+    // A picked gateway serves unless the chain switches it off, so a chain
+    // that merely leaves it out would bring it back. The GET always lists it,
+    // so a body without it is the person removing it: it stays as a row that
+    // is switched off, last.
+    const sent = parsed.data.chain;
+    const gatewayRemoved =
+      stored?.aiProvider?.toUpperCase() === "OPENAI_COMPATIBLE" &&
+      !seen.has("openai-compatible");
+    const wanted: typeof sent = gatewayRemoved
+      ? [...sent, { providerType: "openai-compatible", enabled: false }]
+      : sent;
+    const chain = wanted.map((entry, idx) => {
       const switchedOff =
         entry.providerType === "openai-compatible" &&
         !entry.enabled &&
-        gatewayWasOn;
+        (gatewayWasOn || gatewayRemoved);
       const reasoningEffort =
         !isReasoningProviderType(entry.providerType) || switchedOff
           ? null

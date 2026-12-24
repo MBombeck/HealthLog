@@ -129,9 +129,8 @@ export function AiInsightsCard({
   // user navigated here intentionally, else the chain's active entry,
   // else "codex". The seed-on-data-arrival pattern below avoids
   // setState-in-effect (lint rule `react-hooks/set-state-in-effect`)
-  // by reading the resolved value at render time and consulting a
-  // `seededFor` marker so we only re-seed when the relevant inputs
-  // actually changed.
+  // by reading the resolved value at render time against a `seededFor`
+  // marker, so we only re-seed when the relevant inputs changed.
   const queryProvider = searchParams?.get("provider") ?? null;
   const [selectedProvider, setSelectedProvider] = useState<ProviderType>(() =>
     isProviderType(queryProvider) ? queryProvider : "codex",
@@ -200,6 +199,7 @@ export function AiInsightsCard({
         <>
           <FallbackChainCard
             chain={chainData?.configuredChain ?? []}
+            pickedProvider={userProvider?.provider ?? null}
             selected={selectedProvider}
             onSelect={pickProvider}
           />

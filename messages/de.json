@@ -6625,7 +6625,7 @@
         "saveFailed": "Speichern der Kette fehlgeschlagen",
         "resetDefaults": "Zurücksetzen",
         "resetConfirmTitle": "Kette auf Standard zurücksetzen?",
-        "resetConfirmBody": "Die Kette wird auf Codex, OpenAI, Anthropic, Lokal, Admin-OpenAI zurückgesetzt. Gespeicherte Zugangsdaten bleiben erhalten."
+        "resetConfirmBody": "Die Kette wird auf {chain} zurückgesetzt. Gespeicherte Zugangsdaten bleiben erhalten."
       },
       "namedChains": {
         "title": "Ketten pro Aufgabe",

@@ -6625,7 +6625,7 @@
         "saveFailed": "순서를 저장하지 못했어요",
         "resetDefaults": "기본값으로 되돌리기",
         "resetConfirmTitle": "순서를 기본값으로 되돌릴까요?",
-        "resetConfirmBody": "순서가 Codex, OpenAI, Anthropic, 로컬, 관리자 OpenAI로 돌아가요. 저장한 인증 정보는 그대로예요."
+        "resetConfirmBody": "순서가 {chain} 순으로 돌아가요. 저장한 인증 정보는 그대로예요."
       },
       "namedChains": {
         "title": "작업별 순서",

@@ -91,7 +91,7 @@ beforeEach(() => {
 const SERVING_CHAINS: Array<[string, unknown]> = [
   ["never saved", null],
   ["saved with the default content", DEFAULT_SAVED],
-  ["reordered without the gateway", [...DEFAULT_SAVED].reverse()],
+  ["saved before the editor listed the gateway", [...DEFAULT_SAVED].reverse()],
   [
     "holding the switched-off reasoning entry",
     chainWithReasoningEffort(null, "openai-compatible", "low"),

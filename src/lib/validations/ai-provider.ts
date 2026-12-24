@@ -229,7 +229,7 @@ export const providerChainPutSchema = z
       .min(1, "Chain must contain at least one provider")
       .max(PROVIDER_CHAIN_TYPES.length, "Too many providers")
       .describe(
-        "The whole chain, in the order it should be walked. At least one entry and at most one per known provider type; a repeated type is refused.",
+        "The whole chain, in the order it should be walked. At least one entry and at most one per known provider type; a repeated type is refused. Leaving out the gateway while it is the picked provider keeps it as a last entry that is switched off.",
       ),
   })
   .strict();

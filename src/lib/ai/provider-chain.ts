@@ -278,8 +278,9 @@ export function mainChainServing(row: {
 /**
  * Whether the OpenAI-compatible gateway picked under Settings, AI serves the
  * main chain: picked, and not switched off by the chain. The default chain has
- * no entry for the gateway, so a chain never saved, reset to the default, or
- * reordered without it says nothing about the gateway.
+ * no entry for the gateway, so a chain never saved, or saved while the editor
+ * did not list a picked gateway, says nothing about it. A person who removes it
+ * in the editor leaves a switched-off entry (the PUT writes it).
  * Nor does a disabled gateway entry that carries a reasoning effort: that is
  * the holder the gateway form wrote for the setting
  * (`chainWithReasoningEffort`), not a switch somebody turned off; the chain

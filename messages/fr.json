@@ -6625,7 +6625,7 @@
         "saveFailed": "Échec de l’enregistrement de la chaîne",
         "resetDefaults": "Réinitialiser",
         "resetConfirmTitle": "Réinitialiser la chaîne aux valeurs par défaut ?",
-        "resetConfirmBody": "La chaîne revient à Codex, OpenAI, Anthropic, Local, OpenAI administrateur. Vos identifiants enregistrés ne sont pas affectés."
+        "resetConfirmBody": "La chaîne revient à {chain}. Vos identifiants enregistrés ne sont pas affectés."
       },
       "namedChains": {
         "title": "Chaînes par tâche",
