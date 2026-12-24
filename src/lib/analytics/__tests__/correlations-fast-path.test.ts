@@ -37,6 +37,13 @@ const { proxyRead } = vi.hoisted(() => ({ proxyRead: vi.fn() }));
 let proxyPulseRows: Array<{ measuredAt: Date; value: number }> = [];
 vi.mock("@/lib/analytics/resting-pulse-read", () => ({
   readRestingPulseProxy: (opts: unknown) => proxyRead(opts),
+  readRestingRows: async () => [],
+}));
+// The live days fold in SQL; the fake folds the mocked rows the same way.
+vi.mock("@/lib/measurements/day-aggregates", async () => ({
+  readDayAggregates: (
+    await import("@/lib/measurements/__tests__/fake-day-aggregates")
+  ).fakeReadDayAggregates,
 }));
 
 import { prisma } from "@/lib/db";
@@ -127,11 +134,11 @@ describe("computeCorrelationHypothesesFastPath", () => {
       // longer does. The mood × resting-pulse hypothesis instead reads the
       // RESTING_HEART_RATE rows (and, only when absent, RAW PULSE for the
       // low-percentile proxy) from `measurements`, so the rollup count
-      // drops to 2 and the resting reads land on `measurements`.
+      // drops to 2.
       expect(ROLLUP_FIND_MANY).toHaveBeenCalledTimes(2);
-      // RESTING read returns [] (default mock) → the PULSE proxy is read,
-      // folded in SQL rather than as raw rows.
-      expect(MEASUREMENT_FIND_MANY).toHaveBeenCalledTimes(1);
+      // No resting row (default mock) → the PULSE proxy is read, folded in
+      // SQL rather than as raw rows.
+      expect(MEASUREMENT_FIND_MANY).not.toHaveBeenCalled();
       expect(proxyRead).toHaveBeenCalledOnce();
       // Mood + intake reads always live.
       expect(MOOD_FIND_MANY).toHaveBeenCalledTimes(1);
@@ -184,9 +191,8 @@ describe("computeCorrelationHypothesesFastPath", () => {
       });
 
       expect(result.path).toBe("live");
-      // SYS + WEIGHT (live series) + RESTING = 3 row reads; the PULSE proxy
-      // (RESTING returns [] under the default mock) folds in SQL.
-      expect(MEASUREMENT_FIND_MANY).toHaveBeenCalledTimes(3);
+      // SYS + WEIGHT, one day fold each.
+      expect(MEASUREMENT_FIND_MANY).toHaveBeenCalledTimes(2);
       expect(proxyRead).toHaveBeenCalledOnce();
       expect(ROLLUP_FIND_MANY).not.toHaveBeenCalled();
     });
@@ -287,6 +293,44 @@ describe("computeCorrelationHypothesesFastPath", () => {
     });
   });
 
+  describe("weight × weekday reads one value a day", () => {
+    it("counts days, not weigh-ins, away from UTC", async () => {
+      const now = new Date("2026-05-17T12:00:00.000Z");
+      PROBE.mockResolvedValue(
+        new Map([
+          ["BLOOD_PRESSURE_SYS", true],
+          ["WEIGHT", true],
+        ]),
+      );
+      // 24 days, two weigh-ins on each, either side of UTC midnight but on
+      // one New York day.
+      MEASUREMENT_FIND_MANY.mockImplementation(
+        async (args: { where: { type: string } }) =>
+          args.where.type !== "WEIGHT"
+            ? []
+            : Array.from({ length: 24 }, (_, i) => i + 2).flatMap((n) => {
+                const at = new Date(now.getTime() - n * 86_400_000);
+                at.setUTCHours(23, 0, 0, 0);
+                return [0, 3].map((h) => ({
+                  id: `w${n}-${h}`,
+                  type: "WEIGHT",
+                  source: "MANUAL",
+                  deviceType: null,
+                  measuredAt: new Date(at.getTime() + h * 3_600_000),
+                  value: 80 + (n % 7),
+                }));
+              }),
+      );
+      const result = await computeCorrelationHypothesesFastPath({
+        userId: "user-ny",
+        userTz: "America/New_York",
+        now,
+      });
+      expect(result.path).toBe("live");
+      expect(result.weightWeekday.n).toBe(24);
+    });
+  });
+
   describe("coverage probing", () => {
     it("probes coverage when the caller omits the map", async () => {
       const coverage = new Map<string, boolean>([]);
@@ -324,8 +368,7 @@ describe("computeCorrelationHypothesesFastPath", () => {
 
       expect(result.path).toBe("rollup");
       expect(ROLLUP_FIND_MANY).toHaveBeenCalledTimes(2);
-      // The RESTING read lands on measurements; the PULSE proxy folds in SQL.
-      expect(MEASUREMENT_FIND_MANY).toHaveBeenCalledTimes(1);
+      expect(MEASUREMENT_FIND_MANY).not.toHaveBeenCalled();
       expect(proxyRead).toHaveBeenCalledOnce();
 
       const calls = ANNOTATE.mock.calls.map((c) => c[0]);
@@ -354,8 +397,7 @@ describe("computeCorrelationHypothesesFastPath", () => {
       });
 
       expect(result.path).toBe("live");
-      // SYS + WEIGHT + RESTING as rows; the PULSE proxy folds in SQL.
-      expect(MEASUREMENT_FIND_MANY).toHaveBeenCalledTimes(3);
+      expect(MEASUREMENT_FIND_MANY).toHaveBeenCalledTimes(2);
       expect(proxyRead).toHaveBeenCalledOnce();
       expect(ROLLUP_FIND_MANY).not.toHaveBeenCalled();
 
