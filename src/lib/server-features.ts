@@ -90,6 +90,7 @@ export const SERVER_FEATURES = [
   "care.treatment-series-conditions",
   "practitioners.suggestions",
   "sleep.night-rating",
+  "encounters.questions",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -262,4 +263,6 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "GET /api/dashboard/snapshot tiles.order is every switched-on tile in the layout's saved order (widgets[].order), nothing else: no tile moves up for tiles.attention, and widgets[].pinned is gone (never stored or served; a PUT that still sends it has it dropped, and it switches nothing). The chart row follows the same saved order. Show the tiles in tiles.order.",
   "care.treatment-series-conditions":
     "A treatment series links any number of conditions: POST and PATCH /api/treatment-series take episodeIds (replace semantics, up to 100, every id a live condition of the caller or a 404), and every series read carries conditions[] in link order. The single episodeId on writes and condition on reads remain for one minor, deprecated, and go in 1.52.",
+  "encounters.questions":
+    "A visit carries questions ([{ id, text, done }], in order, at most 50 of 500 UTF-16 units) and questionsRevision on GET /api/encounters, GET /api/encounters/{id} and every visit write response. Write one at a time (POST /api/encounters/{id}/questions, PATCH and DELETE /api/encounters/{id}/questions/{questionId}), which keeps what another device wrote, or replace the list on PATCH /api/encounters/{id} with the questionsRevision it was edited from (409 encounter.questions-changed when stale). Writable while the visit is PLANNED, kept afterwards (409 encounter.questions-locked). The report leaf VISIT_QUESTIONS prints the open questions of the PLANNED visit on the report's last day, in the record's timezone, at the start of the PDF, the FHIR document, the package and a share link; a client has to send it, no stored selection carries it.",
 };

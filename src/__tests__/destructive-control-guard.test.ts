@@ -561,6 +561,20 @@ const REGISTRY: DestructiveEntry[] = [
     confirm: ["AlertDialog"],
   },
   {
+    file: "hooks/use-encounter-questions.ts",
+    destroys: "one question written down for a planned visit",
+    triggers: ["components/encounters/visit-questions-card.tsx"],
+    recovery: "permanent",
+    confirm: [],
+    unconfirmed: [
+      {
+        control: "delete a question",
+        reason:
+          "One short sentence, behind the row's own menu, where Delete is the last entry and set apart in red: two deliberate taps already. It is a note to self that is typed again in seconds, nothing else hangs off it, and once the visit has taken place the list cannot be deleted from at all. A dialog here would cost more than the loss.",
+      },
+    ],
+  },
+  {
     file: "hooks/use-treatment-series.ts",
     destroys:
       "a treatment series with its title, count and window; its sessions stay as the visits they are",
