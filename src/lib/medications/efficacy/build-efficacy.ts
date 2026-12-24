@@ -35,10 +35,10 @@ import {
   detectChangepoints,
 } from "@/lib/mcp/rich-reads";
 import { markerScope, resolveLabReadScope } from "@/lib/labs/lab-read-scope";
-import {
-  resolveMedicationTargets,
-  type MedTarget,
-  type MedTargetTier,
+import { resolveEffectiveTargets } from "@/lib/medications/efficacy/effective-targets";
+import type {
+  MedTarget,
+  MedTargetTier,
 } from "@/lib/medications/med-target-map";
 import { dueSchedules } from "@/lib/medications/intake-tracking";
 import { dateOnlyAtNoonUtc } from "@/lib/tz/date-only";
@@ -474,65 +474,6 @@ function attachSegmented(
       efficacyDisplayFor(mt, view.unit, account.preferences),
     );
   }
-}
-
-/**
- * Resolve the effective targets for a medication: the user's persisted
- * override wins (tier "override"); otherwise the derived ATC/name resolution.
- * Returns the tier + class provenance for the DTO alongside the target list.
- */
-export async function resolveEffectiveTargets(med: {
-  id: string;
-  name: string;
-  treatmentClass: string;
-  atcCode: string | null;
-}): Promise<{
-  tier: MedTargetTier | "override" | "none";
-  cls: string | null;
-  targets: MedTarget[];
-}> {
-  const overrides = await prisma.medicationEfficacyTarget.findMany({
-    where: { medicationId: med.id },
-    orderBy: [{ primary: "desc" }, { createdAt: "asc" }],
-    select: {
-      measurementType: true,
-      primary: true,
-      biomarker: { select: { id: true, name: true } },
-    },
-  });
-  const overrideTargets: MedTarget[] = [];
-  for (const row of overrides) {
-    if (row.measurementType) {
-      overrideTargets.push({
-        kind: "metric",
-        measurementType: row.measurementType,
-      });
-    } else if (row.biomarker) {
-      overrideTargets.push({
-        kind: "lab",
-        analyte: row.biomarker.name,
-        label: row.biomarker.name,
-        biomarkerId: row.biomarker.id,
-      });
-    }
-  }
-  if (overrideTargets.length > 0) {
-    return { tier: "override", cls: null, targets: overrideTargets };
-  }
-
-  const derived = resolveMedicationTargets({
-    name: med.name,
-    treatmentClass: med.treatmentClass,
-    atcCode: med.atcCode,
-  });
-  if (derived) {
-    return {
-      tier: derived.tier,
-      cls: derived.cls,
-      targets: [...derived.targets],
-    };
-  }
-  return { tier: "none", cls: null, targets: [] };
 }
 
 /**
