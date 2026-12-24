@@ -204,7 +204,7 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
   "medication.side-effect-headache":
     "Medication side effects take entry HEADACHE (category COGNITIVE) on POST /api/medications/{id}/side-effects, and the list and the backup carry it.",
   "medication.side-effect-taxonomy":
-    "GET /api/medications/{id}/side-effects carries data.taxonomy, the side effects this medication offers with their labels (set general or glp1), and entryLabel on every row; POST takes the entries SKIN_REACTION and OTHER (category GENERAL), OTHER only with a note (422 medication.sideEffect.noteRequired); the report leaf MEDICATION_SIDE_EFFECTS brings the entries per medication into the PDF, the shared view and the FHIR document.",
+    "GET /api/medications/{id}/side-effects carries data.taxonomy, the side effects this medication offers with their labels (set general or glp1), and entryLabel and notesUnreadable on every row; POST takes the entries SKIN_REACTION and OTHER (category GENERAL), OTHER only with a note (422 medication.sideEffect.noteRequired); the report leaf MEDICATION_SIDE_EFFECTS brings the entries per medication into the PDF, the shared view and the FHIR document.",
   "medication.low-stock-trigger":
     "GET /api/medications and GET /api/medications/{id} (and the create and edit answers) carry lowStockTriggerDays: max(lowStockRunwayDays, reorderLeadDays + one dose-interval) with the medication's own lead over the account default, null when the alert is off or nothing is consumed on a cadence; a row is low on stock when runwayDays <= lowStockTriggerDays.",
   "medication.intake-backfill":

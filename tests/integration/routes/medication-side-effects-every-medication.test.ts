@@ -102,13 +102,19 @@ function list(
   });
 }
 
-function log(medicationId: string, auth: RouteAuth, body: object) {
+function log(
+  medicationId: string,
+  auth: RouteAuth,
+  body: object,
+  contract?: { skip: string },
+) {
   return callRoute<Row>(POST, {
     method: "POST",
     route: ROUTE,
     params: { id: medicationId },
     auth,
     body,
+    contract,
   });
 }
 
@@ -237,7 +243,12 @@ describe("a write that fails", () => {
       new Error("not now"),
     );
 
-    const failed = await log(med.id, auth, { entry: "NAUSEA", severity: 1 });
+    const failed = await log(
+      med.id,
+      auth,
+      { entry: "NAUSEA", severity: 1 },
+      { skip: "a 500 is an accident, not an answer the contract names" },
+    );
     expect(failed.status).toBe(500);
     expect(await prisma.medicationSideEffect.count()).toBe(0);
 

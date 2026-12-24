@@ -10,7 +10,7 @@ import type {
 } from "@/generated/prisma/enums";
 import {
   GENERAL_SIDE_EFFECT_ENTRIES,
-  GLP1_SIDE_EFFECT_CATEGORIES,
+  SIDE_EFFECT_CATEGORY_ORDER,
   SIDE_EFFECT_NOTE_MAX,
   SIDE_EFFECT_SEVERITY_LADDER,
   entriesByCategory,
@@ -91,7 +91,7 @@ export function resolveSideEffectTaxonomy(
   return {
     set: glp1 ? "glp1" : "general",
     groups: glp1
-      ? GLP1_SIDE_EFFECT_CATEGORIES.map(group)
+      ? SIDE_EFFECT_CATEGORY_ORDER.map(group)
       : [
           {
             key: "COMMON",

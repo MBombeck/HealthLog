@@ -6,9 +6,8 @@
  * beyond the name it was filed under.
  */
 import { prisma } from "@/lib/db";
-import { readNote } from "@/lib/crypto/note-cipher";
+import { shapeSideEffectNotes } from "@/lib/crypto/note-cipher";
 import type { DoctorReportData } from "@/lib/doctor-report-types";
-import { getEvent } from "@/lib/logging/context";
 
 /** The newest entries a report carries; a cut is named on it. */
 const MAX_ENTRIES = 200;
@@ -36,33 +35,20 @@ export async function loadReportSideEffects(
   });
   if (rows.length === 0) return null;
 
-  // A note that cannot be opened is marked as such: one lost key must not
-  // cost the report, nor pass as "no note".
-  const openNote = (row: (typeof rows)[number]) => {
-    try {
-      return {
-        note: readNote(row.notesEncrypted, row.notes),
-        noteUnreadable: false,
-      };
-    } catch {
-      getEvent()?.addWarning(
-        `doctor-report: side-effect note decrypt failed for ${userId}`,
-      );
-      return { note: null, noteUnreadable: true };
-    }
-  };
-
   const shown = rows.slice(0, MAX_ENTRIES);
   const byMedication = new Map<string, SideEffects["medications"][number]>();
   for (const row of shown) {
     const { id, name } = row.medication;
+    // A note that cannot be opened is marked, so it never passes as "no note".
+    const { notes, notesUnreadable } = shapeSideEffectNotes(row);
     const group = byMedication.get(id) ?? { id, name, entries: [] };
     byMedication.set(id, group);
     group.entries.push({
       occurredAt: row.occurredAt.toISOString(),
       entry: row.entry,
       severity: row.severity,
-      ...openNote(row),
+      note: notes,
+      noteUnreadable: notesUnreadable,
     });
   }
 

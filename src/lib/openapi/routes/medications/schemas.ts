@@ -2217,6 +2217,11 @@ export const medicationSideEffect = z
       .describe(
         "The free-text note, decrypted on read. Stored encrypted; the ciphertext column is stripped before the row leaves the server.",
       ),
+    notesUnreadable: z
+      .boolean()
+      .describe(
+        "True when a note is stored and could not be decrypted: `notes` is then null, and the row and the rest of the answer stay. False on a row without a note.",
+      ),
     createdAt: isoDateTime(),
   })
   .meta({
@@ -2279,7 +2284,7 @@ export const sideEffectTaxonomy = z
   .meta({
     id: "MedicationSideEffectTaxonomy",
     description:
-      "The side effects one medication offers, with their words in the reader's language. The general list has six entries, plus the injection-site group for an injection; a GLP-1 medication offers its own 22 in five groups. It names what a picker shows, not what the POST accepts: every entry is taken for every medication.",
+      "The side effects one medication offers, with their words in the reader's language. The general list has ten entries, plus the injection-site group for an injection; a GLP-1 medication offers its own 22 in five groups, then skin reaction and Other. It names what a picker shows, not what the POST accepts: every entry is taken for every medication.",
   });
 
 /**

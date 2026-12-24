@@ -79,7 +79,11 @@ export const SIDE_EFFECT_CATEGORIES: Record<
   OTHER: "GENERAL",
 };
 
-/** Every category, in display order. New categories append. */
+/**
+ * Every category, in display order, which is also what a GLP-1 medication
+ * offers: its five own groups, and GENERAL last, so that what is not among
+ * them is not filed as something else. New categories append.
+ */
 export const SIDE_EFFECT_CATEGORY_ORDER: readonly MedicationSideEffectCategory[] =
   [
     "GI",
@@ -90,10 +94,6 @@ export const SIDE_EFFECT_CATEGORY_ORDER: readonly MedicationSideEffectCategory[]
     "GENERAL",
   ] as const;
 
-/** The groups a GLP-1 medication offers, in picker order. */
-export const GLP1_SIDE_EFFECT_CATEGORIES: readonly MedicationSideEffectCategory[] =
-  ["GI", "METABOLIC", "INJECTION_SITE", "COGNITIVE", "GLP1_SPECIFIC"] as const;
-
 /**
  * What every other medication offers, in picker order. One flat list across
  * three stored categories; tiredness is LOW_ENERGY, the code it always had.
@@ -101,6 +101,10 @@ export const GLP1_SIDE_EFFECT_CATEGORIES: readonly MedicationSideEffectCategory[
 export const GENERAL_SIDE_EFFECT_ENTRIES: readonly MedicationSideEffectEntry[] =
   [
     "NAUSEA",
+    "VOMITING",
+    "DIARRHEA",
+    "CONSTIPATION",
+    "ABDOMINAL_PAIN",
     "DIZZINESS",
     "LOW_ENERGY",
     "HEADACHE",

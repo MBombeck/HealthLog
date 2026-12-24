@@ -5,11 +5,12 @@ Every medication has a side-effect log: on its page under **History**, or under
 three things: what it was, how strong it felt from 1 (mild) to 5 (very severe),
 and a note.
 
-- **What you can pick.** Nausea, dizziness, low energy, headache, skin
-  reaction, and Other. Other needs a note, because without your own words it
-  says nothing. An injection offers the injection site as well (redness,
-  swelling, bruising, induration). A GLP-1 medication has its own, longer list
-  in five groups.
+- **What you can pick.** Nausea, vomiting, diarrhea, constipation, abdominal
+  pain, dizziness, low energy, headache, skin reaction, and Other. Other needs
+  a note, because without your own words it says nothing. An injection offers
+  the injection site as well (redness, swelling, bruising, induration). A GLP-1
+  medication has its own, longer list in groups, with skin reaction and Other
+  at the end.
 - **What the page shows.** The entries of the last 30 days, newest first.
   Older ones are kept, and a report over a longer period shows them.
 - **A wrong entry** is deleted and logged again; there is no editing.

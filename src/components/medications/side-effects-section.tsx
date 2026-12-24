@@ -50,6 +50,8 @@ interface SideEffectRow {
   severity: number;
   occurredAt: string;
   notes: string | null;
+  /** A note is stored and the server could not open it. */
+  notesUnreadable: boolean;
 }
 
 interface SideEffectsSectionProps {
@@ -252,6 +254,11 @@ export function SideEffectsSection({ medicationId }: SideEffectsSectionProps) {
                       {fmt.dateShortSmart(new Date(row.occurredAt))}
                     </p>
                   </div>
+                  {row.notesUnreadable && (
+                    <p className="text-muted-foreground text-sm">
+                      {t("doctorReport.anamnesisUnreadable")}
+                    </p>
+                  )}
                   {row.notes && (
                     <ClampedText
                       text={row.notes}

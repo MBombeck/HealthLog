@@ -123,6 +123,7 @@ const sideEffects = {
       entryLabel: "Other",
       severity: 2,
       notes: "Dry mouth",
+      notesUnreadable: false,
     },
     {
       id: "se_e2e_nausea",
@@ -135,6 +136,7 @@ const sideEffects = {
       entryLabel: "Nausea",
       severity: 1,
       notes: null,
+      notesUnreadable: false,
     },
   ],
   meta: { total: 2 },

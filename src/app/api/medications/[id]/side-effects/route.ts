@@ -74,8 +74,8 @@ async function readerTranslator(
 }
 
 /**
- * A row as it leaves the server: the note decrypted, the raw ciphertext
- * stripped, the entry named in the reader's language.
+ * A row as it leaves the server: the note decrypted (or marked as unreadable),
+ * the raw ciphertext stripped, the entry named in the reader's language.
  */
 function toWire(row: MedicationSideEffect, t: (key: string) => string) {
   return {
@@ -216,29 +216,31 @@ async function postSideEffect(
   // lands with the correct (entry-derived) category every time.
   const category = categoryForEntry(entry);
 
-  const created = await prisma.medicationSideEffect.create({
-    data: {
+  // Everything that can fail is settled before the row stands, and the audit
+  // row lands with it. A 5xx after the entry was stored is not cached as an
+  // idempotent answer, so an app's retry would file the same symptom twice.
+  const t = await readerTranslator(request, actor);
+  const created = await prisma.$transaction(async (tx) => {
+    const row = await tx.medicationSideEffect.create({
+      data: {
+        userId: user.id,
+        medicationId: id,
+        category,
+        entry,
+        severity,
+        occurredAt: occurredAt ?? new Date(),
+        // Encrypt the free-text note at rest; the plaintext column stays null.
+        notesEncrypted: encryptNote(notes),
+        notes: null,
+      },
+    });
+    await auditLog("medication.sideEffect.create", {
+      client: tx,
       userId: user.id,
-      medicationId: id,
-      category,
-      entry,
-      severity,
-      occurredAt: occurredAt ?? new Date(),
-      // Encrypt the free-text note at rest; the plaintext column stays null.
-      notesEncrypted: encryptNote(notes),
-      notes: null,
-    },
-  });
-
-  await auditLog("medication.sideEffect.create", {
-    userId: user.id,
-    ipAddress: getClientIp(request),
-    details: {
-      medicationId: id,
-      sideEffectId: created.id,
-      entry,
-      severity,
-    },
+      ipAddress: getClientIp(request),
+      details: { medicationId: id, sideEffectId: row.id, entry, severity },
+    });
+    return row;
   });
 
   annotate({
@@ -250,8 +252,5 @@ async function postSideEffect(
     meta: { medication_id: id },
   });
 
-  return apiSuccess(
-    toWire(created, await readerTranslator(request, actor)),
-    201,
-  );
+  return apiSuccess(toWire(created, t), 201);
 }
