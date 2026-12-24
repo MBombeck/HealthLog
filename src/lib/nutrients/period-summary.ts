@@ -1,7 +1,9 @@
 /**
  * What a range of nutrient days adds up to: the figures the nutrients page,
  * the detail page and the MCP `get_nutrients` tool show beside a series. Pure,
- * no database; `read.ts` feeds it folded days.
+ * no database; `read.ts` feeds it folded days, and every other series reader
+ * (the dashboard tiles, the correlation channels, the energy balance) takes
+ * its days from `loggedNutrientDayTotals`.
  *
  * The rules, each in one place:
  *
@@ -27,7 +29,12 @@ import {
   type NutrientCode,
   type ResolvedNutrientReference,
 } from "@/lib/nutrients/catalog";
-import type { NutrientAmountBySource } from "@/lib/nutrients/day-total";
+import {
+  foldNutrientDays,
+  type NutrientAmountBySource,
+  type NutrientDayFold,
+  type NutrientDayRow,
+} from "@/lib/nutrients/day-total";
 import { NUTRIENT_SOURCE } from "@/lib/nutrients/sources";
 import type { NutrientTarget } from "@/lib/validations/nutrient-targets";
 
@@ -56,6 +63,44 @@ export function isNutrientDayLogged(
     (s) => s === NUTRIENT_SOURCE.HEALTH_CONNECT,
   );
   return !onlyHealthConnect || energyLogged;
+}
+
+/** Days with energy logged: the nutrition days coverage counts against. */
+export function loggedEnergyDays(
+  folds: ReadonlyMap<string, NutrientDayFold>,
+): Set<string> {
+  const days = new Set<string>();
+  for (const [day, fold] of folds) {
+    if (isNutrientDayLogged(fold, false)) days.add(day);
+  }
+  return days;
+}
+
+/**
+ * Each nutrient's recorded days and their folded totals, for a reader that
+ * turns day rows into a series: a day {@link isNutrientDayLogged} does not
+ * count is absent, never a zero. Energy rows decide the nutrition days, so a
+ * caller that wants another code's days reads energy alongside it.
+ */
+export function loggedNutrientDayTotals(
+  rows: ReadonlyArray<NutrientDayRow & { nutrient: string; day: string }>,
+): Map<string, Map<string, number>> {
+  const energyDays = loggedEnergyDays(
+    foldNutrientDays(
+      rows.filter((row) => row.nutrient === "energy"),
+      (row) => row.day,
+    ),
+  );
+  const folds = foldNutrientDays(rows, (row) => `${row.nutrient}|${row.day}`);
+  const out = new Map<string, Map<string, number>>();
+  for (const [key, fold] of folds) {
+    const [nutrient, day] = key.split("|");
+    if (!isNutrientDayLogged(fold, energyDays.has(day))) continue;
+    const days = out.get(nutrient) ?? new Map<string, number>();
+    days.set(day, fold.total);
+    out.set(nutrient, days);
+  }
+  return out;
 }
 
 /** The line a series is measured against, resolved once on the server. */
