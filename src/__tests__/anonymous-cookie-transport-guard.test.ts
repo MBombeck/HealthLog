@@ -18,9 +18,11 @@ import { scanSourceMatches } from "./helpers/source-files";
 const ROUTES = join(process.cwd(), "src/app/api/auth");
 
 const SETS_A_COOKIE =
-  /\bcreateSession\(|\bsetupProofCookieOptions\(|\bshouldEmitSecureCookie\(|\bcompleteLogin\(|\bcookies\(\)\)\.set\(/g;
+  /\bcreateSession\(|\bset\w*Cookie\(|\bshouldEmitSecureCookie\(|\bcompleteLogin\(/g;
 
 const EXEMPT: Record<string, string> = {
+  "claim/sso/route.ts":
+    "spends nothing; the page goes on to oidc/login, which refuses",
   "codex/device-start/route.ts": "behind a session: the cookie already stuck",
   "native/login/route.ts": "leads to the sign-in page, which refuses",
   "oidc/callback/route.ts": "the start (oidc/login) refuses before the trip",

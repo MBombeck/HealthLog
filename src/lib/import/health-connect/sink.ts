@@ -551,10 +551,12 @@ export class HealthConnectSink {
         if (same && computedAt && prior.statsComputedAt === null) {
           // The phone confirms a total an export wrote: from now on it is
           // the phone's, and an older export may not lower it.
-          await this.prisma.measurement.updateMany({
-            where: { id: prior.id, statsComputedAt: null },
-            data: { statsComputedAt: computedAt },
-          });
+          await underMeasurementLock(this.prisma, this.userId, (tx) =>
+            tx.measurement.updateMany({
+              where: { id: prior.id, statsComputedAt: null },
+              data: { statsComputedAt: computedAt },
+            }),
+          );
         }
         const lowers =
           !computedAt && prior.statsComputedAt !== null && value < prior.value;

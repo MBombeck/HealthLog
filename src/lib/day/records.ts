@@ -18,6 +18,7 @@
  * nowhere else; a value that cannot be decrypted is `null` with a warning on
  * the request's event, never the ciphertext. Seizures: `./seizures-part.ts`.
  */
+import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { LAB_MARKER_NAME_SELECT, labMarkerName } from "@/lib/labs/marker-name";
 import { seizuresPart } from "@/lib/day/seizures-part";
 import { decryptFromBytes } from "@/lib/ai/coach/bytes-codec";
@@ -888,11 +889,8 @@ async function assessmentsPart(frame: DayFrame): Promise<SectionPart> {
 /* ─── workouts, cycle ─────────────────────────────────────────────────────── */
 
 async function workoutsPart(frame: DayFrame): Promise<SectionPart> {
-  const [account, stored] = await Promise.all([
-    prisma.user.findUnique({
-      where: { id: frame.userId },
-      select: { sourcePriorityJson: true },
-    }),
+  const [priority, stored] = await Promise.all([
+    loadUserSourcePriority(frame.userId),
     // The windowed reader orders the rows itself.
     readWorkoutsAroundRange(
       { from: frame.dayStart, to: frame.dayEnd },
@@ -905,10 +903,7 @@ async function workoutsPart(frame: DayFrame): Promise<SectionPart> {
   ]);
   // One session synced by two services is one workout on the day, as in the
   // workout list it links to, a twin across midnight included.
-  const rows = canonicalWorkoutsInRange(
-    stored,
-    account?.sourcePriorityJson ?? null,
-  );
+  const rows = canonicalWorkoutsInRange(stored, priority);
   return {
     running: [],
     events: rows.map((row) =>

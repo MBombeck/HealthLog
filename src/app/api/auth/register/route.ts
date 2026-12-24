@@ -91,8 +91,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
 
   const userCount = await prisma.user.count();
 
-  // Check if registration is enabled.
-  // Safety valve: when there are zero users, always allow bootstrap registration.
+  // Closed by the setting, but never for a server's first account.
   let registrationEnabled = true;
   try {
     const settings = await prisma.appSettings.findUnique({
