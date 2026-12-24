@@ -157,8 +157,11 @@ day totals and hourly means by their `stats:` ID. Importing the same
 export again writes nothing; a newer export that overlaps an older one
 adds only what is new. A value that changed on the phone is updated.
 A value or workout you deleted in HealthLog comes back with an export
-that holds it, since you chose to import that file; the sync from the
-phone leaves it deleted.
+you upload that holds it, since you chose to import that file, also when
+you upload the same file again; the sync from the phone and an export
+fetched from a folder leave it deleted. A day's total the phone has
+synced is never lowered by an export, which may have been written before
+the day was over.
 
 Heart rate imported per minute ages the way Apple Health heart rate
 does: once a minute is older than 90 days, the nightly pass folds its

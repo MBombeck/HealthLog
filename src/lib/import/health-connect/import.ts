@@ -35,10 +35,10 @@
  *   HealthLog already receives through a connected integration
  *   (`skip-packages.ts`).
  *
- * Re-importing the same export, or a later one that overlaps it, writes
- * nothing twice: spot rows and stages are keyed by the record's UUID, day
- * totals and hourly means by their `stats:` id. A record whose value changed
- * since the last import is updated; a reading the person deleted comes back.
+ * Importing again writes nothing twice: spot rows and stages are keyed by the
+ * record's UUID, day totals and hourly means by their `stats:` id. A changed
+ * value is updated. What the person deleted comes back with a file they
+ * upload, not with one a folder read fetched (`origin`).
  *
  * Privacy: the result carries counts only, per type and per app. No value,
  * no timestamp and nothing a person typed (notes, titles) leaves this module.
@@ -93,6 +93,7 @@ import { packagesToSkip, type DirectIntegration } from "./skip-packages";
 import { HcDeviceLookup } from "./devices";
 import { HcCycleWriter } from "./cycle-days";
 import { ownRecord } from "@/lib/own-key";
+import type { RecordWriteOrigin } from "@/lib/sync/tombstone-repost";
 import { importHealthConnectMeals } from "./meals";
 import {
   refreshHealthConnectDayTotals,
@@ -170,6 +171,7 @@ export interface ImportHealthConnectOptions {
   userTimezone: string;
   /** Integrations the account has connected; their apps are left out. */
   connectedIntegrations: readonly DirectIntegration[];
+  origin: RecordWriteOrigin;
   /** Injectable clock for the 90-day raw heart-rate window. */
   now?: Date;
   onProgress?: (snapshot: HealthConnectImportProgress) => Promise<void>;
@@ -178,8 +180,7 @@ export interface ImportHealthConnectOptions {
 /**
  * Read `dbPath` and write it for `userId`. Throws `HealthConnectImportError`
  * for a file it refuses; any other throw is a database failure part-way, and
- * what was written before it stays (every write is idempotent, so the same
- * upload can simply be imported again).
+ * what was written stays (the same upload can be imported again).
  */
 export async function importHealthConnectExport(
   options: ImportHealthConnectOptions,
@@ -246,7 +247,7 @@ class ImportRun {
     this.userId = options.userId;
     this.tz = options.userTimezone;
     this.now = options.now ?? new Date();
-    this.sink = new HealthConnectSink(this.prisma, this.userId, "file-import");
+    this.sink = new HealthConnectSink(this.prisma, this.userId, options.origin);
   }
 
   async execute(): Promise<void> {
@@ -315,8 +316,6 @@ class ImportRun {
           : null,
     };
   }
-
-  // ── Lookups ─────────────────────────────────────────────────────────────
 
   private async loadApps(): Promise<void> {
     const skip = packagesToSkip(this.options.connectedIntegrations);

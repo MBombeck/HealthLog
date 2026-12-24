@@ -641,6 +641,7 @@ describe("one record, one row: export and live sync", () => {
       userId: exportUser.id,
       userTimezone: "Europe/Berlin",
       connectedIntegrations: [],
+      origin: "file-import",
     });
     const exported = await hcRows(exportUser.id);
     expect(exported.size).toBeGreaterThan(50);
@@ -713,6 +714,7 @@ describe("one record, one row: export and live sync", () => {
       userId: p.userId,
       userTimezone: "Europe/Berlin",
       connectedIntegrations: [],
+      origin: "file-import",
     });
     const before = await hcRows(p.userId);
     const records = recordsFromExport(path);
@@ -748,6 +750,58 @@ describe("one record, one row: export and live sync", () => {
       ],
     });
     expect(overwrite.data.results[0]!.status).toBe("updated");
+  });
+
+  it("an export written before the day was over leaves the phone's total", async () => {
+    const path = join(scratch, "golden-partial.db");
+    buildHealthConnectFixture(path, { days: 2 });
+    const p = await pairDevice();
+    const db = getPrismaClient();
+    const run = () =>
+      importHealthConnectExport({
+        prisma: db,
+        dbPath: path,
+        userId: p.userId,
+        userTimezone: "Europe/Berlin",
+        connectedIntegrations: [],
+        origin: "file-import",
+      });
+    await run();
+    const steps = () =>
+      db.measurement.findMany({
+        where: { userId: p.userId, type: "ACTIVITY_STEPS" },
+        select: { externalId: true, value: true, statsComputedAt: true },
+        orderBy: { measuredAt: "asc" },
+      });
+    const [first, second] = await steps();
+    const sendTotal = (row: { externalId: string | null }, value: number) =>
+      send(p, {
+        phase: "live",
+        aggregates: [
+          {
+            metric: "STEPS_COUNT_TOTAL",
+            day: row.externalId!.slice(-10),
+            value,
+            computedAt: new Date().toISOString(),
+          },
+        ],
+      });
+    // One day the phone counted further, one it only confirmed.
+    await sendTotal(first!, first!.value + 500);
+    await sendTotal(second!, second!.value);
+    const synced = await steps();
+    expect(synced.every((r) => r.statsComputedAt !== null)).toBe(true);
+
+    await run();
+    expect(await steps()).toEqual(synced);
+
+    // A day the phone sent only in part is still raised by the export.
+    await db.measurement.updateMany({
+      where: { userId: p.userId, externalId: second!.externalId },
+      data: { value: 10 },
+    });
+    await run();
+    expect((await steps())[1]!.value).toBe(second!.value);
   });
 });
 

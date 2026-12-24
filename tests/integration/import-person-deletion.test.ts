@@ -9,6 +9,8 @@
  *   - the Apple Health export's single readings and its step day totals;
  *   - the record-file imports' shared writer (Gadgetbridge, FHIR vitals), for
  *     a single reading and for a derived total;
+ *   - an export a folder read fetched, which is a sync and brings nothing back;
+ *   - the same file uploaded again after a deletion;
  *   - the JSON import of a reading with an external id;
  *   - the measurement CSV import.
  *
@@ -27,8 +29,16 @@ import { runCsvImport, type CsvOkRow } from "@/lib/import/csv-write";
 import { importJsonMeasurements } from "@/lib/import/json/measurements";
 import { newJsonImportTally } from "@/lib/import/json/tally";
 import { streamParseExportXml } from "@/lib/measurements/import-apple-health-export";
+import { importHealthConnectExport } from "@/lib/import/health-connect/import";
+import {
+  queueStagedImport,
+  type StagedImportSpec,
+} from "@/lib/import/staged-upload";
+import { getGlobalBoss } from "@/lib/jobs/boss-instance";
 import { personDeletion } from "@/lib/sync/tombstone-repost";
+import { deleteWorkout } from "@/lib/workouts/delete-workout";
 
+import { buildHealthConnectFixture } from "../fixtures/health-connect/build-fixture";
 import { makeUser } from "../kit/factories";
 import { getPrismaClient, truncateAllTables } from "./setup";
 
@@ -103,6 +113,97 @@ describe("a file import brings back what the person deleted", () => {
     expect(await tombstones(user.id)).toEqual([
       { type: "PULSE", ...revived(62) },
     ]);
+  });
+
+  it("a Health Connect export fetched from a folder leaves deletions alone", async () => {
+    const user = await makeUser({ timezone: "Europe/Berlin" });
+    const dbPath = join(
+      mkdtempSync(join(tmpdir(), "healthlog-hc-folder-")),
+      "health_connect_export.db",
+    );
+    buildHealthConnectFixture(dbPath, { days: 2 });
+    const run = (origin: "sync" | "file-import") =>
+      importHealthConnectExport({
+        prisma,
+        dbPath,
+        userId: user.id,
+        userTimezone: "Europe/Berlin",
+        connectedIntegrations: [],
+        origin,
+      });
+    await run("sync");
+    await deleteByPerson({ userId: user.id, type: "WEIGHT" });
+    await deleteByPerson({ userId: user.id, type: "ACTIVITY_STEPS" });
+    const workout = await prisma.workout.findFirstOrThrow({
+      where: { userId: user.id },
+    });
+    await deleteWorkout({ userId: user.id, id: workout.id, ipAddress: null });
+    const live = async () => ({
+      readings: await prisma.measurement.count({
+        where: {
+          userId: user.id,
+          type: { in: ["WEIGHT", "ACTIVITY_STEPS"] },
+          deletedAt: null,
+        },
+      }),
+      workout: await prisma.workout.count({
+        where: { userId: user.id, externalId: workout.externalId },
+      }),
+    });
+
+    await run("sync");
+    expect(await live()).toEqual({ readings: 0, workout: 0 });
+
+    await run("file-import");
+    const back = await live();
+    expect(back.readings).toBeGreaterThan(1);
+    expect(back.workout).toBe(1);
+  });
+
+  it("the same file uploaded again after a deletion is imported again", async () => {
+    const user = await makeUser();
+    const dir = mkdtempSync(join(tmpdir(), "healthlog-same-file-"));
+    let jobs = 0;
+    const send = vi.fn(async () => `boss-${(jobs += 1)}`);
+    vi.mocked(getGlobalBoss).mockReturnValue({ send } as never);
+    const spec: StagedImportSpec = {
+      kind: "same_file",
+      parserRevision: 1,
+      queue: "same-file",
+      sendOptions: {},
+      payload: (job) => job,
+    };
+    const upload = async (of: StagedImportSpec) => {
+      const filePath = join(dir, "upload.bin");
+      writeFileSync(filePath, "x");
+      const queued = await queueStagedImport(of, {
+        userId: user.id,
+        filePath,
+        bytes: 1,
+        sha256: "a".repeat(64),
+      });
+      await prisma.importJob.updateMany({
+        where: { userId: user.id },
+        data: { status: "done", completedAt: new Date() },
+      });
+      return queued.outcome;
+    };
+    expect(await upload(spec)).toBe("queued");
+    expect(await upload(spec)).toBe("idempotent");
+
+    await prisma.measurement.create({
+      data: {
+        userId: user.id,
+        type: "WEIGHT",
+        value: 80,
+        unit: "kg",
+        measuredAt: AT,
+        source: "IMPORT",
+        ...personDeletion(),
+      },
+    });
+    expect(await upload({ ...spec, origin: "sync" })).toBe("idempotent");
+    expect(await upload(spec)).toBe("queued");
   });
 
   it("Apple Health export: single readings and step totals come back", async () => {
