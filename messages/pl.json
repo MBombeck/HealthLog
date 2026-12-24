@@ -6707,10 +6707,6 @@
         "modelOptionCustom": "Niestandardowy slug…",
         "modelCustomLabel": "Slug niestandardowego modelu",
         "modelCustomPlaceholder": "gpt-5",
-        "baseUrlLabel": "Adres URL bazowy (zaawansowane)",
-        "baseUrlPlaceholder": "https://api.openai.com/v1",
-        "showAdvanced": "Pokaż zaawansowane",
-        "hideAdvanced": "Ukryj zaawansowane",
         "apiKey": "Klucz API",
         "apiKeyPlaceholder": "sk-…"
       },
