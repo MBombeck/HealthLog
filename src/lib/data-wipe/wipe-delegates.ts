@@ -9,6 +9,7 @@ import {
 } from "@/lib/account-deletion/audit-erasure";
 import type { Prisma } from "@/generated/prisma/client";
 import {
+  WIPE_CATALOGUE_MODELS,
   WIPE_KEPT_ROWS,
   WIPE_OWNER_FIELDS,
   wipeDelegateKey,
@@ -101,13 +102,14 @@ export function resolveWipeDelegate(
 }
 
 /**
- * Resolve a model name to a delegate that deletes every row of it.
+ * Resolve a model name to a delegate that deletes every account's rows of it.
  *
  * The admin wipe asks a different question from the per-account one — "every
- * row of this model" rather than "this account's rows" — so it gets its own
+ * account's rows" rather than "this account's rows" — so it gets its own
  * resolver instead of a `where` the caller has to remember to leave out.
  * {@link WIPE_OWNER_FIELDS} is irrelevant here by construction: with no
- * account to select, a row that belongs to two of them is deleted once.
+ * account to select, a row that belongs to two of them is deleted once. A
+ * model in {@link WIPE_CATALOGUE_MODELS} keeps the rows that belong to nobody.
  */
 export function resolveGlobalWipeDelegate(
   client: object,
@@ -119,5 +121,8 @@ export function resolveGlobalWipeDelegate(
     return { deleteMany: async () => ({ count: await eraser.all(tx) }) };
   }
   const delegate = rawDelegate(client, model);
-  return { deleteMany: () => delegate.deleteMany({}) };
+  const where = WIPE_CATALOGUE_MODELS.includes(model)
+    ? { userId: { not: null } }
+    : {};
+  return { deleteMany: () => delegate.deleteMany({ where }) };
 }

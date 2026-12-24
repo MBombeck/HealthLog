@@ -166,11 +166,21 @@ vi.mock("@/lib/ai/coach/snapshot", () => ({
     referenceGrounding: "REFERENCE RANGES",
   })),
 }));
+// Nothing is deselected under "What the Coach sees".
+vi.mock("@/lib/ai/coach/history-reach-read", async (importOriginal) => {
+  const { NO_MODEL_EXCLUSIONS } = await import("@/lib/ai/model-exclusions");
+  return {
+    ...(await importOriginal<
+      typeof import("@/lib/ai/coach/history-reach-read")
+    >()),
+    readModelExclusions: async () => NO_MODEL_EXCLUSIONS,
+  };
+});
 vi.mock("@/lib/workouts/hr-series", () => ({
   buildWorkoutHrSeries: vi.fn(async () => null),
 }));
 vi.mock("@/lib/workouts/measured-hr-max", () => ({
-  loadMeasuredHrMax: vi.fn(async () => null),
+  userHrMax: vi.fn(async () => null),
 }));
 vi.mock("@/lib/workouts/zones", () => ({
   computeZones: vi.fn(() => null),

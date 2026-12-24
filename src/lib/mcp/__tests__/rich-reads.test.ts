@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // --- Engine mocks hoisted before importing the module under test. ---
 vi.mock("@/lib/modules/gate", () => ({
@@ -95,12 +95,8 @@ vi.mock("@/lib/db", () => ({
     biomarkerUnit: { findMany: async () => [] },
   },
 }));
-// The daily totals of a step-like metric come from the DAY rollups.
-vi.mock("@/lib/rollups/measurement-rollup-reads", async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import("@/lib/rollups/measurement-rollup-reads")
-  >()),
-  readRollupBuckets: vi.fn(),
+vi.mock("@/lib/measurements/cumulative-day-totals", () => ({
+  readCanonicalCumulativeDayTotals: vi.fn(),
 }));
 
 import {
@@ -120,7 +116,8 @@ import { MEASUREMENT_TYPE_LABEL_KEYS } from "@/lib/measurements/type-label-keys"
 import { readCoachCorrelations } from "@/lib/ai/coach/tools/correlations-read";
 import { buildCoachReadStrip } from "@/lib/insights/derived/coach-read";
 import { readBestGranularityRollups } from "@/lib/rollups/measurement-read-wmy";
-import { readRollupBuckets } from "@/lib/rollups/measurement-rollup-reads";
+import { readCanonicalCumulativeDayTotals } from "@/lib/measurements/cumulative-day-totals";
+import { DEFAULT_TIMEZONE, shiftDateKey, userDayKey } from "@/lib/tz/format";
 
 const USER = "user-1";
 
@@ -826,7 +823,15 @@ describe("detect_changepoints", () => {
 // ── nights and day totals ────────────────────────────────────────────
 describe("sleep and step-like totals are read per night and per day", () => {
   const DAY = 24 * 60 * 60 * 1000;
-  const todayUtc = Math.floor(Date.now() / DAY) * DAY;
+  // A fixed midday: today's night, which wakes at 07:00 UTC, is over.
+  const now = new Date("2026-05-20T12:00:00Z");
+  const todayUtc = Math.floor(now.getTime() / DAY) * DAY;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   /**
    * One WHOOP night waking at 07:00 UTC `daysAgo` days back: 240 min core,
@@ -889,25 +894,17 @@ describe("sleep and step-like totals are read per night and per day", () => {
   });
 
   it("compare_metric reads a step-like metric as completed daily totals", async () => {
-    // 30 complete days of 8,000 steps as 100 samples each, and today still
-    // running at 2,000: today never counts, and a day is its total.
-    vi.mocked(readRollupBuckets).mockImplementation(
-      async (_u, _t, _g, from, to) =>
-        Array.from({ length: 31 }, (_, i) => {
-          const bucketStart = new Date(todayUtc - i * DAY);
-          const total = i === 0 ? 2000 : 8000;
-          return {
-            bucketStart,
-            count: 100,
-            mean: total / 100,
-            minValue: 0,
-            maxValue: total / 100,
-            sd: null,
-            slope: null,
-            r2: null,
-            computedAt: bucketStart,
-          };
-        }).filter((r) => r.bucketStart >= from && r.bucketStart < to),
+    // 30 complete days of 8,000 steps, and today still running at 2,000:
+    // today never counts, and a day is its total.
+    const today = userDayKey(new Date(), DEFAULT_TIMEZONE);
+    vi.mocked(readCanonicalCumulativeDayTotals).mockImplementation(
+      async ({ fromDateKey, toDateKey }) =>
+        Array.from({ length: 31 }, (_, i) => ({
+          dateKey: shiftDateKey(today, -i),
+          total: i === 0 ? 2000 : 8000,
+          source: "APPLE_HEALTH" as const,
+          lastUpdatedAt: new Date(),
+        })).filter((d) => d.dateKey >= fromDateKey && d.dateKey <= toDateKey),
     );
     const res = await compareMetric(USER, {
       metric: "ACTIVITY_STEPS",
@@ -917,6 +914,7 @@ describe("sleep and step-like totals are read per night and per day", () => {
     expect(res.present).toBe(true);
     expect(res.a?.mean).toBe(8000);
     expect(res.b?.mean).toBe(8000);
+    expect([res.a?.count, res.b?.count]).toEqual([7, 30]);
     expect(res.a?.granularity).toBe("DAY");
     expect(readBestGranularityRollups).not.toHaveBeenCalled();
   });

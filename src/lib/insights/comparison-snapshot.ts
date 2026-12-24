@@ -10,12 +10,12 @@ import type { MeasurementType } from "@/generated/prisma/client";
 import { Prisma as PrismaSql } from "@/generated/prisma/client";
 import type { ComparisonSnapshot } from "@/lib/ai/prompts/insight-system-prompt";
 import { reconstructSleepNights } from "@/lib/analytics/sleep-night";
+import { buildSourceRankCase } from "@/lib/analytics/source-rank-sql";
 import { summarize, type DataPoint } from "@/lib/analytics/trends";
 import { type ComparisonBaseline } from "@/lib/dashboard/chart-overlay-prefs";
 import { resolveDashboardLayout } from "@/lib/dashboard-layout";
 import { prisma } from "@/lib/db";
 import { dayWeightedRowsSql, windowMeanSql } from "@/lib/measurements/day-mean";
-import { usesHourlyMeanDay } from "@/lib/measurements/day-statistic";
 import {
   applyDisplayTransform,
   applyDisplayTransformDelta,
@@ -26,32 +26,55 @@ import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
 import { roundStable2 } from "@/lib/stats/central";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
+import { startOfUtcDay } from "@/lib/tz/start-of-utc-day";
 
 /**
- * The window average of an hourly-mean type (pulse, see `day-mean.ts`) for
- * the comparison snapshot: the mean of the user's local days in the window,
- * each the mean of its local hours' means, so the current-vs-baseline delta
- * compares the statistic the dashboard tile shows rather than a reading mean
- * a workout tips.
+ * The window average the comparison snapshot reads: the dashboard tile's
+ * statistic. Each UTC day keeps the source the person's order puts first, so a
+ * second scale that joined this month moves no average. Pulse (an hourly-mean
+ * type, see `day-mean.ts`) weighs each local day once as the mean of its
+ * hours' means, so a workout does not tip it; every other type averages its
+ * readings.
  */
-export async function hourlyMeanWindowAverage(
+export async function canonicalWindowAverage(
   userId: string,
   type: MeasurementType,
   measuredAt: { gt: Date; lte?: Date },
 ): Promise<number | null> {
-  const tz = await resolveUserTimezone(userId);
-  const upper =
-    measuredAt.lte === undefined
-      ? PrismaSql.empty
-      : PrismaSql.sql`AND m."measured_at" <= ${measuredAt.lte}`;
+  const [tz, priorityJson] = await Promise.all([
+    resolveUserTimezone(userId),
+    loadUserSourcePriority(userId),
+  ]);
+  const { gt, lte } = measuredAt;
+  // The source is picked over whole days, then the window cuts the readings.
+  const upperDay = lte
+    ? PrismaSql.sql`AND mm."measured_at" < ${new Date(startOfUtcDay(lte).getTime() + 86_400_000)}`
+    : PrismaSql.empty;
+  const upper = lte
+    ? PrismaSql.sql`AND p."measured_at" <= ${lte}`
+    : PrismaSql.empty;
+  // Code-built CASE over closed enum literals (`assertEnumLiteral` inside).
+  const rank = PrismaSql.raw(
+    buildSourceRankCase(priorityJson, 'mm."type"', 'mm."source"'),
+  );
   const [row] = await prisma.$queryRaw<Array<{ mean: number | null }>>`
-    WITH src AS (
-      SELECT *
-      FROM measurements m
-      WHERE m."user_id" = ${userId}
-        AND m."type" = ${type}::measurement_type
-        AND m."deleted_at" IS NULL
-        AND m."measured_at" > ${measuredAt.gt}
+    WITH picked AS (
+      SELECT mm."type", mm."source", mm."measured_at", mm."value",
+        FIRST_VALUE(mm."source") OVER (
+          PARTITION BY date_trunc('day', mm."measured_at")
+          ORDER BY (${rank}), mm."source"::text
+        ) AS canonical_source
+      FROM measurements mm
+      WHERE mm."user_id" = ${userId}
+        AND mm."type" = ${type}::measurement_type
+        AND mm."deleted_at" IS NULL
+        AND mm."measured_at" >= ${startOfUtcDay(gt)}
+        ${upperDay}
+    ), src AS (
+      SELECT p."type", p."measured_at", p."value"
+      FROM picked p
+      WHERE p."source" = p.canonical_source
+        AND p."measured_at" > ${gt}
         ${upper}
     )
     SELECT ${PrismaSql.raw(
@@ -123,9 +146,10 @@ export async function buildComparisonSnapshotForUser(
   // chosen by `baseline`. Rather than pull every raw row across a 400-day
   // window into JS and average there (tens of thousands of rows per dense type
   // on the page-blocking generate path AND the nightly pregenerate cron),
-  // compute each mean as a DB-side AVG over the exact window the JS reducer
+  // compute each mean in the database over the exact window the JS reducer
   // covered, on summarize()'s half-open bounds and its roundStable2 (Postgres
-  // sums in its own order), so the metrics match the raw-scan implementation.
+  // sums in its own order), over each day's canonical source, so the block
+  // agrees with the tile and with the features beside it in the prompt.
   //
   // SLEEP_DURATION stays on the raw path: it is stored ONE ROW PER STAGE per
   // night, so a bare SQL AVG would blend per-stage rows and double-count a
@@ -152,17 +176,8 @@ export async function buildComparisonSnapshotForUser(
   const avgOverWindow = async (
     type: MeasurementType,
     measuredAt: { gt: Date; lte?: Date },
-  ): Promise<number | null> => {
-    const avg = usesHourlyMeanDay(type)
-      ? await hourlyMeanWindowAverage(userId, type, measuredAt)
-      : (
-          await prisma.measurement.aggregate({
-            where: { userId, type, deletedAt: null, measuredAt },
-            _avg: { value: true },
-          })
-        )._avg.value;
-    return roundStable2(avg);
-  };
+  ): Promise<number | null> =>
+    roundStable2(await canonicalWindowAverage(userId, type, measuredAt));
 
   // Sleep still needs the raw 400-day window for the per-night reconstruction;
   // the widest baseline mean reaches into [365, 395) days, so a 5-day floor
