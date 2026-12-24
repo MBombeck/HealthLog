@@ -23,6 +23,8 @@ import { useMounted } from "@/hooks/use-mounted";
 import { useUnitDisplay } from "@/hooks/use-unit-display";
 import {
   EMPTY_HEIGHT_DRAFT,
+  heightInUnit,
+  heightPatch,
   resolveHeightUnitAdapter,
   type HeightDraft,
 } from "@/lib/profile/height-unit-display";
@@ -151,6 +153,23 @@ export function AccountSection() {
     }
   }, [isLoading, isAuthenticated, router]);
 
+  // The unit select sits on this very card, so the preference can flip while
+  // the form is open: the height draft is said in the new unit. Ahead of the
+  // seed below, which has to win when both run at once.
+  const [seededPreference, setSeededPreference] = useState(preference);
+  if (preference !== seededPreference) {
+    const next = heightInUnit(
+      resolveHeightUnitAdapter(seededPreference),
+      heightAdapter,
+      height,
+      profileSeed.height,
+      user?.heightCm,
+    );
+    setSeededPreference(preference);
+    setHeight(next.draft);
+    setProfileSeed((prev) => ({ ...prev, height: next.opened }));
+  }
+
   // Hydrate the form draft once the auth payload arrives. Using the
   // React-recommended "store-the-prop-id alongside the state" pattern (no
   // setState-in-effect); never from the server-rendered seed, whose withheld
@@ -181,23 +200,6 @@ export function AccountSection() {
     setInsuranceCountry(seed.insuranceCountry);
     setInsuranceGroupNumber(seed.insuranceGroupNumber);
     setProfileSeed(seed);
-  }
-
-  // The unit select sits on this very card, so the preference can flip
-  // while the form is open. Re-express the height draft through the new
-  // branch (round-tripped via canonical centimetres) instead of
-  // stranding an empty field; every other slot keeps its in-flight edit.
-  // Functional updaters so this composes with the seed block above when
-  // both run in the same render.
-  const [seededPreference, setSeededPreference] = useState(preference);
-  if (preference !== seededPreference) {
-    const previous = resolveHeightUnitAdapter(seededPreference);
-    setSeededPreference(preference);
-    setHeight((prev) => heightAdapter.toDraft(previous.toCanonicalCm(prev)));
-    setProfileSeed((prev) => ({
-      ...prev,
-      height: heightAdapter.toDraft(previous.toCanonicalCm(prev.height)),
-    }));
   }
 
   const profileDismissal = useSeededFormDismissal({
@@ -296,7 +298,7 @@ export function AccountSection() {
           ...(emailChanged && emailPassword
             ? { currentPassword: emailPassword }
             : {}),
-          heightCm: heightAdapter.toCanonicalCm(savedProfile.height),
+          ...heightPatch(heightAdapter, height, profileSeed.height),
           dateOfBirth: savedProfile.dateOfBirth || null,
           gender: savedProfile.gender || null,
           fullName: savedProfile.fullName || null,

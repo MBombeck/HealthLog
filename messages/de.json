@@ -6707,10 +6707,6 @@
         "modelOptionCustom": "Eigener Slug…",
         "modelCustomLabel": "Eigener Modell-Slug",
         "modelCustomPlaceholder": "gpt-5",
-        "baseUrlLabel": "Base URL (erweitert)",
-        "baseUrlPlaceholder": "https://api.openai.com/v1",
-        "showAdvanced": "Erweitert anzeigen",
-        "hideAdvanced": "Erweitert ausblenden",
         "apiKey": "API-Key",
         "apiKeyPlaceholder": "sk-…"
       },
