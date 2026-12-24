@@ -583,9 +583,7 @@ describe("a printed reference range, end to end", () => {
     expect(line.value).toBeCloseTo(5.27, 2);
 
     const { GET } = await import("@/app/api/insights/labs-changes/route");
-    const res = await GET(
-      new NextRequest("http://localhost/api/insights/labs-changes"),
-    );
+    const res = await GET();
     expect(res.status).toBe(200);
     const [change] = (await res.json()).data.changes;
     // 95 against 3.9 to 5.6 would read as "above".
