@@ -141,7 +141,7 @@ describe("StreamedProse", () => {
     const html = render(<StreamedProse content={text} streaming={false} />);
 
     const wrapper = html.match(
-      /<div tabindex="0" class="([^"]*overflow-x-auto[^"]*)"><table class="w-full text-sm">/,
+      /<div role="region" aria-label="Table" tabindex="0" class="([^"]*overflow-x-auto[^"]*)"><table class="w-full text-sm">/,
     );
     expect(wrapper).not.toBeNull();
     const wrapperClasses = wrapper?.[1].split(/\s+/) ?? [];
@@ -149,7 +149,7 @@ describe("StreamedProse", () => {
       "focus-visible:ring-input-focus",
       "relative",
       "overflow-x-auto",
-      "rounded-b-lg",
+      "rounded-md",
       "outline-none",
       "focus-visible:ring-2",
     ]) {
@@ -179,6 +179,11 @@ describe("StreamedProse", () => {
     expect(headers[1]).not.toContain("tabular-nums");
     expect(headers[3]).not.toContain("tabular-nums");
 
+    // The header row does not light up under the pointer.
+    expect(html).toMatch(
+      /<thead[^>]*><tr[^>]*class="border-b hover:bg-transparent"/,
+    );
+
     const cells = [...html.matchAll(/<td\b[^>]*class="([^"]*)"/g)].map(
       (match) => match[1].split(/\s+/),
     );
@@ -193,6 +198,8 @@ describe("StreamedProse", () => {
     expect(cells[2]).toContain("text-right");
     expect(cells[2]).not.toContain("text-left");
     expect(cells[2]).toContain("tabular-nums");
+    expect(cells[2]).toContain("whitespace-nowrap");
+    expect(cells[0]).toContain("whitespace-normal");
     expect(cells[3]).toContain("text-left");
     expect(cells[0]).not.toContain("tabular-nums");
     expect(cells[1]).not.toContain("tabular-nums");
@@ -245,7 +252,7 @@ describe("StreamedProse", () => {
         <ProseBlocks text={`${prefix}\n| A | B |\n| --- | --- |`} tables />,
       );
       expect(html).toMatch(
-        /<div tabindex="0" class="[^"]*\[&amp;:not\(:first-child\)\]:mt-2[^"]*overflow-x-auto[^"]*"><table class="w-full text-sm">/,
+        /<div role="region" aria-label="Table" tabindex="0" class="[^"]*\[&amp;:not\(:first-child\)\]:mt-2[^"]*overflow-x-auto[^"]*"><table class="w-full text-sm">/,
       );
     }
   });
@@ -534,6 +541,7 @@ describe("StreamedProse", () => {
     expect((complete.match(/<table\b/g) ?? []).length).toBe(2);
     expect(complete).toContain(">five</td>");
   });
+
   it("settles to real paragraph blocks when not streaming", () => {
     const html = render(
       <StreamedProse

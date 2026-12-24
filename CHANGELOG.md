@@ -154,6 +154,7 @@
 - @TastyComputer for the codes from a real sync that made the repair of the Android workouts stored before possible. (#2006)
 - @heller-adrian for asking for real nutrition analytics and weighing in on the design. (#1876)
 - @VocAddict for asking to see nutrients over the whole record and which source counted a day. ([healthlog-android-sync#7](https://github.com/MBombeck/healthlog-android-sync/issues/7))
+- @ferges123 for reading Markdown tables in Coach answers as tables, on screen while the answer still arrives and without a Markdown library. (#2028)
 - @VocAddict for asking for a place to say how a night felt, next to what the watch measured. (#1953)
 - @steffenrapp for four requests from daily use: suggestions from the practices already in the address book and from shared address books, the expiry date of a vaccine batch, and the vaccinations listed by date. ([#2040](https://github.com/MBombeck/HealthLog/issues/2040), [#2065](https://github.com/MBombeck/HealthLog/issues/2065), [#2056](https://github.com/MBombeck/HealthLog/issues/2056), [#2062](https://github.com/MBombeck/HealthLog/issues/2062))
 - @twcau for finding that a SMART Health Card is the way to bring lab results and vaccinations into Apple Health. ([#1437](https://github.com/MBombeck/HealthLog/issues/1437))

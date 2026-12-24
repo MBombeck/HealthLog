@@ -2,6 +2,7 @@
 
 import { Fragment, type ReactNode } from "react";
 
+import { useTranslations } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { stripChartTokens } from "@/lib/insights/chart-tokens";
 import { learnUrl } from "@/lib/learn-links";
@@ -26,9 +27,10 @@ import { InlineLearnLink } from "@/components/ui/learn-more-link";
  *     post-filtered server-side) render as a real, safe `<a>` via
  *     `InlineLearnLink` — a closed-set linkifier, never model HTML.
  *
- * Everything is `String.prototype.split` + React children — no parser, no
- * markdown dependency, no injected markup. The chart-token strip
- * (`stripChartTokens`) runs PER LINE (not on the whole string): it
+ * Everything is `String.prototype.split` + React children — no markdown
+ * dependency, no injected markup. The one parser reads a bounded pipe table
+ * for the Coach (`tables`), and its cells are React text like the rest. The
+ * chart-token strip (`stripChartTokens`) runs PER LINE (not on the whole string): it
  * normalises intra-line whitespace, so running it on the full text would
  * collapse the `\n\n` paragraph breaks before they can be split on. Splitting
  * paragraphs first, then stripping each line, keeps the structure intact
@@ -196,7 +198,8 @@ const MAX_TABLE_CELLS = 1000;
 const TABLE_ALIGNMENT_CLASSES: Record<TableAlignment, string> = {
   left: "text-left",
   center: "text-center",
-  right: "text-right tabular-nums",
+  // A number stays on one line with its unit; the table scrolls instead.
+  right: "text-right whitespace-nowrap tabular-nums",
 };
 
 // Split only on unescaped pipes, preserving escaped pipes inside a cell.
@@ -274,6 +277,74 @@ export function hasTableBlock(text: string): boolean {
   return lines.some(
     (_, index) =>
       index + 2 < lines.length && tableHeader(lines, index) !== null,
+  );
+}
+
+/** A Markdown table, in the anatomy of the Coach's own result table. */
+function ProseTableView({
+  table,
+  className,
+  strip,
+  linkify,
+}: {
+  table: ProseTable;
+  className: string;
+  strip: boolean;
+  linkify: boolean;
+}) {
+  const { t } = useTranslations();
+  return (
+    <div
+      role="region"
+      aria-label={t("coach.result.viewTable")}
+      tabIndex={0}
+      className={cn(
+        className,
+        "focus-visible:ring-input-focus relative overflow-x-auto rounded-md outline-none focus-visible:ring-2",
+      )}
+    >
+      <table className="w-full text-sm">
+        <thead data-slot="table-header" className="[&_tr]:border-b">
+          <tr data-slot="table-row" className="border-b hover:bg-transparent">
+            {table.header.map((cell, j) => (
+              <th
+                key={j}
+                data-slot="table-head"
+                scope="col"
+                className={cn(
+                  "text-foreground h-9 px-3 align-middle font-medium break-words whitespace-normal",
+                  TABLE_ALIGNMENT_CLASSES[table.alignments[j]],
+                )}
+              >
+                <ParagraphText text={cell} strip={strip} linkify={linkify} />
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody data-slot="table-body" className="[&_tr:last-child]:border-0">
+          {table.rows.map((row, j) => (
+            <tr
+              key={j}
+              data-slot="table-row"
+              className="hover:bg-muted/50 border-b transition-colors"
+            >
+              {row.map((cell, k) => (
+                <td
+                  key={k}
+                  data-slot="table-cell"
+                  className={cn(
+                    "px-3 py-1.5 align-middle break-words whitespace-normal",
+                    TABLE_ALIGNMENT_CLASSES[table.alignments[k]],
+                  )}
+                >
+                  <ParagraphText text={cell} strip={strip} linkify={linkify} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -357,70 +428,13 @@ export function ProseBlock({
     <>
       {runs.map((run, i) =>
         run.kind === "table" ? (
-          <div
+          <ProseTableView
             key={i}
-            tabIndex={0}
-            className={cn(
-              blockClass,
-              "focus-visible:ring-input-focus relative overflow-x-auto rounded-b-lg outline-none focus-visible:ring-2",
-            )}
-          >
-            <table className="w-full text-sm">
-              <thead data-slot="table-header" className="[&_tr]:border-b">
-                <tr
-                  data-slot="table-row"
-                  className="hover:bg-muted/50 data-[state=selected]:bg-muted border-b transition-colors"
-                >
-                  {run.table.header.map((cell, j) => (
-                    <th
-                      key={j}
-                      data-slot="table-head"
-                      scope="col"
-                      className={cn(
-                        "text-foreground h-9 px-3 align-middle font-medium break-words whitespace-normal",
-                        TABLE_ALIGNMENT_CLASSES[run.table.alignments[j]],
-                      )}
-                    >
-                      <ParagraphText
-                        text={cell}
-                        strip={strip}
-                        linkify={linkify}
-                      />
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody
-                data-slot="table-body"
-                className="[&_tr:last-child]:border-0"
-              >
-                {run.table.rows.map((row, j) => (
-                  <tr
-                    key={j}
-                    data-slot="table-row"
-                    className="hover:bg-muted/50 data-[state=selected]:bg-muted border-b transition-colors"
-                  >
-                    {row.map((cell, k) => (
-                      <td
-                        key={k}
-                        data-slot="table-cell"
-                        className={cn(
-                          "px-3 py-1.5 align-middle break-words whitespace-normal",
-                          TABLE_ALIGNMENT_CLASSES[run.table.alignments[k]],
-                        )}
-                      >
-                        <ParagraphText
-                          text={cell}
-                          strip={strip}
-                          linkify={linkify}
-                        />
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+            table={run.table}
+            className={blockClass}
+            strip={strip}
+            linkify={linkify}
+          />
         ) : run.kind === "list" ? (
           <ul key={i} className={cn(blockClass, "list-disc space-y-1 pl-5")}>
             {run.lines.map((line, j) => (
