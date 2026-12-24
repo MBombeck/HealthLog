@@ -284,6 +284,69 @@ describe("skipBundles", () => {
     ]);
   });
 
+  it("ends an open span at a gap nobody read, and leaves the gap to the phone", async () => {
+    await connect();
+    await deliver("WEIGHT", ...weekly(100, 1));
+    await deliver("BODY_FAT", ...weekly(100, 1));
+    await deliver("BLOOD_PRESSURE_SYS", ...weekly(100, 1));
+    await deliver("BLOOD_PRESSURE_DIA", ...weekly(100, 1));
+    await load();
+
+    // Ninety days without a read. Weight went on for a week, stopped, came
+    // back twice; one half of the pressure stopped a week before the other.
+    const later = new Date(NOW.getTime() + 90 * DAY);
+    await ledger("connected", later);
+    await deliver("WEIGHT", day(-6));
+    await deliver("WEIGHT", ...weekly(50, 45, later), ...weekly(8, 1, later));
+    await deliver("BLOOD_PRESSURE_SYS", day(-6), ...weekly(8, 1, later));
+    await deliver("BLOOD_PRESSURE_DIA", ...weekly(9, 1, later));
+    // Body fat was delivered throughout; the person deleted most of it.
+    await deliver("BODY_FAT", ...weekly(89, 1, later));
+    await prisma.measurement.updateMany({
+      where: {
+        type: "BODY_FAT",
+        measuredAt: { gt: NOW, lt: day(5, later) },
+      },
+      data: { deletedAt: later, deletedByPersonAt: later },
+    });
+
+    const spans = await load(later);
+    const of = (type: string) =>
+      spans
+        .filter((span) => span.types.includes(type))
+        .map(({ since, until }) => ({ since, until }));
+    expect(of(BODY_MASS)).toEqual([
+      { since: day(100).toISOString(), until: day(-6).toISOString() },
+      { since: day(8, later).toISOString(), until: undefined },
+    ]);
+    expect(of("HKQuantityTypeIdentifierBloodPressureSystolic")).toEqual([
+      { since: day(100).toISOString(), until: day(1).toISOString() },
+      { since: day(8, later).toISOString(), until: undefined },
+    ]);
+    expect(of(BODY_FAT)).toEqual([
+      { since: day(100).toISOString(), until: undefined },
+    ]);
+    // Settled: a second read moves nothing.
+    expect(await load(later)).toEqual(spans);
+  });
+
+  it("does not stretch a span over an unread gap when the source is down again", async () => {
+    await connect();
+    await deliver("WEIGHT", ...weekly(100, 1));
+    await load();
+    const later = new Date(NOW.getTime() + 90 * DAY);
+    await deliver("WEIGHT", ...weekly(8, 1, later));
+    await ledger("error_reauth", later, { failingSinceAt: later });
+    expect(await load(later)).toEqual([
+      {
+        bundleId: BUNDLE,
+        types: [BODY_MASS],
+        since: day(100).toISOString(),
+        until: day(1).toISOString(),
+      },
+    ]);
+  });
+
   it("rides out a short provider failure and ends after a day of it", async () => {
     await connect();
     await deliver("WEIGHT", ...weekly(100, 1));
