@@ -57,6 +57,7 @@ import {
   isScreenerInstrument,
 } from "@/lib/validations/mental-health";
 import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
+import { withMarkerUnits } from "@/lib/labs/biomarker-units";
 import {
   LAB_READING_SELECT,
   resolveLabReading,
@@ -675,18 +676,19 @@ export async function computeUserHealthScore(
       : Promise.resolve({ ok: true as const, value: [] }),
     input.modules.labs
       ? capture(
-          db.labResult.findMany({
-            where: {
-              userId: input.userId,
-              takenAt: { gte: since },
-              deletedAt: null,
-              value: { not: null },
-            },
-            orderBy: { takenAt: "asc" },
-            // The resolver's own columns (`resolveLabReading`), so the
-            // number, unit and window of a reading arrive together.
-            select: { ...LAB_READING_SELECT, takenAt: true, source: true },
-          }),
+          db.labResult
+            .findMany({
+              where: {
+                userId: input.userId,
+                takenAt: { gte: since },
+                deletedAt: null,
+                value: { not: null },
+              },
+              orderBy: { takenAt: "asc" },
+              // `resolveLabReading`'s columns: number, unit and window.
+              select: { ...LAB_READING_SELECT, takenAt: true, source: true },
+            })
+            .then((rows) => withMarkerUnits(db, input.userId, rows)),
           [],
           ["GLYCAEMIA", "LIPIDS"],
         )

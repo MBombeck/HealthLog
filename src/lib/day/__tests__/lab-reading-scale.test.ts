@@ -6,8 +6,9 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { rows, markerQuery } = vi.hoisted(() => ({
+const { rows, units, markerQuery } = vi.hoisted(() => ({
   rows: [] as Array<Record<string, unknown>>,
+  units: [] as Array<{ biomarkerId: string; unit: string; factor: number }>,
   markerQuery: vi.fn(),
 }));
 
@@ -15,6 +16,7 @@ vi.mock("@/lib/db", () => ({
   prisma: {
     labResult: { findMany: async () => rows },
     biomarker: { findMany: markerQuery },
+    biomarkerUnit: { findMany: async () => units },
   },
 }));
 
@@ -62,6 +64,7 @@ function reading(id: string, value: number, unit: string) {
 
 beforeEach(() => {
   rows.length = 0;
+  units.length = 0;
   markerQuery.mockReset();
   markerQuery.mockResolvedValue([MARKER]);
 });
@@ -78,6 +81,13 @@ describe("the day view's lab reading", () => {
     rows.push(reading("lr_2", 5, "IU/L"));
     const part = await RECORD_SECTION_READERS.labs!(FRAME);
     expect(part.events[0].meta).toBe("5\u00a0IU/L");
+  });
+
+  it("converts by the factor the person gave the unit", async () => {
+    rows.push(reading("lr_4", 5, "IU/L"));
+    units.push({ biomarkerId: MARKER.id, unit: "IU/L", factor: 2 });
+    const part = await RECORD_SECTION_READERS.labs!(FRAME);
+    expect(part.events[0].meta).toBe("10\u00a0mg/dL");
   });
 
   it("reads no marker when no reading of the day names one", async () => {

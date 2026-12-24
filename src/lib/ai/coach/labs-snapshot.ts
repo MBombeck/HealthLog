@@ -86,6 +86,7 @@ import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { labUnitDisplay } from "@/lib/labs/dimensionless";
 import { resolveMarkerForRead } from "@/lib/labs/biomarker-resolve";
+import { withMarkerUnits } from "@/lib/labs/biomarker-units";
 
 /** Cap on distinct biomarkers in the block (newest reading first). */
 const MAX_BIOMARKERS = 24;
@@ -429,7 +430,7 @@ export async function buildLabsSnapshotBlock(
   // and the asked-for marker lost its older readings (or vanished) without a
   // word. A row's resolved name is its biomarker's when it is linked, its own
   // otherwise; the in-memory check below stays the final word.
-  const rows = await prisma.labResult.findMany({
+  const stored = await prisma.labResult.findMany({
     where: {
       userId,
       deletedAt: null,
@@ -455,7 +456,8 @@ export async function buildLabsSnapshotBlock(
     select: COACH_LAB_SELECT,
   });
 
-  if (rows.length === 0) return null;
+  if (stored.length === 0) return null;
+  const rows = await withMarkerUnits(prisma, userId, stored);
 
   // De-dup to the most-recent reading per biomarker. Key on the linked
   // biomarker id when present (the canonical identity); fall back to the
@@ -541,10 +543,11 @@ export async function readLabReading(
   labResultId: string,
 ): Promise<CoachLabReading | null> {
   if (!(await isModuleEnabled(userId, "labs"))) return null;
-  const row = await prisma.labResult.findFirst({
+  const stored = await prisma.labResult.findFirst({
     where: { id: labResultId, userId, deletedAt: null },
     select: COACH_LAB_SELECT,
   });
-  if (!row) return null;
+  if (!stored) return null;
+  const [row] = await withMarkerUnits(prisma, userId, [stored]);
   return labReading(row, resolveLabReading(row, row.biomarker));
 }

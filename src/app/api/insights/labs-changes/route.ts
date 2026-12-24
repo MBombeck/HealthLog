@@ -22,6 +22,7 @@ import { checkAnalyticsReadRateLimit } from "@/lib/rate-limit";
 import { requireModuleEnabled } from "@/lib/modules/gate";
 import { prisma } from "@/lib/db";
 import { summariseLabChanges } from "@/lib/insights/labs-changes";
+import { withMarkerUnits } from "@/lib/labs/biomarker-units";
 import { LAB_READING_SELECT, resolveLabReading } from "@/lib/labs/serialise";
 
 export const dynamic = "force-dynamic";
@@ -48,9 +49,11 @@ export const GET = apiHandler(async () => {
     orderBy: { takenAt: "desc" },
   });
 
+  const readings = await withMarkerUnits(prisma, user.id, rows);
   const summary = summariseLabChanges(
-    rows.map((r) => {
-      // The number, unit and window the labs page shows for the reading.
+    readings.map((r) => {
+      // The number in its marker's unit, so two reports in two units compare,
+      // and the marker's current band, not the row's copy.
       const reading = resolveLabReading(r, r.biomarker);
       return {
         analyte: r.analyte,
