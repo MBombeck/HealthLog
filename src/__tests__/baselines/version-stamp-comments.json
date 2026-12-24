@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
   "count": 2732,
-  "total": 8299,
+  "total": 8298,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -1576,7 +1576,7 @@
     "lib/ai/coach/snapshot-cache.ts": 2,
     "lib/ai/coach/snapshot-prelude.ts": 15,
     "lib/ai/coach/snapshot-series.ts": 4,
-    "lib/ai/coach/snapshot.ts": 19,
+    "lib/ai/coach/snapshot.ts": 18,
     "lib/ai/coach/source-measurement-types.ts": 1,
     "lib/ai/coach/suggest-action.ts": 1,
     "lib/ai/coach/suggest-gate.ts": 1,
