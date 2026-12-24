@@ -146,3 +146,26 @@ describe("fetchAdvisor — a refusal's body is read to its end", () => {
     },
   );
 });
+
+describe("fetchAdvisor — what a 422 means", () => {
+  const refuse = (envelope: unknown) =>
+    apiFetchRaw.mockResolvedValue({
+      ok: false,
+      status: 422,
+      text: async () => JSON.stringify(envelope),
+    } as unknown as Response);
+
+  it("is a missing provider only when the server says so", async () => {
+    refuse({
+      data: null,
+      error: "No AI provider configured",
+      meta: { errorCode: "ai.provider.none" },
+    });
+    expect((await fetchAdvisor({ force: true })).outcome).toBe("no-provider");
+  });
+
+  it("is a failed run otherwise, which the toast reports", async () => {
+    refuse({ data: null, error: "AI provider answered without a text" });
+    expect((await fetchAdvisor({ force: true })).outcome).toBe("empty");
+  });
+});
