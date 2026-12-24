@@ -58,7 +58,7 @@ import {
   isPrimaryKeyConflict,
 } from "@/lib/export/restore-failure-cause";
 import { dropPreRestoreCopy } from "@/lib/export/pre-restore-copy";
-import { takeRestoreLock } from "@/lib/export/restore-lock";
+import { lockAccountReadings } from "@/lib/export/restore-lock";
 import {
   checkBackupBeforeRestore,
   keepLateReadings,
@@ -301,7 +301,7 @@ async function replaceAccount(
   return prisma.$transaction(
     async (tx) => {
       await tx.$executeRaw`SELECT set_config('statement_timeout', ${String(transactionTimeoutMs)}, true), set_config('idle_in_transaction_session_timeout', ${String(transactionTimeoutMs)}, true)`;
-      await takeRestoreLock(tx, ownerId);
+      await lockAccountReadings(tx, ownerId);
       const tenantEdges = await listTenantEdges(tx);
       const foreignBefore = await countForeignReferences(
         tx,

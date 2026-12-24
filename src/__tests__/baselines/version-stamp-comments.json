@@ -1582,7 +1582,7 @@
     "lib/ai/coach/snapshot-cache.ts": 2,
     "lib/ai/coach/snapshot-prelude.ts": 15,
     "lib/ai/coach/snapshot-series.ts": 4,
-    "lib/ai/coach/snapshot.ts": 19,
+    "lib/ai/coach/snapshot.ts": 18,
     "lib/ai/coach/source-measurement-types.ts": 1,
     "lib/ai/coach/suggest-action.ts": 1,
     "lib/ai/coach/suggest-gate.ts": 1,
