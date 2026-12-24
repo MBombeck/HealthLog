@@ -39,7 +39,7 @@ const NEED_NOT_ASK: Readonly<Record<string, string>> = {
   "lib/targets/vitals-builder.ts":
     "takes `pregnancy` from build-response.ts, which asks the helper",
   "lib/gamification/health-green-days.ts":
-    "takes `inPregnancy` as a required input; achievements-result.ts asks the helper",
+    "takes `bmiGraded` as a required input; achievements-result.ts asks `whoWeightBandsDayTest`",
   "components/dashboard/tiles/tile-context.ts":
     "client fallback until the snapshot lands; the snapshot's weight trend asks the helper",
 };
