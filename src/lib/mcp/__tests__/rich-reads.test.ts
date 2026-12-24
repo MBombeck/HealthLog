@@ -897,6 +897,7 @@ describe("sleep and step-like totals are read per night and per day", () => {
           total: i === 0 ? 2000 : 8000,
           source: "APPLE_HEALTH" as const,
           lastUpdatedAt: new Date(),
+          running: i === 0,
         })).filter((d) => d.dateKey >= fromDateKey && d.dateKey <= toDateKey),
     );
     const res = await compareMetric(USER, {

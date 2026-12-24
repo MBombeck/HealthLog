@@ -103,7 +103,7 @@ function dayTotal(
   source: MeasurementSource = "GARMIN",
   lastUpdatedAt = new Date(`${dateKey}T19:05:00Z`),
 ) {
-  return { dateKey, total, source, lastUpdatedAt };
+  return { dateKey, total, source, lastUpdatedAt, running: false };
 }
 
 /** `days` complete days before today, oldest first, all at `total`. */

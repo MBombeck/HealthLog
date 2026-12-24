@@ -43,6 +43,7 @@ describe("published response examples", () => {
         total,
         source: INPUT.source,
         lastUpdatedAt: new Date(`${dateKey}${INPUT.historyUpdatedAt}`),
+        running: false,
       };
     });
     totals.push({
@@ -50,6 +51,7 @@ describe("published response examples", () => {
       total: INPUT.today.total,
       source: INPUT.source,
       lastUpdatedAt: new Date(INPUT.today.updatedAt),
+      running: true,
     });
     const built = buildDailyTotalBaseline({
       type: INPUT.type,
