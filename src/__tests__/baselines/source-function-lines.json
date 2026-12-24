@@ -36,7 +36,7 @@
     "app/coach/conversations/page.tsx :: CoachConversationsBody": 247,
     "app/coach/plans/page.tsx :: CoachPlansBody": 212,
     "app/insights/catalog/page.tsx :: MetricCatalogPage": 201,
-    "app/insights/medications/page.tsx :: InsightsMedikamentePage": 217,
+    "app/insights/medications/page.tsx :: InsightsMedikamentePage": 204,
     "app/insights/page-client.tsx :: InsightsPageClient": 308,
     "app/labs/page.tsx :: LabsPage": 205,
     "app/medications/page-client.tsx :: MedicationsPageClient": 550,
