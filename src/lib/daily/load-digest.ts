@@ -12,6 +12,7 @@
  * module-gated at the build layer) plus the resolved module map the item
  * builders consult.
  */
+import { checkupsWhere } from "@/lib/measurement-reminders/checkups-where";
 import type { SessionUser } from "@/lib/auth/session-user";
 import { firstNameFromDisplayName } from "@/lib/ai/prompts/opener-archetype";
 import { resolveJobLocale } from "@/lib/i18n/job-locale";
@@ -624,40 +625,33 @@ export async function loadDailyDigest(
     gated.modulesRead
       .then((m) => loadQuietSources(user.id, now, m))
       .catch(() => []),
-    prisma.measurementReminder.findMany({
-      // A booked visit's one-shot reminder rides this same engine with
-      // `origin: ENCOUNTER`. It is not a checkup and must not appear on a
-      // Vorsorge surface, or the list fills with appointments. Four read
-      // sites carry this exclusion; `encounter-reminder-exclusion.test.ts`
-      // proves every one of them, and the DTO mapper refuses such a row
-      // outright so a site that lost its filter fails loudly.
-      //
-      // Read up to the end of the person's local day; the filter below keeps
-      // what is due now, plus what is due later today when it is a reminder
-      // on a long cycle (see `hasLongCycle`). A reminder that stays due after
-      // it is sent (`holdsOpenAfterReminder`) keeps its due date, so the
-      // overdue ones stay here until they are satisfied, skipped or snoozed.
-      where: {
-        userId: user.id,
-        enabled: true,
-        deletedAt: null,
-        origin: { not: "ENCOUNTER" },
-        nextDueAt: { not: null, lt: todayEndExclusive },
-      },
-      select: {
-        label: true,
-        origin: true,
-        intervalDays: true,
-        rrule: true,
-        anchorDate: true,
-        notifyHour: true,
-        lastSatisfiedAt: true,
-        createdAt: true,
-        nextDueAt: true,
-      },
-      orderBy: { nextDueAt: "asc" },
-      take: PREVENTIVE_DUE_READ_LIMIT,
-    }),
+    checkupsWhere(user.id).then((where) =>
+      prisma.measurementReminder.findMany({
+        // Read up to the end of the person's local day; the filter below keeps
+        // what is due now, plus what is due later today when it is a reminder
+        // on a long cycle (see `hasLongCycle`). A reminder that stays due after
+        // it is sent (`holdsOpenAfterReminder`) keeps its due date, so the
+        // overdue ones stay here until they are satisfied, skipped or snoozed.
+        where: {
+          ...where,
+          enabled: true,
+          nextDueAt: { not: null, lt: todayEndExclusive },
+        },
+        select: {
+          label: true,
+          origin: true,
+          intervalDays: true,
+          rrule: true,
+          anchorDate: true,
+          notifyHour: true,
+          lastSatisfiedAt: true,
+          createdAt: true,
+          nextDueAt: true,
+        },
+        orderBy: { nextDueAt: "asc" },
+        take: PREVENTIVE_DUE_READ_LIMIT,
+      }),
+    ),
     // Standing plans for the (one/day) check-in candidate. The plaintext
     // columns decide due-ness; the encrypted prose is only decrypted below,
     // and only for a coach-enabled account (disabled-module data never

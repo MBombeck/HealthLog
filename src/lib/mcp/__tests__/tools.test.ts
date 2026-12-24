@@ -26,6 +26,7 @@ vi.mock("@/lib/logging/context", () => ({
 // that need the gated-off shape override this per-test.
 vi.mock("@/lib/modules/gate", () => ({
   isModuleEnabled: vi.fn(async () => true),
+  resolveModuleMap: vi.fn(async () => ({})),
 }));
 // v1.39.3 — the clinical-record kinds have their own suite
 // (`record-search.test.ts`); here they contribute nothing, and the ranking

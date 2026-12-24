@@ -1,3 +1,4 @@
+import { checkupsWhere } from "@/lib/measurement-reminders/checkups-where";
 import { z } from "zod/v4";
 
 import { prisma } from "@/lib/db";
@@ -114,17 +115,9 @@ export const getPreventiveCareTool: McpToolDefinition = {
     });
 
     const reminders = await prisma.measurementReminder.findMany({
-      // A booked visit's one-shot reminder rides this same engine with
-      // `origin: ENCOUNTER`. It is not a checkup and must not appear on a
-      // Vorsorge surface, or the list fills with appointments. Four read
-      // sites carry this exclusion; `encounter-reminder-exclusion.test.ts`
-      // proves every one of them, and the DTO mapper refuses such a row
-      // outright so a site that lost its filter fails loudly.
       where: {
-        userId: ctx.userId,
-        deletedAt: null,
+        ...(await checkupsWhere(ctx.userId)),
         enabled: true,
-        origin: { not: "ENCOUNTER" },
       },
       // Most-urgent first; a null next-due (uncomputable) sinks to the end.
       orderBy: [

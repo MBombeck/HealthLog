@@ -6,6 +6,7 @@ vi.mock("@/lib/modules/gate", async (importActual) => {
   const actual = await importActual<typeof import("@/lib/modules/gate")>();
   return {
     ...actual,
+    resolveModuleMap: async () => ({}),
     isModuleEnabled: async (
       userId: string,
       key: Parameters<typeof actual.isModuleEnabled>[1],

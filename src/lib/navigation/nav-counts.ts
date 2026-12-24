@@ -14,6 +14,7 @@
  * booked visit, due before the end of the local day), kept when they are due
  * now by `isCheckupDueNow`, the rule the rail uses.
  */
+import { checkupsWhere } from "@/lib/measurement-reminders/checkups-where";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { prisma } from "@/lib/db";
 import {
@@ -94,14 +95,9 @@ async function countCheckupsDue(
   todayEndExclusive: Date,
 ): Promise<number> {
   const reminders = await prisma.measurementReminder.findMany({
-    // A booked visit's one-shot reminder rides this engine with
-    // `origin: ENCOUNTER`; it is not a check-up
-    // (`encounter-reminder-exclusion.test.ts`).
     where: {
-      userId,
+      ...(await checkupsWhere(userId)),
       enabled: true,
-      deletedAt: null,
-      origin: { not: "ENCOUNTER" },
       nextDueAt: { not: null, lt: todayEndExclusive },
       OR: [{ snoozedUntil: null }, { snoozedUntil: { lte: now } }],
     },
