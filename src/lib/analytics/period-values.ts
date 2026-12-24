@@ -6,11 +6,11 @@
  *     those rows averages stage segments, which is no amount of sleep at all;
  *     a night is read by reconstructing it (`reconstructSleepNights`), and
  *     its value is the time asleep.
- *   - A step-like total (`CUMULATIVE_HK_TYPES`: steps, energy, distance,
- *     flights, daylight, …) arrives as pieces of one daily total, so its
- *     value is the day's total, and only a day that has ended counts: a day
- *     still running is part of a total, and against whole days it reads low
- *     every morning.
+ *   - A daily total (`DAY_TOTAL_TYPES`: steps, energy, distance, flights,
+ *     daylight, screen time, …) arrives as pieces of the total or as one row
+ *     rewritten through the day, so its value is the day's total, and only a
+ *     day that has ended counts: a day still running is part of a total, and
+ *     against whole days it reads low every morning.
  *
  * Every other metric is a reading, and its rollup buckets already describe it.
  * `periodKindOf` names which rule applies, `readPeriodValues` reads it over a
@@ -26,6 +26,7 @@ import type {
 
 import { prisma } from "@/lib/db";
 import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
+import { DEVICE_EXERCISE_MINUTE_TYPES } from "@/lib/analytics/score/device-exercise-minutes";
 import { reconstructSleepNights } from "@/lib/analytics/sleep-night";
 import { readCanonicalCumulativeDayTotals } from "@/lib/measurements/cumulative-day-totals";
 import { windowWeighting } from "@/lib/measurements/day-statistic";
@@ -36,6 +37,7 @@ import {
 } from "@/lib/rollups/measurement-read-wmy";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { readCanonicalDays } from "@/lib/rollups/measurement-rollup-reads";
+import { SCREEN_TIME_FIGURES } from "@/lib/screen-time/day-rule";
 import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
@@ -50,9 +52,20 @@ const DAY_MS = 24 * 60 * MINUTE_MS;
 /** `night` for sleep, `day` for a daily total, `null` for a reading. */
 export type PeriodKind = "night" | "day";
 
+/**
+ * Every type stored as a total of the day so far: the ones summed from
+ * samples, and the figures a source sends as one row a day and rewrites while
+ * the day runs (screen time, a device's intensity minutes).
+ */
+const DAY_TOTAL_TYPES: ReadonlySet<string> = new Set<MeasurementType>([
+  ...CUMULATIVE_HK_TYPES,
+  ...SCREEN_TIME_FIGURES,
+  ...DEVICE_EXERCISE_MINUTE_TYPES,
+]);
+
 export function periodKindOf(type: string): PeriodKind | null {
   if (type === "SLEEP_DURATION") return "night";
-  if (CUMULATIVE_HK_TYPES.has(type as MeasurementType)) return "day";
+  if (DAY_TOTAL_TYPES.has(type)) return "day";
   return null;
 }
 
