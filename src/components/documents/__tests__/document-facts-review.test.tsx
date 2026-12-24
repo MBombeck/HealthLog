@@ -245,7 +245,7 @@ describe("<FactRow>", () => {
     onCheckedChange: () => {},
     chosenBiomarkerId: null,
     onChooseBiomarker: () => {},
-    markerName: () => null,
+    markerIndex: null,
   };
 
   it("offers the edit control on a confident row whose save was refused", () => {
