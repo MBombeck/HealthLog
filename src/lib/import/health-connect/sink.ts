@@ -29,6 +29,7 @@ import type {
 } from "@/generated/prisma/client";
 import { encryptNote } from "@/lib/crypto/note-cipher";
 import { insertNewMeasurementRows } from "@/lib/export/measurement-bulk-insert";
+import { underMeasurementLock } from "@/lib/export/restore-lock";
 import {
   measuredAtMatch,
   MEASURED_AT_TOLERANCE_MS,
@@ -168,29 +169,30 @@ export class HealthConnectSink {
     }
     if (batch.length === 0) return outcomes;
 
-    const inserted = await insertNewMeasurementRows(
+    const fresh = batch.map((i) => {
+      const row = rows[i]!;
+      return {
+        userId: this.userId,
+        type: row.type,
+        value: row.value,
+        valueMin: row.valueMin ?? null,
+        valueMax: row.valueMax ?? null,
+        unit: hcUnit(row.type),
+        source: HC_SOURCE,
+        measuredAt: row.measuredAt,
+        externalId: row.externalId,
+        externalSourceVersion: row.origin ?? null,
+        glucoseContext: row.glucoseContext ?? null,
+        sleepStage: row.sleepStage,
+        deviceType: row.deviceType,
+        recordingMethod: row.recordingMethod ?? null,
+        notesEncrypted: encryptNote(row.note),
+      };
+    });
+    const inserted = await underMeasurementLock(
       this.prisma,
-      batch.map((i) => {
-        const row = rows[i]!;
-        return {
-          userId: this.userId,
-          type: row.type,
-          value: row.value,
-          valueMin: row.valueMin ?? null,
-          valueMax: row.valueMax ?? null,
-          unit: hcUnit(row.type),
-          source: HC_SOURCE,
-          measuredAt: row.measuredAt,
-          externalId: row.externalId,
-          externalSourceVersion: row.origin ?? null,
-          glucoseContext: row.glucoseContext ?? null,
-          sleepStage: row.sleepStage,
-          deviceType: row.deviceType,
-          recordingMethod: row.recordingMethod ?? null,
-          notesEncrypted: encryptNote(row.note),
-        };
-      }),
-      { exclusionsApplied: true },
+      this.userId,
+      (tx) => insertNewMeasurementRows(tx, fresh, { exclusionsApplied: true }),
     );
     const landed = new Set(inserted.map((r) => `${r.type}|${r.externalId}`));
     const rest: number[] = [];
@@ -308,47 +310,59 @@ export class HealthConnectSink {
     }
     // The notes, in their own statement beside the values, and only onto a
     // row that still has none.
-    for (const [id, note] of notes) {
-      await this.prisma.measurement.updateMany({
-        where: { id, notes: null, notesEncrypted: null },
-        data: {
-          notesEncrypted: encryptNote(note),
-          syncVersion: { increment: 1 },
-        },
+    if (notes.size > 0) {
+      await underMeasurementLock(this.prisma, this.userId, async (tx) => {
+        for (const [id, note] of notes) {
+          await tx.measurement.updateMany({
+            where: { id, notes: null, notesEncrypted: null },
+            data: {
+              notesEncrypted: encryptNote(note),
+              syncVersion: { increment: 1 },
+            },
+          });
+        }
       });
     }
     await updateValues(this.prisma, this.userId, [...changes.values()]);
-    for (const revival of revivals.values()) {
-      await this.prisma.measurement.updateMany({
-        where: { id: revival.id, userId: this.userId },
-        data: {
-          value: revival.value,
-          valueMin: revival.valueMin,
-          valueMax: revival.valueMax,
-          ...REVIVED_ROW,
-          syncVersion: { increment: 1 },
-        },
+    if (revivals.size > 0) {
+      await underMeasurementLock(this.prisma, this.userId, async (tx) => {
+        for (const revival of revivals.values()) {
+          await tx.measurement.updateMany({
+            where: { id: revival.id, userId: this.userId },
+            data: {
+              value: revival.value,
+              valueMin: revival.valueMin,
+              valueMax: revival.valueMax,
+              ...REVIVED_ROW,
+              syncVersion: { increment: 1 },
+            },
+          });
+        }
       });
     }
     for (const [origin, { ids, from }] of completions) {
-      await this.prisma.measurement.updateMany({
-        where: {
-          id: { in: ids },
-          OR: [
-            { externalSourceVersion: null },
-            { externalSourceVersion: { in: from } },
-          ],
-        },
-        data: { externalSourceVersion: origin },
-      });
+      await underMeasurementLock(this.prisma, this.userId, (tx) =>
+        tx.measurement.updateMany({
+          where: {
+            id: { in: ids },
+            OR: [
+              { externalSourceVersion: null },
+              { externalSourceVersion: { in: from } },
+            ],
+          },
+          data: { externalSourceVersion: origin },
+        }),
+      );
     }
     for (const method of ["ACTIVE", "AUTOMATIC", "MANUAL"] as const) {
       const ids = methods.filter((m) => m.method === method).map((m) => m.id);
       if (ids.length === 0) continue;
-      await this.prisma.measurement.updateMany({
-        where: { id: { in: ids }, recordingMethod: null },
-        data: { recordingMethod: method },
-      });
+      await underMeasurementLock(this.prisma, this.userId, (tx) =>
+        tx.measurement.updateMany({
+          where: { id: { in: ids }, recordingMethod: null },
+          data: { recordingMethod: method },
+        }),
+      );
     }
   }
 

@@ -1,5 +1,6 @@
-/** Changed readings of a re-sent record onto their stored rows. */
+/** Changed readings of a re-sent record onto their stored rows, beside `sink.ts`. */
 import type { PrismaClient } from "@/generated/prisma/client";
+import { underMeasurementLock } from "@/lib/export/restore-lock";
 
 /** A stored row's new value, for {@link updateValues}. */
 export interface ValueChange {
@@ -20,7 +21,8 @@ const VALUE_UPDATE_ROWS = 500;
  * `sync_version` moves by one, and `updated_at` is stamped from the client
  * clock as Prisma's `@updatedAt` stamps it (raw SQL bypasses it), since the
  * phone's delta feed pages on both. Every value travels as a bound parameter;
- * the statement text is fixed.
+ * the statement text is fixed. Each statement runs under the account's
+ * measurement lock.
  */
 export async function updateValues(
   prisma: PrismaClient,
@@ -31,23 +33,25 @@ export async function updateValues(
   const now = new Date().toISOString();
   for (let at = 0; at < changes.length; at += VALUE_UPDATE_ROWS) {
     const chunk = changes.slice(at, at + VALUE_UPDATE_ROWS);
-    await prisma.$executeRawUnsafe(
-      `UPDATE measurements AS m
-          SET value = u.value,
-              value_min = u.value_min,
-              value_max = u.value_max,
-              sync_version = m.sync_version + 1,
-              updated_at = $6::timestamp(3)
-         FROM unnest($2::text[], $3::float8[], $4::float8[], $5::float8[])
-              AS u(id, value, value_min, value_max)
-        WHERE m.id = u.id
-          AND m.user_id = $1`,
-      userId,
-      chunk.map((c) => c.id),
-      chunk.map((c) => c.value),
-      chunk.map((c) => c.valueMin),
-      chunk.map((c) => c.valueMax),
-      now,
+    await underMeasurementLock(prisma, userId, (tx) =>
+      tx.$executeRawUnsafe(
+        `UPDATE measurements AS m
+            SET value = u.value,
+                value_min = u.value_min,
+                value_max = u.value_max,
+                sync_version = m.sync_version + 1,
+                updated_at = $6::timestamp(3)
+           FROM unnest($2::text[], $3::float8[], $4::float8[], $5::float8[])
+                AS u(id, value, value_min, value_max)
+          WHERE m.id = u.id
+            AND m.user_id = $1`,
+        userId,
+        chunk.map((c) => c.id),
+        chunk.map((c) => c.value),
+        chunk.map((c) => c.valueMin),
+        chunk.map((c) => c.valueMax),
+        now,
+      ),
     );
   }
 }
