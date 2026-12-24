@@ -251,6 +251,7 @@ export const healthRecordPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   "/api/c/{token}/unlock": {
     post: {
       tags: ["Export"],
+      security: [],
       summary: "Verify a share-link passphrase (v1.18.7, public)",
       description:
         "Anonymous, no-session passphrase gate for a protected share link. The raw path token plus the submitted passphrase are the only credentials. On success the server sets a short-lived (30 min), token-scoped, httpOnly cookie so `/c/<token>` renders the record. Rate-limited (`share-unlock:<tokenHash>:<ip>`); every failure class (bad token, no passphrase set, wrong passphrase) answers one blunt 401.",
@@ -283,6 +284,7 @@ export const healthRecordPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   },
   "/c/{token}/d/{id}": {
     get: {
+      security: [],
       tags: ["Export"],
       summary: "Serve a shared document blob (v1.28, public)",
       description:
@@ -308,6 +310,11 @@ export const healthRecordPaths: NonNullable<ZodOpenApiObject["paths"]> = {
             "Flat 404 for every miss class (unknown/revoked/expired token, locked passphrase gate, or an id not on the frozen set).",
           content: { "application/json": { schema: errorEnvelope } },
         },
+        "500": {
+          description:
+            "The stored document could not be decrypted. `meta.errorCode` = `share-link.document.decryptFailed`. The ciphertext is never served.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
         "429": {
           description: "Per-link serve rate limit exceeded.",
           content: { "application/json": { schema: errorEnvelope } },
@@ -317,6 +324,7 @@ export const healthRecordPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   },
   "/c/{token}/report.pdf": {
     get: {
+      security: [],
       tags: ["Export"],
       summary: "Download a share link's record as the clinical PDF (public)",
       description:
@@ -350,6 +358,7 @@ export const healthRecordPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   },
   "/c/{token}/fhir": {
     get: {
+      security: [],
       tags: ["Export"],
       summary:
         "Download a share link's record as an HL7 FHIR R4 Bundle (public)",

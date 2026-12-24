@@ -175,6 +175,7 @@ export const notificationChannelPaths: NonNullable<ZodOpenApiObject["paths"]> =
     "/api/notifications/action/{token}": {
       post: {
         tags: ["Notifications"],
+        security: [],
         summary: "Log a quick answer tapped inside a notification",
         description:
           "Called by a notification app (ntfy `http` action), never by a signed-in client: the signed path token is the only credential. The token is bound to one user and one answer, expires six hours after the reminder was sent, and is single-use across all answers offered on that reminder. Rate-limited per client address before the token is read. Writes a mood entry with source `NOTIFICATION`; refused with 403 when the mood module is off.",
