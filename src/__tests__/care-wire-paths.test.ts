@@ -67,7 +67,7 @@ const HOME = "lib/encounters/visit-links.ts";
 const WIRE_SENDERS: Record<string, string> = {
   "lib/notifications/tap-target.ts": "a checkup push target",
   "lib/daily/digest.ts": "the due check-ups rail action",
-  "lib/day/records.ts": "a check-up satisfied that day",
+  "lib/day/checkups-part.ts": "a check-up satisfied that day",
 };
 
 /** Modules that name the page for the browser, through the web constant. */

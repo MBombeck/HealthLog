@@ -697,6 +697,14 @@ export const SHARING_NOT_PERMITTED_DESCRIPTION =
   "Refused: the request was made while the session is acting on another account (`meta.errorCode` = `sharing.not_permitted`). This operation resolves the CALLER and never a named record, so under a switch it refuses instead of quietly answering with the caller's own — leave the shared record first. No grant at any level opens it.";
 
 /**
+ * What a grant over some sections reads of the measurement table, for every
+ * operation that answers from it (`MEASUREMENT_TYPE_SHARE_DOMAIN`). One
+ * sentence for the reason the refusals above are one.
+ */
+export const SHARED_KINDS_DESCRIPTION =
+  "Under a grant over some sections, the kinds of measurement that belong to another section are answered as if the record held none, unless the grant opens that section too: `PHQ9_SCORE`, `GAD7_SCORE`, `WHO5_SCORE`, `SCI_SCORE`, `STATE_OF_MIND_VALENCE` and `MINDFUL_MINUTES` belong to `mind`, `MENOPAUSAL_STATE` and `BLEEDING_AFTER_MENOPAUSE` to `cycle`.";
+
+/**
  * The 403 above, optionally sharing the status with the reasons a route already
  * refuses for.
  *
