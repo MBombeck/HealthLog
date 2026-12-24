@@ -105,6 +105,31 @@ describe("runConsolidation — a failed day", () => {
     expect(failed.join("")).not.toContain("72");
   });
 
+  it("names every failed day, not only the first", async () => {
+    const lines: string[] = [];
+    vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
+      lines.push(String(chunk));
+      return true;
+    });
+    const writeDay = vi
+      .fn()
+      .mockRejectedValueOnce(limitError())
+      .mockRejectedValueOnce(new TypeError("boom"));
+
+    const result = await runConsolidation(params(writeDay, vi.fn()));
+
+    expect(result.daysFailed).toBe(2);
+    expect(result.firstFailureCode).toBe("prisma_p2029");
+    expect(
+      lines
+        .filter((line) => line.includes("failed code="))
+        .map((line) => /day=(\S+) failed code=(\w+)/.exec(line)?.slice(1)),
+    ).toEqual([
+      ["2026-01-01", "prisma_p2029"],
+      ["2026-01-02", "typeerror"],
+    ]);
+  });
+
   it("reports nothing when every day folds", async () => {
     const writeDay = vi.fn(async () => ({
       kind: "written" as const,

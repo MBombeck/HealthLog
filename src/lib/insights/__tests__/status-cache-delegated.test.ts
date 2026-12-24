@@ -42,6 +42,12 @@ vi.mock("@/lib/ai/capabilities/gate", () => ({
     (aiCapabilityForRecord as (...a: unknown[]) => unknown)(...args),
 }));
 
+// Nothing is deselected; `status-cache.test.ts` covers a deselected measure.
+vi.mock("@/lib/ai/coach/history-reach-read", async () => {
+  const { NO_MODEL_EXCLUSIONS } = await import("@/lib/ai/model-exclusions");
+  return { readModelExclusions: async () => NO_MODEL_EXCLUSIONS };
+});
+
 vi.mock("@/lib/sharing/delegated-generation", () => ({
   delegatedGenerationSuppressed: () => suppressed(),
 }));
