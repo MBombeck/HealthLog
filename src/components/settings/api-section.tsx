@@ -31,8 +31,8 @@ import {
   patchTokenMirror,
 } from "@/components/settings/apple-health-mirror-token";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
+import { RowMenu } from "@/components/ui/row-menu";
 import {
-  AccessRowMenu,
   AccessTable,
   ScopeChip,
   accessMeta,
@@ -202,9 +202,9 @@ function TokenMenu({ token }: { token: ApiTokenInfo }) {
   }
 
   return (
-    <AccessRowMenu
+    <RowMenu
       label={t("settings.tokenList.menuLabel", { name: token.name })}
-      revoke={{
+      remove={{
         label: t("settings.tokenRevokeAction"),
         title: t("settings.tokenRevoke"),
         body: t("settings.tokenRevokeDescription"),
@@ -222,7 +222,7 @@ function TokenMenu({ token }: { token: ApiTokenInfo }) {
           {t("settings.measurementsToken.appleHealth.label")}
         </DropdownMenuCheckboxItem>
       ) : null}
-    </AccessRowMenu>
+    </RowMenu>
   );
 }
 

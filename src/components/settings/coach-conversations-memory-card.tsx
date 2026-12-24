@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
-import { AccessRowMenu } from "@/components/settings/access-table";
+import { RowMenu } from "@/components/ui/row-menu";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
@@ -115,7 +115,7 @@ export function CoachConversationsMemoryCard({
                     {instant(c.updatedAt)}
                   </span>
                 </button>
-                <AccessRowMenu
+                <RowMenu
                   label={t("settings.tokenList.menuLabel", { name: c.title })}
                   slot="settings-coach-conversation"
                 >
@@ -129,7 +129,7 @@ export function CoachConversationsMemoryCard({
                     <Trash2 aria-hidden="true" />
                     {t("insights.coach.historyDeleteAria")}
                   </DropdownMenuItem>
-                </AccessRowMenu>
+                </RowMenu>
               </div>
               {openId === c.id ? <ConversationTranscript id={c.id} /> : null}
             </li>

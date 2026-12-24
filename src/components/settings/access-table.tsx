@@ -6,7 +6,7 @@
  *
  * The anatomy is the Settings > API & tokens table: name, what it grants as a
  * chip, a date, when it was last used (or why it no longer works), and a
- * "..." menu whose revoke asks through `ConfirmDialog`. Closed entries sit
+ * "..." menu (`RowMenu`) whose revoke asks through `ConfirmDialog`. Closed entries sit
  * behind one muted toggle. On a phone both date columns are hidden and one
  * line under the name carries the row's `phoneMeta`, or its `meta` when it
  * names none (a share link shows when it ends).
@@ -16,16 +16,7 @@
  */
 
 import { useId, useState, type ReactNode } from "react";
-import { MoreHorizontal, Trash2 } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { InlineAction } from "@/components/ui/inline-action";
 import { TagChip } from "@/components/ui/tag-chip";
 import { formatInstant } from "@/lib/i18n/relative-time";
@@ -271,82 +262,5 @@ export function AccessTable({
         </div>
       ) : null}
     </div>
-  );
-}
-
-/**
- * A row's "..." menu: optional items, then the revoke that asks first.
- */
-export function AccessRowMenu({
-  label,
-  revoke,
-  slot,
-  children,
-}: {
-  /** The trigger's accessible name, e.g. "Menu for Laptop". */
-  label: string;
-  revoke?: {
-    label: string;
-    title: string;
-    body: string;
-    onConfirm: () => void;
-    /** A revoke in flight: the item waits instead of sending a second one. */
-    pending?: boolean;
-  };
-  slot: string;
-  children?: ReactNode;
-}) {
-  const [confirming, setConfirming] = useState(false);
-  return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="min-h-11 min-w-11 sm:size-9 sm:min-h-9 sm:min-w-9"
-            aria-label={label}
-            data-testid={`${slot}-menu`}
-          >
-            <MoreHorizontal className="size-4" aria-hidden="true" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="end"
-          className="w-64 max-w-[calc(100vw-2rem)]"
-        >
-          {children}
-          {revoke ? (
-            <DropdownMenuItem
-              variant="destructive"
-              disabled={revoke.pending}
-              onSelect={() => setConfirming(true)}
-              data-testid={`${slot}-revoke`}
-            >
-              <Trash2 aria-hidden="true" />
-              {revoke.label}
-            </DropdownMenuItem>
-          ) : null}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {revoke && confirming ? (
-        <ConfirmDialog
-          open
-          onOpenChange={(open) => {
-            if (!open) setConfirming(false);
-          }}
-          title={revoke.title}
-          body={revoke.body}
-          confirmLabel={revoke.label}
-          destructive
-          slot={`${slot}-revoke`}
-          onConfirm={() => {
-            setConfirming(false);
-            revoke.onConfirm();
-          }}
-        />
-      ) : null}
-    </>
   );
 }

@@ -31,7 +31,7 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
-import { AccessRowMenu } from "@/components/settings/access-table";
+import { RowMenu } from "@/components/ui/row-menu";
 import { formatInstant } from "@/lib/i18n/relative-time";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { useAiCapability } from "@/hooks/use-ai-capability";
@@ -76,7 +76,6 @@ export function CoachRemindersSection({
 
   const row = (r: CoachReminderDTO) => {
     const busy = pendingId === r.id;
-    const isProposed = r.status === "proposed";
     return (
       <li
         key={r.id}
@@ -98,10 +97,10 @@ export function CoachRemindersSection({
             <span>{t(`settings.ai.coachReminders.status.${r.status}`)}</span>
           </div>
         </div>
-        <AccessRowMenu
+        <RowMenu
           label={t("settings.tokenList.menuLabel", { name: r.note })}
           slot="settings-coach-reminder"
-          revoke={{
+          remove={{
             label: t("settings.ai.coachReminders.deleteConfirmAction"),
             title: t("settings.ai.coachReminders.deleteConfirmTitle"),
             body: t("settings.ai.coachReminders.deleteConfirmBody"),
@@ -141,7 +140,7 @@ export function CoachRemindersSection({
               {t("settings.ai.coachReminders.dismiss")}
             </DropdownMenuItem>
           ) : null}
-        </AccessRowMenu>
+        </RowMenu>
       </li>
     );
   };

@@ -31,8 +31,8 @@ import { SwitchRow } from "@/components/ui/switch-row";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { ModuleStateCard } from "@/components/settings/module-state-card";
+import { RowMenu } from "@/components/ui/row-menu";
 import {
-  AccessRowMenu,
   AccessTable,
   ScopeChip,
   accessMeta,
@@ -129,9 +129,9 @@ function McpConnectionsCard() {
     meta: accessMeta("active", conn.lastUsedAt, t, fmt),
     closed: false,
     menu: (
-      <AccessRowMenu
+      <RowMenu
         label={t("settings.tokenList.menuLabel", { name: conn.clientName })}
-        revoke={{
+        remove={{
           label: t("settings.mcp.connectionRevoke"),
           title: t("settings.mcp.connectionRevoke"),
           body: t("settings.mcp.connectionRevokeDescription"),
@@ -308,9 +308,9 @@ function McpTokensCard() {
     closed: tok.state === "revoked",
     menu:
       tok.state === "revoked" ? undefined : (
-        <AccessRowMenu
+        <RowMenu
           label={t("settings.tokenList.menuLabel", { name: tok.name })}
-          revoke={{
+          remove={{
             label: t("settings.tokenRevokeAction"),
             title: t("settings.tokenRevoke"),
             body: t("settings.tokenRevokeDescription"),

@@ -11,8 +11,8 @@
  * an SSR render never sees it. What is pinned: every `AlertDialogAction` that
  * calls `handleRevoke` is labelled with the action key, and no trigger or
  * action on these two surfaces uses the status word. Both lists confirm
- * through `AccessRowMenu`, whose `revoke.label` is the confirm label, so a
- * revoke there is the `revoke={{ label: … }}` block that calls it.
+ * through `RowMenu`, whose `remove.label` is the confirm label, so a
+ * revoke there is the `remove={{ label: … }}` block that calls it.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -38,7 +38,7 @@ function actions(source: string): string[] {
     ...source.matchAll(/<AlertDialogAction\b[\s\S]*?<\/AlertDialogAction>/g),
     ...source.matchAll(/<ConfirmButton\b[\s\S]*?\/>/g),
     ...source.matchAll(/<ConfirmDialog\b[\s\S]*?\/>/g),
-    ...source.matchAll(/revoke=\{\{[\s\S]*?\}\}/g),
+    ...source.matchAll(/remove=\{\{[\s\S]*?\}\}/g),
   ].map((m) => m[0]);
 }
 

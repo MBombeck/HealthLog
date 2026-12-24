@@ -33,8 +33,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TagChip } from "@/components/ui/tag-chip";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
+import { RowMenu } from "@/components/ui/row-menu";
 import {
-  AccessRowMenu,
   AccessTable,
   accessMeta,
   type AccessRow,
@@ -154,9 +154,9 @@ function ShareLinksCard() {
     // replacement is the one thing left to do.
     closed: !link.active && !link.needsReselection,
     menu: link.active ? (
-      <AccessRowMenu
+      <RowMenu
         label={t("settings.tokenList.menuLabel", { name: link.label })}
-        revoke={{
+        remove={{
           label: t("settings.sharing.revoke"),
           title: t("settings.sharing.revoke"),
           body: t("settings.sharing.revokeDescription"),
@@ -168,7 +168,7 @@ function ShareLinksCard() {
     ) : link.needsReselection ? (
       // A link whose frozen scope predates the selection model served a
       // scope nobody chose, so it was closed; its replacement starts here.
-      <AccessRowMenu
+      <RowMenu
         label={t("settings.tokenList.menuLabel", { name: link.label })}
         slot={`share-link-${link.id}`}
       >
@@ -184,7 +184,7 @@ function ShareLinksCard() {
         >
           {t("settings.sharing.reselectAction")}
         </DropdownMenuItem>
-      </AccessRowMenu>
+      </RowMenu>
     ) : undefined,
   }));
 

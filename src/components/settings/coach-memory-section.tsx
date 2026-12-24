@@ -40,7 +40,7 @@ import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { AccessRowMenu } from "@/components/settings/access-table";
+import { RowMenu } from "@/components/ui/row-menu";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { formatInstant } from "@/lib/i18n/relative-time";
@@ -200,10 +200,10 @@ function FactRow({
               ) : null}
             </p>
           </div>
-          <AccessRowMenu
+          <RowMenu
             label={t("settings.tokenList.menuLabel", { name: fact.text })}
             slot="settings-coach-memory"
-            revoke={{
+            remove={{
               label: t("settings.ai.coachMemory.forgetConfirm"),
               title: t("settings.ai.coachMemory.forgetTitle"),
               body: t("settings.ai.coachMemory.forgetBody"),
@@ -221,7 +221,7 @@ function FactRow({
               <Pencil aria-hidden="true" />
               {t(COACH_MEMORY_LIST_KEYS.edit)}
             </DropdownMenuItem>
-          </AccessRowMenu>
+          </RowMenu>
         </div>
       )}
     </li>

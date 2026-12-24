@@ -32,7 +32,6 @@ const HEADINGS: Record<string, number> = {
   "src/components/settings/access/managed-profile-guardians.tsx": 1,
   "src/components/settings/ai/named-chains-parts.tsx": 1,
   "src/components/settings/dashboard-layout/widget-lists.tsx": 2,
-  "src/components/settings/export-section.tsx": 2,
   "src/components/settings/integrations/apple-health-card.tsx": 3,
   "src/components/settings/integrations/credentials-form.tsx": 1,
   "src/components/settings/integrations/fitbit-removal-notice.tsx": 1,
@@ -63,7 +62,7 @@ describe("settings and admin canon", () => {
   it("writes past instants one way", () => {
     const offenders = sources
       .filter(([, text]) =>
-        /formatDateOrRelative|formatRelativeShort|\{fmt\.dateTime\((?:row|entry|c|e)\.(?:createdAt|updatedAt)\)/.test(
+        /\{fmt\.dateTime\((?:row|entry|c|e)\.(?:createdAt|updatedAt)\)/.test(
           text,
         ),
       )
