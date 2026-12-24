@@ -35,6 +35,7 @@ vi.mock("@/lib/logging/context", () => ({
 
 vi.mock("@/lib/crypto", () => ({
   encrypt: vi.fn((value: string) => `enc(${value})`),
+  decrypt: vi.fn((value: string) => value),
 }));
 
 vi.mock("@/lib/cache/invalidate", () => ({
@@ -92,6 +93,30 @@ describe("POST /api/admin/settings/web-push-vapid/generate", () => {
       new HttpError(403, "Admin access required"),
     );
     await expect(POST(jsonReq({}))).rejects.toThrow("Admin access required");
+  });
+
+  it("asks before keys from the environment are put aside", async () => {
+    vi.mocked(prisma.appSettings.findUnique).mockResolvedValue(null);
+    vi.stubEnv("VAPID_PUBLIC_KEY", "ENV_PUBLIC");
+    vi.stubEnv("VAPID_PRIVATE_KEY", "ENV_PRIVATE");
+    vi.stubEnv("VAPID_SUBJECT", "mailto:push@example.com");
+    try {
+      expect((await POST(jsonReq({}))).status).toBe(409);
+      expect(prisma.appSettings.upsert).not.toHaveBeenCalled();
+
+      const forced = await POST(jsonReq({ force: true }));
+      expect((await forced.json()).data.webPushVapidSubject).toBe(
+        "mailto:push@example.com",
+      );
+      expect(auditLog).toHaveBeenCalledWith(
+        "admin.web_push_vapid.generate",
+        expect.objectContaining({
+          details: expect.objectContaining({ replacedExisting: true }),
+        }),
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("generates a keypair and stores the private key encrypted", async () => {
