@@ -52540,17 +52540,17 @@ components:
                 medications.ingredients.unitMismatch, medications.intake.bulk.apple_health_not_mirrored,
                 medications.intake.bulk.invalid, medications.intake.bulk.too_large, medications.intake.changedSinceSeen,
                 medications.intake.invalidPrecondition, medications.intake.force_slot.invalid,
-                medications.intake.force_slot.occupied, medications.intake.injection_site.disallowed,
-                medications.intake.taken_at.before_start, medications.mirror.limit_exceeded, medications.notFound;
-                mentalHealth — mentalHealth.rateLimited; module — module.disabled; modules — modules.body.invalid_json,
-                modules.invalid; mood — mood.bulk-delete.invalid, mood.bulk.invalid, mood.bulk.too_large,
-                mood.create.external_id_not_delegable, mood.create.invalid, mood.deleted_in_healthlog,
-                mood.duplicate_timestamp, mood.linkedContext.invalid, mood.list.invalid, mood.not_found,
-                mood.ratedFactor.out_of_range, mood.restore.invalid, mood.update.invalid; notification-prefs —
-                notification-prefs.body.invalid_json; notification — notification.action.already_used,
-                notification.action.expired, notification.action.invalid, notification.action.module_disabled; nutrient
-                — nutrient.batch.invalid, nutrient.batch.too_large, nutrient.daily.invalid,
-                nutrient.energyBalance.invalid, nutrient.read.invalid, nutrient.water.invalid,
+                medications.intake.force_slot.occupied, medications.intake.idempotencyKey.reused,
+                medications.intake.injection_site.disallowed, medications.intake.taken_at.before_start,
+                medications.mirror.limit_exceeded, medications.notFound; mentalHealth — mentalHealth.rateLimited; module
+                — module.disabled; modules — modules.body.invalid_json, modules.invalid; mood —
+                mood.bulk-delete.invalid, mood.bulk.invalid, mood.bulk.too_large, mood.create.external_id_not_delegable,
+                mood.create.invalid, mood.deleted_in_healthlog, mood.duplicate_timestamp, mood.linkedContext.invalid,
+                mood.list.invalid, mood.not_found, mood.ratedFactor.out_of_range, mood.restore.invalid,
+                mood.update.invalid; notification-prefs — notification-prefs.body.invalid_json; notification —
+                notification.action.already_used, notification.action.expired, notification.action.invalid,
+                notification.action.module_disabled; nutrient — nutrient.batch.invalid, nutrient.batch.too_large,
+                nutrient.daily.invalid, nutrient.energyBalance.invalid, nutrient.read.invalid, nutrient.water.invalid,
                 nutrient.water.invalid_day; onboarding — onboarding.answers.invalid, onboarding.answers.rateLimited,
                 onboarding.complete.invalid, onboarding.complete.recordNotFound,
                 onboarding.complete.recordTargetMismatch, onboarding.disclaimer.invalid, onboarding.restart.invalid,
