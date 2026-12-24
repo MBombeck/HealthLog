@@ -36355,6 +36355,17 @@ components:
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        replaces:
+          description: "Since v1.51.0, on a `stats:<HKQuantityTypeIdentifier>:<YYYY-MM-DD>` day total: the total this device last
+            sent for the day, in `unit`, or null when it never sent one. A total lower than the stored one, 0 included,
+            is taken only when this equals the stored one; otherwise it is `skipped` with reason `lower_than_stored`:
+            the server knows more of the day than this device does, so the device neither sends the entry again nor
+            remembers it as sent. Without the field the entry overwrites as before and the reason never comes. Ignored
+            on every other entry, hourly sums and heart-rate windows included. Server feature
+            `measurements.stats-replaces`."
+          type:
+            - number
+            - "null"
         source:
           description: Source attribution for the row. Defaults to `APPLE_HEALTH` when omitted. Send `MANUAL` to tag rows the user
             entered by hand on-device (e.g. the standalone adopt-on-pair backfill). Part of the `(userId, type, source,
@@ -54937,6 +54948,7 @@ components:
               - measurements.stats-deletion-computed-at
               - nutrients.computed-at
               - nutrients.replaces
+              - measurements.stats-replaces
               - practitioners.suggestions
               - sleep.night-rating
               - measurements.batch-gzip
@@ -55277,45 +55289,50 @@ components:
             the total this device last sent for the day, or null when it never sent one. An entry lower than the stored
             total answers skipped with reason lower_than_stored unless replaces equals the stored one; settled for the
             device, which neither sends it again nor remembers it as sent. Without the field the last write wins and the
-            reason never comes. `practitioners.suggestions`: GET /api/practitioners/suggestions returns the practices
-            (practice, location, phone, decrypted) and specialties the caller's own address book holds, newest first, at
-            most 50 each, folded across case and spacing. Offer them while a practitioner is added; picking a practice
-            fills its address and phone into the fields still empty. `sleep.night-rating`: The person's own rating of a
-            night, 1 very poor to 5 very good (Consensus Sleep Diary quality item): PUT /api/sleep/rating { date, rating
-            } stores it per wake day (201 first, 200 replaced; 422 sleep.rating.future_night for a night after today,
-            sleep.rating.too_old for one more than a year back), GET /api/sleep/night carries it as rating (null when
-            unrated). Stored as a SLEEP_QUALITY_SELF measurement (MANUAL, externalId sleep-rating:<date>), removed by
-            deleting that reading, part of no score. GET /api/daily/digest asks may carry kind sleep_rating (tier due,
-            itemKey sleep_rating:<today>) once last night is in and unrated, only on the reader's own record and, over
-            Bearer, only when the request names sleep_rating in X-HealthLog-Hero-Item-Kinds; three mornings left
-            unanswered within 14 days (Later, or the question delivered in a digest response, a background fetch
-            included, and the night not rated that day) with no night rated since pause it until the oldest leaves the
-            window: title Last night, body its time asleep; actions Rate (intent sleep.rate, no href: the web opens the
-            five faces in a sheet, the app its own) and Later (ask.later:ask-later:<today>:sleep_rating:<today>, until
-            tomorrow). It follows the ask-only category sleep_rating in enabledHeroItemKinds (on for every account,
-            stored layouts included, unless every category is off), which a Bearer save keeps unless named in
-            X-HealthLog-Hero-Item-Kinds. `measurements.batch-gzip`: POST /api/measurements/batch and POST
-            /api/workouts/batch take a body with Content-Encoding: gzip; the byte limit (4 MiB, 5 MiB) holds for the
-            decompressed body too. 413 <surface>.payload_too_large, 400 <surface>.gzip_invalid, 415
-            <surface>.encoding_unsupported with surface measurement.batch or workout.batch. The Idempotency-Key is
-            compared over the bytes as sent. `apple-health.record-origin`: POST /api/measurements/batch entries take
-            sourceBundleId, deviceManufacturer, deviceModel (each at most 120 characters) and recordingMethod
-            (AUTOMATIC, MANUAL, ACTIVE). The app and device are stored in externalSourceVersion as <app>|<device>; a
-            duplicate completes a stored row that lacks them and never replaces a known part. An entry whose app belongs
-            to a direct integration that already delivered the same reading answers duplicate with reason
-            same_reading_other_source; when the sample came first, the integration's write retires it. A value the
-            server cannot read is dropped, never refused. `apple-health.glucose-meal-time`: POST /api/measurements/batch
-            blood glucose entries take glucoseMealTime: postprandial is stored as glucoseContext POSTPRANDIAL,
-            preprandial is accepted and stored without a context (just before a meal is not FASTING). A duplicate fills
-            a stored context that is empty and unedited. `apple-health.skip-bundles`: GET /api/integrations/healthkit
-            carries skipBundles, always a list: { bundleId, types, since, until? } per app and span a direct integration
-            delivered without a gap of two weeks, both halves of a blood pressure in one entry. Leave out a sample only
-            inside an entry's span; when an entry gains until, read that app's samples of those types from until on
-            again and send them. since and until never move. `workout.heart-rate-zones`: POST /api/workouts/batch
-            APPLE_HEALTH entries take heartRateZones { source: system | user | app, zones: [{ zone, lowBpm?, highBpm?,
-            seconds }] } with 3 to 9 zones, and GET /api/workouts/{id} returns them in the same shape, null without. A
-            re-post attaches them to a stored workout that has none (enriched); invalid ones are left out, the workout
-            is stored and its entry carries reason invalid_heart_rate_zones. Show them in place of zones when present."
+            reason never comes. `measurements.stats-replaces`: POST /api/measurements/batch accepts an optional replaces
+            on a stats:<HKQuantityTypeIdentifier>:<YYYY-MM-DD> day total: the total this device last sent for the day,
+            or null when it never sent one. A total lower than the stored one answers skipped with reason
+            lower_than_stored unless replaces equals the stored one. Without the field the last write wins and the
+            reason never comes; hourly sums and heart-rate windows ignore it. `practitioners.suggestions`: GET
+            /api/practitioners/suggestions returns the practices (practice, location, phone, decrypted) and specialties
+            the caller's own address book holds, newest first, at most 50 each, folded across case and spacing. Offer
+            them while a practitioner is added; picking a practice fills its address and phone into the fields still
+            empty. `sleep.night-rating`: The person's own rating of a night, 1 very poor to 5 very good (Consensus Sleep
+            Diary quality item): PUT /api/sleep/rating { date, rating } stores it per wake day (201 first, 200 replaced;
+            422 sleep.rating.future_night for a night after today, sleep.rating.too_old for one more than a year back),
+            GET /api/sleep/night carries it as rating (null when unrated). Stored as a SLEEP_QUALITY_SELF measurement
+            (MANUAL, externalId sleep-rating:<date>), removed by deleting that reading, part of no score. GET
+            /api/daily/digest asks may carry kind sleep_rating (tier due, itemKey sleep_rating:<today>) once last night
+            is in and unrated, only on the reader's own record and, over Bearer, only when the request names
+            sleep_rating in X-HealthLog-Hero-Item-Kinds; three mornings left unanswered within 14 days (Later, or the
+            question delivered in a digest response, a background fetch included, and the night not rated that day) with
+            no night rated since pause it until the oldest leaves the window: title Last night, body its time asleep;
+            actions Rate (intent sleep.rate, no href: the web opens the five faces in a sheet, the app its own) and
+            Later (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It follows the ask-only category
+            sleep_rating in enabledHeroItemKinds (on for every account, stored layouts included, unless every category
+            is off), which a Bearer save keeps unless named in X-HealthLog-Hero-Item-Kinds. `measurements.batch-gzip`:
+            POST /api/measurements/batch and POST /api/workouts/batch take a body with Content-Encoding: gzip; the byte
+            limit (4 MiB, 5 MiB) holds for the decompressed body too. 413 <surface>.payload_too_large, 400
+            <surface>.gzip_invalid, 415 <surface>.encoding_unsupported with surface measurement.batch or workout.batch.
+            The Idempotency-Key is compared over the bytes as sent. `apple-health.record-origin`: POST
+            /api/measurements/batch entries take sourceBundleId, deviceManufacturer, deviceModel (each at most 120
+            characters) and recordingMethod (AUTOMATIC, MANUAL, ACTIVE). The app and device are stored in
+            externalSourceVersion as <app>|<device>; a duplicate completes a stored row that lacks them and never
+            replaces a known part. An entry whose app belongs to a direct integration that already delivered the same
+            reading answers duplicate with reason same_reading_other_source; when the sample came first, the
+            integration's write retires it. A value the server cannot read is dropped, never refused.
+            `apple-health.glucose-meal-time`: POST /api/measurements/batch blood glucose entries take glucoseMealTime:
+            postprandial is stored as glucoseContext POSTPRANDIAL, preprandial is accepted and stored without a context
+            (just before a meal is not FASTING). A duplicate fills a stored context that is empty and unedited.
+            `apple-health.skip-bundles`: GET /api/integrations/healthkit carries skipBundles, always a list: { bundleId,
+            types, since, until? } per app and span a direct integration delivered without a gap of two weeks, both
+            halves of a blood pressure in one entry. Leave out a sample only inside an entry's span; when an entry gains
+            until, read that app's samples of those types from until on again and send them. since and until never move.
+            `workout.heart-rate-zones`: POST /api/workouts/batch APPLE_HEALTH entries take heartRateZones { source:
+            system | user | app, zones: [{ zone, lowBpm?, highBpm?, seconds }] } with 3 to 9 zones, and GET
+            /api/workouts/{id} returns them in the same shape, null without. A re-post attaches them to a stored workout
+            that has none (enriched); invalid ones are left out, the workout is stored and its entry carries reason
+            invalid_heart_rate_zones. Show them in place of zones when present."
       required:
         - version
         - buildSha
@@ -67477,13 +67494,15 @@ components:
             `skipped`): the person keeps this metric, or this date range of it, out of the source's sync
             (`/api/integrations/sync-exclusions`). Final: drop the entry. `stale` (since v1.49.0, on a `skipped`): a
             `stats:` entry whose `computedAt` is earlier than the one the stored row was written with; the newer total
-            stays. Final: drop the entry. `superseded_in_batch`: a later entry of the same batch carries the same
-            `stats:` id. `folded_window` (since v1.42): a raw sample of a dense or mean type whose local day lies before
-            the fold boundary and whose hour or day a live `stats:` row of the same source already covers. Nothing to
-            retry; treat it like any duplicate. `same_reading_other_source` (since v1.51.0, on a `duplicate`): the
-            entry's `sourceBundleId` names the app of a directly connected integration, and that integration already
-            delivered the same reading (same type, the same value at the precision it is shown in, within two seconds; a
-            blood pressure only when both halves agree). Nothing to retry. When the sample came first instead, the
+            stays. Final: drop the entry. `lower_than_stored` (since v1.51.0, on a `skipped`): a day total lower than
+            the stored one whose `replaces` does not name it; the stored total stays. Final: drop the entry and do not
+            remember it as sent. `superseded_in_batch`: a later entry of the same batch carries the same `stats:` id.
+            `folded_window` (since v1.42): a raw sample of a dense or mean type whose local day lies before the fold
+            boundary and whose hour or day a live `stats:` row of the same source already covers. Nothing to retry;
+            treat it like any duplicate. `same_reading_other_source` (since v1.51.0, on a `duplicate`): the entry's
+            `sourceBundleId` names the app of a directly connected integration, and that integration already delivered
+            the same reading (same type, the same value at the precision it is shown in, within two seconds; a blood
+            pressure only when both halves agree). Nothing to retry. When the sample came first instead, the
             integration's own write retires it, so one row stays in either order. `hour_bucket_misaligned`,
             `hour_bucket_unsupported_type`, `hour_bucket_too_old` (since v1.43): an hourly
             `stats:<HK>:<YYYY-MM-DD>T<HH>` row the server refused, see `externalId`; permanent for the row as sent."

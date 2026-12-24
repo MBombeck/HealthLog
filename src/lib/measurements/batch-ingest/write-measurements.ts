@@ -10,10 +10,7 @@
  * identity with another entry and hold none in the store, the set reconciler
  * (`reconcileExternalMeasurementsInChunks`) for the rest.
  */
-import {
-  SYNC_EXCLUDED_REASON,
-  withoutExcludedReadings,
-} from "@/lib/sync-exclusions/filter";
+import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
 import { prisma } from "@/lib/db";
 import {
   MEASURED_AT_TOLERANCE_MS,
@@ -33,6 +30,7 @@ import {
 import { lockMeasurementUser } from "@/lib/measurements/reconcile-external-measurement";
 import { type MeasurementReconciliationVerdict } from "@/lib/measurements/reconcile-contract";
 import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-in-chunks";
+import type { ReplacedTotal } from "@/lib/measurements/day-total-replaces";
 import { classifyRangeRejection } from "@/lib/measurements/plausibility-gate";
 import {
   FOLDED_WINDOW_REASON,
@@ -45,6 +43,11 @@ import type {
   Prisma,
 } from "@/generated/prisma/client";
 
+import {
+  EXCLUDED_ENTRY,
+  LOWER_TOTAL_ENTRY,
+  STALE_STATS_ENTRY,
+} from "./refusal-entries";
 import {
   isStatsExternalId,
   outOfRangeResult,
@@ -72,29 +75,9 @@ type Verdict = Pick<MeasurementReconciliationVerdict, "status"> &
     error: { code?: string };
     tombstoned: boolean;
     stale: boolean;
+    lower: boolean;
     unchanged: boolean;
   }>;
-
-/**
- * The `reason` of a `stats:` write refused because the stored total was
- * computed later than the entry's (`computedAt`).
- */
-export const STALE_STATS_REASON = "stale" as const;
-
-/**
- * The answer to that write: `skipped`, final like every skip, so an older
- * replay is dropped from the outbox and the newer total stays.
- */
-const STALE_STATS_ENTRY = {
-  status: "skipped",
-  reason: STALE_STATS_REASON,
-} as const;
-
-/** The answer to a reading the person keeps out of the integration's sync. */
-const EXCLUDED_ENTRY = {
-  status: "skipped",
-  reason: SYNC_EXCLUDED_REASON,
-} as const;
 
 /** What the reads before the write loop found for this batch. */
 interface StoredState {
@@ -639,8 +622,9 @@ export class MeasurementBatchWriter {
         );
         break;
       case "duplicate":
-        // The reconciler's `duplicate` covers two refusals the wire answers
-        // `skipped`: a sample deleted in HealthLog and an older total.
+        // The reconciler's `duplicate` covers the refusals the wire answers
+        // `skipped`: a sample deleted in HealthLog, an older total, and a
+        // lower one that does not name the stored.
         if (verdict.tombstoned) {
           this.results[p.index] = {
             index: p.index,
@@ -648,6 +632,8 @@ export class MeasurementBatchWriter {
           };
         } else if (verdict.stale) {
           this.results[p.index] = { index: p.index, ...STALE_STATS_ENTRY };
+        } else if (verdict.lower) {
+          this.results[p.index] = { index: p.index, ...LOWER_TOTAL_ENTRY };
         } else if (verdict.unchanged) {
           // A `stats:` overwrite answers `updated` on the wire whether or
           // not it changed anything, exactly as the prefilter above does.
@@ -712,10 +698,15 @@ export class MeasurementBatchWriter {
       .splice(0, this.pendingReconciles.length)
       .sort((x, y) => x.index - y.index);
     if (batch.length === 0) return;
+    const writes = batch.map((p) => desiredFor(this.userId, p));
+    const replaces = new Map<object, ReplacedTotal>(
+      writes.map((write, i) => [write, batch[i]!.replaces]),
+    );
     const verdicts = await reconcileExternalMeasurementsInChunks(
       prisma,
-      batch.map((p) => desiredFor(this.userId, p)),
+      writes,
       {
+        replaces: (desired) => replaces.get(desired),
         exactExternalMatch: (desired) =>
           isStatsExternalId(desired.externalId) ? "update" : "duplicate",
       },

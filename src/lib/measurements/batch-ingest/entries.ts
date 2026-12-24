@@ -7,6 +7,7 @@
  * entry type here is what that schema parses to, and the route assigns one to
  * the other so the compiler holds them together.
  */
+import type { ReplacedTotal } from "@/lib/measurements/day-total-replaces";
 import type { Prisma, RecordingMethod } from "@/generated/prisma/client";
 import type { HealthKitRequestSyncTrigger } from "@/lib/integrations/healthkit-type-sync";
 import { getUnitForType, VALUE_RANGES } from "@/lib/validations/measurement";
@@ -33,6 +34,11 @@ export interface BatchIngestEntry {
    * stored row's; ignored on every other entry.
    */
   computedAt?: string;
+  /**
+   * The total the device last sent for a `stats:` day total, null when it
+   * never sent one; ignored on every other entry.
+   */
+  replaces?: number | null;
   source?: "APPLE_HEALTH" | "MANUAL";
   deviceType?: DeviceType | null;
   /**
@@ -106,6 +112,8 @@ export interface PreparedEntry {
   index: number;
   entry: BatchIngestEntry;
   row: Prisma.MeasurementCreateManyInput;
+  /** `replaces` of a day total, as the row stores a total. */
+  replaces?: ReplacedTotal;
 }
 
 // Issue #213 — `stats:*` externalIds carry per-day cumulative
