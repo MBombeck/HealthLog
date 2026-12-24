@@ -14003,6 +14003,7 @@
       "medicationEfficacyTargetSet": "{name} heeft gekozen waaraan het effect van een medicijn wordt gemeten",
       "medicationEfficacyTargetClear": "{name} heeft teruggezet waaraan het effect van een medicijn wordt gemeten",
       "medicationDelete": "{name} heeft een medicijn verwijderd",
+      "medicationArchive": "{name} heeft een medicijn gearchiveerd",
       "medicationGlp1Update": "{name} heeft een GLP-1-kuur gewijzigd",
       "medicationGlp1DoseChangeDelete": "{name} heeft een GLP-1-dosisstap verwijderd",
       "medicationScheduleCreate": "{name} heeft een doseerschema toegevoegd",
