@@ -3,37 +3,37 @@
  * Security and the admin's sign-in overview, so the same event reads the same
  * on both.
  */
-const ACTION_LABEL_KEYS: Readonly<Record<string, string>> = {
-  "auth.register": "admin.authRegister",
-  // A managed profile taken over by its person (#959).
-  "auth.claim": "admin.authClaim",
-  "auth.login": "admin.authLogin",
-  "auth.login.passkey": "admin.authLoginPasskey",
-  "auth.login.password": "admin.authLoginPassword",
-  "auth.login.new_device": "settings.security.action.newDevice",
-  "auth.login.failed": "settings.security.action.loginFailed",
-  "auth.logout": "admin.authLogout",
-  "auth.passkey.register": "admin.authPasskeyRegister",
-  "auth.passkey.delete": "admin.authPasskeyDelete",
-  "auth.password.change": "settings.security.action.passwordChange",
-  "auth.session.revoke": "settings.security.action.sessionRevoke",
-  "auth.mfa.sso_choice.provider": "settings.security.action.ssoFactorOff",
-  "auth.mfa.sso_choice.app": "settings.security.action.ssoFactorOn",
-  "auth.token.autoissue.native": "admin.authTokenAutoissueNative",
-  "auth.token.refresh": "admin.authTokenRefresh",
-  "auth.token.revoke": "admin.authTokenRevoke",
-  "user.account.delete": "settings.security.action.accountDelete",
-  "user.data.clear": "settings.security.action.dataClear",
-};
+const ACTION_LABEL_KEYS: ReadonlyMap<string, string> = new Map(
+  Object.entries({
+    "auth.register": "admin.authRegister",
+    // A managed profile taken over by its person (#959).
+    "auth.claim": "admin.authClaim",
+    "auth.login": "admin.authLogin",
+    "auth.login.passkey": "admin.authLoginPasskey",
+    "auth.login.password": "admin.authLoginPassword",
+    "auth.login.new_device": "settings.security.action.newDevice",
+    "auth.login.failed": "settings.security.action.loginFailed",
+    "auth.logout": "admin.authLogout",
+    "auth.passkey.register": "admin.authPasskeyRegister",
+    "auth.passkey.delete": "admin.authPasskeyDelete",
+    "auth.password.change": "settings.security.action.passwordChange",
+    "auth.session.revoke": "settings.security.action.sessionRevoke",
+    "auth.mfa.sso_choice.provider": "settings.security.action.ssoFactorOff",
+    "auth.mfa.sso_choice.app": "settings.security.action.ssoFactorOn",
+    "auth.token.autoissue.native": "admin.authTokenAutoissueNative",
+    "auth.token.refresh": "admin.authTokenRefresh",
+    "auth.token.revoke": "admin.authTokenRevoke",
+    "user.account.delete": "settings.security.action.accountDelete",
+    "user.data.clear": "settings.security.action.dataClear",
+  }),
+);
 
 /** The actions the map names. */
-export const NAMED_AUDIT_ACTIONS = Object.keys(ACTION_LABEL_KEYS);
+export const NAMED_AUDIT_ACTIONS = [...ACTION_LABEL_KEYS.keys()];
 
 /** The label of an action the map names, or null. */
 export function auditActionLabelKey(action: string): string | null {
-  return Object.hasOwn(ACTION_LABEL_KEYS, action)
-    ? ACTION_LABEL_KEYS[action]
-    : null;
+  return ACTION_LABEL_KEYS.get(action) ?? null;
 }
 
 /**
