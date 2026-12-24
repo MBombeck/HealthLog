@@ -108,6 +108,7 @@ import {
   sendTelegramMessage,
 } from "@/lib/telegram";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { telegramWebhookSecret } from "@/lib/telegram-webhook-secret";
 import {
   logTelegramMood,
   attachTelegramMoodNote,
@@ -226,6 +227,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllEnvs();
   if (ORIGINAL_SECRET === undefined) delete process.env.TELEGRAM_WEBHOOK_SECRET;
   else process.env.TELEGRAM_WEBHOOK_SECRET = ORIGINAL_SECRET;
 });
@@ -276,14 +278,29 @@ describe("Telegram webhook — secret verification", () => {
     expect(prisma.user.findFirst).not.toHaveBeenCalled();
   });
 
-  it("returns 401 when TELEGRAM_WEBHOOK_SECRET env var is unset (defence in depth)", async () => {
+  it("without TELEGRAM_WEBHOOK_SECRET answers the instance's own secret, and nothing else", async () => {
     delete process.env.TELEGRAM_WEBHOOK_SECRET;
-    const res = await POST(
-      tgRequest(callbackUpdate("taken:med-1"), {
-        "x-telegram-bot-api-secret-token": "anything",
-      }),
-    );
-    expect(res.status).toBe(401);
+    vi.stubEnv("API_TOKEN_HMAC_KEY", "k".repeat(64));
+    const send = (token: string) =>
+      POST(
+        tgRequest(callbackUpdate("taken:med-1"), {
+          "x-telegram-bot-api-secret-token": token,
+        }),
+      );
+    expect((await send("undefined")).status).toBe(401);
+    expect((await send(telegramWebhookSecret())).status).toBe(200);
+    expect(answerTelegramCallbackQuery).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers a tap from a chat no account is linked to in the response itself", async () => {
+    vi.mocked(prisma.user.findFirst).mockResolvedValue(null);
+    const res = await POST(tgRequest(callbackUpdate("taken:med-1")));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      method: "answerCallbackQuery",
+      callback_query_id: "cb-1",
+      text: expect.stringMatching(/\S/),
+    });
   });
 
   it("returns 200 with a valid header secret (happy path baseline)", async () => {

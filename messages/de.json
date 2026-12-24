@@ -109,6 +109,7 @@
         "notFound": "Dein Konto wurde nicht gefunden. Melde dich erneut an."
       },
       "webhook": {
+        "deliveryFailed": "Telegram kommt nicht bis zu diesem Server durch, prüfe Firewall und Reverse Proxy.",
         "hostUnresolved": "Telegram kann den Host aus APP_URL nicht auflösen, prüfe den öffentlichen DNS-Eintrag.",
         "invalidToken": "Telegram akzeptiert den Bot-Token nicht, prüfe ihn im BotFather.",
         "localhost": "APP_URL zeigt auf localhost, das Telegram nicht erreicht.",
@@ -116,7 +117,6 @@
         "portNotAllowed": "Telegram nimmt in APP_URL nur die Ports 443, 80, 88 und 8443 an.",
         "privateAddress": "Der Host aus APP_URL zeigt auf eine private Adresse, prüfe den öffentlichen DNS-Eintrag.",
         "registrationFailed": "Telegram lehnt die Serveradresse ab, prüfe Bot-Token und APP_URL.",
-        "secretMissing": "TELEGRAM_WEBHOOK_SECRET ist nicht gesetzt, dieser Server kann Telegram nicht antworten.",
         "tls": "Telegram lehnt das HTTPS-Zertifikat von APP_URL ab, prüfe die Zertifikatskette."
       }
     },

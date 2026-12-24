@@ -109,6 +109,7 @@
         "notFound": "Votre compte est introuvable. Reconnectez-vous."
       },
       "webhook": {
+        "deliveryFailed": "Telegram n'arrive pas jusqu'à ce serveur : vérifiez le pare-feu et le proxy inverse.",
         "hostUnresolved": "Telegram ne peut pas résoudre l'hôte d'APP_URL, vérifiez son enregistrement DNS public.",
         "invalidToken": "Telegram n'accepte pas le jeton du bot, vérifiez-le dans BotFather.",
         "localhost": "APP_URL pointe vers localhost, que Telegram ne peut pas joindre.",
@@ -116,7 +117,6 @@
         "portNotAllowed": "Telegram n'accepte que les ports 443, 80, 88 et 8443 dans APP_URL.",
         "privateAddress": "L'hôte d'APP_URL pointe vers une adresse privée, vérifiez son enregistrement DNS public.",
         "registrationFailed": "Telegram a refusé l'adresse du serveur, vérifiez le jeton du bot et APP_URL.",
-        "secretMissing": "TELEGRAM_WEBHOOK_SECRET n'est pas défini, ce serveur ne peut donc pas répondre à Telegram.",
         "tls": "Telegram a refusé le certificat HTTPS d'APP_URL, vérifiez la chaîne de certificats."
       }
     },

@@ -33,6 +33,7 @@ import {
   listTelegramDoseMedications,
 } from "@/lib/telegram-dose-medications";
 import { answerDoseSnooze } from "@/lib/telegram-dose-snooze";
+import { unlinkedChatReply } from "@/lib/telegram-unlinked-chat";
 import { GREETING_WORDS, HELP_WORDS } from "@/lib/telegram-bare-words";
 import {
   markMedicationSkipped,
@@ -41,8 +42,7 @@ import {
 
 /**
  * Telegram webhook update handlers, split out of
- * `src/app/api/telegram/webhook/route.ts` (v1.28.26 file-size split —
- * pure code motion, no behaviour change) so the route stays a thin
+ * `src/app/api/telegram/webhook/route.ts` so the route stays a thin
  * shell: rate limit, shared-secret check, JSON parse, dispatch. The
  * callback (button-tap) and free-text paths plus their medication /
  * mood / measurement helpers live here. The userId is always resolved
@@ -72,7 +72,7 @@ export interface TelegramUpdate {
   callback_query?: {
     id: string;
     data?: string;
-    from?: { id?: number | string };
+    from?: { id?: number | string; language_code?: string };
     message?: {
       message_id?: number;
       chat?: { id: number | string };
@@ -184,7 +184,7 @@ export async function handleCallback(update: TelegramUpdate) {
   if (!chatId) return;
 
   const user = await findTelegramUser(chatId);
-  if (!user?.telegramBotToken) return;
+  if (!user?.telegramBotToken) return unlinkedChatReply(callback);
   const botToken = decrypt(user.telegramBotToken);
   const locale = resolveBotLocale(user.locale);
   const { t } = getServerTranslator(locale);

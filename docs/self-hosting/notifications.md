@@ -158,22 +158,35 @@ you already live in Telegram or want push without running a browser.
 One bot can serve every user on the instance; each user pairs their own
 chat ID. The token is encrypted at rest.
 
+### Buttons and replies
+
+Button presses and replies come back through a webhook. HealthLog registers it
+with Telegram by itself, under a secret of its own; there is nothing to set.
+`TELEGRAM_WEBHOOK_SECRET` is optional and only replaces that secret with yours
+(1 to 256 characters, `A-Z a-z 0-9 _ -`). After a tap the bot confirms the
+choice at the top of the chat and removes the reminder.
+
+The webhook is registered when the Telegram card is saved, at every start and
+every hour, so a changed `APP_URL` or secret takes effect with the restart. A
+bot has one webhook: if a copy of your instance runs with the same bot, switch
+Telegram off on the copy, or the two take the buttons from each other.
+
 ### Send only, when Telegram cannot reach your server
 
-Sending a message needs nothing from your server's address, but button
-presses and replies come back through a webhook, and Telegram only delivers
-it to a public HTTPS address on port 443, 80, 88 or 8443, the one set in
-`APP_URL`, and HealthLog only answers it with `TELEGRAM_WEBHOOK_SECRET` set.
-An instance on a LAN, behind a VPN, on plain HTTP or without the secret still
-switches Telegram on, as send only: reminders and notifications arrive, but without
-buttons, and replies to the bot are not read. The card says "Send only:
-replies need a public address", Admin > System status counts the accounts in
-this state, and the support report lists them.
+Telegram only delivers to a public HTTPS address on port 443, 80, 88 or 8443,
+the one set in `APP_URL`, and `/api/telegram/webhook` must be reachable without
+a sign-in from your reverse proxy. An instance on a LAN, behind a VPN or on
+plain HTTP still switches Telegram on, as send only: reminders and
+notifications arrive, but without buttons, and replies to the bot are not read.
+The same happens within the hour when Telegram accepts the address but its
+deliveries fail. The card says "Send only: replies need a public address",
+Admin > System status counts the accounts in this state and names the reason,
+and the support report lists them.
 
-HealthLog registers the webhook again whenever the Telegram card is saved
-and once a day, so after you give the instance a public address in
-`APP_URL` and restart, the buttons come back within a day, or at once when
-you save the card. A bot token Telegram refuses still keeps the channel off.
+The buttons come back at once when you save the card or restart. Do that after
+opening a firewall or a reverse proxy, since HealthLog cannot see that from the
+inside; a refused address (DNS, certificate) is tried again every hour. A bot
+token Telegram refuses still keeps the channel off.
 
 ## ntfy
 

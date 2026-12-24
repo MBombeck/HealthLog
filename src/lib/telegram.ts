@@ -171,29 +171,55 @@ function classifyWebhookRefusal(
   return WEBHOOK_REFUSED_REASON;
 }
 
+/** The update types the webhook handles; Telegram keeps an older list otherwise. */
+const WEBHOOK_UPDATES = ["message", "callback_query"] as const;
+
 export async function setTelegramWebhook(
   botToken: string,
   webhookUrl: string,
-  secretToken?: string,
+  secretToken: string,
+  { dropPending = false }: { dropPending?: boolean } = {},
 ): Promise<
   { ok: true } | { ok: false; reason: TelegramWebhookRefusal | null }
 > {
   const json = await telegramApiRequest(botToken, "setWebhook", {
     url: webhookUrl,
-    ...(secretToken ? { secret_token: secretToken } : {}),
-    drop_pending_updates: false,
+    secret_token: secretToken,
+    allowed_updates: WEBHOOK_UPDATES,
+    drop_pending_updates: dropPending,
   });
   if (!json.ok) {
     getEvent()?.addWarning(`[telegram] setWebhook failed: ${json.description}`);
     // No error code: Telegram did not answer (a timeout, a dropped
-    // connection, a proxy's page), which says nothing about the address.
-    if (json.error_code === undefined) return { ok: false, reason: null };
+    // connection, a proxy's page). 429 and 5xx: it did not look. Neither says
+    // anything about the address.
+    const code = json.error_code;
+    if (code === undefined || code === 429 || code >= 500) {
+      return { ok: false, reason: null };
+    }
     return {
       ok: false,
       reason: classifyWebhookRefusal(json.description, json.error_code),
     };
   }
   return { ok: true };
+}
+
+/** The fields of Telegram's `WebhookInfo` this server reads. */
+export interface TelegramWebhookInfo {
+  url: string;
+  pending_update_count: number;
+  /** Unix seconds of the last failed delivery. */
+  last_error_date?: number;
+  last_error_message?: string;
+}
+
+/** The webhook as Telegram holds it, or null when it did not say. */
+export async function getTelegramWebhookInfo(
+  botToken: string,
+): Promise<TelegramWebhookInfo | null> {
+  const json = await telegramApiRequest(botToken, "getWebhookInfo", {});
+  return json.ok ? (json.result as TelegramWebhookInfo) : null;
 }
 
 export async function deleteMessage(

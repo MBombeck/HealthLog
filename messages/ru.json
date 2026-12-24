@@ -109,6 +109,7 @@
         "notFound": "Учётная запись не найдена. Войдите снова."
       },
       "webhook": {
+        "deliveryFailed": "Telegram не может достучаться до этого сервера: проверьте брандмауэр и обратный прокси.",
         "hostUnresolved": "Telegram не может разрешить хост из APP_URL, проверьте публичную DNS-запись.",
         "invalidToken": "Telegram не принимает токен бота, проверьте его в BotFather.",
         "localhost": "APP_URL указывает на localhost, недоступный для Telegram.",
@@ -116,7 +117,6 @@
         "portNotAllowed": "Telegram принимает в APP_URL только порты 443, 80, 88 и 8443.",
         "privateAddress": "Хост из APP_URL указывает на частный адрес, проверьте публичную DNS-запись.",
         "registrationFailed": "Telegram отклонил адрес сервера, проверьте токен бота и APP_URL.",
-        "secretMissing": "TELEGRAM_WEBHOOK_SECRET не задан, поэтому этот сервер не может отвечать Telegram.",
         "tls": "Telegram отклонил HTTPS-сертификат APP_URL, проверьте цепочку сертификатов."
       }
     },

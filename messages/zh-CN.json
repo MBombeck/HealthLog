@@ -109,6 +109,7 @@
         "notFound": "找不到你的账户，请重新登录。"
       },
       "webhook": {
+        "deliveryFailed": "Telegram 无法连接到此服务器，请检查防火墙和反向代理。",
         "hostUnresolved": "Telegram 无法解析 APP_URL 的主机，请检查其公共 DNS 记录。",
         "invalidToken": "Telegram 不接受该机器人令牌，请在 BotFather 中核对。",
         "localhost": "APP_URL 指向 localhost，Telegram 无法访问。",
@@ -116,7 +117,6 @@
         "portNotAllowed": "Telegram 在 APP_URL 中只接受端口 443、80、88 和 8443。",
         "privateAddress": "APP_URL 的主机解析到私有地址，请检查其公共 DNS 记录。",
         "registrationFailed": "Telegram 拒绝了服务器地址，请检查机器人令牌和 APP_URL。",
-        "secretMissing": "未设置 TELEGRAM_WEBHOOK_SECRET，此服务器无法响应 Telegram。",
         "tls": "Telegram 拒绝了 APP_URL 的 HTTPS 证书，请检查证书链。"
       }
     },
