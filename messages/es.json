@@ -8355,7 +8355,6 @@
       "revokeConfirmTitle": "¿Revocar esta invitación?",
       "revokeConfirmBody": "El enlace de invitación dejará de ser válido de inmediato. Las cuentas ya registradas con él se mantienen y el historial de canjes sigue visible.",
       "revokeConfirmAction": "Revocar",
-      "cancel": "Cancelar",
       "revokedToast": "Invitación revocada.",
       "revokeError": "No se pudo revocar la invitación."
     },

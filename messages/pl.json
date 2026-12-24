@@ -8355,7 +8355,6 @@
       "revokeConfirmTitle": "Unieważnić to zaproszenie?",
       "revokeConfirmBody": "Link z zaproszeniem natychmiast straci ważność. Konta już zarejestrowane przez ten link pozostaną, a historia wykorzystań będzie nadal widoczna.",
       "revokeConfirmAction": "Unieważnij",
-      "cancel": "Anuluj",
       "revokedToast": "Zaproszenie unieważnione.",
       "revokeError": "Nie udało się unieważnić zaproszenia."
     },

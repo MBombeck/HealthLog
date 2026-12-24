@@ -8355,7 +8355,6 @@
       "revokeConfirmTitle": "Revocare questo invito?",
       "revokeConfirmBody": "Il link di invito diventa subito non valido. Gli account già registrati con questo link restano e la cronologia dei riscatti resta visibile.",
       "revokeConfirmAction": "Revoca",
-      "cancel": "Annulla",
       "revokedToast": "Invito revocato.",
       "revokeError": "Impossibile revocare l'invito."
     },

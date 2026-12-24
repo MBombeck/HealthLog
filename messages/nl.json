@@ -8355,7 +8355,6 @@
       "revokeConfirmTitle": "Deze uitnodiging intrekken?",
       "revokeConfirmBody": "De uitnodigingslink wordt direct ongeldig. Accounts die er al mee zijn geregistreerd, blijven bestaan, en de gebruiksgeschiedenis blijft zichtbaar.",
       "revokeConfirmAction": "Intrekken",
-      "cancel": "Annuleren",
       "revokedToast": "Uitnodiging ingetrokken.",
       "revokeError": "De uitnodiging kon niet worden ingetrokken."
     },

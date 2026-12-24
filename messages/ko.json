@@ -8330,7 +8330,6 @@
       "revokeConfirmTitle": "이 초대를 취소할까요?",
       "revokeConfirmBody": "초대 링크가 바로 무효가 돼요. 이미 이 링크로 가입한 계정은 그대로 남고, 사용 이력도 계속 보여요.",
       "revokeConfirmAction": "취소",
-      "cancel": "닫기",
       "revokedToast": "초대를 취소했어요.",
       "revokeError": "초대를 취소하지 못했어요."
     },

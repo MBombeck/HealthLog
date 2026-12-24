@@ -8355,7 +8355,6 @@
       "revokeConfirmTitle": "Einladung widerrufen?",
       "revokeConfirmBody": "Der Einladungslink wird sofort ungültig. Bereits registrierte Konten bleiben bestehen, die Einlösungs-Historie bleibt sichtbar.",
       "revokeConfirmAction": "Widerrufen",
-      "cancel": "Abbrechen",
       "revokedToast": "Einladung widerrufen.",
       "revokeError": "Einladung konnte nicht widerrufen werden."
     },

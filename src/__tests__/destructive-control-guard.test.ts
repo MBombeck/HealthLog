@@ -412,7 +412,7 @@ const REGISTRY: DestructiveEntry[] = [
     destroys: "an illness episode with its day logs and notes",
     triggers: ["components/illness/episode-menu.tsx"],
     recovery: "restorable",
-    confirm: ["AlertDialog"],
+    confirm: ["ConfirmDialog"],
   },
   {
     file: "components/symptoms/use-symptoms.ts",
@@ -660,7 +660,7 @@ const REGISTRY: DestructiveEntry[] = [
     file: "components/medications/side-effects-section.tsx",
     destroys: "one side-effect log entry",
     recovery: "permanent",
-    confirm: ["AlertDialog"],
+    confirm: ["ConfirmDialog"],
   },
   {
     file: "components/medications/sections/inventory-section.tsx",
@@ -672,7 +672,7 @@ const REGISTRY: DestructiveEntry[] = [
     file: "components/medications/scheduling/schedule-history-timeline.tsx",
     destroys: "one schedule revision, re-segmenting the dosing history",
     recovery: "permanent",
-    confirm: ["AlertDialog"],
+    confirm: ["ConfirmDialog"],
   },
   {
     file: "components/medications/use-medication-categories.ts",
@@ -830,7 +830,7 @@ const REGISTRY: DestructiveEntry[] = [
     file: "components/admin/invite-tokens-section.tsx",
     destroys: "an unredeemed invite token — the link stays dead",
     recovery: "permanent",
-    confirm: ["AlertDialog"],
+    confirm: ["ConfirmDialog"],
   },
   {
     file: "components/admin/user-management-section.tsx",
@@ -900,7 +900,7 @@ const REGISTRY: DestructiveEntry[] = [
     destroys:
       "the stored Paperless-ngx or Papra address and API token; documents already imported stay in the vault — reconnecting means typing the token again",
     recovery: "permanent",
-    confirm: ["AlertDialog"],
+    confirm: ["ConfirmButton"],
   },
   {
     file: "components/settings/integrations/document-folders-card.tsx",

@@ -8355,7 +8355,6 @@
       "revokeConfirmTitle": "Revoke this invite?",
       "revokeConfirmBody": "The invite link becomes invalid immediately. Accounts already registered through it remain, and the redemption history stays visible.",
       "revokeConfirmAction": "Revoke",
-      "cancel": "Cancel",
       "revokedToast": "Invite revoked.",
       "revokeError": "Could not revoke the invite."
     },

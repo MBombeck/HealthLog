@@ -8355,7 +8355,6 @@
       "revokeConfirmTitle": "Révoquer cette invitation ?",
       "revokeConfirmBody": "Le lien d'invitation devient immédiatement invalide. Les comptes déjà créés avec ce lien sont conservés et l'historique des utilisations reste visible.",
       "revokeConfirmAction": "Révoquer",
-      "cancel": "Annuler",
       "revokedToast": "Invitation révoquée.",
       "revokeError": "Impossible de révoquer l'invitation."
     },

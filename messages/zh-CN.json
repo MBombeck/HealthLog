@@ -8355,7 +8355,6 @@
       "revokeConfirmTitle": "撤销此邀请？",
       "revokeConfirmBody": "该邀请链接会立即失效。已通过它注册的账户会保留，使用记录仍然可见。",
       "revokeConfirmAction": "撤销",
-      "cancel": "取消",
       "revokedToast": "邀请已撤销。",
       "revokeError": "无法撤销该邀请。"
     },
