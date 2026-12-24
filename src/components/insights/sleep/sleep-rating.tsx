@@ -12,6 +12,7 @@
  * the sleep page (`SleepNightCard`, any night stepped to) and the sheet the
  * start page's `sleep_rating` ask opens (`TodayAsks`).
  */
+import { TOASTS_ERROR } from "@/lib/api/mutation-feedback";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -48,6 +49,7 @@ const FACE_BY_LEVEL: Record<number, LucideIcon> = {
 export function useSaveSleepRating(onSaved?: () => void) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: TOASTS_ERROR,
     mutationFn: (vars: { date: string; rating: number }) =>
       apiPut("/api/sleep/rating", vars),
     onSuccess: (_data, vars) => {

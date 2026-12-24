@@ -27,6 +27,7 @@
  *      per-metric overrides.
  */
 
+import { TOASTS_ERROR } from "@/lib/api/mutation-feedback";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -246,6 +247,7 @@ export function SourcesSection() {
   });
 
   const resetMutation = useMutation({
+    meta: TOASTS_ERROR,
     mutationFn: async () => {
       // Sending the empty W8c shape clears every per-user override; the
       // server's `parseSourcePriority` then returns the constant

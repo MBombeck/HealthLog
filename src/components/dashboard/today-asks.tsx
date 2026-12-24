@@ -32,6 +32,7 @@
  * saves and closes; any other "Later", the server setup's included, sets the
  * ask aside until tomorrow.
  */
+import { TOASTS_ERROR } from "@/lib/api/mutation-feedback";
 import { useId, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -140,6 +141,7 @@ function AskRow({
   // "Later" on a reminder without a snooze of its own: the ask set aside for
   // the rest of the local day, through the dismiss ledger (`ask-later:` key).
   const later = useMutation({
+    meta: TOASTS_ERROR,
     mutationFn: (itemKey: string) =>
       apiPost("/api/daily/digest/dismiss", { itemKey }),
     onSuccess: refreshAsks,

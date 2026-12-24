@@ -1,5 +1,6 @@
 "use client";
 
+import { TOASTS_ERROR } from "@/lib/api/mutation-feedback";
 import {
   useCallback,
   useEffect,
@@ -614,6 +615,7 @@ export function useRenameCoachConversation() {
 export function useAttachCoachDocument(conversationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: TOASTS_ERROR,
     mutationKey: queryKeys.coachAttachmentMutation(conversationId),
     mutationFn: async (documentId: string): Promise<CoachAttachmentsResponse> =>
       apiPost<CoachAttachmentsResponse>(
@@ -638,6 +640,7 @@ export function useAttachCoachDocument(conversationId: string) {
 export function useDetachCoachDocument(conversationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: TOASTS_ERROR,
     mutationKey: queryKeys.coachAttachmentMutation(conversationId),
     mutationFn: async (documentId: string): Promise<CoachAttachmentsResponse> =>
       apiDelete<CoachAttachmentsResponse>(

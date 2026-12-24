@@ -15,7 +15,8 @@ import { showErrorToast } from "@/lib/errors/error-toast";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider, useTheme } from "@/components/theme-provider";
-import { confirmsSaved } from "@/lib/api/mutation-feedback";
+import { localizedApiError } from "@/lib/api/localized-error";
+import { confirmsSaved, toastsError } from "@/lib/api/mutation-feedback";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import { KeyboardInsetBridge } from "@/components/keyboard-inset-bridge";
 import { VersionPoller } from "@/components/version-poller";
@@ -238,7 +239,7 @@ function RecordSessionTransitionBridge() {
   return null;
 }
 
-// ── Offline mutation backstop ────────────────────────
+// ── Failed mutations ─────────────────────────────────
 
 /**
  * F-OFF-1 backstop. With mutations in `always` network mode an offline write
@@ -248,22 +249,24 @@ function RecordSessionTransitionBridge() {
  * de-duplicated toast whenever a mutation errors while the browser is offline,
  * so a write can never vanish silently. Gated on `navigator.onLine === false`
  * so a normal server-side error (which the form already surfaces) is never
- * double-toasted.
+ * double-toasted. A mutation whose call sites show nothing declares
+ * `TOASTS_ERROR`, and its refusal is said here.
  */
-function OfflineMutationToaster() {
+export function FailedMutationToaster() {
   const { t } = useTranslations();
   const queryClient = useQueryClient();
   useEffect(() => {
     const cache = queryClient.getMutationCache();
     const unsubscribe = cache.subscribe((event) => {
-      if (
-        event.type === "updated" &&
-        event.action.type === "error" &&
-        typeof navigator !== "undefined" &&
-        navigator.onLine === false
-      ) {
+      if (event.type !== "updated" || event.action.type !== "error") return;
+      const { error } = event.action;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
         showErrorToast(t("offlineBanner.saveFailed"), {
           id: "offline-mutation-failed",
+        });
+      } else if (toastsError(event.mutation.options.meta)) {
+        showErrorToast(localizedApiError(error, t, "coach.plans.failed"), {
+          cause: error,
         });
       }
     });
@@ -361,7 +364,7 @@ export function Providers({
           <RecordSessionTransitionBridge />
           <QueryVisibilityRefreshBridge />
           <DashboardSnapshotPreloader />
-          <OfflineMutationToaster />
+          <FailedMutationToaster />
           <MutationSavedToaster />
           {/* v1.36.0 — a grant that ends while a browser is inside the record
               leaves the session stamped and every read refused. One cache

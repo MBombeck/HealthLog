@@ -14,6 +14,7 @@
  * prose editor by design: the PATCH contract never accepts the encrypted
  * free-text fields.
  */
+import { TOASTS_ERROR } from "@/lib/api/mutation-feedback";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { queryKeys } from "@/lib/query-keys";
@@ -78,6 +79,7 @@ export function useCoachPlanMutations() {
     queryClient.invalidateQueries({ queryKey: queryKeys.coachPlansAll() });
 
   const setStatus = useMutation({
+    meta: TOASTS_ERROR,
     mutationFn: async (args: { id: string; status: string }) => {
       await apiPatch(`/api/coach/plans/${encodeURIComponent(args.id)}`, {
         status: args.status,
@@ -88,6 +90,7 @@ export function useCoachPlanMutations() {
   });
 
   const remove = useMutation({
+    meta: TOASTS_ERROR,
     mutationFn: async (id: string) => {
       await apiDelete(`/api/coach/plans/${encodeURIComponent(id)}`);
       return id;
