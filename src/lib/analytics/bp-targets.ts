@@ -56,8 +56,14 @@ export function getBpTargets(
   now: Date = new Date(),
 ): BpTargets | null {
   const age = ageInYears(dateOfBirth, timezone, now);
-  if (age === null) return null;
+  return age === null ? null : bpTargetsForAge(age);
+}
 
+/**
+ * The age ladder itself, for a caller that already holds the age from
+ * `ageInYears`. Every surface reads this one ladder.
+ */
+export function bpTargetsForAge(age: number): BpTargets {
   if (age < 65) {
     return { sysLow: 120, sysHigh: 129, diaLow: 70, diaHigh: 79 };
   }
