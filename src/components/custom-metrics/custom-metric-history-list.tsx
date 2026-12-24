@@ -28,6 +28,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useTableSort } from "@/hooks/use-table-sort";
 import { apiDelete, apiPatch, apiPost } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
+import type { Locale } from "@/lib/i18n/config";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import {
   formatDecimalEntry,
@@ -46,6 +47,22 @@ function toDateTimeLocal(iso: string): string {
   const d = new Date(iso);
   const offset = d.getTimezoneOffset();
   return new Date(d.getTime() - offset * 60 * 1000).toISOString().slice(0, 16);
+}
+
+/**
+ * The number an edit sends. A field left as it opened keeps the stored value:
+ * a metric shown without decimals reads "1,234" as a group, and saving a note
+ * would have stored a thousand times the number.
+ */
+function editedValue(
+  text: string,
+  stored: CustomMetricEntryDto | undefined,
+  locale: Locale,
+  whole: boolean,
+): number | null {
+  return stored && text === formatDecimalEntry(stored.value, locale)
+    ? stored.value
+    : parseDecimalEntry(text, locale, { whole });
 }
 
 /**
@@ -167,9 +184,8 @@ export function CustomMetricHistoryList({
   function submitEdit(e: React.FormEvent) {
     e.preventDefault();
     if (!editingId) return;
-    const numeric = parseDecimalEntry(editValue, locale, {
-      whole: decimals === 0,
-    });
+    const stored = entries.find((entry) => entry.id === editingId);
+    const numeric = editedValue(editValue, stored, locale, decimals === 0);
     if (numeric === null) {
       setEditError(t("customMetrics.entry.valueError"));
       return;

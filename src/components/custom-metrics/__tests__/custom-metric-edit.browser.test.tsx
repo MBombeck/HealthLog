@@ -66,6 +66,30 @@ describe("a custom metric's value", () => {
       .toHaveLength(1);
     await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument();
   });
+
+  it("keeps the number when only the note of a whole metric changes", async () => {
+    const { screen } = await renderWithApp(
+      <CustomMetricHistoryList
+        customMetricId="cm-1"
+        entries={[{ ...ENTRY, value: 1.234 }]}
+        unit="kg"
+        decimals={0}
+      />,
+      { locale: "de" },
+    );
+    await screen.getByRole("button", { name: /bearbeiten/i }).click();
+    const fields = screen.getByRole("dialog").getByRole("textbox");
+    await expect.element(fields.first()).toHaveValue("1,234");
+    await fields.last().fill("Pause");
+    await screen.getByRole("button", { name: "Speichern" }).click();
+    await expect
+      .poll(() =>
+        api
+          .calls("PATCH", "/api/custom-metrics/cm-1/entries/e-1")
+          .map((call) => call.body),
+      )
+      .toEqual([expect.objectContaining({ value: 1.234, note: "Pause" })]);
+  });
 });
 
 describe("<CustomMetricForm>", () => {

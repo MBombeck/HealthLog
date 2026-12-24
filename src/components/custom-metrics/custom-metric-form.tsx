@@ -30,7 +30,6 @@ const RANGE_ERROR_KEYS = {
   order: "customMetrics.form.rangeOrderError",
 } as const;
 
-/** Parse a free-text decimal that may use a comma separator. */
 /** Parse a free-text non-negative integer (display decimals). */
 function parseInteger(raw: string): number | null {
   const trimmed = raw.trim();
