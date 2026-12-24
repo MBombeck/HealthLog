@@ -32,13 +32,12 @@ import {
   type ConnectionHealth,
   type ConnectionKey,
 } from "@/lib/integrations/connection-health";
+import { integrationHref } from "@/lib/links/hrefs";
 import { SOURCE_PROFILES } from "@/lib/integrations/watchdog-classify";
 import { isSurfaceVisible, type SurfaceModuleMap } from "@/lib/modules/surface";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 
 import { silenceStands } from "./cadence";
-import { integrationHref } from "@/lib/links/hrefs";
-
 import { DEVICE_STALL_FLOOR_MS } from "./devices";
 
 /**

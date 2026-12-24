@@ -86,7 +86,7 @@ export async function claimHcCycleDetail(
   await prisma.$executeRaw`
     UPDATE cycle_day_logs
        SET hc_record_refs = ARRAY(
-             SELECT r FROM unnest(hc_record_refs) AS r 
+             SELECT r FROM unnest(hc_record_refs) AS r
               WHERE r NOT LIKE ALL(${earlier}::text[])
            ) || ${ref}::text
      WHERE id = ${id} AND user_id = ${userId}`;

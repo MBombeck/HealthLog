@@ -675,8 +675,7 @@ export function proxy(request: NextRequest) {
   // `connect-src` are gated to the surfaces that actually need them so a
   // DOM-XSS on an unrelated page can't exfiltrate to them (audit:
   // blanket chatgpt.com on /auth/login was a DOM-XSS exfil channel).
-  // Every
-  // connected service is spoken to by the server, so none is listed.
+  // Every connected service is spoken to by the server, so none is listed.
   const isDev = process.env.NODE_ENV === "development";
   const cspReportEndpoint = "/api/monitoring/csp-report";
   const isAiSettingsRoute = pathname.startsWith("/settings/ai");
