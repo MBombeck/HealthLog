@@ -324,7 +324,12 @@ export const ocrCommitRowSchema = (timeZone: string) =>
        * `printedName` that answered to a marker before, and a name the same
        * commit files under more than one marker.
        */
-      rememberAlias: z.boolean().optional(),
+      rememberAlias: z
+        .boolean()
+        .optional()
+        .describe(
+          "Default true; false keeps the printed name from becoming another spelling of the marker. Whatever is sent, a printed name that leaves out the specimen the marker's own name states is not remembered: `pH` for a marker `pH (urine)`, while `U-pH` is.",
+        ),
     })
     // Numeric XOR qualitative: exactly one of value / valueText.
     .refine((d) => (d.value !== undefined) !== (d.valueText !== undefined), {

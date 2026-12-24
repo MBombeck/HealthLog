@@ -13,6 +13,7 @@ import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { foldForMatch } from "@/lib/i18n/fold-for-match";
 
 import { catalogKeyForName } from "./analyte-match";
+import { leavesSpecimenOut } from "./specimen";
 
 type AliasClient = Pick<PrismaClient, "biomarkerAlias" | "biomarker">;
 type AliasTx = Prisma.TransactionClient;
@@ -180,6 +181,8 @@ export async function rememberImportAlias(
   if (others.some((other) => foldForMatch(other.name) === nameFolded)) {
     return false;
   }
+  // "pH" picked once for "pH (urine)" must not send the next blood pH there.
+  if (leavesSpecimenOut(marker.name, name)) return false;
   await client.biomarkerAlias.upsert({
     where: { userId_nameFolded: { userId, nameFolded } },
     create: {

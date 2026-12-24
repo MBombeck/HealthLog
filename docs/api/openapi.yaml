@@ -44141,6 +44141,9 @@ components:
                 minLength: 1
                 maxLength: 120
               rememberAlias:
+                description: "Default true; false keeps the printed name from becoming another spelling of the marker. Whatever is sent,
+                  a printed name that leaves out the specimen the marker's own name states is not remembered: `pH` for a
+                  marker `pH (urine)`, while `U-pH` is."
                 type: boolean
             required:
               - analyte
@@ -54698,6 +54701,7 @@ components:
               - care.treatment-series-conditions
               - practitioners.suggestions
               - sleep.night-rating
+              - labs.ocr-printed-name
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -55034,7 +55038,15 @@ components:
             sheet, the app its own) and Later (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It
             follows the ask-only category sleep_rating in enabledHeroItemKinds (on for every account, stored layouts
             included, unless every category is off), which a Bearer save keeps unless named in
-            X-HealthLog-Hero-Item-Kinds."
+            X-HealthLog-Hero-Item-Kinds. `labs.ocr-printed-name`: POST /api/labs/ocr/commit rows take printedName, the
+            name the report prints when analyte was retyped; the marker the row goes to (biomarkerId, or an existing
+            marker analyte names) remembers it as another spelling. PATCH /api/documents/inbound/{id}/facts/{factId}
+            keeps the same name of a retyped OBSERVATION as data.printedLabel (read-only), and the confirm remembers it
+            by the same rule. A printed name is never remembered when it leaves out the specimen the marker's name
+            states (pH for a marker pH (urine)), is another marker's own name, is another analyte in the catalog, or
+            goes to two markers in one save, and neither is one that already answered to a marker when no biomarkerId
+            was chosen; rememberAlias false switches it off per row. The answer does not say whether a name was
+            remembered: read aliases on GET /api/biomarkers."
       required:
         - version
         - buildSha
