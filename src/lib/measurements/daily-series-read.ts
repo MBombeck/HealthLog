@@ -362,6 +362,8 @@ const TRUNC_UNIT: Record<Exclude<AggregateGrain, "raw">, string> = {
 export async function readLiveBuckets(opts: {
   userId: string;
   type: MeasurementType | null;
+  /** Kinds the multi-type form leaves out (bound as parameters). */
+  excludeTypes?: readonly MeasurementType[];
   from: Date;
   to: Date;
   cap: number;
@@ -402,7 +404,11 @@ export async function readLiveBuckets(opts: {
   );
   const typeFilter = type
     ? Prisma.sql`AND m."type" = ${type}::measurement_type`
-    : Prisma.empty;
+    : opts.excludeTypes && opts.excludeTypes.length > 0
+      ? Prisma.sql`AND m."type" NOT IN (${Prisma.join(
+          opts.excludeTypes.map((t) => Prisma.sql`${t}::measurement_type`),
+        )})`
+      : Prisma.empty;
   const sourceFilter = opts.sourceEq
     ? Prisma.sql`AND m."source" = ${opts.sourceEq}::measurement_source`
     : Prisma.empty;

@@ -18,8 +18,10 @@
  *
  * Free text is decrypted here for the caller that resolved the record and
  * nowhere else; a value that cannot be decrypted is `null` with a warning on
- * the request's event, never the ciphertext. Seizures: `./seizures-part.ts`.
+ * the request's event, never the ciphertext. Seizures: `./seizures-part.ts`;
+ * check-ups: `./checkups-part.ts`.
  */
+import { checkupsPart } from "@/lib/day/checkups-part";
 import { seizuresPart } from "@/lib/day/seizures-part";
 import { decryptFromBytes } from "@/lib/ai/coach/bytes-codec";
 import type {
@@ -28,6 +30,7 @@ import type {
   DaySectionKey,
 } from "@/lib/day/contract";
 import { prisma } from "@/lib/db";
+import type { MeasurementType } from "@/generated/prisma/enums";
 import { formatRecordedNumber } from "@/lib/format/recorded-number";
 import { SCREENER_INSTRUMENTS } from "@/lib/validations/mental-health";
 import { listTargetsBySource } from "@/lib/links/link-service";
@@ -45,7 +48,7 @@ import {
   dayKeyAsUtcMidnight,
 } from "@/lib/tz/date-only";
 import { daysBetweenDateKeys, shiftDateKey, userDayKey } from "@/lib/tz/format";
-import { CARE_WIRE_PATH, visitPath } from "@/lib/encounters/visit-links";
+import { visitPath } from "@/lib/encounters/visit-links";
 import {
   dayHref,
   labHref,
@@ -69,6 +72,8 @@ export interface DayFrame {
   dayEnd: Date;
   /** Whether document names may be shown beside a visit or a dose. */
   documentsReadable: boolean;
+  /** Kinds of measurement the grant does not open (`DayAccess`). */
+  hiddenTypes: readonly MeasurementType[];
 }
 
 export interface SectionPart {
@@ -708,36 +713,6 @@ async function labsPart(frame: DayFrame): Promise<SectionPart> {
             : (row.valueText ?? null),
         note: openText(row.noteEncrypted, "lab note"),
         href: labHref(row),
-      }),
-    ),
-  };
-}
-
-async function checkupsPart(frame: DayFrame): Promise<SectionPart> {
-  const rows = await prisma.measurementReminderEvent.findMany({
-    where: {
-      userId: frame.userId,
-      kind: "SATISFIED",
-      occurredAt: { gte: frame.dayStart, lt: frame.dayEnd },
-      reminder: { deletedAt: null, origin: "VORSORGE" },
-    },
-    select: {
-      id: true,
-      occurredAt: true,
-      reminder: { select: { id: true, label: true } },
-    },
-    orderBy: { occurredAt: "asc" },
-  });
-  return {
-    running: [],
-    events: rows.map((row) =>
-      event({
-        at: row.occurredAt.toISOString(),
-        kind: "checkup",
-        section: "checkups",
-        id: row.id,
-        title: row.reminder.label,
-        href: CARE_WIRE_PATH,
       }),
     ),
   };
