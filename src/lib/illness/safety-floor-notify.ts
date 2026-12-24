@@ -17,6 +17,7 @@
  * stubbornly-high reading repeatedly doesn't get spammed. Owner-scoped, never
  * throws (a notification failure must not break the measurement write).
  */
+import { PAGES } from "@/lib/links/pages";
 import { prisma } from "@/lib/db";
 import { getEvent } from "@/lib/logging/context";
 import { dispatchLocalisedNotification } from "@/lib/notifications/dispatch-localised";
@@ -134,7 +135,13 @@ export async function notifySafetyFloor(input: {
       managedFanoutEvent: "SAFETY_FLOOR_ALERT",
       urgent: true,
       // Tap target: the readings the alert is about.
-      metadata: { url: "/measurements" },
+      metadata: {
+        url: `${PAGES.measurements}?type=${
+          decision.kind === "BLOOD_PRESSURE"
+            ? "BLOOD_PRESSURE_SYS"
+            : "BLOOD_GLUCOSE"
+        }`,
+      },
     });
 
     getEvent()?.addMeta("safety_floor_notified", decision.reason);

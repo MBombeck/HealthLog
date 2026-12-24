@@ -31,6 +31,7 @@
  * `state` is stored as a free-form string column (not a Postgres enum)
  * so adding new sentinels in v1.5 doesn't require a migration.
  */
+import { integrationHref } from "@/lib/links/hrefs";
 import { prisma } from "@/lib/db";
 import { encrypt, decrypt } from "@/lib/crypto";
 import { auditLog } from "@/lib/auth/audit";
@@ -1428,11 +1429,10 @@ export async function dispatchAdminSystemAlert(input: {
       message: payload.message,
       metadata: {
         ...payload.metadata,
-        // Tap target: an admin whose own sync fails fixes it in their own
-        // integration settings; anyone else's fails jobs on System status.
+        // Tap target: their own connection's card, or System status.
         url:
           admin.id === input.subjectUserId
-            ? "/settings/integrations"
+            ? integrationHref(String(payload.metadata.integration ?? ""))
             : "/admin/system-status",
       },
     });

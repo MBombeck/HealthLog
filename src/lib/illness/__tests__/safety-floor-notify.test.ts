@@ -85,6 +85,7 @@ describe("notifySafetyFloor", () => {
     expect(opts.titleKey).toBe("safety.floor.bpHighTitle");
     expect(opts.messageKey).toBe("safety.floor.bpHighDoctor");
     expect(opts.params).toEqual({ systolic: 188, diastolic: 122 });
+    expect(opts.metadata.url).toBe("/measurements?type=BLOOD_PRESSURE_SYS");
   });
 
   it("uses the Emergency copy variant when symptom-coupled", async () => {
@@ -93,6 +94,7 @@ describe("notifySafetyFloor", () => {
     expect(opts.messageKey).toBe("safety.floor.glucoseLowSevereEmergency");
     expect(opts.titleKey).toBe("safety.floor.glucoseLowSevereTitle");
     expect(opts.params).toEqual({ value: 48, unit: "mg/dL", threshold: 54 });
+    expect(opts.metadata.url).toBe("/measurements?type=BLOOD_GLUCOSE");
   });
 
   it("converts the glucose value + threshold to the caller's display unit", async () => {
