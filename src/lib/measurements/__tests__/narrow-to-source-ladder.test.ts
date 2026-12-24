@@ -158,6 +158,7 @@ describe("narrowToSourceLadder", () => {
       measuredAt: at(`2026-07-01T0${hour}:00:00Z`),
       source: "APPLE_HEALTH" as const,
       deviceType,
+      ...writer,
     });
     // The tile ranks a day by source alone, so the later reading stands.
     expect(
