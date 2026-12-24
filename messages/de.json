@@ -8466,10 +8466,6 @@
       "autoDisabled": "Automatisch deaktivierte Kanäle",
       "loadError": "Die Zustellung konnte nicht geladen werden."
     },
-    "reminderLateMinutes": "Spät-Schwellenwert (Minuten)",
-    "reminderLateMinutesDescription": "Minuten nach Fenster-Ende bis der Badge von Gelb auf Orange wechselt.",
-    "reminderMissedMinutes": "Verpasst-Schwellenwert (Minuten)",
-    "reminderMissedMinutesDescription": "Minuten nach Fenster-Ende bis die Einnahme als verpasst gilt.",
     "notificationTestSend": "Test senden",
     "notificationTestSuccess": "Test-Notification wurde gesendet",
     "notificationTestFailed": "Test-Notification konnte nicht gesendet werden",

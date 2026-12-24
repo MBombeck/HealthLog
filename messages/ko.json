@@ -8441,10 +8441,6 @@
       "autoDisabled": "자동으로 꺼진 채널",
       "loadError": "전송 상태를 불러오지 못했습니다."
     },
-    "reminderLateMinutes": "지연 기준선 (분)",
-    "reminderLateMinutesDescription": "복용 시간대가 끝난 뒤 배지가 노랑에서 주황으로 바뀌기까지의 분이에요.",
-    "reminderMissedMinutes": "놓침 기준선 (분)",
-    "reminderMissedMinutesDescription": "복용 시간대가 끝난 뒤 복용을 놓친 것으로 보기까지의 분이에요.",
     "notificationTestSend": "테스트 발송",
     "notificationTestSuccess": "테스트 알림을 보냈어요",
     "notificationTestFailed": "테스트 알림을 보내지 못했어요",

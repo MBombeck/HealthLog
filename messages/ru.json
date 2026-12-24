@@ -8466,10 +8466,6 @@
       "autoDisabled": "Автоматически выключенные каналы",
       "loadError": "Не удалось загрузить состояние доставки."
     },
-    "reminderLateMinutes": "Порог опоздания (минуты)",
-    "reminderLateMinutesDescription": "Минуты после окончания окна до смены значка с жёлтого на оранжевый.",
-    "reminderMissedMinutes": "Порог непринятия (минуты)",
-    "reminderMissedMinutesDescription": "Минуты после окончания окна до того, как приём считается непринятым.",
     "notificationTestSend": "Отправить тест",
     "notificationTestSuccess": "Тестовое уведомление отправлено",
     "notificationTestFailed": "Не удалось отправить тестовое уведомление",

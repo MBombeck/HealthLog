@@ -8466,10 +8466,6 @@
       "autoDisabled": "已自动停用的渠道",
       "loadError": "无法加载投递健康状况。"
     },
-    "reminderLateMinutes": "迟服阈值（分钟）",
-    "reminderLateMinutesDescription": "时段结束后多少分钟，徽标由黄色变为橙色。",
-    "reminderMissedMinutes": "遗漏阈值（分钟）",
-    "reminderMissedMinutesDescription": "时段结束后多少分钟，该次服药视为遗漏。",
     "notificationTestSend": "发送测试",
     "notificationTestSuccess": "测试通知已发送",
     "notificationTestFailed": "无法发送测试通知",

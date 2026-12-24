@@ -93287,6 +93287,27 @@ components:
               - count
             additionalProperties: false
           description: Per-weekday means; an unlogged weekday carries a null mean.
+        weekdayExtremes:
+          anyOf:
+            - type: object
+              properties:
+                best:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                  description: 0 = Monday … 6 = Sunday.
+                worst:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                  description: 0 = Monday … 6 = Sunday.
+              required:
+                - best
+                - worst
+              additionalProperties: false
+            - type: "null"
+          description: "The weekdays with the highest and the lowest mean, among weekdays with at least three logged days. Null
+            while fewer than two qualify or all read the same: name no best day then."
         timeOfDay:
           type: object
           properties:
@@ -93855,6 +93876,7 @@ components:
         - distribution
         - dimensions
         - weekday
+        - weekdayExtremes
         - timeOfDay
         - stability
         - stabilityWindowDays
@@ -95596,12 +95618,14 @@ components:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
-          description: Minutes after the dose anchor at which an open dose tiers 'late' (operator-level singleton; default 120).
+          description: "Operator-level singleton, default 120. No server rule reads it: whether a dose is late comes from the
+            dose's own window and is served with the dose."
         missedMinutes:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
-          description: Minutes after the dose anchor at which an open dose tiers 'missed' (operator-level singleton; default 240).
+          description: "Operator-level singleton, default 240. No server rule reads it: whether a dose is missed comes from the
+            dose's own window and is served with the dose."
         lowStockRunwayDays:
           anyOf:
             - type: integer
@@ -111987,7 +112011,7 @@ components:
             - takenToday
           additionalProperties: false
           description: Today's dose tally from the shared projector — every today-window slot, and the ones with a `takenAt` that
-            were not skipped.
+            were not skipped. Zero on both sides while the Medications module is off.
         highlightInsight:
           type: "null"
           description: Reserved. The handler pins this to null unconditionally; no code path has ever populated it. Treat it as
@@ -112001,10 +112025,10 @@ components:
             sibling and the sync feed make, because refusing the whole aggregate would blank the dashboard over one
             disabled module.
         sleepRhythm:
-          description: The same server-authoritative sleep-debt + chronotype + average-per-night DTO `GET /api/sleep/rhythm`
+          description: "The same server-authoritative sleep-debt + chronotype + average-per-night DTO `GET /api/sleep/rhythm`
             returns, off the same canonical night reconstruction. Always present, with its own calm `partial` /
-            `learning` states — it is NOT gated by the sleep module here, so it can carry figures while the sleep metric
-            CARD is filtered out.
+            `learning` states. While the Sleep module is off it carries no figures: the answer of a record without
+            nights."
           $ref: "#/components/schemas/SleepRhythmResource"
         lastUpdated:
           type: string
@@ -115103,7 +115127,9 @@ components:
           items:
             type: string
           description: "The event categories this account is shown a switch for, in declaration order: the list a client renders
-            rows for. A category nothing sends is not listed, and `preferences` carries no stored row for it."
+            rows for. A category nothing sends is not listed. Since v1.51 neither is one of a module the account
+            switched off, unless the module is on for a managed profile the account is guardian of (its reminders reach
+            the guardian). `preferences` carries no stored row for it."
         eventDefaults:
           type: object
           propertyNames:

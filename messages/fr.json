@@ -8466,10 +8466,6 @@
       "autoDisabled": "Canaux désactivés automatiquement",
       "loadError": "L'état de la diffusion n'a pas pu être chargé."
     },
-    "reminderLateMinutes": "Seuil de retard (minutes)",
-    "reminderLateMinutesDescription": "Minutes après la fin de la fenêtre avant que le badge passe du jaune à l'orange.",
-    "reminderMissedMinutes": "Seuil d'oubli (minutes)",
-    "reminderMissedMinutesDescription": "Minutes après la fin de la fenêtre avant que la prise soit considérée comme manquée.",
     "notificationTestSend": "Envoyer un test",
     "notificationTestSuccess": "Notification de test envoyée",
     "notificationTestFailed": "Échec de l'envoi de la notification de test",

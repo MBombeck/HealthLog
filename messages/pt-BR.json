@@ -8466,10 +8466,6 @@
       "autoDisabled": "Canais desativados automaticamente",
       "loadError": "Não foi possível carregar o estado das entregas."
     },
-    "reminderLateMinutes": "Limite de atraso (minutos)",
-    "reminderLateMinutesDescription": "Minutos após o fim da janela até o selo mudar de amarelo para laranja.",
-    "reminderMissedMinutes": "Limite de perda (minutos)",
-    "reminderMissedMinutesDescription": "Minutos após o fim da janela até a tomada ser considerada perdida.",
     "notificationTestSend": "Enviar teste",
     "notificationTestSuccess": "Notificação de teste enviada",
     "notificationTestFailed": "Falha ao enviar a notificação de teste",

@@ -157,8 +157,6 @@ export interface AdminSettings {
   glitchtipLastFailureReason: string | null;
   /** How long a successful send stands for before the badge stops claiming it. */
   glitchtipDeliveryWindowHours: number;
-  reminderLateMinutes: number;
-  reminderMissedMinutes: number;
   // v1.4.25 — null means "fall back to Europe/Berlin in the resolver".
   defaultUserTimezone: string | null;
   // Document vault — the two admin-tunable limits (bytes on the wire; the
