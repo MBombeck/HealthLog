@@ -289,7 +289,7 @@ export function sanitiseMedicationImportFailure(error: unknown): string {
 }
 
 /** A finished job keeps its counts, not the list of doses it carried. */
-const WORKED_OFF = { entries: [] };
+export const WORKED_OFF = { entries: [] };
 
 function parsePayload(value: Prisma.JsonValue): MedicationImportPayload {
   if (
