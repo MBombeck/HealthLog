@@ -559,6 +559,7 @@ describe("<ClinicianView>", () => {
             antigenSlug: null,
             vaccineName: "Influenza",
             lotNumber: null,
+            lotExpiresOn: null,
             site: null,
             practitionerName: null,
             series: [],

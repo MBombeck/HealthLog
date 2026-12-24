@@ -366,6 +366,17 @@ async function main() {
     ),
   );
 
+  // ───── Folder sources (String, nullable) ─────
+  // Column: "serviceAccountKeyEncrypted" — a Google service account key. A
+  // server folder carries NULL and is skipped by `shouldRotate`.
+  results.push(
+    await rotateStringColumn(
+      "DocumentFolderSource",
+      "serviceAccountKeyEncrypted",
+      prisma.documentFolderSource,
+    ),
+  );
+
   // ───── Apple Wallet passes (String) ─────
   // A WALLET link's raw token, and a device's pass push token. CARD links
   // carry NULL and are skipped by `shouldRotate`.
@@ -746,6 +757,14 @@ async function main() {
   results.push(
     await rotateBytesColumn("MealEntry", "nameEncrypted", prisma.mealEntry),
   );
+  // Screen-time days: the per-app minutes. NULL (switch off) is skipped.
+  results.push(
+    await rotateBytesColumn(
+      "ScreenTimeDay",
+      "appsEncrypted",
+      prisma.screenTimeDay,
+    ),
+  );
   // Imaging exams (#1672): body part, facility, requesting doctor and
   // conclusion. NULL columns are skipped by the walk.
   for (const field of [
@@ -961,6 +980,16 @@ async function main() {
       environmentContext: prisma.environmentContext,
     } as unknown as CorpusClient),
   );
+  results.push(
+    await rotateRegistryColumn("EnvironmentHome", "locationEncrypted", {
+      environmentHome: prisma.environmentHome,
+    } as unknown as CorpusClient),
+  );
+  results.push(
+    await rotateRegistryColumn("EnvironmentHomeDay", "locationEncrypted", {
+      environmentHomeDay: prisma.environmentHomeDay,
+    } as unknown as CorpusClient),
+  );
 
   // ───── v1.43 Dawarich context (Bytes, binary2, batched) ─────
   // The sealed connection preferences on the user row and each stored day's
@@ -982,6 +1011,14 @@ async function main() {
   results.push(
     await rotateRegistryColumn("User", "insightsCachedTextEncrypted", {
       user: prisma.user,
+    } as unknown as CorpusClient),
+  );
+
+  // ───── SMART Health Card signing key (Bytes, binary2) ─────
+  // The instance's private key. NULL on a retired key; skipped.
+  results.push(
+    await rotateRegistryColumn("HealthCardSigningKey", "privateKeyEncrypted", {
+      healthCardSigningKey: prisma.healthCardSigningKey,
     } as unknown as CorpusClient),
   );
 

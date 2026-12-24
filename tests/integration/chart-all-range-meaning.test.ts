@@ -116,7 +116,7 @@ async function chartPoint(
       timestamp: dayKeyAsUtcMidnight(userDayKey(new Date(row.measuredAt), TZ)),
       values: { v: row.value },
     })),
-    { bucket },
+    { bucket, weekStart: 1 },
   ).points;
   const point = points.find(
     (p) => new Date(p.timestamp).toISOString().slice(0, 10) === period.from,

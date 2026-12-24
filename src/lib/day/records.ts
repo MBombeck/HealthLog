@@ -58,7 +58,7 @@ import {
   readWorkoutsAroundRange,
   WORKOUT_PICK_SELECT,
 } from "@/lib/workouts/canonical-read";
-import { labUnitText } from "@/lib/labs/dimensionless";
+import { labUnitDisplay } from "@/lib/labs/dimensionless";
 
 /** Everything a section reader needs about the day. */
 export interface DayFrame {
@@ -704,7 +704,7 @@ async function labsPart(frame: DayFrame): Promise<SectionPart> {
           row.value !== null
             ? // Every recorded digit, minus a converted reading's float noise.
               // eslint-disable-next-line healthlog/no-unlocalised-decimal -- the day contract's meta is wire text; the lab figure keeps the notation it was stored in
-              `${formatRecordedNumber(row.value, (v, digits) => v.toFixed(digits), row.sourceValue)} ${labUnitText(row.unit)}`.trim()
+              `${formatRecordedNumber(row.value, (v, digits) => v.toFixed(digits), row.sourceValue)} ${labUnitDisplay(row.unit)}`.trim()
             : (row.valueText ?? null),
         note: openText(row.noteEncrypted, "lab note"),
         href: labHref(row),
@@ -1039,8 +1039,8 @@ async function cyclePart(frame: DayFrame): Promise<SectionPart> {
 /* ─── environment, life events ────────────────────────────────────────────── */
 
 async function environmentPart(frame: DayFrame): Promise<SectionPart> {
-  // The travel period only; the day's weather row is a value the client
-  // reads from `/api/environment`. No place name leaves here: the label is
+  // The travel period only; the day's weather row is `weather` on the day
+  // (`readDayEnvironment`, read in `loadDay`). No place name leaves here: the label is
   // sealed with the coordinates, and a trip is "away" without it.
   const trips = await prisma.environmentTravelLocation.findMany({
     where: {

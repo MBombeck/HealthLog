@@ -11,6 +11,7 @@ import {
   type BucketInputPoint,
   type ChartBucketType,
 } from "./bucket-time-series";
+import type { IsoWeekday } from "@/lib/week-start";
 
 export type ComparisonShift = "lastMonth" | "lastYear";
 
@@ -32,7 +33,7 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
  * The prior period's values keyed by the timestamp of the visible point each
  * belongs under. Daily points match their shifted day. Weeks match the
  * shifted days folded into the same weeks, so a week is compared with the
- * mean of the shifted week and not with its Monday alone. Months match month
+ * mean of the shifted week and not with its first day alone. Months match month
  * by calendar: 30 or 365 days after the 1st is not always the 1st, and a
  * month-start row pushed by days fell into the month before its own.
  */
@@ -40,10 +41,11 @@ export function priorPeriodByPoint(
   rows: ReadonlyArray<BucketInputPoint & { timestamp: number }>,
   shift: ComparisonShift,
   bucket: ChartBucketType,
+  weekStart: IsoWeekday,
 ): Map<number, Record<string, number | undefined>> {
   if (bucket === "month") {
     return new Map(
-      bucketTimeSeries([...rows], { bucket }).points.map((point) => {
+      bucketTimeSeries([...rows], { bucket, weekStart }).points.map((point) => {
         const start = new Date(point.timestamp);
         return [
           Date.UTC(
@@ -63,7 +65,7 @@ export function priorPeriodByPoint(
   return new Map(
     (bucket === "day"
       ? shifted
-      : bucketTimeSeries(shifted, { bucket }).points
+      : bucketTimeSeries(shifted, { bucket, weekStart }).points
     ).map((row) => [row.timestamp, row.values]),
   );
 }

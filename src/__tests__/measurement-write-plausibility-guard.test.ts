@@ -61,6 +61,7 @@ const WRITERS: Record<string, Disposition> = {
   "lib/google-health/sync-core.ts": { kind: "gate" },
   "lib/nightscout/sync.ts": { kind: "gate" },
   "lib/oura/sync-heart-rate.ts": { kind: "gate" },
+  "lib/garmin/intraday.ts": { kind: "gate" },
   // The Health Connect write path, shared by the export import and the live
   // sync. Provider-fed, so it gates like the others: a refused reading is
   // tallied by type and edge on the log line, which is how a skip says what
@@ -89,6 +90,7 @@ const WRITERS: Record<string, Disposition> = {
     validatedIn: "lib/measurements/batch-ingest/prepare.ts",
   },
   "lib/mcp/writes.ts": { kind: "validator" },
+  "lib/sleep/rating.ts": { kind: "validator" },
   "lib/measurements/create-from-telegram.ts": { kind: "validator" },
   "lib/measurements/import-apple-health-export-writer.ts": {
     kind: "validator",

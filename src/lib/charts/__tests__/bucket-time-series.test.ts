@@ -34,7 +34,7 @@ describe("a point is its calendar day, whatever the reader's zone", () => {
         timestamp: day + hour * 3_600_000,
         values: { v: i },
       })),
-      { bucket: "week" },
+      { bucket: "week", weekStart: 1 },
     );
     expect(
       out.points.map((p) => new Date(p.timestamp).toISOString().slice(0, 10)),
@@ -46,7 +46,7 @@ describe("a point is its calendar day, whatever the reader's zone", () => {
   it("keeps the last of a month in its month", () => {
     const out = bucketTimeSeries(
       [{ timestamp: Date.UTC(2026, 10, 30, 12), values: { v: 1 } }],
-      { bucket: "month" },
+      { bucket: "month", weekStart: 1 },
     );
     expect(out.points[0].timestamp).toBe(Date.UTC(2026, 10, 1));
   });
@@ -59,18 +59,20 @@ describe("bucketTimeSeries()", () => {
     const points = [0, 1, 2, 30, 89].map((d) => dailyAt(start, d, 80 + d));
     const result = bucketTimeSeries(points, {
       bucket: allGrain(points),
+      weekStart: 1,
     });
     expect(result.bucket).toBe("day");
     expect(result.points).toHaveLength(5);
   });
 
-  it("rolls 91-730 days into ISO weekly buckets", () => {
+  it("rolls 91-730 days into weekly buckets", () => {
     // 200-day window with one observation per day → ~28 weekly buckets.
     const points = Array.from({ length: 200 }, (_, i) =>
       dailyAt(start, i, 80 + (i % 5)),
     );
     const result = bucketTimeSeries(points, {
       bucket: allGrain(points),
+      weekStart: 1,
     });
     expect(result.bucket).toBe("week");
     // 200 / 7 ≈ 28.5 — first/last weeks may be partial → 29 distinct keys.
@@ -89,6 +91,7 @@ describe("bucketTimeSeries()", () => {
     );
     const result = bucketTimeSeries(points, {
       bucket: allGrain(points),
+      weekStart: 1,
     });
     expect(result.bucket).toBe("month");
     // ~26 calendar months
@@ -109,6 +112,7 @@ describe("bucketTimeSeries()", () => {
     ];
     const result = bucketTimeSeries(points, {
       bucket: "week",
+      weekStart: 1,
     });
     expect(result.points).toHaveLength(2);
     expect(result.points.map((p) => p.values.weight)).toEqual([80, 90]);
@@ -122,6 +126,7 @@ describe("bucketTimeSeries()", () => {
     ];
     const result = bucketTimeSeries(points, {
       bucket: "week",
+      weekStart: 1,
     });
     expect(result.points).toHaveLength(1);
     const point = result.points[0];
@@ -135,8 +140,34 @@ describe("bucketTimeSeries()", () => {
     const points = [0, 1, 2].map((d) => dailyAt(start, d, 80));
     const result = bucketTimeSeries(points, {
       bucket: "month",
+      weekStart: 1,
     });
     expect(result.bucket).toBe("month");
     expect(result.points).toHaveLength(1);
+  });
+});
+
+describe("bucketTimeSeries() week start", () => {
+  // Saturday 4, Sunday 5 and Monday 6 January 2025, noon UTC.
+  const days = ["2025-01-04", "2025-01-05", "2025-01-06"].map((day, i) => ({
+    timestamp: new Date(`${day}T12:00:00Z`),
+    values: { v: i + 1 },
+  }));
+  const starts = (weekStart: 1 | 6 | 7) =>
+    bucketTimeSeries(days, {
+      bucket: "week",
+      weekStart,
+    }).points.map((p) => new Date(p.timestamp).toISOString().slice(0, 10));
+
+  it("cuts Monday weeks", () => {
+    expect(starts(1)).toEqual(["2024-12-30", "2025-01-06"]);
+  });
+
+  it("cuts Sunday weeks", () => {
+    expect(starts(7)).toEqual(["2024-12-29", "2025-01-05"]);
+  });
+
+  it("cuts Saturday weeks", () => {
+    expect(starts(6)).toEqual(["2025-01-04"]);
   });
 });

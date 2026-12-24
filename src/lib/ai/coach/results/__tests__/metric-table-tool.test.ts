@@ -39,11 +39,11 @@ import {
   TABLE_SUMMARY_MAX_VALUES,
   defaultGranularity,
   effectiveGranularity,
-  periodKeys,
   readMetricTable,
   resolveTableRange,
   summariseTable,
 } from "../metric-table-tool";
+import { periodKeys } from "../period-keys";
 
 const TZ = "Pacific/Auckland";
 // 08:00 on 27 September in Auckland, still the 26th in UTC.
@@ -134,17 +134,17 @@ describe("resolveTableRange", () => {
 
 describe("periodKeys", () => {
   it("lists every day, every Monday, every month of the range", () => {
-    expect(periodKeys("2026-09-21", "2026-09-23", "day")).toEqual([
+    expect(periodKeys("2026-09-21", "2026-09-23", "day", 1)).toEqual([
       "2026-09-21",
       "2026-09-22",
       "2026-09-23",
     ]);
-    expect(periodKeys("2026-09-20", "2026-09-29", "week")).toEqual([
+    expect(periodKeys("2026-09-20", "2026-09-29", "week", 1)).toEqual([
       "2026-09-14",
       "2026-09-21",
       "2026-09-28",
     ]);
-    expect(periodKeys("2026-08-30", "2026-10-01", "month")).toEqual([
+    expect(periodKeys("2026-08-30", "2026-10-01", "month", 1)).toEqual([
       "2026-08",
       "2026-09",
       "2026-10",
@@ -225,7 +225,7 @@ describe("readMetricTable", () => {
         timestamp: dayKeyAsUtcMidnight(userDayKey(new Date(r.measuredAt), TZ)),
         values: { PULSE: r.value },
       })),
-      { bucket: "week" },
+      { bucket: "week", weekStart: 1 },
     );
     const byWeek = new Map(
       table!.rows.map((row) => [row[0] as string, row[1]]),

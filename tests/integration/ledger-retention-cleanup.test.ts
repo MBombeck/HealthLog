@@ -6,7 +6,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { cleanupOldCoachMessages } from "@/lib/jobs/coach-message-cleanup";
+import { askLaterKey } from "@/lib/daily/ask-intents";
 import {
+  sleepAskShownKey,
+  sleepRatingAskKey,
+} from "@/lib/daily/sleep-rating-ask";
+import {
+  ASK_DAY_ROW_RETENTION_DAYS,
   cleanupRetainedLedgers,
   COACH_USAGE_RETENTION_DAYS,
   TELEGRAM_REMINDER_MESSAGE_RETENTION_DAYS,
@@ -91,6 +97,49 @@ describe("ledger retention", () => {
     expect(result.drained).toBe(true);
     const left = await prisma.coachUsage.findMany({ select: { id: true } });
     expect(left).toEqual([{ id: "recent" }]);
+  });
+
+  it("removes the asks' day rows past their window and keeps every other dismissal", async () => {
+    const user = await prisma.user.create({ data: { username: "asks" } });
+    const old = daysAgo(ASK_DAY_ROW_RETENTION_DAYS + 1);
+    const recent = daysAgo(ASK_DAY_ROW_RETENTION_DAYS - 1);
+    const later = askLaterKey("2026-10-01", sleepRatingAskKey("2026-10-01"));
+    await prisma.dismissedPriorityItem.createMany({
+      data: [
+        {
+          userId: user.id,
+          itemKey: sleepAskShownKey("2026-10-01"),
+          dismissedAt: old,
+        },
+        { userId: user.id, itemKey: later, dismissedAt: old },
+        {
+          userId: user.id,
+          itemKey: sleepAskShownKey("2026-11-08"),
+          dismissedAt: recent,
+        },
+        // A dismissal for good, and a key that only resembles the prefix.
+        { userId: user.id, itemKey: "emergency_wallet", dismissedAt: old },
+        {
+          userId: user.id,
+          itemKey: "sleepXrating.shown:2026-10-01",
+          dismissedAt: old,
+        },
+      ],
+    });
+
+    const result = await cleanupRetainedLedgers(prisma, NOW);
+
+    expect(result.deleted.ask_day_rows).toBe(2);
+    const left = await prisma.dismissedPriorityItem.findMany({
+      select: { itemKey: true },
+    });
+    expect(left.map((row) => row.itemKey).sort()).toEqual(
+      [
+        "emergency_wallet",
+        sleepAskShownKey("2026-11-08"),
+        "sleepXrating.shown:2026-10-01",
+      ].sort(),
+    );
   });
 
   it("drains a backlog larger than one batch and says when it stopped at the cap", async () => {

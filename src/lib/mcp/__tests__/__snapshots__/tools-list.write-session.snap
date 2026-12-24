@@ -131,6 +131,9 @@
             "lean_body_mass",
             "bone_mass",
             "total_body_water",
+            "extracellular_water",
+            "intracellular_water",
+            "nerve_response_score",
             "bmi",
             "visceral_fat",
             "glucose",
@@ -144,6 +147,8 @@
             "audio_event",
             "daylight",
             "skin_temp",
+            "screen_time",
+            "screen_time_evening",
             "workouts"
           ]
         },
@@ -594,7 +599,9 @@
                   "PAPERLESS",
                   "PAPRA",
                   "OTHER",
-                  "REPORT_SCHEDULE"
+                  "REPORT_SCHEDULE",
+                  "GOOGLE_DRIVE",
+                  "SERVER_FOLDER"
                 ]
               },
               "sourceId": {
@@ -1508,7 +1515,7 @@
   {
     "name": "get_sleep",
     "title": "Get sleep",
-    "description": "Fetch the user's sleep: per-night asleep + stage minutes plus the sleep-rhythm summary (sleep debt + chronotype). Returns { present: false } when no sleep is tracked.",
+    "description": "Fetch the user's sleep: per-night asleep + stage minutes, the user's own rating of each night (ownRating, 1 very poor to 5 very good, felt not measured) with its summary, plus the sleep-rhythm summary (sleep debt + chronotype). Returns { present: false } when no sleep is tracked.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2277,7 +2284,8 @@
               "type": "object",
               "properties": {
                 "hotNights": {
-                  "type": "number"
+                  "type": "number",
+                  "description": "Nights at or above 20 °C that were also warm for the place: above the 90th percentile of the nights there in the same season (the date ±15 days) of the two years before, else of its nights below 20 °C in the past year; none while fewer than 14 nights can compare."
                 },
                 "veryPoorAirDays": {
                   "type": "number"
@@ -3097,7 +3105,9 @@
                         "PAPERLESS",
                         "PAPRA",
                         "OTHER",
-                        "REPORT_SCHEDULE"
+                        "REPORT_SCHEDULE",
+                        "GOOGLE_DRIVE",
+                        "SERVER_FOLDER"
                       ]
                     },
                     "sourceId": {
@@ -3380,7 +3390,7 @@
   {
     "name": "get_nutrients",
     "title": "Get nutrient intake",
-    "description": "Fetch the user's nutrient intake — water, caffeine, the tracked vitamins and minerals (sodium and potassium included), dietary energy in kcal, the macronutrients (protein, carbohydrates, fat and its saturated, monounsaturated and polyunsaturated parts, sugar, fiber) in g, cholesterol in mg, and alcohol in g of ethanol — as day totals across sources. Apple Health, Health Connect and a food-tracker bridge each report the whole day, so only the largest of them counts; a manual water entry and taken supplements add on top. Omit `nutrient` for a presence overview across every logged code (latest logged day, latest day's total, days with data). Pass a catalog code, or the nutrient's display name in any language HealthLog ships (e.g. 'water', 'magnesium', 'vitamin_d', 'Magnésium', 'Żelazo'), for that nutrient's per-day series over a trailing window (`windowDays`), plus its dietary reference (with the authority that set it: EFSA, or IOM for protein and carbohydrates) resolved against the user's own profile sex — omitted, never guessed, when sex is not on file or the nutrient has none — and the target the user set for it, if any. The per-day series lists only days with logged data: a day missing from `days` was not logged, not zero intake, so leave it out of any average or total rather than counting it as 0. A day that is present with amount 0 was logged as zero. Gated on the opt-in `nutrients` module. Returns { present: false, reason: \"module_disabled\" } when the module is off, or { present: false } when nothing matches.",
+    "description": "Fetch the user's nutrient intake — water, caffeine, the tracked vitamins and minerals (sodium and potassium included), dietary energy in kcal, the macronutrients (protein, carbohydrates, fat and its saturated, monounsaturated and polyunsaturated parts, sugar, fiber) in g, cholesterol in mg, and alcohol in g of ethanol — as day totals across sources. Apple Health, Health Connect and a food-tracker bridge each report the whole day, so only the largest of them counts; a manual water entry and taken supplements add on top. Omit `nutrient` for a presence overview across every logged code (latest logged day, latest day's total, days with data). Pass a catalog code, or the nutrient's display name in any language HealthLog ships (e.g. 'water', 'magnesium', 'vitamin_d', 'Magnésium', 'Żelazo'), for that nutrient's per-day series over a trailing window (`windowDays`), plus its dietary reference (with the authority that set it: EFSA, or IOM for protein and carbohydrates) resolved against the user's own profile sex — omitted, never guessed, when sex is not on file or the nutrient has none — and the target the user set for it, if any. The per-day series lists only days with logged data: a day missing from `days` was not logged, not zero intake, so leave it out of any average or total rather than counting it as 0. A day that is present with amount 0 was logged as zero. Both modes carry `summary` per nutrient, computed by HealthLog over the window's finished days (today excluded): `mean` per logged day, `loggedDays`, `coverageDays`, `percent` of `effectiveTarget` (the user's own target, else the reference; null under seven logged days or for a limit), `daysAboveLimit` and `daysAboveUpperLimit`. Quote these rather than averaging the series yourself. The overview also carries `energyShares`: percent of energy from carbohydrates, fat, protein and alcohol, and protein per kg of the latest weight. Gated on the opt-in `nutrients` module. Returns { present: false, reason: \"module_disabled\" } when the module is off, or { present: false } when nothing matches.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3391,10 +3401,10 @@
           "maxLength": 40
         },
         "days": {
-          "description": "Trailing window in days. Overview mode (no `nutrient`) defaults to 14, capped at 365. Per-nutrient mode defaults to 30, capped at 90.",
+          "description": "Trailing window in days. Overview mode (no `nutrient`) defaults to 14, capped at 3650 (the whole record). Per-nutrient mode defaults to 30, capped at 90.",
           "type": "integer",
           "minimum": 1,
-          "maximum": 365
+          "maximum": 3650
         }
       }
     },
@@ -3432,6 +3442,104 @@
               },
               "daysWithData": {
                 "type": "number"
+              },
+              "summary": {
+                "type": "object",
+                "properties": {
+                  "mean": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "loggedDays": {
+                    "type": "number"
+                  },
+                  "coverageDays": {
+                    "type": "number"
+                  },
+                  "percent": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "percentOf": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "personal",
+                          "reference"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "daysAboveLimit": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "daysAboveUpperLimit": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "daysWithIntake": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "mean",
+                  "loggedDays",
+                  "coverageDays",
+                  "percent",
+                  "percentOf",
+                  "daysAboveLimit",
+                  "daysAboveUpperLimit",
+                  "daysWithIntake"
+                ],
+                "additionalProperties": false
+              },
+              "effectiveTarget": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "number"
+                      },
+                      "origin": {
+                        "type": "string",
+                        "enum": [
+                          "personal",
+                          "reference"
+                        ]
+                      },
+                      "direction": {
+                        "type": "string",
+                        "enum": [
+                          "target",
+                          "limit"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "origin",
+                      "direction"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -3444,6 +3552,51 @@
             ],
             "additionalProperties": false
           }
+        },
+        "energyShares": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "days": {
+                  "type": "number"
+                },
+                "carbohydrates": {
+                  "type": "number"
+                },
+                "fat": {
+                  "type": "number"
+                },
+                "protein": {
+                  "type": "number"
+                },
+                "alcohol": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "proteinPerKg": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "days",
+                "carbohydrates",
+                "fat",
+                "protein",
+                "alcohol",
+                "proteinPerKg"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "nutrient": {
           "type": "string"
@@ -3472,6 +3625,104 @@
             ],
             "additionalProperties": false
           }
+        },
+        "summary": {
+          "type": "object",
+          "properties": {
+            "mean": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "loggedDays": {
+              "type": "number"
+            },
+            "coverageDays": {
+              "type": "number"
+            },
+            "percent": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "percentOf": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "personal",
+                    "reference"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "daysAboveLimit": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "daysAboveUpperLimit": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "daysWithIntake": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "mean",
+            "loggedDays",
+            "coverageDays",
+            "percent",
+            "percentOf",
+            "daysAboveLimit",
+            "daysAboveUpperLimit",
+            "daysWithIntake"
+          ],
+          "additionalProperties": false
+        },
+        "effectiveTarget": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number"
+                },
+                "origin": {
+                  "type": "string",
+                  "enum": [
+                    "personal",
+                    "reference"
+                  ]
+                },
+                "direction": {
+                  "type": "string",
+                  "enum": [
+                    "target",
+                    "limit"
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "origin",
+                "direction"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "reference": {
           "anyOf": [
@@ -4185,7 +4436,7 @@
   {
     "name": "fetch",
     "title": "Fetch one health record",
-    "description": "Hydrate a single record returned by `search`, by its id (e.g. `metric:weight`, `med:<id>`, `lab:LDL`, `labresult:<id>`, `visit:<id>`, `condition:<id>`, `document:<id>`, `vaccination:<id>`). Returns { id, title, text, url, metadata } where `text` is a server-authoritative, plain-text prose summary suitable for citation and `url` deep-links to the specific record in HealthLog. A visit, condition, document, vaccination, lab or medication carries its key fields and its directly linked records (metadata.links, each with an id `fetch` accepts, a label and a date, at most 25 with metadata.linksTruncated, and \"Linked records: none.\" in the text when there are none); a linked document imported from Paperless-ngx or Papra also names its sourceSystem and sourceId (never an address), and a document is listed only while the Documents module is on. A lab (`lab:<analyte>`) answers with its latest reading (metadata.readingId names it) and lists that reading's links (the report it was read from, the visits it is filed against); a lab result (`labresult:<id>`, the id a reading carries in get_labs and the id every link to a lab result uses) answers with that one reading, its value or text result, unit, reference range, in-range/below/above status and date, and that reading's own links; a medication its conditions, documents and visits; a document also lists the lab results read from it and the medications filed against it; a document returns its metadata and at most a bounded excerpt of its own indexed text (the words of the stored document), never the file; a document held back from AI reading returns no excerpt and metadata.reason \"ai_read_deferred\". Fields that were never recorded are null. Returns a not-found message when the id does not resolve, and metadata.reason \"module_disabled\" when the record's module is switched off.",
+    "description": "Hydrate a single record returned by `search`, by its id (e.g. `metric:weight`, `med:<id>`, `lab:LDL`, `labresult:<id>`, `visit:<id>`, `condition:<id>`, `document:<id>`, `vaccination:<id>`). Returns { id, title, text, url, metadata } where `text` is a server-authoritative, plain-text prose summary suitable for citation and `url` deep-links to the specific record in HealthLog. A visit, condition, document, vaccination, lab or medication carries its key fields and its directly linked records (metadata.links, each with an id `fetch` accepts, a label and a date, at most 25 with metadata.linksTruncated, and \"Linked records: none.\" in the text when there are none); a linked document imported from Paperless-ngx or Papra also names its sourceSystem and sourceId (never an address), and a document is listed only while the Documents module is on. A lab (`lab:<analyte>`) answers with its latest reading (metadata.readingId names it) and lists that reading's links (the report it was read from, the visits it is filed against); a lab result (`labresult:<id>`, the id a reading carries in get_labs and the id every link to a lab result uses) answers with that one reading, its value or text result, unit, reference range, in-range/below/above status and date, and that reading's own links; a medication its conditions, documents and visits; a condition also names the treatment series given for it (metadata.treatmentSeries, each with its title and first day); a document also lists the lab results read from it and the medications filed against it; a document returns its metadata and at most a bounded excerpt of its own indexed text (the words of the stored document), never the file; a document held back from AI reading returns no excerpt and metadata.reason \"ai_read_deferred\". Fields that were never recorded are null. Returns a not-found message when the id does not resolve, and metadata.reason \"module_disabled\" when the record's module is switched off.",
     "inputSchema": {
       "type": "object",
       "properties": {

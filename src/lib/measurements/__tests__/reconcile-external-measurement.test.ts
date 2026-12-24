@@ -4,10 +4,8 @@ import type { Prisma } from "@/generated/prisma/client";
 import { eventStorage } from "@/lib/logging/context";
 import { WideEventBuilder } from "@/lib/logging/event-builder";
 import { RANGE_REJECTED_META_KEY } from "../plausibility-gate";
-import {
-  reconcileExternalMeasurement,
-  type ExternalMeasurementWrite,
-} from "../reconcile-external-measurement";
+import { reconcileExternalMeasurement } from "../reconcile-external-measurement";
+import { type ExternalMeasurementWrite } from "../reconcile-contract";
 import { verdictChangedRows } from "../reconcile-rules";
 
 function desired(
@@ -543,6 +541,28 @@ describe("reconcileExternalMeasurement — plausibility gate", () => {
         });
         expect(verdictChangedRows(verdict)).toBe(true);
         expect(measurement.update).toHaveBeenCalledTimes(1);
+      }
+    });
+
+    it("never revives a row the person deleted, re-scored or not", async () => {
+      const at = new Date("2026-07-21T00:00:00.000Z");
+      for (const change of [{}, { value: 99 }]) {
+        const { tx, measurement } = transaction([
+          row({ ...held(), deletedAt: at, deletedByPersonAt: at }),
+        ]);
+
+        const verdict = await reconcileExternalMeasurement(
+          tx,
+          desired(change),
+          { exactExternalMatch: "update" },
+        );
+
+        expect(verdict).toMatchObject({
+          status: "duplicate",
+          tombstoned: true,
+        });
+        expect(verdictChangedRows(verdict)).toBe(false);
+        expect(measurement.update).not.toHaveBeenCalled();
       }
     });
 

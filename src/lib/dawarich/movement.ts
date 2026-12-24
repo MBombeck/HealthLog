@@ -28,32 +28,28 @@ export function distanceInUnit(
 /**
  * The movement block for one day, `undefined` when the record has no Dawarich
  * connection (the field is then left off), null when it has one but no values
- * for the day.
+ * for the day. The account row comes from the caller, which reads it once for
+ * the whole environment section.
  */
 export async function readDayMovement(
   userId: string,
   day: string,
+  user: { dawarichUrlEncrypted: unknown; unitPreference: string | null },
 ): Promise<DayMovement | null | undefined> {
-  const [user, row] = await Promise.all([
-    prisma.user.findUnique({
-      where: { id: userId },
-      select: { dawarichUrlEncrypted: true, unitPreference: true },
-    }),
-    prisma.dawarichDay.findUnique({
-      where: { userId_date: { userId, date: day } },
-      select: {
-        totalDistanceM: true,
-        drivingDistanceM: true,
-        trainDistanceM: true,
-        placesVisited: true,
-        awayFromHomeMinutes: true,
-        countryCodeEncrypted: true,
-        isTravelDay: true,
-        fetchedAt: true,
-      },
-    }),
-  ]);
-  if (!user?.dawarichUrlEncrypted) return undefined;
+  if (!user.dawarichUrlEncrypted) return undefined;
+  const row = await prisma.dawarichDay.findUnique({
+    where: { userId_date: { userId, date: day } },
+    select: {
+      totalDistanceM: true,
+      drivingDistanceM: true,
+      trainDistanceM: true,
+      placesVisited: true,
+      awayFromHomeMinutes: true,
+      countryCodeEncrypted: true,
+      isTravelDay: true,
+      fetchedAt: true,
+    },
+  });
   if (!row) return null;
   const unit = user.unitPreference === "imperial" ? "mi" : "km";
   return {

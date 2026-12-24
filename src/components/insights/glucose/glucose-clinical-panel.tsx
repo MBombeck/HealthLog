@@ -139,18 +139,10 @@ export function GlucoseClinicalPanel() {
   return (
     <Card data-slot="glucose-clinical-panel" data-state="asserted">
       <CardHeader>
-        <div className="flex flex-col gap-0.5">
-          <TileHeader
-            icon={Droplet}
-            title={t("insights.bloodGlucose.clinical.title")}
-          />
-          <span className="text-muted-foreground text-xs">
-            {t("insights.bloodGlucose.clinical.subtitle", {
-              days: Math.max(1, Math.round(clinical.actualSpanDays)),
-              count: clinical.readingCount,
-            })}
-          </span>
-        </div>
+        <TileHeader
+          icon={Droplet}
+          title={t("insights.bloodGlucose.clinical.title")}
+        />
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Time in range */}
@@ -214,15 +206,16 @@ export function GlucoseClinicalPanel() {
                 <span className="text-foreground text-lg font-semibold tabular-nums">
                   {fmt.percent(cv.cv / 100)}
                 </span>
-                <Badge
-                  variant={cv.unstable ? "destructive" : "secondary"}
-                  data-slot="glucose-cv-badge"
-                  data-unstable={cv.unstable}
-                >
-                  {cv.unstable
-                    ? t("insights.bloodGlucose.clinical.cv.unstable")
-                    : t("insights.bloodGlucose.clinical.cv.steady")}
-                </Badge>
+                {/* A chip for the deviation only: steady needs no word. */}
+                {cv.unstable ? (
+                  <Badge
+                    variant="destructive"
+                    data-slot="glucose-cv-badge"
+                    data-unstable={cv.unstable}
+                  >
+                    {t("insights.bloodGlucose.clinical.cv.unstable")}
+                  </Badge>
+                ) : null}
               </div>
             </div>
           ) : null}

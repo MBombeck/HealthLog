@@ -19,7 +19,7 @@ import type {
   MeasurementReconciliationOptions,
   MeasurementReconciliationVerdict,
   ReconciledMeasurementRow,
-} from "@/lib/measurements/reconcile-external-measurement";
+} from "@/lib/measurements/reconcile-contract";
 
 /** The exact-match rule for one entry: a batch may mix re-scores and samples. */
 export function exactMatchFor(
@@ -280,7 +280,7 @@ export function verdictChangedRows(
   verdict: MeasurementReconciliationVerdict,
 ): verdict is Exclude<
   MeasurementReconciliationVerdict,
-  { status: "failed" | "rejected_range" }
+  { status: "failed" | "rejected_range" | "excluded" }
 > {
   switch (verdict.status) {
     case "inserted":

@@ -53,8 +53,9 @@ function row(
     value,
     source,
     deviceType,
-    sleepStage,
     ingestTokenId: null,
+    externalId: null,
+    sleepStage,
   };
 }
 
@@ -233,6 +234,7 @@ describe("fetchMeasurementWindowSeries — desc+cap+resort (v1.30.3 QA F1/F2/F3)
       "u1",
       since,
       ["PULSE"],
+      "UTC",
     );
 
     expect(measurementsCapped).toBe(true);
@@ -240,7 +242,14 @@ describe("fetchMeasurementWindowSeries — desc+cap+resort (v1.30.3 QA F1/F2/F3)
       expect.objectContaining({ orderBy: { measuredAt: "desc" }, take: CAP }),
     );
     const pulseRows = byType.get("PULSE")!;
-    expect(pulseRows).toHaveLength(CAP);
+    // The cap cut the oldest day short, and it is left out whole.
+    const oldestKept = rowsDesc[CAP - 1].measuredAt.toISOString().slice(0, 10);
+    expect(pulseRows).toHaveLength(
+      rowsDesc.filter(
+        (r) => r.measuredAt.toISOString().slice(0, 10) !== oldestKept,
+      ).length,
+    );
+    expect(pulseRows[0].at.toISOString().slice(0, 10) > oldestKept).toBe(true);
     // Resorted ASCENDING before being handed to callers — the oldest row
     // in the (capped, most-recent) window comes first.
     for (let i = 1; i < pulseRows.length; i++) {
@@ -269,8 +278,45 @@ describe("fetchMeasurementWindowSeries — desc+cap+resort (v1.30.3 QA F1/F2/F3)
       "u1",
       new Date(),
       ["PULSE"],
+      "UTC",
     );
     expect(measurementsCapped).toBe(false);
+  });
+
+  it("drops the cut-off oldest local day of a capped type only, in the person's zone", async () => {
+    const CAP = 20000;
+    // A capped pulse stream that ends 30 minutes into a Berlin day (23:30
+    // UTC), and one sparse weight reading on that same day.
+    const end = new Date("2026-03-10T12:00:00.000Z");
+    const pulse = Array.from({ length: CAP }, (_, i) => ({
+      type: "PULSE",
+      value: 60,
+      measuredAt: new Date(end.getTime() - i * 60_000),
+      source: "APPLE_HEALTH",
+      deviceType: null,
+      sleepStage: null,
+    }));
+    const oldestPulse = pulse[CAP - 1].measuredAt;
+    const weight = {
+      type: "WEIGHT",
+      value: 80,
+      measuredAt: oldestPulse,
+      source: "MANUAL",
+      deviceType: null,
+      sleepStage: null,
+    };
+    measurementFindMany.mockResolvedValue([...pulse, weight]);
+    const { byType } = await fetchMeasurementWindowSeries(
+      "u1",
+      new Date("2026-01-01T00:00:00.000Z"),
+      ["PULSE", "WEIGHT"],
+      "Europe/Berlin",
+    );
+    const berlinDay = (d: Date) =>
+      d.toLocaleDateString("en-CA", { timeZone: "Europe/Berlin" });
+    const pulseDays = new Set(byType.get("PULSE")!.map((r) => berlinDay(r.at)));
+    expect(pulseDays.has(berlinDay(oldestPulse))).toBe(false);
+    expect(byType.get("WEIGHT")).toHaveLength(1);
   });
 });
 

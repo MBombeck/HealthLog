@@ -150,6 +150,7 @@ describe("a Guardian captures against the managed profile's own record", () => {
       occurredAt: daysAgo(30).toISOString(),
       antigenSlug: "tetanus",
       lotNumber: "CHILD-LOT-1",
+      lotExpiresOn: "2027-06-30",
     });
     expect(created.status, JSON.stringify(await created.clone().json())).toBe(
       201,
@@ -162,6 +163,7 @@ describe("a Guardian captures against the managed profile's own record", () => {
       where: { id: doseId },
     });
     expect(stored.userId).toBe(profile.id);
+    expect(stored.lotExpiresOn?.toISOString().slice(0, 10)).toBe("2027-06-30");
     // And not to the Guardian's own account — the resolution is real, not a
     // fallback to the caller.
     expect(
@@ -172,9 +174,12 @@ describe("a Guardian captures against the managed profile's own record", () => {
     const list = await getList();
     expect(list.status).toBe(200);
     const rows = (
-      (await list.json()) as { data: { vaccinations: { id: string }[] } }
+      (await list.json()) as {
+        data: { vaccinations: { id: string; lotExpiresOn: string | null }[] };
+      }
     ).data.vaccinations;
     expect(rows.map((r) => r.id)).toContain(doseId);
+    expect(rows.find((r) => r.id === doseId)?.lotExpiresOn).toBe("2027-06-30");
   });
 });
 

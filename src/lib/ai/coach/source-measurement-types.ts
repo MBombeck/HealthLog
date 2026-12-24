@@ -16,6 +16,7 @@
  */
 import type { MeasurementType } from "@/generated/prisma/client";
 import type { CoachScopeSource } from "@/lib/ai/coach/types";
+import { HRV_MEASURES } from "@/lib/measurements/hrv-measure";
 
 export const COACH_SOURCE_MEASUREMENT_TYPES: Readonly<
   Record<CoachScopeSource, readonly MeasurementType[]>
@@ -32,7 +33,7 @@ export const COACH_SOURCE_MEASUREMENT_TYPES: Readonly<
   // resolving SDNN alone here made a ring/strap-only user's Coach context
   // + the `get_metric_series`/rich-read MCP paths report a false
   // `{present:false}` for HRV even though the app charts it.
-  hrv: ["HEART_RATE_VARIABILITY", "HRV_RMSSD"],
+  hrv: HRV_MEASURES,
   sleep: ["SLEEP_DURATION"],
   resting_hr: ["RESTING_HEART_RATE"],
   steps: ["ACTIVITY_STEPS"],
@@ -55,6 +56,9 @@ export const COACH_SOURCE_MEASUREMENT_TYPES: Readonly<
   lean_body_mass: ["LEAN_BODY_MASS"],
   bone_mass: ["BONE_MASS"],
   total_body_water: ["TOTAL_BODY_WATER"],
+  extracellular_water: ["EXTRACELLULAR_WATER"],
+  intracellular_water: ["INTRACELLULAR_WATER"],
+  nerve_response_score: ["NERVE_RESPONSE_SCORE"],
   bmi: ["BODY_MASS_INDEX"],
   visceral_fat: ["VISCERAL_FAT"],
   // ── metabolic — built via the dedicated glucose branch ──
@@ -71,6 +75,8 @@ export const COACH_SOURCE_MEASUREMENT_TYPES: Readonly<
   audio_event: ["AUDIO_EXPOSURE_EVENT"],
   daylight: ["TIME_IN_DAYLIGHT"],
   skin_temp: ["SKIN_TEMPERATURE"],
+  screen_time: ["SCREEN_TIME"],
+  screen_time_evening: ["SCREEN_TIME_EVENING"],
   // ── workouts — read from the Workout model, not Measurement ──
   workouts: [],
 };

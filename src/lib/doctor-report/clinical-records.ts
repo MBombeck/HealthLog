@@ -273,7 +273,10 @@ export async function loadTreatmentSeriesReport(
       endedOn: true,
       prescriber: { select: { name: true } },
       performer: { select: { name: true } },
-      episode: { select: { label: true, deletedAt: true } },
+      conditionLinks: {
+        orderBy: { createdAt: "asc" },
+        select: { episode: { select: { label: true, deletedAt: true } } },
+      },
     },
   });
   if (rows.length === 0) return null;
@@ -324,10 +327,9 @@ export async function loadTreatmentSeriesReport(
         prescriberName: row.prescriber?.name ?? null,
         performerName: row.performer?.name ?? null,
         // A condition the person deleted is not named in a clinical document.
-        conditionLabel:
-          row.episode && row.episode.deletedAt === null
-            ? row.episode.label
-            : null,
+        conditionLabels: row.conditionLinks
+          .filter((link) => link.episode.deletedAt === null)
+          .map((link) => link.episode.label),
       },
     ];
   });
@@ -408,6 +410,7 @@ export async function loadImmunizations(
       antigenSlug: true,
       vaccineName: true,
       lotNumber: true,
+      lotExpiresOn: true,
       seriesDoses: true,
       doseNumber: true,
       site: true,
@@ -439,6 +442,7 @@ export async function loadImmunizations(
     vaccineName:
       row.vaccineName ?? resolveVaccineEntry(row, customs)?.name ?? null,
     lotNumber: row.lotNumber,
+    lotExpiresOn: row.lotExpiresOn ? dateOnlyKey(row.lotExpiresOn) : null,
     site: row.site,
     practitionerName: row.practitioner?.name ?? null,
     series: (series.get(row.id) ?? []).map((position) => ({

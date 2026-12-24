@@ -120,6 +120,9 @@ describe("OAuth token lifecycle guard", () => {
     expect(forms.length).toBeGreaterThan(0);
     const NOT_INTEGRATIONS = new Set([
       "src/lib/integrations/oauth-kit/client.ts",
+      // A service account signs its own assertion (JWT bearer); there is no
+      // consent, refresh token or callback to run through the factory.
+      "src/lib/documents/folders/drive-client.ts",
       "src/lib/auth/oidc.ts",
       "src/lib/ai/codex-oauth.ts",
       "src/lib/mcp/oauth/metadata.ts",

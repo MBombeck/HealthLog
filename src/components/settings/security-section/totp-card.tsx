@@ -36,6 +36,10 @@ import { apiGet, apiPost } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { CONFIRMS_INLINE } from "@/lib/api/mutation-feedback";
 import { RecoveryCodesPanel } from "./recovery-codes-panel";
+import {
+  SsoFactorSwitch,
+  type SsoSecondFactorStatus,
+} from "./sso-factor-switch";
 import { describeStepUp } from "./security-keys-card";
 import {
   ReproofCancelledError,
@@ -69,9 +73,11 @@ interface ConfirmResult {
 export function TotpCard({
   enabled,
   recoveryCodesRemaining,
+  ssoSecondFactor,
 }: {
   enabled: boolean;
   recoveryCodesRemaining: number;
+  ssoSecondFactor?: SsoSecondFactorStatus;
 }) {
   const { t } = useTranslations();
   const queryClient = useQueryClient();
@@ -91,11 +97,9 @@ export function TotpCard({
   );
 
   // Both confirmations are controlled rather than left to Radix. The
-  // confirming click `preventDefault()`s to keep the dialog up and the button
-  // disabled while the request runs, so nothing closes it afterwards either:
-  // on a refusal the dialog stayed open over a card whose message it covered,
-  // the confirm button live again, and the refusal could repeat with no way
-  // to read why. So each mutation puts its own dialog down when the request
+  // confirming click `preventDefault()`s to keep the dialog up while the
+  // request runs, so nothing closed it afterwards: a refusal stayed hidden
+  // under it. So each mutation puts its own dialog down when the request
   // settles, whatever the answer, and the message lands on an uncovered card.
   const [regenerateOpen, setRegenerateOpen] = useState(false);
   const [disableOpen, setDisableOpen] = useState(false);
@@ -133,9 +137,8 @@ export function TotpCard({
     setError(null);
   }
 
-  // Enrollment right after signing in goes straight through; later, the server
-  // asks for a fresh proof first (401 `auth.reproof.required`), and the setup
-  // call is retried with it from the dialog.
+  // Enrollment right after signing in goes straight through; later the server
+  // asks for a fresh proof (401 `auth.reproof.required`), retried from the dialog.
   const [reauthOpen, setReauthOpen] = useState(false);
   const [reauthError, setReauthError] = useState<string | null>(null);
   const [reauthMethods, setReauthMethods] = useState<ReauthMethod[]>([
@@ -434,6 +437,7 @@ export function TotpCard({
         {/* ── Enabled, idle: recovery status + disable/regen actions ── */}
         {enabled && !freshCodes && (
           <div className="space-y-4">
+            <SsoFactorSwitch status={ssoSecondFactor} />
             <p className="text-muted-foreground text-sm">
               {t(
                 recoveryCodesRemaining === 1

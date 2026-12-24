@@ -12,6 +12,8 @@
  * at every grain and from every source: a day, or the average day of its
  * week or month.
  */
+import { loadUserWeekStart } from "@/lib/user-format-preferences";
+import { type IsoWeekday, sqlWeekStart } from "@/lib/week-start";
 import { readingWallSql } from "@/lib/tz/reading-zone-sql";
 import { prisma } from "@/lib/db";
 import {
@@ -28,7 +30,10 @@ import {
   readTieredRollupSeries,
   type TieredRollupSeries,
 } from "@/lib/rollups/measurement-read-wmy";
-import { buildSourceRankCase } from "@/lib/analytics/source-rank-sql";
+import {
+  buildSourceRankCase,
+  oneExternalWriterPerHourSql,
+} from "@/lib/analytics/source-rank-sql";
 import { annotate } from "@/lib/logging/context";
 import { dateOnlyKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import { isValidTimezone, shiftDateKey } from "@/lib/tz/format";
@@ -344,6 +349,44 @@ const TRUNC_UNIT: Record<Exclude<AggregateGrain, "raw">, string> = {
 };
 
 /**
+ * The first day of the bucket that holds `c.day`. `date_trunc` needs its unit
+ * as a literal; the unit comes from the closed `TRUNC_UNIT` map keyed by the
+ * Zod-constrained grain, never from input. A week starts on the account's
+ * first day of the week (#1809): `sqlWeekStart` splices a closed 1-7 shift.
+ */
+async function bucketStartSql(
+  grain: Exclude<AggregateGrain, "raw">,
+  userId: string,
+  weekStart?: IsoWeekday,
+): Promise<Prisma.Sql> {
+  if (grain !== "weekly") {
+    return Prisma.raw(`date_trunc('${TRUNC_UNIT[grain]}', c.day)`);
+  }
+  return Prisma.raw(
+    sqlWeekStart("c.day", weekStart ?? (await loadUserWeekStart(userId))),
+  );
+}
+
+/** A bucket's value from its days, as `readLiveBuckets`' `reduce` says. */
+function bucketValueSql(
+  reduce: "total" | "averageDay" | undefined,
+  isCumulative: Prisma.Sql,
+): Prisma.Sql {
+  return reduce === "averageDay"
+    ? Prisma.sql`CASE
+         WHEN ${isCumulative} THEN AVG(c.total)
+         ELSE AVG(COALESCE(c.day_mean, c.total / c.cnt))
+       END`
+    : Prisma.sql`CASE
+         WHEN ${isCumulative} THEN SUM(c.total)
+         -- Hourly-mean types: every day once, so a window of days does not
+         -- hand a workout day its thousands of readings as weight.
+         WHEN COUNT(c.day_mean) = COUNT(*) THEN AVG(c.day_mean)
+         ELSE SUM(c.total) / SUM(c.cnt)
+       END`;
+}
+
+/**
  * Live aggregate of the measurements table into buckets cut at the user's
  * own calendar boundaries.
  *
@@ -389,14 +432,14 @@ export async function readLiveBuckets(opts: {
    * join this day instead of opening a bucket of their own.
    */
   lastDay?: string;
+  /** First day of a weekly bucket (#1809); the account's own when omitted. */
+  weekStart?: IsoWeekday;
 }): Promise<DailySeriesRow[]> {
   const { userId, type, from, to, cap, priorityJson, grain } = opts;
   // A zone Postgres does not know would 500 the read; the resolver already
   // validates stored zones, this guards a caller passing a raw string.
   const timeZone = isValidTimezone(opts.timeZone) ? opts.timeZone : "UTC";
-  // `date_trunc` needs its unit as a literal; the unit comes from the closed
-  // `TRUNC_UNIT` map keyed by the Zod-constrained grain, never from input.
-  const unit = Prisma.raw(`'${TRUNC_UNIT[grain]}'`);
+  const bucketStart = await bucketStartSql(grain, userId, opts.weekStart);
   // Which types a bucket adds up and which it averages. The type list is the
   // closed code constant, spliced as literals; `m."type"` is a GROUP BY
   // column, so choosing the aggregate per group is legal.
@@ -409,19 +452,7 @@ export async function readLiveBuckets(opts: {
   const hourlyMeanList = Prisma.raw(
     [...HOURLY_MEAN_DAY_TYPES].map((t) => `'${t}'::measurement_type`).join(","),
   );
-  const bucketValue =
-    opts.reduce === "averageDay"
-      ? Prisma.sql`CASE
-           WHEN ${isCumulative} THEN AVG(c.total)
-           ELSE AVG(COALESCE(c.day_mean, c.total / c.cnt))
-         END`
-      : Prisma.sql`CASE
-           WHEN ${isCumulative} THEN SUM(c.total)
-           -- Hourly-mean types: every day once, so a window of days does not
-           -- hand a workout day its thousands of readings as weight.
-           WHEN COUNT(c.day_mean) = COUNT(*) THEN AVG(c.day_mean)
-           ELSE SUM(c.total) / SUM(c.cnt)
-         END`;
+  const bucketValue = bucketValueSql(opts.reduce, isCumulative);
   const rankRaw = Prisma.raw(
     buildSourceRankCase(priorityJson, 'p."type"', 'p."source"'),
   );
@@ -495,6 +526,16 @@ export async function readLiveBuckets(opts: {
         ${typeFilter}
         ${sourceFilter}
         ${clock.filter}
+        AND ${oneExternalWriterPerHourSql({
+          alias: "m",
+          scope: Prisma.sql`m."user_id" = ${userId}
+            AND m."measured_at" >= ${from}
+            AND m."measured_at" <= ${to}
+            ${typeFilter}
+            ${sourceFilter}
+            ${clock.filter}`,
+          types: type ? [type] : null,
+        })}
       GROUP BY m."type", m."source", 3, 4
     ),
     per_source AS (
@@ -519,7 +560,7 @@ export async function readLiveBuckets(opts: {
     folded AS (
       SELECT
         c."type",
-        date_trunc(${unit}, c.day) AS d,
+        ${bucketStart} AS d,
         (${bucketValue})::double precision AS avg,
         SUM(c.cnt)::int AS cnt,
         MIN(c.min_value) AS min_value,

@@ -99,13 +99,15 @@ describe("BpTimeOfDayCard", () => {
     const { screen, net, radio } = await mount();
     await expect.element(screen.getByText("140/90")).toBeVisible();
     await expect.element(screen.getByText("131/82")).toBeVisible();
-    // A part below the floor is a dash; the reason is its hover and its
-    // accessible text, not a line on the card.
+    // A part below the floor is neither a value nor a choice: no dash.
     const cell = (key: string) =>
       document.querySelector(
         `[data-slot="bp-time-of-day-values"] [data-key="${key}"]`,
       );
-    expect(cell("midday")?.getAttribute("title")).toBe("Too few readings");
+    expect(cell("midday")).toBeNull();
+    expect(
+      screen.getByRole("radio", { name: "Midday" }).elements(),
+    ).toHaveLength(0);
     // No counts, pulse, difference or explanation on the card.
     expect(screen.getByText("Pulse 72 bpm").elements()).toHaveLength(0);
     expect(screen.getByText(/Morning minus evening/).elements()).toHaveLength(
@@ -181,16 +183,20 @@ describe("BpTimeOfDayCard", () => {
       .toHaveTextContent("all");
   });
 
-  it("moves through the parts with the arrow keys", async () => {
+  it("moves through the offered parts with the arrow keys", async () => {
     const { radio } = await mount("?partOfDay=morning");
     await expect
       .element(radio("Morning"))
       .toHaveAttribute("aria-checked", "true");
     (radio("Morning").element() as HTMLElement).focus();
-    await userEvent.keyboard("{ArrowRight}");
-    await expect.poll(currentSearch).toBe("?partOfDay=midday");
+    // Midday has no value in this window, so it is not a stop.
     await userEvent.keyboard("{ArrowRight}");
     await expect.poll(currentSearch).toBe("?partOfDay=evening");
+  });
+
+  it("falls back to the whole day when the named part has no value", async () => {
+    await mount("?partOfDay=midday");
+    await expect.poll(currentSearch).toBe("");
   });
 
   it("names the control for assistive technology, with no caption on screen", async () => {

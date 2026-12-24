@@ -17,11 +17,11 @@ import { seriesBatchQuerySchema } from "@/lib/validations/series-batch";
 import { bpTimeOfDayQuerySchema } from "@/lib/validations/bp-time-of-day";
 import { deviceTypeEnum } from "@/lib/validations/source-priority";
 import { sleepStageEntrySchema } from "@/lib/validations/sleep-stage-entry";
+import { putSleepRatingSchema } from "@/lib/validations/sleep-rating";
 import {
   MODULE_DISABLED_DESCRIPTION,
   createMeasurementSchema,
   dataEnvelope,
-  deletedInHealthLogResponse,
   errorEnvelope,
   idempotencyKeyParameter,
   idempotentWrite,
@@ -29,6 +29,7 @@ import {
   measurementSourceEnum,
   measurementTypeEnum,
   recordRefusal,
+  SHARING_NOT_PERMITTED_DESCRIPTION,
   recordWriteRateLimitResponse,
   stdResponses,
 } from "./shared";
@@ -105,7 +106,7 @@ const batchEntrySchema = z
       .describe(
         "Dedup key for the `(userId, type, source, externalId)` composite index. Four shapes:\n" +
           "• `HKSample.uuid` — a per-sample reading. First-write-wins: a re-post returns `duplicate` and the stored row is immutable.\n" +
-          "• `stats:<HKQuantityTypeIdentifier>:<YYYY-MM-DD>` — a per-day cumulative total (Steps, Active Energy, Sleep Duration, Walking/Running Distance, Flights Climbed). A re-post OVERWRITES the row and returns `updated`.\n" +
+          "• `stats:<HKQuantityTypeIdentifier>:<YYYY-MM-DD>` — a per-day cumulative total (Steps, Active Energy, Sleep Duration, Walking/Running Distance, Flights Climbed). A re-post OVERWRITES the row and returns `updated`. A date that is not on the calendar (`2026-02-30`) is `skipped` with reason `malformed_day_total_id`.\n" +
           "• `stats:HKQuantityTypeIdentifierHeartRate:<bucket-start>` — v1.19.0 (iOS #34), refined to 10-minute granularity in v1.30.7, heart-rate bucket carrying the bucket's AVERAGE bpm as one PULSE row. `<bucket-start>` is the ISO-8601 UTC 10-minute boundary — zeroed seconds/millis, minutes ∈ {00,10,20,30,40,50}, trailing `Z` (e.g. `2026-06-21T14:10:00.000Z`). A re-post OVERWRITES the row and returns `updated`, so iOS uploads ~144 rows/day instead of one per raw HR sample. A row that targets this prefix with a malformed bucket-start suffix is `skipped` with reason `malformed_hr_bucket_id`.\n" +
           "• `stats:<HKQuantityTypeIdentifier>:<YYYY-MM-DD>T<HH>` — v1.43 (ios #77), only when `GET /api/auth/me` reports `features.cumulativeHourBuckets: true`: one local hour's SUM of steps, active energy, walking and running distance or flights climbed, the date and the zero-padded hour being the local hour in the account's zone (`timezone` on `/api/auth/me`). `value` is the hour's sum in the unit of the day form, `startDate` the first instant of that local hour, `endDate` one hour later. Such a row is never a measurement and never changes the day total, which stays the day form: it feeds the intraday profile behind the same-time baseline (a day with at least four posted hours is built from them). A re-post overwrites (`updated`). Skipped with `hour_bucket_misaligned` when `startDate` is not the start of that local hour, `hour_bucket_unsupported_type` for any other identifier or a `MANUAL` / bridge entry, `hour_bucket_too_old` when the day is more than 400 days back.\n" +
           "The id MUST be stable across app restarts. An object description or memory address (`<Class: 0x…>`, `0x12ab34cd`) is a new value on every launch, so it can never match its own earlier row; such an entry is `skipped` with reason `unstable_external_id` while the rest of the batch still lands.",
@@ -181,7 +182,7 @@ const batchEntryResult = z
       .string()
       .optional()
       .describe(
-        "Why a row was `skipped` or a `duplicate`. On a `skipped`: `deleted_in_healthlog` (since v1.49.0), an immutable sample whose `(type, source, externalId)` names a row the person deleted in HealthLog (web, app or MCP); it stays deleted and nothing is written. Final: drop the entry. A sample the phone reported deleted through `DELETE /api/measurements/by-external-ids` is the other case: posted again, it is back in Apple Health, and the deleted row is written again in place (`updated`). A `stats:` aggregate is a day's total, not a sample, and a re-post writes it again either way. `stale` (since v1.49.0, on a `skipped`): a `stats:` entry whose `computedAt` is earlier than the one the stored row was written with; the newer total stays. Final: drop the entry. `superseded_in_batch`: a later entry of the same batch carries the same `stats:` id. `folded_window` (since v1.42): a raw sample of a dense or mean type whose local day lies before the fold boundary and whose hour or day a live `stats:` row of the same source already covers. Nothing to retry; treat it like any duplicate. `hour_bucket_misaligned`, `hour_bucket_unsupported_type`, `hour_bucket_too_old` (since v1.43): an hourly `stats:<HK>:<YYYY-MM-DD>T<HH>` row the server refused, see `externalId`; permanent for the row as sent.",
+        "Why a row was `skipped` or a `duplicate`. On a `skipped`: `deleted_in_healthlog` (since v1.49.0), an immutable sample whose `(type, source, externalId)` names a row the person deleted in HealthLog (web, app or MCP); it stays deleted and nothing is written. Final: drop the entry. A sample the phone reported deleted through `DELETE /api/measurements/by-external-ids` is the other case: posted again, it is back in Apple Health, and the deleted row is written again in place (`updated`). A `stats:` aggregate is a day's total, not a sample, and a re-post writes it again unless the person deleted it. `excluded` (since v1.51.0, on a `skipped`): the person keeps this metric, or this date range of it, out of the source's sync (`/api/integrations/sync-exclusions`). Final: drop the entry. `stale` (since v1.49.0, on a `skipped`): a `stats:` entry whose `computedAt` is earlier than the one the stored row was written with; the newer total stays. Final: drop the entry. `superseded_in_batch`: a later entry of the same batch carries the same `stats:` id. `folded_window` (since v1.42): a raw sample of a dense or mean type whose local day lies before the fold boundary and whose hour or day a live `stats:` row of the same source already covers. Nothing to retry; treat it like any duplicate. `hour_bucket_misaligned`, `hour_bucket_unsupported_type`, `hour_bucket_too_old` (since v1.43): an hourly `stats:<HK>:<YYYY-MM-DD>T<HH>` row the server refused, see `externalId`; permanent for the row as sent.",
       ),
     convertedValue: z
       .number()
@@ -254,6 +255,43 @@ const bulkDeleteMeasurementsResponse = z
     deleted: z.number().int().nonnegative(),
   })
   .meta({ id: "MeasurementsBulkDeleteResult" });
+
+const deleteMatchingMeasurementsRequest = z
+  .object({
+    type: measurementTypeEnum.optional(),
+    sourceEq: measurementSourceEnum.optional(),
+    from: isoDateTime().optional(),
+    to: isoDateTime().optional(),
+    valueMin: z.number().optional(),
+    valueMax: z.number().optional(),
+    preview: z
+      .literal(true)
+      .optional()
+      .describe("Answer what would be deleted; nothing changes."),
+    expectedCount: z
+      .number()
+      .int()
+      .min(1)
+      .optional()
+      .describe(
+        "The count the person confirmed. Refused with 409 when the match holds a different number now.",
+      ),
+  })
+  .meta({
+    id: "MeasurementsDeleteMatchingRequest",
+    description:
+      "The measurement list's filters, at least one of `type`, `sourceEq`, `from` and `to`, and exactly one of `preview: true` and `expectedCount`.",
+  });
+
+const deleteMatchingMeasurementsPreview = z
+  .object({
+    count: z.number().int().nonnegative(),
+    earliest: isoDateTime().nullable(),
+    latest: isoDateTime().nullable(),
+    types: z.array(measurementTypeEnum),
+    sources: z.array(measurementSourceEnum),
+  })
+  .meta({ id: "MeasurementsDeleteMatchingPreview" });
 
 // v1.16.4 — un-tombstone for the management list's delete-Undo
 // affordance. Same id-scoping rules as the bulk delete: forged /
@@ -342,6 +380,13 @@ export const measurementResource = z
       .nullable()
       .optional()
       .describe("`watch | band | ring | phone | scale | other | unknown`."),
+    recordingMethod: z
+      .enum(["ACTIVE", "AUTOMATIC", "MANUAL"])
+      .nullable()
+      .optional()
+      .describe(
+        "How the reading came about, as its writer said: recorded during an activity the person started, recorded automatically, or entered by hand. Null when the writer did not say. Decode unknown values leniently.",
+      ),
     timeZone: z
       .string()
       .nullable()
@@ -649,6 +694,13 @@ const sleepNightOverlays = z
   })
   .meta({ id: "SleepNightOverlays" });
 
+const sleepRatingResponse = z
+  .object({
+    date: z.string().describe("The wake day rated (YYYY-MM-DD)."),
+    rating: z.number().int().min(1).max(5).nullable(),
+  })
+  .meta({ id: "SleepRatingResource" });
+
 const sleepNightResponse = z
   .object({
     night: z.string().nullable(),
@@ -658,6 +710,15 @@ const sleepNightResponse = z
       .nullable()
       .describe(
         "Night metrics to draw as lines over the main night's timeline (#1419), resolved and bucketed server-side; draw them as given. On a `reconstructed` night with a `timeline` they lie over that timeline. Null when there is no main night, or when the main night is `reconstructed` without a `timeline` (stage totals have no timeline to lay a line on).",
+      ),
+    rating: z
+      .number()
+      .int()
+      .min(1)
+      .max(5)
+      .nullable()
+      .describe(
+        "The person's own rating of this night (the Consensus Sleep Diary quality item): 5 very good, 4 good, 3 fair, 2 poor, 1 very poor. Set with `PUT /api/sleep/rating` for the same wake day; null when the night is not rated. Felt, not measured, and part of no score (feature `sleep.night-rating`).",
       ),
   })
   .meta({
@@ -1273,7 +1334,11 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
             "A measurement with this data already exists — the `(userId, type, source, externalId)` dedup index rejected the write. Never for a named sleep-stage body, which answers a re-post with 200 instead.",
           content: { "application/json": { schema: errorEnvelope } },
         },
-        ...deletedInHealthLogResponse("measurement.deleted_in_healthlog"),
+        "410": {
+          description:
+            "Nothing was written, and a re-post gets the same answer: treat it as final and drop the entry. `meta.errorCode` = `measurement.deleted_in_healthlog` (`meta.reason` = `deleted_in_healthlog`, `meta.id` = the deleted row) when a named sleep-stage `externalId` names an entry the person deleted in HealthLog; `measurement.excluded` (`meta.reason` = `excluded`) when the person keeps the reading's source and metric out of the sync, for every source but `MANUAL`. An array body answers 410 only when every reading in it is kept out; otherwise the kept-out readings are left out of the write and of the answer.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
         // After the spread: `stdResponses` carries a generic 422 that would
         // otherwise overwrite this one.
         ...stdResponses,
@@ -1317,7 +1382,7 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Measurements"],
       summary: "Update a measurement",
       description:
-        "Edits a row. A value change on a row owned by a connected source is refused with 409 `measurement.update.server_owned_source`; a timestamp collision with an existing row is refused with 409 `measurement.duplicate_timestamp`. `glucoseContext` corrects the meal context of a `BLOOD_GLUCOSE` reading from any source, and `null` clears it; sent for any other type it is refused with 422 `measurement.update.glucose_context_not_glucose`.",
+        "Edits a row. A value change on a row owned by a connected source is refused with 409 `measurement.update.server_owned_source`; a timestamp collision with an existing row is refused with 409 `measurement.duplicate_timestamp`. `glucoseContext` corrects the meal context of a `BLOOD_GLUCOSE` reading from any source, and `null` clears it; sent for any other type it is refused with 422 `measurement.update.glucose_context_not_glucose`. A `SLEEP_QUALITY_SELF` row (the night rating) takes another whole level only: a fractional value or a new `measuredAt` is refused with 422 `measurement.update.night_rating`; another night is rated through `PUT /api/sleep/rating`.",
       requestParams: { path: z.object({ id: z.string() }) },
       requestBody: {
         required: true,
@@ -1467,6 +1532,49 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       },
     },
   },
+  "/api/measurements/delete-matching": {
+    post: {
+      parameters: [idempotencyKeyParameter],
+      tags: ["Measurements"],
+      summary: "Delete every measurement a filter matches",
+      description:
+        "The measurement list's \"Delete all matching\". With `preview: true` it answers how many of the caller's live readings the filter matches, of which types, from which sources, and the first and last `measuredAt`; nothing changes. With `expectedCount` it soft-deletes (tombstones) every matching reading on the server, in bounded chunks, and answers `{ deleted }`, which includes the rest of any blood-pressure reading a matched systolic or diastolic belongs to. When the match no longer holds `expectedCount` readings, nothing is deleted and the answer is 409 `measurement.delete-matching.count_changed` with the new `count` in `meta`. Computed scores are never matched. A later sync of a deleted reading is refused as `deleted_in_healthlog`. The record's owner alone: a cookie session or a wildcard token on the caller's own record, or the guardian of a managed profile, who holds its owner's rights. An adult's delegate is refused at every level, MANAGE included (403 `sharing.not_permitted`, with an audit row), because every matched reading is stamped as the person's own deletion; a delegate keeps `POST /api/measurements/bulk-delete`. A narrow token is refused. Idempotent via the `Idempotency-Key` header; rate-limited `measurements:delete-matching:<actorId>`.",
+      requestBody: {
+        required: true,
+        content: {
+          "application/json": { schema: deleteMatchingMeasurementsRequest },
+        },
+      },
+      responses: {
+        ...idempotentWrite(),
+        "403": {
+          description: `An adult's delegate, at any level.\n\n${SHARING_NOT_PERMITTED_DESCRIPTION}`,
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "200": {
+          description:
+            "The preview, or `{ deleted }` once the matching readings are deleted.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                z.union([
+                  deleteMatchingMeasurementsPreview,
+                  bulkDeleteMeasurementsResponse,
+                ]),
+                "MeasurementsDeleteMatchingResponse",
+              ),
+            },
+          },
+        },
+        "409": {
+          description:
+            "The match changed since the preview (`measurement.delete-matching.count_changed`, new `count` in `meta`); nothing was deleted.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        ...stdResponses,
+      },
+    },
+  },
   "/api/measurements/restore": {
     post: {
       parameters: [idempotencyKeyParameter],
@@ -1521,6 +1629,44 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           content: {
             "application/json": {
               schema: dataEnvelope(sleepNightResponse, "SleepNightResponse"),
+            },
+          },
+        },
+        ...recordRefusal(MODULE_DISABLED_DESCRIPTION),
+        ...stdResponses,
+      },
+    },
+  },
+  "/api/sleep/rating": {
+    put: {
+      tags: ["Measurements"],
+      summary: "Rate a night (own sleep quality, v1.51)",
+      description:
+        "Stores the person's own rating of one night, keyed by its wake day (the key `GET /api/sleep/night?date=` answers for, which returns it as `rating`). One rating per night: a second PUT for the same `date` overwrites the first (200), a first rating answers 201. Stored as a `SLEEP_QUALITY_SELF` measurement (unit `score`, source `MANUAL`, `externalId` `sleep-rating:<date>`, `measuredAt` the main night's end or noon of the day), so it lists, exports and backs up like any reading and is removed by deleting that reading (`DELETE /api/measurements/{id}`). A night after today in the profile zone is refused (422, `meta.errorCode` `sleep.rating.future_night`), and so is one more than a year back (422, `sleep.rating.too_old`). Cookie session or a full-access token; gated on the sleep module. Feature `sleep.night-rating`.",
+      requestBody: {
+        required: true,
+        content: { "application/json": { schema: putSleepRatingSchema } },
+      },
+      responses: {
+        "200": {
+          description: "The night's rating was replaced.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                sleepRatingResponse,
+                "PutSleepRatingResponse",
+              ),
+            },
+          },
+        },
+        "201": {
+          description: "The night had no rating; it has one now.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                sleepRatingResponse,
+                "CreateSleepRatingResponse",
+              ),
             },
           },
         },

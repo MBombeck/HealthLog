@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  labUnitDisplay,
   DIMENSIONLESS_UNIT,
   isDimensionlessUnit,
   labUnitText,
@@ -53,6 +54,7 @@ describe("the dimensionless lab unit", () => {
 describe("a dimensionless reading against a marker", () => {
   const client = {
     biomarker: { update: async () => ({}) },
+    biomarkerUnit: { findMany: async () => [] },
   } as unknown as Parameters<typeof readingInMarkerUnit>[0];
 
   it("is stored as it is under a dimensionless marker", async () => {
@@ -86,5 +88,18 @@ describe("a dimensionless reading against a marker", () => {
       sourceReferenceHigh: null,
     });
     expect(reading.ok).toBe(false);
+  });
+});
+
+describe("labUnitDisplay", () => {
+  it("raises a power of ten typed with a caret", () => {
+    expect(labUnitDisplay("10^6/µL")).toBe("10⁶/µL");
+    expect(labUnitDisplay("10^12/L")).toBe("10¹²/L");
+    expect(labUnitDisplay("x10^-3")).toBe("x10⁻³");
+  });
+
+  it("leaves other units and the unity as they read", () => {
+    expect(labUnitDisplay("mg/dL")).toBe("mg/dL");
+    expect(labUnitDisplay("1")).toBe("");
   });
 });

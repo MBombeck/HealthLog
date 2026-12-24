@@ -186,7 +186,7 @@ describe("get_metric_table — the chart's numbers", () => {
         ),
         values: { PULSE: row.value },
       })),
-      { bucket: "week" },
+      { bucket: "week", weekStart: 1 },
     );
     const byWeek = new Map(table!.rows.map((row) => [row[0], row[1]]));
     expect(weeks.points.length).toBeGreaterThan(10);

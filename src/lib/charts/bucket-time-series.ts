@@ -7,7 +7,7 @@
  * still sees the trend without paying the rendering cost:
  *
  *   - range ≤ 90 days  → "day"   (no change, daily points)
- *   - range 91-730     → "week"  (ISO weekly mean per metric)
+ *   - range 91-730     → "week"  (weekly mean, from the account's week start)
  *   - range > 730 days → "month" (calendar monthly mean)
  *
  * That span ladder is what the "All" tab uses. The fixed tabs name their
@@ -19,6 +19,8 @@
  * input order, so the chart-data adapter can call it as part of its
  * memoised render path without surprise.
  */
+
+import { type IsoWeekday, weekStartOfUtcDay } from "@/lib/week-start";
 
 export type ChartBucketType = "day" | "week" | "month";
 
@@ -54,12 +56,6 @@ function dayStartUtc(ms: number): number {
   return Math.floor(ms / MS_PER_DAY) * MS_PER_DAY;
 }
 
-/** UTC midnight of the Monday of the ISO 8601 week holding that day. */
-function isoWeekStartUtc(ms: number): number {
-  const day = dayStartUtc(ms);
-  return day - ((new Date(day).getUTCDay() + 6) % 7) * MS_PER_DAY;
-}
-
 /** UTC midnight of the 1st of the month holding that day. */
 function monthStartUtc(ms: number): number {
   const date = new Date(ms);
@@ -80,28 +76,33 @@ export interface BucketInputPoint {
 export interface BucketTimeSeriesOptions {
   /** The grain; a chart with range tabs takes it from `pickRangeBucket`. */
   bucket: ChartBucketType;
+  /**
+   * The first day of a week bucket (#1809): `useWeekBucketStart()` in the
+   * browser, `loadUserWeekStart()` on the server. Required, so a caller
+   * cannot forget it silently.
+   */
+  weekStart: IsoWeekday;
 }
-
-const BUCKET_START: Record<ChartBucketType, (ms: number) => number> = {
-  day: dayStartUtc,
-  week: isoWeekStartUtc,
-  month: monthStartUtc,
-};
 
 /**
  * Bucket a daily-aggregated chart series into day/week/month groups.
- * Weeks use ISO 8601 (Monday start). There is no time zone to pass: the days
+ * Weeks start on `weekStart`. There is no time zone to pass: the days
  * were cut in the person's zone before they got here. Empty buckets are
  * skipped so a sparse user does not get a flat zero baseline.
  */
 export function bucketTimeSeries(
   points: BucketInputPoint[],
-  { bucket }: BucketTimeSeriesOptions,
+  { bucket, weekStart }: BucketTimeSeriesOptions,
 ): BucketedChartSeries {
   const sorted = [...points].sort(
     (a, b) => toMs(a.timestamp) - toMs(b.timestamp),
   );
-  return aggregate(sorted, bucket, (ts) => BUCKET_START[bucket](toMs(ts)));
+  return aggregate(sorted, bucket, (ts) => {
+    const ms = toMs(ts);
+    if (bucket === "day") return dayStartUtc(ms);
+    if (bucket === "month") return monthStartUtc(ms);
+    return weekStartOfUtcDay(new Date(ms), weekStart).getTime();
+  });
 }
 
 function toMs(ts: number | Date): number {

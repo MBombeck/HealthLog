@@ -49,6 +49,9 @@ export const COACH_SOURCE_SNAPSHOT_KEY: Readonly<
   lean_body_mass: "leanBodyMass",
   bone_mass: "boneMass",
   total_body_water: "totalBodyWater",
+  extracellular_water: "extracellularWater",
+  intracellular_water: "intracellularWater",
+  nerve_response_score: "nerveResponseScore",
   bmi: "bodyMassIndex",
   visceral_fat: "visceralFat",
   // ── activity ──
@@ -69,6 +72,8 @@ export const COACH_SOURCE_SNAPSHOT_KEY: Readonly<
   audio_event: "audioExposureEvent",
   daylight: "timeInDaylight",
   skin_temp: "skinTemperature",
+  screen_time: "screenTime",
+  screen_time_evening: "screenTimeEvening",
   // ── sleep (also has the dedicated get_sleep tool, but the raw duration
   //    series is reachable here too) ──
   sleep: "sleep",
@@ -103,6 +108,9 @@ export const COACH_SOURCE_DOMAIN_LABEL: Readonly<
   lean_body_mass: "lean body mass",
   bone_mass: "bone mass",
   total_body_water: "total body water",
+  extracellular_water: "extracellular water",
+  intracellular_water: "intracellular water",
+  nerve_response_score: "nerve response score",
   bmi: "BMI",
   visceral_fat: "visceral fat",
   steps: "steps",
@@ -120,6 +128,8 @@ export const COACH_SOURCE_DOMAIN_LABEL: Readonly<
   audio_event: "audio exposure events",
   daylight: "time in daylight",
   skin_temp: "skin temperature",
+  screen_time: "phone screen time",
+  screen_time_evening: "phone screen time after 21:00",
   sleep: "sleep",
   body_temp: "body temperature",
 };

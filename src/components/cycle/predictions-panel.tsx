@@ -258,9 +258,9 @@ function HistoryCard({
 
         {observed.length > 0 ? (
           <div className="space-y-2">
-            <p className="text-muted-foreground text-xs font-medium">
+            <h3 className="text-muted-foreground text-xs font-medium">
               {t("cycle.history.recentCycles")}
-            </p>
+            </h3>
             <ul
               className="divide-border divide-y"
               data-slot="cycle-history-list"

@@ -31,6 +31,8 @@ import {
   peerAddressStampInstalled,
   readPeerAddress,
 } from "./peer-address";
+import { isPublicUrl } from "@/lib/validations/notifications";
+
 import { peerMayForward } from "./proxy-trust";
 
 type Scheme = "http" | "https";
@@ -112,6 +114,23 @@ function configuredPublicUrl(
   } catch {
     return null;
   }
+}
+
+/**
+ * Whether the operator configured a public https URL for the instance
+ * (`NEXT_PUBLIC_APP_URL`, else `APP_URL`): https, and not a loopback or
+ * private address. A hint that the instance is reached from outside, never
+ * proof of it (split DNS and VPNs look the same from here); the Wallet pass
+ * reads it only for the default of its QR code.
+ */
+export function hasPublicHttpsAppUrl(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  const url = configuredPublicUrl(env);
+  if (!url || url.protocol !== "https:") return false;
+  const host = url.hostname.toLowerCase();
+  if (host === "localhost" || host.endsWith(".localhost")) return false;
+  return isPublicUrl(url.href);
 }
 
 export function resolveRequestOrigin(

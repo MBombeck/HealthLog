@@ -126,10 +126,9 @@ export function HealthChart({
   const userTimezone = userTimezoneProp || user?.timezone || DEFAULT_TIMEZONE;
   const { t, locale } = useTranslations();
   const fmt = useFormatters();
-  // Every timestamp the chart labels encodes a CALENDAR DAY (noon UTC of a
-  // profile-zone day key, or a bucket start), so labels render UTC-pinned
-  // and the encoded day paints verbatim in every zone (#490); the profile's
-  // date order decides how it is spelled (#922).
+  // Every timestamp the chart labels encodes a CALENDAR DAY, so labels render
+  // UTC-pinned and the encoded day paints verbatim in every zone (#490); the
+  // profile's date order decides how it is spelled (#922).
   const dateFormat = useDateFormatPreference();
   const tzFmt = useMemo(
     () => makeBucketLabelFormatters(locale, dateFormat),
@@ -154,11 +153,10 @@ export function HealthChart({
     ? overlayPrefs.prefs.comparisonBaseline
     : compareBaseline;
 
-  // Adopt the persisted range tab once the prefs arrive. Adjusted during
-  // render (React's documented escape hatch, not an effect), so the first
-  // render that sees the prefs already reflects them; `rangeHydrated` stops a
-  // later refetch from stomping a range picked this session. Pinned charts
-  // never adopt one.
+  // Adopt the persisted range tab once the prefs arrive, during render (not an
+  // effect), so the first render that sees the prefs reflects them;
+  // `rangeHydrated` stops a later refetch from stomping a range picked this
+  // session. Pinned charts never adopt one.
   const [rangeHydrated, setRangeHydrated] = useState(false);
   if (
     !windowOverride &&
@@ -344,7 +342,6 @@ export function HealthChart({
           bucketCaption={bucketCaption}
           trendInfo={showTrend ? trendInfo : []}
           compareBaseline={effectiveCompareBaseline}
-          // "No data from last year" only once that year has been read.
           hasComparisonData={hasComparisonData || priorData === undefined}
           rangePoints={rangePoints}
           onRangeChange={(days) => {

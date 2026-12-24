@@ -122,9 +122,11 @@ describe("<DatabaseDumpRow>", () => {
       localReason: "not_writable" as const,
     };
     expect(render(unwritable, null)).toContain("dumps go off-host only");
-    expect(render({ ...unwritable, offhostConfigured: false }, null)).toContain(
-      "no database dump can be taken",
-    );
+    // Without a bucket the recovery-readiness card names the reason; the
+    // row does not repeat it.
+    expect(
+      render({ ...unwritable, offhostConfigured: false }, null),
+    ).not.toContain("no database dump can be taken");
     expect(render({ ...HEALTHY, lastGood: null }, null)).toContain(
       "No database dump yet",
     );

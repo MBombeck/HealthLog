@@ -95,6 +95,7 @@ export const measurementTypeEnum = z.enum([
   "SLEEP_EFFICIENCY",
   "SLEEP_CONSISTENCY",
   "SLEEP_NEED",
+  "SLEEP_QUALITY_SELF",
   "ENERGY_EXPENDITURE_KJ",
   // ── v1.12.8 — WHOOP cycle + sleep coverage completion (additive) ──
   // Daily average / max heart rate ride WHOOP's cycle score (previously
@@ -199,6 +200,22 @@ export const measurementTypeEnum = z.enum([
   "RUNNING_STRIDE_LENGTH",
   // The sleep debt a device reports for the night (WHOOP), in minutes.
   "SLEEP_DEBT",
+  // Wheelchair activity: pushes (HealthKit `pushCount`, Health Connect
+  // `WheelchairPushesRecord`) and distance (HealthKit `distanceWheelchair`).
+  "WHEELCHAIR_PUSHES",
+  "WHEELCHAIR_DISTANCE",
+  // Garmin and Withings: the body-water split, the Body Scan nerve reading and
+  // the day's intensity minutes.
+  "EXTRACELLULAR_WATER",
+  "INTRACELLULAR_WATER",
+  "NERVE_RESPONSE_SCORE",
+  "MODERATE_ACTIVITY_MINUTES",
+  "VIGOROUS_ACTIVITY_MINUTES",
+  // Phone usage from the Android sync: screen time and its evening share in
+  // minutes, unlocks as a count, one row a local day.
+  "SCREEN_TIME",
+  "SCREEN_TIME_EVENING",
+  "PHONE_UNLOCKS",
 ]);
 
 /**
@@ -303,12 +320,32 @@ export { getUnitForType } from "@/lib/measurements/unit-map";
 // The plausibility band per type, and its check, live in a Zod-free module so
 // the client's value-domain reads (the chart floor, the integer set) do not
 // pull Zod into every metric page.
-import { validateMeasurementRange } from "@/lib/measurements/value-ranges";
+import {
+  outOfRangeMessage,
+  validateMeasurementRange,
+} from "@/lib/measurements/value-ranges";
 import { BP_PARTS_OF_DAY } from "@/lib/analytics/bp-time-of-day";
 export {
   VALUE_RANGES,
+  outOfRangeMessage,
   validateMeasurementRange,
 } from "@/lib/measurements/value-ranges";
+
+/**
+ * Types only their own route writes. The person's night rating is keyed on
+ * its night by `PUT /api/sleep/rating`; a row of it from any other path would
+ * be one the night card and the start page cannot see. The generic write
+ * paths (the single and array POST, the CSV and JSON imports) refuse them.
+ */
+export const ROUTE_OWNED_MEASUREMENT_TYPES: ReadonlySet<string> = new Set([
+  "SLEEP_QUALITY_SELF",
+]);
+
+/** The refusal of a route-owned type on a generic write path. */
+export const routeOwnedTypeRefusal = {
+  message: "This type is written only through its own route",
+  path: ["type"],
+};
 
 export const createMeasurementSchema = z
   .object({
@@ -348,8 +385,12 @@ export const createMeasurementSchema = z
     symptomsPresent: z.boolean().optional(),
   })
   .refine((data) => validateMeasurementRange(data.type, data.value) === null, {
-    message: "Value out of plausible range",
+    error: (issue) => outOfRangeMessage((issue.input as { type: string }).type),
   })
+  .refine(
+    (data) => !ROUTE_OWNED_MEASUREMENT_TYPES.has(data.type),
+    routeOwnedTypeRefusal,
+  )
   // Deliberately asymmetric with the bulk ingest paths. This schema backs the
   // hand-entry surface, where a person is present at the reading and knows
   // whether it was fasting, after a meal, random or at bedtime — the form
@@ -613,3 +654,46 @@ export type CreateBatchMeasurementInput = z.infer<
 >;
 export type UpdateMeasurementInput = z.infer<typeof updateMeasurementSchema>;
 export type ListMeasurementsInput = z.infer<typeof listMeasurementsSchema>;
+
+/**
+ * `POST /api/measurements/delete-matching` (#1815): the measurement list's
+ * filters, and either `preview: true` or the count the person confirmed. At
+ * least one of type, source and date bound is required; deleting every
+ * reading is the account's "Delete all data", not a list filter.
+ */
+export const deleteMatchingMeasurementsSchema = z
+  .object({
+    type: measurementTypeEnum.optional(),
+    sourceEq: measurementSourceEnum.optional(),
+    from: isoDateTime()
+      .transform((s) => new Date(s))
+      .optional(),
+    to: isoDateTime()
+      .transform((s) => new Date(s))
+      .optional(),
+    valueMin: z.number().finite().optional(),
+    valueMax: z.number().finite().optional(),
+    preview: z.literal(true).optional(),
+    expectedCount: z.number().int().min(1).optional(),
+  })
+  .strict()
+  .refine(
+    (b) =>
+      b.type !== undefined ||
+      b.sourceEq !== undefined ||
+      b.from !== undefined ||
+      b.to !== undefined,
+    { message: "Set at least one of type, sourceEq, from, to", path: ["type"] },
+  )
+  .refine((b) => !b.from || !b.to || b.from <= b.to, {
+    message: "from must be <= to",
+    path: ["from"],
+  })
+  .refine(
+    (b) => b.valueMin == null || b.valueMax == null || b.valueMin <= b.valueMax,
+    { message: "valueMin must be <= valueMax", path: ["valueMin"] },
+  )
+  .refine((b) => (b.preview === true) !== (b.expectedCount !== undefined), {
+    message: "Send either preview: true or expectedCount",
+    path: ["expectedCount"],
+  });

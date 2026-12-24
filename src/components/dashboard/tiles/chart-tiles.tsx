@@ -19,6 +19,7 @@ import { importWithRetry } from "@/lib/retry-import";
 import type { ChartCapableWidgetId } from "@/components/dashboard/dashboard-gates";
 import type { DashboardTileContext } from "./tile-context";
 import type { BatchedSeriesRow } from "./use-dashboard-data";
+import { pulseTileMeasure } from "@/lib/dashboard/pulse-tile";
 
 // The loaders retry a rejected chunk import once (a lazy import caches its
 // rejection for good, so a transient 404 from a stale shell would brick the
@@ -96,8 +97,18 @@ interface ChartTile {
   widget: ChartCapableWidgetId;
   orderOffset?: number;
   revealGated?: boolean;
+  /**
+   * The card's data floor: false when it has nothing to show, so an empty
+   * card never renders (`src/lib/data/shown.ts`). Every card has one.
+   */
   visible: (ctx: DashboardTileContext) => boolean;
   count?: (ctx: DashboardTileContext) => number;
+  /**
+   * A card about the app rather than the record (the unlocks, which a first
+   * sign-in already earns): it rides along with data and never stands for
+   * it, so a record with nothing else still gets the page's empty state.
+   */
+  companion?: true;
   render: (ctx: ChartTileContext) => ReactNode;
 }
 
@@ -113,7 +124,8 @@ const BMI_BANDS = [
 ];
 
 const hasRestingHr = (ctx: DashboardTileContext) =>
-  countOf(ctx.summaries?.RESTING_HEART_RATE) > 0;
+  pulseTileMeasure(countOf(ctx.summaries?.RESTING_HEART_RATE)) ===
+  "RESTING_HEART_RATE";
 
 /**
  * A measurement chart card with the props every dashboard chart shares: its
@@ -224,7 +236,7 @@ export const CHART_TILES: readonly ChartTile[] = [
     render: (ctx) =>
       metricChart(ctx, "pulse-chart", {
         chartKey: "pulse",
-        types: hasRestingHr(ctx) ? ["RESTING_HEART_RATE"] : ["PULSE"],
+        types: [pulseTileMeasure(countOf(ctx.summaries?.RESTING_HEART_RATE))],
         title: hasRestingHr(ctx)
           ? ctx.t(MEASUREMENT_TYPE_LABEL_KEYS.RESTING_HEART_RATE)
           : ctx.t("dashboard.pulse"),
@@ -301,7 +313,7 @@ export const CHART_TILES: readonly ChartTile[] = [
     id: "medications",
     widget: "medications",
     revealGated: true,
-    visible: () => true,
+    visible: (ctx) => ctx.dataFloors.medications,
     render: (ctx) => (
       <MedicationComplianceChart
         key="medications"
@@ -312,40 +324,49 @@ export const CHART_TILES: readonly ChartTile[] = [
     ),
   },
   {
-    // The preventive-care summary: fetches its own list and skeletons itself,
-    // so it stays out of the reveal gate.
+    // The preventive-care summary: shown with a checkup due or a visit
+    // planned; fetches its own list and skeletons itself, so it stays out of
+    // the reveal gate.
     id: "vorsorge",
     widget: "vorsorge",
-    visible: () => true,
+    visible: (ctx) => ctx.dataFloors.preventiveCare,
     render: () => <VorsorgeDashboardCard key="vorsorge" />,
   },
   {
-    // No data floor (the empty card is how the feature is discovered), so it
-    // waits for the real layout: on the fallback layout it would flash in and
-    // retract for a person who switched it off.
+    // Shown once something is unlocked. It waits for the real layout: on the
+    // fallback layout it would flash in and retract for a person who
+    // switched it off.
     id: "achievements",
     widget: "achievements",
-    visible: (ctx) => ctx.layoutResolved,
+    companion: true,
+    visible: (ctx) => ctx.layoutResolved && ctx.dataFloors.achievements,
     render: () => <RecentAchievementsCard key="achievements" />,
   },
   {
-    // Same layout wait as the achievements card; the tile gates on its own
-    // query and shows the Apple Health hint when empty.
+    // Same layout wait as the achievements card, and only with a workout.
     id: "recentWorkouts",
     widget: "recentWorkouts",
     visible: (ctx) =>
-      ctx.layoutResolved && ctx.user?.modules?.workouts !== false,
+      ctx.layoutResolved &&
+      ctx.user?.modules?.workouts !== false &&
+      ctx.dataFloors.workouts,
     render: () => <RecentWorkoutsTile key="recentWorkouts" />,
   },
 ];
 
-/** The chart-row cards whose widget chart flag is on and whose rule passes. */
+/**
+ * The chart-row cards whose widget chart flag is on and whose rule passes.
+ * Companion cards only appear beside a data card or a strip tile.
+ */
 export function visibleChartTiles(
   ctx: DashboardTileContext,
+  stripCount = 0,
 ): readonly ChartTile[] {
-  return CHART_TILES.filter(
+  const tiles = CHART_TILES.filter(
     (tile) => ctx.isChartVisible(tile.widget) && tile.visible(ctx),
   );
+  const hasData = stripCount > 0 || tiles.some((tile) => !tile.companion);
+  return hasData ? tiles : [];
 }
 
 /** The ids the shared chart reveal waits for, in card order. */

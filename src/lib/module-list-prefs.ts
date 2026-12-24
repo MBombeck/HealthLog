@@ -1,9 +1,10 @@
 "use client";
 
 /**
- * Per-list presentation for the labs, illness, checkups and workouts pages:
- * card or list view, a manual order, (labs only) the sort, the categories and
- * their order, and (workouts only) the summary card and its measure.
+ * Per-list presentation for the labs, illness, checkups, workouts and
+ * vaccinations pages: card or list view, a manual order, (labs only) the
+ * sort, the categories and their order, (labs and vaccinations) the grouping,
+ * and (workouts only) the summary card and its measure.
  *
  * The choices live on the server (`GET/PUT /api/settings/module-list-layout`,
  * `User.moduleListLayoutJson`) so they follow a person to every device. Until

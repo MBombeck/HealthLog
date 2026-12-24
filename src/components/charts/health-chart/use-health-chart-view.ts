@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo } from "react";
 
+import { useWeekBucketStart } from "@/hooks/use-week-start";
+import type { IsoWeekday } from "@/lib/i18n/weekdays";
+
 import { bucketCaptionKey } from "@/lib/charts/bucket-caption";
 import type { makeBucketLabelFormatters } from "@/lib/charts/bucket-label";
 import {
@@ -44,6 +47,8 @@ interface VisibleSlice {
   bucketType: ChartBucketType;
   /** The window's first and last day, for clipping a week or month. */
   period: { firstDay: number | null; lastDay: number };
+  /** First day of a week bucket (`useWeekBucketStart`, #1809). */
+  weekStart: IsoWeekday;
 }
 
 /**
@@ -59,7 +64,7 @@ interface VisibleSlice {
  * "7-day" label, and over monthly means a seven-month one.
  */
 function bucketVisibleSeries(
-  { sliced, bucketType, period }: VisibleSlice,
+  { sliced, bucketType, period, weekStart }: VisibleSlice,
   {
     types,
     tzFmt,
@@ -95,7 +100,7 @@ function bucketVisibleSeries(
               }),
             ),
           })),
-          { bucket: bucketType },
+          { bucket: bucketType, weekStart },
         ).points.flatMap<ChartDataPoint>((point) => {
           const date = new Date(point.timestamp);
           const covered = bucketPeriod(point.timestamp, bucketType, period);
@@ -191,6 +196,7 @@ function mergePriorPeriod(
   types: string[],
   baseline: Exclude<ComparisonBaseline, "none">,
   bucketType: ChartBucketType,
+  weekStart: IsoWeekday,
 ): ChartDataPoint[] {
   const prior = priorPeriodByPoint(
     priorData.map((row) => ({
@@ -201,6 +207,7 @@ function mergePriorPeriod(
     })),
     baseline,
     bucketType,
+    weekStart,
   );
 
   return chartData.map((point) => {
@@ -261,6 +268,7 @@ export function useHealthChartView({
   // all read it. The slice
   // is a calendar-day window, as the range tabs promise and the fetch
   // requests, on the self-fetched and the batched path alike.
+  const weekStart = useWeekBucketStart();
   const visibleSlice = useMemo<VisibleSlice | null>(() => {
     if (!data?.length) return null;
     const now = new Date().getTime();
@@ -283,8 +291,9 @@ export function useHealthChartView({
           userDayKey(new Date(now), userTimezone),
         ).getTime(),
       },
+      weekStart,
     };
-  }, [data, rangePoints, userTimezone]);
+  }, [data, rangePoints, userTimezone, weekStart]);
 
   const chartData = useMemo(() => {
     if (!data?.length || !visibleSlice) return data;
@@ -334,8 +343,16 @@ export function useHealthChartView({
       types,
       effectiveCompareBaseline,
       visibleSlice?.bucketType ?? "day",
+      weekStart,
     );
-  }, [chartData, effectiveCompareBaseline, priorData, types, visibleSlice]);
+  }, [
+    chartData,
+    effectiveCompareBaseline,
+    priorData,
+    types,
+    visibleSlice,
+    weekStart,
+  ]);
 
   // True when at least one visible day has a prior value. A partial overlay
   // counts as available, so the "comparison unavailable" caption never sits

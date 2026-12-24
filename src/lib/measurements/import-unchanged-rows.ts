@@ -14,6 +14,7 @@ import type {
   PrismaClient,
   SleepStage,
 } from "@/generated/prisma/client";
+import { revivalColumns } from "@/lib/sync/tombstone-repost";
 
 export interface ImportUpdateRow {
   type: MeasurementType;
@@ -59,6 +60,7 @@ export async function storedUnchangedKeys(
       externalSourceVersion: true,
       sleepStage: true,
       deviceType: true,
+      deletedAt: true,
     },
   });
   const byKey = new Map<string, (typeof stored)[number]>(
@@ -67,8 +69,10 @@ export async function storedUnchangedKeys(
   for (const row of single) {
     const key = `${row.type}::${row.externalId}`;
     const was = byKey.get(key);
+    // A deleted row is never unchanged: the import's update brings it back.
     if (
       was &&
+      was.deletedAt === null &&
       was.value === row.value &&
       was.measuredAt.getTime() === row.measuredAt.getTime() &&
       (was.externalSourceVersion ?? null) ===
@@ -114,7 +118,8 @@ export async function adoptNaturalKeyTwin(
         externalId: row.externalId,
         externalSourceVersion: row.externalSourceVersion,
         deviceType: row.deviceType,
-        deletedAt: null,
+        // An import of the person's own export (`personDeletionHolds`).
+        ...revivalColumns("file-import"),
       },
     });
     return "updated";

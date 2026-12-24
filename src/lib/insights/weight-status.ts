@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import { pregnancyContextActive } from "@/lib/cycle/pregnancy-context";
 import { readNewestRowsPerType } from "@/lib/measurements/newest-per-type";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
@@ -518,6 +519,7 @@ async function readWeightSeries(
     })),
     now,
     userTz,
+    await loadUserWeekStart(userId),
   );
 
   return {

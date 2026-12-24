@@ -697,7 +697,7 @@ describe("readTieredRollupSeries", () => {
             ),
             values: { v: row.value },
           })),
-          { bucket: "month" },
+          { bucket: "month", weekStart: 1 },
         ).points.map((p) => new Date(p.timestamp).toISOString().slice(0, 7));
         expect(months, timeZone).toEqual(["2026-01", "2026-02", "2026-03"]);
       }
@@ -725,7 +725,7 @@ describe("readTieredRollupSeries", () => {
             ),
             values: { v: row.value },
           })),
-          { bucket: "week" },
+          { bucket: "week", weekStart: 1 },
         ).points.map((p) => new Date(p.timestamp).toISOString().slice(0, 10));
         expect(weeks, timeZone).toEqual(["2025-12-29", "2026-01-05"]);
       }

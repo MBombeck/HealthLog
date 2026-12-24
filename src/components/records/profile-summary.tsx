@@ -1,8 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
+import { ClipboardList, Plus } from "lucide-react";
 
 import { useContextLinks } from "@/components/layout/context-links";
+import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { PageFoot } from "@/components/layout/page-foot";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
@@ -11,6 +14,7 @@ import { apiGet } from "@/lib/api/api-fetch";
 import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import type { ProfileSummaryPayload } from "@/lib/records/profile-summary";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 
 function profileFactLabel(label: string, t: (key: string) => string): string {
@@ -37,7 +41,19 @@ function profileFactValue(
     : value;
 }
 
-/** Bounded profile facts, intentionally free of mutation controls. */
+/** Whether the summary holds anything; a card shows only with entries. */
+export function hasProfileSummaryData(summary: ProfileSummaryPayload): boolean {
+  return (
+    summary.allergies.length > 0 ||
+    summary.familyHistory.length > 0 ||
+    summary.facts.length > 0
+  );
+}
+
+/**
+ * Bounded profile facts, intentionally free of mutation controls. A section
+ * without entries is not drawn (`src/lib/data/shown.ts`).
+ */
 export function ProfileSummary({
   summary,
 }: {
@@ -47,12 +63,12 @@ export function ProfileSummary({
 
   return (
     <div className="space-y-4" data-slot="profile-summary">
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("records.allergies.cardTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {summary.allergies.length ? (
+      {summary.allergies.length ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("records.allergies.cardTitle")}</CardTitle>
+          </CardHeader>
+          <CardContent>
             <ul className="space-y-2" data-slot="profile-summary-allergies">
               {summary.allergies.map((allergy) => (
                 <li key={`${allergy.substance}-${allergy.category}`}>
@@ -63,21 +79,16 @@ export function ProfileSummary({
                 </li>
               ))}
             </ul>
-          ) : (
-            <EmptyState
-              variant="plain"
-              title={t("records.allergies.emptyTitle")}
-            />
-          )}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("records.family.cardTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {summary.familyHistory.length ? (
+      {summary.familyHistory.length ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("records.family.cardTitle")}</CardTitle>
+          </CardHeader>
+          <CardContent>
             <ul
               className="space-y-2"
               data-slot="profile-summary-family-history"
@@ -91,21 +102,16 @@ export function ProfileSummary({
                 </li>
               ))}
             </ul>
-          ) : (
-            <EmptyState
-              variant="plain"
-              title={t("records.family.emptyTitle")}
-            />
-          )}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("records.profileFacts.cardTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {summary.facts.length ? (
+      {summary.facts.length ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("records.profileFacts.cardTitle")}</CardTitle>
+          </CardHeader>
+          <CardContent>
             <dl className="space-y-2" data-slot="profile-summary-facts">
               {summary.facts.map((fact) => (
                 <div key={fact.label} className="flex justify-between gap-4">
@@ -116,20 +122,42 @@ export function ProfileSummary({
                 </div>
               ))}
             </dl>
-          ) : (
-            <EmptyState
-              variant="plain"
-              title={t("records.profileFacts.notRecorded")}
-            />
-          )}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
+  );
+}
+
+/**
+ * Nothing recorded: the page's one empty state. The capture link leads into
+ * settings, which open in one's own record only, so a delegate gets the
+ * title alone.
+ */
+export function ProfileSummaryEmpty({ canCapture }: { canCapture: boolean }) {
+  const { t } = useTranslations();
+  return (
+    <EmptyState
+      data-slot="profile-summary-empty"
+      icon={<ClipboardList className="size-6" />}
+      title={t("timeline.noDataYet")}
+      action={
+        canCapture ? (
+          <Button size="sm" asChild>
+            <Link href="/settings/anamnesis">
+              <Plus className="size-4" />
+              {t("day.captureShort")}
+            </Link>
+          </Button>
+        ) : undefined
+      }
+    />
   );
 }
 
 export function ProfileSummaryPage() {
   const { t } = useTranslations();
+  const { inSharedRecord } = useRecordCapabilities();
   const summary = useQuery({
     queryKey: queryKeys.profileSummary(),
     queryFn: () => apiGet<ProfileSummaryPayload>("/api/profile/summary"),
@@ -158,7 +186,11 @@ export function ProfileSummaryPage() {
           onRetry={() => void summary.refetch()}
         />
       ) : null}
-      {summary.data ? <ProfileSummary summary={summary.data} /> : null}
+      {summary.data && hasProfileSummaryData(summary.data) ? (
+        <ProfileSummary summary={summary.data} />
+      ) : summary.data ? (
+        <ProfileSummaryEmpty canCapture={!inSharedRecord} />
+      ) : null}
       <PageFoot links={footLinks} />
     </div>
   );

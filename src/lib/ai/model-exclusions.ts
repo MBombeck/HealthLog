@@ -37,7 +37,7 @@ import {
 import {
   FACTOR_CHANNEL_PREFIX,
   MEDICATION_COMPLIANCE_CHANNEL_KEY,
-} from "@/lib/insights/correlation-discovery";
+} from "@/lib/insights/correlation-channels";
 import type { CoachExcludeMetric } from "@/lib/validations/coach-prefs";
 
 interface TokenKinds {

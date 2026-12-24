@@ -21,6 +21,10 @@ import {
   applyInsightsExcludeFilter,
   briefingBlocksWithoutExcluded,
 } from "@/lib/insights/exclude-filter";
+import {
+  FACTOR_CHANNEL_PREFIX,
+  MEDICATION_COMPLIANCE_CHANNEL_KEY,
+} from "@/lib/insights/correlation-channels";
 import type { RawFeatures } from "@/lib/insights/features";
 import {
   coachExcludeMetricEnum,
@@ -292,6 +296,18 @@ describe("the Coach and status payloads", () => {
     for (const subject of ["weight", "metric:BODY_FAT", "labs_panel"]) {
       expect(isExcludedFromModels(subject, ex), subject).toBe(false);
     }
+  });
+
+  it("drops the correlation channels of an excluded token", () => {
+    const pairs = [
+      { behaviour: `${FACTOR_CHANNEL_PREFIX}work`, outcome: "BODY_FAT" },
+      { behaviour: MEDICATION_COMPLIANCE_CHANNEL_KEY, outcome: "BODY_FAT" },
+      { behaviour: "BODY_FAT", outcome: "WAIST_CIRCUMFERENCE" },
+    ];
+    const kept = (token: Token) =>
+      withoutExcludedData(pairs, modelExclusionsFor([token])).value;
+    expect(kept("mood")).toEqual([pairs[1], pairs[2]]);
+    expect(kept("compliance")).toEqual([pairs[0], pairs[2]]);
   });
 });
 

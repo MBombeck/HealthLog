@@ -30,6 +30,7 @@
  */
 import type { DashboardLayout } from "@/lib/dashboard-layout";
 import { endOfLocalDayUtc } from "@/lib/charts/fetch-window";
+import { pulseTileMeasure } from "./pulse-tile";
 
 /**
  * Day-span the batched dashboard series (`series-batch`) fetches. Threaded to
@@ -66,8 +67,8 @@ export function deriveBatchChartTypes(
   const hasWeight = count("WEIGHT") > 0;
   const hasBp =
     count("BLOOD_PRESSURE_SYS") > 0 || count("BLOOD_PRESSURE_DIA") > 0;
-  const hasRestingHr = count("RESTING_HEART_RATE") > 0;
-  const hasPulse = count("PULSE") > 0 || hasRestingHr;
+  const pulseMeasure = pulseTileMeasure(count("RESTING_HEART_RATE"));
+  const hasPulse = count("PULSE") > 0 || count("RESTING_HEART_RATE") > 0;
   const hasBodyFat = count("BODY_FAT") > 0;
   const hasSteps = count("ACTIVITY_STEPS") > 0;
 
@@ -78,7 +79,7 @@ export function deriveBatchChartTypes(
     types.push("BLOOD_PRESSURE_DIA");
   }
   if (isChartVisible("pulse") && hasPulse) {
-    types.push(hasRestingHr ? "RESTING_HEART_RATE" : "PULSE");
+    types.push(pulseMeasure);
   }
   if (isChartVisible("bodyFat") && hasBodyFat) types.push("BODY_FAT");
   if (isChartVisible("steps") && hasSteps) types.push("ACTIVITY_STEPS");

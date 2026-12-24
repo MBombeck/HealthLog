@@ -2,6 +2,7 @@
  * The mood chart's aggregation: daily mood entries folded to the range tab's
  * grain, pure so the unit tests can pin the exact mean per bucket.
  */
+import type { IsoWeekday } from "@/lib/i18n/weekdays";
 import {
   bucketTimeSeries,
   type ChartBucketType,
@@ -57,13 +58,16 @@ export interface MoodBucketPoint {
 export function aggregateMoodEntries(
   entries: MoodEntryDay[],
   {
+    weekStart,
     range = 0,
     period,
   }: {
+    /** First day of a week bucket (`useWeekBucketStart`). */
+    weekStart: IsoWeekday;
     range?: ChartRangePoints;
     /** The window's first and last day; defaults to no clip on either end. */
     period?: { firstDay: number | null; lastDay: number };
-  } = {},
+  },
 ): {
   bucket: ChartBucketType;
   points: MoodBucketPoint[];
@@ -94,7 +98,7 @@ export function aggregateMoodEntries(
             : 1,
       },
     })),
-    { bucket },
+    { bucket, weekStart },
   );
 
   return {

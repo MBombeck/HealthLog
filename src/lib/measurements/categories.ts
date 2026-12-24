@@ -179,7 +179,12 @@ export const MEASUREMENT_CATEGORIES: ReadonlyMap<
   ["SLEEP_EFFICIENCY", "sleep"],
   ["SLEEP_CONSISTENCY", "sleep"],
   ["SLEEP_NEED", "sleep"],
+  ["SLEEP_QUALITY_SELF", "sleep"],
   ["SLEEP_DEBT", "sleep"],
+  // Phone usage is a day behaviour, read beside the activity day.
+  ["SCREEN_TIME", "activity"],
+  ["SCREEN_TIME_EVENING", "activity"],
+  ["PHONE_UNLOCKS", "activity"],
   // Day energy expenditure is a cumulative activity metric (kJ analogue of
   // ACTIVE_ENERGY_BURNED).
   ["ENERGY_EXPENDITURE_KJ", "activity"],
@@ -263,6 +268,14 @@ export const MEASUREMENT_CATEGORIES: ReadonlyMap<
   // Apple sport quantities (#1415) sit with the other movement quantities.
   ["CYCLING_DISTANCE", "activity"],
   ["ROWING_DISTANCE", "activity"],
+  // Wheelchair pushes and distance are movement volume like steps.
+  ["WHEELCHAIR_PUSHES", "activity"],
+  ["WHEELCHAIR_DISTANCE", "activity"],
+  ["EXTRACELLULAR_WATER", "body"],
+  ["INTRACELLULAR_WATER", "body"],
+  ["NERVE_RESPONSE_SCORE", "body"],
+  ["MODERATE_ACTIVITY_MINUTES", "activity"],
+  ["VIGOROUS_ACTIVITY_MINUTES", "activity"],
   ["ROWING_SPEED", "activity"],
   ["RUNNING_SPEED", "activity"],
   ["RUNNING_POWER", "activity"],
