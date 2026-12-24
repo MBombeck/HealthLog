@@ -148,13 +148,13 @@ export async function holdAccountAgainstRestore(
 /**
  * Transaction options for a day transaction that takes
  * {@link holdAccountFoldLock}, and for {@link underMeasurementLock}. The wait
- * for the lock runs inside the transaction, so it counts against the interactive timeout, and Prisma's
- * default of five seconds would abort a day whenever the other pass holds the
- * lock a little longer (P2028). The other side holds it for one day's
- * transaction, itself bounded by this timeout, and every statement (the lock
- * wait included) by the connection's 60-second `statement_timeout`; two
- * minutes covers a full wait and the day's own work. `maxWait` bounds the
- * wait for a pool connection, as elsewhere in the repo.
+ * for the lock runs inside the transaction, so it counts against the
+ * interactive timeout, and Prisma's default of five seconds would abort a day
+ * whenever the other pass holds the lock a little longer (P2028). The other
+ * side holds it for one day's transaction, itself bounded by this timeout, and
+ * every statement (the lock wait included) by the connection's 60-second
+ * `statement_timeout`; two minutes covers a full wait and the day's own work.
+ * `maxWait` bounds the wait for a pool connection, as elsewhere in the repo.
  */
 export const FOLD_TRANSACTION_OPTIONS = {
   maxWait: 10_000,
