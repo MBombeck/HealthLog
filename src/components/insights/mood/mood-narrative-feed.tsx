@@ -39,8 +39,6 @@ const ICONS: Record<string, ComponentType<{ className?: string }>> = {
   "weekday-peak": CalendarDays,
   trend: TrendingUp,
   weekend: CalendarDays,
-  "tag-lift": ArrowUpRight,
-  "tag-drop": ArrowDownRight,
   "in-target": Target,
   streak: Flame,
   "time-of-day": Clock,
@@ -58,12 +56,24 @@ function pickIcon(item: MoodNarrativeItem): ComponentType<{
   return ICONS[item.kind] ?? Tag;
 }
 
+/**
+ * Kinds the page already shows as rows: the tag lift and drop are the top
+ * rows of the influence list, so their sentence form is not repeated here.
+ * The server keeps sending them for the native clients.
+ */
+const SHOWN_ELSEWHERE = new Set(["tag-lift", "tag-drop"]);
+
 /** Vars carrying a one-decimal score figure (`mood-narratives.ts`). */
 const DECIMAL_VARS = ["delta", "value"] as const;
 
-export function MoodNarrativeFeed({ items }: { items: MoodNarrativeItem[] }) {
+export function MoodNarrativeFeed({
+  items: allItems,
+}: {
+  items: MoodNarrativeItem[];
+}) {
   const { t } = useTranslations();
   const fmt = useFormatters();
+  const items = allItems.filter((item) => !SHOWN_ELSEWHERE.has(item.kind));
 
   if (items.length === 0) return null;
 
@@ -79,12 +89,9 @@ export function MoodNarrativeFeed({ items }: { items: MoodNarrativeItem[] }) {
       {items.map((item, index) => {
         const Icon = pickIcon(item);
         // The weekday key is itself an i18n key — resolve it before
-        // interpolating so the sentence reads in the active locale. A
-        // structured tag→mood takeaway carries its catalog `tagKey`
-        // (an i18n key) the same way; flat tags supply `tag` verbatim.
+        // interpolating so the sentence reads in the active locale.
         const vars: Record<string, string> = { ...item.vars };
         if (vars.weekdayKey) vars.weekday = t(vars.weekdayKey);
-        if (vars.tagKey) vars.tag = t(vars.tagKey);
         if (vars.bucketKey) vars.bucket = t(vars.bucketKey);
         // The server spells the score figures with a full stop so they
         // survive JSON unchanged; they are printed in the reader's notation.

@@ -45,6 +45,7 @@ import { bindDevice, enableRelay } from "./push-relay-kit";
 import { fromBase64Url } from "@/lib/push-relay/encoding";
 import { openEnvelope } from "@/lib/push-relay/__tests__/envelope-open";
 import { ed25519PublicOf } from "@/lib/push-relay/statements";
+import { settleBackgroundTasks } from "@/lib/logging/background-tasks";
 
 let fake: FakeRelay;
 
@@ -326,6 +327,48 @@ describe("admin test push", () => {
       now: Math.floor(Date.now() / 1000),
     });
     expect(opened.t).toBe("RELAY_TEST");
+
+    // Read back: taken by the relay, not opened until the device reports it.
+    const last = await import("@/app/api/admin/push-relay/test/route");
+    const readBack = () =>
+      callRoute<{
+        sentAt: string;
+        results: Array<Record<string, unknown>>;
+      } | null>(last.GET, {
+        method: "GET",
+        route: "/api/admin/push-relay/test",
+        auth: adminSession,
+      });
+    const before = await readBack();
+    expect(before.data?.results).toEqual([
+      expect.objectContaining({
+        delivery: "accepted",
+        acceptedAt: expect.any(String),
+        openedAt: null,
+      }),
+    ]);
+    const { GET: syncState } = await import("@/app/api/sync/state/route");
+    await callRoute(syncState, {
+      method: "GET",
+      route: "/api/sync/state",
+      auth: adminSession,
+      query: { openedAlert: opened.id as string },
+      headers: { "x-device-id": `device-${token.slice(0, 6)}` },
+    });
+    await settleBackgroundTasks();
+    const after = await readBack();
+    expect(after.data?.results[0]?.openedAt).toEqual(expect.any(String));
+  });
+
+  it("reads back no test push for an admin who sent none", async () => {
+    const { adminSession } = await enableRelay();
+    const { GET } = await import("@/app/api/admin/push-relay/test/route");
+    const res = await callRoute<unknown>(GET, {
+      method: "GET",
+      route: "/api/admin/push-relay/test",
+      auth: adminSession,
+    });
+    expect(res.data).toBeNull();
   });
 
   it("reports an unsigned answer as no answer", async () => {

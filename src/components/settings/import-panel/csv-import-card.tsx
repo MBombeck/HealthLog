@@ -1,11 +1,19 @@
 "use client";
 
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Download, FileSpreadsheet, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/lib/i18n/context";
 import { apiFetchRaw } from "@/lib/api/api-fetch";
+import { isOpenscaleHeader } from "@/lib/import/openscale-layout";
+import {
+  invalidateKeys,
+  measurementDependentKeys,
+  refetchInactiveDailyReads,
+} from "@/lib/query-keys";
+import type { RecordImportResult } from "@/lib/validations/record-import";
 
 import { ImportSource } from "./import-card-shell";
 import { ImportErrorLine, ImportPasteBody } from "./import-paste";
@@ -15,6 +23,7 @@ import {
   CsvImportResultView,
   type CsvImportResult,
 } from "./import-result-view";
+import { RecordImportOutcome } from "./record-import-outcome";
 
 function downloadExample() {
   const blob = new Blob([EXAMPLE_CSV], { type: "text/csv" });
@@ -28,9 +37,18 @@ function downloadExample() {
   URL.revokeObjectURL(url);
 }
 
-/** Measurements from a CSV file or pasted text, with a preview first. */
+/**
+ * Measurements from a CSV file or pasted text, with a preview first. An
+ * openScale export is known by its header and goes to its own route, which
+ * reads its columns and units; its result is the spreadsheet imports' one.
+ */
 export function CsvImportSource() {
   const { t } = useTranslations();
+  const queryClient = useQueryClient();
+  const [scale, setScale] = useState<{
+    result: RecordImportResult;
+    done: boolean;
+  } | null>(null);
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -40,14 +58,20 @@ export function CsvImportSource() {
   async function send(dryRun: boolean) {
     setError(null);
     setResult(null);
+    setScale(null);
     if (text.trim().length === 0) {
       setError(t("settings.sections.export.import.csv.empty"));
       return;
     }
     setBusy(true);
+    const openscale = isOpenscaleHeader(
+      text.slice(0, text.indexOf("\n") >>> 0),
+    );
     try {
       const res = await apiFetchRaw(
-        `/api/import/csv${dryRun ? "?dryRun=1" : ""}`,
+        openscale
+          ? `/api/import/openscale-csv?dryRun=${dryRun ? 1 : 0}`
+          : `/api/import/csv${dryRun ? "?dryRun=1" : ""}`,
         {
           method: "POST",
           headers: { "Content-Type": "text/csv" },
@@ -71,8 +95,14 @@ export function CsvImportSource() {
         setError(t("settings.sections.export.import.csv.failed"));
         return;
       }
-      const data = (await res.json()).data as CsvImportResult;
-      setResult(data);
+      const data = (await res.json()).data;
+      if (openscale) {
+        setScale({ result: data as RecordImportResult, done: !dryRun });
+        if (!dryRun) {
+          void invalidateKeys(queryClient, measurementDependentKeys);
+          void refetchInactiveDailyReads(queryClient);
+        }
+      } else setResult(data as CsvImportResult);
     } catch {
       setError(t("settings.sections.export.import.csv.failed"));
     } finally {
@@ -128,6 +158,7 @@ export function CsvImportSource() {
           setText(next);
           setError(null);
           setResult(null);
+          setScale(null);
         }}
         onReadFailed={() =>
           setError(t("settings.sections.export.import.csv.readFailed"))
@@ -164,6 +195,9 @@ export function CsvImportSource() {
         status={
           <>
             {result && <CsvImportResultView result={result} />}
+            {scale && (
+              <RecordImportOutcome result={scale.result} done={scale.done} />
+            )}
             {error && <ImportErrorLine>{error}</ImportErrorLine>}
           </>
         }

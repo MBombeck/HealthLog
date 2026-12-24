@@ -71,4 +71,21 @@ describe("proxy.ts /.well-known/* public-allowlist (v1.4.33)", () => {
     expect([307, 308]).toContain(res.status);
     expect(res.headers.get("location")).toMatch(/\/auth\/login/);
   });
+
+  it("serves the health card key set without a session, readable cross-origin", () => {
+    // #1437: a verifier fetches the key set from another origin with no
+    // credentials. The proxy must not redirect it, and its resource policy
+    // must not narrow it to same-origin loaders.
+    const res = proxy(makeRequest("/.well-known/jwks.json"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("location")).toBeNull();
+    expect(res.headers.get("cross-origin-resource-policy")).toBe(
+      "cross-origin",
+    );
+  });
+
+  it("keeps every other response same-origin", () => {
+    const res = proxy(makeRequest("/.well-known/apple-app-site-association"));
+    expect(res.headers.get("cross-origin-resource-policy")).toBe("same-origin");
+  });
 });

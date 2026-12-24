@@ -97,6 +97,11 @@ read-only. The file is treated as untrusted input:
 | Steps, active calories, distance                               | one total per day                                                                                                                         |
 | Floors climbed (Android sync only)                             | `FLIGHTS_CLIMBED`, one total per day                                                                                                      |
 | Mindfulness sessions (Android sync only)                       | `MINDFUL_MINUTES`, one row per session with its length                                                                                    |
+| Wheelchair pushes                                              | `WHEELCHAIR_PUSHES`, one total per day                                                                                                    |
+| Resting energy (Android sync only)                             | `BASAL_ENERGY_BURNED`, one total per day as Health Connect integrates the basal metabolic rate                                            |
+| Skin temperature (Android sync only)                           | `BODY_TEMPERATURE_DEVIATION`, the night's mean deviation from the wearable's own baseline                                                 |
+| Height (Android sync only)                                     | the profile's height, only while the profile has none                                                                                     |
+| Cycle details (Android sync only)                              | intermenstrual bleeding, basal body temperature, ovulation test, cervical mucus and sexual activity on the day's cycle log                |
 | Sleep sessions and stages                                      | one row per stage; light sleep becomes core sleep, both awake stages awake time; a session without stages counts as asleep                |
 | Exercise sessions                                              | workouts, with the Health Connect exercise type kept on the workout                                                                       |
 | Menstruation flow and periods                                  | cycle day logs (needs cycle tracking switched on)                                                                                         |
@@ -104,7 +109,9 @@ read-only. The file is treated as untrusted input:
 | Nutrition records (meals)                                      | one meal each, with its name, meal type, time and nutrients; the day's nutrient totals are derived from them (needs the Nutrients module) |
 
 Each reading keeps where it came from: the app that wrote it into Health
-Connect and the device that took it. The measurement list shows it beside the
+Connect and the device that took it, and, from the Android sync, how it came
+about (entered by hand, recorded during an activity, or recorded
+automatically). The measurement list shows it beside the
 source, for example "Health Connect" with "Samsung Health · Galaxy Watch6"
 under it. Day totals and the hourly heart-rate means carry no origin, because
 Health Connect folds them from several apps.
@@ -145,8 +152,10 @@ out.
 Every row is keyed by the record's Health Connect ID (`hc:<uuid>`),
 day totals and hourly means by their `stats:` ID. Importing the same
 export again writes nothing; a newer export that overlaps an older one
-adds only what is new. A value that changed on the phone is updated;
-a value you deleted in HealthLog stays deleted.
+adds only what is new. A value that changed on the phone is updated.
+A value or workout you deleted in HealthLog comes back with an export
+that holds it, since you chose to import that file; the sync from the
+phone leaves it deleted.
 
 Heart rate imported per minute ages the way Apple Health heart rate
 does: once a minute is older than 90 days, the nightly pass folds its
@@ -289,7 +298,9 @@ Spot readings (weight, body fat, lean mass, body water mass, bone mass, blood
 pressure, resting heart rate, RMSSD, SpO2, respiratory rate, glucose, body
 temperature, VO2 max), heart-rate series, sleep with its stages, mindfulness
 sessions, and exercise sessions as records; steps, active energy, distance
-and floors climbed (`FLOORS_CLIMBED_TOTAL`) as day totals computed by Health Connect,
+floors climbed (`FLOORS_CLIMBED_TOTAL`), resting energy
+(`BASAL_CALORIES_TOTAL`) and wheelchair pushes
+(`WHEELCHAIR_PUSHES_COUNT_TOTAL`) as day totals computed by Health Connect,
 so its own app priority already removed doubles; heart rate older than 90
 days as hourly means; nutrition records as meals (`NutritionRecord` with
 `name`, `mealType` and its nutrients in `fields` under the export's column
@@ -299,6 +310,33 @@ by Health Connect (`HYDRATION_VOLUME_TOTAL`, litres), written as the day's
 Health Connect water figure through the same day-total write as the meal
 totals; menstruation flow and period records as cycle day logs; and the ids
 Health Connect reports deleted. `state` lists what is taken.
+
+Records carry how they came about (`recordingMethod`), and sleep, exercise
+and mindfulness sessions their title and note, once `state` lists the
+`record-detail` capability. The recording method is stored on the reading and
+shown beside its origin; a reading stored before the app sent it learns it
+when the record comes again. A workout keeps its title and note encrypted (cut to 400 and 4,000
+characters) and shows them on its detail page; a changed title or note on a
+session sent again updates it, while a title removed in Health Connect stays.
+A mindfulness session or a night keeps them as the reading's note, also
+encrypted and cut to the 200 characters a note holds. That note only fills a
+reading without one: a note you wrote in HealthLog is never replaced.
+The export import reads an exercise session's title and
+note too.
+
+Once `state` lists `workout-detail`, an exercise session also carries what
+the workout page shows for it: Health Connect's totals over the session
+(`totals`: energy, distance, steps, elevation gained, heart rate min, mean
+and max, and the pause time), its heart-rate curve (`samples`, at most 2,500
+points) and its route (`route`, at most 2,500 points with latitude, longitude
+and altitude). The totals fill the workout's own figures, the curve becomes
+its heart-rate series, and the route is stored encrypted, only while
+"Store workout routes" is on; otherwise it is dropped and the workout lands
+without it. A session sent again with changed figures, curve or route
+updates them and answers `updated`. Curve and route points count toward the
+batch's 5,000 samples. Deleting the session in Health Connect takes the curve
+and route with it. The export import does not read routes or totals yet. A meal keeps every nutrient Health Connect has, chloride, folic
+acid, trans and unsaturated fat and the energy from fat included.
 
 Meals and hydration need the Nutrients module and cycle records need cycle
 tracking. While either is off, `state` leaves its types out of `wantedTypes`
@@ -324,20 +362,70 @@ HealthLog stays deleted when its record is sent again (`deleted_in_healthlog`);
 a day the record's own deletion in Health Connect removed comes back if the
 record does. The first bleeding day opens its cycle, as it does for every
 other way of logging a period.
-Cervical mucus, ovulation tests, intermenstrual bleeding and sexual activity
-are not taken, as the export import does not read them either.
+Intermenstrual bleeding, basal body temperature, ovulation tests, cervical
+mucus and sexual activity each fill their own field of the cycle day they
+fall on, under the same rules: never over a day logged elsewhere, never over
+a day you deleted. The day remembers which record filled which field, so
+deleting the record takes back that field alone; a day only such records
+created goes with its last one, and deleting a flow record keeps the details
+of its day. A record moved to another day takes its field along. Sexual
+activity is stored under the cycle module's sensitive-category encryption.
+Unknown and unusual mucus have no counterpart and answer `no_value`. The
+export import does not read these five yet.
+
+A skin-temperature session becomes the night's `BODY_TEMPERATURE_DEVIATION`:
+the mean of its deltas from the wearable's baseline, at the session's end.
+A height fills the profile's height when it has none and never replaces one
+(`profile_height_set`); BMI and the waist-to-height ratio read it from
+there. Deleting a height record leaves the profile as it is.
+
+### Screen time
+
+Screen time does not come from Health Connect but from Android's usage data,
+which the app reads once you grant it usage access in the phone's settings
+(Settings, Apps, Special app access, Usage access). Without that grant
+everything else syncs as before. Per local day the app sends one
+`SCREEN_TIME_DAY` aggregate: the foreground minutes of every app with the
+launcher and the system UI left out (`totalMinutes`, stored as
+`SCREEN_TIME`), the minutes from 21:00 to midnight (`eveningMinutes`,
+`SCREEN_TIME_EVENING`), the unlocks (`unlocks`, `PHONE_UNLOCKS`) and the
+minutes per app category (`categories`, from Android's own category of each
+app: social, video, game, audio, news, productivity, maps, image,
+accessibility, other). The running day is sent again on every run with
+`partial: true` and overwrites the stored figures; a day computed earlier
+than the stored one answers `skipped`, reason `stale`.
+
+Single app names are sent only while the app's own switch for them is on;
+it is off by default. Then a day carries `appLevel: true` and `apps` with
+package, label, category and minutes. The server stores that list encrypted
+at rest, shows it only to the account's owner (never to someone reading a
+shared record) and keeps it out of its logs. A day sent with `appLevel:
+false` deletes every app list the server holds for the account, so turning
+the switch off cleans up on the next sync. A batch in which any day says
+`appLevel: false` stores no app names on any of its days. Removing the phone
+under Settings, Devices deletes them too, without the phone.
+
+Limits worth knowing:
+
+- Android keeps the raw usage events only for a few days, so the first sync
+  brings about the last week, not more.
+- The numbers can differ slightly from Digital Wellbeing, which has no public
+  interface and counts some things (picture-in-picture, calls) by its own
+  rules. Some manufacturers count their own system services differently.
+- The app sends screen time only to a server whose `state` lists
+  `SCREEN_TIME_DAY` in `wantedAggregates`.
 
 ### The wire
 
 The QR code and the button that opens the app hold
 `healthlog-sync://pair?server=<origin>&code=hcp_<32 hex>`.
 
-| Route                              | Auth                                     | What it does                                                                                                        |
-| ---------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/health-connect/pairing` | session, recent sign-in                  | mints the code, answers `{ code, expiresAt, link }`                                                                 |
-| `POST /api/health-connect/pair`    | the code in the body                     | answers `{ token, tokenExpiresAt, deviceId, server: { version } }`                                                  |
-| `GET /api/health-connect/state`    | device token                             | wanted types and aggregates, apps to leave out, `rawHeartRateFrom`, newest reading per type, limits, `capabilities` |
-| `POST /api/health-connect/batch`   | device token, `Idempotency-Key` required | records, aggregates, deletes; one result per item                                                                   |
+| Route                              | Auth                                     | What it does                                                                                                                           |
+| ---------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/health-connect/pairing` | session, recent sign-in                  | mints the code, answers `{ code, expiresAt, link }`                                                                                    |
+| `POST /api/health-connect/pair`    | the code in the body                     | answers `{ token, tokenExpiresAt, deviceId, server: { version } }`                                                                     |
+| `GET /api/health-connect/state`    | device token                             | wanted types and aggregates, apps to leave out, `rawHeartRateFrom` and `rawDenseFrom`, newest reading per type, limits, `capabilities` |
+| `POST /api/health-connect/batch`   | device token, `Idempotency-Key` required | records, aggregates, deletes; one result per item                                                                                      |
 
 Every record may name its origin: `package` (`metadata.dataOrigin.packageName`),
 `deviceType` (`metadata.device.type`) and `device` with `manufacturer` and
@@ -429,12 +517,31 @@ seconds; instants carry `zoneOffsetSeconds`, sessions and series
       "computedAt": "…Z"
     },
     {
+      "metric": "SCREEN_TIME_DAY",
+      "day": "2026-11-29",
+      "partial": false,
+      "computedAt": "…Z",
+      "totalMinutes": 213,
+      "eveningMinutes": 48,
+      "unlocks": 61,
+      "categories": { "social": 80, "video": 40, "other": 43 },
+      "appLevel": false
+    },
+    {
       "metric": "HEART_RATE_BPM",
       "hour": "2026-03-01T07",
       "zoneOffsetSeconds": 3600,
       "avg": 64,
       "min": 51,
       "max": 92
+    },
+    {
+      "metric": "OXYGEN_SATURATION_PCT",
+      "hour": "2026-03-01T03",
+      "zoneOffsetSeconds": 3600,
+      "avg": 96.3,
+      "min": 94,
+      "max": 98
     }
   ],
   "deletes": ["…"]
@@ -449,3 +556,20 @@ a minute, or too many heavy batches at once on the server, answer 429 with
 `Retry-After`; the app waits and sends the same batch with the same key. Any
 401 means the phone was disconnected and has to be paired again. The full
 contract is in the OpenAPI document under these four paths.
+
+SpO2 older than `rawDenseFrom` in `state` (the same instant as
+`rawHeartRateFrom`) is sent as one `OXYGEN_SATURATION_PCT` aggregate per local
+hour: the mean, minimum and maximum of the hour's readings, which the phone
+computes itself because Health Connect has no SpO2 aggregate. The server
+stores it as exactly the hourly row its nightly fold writes when the readings
+arrive raw, so an older app that still sends every reading ends up with the
+same row, minus the hour's minimum and maximum, which the fold keeps on the
+day's figures instead. An hour that already holds raw readings keeps them,
+and the aggregate is answered `skipped`, reason `hour_already_raw`.
+
+When `state` lists `gzip` under `capabilities`, the app may send a batch with
+`Content-Encoding: gzip`. The 4 MiB cap then holds for the decompressed body,
+and a body that inflates past it is refused 413 as soon as it does. A
+`Content-Encoding` other than `gzip` is refused 415, and a stream that is not
+gzip or is cut short 400. The `Idempotency-Key` stays the key of the batch,
+and a retry sends the same compressed bytes.

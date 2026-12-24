@@ -31,7 +31,7 @@ import {
   type LeafScope,
   type Translate,
 } from "./report-sections";
-import { imagingRegionLabel } from "@/lib/imaging/shared";
+import { imagingRegionLabel } from "@/lib/imaging/labels";
 import { withLabUnit } from "@/lib/labs/dimensionless";
 
 /** Join the parts of a composed value, dropping the ones with nothing in. */
@@ -322,8 +322,12 @@ export function VisitsSection({
               value={row.performerName ?? "—"}
             />
             <StatRow
-              label={t("treatmentSeries.condition")}
-              value={row.conditionLabel ?? "—"}
+              label={t("doctorReport.visitsColConditions")}
+              value={
+                row.conditionLabels.length > 0
+                  ? row.conditionLabels.join(", ")
+                  : "—"
+              }
             />
           </div>
         ))}
@@ -472,6 +476,11 @@ export function ImmunizationsSection({
             doseDisplay(dose.series),
             dose.lotNumber
               ? `${t("doctorReport.immunizationsColLot")} ${dose.lotNumber}`
+              : null,
+            dose.lotExpiresOn
+              ? t("vaccinations.row.lotExpires", {
+                  date: fmtCalendarDate(dose.lotExpiresOn),
+                })
               : null,
           ])}
         />

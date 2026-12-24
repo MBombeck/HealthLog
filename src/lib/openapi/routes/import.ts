@@ -29,6 +29,10 @@ import {
 import { isoDateTime } from "@/lib/validations/datetime";
 import {
   csvImportQuerySchema,
+  daylioCsvFormSchema,
+  daylioCsvQuerySchema,
+  expectedRangeSchema,
+  openscaleCsvQuerySchema,
   labsCsvQuerySchema,
   medicationsCsvQuerySchema,
   recordImportResultSchema,
@@ -79,6 +83,11 @@ const csvImportRowResult = z
       .optional()
       .describe(
         "Machine-readable reason for a non-inserted row (e.g. unknown_type, unknown_unit, missing_timezone_offset, value_out_of_range, implausible_timestamp, duplicate).",
+      ),
+    expected: expectedRangeSchema
+      .optional()
+      .describe(
+        "On `value_out_of_range`: the type and the band its value must sit in, in the type's unit.",
       ),
   })
   .meta({ id: "CsvImportRowResult" });
@@ -146,6 +155,13 @@ const jsonImportMeasurement = z
       .max(32)
       .optional()
       .describe("The writer of the reading (watch, phone)."),
+    recordingMethod: z
+      .enum(["ACTIVE", "AUTOMATIC", "MANUAL"])
+      .nullable()
+      .optional()
+      .describe(
+        "How the reading came about: recorded during an activity, recorded automatically, or entered by hand.",
+      ),
     timeZone: z
       .string()
       .min(1)
@@ -713,12 +729,63 @@ export const importPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       responses: recordImportResponses("MedicationsCsvImportEnvelope"),
     },
   },
+  "/api/import/daylio-csv": {
+    post: {
+      tags: ["Import"],
+      summary: "Import a Daylio CSV export",
+      description: `${RECORD_IMPORT_COMMON} Here the file is the \`file\` field of a \`multipart/form-data\` body instead, read whole, with \`moods\` and \`tags\` as fields beside it: they hold the person's own words, so the address never carries them, and in the query they are refused. Reads Daylio's export columns by name (\`full_date\`, \`time\`, \`mood\`, \`activities\`, \`note_title\`, \`note\`, and \`scales\` when present); a file without \`full_date\` and \`mood\` is refused with \`import.daylio.not_daylio\`. Each row becomes a mood entry with source \`DAYLIO\`. The mood name is placed on the 1-5 scale: Daylio's default names and HealthLog's own five are known, any other name is placed through \`moods\` and its rows are refused with \`unknown_mood\` until it is; \`daylio.moods\` lists every name in the file. Every activity becomes a mood tag: an existing tag of the same name (the account's own, then the catalogue in any shipped language), otherwise a new custom tag, never a text tag. Imported custom tags may go past the limit for tags created by hand up to the import ceiling. A check over it still lists every activity and reports \`daylio.tagCeiling\`, so activities can be mapped onto existing tags through \`tags\`; the import itself is refused whole with \`import.daylio.too_many_tags\` while the new tags would pass the ceiling, before anything is written. Scales (\`|\`-separated in the \`scales\` column: \`Pain: Mild 2/5\`, \`Energy: High (4/5)\`, \`Weight: 72.5\`, \`Sleep: 7:30\`; a \`pain 8/10\` among the activities) become values of one custom metric per scale name, whatever the step's word, created with the unit \`/5\` (a rating), \`min\` (a duration) or none (a number) when missing; a metric that counts on another range refuses the row with \`unit_mismatch\`, and a scales item that is none of these with \`invalid_number\`. Title and body become the note (at most 500 characters). The export carries no row id: an entry is identified by its date and minute (a second entry in the same minute by its order), so a later export that repeats older entries skips them. At most 20 000 data rows.`,
+      requestParams: { query: daylioCsvQuerySchema },
+      requestBody: {
+        required: true,
+        content: {
+          "multipart/form-data": {
+            schema: daylioCsvFormSchema.extend({
+              file: z.string().meta({
+                format: "binary",
+                description:
+                  "The Daylio CSV export, up to 16 MB. Example: `full_date,date,weekday,time,mood,activities,note_title,note` then `2025-03-01,1. März,Samstag,21:40,good,friends | walk | pain 3/10,,Long walk`.",
+              }),
+            }),
+          },
+        },
+      },
+      responses: {
+        ...recordImportResponses("DaylioCsvImportEnvelope"),
+        "415": {
+          description:
+            "`import.csv.content_type`: the body is not `multipart/form-data`.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+      },
+    },
+  },
+  "/api/import/openscale-csv": {
+    post: {
+      tags: ["Import"],
+      summary: "Import an openScale CSV export",
+      description: `${RECORD_IMPORT_COMMON} No module gate: the import writes body measurements. Reads both generations of openScale's export by their header: \`current\` (openScale 3, \`DATE\` and \`TIME\` beside one upper-case column per measurement) and \`legacy\` (openScale 2, \`dateTime\` beside lower-case columns, \`0.0\` for no value); any other file is refused with \`import.openscale.not_openscale\`. Times are read in \`timezone\`, else the account's zone. Units are openScale's defaults: \`WEIGHT\` (kg), \`BMI\`, \`BODY_FAT\` (%), \`LBM\` (kg, \`LEAN_BODY_MASS\`), \`VISCERAL_FAT\`, \`WAIST\` (cm), \`WHTR\` and \`HEART_RATE\` (\`PULSE\`) are stored as they are; \`WATER\` and \`MUSCLE\` (percent of body weight) become \`TOTAL_BODY_WATER\` and \`MUSCLE_MASS\` in kg with the row's weight, and are refused with \`missing_weight\` (field: the metric) on a row without one, while the row's other values still land. openScale 3's \`BONE\` is not imported (\`bone_percent\`: a share of body weight, not kg of bone mineral); openScale 2's \`bone\` is kg and lands as \`BONE_MASS\`, nor are openScale's formula figures (\`estimate\`: \`BMR\`, \`TDEE\`, \`CALIPER\`) or a column no metric holds (\`no_metric\`); \`openscale.columns\` lists every filled value column with what it becomes. A value outside its metric's band is refused with \`out_of_range\` and the band in \`expected\`; the rest of its row is still imported. Every row counts once, so \`rows\` = \`inserted\` + \`duplicates\` + \`failed\`: a row with a value to write is inserted, one whose every value the record holds already is a duplicate, one with nothing to store is failed. A value refused beside stored ones is listed in \`errors\` under its line without counting the row as failed. \`line\` is the file's line, the header being line 1. Each value is stored under source \`IMPORT\` as \`openscale:<type>:<local date and time as the file writes it>\`, so the same file read in another zone finds what it wrote; a second row of the same minute with another value is refused with \`conflicting_value\`; a value the record already holds, from this import or from another source (the same metric within a minute, the same value), is a duplicate. At most 20 000 data rows.`,
+      requestParams: { query: openscaleCsvQuerySchema },
+      requestBody: {
+        required: true,
+        content: {
+          "text/csv": {
+            schema: {
+              type: "string",
+              example:
+                "DATE,TIME,BMI,BODY_FAT,BONE,LBM,MUSCLE,WATER,WEIGHT\n2025-03-01,07:12,24.1,21.5,4.1,61.2,38.0,55.3,78.0",
+            },
+          },
+        },
+      },
+      responses: recordImportResponses("OpenscaleCsvImportEnvelope"),
+    },
+  },
   "/api/import": {
     post: {
       tags: ["Import"],
       summary: "Import measurements and mood entries from JSON",
       description:
-        "Imports the app's own files back: the JSON export (`GET /api/export?format=json`, read inside its `data` envelope) or the portable full backup (`GET /api/export/full-backup`). Every field either file writes for a reading or a mood entry is carried, apart from the row ids, the source and the sync bookkeeping; a backup's deletion records are skipped and counted. Up to 10 000 measurements plus 10 000 mood entries per call, body ≤ 16 MB. Rows carrying an `externalId` upsert idempotently (re-import updates in place); rows without one are first-write-wins and dedup against the existing unique keys, so an exact duplicate is `skipped` rather than doubled. A row with an unstable `externalId` is skipped while the rest of the file still lands. Every imported row stores `source = IMPORT`; a mood entry without `a1` derives pleasantness from its label. Writes are per-row, not transactional: on a mid-file write failure the response is 503 (`meta.errorCode` = `import.write_failed`, `meta.retryable` = true) with `meta.stats` carrying what landed — rows already written stay written, and a retry is only safe against duplication for rows that carry an `externalId`. Validation is fail-fast (the 422 carries the first issue's message, not the multi-issue envelope). Rate-limited per user through the `import:` bucket it shares with the CSV importers, " +
+        "Imports the app's own files back: the JSON export (`GET /api/export?format=json`, read inside its `data` envelope) or the portable full backup (`GET /api/export/full-backup`). Every field either file writes for a reading or a mood entry is carried, apart from the row ids, the source and the sync bookkeeping; a backup's deletion records are skipped and counted. Up to 10 000 measurements (night ratings included; more is a 422 with `meta.errorCode` = `import.rows.too_many`) plus 10 000 mood entries per call, body ≤ 16 MB. The file's own mood tags (`customMoodTags`) count against the account's import ceiling for custom tags; a file that would pass it is a 422 with `meta.errorCode` = `import.mood_tags.too_many`, before anything is written. Rows carrying an `externalId` upsert idempotently (re-import updates in place); rows without one are first-write-wins and dedup against the existing unique keys, so an exact duplicate is `skipped` rather than doubled. A row with an unstable `externalId` is skipped while the rest of the file still lands. Every imported row stores `source = IMPORT`; a mood entry without `a1` derives pleasantness from its label. Writes are per-row, not transactional: on a mid-file write failure the response is 503 (`meta.errorCode` = `import.write_failed`, `meta.retryable` = true) with `meta.stats` carrying what landed — rows already written stay written, and a retry is only safe against duplication for rows that carry an `externalId`. Validation is fail-fast (the 422 carries the first issue's message, not the multi-issue envelope). Rate-limited per user through the `import:` bucket it shares with the CSV importers, " +
         IMPORT_RATE_LIMIT_DOC +
         ".",
       requestBody: {

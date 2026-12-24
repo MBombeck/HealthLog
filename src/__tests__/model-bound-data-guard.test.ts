@@ -70,7 +70,7 @@ describe("the exits apply it", () => {
       "executeCoachTool",
     );
     expect(executor).toMatch(/withoutModelBoundExclusions\(/);
-    expect(executor).toMatch(/return forModel\(name, result\)/);
+    expect(executor).toMatch(/return forModel\(\s*name,\s*result,/);
   });
 
   it("an all-types read on a model path names the exclusion", () => {

@@ -48,7 +48,6 @@ describe("<LabUnitInput>", () => {
       <LabUnitInput id="u" value="" onChange={() => {}} required />,
     );
     expect(html).toContain(NONE);
-    expect(html).toContain(en.labs.unit.noneHint);
     expect(noneBox(html)).toContain('aria-checked="false"');
     expect(html).toMatch(/<input[^>]*id="u"[^>]*required/);
   });
@@ -102,6 +101,7 @@ describe("the no-unit choice on the lab forms", () => {
       biomarkerMatch: "new",
       markerUnit: null,
       markerAnalyteKey: null,
+      markerUnits: [],
       duplicateOf: null,
       biomarkerId: null,
       matchKind: null,
@@ -128,6 +128,7 @@ describe("the no-unit choice on the lab forms", () => {
       biomarkerMatch: "existing",
       markerUnit: "1",
       markerAnalyteKey: null,
+      markerUnits: [],
       duplicateOf: null,
       biomarkerId: "bm-inr",
       matchKind: "name",

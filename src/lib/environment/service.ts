@@ -11,9 +11,12 @@
  *      covers the day (a trip, OR a corrected stretch of history);
  *   2. DEVICE — reserved slot for a future client-supplied coarse per-day
  *      location (iOS v2); not produced server-side yet (see resolver comment);
- *   3. the user's HOME location, but ONLY for days on/after `homeSince` (the
- *      instant the home became effective).
- * A day before `homeSince`, or with no home and no covering period, is SKIPPED.
+ *   3. the HOME that counted for the day: the latest home activation on or
+ *      before it (`EnvironmentHomeDay`, v1.51 #1759). An activation counts for
+ *      its whole UTC day, the last one of a day wins, and a day keeps the home
+ *      it had when a later activation picks another one.
+ * A day before the first activation, or with no home and no covering period,
+ * is SKIPPED.
  * The resolver never attributes a past day to the *current* home — that would
  * fabricate weather for anyone who has moved/travelled. The deep past is filled
  * by adding explicit dated location periods.
@@ -63,13 +66,15 @@ export interface ResolvedLocation {
   source: EnvironmentLocationSource;
 }
 
-export interface HomeLocation {
-  lat: number;
-  lon: number;
-  label: string;
-  timezone: string;
-  /** YYYY-MM-DD the home became effective; null ⇒ home resolves no day. */
-  since: string | null;
+/**
+ * One stretch of the home timeline: from the UTC day `from` on, until the next
+ * stretch begins, this home counted. `location` is null when the sealed copy
+ * does not open on this host; those days are skipped, never resolved to
+ * another home.
+ */
+export interface HomeStretch {
+  from: string;
+  location: { lat: number; lon: number; label: string } | null;
 }
 
 export interface TravelOverride {
@@ -101,7 +106,7 @@ export function enumerateDays(start: string, end: string): string[] {
  */
 export function resolveLocationForDay(
   day: string,
-  home: HomeLocation | null,
+  homes: readonly HomeStretch[],
   travels: readonly TravelOverride[],
 ): ResolvedLocation | null {
   // 1. An explicit dated location period covering the day wins. This is also
@@ -118,27 +123,69 @@ export function resolveLocationForDay(
   //    resolver signature and the EnvironmentLocationSource enum already accept a
   //    "DEVICE" source, so wiring it in later needs no rework of this precedence.
   //
-  // 3. Home — ONLY on/after the day it became effective (`homeSince`). Never
-  //    fabricate past weather from the *current* home for days before it was set;
-  //    those days are skipped and left to an explicit period above.
-  if (home && home.since != null && day >= home.since) {
-    return { lat: home.lat, lon: home.lon, label: home.label, source: "HOME" };
+  // 3. Home — the home that counted for the day: the latest activation on or
+  //    before it. Never the *current* home for a day before the first
+  //    activation; those days are skipped and left to an explicit period above.
+  const stretch = homeStretchForDay(day, homes);
+  if (stretch?.location) {
+    const { lat, lon, label } = stretch.location;
+    return { lat, lon, label, source: "HOME" };
   }
   return null;
 }
 
+/** The stretch covering `day` (`homes` sorted by `from`), or null. */
+export function homeStretchForDay(
+  day: string,
+  homes: readonly HomeStretch[],
+): HomeStretch | null {
+  let found: HomeStretch | null = null;
+  for (const stretch of homes) {
+    if (stretch.from > day) break;
+    found = stretch;
+  }
+  return found;
+}
+
 /**
- * The conservative default backfill span for an account: from the day its home
- * became effective (`homeSince`) through `today`. Days before `homeSince` are
- * deliberately excluded — they belong to explicit location periods, not to the
- * current home. Returns null when no home has been set.
+ * The account's home timeline, oldest first: one stretch per day a home was
+ * activated, each with its sealed copy opened. A home stored without a label
+ * (allowed since v1.25) says "Home" on the stored day, as it always has.
+ */
+export async function readHomeStretches(
+  userId: string,
+): Promise<HomeStretch[]> {
+  const rows = await prisma.environmentHomeDay.findMany({
+    where: { userId },
+    orderBy: { date: "asc" },
+    select: { date: true, locationEncrypted: true },
+  });
+  return rows.map((row) => {
+    const location = readLocation(row.locationEncrypted);
+    return {
+      from: row.date,
+      location: location
+        ? {
+            ...location,
+            label: location.label === "" ? "Home" : location.label,
+          }
+        : null,
+    };
+  });
+}
+
+/**
+ * The conservative default backfill span for an account: from the first day a
+ * home counted (`firstHomeDay`, a UTC day key) through `today`. Earlier days
+ * are deliberately excluded — they belong to explicit location periods, not
+ * to a home. Returns null when no home ever counted.
  */
 export function defaultBackfillRange(
-  homeSince: Date | null,
+  firstHomeDay: string | null,
   today: Date = new Date(),
 ): { startDate: string; endDate: string } | null {
-  if (!homeSince) return null;
-  return { startDate: utcDayKey(homeSince), endDate: utcDayKey(today) };
+  if (!firstHomeDay) return null;
+  return { startDate: firstHomeDay, endDate: utcDayKey(today) };
 }
 
 /** A location-keyed group of days (one upstream fetch per group). */
@@ -163,36 +210,26 @@ export interface FetchAndStoreResult {
   budgetBlocked: boolean;
 }
 
-/** The user columns every environment read resolves the home from. */
+/**
+ * The user columns every environment run reads: the zone and the air-quality
+ * switch. The homes themselves come from the timeline (`readHomeStretches`).
+ */
 export const HOME_SELECT = {
-  homeLocationEncrypted: true,
   homeTimezone: true,
-  homeSince: true,
   timezone: true,
   environmentAirQualityEnabled: true,
 } as const;
 
 /**
- * The account's home as the resolver uses it: the sealed copy opened. Null
- * when no home is set (or the sealed value does not open).
+ * The zone the module keys an account's days in: the active home's, else the
+ * account's own. One zone for every day keeps the stored `date` consistent
+ * with the account's day keys elsewhere.
  */
-export function resolveHome(user: {
-  homeLocationEncrypted: Uint8Array | null;
+export function environmentTimezone(user: {
   homeTimezone: string | null;
-  homeSince: Date | null;
   timezone: string;
-}): HomeLocation | null {
-  const location = readLocation(user.homeLocationEncrypted);
-  if (!location) return null;
-  return {
-    ...location,
-    // A home stored without a label (allowed since v1.25) carries an empty
-    // one; the stored day says "Home", as it always has.
-    label: location.label === "" ? "Home" : location.label,
-    timezone: user.homeTimezone ?? user.timezone,
-    // Effective-from day-key; null ⇒ home resolves no day (conservative).
-    since: user.homeSince ? utcDayKey(user.homeSince) : null,
-  };
+}): string {
+  return user.homeTimezone ?? user.timezone;
 }
 
 /** A location period whose sealed location this host cannot open. */
@@ -265,8 +302,10 @@ export async function fetchAndStoreEnvironment(args: {
     return { stored: 0, skipped: 0, fetches: 0, budgetBlocked: false };
   }
 
-  const home = resolveHome(user);
-  const travel = await readTravelOverrides(userId);
+  const [homes, travel] = await Promise.all([
+    readHomeStretches(userId),
+    readTravelOverrides(userId),
+  ]);
   if (travel.unreadable.length > 0) {
     // Fail closed: the days of a period this host cannot open are skipped,
     // never resolved to the home location, so a stored travel day is not
@@ -281,7 +320,7 @@ export async function fetchAndStoreEnvironment(args: {
 
   // The timezone used to enumerate AND fetch days — one tz keeps the stored
   // `date` consistent with the user's day-keys elsewhere.
-  const timezone = home?.timezone ?? user.timezone;
+  const timezone = environmentTimezone(user);
 
   const days = enumerateDays(startDate, endDate);
   const groups = new Map<string, { loc: ResolvedLocation; days: string[] }>();
@@ -291,7 +330,7 @@ export async function fetchAndStoreEnvironment(args: {
       skipped += 1;
       continue;
     }
-    const loc = resolveLocationForDay(day, home, travel.overrides);
+    const loc = resolveLocationForDay(day, homes, travel.overrides);
     if (!loc) {
       skipped += 1;
       continue;
@@ -518,7 +557,7 @@ export async function fillAirQualityGaps(
   if (!user || !isAirQualityActive(user.environmentAirQualityEnabled)) {
     return { filled: 0, stopped: null };
   }
-  const timezone = user.homeTimezone ?? user.timezone;
+  const timezone = environmentTimezone(user);
 
   const rows = await prisma.environmentContext.findMany({
     where: { userId, aqFetchedAt: null },

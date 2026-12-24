@@ -24,6 +24,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { resolveIntlLocale } from "@/lib/format-locale";
 import { vitalDisplayDecimals } from "@/lib/measurements/vital-precision";
 import { userDayKey } from "@/lib/tz/format";
+import { HRV_MEASURES } from "@/lib/measurements/hrv-measure";
 
 /**
  * The measurement type a briefing signal is a reading of. Metrics absent
@@ -59,7 +60,7 @@ export const SIGNAL_READING_TYPES: Readonly<Record<string, readonly string[]>> =
   Object.fromEntries(
     Object.entries(SIGNAL_READING_TYPE).map(([metric, type]) => [
       metric,
-      metric === "hrv" ? [type, "HRV_RMSSD"] : [type],
+      metric === "hrv" ? HRV_MEASURES : [type],
     ]),
   );
 

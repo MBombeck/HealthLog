@@ -111,6 +111,10 @@ export interface RecoveryKit {
   confirmedAt: string | null;
   /** The confirming admin, while that account exists. */
   confirmedBy: { id: string; email: string | null } | null;
+  /**
+   * @deprecated Not read by any client since the per-platform key locations
+   * moved to `docs/ops/disaster-recovery.md`; removed in 1.52.0.
+   */
   platformHint: KitPlatform;
 }
 

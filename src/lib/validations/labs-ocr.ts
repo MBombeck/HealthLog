@@ -190,6 +190,12 @@ export interface OcrExtractedRowDto {
    * review screen whether a row in another unit can be converted on Save.
    */
   markerAnalyteKey: string | null;
+  /**
+   * The further units the matched marker takes, each with the
+   * factor the person set into `markerUnit`. A row in one of them is converted
+   * by that factor on Save; empty for a new marker or one without any.
+   */
+  markerUnits: Array<{ unit: string; factor: number }>;
   duplicateOf: string | null;
   /**
    * v1.43 — the marker the row was matched to automatically: by its

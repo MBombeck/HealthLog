@@ -137,6 +137,8 @@ export async function importFitUpload(input: {
     refusedSampleIndices: new Set(),
     ipAddress: null,
     sourceOverride: "IMPORT",
+    // The person's own file: it lifts the deletions of what it holds.
+    origin: "file-import",
     twins: "adopt",
     auditAction: FIT_IMPORT_AUDIT_ACTION,
   });

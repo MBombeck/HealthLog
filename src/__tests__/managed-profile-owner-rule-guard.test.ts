@@ -51,6 +51,10 @@ const SELF_ROUTES: Record<string, Reason> = {
     kind: "identity",
     why: "Ending one of the caller's sessions.",
   },
+  "auth/me/sso-second-factor": {
+    kind: "identity",
+    why: "How the caller's own sign-in asks for its second factor after single sign-on.",
+  },
   "auth/me/security-activity": {
     kind: "identity",
     why: "The caller's sign-in and security events.",
@@ -128,6 +132,10 @@ const SELF_ROUTES: Record<string, Reason> = {
     kind: "identity",
     why: "Minting a documents token, a credential.",
   },
+  "tokens/environment-home": {
+    kind: "identity",
+    why: "Minting a home-switch token, a credential.",
+  },
   "documents/sources": {
     kind: "identity",
     why: "The caller's own document archive connections, each a credential to a system outside HealthLog.",
@@ -189,6 +197,10 @@ const SELF_ROUTES: Record<string, Reason> = {
   "notifications/apns/test": {
     kind: "identity",
     why: "A test push to the caller's iPhone.",
+  },
+  "health-cards": {
+    kind: "identity",
+    why: "A SMART Health Card asserts the holder's name and birth date under the instance's signature; only the person issues one for themselves.",
   },
   // ── account: deleting it, and who may open it ───────────────────────────
   "settings/account": {

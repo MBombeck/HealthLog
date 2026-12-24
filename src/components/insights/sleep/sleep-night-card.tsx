@@ -16,6 +16,7 @@ import {
   sourceDisplayName,
 } from "@/components/insights/sleep-source-discrepancy-marker";
 import { useSleepNight } from "@/hooks/use-sleep-night";
+import { SleepNightRating } from "@/components/insights/sleep/sleep-rating";
 import {
   SleepNightOverlayChips,
   SleepNightOverlayFacts,
@@ -255,20 +256,24 @@ export function SleepNightCard({ enabled }: { enabled: boolean }) {
             overlay={overlayState.chartOverlay}
           />
         ) : (
-          <p
-            className="text-muted-foreground py-6 text-center text-xs"
+          <EmptyState
+            variant="plain"
             data-slot="sleep-hypnogram-estimate-note"
-          >
-            {session.reconstructed
-              ? t("insights.sleep.hypnogram.estimateNote")
-              : t("insights.sleep.hypnogram.noStages")}
-          </p>
+            title={
+              session.reconstructed
+                ? t("insights.sleep.hypnogram.estimateNote")
+                : t("insights.sleep.hypnogram.noStages")
+            }
+          />
         )}
         {track && !query.isError ? (
           <div className="mt-3 flex flex-col gap-3 empty:hidden">
             <SleepNightOverlayChips state={overlayState} />
             <SleepNightOverlayFacts state={overlayState} />
           </div>
+        ) : null}
+        {session && shownNight && !query.isError ? (
+          <SleepNightRating night={shownNight} rating={data?.rating ?? null} />
         ) : null}
       </CardContent>
     </Card>

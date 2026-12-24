@@ -36,6 +36,10 @@
  */
 import type { MeasurementType } from "@/generated/prisma/client";
 import {
+  type DailySeriesPoint,
+  type NamedSeries,
+} from "@/lib/insights/correlation-discovery";
+import {
   ALCOHOL_CHANNEL_KEY,
   DISCOVERY_BEHAVIOURS,
   DISCOVERY_OUTCOMES,
@@ -49,9 +53,7 @@ import {
   MOVEMENT_AWAY_CHANNEL_KEY,
   WORKOUT_MINUTES_CHANNEL_KEY,
   SYMPTOM_SEVERITY_CHANNEL_KEY,
-  type DailySeriesPoint,
-  type NamedSeries,
-} from "@/lib/insights/correlation-discovery";
+} from "@/lib/insights/correlation-channels";
 import {
   buildMeasurementDailySeries,
   fetchAlcoholSeries,
@@ -71,6 +73,10 @@ import {
   type MoodFactorWindowFetch,
 } from "@/lib/insights/correlation-channel-series";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
+import {
+  DEVICE_EXERCISE_MINUTE_TYPES,
+  withExerciseMinutesChannel,
+} from "@/lib/analytics/score/device-exercise-minutes";
 import { fetchEnergyBalanceSeries } from "@/lib/insights/energy-balance-channel";
 import { ENVIRONMENT_FIELDS } from "@/lib/environment/fields";
 import {
@@ -265,7 +271,7 @@ async function readMeasurementDaily(
   }
 
   const [raw, priorityJson] = await Promise.all([
-    fetchMeasurementWindowSeries(userId, since, types),
+    fetchMeasurementWindowSeries(userId, since, types, tz),
     loadUserSourcePriority(userId),
   ]);
   const byType = new Map<string, DailySeriesPoint[]>();
@@ -274,6 +280,7 @@ async function readMeasurementDaily(
     if (!rows || rows.length === 0) continue;
     byType.set(type, buildMeasurementDailySeries(type, rows, tz, priorityJson));
   }
+  withExerciseMinutesChannel(byType, raw.byType, tz, priorityJson);
   return {
     byType,
     measurementsCapped: raw.measurementsCapped,
@@ -322,11 +329,14 @@ export async function assembleDiscoveryMatrix(
       // same measurement path; they are left out of `byMetric` below.
       ...EXTENDED_BEHAVIOUR_TYPES,
       ...EXTENDED_OUTCOME_TYPES,
+      // Every device's minutes, for the exercise minutes channel.
+      ...DEVICE_EXERCISE_MINUTE_TYPES,
     ]),
   ) as MeasurementType[];
   const extendedTypes = new Set<string>([
     ...EXTENDED_BEHAVIOUR_TYPES,
     ...EXTENDED_OUTCOME_TYPES,
+    ...DEVICE_EXERCISE_MINUTE_TYPES,
   ]);
   const visible = (channelKey: string): boolean =>
     isSurfaceVisible(correlationChannelSurfaceId(channelKey), opts.modules);

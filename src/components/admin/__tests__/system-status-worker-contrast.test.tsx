@@ -49,7 +49,12 @@ vi.mock("@tanstack/react-query", () => ({
             activeTokens: 0,
             activeSessions: 1,
           },
-          integrations: { umami: null, glitchtip: null, webPush: null },
+          integrations: {
+            umami: null,
+            glitchtip: null,
+            webPush: null,
+            telegram: null,
+          },
           geo: {
             lookup: "offline",
             providerChosen: false,

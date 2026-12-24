@@ -3,7 +3,6 @@
 import { Thermometer } from "lucide-react";
 
 import { HealthKitMetricPage } from "@/components/insights/healthkit-metric-page";
-import { useTranslations } from "@/lib/i18n/context";
 
 /**
  * v1.4.32 — `/insights/body-temperature`.
@@ -14,7 +13,6 @@ import { useTranslations } from "@/lib/i18n/context";
  * them on separate enum values per the v1.4.30 categorisation overlay.
  */
 export default function InsightsBodyTemperaturePage() {
-  const { t } = useTranslations();
   return (
     <HealthKitMetricPage
       measurementType="BODY_TEMPERATURE"
@@ -25,7 +23,6 @@ export default function InsightsBodyTemperaturePage() {
       explainerMetric="bodyTemperature"
       emptyStateIcon={<Thermometer className="size-6" />}
       emptyStateCtaType="BODY_TEMPERATURE"
-      coachPrefill={t("insights.bodyTemperature.coachPrefill")}
     />
   );
 }

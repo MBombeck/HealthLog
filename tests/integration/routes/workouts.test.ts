@@ -727,7 +727,7 @@ describe("DELETE /api/workouts/{id}", () => {
   });
 
   it.each(["APPLE_HEALTH", "WITHINGS", "WHOOP", "EXTERNAL"] as const)(
-    "refuses a %s workout with 409 and touches nothing",
+    "deletes a %s workout with its record and remembers it",
     async (source) => {
       const user = await makeUser();
       const workout = await appleRun(user, { source });
@@ -738,22 +738,45 @@ describe("DELETE /api/workouts/{id}", () => {
 
       const res = await del(workout.id, await makeSession(user));
 
-      expect(res.status).toBe(409);
-      expect(res.data).toBeNull();
-      expect(res.meta?.errorCode).toBe("workout.delete.synced_source");
+      expect(res.status).toBe(200);
       expect(
         await prisma.workout.findUnique({ where: { id: workout.id } }),
-      ).not.toBeNull();
+      ).toBeNull();
       expect(
         await prisma.personalRecord.findUnique({ where: { id: set.id } }),
-      ).not.toBeNull();
+      ).toBeNull();
+      const tombstones = await prisma.workoutTombstone.findMany({
+        where: { userId: user.id },
+      });
+      expect(tombstones).toHaveLength(1);
+      expect(tombstones[0]).toMatchObject({
+        source,
+        externalId: workout.externalId,
+        // Only an Apple Health workout is matched by its session too.
+        sessionKey:
+          source === "APPLE_HEALTH"
+            ? `APPLE_HEALTH:running:${START.getTime()}:1800`
+            : null,
+      });
       expect(
         await prisma.auditLog.count({
           where: { userId: user.id, action: "workout.delete" },
         }),
-      ).toBe(0);
+      ).toBe(1);
     },
   );
+
+  it("writes no tombstone for a workout entered by hand without an id", async () => {
+    const user = await makeUser();
+    const workout = await manualRun(user, { externalId: null });
+
+    const res = await del(workout.id, await makeSession(user));
+
+    expect(res.status).toBe(200);
+    expect(
+      await prisma.workoutTombstone.count({ where: { userId: user.id } }),
+    ).toBe(0);
+  });
 
   it("answers 404 for another account's workout and leaves it in place", async () => {
     const owner = await makeUser();

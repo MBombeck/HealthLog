@@ -6,6 +6,7 @@
  * arrivals. The route owns authentication, the rate limit, the body caps and
  * the response envelope.
  */
+import type { RecordWriteOrigin } from "@/lib/sync/tombstone-repost";
 import type { MeasurementSource, Prisma } from "@/generated/prisma/client";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
@@ -14,6 +15,10 @@ import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
 import { unstableExternalIdMeta } from "@/lib/validations/external-id";
 import { batchWorkoutIndicesToKeep } from "@/lib/workouts/batch-dedup";
+import {
+  WORKOUT_DELETED_IN_HEALTHLOG_REASON,
+  withoutDeletedWorkouts,
+} from "@/lib/workouts/tombstones";
 
 import {
   prepareWorkouts,
@@ -34,6 +39,11 @@ const PR_DETECTION_SILENT_THRESHOLD = 50;
 
 export interface WorkoutBatchInput {
   userId: string;
+  /**
+   * `file-import` for a file the person imports on purpose (a FIT file):
+   * it lifts the deletions of the workouts it holds. A sync by default.
+   */
+  origin?: RecordWriteOrigin;
   scoped: boolean;
   /** The account's opt-in: a GPS track is kept only when it is on. */
   keepRoutes: boolean;
@@ -91,7 +101,11 @@ export async function ingestWorkoutBatch(
   input: WorkoutBatchInput,
 ): Promise<WorkoutBatchResult> {
   const { userId, workouts, keepRoutes } = input;
-  const { prepared, results, unstableShapes } = prepareWorkouts(input);
+  const {
+    prepared: preparedAll,
+    results,
+    unstableShapes,
+  } = prepareWorkouts(input);
   const auditAction = input.auditAction ?? "workout.batch.ingest";
 
   if (unstableShapes.length > 0) {
@@ -100,10 +114,36 @@ export async function ingestWorkoutBatch(
     });
   }
 
-  // No tombstone to consult: a person cannot delete an Apple Health workout
-  // in HealthLog (409 `workout.delete.synced_source`), so every deleted one
-  // was reported deleted by the phone, and such a sample may come back
-  // (`tombstone-repost.ts`).
+  // A workout the person deleted in HealthLog stays deleted: its entry is
+  // refused before anything else looks at it. One deleted at the source
+  // left no tombstone and may come back, and a file the person imports
+  // lifts the deletion (`tombstone-repost.ts`).
+  const { kept: live, deleted } = await withoutDeletedWorkouts(
+    userId,
+    preparedAll,
+    (p) =>
+      p.dedupKey
+        ? {
+            source: p.dedupKey.source as MeasurementSource,
+            externalId: p.dedupKey.externalId,
+            session: {
+              sportType: p.row.sportType,
+              startedAt: new Date(p.row.startedAt),
+              durationSec: p.row.durationSec,
+            },
+          }
+        : null,
+    undefined,
+    input.origin ?? "sync",
+  );
+  for (const p of deleted) {
+    results[p.index] = {
+      index: p.index,
+      status: "skipped",
+      reason: WORKOUT_DELETED_IN_HEALTHLOG_REASON,
+    };
+  }
+  const prepared = live;
   let duplicateCount = 0;
 
   // Write-time cross-source dedup through the one workout clustering the

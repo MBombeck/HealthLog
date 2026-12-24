@@ -22,6 +22,15 @@ import { canonicalWorkoutTrimps } from "@/lib/workouts/canonical-read";
 vi.mock("@/lib/rollups/after-measurement-mutation", () => ({
   afterMeasurementMutation: vi.fn(async () => {}),
 }));
+// HRrest is the resting-HR tile's headline (`readLatestCanonical`).
+const readLatestCanonical = vi.fn();
+vi.mock("@/lib/measurements/latest-canonical", () => ({
+  readLatestCanonical: (...a: unknown[]) => readLatestCanonical(...a),
+}));
+vi.mock("@/lib/rollups/measurement-read", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/rollups/measurement-read")>()),
+  loadUserSourcePriority: vi.fn(async () => null),
+}));
 
 import {
   strainExternalId,
@@ -32,6 +41,7 @@ import {
   percentile,
   resolvePersonalReference,
   persistStrainScore,
+  loadStrainInputs,
   canonicalDayActiveEnergy,
   STRAIN_ACTIVE_ENERGY_REFERENCE,
   STRAIN_SCORE_EXTERNAL_ID_PREFIX,
@@ -178,8 +188,9 @@ function makePrisma(opts: {
     id: `e${i}`,
   }));
   const measurementFindMany = vi.fn().mockResolvedValue(energyRows);
-  // The day's energy is summed per source and device type in SQL; the fake
-  // groups the fixture rows the same way.
+  // The day's energy is summed per source and device type in SQL (after the
+  // per-hour token pick, a no-op for these tokenless rows); the fake groups
+  // the fixture rows the same way.
   const measurementGroupBy = vi.fn(async () => {
     const groups = new Map<
       string,
@@ -201,13 +212,15 @@ function makePrisma(opts: {
     }
     return [...groups.values()].map((g) => ({
       source: g.source,
-      deviceType: g.deviceType,
-      _sum: { value: g.sum },
+      device_type: g.deviceType,
+      total: g.sum,
     }));
   });
-  const measurementFindFirst = vi
-    .fn()
-    .mockResolvedValue(opts.rhr == null ? null : { value: opts.rhr });
+  readLatestCanonical.mockResolvedValue(
+    opts.rhr == null
+      ? []
+      : [{ type: "RESTING_HEART_RATE", value: opts.rhr, measured_at: NOW }],
+  );
   // Distinct sessions by default: each fixture workout starts an hour after
   // the previous one, so the cross-source picker keeps every row.
   const workoutFindMany = vi.fn().mockResolvedValue(
@@ -240,10 +253,9 @@ function makePrisma(opts: {
     prisma: {
       measurement: {
         findMany: measurementFindMany,
-        findFirst: measurementFindFirst,
-        groupBy: measurementGroupBy,
         upsert,
       },
+      $queryRaw: measurementGroupBy,
       workout: { findMany: workoutFindMany },
       user: { findUnique },
       strainTrimpCache: { findMany: cacheFindMany, upsert: cacheUpsert },
@@ -253,6 +265,20 @@ function makePrisma(opts: {
     cacheUpsert,
   };
 }
+
+describe("loadStrainInputs", () => {
+  it("takes HRrest from the resting-HR tile's headline over thirty days", async () => {
+    const { prisma } = makePrisma({ rhr: 48 });
+    const { hrRest } = await loadStrainInputs(prisma, "user-1", NOW);
+    expect(hrRest).toBe(48);
+    expect(readLatestCanonical).toHaveBeenCalledWith(
+      "user-1",
+      null,
+      new Date(NOW.getTime() - 30 * 86_400_000),
+      ["RESTING_HEART_RATE"],
+    );
+  });
+});
 
 describe("persistStrainScore", () => {
   it("stores a COMPUTED STRAIN_SCORE row via the TRIMP path", async () => {
@@ -634,6 +660,8 @@ describe("canonicalDayActiveEnergy — one source per day", () => {
     source: source as "APPLE_HEALTH",
     value,
     measuredAt: at,
+    ingestTokenId: null,
+    externalId: null,
   });
 
   it("keeps the ladder's first source, not the sum of two", () => {

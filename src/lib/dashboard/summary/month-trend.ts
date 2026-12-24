@@ -45,7 +45,7 @@ export async function withMonthTrends(
 ): Promise<MetricCard[]> {
   const trended = await Promise.all(
     cards.map(async (card) => {
-      const type = MEASURED_TYPE[card.kind];
+      const type = card.pulseMeasure ?? MEASURED_TYPE[card.kind];
       if (!type) return card;
       const result = await computeRangeDelta(
         userId,

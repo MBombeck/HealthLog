@@ -143,7 +143,8 @@ export const DELETE = apiHandler(async (request: NextRequest) => {
 
   // Written after the transaction commits, so the row cannot be removed by the
   // AuditLog delete inside it. The instance's whole audit history goes; this
-  // one row stays as the receipt for the erasure the operator asked for.
+  // row stays as the receipt for the erasure the operator asked for, beside
+  // the `audit_log.erased` row the database writes for the erasure itself.
   await auditLog("admin.data.clear", {
     userId: user.id,
     ipAddress: getClientIp(request),

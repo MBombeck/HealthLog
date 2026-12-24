@@ -1,10 +1,11 @@
 import type { AggregatedFeatures } from "@/lib/insights/features";
+import type { IsoWeekday } from "@/lib/week-start";
 import { weightFeatureInReaderUnits } from "@/lib/insights/features-units";
 import {
   getReadingTransform,
   type UnitPreferences,
 } from "@/lib/measurements/display-transform";
-import type { ReferenceMetric } from "@/lib/reference-ranges";
+import type { GroundingValues } from "../reference-grounding";
 import {
   bpBandFromRows,
   bucketWeekly,
@@ -15,11 +16,8 @@ import {
   type CoarseTimelineTail,
 } from "../snapshot-series";
 import type { RegisterBlock } from "../series-condense";
-import type {
-  CoachProvenance,
-  CoachProvenanceMetric,
-  CoachScopeSource,
-} from "../types";
+import type { CoachProvenance, CoachScopeSource } from "../types";
+import type { CoachProvenanceMetric } from "../provenance-metric";
 
 interface CoreMetricsBlockContext {
   sources: ReadonlySet<CoachScopeSource>;
@@ -35,6 +33,8 @@ interface CoreMetricsBlockContext {
   moodRows: ReadonlyArray<{ moodLoggedAt: Date; score: number }> | null;
   recentCutoff: Date;
   userTz: string;
+  /** First day of the week (`loadUserWeekStart`). */
+  weekStart: IsoWeekday;
   coarseTails: Readonly<{
     bp?: CoarseTimelineTail;
     weight?: CoarseTimelineTail;
@@ -45,7 +45,7 @@ interface CoreMetricsBlockContext {
   metrics: Set<CoachProvenanceMetric>;
   counts: NonNullable<CoachProvenance["counts"]>;
   registerBlock: RegisterBlock;
-  groundingValues: Map<ReferenceMetric, number>;
+  groundingValues: GroundingValues;
   /** The reader's units; the weight block is stated in them. */
   units: UnitPreferences;
 }
@@ -83,8 +83,8 @@ export function buildCoreMetricsBlocks(
       aggregate: ctx.features.bloodPressure,
       timeline: {
         recent: recentDaily,
-        weeklySys: bucketWeekly(olderSys, ctx.userTz),
-        weeklyDia: bucketWeekly(olderDia, ctx.userTz),
+        weeklySys: bucketWeekly(olderSys, ctx.userTz, ctx.weekStart),
+        weeklyDia: bucketWeekly(olderDia, ctx.userTz, ctx.weekStart),
         ...(ctx.coarseTails.bp ? { coarse: ctx.coarseTails.bp } : {}),
       },
       ...(usualRange ? { usualRange } : {}),
@@ -122,6 +122,7 @@ export function buildCoreMetricsBlocks(
           weekly: bucketWeekly(
             rows.filter((row) => row.measuredAt < ctx.recentCutoff),
             ctx.userTz,
+            ctx.weekStart,
           ),
           ...(ctx.coarseTails.weight ? { coarse: ctx.coarseTails.weight } : {}),
         },
@@ -162,6 +163,7 @@ export function buildCoreMetricsBlocks(
         weekly: bucketWeekly(
           rows.filter((row) => row.measuredAt < ctx.recentCutoff),
           ctx.userTz,
+          ctx.weekStart,
           "PULSE",
         ),
         ...(ctx.coarseTails.pulse ? { coarse: ctx.coarseTails.pulse } : {}),
@@ -189,6 +191,7 @@ export function buildCoreMetricsBlocks(
         weekly: bucketWeekly(
           normalised.filter((row) => row.measuredAt < ctx.recentCutoff),
           ctx.userTz,
+          ctx.weekStart,
         ),
       },
     };

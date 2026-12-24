@@ -269,7 +269,70 @@ describe("PUT /api/dashboard/widgets — Save persists full layouts", () => {
     expect(getBody.data.chartOverlayPrefs?.bp?.rangePoints).toBe(90);
   });
 
-  it("keeps a stored pin when a client that predates the field saves its layout", async () => {
+  it("shows a 1.50 ring choice as three until a save chooses four", async () => {
+    const { userId } = await seedUser();
+    const { PUT, GET } = await import("@/app/api/dashboard/widgets/route");
+    const four = [
+      "HEALTH_SCORE",
+      "RECOVERY_SCORE",
+      "SLEEP_SCORE",
+      "MED_COMPLIANCE",
+    ];
+    await getPrismaClient().user.update({
+      where: { id: userId },
+      data: {
+        dashboardWidgetsJson: {
+          ...DEFAULT_DASHBOARD_LAYOUT,
+          selectedScoreRings: four.slice(1),
+          heroRingOrder: four,
+        } as never,
+      },
+    });
+    const put = (body: unknown) =>
+      (PUT as (req: Request) => Promise<Response>)(
+        new Request("http://localhost/api/dashboard/widgets", {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        }),
+      );
+    const read = async () =>
+      (
+        (await (
+          await (GET as (req: Request) => Promise<Response>)(
+            new Request("http://localhost/api/dashboard/widgets"),
+          )
+        ).json()) as {
+          data: { heroRingOrder: string[]; heroRingsVersion?: number };
+        }
+      ).data;
+
+    expect((await read()).heroRingOrder).toEqual(four.slice(0, 3));
+
+    // A save that leaves the rings alone keeps the 1.50 reading.
+    expect(
+      (await put({ version: 1, comparisonBaseline: "lastYear" })).status,
+    ).toBe(200);
+    const untouched = await read();
+    expect(untouched.heroRingOrder).toEqual(four.slice(0, 3));
+    expect(untouched.heroRingsVersion).toBeUndefined();
+
+    // A save that carries the order is a 1.51 choice, four rings included.
+    expect(
+      (
+        await put({
+          version: 1,
+          selectedScoreRings: four.slice(1),
+          heroRingOrder: four,
+        })
+      ).status,
+    ).toBe(200);
+    const chosen = await read();
+    expect(chosen.heroRingOrder).toEqual(four);
+    expect(chosen.heroRingsVersion).toBe(2);
+  });
+
+  it("drops a stored pin on the next save and keeps the tile on", async () => {
     const { userId } = await seedUser();
     const { PUT, GET } = await import("@/app/api/dashboard/widgets/route");
 
@@ -301,9 +364,12 @@ describe("PUT /api/dashboard/widgets — Save persists full layouts", () => {
     const getBody = (await getRes.json()) as {
       data: { widgets: Array<{ id: string; pinned?: boolean }> };
     };
+    expect(getBody.data.widgets.some((w) => "pinned" in w)).toBe(false);
     expect(
-      getBody.data.widgets.filter((w) => w.pinned).map((w) => w.id),
-    ).toEqual(["sleep"]);
+      (
+        getBody.data.widgets as Array<{ id: string; tileVisible?: boolean }>
+      ).find((w) => w.id === "sleep")?.tileVisible,
+    ).toBe(true);
   });
 
   it("preserves the night timeline's stored lines when the full-layout payload omits them (#1419)", async () => {

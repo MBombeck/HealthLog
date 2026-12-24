@@ -82,6 +82,12 @@ const extractedRow = z
       description:
         "The analyte the matched marker is (the catalog slug, e.g. `fasting-glucose` or `ldl`, or a registry-only key such as `urea`), or null when the marker does not exist yet or its name matches none. With `markerUnit` it tells a client whether a row in another unit can be converted on commit.",
     }),
+    markerUnits: z
+      .array(z.object({ unit: z.string(), factor: z.number() }))
+      .meta({
+        description:
+          "v1.51 — the further units the matched marker takes readings in, each with the factor the person set: one `unit` is `factor` of `markerUnit`. A row in one of them is converted by that factor on commit, before the registry is asked. Empty for a new marker or a marker without any.",
+      }),
     duplicateOf: z.string().nullable(),
     biomarkerId: z
       .string()

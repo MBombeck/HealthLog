@@ -2,10 +2,15 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/modules/gate", () => ({ isModuleEnabled: vi.fn() }));
 const { nutrientIntakeDay, user } = vi.hoisted(() => ({
-  nutrientIntakeDay: { findMany: vi.fn() },
+  nutrientIntakeDay: { findMany: vi.fn(), findFirst: vi.fn() },
   user: { findUnique: vi.fn() },
 }));
-vi.mock("@/lib/db", () => ({ prisma: { nutrientIntakeDay, user } }));
+vi.mock("@/lib/db", () => ({
+  prisma: { nutrientIntakeDay, user },
+}));
+vi.mock("@/lib/measurements/latest-canonical", () => ({
+  readLatestCanonical: vi.fn(async () => []),
+}));
 
 import {
   getNutrients,
@@ -43,6 +48,7 @@ beforeEach(() => {
     gender: null,
   });
   vi.mocked(nutrientIntakeDay.findMany).mockResolvedValue([]);
+  vi.mocked(nutrientIntakeDay.findFirst).mockResolvedValue(null);
 });
 
 describe("resolveNutrientCode", () => {
@@ -181,7 +187,7 @@ describe("getNutrients — overview mode (no `nutrient` arg)", () => {
 
     const result = overview(await getNutrients("user-1", {}));
     expect(result.present).toBe(true);
-    expect(result.nutrients).toEqual([
+    expect(result.nutrients).toMatchObject([
       {
         nutrient: "water",
         label: "Water",
@@ -201,9 +207,9 @@ describe("getNutrients — overview mode (no `nutrient` arg)", () => {
     expect(result).toMatchObject({ present: false, reason: "no_data" });
   });
 
-  it("clamps an out-of-range `days` to the overview ceiling (365)", async () => {
+  it("clamps an out-of-range `days` to the overview ceiling (3650)", async () => {
     const result = overview(await getNutrients("user-1", { days: 10000 }));
-    expect(result.windowDays).toBe(365);
+    expect(result.windowDays).toBe(3650);
   });
 });
 

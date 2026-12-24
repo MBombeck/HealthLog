@@ -52,6 +52,9 @@ export const CLUSTER_SOURCES: Record<
     "lean_body_mass",
     "bone_mass",
     "total_body_water",
+    "extracellular_water",
+    "intracellular_water",
+    "nerve_response_score",
     "bmi",
     "visceral_fat",
   ],
@@ -74,6 +77,8 @@ export const CLUSTER_SOURCES: Record<
     "audio_event",
     "daylight",
     "skin_temp",
+    "screen_time",
+    "screen_time_evening",
   ],
 };
 

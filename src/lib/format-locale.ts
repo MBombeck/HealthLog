@@ -112,6 +112,29 @@ function dateOrderLocale(
 }
 
 /**
+ * Whether the account reads a numeric date day first or month first: its
+ * date-format setting, or with AUTO the order its language's region writes.
+ * `null` for year first (and a locale that writes it), where a slashed
+ * day-month date says nothing about the account's habit.
+ */
+export function accountDayMonthOrder(
+  dateFormat: DateFormatPreference,
+  locale: Locale,
+): "dmy" | "mdy" | null {
+  const parts = new Intl.DateTimeFormat(
+    dateOrderLocale(dateFormat, resolveIntlLocale(locale)),
+    // Only the order of the fields is read, off a fixed UTC date.
+    { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "UTC" },
+  )
+    .formatToParts(new Date(Date.UTC(2025, 0, 31)))
+    .map((p) => p.type)
+    .filter((t) => t === "day" || t === "month" || t === "year");
+  if (parts[0] === "day") return "dmy";
+  if (parts[0] === "month") return "mdy";
+  return null;
+}
+
+/**
  * Format `date` in the field order of `dateLocale` with the weekday name in
  * the UI language. A DMY / MDY / YMD preference pins a canonical locale
  * (de-DE, en-US, en-CA) only to get its numeric order; letting that locale

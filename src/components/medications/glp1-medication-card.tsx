@@ -25,7 +25,6 @@ import {
 import { queryKeys } from "@/lib/query-keys";
 import { apiGet } from "@/lib/api/api-fetch";
 import { formatTime } from "@/lib/format";
-import { getMedicationCategoryLabel } from "@/lib/medications/category-label";
 import { formatDose } from "@/lib/medications/format-dose";
 import { formatUnitsPerDose } from "@/lib/medications/units-per-dose";
 import { getDayOfWeekInTz } from "@/lib/tz/local-day";
@@ -304,8 +303,7 @@ export function Glp1MedicationCard({
   const complianceNotApplicable = compliance?.applicable === false;
   const display = compliance?.complianceDisplay ?? undefined;
   // A window with no dose to score shows "no doses yet", never a rate.
-  const { shortDays, longDays, rate7, rate30, streak } =
-    shownAdherence(compliance);
+  const { longDays, rate30, streak } = shownAdherence(compliance);
   // v1.15.9 — the open dose's server-derived status drives the green
   // take-window highlight + the overdue / heavily-overdue top line, shared
   // verbatim with the generic card. No state (calm) without a dose.
@@ -380,12 +378,6 @@ export function Glp1MedicationCard({
     />
   );
 
-  const categoryLabel = getMedicationCategoryLabel(
-    medication.category,
-    t,
-    medication.categoryLabel,
-  );
-
   // The upcoming-injection line value. The card owns this VALUE content —
   // the liked relative-day phrasing ("Samstag 13.7. (in 7 Tagen)") — while
   // the structure / labels live in the shared body. The purple dose accent
@@ -444,7 +436,6 @@ export function Glp1MedicationCard({
       name={medication.name}
       dose={formatDose(medication.dose, t, locale)}
       note={medication.note ?? null}
-      categoryLabel={categoryLabel}
       active={isMedicationActive(medication)}
       href={`/medications/${medication.id}`}
       linkLabel={t("medications.openDetailPage")}
@@ -456,7 +447,7 @@ export function Glp1MedicationCard({
       lastLine={lastLine}
       compliance={
         compliance && !complianceNotApplicable
-          ? { rate7, rate30, streak, shortDays, longDays }
+          ? { rate30, streak, longDays }
           : null
       }
       complianceError={complianceError}

@@ -19,14 +19,21 @@
  * meet an Apple Health row of the same name.
  */
 import type {
+  CervicalMucus,
   FlowLevel,
   GlucoseContext,
   MeasurementType,
+  OvulationTest,
+  RecordingMethod,
 } from "@/generated/prisma/client";
 import { mmolToMgdl } from "@/lib/glucose";
-import { dailyStatsExternalId } from "@/lib/measurements/apple-health-mapping";
+import {
+  dailyStatsExternalId,
+  hkIdentifierForType,
+} from "@/lib/measurements/apple-health-mapping";
 import { hourlyStatsExternalId } from "@/lib/measurements/dense-intraday-retention";
 import { getUnitForType } from "@/lib/validations/measurement";
+import { MEASUREMENT_NOTES_MAX_LENGTH } from "@/lib/measurements/notes-limit";
 import { dateOnlyKey } from "@/lib/tz/date-only";
 import { isStableExternalId } from "@/lib/validations/external-id";
 import { NUTRIENT_CATALOG, type NutrientCode } from "@/lib/nutrients/catalog";
@@ -42,9 +49,6 @@ export const HC_CATEGORY = {
   SLEEP: 5,
   VITALS: 6,
 } as const;
-
-/** Heart-rate samples newer than this stay per-sample; older ones fold. */
-export const HC_RAW_PULSE_WINDOW_MS = 90 * 86_400_000;
 
 export type HcCategory = (typeof HC_CATEGORY)[keyof typeof HC_CATEGORY];
 
@@ -69,7 +73,14 @@ const STATS_IDENTIFIER: Partial<Record<MeasurementType, string>> = {
   ACTIVE_ENERGY_BURNED: "HKQuantityTypeIdentifierActiveEnergyBurned",
   WALKING_RUNNING_DISTANCE: "HKQuantityTypeIdentifierDistanceWalkingRunning",
   FLIGHTS_CLIMBED: "HKQuantityTypeIdentifierFlightsClimbed",
+  BASAL_ENERGY_BURNED: "HKQuantityTypeIdentifierBasalEnergyBurned",
+  WHEELCHAIR_PUSHES: "HKQuantityTypeIdentifierPushCount",
   PULSE: "HKQuantityTypeIdentifierHeartRate",
+  // Phone usage from the sync's usage access; HealthKit has no counterpart,
+  // so the identifiers are the sync's own.
+  SCREEN_TIME: "androidScreenTime",
+  SCREEN_TIME_EVENING: "androidScreenTimeEvening",
+  PHONE_UNLOCKS: "androidPhoneUnlocks",
 };
 
 /** `stats:<identifier>:<YYYY-MM-DD>` for a day total. */
@@ -85,6 +96,21 @@ export function hcDailyStatsExternalId(
 /** `stats:<identifier>:<YYYY-MM-DD>T<HH>` for an hourly heart-rate mean. */
 export function hcHourlyPulseExternalId(dayKey: string, hour: number): string {
   return hourlyStatsExternalId(STATS_IDENTIFIER.PULSE!, dayKey, hour);
+}
+
+/**
+ * The hourly SpO2 id, spelled as the nightly fold spells it: the fold takes
+ * its identifier from `hkIdentifierForType`, so this does too.
+ */
+export function hcHourlyOxygenSaturationExternalId(
+  dayKey: string,
+  hour: number,
+): string {
+  return hourlyStatsExternalId(
+    hkIdentifierForType("OXYGEN_SATURATION")!,
+    dayKey,
+    hour,
+  );
 }
 
 /**
@@ -268,7 +294,8 @@ export interface DailySumSpec {
   table:
     | "steps_record_table"
     | "active_calories_burned_record_table"
-    | "distance_record_table";
+    | "distance_record_table"
+    | "wheelchair_pushes_record_table";
   column: string;
   type: MeasurementType;
   /** Multiplies the summed column into the type's database unit. */
@@ -301,6 +328,12 @@ export const DAILY_SUM_SPECS: readonly DailySumSpec[] = [
     table: "distance_record_table",
     column: "distance",
     type: "WALKING_RUNNING_DISTANCE",
+    factor: 1,
+  },
+  {
+    table: "wheelchair_pushes_record_table",
+    column: "count",
+    type: "WHEELCHAIR_PUSHES",
     factor: 1,
   },
 ];
@@ -340,6 +373,8 @@ export const NUTRITION_COLUMNS: Readonly<
     ["chromium", ug],
     ["molybdenum", ug],
     ["iodine", ug],
+    ["chloride", mg],
+    ["folic_acid", ug],
     ["caffeine", mg],
   ];
   return Object.fromEntries(
@@ -369,6 +404,9 @@ export const MEAL_NUTRITION_COLUMNS: Readonly<
   cholesterol: { column: "cholesterol", factor: 1000 },
   sodium: { column: "sodium", factor: 1000 },
   potassium: { column: "potassium", factor: 1000 },
+  trans_fat: { column: "trans_fat", factor: 1 },
+  unsaturated_fat: { column: "unsaturated_fat", factor: 1 },
+  energy_from_fat: { column: "energy_from_fat", factor: 1 / 1000 },
 };
 
 /** Health Connect `MealType.MEAL_TYPE_*` onto the meal types. */
@@ -436,6 +474,96 @@ const FLOW_ORDER: Readonly<Record<FlowLevel, number>> = {
  */
 export function hcFlowLevel(flow: number | null): FlowLevel {
   return flow === 3 ? "HEAVY" : flow === 2 ? "MEDIUM" : "LIGHT";
+}
+
+/**
+ * `OvulationTestRecord.result` onto the test outcomes the cycle log records:
+ * 1 positive is the LH surge, 2 high the estrogen surge that precedes it,
+ * 3 negative, 0 inconclusive.
+ */
+export function hcOvulationTest(result: number): OvulationTest {
+  switch (result) {
+    case 1:
+      return "POSITIVE_LH_SURGE";
+    case 2:
+      return "ESTROGEN_SURGE";
+    case 3:
+      return "NEGATIVE";
+    default:
+      return "INDETERMINATE";
+  }
+}
+
+/**
+ * `CervicalMucusRecord.appearance` onto the mucus qualities the cycle log
+ * records. Unknown (0) and unusual (6) have no counterpart: null.
+ */
+export function hcCervicalMucus(appearance: number): CervicalMucus | null {
+  switch (appearance) {
+    case 1:
+      return "DRY";
+    case 2:
+      return "STICKY";
+    case 3:
+      return "CREAMY";
+    case 4:
+      return "WATERY";
+    case 5:
+      return "EGG_WHITE";
+    default:
+      return null;
+  }
+}
+
+/**
+ * `SexualActivityRecord.protectionUsed` onto `protectedSex`: 1 protected,
+ * 2 unprotected, 0 unknown (null).
+ */
+export function hcProtectedSex(protectionUsed: number): boolean | null {
+  return protectionUsed === 1 ? true : protectionUsed === 2 ? false : null;
+}
+
+/**
+ * `metadata.recordingMethod` onto how a reading came about: 1 actively
+ * recorded (during a session the person started), 2 automatically recorded,
+ * 3 manual entry. 0 unknown, and an app that does not say, is null.
+ */
+export function hcRecordingMethod(
+  method: number | null | undefined,
+): RecordingMethod | null {
+  switch (method) {
+    case 1:
+      return "ACTIVE";
+    case 2:
+      return "AUTOMATIC";
+    case 3:
+      return "MANUAL";
+    default:
+      return null;
+  }
+}
+
+/**
+ * A session's title and note as one free-text note on its row: the title on
+ * the first line, the note under it, cut to the measurement note limit. `undefined` when the app sent neither
+ * field (an app before `record-detail`), so a stored note stays.
+ */
+export function hcSessionNote(record: {
+  title?: string | null;
+  notes?: string | null;
+}): string | null | undefined {
+  if (record.title === undefined && record.notes === undefined)
+    return undefined;
+  const parts = [record.title, record.notes]
+    .map((v) => v?.trim())
+    .filter((v): v is string => Boolean(v));
+  if (parts.length === 0) return null;
+  // A reading's note holds what the entry form allows.
+  const note = parts.join("\n");
+  if (note.length <= MEASUREMENT_NOTES_MAX_LENGTH) return note;
+  const cut = note.slice(0, MEASUREMENT_NOTES_MAX_LENGTH);
+  const last = cut.charCodeAt(cut.length - 1);
+  return last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut;
 }
 
 /** Whether `a` is a heavier flow than `b` (a missing `b` is lighter). */

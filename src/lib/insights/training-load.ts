@@ -32,7 +32,7 @@
  * else's and not with another app's training-stress score. Descriptive only:
  * no performance prediction and no advice. Pure apart from the reads.
  */
-import type { MeasurementType } from "@/generated/prisma/client";
+import { Prisma, type MeasurementType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { shiftDateKey } from "@/lib/tz/format";
 
@@ -211,15 +211,15 @@ export const TRAINING_LOAD_PRESENCE_TYPES: MeasurementType[] = [
   "ACTIVE_ENERGY_BURNED",
 ];
 
-/**
- * Read the stored impulse, the days with activity data (from the daily
- * rollups) and the days with a workout, and run the model up to the day the
- * strain run scores (yesterday in UTC).
- */
-export async function readTrainingLoad(
-  userId: string,
-  now: Date = new Date(),
-): Promise<TrainingLoad> {
+/** One row of the training load read: an impulse, a presence day or a workout day. */
+export interface TrainingLoadCell {
+  kind: "trimp" | "presence" | "workout";
+  day: string;
+  v: number | null;
+}
+
+/** The UTC day the strain run last scored (yesterday) and the read window. */
+function trainingLoadWindow(now: Date) {
   // The strain run scores the previous UTC day (`scoreDayKey`). Restated
   // here rather than imported: `score-row` sits on the score writers' import
   // graph, and this read stays off it.
@@ -230,39 +230,67 @@ export async function readTrainingLoad(
   const fromInstant = new Date(`${from}T00:00:00.000Z`);
   // eslint-disable-next-line healthlog/no-utc-day-key -- UTC by design: the strain cache is keyed on the UTC score day
   const endInstant = new Date(`${shiftDateKey(until, 1)}T00:00:00.000Z`);
-  const [rows, presence, workoutDays] = await Promise.all([
-    prisma.strainTrimpCache.findMany({
-      where: { userId, day: { gte: from, lte: until } },
-      orderBy: { day: "asc" },
-      take: TRAINING_LOAD_READ_DAYS + 1,
-      select: { day: true, dayTrimp: true },
-    }),
-    // Daily rollups bucket on the UTC day, the same day the strain cache
-    // keys on.
-    prisma.measurementRollup.findMany({
-      where: {
-        userId,
-        granularity: "DAY",
-        type: { in: TRAINING_LOAD_PRESENCE_TYPES },
-        bucketStart: { gte: fromInstant, lt: endInstant },
-        count: { gt: 0 },
-      },
-      distinct: ["bucketStart"],
-      select: { bucketStart: true },
-    }),
-    // One row per UTC day with a workout; `started_at` is stored as UTC.
-    prisma.$queryRaw<Array<{ day: string }>>`
-      SELECT DISTINCT to_char("started_at", 'YYYY-MM-DD') AS day
-      FROM "workouts"
+  return { until, from, fromInstant, endInstant };
+}
+
+/**
+ * The training load's three reads as one query of `TrainingLoadCell` rows:
+ * the stored impulse per day, the days a presence type has a DAY rollup
+ * (bucketed on the UTC day the strain cache keys on), and the UTC days with
+ * a workout. A caller that reads more in the same statement (readiness, on
+ * every hot route) embeds it; `readTrainingLoad` runs it alone.
+ */
+export function trainingLoadSql(userId: string, now: Date): Prisma.Sql {
+  const { from, until, fromInstant, endInstant } = trainingLoadWindow(now);
+  return Prisma.sql`
+    (SELECT 'trimp' AS kind, "day", "day_trimp"::float8 AS v
+       FROM "strain_trimp_cache"
+      WHERE "user_id" = ${userId} AND "day" >= ${from} AND "day" <= ${until}
+      ORDER BY "day" ASC
+      LIMIT ${TRAINING_LOAD_READ_DAYS + 1})
+    UNION ALL
+    (SELECT DISTINCT 'presence', to_char("bucket_start" AT TIME ZONE 'UTC', 'YYYY-MM-DD'), NULL::float8
+       FROM "measurement_rollups"
       WHERE "user_id" = ${userId}
-        AND "started_at" >= ${fromInstant} AND "started_at" < ${endInstant}
-    `,
-  ]);
-  return computeTrainingLoad(rows, until, {
-    dataDays: new Set(
-      // eslint-disable-next-line healthlog/no-utc-day-key -- UTC by design: a DAY rollup bucket starts at UTC midnight
-      presence.map((r) => r.bucketStart.toISOString().slice(0, 10)),
-    ),
-    workoutDays: new Set(workoutDays.map((r) => r.day)),
+        AND "granularity" = 'DAY'
+        AND "type"::text = ANY(${TRAINING_LOAD_PRESENCE_TYPES}::text[])
+        AND "bucket_start" >= ${fromInstant} AND "bucket_start" < ${endInstant}
+        AND "count" > 0)
+    UNION ALL
+    (SELECT DISTINCT 'workout', to_char("started_at", 'YYYY-MM-DD'), NULL::float8
+       FROM "workouts"
+      WHERE "user_id" = ${userId}
+        AND "started_at" >= ${fromInstant} AND "started_at" < ${endInstant})
+  `;
+}
+
+/** Run the model over the rows `trainingLoadSql` read. Pure. */
+export function trainingLoadFromCells(
+  cells: readonly TrainingLoadCell[],
+  now: Date,
+): TrainingLoad {
+  const rows = cells
+    .filter((c) => c.kind === "trimp")
+    .map((c) => ({ day: c.day, dayTrimp: c.v ?? 0 }));
+  const days = (kind: "presence" | "workout") =>
+    new Set(cells.filter((c) => c.kind === kind).map((c) => c.day));
+  return computeTrainingLoad(rows, trainingLoadWindow(now).until, {
+    dataDays: days("presence"),
+    workoutDays: days("workout"),
   });
+}
+
+/**
+ * Read the stored impulse, the days with activity data (from the daily
+ * rollups) and the days with a workout, and run the model up to the day the
+ * strain run scores (yesterday in UTC).
+ */
+export async function readTrainingLoad(
+  userId: string,
+  now: Date = new Date(),
+): Promise<TrainingLoad> {
+  const cells = await prisma.$queryRaw<TrainingLoadCell[]>(
+    trainingLoadSql(userId, now),
+  );
+  return trainingLoadFromCells(cells, now);
 }

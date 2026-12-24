@@ -106,6 +106,13 @@ export const MEASUREMENT_TYPE_COLORS: Record<string, string> = {
   // walking + running distance and walking speed.
   CYCLING_DISTANCE: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
   ROWING_DISTANCE: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
+  WHEELCHAIR_PUSHES: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
+  WHEELCHAIR_DISTANCE: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
+  EXTRACELLULAR_WATER: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
+  INTRACELLULAR_WATER: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
+  NERVE_RESPONSE_SCORE: "bg-chart-3/10 text-chart-3 dark:bg-chart-3/20",
+  MODERATE_ACTIVITY_MINUTES: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
+  VIGOROUS_ACTIVITY_MINUTES: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
   ROWING_SPEED: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
   RUNNING_SPEED: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
   RUNNING_POWER: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
@@ -131,7 +138,11 @@ export const MEASUREMENT_TYPE_COLORS: Record<string, string> = {
   SLEEP_EFFICIENCY: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
   SLEEP_CONSISTENCY: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
   SLEEP_NEED: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
+  SLEEP_QUALITY_SELF: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
   SLEEP_DEBT: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
+  SCREEN_TIME: "bg-chart-4/10 text-chart-4 dark:bg-chart-4/20",
+  SCREEN_TIME_EVENING: "bg-chart-4/10 text-chart-4 dark:bg-chart-4/20",
+  PHONE_UNLOCKS: "bg-chart-4/10 text-chart-4 dark:bg-chart-4/20",
   ENERGY_EXPENDITURE_KJ: "bg-chart-4/10 text-chart-4 dark:bg-chart-4/20",
   // ── v1.12.8 — WHOOP cycle + sleep coverage completion ──
   // chart-3 (cardio family) for the daily-aggregate heart-rate pair;

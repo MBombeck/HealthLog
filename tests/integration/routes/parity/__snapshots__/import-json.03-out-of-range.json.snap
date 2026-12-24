@@ -2,13 +2,13 @@
   "status": 422,
   "body": {
     "data": null,
-    "error": "Wert ausserhalb des plausiblen Bereichs",
+    "error": "Value must be between 1 and 500 kg for WEIGHT",
     "details": {
       "issues": [
         {
           "path": "measurements.0",
           "code": "custom",
-          "message": "Wert ausserhalb des plausiblen Bereichs"
+          "message": "Value must be between 1 and 500 kg for WEIGHT"
         }
       ]
     },
