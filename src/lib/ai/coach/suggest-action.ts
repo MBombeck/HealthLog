@@ -23,6 +23,7 @@
  * Defence-in-depth mirrors the other sentinels: a byte cap, a single block, the
  * fields validated, a malformed block dropped (the user never sees the marker).
  */
+import { blockField, cutCoachBlock } from "@/lib/ai/coach/sentinel-block";
 
 /**
  * The system-prompt clause teaching the model to emit `---SUGGEST-ACTION---`.
@@ -63,8 +64,6 @@ metric: <optional>
 NEVER apply anything yourself — the user confirms with a tap. Suggest at most one action per reply, and only when it is clearly helpful.`;
 }
 
-const OPEN_SENTINEL = "---SUGGEST-ACTION---";
-const CLOSE_SENTINEL = "---END---";
 const SENTINEL_BYTE_CAP = 1024;
 
 /** The CLOSED action-type allowlist. NEVER add a clinical / medication type. */
@@ -150,33 +149,14 @@ export interface SuggestActionParseResult {
   malformed: boolean;
 }
 
-/** Pull one `key: value` line out of the block body (first match wins). */
-function fieldLine(body: string, key: string): string | null {
-  for (const rawLine of body.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line) continue;
-    const colon = line.indexOf(":");
-    if (colon < 1) continue;
-    if (line.slice(0, colon).trim().toLowerCase() !== key) continue;
-    const value = line
-      .slice(colon + 1)
-      .trim()
-      .replace(/\s+#.*$/, "")
-      .replace(/^["'`]|["'`]$/g, "")
-      .trim();
-    if (value) return value;
-  }
-  return null;
-}
-
 /** Resolve the per-action params from the block body; null = drop (malformed). */
 function resolveActionParams(
   actionType: SuggestedActionType,
   body: string,
 ): { params: SuggestedActionParams; summary: string; titleKey: string } | null {
   if (actionType === "checkup.create") {
-    const labelRaw = fieldLine(body, "label");
-    const intervalRaw = fieldLine(body, "interval");
+    const labelRaw = blockField(body, "label");
+    const intervalRaw = blockField(body, "interval");
     if (!labelRaw || !intervalRaw) return null;
     const label = labelRaw.slice(0, CHECKUP_LABEL_MAX_CHARS).trim();
     if (!label) return null;
@@ -189,14 +169,14 @@ function resolveActionParams(
   }
 
   // reminder.note
-  const noteRaw = fieldLine(body, "note");
+  const noteRaw = blockField(body, "note");
   if (!noteRaw) return null;
   const note = noteRaw.slice(0, ACTION_NOTE_MAX_CHARS).trim();
   if (!note) return null;
   const params: SuggestedActionParams = { actionType: "reminder.note", note };
-  const whenRaw = fieldLine(body, "when");
+  const whenRaw = blockField(body, "when");
   if (whenRaw) params.when = whenRaw.slice(0, 32);
-  const metricRaw = fieldLine(body, "metric");
+  const metricRaw = blockField(body, "metric");
   if (metricRaw && METRIC_KEY_RE.test(metricRaw)) {
     params.metric = metricRaw.slice(0, ACTION_METRIC_MAX_CHARS).toUpperCase();
   }
@@ -209,53 +189,18 @@ function resolveActionParams(
 
 /**
  * Strip the `---SUGGEST-ACTION---` block and resolve it into a closed action.
- * Run AFTER the other sentinel strips. An unknown action type, or a missing /
- * invalid param, drops the action (`malformed: true`) while still removing the
- * raw marker from the prose.
+ * An unknown action type, or a missing / invalid param, drops the action
+ * (`malformed: true`) while still removing the raw marker from the prose.
  */
-/**
- * Strip a TRUNCATED (partial) open sentinel left at the tail of the model's
- * output. A reply cut off mid-marker — e.g. "…worth a look.\n---SUGGEST-ACTIO"
- * — never contains the full `OPEN_SENTINEL`, so the block strip below misses it
- * and the fragment renders raw (the #608 malformed-output class). Remove any
- * trailing run that is a non-empty proper prefix of the open sentinel of at
- * least `---S`, so a legitimate bare "---" separator is left untouched.
- */
-function stripTruncatedOpenSentinel(prose: string): string {
-  const trimmedEnd = prose.replace(/\s+$/u, "");
-  for (let len = OPEN_SENTINEL.length - 1; len >= 4; len--) {
-    const partial = OPEN_SENTINEL.slice(0, len);
-    if (trimmedEnd.endsWith(partial)) {
-      return trimmedEnd.slice(0, trimmedEnd.length - partial.length).trimEnd();
-    }
-  }
-  return prose;
-}
-
 export function parseSuggestAction(raw: string): SuggestActionParseResult {
-  if (!raw) return { prose: "", action: null, malformed: false };
+  const { prose, body } = cutCoachBlock(
+    raw,
+    "SUGGEST-ACTION",
+    SENTINEL_BYTE_CAP,
+  );
+  if (body === null) return { prose, action: null, malformed: prose !== raw };
 
-  const openIdx = raw.indexOf(OPEN_SENTINEL);
-  if (openIdx === -1) {
-    // No full block — but a truncated open marker at the tail must still be
-    // scrubbed so the raw fragment never reaches the user's prose.
-    const prose = stripTruncatedOpenSentinel(raw);
-    return { prose, action: null, malformed: prose !== raw };
-  }
-
-  const before = raw.slice(0, openIdx);
-  const afterOpen = raw.slice(openIdx + OPEN_SENTINEL.length);
-  const closeRel = afterOpen.indexOf(CLOSE_SENTINEL);
-  const bodyRaw = closeRel === -1 ? afterOpen : afterOpen.slice(0, closeRel);
-  const body =
-    bodyRaw.length > SENTINEL_BYTE_CAP
-      ? bodyRaw.slice(0, SENTINEL_BYTE_CAP)
-      : bodyRaw;
-  const after =
-    closeRel === -1 ? "" : afterOpen.slice(closeRel + CLOSE_SENTINEL.length);
-  const prose = `${before}${after}`.replace(/^\s+|\s+$/gu, "");
-
-  const actionRaw = fieldLine(body, "action");
+  const actionRaw = blockField(body, "action");
   if (!actionRaw || !isSuggestedActionType(actionRaw)) {
     return { prose, action: null, malformed: true };
   }

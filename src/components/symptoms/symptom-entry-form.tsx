@@ -60,14 +60,9 @@ import {
   useSymptomDefinitions,
 } from "./use-symptoms";
 import { useQueryClient } from "@tanstack/react-query";
+import { nowFieldValue } from "@/lib/tz/instant-field";
 
 const NOTE_MAX_LENGTH = 500;
-
-function nowLocalValue(): string {
-  const now = new Date();
-  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 16);
-}
 
 interface SymptomEntryFormProps {
   onSuccess?: () => void;
@@ -261,7 +256,7 @@ export function SymptomEntryForm({
           id={`${formId}-occurred-at`}
           value={occurredAt}
           onChange={setOccurredAt}
-          max={nowLocalValue()}
+          max={nowFieldValue()}
           required
           aria-required="true"
         />

@@ -35,6 +35,11 @@ import { SwitchRow } from "@/components/ui/switch-row";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { invalidateMedicationReads } from "@/lib/query-keys";
 import { apiPut } from "@/lib/api/api-fetch";
+import {
+  instantFieldValue,
+  instantFromField,
+  nowFieldValue,
+} from "@/lib/tz/instant-field";
 
 export interface IntakeEditDialogProps {
   medicationId: string;
@@ -55,22 +60,6 @@ export interface IntakeEditDialogProps {
  * genuinely late dose never nags, tight enough that a month-off typo
  * cannot pass silently. */
 const FAR_FROM_SLOT_MS = 48 * 60 * 60 * 1000;
-
-/**
- * Convert an ISO timestamp (or Date) into the `<input type="datetime-local">`
- * shape `YYYY-MM-DDTHH:mm`. Returns an empty string for null inputs.
- * The string is rendered in the user's local time so the picker
- * matches the dose timestamp the user remembers.
- */
-function toDateTimeLocal(value: string | Date | null): string {
-  if (!value) return "";
-  const d = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(d.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(
-    d.getDate(),
-  )}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
 
 /** True when the picked local datetime sits more than 48h from the
  * row's scheduled slot. Unparseable or absent values never warn. */
@@ -104,7 +93,7 @@ function IntakeEditDialogBody({
   const queryClient = useQueryClient();
   const formId = useId();
   const [takenAt, setTakenAt] = useState(() =>
-    toDateTimeLocal(event?.takenAt ?? null),
+    event?.takenAt ? instantFieldValue(event.takenAt) : "",
   );
   const [skipped, setSkipped] = useState(() => event?.skipped ?? false);
   const [busy, setBusy] = useState(false);
@@ -118,17 +107,10 @@ function IntakeEditDialogBody({
     if (!event || busy) return;
     setBusy(true);
     try {
-      const body: Record<string, unknown> = {
+      const body = {
         skipped,
+        takenAt: instantFromField(takenAt, event.takenAt),
       };
-      if (takenAt) {
-        // Re-attach the local-time string to ISO with the user's
-        // current tz offset so the server stores the canonical UTC
-        // value the picker showed.
-        body.takenAt = new Date(takenAt).toISOString();
-      } else {
-        body.takenAt = null;
-      }
       await apiPut(`/api/medications/${medicationId}/intake/${event.id}`, body);
       toast.success(t("medications.detail.intake.edit.savedToast"));
       onClose();
@@ -160,7 +142,7 @@ function IntakeEditDialogBody({
             onClick={onClose}
             disabled={busy}
           >
-            {t("medications.detail.intake.edit.cancel")}
+            {t("common.cancel")}
           </Button>
           <Button
             type="submit"
@@ -194,7 +176,7 @@ function IntakeEditDialogBody({
             <DateTimeField
               id="intake-edit-taken-at"
               value={takenAt}
-              max={toDateTimeLocal(new Date())}
+              max={nowFieldValue()}
               onChange={(value) => setTakenAt(value)}
               disabled={skipped}
             />

@@ -68,6 +68,7 @@ import { moodFaceIcon } from "./mood-tag-icons";
 // writes. Split apart, the write side gained a locale and the read side did
 // not notice for four of them.
 import { GLP1_SIDE_EFFECT_TAGS } from "@/lib/medications/glp1-side-effect-tags";
+import { nowFieldValue } from "@/lib/tz/instant-field";
 
 // v1.12.0 — best-on-the-left face order for the "How are you?" hero,
 // mirroring the iOS `Mood1…Mood5` imageset order. The numeric `score`
@@ -103,13 +104,6 @@ interface MoodFormProps {
    * form is opened from that day. Defaults to now.
    */
   defaultDate?: string;
-}
-
-function getDefaultMoodLoggedAtValue() {
-  const now = new Date();
-  const offset = now.getTimezoneOffset();
-  const local = new Date(now.getTime() - offset * 60 * 1000);
-  return local.toISOString().slice(0, 16);
 }
 
 export function MoodForm({
@@ -394,7 +388,7 @@ export function MoodForm({
               value={moodLoggedAt}
               onChange={setMoodLoggedAt}
               // v1.17 — match the server bound: no future instant.
-              max={getDefaultMoodLoggedAtValue()}
+              max={nowFieldValue()}
               required
               aria-required="true"
               aria-invalid={!!error || undefined}

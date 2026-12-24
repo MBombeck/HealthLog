@@ -20,6 +20,7 @@ import { PasswordInput as SharedPasswordInput } from "@/components/ui/password-i
 import type { UpdateChannel } from "@/lib/admin/update-channel";
 import { apiGet, apiPut } from "@/lib/api/api-fetch";
 import { isFailedAuthAction } from "@/lib/auth/audit-families";
+import type { TokenState } from "@/lib/auth/token-state";
 import { localizedApiError } from "@/lib/api/localized-error";
 
 /**
@@ -236,6 +237,7 @@ export interface ApiTokenInfo {
   expiresAt: string | null;
   createdAt: string;
   revoked: boolean;
+  state: TokenState;
   user: { id: string; username: string };
 }
 

@@ -6,6 +6,7 @@ import { GRANT_CARD_BODY } from "@/components/settings/access/grant-row";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
+import { useInstant } from "@/hooks/use-instant";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { recordActivityVerbLine } from "@/lib/record-activity/activity-verb";
 import { accountLabel } from "@/lib/sharing/account-access-view";
@@ -92,7 +93,7 @@ export function RecordActivityCard() {
 
 function ActivityRow({ entry }: { entry: RecordActivityEntry }) {
   const { t } = useTranslations();
-  const fmt = useFormatters();
+  const instant = useInstant();
 
   // A deleted account renders as one. The audit column is deliberately not a
   // foreign key, so the id outlives the person; showing nothing would read as
@@ -115,7 +116,7 @@ function ActivityRow({ entry }: { entry: RecordActivityEntry }) {
             })}
       </span>
       <span className="text-muted-foreground text-xs">
-        {fmt.dateTime(new Date(entry.createdAt))}
+        {instant(entry.createdAt)}
       </span>
     </li>
   );

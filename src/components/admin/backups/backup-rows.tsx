@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ListRow } from "@/components/ui/list-row";
 import { formatBytes } from "@/lib/format/bytes";
+import { useInstant } from "@/hooks/use-instant";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import type { BackupRow } from "@/types/backups";
 
@@ -85,7 +86,7 @@ export function BackupRowsTable({
   ...actions
 }: BackupRowActionProps & { rows: BackupRow[] }) {
   const { t, locale } = useTranslations();
-  const fmt = useFormatters();
+  const instant = useInstant();
   return (
     <div className="relative hidden overflow-x-auto md:block">
       <table className="w-full text-sm">
@@ -131,7 +132,7 @@ export function BackupRowsTable({
                 {formatBytes(row.sizeBytes, locale)}
               </td>
               <td className="text-muted-foreground px-3 py-2 text-right text-xs whitespace-nowrap">
-                {fmt.dateTime(row.createdAt)}
+                {instant(row.createdAt)}
               </td>
               <td className="px-3 py-2 text-right whitespace-nowrap">
                 <div className="flex items-center justify-end gap-2">
@@ -156,7 +157,7 @@ export function BackupRowsCards({
   ...actions
 }: BackupRowActionProps & { rows: BackupRow[] }) {
   const { t, locale } = useTranslations();
-  const fmt = useFormatters();
+  const instant = useInstant();
   return (
     <ul
       className="space-y-2 md:hidden"
@@ -174,8 +175,7 @@ export function BackupRowsCards({
             </div>
             <p className="text-muted-foreground text-xs">
               {t("admin.section.backups.colSize")}:{" "}
-              {formatBytes(row.sizeBytes, locale)} ·{" "}
-              {fmt.dateTime(row.createdAt)}
+              {formatBytes(row.sizeBytes, locale)} · {instant(row.createdAt)}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <BackupRowActions row={row} {...actions} />

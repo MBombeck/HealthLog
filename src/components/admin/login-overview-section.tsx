@@ -25,6 +25,7 @@ import {
 } from "@/lib/auth/audit-families";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
+import { useInstant } from "@/hooks/use-instant";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { toCSV } from "@/lib/csv";
@@ -480,7 +481,7 @@ function LoginOverviewTable({
   copiedIp: string | null;
   onCopyIp: (id: string, ip: string) => void;
 }) {
-  const [{ t }, fmt] = [useTranslations(), useFormatters()];
+  const [{ t }, instant] = [useTranslations(), useInstant()];
   const AUTH_ACTION_LABELS = useAuthActionLabels();
   const AUTH_PROVIDER_LABELS = useAuthProviderLabels();
   const [selected, setSelected] = useState<AdminAuditEntry | null>(null);
@@ -543,7 +544,7 @@ function LoginOverviewTable({
           {entries.map((entry, i) => {
             const actionLabel =
               AUTH_ACTION_LABELS[entry.action] ?? entry.action;
-            const timestamp = fmt.dateTime(entry.createdAt);
+            const timestamp = instant(entry.createdAt);
             return (
               <LoginOverviewRow
                 key={entry.id}

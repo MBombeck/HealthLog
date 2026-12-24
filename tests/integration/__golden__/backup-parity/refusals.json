@@ -133,56 +133,6 @@
       ]
     }
   },
-  "qualitativeMarkerWithNumbers": {
-    "outcome": {
-      "ok": false,
-      "status": 422,
-      "code": "schema_invalid",
-      "message": "Backup payload failed schema validation"
-    },
-    "progress": [
-      {
-        "phase": "validating",
-        "sectionsDone": 0,
-        "sectionsTotal": 17,
-        "measurementsTotal": null
-      },
-      {
-        "phase": "validating",
-        "sectionsDone": 0,
-        "sectionsTotal": 17,
-        "measurementsTotal": 0
-      }
-    ],
-    "audit": [
-      {
-        "action": "admin.backups.restore.failed",
-        "userId": "<actor>",
-        "details": {
-          "backupId": "<id:1>",
-          "ownerId": "round-trip-owner",
-          "reason": "schema_invalid",
-          "message": "[\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"labResults\",\n      0,\n      \"unit\"\n    ],\n    \"message\": \"A numeric lab reading needs its unit\"\n  },\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"biomarkers\",\n      0,\n      \"unit\"\n    ],\n    \"message\": \"Biomarker \\\"Urine colour\\\" has numeric readings and needs its unit\"\n  }\n]"
-        }
-      }
-    ],
-    "effects": {
-      "invalidated": [],
-      "unitRefresh": [],
-      "foldRepair": [],
-      "annotations": [
-        {
-          "action": {
-            "name": "admin.backups.restore"
-          },
-          "meta": {
-            "id": "<id:1>",
-            "restore_instance_settings": false
-          }
-        }
-      ]
-    }
-  },
   "incompatibleVersion": {
     "outcome": {
       "ok": false,

@@ -41,7 +41,7 @@ import { recomputeMoodBucketsForEntry } from "@/lib/rollups/mood-rollups";
 import { MOOD_ENUM_BY_SCORE } from "@/lib/mood/labels";
 import { getScoreForMood } from "@/lib/validations/mood";
 import { moodDateKey } from "@/lib/mood/date-key";
-import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { deriveA1 } from "@/lib/mood/level-a";
 import {
   classifyExternalId,
@@ -569,14 +569,14 @@ export type McpMoodResult =
  * Log one mood entry on behalf of the resolved MCP session.
  *
  * Mirrors `logTelegramMood`: maps the 1..5 score to the canonical mood enum,
- * anchors the date key in the user's timezone, and is idempotent on the
+ * anchors the date key and the stored zone in the account's own timezone
+ * (resolved here, so no caller can leave it out), and is idempotent on the
  * NULL-distinct `(userId, source, externalId)` unique with `source = "MCP"`.
  */
 export async function logMcpMood(input: {
   userId: string;
   score: number;
   note?: string | null;
-  tz?: string | null;
   idempotencyKey: string;
 }): Promise<McpMoodResult> {
   const unstableKey = checkMcpIdempotencyKey("log_mood", input.idempotencyKey);
@@ -594,7 +594,7 @@ export async function logMcpMood(input: {
   const score = getScoreForMood(mood);
   const note = input.note ? input.note.slice(0, 500) : null;
   const moodLoggedAt = new Date();
-  const tz = input.tz ?? DEFAULT_TIMEZONE;
+  const tz = await resolveUserTimezone(input.userId);
   const date = moodDateKey(moodLoggedAt, tz);
   const externalId = mcpExternalId("mood", input.idempotencyKey);
 

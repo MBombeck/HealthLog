@@ -5,8 +5,8 @@ running container. This is an **operator-only** maintenance path — there is no
 self-service reset route for users, and it bypasses the normal
 account-recovery flow. Admins do have an in-app alternative:
 `POST /api/admin/users/{id}/reset-password` (cookie-admin only) sets a new
-password and destroys the user's sessions, tokens, and trusted devices. The
-CLI remains the path when no admin can log in. Use it only for an account you
+password and ends every way into the account. The CLI ends the same set and
+remains the path when no admin can log in. Use it only for an account you
 administer (for example, after a forgotten password on a single-user
 instance).
 
@@ -34,7 +34,7 @@ confirmation that names only the user — never the password:
 
 ```
 New password (input hidden):
-reset-password: password updated for "alice"; revoked 2 sessions, 0 API tokens, 1 refresh tokens, 0 trusted devices, and 0 step-up elevations
+reset-password: password updated for "alice"; revoked 2 sessions, 0 api_tokens, 1 refresh_tokens, 0 trusted_devices, 0 mcp_oauth_connections, 0 clinician_share_links, 0 cycle_calendar_feeds, 0 care_calendar_feeds, 0 wallet_passes, 0 emergency_card_links, 0 step_up_elevations
 ```
 
 You can also pass the password as a second argument for non-interactive use,
@@ -54,6 +54,9 @@ docker compose exec app node scripts/reset-password.mjs alice 'a-strong-passphra
 - The password is hashed with Argon2id using the same cost parameters as the
   application (`src/lib/auth/argon2-params.mjs`), so the stored hash is
   identical to one the app would mint.
+- Every credential the account holds ends in the same transaction, the same
+  list the in-app password change runs (see
+  [Security recovery](security-recovery.md)).
 - `DATABASE_URL` is read from the environment — the same variable the app uses,
   honouring any `sslmode=` in the connection string.
 
