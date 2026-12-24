@@ -94,23 +94,30 @@ describe("<InsightsTabStrip> — availability gating (v1.4.27 F19)", () => {
     expect(html).toContain(">Overview<");
   });
 
-  it("always renders the Device scores pill (composite wearable surface, self-gated page)", () => {
-    // v1.18.0 — Recovery left the left-nav for an Insights pill. It is a
-    // composite WHOOP / Polar / Oura surface, not a single MeasurementType,
-    // so it has no `summaries[METRIC].count` to gate on; the page itself
-    // data-gates each block and falls back to a calm empty note, so the
-    // pill is always present (like Overview) regardless of availability.
+  it("shows the Device scores pill only once a device score has a reading", () => {
+    // Recovery is a composite WHOOP / Polar / Oura surface: its pill gates on
+    // any of the types the page draws, like every other pill.
     const noAvailability = render(<InsightsTabStrip />);
-    expect(noAvailability).toContain(">Device scores<");
-    expect(noAvailability).toContain('href="/insights/recovery"');
+    expect(noAvailability).not.toContain(">Device scores<");
 
     const emptyAvailability: InsightInputs = {
       summaries: {},
       hasMood: false,
       hasMedication: false,
     };
-    const html = render(<InsightsTabStrip availability={emptyAvailability} />);
+    const empty = render(<InsightsTabStrip availability={emptyAvailability} />);
+    expect(empty).not.toContain(">Device scores<");
+
+    const html = render(
+      <InsightsTabStrip
+        availability={{
+          ...emptyAvailability,
+          summaries: { DAY_STRAIN: fakeSummary(4) },
+        }}
+      />,
+    );
     expect(html).toContain(">Device scores<");
+    expect(html).toContain('href="/insights/recovery"');
   });
 
   it("lights up Mood when hasMood flips to true", () => {
@@ -480,6 +487,7 @@ describe("<InsightsTabStrip> — module enable/disable gate (v1.18.0)", () => {
       WEIGHT: fakeSummary(3),
       SLEEP_DURATION: fakeSummary(8),
       BLOOD_GLUCOSE: fakeSummary(6),
+      BODY_BATTERY: fakeSummary(2),
     },
     hasMood: true,
     hasMedication: false,
@@ -535,13 +543,23 @@ describe("<InsightsTabStrip> — module enable/disable gate (v1.18.0)", () => {
   });
 
   it("hides the Device scores pill when the recovery module is disabled, keeps it when enabled", () => {
-    const disabled = render(<InsightsTabStrip modules={{ recovery: false }} />);
+    const disabled = render(
+      <InsightsTabStrip
+        availability={moduleAvailability}
+        modules={{ recovery: false }}
+      />,
+    );
     expect(disabled).not.toContain(">Device scores<");
     expect(disabled).not.toContain('href="/insights/recovery"');
     // Overview still anchors the strip.
     expect(disabled).toContain(">Overview<");
 
-    const enabled = render(<InsightsTabStrip modules={{ recovery: true }} />);
+    const enabled = render(
+      <InsightsTabStrip
+        availability={moduleAvailability}
+        modules={{ recovery: true }}
+      />,
+    );
     expect(enabled).toContain(">Device scores<");
     expect(enabled).toContain('href="/insights/recovery"');
   });

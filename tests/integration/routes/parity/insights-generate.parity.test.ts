@@ -95,9 +95,11 @@ vi.mock("@/lib/logging/transports", async (importOriginal) => {
   };
 });
 
-vi.mock("@/lib/rollups/measurement-rollups", async (importOriginal) => {
+vi.mock("@/lib/rollups/measurement-rollup-reads", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("@/lib/rollups/measurement-rollups")>();
+    await importOriginal<
+      typeof import("@/lib/rollups/measurement-rollup-reads")
+    >();
   const { effectRecorder } = await import("../../../kit/parity");
   return {
     ...actual,
@@ -595,10 +597,10 @@ beforeAll(async () => {
   await consent(OWNER_ID);
   await seedParityRecord({ userId: OWNER_ID, now: NOW, tz: "UTC", tag: "ig" });
   await dropEdgeDays(OWNER_ID);
-  const rollups = await vi.importActual<
-    typeof import("@/lib/rollups/measurement-rollups")
-  >("@/lib/rollups/measurement-rollups");
-  await rollups.ensureUserRollupsFresh(OWNER_ID);
+  const reads = await vi.importActual<
+    typeof import("@/lib/rollups/measurement-rollup-reads")
+  >("@/lib/rollups/measurement-rollup-reads");
+  await reads.ensureUserRollupsFresh(OWNER_ID);
   const moodRollups = await vi.importActual<
     typeof import("@/lib/rollups/mood-rollups")
   >("@/lib/rollups/mood-rollups");

@@ -10,8 +10,8 @@
  * definition and a catalogue entry describe themselves the same way. A row
  * opens the definition for someone who may edit it.
  */
-import { useState } from "react";
 import dynamic from "next/dynamic";
+import { useState } from "react";
 import { Plus, Syringe } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -25,12 +25,9 @@ import {
 import { CatalogInfo } from "./catalog-info";
 import type { CustomVaccine } from "./use-vaccinations";
 
-// The definition sheet opens on demand; it loads with it.
+// Loaded on the first open, like the dose sheet on the page above it.
 const CustomVaccineSheet = dynamic(
-  () =>
-    import("./custom-vaccine-sheet").then((m) => ({
-      default: m.CustomVaccineSheet,
-    })),
+  () => import("./custom-vaccine-sheet").then((m) => m.CustomVaccineSheet),
   { ssr: false },
 );
 
@@ -117,13 +114,15 @@ export function CustomVaccineList({
         })}
       </div>
 
-      <CustomVaccineSheet
-        key={session}
-        open={open}
-        onOpenChange={setOpen}
-        customVaccine={editing}
-        canRemove={canManage}
-      />
+      {open || session > 0 ? (
+        <CustomVaccineSheet
+          key={session}
+          open={open}
+          onOpenChange={setOpen}
+          customVaccine={editing}
+          canRemove={canManage}
+        />
+      ) : null}
     </section>
   );
 }

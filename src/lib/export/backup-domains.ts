@@ -68,13 +68,21 @@ import {
   clearMoodRollups,
   restoreMood,
 } from "@/lib/export/mood-restore";
-import { clearNotificationChannels } from "@/lib/export/notification-channels-backup";
 import {
   clearMealEntries,
   clearNutrientDays,
   restoreMealEntries,
   restoreNutrientDays,
 } from "@/lib/export/nutrients-backup";
+import {
+  clearSyncExclusions,
+  restoreSyncExclusions,
+} from "@/lib/export/sync-exclusions-backup";
+import { restoreDocumentFolders } from "@/lib/export/document-folders-backup";
+import {
+  clearScreenTimeDays,
+  restoreScreenTimeDays,
+} from "@/lib/export/screen-time-backup";
 import { restoreOnboardingData } from "@/lib/export/onboarding-backup";
 import { restoreProfileData } from "@/lib/export/profile-backup";
 import { restoreRelationLinksData } from "@/lib/export/relation-links-backup";
@@ -103,6 +111,10 @@ export interface RestoreStep {
  * same transaction. Child rows either go first for counts or cascade from
  * their serialized parent. The sections not named here clear their own
  * tables as their restore step begins.
+ *
+ * Only what the file carries is emptied. The notification channels, their
+ * per-event choices and the push subscriptions are in no copy, so the ones
+ * here are this server's own and still valid: they stay.
  */
 export const RESTORE_CLEAR_STEPS: readonly RestoreStep[] = [
   { name: "intake events", run: clearIntakeEvents },
@@ -111,7 +123,6 @@ export const RESTORE_CLEAR_STEPS: readonly RestoreStep[] = [
   { name: "mood entries", run: clearMoodEntries },
   { name: "mood rollups", run: clearMoodRollups },
   { name: "measurement rollups", run: clearMeasurementRollups },
-  { name: "notification channels", run: clearNotificationChannels },
   { name: "documents", run: clearDocuments },
   { name: "workouts", run: clearWorkouts },
   { name: "family history", run: clearFamilyHistory },
@@ -121,6 +132,8 @@ export const RESTORE_CLEAR_STEPS: readonly RestoreStep[] = [
   { name: "biomarkers", run: clearBiomarkers },
   { name: "nutrient days", run: clearNutrientDays },
   { name: "meal entries", run: clearMealEntries },
+  { name: "sync exclusions", run: clearSyncExclusions },
+  { name: "screen-time days", run: clearScreenTimeDays },
 ];
 
 /** The ids of the documents the file carries, every one of which is written. */
@@ -270,6 +283,11 @@ export const RESTORE_STEPS: readonly RestoreStep[] = [
   { name: "workouts", run: restoreWorkouts },
   { name: "nutrient days", run: restoreNutrientDays },
   { name: "meal entries", run: restoreMealEntries },
+  { name: "sync exclusions", run: restoreSyncExclusions },
+  // The folders documents are read from, without their keys (a stored key
+  // for the same folder stays).
+  { name: "document folders", run: restoreDocumentFolders },
+  { name: "screen-time days", run: restoreScreenTimeDays },
   { name: "documents", run: restoreDocuments },
   {
     // What the vault was filed against, and what was read out of it. After

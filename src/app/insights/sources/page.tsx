@@ -23,7 +23,7 @@ function SourcesPageBody() {
   const date = params.get("date");
   return (
     <SourceProvenanceView
-      initialType={type && isProvenanceType(type) ? type : "ACTIVITY_STEPS"}
+      initialType={type && isProvenanceType(type) ? type : null}
       initialDate={date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null}
     />
   );
@@ -32,10 +32,7 @@ function SourcesPageBody() {
 export default function InsightsSourcesPage() {
   const { t } = useTranslations();
   return (
-    <SubPageShell
-      title={t("sourceProvenance.title")}
-      info={t("sourceProvenance.description")}
-    >
+    <SubPageShell title={t("sourceProvenance.title")}>
       <Suspense fallback={null}>
         <SourcesPageBody />
       </Suspense>

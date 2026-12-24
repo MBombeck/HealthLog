@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/db";
+import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import { readNewestRowsPerType } from "@/lib/measurements/newest-per-type";
+import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { readRecentMoodScores } from "@/lib/mood/recent-scores";
 import {
   getBloodPressureSystemPrompt,
@@ -332,10 +334,18 @@ async function readBpChannels(userId: string, userTz: string) {
   // `applyPayloadBudget` trims further; the cap keeps the read bounded for
   // Apple-Health-rich accounts: 1095 = 365 d × 3 channels. #1398: shared
   // fairly across the three channels, so no channel pushes another out.
+  // Each day keeps its ladder-winning source, as the dashboard tile reads it.
   const { rows: measurements } = await readNewestRowsPerType(
     userId,
     ["WEIGHT", "BLOOD_PRESSURE_SYS", "BLOOD_PRESSURE_DIA"],
-    { perTypeCap: 1095, totalCap: 1095 },
+    {
+      perTypeCap: 1095,
+      totalCap: 1095,
+      ladder: {
+        priorityJson: await loadUserSourcePriority(userId),
+        timeZone: userTz,
+      },
+    },
   );
 
   const now = new Date();
@@ -445,6 +455,7 @@ async function readBpMoodContext(userId: string, now: Date, userTz: string) {
   // Compact graded series for the prompt. The `*Series.daily` buckets
   // above stay for the correlation pairing + in-target gate; only the
   // graded shape is embedded so the full daily arrays never ship.
+  const weekStart = await loadUserWeekStart(userId);
   const gradedFromDaily = (buckets: DailyBucket[]) =>
     buildGradedSeriesFromPoints(
       buckets.map((b) => ({
@@ -456,6 +467,7 @@ async function readBpMoodContext(userId: string, now: Date, userTz: string) {
       })),
       now,
       userTz,
+      weekStart,
     );
   const moodGraded = gradedFromDaily(moodSeries.daily);
   return { moodSeries, moodMean, moodGraded };

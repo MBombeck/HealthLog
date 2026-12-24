@@ -26,13 +26,10 @@ import {
   type GlucoseContextValue,
 } from "../glucose-context-select";
 
-import {
-  MAX_COMMENT_LENGTH,
-  toDateTimeLocalValue,
-  type Measurement,
-} from "./list-model";
+import { MAX_COMMENT_LENGTH, type Measurement } from "./list-model";
 import type { MeasurementListData } from "./use-measurement-list-data";
 import type { MeasurementRowDisplay } from "./use-measurement-row-display";
+import { instantFieldValue, instantFromField } from "@/lib/tz/instant-field";
 
 /**
  * The edit input's seed: the number the row shows, in the unit the label
@@ -151,7 +148,7 @@ function editDraftFor(
 ): EditDraft {
   return {
     value: String(editSeedValue(display, measurement)),
-    measuredAt: toDateTimeLocalValue(measurement.measuredAt),
+    measuredAt: instantFieldValue(measurement.measuredAt),
     notes: (measurement.notes ?? "").slice(0, MAX_COMMENT_LENGTH),
     glucoseContext: toGlucoseContextValue(measurement.glucoseContext),
   };
@@ -317,8 +314,8 @@ export function useMeasurementEdit({
       return;
     }
 
-    const measuredDate = new Date(editMeasuredAt);
-    if (Number.isNaN(measuredDate.getTime())) {
+    const measuredAt = instantFromField(editMeasuredAt, editing.measuredAt);
+    if (measuredAt === null) {
       setEditError(t("measurements.invalidTimestamp"));
       return;
     }
@@ -340,7 +337,7 @@ export function useMeasurementEdit({
       // it can land a rounding step off the stored one, which a connected
       // source's row would refuse as a value edit.
       ...(editValue !== editSeed.value && { value: canonicalValue }),
-      measuredAt: measuredDate.toISOString(),
+      measuredAt,
       notes: editNotes.trim() ? editNotes.trim() : null,
       ...(editing.type === "BLOOD_GLUCOSE" && {
         glucoseContext: editGlucoseContext,

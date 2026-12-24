@@ -22,7 +22,6 @@ import {
 import { TILE_CAPABLE_WIDGET_IDS } from "@/lib/dashboard/tile-widgets";
 import {
   HRV_MEASURE_LABEL_KEY,
-  primaryHrvMeasure,
   type HrvMeasure,
 } from "@/lib/measurements/hrv-measure";
 
@@ -40,6 +39,12 @@ export function resolveDashboardFirstPaintGate(input: {
   chartCount: number;
   configuredTileCount: number;
   primaryLoading: boolean;
+  /**
+   * The data floors of the cards that are not a measurement series are still
+   * in flight: the page-level empty state waits for them, so it never paints
+   * above a card about to appear.
+   */
+  floorsPending?: boolean;
 }): { showTileStripSkeleton: boolean; showEmptyState: boolean } {
   const showTileStripSkeleton =
     input.trendCardCount === 0 &&
@@ -49,7 +54,8 @@ export function resolveDashboardFirstPaintGate(input: {
     input.trendCardCount === 0 &&
     input.chartCount === 0 &&
     !showTileStripSkeleton &&
-    !input.primaryLoading;
+    !input.primaryLoading &&
+    !input.floorsPending;
   return { showTileStripSkeleton, showEmptyState };
 }
 
@@ -159,30 +165,23 @@ export const HRV_LABEL_KEY: Readonly<Record<HrvSummaryType, string>> =
   HRV_MEASURE_LABEL_KEY;
 
 /**
- * Which HRV series backs the dashboard tile: the one HRV rule
- * (`primaryHrvMeasure`), RMSSD whenever the account has any, SDNN only
- * without. Deliberately not a merge — SDNN and RMSSD share `ms` but measure
- * different things, so blending them would invent a number no device
- * reported. That is why the caller is handed the winning `type` back: the
- * freshness caption has to read the series being shown, and the label names
- * the measure.
- *
- * Module gating belongs upstream and must NOT be repeated here. `HRV_RMSSD`
- * is a `recovery`-owned type, so `SUMMARY_TYPE_MODULE` carries it and
- * `gateSummariesByModules()` strips it out of `tiles.summaries` before the
- * client sees anything: a `recovery`-off account reads its SDNN here.
+ * Which HRV series backs the dashboard tile: the measure the server resolved
+ * (`tiles.hrvMeasure`, from `readPrimaryHrvMeasure`), never one picked here
+ * off the summaries. Deliberately not a merge: SDNN and RMSSD share `ms` but
+ * measure different things, so blending them would invent a number no device
+ * reported. The caller is handed the winning `type` back because the
+ * freshness caption reads the series being shown and the label names the
+ * measure.
  */
 export function pickHrvSummary(
   summaries: Record<string, DataSummary> | undefined,
+  measure: HrvMeasure | null | undefined,
 ): { summary: DataSummary | null; type: HrvSummaryType; labelKey: string } {
-  const measure = primaryHrvMeasure(
-    (type) => (summaries?.[type]?.count ?? 0) > 0,
-  );
-  // Neither has rows: the tile is hidden either way. Report SDNN so an
-  // account with no HRV at all does not read as a ring user.
+  // No HRV (or no snapshot yet): the tile is hidden either way. Report SDNN
+  // so an account with no HRV at all does not read as a ring user.
   const type = measure ?? "HEART_RATE_VARIABILITY";
   return {
-    summary: summaries?.[type] ?? null,
+    summary: measure ? (summaries?.[measure] ?? null) : null,
     type,
     labelKey: HRV_LABEL_KEY[type],
   };

@@ -92,7 +92,7 @@ const SQL_READERS: Record<string, Entry> = {
   "lib/analytics/summaries-slice.ts": HELPER,
   "lib/doctor-report/dense-buckets.ts": HELPER,
   "lib/insights/comprehensive-aggregator.ts": HELPER,
-  "lib/insights/comprehensive-generate.ts": HELPER,
+  "lib/insights/comparison-snapshot.ts": HELPER,
   // The dry run's hour means, weighed by both methods through the helper.
   "lib/jobs/pulse-day-mean.ts": HELPER,
   "lib/measurements/daily-series-read.ts": HELPER,
@@ -110,7 +110,7 @@ const SQL_READERS: Record<string, Entry> = {
 const TS_READERS: Record<string, Entry> = {
   "lib/measurements/series/read-raw.ts": HELPER,
   "lib/doctor-report/collect.ts": HELPER,
-  "lib/insights/comprehensive-generate.ts": HELPER,
+  "lib/insights/comparison-snapshot.ts": HELPER,
   "lib/insights/features.ts": HELPER,
   "lib/insights/mood-status.ts": {
     via: "lib/insights/bucket-series.ts",
@@ -154,10 +154,6 @@ const TS_READERS: Record<string, Entry> = {
   },
   "lib/medications/efficacy/build-efficacy.ts": {
     exempt: "means of the day-mean series (readDayMeanSeries)",
-  },
-  "lib/targets/build-response.ts": {
-    exempt:
-      "pulse is excluded from the 30-day averages; the resting proxy stands in",
   },
   "lib/targets/vitals-builder.ts": {
     exempt:

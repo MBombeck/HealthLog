@@ -231,17 +231,39 @@ printf '{\"deployment_uuid\":\"fixture\"}\\n__HTTP_STATUS__:%s' "$FIXTURE_HTTP_S
 }
 
 describe("release container inputs", () => {
-  it("pins every Node stage to one reviewed multi-arch digest", () => {
+  it("pins every Node stage to one digest of the Node major CI runs", () => {
+    // The digest itself is not written down here: a literal turned every
+    // base-image update, security releases included, into a red pull request
+    // that needed a hand edit. What has to hold is that the stages move
+    // together, stay pinned, and stay on the major the workflows test with.
     const dockerfile = readRepoFile("Dockerfile");
     const fromLines = dockerfile.match(/^FROM node:[^\n]+$/gm) ?? [];
 
     // deps, builder, the prisma-cli install and the runner.
     expect(fromLines).toHaveLength(4);
-    expect(new Set(fromLines.map((line) => line.split(" AS ")[0]))).toEqual(
-      new Set([
-        "FROM node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64",
-      ]),
-    );
+    const images = fromLines.map((line) => {
+      const match =
+        /^FROM (node:(\d+)-trixie-slim@sha256:[0-9a-f]{64}) AS [\w-]+$/.exec(
+          line,
+        );
+      expect(match, line).not.toBeNull();
+      return { ref: match![1], major: match![2] };
+    });
+    expect(new Set(images.map((image) => image.ref)).size).toBe(1);
+    const major = images[0]!.major;
+
+    const repoRoot = join(dirname(expect.getState().testPath!), "../..");
+    const workflowMajors = readdirSync(join(repoRoot, ".github/workflows"))
+      .filter((file) => /\.ya?ml$/.test(file))
+      .flatMap((file) =>
+        [
+          ...readRepoFile(join(".github/workflows", file)).matchAll(
+            /^\s*node-version:\s*["']?([^\s"'#]+)["']?\s*(?:#.*)?$/gm,
+          ),
+        ].map((match) => /^\d+/.exec(match[1]!)?.[0] ?? match[1]),
+      );
+    expect(workflowMajors.length).toBeGreaterThan(0);
+    expect(new Set(workflowMajors)).toEqual(new Set([major]));
   });
 
   it("pins pnpm for builds and removes package managers from runtime", () => {

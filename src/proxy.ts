@@ -117,6 +117,7 @@ export const PUBLIC_PATHS = [
   "/robots.txt",
 ];
 
+const JWKS_PATH = "/.well-known/jwks.json"; // health card keys, #1437
 /**
  * Exact-match allowlist for IETF-registered discovery endpoints
  * (RFC 8615). Apple reads `/.well-known/apple-app-site-association`
@@ -136,6 +137,7 @@ const WELL_KNOWN_PUBLIC_PATHS = new Set<string>([
   // public, deterministic, secret-free discovery documents.
   "/.well-known/oauth-protected-resource",
   "/.well-known/oauth-authorization-server",
+  JWKS_PATH,
 ]);
 
 /**
@@ -685,15 +687,13 @@ export function proxy(request: NextRequest) {
     isPage: !isApiRoute && !isStaticFile && !pathname.startsWith("/i18n/"),
     carriesSession: readSessionCookie(request.cookies) !== null,
   });
-  // COOP isolates this BrowsingContextGroup from cross-origin popups,
-  // closing the Spectre-class side-channel surface a stray
-  // `window.opener` reference would otherwise carry. CORP narrows the
-  // page's resources to same-origin loaders, complementing the
-  // same-origin-only `frame-ancestors` CSP rule for non-document subresources.
-  // The legacy `X-Permitted-Cross-Domain-Policies` line shuts the
-  // Flash/PDF crossdomain.xml channel that some scanners still flag.
+  // COOP isolates this BrowsingContextGroup from cross-origin popups (a stray
+  // `window.opener` is a Spectre-class side channel); CORP keeps resources to
+  // same-origin loaders but the health card key set. The last header shuts
+  // the Flash/PDF crossdomain.xml channel some scanners still flag.
+  const corp = pathname === JWKS_PATH ? "cross-origin" : "same-origin";
   response.headers.set("Cross-Origin-Opener-Policy", "same-origin");
-  response.headers.set("Cross-Origin-Resource-Policy", "same-origin");
+  response.headers.set("Cross-Origin-Resource-Policy", corp);
   // COEP `credentialless` completes the cross-origin-isolation triad
   // without the operational hazard of `require-corp`: cross-origin
   // no-CORS subresources load with credentials stripped instead of
@@ -789,7 +789,7 @@ export function proxy(request: NextRequest) {
       // Safari (macOS and iOS); 'self' still refuses every foreign origin.
       isDev
       ? `default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob:; connect-src 'self'; font-src 'self';`
-      : `default-src 'self'; script-src 'self' 'nonce-${nonce}'${wasmScriptSrc}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob:; connect-src 'self'${aiConnectSrc}${withingsConnectSrc}${whoopConnectSrc}${stravaConnectSrc}; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; worker-src 'self'; report-uri ${cspReportEndpoint}; report-to csp-endpoint;`;
+      : `default-src 'self'; script-src 'self' 'nonce-${nonce}'${wasmScriptSrc}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob:; connect-src 'self'${aiConnectSrc}${withingsConnectSrc}${whoopConnectSrc}${stravaConnectSrc}; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; worker-src 'self'; report-uri ${cspReportEndpoint}; report-to csp-endpoint;`;
   // The MCP OAuth authorization endpoint sets its own CSP. Its consent form
   // posts to this origin and the server then redirects to the connecting
   // client's `redirect_uri`; Chromium applies `form-action` to that redirect,
@@ -830,6 +830,6 @@ export const config = {
     // the matcher and `apiHandler` performs the proxy's duties for it. The
     // alternation must stay equal to that list; `proxy-body-limit.test.ts`
     // compiles this exactly as Next does and checks.
-    "/((?!_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.json|robots\\.txt|sitemap\\.xml|api/(?:import(?:/csv|/labs-csv|/medications-csv|/apple-health-export|/health-connect-export|/fit|/gadgetbridge|/fhir-bundle)?|admin/import-apple-health-export|admin/backups/upload|documents/inbound|medications/intake/(?:dose-history-import|bulk)|labs/ocr/extract|medications/[^/]+/ingredients/extract|user/avatar|measurements/batch|workouts/batch|insights/ecg|mood-entries/bulk|cycle/day-logs/bulk|health-connect/batch)/?$|(?!api/).*\\.(?:svg|png|jpg|jpeg|gif|webp|txt|xml)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.json|robots\\.txt|sitemap\\.xml|api/(?:import(?:/csv|/labs-csv|/medications-csv|/daylio-csv|/openscale-csv|/apple-health-export|/health-connect-export|/fit|/gadgetbridge|/fhir-bundle)?|admin/import-apple-health-export|admin/backups/upload|documents/inbound|medications/intake/(?:dose-history-import|bulk)|labs/ocr/extract|medications/[^/]+/ingredients/extract|user/avatar|measurements/batch|workouts/batch|insights/ecg|mood-entries/bulk|cycle/day-logs/bulk|health-connect/batch)/?$|(?!api/).*\\.(?:svg|png|jpg|jpeg|gif|webp|txt|xml)$).*)",
   ],
 };

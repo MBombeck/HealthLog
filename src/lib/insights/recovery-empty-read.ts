@@ -16,6 +16,24 @@ import {
  * (`COMPUTED`), which the page does not show. So the device row is asked for
  * by source, and an account with only HealthLog's own still reads as empty.
  */
+/**
+ * Whether a device wrote a recovery score for the account. The one query
+ * behind both the page's empty reason and the presence answer the Device
+ * scores pill hangs on, so the pill shows exactly when the page has data.
+ */
+export async function hasDeviceRecoveryScore(userId: string): Promise<boolean> {
+  const row = await prisma.measurement.findFirst({
+    where: {
+      userId,
+      type: "RECOVERY_SCORE",
+      source: { not: "COMPUTED" },
+      deletedAt: null,
+    },
+    select: { id: true },
+  });
+  return row !== null;
+}
+
 export async function loadRecoveryEmpty(
   userId: string,
   summaries: Record<string, { count?: number } | null | undefined>,
@@ -26,15 +44,7 @@ export async function loadRecoveryEmpty(
       where: { id: userId },
       select: { ouraAccessTokenEncrypted: true, ouraScopeDenied: true },
     }),
-    prisma.measurement.findFirst({
-      where: {
-        userId,
-        type: "RECOVERY_SCORE",
-        source: { not: "COMPUTED" },
-        deletedAt: null,
-      },
-      select: { id: true },
-    }),
+    hasDeviceRecoveryScore(userId),
   ]);
   if (deviceRecovery) return null;
   return resolveRecoveryEmpty(summaries, {

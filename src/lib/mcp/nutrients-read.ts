@@ -36,6 +36,11 @@ import {
   type NutrientAmountBySource,
   type NutrientDailyEntry,
 } from "@/lib/nutrients/read";
+import type {
+  EffectiveNutrientTarget,
+  NutrientEnergyShares,
+  NutrientPeriodSummary,
+} from "@/lib/nutrients/period-summary";
 import { defaultLocale } from "@/lib/i18n/config";
 import {
   buildLocalisedLabelIndex,
@@ -104,7 +109,7 @@ function nutrientNameIndexBuild() {
 
 /** Overview mode (no `nutrient` arg) mirrors `GET /api/nutrients`'s bounds. */
 const OVERVIEW_DEFAULT_DAYS = 14;
-const OVERVIEW_MAX_DAYS = 365;
+const OVERVIEW_MAX_DAYS = 3650;
 /** Per-nutrient mode mirrors `GET /api/nutrients/daily`'s bounds. */
 const DAILY_DEFAULT_DAYS = 30;
 const DAILY_MAX_DAYS = 90;
@@ -123,7 +128,10 @@ export interface NutrientsOverviewResult {
     latestBySource: NutrientAmountBySource;
     upperLimit: NutrientUpperLimit | null;
     latestAboveUpperLimit: boolean | null;
+    summary: NutrientPeriodSummary;
+    effectiveTarget: EffectiveNutrientTarget | null;
   }>;
+  energyShares?: NutrientEnergyShares | null;
 }
 
 export interface NutrientsDailyResult {
@@ -137,6 +145,8 @@ export interface NutrientsDailyResult {
   reference?: ResolvedNutrientReference | null;
   personalTarget?: NutrientTarget | null;
   upperLimit?: NutrientUpperLimit | null;
+  effectiveTarget?: EffectiveNutrientTarget | null;
+  summary?: NutrientPeriodSummary;
 }
 
 /**
@@ -168,9 +178,15 @@ export function resolveNutrientCode(input: string): NutrientCode | null {
 async function readOverview(
   userId: string,
   userTz: string,
+  sex: BinaryReferenceSex | null,
   days: number,
 ): Promise<NutrientsOverviewResult> {
-  const { nutrients: rows } = await readNutrientOverview(userId, userTz, days);
+  const { nutrients: rows, energyShares } = await readNutrientOverview(
+    userId,
+    userTz,
+    days,
+    sex,
+  );
   const nutrients = rows.map((row) => ({
     nutrient: row.nutrient,
     label: NUTRIENT_LABELS[row.nutrient],
@@ -181,6 +197,8 @@ async function readOverview(
     latestBySource: row.latestBySource,
     upperLimit: row.upperLimit,
     latestAboveUpperLimit: row.latestAboveUpperLimit,
+    summary: row.summary,
+    effectiveTarget: row.effectiveTarget,
   }));
 
   return {
@@ -188,6 +206,7 @@ async function readOverview(
     ...(nutrients.length === 0 ? { reason: "no_data" } : {}),
     windowDays: days,
     nutrients,
+    energyShares,
   };
 }
 
@@ -197,8 +216,8 @@ async function readOverview(
  * the REST series is dense and carries `amount: 0` on a day without data,
  * while this one keeps only the days that have data. A client model
  * averaging the series would otherwise count every gap as zero intake. A
- * logged zero (a row whose amount is 0) still has its source in `bySource`,
- * so it stays in the series; only a day with no row at all drops out. This
+ * logged zero stays in the series; a day with no row, or a Health Connect
+ * zero on a day without energy, drops out (`logged`, `period-summary.ts`). This
  * matches the other MCP reads, whose timelines carry no entry for a day
  * without data.
  */
@@ -214,7 +233,9 @@ async function readDaily(
     days: daySeries,
     rowCount,
     personalTarget,
-  } = await readNutrientDaily(userId, userTz, nutrient, days);
+    effectiveTarget,
+    summary,
+  } = await readNutrientDaily(userId, userTz, nutrient, days, sex);
   const reference = resolveNutrientReference(nutrient, sex);
 
   return {
@@ -224,12 +245,12 @@ async function readDaily(
     label: NUTRIENT_LABELS[nutrient],
     unit: definition.unit,
     windowDays: days,
-    days: daySeries.filter(
-      (entry) => entry.amount !== 0 || Object.keys(entry.bySource).length > 0,
-    ),
+    days: daySeries.filter((entry) => entry.logged),
     reference,
     personalTarget,
     upperLimit: definition.upperLimit,
+    effectiveTarget,
+    summary,
   };
 }
 
@@ -270,7 +291,7 @@ export async function getNutrients(
 
   if (!args.nutrient) {
     const days = clampDays(args.days, OVERVIEW_DEFAULT_DAYS, OVERVIEW_MAX_DAYS);
-    return readOverview(userId, userTz, days);
+    return readOverview(userId, userTz, sex, days);
   }
 
   const code = resolveNutrientCode(args.nutrient);

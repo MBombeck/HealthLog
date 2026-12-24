@@ -1,5 +1,18 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
+// Nothing is kept from models on this record (`model-exclusions.ts`); the
+// exclusion rule has its own guard.
+vi.mock("@/lib/ai/coach/history-reach-read", async (importOriginal) => {
+  const { NO_MODEL_EXCLUSIONS } = await import("@/lib/ai/model-exclusions");
+  return {
+    ...(await importOriginal<
+      typeof import("@/lib/ai/coach/history-reach-read")
+    >()),
+    readCoachExclusions: async () => new Set(),
+    readModelExclusions: async () => NO_MODEL_EXCLUSIONS,
+  };
+});
+
 // The graded series folds per-day aggregates in SQL; the fake folds the
 // mocked `measurement.findMany` rows with the same rules.
 vi.mock("@/lib/measurements/day-aggregates", async () => ({
@@ -28,11 +41,15 @@ vi.mock("@/lib/db", () => ({
 // The resting proxy folds in SQL; the fake derives it from `proxyRows` in
 // the zone the read is asked for.
 let proxyRows: Array<{ value: number; measuredAt: Date }> = [];
-vi.mock("@/lib/analytics/resting-pulse-read", async () => {
+vi.mock("@/lib/analytics/resting-pulse-read", async (importOriginal) => {
   const { deriveRestingProxyFromPulse } =
     await import("@/lib/analytics/resting-pulse");
   const { userDayKey } = await import("@/lib/tz/format");
   return {
+    // The resting rows are read for real, off the mocked measurement rows.
+    ...(await importOriginal<
+      typeof import("@/lib/analytics/resting-pulse-read")
+    >()),
     readRestingPulseProxy: async (opts: { timeZone: string }) =>
       deriveRestingProxyFromPulse(proxyRows, (d) =>
         userDayKey(d, opts.timeZone),

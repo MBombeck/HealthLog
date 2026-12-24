@@ -12,9 +12,10 @@
  *
  *   identity  - signing in and proving who you are: passkeys, the second
  *               factor, sessions, sign-in devices, password, email, and the
- *               credentials that sign in as an account (API and MCP tokens).
- *               A managed profile has none of its own, and minting one under
- *               a switch would give it one that outlives the guardian's grant.
+ *               credentials that sign in as an account (API and MCP tokens)
+ *               or into a document archive outside HealthLog. A managed
+ *               profile has none of its own, and storing one under a switch
+ *               would give it one that outlives the guardian's grant.
  *               The push registration of a device belongs here too: the
  *               device is the person's holding it, the guardian's.
  *   account   - deleting or erasing an account, and who may open it. A
@@ -49,6 +50,10 @@ const SELF_ROUTES: Record<string, Reason> = {
   "auth/me/sessions/[id]": {
     kind: "identity",
     why: "Ending one of the caller's sessions.",
+  },
+  "auth/me/sso-second-factor": {
+    kind: "identity",
+    why: "How the caller's own sign-in asks for its second factor after single sign-on.",
   },
   "auth/me/security-activity": {
     kind: "identity",
@@ -127,6 +132,34 @@ const SELF_ROUTES: Record<string, Reason> = {
     kind: "identity",
     why: "Minting a documents token, a credential.",
   },
+  "tokens/environment-home": {
+    kind: "identity",
+    why: "Minting a home-switch token, a credential.",
+  },
+  "documents/sources": {
+    kind: "identity",
+    why: "The caller's own document archive connections, each a credential to a system outside HealthLog.",
+  },
+  "documents/sources/[system]": {
+    kind: "identity",
+    why: "Storing or removing the caller's archive token.",
+  },
+  "documents/sources/[system]/test": {
+    kind: "identity",
+    why: "Testing the caller's archive token against the archive.",
+  },
+  "documents/sources/[system]/search": {
+    kind: "identity",
+    why: "Searching an archive with the caller's own token.",
+  },
+  "documents/sources/[system]/tags": {
+    kind: "identity",
+    why: "Reading an archive's tags with the caller's own token.",
+  },
+  "documents/sources/[system]/import": {
+    kind: "identity",
+    why: "Importing from an archive with the caller's own token.",
+  },
   "mcp/tokens": { kind: "identity", why: "MCP tokens sign in as the account." },
   "mcp/tokens/[id]": { kind: "identity", why: "Revoking an MCP token." },
   "mcp/connections": {
@@ -164,6 +197,10 @@ const SELF_ROUTES: Record<string, Reason> = {
   "notifications/apns/test": {
     kind: "identity",
     why: "A test push to the caller's iPhone.",
+  },
+  "health-cards": {
+    kind: "identity",
+    why: "A SMART Health Card asserts the holder's name and birth date under the instance's signature; only the person issues one for themselves.",
   },
   // ── account: deleting it, and who may open it ───────────────────────────
   "settings/account": {

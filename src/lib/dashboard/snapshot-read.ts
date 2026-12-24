@@ -47,6 +47,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { briefingForToday } from "@/lib/daily/briefing-today";
 import { requestTodayBriefingWarm } from "@/lib/daily/briefing-today-warm";
 import { readBriefingGeneratedAt } from "@/lib/insights/briefing-generated-at";
+import { readPrimaryHrvMeasure } from "@/lib/measurements/hrv-measure-read";
 import { userDayKey } from "@/lib/tz/format";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { scoreShortLabel, scoreShortLabelOrNull } from "@/lib/scores/registry";
@@ -122,6 +123,12 @@ export interface SnapshotReadOptions {
   locale?: Locale;
   /** The read's clock; the digest passes its own so both agree on today. */
   now?: Date;
+  /**
+   * 1.51: resolve the hero's derived score rings (`scoreRings`). Only the
+   * app's snapshot read asks; the web, the digest and the morning draw the
+   * row from `DailyMorning.heroRings` and never pay for them. Its own cell.
+   */
+  scoreRings?: boolean;
 }
 
 /**
@@ -160,6 +167,7 @@ export async function readDashboardSnapshotCached(
     timezone: user.timezone,
     heightCm: user.heightCm,
     dateOfBirth: user.dateOfBirth,
+    managedProfileAt: user.managedProfileAt,
     gender: user.gender,
     glucoseUnit: user.glucoseUnit,
     onboardingTourCompleted: user.onboardingTourCompleted,
@@ -177,22 +185,30 @@ export async function readDashboardSnapshotCached(
   // delete the key (`invalidate.ts`), and the key names the reader's local
   // day, so neither a sync nor midnight leaves the dashboard on the
   // previous answer.
-  const [cached, briefingAi] = await Promise.all([
+  const [cached, briefingAi, hrvMeasure] = await Promise.all([
     cachedSwr(
       caches.analytics as ServerCache<DashboardSnapshot>,
       // The invalidators sweep by `dashboardSnapshotCacheKey(userId)` prefix, so
       // the read has to build its key from that same function. Spelling the
       // string out here worked only for as long as nobody edited one side.
       dayCellKey(
-        `${dashboardSnapshotCacheKey(user.id)}|${locale}`,
+        `${dashboardSnapshotCacheKey(user.id)}|${locale}${options.scoreRings ? "|rings" : ""}`,
         user.timezone,
         options.now,
       ),
-      () => buildDashboardSnapshot(prisma, snapshotUser, { time, locale }),
+      () =>
+        buildDashboardSnapshot(prisma, snapshotUser, {
+          time,
+          locale,
+          withScoreRings: options.scoreRings === true,
+        }),
       annotate,
       SNAPSHOT_CACHE_TTL_MS,
     ),
     aiCapabilityToServe(user.id, "briefing"),
+    // The HRV tile's measure, from the one rule, per read like the module
+    // gate it depends on, so no client picks it off the summaries.
+    readPrimaryHrvMeasure(user.id),
   ]);
 
   // The briefing is model text: shown only while the record's `briefing`
@@ -201,7 +217,7 @@ export async function readDashboardSnapshotCached(
   // delegate sees the owner's briefing exactly when the owner would.
   const now = options.now ?? new Date();
   const generatedAt = readBriefingGeneratedAt(cachedText);
-  const body = applyScoreShortLabels(
+  const served = applyScoreShortLabels(
     applyBriefingForToday(applyBriefingCapability(cached, briefingAi), {
       generatedAt,
       timezone: user.timezone,
@@ -210,6 +226,8 @@ export async function readDashboardSnapshotCached(
     }),
     locale,
   );
+  // A copy: `served` can be the cached object itself.
+  const body = { ...served, tiles: { ...served.tiles, hrvMeasure } };
 
   // The day's first read with no briefing written today, or the first read
   // after a signal metric's first reading of the day, asks for a briefing

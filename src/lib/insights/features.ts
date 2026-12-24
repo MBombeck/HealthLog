@@ -6,6 +6,7 @@
 import { weightTargetFor } from "@/lib/cycle/pregnancy-context";
 import { ageInYears } from "@/lib/tz/date-only";
 import { prisma } from "@/lib/db";
+import { readDayValueReadings } from "@/lib/measurements/day-series-read";
 import { summarize } from "@/lib/analytics/trends";
 import type { DataPoint } from "@/lib/analytics/trends";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
@@ -47,7 +48,6 @@ import {
 } from "@/lib/insights/feature-blocks";
 import {
   computeHistoricalComparison,
-  canonicalSignalRows,
   computeSignalsOfDay,
   type SignalOfDay,
 } from "@/lib/insights/signals-of-day";
@@ -690,7 +690,8 @@ export interface AggregatedFeatures {
   }>;
   context: {
     heightCm: number | null;
-    hasBpTargets: boolean;
+    /** The effective band (own first, else the age default), as numbers. */
+    bpTargets: ReturnType<typeof resolveEffectiveBpTargets>;
     /** Readings the blocks were built from (capped per type). */
     totalMeasurements: number;
     /** First to last reading of any type inside the window. */
@@ -701,10 +702,9 @@ export interface AggregatedFeatures {
     gender: string | null;
   };
   /**
-   * v1.18.7 — "Signals of the day": the present-focused read the daily
-   * briefing leads with. Each entry compares the freshest reading against
-   * the user's own trailing-7d / 30d windows, flags an emerging slope, and
-   * surfaces a recent anomaly — ranked by clinical priority, ≤3 entries.
+   * "Signals of the day": the present-focused read the daily briefing leads
+   * with. Each entry compares the freshest reading against the trailing 7d and
+   * 30d windows, or flags a slope or an anomaly; by clinical priority, ≤3.
    *
    * Recomputed every day: the freshest reading, the 7/30d windows, and the
    * recency move daily, so a flat 30/90d mean no longer pins the briefing.
@@ -1103,6 +1103,7 @@ export async function extractFeatures(
     select: {
       heightCm: true,
       dateOfBirth: true,
+      managedProfileAt: true,
       gender: true,
       thresholdsJson: true,
       timezone: true,
@@ -1114,19 +1115,17 @@ export async function extractFeatures(
 
   // Fetch measurements. Default = ALL (full temporal context for the
   // dashboard / insights generator). Callers that only consume the
-  // ≤90-day windows (Coach snapshot per turn) pass `sinceDays: 90` so
-  // the per-turn I/O stays bounded — `findMany({ where: { userId } })`
-  // is unbounded by user-history size and gets paid once per Coach turn
-  // for power users with multi-year Withings imports.
+  // ≤90-day windows (Coach snapshot per turn) pass `sinceDays: 90` so the
+  // per-turn I/O stays bounded however long the account's history is.
   const sinceDays = options.sinceDays;
   const sinceCutoff =
     typeof sinceDays === "number" && sinceDays > 0
       ? new Date(now - sinceDays * 24 * 60 * 60 * 1000)
       : null;
-  // Newest-first, capped per type (`FEATURE_MEASUREMENT_ROW_CAP`), oldest
-  // first on return. A scoped read asks for its blocks' types only and each
-  // gets the rows the full read gives it. The all-time extremes come from
-  // `readAllTimeExtremes`, so the cap never relabels an extreme.
+  // Newest-first, capped per type (`FEATURE_MEASUREMENT_ROW_CAP`), each day of
+  // a ranked type narrowed to its ladder source, oldest first on return. A
+  // scoped read asks for its blocks' types only. The all-time extremes come
+  // from `readAllTimeExtremes`, so the cap never relabels an extreme.
   const rowTypes = only ? allTimeTypes : FEATURE_ROW_TYPES;
   const [measurements, span] = !needsMeasurementRows
     ? [[], { oldest: null, newest: null }]
@@ -1134,6 +1133,10 @@ export async function extractFeatures(
         readNewestRowsPerType(userId, rowTypes, {
           perTypeCap: FEATURE_MEASUREMENT_ROW_CAP,
           since: sinceCutoff,
+          ladder: {
+            priorityJson: user?.sourcePriorityJson ?? null,
+            timeZone: user?.timezone ?? DEFAULT_TIMEZONE,
+          },
         }).then((read) => read.rows),
         // The account's span, any type; capped rows shrink it to hours.
         readLiveMeasurementSpan(userId, sinceCutoff),
@@ -1186,7 +1189,7 @@ export async function extractFeatures(
   const features: AggregatedFeatures = {
     context: {
       heightCm: user?.heightCm ?? null,
-      hasBpTargets: !!bpTargets,
+      bpTargets: bpTargets || null,
       totalMeasurements: measurements.length,
       dataSpanDays: overallSpanDays,
       oldestMeasurementDaysAgo: oldestMeasurement
@@ -1208,8 +1211,10 @@ export async function extractFeatures(
   const weightData = byType("WEIGHT");
   if (wants("weight") && weightData.length > 0) {
     const summary = summarize(toDataPoints(weightData));
+    // None in a pregnancy or on a child's record (`whoWeightBandsApply`).
+    const framing = await weightTargetFor(prisma, userId, user);
     const bmi =
-      user?.heightCm && summary.latest
+      framing.whoBands && user?.heightCm && summary.latest
         ? parseFloat(bmiOf(summary.latest, user.heightCm).toFixed(1))
         : null;
 
@@ -1218,8 +1223,7 @@ export async function extractFeatures(
       avg7: summary.avg7,
       avg30: summary.avg30,
       avg90: avgInWindow(weightData, now, 90),
-      // v1.18.11 — full-history extremes from the grouped aggregation when
-      // the bulk read is windowed; the in-window summary otherwise.
+      // v1.18.11 — full-history extremes when the bulk read is windowed.
       allTimeAvg: allTimeExtremes
         ? roundMean(allTimeExtremes.get("WEIGHT")?.mean ?? null)
         : summary.count > 0
@@ -1240,10 +1244,10 @@ export async function extractFeatures(
       bmi,
       coverage: computeCoverage(weightData, now),
     };
-    const weightTarget = buildWeightTargetFeature(
-      (await weightTargetFor(prisma, userId, user)).target,
-      { avg7: summary.avg7, latest: summary.latest },
-    );
+    const weightTarget = buildWeightTargetFeature(framing.target, {
+      avg7: summary.avg7,
+      latest: summary.latest,
+    });
     if (weightTarget) features.weight.target = weightTarget;
   }
 
@@ -1446,14 +1450,9 @@ export async function extractFeatures(
     };
   }
 
-  // Sleep Duration
-  //
-  // SLEEP_DURATION is stored ONE ROW PER STAGE per night, so summarising the
-  // raw stage rows would average individual stages (and double-count a bare
-  // ASLEEP aggregate against its granular CORE/DEEP/REM twin). Route the
-  // feature block through the per-night dedup reconstruction — the same helper
-  // the dashboard / series / status path use — so `avg7` / `avg30` / `latest`
-  // are per-night TIME-ASLEEP totals in minutes, never stage averages.
+  // Sleep Duration: one row per stage, so the block reads the per-night
+  // reconstruction the dashboard and series use; `avg7` / `avg30` / `latest`
+  // are per-night time-asleep totals in minutes, never stage averages.
   const sleepData = byType("SLEEP_DURATION");
   if (sleepData.length > 0) {
     const [sleepTz, sleepPriority] = await Promise.all([
@@ -1479,8 +1478,12 @@ export async function extractFeatures(
     };
   }
 
-  // Activity Steps
-  const activityData = byType("ACTIVITY_STEPS");
+  // Activity Steps, one canonical day total a day (`day-series.ts`)
+  const activityData = await readDayValueReadings(
+    userId,
+    "ACTIVITY_STEPS",
+    byType("ACTIVITY_STEPS"),
+  );
   if (activityData.length > 0) {
     const summary = summarize(toDataPoints(activityData));
     features.activity = {
@@ -1640,13 +1643,9 @@ export async function extractFeatures(
   // v1.18.7 — "Signals of the day", from the in-memory rows; they feed the
   // briefing prompt and the content-hash gate. Today is the reader's own
   // calendar day, and each day reads its ladder-winning source, as the
-  // metric page does (`canonicalSignalRows`).
+  // metric page does (the bulk read's `ladder`).
   const signalTz = await resolveUserTimezone(userId);
-  const signalsOfDay = computeSignalsOfDay(
-    canonicalSignalRows(byType, user?.sourcePriorityJson ?? null, signalTz),
-    now,
-    signalTz,
-  );
+  const signalsOfDay = computeSignalsOfDay(byType, now, signalTz);
   if (signalsOfDay.length > 0) {
     features.signalsOfDay = signalsOfDay;
   }

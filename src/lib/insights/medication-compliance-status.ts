@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/db";
+import { loadUserWeekStart } from "@/lib/user-format-preferences";
+import type { IsoWeekday } from "@/lib/week-start";
 import {
   getMedicationComplianceSystemPrompt,
   getMedicationComplianceUserPrompt,
@@ -300,6 +302,7 @@ async function buildMedicationComplianceSnapshot(
   // the canonical engine on the user's own tz. `userTz` was already
   // resolved above for the cache day-key.
 
+  const weekStart = await loadUserWeekStart(userId);
   const medicationSnapshots = medications.map((medication) =>
     medicationSnapshot({
       medication,
@@ -307,6 +310,7 @@ async function buildMedicationComplianceSnapshot(
       categoryMap,
       now,
       userTz,
+      weekStart,
       locale,
     }),
   );
@@ -418,6 +422,7 @@ function medicationSnapshot(args: {
   categoryMap: Record<string, string>;
   now: Date;
   userTz: string;
+  weekStart: IsoWeekday;
   locale: SupportedLocale;
 }) {
   const { medication, medicationEvents, categoryMap, now, userTz, locale } =
@@ -466,7 +471,12 @@ function medicationSnapshot(args: {
     now,
     tz: userTz,
   });
-  const dailySeries = buildGradedSeriesFromPoints(perDayRecords, now, userTz);
+  const dailySeries = buildGradedSeriesFromPoints(
+    perDayRecords,
+    now,
+    userTz,
+    args.weekStart,
+  );
   const latestDay = dailyBudgeted.daily[0] ?? null;
 
   // v1.18.10 — the finished recent-vs-baseline adherence comparison

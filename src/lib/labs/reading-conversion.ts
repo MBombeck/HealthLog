@@ -3,8 +3,9 @@
  *
  * Every reading is stored under the unit of its marker. A reading that states
  * the same unit (spelling aside) goes in as it is. One that states another is
- * converted when the marker's analyte is known and the registry has the pair,
- * keeping what the report printed beside it (`sourceValue`, `sourceUnit`) so a
+ * converted when the person added that unit to the marker with a factor
+ * (`BiomarkerUnit`), or when the marker's analyte is known and the registry has
+ * the pair, keeping what the report printed beside it (`sourceValue`, `sourceUnit`) so a
  * number nobody typed can always be traced back. Anything else is refused,
  * exactly as before: the number is never kept under a unit it is not in.
  *
@@ -22,6 +23,7 @@ import {
   convertLabRange,
   convertLabValue,
   type ConversionRefusal,
+  type MarkerUnitFactor,
 } from "./unit-conversion/convert";
 import { sameLabUnit } from "./unit-normalise";
 
@@ -65,7 +67,7 @@ export type ReadingInMarkerUnit =
 export type ReadingRefusal = ConversionRefusal | "marker_unit_unset";
 
 export async function readingInMarkerUnit(
-  client: Pick<PrismaClient, "biomarker" | "labResult">,
+  client: Pick<PrismaClient, "biomarker" | "labResult" | "biomarkerUnit">,
   input: {
     marker: ReadingMarker;
     value: number;
@@ -105,11 +107,13 @@ export async function readingInMarkerUnit(
   }
 
   const analyteKey = await ensureAnalyteKey(client, marker);
+  const markerUnits = await markerUnitsOf(client, marker.id);
   const converted = convertLabValue({
     analyteKey,
     value,
     from: unit,
     to: marker.unit,
+    markerUnits,
   });
   if (!converted.ok) return { ok: false, reason: converted.reason };
 
@@ -120,6 +124,7 @@ export async function readingInMarkerUnit(
     high: sourceReferenceHigh,
     from: unit,
     to: marker.unit,
+    markerUnits,
   });
   if (!range.ok) return { ok: false, reason: range.reason };
 
@@ -132,6 +137,18 @@ export async function readingInMarkerUnit(
     sourceValue: value,
     sourceUnit: unit.trim(),
   };
+}
+
+/** The units the person added to a marker, each with its factor. */
+export async function markerUnitsOf(
+  client: Pick<PrismaClient, "biomarkerUnit">,
+  biomarkerId: string,
+): Promise<MarkerUnitFactor[]> {
+  return client.biomarkerUnit.findMany({
+    where: { biomarkerId },
+    select: { unit: true, factor: true },
+    orderBy: { createdAt: "asc" },
+  });
 }
 
 /**

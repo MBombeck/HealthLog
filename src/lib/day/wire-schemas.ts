@@ -7,10 +7,12 @@
  * Server and OpenAPI side only: client code imports the types from
  * `./contract.ts`, never this file, so no validator lands in the browser.
  */
+import { weekStartDaySchema } from "@/lib/validations/week-start";
 import { z } from "zod/v4";
 import { dayDoseOffsetField } from "./dose-offset-schema";
 
 import { dayNutrientSchema } from "./day-nutrient-schema";
+import { dayMovementSchema, dayWeatherSchema } from "./day-environment-schemas";
 
 import { dateOnlyAtNoonUtc } from "@/lib/tz/date-only";
 
@@ -208,42 +210,6 @@ const dayNotable = z
   })
   .meta({ id: "DayNotable" });
 
-/**
- * v1.43 — the day's movement context from Dawarich: daily values only, never
- * a coordinate or a place name. The record owner's only, like the
- * environment readings; a delegate never receives it.
- */
-export const dayMovementSchema = z
-  .object({
-    source: z.literal("dawarich"),
-    distance: z.object({
-      unit: z
-        .enum(["km", "mi"])
-        .describe("Resolved from the account's unit preference."),
-      total: z.number().nullable(),
-      driving: z.number().nullable(),
-      train: z.number().nullable(),
-    }),
-    placesVisited: z.number().int().nullable(),
-    awayFromHomeMinutes: z
-      .number()
-      .int()
-      .nullable()
-      .describe("`null` means no coverage that day, not zero."),
-    travel: z
-      .object({
-        isTravelDay: z.boolean(),
-        countryCode: z.string().nullable(),
-      })
-      .nullable(),
-    fetchedAt: isoDateTime(),
-  })
-  .meta({
-    id: "DayMovement",
-    description:
-      "Distances to one decimal in `distance.unit`. Hide a null field; never show it as zero.",
-  });
-
 export const dayResponseSchema = z
   .object({
     date: dateKeySchema,
@@ -289,6 +255,11 @@ export const dayResponseSchema = z
       .optional()
       .describe(
         "v1.43 — the day's movement context; absent for a delegate, with the `environment` module off, with no Dawarich connection, and on older servers.",
+      ),
+    weather: dayWeatherSchema
+      .optional()
+      .describe(
+        "The day's stored weather; absent when no row is stored for the day, for a delegate, with the `environment` module off, and on older servers.",
       ),
   })
   .meta({ id: "Day" });
@@ -635,6 +606,7 @@ export const timelineResponseSchema = z
       .describe(
         "The span every series point averages: `quarter` for a multi-year `all`, `month` for `year` and an `all` under two years, `week` for `quarter`, and for a `range` by its length: `quarter` from two years, `month` from 120 days, `week` from 42 days, `day` below.",
       ),
+    weekStart: weekStartDaySchema,
     series: z.array(timelineSeries),
     availableSeries: z
       .array(z.string())

@@ -83,32 +83,33 @@
           "id": "pulse",
           "kind": "pulse",
           "titleKey": "dashboard.metric.title.pulse",
-          "latestValue": 64,
+          "latestValue": 58,
           "secondaryValue": null,
           "unitKey": "dashboard.metric.unit.pulse",
           "unit": null,
           "sleepStages": null,
           "sleepSourceDiscrepancy": null,
-          "trend": "flat",
+          "trend": "down",
           "trendWindowDays": 30,
           "sparkline": [
-            64,
-            69,
-            68,
-            67,
-            66,
-            65,
-            64
+            60,
+            59,
+            58,
+            61,
+            60,
+            59,
+            58
           ],
           "updatedAt": "<updatedAt>",
-          "allTimeCount": 60,
-          "lastSeenAt": "anchor+0d+07:01:00",
+          "allTimeCount": 40,
+          "lastSeenAt": "anchor+0d+05:00:00",
+          "pulseMeasure": "RESTING_HEART_RATE",
           "direction": {
             "direction": "hold",
-            "targetPosition": "inside",
+            "targetPosition": "below",
             "basis": "profile_default"
           },
-          "trendSentiment": "positive"
+          "trendSentiment": "neutral"
         },
         {
           "id": "bodyFat",

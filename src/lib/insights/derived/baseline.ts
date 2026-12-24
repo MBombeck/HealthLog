@@ -143,6 +143,11 @@ export interface BaselineProfile {
    * not read them gets no verdict rather than a wrong one.
    */
   dateOfBirth?: Date | null;
+  /**
+   * A managed record, which without a date of birth may be a child's
+   * (`whoWeightBandsApply`). Absent reads as not managed.
+   */
+  managedProfile?: boolean;
   thresholdsJson?: unknown;
   /** The record's zone, the day `dateOfBirth` turns a year in. */
   timezone?: string;
@@ -153,6 +158,16 @@ export interface BaselineProfile {
    * judges as if there were none.
    */
   pregnancy?: boolean;
+}
+
+/** The `User` columns a baseline profile is built from. */
+export interface BaselineProfileUser {
+  dateOfBirth: Date | null;
+  gender: string | null;
+  heightCm: number | null;
+  managedProfileAt: Date | null;
+  thresholdsJson: unknown;
+  timezone: string | null;
 }
 
 /**
@@ -168,17 +183,22 @@ export interface BaselineProfile {
 export async function loadBaselineProfile(
   prisma: PrismaClient,
   userId: string,
+  /** The user's row, when the caller already read it (the session user). */
+  known?: BaselineProfileUser,
 ): Promise<BaselineProfile> {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: {
-      dateOfBirth: true,
-      gender: true,
-      heightCm: true,
-      thresholdsJson: true,
-      timezone: true,
-    },
-  });
+  const user =
+    known ??
+    (await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        dateOfBirth: true,
+        gender: true,
+        heightCm: true,
+        managedProfileAt: true,
+        thresholdsJson: true,
+        timezone: true,
+      },
+    }));
   const sex = toProfileSex(user?.gender);
   const timezone = user?.timezone ?? DEFAULT_TIMEZONE;
   return {
@@ -187,6 +207,7 @@ export async function loadBaselineProfile(
     sex,
     heightCm: user?.heightCm ?? null,
     dateOfBirth: user?.dateOfBirth ?? null,
+    managedProfile: user?.managedProfileAt != null,
     thresholdsJson: user?.thresholdsJson ?? null,
     timezone: user?.timezone ?? DEFAULT_TIMEZONE,
   };

@@ -7,7 +7,11 @@
  * build the payload: it returns null exactly when `validateReviewRow` reports
  * at least one field.
  */
-import { convertLabValue } from "@/lib/labs/unit-conversion/convert";
+import {
+  convertLabValue,
+  markerUnitFor,
+  type MarkerUnitFactor,
+} from "@/lib/labs/unit-conversion/convert";
 import { sameLabUnit } from "@/lib/labs/unit-normalise";
 import {
   OCR_ANALYTE_MAX,
@@ -73,11 +77,14 @@ export function readingConversion(row: {
   unit: string | null | undefined;
   markerUnit: string | null | undefined;
   markerAnalyteKey: string | null | undefined;
+  markerUnits?: readonly MarkerUnitFactor[] | null;
 }): {
   value: number;
   unit: string;
   statedValue: number;
   statedUnit: string;
+  /** The factor the person set, when the conversion is theirs. */
+  factor: number | null;
 } | null {
   if (!readingUnitDiffers(row)) return null;
   if (row.value === null || row.value === undefined) return null;
@@ -88,6 +95,7 @@ export function readingConversion(row: {
     value: row.value,
     from: statedUnit,
     to: row.markerUnit as string,
+    markerUnits: row.markerUnits,
   });
   if (!converted.ok) return null;
   return {
@@ -95,6 +103,10 @@ export function readingConversion(row: {
     unit: row.markerUnit as string,
     statedValue: row.value,
     statedUnit,
+    factor:
+      converted.via === "marker"
+        ? (markerUnitFor(row.markerUnits, statedUnit)?.factor ?? null)
+        : null,
   };
 }
 
@@ -109,6 +121,7 @@ export function readingUnitBlocked(row: {
   unit: string | null | undefined;
   markerUnit: string | null | undefined;
   markerAnalyteKey: string | null | undefined;
+  markerUnits?: readonly MarkerUnitFactor[] | null;
 }): boolean {
   if (!readingUnitDiffers(row)) return false;
   return readingConversion(row) === null;

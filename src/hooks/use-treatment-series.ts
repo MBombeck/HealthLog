@@ -31,17 +31,25 @@ export interface TreatmentSeriesWriteBody {
   endedOn?: string | null;
   prescriberId?: string | null;
   performerId?: string | null;
-  episodeId?: string | null;
+  /** The conditions it treats; replaces the whole set. */
+  episodeIds?: string[];
   note?: string | null;
 }
 
 const BASE = "/api/treatment-series";
 
-export function useTreatmentSeriesList(enabled = true) {
+/** Every series, or with `episodeId` the ones that name that condition. */
+export function useTreatmentSeriesList(enabled = true, episodeId?: string) {
   return useQuery({
-    queryKey: queryKeys.treatmentSeriesList(),
+    queryKey: queryKeys.treatmentSeriesList(episodeId),
     queryFn: async () =>
-      (await apiGet<{ series: TreatmentSeries[] }>(BASE)).series,
+      (
+        await apiGet<{ series: TreatmentSeries[] }>(
+          episodeId
+            ? `${BASE}?episodeId=${encodeURIComponent(episodeId)}`
+            : BASE,
+        )
+      ).series,
     enabled,
   });
 }

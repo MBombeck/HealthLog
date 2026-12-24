@@ -43,6 +43,10 @@ const DECISIONS: Record<string, Decision> = {
   medication_intake_events_user_med_slot_live_key: {
     merge: { provenBy: "dose-slot-merge" },
   },
+  // `skipDuplicates` in `restoreSyncExclusions` keeps one of equal rules.
+  sync_exclusions_user_id_source_type_from_at_to_at_key: {
+    merge: { provenBy: "sync-exclusion-restore-merge" },
+  },
   live_activity_tokens_device_id_push_token_key: { reason: NOT_IN_BACKUP },
   health_connect_pairings_code_hash_key: { reason: NOT_IN_BACKUP },
   devices_api_token_id_key: { reason: NOT_IN_BACKUP },
@@ -68,6 +72,9 @@ const DECISIONS: Record<string, Decision> = {
   emergency_card_links_live_user_key: { reason: NOT_IN_BACKUP },
   emergency_card_links_live_user_purpose_key: { reason: NOT_IN_BACKUP },
   wallet_passes_link_id_key: { reason: NOT_IN_BACKUP },
+  // The instance's health card keys belong to no account and no backup.
+  health_card_signing_keys_kid_key: { reason: NOT_IN_BACKUP },
+  health_card_signing_keys_one_active: { reason: NOT_IN_BACKUP },
   wallet_passes_serial_number_key: { reason: NOT_IN_BACKUP },
   wallet_pass_registrations_wallet_pass_id_device_library_id__key: {
     reason: NOT_IN_BACKUP,
@@ -77,6 +84,23 @@ const DECISIONS: Record<string, Decision> = {
     reason: CAME_WITH_TABLE,
   },
   meal_entries_user_id_source_external_id_key: { reason: CAME_WITH_TABLE },
+  screen_time_days_user_id_day_key: { reason: CAME_WITH_TABLE },
+  // The restore also keeps the first of two spellings of one unit
+  // (`restoreLabMarkers`), so a hand-edited file cannot trip it either.
+  biomarker_units_biomarker_id_unit_normalised_key: {
+    reason: CAME_WITH_TABLE,
+  },
+  document_folder_sources_user_id_kind_key: {
+    reason:
+      "The restore clears the account's folders first and writes one per kind, dropping a second of a kind in a hand-edited file.",
+  },
+  // The restore also keeps the first entry of a day and drops a repeat.
+  environment_home_days_user_id_date_key: { reason: CAME_WITH_TABLE },
+  // The restore also writes a 1.50 file's one condition only when the file's
+  // own links do not name that pair, and skips a duplicate pair.
+  treatment_series_condition_links_series_id_episode_id_key: {
+    reason: CAME_WITH_TABLE,
+  },
 };
 
 const UNIQUE_INDEX =

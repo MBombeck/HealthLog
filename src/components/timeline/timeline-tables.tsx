@@ -23,6 +23,7 @@ import {
   dayNumber,
   formatAtPrecision,
   formatBucket,
+  timelineWeekStart,
 } from "./timeline-dates";
 import { isSpan } from "./timeline-geometry";
 import { useSeriesCountText } from "./use-series-value-format";
@@ -129,7 +130,7 @@ export function SeriesTable({
   if (starts.length === 0) return null;
   const rows: string[] = [];
   for (
-    let start = bucketStart(starts[0], bucket);
+    let start = bucketStart(starts[0], bucket, timelineWeekStart(timeline));
     start <= starts[starts.length - 1];
     start = bucketAfter(start, bucket)
   ) {

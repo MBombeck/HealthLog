@@ -37,15 +37,28 @@ const REFERENCE_LESS = [
   "sugar",
   "cholesterol",
   "alcohol",
+  "folic_acid",
+  "trans_fat",
+  "unsaturated_fat",
+  "energy_from_fat",
+];
+
+/** Syncable codes no HealthKit dietary type carries. */
+const NOT_IN_HEALTHKIT = [
+  "alcohol",
+  "folic_acid",
+  "trans_fat",
+  "unsaturated_fat",
+  "energy_from_fat",
 ];
 
 const isSyncable = (code: string) =>
   (SYNCABLE_NUTRIENT_CODES as readonly string[]).includes(code);
 
 describe("nutrient catalog", () => {
-  it("carries the 39 syncable codes plus the two supplement-only ones", () => {
-    expect(SYNCABLE_NUTRIENT_CODES).toHaveLength(39);
-    expect(NUTRIENT_CODES).toHaveLength(41);
+  it("carries the 44 syncable codes plus the two supplement-only ones", () => {
+    expect(SYNCABLE_NUTRIENT_CODES).toHaveLength(44);
+    expect(NUTRIENT_CODES).toHaveLength(46);
     expect(NUTRIENT_CODES.filter((c) => !isSyncable(c))).toEqual([
       "dha",
       "epa",
@@ -67,16 +80,24 @@ describe("nutrient catalog", () => {
       "fiber",
       "cholesterol",
       "alcohol",
+      "chloride",
+      "folic_acid",
+      "trans_fat",
+      "unsaturated_fat",
+      "energy_from_fat",
     ]) {
       expect(isSyncable(code), code).toBe(true);
     }
   });
 
-  it("every syncable code but alcohol carries a HealthKit identifier", () => {
-    expect(HEALTHKIT).toHaveLength(38);
+  it("every syncable code but the token and Health Connect ones carries a HealthKit identifier", () => {
+    expect(HEALTHKIT).toHaveLength(39);
     expect(
       SYNCABLE.filter((d) => d.hkIdentifier === null).map((d) => d.code),
-    ).toEqual(["alcohol"]);
+    ).toEqual(NOT_IN_HEALTHKIT);
+    expect(NUTRIENT_CATALOG.chloride.hkIdentifier).toBe(
+      "HKQuantityTypeIdentifierDietaryChloride",
+    );
     expect(NUTRIENT_CATALOG.energy.hkIdentifier).toBe(
       "HKQuantityTypeIdentifierDietaryEnergyConsumed",
     );
@@ -100,8 +121,8 @@ describe("nutrient catalog", () => {
   it("groups every code, and only vitamins, minerals, caffeine and omega-3 are ingredients", () => {
     const groups = (g: string) =>
       NUTRIENT_DEFINITIONS.filter((d) => d.group === g).map((d) => d.code);
-    expect(groups("vitamin")).toHaveLength(13);
-    expect(groups("mineral")).toHaveLength(13);
+    expect(groups("vitamin")).toHaveLength(14);
+    expect(groups("mineral")).toHaveLength(14);
     expect(groups("energy_macro")).toEqual([
       "energy",
       "protein",
@@ -113,12 +134,17 @@ describe("nutrient catalog", () => {
       "sugar",
       "fiber",
       "cholesterol",
+      "trans_fat",
+      "unsaturated_fat",
+      "energy_from_fat",
     ]);
     expect(groups("alcohol")).toEqual(["alcohol"]);
     expect(groups("omega3")).toEqual(["dha", "epa"]);
     for (const def of NUTRIENT_DEFINITIONS) {
+      // Folic acid is a supplement's form of folate, never its own entry.
       expect(def.ingredient, def.code).toBe(
-        ["vitamin", "mineral", "caffeine", "omega3"].includes(def.group),
+        def.code !== "folic_acid" &&
+          ["vitamin", "mineral", "caffeine", "omega3"].includes(def.group),
       );
     }
     expect(isIngredientNutrientCode("magnesium")).toBe(true);
@@ -151,7 +177,7 @@ describe("nutrient catalog", () => {
     }
     expect(
       NUTRIENT_DEFINITIONS.filter((d) => d.unit === "kcal").map((d) => d.code),
-    ).toEqual(["energy"]);
+    ).toEqual(["energy", "energy_from_fat"]);
     expect(
       NUTRIENT_DEFINITIONS.filter((d) => d.unit === "g").map((d) => d.code),
     ).toEqual([
@@ -164,6 +190,8 @@ describe("nutrient catalog", () => {
       "sugar",
       "fiber",
       "alcohol",
+      "trans_fat",
+      "unsaturated_fat",
     ]);
     expect(NUTRIENT_CATALOG.sodium.unit).toBe("mg");
     expect(NUTRIENT_CATALOG.cholesterol.unit).toBe("mg");
@@ -236,11 +264,13 @@ describe("nutrient catalog", () => {
     }
   });
 
-  it("caffeine and sodium are the upperGuidance references; everything else is a target", () => {
+  it("caffeine, sodium and chloride are the upperGuidance references; everything else is a target", () => {
     for (const def of SYNCABLE) {
       if (!def.reference) continue;
       expect(def.reference.direction, def.code).toBe(
-        def.code === "caffeine" || def.code === "sodium"
+        def.code === "caffeine" ||
+          def.code === "sodium" ||
+          def.code === "chloride"
           ? "upperGuidance"
           : "target",
       );

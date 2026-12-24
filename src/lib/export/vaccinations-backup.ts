@@ -46,6 +46,7 @@ import {
 } from "@/lib/export/sealed-text";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import type { VaccinationSite } from "@/generated/prisma/client";
+import { dateOnlyKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 
 import {
   recordUnknownKeys,
@@ -70,6 +71,8 @@ export interface VaccinationBackupEntry {
   doseNumber: number | null;
   seriesDoses: number | null;
   lotNumber: string | null;
+  /** The batch's expiry date, `YYYY-MM-DD`. */
+  lotExpiresOn: string | null;
   site: VaccinationSite | null;
   practitionerId: string | null;
   encounterId: string | null;
@@ -139,6 +142,7 @@ const VACCINATION_BACKUP_SELECT = {
   doseNumber: true,
   seriesDoses: true,
   lotNumber: true,
+  lotExpiresOn: true,
   site: true,
   practitionerId: true,
   encounterId: true,
@@ -225,6 +229,7 @@ export async function buildVaccinationsBackupSection(
       doseNumber: row.doseNumber,
       seriesDoses: row.seriesDoses,
       lotNumber: row.lotNumber,
+      lotExpiresOn: row.lotExpiresOn ? dateOnlyKey(row.lotExpiresOn) : null,
       site: row.site,
       practitionerId: row.practitionerId,
       encounterId: row.encounterId,
@@ -314,6 +319,7 @@ export type RestoredVaccination = Pick<
       | "doseNumber"
       | "seriesDoses"
       | "lotNumber"
+      | "lotExpiresOn"
       | "site"
       | "practitionerId"
       | "encounterId"
@@ -323,6 +329,11 @@ export type RestoredVaccination = Pick<
       | "note"
     >
   > & { deletedAt?: string | null };
+
+/** The `@db.Date` value a backup's `YYYY-MM-DD` batch expiry is written as. */
+function lotExpiryDate(key: string | null | undefined): Date | null {
+  return key ? dayKeyAsUtcMidnight(key) : null;
+}
 
 /**
  * Re-create the account's immunization log and its document links.
@@ -399,11 +410,10 @@ export async function restoreVaccinationsData(
 
   // A row the file references but the restore did not bring back cannot be
   // invented, and a dangling id would fail the foreign key and roll the whole
-  // restore back over one dose. The reference drops to NULL instead — the
-  // dose, its date, its antigen and its batch code all survive. That includes
-  // the reminder since v1.37.20: it restores in the same run, so a drop here
-  // now means the file genuinely lacked it (a portable export omits
-  // tombstoned reminders), not that reminders never travel.
+  // restore back over one dose. The reference drops to NULL instead; the dose,
+  // its date, its antigen and its batch all survive. The reminder restores in
+  // the same run (v1.37.20), so a drop of one means the file lacked it (a
+  // portable export omits dead reminders), not that reminders never travel.
   const droppedPractitioners: string[] = [];
   const droppedEncounters: string[] = [];
   const droppedReminders: string[] = [];
@@ -456,6 +466,7 @@ export async function restoreVaccinationsData(
           doseNumber: entry.doseNumber ?? null,
           seriesDoses: entry.seriesDoses ?? null,
           lotNumber: entry.lotNumber ?? null,
+          lotExpiresOn: lotExpiryDate(entry.lotExpiresOn),
           site: entry.site ?? null,
           practitionerId,
           encounterId,

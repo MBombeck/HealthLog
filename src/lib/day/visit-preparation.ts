@@ -20,7 +20,7 @@ import type {
 } from "@/lib/day/contract";
 import { DAY_NOTABLE_MAX_SPAN_DAYS } from "@/lib/day/contract";
 import { loadNotableRange } from "@/lib/day/notable";
-import { openText } from "@/lib/day/records";
+import { openText } from "@/lib/day/open-text";
 import { measurementTypeVisible, type DayAccess } from "@/lib/day/sections";
 import { prisma } from "@/lib/db";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";

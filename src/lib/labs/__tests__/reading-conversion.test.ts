@@ -10,12 +10,14 @@ function client(
   current: string | null = null,
   labResult?: { count: () => Promise<number>; updateMany: () => unknown },
   biomarkerUpdate = vi.fn(async () => ({ count: 1 })),
+  units: Array<{ unit: string; factor: number }> = [],
 ) {
   return {
     biomarker: {
       updateMany: biomarkerUpdate,
       findUnique: vi.fn(async () => ({ analyteKey: current })),
     },
+    biomarkerUnit: { findMany: vi.fn(async () => units) },
     labResult,
   } as never;
 }
@@ -246,5 +248,71 @@ describe("a marker without a unit", () => {
     expect(marker.unit).toBe("");
     expect(adopt).not.toHaveBeenCalled();
     expect(labResult.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("a unit the person added to the marker (#1785)", () => {
+  const rbc: ReadingMarker = {
+    id: "bm-rbc",
+    name: "Erythrocytes",
+    unit: "10^3/µL",
+    analyteKey: null,
+  };
+  const withUnits = (units: Array<{ unit: string; factor: number }>) =>
+    client(null, undefined, undefined, units);
+
+  it("is refused without one: no table knows what mil means", async () => {
+    expect(await read(rbc, 4.6, "mil/mm3", null, null, withUnits([]))).toEqual({
+      ok: false,
+      reason: "unknown_unit",
+    });
+  });
+
+  it("converts by the factor the person set, keeping what the report printed", async () => {
+    expect(
+      await read(
+        rbc,
+        4.6,
+        " mil/mm3 ",
+        4.3,
+        5.9,
+        withUnits([{ unit: "mil/mm3", factor: 1000 }]),
+      ),
+    ).toEqual({
+      ok: true,
+      converted: true,
+      value: 4600,
+      sourceReferenceLow: 4300,
+      sourceReferenceHigh: 5900,
+      sourceValue: 4.6,
+      sourceUnit: "mil/mm3",
+    });
+  });
+
+  it("matches the unit spelled another way", async () => {
+    expect(
+      await read(
+        rbc,
+        2,
+        "mil / mm3",
+        null,
+        null,
+        withUnits([{ unit: "mil/mm3", factor: 1000 }]),
+      ),
+    ).toMatchObject({ ok: true, value: 2000 });
+  });
+
+  it("wins over the tables: the person read the report", async () => {
+    // Scale alone would move 1 10^6/µL to 1000 10^3/µL; the person said 1.
+    expect(
+      await read(
+        rbc,
+        5,
+        "10^6/µL",
+        null,
+        null,
+        withUnits([{ unit: "10^6/µL", factor: 1 }]),
+      ),
+    ).toMatchObject({ ok: true, converted: true, value: 5, sourceValue: 5 });
   });
 });

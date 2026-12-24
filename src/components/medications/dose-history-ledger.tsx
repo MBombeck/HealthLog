@@ -19,6 +19,8 @@
  * the day, delete); a take or skip is optimistic, with an undo toast.
  */
 
+import { useWeekStart } from "@/hooks/use-week-start";
+import { type IsoWeekday, weekStartOfDateKey } from "@/lib/week-start";
 import { useMemo, useState, type ReactNode } from "react";
 import { Loader2, Plus } from "lucide-react";
 
@@ -39,7 +41,6 @@ import {
   useFormatters,
   useTranslations,
 } from "@/lib/i18n/context";
-import { dateOnlyAtNoonUtc, dateOnlyKey } from "@/lib/tz/date-only";
 
 import { PinConfirm } from "./dose-history/ledger-confirms";
 import {
@@ -90,20 +91,17 @@ export function ledgerColumns(groups: LedgerDayGroup[]): string[] {
 const WEEKS_FIRST = 2;
 const WEEKS_MORE = 4;
 
-/** The Monday that starts a day key's week, as a day key. */
-export function weekStartKey(dayKey: string): string {
-  const noon = dateOnlyAtNoonUtc(dayKey);
-  const back = (noon.getUTCDay() + 6) % 7;
-  return dateOnlyKey(new Date(noon.getTime() - back * 24 * 60 * 60 * 1000));
-}
-
-/** Day groups (newest first) folded into weeks, newest first. */
+/**
+ * Day groups (newest first) folded into weeks, newest first. A week starts
+ * on the reader's first day of the week (`useWeekStart`).
+ */
 export function ledgerWeeks(
   groups: LedgerDayGroup[],
+  firstDay: IsoWeekday,
 ): { weekKey: string; days: LedgerDayGroup[] }[] {
   const weeks: { weekKey: string; days: LedgerDayGroup[] }[] = [];
   for (const group of groups) {
-    const weekKey = weekStartKey(group.dayKey);
+    const weekKey = weekStartOfDateKey(group.dayKey, firstDay);
     const last = weeks[weeks.length - 1];
     if (last && last.weekKey === weekKey) last.days.push(group);
     else weeks.push({ weekKey, days: [group] });
@@ -323,7 +321,11 @@ function LedgerWeeks({
   };
   const [shownWeeks, setShownWeeks] = useState(WEEKS_FIRST);
   const [open, setOpen] = useState<LedgerDose | null>(null);
-  const weeks = useMemo(() => ledgerWeeks(groups), [groups]);
+  const firstDay = useWeekStart();
+  const weeks = useMemo(
+    () => ledgerWeeks(groups, firstDay),
+    [groups, firstDay],
+  );
   // The dose time joins the day only when a day has more than one dose; an
   // off-schedule take says so only beside a plan (as needed, every take is).
   const slotTimes = ledgerColumns(groups).length;
@@ -367,7 +369,7 @@ function LedgerWeeks({
           data-week={week.weekKey}
         >
           <h3 className="text-sm font-semibold">
-            {week.weekKey === weekStartKey(todayKey)
+            {week.weekKey === weekStartOfDateKey(todayKey, firstDay)
               ? t("medications.detail.verlauf.thisWeek")
               : t("medications.detail.verlauf.weekOf", {
                   date: fmt.dateShortSmartCalendar(week.weekKey),

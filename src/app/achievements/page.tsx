@@ -233,7 +233,6 @@ function HiddenRow({ count }: { count: number }) {
         </span>
       }
       title={t("achievements.hiddenCard.title")}
-      meta={t("achievements.hiddenCard.description")}
       trailing={
         <span className="text-muted-foreground text-xs font-medium">
           {count}

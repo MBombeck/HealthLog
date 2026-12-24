@@ -4,6 +4,7 @@ import {
   BedDouble,
   Clock,
   Droplet,
+  Droplets,
   Dumbbell,
   FlaskConical,
   Footprints,
@@ -14,6 +15,7 @@ import {
   Repeat,
   Ruler,
   Smile,
+  Thermometer,
   Wind,
   type LucideIcon,
 } from "lucide-react";
@@ -52,6 +54,22 @@ const READINESS: Record<string, ScorePartLook> = {
     labelKey: "insights.derived.composite.READINESS.component.mood",
     icon: Smile,
   },
+  load: {
+    labelKey: "insights.derived.composite.READINESS.component.load",
+    icon: Dumbbell,
+  },
+  sleepDebt: {
+    labelKey: "insights.derived.composite.READINESS.component.sleepDebt",
+    icon: BedDouble,
+  },
+  temperature: {
+    labelKey: "insights.derived.composite.READINESS.component.temperature",
+    icon: Thermometer,
+  },
+  spo2: {
+    labelKey: "insights.derived.composite.READINESS.component.spo2",
+    icon: Droplets,
+  },
 };
 
 const SLEEP: Record<string, ScorePartLook> = {
@@ -84,6 +102,12 @@ const HEALTH: Record<string, ScorePartLook> = {
   },
   GLYCAEMIA: { labelKey: SCORE_PILLAR_LABEL_KEYS.GLYCAEMIA, icon: Droplet },
   ACTIVITY: { labelKey: SCORE_PILLAR_LABEL_KEYS.ACTIVITY, icon: Footprints },
+  // The activity pillar's two parts, named as their measurements are.
+  ACTIVITY_STEPS: { labelKey: "measurements.typeSteps", icon: Footprints },
+  ACTIVITY_EXERCISE: {
+    labelKey: "measurements.typeExerciseMinutes",
+    icon: Dumbbell,
+  },
   SLEEP: { labelKey: SCORE_PILLAR_LABEL_KEYS.SLEEP, icon: Moon },
   ADIPOSITY: { labelKey: SCORE_PILLAR_LABEL_KEYS.ADIPOSITY, icon: Ruler },
   WELLBEING: { labelKey: SCORE_PILLAR_LABEL_KEYS.WELLBEING, icon: Smile },
@@ -95,6 +119,7 @@ const LOAD_INPUTS: Record<string, ScorePartLook> = {
   hrv: READINESS.hrv!,
   resting_hr: READINESS.rhr!,
   workouts: { labelKey: "insights.scorePage.workouts", icon: Dumbbell },
+  effort: { labelKey: "insights.scorePage.effort", icon: Gauge },
 };
 
 const BY_METRIC: Record<ScoreDetailId, Record<string, ScorePartLook>> = {

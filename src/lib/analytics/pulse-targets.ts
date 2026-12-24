@@ -129,3 +129,14 @@ export function classifyPulseByTarget(
     severity: "danger",
   };
 }
+
+/**
+ * Whether a resting day sits in the resting band: the one judgement of a
+ * resting-pulse value, shared by the pulse assessment and the pulse badges.
+ */
+export function isRestingPulseInTarget(
+  bpm: number,
+  target: Pick<PersonalizedPulseTarget, "greenMin" | "greenMax">,
+): boolean {
+  return bpm >= target.greenMin && bpm <= target.greenMax;
+}

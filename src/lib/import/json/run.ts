@@ -1,6 +1,7 @@
 /**
- * One JSON import (`POST /api/import`): the measurement rows, then the mood
- * rows, then the rollup and status tails, the wide event and the audit row.
+ * One JSON import (`POST /api/import`): the measurement rows, the night
+ * ratings through their own writer, then the mood rows, then the rollup and
+ * status tails, the wide event and the audit row.
  * Deduplicates via unique constraints: existing records are skipped or, with
  * an external id, updated in place.
  */
@@ -18,14 +19,17 @@ import {
   type JsonImportMeasurement,
 } from "./measurements";
 import { importJsonMoodEntries, type JsonImportMoodEntry } from "./mood";
+import { importJsonSleepRatings } from "./sleep-ratings";
 import type { JsonImportMoodTag, JsonImportMoodTagCategory } from "./schema";
 import { newJsonImportTally, type JsonImportTally } from "./tally";
-import { resolveMoodVocabulary } from "./vocabulary";
+import { assertMoodTagRoom, resolveMoodVocabulary } from "./vocabulary";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export async function runJsonImport(input: {
   userId: string;
   measurements: JsonImportMeasurement[] | undefined;
+  /** The file's night ratings, taken out of its measurements unvalidated. */
+  sleepRatings: readonly unknown[];
   moodEntries: JsonImportMoodEntry[] | undefined;
   customMoodTagCategories: JsonImportMoodTagCategory[] | undefined;
   customMoodTags: JsonImportMoodTag[] | undefined;
@@ -39,10 +43,17 @@ export async function runJsonImport(input: {
 > {
   const { userId } = input;
   const tally = newJsonImportTally();
+  // Before the first row: a file that would pass the tag ceiling writes
+  // nothing.
+  await assertMoodTagRoom({ userId, tags: input.customMoodTags ?? [] });
 
   const written = input.measurements?.length
     ? await importJsonMeasurements(userId, input.measurements, tally)
     : { touched: [], inserted: [] };
+  // After the readings, so the nights the ratings belong to are in.
+  const rated = tally.writeFailed
+    ? []
+    : await importJsonSleepRatings(userId, input.sleepRatings, tally);
 
   fireAndForget(
     () =>
@@ -100,7 +111,7 @@ export async function runJsonImport(input: {
   // (type, day) the import touched (collapsed, so a 10 000-row restore pays
   // at most ~N recomputes) and re-warm the touched types' status
   // assessments. Best-effort: a populator hiccup never fails the importer.
-  await afterMeasurementMutation(userId, written.touched, {
+  await afterMeasurementMutation(userId, [...written.touched, ...rated], {
     // A file the person chose to import: a deliberate act, narrated like a
     // hand entry rather than held to the sync gap.
     source: "manual",

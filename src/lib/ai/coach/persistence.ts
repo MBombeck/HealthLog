@@ -416,6 +416,8 @@ export interface CreateConversationParams {
    * — this helper only writes the rows. Composite PK makes duplicates a no-op.
    */
   attachmentIds?: string[];
+  /** The workout it is opened from; every turn rebuilds its evidence. */
+  workoutId?: string;
 }
 
 export interface AppendMessageParams {
@@ -489,10 +491,6 @@ function resultsToBytes(
 }
 
 /**
- * Create a brand-new conversation row owned by `userId`. Caller is
- * expected to immediately append the first user message.
- */
-/**
  * v1.39.3 — the title's at-rest form. Always a ciphertext: `summariseTitle`
  * never returns an empty string and a rename is validated non-empty, so there
  * is no "no title" case to store as NULL.
@@ -531,6 +529,7 @@ export async function createConversation(
         userId: params.userId,
         titleEncrypted: encryptConversationTitle(title),
         documentScoped: params.documentScoped ?? false,
+        workoutId: params.workoutId ?? null,
       },
     });
     if (attachmentIds.length > 0) {

@@ -11,6 +11,10 @@ export function documentSourceName(
 ): string {
   if (system === "PAPERLESS") return "Paperless-ngx";
   if (system === "PAPRA") return "Papra";
+  if (system === "GOOGLE_DRIVE") return "Google Drive";
+  if (system === "SERVER_FOLDER") {
+    return t("documents.detail.sourceServerFolder");
+  }
   if (system === "REPORT_SCHEDULE") {
     return t("documents.detail.sourceReportSchedule");
   }

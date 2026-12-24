@@ -520,6 +520,8 @@ const APP_SETTINGS_OVERRIDES: Readonly<Record<string, unknown>> = {
   "AppSettings.aiReasoningMaxEffort": "low",
   // CHECK in migration 0556.
   "AppSettings.pushRelayDecision": "off",
+  // CHECK in migration 0685.
+  "AppSettings.denseIntradayFoldDays": 180,
 };
 
 /** The whole account, and the host around it. */
@@ -1751,21 +1753,6 @@ function refusedFiles(): Record<string, unknown> {
           value: 70,
           unit: "kg",
           measuredAt: "2026-07-01T07:00:00.000Z",
-        },
-      ],
-    }),
-    qualitativeMarkerWithNumbers: base({
-      biomarkers: [
-        { name: "Urine colour", unit: "", lowerBound: null, upperBound: null },
-      ],
-      labResults: [
-        {
-          analyte: "Urine colour",
-          value: 3,
-          unit: "",
-          takenAt: "2026-07-01T07:00:00.000Z",
-          source: "MANUAL",
-          biomarkerName: "Urine colour",
         },
       ],
     }),

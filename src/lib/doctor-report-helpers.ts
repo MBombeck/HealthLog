@@ -17,7 +17,10 @@ import type {
 } from "@/generated/prisma/client";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { decryptFromBytes } from "@/lib/ai/coach/bytes-codec";
-import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
+import {
+  keepOneExternalWriterPerHour,
+  metricKeyForType,
+} from "@/lib/measurements/cumulative-day-sum";
 import { userDayKey } from "@/lib/tz/resolver";
 import { wallClockInTz, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 import {
@@ -126,9 +129,18 @@ export function collapseMeasurementsToCanonical<T extends CanonicalCollapseRow>(
         ? null
         : metricKeyForType(type as MeasurementType);
     if (!metricKey) {
+      // A summed type without a ladder (daylight, mindful minutes) still keeps
+      // one EXTERNAL token per hour (#1940); sleep keeps its stages.
+      const kept =
+        type === "SLEEP_DURATION"
+          ? rows
+          : keepOneExternalWriterPerHour(
+              rows.map((m) => ({ ...m, type: m.type as MeasurementType })),
+              dayKey,
+            );
       // Loop, not `push(...rows)` — a sample-dense type's window rows run to
       // six figures and a spread call overflows the stack (v1.28.22 class).
-      for (const r of rows) out.push(r);
+      for (const r of kept as unknown as T[]) out.push(r);
       continue;
     }
     const { canonicalRows } = pickCanonicalSourceRows(
@@ -228,14 +240,24 @@ export function summariseRecoveryBySource(
 }
 
 /**
- * A report's measurement map without RECOVERY_SCORE. Recovery is reported
- * one row per source in the wellness summary (`summariseRecoveryBySource`);
- * as a measurement row, and as its chart, it would average a device's
- * nights with the computed proxy's under one name. Every renderer (PDF,
- * clinician view, FHIR) reads the maps this filters.
+ * A report's measurement map without the rows the report states once
+ * elsewhere. RECOVERY_SCORE is reported one row per source in the wellness
+ * summary (`summariseRecoveryBySource`); as a measurement row, and as its
+ * chart, it would average a device's nights with the computed proxy's under
+ * one name. BODY_MASS_INDEX, the BMI a scale stored with its own height, is
+ * not the report's BMI: that is the latest weight over the profile height
+ * (`DoctorReportData.bmi`), and a second BMI row beside it read as two
+ * values for one figure. Every renderer (PDF, clinician view, FHIR) reads
+ * the maps this filters. The stored rows stay in the list, export and backup.
  */
-export function withoutRecovery<T>(map: Record<string, T>): Record<string, T> {
-  const { RECOVERY_SCORE: _recovery, ...rest } = map;
+export function withoutRestatedRows<T>(
+  map: Record<string, T>,
+): Record<string, T> {
+  const {
+    RECOVERY_SCORE: _recovery,
+    BODY_MASS_INDEX: _storedBmi,
+    ...rest
+  } = map;
   return rest;
 }
 

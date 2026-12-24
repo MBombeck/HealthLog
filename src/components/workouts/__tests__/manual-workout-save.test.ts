@@ -19,10 +19,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
 
 import { saveManualWorkout, sportOptions } from "../manual-workout-form";
-import {
-  canDeleteWorkout,
-  deleteManualWorkout,
-} from "../delete-workout-button";
+import { canDeleteWorkout, deleteWorkout } from "../delete-workout-button";
 import type { ManualWorkoutEntry } from "@/lib/workouts/manual-entry";
 
 const ENTRY: ManualWorkoutEntry = {
@@ -166,35 +163,20 @@ describe("sportOptions", () => {
   });
 });
 
-describe("delete — a hand-entered workout in one's own record only", () => {
-  it("is offered for a MANUAL workout in one's own record", () => {
-    expect(
-      canDeleteWorkout({ source: "MANUAL" }, { inSharedRecord: false }),
-    ).toBe(true);
-  });
-
-  it.each([
-    "APPLE_HEALTH",
-    "WITHINGS",
-    "WHOOP",
-    "FITBIT",
-    "STRAVA",
-    "EXTERNAL",
-  ])("is not offered for a %s workout", (source) => {
-    expect(canDeleteWorkout({ source }, { inSharedRecord: false })).toBe(false);
+describe("delete — any workout in one's own record", () => {
+  it("is offered in one's own record, whatever the source", () => {
+    expect(canDeleteWorkout({ inSharedRecord: false })).toBe(true);
   });
 
   it("is not offered inside somebody else's record", () => {
-    expect(
-      canDeleteWorkout({ source: "MANUAL" }, { inSharedRecord: true }),
-    ).toBe(false);
+    expect(canDeleteWorkout({ inSharedRecord: true })).toBe(false);
   });
 
   it("calls DELETE on the workout and drops its detail from the cache", async () => {
     fetchSpy.mockResolvedValue(envelope({ deleted: true }));
     const client = fakeClient();
 
-    await deleteManualWorkout("w-1", client as unknown as QueryClient);
+    await deleteWorkout("w-1", client as unknown as QueryClient);
 
     const [url, init] = fetchSpy.mock.calls[0]!;
     expect(String(url)).toBe("/api/workouts/w-1");

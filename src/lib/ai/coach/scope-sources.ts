@@ -40,6 +40,9 @@ export const COACH_SCOPE_SOURCES = [
   "lean_body_mass",
   "bone_mass",
   "total_body_water",
+  "extracellular_water",
+  "intracellular_water",
+  "nerve_response_score",
   "bmi",
   "visceral_fat",
   // Metabolic.
@@ -56,6 +59,9 @@ export const COACH_SCOPE_SOURCES = [
   "audio_event",
   "daylight",
   "skin_temp",
+  // Phone usage from the Android sync.
+  "screen_time",
+  "screen_time_evening",
   // Workout model (read from the `Workout` table, not `Measurement`).
   "workouts",
 ] as const;

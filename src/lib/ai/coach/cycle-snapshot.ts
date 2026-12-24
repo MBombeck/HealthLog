@@ -65,7 +65,7 @@ import {
 } from "@/lib/cycle/phase-crosstab";
 import type { CrossMetricMeasurement } from "@/lib/insights/mood-aggregates";
 import { addDays } from "@/lib/cycle/day-math";
-import { readSourceDayAggregates } from "@/lib/measurements/day-aggregates";
+import { readPhaseCrosstabMeasurements } from "@/lib/cycle/phase-crosstab-read";
 import { moodDateKey } from "@/lib/mood/date-key";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
@@ -268,7 +268,7 @@ export async function buildCycleSnapshotBlock(
     }),
     // A year of readings is too many objects (#1023): the crosstab needs each
     // user day's sum and count per source and device, folded in SQL.
-    readSourceDayAggregates({
+    readPhaseCrosstabMeasurements({
       userId,
       types: PHASE_CROSSTAB_METRIC_TYPES,
       since: startOfLocalDayKey(from, tz),
@@ -359,14 +359,7 @@ export async function buildCycleSnapshotBlock(
     today,
     today,
   );
-  const measurements: CrossMetricMeasurement[] = measurementRows.map((m) => ({
-    type: m.type,
-    value: m.sum,
-    count: m.n,
-    measuredAt: m.firstAt,
-    source: m.source,
-    deviceType: m.deviceType,
-  }));
+  const measurements: CrossMetricMeasurement[] = measurementRows;
   const headlineRow = selectHeadlinePhaseRow(
     computePhaseMetricCrosstab({
       phaseByDay,

@@ -24,7 +24,6 @@ import {
   Calendar,
   ChevronDown,
   ListFilter,
-  ScanSearch,
   Scissors,
   Search,
   X,
@@ -410,10 +409,6 @@ export function DocumentFilterBar({
           data-slot="content-search-hint"
           className="text-muted-foreground mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs"
         >
-          <span className="inline-flex items-center gap-1.5">
-            <ScanSearch className="size-3.5 shrink-0" aria-hidden />
-            {t("documents.contentIndex.indexPrompt")}
-          </span>
           <Button
             type="button"
             variant="link"
