@@ -9,6 +9,7 @@
  * answer replaces the list only when no other write is waiting: the answer to
  * the first of three quick ticks would take the other two back otherwise.
  */
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { Encounter } from "@/hooks/use-encounters";
@@ -39,6 +40,49 @@ export function useEncounterDetail(encounterId: string) {
         `/api/encounters/${encodeURIComponent(encounterId)}`,
       ),
   });
+}
+
+/**
+ * For the visit's own Save: `stored` sends the question still in its field,
+ * waits for every write under way and is true when all of them were stored.
+ * The visit's edit goes out after them, because it can lock the list and a
+ * question that arrives behind it is refused.
+ */
+export function useQuestionsStored(encounterId: string | undefined) {
+  const qc = useQueryClient();
+  const [waiting, setWaiting] = useState(false);
+  const settle = () => {
+    // A field sends when it is left, which a tap on a button does not do on
+    // every phone.
+    const field = document.activeElement;
+    if (field?.closest('[data-slot="visit-questions"]')) {
+      (field as HTMLElement).blur();
+    }
+    const cache = qc.getMutationCache();
+    const writes = encounterId
+      ? cache.findAll({
+          mutationKey: queryKeys.encounterQuestions(encounterId),
+          status: "pending",
+        })
+      : [];
+    return new Promise<boolean>((resolve) => {
+      let stop = () => {};
+      const check = () => {
+        if (writes.some((write) => write.state.status === "pending")) return;
+        stop();
+        resolve(writes.every((write) => write.state.status === "success"));
+      };
+      stop = cache.subscribe(check);
+      check();
+    });
+  };
+  const stored = async () => {
+    setWaiting(true);
+    const all = await settle();
+    setWaiting(false);
+    return all;
+  };
+  return { waiting, stored };
 }
 
 export function useQuestionWrite(encounterId: string) {
@@ -82,7 +126,8 @@ export function useQuestionWrite(encounterId: string) {
     },
     // Settled either way: a refusal means the list on screen is not the
     // stored one, and the report's offer reads the questions off the visit
-    // list. No daily read carries them, so the visit reads are enough.
+    // list. No daily read carries them, and the report picker asks anew each
+    // time it opens, so the visit reads are enough.
     onSettled: () => {
       if (isLast()) {
         void qc.invalidateQueries({ queryKey: queryKeys.encounters() });

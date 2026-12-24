@@ -53,6 +53,7 @@ import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { useTranslations } from "@/lib/i18n/context";
 import { useEncounterMutations, type Encounter } from "@/hooks/use-encounters";
+import { useQuestionsStored } from "@/hooks/use-encounter-questions";
 import type { TreatmentSeries } from "@/hooks/use-treatment-series";
 import {
   EncounterForm,
@@ -116,14 +117,16 @@ export function EncounterSheet({
   const [error, setError] = useState<string | null>(null);
 
   const isEdit = encounter !== null;
-  const pending = create.isPending || update.isPending;
+  const questions = useQuestionsStored(encounter?.id);
+  const pending = questions.waiting || create.isPending || update.isPending;
   // The one gate. A date that does not parse is not a visit; everything else
   // on this form is optional by design.
   const dateUsable = instantFromField(draft.occurredAt) !== null;
 
   const submit = async () => {
     const body = draftToBody(draft, { isEdit, reminderId });
-    if (!body) return;
+    // A refused question keeps the sheet open over its text; its card said why.
+    if (!body || !(await questions.stored())) return;
     try {
       const saved = isEdit
         ? await update.mutateAsync({ id: encounter.id, body })

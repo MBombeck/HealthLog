@@ -7,7 +7,8 @@
  * below it: at the visit the list is ticked off on a phone while a second
  * device may still add to it. A row ticks wherever it is tapped; editing,
  * moving and removing sit behind its "⋯". Text is stored when its field is
- * left, so a question typed right before a tap on Save is not lost.
+ * left, and the form's Save waits for it (`useQuestionsStored`), so a question
+ * typed right before the tap is not lost to an edit that locks the list.
  *
  * Writable while the stored visit is planned. Afterwards the list stays as it
  * was, and a visit without one shows no card. The app never writes a question
