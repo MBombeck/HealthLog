@@ -23,7 +23,10 @@ import {
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 
-/** The visits whose questions a report can print: planned, today or later. */
+/**
+ * The visits whose questions a report can print: planned, today or later. The
+ * caller leaves out the deleted ones itself, where every analysis read does.
+ */
 export function visitsWithOpenQuestions(
   userId: string,
   timezone: string,
@@ -31,7 +34,6 @@ export function visitsWithOpenQuestions(
 ) {
   return {
     userId,
-    deletedAt: null,
     status: "PLANNED",
     occurredAt: {
       gte: startOfLocalDayKey(userDayKey(now, timezone), timezone),

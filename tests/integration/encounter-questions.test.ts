@@ -782,7 +782,6 @@ describe("the doctor report", () => {
         await data<{ records: { visitQuestions: boolean } }>(
           await readPresence(
             new NextRequest("http://localhost/api/insights/presence?detail=1"),
-            undefined as never,
           ),
         )
       ).records.visitQuestions;
