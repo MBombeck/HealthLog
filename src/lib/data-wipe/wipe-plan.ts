@@ -256,6 +256,10 @@ export const WIPE_MODELS = [
   // v1.42 (#1173) — when each HealthKit type last arrived. Diagnostic, but a
   // record of what the account's phone sent and when.
   "HealthKitTypeSync",
+  // Which direct source delivered which metric when. With the readings gone
+  // the spans must go too, or the phone would keep leaving out an app whose
+  // readings nothing holds any more.
+  "HealthKitSkipPeriod",
   // v1.42 (#959) — handover links, on both sides: the ones minted for this
   // profile, and the ones this account minted for a profile it looks after.
   // The second is the AccountGrant argument: an account that asked for

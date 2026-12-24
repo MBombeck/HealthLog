@@ -112,6 +112,8 @@ const NOT_COMPANION: Readonly<Record<string, string>> = {
     "the person's own choice of a metric to watch, no reading",
   MeasurementReminder: "the person's own reminder, no reading",
   SyncExclusion: "the rule itself",
+  HealthKitSkipPeriod:
+    "a span of time a provider delivered a metric in, no reading; a metric switched off for the provider ends its span (`healthkit-skip-periods.ts`)",
 };
 
 const FILTERS =

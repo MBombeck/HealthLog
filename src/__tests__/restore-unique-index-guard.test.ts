@@ -72,6 +72,7 @@ const DECISIONS: Record<string, Decision> = {
   emergency_card_links_live_user_key: { reason: NOT_IN_BACKUP },
   emergency_card_links_live_user_purpose_key: { reason: NOT_IN_BACKUP },
   wallet_passes_link_id_key: { reason: NOT_IN_BACKUP },
+  healthkit_skip_periods_one_open: { reason: NOT_IN_BACKUP },
   // The instance's health card keys belong to no account and no backup.
   health_card_signing_keys_kid_key: { reason: NOT_IN_BACKUP },
   health_card_signing_keys_one_active: { reason: NOT_IN_BACKUP },
