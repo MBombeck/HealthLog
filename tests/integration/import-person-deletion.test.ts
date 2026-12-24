@@ -293,33 +293,61 @@ describe("a file import brings back what the person deleted", () => {
     ]);
   });
 
-  it("measurement CSV: a reading with an external id comes back", async () => {
+  it("JSON import: a reading without an external id comes back, a live one is a repeat", async () => {
     const user = await makeUser();
-    const ok: CsvOkRow = {
-      line: 2,
-      status: "ok",
-      row: {
-        type: "WEIGHT",
-        value: 78.4,
-        unit: "kg",
-        measuredAt: AT,
-        externalId: "csv-weight-1",
-      },
+    const reading = {
+      type: "WEIGHT" as const,
+      value: 79.2,
+      unit: "kg",
+      measuredAt: AT,
     };
-    const run = () =>
-      runCsvImport({
-        userId: user.id,
-        rows: [ok],
-        okRows: [ok],
-        dryRun: false,
-        ipAddress: null,
-      });
-    await run();
+    const run = async () => {
+      const tally = newJsonImportTally();
+      await importJsonMeasurements(user.id, [reading], tally);
+      return tally.stats;
+    };
+    expect(await run()).toMatchObject({ measurements: 1, skipped: 0 });
+    expect(await run()).toMatchObject({ measurements: 0, skipped: 1 });
     await deleteByPerson({ userId: user.id, type: "WEIGHT" });
-
-    await run();
+    expect(await run()).toMatchObject({ measurements: 1, skipped: 0 });
     expect(await tombstones(user.id)).toEqual([
-      { type: "WEIGHT", ...revived(78.4) },
+      { type: "WEIGHT", ...revived(79.2) },
     ]);
   });
+
+  it.each([
+    ["with", "csv-weight-1"],
+    ["without", undefined],
+  ])(
+    "measurement CSV: a reading %s an external id comes back",
+    async (_, id) => {
+      const user = await makeUser();
+      const ok: CsvOkRow = {
+        line: 2,
+        status: "ok",
+        row: {
+          type: "WEIGHT",
+          value: 78.4,
+          unit: "kg",
+          measuredAt: AT,
+          ...(id ? { externalId: id } : {}),
+        },
+      };
+      const run = () =>
+        runCsvImport({
+          userId: user.id,
+          rows: [ok],
+          okRows: [ok],
+          dryRun: false,
+          ipAddress: null,
+        });
+      await run();
+      await deleteByPerson({ userId: user.id, type: "WEIGHT" });
+
+      await run();
+      expect(await tombstones(user.id)).toEqual([
+        { type: "WEIGHT", ...revived(78.4) },
+      ]);
+    },
+  );
 });

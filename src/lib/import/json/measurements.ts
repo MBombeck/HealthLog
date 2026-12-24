@@ -6,7 +6,8 @@
  * updated in place, so a re-import of the same export is idempotent; without
  * one it is a first-write-wins create with a NULL external id. The natural
  * key `(userId, type, measuredAt, source=IMPORT, sleepStage)` (NULLS NOT
- * DISTINCT) turns a second pass of the same file into skips, and a row the
+ * DISTINCT) turns a second pass of the same file into skips, unless the
+ * reading was deleted since: the file then brings it back. A row the
  * account already holds from another source, same type, instant, value and
  * stage, is skipped too: the file is the account's own export coming back.
  */
@@ -223,7 +224,35 @@ export async function importJsonMeasurements(
       tally.stats.measurements++;
     } catch (err) {
       if (isP2002(err)) {
-        tally.stats.skipped++;
+        // The instant is taken. By a deleted reading, the file brings it
+        // back, as it does one with an external id; by a live one, the row
+        // is a repeat.
+        const { count } = m.externalId
+          ? { count: 0 }
+          : await prisma.measurement.updateMany({
+              where: {
+                userId,
+                type: m.type,
+                source: "IMPORT",
+                measuredAt: m.measuredAt,
+                sleepStage: m.sleepStage ?? null,
+                deletedAt: { not: null },
+              },
+              data: {
+                ...readingColumns(m, storableZones),
+                ...revivalColumns("file-import"),
+                syncVersion: { increment: 1 },
+              },
+            });
+        if (count === 0) {
+          tally.stats.skipped++;
+          continue;
+        }
+        touched.push({
+          type: m.type as MeasurementType,
+          measuredAt: m.measuredAt,
+        });
+        tally.stats.measurements++;
         continue;
       }
       tally.writeFailed = true;

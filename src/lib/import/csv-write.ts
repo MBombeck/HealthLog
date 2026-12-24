@@ -13,7 +13,7 @@
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
-import { revivalColumns } from "@/lib/sync/tombstone-repost";
+import { importRevives, revivalColumns } from "@/lib/sync/tombstone-repost";
 import { encryptNote, readNote } from "@/lib/crypto/note-cipher";
 import type { CsvRowResult } from "@/lib/import/csv-measurements";
 import type { NormalisedMeasurementRow } from "@/lib/import/csv-measurements";
@@ -211,15 +211,21 @@ async function planExternalIdRows(
  * Rows without an external id: create-only, deduped on the natural unique
  * key (userId, type, measuredAt, source=IMPORT, sleepStage=null). A
  * collision, against the DB or an earlier row in this same file, is a
- * duplicate, never an overwrite (each sample is a canonical reading).
+ * duplicate, never an overwrite (each sample is a canonical reading). Only a
+ * reading that was deleted is written again: the file brings it back, as it
+ * does a row with an external id.
  * Probed per type and chunk, like the external-id rows.
  */
 async function planPlainRows(
   userId: string,
   plainRows: CsvOkRow[],
   tally: CsvTally,
-): Promise<NormalisedMeasurementRow[]> {
+): Promise<{
+  inserts: NormalisedMeasurementRow[];
+  revivals: Map<string, NormalisedMeasurementRow>;
+}> {
   const existing = new Set<string>();
+  const deleted = new Map<string, string>();
   for (const [type, instants] of groupByType(
     plainRows,
     (r) => r.row.measuredAt,
@@ -232,15 +238,18 @@ async function planPlainRows(
           type,
           measuredAt: { in: chunk },
         },
-        select: { measuredAt: true },
+        select: { id: true, measuredAt: true, deletedAt: true },
       });
       for (const row of found) {
-        existing.add(`${type}::${row.measuredAt.getTime()}`);
+        const key = `${type}::${row.measuredAt.getTime()}`;
+        if (importRevives(row, "file-import")) deleted.set(key, row.id);
+        else existing.add(key);
       }
     }
   }
   const seen = new Set<string>();
   const inserts: NormalisedMeasurementRow[] = [];
+  const revivals = new Map<string, NormalisedMeasurementRow>();
   for (const result of plainRows) {
     const m = result.row;
     const key = `${m.type}::${m.measuredAt.getTime()}`;
@@ -249,16 +258,23 @@ async function planPlainRows(
       tally.outcome.set(result.line, "duplicate");
     } else {
       seen.add(key);
-      inserts.push(m);
-      tally.inserted++;
-      tally.outcome.set(result.line, "inserted");
+      const tombstone = deleted.get(key);
+      if (tombstone && !existing.has(key)) {
+        revivals.set(tombstone, m);
+        tally.updated++;
+        tally.outcome.set(result.line, "updated");
+      } else {
+        inserts.push(m);
+        tally.inserted++;
+        tally.outcome.set(result.line, "inserted");
+      }
       tally.touched.push({
         type: m.type as MeasurementType,
         measuredAt: m.measuredAt,
       });
     }
   }
-  return inserts;
+  return { inserts, revivals };
 }
 
 /**
@@ -299,7 +315,7 @@ function downgradeRacedInserts(tally: CsvTally, raced: number): void {
 async function writeRows(
   userId: string,
   toCreate: Prisma.MeasurementCreateManyInput[],
-  updates: NormalisedMeasurementRow[],
+  updates: Array<[Prisma.MeasurementWhereInput, NormalisedMeasurementRow]>,
   tally: CsvTally,
 ): Promise<void> {
   let createdCount = 0;
@@ -319,14 +335,9 @@ async function writeRows(
   }
   for (const chunk of chunked(updates, WRITE_CHUNK)) {
     await prisma.$transaction(
-      chunk.map((m) =>
+      chunk.map(([where, m]) =>
         prisma.measurement.updateMany({
-          where: {
-            userId,
-            source: "IMPORT",
-            type: m.type as MeasurementType,
-            externalId: m.externalId as string,
-          },
+          where: { userId, source: "IMPORT", ...where },
           data: {
             value: m.value,
             unit: m.unit,
@@ -389,7 +400,7 @@ async function importRows(
     okRows.filter((r) => r.row.externalId),
     tally,
   );
-  const plainInserts = await planPlainRows(
+  const plain = await planPlainRows(
     userId,
     okRows.filter((r) => !r.row.externalId),
     tally,
@@ -397,7 +408,21 @@ async function importRows(
 
   const toCreate: Prisma.MeasurementCreateManyInput[] = [
     ...[...ext.inserts.values()].map(buildCreateData),
-    ...plainInserts.map(buildCreateData),
+    ...plain.inserts.map(buildCreateData),
+  ];
+  const updates: Parameters<typeof writeRows>[2] = [
+    ...[...ext.updates.values()].map(
+      (m): [Prisma.MeasurementWhereInput, NormalisedMeasurementRow] => [
+        { type: m.type as MeasurementType, externalId: m.externalId as string },
+        m,
+      ],
+    ),
+    ...[...plain.revivals].map(
+      ([id, m]): [Prisma.MeasurementWhereInput, NormalisedMeasurementRow] => [
+        { id },
+        m,
+      ],
+    ),
   ];
   // The re-fold runs whatever happens to the writes. A chunk that fails
   // part-way leaves the earlier chunks written, and a retry reads those rows
@@ -405,7 +430,7 @@ async function importRows(
   // would keep the rollups from before the import for good. Re-folding a
   // (type, day) nothing landed on is harmless.
   try {
-    await writeRows(userId, toCreate, [...ext.updates.values()], tally);
+    await writeRows(userId, toCreate, updates, tally);
   } finally {
     // One bounded rollup re-fold per touched (type, day): a 10 000-row CSV
     // pays at most ~N (type, day) recomputes, not 10 000 per-row hooks, and
