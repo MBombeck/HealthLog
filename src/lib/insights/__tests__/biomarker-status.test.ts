@@ -27,6 +27,16 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
+// Nothing is deselected under "What the Coach sees".
+vi.mock("@/lib/ai/coach/history-reach-read", async (importOriginal) => {
+  const { NO_MODEL_EXCLUSIONS } = await import("@/lib/ai/model-exclusions");
+  return {
+    ...(await importOriginal<
+      typeof import("@/lib/ai/coach/history-reach-read")
+    >()),
+    readModelExclusions: async () => NO_MODEL_EXCLUSIONS,
+  };
+});
 vi.mock("@/lib/insights/status-provider", () => ({
   runStatusCompletion: vi.fn(),
 }));

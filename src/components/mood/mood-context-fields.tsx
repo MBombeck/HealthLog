@@ -56,6 +56,7 @@ import {
 } from "@/lib/mood/context-vocabulary";
 import type { LinkedDayContext, LinkedFigure } from "@/lib/mood/linked-context";
 import { InlineAction } from "@/components/ui/inline-action";
+import { instantFieldValue, instantFromField } from "@/lib/tz/instant-field";
 
 const CONTEXT_NOTE_MAX_LENGTH = 500;
 
@@ -161,6 +162,8 @@ export function contextIsEmpty(state: MoodContextState): boolean {
  */
 export function moodContextPayload(
   state: MoodContextState,
+  /** The event time the edited entry was opened with. */
+  storedEventAt?: string | null,
 ): Record<string, unknown> | null {
   if (contextIsEmpty(state)) return null;
   return {
@@ -180,7 +183,7 @@ export function moodContextPayload(
     leisureRecovery: state.leisureRecovery,
     eventType: state.eventType,
     eventValence: state.eventValence,
-    eventAt: state.eventAt ? new Date(state.eventAt).toISOString() : null,
+    eventAt: instantFromField(state.eventAt, storedEventAt),
     note: state.note.trim() === "" ? null : state.note.trim(),
   };
 }
@@ -202,15 +205,9 @@ export function moodContextFromEntry(
     contactCircles: context.contactCircles ?? [],
     leisureCategories: context.leisureCategories ?? [],
     // The wire carries an ISO instant; the control wants a local wall clock.
-    eventAt: context.eventAt ? toLocalInputValue(context.eventAt) : "",
+    eventAt: context.eventAt ? instantFieldValue(context.eventAt) : "",
     note: context.note ?? "",
   };
-}
-
-function toLocalInputValue(iso: string): string {
-  const at = new Date(iso);
-  const local = new Date(at.getTime() - at.getTimezoneOffset() * 60 * 1000);
-  return local.toISOString().slice(0, 16);
 }
 
 /** A selectable chip. Tapping the selected one again takes the answer back. */

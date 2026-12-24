@@ -87,7 +87,7 @@ describe("GET /api/whoop/connect", () => {
     expect(data.userId).toBe("cookie-user");
     expect(data.returnScheme).toBeNull();
     // Nonce cookie is set.
-    expect(res.cookies.get("whoop_state")?.value).toBeTruthy();
+    expect(res.cookies.get("__Host-whoop_state")?.value).toBeTruthy();
   });
 
   it("ticket path: resolves user from the ticket, NOT requireAuth, and 302s to WHOOP", async () => {

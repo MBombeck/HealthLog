@@ -1,4 +1,5 @@
 import { isCalendarDateKey } from "@/lib/tz/date-only";
+import { instantFieldValue } from "@/lib/tz/instant-field";
 
 /**
  * The `YYYY-MM-DDTHH:mm` a capture form starts with, in the browser's local
@@ -12,9 +13,7 @@ export function localDateTimeValue(
   dateKey?: string | null,
   now: Date = new Date(),
 ): string {
-  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000)
-    .toISOString()
-    .slice(0, 16);
+  const local = instantFieldValue(now);
   if (!dateKey || !isCalendarDateKey(dateKey)) return local;
   return `${dateKey}${local.slice(10)}`;
 }

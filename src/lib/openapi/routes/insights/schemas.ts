@@ -3386,7 +3386,7 @@ export const insightsSettingsResponse = z
     privacyMode: z
       .enum(["aggregated", "raw"])
       .describe(
-        "What leaves for the provider: aggregated figures or raw readings. `aggregated` when the account has never chosen.",
+        "What the briefing sends to the provider. `aggregated`: summary figures only. `raw`: also daily, weekly and monthly averages; despite the name it adds no single readings. It covers the briefing alone; status notes and the Coach send dated daily values in both modes. `aggregated` when the account has never chosen.",
       ),
     lastInsightAt: isoDateTime()
       .nullable()
@@ -3785,7 +3785,7 @@ export const coachReadStripResponse = z
           .literal("sameHours")
           .optional()
           .describe(
-            "Present when today is still in progress for a metric whose day mean moves with the hour (blood glucose). `latest` is then today's mean so far and `low` / `high` the usual range for the same hours of the earlier days, not the whole-day band; a client naming the range says it is the one for this time of day. Absent for the whole-day comparison.",
+            "Present when today is still in progress for a metric whose day mean moves with the hour (blood glucose) or a step-like total (steps, active energy, distance, flights). `latest` is then today's mean or running total so far and `low` / `high` the usual range for the same hours of the earlier days, not the whole-day band; a client naming the range says it is the one for this time of day. Absent for the whole-day comparison.",
           ),
       })
       .nullable()

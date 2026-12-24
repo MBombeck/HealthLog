@@ -3228,18 +3228,19 @@ paths:
       tags:
         - Auth
       summary: Claim a managed profile through single sign-on (v1.43)
-      description: "Web only. Checks the link and the username, sets a sealed `hl_claim` cookie (10 minutes, `httpOnly`) and
-        answers where to continue: `/api/auth/oidc/login?intent=claim`. The OIDC callback binds the identity provider's
-        subject to the profile and signs the new owner in; a subject already bound to an account, or a verified email
-        another account holds, is refused there. Works on a single-sign-on-only instance. When the callback refuses, the
-        browser lands on `/auth/claim?error=<reason>` with reason `claim_expired` (the link was used, withdrawn,
-        replaced or expired in the meantime, or the cookie is missing, expired or belongs to another start),
-        `claim_sso_subject_bound`, `claim_email_taken`, `claim_username_taken` (taken during the round trip),
-        `claim_signed_in`, or one of the sign-in reasons (`oidc_denied`, `oidc_state`, `oidc_failed`,
-        `oidc_rate_limited`, `oidc_disabled`); on success it lands on `/onboarding/handover`, where the new owner
-        decides each guardian's access. The cookie is cleared either way. 404 `profile_claim.invalid` (no usable link)
-        or `profile_claim.sso_unavailable` (no identity provider configured); 409 `profile_claim.taken` (username) or
-        `auth.already_authenticated`; rate-limited per source address like the password claim."
+      description: "Web only. Checks the link and the username, sets a sealed claim cookie (`__Host-hl_claim`, or `hl_claim`
+        where cookies are not `Secure`; 10 minutes, `httpOnly`) and answers where to continue:
+        `/api/auth/oidc/login?intent=claim`. The OIDC callback binds the identity provider's subject to the profile and
+        signs the new owner in; a subject already bound to an account, or a verified email another account holds, is
+        refused there. Works on a single-sign-on-only instance. When the callback refuses, the browser lands on
+        `/auth/claim?error=<reason>` with reason `claim_expired` (the link was used, withdrawn, replaced or expired in
+        the meantime, or the cookie is missing, expired or belongs to another start), `claim_sso_subject_bound`,
+        `claim_email_taken`, `claim_username_taken` (taken during the round trip), `claim_signed_in`, or one of the
+        sign-in reasons (`oidc_denied`, `oidc_state`, `oidc_failed`, `oidc_rate_limited`, `oidc_disabled`); on success
+        it lands on `/onboarding/handover`, where the new owner decides each guardian's access. The cookie is cleared
+        either way. 404 `profile_claim.invalid` (no usable link) or `profile_claim.sso_unavailable` (no identity
+        provider configured); 409 `profile_claim.taken` (username) or `auth.already_authenticated`; rate-limited per
+        source address like the password claim."
       requestBody:
         required: true
         content:
@@ -5453,13 +5454,13 @@ paths:
           name: intent
           schema:
             description: "v1.43 — `claim` continues a managed-profile claim started at POST /api/auth/claim/sso; the link and
-              username ride the sealed `hl_claim` cookie that call set, never this URL. Without a valid cookie for a
+              username ride the sealed claim cookie that call set, never this URL. Without a valid cookie for a
               still-usable link the start redirects to `/auth/claim?error=claim_expired`. Browser leg only: with
               `client=native` it fails with `oidc_invalid_request`. `next` is ignored."
             type: string
             const: claim
           description: "v1.43 — `claim` continues a managed-profile claim started at POST /api/auth/claim/sso; the link and
-            username ride the sealed `hl_claim` cookie that call set, never this URL. Without a valid cookie for a
+            username ride the sealed claim cookie that call set, never this URL. Without a valid cookie for a
             still-usable link the start redirects to `/auth/claim?error=claim_expired`. Browser leg only: with
             `client=native` it fails with `oidc_invalid_request`. `next` is ignored."
         - in: query
@@ -7186,10 +7187,10 @@ paths:
         and takes its stock again. The re-post of an Apple Health dose the person deleted in HealthLog is refused per
         entry, `skipped` with `reason: \"deleted_in_healthlog\"`, writes nothing and takes no stock, whatever row the
         dose had landed on. A fresh install that reads the whole Apple Health history therefore needs no list of deleted
-        ids to skip. The tombstone is kept for 75 days, the retention every Apple Health delete shares. Only the
-        caller's own rows with `source = APPLE_HEALTH` are matched; an id naming anything else is a no-op, never an
-        error. Idempotent. Cookie session or a wildcard Bearer token (the native login); a narrow-scope token is refused
-        403. Metered by the shared per-account write bucket."
+        ids to skip. The tombstone of a taken or skipped dose is kept for 180 days, any other for the 75 days every
+        Apple Health delete shares. Only the caller's own rows with `source = APPLE_HEALTH` are matched; an id naming
+        anything else is a no-op, never an error. Idempotent. Cookie session or a wildcard Bearer token (the native
+        login); a narrow-scope token is refused 403. Metered by the shared per-account write bucket."
       requestBody:
         required: true
         content:
@@ -9793,9 +9794,12 @@ paths:
       tags:
         - Medications
       summary: Delete a medication
-      description: Cascades to the medication's schedules, intake events, dose changes, inventory rows, and side-effect logs.
+      description: "Cascades to the medication's schedules, intake events, dose changes, inventory rows, and side-effect logs.
         Revokes every API token scoped to `medication:<id>:ingest`. Audits as `medication.delete`. The owner, or the
-        guardian of a managed profile acting inside it; an adult's delegate is refused at every level.
+        guardian of a managed profile acting inside it; an adult's delegate is refused at every level. The iPhone app up
+        to 1.7.3 (`User-Agent: HealthLog-iOS/<version>`, or one whose version is not plain numbers) sends this call to
+        archive: from it the medication is set inactive exactly as `PUT { active: false }` does, nothing is deleted, the
+        answer is the same and the audit action is `medication.delete.archived`."
       parameters:
         - in: path
           name: id
@@ -9804,7 +9808,7 @@ paths:
           required: true
       responses:
         "200":
-          description: Deletion succeeded.
+          description: Deletion succeeded, or the medication was archived for an iPhone app up to 1.7.3.
           content:
             application/json:
               schema:
@@ -16366,9 +16370,10 @@ paths:
       tags:
         - Insights
       summary: Read the account's AI-provider settings
-      description: Returns the account's own provider connection state and privacy mode alongside PRESENCE-ONLY flags for the
-        operator's shared key and shared ChatGPT connection. No key, token or account id is ever on this wire. Cookie or
-        Bearer auth; the caller is always resolved as themselves, so this read cannot be delegated to a shared record.
+      description: Returns the account's own provider connection state and the briefing's privacy mode alongside PRESENCE-ONLY
+        flags for the operator's shared key and shared ChatGPT connection. No key, token or account id is ever on this
+        wire. Cookie or Bearer auth; the caller is always resolved as themselves, so this read cannot be delegated to a
+        shared record.
       responses:
         "200":
           description: The settings.
@@ -16383,7 +16388,7 @@ paths:
     put:
       tags:
         - Insights
-      summary: Update the account's AI privacy mode
+      summary: Update what the briefing sends to the AI provider
       description: "Writes `privacyMode` and nothing else. Changing it clears the cached insight text and its timestamp so the
         next generation runs under the new mode. The body is inspected key by key rather than Zod-parsed: an unknown key
         is ignored rather than refused, and a body that recognises nothing is refused with 422 `No changes` rather than
@@ -89953,10 +89958,11 @@ components:
                   maximum: 9007199254740991
                   description: Distinct days behind the band, for transparency.
                 basis:
-                  description: Present when today is still in progress for a metric whose day mean moves with the hour (blood glucose).
-                    `latest` is then today's mean so far and `low` / `high` the usual range for the same hours of the
-                    earlier days, not the whole-day band; a client naming the range says it is the one for this time of
-                    day. Absent for the whole-day comparison.
+                  description: Present when today is still in progress for a metric whose day mean moves with the hour (blood glucose) or
+                    a step-like total (steps, active energy, distance, flights). `latest` is then today's mean or
+                    running total so far and `low` / `high` the usual range for the same hours of the earlier days, not
+                    the whole-day band; a client naming the range says it is the one for this time of day. Absent for
+                    the whole-day comparison.
                   type: string
                   const: sameHours
               required:
@@ -90479,8 +90485,9 @@ components:
           enum:
             - aggregated
             - raw
-          description: "What leaves for the provider: aggregated figures or raw readings. `aggregated` when the account has never
-            chosen."
+          description: "What the briefing sends to the provider. `aggregated`: summary figures only. `raw`: also daily, weekly and
+            monthly averages; despite the name it adds no single readings. It covers the briefing alone; status notes
+            and the Coach send dated daily values in both modes. `aggregated` when the account has never chosen."
         lastInsightAt:
           anyOf:
             - type: string
