@@ -30,9 +30,9 @@ import {
 } from "@/lib/jobs/mean-consolidation";
 import { reportWorkerError } from "@/lib/jobs/report-worker-error";
 import {
-  runStepConsolidationRepairForUser,
-  type StepConsolidationRepairPayload,
-} from "@/lib/jobs/step-consolidation-repair";
+  runRemovedRecordRepairForUser,
+  type RemovedRecordRepairPayload,
+} from "@/lib/jobs/removed-record-repair";
 import { recordError } from "@/lib/jobs/worker-status";
 import {
   consolidateDailyMean,
@@ -146,39 +146,26 @@ export async function handleRollupFullBackfill(
   });
 }
 
-/**
- * Resurrects the provider daily-total step rows the earlier consolidation
- * swept and removes the shadow manual totals it minted. Per-day failures are
- * the repair's own and ride out as a count.
- */
-export async function handleStepConsolidationRepair(
-  jobs: Job<StepConsolidationRepairPayload>[],
+/** Doses and imported step days two retired passes removed, brought back. */
+export async function handleRemovedRecordRepair(
+  jobs: Job<RemovedRecordRepairPayload>[],
 ): Promise<JobOutcome> {
-  let rowsResurrected = 0;
-  let wedgeSkipped = 0;
-  let manualMintsRemoved = 0;
-  let daysRecomputed = 0;
-  let failures = 0;
+  let doses = 0;
+  let stepDays = 0;
   for (const job of jobs) {
     const { userId } = job.data;
-    const summary = await runStepConsolidationRepairForUser(userId);
-    rowsResurrected += summary.rowsResurrected;
-    wedgeSkipped += summary.wedgeSkipped;
-    manualMintsRemoved += summary.manualMintsRemoved;
-    daysRecomputed += summary.daysRecomputed;
-    failures += summary.failures;
+    const summary = await runRemovedRecordRepairForUser(userId);
+    doses += summary.dosesRestored;
+    stepDays += summary.stepDaysRestored;
     workerLog(
       "info",
-      `[step-consolidation-repair] user=${userId} resurrected=${summary.rowsResurrected} wedgeSkipped=${summary.wedgeSkipped} manualMintsRemoved=${summary.manualMintsRemoved} daysRecomputed=${summary.daysRecomputed} failures=${summary.failures}`,
+      `[removed-record-repair] user=${userId} doses=${summary.dosesRestored} stepDays=${summary.stepDaysRestored}`,
     );
   }
   return jobDone({
     users: jobs.length,
-    rows_resurrected: rowsResurrected,
-    wedge_skipped: wedgeSkipped,
-    manual_mints_removed: manualMintsRemoved,
-    days_recomputed: daysRecomputed,
-    failures,
+    doses_restored: doses,
+    step_days_restored: stepDays,
   });
 }
 
