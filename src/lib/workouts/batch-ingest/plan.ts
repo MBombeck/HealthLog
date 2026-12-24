@@ -1,6 +1,6 @@
 /**
  * What each surviving entry of a workout batch does to the store: insert a
- * new workout, hand a stored one the heart-rate series or GPS track it lacks,
+ * new workout, hand a stored one the series, track or Apple zones it lacks,
  * correct a hand-entered one in place, or nothing (a duplicate).
  */
 import { prisma } from "@/lib/db";
@@ -86,6 +86,8 @@ export interface WritePlan {
      * metadata without replacing a key it already has.
      */
     figures: PerformanceFigures | null;
+    /** Apple's zones, when the entry carries them and the workout has none. */
+    zones: Prisma.InputJsonValue | null;
   }>;
   /** Hand-entered workouts this batch edits in place. */
   toOverwrite: Array<{
@@ -102,6 +104,7 @@ type StoredWorkout = {
   id: string;
   hasSeries: boolean;
   hasRoute: boolean;
+  hasZones: boolean;
   metadata: unknown;
   values: ManualOverwriteValues;
 };
@@ -150,6 +153,7 @@ async function readStoredWorkouts(
           elevationM: true,
           pauseDurationSec: true,
           metadata: true,
+          heartRateZones: true,
         },
       })
     : [];
@@ -161,6 +165,7 @@ async function readStoredWorkouts(
       id: row.id,
       hasSeries: row.samples !== null,
       hasRoute: row.route !== null,
+      hasZones: row.heartRateZones !== null,
       metadata: row.metadata,
       values: {
         sportType: row.sportType,
@@ -229,7 +234,14 @@ export async function planWorkoutWrites(
       // A file imported again after a release that reads more of it hands
       // the stored workout the figures it did not read the first time.
       const figures = missingPerformanceFigures(known.metadata, p.row.metadata);
-      if ((samples || route || figures) && !enrichClaimed.has(known.id)) {
+      const zones =
+        !known.hasZones && p.row.heartRateZones
+          ? (p.row.heartRateZones as Prisma.InputJsonValue)
+          : null;
+      if (
+        (samples || route || figures || zones) &&
+        !enrichClaimed.has(known.id)
+      ) {
         enrichClaimed.add(known.id);
         // Enrichment. The status is assigned after the write, because
         // a concurrent writer may get the series or the track in first —
@@ -243,6 +255,7 @@ export async function planWorkoutWrites(
           samples,
           route,
           figures,
+          zones,
         });
       } else {
         results[p.index] = { index: p.index, status: "duplicate" };

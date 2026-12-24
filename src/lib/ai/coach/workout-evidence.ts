@@ -44,7 +44,7 @@
  */
 import { workoutSportTypeEnum } from "@/lib/validations/workout";
 import type { HrSeriesPoint } from "@/lib/workouts/hr-series";
-import type { WorkoutZones } from "@/lib/workouts/zones";
+import type { ShownZones } from "@/lib/workouts/shown-zones";
 import type { WorkoutSportContext } from "@/lib/workouts/sport-context";
 import { userDayKey } from "@/lib/tz/format";
 import {
@@ -83,7 +83,7 @@ export interface WorkoutEvidenceInput {
   elevationM: number | null;
   pauseDurationSec: number | null;
   /** Resolved server-side; all-numeric bands. */
-  zones: WorkoutZones | null;
+  zones: ShownZones | null;
   /** The SAME series the detail route serves as `hrSeries`. */
   hrPoints: HrSeriesPoint[];
   /** The user's own last-180-days average for this sport. */
@@ -245,6 +245,7 @@ export function buildWorkoutEvidence(
       input.zones != null
         ? {
             model: input.zones.model,
+            ...(input.zones.setBy ? { setBy: input.zones.setBy } : {}),
             hrMax: input.zones.hrMax,
             bands: input.zones.zones.map((z) => ({
               zone: z.zone,
@@ -281,6 +282,11 @@ export function buildWorkoutEvidence(
     evidence.date as string,
     "whoop",
     "tanaka",
+    // Apple's own zones and who set them (`RecordedZonesSource`).
+    "apple_health",
+    "system",
+    "user",
+    "app",
     getQuantityTransform("distance", input.unitPreference).displayUnit,
     getQuantityTransform("elevation", input.unitPreference).displayUnit,
     paceUnit(input.unitPreference),

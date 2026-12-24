@@ -346,6 +346,33 @@ describe("<WorkoutDetailZones>", () => {
     expect(html).toContain("Effort zones");
     expect(html).toContain("Z3");
   });
+
+  it("shows Apple's own zones in place of the computed ones, open ends included", () => {
+    const zones = Array.from({ length: 7 }, (_, i) => ({
+      zone: i + 1,
+      ...(i > 0 ? { lowBpm: 110.4 + i * 10 } : {}),
+      ...(i < 6 ? { highBpm: 120.4 + i * 10 } : {}),
+      seconds: 60,
+    }));
+    const html = render(
+      <WorkoutDetailZones
+        workout={{
+          ...FIXTURE,
+          zones: {
+            model: "tanaka",
+            hrMax: 180,
+            zones: [{ zone: 1, lowBpm: 90, highBpm: 108, seconds: 300 }],
+          },
+          heartRateZones: { source: "user", zones },
+        }}
+      />,
+    );
+    expect(html).toContain("Z7");
+    expect(html).toContain("&lt;120");
+    expect(html).toContain("120–130");
+    expect(html).toContain("170+");
+    expect(html).not.toContain("90–108");
+  });
 });
 
 describe("<WorkoutDetailSplits>", () => {

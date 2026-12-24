@@ -1550,10 +1550,13 @@
         "metadata": {
           "roundTrip": "rt-Workout-metadata"
         },
+        "heartRateZones": {
+          "roundTrip": "rt-Workout-heartRateZones"
+        },
         "titleEncrypted": "<sealed:v1:rt-Workout-titleEncrypted>",
         "notesEncrypted": "<sealed:v1:rt-Workout-notesEncrypted>",
-        "createdAt": "2026-05-04T11:20:00.000Z",
-        "updatedAt": "2026-05-04T11:21:00.000Z"
+        "createdAt": "2026-05-04T11:21:00.000Z",
+        "updatedAt": "2026-05-04T11:22:00.000Z"
       }
     ],
     "WorkoutTombstone": [

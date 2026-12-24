@@ -14,6 +14,7 @@ import { enqueuePrDetection } from "@/lib/jobs/pr-detection";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
 import { unstableExternalIdMeta } from "@/lib/validations/external-id";
+import { INVALID_ZONES_REASON } from "@/lib/workouts/batch-ingest-parse";
 import { batchWorkoutIndicesToKeep } from "@/lib/workouts/batch-dedup";
 import {
   WORKOUT_DELETED_IN_HEALTHLOG_REASON,
@@ -51,6 +52,8 @@ export interface WorkoutBatchInput {
   sourcePriorityJson: unknown;
   workouts: WorkoutEntry[];
   refusedSampleIndices: ReadonlySet<number>;
+  /** Entries stored without their malformed `heartRateZones`. */
+  droppedZoneIndices?: readonly number[];
   ipAddress: string | null;
   /**
    * Server-side importers only. The source every entry is written under;
@@ -190,6 +193,13 @@ export async function ingestWorkoutBatch(
     duplicateCount += written.duplicates;
   }
   const { insertedCount, enrichedCount, updatedCount } = written;
+  // The workout is settled as ever; the reason says its zones were left out.
+  for (const index of input.droppedZoneIndices ?? []) {
+    const result = results[index];
+    if (result && result.status !== "skipped") {
+      result.reason = INVALID_ZONES_REASON;
+    }
+  }
 
   const skipped = results
     .filter((r) => r.status === "skipped")

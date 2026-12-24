@@ -33,6 +33,7 @@ export const workoutBackupSchema = z
     title: z.string().max(400).nullable().optional(),
     notes: z.string().max(4000).nullable().optional(),
     metadata: z.json().optional(),
+    heartRateZones: z.json().optional(),
     createdAt: isoDateTime.optional(),
     updatedAt: isoDateTime.optional(),
   })

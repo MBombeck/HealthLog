@@ -20,10 +20,11 @@ export type WorkoutEntry = CreateBatchWorkoutInput["workouts"][number];
  * Per-entry outcome the iOS client uses to advance its sync cursor.
  * `inserted`, `duplicate` and `enriched` all indicate the row landed (or
  * was already present); the client can checkpoint past them identically.
- * `enriched` additionally says the entry's heart-rate series or GPS track
- * (or both) was attached to a stored workout that had none, which is what
- * lets a history sweep count its own progress. `skipped` covers entries the server refused: an
- * unusable external id, or a `samples` array that failed validation.
+ * `enriched` additionally says the entry's heart-rate series, GPS track or
+ * Apple zones (or several) were attached to a stored workout that had none,
+ * which is what lets a history sweep count its own progress. `skipped`
+ * covers entries the server refused: an unusable external id, or a `samples`
+ * array that failed validation.
  * `updated` says a hand-entered workout (`manual:` id, source MANUAL) was
  * sent again with different values and the stored row now carries them.
  */
@@ -174,6 +175,11 @@ function preparedFor(
     metadata: w.metadata
       ? (w.metadata as Prisma.InputJsonValue)
       : Prisma.JsonNull,
+    // Apple's zones belong to an Apple Health workout; under any other source
+    // they would be shown as Apple's without being so.
+    ...(w.heartRateZones && source === "APPLE_HEALTH"
+      ? { heartRateZones: w.heartRateZones }
+      : {}),
   };
   return {
     index,

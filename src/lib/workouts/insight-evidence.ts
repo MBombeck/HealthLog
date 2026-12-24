@@ -36,7 +36,7 @@
 import { userDayKey } from "@/lib/tz/format";
 import { workoutSportTypeEnum } from "@/lib/validations/workout";
 import type { WorkoutHrSeries } from "./hr-series";
-import type { WorkoutZones } from "./zones";
+import type { ShownZones } from "./shown-zones";
 import { median, roundTo } from "@/lib/stats/central";
 import { ownValue } from "@/lib/own-key";
 import {
@@ -342,8 +342,8 @@ export interface BuildEvidenceInput {
   tz: string;
   /** The detail route's HR curve for this workout, or null. */
   hrSeries: WorkoutHrSeries | null;
-  /** Zones as the detail route computes them, or null. */
-  zones: WorkoutZones | null;
+  /** Zones as the detail page shows them (`shownZones`), or null. */
+  zones: ShownZones | null;
   /** Same-sport sessions inside the lookback, excluding this workout. */
   history: readonly OwnHistoryRow[];
   /** The reader's metric/imperial choice; every length is stated in it. */

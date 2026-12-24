@@ -50,9 +50,10 @@
  * that carries a `route` attaches that track when the workout has none and
  * the account keeps tracks. The workout row itself stays first-write-wins:
  * a series writes nothing on it, an attached track fills only an empty
- * `elevationM` with its climb (as an insert would). A workout that already
- * holds a series or a track keeps it, so the client's history sweep is
- * repeatable as often as it likes. See
+ * `elevationM` with its climb (as an insert would). Apple's own zones
+ * (`heartRateZones`) fill the workout's empty column the same way. A workout
+ * that already holds a series, a track or zones keeps them, so the client's
+ * history sweep is repeatable as often as it likes. See
  * `src/lib/workouts/batch-ingest/plan.ts`.
  *
  * Race reconciliation uses PostgreSQL's `INSERT ... RETURNING` through
@@ -235,9 +236,9 @@ async function postBatch(request: NextRequest): Promise<Response> {
     );
   }
 
-  // Strict on every field, per-entry on `samples` alone — see
-  // `parseWorkoutBatch` for why the series is the one field whose
-  // failure must not take the rest of a history sweep down with it.
+  // Strict on every field but `samples` and `heartRateZones`, whose failure
+  // must not take the rest of a history sweep down with it: see
+  // `parseWorkoutBatch`.
   const parsed = parseWorkoutBatch(rawBody);
   if (!parsed.ok) {
     return apiError(parsed.message, 400, {
@@ -274,6 +275,7 @@ async function postBatch(request: NextRequest): Promise<Response> {
     sourcePriorityJson: userPriority?.sourcePriorityJson ?? null,
     workouts,
     refusedSampleIndices: new Set(parsed.refusedSampleIndices),
+    droppedZoneIndices: parsed.droppedZoneIndices,
     ipAddress: getClientIp(request),
   });
 

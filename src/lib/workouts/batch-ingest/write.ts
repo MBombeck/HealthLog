@@ -67,6 +67,8 @@ export async function writeWorkoutPlan(
   const routesLanded = new Set<string>();
   /** Workout ids whose performance figures this request actually merged. */
   const figuresLanded = new Set<string>();
+  /** Workout ids whose Apple zones this request actually wrote. */
+  const zonesLanded = new Set<string>();
   /** Batch indices whose manual edit this request actually wrote. */
   const overwritten = new Set<number>();
 
@@ -79,6 +81,7 @@ export async function writeWorkoutPlan(
     });
     await fillClimbFromAttachedRoutes(tx, userId, toEnrich, routesLanded);
     await mergePerformanceFigures(tx, userId, toEnrich, figuresLanded);
+    await attachZones(tx, userId, toEnrich, zonesLanded);
     await foldExportCopiesIntoInserted(
       tx,
       userId,
@@ -106,7 +109,8 @@ export async function writeWorkoutPlan(
     const landed =
       seriesLanded.has(e.workoutId) ||
       routesLanded.has(e.workoutId) ||
-      figuresLanded.has(e.workoutId);
+      figuresLanded.has(e.workoutId) ||
+      zonesLanded.has(e.workoutId);
     results[e.index] = {
       index: e.index,
       status: landed ? "enriched" : "duplicate",
@@ -415,5 +419,29 @@ async function mergePerformanceFigures(
              "updated_at" = ${new Date()}
        WHERE "id" = ${e.workoutId} AND "user_id" = ${userId}`;
     if (merged > 0) figuresLanded.add(e.workoutId);
+  }
+}
+
+/**
+ * Hand a stored workout Apple's own zones. Only while it has none, checked in
+ * the write itself: the first zones stand, as the first series and track do.
+ */
+async function attachZones(
+  tx: Tx,
+  userId: string,
+  toEnrich: WritePlan["toEnrich"],
+  zonesLanded: Set<string>,
+): Promise<void> {
+  for (const e of toEnrich) {
+    if (!e.zones) continue;
+    const written = await tx.workout.updateMany({
+      where: {
+        id: e.workoutId,
+        userId,
+        heartRateZones: { equals: Prisma.DbNull },
+      },
+      data: { heartRateZones: e.zones },
+    });
+    if (written.count > 0) zonesLanded.add(e.workoutId);
   }
 }

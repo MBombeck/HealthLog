@@ -22,6 +22,8 @@ import {
   type ComputeZonesInput,
   type WorkoutZones,
 } from "@/lib/workouts/zones";
+import { readRecordedZones } from "@/lib/workouts/recorded-zones";
+import { shownZones } from "@/lib/workouts/shown-zones";
 import { loadMeasuredHrMax } from "@/lib/workouts/measured-hr-max";
 
 import {
@@ -46,6 +48,7 @@ interface WorkoutEvidenceRow {
   elevationM: number | null;
   pauseDurationSec: number | null;
   metadata: unknown;
+  heartRateZones?: unknown;
   samples: { samples: unknown } | null;
 }
 
@@ -110,7 +113,7 @@ export function createWorkoutEvidenceBuilder(
         durationSec: row.durationSec,
         storedSamples: row.samples?.samples ?? null,
       });
-      const zones = dependencies.computeZones({
+      const resolved = dependencies.computeZones({
         hrMax: dependencies.resolveHrMax(
           dependencies.ageInYears(
             profile?.dateOfBirth ?? null,
@@ -122,6 +125,7 @@ export function createWorkoutEvidenceBuilder(
         bucketSec: hrSeries?.bucketSec ?? 0,
         whoopZoneDurations: dependencies.parseWhoopZoneDurations(row.metadata),
       });
+      const zones = shownZones(readRecordedZones(row.heartRateZones), resolved);
       const sportContext = await dependencies.buildSportContext(
         userId,
         row.sportType,
@@ -175,6 +179,7 @@ export const buildWorkoutEvidenceSection = createWorkoutEvidenceBuilder({
         elevationM: true,
         pauseDurationSec: true,
         metadata: true,
+        heartRateZones: true,
         samples: { select: { samples: true } },
       },
     }),

@@ -939,6 +939,7 @@
         "externalId": null,
         "externalSourceVersion": null,
         "metadata": null,
+        "heartRateZones": null,
         "titleEncrypted": null,
         "notesEncrypted": null,
         "createdAt": "<now>",
