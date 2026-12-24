@@ -90,6 +90,15 @@ export const SERVER_FEATURES = [
   "care.treatment-series-conditions",
   "practitioners.suggestions",
   "sleep.night-rating",
+  "day.weather",
+  "vaccinations.lot-expiry",
+  "workouts.delete-any-source",
+  "workouts.healthkit-activity-type",
+  "apple-health.wheelchair",
+  "profile.week-start",
+  "settings.vaccinations-group-by",
+  "labs.marker-units",
+  "nutrients.codes-2026-12",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -262,4 +271,22 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "GET /api/dashboard/snapshot tiles.order is every switched-on tile in the layout's saved order (widgets[].order), nothing else: no tile moves up for tiles.attention, and widgets[].pinned is gone (never stored or served; a PUT that still sends it has it dropped, and it switches nothing). The chart row follows the same saved order. Show the tiles in tiles.order.",
   "care.treatment-series-conditions":
     "A treatment series links any number of conditions: POST and PATCH /api/treatment-series take episodeIds (replace semantics, up to 100, every id a live condition of the caller or a 404), and every series read carries conditions[] in link order. The single episodeId on writes and condition on reads remain for one minor, deprecated, and go in 1.52.",
+  "day.weather":
+    "GET /api/day/{date} carries weather (DayWeather) for the record's owner while the environment module is on and the day has a stored row: temperature { unit, min, max }, precipitation { unit, total }, pressureSwingHpa and flags { hotNight, veryPoorAir, highPollen }, in the account's units. Absent otherwise; hide a null figure, never show it as zero.",
+  "vaccinations.lot-expiry":
+    "The vaccination routes take and return lotExpiresOn, the expiry date of the batch as printed beside the lot number (YYYY-MM-DD, null clears it; an expired batch is accepted). A server without the key refuses the request with 422.",
+  "workouts.delete-any-source":
+    "DELETE /api/workouts/{id} removes a workout of any source and HealthLog remembers it: a later sync or batch of the same workout answers skipped with reason deleted_in_healthlog. A server without the key refuses a synced workout with 409 workout.delete.synced_source.",
+  "workouts.healthkit-activity-type":
+    "POST /api/workouts/batch entries take healthKitActivityType (HKWorkoutActivityType.rawValue); the server derives the sport from it, and sportType counts only for a type it does not know. A stored Apple Health workout sent earlier without it learns its activity when it is sent again. A server without the key ignores the field.",
+  "apple-health.wheelchair":
+    "POST /api/measurements/batch takes HKQuantityTypeIdentifierPushCount (count) and HKQuantityTypeIdentifierDistanceWheelchair (m) as stats: day totals, stored as WHEELCHAIR_PUSHES (up to 100000 a day) and WHEELCHAIR_DISTANCE (up to 300000 m a day).",
+  "profile.week-start":
+    "PATCH /api/user/profile takes weekStart (AUTO | MONDAY | SATURDAY | SUNDAY) and GET /api/auth/me carries it with weekStartDay, the ISO weekday (1 = Monday, 7 = Sunday) the server's weekly figures start on. Fold week buckets on weekStartDay; under AUTO a calendar may follow the device region.",
+  "settings.vaccinations-group-by":
+    "GET and PUT /api/settings/module-list-layout know the vaccinations list with groupBy: category (by vaccine, the default) or none (every dose by date, newest first). A server without the key refuses the list, so send it only when the key is listed.",
+  "labs.marker-units":
+    "A lab marker takes readings in further units: PUT /api/biomarkers/{id} takes units [{ unit, factor }] (at most 10, replaces the whole set; factor is how much of the marker's own unit one of it is), and the marker reads and the scan's rows (markerUnits) carry them. A reading in such a unit is stored converted. A server without the key drops units without an error.",
+  "nutrients.codes-2026-12":
+    "POST /api/nutrients/batch takes the codes chloride (mg), folic_acid (ug), trans_fat (g), unsaturated_fat (g) and energy_from_fat (kcal). A server without the key refuses the whole batch for one of them.",
 };
