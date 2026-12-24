@@ -55,7 +55,7 @@ import { prisma } from "@/lib/db";
 import { annotate, getEvent } from "@/lib/logging/context";
 import { safeFetch } from "@/lib/safe-fetch";
 import { persistEcgRecording } from "@/lib/ecg/persist-recording";
-import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
+import { afterProviderWrite } from "@/lib/integrations/sync-kit/after-write";
 
 import {
   WithingsApiError,
@@ -322,11 +322,180 @@ async function captureEcgWaveform(params: {
 }
 
 /**
+ * How long after its first sync a recording without a stored curve is asked
+ * for again: a strip Withings has not finished yet, or a fetch that failed.
+ * After that it has none to give.
+ */
+const WAVEFORM_RETRY_MS = 2 * 24 * 60 * 60 * 1000;
+
+/** The recordings of this read that are already stored, by their two keys. */
+async function readStoredEcg(userId: string, entries: WithingsHeartEntry[]) {
+  const signalIds = entries.map((e) => signalKey(e));
+  const [events, strips] = await Promise.all([
+    prisma.measurement.findMany({
+      where: {
+        userId,
+        type: ECG_TYPE,
+        source: "WITHINGS",
+        externalId: { in: signalIds.map((id) => ecgExternalId(userId, id)) },
+      },
+      select: {
+        id: true,
+        externalId: true,
+        rhythmClassification: true,
+        measuredAt: true,
+        createdAt: true,
+      },
+    }),
+    prisma.ecgRecording.findMany({
+      where: {
+        userId,
+        source: "WITHINGS",
+        externalRecordingId: { in: signalIds },
+      },
+      select: {
+        id: true,
+        externalRecordingId: true,
+        rhythmClassification: true,
+        measurementId: true,
+      },
+    }),
+  ]);
+  return {
+    events: new Map(events.map((e) => [e.externalId, e])),
+    strips: new Map(strips.map((s) => [s.externalRecordingId, s])),
+  };
+}
+
+function signalKey(entry: WithingsHeartEntry): string {
+  return String(entry.ecg?.signalid ?? `ts-${entry.timestamp}`);
+}
+
+function ecgExternalId(userId: string, signalId: string): string {
+  return `withings:ecg:${userId}:${signalId}`;
+}
+
+/**
+ * Store what the read holds beyond the record: a new recording, a changed
+ * verdict, a curve still missing. The list always reaches back 30 days and
+ * runs every hour, so a recording already stored as Withings sends it is left
+ * alone: writing it again fetched every curve anew each hour and refolded the
+ * rollups for nothing.
+ */
+async function writeEcgEntries(
+  userId: string,
+  accessToken: string,
+  entries: WithingsHeartEntry[],
+  now: Date,
+) {
+  const stored = await readStoredEcg(userId, entries);
+  let waveformsCaptured = 0;
+  const touched: Array<{ type: MeasurementType; measuredAt: Date }> = [];
+  let sourceWriteError: { cause: unknown } | null = null;
+  for (const entry of entries) {
+    const classification = mapWithingsAfib(entry.ecg?.afib);
+    if (!classification) {
+      // Not an ECG entry (or no afib verdict) — skip silently.
+      continue;
+    }
+    const measuredAt = new Date(entry.timestamp * 1000);
+    const externalId = ecgExternalId(userId, signalKey(entry));
+    const prior = stored.events.get(externalId);
+
+    let measurementId = prior?.id ?? null;
+    if (
+      prior?.rhythmClassification !== classification ||
+      prior.measuredAt.getTime() !== measuredAt.getTime()
+    ) {
+      try {
+        const row = await prisma.measurement.upsert({
+          where: {
+            userId_type_source_externalId: {
+              userId,
+              type: ECG_TYPE,
+              source: "WITHINGS",
+              externalId,
+            },
+          },
+          create: {
+            userId,
+            type: ECG_TYPE,
+            value: 1,
+            unit: ECG_UNIT,
+            measuredAt,
+            source: "WITHINGS",
+            externalId,
+            rhythmClassification: classification,
+          },
+          update: {
+            // The recording's value is fixed at 1; only the verdict can change if
+            // Withings re-classifies a signal. Overwrite it in place.
+            rhythmClassification: classification,
+            measuredAt,
+            syncVersion: { increment: 1 },
+          },
+          select: { id: true },
+        });
+        measurementId = row.id;
+        touched.push({ type: ECG_TYPE, measuredAt });
+      } catch (err) {
+        getEvent()?.addWarning(
+          `withings ecg: failed to upsert recording (${classification}, ${measuredAt.toISOString()}): ${err}`,
+        );
+        sourceWriteError ??= { cause: err };
+        continue;
+      }
+    }
+
+    // v1.19.0 — capture the full waveform. Only a recording with a numeric
+    // `signalid` can be fetched (the `ts-` fallback has no signal to GET). A
+    // waveform-fetch / persist failure never fails the verdict ingest — the
+    // EVENT row already landed above.
+    const numericSignalId = entry.ecg?.signalid;
+    if (typeof numericSignalId !== "number") continue;
+    const strip = stored.strips.get(String(numericSignalId));
+    try {
+      if (strip) {
+        // The curve is final; its verdict and its link follow the event.
+        if (
+          strip.rhythmClassification !== classification ||
+          strip.measurementId !== measurementId
+        ) {
+          await prisma.ecgRecording.update({
+            where: { id: strip.id },
+            data: { rhythmClassification: classification, measurementId },
+          });
+        }
+      } else if (
+        !prior ||
+        now.getTime() - prior.createdAt.getTime() < WAVEFORM_RETRY_MS
+      ) {
+        const captured = await captureEcgWaveform({
+          userId,
+          accessToken,
+          signalId: numericSignalId,
+          externalRecordingId: String(numericSignalId),
+          recordedAt: measuredAt,
+          classification,
+          measurementId,
+        });
+        if (captured) waveformsCaptured++;
+      }
+    } catch (err) {
+      getEvent()?.addWarning(
+        `withings ecg: failed to capture waveform for signal ${numericSignalId}: ${err}`,
+      );
+    }
+  }
+  return { touched, waveformsCaptured, sourceWriteError };
+}
+
+/**
  * Sync ECG / AFib recordings for a single user. Always walks at least the
  * trailing 30 days and widens that catch-up to include an older webhook source
  * window when supplied. Writes
  * one `IRREGULAR_RHYTHM_NOTIFICATION` row per ECG recording tagged with the
- * device's AFib verdict. Returns the number of upserted rows.
+ * device's AFib verdict. Returns the number of new or changed rows.
  *
  * Park behaviour mirrors the other Withings syncs — a connection at
  * `error_reauth` short-circuits before the upstream call.
@@ -409,11 +578,6 @@ export async function syncUserEcg(
   // A re-probe the plan now accepts: forget the refusal.
   if (ecgRefused) await rememberEcgPlan(userId, [], now);
 
-  let imported = 0;
-  let waveformsCaptured = 0;
-  const touched: Array<{ type: MeasurementType; measuredAt: Date }> = [];
-  let sourceWriteError: { cause: unknown } | null = null;
-
   // Recordings the person keeps out of the sync are not written.
   const { kept: allowed } = await withoutExcludedReadings(
     prisma,
@@ -425,81 +589,9 @@ export async function syncUserEcg(
       measuredAt: new Date(entry.timestamp * 1000),
     }),
   );
-  for (const entry of allowed) {
-    const classification = mapWithingsAfib(entry.ecg?.afib);
-    if (!classification) {
-      // Not an ECG entry (or no afib verdict) — skip silently.
-      continue;
-    }
-    const measuredAt = new Date(entry.timestamp * 1000);
-    const numericSignalId = entry.ecg?.signalid;
-    const signalId = numericSignalId ?? `ts-${entry.timestamp}`;
-    const externalId = `withings:ecg:${userId}:${signalId}`;
-
-    let measurementId: string | null = null;
-    try {
-      const row = await prisma.measurement.upsert({
-        where: {
-          userId_type_source_externalId: {
-            userId,
-            type: ECG_TYPE,
-            source: "WITHINGS",
-            externalId,
-          },
-        },
-        create: {
-          userId,
-          type: ECG_TYPE,
-          value: 1,
-          unit: ECG_UNIT,
-          measuredAt,
-          source: "WITHINGS",
-          externalId,
-          rhythmClassification: classification,
-        },
-        update: {
-          // The recording's value is fixed at 1; only the verdict can change if
-          // Withings re-classifies a signal. Overwrite it in place.
-          rhythmClassification: classification,
-          measuredAt,
-          syncVersion: { increment: 1 },
-        },
-        select: { id: true },
-      });
-      measurementId = row.id;
-      touched.push({ type: ECG_TYPE, measuredAt });
-      imported++;
-    } catch (err) {
-      getEvent()?.addWarning(
-        `withings ecg: failed to upsert recording (${classification}, ${measuredAt.toISOString()}): ${err}`,
-      );
-      sourceWriteError ??= { cause: err };
-      continue;
-    }
-
-    // v1.19.0 — capture the full waveform. Only a recording with a numeric
-    // `signalid` can be fetched (the `ts-` fallback has no signal to GET). A
-    // waveform-fetch / persist failure never fails the verdict ingest — the
-    // EVENT row already landed above.
-    if (typeof numericSignalId === "number") {
-      try {
-        const captured = await captureEcgWaveform({
-          userId,
-          accessToken: tokenInfo.accessToken,
-          signalId: numericSignalId,
-          externalRecordingId: String(numericSignalId),
-          recordedAt: measuredAt,
-          classification,
-          measurementId,
-        });
-        if (captured) waveformsCaptured++;
-      } catch (err) {
-        getEvent()?.addWarning(
-          `withings ecg: failed to capture waveform for signal ${numericSignalId}: ${err}`,
-        );
-      }
-    }
-  }
+  const { touched, waveformsCaptured, sourceWriteError } =
+    await writeEcgEntries(userId, tokenInfo.accessToken, allowed, now);
+  const imported = touched.length;
 
   annotate({
     action: { name: "withings.ecg.sync" },
@@ -511,12 +603,7 @@ export async function syncUserEcg(
 
   // Refresh the persistent rollup tier for every distinct (type, day) touched,
   // then drop the per-metric assessment caches the new events dirty.
-  // The shared tail: the rollups, the measurement read caches back to the
-  // oldest touched reading, and the cached assessments of the types.
-  await afterMeasurementMutation(userId, touched, {
-    source: "sync",
-    label: "withings ecg",
-  });
+  await afterProviderWrite({ userId, provider: "withings ecg", touched });
 
   if (sourceWriteError) {
     await recordWithingsSyncFailure(
