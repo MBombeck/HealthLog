@@ -67,6 +67,9 @@ export function useDocumentDetail({
     // Always read again on open: the link pickers below write replace-sets
     // seeded from this copy (see `seedFresh`).
     staleTime: 0,
+    // A read runs on the server whether the sheet is open or not; while one
+    // does, the sheet follows it to its end.
+    refetchInterval: (query) => (query.state.data?.aiRun ? 4000 : false),
     queryFn: () =>
       apiGet<InboundDocumentDetailDto>(`/api/documents/inbound/${documentId}`),
   });

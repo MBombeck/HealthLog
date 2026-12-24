@@ -31,6 +31,7 @@ import {
   type AiRunResult,
   type DocumentAiRunKindValue,
   servedRunKind,
+  type DocumentLiveRun,
 } from "./types";
 
 /** The longest a client is told to wait between polls. */
@@ -291,6 +292,53 @@ export async function readAiRunForUser(
           AI_RUN_POLL_AFTER_MS + Math.floor(Math.max(age, sinceStart) / 20),
         ),
   };
+}
+
+/**
+ * The live run of each document, newest first when a document has several (a
+ * label read beside a summary): one query for a whole list page.
+ */
+export async function liveDocumentRuns(
+  userId: string,
+  documentIds: readonly string[],
+  now: Date = new Date(),
+): Promise<Map<string, DocumentLiveRun>> {
+  const live = new Map<string, DocumentLiveRun>();
+  if (documentIds.length === 0) return live;
+  const rows = await prisma.documentAiRun.findMany({
+    where: {
+      userId,
+      documentId: { in: [...documentIds] },
+      status: { in: ["QUEUED", "RUNNING"] },
+      expiresAt: { gt: now },
+    },
+    select: { id: true, documentId: true, status: true },
+    orderBy: { createdAt: "asc" },
+  });
+  for (const row of rows) {
+    if (!row.documentId) continue;
+    live.set(row.documentId, {
+      id: row.id,
+      phase: row.status === "QUEUED" ? "queued" : "running",
+    });
+  }
+  return live;
+}
+
+/** The outcome of a read the person stopped, in the route's failure shape. */
+export const RUN_STOPPED: AiRunFailure = {
+  status: 409,
+  errorCode: AI_RUN_ERROR_CODES.stopped,
+  message: "The read was stopped.",
+};
+
+/** False once a run was stopped (or timed out) while its call was in flight. */
+export async function isRunLive(id: string): Promise<boolean> {
+  const row = await prisma.documentAiRun.findUnique({
+    where: { id },
+    select: { status: true },
+  });
+  return row?.status === "RUNNING";
 }
 
 export interface ReapSummary {

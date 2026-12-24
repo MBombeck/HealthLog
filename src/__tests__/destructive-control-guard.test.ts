@@ -234,6 +234,19 @@ const REGISTRY: DestructiveEntry[] = [
     ],
   },
   {
+    file: "components/documents/use-stop-document-read.ts",
+    destroys: "nothing stored: a background AI read of a document, in flight",
+    recovery: "restorable",
+    confirm: [],
+    unconfirmed: [
+      {
+        control: "Stop reading in the document's menu — detail-sections.tsx",
+        reason:
+          "It ends work, not data: the file, its index and its facts stay as they are, and Read with AI starts the same read again. A question in front of it would let the model go on while the person answers.",
+      },
+    ],
+  },
+  {
     file: "hooks/use-coach-reminders.ts",
     destroys: "a Coach reminder",
     triggers: ["components/settings/coach-reminders-section.tsx"],

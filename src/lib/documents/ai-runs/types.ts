@@ -75,6 +75,7 @@ export const AI_RUN_ERROR_CODES = {
   timedOut: "aiRuns.timedOut",
   failed: "aiRuns.failed",
   readerBusy: "aiRuns.readerBusy",
+  stopped: "aiRuns.stopped",
 } as const;
 
 /** How long a queued run waits for a worker before it is failed. */
@@ -208,4 +209,10 @@ export interface AiRunAccepted {
   runId: string;
   status: "QUEUED";
   pollAfterMs: number;
+}
+
+/** Where a document's live background read stands, for its card and sheet. */
+export interface DocumentLiveRun {
+  id: string;
+  phase: "queued" | "running";
 }

@@ -12852,7 +12852,8 @@
       "read": "AI로 읽기",
       "reread": "다시 읽기",
       "reading": "읽는 중…",
-      "notReadYet": "이 문서는 아직 읽지 않았어요."
+      "notReadYet": "이 문서는 아직 읽지 않았어요.",
+      "stopReading": "읽기 중지"
     },
     "review": {
       "title": "추출한 값 검토",
@@ -14030,6 +14031,7 @@
       "documentConfirm": "{name} 님이 문서의 값을 확인했어요",
       "documentExtract": "{name} 님이 문서의 값을 읽었어요",
       "documentIndex": "{name} 님이 문서를 검색할 수 있게 했어요",
+      "documentReadStop": "{name} 님이 문서 읽기를 중지했어요",
       "documentReindex": "{name} 님이 문서들을 검색할 수 있게 했어요",
       "documentSuggest": "{name} 님이 문서 정보를 제안받았어요",
       "documentSummary": "{name} 님이 문서를 요약했어요",

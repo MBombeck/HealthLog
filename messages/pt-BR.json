@@ -12852,7 +12852,8 @@
       "read": "Ler com IA",
       "reread": "Ler novamente",
       "reading": "Lendo…",
-      "notReadYet": "Este documento ainda não foi lido."
+      "notReadYet": "Este documento ainda não foi lido.",
+      "stopReading": "Parar a leitura"
     },
     "review": {
       "title": "Revisar valores extraídos",
@@ -14030,6 +14031,7 @@
       "documentConfirm": "{name} confirmou valores de um documento",
       "documentExtract": "{name} leu os valores de um documento",
       "documentIndex": "{name} tornou um documento pesquisável",
+      "documentReadStop": "{name} parou a leitura de um documento",
       "documentReindex": "{name} tornou os documentos pesquisáveis",
       "documentSuggest": "{name} pediu os detalhes de um documento",
       "documentSummary": "{name} resumiu um documento",

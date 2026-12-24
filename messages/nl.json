@@ -12852,7 +12852,8 @@
       "read": "Lezen met AI",
       "reread": "Opnieuw lezen",
       "reading": "Lezen…",
-      "notReadYet": "Dit document is nog niet gelezen."
+      "notReadYet": "Dit document is nog niet gelezen.",
+      "stopReading": "Lezen stoppen"
     },
     "review": {
       "title": "Geëxtraheerde waarden controleren",
@@ -14030,6 +14031,7 @@
       "documentConfirm": "{name} heeft waarden uit een document bevestigd",
       "documentExtract": "{name} heeft de waarden in een document uitgelezen",
       "documentIndex": "{name} heeft een document doorzoekbaar gemaakt",
+      "documentReadStop": "{name} heeft het lezen van een document gestopt",
       "documentReindex": "{name} heeft de documenten doorzoekbaar gemaakt",
       "documentSuggest": "{name} heeft gegevens voor een document laten voorstellen",
       "documentSummary": "{name} heeft een document laten samenvatten",

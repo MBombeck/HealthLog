@@ -12852,7 +12852,8 @@
       "read": "Odczytaj z AI",
       "reread": "Odczytaj ponownie",
       "reading": "Odczytywanie…",
-      "notReadYet": "Ten dokument nie został jeszcze odczytany."
+      "notReadYet": "Ten dokument nie został jeszcze odczytany.",
+      "stopReading": "Zatrzymaj odczyt"
     },
     "review": {
       "title": "Przejrzyj odczytane wartości",
@@ -14030,6 +14031,7 @@
       "documentConfirm": "{name} potwierdził wartości z dokumentu",
       "documentExtract": "{name} odczytał wartości z dokumentu",
       "documentIndex": "{name} umożliwił wyszukiwanie w dokumencie",
+      "documentReadStop": "{name} zatrzymał odczyt dokumentu",
       "documentReindex": "{name} umożliwił wyszukiwanie w dokumentach",
       "documentSuggest": "{name} poprosił o dane dokumentu",
       "documentSummary": "{name} streścił dokument",

@@ -37,8 +37,9 @@ import {
   type DocumentTextPick,
   type DocumentVisionPick,
   type RunOrigin,
+  readWasStopped,
 } from "./run-support";
-import { settleAiRunBudget } from "./store";
+import { RUN_STOPPED, settleAiRunBudget } from "./store";
 import type {
   AiRunBudget,
   AiRunOutcome,
@@ -209,6 +210,7 @@ export async function executeDocumentSummary(args: {
         ...describeInput,
         locale,
       });
+      if (await readWasStopped(origin)) return { ok: false, ...RUN_STOPPED };
       const persistence = args.persist
         ? await persistSummary(
             userId,

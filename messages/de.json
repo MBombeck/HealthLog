@@ -12852,7 +12852,8 @@
       "read": "Mit KI auslesen",
       "reread": "Erneut lesen",
       "reading": "Liest…",
-      "notReadYet": "Dieses Dokument wurde noch nicht gelesen."
+      "notReadYet": "Dieses Dokument wurde noch nicht gelesen.",
+      "stopReading": "Lesen abbrechen"
     },
     "review": {
       "title": "Ausgelesene Werte prüfen",
@@ -14030,6 +14031,7 @@
       "documentConfirm": "{name} hat Werte aus einem Dokument bestätigt",
       "documentExtract": "{name} hat die Werte in einem Dokument ausgelesen",
       "documentIndex": "{name} hat ein Dokument durchsuchbar gemacht",
+      "documentReadStop": "{name} hat das Lesen eines Dokuments abgebrochen",
       "documentReindex": "{name} hat die Dokumente durchsuchbar gemacht",
       "documentSuggest": "{name} hat Angaben zu einem Dokument vorschlagen lassen",
       "documentSummary": "{name} hat ein Dokument zusammenfassen lassen",

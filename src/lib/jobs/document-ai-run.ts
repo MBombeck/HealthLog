@@ -34,6 +34,7 @@ import { trackAiJob } from "@/lib/ai/job-failure/report";
 import type { AiJobKind } from "@/lib/ai/job-failure/types";
 import { aiCapabilityForJob } from "@/lib/ai/capabilities/gate";
 import { AiUnavailableError } from "@/lib/ai/capabilities/refusal";
+import type { RunOrigin } from "@/lib/documents/ai-runs/run-support";
 import {
   PICK_DECIDED_REASONS,
   type AiCapabilityKey,
@@ -66,6 +67,7 @@ import {
   settleAiRunBudget,
   type AiRunFailure,
   type ClaimedAiRun,
+  isRunLive,
 } from "@/lib/documents/ai-runs/store";
 import {
   AI_RUN_ERROR_CODES,
@@ -227,6 +229,13 @@ export async function moveRunDeadline(
     WHERE id = ${runId} AND status = 'RUNNING'`;
 }
 
+/** A background read's origin; it asks before each write whether it was stopped. */
+const runOrigin = (runId: string): RunOrigin => ({
+  ipAddress: null,
+  worker: true,
+  stillWanted: () => isRunLive(runId),
+});
+
 async function runDocumentIndex(
   run: ClaimedAiRun,
   deadlineAt: number | undefined,
@@ -263,8 +272,7 @@ async function runDocumentIndex(
       document,
       input: { mode: "text", text: run.input?.toString("utf8") ?? "" },
       origin: {
-        ipAddress: null,
-        worker: true,
+        ...runOrigin(run.id),
         schedule: deadlineSchedule(
           run.id,
           ocrReadCallMs(owner?.aiResponseTimeoutSeconds ?? null),
@@ -289,8 +297,7 @@ async function runDocumentIndex(
     document,
     input: { mode: "vision", pick, budget: run.params.budget },
     origin: {
-      ipAddress: null,
-      worker: true,
+      ...runOrigin(run.id),
       schedule: deadlineSchedule(
         run.id,
         ocrReadCallMs(pick.entry.instance.responseTimeoutSeconds),
@@ -498,7 +505,7 @@ async function runDocumentSummaryRead(
     output: options.output,
     locale: coerceLocale(options.locale),
     persist: options.persist ? { replaceExisting: options.replace } : null,
-    origin: { ipAddress: null, worker: true },
+    origin: runOrigin(run.id),
   });
 }
 
@@ -522,7 +529,7 @@ async function runDocumentSuggestRead(
       read.mode === "text"
         ? { mode: "text", text: runText(run), pick: read.pick, budget }
         : { mode: "vision", pick: read.pick, budget },
-    origin: { ipAddress: null, worker: true },
+    origin: runOrigin(run.id),
   });
 }
 
@@ -583,7 +590,7 @@ async function runDocumentExtractRead(
             budget,
           }
         : { mode: "vision", pick: read.pick, budget },
-    origin: { ipAddress: null, worker: true },
+    origin: runOrigin(run.id),
     schedule,
   });
   if (!outcome.ok) return outcome;

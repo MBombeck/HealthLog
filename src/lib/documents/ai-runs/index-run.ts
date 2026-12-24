@@ -37,8 +37,10 @@ import {
   pdfRendererUnavailable,
   pdfRenderFailed,
   readerBusyFailure,
+  readWasStopped,
+  type RunOrigin,
 } from "./run-support";
-import { settleAiRunBudget } from "./store";
+import { RUN_STOPPED, settleAiRunBudget } from "./store";
 import type {
   AiRunBudget,
   AiRunOutcome,
@@ -60,9 +62,7 @@ export const DOCUMENT_INDEX_RESERVE_TOKENS =
   AI_BUDGETS.documentTranscribe.maxTokens;
 
 /** Who asked: a request (with its client address) or a background run. */
-export interface IndexOrigin {
-  ipAddress: string | null;
-  worker: boolean;
+export interface IndexOrigin extends RunOrigin {
   /**
    * A background run's deadline, which the lab staging after the index plans
    * its reads against. A request has none: the staging then makes at most
@@ -272,6 +272,7 @@ export async function executeDocumentIndex(args: {
       errorCode: "documents.inbound.extractFailed",
     });
   }
+  if (await readWasStopped(origin)) return { ok: false, ...RUN_STOPPED };
   const { tokenCount } = await upsertContentIndex({
     userId,
     documentId: document.id,

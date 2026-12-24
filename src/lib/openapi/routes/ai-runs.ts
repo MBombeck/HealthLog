@@ -69,7 +69,7 @@ const aiRun = z
       })
       .nullable()
       .describe(
-        "Present once `status` is `FAILED`: the `meta.errorCode`, message and HTTP status the queuing route would have answered with, or one of the run's own codes: `aiRuns.workerUnavailable` (no worker took the run within fifteen minutes), `aiRuns.timedOut` (the read outlived the calls the AI response time allows), `aiRuns.readerBusy` (the server's document reader was busy past the wait a read gets, or stopped before it answered; nothing was read or charged, try again in a minute), `aiRuns.failed` (anything else).",
+        "Present once `status` is `FAILED`: the `meta.errorCode`, message and HTTP status the queuing route would have answered with, or one of the run's own codes: `aiRuns.workerUnavailable` (no worker took the run within fifteen minutes), `aiRuns.timedOut` (the read outlived the calls the AI response time allows), `aiRuns.readerBusy` (the server's document reader was busy past the wait a read gets, or stopped before it answered; nothing was read or charged, try again in a minute), `aiRuns.stopped` (the person stopped it; nothing was written to the document), `aiRuns.failed` (anything else).",
       ),
     createdAt: z.string(),
     startedAt: z.string().nullable(),
@@ -112,6 +112,34 @@ export const aiRunPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           content: {
             "application/json": {
               schema: dataEnvelope(aiRun, "AiRunEnvelope"),
+            },
+          },
+        },
+        "404": {
+          description: "`aiRuns.notFound`.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        ...stdResponses,
+      },
+    },
+    delete: {
+      tags: ["Documents"],
+      summary: "Stop a background document AI run (v1.51)",
+      description:
+        "Ends a queued or running read; it then answers `FAILED` with `aiRuns.stopped`. Nothing more is written to the document, whatever the call in flight still returns; tokens already spent stay spent, and a run that had not started costs nothing. `stopped` is false when the run had already ended. Scoped like the read: the same people who may queue a run may stop it. Auth via cookie or Bearer.",
+      parameters: [
+        { name: "id", in: "path", required: true, schema: { type: "string" } },
+      ],
+      responses: {
+        ...recordRefusal(),
+        "200": {
+          description: "Whether this call ended it.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                z.object({ stopped: z.boolean() }),
+                "AiRunStopEnvelope",
+              ),
             },
           },
         },

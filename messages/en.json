@@ -12852,7 +12852,8 @@
       "read": "Read with AI",
       "reread": "Read again",
       "reading": "Reading…",
-      "notReadYet": "This document has not been read yet."
+      "notReadYet": "This document has not been read yet.",
+      "stopReading": "Stop reading"
     },
     "review": {
       "title": "Review extracted values",
@@ -14030,6 +14031,7 @@
       "documentConfirm": "{name} confirmed values from a document",
       "documentExtract": "{name} read the values in a document",
       "documentIndex": "{name} made a document searchable",
+      "documentReadStop": "{name} stopped the reading of a document",
       "documentReindex": "{name} made the documents searchable",
       "documentSuggest": "{name} asked for a document's details",
       "documentSummary": "{name} summarized a document",

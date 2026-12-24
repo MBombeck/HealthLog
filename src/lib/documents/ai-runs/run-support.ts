@@ -26,6 +26,19 @@ export type DocumentTextPick = Awaited<
 export interface RunOrigin {
   ipAddress: string | null;
   worker: boolean;
+  /**
+   * A background run asks this before it writes to the document: false once
+   * the person stopped the read while the model was answering. A request has
+   * none; closing it is its stop.
+   */
+  stillWanted?: () => Promise<boolean>;
+}
+
+/** Whether the person stopped this read while the model was answering. */
+export async function readWasStopped(
+  origin: Pick<RunOrigin, "stillWanted">,
+): Promise<boolean> {
+  return origin.stillWanted !== undefined && !(await origin.stillWanted());
 }
 
 /** A failure in the shape the route would answer with. */

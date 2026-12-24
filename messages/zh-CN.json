@@ -12852,7 +12852,8 @@
       "read": "用 AI 读取",
       "reread": "重新读取",
       "reading": "正在读取……",
-      "notReadYet": "这份文档还没有被读取。"
+      "notReadYet": "这份文档还没有被读取。",
+      "stopReading": "停止读取"
     },
     "review": {
       "title": "核对提取的数值",
@@ -14030,6 +14031,7 @@
       "documentConfirm": "{name} 确认了文档中的数值",
       "documentExtract": "{name} 读取了文档中的数值",
       "documentIndex": "{name} 使一份文档可被搜索",
+      "documentReadStop": "{name} 停止了文档读取",
       "documentReindex": "{name} 使文档可被搜索",
       "documentSuggest": "{name} 请求了文档的详细信息",
       "documentSummary": "{name} 为一份文档生成了摘要",

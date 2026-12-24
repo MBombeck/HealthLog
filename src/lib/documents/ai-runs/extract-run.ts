@@ -60,7 +60,9 @@ import {
   type DocumentTextPick,
   type DocumentVisionPick,
   type RunOrigin,
+  readWasStopped,
 } from "./run-support";
+import { RUN_STOPPED } from "./store";
 import {
   AI_RUN_ERROR_CODES,
   type AiRunBudget,
@@ -333,6 +335,7 @@ export async function executeDocumentExtract(args: {
     return unreadableDocument(false);
   }
   await settle(true);
+  if (await readWasStopped(args.origin)) return { ok: false, ...RUN_STOPPED };
   const incomplete = result.incomplete || plan.partial;
 
   let staged: StagedDocument;

@@ -14,9 +14,12 @@
  * client handles both paths through one table.
  */
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
-import { apiError, apiSuccess } from "@/lib/api-response";
+import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
+import { auditLog } from "@/lib/auth/audit";
+import { stopAiRun } from "@/lib/documents/ai-runs/stop";
 import { readAiRunForUser } from "@/lib/documents/ai-runs/store";
 import { AI_RUN_ERROR_CODES } from "@/lib/documents/ai-runs/types";
+import { annotate } from "@/lib/logging/context";
 
 export const dynamic = "force-dynamic";
 
@@ -42,5 +45,35 @@ export const GET = apiHandler(
       );
     }
     return response;
+  },
+);
+
+/**
+ * Stop a read (#1403). The same people who may queue one may stop it.
+ * Nothing more is written to the document; a run that had already ended
+ * answers `stopped: false`, so a second tap is harmless.
+ */
+export const DELETE = apiHandler(
+  async (request: Request, { params }: RouteParams) => {
+    const { user } = await requireRecordAuth("guardian", "documents");
+    const { id } = await params;
+    const outcome = await stopAiRun(user.id, id);
+    if (!outcome) {
+      return apiError("Run not found", 404, {
+        errorCode: AI_RUN_ERROR_CODES.notFound,
+      });
+    }
+    if (outcome.stopped) {
+      await auditLog("documents.inbound.readStop", {
+        userId: user.id,
+        ipAddress: getClientIp(request),
+        details: { runId: id },
+      });
+    }
+    annotate({
+      action: { name: "ai_runs.stop" },
+      meta: { stopped: outcome.stopped },
+    });
+    return apiSuccess(outcome);
   },
 );
