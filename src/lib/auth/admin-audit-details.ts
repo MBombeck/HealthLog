@@ -45,6 +45,9 @@ const NEUTRAL_KEYS: ReadonlySet<string> = new Set([
 /** Families whose field names alone would say something about the person. */
 const FIELD_NAMES_WITHHELD = ["cycle.", "mental-health."] as const;
 
+/** Families whose counts are the record's: how many seizures an entry holds. */
+const COUNTS_WITHHELD = ["seizures."] as const;
+
 function isReadable(action: string): boolean {
   return ADMIN_READABLE_ACTION_PREFIXES.some((p) => action.startsWith(p));
 }
@@ -52,7 +55,10 @@ function isReadable(action: string): boolean {
 function keeps(action: string, key: string, value: unknown): boolean {
   if (key === "id" || key.endsWith("Id")) return typeof value === "string";
   if (key === "count" || key.endsWith("Count")) {
-    return typeof value === "number";
+    return (
+      typeof value === "number" &&
+      !COUNTS_WITHHELD.some((p) => action.startsWith(p))
+    );
   }
   if (key === "fields") {
     return !FIELD_NAMES_WITHHELD.some((p) => action.startsWith(p));

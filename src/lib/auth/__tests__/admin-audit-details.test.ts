@@ -49,6 +49,20 @@ describe("adminAuditDetails", () => {
     ).toEqual({ dayLogId: "d1" });
   });
 
+  it("shows how many rows an action touched, never how many seizures", () => {
+    expect(shown("measurement.delete.bulk", { count: 4 })).toEqual({
+      count: 4,
+    });
+    expect(
+      shown("seizures.event.create", {
+        eventId: "e1",
+        count: 4,
+        rescueDoses: 1,
+      }),
+    ).toEqual({ eventId: "e1" });
+    expect(shown("seizures.settings.update", { clusterCount: 3 })).toBeNull();
+  });
+
   it("closes an action and a key nobody has named", () => {
     expect(shown("somethingNew.create", { finding: "x" })).toBeNull();
     expect(adminAuditDetails("labResult.update", "free text")).toBeNull();
