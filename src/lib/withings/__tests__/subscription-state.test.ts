@@ -150,15 +150,27 @@ function stateWithTransientCategory(nextRetryAt: string) {
   };
 }
 
+/** The one connection as the database would answer it, in this state. */
+function storeState(state?: unknown) {
+  vi.mocked(prisma.withingsConnection.findUnique).mockResolvedValue(
+    connection(state) as never,
+  );
+}
+
+/** The accounts whose stored retry time has passed. */
+function listDue(...userIds: string[]) {
+  vi.mocked(prisma.withingsConnection.findMany).mockResolvedValue(
+    userIds.map((userId) => ({ userId })) as never,
+  );
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(prisma.$transaction).mockImplementation(async (run) =>
     run(prisma as never),
   );
-  vi.mocked(prisma.withingsConnection.findUnique).mockResolvedValue(
-    connection() as never,
-  );
-  vi.mocked(prisma.withingsConnection.findMany).mockResolvedValue([] as never);
+  storeState();
+  listDue();
   vi.mocked(prisma.withingsConnection.update).mockResolvedValue({} as never);
   vi.mocked(subscribeWebhook).mockResolvedValue(undefined);
 });
@@ -268,12 +280,8 @@ describe("Withings webhook subscription durability", () => {
 
   it("the hourly retry selects only due connections and retries only their due transient category", async () => {
     const dueAt = new Date(NOW.getTime() - 1).toISOString();
-    vi.mocked(prisma.withingsConnection.findMany).mockResolvedValue([
-      { userId: "user-1" },
-    ] as never);
-    vi.mocked(prisma.withingsConnection.findUnique).mockResolvedValue(
-      connection(stateWithTransientCategory(dueAt)) as never,
-    );
+    listDue("user-1");
+    storeState(stateWithTransientCategory(dueAt));
 
     await retryDueWithingsWebhookSubscriptions(NOW);
 
@@ -301,12 +309,8 @@ describe("Withings webhook subscription durability", () => {
 
   it("does not retry successful or not-yet-due categories", async () => {
     const futureRetryAt = new Date(NOW.getTime() + 60_000).toISOString();
-    vi.mocked(prisma.withingsConnection.findMany).mockResolvedValue([
-      { userId: "user-1" },
-    ] as never);
-    vi.mocked(prisma.withingsConnection.findUnique).mockResolvedValue(
-      connection(stateWithTransientCategory(futureRetryAt)) as never,
-    );
+    listDue("user-1");
+    storeState(stateWithTransientCategory(futureRetryAt));
 
     await retryDueWithingsWebhookSubscriptions(NOW);
 
@@ -335,9 +339,7 @@ describe("Withings webhook subscription durability", () => {
           WITHINGS_NOTIFY_APPLIS.map((appli) => [String(appli), settled()]),
         ),
       };
-      vi.mocked(prisma.withingsConnection.findUnique).mockResolvedValue(
-        connection(allSuccess) as never,
-      );
+      storeState(allSuccess);
 
       await markWithingsLegacySubscription("user-1", 1, NOW);
 
@@ -348,12 +350,8 @@ describe("Withings webhook subscription durability", () => {
       expect(marked.webhookSubscriptionRetryAt?.toISOString()).toBe(
         NOW.toISOString(),
       );
-      vi.mocked(prisma.withingsConnection.findMany).mockResolvedValue([
-        { userId: "user-1" },
-      ] as never);
-      vi.mocked(prisma.withingsConnection.findUnique).mockResolvedValue(
-        connection(marked.webhookSubscriptionState) as never,
-      );
+      listDue("user-1");
+      storeState(marked.webhookSubscriptionState);
 
       await retryDueWithingsWebhookSubscriptions(NOW);
 
@@ -381,9 +379,7 @@ describe("Withings webhook subscription durability", () => {
           ]),
         ),
       };
-      vi.mocked(prisma.withingsConnection.findUnique).mockResolvedValue(
-        connection(reauth) as never,
-      );
+      storeState(reauth);
 
       await markWithingsLegacySubscription("user-1", 1, NOW);
       await markWithingsLegacySubscription("user-1", 99, NOW);
@@ -417,12 +413,8 @@ describe("Withings webhook subscription durability", () => {
           ]),
         ),
       };
-      vi.mocked(prisma.withingsConnection.findMany).mockResolvedValue([
-        { userId: "user-1" },
-      ] as never);
-      vi.mocked(prisma.withingsConnection.findUnique).mockResolvedValue(
-        connection(legacy) as never,
-      );
+      listDue("user-1");
+      storeState(legacy);
       vi.mocked(unsubscribeWebhook).mockRejectedValueOnce(
         new WithingsApiError({
           verb: "revoke",

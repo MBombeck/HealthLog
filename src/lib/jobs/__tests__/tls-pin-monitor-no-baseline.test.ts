@@ -4,6 +4,7 @@
  * six hours on a host that never sets it buries the ones that matter.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { PrismaClient } from "@/generated/prisma/client";
 
 const evt = vi.hoisted(() => ({
   addMeta: vi.fn(),
@@ -40,7 +41,7 @@ describe("tls-pin-monitor without a baseline", () => {
   it("warns on the first pass only and records the served pin on every pass", async () => {
     const run = await freshMonitor();
     for (let pass = 0; pass < 3; pass++) {
-      await expect(run({} as never)).resolves.toMatchObject({
+      await expect(run({} as PrismaClient)).resolves.toMatchObject({
         outcome: "skipped",
         servedPin: "served-pin",
       });

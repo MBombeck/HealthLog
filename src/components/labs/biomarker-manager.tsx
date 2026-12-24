@@ -1,5 +1,7 @@
 "use client";
 
+import type { ComponentProps } from "react";
+
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eye, EyeOff, FlaskConical, Merge, Pencil, Plus } from "lucide-react";
@@ -21,6 +23,7 @@ import { invalidateKeys, labDependentKeys, queryKeys } from "@/lib/query-keys";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 
 import { BiomarkerForm } from "./biomarker-form";
+import { BiomarkerUnits } from "./biomarker-units";
 import { BiomarkerMergeSheet } from "./biomarker-merge-sheet";
 import type { BiomarkerDto, BiomarkerListResponse } from "./types";
 import { useLabNumber } from "./use-lab-format";
@@ -275,13 +278,31 @@ export function BiomarkerManager() {
           />
         }
       >
-        <BiomarkerForm
-          existing={editing ?? undefined}
+        <MarkerSheetBody
+          editing={editing}
           footerSlot={formFooterEl}
           onSuccess={afterSave}
           onCancel={() => setFormOpen(false)}
         />
       </ResponsiveSheet>
+    </div>
+  );
+}
+
+/** The marker form, and for a marker being edited its units, which save on their own. */
+function MarkerSheetBody({
+  editing,
+  ...form
+}: { editing: BiomarkerDto | null } & Pick<
+  ComponentProps<typeof BiomarkerForm>,
+  "footerSlot" | "onSuccess" | "onCancel"
+>) {
+  return (
+    <div className="space-y-6">
+      <BiomarkerForm existing={editing ?? undefined} {...form} />
+      {editing ? (
+        <BiomarkerUnits key={editing.id} marker={editing} canEdit />
+      ) : null}
     </div>
   );
 }

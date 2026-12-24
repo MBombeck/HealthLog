@@ -109,6 +109,12 @@ describe("MEASURE_TYPE_MAP", () => {
     expect(MEASURE_TYPE_MAP[155]).toEqual({ type: "VASCULAR_AGE" });
   });
 
+  it("maps the Body Scan's body-water split and Nerve Response Score", () => {
+    expect(MEASURE_TYPE_MAP[168]).toEqual({ type: "EXTRACELLULAR_WATER" });
+    expect(MEASURE_TYPE_MAP[169]).toEqual({ type: "INTRACELLULAR_WATER" });
+    expect(MEASURE_TYPE_MAP[196]).toEqual({ type: "NERVE_RESPONSE_SCORE" });
+  });
+
   it("maps Withings meastype 170 (visceral fat) → VISCERAL_FAT", () => {
     expect(MEASURE_TYPE_MAP[170]).toEqual({ type: "VISCERAL_FAT" });
   });

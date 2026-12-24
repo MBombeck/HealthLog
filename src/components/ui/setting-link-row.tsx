@@ -8,7 +8,8 @@ import { cn } from "@/lib/utils";
 /**
  * A settings row that leads somewhere: the name, the current value when
  * there is one, and a chevron. The whole row is the link, so it carries no
- * button.
+ * button. Without `href` it leads to a page inside the same sheet: the name
+ * is a button and `onSelect` opens that page; the row looks the same.
  *
  * It lives beside `setting-row.tsx`, not in it: the value is a `RowValue`,
  * and that module also holds the date and time values with their pickers.
@@ -17,6 +18,7 @@ import { cn } from "@/lib/utils";
  */
 function SettingLinkRow({
   href,
+  onSelect,
   label,
   value,
   className,
@@ -24,26 +26,41 @@ function SettingLinkRow({
   ...props
 }: Omit<
   React.ComponentProps<typeof SettingRow>,
-  "trailing" | "labelFor" | "onClick"
+  "trailing" | "labelFor" | "onClick" | "onSelect"
 > & {
-  href: string;
+  /** Where the row leads; absent, `onSelect` opens a page in place. */
+  href?: string;
+  onSelect?: () => void;
   /** What the destination is set to, before the chevron. */
   value?: React.ReactNode;
   onClick?: React.MouseEventHandler<HTMLAnchorElement>;
 }) {
+  const action =
+    "after:absolute after:inset-0 after:content-[''] focus-visible:outline-none";
   return (
     <SettingRow
       data-slot="setting-link-row"
       {...props}
       label={
-        <Link
-          href={href}
-          onClick={onClick}
-          data-slot="setting-row-action"
-          className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
-        >
-          {label}
-        </Link>
+        href === undefined ? (
+          <button
+            type="button"
+            onClick={onSelect}
+            data-slot="setting-row-action"
+            className={cn(action, "text-left")}
+          >
+            {label}
+          </button>
+        ) : (
+          <Link
+            href={href}
+            onClick={onClick}
+            data-slot="setting-row-action"
+            className={action}
+          >
+            {label}
+          </Link>
+        )
       }
       trailing={<RowValue chevron>{value}</RowValue>}
       className={cn(

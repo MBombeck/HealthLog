@@ -20,6 +20,7 @@ import {
   type MetricCard,
 } from "./cards";
 import type { SummaryLookups } from "./lookups";
+import { pulseTileMeasure } from "@/lib/dashboard/pulse-tile";
 
 export interface SummarySleepInput {
   summary: ReturnType<typeof summarizeSleepNights>;
@@ -60,6 +61,31 @@ function bloodPressureCard(lookups: SummaryLookups): MetricCard | null {
     allTimeCount: bpAllTimeCount,
     lastSeenAt: bpLastSeenAt,
   });
+}
+
+/**
+ * The pulse card carries the statistic the web tile shows
+ * (`pulseTileMeasure`): the resting heart rate once the account has resting
+ * rows, else the pulse; `pulseMeasure` names which. Emitted whenever either
+ * has a reading or any history.
+ */
+function pulseCard(lookups: SummaryLookups): MetricCard | null {
+  const type = pulseTileMeasure(
+    lookups.metaForType("RESTING_HEART_RATE").allTimeCount,
+  );
+  const latest = lookups.latestOf(type);
+  const meta = lookups.metaForType(type);
+  if (!latest && meta.allTimeCount === 0) return null;
+  return {
+    ...plainCard("pulse", "pulse", {
+      latestValue: latest?.value ?? null,
+      spark: lookups.sparkOf(type),
+      updatedAt: latest?.at.toISOString() ?? meta.lastSeenAt,
+      allTimeCount: meta.allTimeCount,
+      lastSeenAt: meta.lastSeenAt,
+    }),
+    pulseMeasure: type,
+  };
 }
 
 /**
@@ -134,20 +160,20 @@ export function measurementCards(
   const bp = bloodPressureCard(lookups);
   if (bp) metrics.push(bp);
 
-  // Pulse and body fat: emitted whenever there is a latest reading or any
-  // history, so a tile doesn't disappear during a fortnight without a fresh
-  // reading and an account that never logged one gets no placeholder.
-  for (const [type, id, kind] of [
-    ["PULSE", "pulse", "pulse"],
-    ["BODY_FAT", "bodyFat", "bodyFat"],
-  ] as const) {
-    const latest = lookups.latestOf(type);
-    const meta = lookups.metaForType(type);
+  const pulse = pulseCard(lookups);
+  if (pulse) metrics.push(pulse);
+
+  // Body fat: emitted whenever there is a latest reading or any history, so
+  // a tile doesn't disappear during a fortnight without a fresh reading and
+  // an account that never logged one gets no placeholder.
+  {
+    const latest = lookups.latestOf("BODY_FAT");
+    const meta = lookups.metaForType("BODY_FAT");
     if (latest || meta.allTimeCount > 0) {
       metrics.push(
-        plainCard(id, kind, {
+        plainCard("bodyFat", "bodyFat", {
           latestValue: latest?.value ?? null,
-          spark: lookups.sparkOf(type),
+          spark: lookups.sparkOf("BODY_FAT"),
           updatedAt: latest?.at?.toISOString() ?? meta.lastSeenAt,
           allTimeCount: meta.allTimeCount,
           lastSeenAt: meta.lastSeenAt,

@@ -12,9 +12,9 @@ import { getValidToken, type WithingsValidToken } from "./sync";
 /**
  * Build the callback URL handed to Withings at `Notify.subscribe` time.
  *
- * v1.4.25 moved the shared secret from `?secret=…` (query
- * parameter, captured by every reverse-proxy access log) to a path
- * segment (`/api/withings/webhook/<secret>`). Withings has no
+ * The shared secret is a path segment (`/api/withings/webhook/<secret>`)
+ * and not a query parameter, which every reverse-proxy access log
+ * captures. Withings has no
  * mechanism for setting custom HTTP headers on outgoing notifications
  * and never signs the body, so the callback URL is the only
  * authenticity surface a subscriber controls — the path-segment form

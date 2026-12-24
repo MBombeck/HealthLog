@@ -38,7 +38,7 @@
  * Re-importing the same export, or a later one that overlaps it, writes
  * nothing twice: spot rows and stages are keyed by the record's UUID, day
  * totals and hourly means by their `stats:` id. A record whose value changed
- * since the last import is updated; a row the person deleted stays deleted.
+ * since the last import is updated; a reading the person deleted comes back.
  *
  * Privacy: the result carries counts only, per type and per app. No value,
  * no timestamp and nothing a person typed (notes, titles) leaves this module.
@@ -55,6 +55,7 @@ import { isModuleEnabled } from "@/lib/modules/gate";
 import { isCycleAvailableForUser } from "@/lib/cycle/gate";
 import {
   hcInt,
+  hcText,
   hcNumber,
   hcUuid,
   openHealthConnectDb,
@@ -74,14 +75,16 @@ import {
   isHeavierFlow,
   hcExternalId,
   hcHourlyPulseExternalId,
-  HC_RAW_PULSE_WINDOW_MS,
 } from "./mapper";
+import { loadRawSampleWindowMs } from "@/lib/measurements/dense-intraday-fold-setting";
 import {
   HealthConnectSink,
   roundPendingRow,
   type PendingRow,
+  type PendingWorkout,
   type RowOutcome,
 } from "./sink";
+import { keepNonOverlapping } from "./overlap";
 import {
   isKnownSleepStage,
   mapHealthConnectSleepStage,
@@ -121,6 +124,8 @@ export interface HealthConnectImportResult {
   workouts: {
     read: number;
     inserted: number;
+    /** Sessions whose title or note changed since the last import. */
+    updated: number;
     unchanged: number;
     overlapping: number;
   };
@@ -207,6 +212,7 @@ class ImportRun {
   private readonly workouts = {
     read: 0,
     inserted: 0,
+    updated: 0,
     unchanged: 0,
     overlapping: 0,
   };
@@ -240,7 +246,7 @@ class ImportRun {
     this.userId = options.userId;
     this.tz = options.userTimezone;
     this.now = options.now ?? new Date();
-    this.sink = new HealthConnectSink(this.prisma, this.userId);
+    this.sink = new HealthConnectSink(this.prisma, this.userId, "file-import");
   }
 
   async execute(): Promise<void> {
@@ -475,14 +481,14 @@ class ImportRun {
       return;
     }
     // The nightly fold folds this source's raw samples once their local day
-    // is over in full, 90 days back (`foldBoundary`). Splitting the export at
+    // is over in full, its window back (`foldBoundary`). Splitting the export at
     // the same instant keeps every day on one side: a day cut at
     // `now - 90 days` itself got an hourly mean of its first part here and
     // raw samples for the rest, and the fold then overwrote the boundary
     // hour's mean with the mean of the raw part alone.
     const cutoff = foldBoundary(
       this.now,
-      HC_RAW_PULSE_WINDOW_MS,
+      await loadRawSampleWindowMs(this.prisma),
       await this.sink.foldTimezone(),
     ).getTime();
     await this.importHourlyPulse(cutoff);
@@ -805,16 +811,14 @@ class ImportRun {
     ) {
       return;
     }
-    const sessions: Array<{
-      uuid: string;
-      app: number | null;
-      start: number;
-      end: number;
-      exerciseType: number | null;
-      origin: string | null;
-    }> = [];
+    // The session's own title and note, where the export has the columns.
+    const columns = this.hc.columns("exercise_session_record_table")!;
+    const text = ["title", "notes"].filter((c) => columns.has(c));
+    const sessions: Array<
+      Omit<PendingWorkout, "externalId"> & { app: number | null }
+    > = [];
     for await (const batch of this.hc.batches(
-      `SELECT uuid, app_info_id, start_time, end_time, exercise_type${HcDeviceLookup.column(this.hc, "exercise_session_record_table")} FROM exercise_session_record_table ORDER BY start_time`,
+      `SELECT uuid, app_info_id, start_time, end_time, exercise_type${text.map((c) => `, ${c}`).join("")}${HcDeviceLookup.column(this.hc, "exercise_session_record_table")} FROM exercise_session_record_table ORDER BY start_time`,
     )) {
       for (const row of batch) {
         const app = hcInt(row.app_info_id);
@@ -834,6 +838,8 @@ class ImportRun {
           end,
           exerciseType: hcInt(row.exercise_type),
           origin: this.origin(app, row.device_info_id),
+          ...(text.includes("title") ? { title: hcText(row.title) } : {}),
+          ...(text.includes("notes") ? { notes: hcText(row.notes) } : {}),
         });
       }
     }
@@ -848,8 +854,10 @@ class ImportRun {
         "platform",
       );
       const created = outcomes.filter((o) => o.status === "inserted").length;
+      const updated = outcomes.filter((o) => o.status === "updated").length;
       this.workouts.inserted += created;
-      this.workouts.unchanged += chunk.length - created;
+      this.workouts.updated += updated;
+      this.workouts.unchanged += chunk.length - created - updated;
       this.rowsUpserted += created;
       for (const s of chunk) {
         this.widen(new Date(s.start));
@@ -1278,23 +1286,4 @@ class NaturalKeyCollapse {
     for (const { row } of this.pending.values()) await this.sink.push(row);
     this.pending.clear();
   }
-}
-
-/**
- * Of sessions that overlap in time, keep the one from the better-ranked app
- * (ties: the earlier start). Sessions that overlap nothing are all kept.
- */
-export function keepNonOverlapping<T extends { start: number; end: number }>(
-  sessions: readonly T[],
-  rank: (s: T) => number,
-): T[] {
-  const ordered = [...sessions].sort(
-    (a, b) => rank(a) - rank(b) || a.start - b.start,
-  );
-  const kept: T[] = [];
-  for (const s of ordered) {
-    if (kept.some((k) => s.start < k.end && k.start < s.end)) continue;
-    kept.push(s);
-  }
-  return kept.sort((a, b) => a.start - b.start);
 }

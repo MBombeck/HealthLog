@@ -9,10 +9,12 @@ import {
   errorVerdict,
   reconcileExternalMeasurement,
   reconcileExternalMeasurements,
-  type ExternalMeasurementWrite,
-  type MeasurementReconciliationOptions,
-  type MeasurementReconciliationVerdict,
 } from "@/lib/measurements/reconcile-external-measurement";
+import type {
+  ExternalMeasurementWrite,
+  MeasurementReconciliationOptions,
+  MeasurementReconciliationVerdict,
+} from "@/lib/measurements/reconcile-contract";
 
 /** Entries one chunk transaction settles; the account's lock is held per chunk. */
 export const RECONCILE_CHUNK_SIZE = 200;

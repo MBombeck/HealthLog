@@ -157,6 +157,26 @@ describe("buildScoreRingsBlock() — selection + module gating", () => {
     );
     expect(rings).toEqual([]);
   });
+
+  it("hands an app built before the start page's row at most three rings it knows", async () => {
+    computeDerivedMetric.mockResolvedValue({
+      status: "ok",
+      value: { score: 70, band: "yellow" },
+    });
+    const rings = await buildScoreRingsBlock(
+      fakePrisma,
+      "user-1",
+      ["CYCLE", "MED_COMPLIANCE", "READINESS", "SLEEP_SCORE", "RECOVERY_SCORE"],
+      moduleMap(),
+      NOW,
+      medsToday(2, 2),
+    );
+    expect(rings.map((r) => r.id)).toEqual([
+      "MED_COMPLIANCE",
+      "READINESS",
+      "SLEEP_SCORE",
+    ]);
+  });
 });
 
 describe("buildScoreRingsBlock() — derived rings", () => {

@@ -27,7 +27,7 @@ const SRC = join(process.cwd(), "src");
  * not hide a site.
  */
 const WRITE_RE =
-  /\.\s*measurement\s*\.\s*(?:create|createMany|createManyAndReturn|upsert|update|updateMany|delete|deleteMany)\s*\(/g;
+  /\.\s*measurement\s*\.\s*(?:create|createMany|createManyAndReturn|upsert|update|updateMany|delete|deleteMany)\s*\(|\b(?:deleteSamples|tombstoneSamples)\s*\(/g;
 
 /** Runs `afterMeasurementMutation` on the rows it wrote. */
 const TAIL = "runs afterMeasurementMutation";
@@ -56,6 +56,12 @@ const WRITE_SITES: Record<string, string> = {
   "lib/import/json/measurements.ts": TAIL_VIA("lib/import/json/run.ts"),
   "app/api/measurements/[id]/route.ts": TAIL,
   "app/api/measurements/bulk-delete/route.ts": TAIL,
+  "lib/measurements/delete-matching.ts": TAIL_VIA(
+    "app/api/measurements/delete-matching/route.ts",
+  ),
+  "lib/sync-exclusions/service.ts": TAIL_VIA(
+    "app/api/integrations/sync-exclusions/route.ts",
+  ),
   "app/api/measurements/by-external-ids/route.ts": TAIL,
   "app/api/measurements/restore/route.ts": TAIL,
   "lib/measurements/batch-ingest/write-measurements.ts": TAIL_VIA(
@@ -65,6 +71,7 @@ const WRITE_SITES: Record<string, string> = {
   "lib/mental-health/score-projection.ts": TAIL,
   "lib/insights/score-row.ts": TAIL,
   "lib/mcp/writes.ts": TAIL,
+  "lib/sleep/rating.ts": TAIL_VIA("app/api/sleep/rating/route.ts"),
   "lib/measurements/create-from-telegram.ts": TAIL,
   "lib/whoop/sync-body.ts": TAIL,
   "lib/whoop/webhook-handler.ts": TAIL,
@@ -78,6 +85,9 @@ const WRITE_SITES: Record<string, string> = {
   // Integration syncs: each collects the (type, day) pairs it touched and
   // runs the provider write step over them.
   "lib/google-health/sync-core.ts": PROVIDER_TAIL,
+  // Garmin's readings through the day: set-based insert, then the provider
+  // write step over the days it reached.
+  "lib/garmin/intraday.ts": PROVIDER_TAIL,
   "lib/nightscout/sync.ts": PROVIDER_TAIL,
   "lib/withings/sync.ts": PROVIDER_TAIL,
   "lib/oura/sync-heart-rate.ts":
@@ -108,8 +118,6 @@ const WRITE_SITES: Record<string, string> = {
   // change, so re-warming would only re-bill the same text.
   "lib/measurements/consolidate-daily-mean.ts":
     "value-preserving consolidation; refolds the touched days",
-  "lib/measurements/consolidate-legacy-steps.ts":
-    "value-preserving consolidation; refolds the touched days",
   "lib/measurements/drain-per-sample-cumulative.ts":
     "value-preserving consolidation; refolds the touched days",
   "lib/measurements/dense-intraday-hourly-rebuild.ts":
@@ -133,6 +141,10 @@ const WRITE_SITES: Record<string, string> = {
     "hard-deletes compaction tombstones, rows already soft-deleted and read nowhere",
   "lib/jobs/measurement-fold-repair.ts":
     "corrects the value of a folded stats: mean in place, takes the window's live samples into it, and refolds the DAY rollup of a touched daily mean itself; no instant or type changes",
+  // The folds' sample writes (#2224); a call of one counts as a write in the
+  // caller too, so each pass stays listed with its own reason.
+  "lib/measurements/fold-sample-writes.ts":
+    "deletes or tombstones the samples a consolidation pass has just folded, inside its transaction; the pass refolds the touched days",
   "lib/measurements/fold-constituents.ts":
     "soft-deletes the samples a fold or the fold repair has just taken into a recomputed stats: mean, which accounts for them from then on",
 };

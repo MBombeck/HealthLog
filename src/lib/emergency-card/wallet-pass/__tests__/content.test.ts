@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { locales } from "@/lib/i18n/config";
 
-import { buildPassContent, firstPhoneNumber, FOOTER_MAX } from "../content";
+import {
+  buildPassContent,
+  contactValue,
+  firstPhoneNumber,
+  fitList,
+  FOOTER_MAX,
+} from "../content";
 import { buildPassFiles, WALLET_PASS_LOCALES } from "../bundle";
 import { WALLET_MANIFEST_RULES } from "../manifest-rules";
 import {
@@ -482,5 +488,167 @@ describe("pass.strings", () => {
         expect(chars(alt), `${locale}: ${alt}`).toBeLessThanOrEqual(30);
       }
     }
+  });
+});
+
+describe("pass.json without the QR code", () => {
+  const NO_CODE = { ...SAMPLE_INPUT, qrCode: false };
+
+  it("matches the golden pass for a full card without the code", async () => {
+    const { passJson } = buildPassContent(NO_CODE);
+    await expect(JSON.stringify(passJson, null, 2)).toMatchFileSnapshot(
+      `${GOLDEN}/pass-full-no-code.json`,
+    );
+  });
+
+  it("carries a barcode only when asked for one", () => {
+    expect(buildPassContent(SAMPLE_INPUT).passJson.barcodes).toEqual([
+      {
+        format: "PKBarcodeFormatQR",
+        message: SAMPLE_INPUT.linkUrl,
+        messageEncoding: "iso-8859-1",
+        altText: "Scan to open the full card",
+      },
+    ]);
+    const { passJson, strings } = buildPassContent(NO_CODE);
+    expect(passJson.barcodes).toBeUndefined();
+    // The link is nowhere in the pass, not even in a table.
+    const all = JSON.stringify({ passJson, strings });
+    expect(all).not.toContain("/e/hlm_");
+    // The back does not promise a code that is not there.
+    const note = passJson.posterGeneric.backFields.find(
+      (f) => f.key === "m_note",
+    );
+    expect(note?.value).toBe("Entered by its owner, not a medical document.");
+  });
+
+  it("shows allergies, medications and the contact on the front", () => {
+    const { passJson } = buildPassContent(NO_CODE);
+    const poster = passJson.posterGeneric;
+    expect(poster.primaryFields).toEqual([
+      { key: "name", label: "Name", value: "Alex Example" },
+      { key: "pregnancy", label: "Pregnancy", value: "Week 23+4" },
+      {
+        key: "medications",
+        label: "Medications",
+        value: "Insulin glargine +1",
+      },
+      { key: "contact", label: "Emergency contact", value: "+49 170 0000000" },
+    ]);
+    expect(poster.footerFields).toEqual([
+      { key: "alert", value: "Severe allergy: Penicillin" },
+    ]);
+    const g = passJson.generic;
+    expect(g.primaryFields.map((f) => f.key)).toEqual(["name"]);
+    expect(g.secondaryFields.map((f) => f.key)).toEqual([
+      "allergy",
+      "blood",
+      "pregnancy",
+    ]);
+    expect(g.auxiliaryFields).toEqual([
+      {
+        key: "medications",
+        label: "Medications",
+        value: "Insulin glargine +1",
+      },
+      { key: "contact", label: "Emergency contact", value: "+49 170 0000000" },
+    ]);
+    // The call button stays: it is not the code.
+    expect(passJson.featuredActions).toEqual([
+      { identifier: "ice", type: "call", url: "tel:+491700000000" },
+    ]);
+  });
+
+  it("shows only what the card was asked for", () => {
+    const { passJson } = buildPassContent({ ...MINIMAL_INPUT, qrCode: false });
+    const keys = allFields(passJson).map((f) => f.key);
+    expect(keys).not.toContain("medications");
+    expect(keys).not.toContain("contact");
+    expect(passJson.posterGeneric.primaryFields.map((f) => f.key)).toEqual([
+      "blood",
+    ]);
+  });
+
+  it("a withdrawn pass stays the withdrawn version", () => {
+    const { passJson } = buildPassContent({
+      ...NO_CODE,
+      voidedOnDay: "2026-12-01",
+    });
+    expect(passJson.voided).toBe(true);
+    const keys = allFields(passJson).map((f) => f.key);
+    expect(keys).not.toContain("medications");
+    expect(keys).not.toContain("contact");
+  });
+
+  it("keeps the front inside the limits of a pass without a code", () => {
+    const { passJson } = buildPassContent(NO_CODE);
+    const extra = { key: "extra", value: "x" };
+    expect(() =>
+      assertWalletPassJson({
+        ...passJson,
+        posterGeneric: {
+          ...passJson.posterGeneric,
+          primaryFields: [...passJson.posterGeneric.primaryFields, extra],
+        },
+      }),
+    ).toThrow(/primaryFields/);
+    // Four primary fields are a pass without a code only.
+    const withCode = buildPassContent(SAMPLE_INPUT).passJson;
+    expect(() =>
+      assertWalletPassJson({
+        ...withCode,
+        posterGeneric: passJson.posterGeneric,
+      }),
+    ).toThrow(/beside a QR code/);
+    for (const locale of locales) {
+      const built = buildPassContent({ ...NO_CODE, locale }).passJson;
+      const g = built.generic;
+      const front = [
+        ...built.posterGeneric.primaryFields,
+        ...g.secondaryFields,
+        ...g.auxiliaryFields,
+      ];
+      for (const f of front) {
+        expect(
+          chars(f.label ?? ""),
+          `${locale}: ${f.label}`,
+        ).toBeLessThanOrEqual(18);
+        expect(chars(f.value), `${locale}: ${f.value}`).toBeLessThanOrEqual(28);
+      }
+    }
+  });
+});
+
+describe("fitting free text on the front", () => {
+  it("keeps whole medication names, counts the rest, never cuts a name bare", () => {
+    expect(fitList(["Metformin", "Ramipril"], 22)).toBe("Metformin, Ramipril");
+    expect(fitList(["Metformin", "Ramipril", "Atorvastatin"], 22)).toBe(
+      "Metformin, Ramipril +1",
+    );
+    expect(fitList(["Levothyroxine sodium", "Ramipril"], 23)).toBe(
+      "Levothyroxine sodium +1",
+    );
+    // One name longer than the room: cut, and the cut is marked.
+    const long = fitList(["Acetylsalicylic acid extended release"], 22);
+    expect(long).toBe("Acetylsalicylic acid …");
+    expect([...long].length).toBeLessThanOrEqual(22);
+    const longPlus = fitList(
+      ["Acetylsalicylic acid extended release", "Ramipril"],
+      22,
+    );
+    expect(longPlus.endsWith("… +1")).toBe(true);
+    expect([...longPlus].length).toBeLessThanOrEqual(22);
+    expect(fitList([" ", ""], 22)).toBe("");
+  });
+
+  it("keeps the contact's line, or its number when the line is too long", () => {
+    expect(contactValue("Sam +49 170 0000000", 26)).toBe("Sam +49 170 0000000");
+    expect(
+      contactValue("Sam Example (partner) +49 170 0000000\nRiver", 26),
+    ).toBe("+49 170 0000000");
+    expect(contactValue("\n  \nSomeone with no number at all here", 26)).toBe(
+      "Someone with no number at…",
+    );
+    expect(contactValue(" \n ", 26)).toBeNull();
   });
 });

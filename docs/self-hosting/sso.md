@@ -103,11 +103,21 @@ Client registration essentials only; the IdP's own docs cover the rest.
   login is a delegated factor (whatever the IdP checked, this app did
   not see it), so an SSO session always has to confirm a native factor
   (or the password path) when it hits one of those gates.
-- **Accounts with native 2FA keep it.** If the account has a confirmed
-  TOTP secret or a registered security key, an OIDC login does not
-  complete on its own: after the IdP round-trip the user lands in the
-  same second-factor step password login uses. SSO never downgrades an
-  account's own MFA.
+- **Accounts with native 2FA keep it.** An account with its own
+  authenticator app or security key is asked for it after every SSO
+  sign-in, because HealthLog cannot see what your identity provider
+  checked. The first time that happens, HealthLog asks once whether your
+  provider already asks for a second step; answering yes, right after you
+  confirmed your factor, stops the extra prompt at SSO sign-in in the
+  browser (the apps still ask for it), and you can turn it back on under
+  Settings > Security. Your factor stays
+  enrolled either way: password sign-ins and sensitive actions such as
+  exports, deleting the account or managing profiles still ask for it,
+  and the choice is not offered while an admin requires a second factor
+  for the account. While such a policy applies, SSO sign-ins ask for the
+  factor again, whatever the account chose. SSO never downgrades an
+  account's own MFA by itself: HealthLog does not read the provider's
+  `amr` or `acr` claims, and each change of the choice is audited.
 - **MFA belongs at the IdP.** For SSO-provisioned accounts, enforce
   MFA in the IdP's policy engine; that is the point of delegating
   authentication. HealthLog-side 2FA remains available on top for the

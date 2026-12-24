@@ -140,6 +140,7 @@ async function mintPass(userId: string) {
       contentHash: "0".repeat(64),
       contentChangedAt: new Date(),
       consentTextVersion: "1",
+      qrCode: true,
     }),
   );
   return { token, ...ids };

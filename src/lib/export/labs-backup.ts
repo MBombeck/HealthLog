@@ -14,6 +14,7 @@ import {
   encryptContextToBytes,
 } from "@/lib/labs/biomarker-store";
 import { decryptNoteFromBytes, encryptNoteToBytes } from "@/lib/labs/store";
+import { normaliseLabUnit, sameLabUnit } from "@/lib/labs/unit-normalise";
 import { foldForMatch } from "@/lib/i18n/fold-for-match";
 import { annotate, getEvent } from "@/lib/logging/context";
 import { UNREADABLE_EXPORT_MARKER } from "@/lib/export/unreadable-marker";
@@ -118,8 +119,21 @@ export interface BiomarkerBackupEntry {
    * each came from. Absent on files written before them.
    */
   aliases?: BiomarkerAliasBackupEntry[];
+  /**
+   * The further units the marker takes readings in, each with the
+   * factor the person set. Absent on files written before them.
+   */
+  units?: BiomarkerUnitBackupEntry[];
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface BiomarkerUnitBackupEntry {
+  /** Present in canonical DR payloads. */
+  id?: string;
+  unit: string;
+  factor: number;
+  createdAt?: string;
 }
 
 export interface BiomarkerAliasBackupEntry {
@@ -165,6 +179,7 @@ export async function buildLabsBackupSlice(
     | "labResult"
     | "biomarker"
     | "biomarkerAlias"
+    | "biomarkerUnit"
     | "biomarkerMerge"
     | "labResultImportKey"
   >,
@@ -180,6 +195,7 @@ export async function buildLabsBackupSlice(
     labResultRows,
     biomarkerRows,
     biomarkerAliasRows,
+    biomarkerUnitRows,
     biomarkerMergeRows,
     labResultImportKeys,
   ] = await Promise.all([
@@ -200,6 +216,17 @@ export async function buildLabsBackupSlice(
         biomarkerId: true,
         name: true,
         source: true,
+        createdAt: true,
+      },
+    }),
+    prisma.biomarkerUnit.findMany({
+      where: { userId },
+      orderBy: [{ biomarkerId: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+      select: {
+        id: true,
+        biomarkerId: true,
+        unit: true,
+        factor: true,
         createdAt: true,
       },
     }),
@@ -265,6 +292,19 @@ export async function buildLabsBackupSlice(
     aliasesByMarker.set(alias.biomarkerId, list);
   }
 
+  const unitsByMarker = new Map<string, BiomarkerUnitBackupEntry[]>();
+  for (const row of biomarkerUnitRows) {
+    const list = unitsByMarker.get(row.biomarkerId) ?? [];
+    list.push({
+      unit: row.unit,
+      factor: row.factor,
+      ...(disasterRecovery
+        ? { id: row.id, createdAt: row.createdAt.toISOString() }
+        : {}),
+    });
+    unitsByMarker.set(row.biomarkerId, list);
+  }
+
   const biomarkerMerges: BiomarkerMergeBackupEntry[] = biomarkerMergeRows.map(
     (m) => ({
       ...(disasterRecovery
@@ -310,6 +350,7 @@ export async function buildLabsBackupSlice(
         }),
     analyteKey: b.analyteKey,
     aliases: aliasesByMarker.get(b.id) ?? [],
+    units: unitsByMarker.get(b.id) ?? [],
   }));
 
   return { labResults, biomarkers, biomarkerMerges, labResultImportKeys };
@@ -493,6 +534,36 @@ export async function restoreLabMarkers(ctx: RestoreContext): Promise<void> {
         // it twice keeps the first.
         skipDuplicates: true,
       });
+    }
+    // The further units, keyed the way the conversion matches them. A unit
+    // that is the marker's own, or a second spelling of one already taken,
+    // converts nothing and is left out.
+    const seenUnits = new Set<string>();
+    const unitRows = (biomarker.units ?? []).flatMap((entry) => {
+      const unit = entry.unit.trim().slice(0, 32);
+      const unitNormalised = normaliseLabUnit(unit).slice(0, 64);
+      if (
+        unit === "" ||
+        sameLabUnit(unit, biomarker.unit) ||
+        seenUnits.has(unitNormalised)
+      ) {
+        return [];
+      }
+      seenUnits.add(unitNormalised);
+      return [
+        {
+          ...(entry.id ? { id: entry.id } : {}),
+          userId: ownerId,
+          biomarkerId: created.id,
+          unit,
+          unitNormalised,
+          factor: entry.factor,
+          ...(entry.createdAt ? { createdAt: new Date(entry.createdAt) } : {}),
+        },
+      ];
+    });
+    if (unitRows.length > 0) {
+      await tx.biomarkerUnit.createMany({ data: unitRows });
     }
   }
   await restoreBiomarkerMerges(ctx);

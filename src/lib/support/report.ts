@@ -53,6 +53,12 @@ import { getProcessType, shouldRunWorker } from "@/lib/process-type";
 import { offlineGeoReady } from "@/lib/geo";
 import { configuredNotificationPrivateOrigins } from "@/lib/notifications/egress-policy";
 import { isEmailConfigured } from "@/lib/notifications/senders/email-config";
+import {
+  sendOnlyLine,
+  collectNotificationFacts,
+  SUPPORT_REPORT_NOTIFICATION_DAYS,
+  type NotificationFacts,
+} from "./report-notifications";
 import { loadConnectionHealth } from "@/lib/integrations/connection-health-load";
 import { CONNECTION_KEYS } from "@/lib/integrations/connection-health";
 import {
@@ -64,8 +70,6 @@ import { appBuildSha, appBuiltAt, appVersion } from "@/lib/build-info";
 
 /** Accounts whose connections the report reads; the rest are counted only. */
 export const SUPPORT_REPORT_ACCOUNT_CAP = 200;
-/** How far back the notification tallies reach. */
-export const SUPPORT_REPORT_NOTIFICATION_DAYS = 7;
 /** How many error actions the report lists. */
 export const SUPPORT_REPORT_TOP_ERRORS = 20;
 
@@ -142,13 +146,8 @@ export interface SupportReportFacts {
       lastStatus: number | null;
     }>;
   };
-  notifications: Array<{
-    channel: string;
-    ok: number;
-    error: number;
-    skipped: number;
-    topReasons: Array<[string, number]>;
-  }>;
+  notifications: NotificationFacts["notifications"];
+  telegramSendOnly: NotificationFacts["telegramSendOnly"];
   backups: {
     newestLocalAt: string | null;
     localCopies: number;
@@ -541,51 +540,7 @@ export async function collectSupportReportFacts(
     levelCounts.set(level, (levelCounts.get(level) ?? 0) + 1);
   }
 
-  const since = new Date(
-    now.getTime() - SUPPORT_REPORT_NOTIFICATION_DAYS * 24 * 60 * 60 * 1000,
-  );
-  const [attemptCounts, reasonCounts] = await Promise.all([
-    prisma.pushAttempt.groupBy({
-      by: ["channel", "result"],
-      where: { createdAt: { gte: since } },
-      _count: { _all: true },
-    }),
-    prisma.pushAttempt.groupBy({
-      by: ["channel", "reason"],
-      where: { createdAt: { gte: since }, result: { not: "ok" } },
-      _count: { _all: true },
-    }),
-  ]);
-  const channels = new Map<
-    string,
-    SupportReportFacts["notifications"][number]
-  >();
-  const channelOf = (channel: string) => {
-    const c = channels.get(channel) ?? {
-      channel,
-      ok: 0,
-      error: 0,
-      skipped: 0,
-      topReasons: [],
-    };
-    channels.set(channel, c);
-    return c;
-  };
-  for (const row of attemptCounts) {
-    const c = channelOf(row.channel);
-    if (row.result === "ok") c.ok += row._count._all;
-    else if (row.result === "error") c.error += row._count._all;
-    else c.skipped += row._count._all;
-  }
-  for (const row of reasonCounts) {
-    channelOf(row.channel).topReasons.push([
-      supportLine(row.reason ?? "unspecified", 60),
-      row._count._all,
-    ]);
-  }
-  for (const c of channels.values()) {
-    c.topReasons = c.topReasons.sort((a, b) => b[1] - a[1]).slice(0, 3);
-  }
+  const notificationFacts = await collectNotificationFacts(now);
 
   const [
     localAggregate,
@@ -663,9 +618,7 @@ export async function collectSupportReportFacts(
         a.provider.localeCompare(b.provider),
       ),
     },
-    notifications: [...channels.values()].sort((a, b) =>
-      a.channel.localeCompare(b.channel),
-    ),
+    ...notificationFacts,
     backups: {
       newestLocalAt: iso(localAggregate._max.createdAt),
       localCopies,
@@ -842,6 +795,9 @@ export function renderSupportReport(facts: SupportReportFacts): string {
   }
 
   section(`Notifications (${SUPPORT_REPORT_NOTIFICATION_DAYS} days)`);
+  if (facts.telegramSendOnly.length > 0) {
+    row("Telegram send only (webhook unreachable)", sendOnlyLine(facts));
+  }
   if (facts.notifications.length === 0) {
     row("Delivery attempts", "none");
   } else {

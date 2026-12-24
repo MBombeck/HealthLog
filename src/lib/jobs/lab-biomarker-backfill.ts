@@ -29,17 +29,9 @@ import { prisma } from "@/lib/db";
 import { invalidateUserHealthScore } from "@/lib/cache/invalidate";
 import { getGlobalBoss } from "@/lib/jobs/boss-instance";
 import { integrationBackfillSourceOptions } from "@/lib/jobs/integration-backfill-admission";
+import { LAB_BIOMARKER_BACKFILL_QUEUE } from "@/lib/jobs/lab-biomarker-backfill-queue";
 import { matchAnalyteKey } from "@/lib/labs/analyte-match";
 import { annotate } from "@/lib/logging/context";
-
-export const LAB_BIOMARKER_BACKFILL_QUEUE = "lab-biomarker-backfill";
-
-/**
- * Serial concurrency — the per-user pass is a short burst of grouped writes;
- * concurrency-1 keeps it off the request pool, matching the other backfill
- * queues.
- */
-export const LAB_BIOMARKER_BACKFILL_CONCURRENCY = 1;
 
 export interface LabBiomarkerBackfillPayload {
   userId: string;

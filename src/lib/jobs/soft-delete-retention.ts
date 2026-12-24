@@ -105,6 +105,9 @@ const live = (table: string, column: string): LiveReferrer => ({
 export const SOFT_DELETE_RETENTION: Readonly<
   Record<string, SoftDeleteRetention>
 > = {
+  // A reading the person deleted (`deletedByPersonAt`) is kept past this
+  // horizon: its tombstone is what keeps every sync from writing it back
+  // (`measurement-tombstone-cleanup.ts`).
   Measurement: { kind: "sync-feed", days: TOMBSTONE_RETENTION_DAYS },
   MoodEntry: { kind: "sync-feed", days: TOMBSTONE_RETENTION_DAYS },
   MedicationIntakeEvent: { kind: "sync-feed", days: TOMBSTONE_RETENTION_DAYS },

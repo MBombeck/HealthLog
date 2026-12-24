@@ -21,6 +21,8 @@
  * card and the biomarker card compose the same stages themselves, because
  * each puts an empty-data gate between the cache read and the read-only path.
  */
+import { withoutExcludedData } from "@/lib/ai/model-exclusions";
+import { readModelExclusions } from "@/lib/ai/coach/history-reach-read";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { openerArchetypeHint } from "@/lib/ai/prompts/opener-archetype";
 import { statusSnapshotCharsForRecord } from "@/lib/ai/capabilities/usage";
@@ -315,8 +317,13 @@ export async function gateUnchangedInputs(
  */
 export async function sealStatusSnapshot(
   ctx: StatusCardContext,
-  snapshot: object,
+  built: object,
 ): Promise<{ snapshotJson: string; snapshotHash: string }> {
+  // Without what the person keeps from models (`model-exclusions.ts`): the
+  // overview carries every metric, a single card its neighbours.
+  const snapshot =
+    withoutExcludedData(built, await readModelExclusions(ctx.userId)).value ??
+    {};
   const shed = degradeStatusSnapshotToBudget(
     snapshot as unknown as Record<string, unknown>,
     { maxChars: await statusSnapshotCharsForRecord(ctx.userId) },

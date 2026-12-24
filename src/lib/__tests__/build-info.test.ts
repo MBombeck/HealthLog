@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { scanSourceMatches } from "@/__tests__/helpers/source-files";
+import {
+  readSource,
+  scanSourceMatches,
+} from "@/__tests__/helpers/source-files";
 
 vi.mock("@/lib/api-handler", () => ({
   apiHandler: <T extends (...args: unknown[]) => unknown>(fn: T) => fn,
@@ -62,15 +64,10 @@ describe("build provenance", () => {
     // vitest inlines nothing, so only the source can show that the build
     // replaces this read with the package.json version, the value the PWA
     // shell compares /api/version against.
-    const source = readFileSync(
-      join(process.cwd(), "src/lib/build-info.ts"),
-      "utf8",
-    );
-    expect(source).toMatch(
-      /: process\.env\.NEXT_PUBLIC_APP_VERSION\?\.trim\(\)/,
-    );
-    const config = readFileSync(join(process.cwd(), "next.config.ts"), "utf8");
-    expect(config).toMatch(/NEXT_PUBLIC_APP_VERSION: PKG_VERSION/);
+    const read = /: process\.env\.NEXT_PUBLIC_APP_VERSION\?\.trim\(\)/;
+    expect(readSource("src/lib/build-info.ts", read)).toMatch(read);
+    const inlined = /NEXT_PUBLIC_APP_VERSION: PKG_VERSION/;
+    expect(readSource("next.config.ts", inlined)).toMatch(inlined);
   });
 
   it("reads the provenance stamps in build-info.ts alone", () => {

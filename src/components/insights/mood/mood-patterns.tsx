@@ -88,10 +88,6 @@ export function MoodPatterns({ patterns }: { patterns: MoodPatternRow[] }) {
           weekday: weekdayKey ? t(weekdayKey) : "",
           tag: pattern.values.tagLabel ?? pattern.values.tagKey ?? "",
         }),
-        basedOn: t("insights.mood.patterns.basedOn", {
-          subject: pattern.sampleSize.subject,
-          comparison: pattern.sampleSize.comparison,
-        }),
       },
     ];
   });
@@ -101,9 +97,8 @@ export function MoodPatterns({ patterns }: { patterns: MoodPatternRow[] }) {
   return (
     <ul className="space-y-3" data-slot="mood-patterns">
       {rows.map((row) => (
-        <li key={row.id} data-pattern-id={row.id} className="space-y-1">
+        <li key={row.id} data-pattern-id={row.id}>
           <p className="text-sm">{row.sentence}</p>
-          <p className="text-muted-foreground text-xs">{row.basedOn}</p>
         </li>
       ))}
     </ul>

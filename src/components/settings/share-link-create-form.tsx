@@ -346,9 +346,6 @@ export function ShareLinkCreateForm({
               onValue={setExpiryDays}
               invalid={expiryDays < 1 || expiryDays > MAX_DAYS}
             />
-            <p className="text-muted-foreground text-xs">
-              {t("settings.sharing.expiryHint", { max: MAX_DAYS })}
-            </p>
           </div>
         </div>
 

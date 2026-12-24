@@ -44,7 +44,7 @@ import { dayKeyToTimestamp } from "@/components/charts/health-chart/series-math"
  *                       Renders a 3-line shimmer block matching the
  *                       filled-state row contract.
  *   - `"needs_data"`  — advisor returned `annotation = null`. Renders
- *                       the "Mehr Daten nötig" hint.
+ *                       nothing.
  *   - `"generated"`   — advisor returned a string. Renders the prose +
  *                       optional confidence chip.
  *
@@ -109,9 +109,9 @@ export function TrendCaptionCard({
 }
 
 interface TrendAnnotationProps {
-  /** The metric this annotation describes. Drives the empty-state copy. */
+  /** The metric this annotation describes. */
   metric: "bp" | "weight" | "mood";
-  /** AI-authored sentence. `null` renders the empty-state hint (legacy path). */
+  /** AI-authored sentence. `null` renders nothing. */
   annotation: string | null;
   /** Optional discrete confidence band. */
   confidence?: TrendAnnotationConfidenceBand;
@@ -128,12 +128,6 @@ const CONFIDENCE_LABEL_KEY: Record<TrendAnnotationConfidenceBand, string> = {
   high: "insights.trendAnnotation.confidenceHigh",
   moderate: "insights.trendAnnotation.confidenceModerate",
   low: "insights.trendAnnotation.confidenceLow",
-};
-
-const EMPTY_KEY: Record<TrendAnnotationProps["metric"], string> = {
-  bp: "insights.trendAnnotation.emptyBp",
-  weight: "insights.trendAnnotation.emptyWeight",
-  mood: "insights.trendAnnotation.emptyMood",
 };
 
 export function TrendAnnotation({
@@ -169,22 +163,8 @@ export function TrendAnnotation({
     );
   }
 
-  if (resolvedStatus === "needs_data" || !annotation) {
-    return (
-      <p
-        data-slot="trend-annotation-empty"
-        data-metric={metric}
-        // v1.4.28 — `line-clamp-3` on both states. The
-        // empty-state copy is short by construction but the row
-        // contract still pins the slot's height so the chart slot
-        // above stays aligned with the filled-state neighbour
-        // tiles. The empty caption never inflates the row.
-        className="text-muted-foreground line-clamp-3 text-xs italic"
-      >
-        {t(EMPTY_KEY[metric])}
-      </p>
-    );
-  }
+  // No annotation: no caption (`src/lib/data/shown.ts`).
+  if (resolvedStatus === "needs_data" || !annotation) return null;
 
   return (
     <TrendCaptionCard
@@ -221,8 +201,7 @@ interface MoodAnalyticsRow {
 }
 
 /**
- * Caption that prefers a deterministic, rule-based trend descriptor over
- * the static "Awaiting more data" hint.
+ * Caption with a deterministic, rule-based trend descriptor.
  *
  * Precedence (item J):
  *   1. `pending` → shimmer (advisor in flight) — handled by the parent,
@@ -233,24 +212,19 @@ interface MoodAnalyticsRow {
  *   3. NO advisor annotation but a computable series → this component
  *      shows the deterministic descriptor (direction + magnitude over the
  *      window) derived from the SAME series the mini-chart plots.
- *   4. series too sparse (< 2 points) → the real "not enough data yet"
- *      empty hint, keeping the `trend-annotation-empty` contract so the
- *      row reads honestly when there genuinely isn't a trend to describe.
+ *   4. series too sparse (< 2 points) → no caption at all.
  *
  * Tone is observational + neutral by construction (see
  * `trend-descriptor.ts`): direction + magnitude only, no value judgement.
  */
 export function TrendDescriptorCaption({
   metric,
-  emptyMetric,
   kind,
   types,
 }: {
   /** Stable slot id (`TrendChartConfig.metric`) — drives the descriptor
    *  config + the `data-metric` test hook. */
   metric: string;
-  /** Which empty-state copy to show when the series is too sparse. */
-  emptyMetric: TrendAnnotationProps["metric"];
   /** `mood` reads the categorical mood analytics; everything else reads
    *  the numeric measurement series for its primary type. */
   kind: "mood" | "numeric";
@@ -345,23 +319,9 @@ export function TrendDescriptorCaption({
     return computeTrendDescriptor(points, config);
   }, [points, isMood, metric, toDisplayDelta]);
 
-  // Tier 4 — genuinely too few points (also covers the in-flight window
-  // before the small series lands). Surface the real empty hint so the
-  // caption reads honestly when there is no trend to describe. The
-  // advisor-pending shimmer is the parent's job; this fallback path only
-  // mounts when the advisor produced no annotation, so a brief empty
-  // hint during the small series fetch is the right transient state.
-  if (!descriptor) {
-    return (
-      <p
-        data-slot="trend-annotation-empty"
-        data-metric={metric}
-        className="text-muted-foreground line-clamp-3 text-xs italic"
-      >
-        {t(EMPTY_KEY[emptyMetric])}
-      </p>
-    );
-  }
+  // Tier 4: too few points (or the small series still in flight). There
+  // is no trend to describe, so there is no caption.
+  if (!descriptor) return null;
 
   // Tier 3 — deterministic descriptor. Mood uses the categorical
   // "improved / declined / stable" copy; every numeric metric uses the

@@ -56,9 +56,6 @@ export const RESTORE_CLEARED_KEYS = [
   "medications",
   "intakeEvents",
   "moodEntries",
-  "notificationChannels",
-  "pushSubscriptions",
-  "telegramScheduledDeletions",
   "cycles",
   "cycleDayLogs",
   "cycleProfile",
@@ -71,6 +68,7 @@ export const RESTORE_CLEARED_KEYS = [
   "allergies",
   "familyHistory",
   "workouts",
+  "workoutTombstones",
   "documents",
   "documentConditionLinks",
   "extractedFacts",
@@ -105,6 +103,8 @@ export const RESTORE_CLEARED_KEYS = [
   "environmentContexts",
   "environmentTravelLocations",
   "dawarichDays",
+  "environmentHomes",
+  "environmentHomeDays",
   "ecgRecordings",
   "symptomDefinitions",
   "lifeEvents",
@@ -112,6 +112,9 @@ export const RESTORE_CLEARED_KEYS = [
   "seizureEvents",
   "imagingExams",
   "mealEntries",
+  "syncExclusions",
+  "screenTimeDays",
+  "documentFolderSources",
 ] as const;
 
 export type RestoreClearedKey = (typeof RESTORE_CLEARED_KEYS)[number];

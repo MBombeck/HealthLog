@@ -128,12 +128,13 @@ export async function answerTelegramCallbackQuery(
 }
 
 /**
- * Why Telegram refused a webhook, as a closed set of wire codes the client
- * names in its own language. Telegram's `description` is free text in varying
- * case and wording; it stays in the wide event and never reaches the client.
+ * Why Telegram refused a webhook, as a closed set of `apiErrors` codes: the
+ * send-only reason the admin status and the support report name, except an
+ * invalid token, which refuses the switch. Telegram's `description` is free
+ * text in varying case and wording; it stays in the wide event.
  * Checked in order, so a token refusal wins over anything its text mentions.
  */
-const WEBHOOK_REFUSAL_ERROR_CODES = [
+const WEBHOOK_REFUSAL_REASONS = [
   ["telegram.webhook.invalidToken", /^\s*(unauthori[sz]ed|not found)\b/i],
   [
     "telegram.webhook.portNotAllowed",
@@ -151,10 +152,10 @@ const WEBHOOK_REFUSAL_ERROR_CODES = [
 ] as const;
 
 /** Anything Telegram says that none of the patterns name. */
-const WEBHOOK_REFUSED_CODE = "telegram.webhook.registrationFailed";
+const WEBHOOK_REFUSED_REASON = "telegram.webhook.registrationFailed";
 
-type TelegramWebhookRefusal =
-  (typeof WEBHOOK_REFUSAL_ERROR_CODES)[number][0] | typeof WEBHOOK_REFUSED_CODE;
+export type TelegramWebhookRefusal =
+  (typeof WEBHOOK_REFUSAL_REASONS)[number][0] | typeof WEBHOOK_REFUSED_REASON;
 
 function classifyWebhookRefusal(
   description: string | undefined,
@@ -164,17 +165,19 @@ function classifyWebhookRefusal(
     return "telegram.webhook.invalidToken";
   }
   const text = description ?? "";
-  for (const [code, pattern] of WEBHOOK_REFUSAL_ERROR_CODES) {
+  for (const [code, pattern] of WEBHOOK_REFUSAL_REASONS) {
     if (pattern.test(text)) return code;
   }
-  return WEBHOOK_REFUSED_CODE;
+  return WEBHOOK_REFUSED_REASON;
 }
 
 export async function setTelegramWebhook(
   botToken: string,
   webhookUrl: string,
   secretToken?: string,
-): Promise<{ ok: true } | { ok: false; errorCode: TelegramWebhookRefusal }> {
+): Promise<
+  { ok: true } | { ok: false; reason: TelegramWebhookRefusal | null }
+> {
   const json = await telegramApiRequest(botToken, "setWebhook", {
     url: webhookUrl,
     ...(secretToken ? { secret_token: secretToken } : {}),
@@ -182,9 +185,12 @@ export async function setTelegramWebhook(
   });
   if (!json.ok) {
     getEvent()?.addWarning(`[telegram] setWebhook failed: ${json.description}`);
+    // No error code: Telegram did not answer (a timeout, a dropped
+    // connection, a proxy's page), which says nothing about the address.
+    if (json.error_code === undefined) return { ok: false, reason: null };
     return {
       ok: false,
-      errorCode: classifyWebhookRefusal(json.description, json.error_code),
+      reason: classifyWebhookRefusal(json.description, json.error_code),
     };
   }
   return { ok: true };
@@ -220,4 +226,16 @@ export async function deleteTelegramWebhook(
     return false;
   }
   return true;
+}
+
+/**
+ * Whether Telegram refuses this bot token outright: 401 for a token it does
+ * not know, 404 for one that is not shaped like a token. Any other answer,
+ * a network failure included, is not a verdict on the token.
+ */
+export async function isTelegramBotTokenRejected(
+  botToken: string,
+): Promise<boolean> {
+  const json = await telegramApiRequest(botToken, "getMe", {});
+  return !json.ok && (json.error_code === 401 || json.error_code === 404);
 }

@@ -154,8 +154,9 @@ account (or its records) before restoring into the second.
 ### What a restore does not touch
 
 API tokens, trusted devices, step-up elevations, known devices, clinician share
-links and account grants are not in any copy. A restore on this server leaves
-them as they are, so shared access carries on. The reasoning per model is in
+links and account grants are not in any copy. Neither are notification channels,
+their per-event choices and push subscriptions. A restore on this server leaves
+all of them as they are, so shared access and reminders carry on. The reasoning per model is in
 `src/lib/export/backup-plan.ts`.
 
 ## Off-host copies
