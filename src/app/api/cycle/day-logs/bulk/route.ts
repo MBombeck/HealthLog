@@ -30,6 +30,7 @@ import { markNotReplayable, withIdempotency } from "@/lib/idempotency";
 import { withIngestAdmission } from "@/lib/ingest/admission";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { requireCycleEnabled } from "@/lib/cycle/gate";
+import { isContentRefusal } from "@/lib/prisma-errors";
 import {
   cycleBulkSchema,
   MAX_CYCLE_BULK_ENTRIES,
@@ -154,6 +155,10 @@ async function postBulk(request: NextRequest): Promise<Response> {
   const results: EntryResult[] = [];
   const unstableShapes: UnstableExternalIdShape[] = [];
 
+  // Set once a write failed for a reason that is not the entry's: the rest of
+  // the batch would wait as long again, and is sent again with that entry.
+  let stopped = false;
+
   for (let i = 0; i < entries.length; i++) {
     const entry = entries[i];
 
@@ -174,6 +179,16 @@ async function postBulk(request: NextRequest): Promise<Response> {
         status: "skipped",
         reason: UNSTABLE_EXTERNAL_ID_REASON,
         externalId: entry.externalId,
+      });
+      continue;
+    }
+
+    if (stopped) {
+      results.push({
+        index: i,
+        status: "skipped",
+        reason: "upsert_failed",
+        ...(entry.externalId ? { externalId: entry.externalId } : {}),
       });
       continue;
     }
@@ -207,12 +222,9 @@ async function postBulk(request: NextRequest): Promise<Response> {
         typeof err === "object" && err !== null && "code" in err
           ? (err as { code?: unknown }).code
           : undefined;
-      const reason =
-        code === "P2002"
-          ? "constraint"
-          : code === "P2003"
-            ? "constraint"
-            : "upsert_failed";
+      const refused = isContentRefusal(err);
+      const reason = refused ? "constraint" : "upsert_failed";
+      stopped = !refused;
       annotate({
         action: { name: "cycle.bulk.entry-failed" },
         meta: {

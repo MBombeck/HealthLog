@@ -210,13 +210,36 @@ export async function writeAppleHealthAssessments(args: {
   const locale = user?.locale ?? "en";
 
   let inserted = 0;
+  let stopped = false;
   for (const { entry, verdict } of admitted) {
+    if (stopped) {
+      results.push({ index: entry.index, status: "failed" });
+      continue;
+    }
     if (known.has(entry.externalId)) {
       results.push({ index: entry.index, status: "duplicate" });
       continue;
     }
     known.add(entry.externalId);
-    const outcome = await writeOne(userId, locale, entry, verdict);
+    let outcome: "inserted" | "duplicate";
+    try {
+      outcome = await writeOne(userId, locale, entry, verdict);
+    } catch (err: unknown) {
+      // The batch's readings are stored by now, so the entry says what became
+      // of it instead of failing the request.
+      console.error("[measurements-batch] assessment write failed", err);
+      if (isContentRefusal(err)) {
+        results.push({
+          index: entry.index,
+          status: "skipped",
+          reason: UNWRITABLE_REASON,
+        });
+      } else {
+        stopped = true;
+        results.push({ index: entry.index, status: "failed" });
+      }
+      continue;
+    }
     results.push({ index: entry.index, status: outcome });
     if (outcome === "inserted") inserted += 1;
   }

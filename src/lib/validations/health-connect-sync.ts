@@ -648,6 +648,7 @@ export const HC_SKIP_REASONS = [
   "value_out_of_range",
   "time_invalid",
   "empty",
+  "unwritable",
   // The write failed on the server.
   "write_failed",
   "upsert_failed",

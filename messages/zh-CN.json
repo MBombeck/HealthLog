@@ -5912,6 +5912,7 @@
               "marker_unit_unset": "该指标存在无单位的数值，请先设置其单位",
               "text_too_long": "文本过长",
               "write_failed": "无法保存",
+              "unwritable": "无法保存",
               "over_limit": "超出归档上限",
               "bad_reference": "无法解析的文件引用",
               "member_too_large": "文件过大",

@@ -49,6 +49,8 @@ import {
   recordRangeRejections,
   type MeasurementRangeRejection,
 } from "@/lib/measurements/plausibility-gate";
+import { MeasurementReconciliationError } from "@/lib/measurements/reconcile-contract";
+import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
 import { noteRefusedValues } from "./refused-values";
 import type { PendingRow, PendingWorkout, RowOutcome } from "./pending";
 
@@ -85,6 +87,13 @@ export {
 /** One account's writer. Holds the fold zone once it was needed. */
 export class HealthConnectSink {
   private foldTz: string | undefined;
+  /**
+   * The first `write_failed`: a write that may land on the next try. The file
+   * import counts its rows and goes on. The phone takes every `skipped` as
+   * final, so the live sync fails the batch with it, and the phone sends the
+   * batch again.
+   */
+  failure: Error | undefined;
 
   constructor(
     private readonly prisma: PrismaClient,
@@ -507,6 +516,8 @@ export class HealthConnectSink {
     const outcomes: RowOutcome[] = new Array(days.length);
     const measuredAt = days.map((d) => canonicalDailyTimestamp(d.dayKey, tz));
     if (days.length === 0) return { outcomes, measuredAt };
+    // The live sync has failed already: the next total would wait as long.
+    if (this.failure && this.origin === "sync") throw this.failure;
     const ids = days.map((d) => hcDailyStatsExternalId(type, d.dayKey));
     const existing = new Map(
       (
@@ -564,6 +575,7 @@ export class HealthConnectSink {
       this.prisma,
       writes,
       { exactExternalMatch: "update", origin: this.origin },
+      { onChunkFailure: this.origin === "sync" ? "per-entry" : "fail" },
     );
     verdicts.forEach((verdict, at) => {
       const i = writeIndex[at]!;
@@ -579,11 +591,18 @@ export class HealthConnectSink {
         return;
       }
       if (verdict.status === "failed" || verdict.status === "rejected_range") {
-        const refused = verdict.status === "rejected_range";
         outcomes[i] = {
           status: "skipped",
-          reason: refused ? "out_of_range" : "write_failed",
+          reason:
+            verdict.status === "rejected_range"
+              ? "out_of_range"
+              : verdict.error.kind === "refused"
+                ? UNWRITABLE_REASON
+                : "write_failed",
         };
+        if (verdict.status === "failed" && verdict.error.kind !== "refused") {
+          this.failure ??= new MeasurementReconciliationError(verdict);
+        }
         return;
       }
       outcomes[i] = {

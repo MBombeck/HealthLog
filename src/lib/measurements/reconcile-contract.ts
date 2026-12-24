@@ -1,7 +1,8 @@
 /**
  * What a measurement reconciliation takes and answers: the external write,
  * the verdict per entry, the error a caller throws on a failed one, and the
- * options a source passes. The contract every sync and import writes
+ * options a source passes. The contract every sync and import type { WriteFailureKind } from "@/lib/prisma-errors";
+import writes
  * against; the reconciliation itself is `reconcile-external-measurement.ts`.
  */
 import type {
@@ -55,7 +56,12 @@ export type MeasurementReconciliationVerdict =
     }
   | {
       status: "failed";
-      error: { message: string; code?: string };
+      error: {
+        message: string;
+        code?: string;
+        /** `writeFailureKind`; absent for `other`. */
+        kind?: Exclude<WriteFailureKind, "other">;
+      };
     }
   | {
       /**

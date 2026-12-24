@@ -29,6 +29,7 @@ import {
 import { moodDateKey } from "@/lib/mood/date-key";
 import { levelAForWrite, type LevelAInput } from "@/lib/mood/level-a";
 import { persistMoodContext } from "@/lib/mood/context";
+import { isContentRefusal, UNWRITABLE_REASON } from "@/lib/prisma-errors";
 import { encryptNote } from "@/lib/crypto/note-cipher";
 import { invalidateUserMood } from "@/lib/cache/invalidate";
 import { recomputeMoodBucketsForEntry } from "@/lib/rollups/mood-rollups";
@@ -36,6 +37,7 @@ import {
   createTagLinks,
   droppedLinkKeysForWire,
   NO_DROPPED_LINK_KEYS,
+  RatedFactorOutOfRangeError,
   type DroppedLinkKeys,
   type RatedFactorInput,
 } from "@/lib/mood/tag-links";
@@ -466,9 +468,12 @@ async function ingestEntry(args: {
       });
       return;
     }
-    const reason =
-      err instanceof Error ? err.message.slice(0, 120) : "upsert_failed";
-    skip(tally, i, entry, reason);
+    if (err instanceof RatedFactorOutOfRangeError) {
+      skip(tally, i, entry, err.message.slice(0, 120));
+      return;
+    }
+    if (!isContentRefusal(err)) throw err;
+    skip(tally, i, entry, UNWRITABLE_REASON);
   }
 }
 
@@ -529,16 +534,23 @@ export async function ingestMoodBulk(input: {
   };
   const existing = await readExistingRows(userId, tz, entries);
 
-  for (let i = 0; i < entries.length; i++) {
-    await ingestEntry({
-      userId,
-      tz,
-      entry: entries[i],
-      index: i,
-      existing,
-      parseDimensions: input.parseDimensions,
-      tally,
-    });
+  // A failure that is not the entry's ends the batch: what landed is settled
+  // below, then the request fails, and the client sends the batch again.
+  let failure: { cause: unknown } | null = null;
+  for (let i = 0; i < entries.length && !failure; i++) {
+    try {
+      await ingestEntry({
+        userId,
+        tz,
+        entry: entries[i],
+        index: i,
+        existing,
+        parseDimensions: input.parseDimensions,
+        tally,
+      });
+    } catch (cause: unknown) {
+      failure = { cause };
+    }
   }
 
   await auditLog("mood.bulk.ingest", {
@@ -577,6 +589,8 @@ export async function ingestMoodBulk(input: {
   if (tally.inserted > 0 || tally.duplicates > 0) {
     await refreshTouchedRollups(userId, tz, entries, tally.results);
   }
+
+  if (failure) throw failure.cause;
 
   // The SyncMode checkpoint belongs to the push that moved the data, not to
   // the `/api/sync/state` handshake that reports it. This endpoint is one of
