@@ -109,6 +109,14 @@ async function withRefusedMeals<T>(
       IF (NEW.nutrients->>'protein')::float8 = 13 THEN
         RAISE EXCEPTION 'refused' USING ERRCODE = '${sqlstate}';
       END IF;
+      -- Every other write still holds the account's lock, also after one of
+      -- them was refused and undone.
+      IF NOT EXISTS (
+        SELECT 1 FROM pg_locks
+        WHERE locktype = 'advisory' AND pid = pg_backend_pid() AND granted
+      ) THEN
+        RAISE EXCEPTION 'lock lost' USING ERRCODE = '40001';
+      END IF;
       RETURN NEW;
     END $$`);
   await prisma.$executeRawUnsafe(`
@@ -396,7 +404,7 @@ describe("a meal that cannot be written", () => {
     expect(lower.status).toBe("updated");
   });
 
-  it("holds the account's lock to the end of the batch", async () => {
+  it("waits for the account's lock before it writes one by one", async () => {
     const { user, session } = await person();
     const other = prisma.$transaction(
       async (tx) => {
