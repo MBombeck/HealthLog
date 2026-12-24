@@ -5,10 +5,10 @@ running container. This is an **operator-only** maintenance path — there is no
 self-service reset route for users, and it bypasses the normal
 account-recovery flow. Admins do have an in-app alternative:
 `POST /api/admin/users/{id}/reset-password` (cookie-admin only) sets a new
-password and ends every way into the account. The CLI ends the same set and
-remains the path when no admin can log in. Use it only for an account you
-administer (for example, after a forgotten password on a single-user
-instance).
+password and ends every sign-in, token, connection and shared link of the
+account. The CLI ends the same set and remains the path when no admin can log
+in. Use it only for an account you administer (for example, after a forgotten
+password on a single-user instance).
 
 > **Operator-only.** The script writes directly to the `users` table and is
 > intended to be run by the host operator with database access. Treat the new
@@ -54,9 +54,13 @@ docker compose exec app node scripts/reset-password.mjs alice 'a-strong-passphra
 - The password is hashed with Argon2id using the same cost parameters as the
   application (`src/lib/auth/argon2-params.mjs`), so the stored hash is
   identical to one the app would mint.
-- Every credential the account holds ends in the same transaction, the same
-  list the in-app password change runs (see
+- Every sign-in, token, connection and shared link of the account ends in the
+  same transaction, the same list the in-app password change runs (see
   [Security recovery](security-recovery.md)).
+- Passkeys, second factors and a linked single sign-on identity stay. A
+  passkey signs in without the password, so after a reset because somebody
+  else knew it, have the person review their passkeys under Settings >
+  Security and remove any they do not recognise.
 - `DATABASE_URL` is read from the environment — the same variable the app uses,
   honouring any `sslmode=` in the connection string.
 

@@ -23,8 +23,15 @@ const state = vi.hoisted(() => ({
   reminders: null as unknown,
   factWhere: [] as unknown[],
   stamps: 0,
+  excluded: [] as string[],
 }));
 
+vi.mock("@/lib/ai/coach/history-reach-read", async () => {
+  const { modelExclusionsFor } = await import("@/lib/ai/model-exclusions");
+  return {
+    readModelExclusions: async () => modelExclusionsFor(state.excluded),
+  };
+});
 vi.mock("@/lib/ai/capabilities/egress", () => ({
   aiEgressRefusal: vi.fn(async () => state.egressRefusal),
 }));
@@ -38,7 +45,8 @@ vi.mock("@/lib/ai/capabilities/gate", () => ({
 vi.mock("@/lib/modules/gate", () => ({
   isModuleEnabled: vi.fn(async () => state.medicationsOn),
 }));
-vi.mock("../plan-progress", () => ({
+vi.mock("../plan-progress", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../plan-progress")>()),
   loadProgressContext: vi.fn(async () => ({})),
   computePlanProgress: vi.fn(
     async () => "weight plan since 2026-09-01: latest 7-day mean 78.4 kg.",
@@ -100,6 +108,7 @@ beforeEach(() => {
   state.reminders = null;
   state.factWhere = [];
   state.stamps = 0;
+  state.excluded = [];
   vi.clearAllMocks();
 });
 
@@ -178,6 +187,27 @@ describe("buildMemoryContextBlock", () => {
     expect(block?.text).toContain(
       "- WEIGHT: if after dinner, then a walk (target: 75 kg). Progress: weight plan since",
     );
+  });
+
+  it("leaves a plan on a measure kept from models out, words and progress", async () => {
+    const plan = (id: string, metric: string, action: string) => ({
+      id,
+      metric,
+      ifCueEncrypted: enc("after dinner"),
+      thenActionEncrypted: enc(action),
+      targetEncrypted: null,
+      createdAt: new Date(),
+    });
+    state.plans = [
+      plan("p1", "WEIGHT", "no snack"),
+      // Written as pulse, measured on the resting heart rate.
+      plan("p2", "PULSE", "breathe"),
+      plan("p3", "STEPS", "a walk"),
+    ];
+    state.excluded = ["weight", "resting_hr"];
+    const block = await buildMemoryContextBlock(ARGS);
+    expect(block?.planIds).toEqual(["p3"]);
+    expect(block?.text).not.toMatch(/WEIGHT|no snack|breathe/);
   });
 
   it("offers one waiting proposal without putting it in the block or marking it offered", async () => {
