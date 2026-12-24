@@ -523,3 +523,107 @@ describe("a stated range older than the daily summaries", () => {
     },
   );
 });
+
+describe("a module that is switched off", () => {
+  async function seedEverything(modules: Record<string, boolean>) {
+    const user = await makeUser("Europe/Berlin", {
+      gender: "FEMALE",
+      modulePreferencesJson: modules,
+    });
+    const at = (days: number) => new Date(Date.now() - days * 86_400_000);
+    const medication = await db().medication.create({
+      data: {
+        userId: user.id,
+        name: "Dailyx",
+        dose: "5 mg",
+        startsOn: at(20),
+        schedules: {
+          create: { windowStart: "08:00", windowEnd: "10:00" },
+        },
+      },
+    });
+    await db().medicationIntakeEvent.createMany({
+      data: [2, 3, 4].map((days) => ({
+        userId: user.id,
+        medicationId: medication.id,
+        scheduledFor: at(days),
+        takenAt: at(days),
+      })),
+    });
+    await db().measurement.createMany({
+      data: [
+        {
+          userId: user.id,
+          type: "BLOOD_GLUCOSE" as const,
+          value: 97,
+          unit: "mg/dL",
+          glucoseContext: "FASTING" as const,
+          measuredAt: at(2),
+        },
+        {
+          userId: user.id,
+          type: "BLOOD_PRESSURE_SYS" as const,
+          value: 133,
+          unit: "mmHg",
+          measuredAt: at(2),
+        },
+        {
+          userId: user.id,
+          type: "BLOOD_PRESSURE_DIA" as const,
+          value: 89,
+          unit: "mmHg",
+          measuredAt: at(2),
+        },
+      ],
+    });
+    await db().workout.create({
+      data: {
+        userId: user.id,
+        sportType: "running",
+        startedAt: at(2),
+        endedAt: new Date(at(2).getTime() + 1_800_000),
+        durationSec: 1800,
+      },
+    });
+    return user;
+  }
+
+  const ROWS = [
+    ["medications", "metric:compliance", /taken|Dailyx/],
+    ["medications", "domain:medication compliance", /taken|Dailyx/],
+    ["glucose", "metric:glucose", /97/],
+    ["glucose", "domain:glucose", /97/],
+    ["workouts", "metric:workouts", /running/i],
+    ["workouts", "domain:workouts & training", /running/i],
+  ] as const;
+
+  it.each(ROWS)("(%s) keeps %s back", async (module, id, figure) => {
+    const on = await seedEverything({ [module]: true });
+    expect((await fetchId(on.id, id)).text).toMatch(figure);
+
+    const off = await seedEverything({ [module]: false });
+    const hit = await fetchId(off.id, id);
+    expect(hit.text).toContain("not shared");
+    expect(hit.text).not.toMatch(figure);
+    expect(hit.metadata.present).toBe(false);
+  });
+
+  it("does not count its records in the inventory either", async () => {
+    const off = await seedEverything({ medications: false });
+    const { metrics } = await call<{
+      metrics: Array<{ tool: string; present: boolean; count?: number }>;
+    }>(off.id, "list_metrics");
+    const row = metrics.find((m) => m.tool === "get_medication_compliance");
+    expect(row?.present ?? false).toBe(false);
+    expect(row?.count).toBeUndefined();
+  });
+
+  it("names no general limit beside a blood pressure", async () => {
+    // 133/89 is graded against 140/90 in the app; the lower band of the
+    // reference table would call it raised here only.
+    const user = await seedEverything({});
+    const { text } = await fetchId(user.id, "metric:bp");
+    expect(text).toMatch(/systolic 133/);
+    expect(text).not.toContain("General adult reference");
+  });
+});

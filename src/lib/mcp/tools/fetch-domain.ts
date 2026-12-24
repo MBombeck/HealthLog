@@ -39,7 +39,8 @@ import {
 /**
  * The published band beside a metric's figures. BMI is left without one: its
  * adult cut-offs do not grade a child or a pregnancy, and this answer does not
- * know which it is speaking of.
+ * know which it is speaking of. So is blood pressure, a pair the reference
+ * table holds one side of, with an optimal band the app does not grade by.
  */
 async function bandFor(
   userId: string,
@@ -47,11 +48,7 @@ async function bandFor(
 ): Promise<string | null> {
   const types = COACH_SOURCE_MEASUREMENT_TYPES[source];
   const metric =
-    source === "bp"
-      ? ("BLOOD_PRESSURE" as const)
-      : types?.length === 1
-        ? TYPE_TO_REFERENCE_METRIC[types[0]]
-        : undefined;
+    types?.length === 1 ? TYPE_TO_REFERENCE_METRIC[types[0]] : undefined;
   if (!metric || metric === "BMI") return null;
   const user = await prisma.user.findUnique({
     where: { id: userId },
