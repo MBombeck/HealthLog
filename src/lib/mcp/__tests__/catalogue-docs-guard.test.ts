@@ -19,9 +19,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const disabled = new Set<string>();
 
-vi.mock("@/lib/modules/gate", () => ({
-  isModuleEnabled: vi.fn(async (_u: string, key: string) => !disabled.has(key)),
-}));
+// The map answers too: every tool result passes the exit that takes out what
+// the person keeps from models, and that exit reads it.
+vi.mock("@/lib/modules/gate", async () => {
+  const { MODULE_KEYS } = await import("@/lib/modules/registry");
+  return {
+    isModuleEnabled: vi.fn(
+      async (_u: string, key: string) => !disabled.has(key),
+    ),
+    resolveModuleMap: vi.fn(async () =>
+      Object.fromEntries(MODULE_KEYS.map((key) => [key, !disabled.has(key)])),
+    ),
+  };
+});
 // Every table answers empty, so an ungated tool runs to its end (or fails on
 // the empty answer) without leaving a rejected read behind.
 vi.mock("@/lib/db", () => {
