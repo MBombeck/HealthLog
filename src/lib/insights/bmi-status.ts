@@ -4,6 +4,7 @@ import {
   classifyBMI,
   whoWeightBandsApply,
 } from "@/lib/analytics/classifications";
+import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { pregnancyContextActive } from "@/lib/cycle/pregnancy-context";
 import { ageInYears } from "@/lib/tz/date-only";
 import { getNoKeyBmiStatusText } from "@/lib/insights/no-key-fallbacks";
@@ -67,16 +68,22 @@ export function prepareBmiStatusForUser(
   return prepareStatusCard(BMI_STATUS_CARD, userId, options);
 }
 
-/** Why a record has no BMI assessment: a pregnancy, or not an adult's. */
-function withheldBmiText(locale: string, pregnancy: boolean): string {
-  if (pregnancy) {
-    return locale === "de"
-      ? "Während der Schwangerschaft und der Zeit danach gibt es keine BMI-Einschätzung."
-      : "There is no BMI assessment during a pregnancy and the weeks after it.";
-  }
-  return locale === "de"
-    ? "Die BMI-Einschätzung nach WHO gilt nur für Erwachsene."
-    : "The WHO BMI assessment applies to adults only.";
+type NoBmiReason = "noHeight" | "pregnancy" | "notAdult" | "noDateOfBirth";
+
+/** Why a record has no BMI assessment, in the reader's language. */
+function noBmiAssessment(
+  locale: StatusCardContext["locale"],
+  reason: NoBmiReason,
+): ServedBuild<StatusTextResult> {
+  return {
+    phase: "served",
+    result: {
+      hasProvider: true,
+      text: getServerTranslator(locale).t(`serverText.bmiStatus.${reason}`),
+      cached: true,
+      updatedAt: null,
+    },
+  };
 }
 
 /** The BMI snapshot: the weight series scaled by the profile height. */
@@ -90,18 +97,7 @@ async function buildBmiSnapshot(
   });
 
   if (!user?.heightCm || user.heightCm <= 0) {
-    return {
-      phase: "served",
-      result: {
-        hasProvider: true,
-        text:
-          locale === "de"
-            ? "Für die BMI-Einschätzung fehlen aktuell Größenangaben im Profil."
-            : "BMI assessment currently requires height data in the profile.",
-        cached: true,
-        updatedAt: null,
-      },
-    };
+    return noBmiAssessment(locale, "noHeight");
   }
 
   // The card is a WHO band placement, so where the adult cut-offs do not
@@ -109,22 +105,22 @@ async function buildBmiSnapshot(
   // model call to write one: in a pregnancy or its postpartum weeks a band
   // frames a body that is supposed to change, and a child's record is not
   // described by them at all.
-  const pregnancy = await pregnancyContextActive(prisma, userId, userTz);
+  if (await pregnancyContextActive(prisma, userId, userTz)) {
+    return noBmiAssessment(locale, "pregnancy");
+  }
+  const ageYears = ageInYears(user.dateOfBirth, userTz);
   const adult = whoWeightBandsApply({
-    ageYears: ageInYears(user.dateOfBirth, userTz),
+    ageYears,
     managedProfile: user.managedProfileAt != null,
     pregnancy: false,
   });
-  if (pregnancy || !adult) {
-    return {
-      phase: "served",
-      result: {
-        hasProvider: true,
-        text: withheldBmiText(locale, pregnancy),
-        cached: true,
-        updatedAt: null,
-      },
-    };
+  if (!adult) {
+    // A managed record without a date of birth may be a child's or not; what
+    // is missing is the date, so the sentence asks for that.
+    return noBmiAssessment(
+      locale,
+      ageYears == null ? "noDateOfBirth" : "notAdult",
+    );
   }
 
   // v1.18.11 — input gate for this slow-moving metric. The snapshot

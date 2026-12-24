@@ -69,6 +69,14 @@ describe("recordHeightCm", () => {
 describe("withoutRestatedRows", () => {
   it("drops the stored BMI series beside the report's own BMI", () => {
     const map = { WEIGHT: 1, BODY_MASS_INDEX: 2, RECOVERY_SCORE: 3, PULSE: 4 };
-    expect(withoutRestatedRows(map)).toEqual({ WEIGHT: 1, PULSE: 4 });
+    expect(withoutRestatedRows(map, false)).toEqual({ WEIGHT: 1, PULSE: 4 });
+  });
+
+  it("keeps the stored BMI series where the report has none of its own", () => {
+    const map = { WEIGHT: 1, BODY_MASS_INDEX: 2, RECOVERY_SCORE: 3 };
+    expect(withoutRestatedRows(map, true)).toEqual({
+      WEIGHT: 1,
+      BODY_MASS_INDEX: 2,
+    });
   });
 });

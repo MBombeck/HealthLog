@@ -89,8 +89,7 @@ import { pauseErasInCourse } from "@/lib/medications/medication-active";
 import { PATIENT_NAME_SELECT, patientName } from "@/lib/account-name";
 import { readingsMean } from "@/lib/measurements/day-mean";
 import { loadScreenerUnvalidatedTranslations } from "./screener-translations";
-import { bmiOf } from "@/lib/analytics/classifications";
-import { whoWeightBandsFor } from "@/lib/cycle/pregnancy-context";
+import { reportBmi } from "./report-bmi";
 import {
   findReportIntakeEvents,
   findReportMedications,
@@ -129,29 +128,6 @@ const DENSE_STAT_TYPES = [
  * a watch sampling every few minutes stays under the cap and stays raw.
  */
 const DENSE_REPORT_RAW_ROW_CAP = 10_000;
-
-/**
- * The report's BMI: the latest weight over the profile height, to one
- * decimal. Every renderer grades it on the adult WHO cut-offs, so there is
- * none where they do not grade the record (`whoWeightBandsFor`): a child's
- * record, or a pregnancy at the end of the period.
- */
-async function reportBmi(
-  userId: string,
-  profile: {
-    heightCm: number | null;
-    dateOfBirth: Date | null;
-    managedProfileAt: Date | null;
-  } | null,
-  weight: DoctorReportStats | undefined,
-  timezone: string,
-  end: Date,
-): Promise<number | null> {
-  if (!weight || !profile?.heightCm) return null;
-  const record = { ...profile, id: userId, timezone };
-  if (!(await whoWeightBandsFor(prisma, record, end))) return null;
-  return Math.round(bmiOf(weight.latest, profile.heightCm) * 10) / 10;
-}
 
 /** No medication row is read unless at least one medication leaf is admitted. */
 const MEDICATION_LEAVES = [
@@ -522,10 +498,10 @@ export async function collectDoctorReportData(
   const practiceName = sanitisePracticeName(options.practiceName);
 
   // The output half of the query gate, reading the same gate object.
-  const filteredByType = withoutRestatedRows(
-    filterMeasurementKeys(byType, gate),
-  );
-  const filteredStats = withoutRestatedRows(filterMeasurementKeys(stats, gate));
+  const admitted = <T>(map: Record<string, T>) =>
+    withoutRestatedRows(filterMeasurementKeys(map, gate), bmi.keepStored);
+  const filteredByType = admitted(byType);
+  const filteredStats = admitted(stats);
 
   const glp1 = gate.admits("GLP1_THERAPY")
     ? buildGlp1Block({
@@ -673,7 +649,7 @@ export async function collectDoctorReportData(
     glucoseClinical,
     glucoseKetoneIndex: await readReportGki(gate, stats, userId, start, end),
     glucoseUnit: resolveGlucoseUnit(userProfile?.glucoseUnit ?? null),
-    bmi: gate.admits("BODY_MASS_INDEX") ? bmi : null,
+    bmi: gate.admits("BODY_MASS_INDEX") ? bmi.value : null,
     compliance: gate.admits("MEDICATION_COMPLIANCE") ? compliance : {},
     medications: gate.admits("MEDICATION_LIST")
       ? toReportMedicationRows(medications, firstDay, lastDay)

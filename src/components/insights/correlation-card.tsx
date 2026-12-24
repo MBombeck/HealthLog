@@ -157,7 +157,11 @@ export function CorrelationCard({ result }: CorrelationCardProps) {
               data={result.points}
               fill={tonesByKind(result.kind)}
               xAxis={{ dataKey: "x", name: result.xLabel }}
-              yAxis={{ dataKey: "y", name: result.yLabel }}
+              yAxis={{
+                dataKey: "y",
+                name: result.yLabel,
+                unit: unitOfAxisLabel(result.yLabel),
+              }}
               height={180}
             />
             <p
@@ -200,6 +204,15 @@ export function CorrelationCard({ result }: CorrelationCardProps) {
       </CardContent>
     </Card>
   );
+}
+
+/**
+ * The unit the payload names at the end of its axis label ("Weight (lb)").
+ * Read from there and not from the reader's preference, so the ticks always
+ * state the unit the points were built in.
+ */
+function unitOfAxisLabel(label: string): string | undefined {
+  return /\(([^()]+)\)$/.exec(label)?.[1];
 }
 
 function tonesByKind(kind: CorrelationResult["kind"]): string {
