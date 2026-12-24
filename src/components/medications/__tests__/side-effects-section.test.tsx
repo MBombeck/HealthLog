@@ -51,9 +51,9 @@ import {
 primeLocales("de");
 
 /** What the server sends beside the rows, in the reader's language. */
-function served(locale: "en" | "de" = "en") {
+function served(locale: "en" | "de" = "en", treatmentClass = "GLP1") {
   return resolveSideEffectTaxonomy(
-    { treatmentClass: "GLP1", deliveryForm: "INJECTION" },
+    { treatmentClass, deliveryForm: "INJECTION" },
     getServerTranslator(locale).t,
   );
 }
@@ -74,7 +74,8 @@ function served(locale: "en" | "de" = "en") {
  *   3. Recent-30-days timeline renders entries with category badge,
  *      entry label, severity label, and notes.
  *   4. Severity translation passes through the Likert ladder.
- *   5. Category badge translation uses the i18n category key.
+ *   5. Category badge translation uses the i18n category key, and only a
+ *      GLP-1 medication, whose picker has the categories, shows it.
  */
 
 function makeClient() {
@@ -103,6 +104,7 @@ function seedSideEffects(
     notes: string | null;
   }>,
   locale: "en" | "de" = "en",
+  treatmentClass = "GLP1",
 ) {
   client.setQueryData(queryKeys.medicationSideEffects(medId, locale), {
     pages: [
@@ -115,7 +117,7 @@ function seedSideEffects(
           ),
           notesUnreadable: row.id === "se-unreadable",
         })),
-        taxonomy: served(locale),
+        taxonomy: served(locale, treatmentClass),
         from: "2026-01-01T00:00:00.000Z",
       },
     ],
@@ -334,6 +336,48 @@ describe("<SideEffectsSection> — timeline rows", () => {
     expect(html).toContain("Gastrointestinal");
     expect(html).toContain("Moderate");
   });
+
+  it.each(["en", "de"] as const)(
+    "names no category on a medication whose picker has none (%s)",
+    (locale) => {
+      const client = makeClient();
+      const row = {
+        severity: 2,
+        occurredAt: "2026-05-13T08:00:00.000Z",
+        notes: null,
+      };
+      seedSideEffects(
+        client,
+        "med-1",
+        [
+          { ...row, id: "a", category: "COGNITIVE", entry: "HEADACHE" },
+          { ...row, id: "b", category: "GENERAL", entry: "SKIN_REACTION" },
+          { ...row, id: "c", category: "GI", entry: "NAUSEA" },
+          {
+            ...row,
+            id: "d",
+            category: "INJECTION_SITE",
+            entry: "INJECTION_REDNESS",
+          },
+        ],
+        locale,
+        "OTHER",
+      );
+      const html = render(
+        <SideEffectsSection medicationId="med-1" />,
+        client,
+        locale,
+      );
+      const rows = html.match(/<li[\s\S]*?<\/li>/g) ?? [];
+      expect(rows).toHaveLength(4);
+      // The severity is the only badge of a row.
+      for (const markup of rows) {
+        expect(markup.match(/data-slot="badge"/g)).toHaveLength(1);
+      }
+      expect(html).toContain(locale === "en" ? "Headache" : "Kopfschmerzen");
+      expect(html).not.toContain(locale === "en" ? "Cognitive" : "Kognition");
+    },
+  );
 
   it("renders multi-category rows independently", () => {
     const client = makeClient();

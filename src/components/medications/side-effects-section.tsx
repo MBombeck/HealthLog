@@ -38,8 +38,9 @@ import { EmptyState } from "@/components/ui/empty-state";
 
 /**
  * The side-effect log on the detail page of every medication: the entries of
- * the last 30 days, newest first, each with its category, name, severity,
- * day and note, and the sheet that adds one ({@link SideEffectLogSheet}).
+ * the last 30 days, newest first, each with its name, severity, day and note,
+ * and the sheet that adds one ({@link SideEffectLogSheet}). The category
+ * shows on a GLP-1 medication only: there it is a group of the picker.
  * What the medication offers and every entry's name come from the server.
  */
 
@@ -228,9 +229,11 @@ export function SideEffectsSection({ medicationId }: SideEffectsSectionProps) {
                       slot; the date claims a 4ch-wide right column. */}
                   <div className="flex items-start gap-2">
                     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-                      <Badge variant="outline" className="text-xs">
-                        {t(SIDE_EFFECT_CATEGORY_LABEL_KEYS[row.category])}
-                      </Badge>
+                      {taxonomy?.set === "glp1" && (
+                        <Badge variant="outline" className="text-xs">
+                          {t(SIDE_EFFECT_CATEGORY_LABEL_KEYS[row.category])}
+                        </Badge>
+                      )}
                       <span className="text-foreground truncate text-sm font-medium">
                         {row.entryLabel}
                       </span>
@@ -241,13 +244,8 @@ export function SideEffectsSection({ medicationId }: SideEffectsSectionProps) {
                       </Badge>
                     </div>
                     <p
-                      // Narrowed from `w-[5.5rem]` (88 px) to
-                      // `w-14` (56 px). The longest short-date variant
-                      // ("15. Mai") fits inside 56 px with slack;
-                      // recovering 32 px relieves the left slot's
-                      // wrap rhythm at 320 px so the category badge +
-                      // entry label + severity chip stop pushing the
-                      // free-text notes off-screen.
+                      // `w-14` holds the longest short date ("15. Mai") and leaves
+                      // the name and the badges the rest of a 320 px row.
                       className="text-muted-foreground w-14 shrink-0 text-right text-xs tabular-nums"
                       data-slot="side-effect-row-date"
                     >
