@@ -26,6 +26,7 @@ unless stated.
 | Native password or passkey (`POST /api/auth/login` from the app)                           | as password or passkey; returns a 1-day access token and a refresh token                                                                                                                       | as password                                                                                   | no (Bearer)                                |                                          |
 | Refresh (`POST /api/auth/refresh`)                                                         | the refresh token; one-time use, reuse revokes the device's token family                                                                                                                       | 10 per IP                                                                                     | no                                         |                                          |
 | Personal API tokens (`hlk_`)                                                               | the token; minted behind a recent proof, each with one narrow scope: `measurements:write`, `workouts:write`, `documents:write`, `environment:home:activate`, or the per-medication ingest pair | per-route limits; at most 10 live tokens per kind                                             | never                                      | `bearer-scope-enforcement-guard.test.ts` |
+| Health Connect pairing (`POST /api/health-connect/pair`)                                   | a one-time code created in a signed-in session; mints `health-connect:write` for one Android device, valid a year, renewed while in use, revoked with the device                               | 10 per IP                                                                                     | never                                      | `bearer-scope-enforcement-guard.test.ts` |
 | MCP connector                                                                              | an OAuth connection (PKCE S256, consent in a signed-in browser) or a token minted in Settings; scope `health:read`, optionally `health:write`                                                  | 120 requests a minute, 60 writes per 5 minutes per credential; authorize 60, token 120 per IP | never                                      | `bearer-scope-enforcement-guard.test.ts` |
 | Invite (`hlv_`)                                                                            | admits a registration while registration is closed; use-limited, expiring                                                                                                                      | as registration                                                                               | n/a                                        | `session-surface-guard.test.ts`          |
 | Managed-profile handover (`hlp_`)                                                          | lets a person claim the record kept for them, by password or SSO                                                                                                                               | 5 claims, 20 previews per IP                                                                  | n/a                                        | `session-surface-guard.test.ts`          |
@@ -181,6 +182,14 @@ provider as a cross-site navigation, and so do links into the app from a
 notification or a calendar; under `Strict` they would arrive signed out.
 Cross-site and same-site-but-cross-origin writes are refused by the server
 regardless (`src/lib/http/cross-site-guard.ts`, 403 `request.cross_site`).
+
+The cookies that carry a sign-in flow between two requests (the SSO state,
+the pending SSO link, the managed-profile claim, the app's sign-in handoff,
+the setup proof, the trusted device, the Codex device codes and the
+integration connect states) get the same prefix and `Path=/` on every
+`Secure` install (`src/lib/auth/host-cookie.ts`), so a sibling host under the
+same domain cannot plant one. They are read under that name only; a plain-HTTP
+install keeps the bare names.
 
 **Concurrent sessions.** There is no limit on how many sessions or devices an
 account has. Settings, Security lists each web session and app sign-in with

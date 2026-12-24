@@ -193,8 +193,8 @@ async function resolveEditedInjectionSite(
  *      matches). The release is itself a deliberate binding decision, so the
  *      row KEEPS `USER_PIN` provenance ("attribution user-fixed": onto a slot
  *      OR deliberately ad-hoc). The persisted marker is what keeps the
- *      nightly slot dedup from snapping the released row back into the
- *      cluster the user just detached it from;
+ *      nightly slot dedup from reading the released row as the answer to
+ *      the slot the user just detached it from;
  *   4. else a taken edit keeps the row's own slot when it is a real slot
  *      not ahead of the take (`resolveTakeSlotForExistingRow`: AUTO when
  *      the band agrees, USER_PIN when only the anchor holds it), and

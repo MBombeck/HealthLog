@@ -56,6 +56,7 @@ function row(
     ingestTokenId: null,
     externalId: null,
     sleepStage,
+    timeZone: null,
   };
 }
 

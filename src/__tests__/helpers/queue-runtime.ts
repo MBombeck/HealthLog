@@ -268,9 +268,6 @@ export const QUEUE_RUNTIME: Readonly<Record<string, QueueRuntime>> = {
   "mood-rollup-full-backfill": short(
     "One account's mood entries, a few a day.",
   ),
-  "step-consolidation": short(
-    "One account's legacy step rows, one transaction per day.",
-  ),
   "step-consolidation-repair": short(
     "One account's tombstoned step rows inside the retention window.",
   ),
@@ -547,6 +544,9 @@ export const QUEUE_RUNTIME: Readonly<Record<string, QueueRuntime>> = {
   ),
   "health-connect-exercise-type-repair": short(
     "Stamps the numbering on Health Connect workouts whose code decides it, five hundred rows per update and forty updates per run at most.",
+  ),
+  "workout-sport-repair": short(
+    "Moves workouts still filed under a sport their source has moved since, in two passes of five hundred rows per update and forty updates each at most.",
   ),
   "measurement-maintenance": {
     runtime: "long",

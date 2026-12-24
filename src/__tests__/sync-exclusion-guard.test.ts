@@ -81,8 +81,6 @@ const EXEMPT: Readonly<Record<string, string>> = {
     "a restore writes back the account's own rows",
   "src/lib/measurements/consolidate-daily-mean.ts":
     "folds stored rows, each already through the rules on its way in",
-  "src/lib/measurements/consolidate-legacy-steps.ts":
-    "folds stored rows, each already through the rules on its way in",
   "src/lib/measurements/drain-per-sample-cumulative.ts":
     "folds stored rows, each already through the rules on its way in",
   "src/lib/measurements/dense-intraday-retention.ts":

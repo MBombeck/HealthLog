@@ -3,8 +3,9 @@
  * deadlock.
  *
  * Seen on a freshly booted instance: the restore's clearing step failed with
- * `40P01` while the boot-time step consolidation was folding the same
- * account. Each takes row locks on the account's readings in its own order.
+ * `40P01` while a consolidation pass was folding the same account (then the
+ * boot-time step consolidation, since removed; the nightly cumulative drain
+ * stands in for the family here). Each takes row locks on the account's readings in its own order.
  * A consolidation day first updates (or mints) the day's `stats:` total, then
  * soft-deletes the day's per-sample rows; the restore deletes every reading
  * of the account in one statement, in the order the table gives them. When
@@ -24,14 +25,14 @@
  * consolidation that finds a restore running leaves the account for its next
  * run instead of waiting on it.
  *
- * Mutation check: remove the `holdAccountAgainstRestore` call from the step
- * consolidation's day transaction and the first test fails with the
+ * Mutation check: remove the `holdAccountAgainstRestore` call from the
+ * cumulative drain's day transaction and the first test fails with the
  * consolidation rejected on `40P01`.
  */
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { getPrismaClient, truncateAllTables } from "./setup";
-import { acceptingBoss } from "./restore-job-driver";
+import { startRestoreJob } from "./restore-job-driver";
 
 const OWNER = "restore-deadlock-owner";
 const DAY = "2026-01-10";
@@ -83,8 +84,8 @@ async function seedAccountWithBackup(): Promise<string> {
       },
     });
   }
-  // A total a previous pass minted and something since removed: the next
-  // pass mints it again through the upsert's update branch, which locks it.
+  // A total an earlier drain left behind: the next one adds the day's
+  // samples onto it through an update, which locks it.
   await prisma.measurement.create({
     data: {
       id: TOTAL_ID,
@@ -92,10 +93,9 @@ async function seedAccountWithBackup(): Promise<string> {
       type: "ACTIVITY_STEPS",
       value: 1,
       unit: "steps",
-      source: "MANUAL",
+      source: "APPLE_HEALTH",
       measuredAt: new Date(`${DAY}T12:00:00.000Z`),
       externalId: TOTAL_EXTERNAL_ID,
-      deletedAt: new Date(),
     },
   });
   const { storeBackupBlob } = await import("@/lib/export/store-backup-blob");
@@ -110,30 +110,6 @@ async function seedAccountWithBackup(): Promise<string> {
       }),
   );
   return id;
-}
-
-async function startRestore(backupId: string) {
-  const prisma = getPrismaClient();
-  const jobs = await import("@/lib/jobs/backup-restore");
-  const { storedBackupIdentity, STORED_BACKUP_SELECT } =
-    await import("@/lib/export/stored-backup");
-  const backup = await prisma.dataBackup.findUniqueOrThrow({
-    where: { id: backupId },
-    select: STORED_BACKUP_SELECT,
-  });
-  const admitted = await jobs.admitBackupRestore({
-    userId: OWNER,
-    actorUserId: OWNER,
-    backupId,
-    backupDigest: jobs.backupDigest(storedBackupIdentity(backup)),
-    restoreInstanceSettings: false,
-    boss: acceptingBoss,
-  });
-  if (!admitted.admitted) throw new Error("restore not admitted");
-  return {
-    jobId: admitted.jobId,
-    done: jobs.runBackupRestoreJob(admitted.jobId),
-  };
 }
 
 /** Wait until a backend sits in the trigger's sleep. */
@@ -169,14 +145,17 @@ describe("restore against a running consolidation (#1031)", () => {
     const backupId = await seedAccountWithBackup();
     await holdTheTotalsUpdate();
 
-    const { runStepConsolidationForUser } =
-      await import("@/lib/jobs/step-consolidation");
-    const consolidation = runStepConsolidationForUser(OWNER).then(
+    const { drainPerSampleCumulative } =
+      await import("@/lib/measurements/drain-per-sample-cumulative");
+    const consolidation = drainPerSampleCumulative(prisma, {
+      userId: OWNER,
+      log: () => {},
+    }).then(
       (value) => ({ ok: true as const, value }),
       (error: unknown) => ({ ok: false as const, error }),
     );
     await untilHeldInTrigger();
-    const restore = await startRestore(backupId);
+    const restore = await startRestoreJob(OWNER, backupId);
 
     const [folded] = await Promise.all([consolidation, restore.done]);
     const { readBackupRestoreJob } =
@@ -190,7 +169,7 @@ describe("restore against a running consolidation (#1031)", () => {
     expect(job?.status, JSON.stringify(job?.failure)).toBe("succeeded");
     // The day was folded before the restore went ahead, and the restore then
     // put the account back exactly as the backup holds it.
-    if (folded.ok) expect(folded.value.daysConsolidated).toBe(1);
+    if (folded.ok) expect(folded.value.totals.bucketsCollapsed).toBe(1);
     const rows = await prisma.measurement.findMany({
       where: { userId: OWNER },
       orderBy: { id: "asc" },
@@ -200,7 +179,7 @@ describe("restore against a running consolidation (#1031)", () => {
       ["deadlock-sample-0", true],
       ["deadlock-sample-1", true],
       ["deadlock-sample-2", true],
-      [TOTAL_ID, false],
+      [TOTAL_ID, true],
     ]);
   }, 60_000);
 
@@ -239,18 +218,18 @@ describe("restore against a running consolidation (#1031)", () => {
       expect(Date.now() - started).toBeLessThan(2_000);
 
       // The pass leaves the account's rows as they are and says so.
-      const { consolidateLegacySteps } =
-        await import("@/lib/measurements/consolidate-legacy-steps");
-      const summary = await consolidateLegacySteps(prisma, {
+      const { drainPerSampleCumulative } =
+        await import("@/lib/measurements/drain-per-sample-cumulative");
+      const summary = await drainPerSampleCumulative(prisma, {
         userId: OWNER,
         log: () => {},
       });
-      expect(summary.totals.daysConsolidated).toBe(0);
+      expect(summary.totals.bucketsCollapsed).toBe(0);
       expect(
         await prisma.measurement.count({
           where: { userId: OWNER, deletedAt: null },
         }),
-      ).toBe(3);
+      ).toBe(4);
     } finally {
       release();
       await restoreTx;

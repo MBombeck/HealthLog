@@ -71,6 +71,7 @@ import {
   invalidBaseTokenResponse,
   recordRefusal,
   stdResponses,
+  notFoundResponse,
 } from "./shared";
 import { aiCheckFailedResponse, aiRefusal403Description } from "./ai-refusal";
 import { aiCapabilityState } from "./profile";
@@ -826,6 +827,15 @@ export const coachPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
         "503": aiCheckFailedResponse,
         ...stdResponses,
+        "404": {
+          description:
+            "`conversationId` names no Coach conversation of the caller. Nothing was sent to a model. A conversation grounded in a document answers the same here; its turns go to `/api/insights/chat/fenced`.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "400": {
+          description: "The body is not parseable JSON.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
       },
     },
   },
@@ -1072,6 +1082,7 @@ export const coachPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           content: { "application/json": { schema: errorEnvelope } },
         },
         ...stdResponses,
+        ...notFoundResponse("The conversation the body continues"),
       },
     },
   },

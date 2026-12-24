@@ -281,6 +281,55 @@ worker container that start together wait for each other on an advisory lock
 and derive the same password. Going back to 1.46 runs as the owner, as 1.46
 always did, and finds nothing in the queue schema it did not create.
 
+### A Postgres minor update
+
+A new Postgres minor (18.6 to 18.7, say) needs no dump and restore: the data
+files stay as they are and only the `image:` line changes. Its release notes
+can still ask for a step after the update, most often a rebuild of indexes
+that a fixed bug may have damaged. Before you change the line, read the notes
+of every minor you move past, and once the new container is up, do what they
+ask for this schema:
+
+- **GIN indexes.** The schema has one, `document_content_index_search_tokens_gin`
+  behind the document search. It is small and rebuilds online:
+
+  ```sh
+  docker compose exec db psql -U healthlog -c \
+    'REINDEX INDEX CONCURRENTLY "document_content_index_search_tokens_gin";'
+  ```
+
+- **GiST indexes with `gist_trgm_ops`, B-tree indexes on `char(n)`
+  (`bpchar`), partitioned tables.** The schema has none of them.
+- **`REINDEX TABLE` after a `missing chunk number` error.** Run it on the
+  table the error names, if the log shows one.
+- **A new full base backup.** The app's backups are `pg_dump` files, each a
+  complete copy, so this applies only to a physical backup chain
+  (`pg_basebackup`, incremental backups) that you run yourself beside them:
+  start a new full one after the update.
+
+### v1.50.3 notes
+
+- `0585` adds the function `audit_logs_erase_all`, which the admin's "Delete
+  all data" uses to clear the audit log. It changes no row.
+- `0586` puts back the built-in mood tags, their groups and the cycle
+  symptoms on an install where an admin's "Delete all data" took them, which
+  v1.37.1 to v1.49.1 did, and later versions where the app runs as the
+  database owner. It inserts missing rows only (71 at most) and leaves every
+  existing one as it is.
+- On an HTTPS install a remembered device asks for the second factor once
+  more, because its cookie has a new name.
+- Rollback to v1.50.2: switch the image back; it runs on the migrated
+  database. It also runs its old cleanups again. The step cleanup on its
+  first start folds each imported step day (Gadgetbridge, CSV, JSON) into a
+  typed-in total and deletes the original, and the nightly dose cleanup can
+  delete one of two real doses. The nightly tombstone cleanup also goes back
+  to 75 days for a deleted dose that was taken or skipped, so its first run
+  removes for good the ones v1.50.3 was still holding past that. Importing
+  the same file again later does not bring a folded day back: the importer
+  takes the deleted row for one you deleted and counts it as a duplicate.
+  And archiving a medication in the iPhone app up to 1.7.3 deletes it again,
+  with every dose; pause it on the web instead.
+
 ### v1.50.0 notes
 
 - `0566` names each Live Activity start by its own row. It adds
@@ -737,6 +786,24 @@ and the job-queue upgrade on the first boot.
   nothing: a migration cut off by the stop is marked rolled back and applied
   again on the next start, since every migration from 0585 on is written to
   be run again (see "A migration failed").
+
+### Job queue schema 48 to 49 (v1.51.0)
+
+The job queue library (pg-boss 12.43) moves its own schema from version 48
+to 49. The start runs it as the owner before the app starts, like every queue
+upgrade since 1.46 (see "The app's database role" above).
+
+- **What changes.** One function is replaced, and one index, `job_common_i18`
+  on `pgboss.job_common`, is built without blocking the table. It covers only
+  waiting jobs that belong to a group (the history imports), so it is small,
+  but the build reads the job table once. No row is rewritten. The boot log
+  says `HealthLog: queue schema migrated as the owner` once.
+- **Order.** Stop the old container, and a separate worker or web container,
+  before the new one starts. A new web container refuses a queue schema that
+  is still at 48, so in a web/worker split the worker starts first.
+- **Going back** means restoring the dump taken before the update, as for
+  every release with migrations ([disaster-recovery.md](disaster-recovery.md),
+  "Going back to before a migration").
 
 ### Job queue schema 46 to 48 (the release after v1.49.1)
 

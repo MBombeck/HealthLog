@@ -525,9 +525,10 @@ describe("a guardian in a managed profile's vault", () => {
     });
     expect(purged.length).toBeGreaterThan(0);
 
-    // The document sources (Paperless-ngx, Papra) are the profile's to set up
-    // as well; the list answers for the profile.
-    expect((await r.sources()).status).toBe(200);
+    // The document sources (Paperless-ngx, Papra) are not: a connection is
+    // one person's credential to an archive outside HealthLog, and the
+    // profile would inherit it at a claim.
+    expect((await r.sources()).status).toBe(403);
   });
 
   it("asks the profile's own AI capability under the guardian's authority, and queues work for the profile", async () => {

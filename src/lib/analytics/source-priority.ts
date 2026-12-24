@@ -112,13 +112,18 @@ const SUMMED_METRIC_KEYS: ReadonlySet<SourcePriorityMetricKey> = new Set(
  *
  * Day-key strategy: the caller supplies the function so the analytics
  * paths (timezone-aware) and tests (deterministic ISO date) can share
- * code without dragging a TZ runtime into the helper.
+ * code without dragging a TZ runtime into the helper. It also receives the
+ * row, so a reader of raw readings files each one on its own local day
+ * (`readingDayKeyIn` in `@/lib/tz/reading-zone`).
  *
  * Determinism precondition: input rows MUST be in a deterministic
  * order (typically `ORDER BY measuredAt ASC, id ASC` from the caller's
  * Prisma read). The picker's bucket map preserves insertion order, so
  * the output's stability — including tie-breaking on first-seen
  * device-type — depends on the caller honouring this contract.
+ *
+ * `sourceOnly` stops after step 2, for a point value that must equal the
+ * dashboard tile's: the tile's SQL ranks the day by source alone.
  *
  * @returns the filtered row list (subset of input) plus the
  *          per-day picked source — useful for debug overlays / audit
@@ -128,7 +133,8 @@ export function pickCanonicalSourceRows<T extends SourcePickerRow>(
   rows: readonly T[],
   metricKey: SourcePriorityMetricKey,
   userPriorityJson: unknown,
-  dayKey: (d: Date) => string,
+  dayKey: (d: Date, row: T) => string,
+  opts: { sourceOnly?: boolean } = {},
 ): {
   canonicalRows: T[];
   pickedByDay: Map<string, MeasurementSource>;
@@ -156,7 +162,7 @@ export function pickCanonicalSourceRows<T extends SourcePickerRow>(
     }
   >();
   for (const row of rows) {
-    const key = dayKey(row.measuredAt);
+    const key = dayKey(row.measuredAt, row);
     const slot = buckets.get(key) ?? { rows: [], sources: new Set() };
     slot.rows.push(row);
     slot.sources.add(row.source);
@@ -205,9 +211,9 @@ export function pickCanonicalSourceRows<T extends SourcePickerRow>(
     const pickedRows = slot.rows.filter((row) => row.source === picked);
 
     // ── Axis 2: keep only rows from the top-ranked device-type. ──
-    // Single-row fast path — no device-type discrimination needed.
-    if (pickedRows.length === 1) {
-      canonicalRows.push(pickedRows[0]);
+    // Skipped for a source-only pick and a single row.
+    if (opts.sourceOnly || pickedRows.length === 1) {
+      canonicalRows.push(...pickedRows);
       continue;
     }
 

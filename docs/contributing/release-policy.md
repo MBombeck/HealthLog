@@ -120,6 +120,10 @@ say what an operator can do in the meantime. The image scan fails on a
 critical finding in the published image, so a critical one cannot sit
 unnoticed.
 
+A Postgres minor in the compose file ships with an `### Updating` entry that
+names the steps its release notes ask for after the update, or says there are
+none ([deploy.md](../ops/deploy.md#a-postgres-minor-update)).
+
 ## Where work collects
 
 - **`main`** is the fix line. Fixes land continuously through `fix/X` branches
