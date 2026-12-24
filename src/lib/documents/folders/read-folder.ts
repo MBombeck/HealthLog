@@ -141,6 +141,8 @@ export interface FolderReadDeps {
 export interface FolderReadResult {
   outcome: DocumentFolderOutcome;
   imported: number;
+  /** Files it went past because they could not be stored; tried again next. */
+  filesFailed: number;
 }
 
 /** Thrown inside a read to end it on a closed outcome. */
@@ -179,8 +181,8 @@ interface Candidate {
 
 class ReadState {
   imported = 0;
-  /** The first file that failed for no reason of the folder's. */
-  failure: unknown = null;
+  /** Files that failed for no reason of the folder's. */
+  filesFailed = 0;
   exportChecksum: string | null;
   constructor(
     readonly row: FolderSourceRow,
@@ -357,7 +359,11 @@ async function takeAll(state: ReadState, files: Candidate[]): Promise<void> {
       if (err instanceof StopRead || err instanceof DriveError) throw err;
       // One file must not hold back the ones behind it. It is not remembered,
       // so the next read tries it again.
-      state.failure ??= err;
+      state.filesFailed += 1;
+      // The name only: a message can carry the file's own.
+      getEvent()?.addWarning(
+        `document_folder_file_failed: ${err instanceof Error ? err.name : "unknown"}`,
+      );
     }
   }
 }
@@ -481,6 +487,7 @@ export async function readFolderSource(
   ]);
   const state = new ReadState(row, kind, documentsOn, limits);
   let outcome: DocumentFolderOutcome = "ok";
+  let failure: unknown = null;
   try {
     if (kind === "GOOGLE_DRIVE") {
       await readDrive(state, deps);
@@ -493,10 +500,10 @@ export async function readFolderSource(
   } catch (err) {
     if (err instanceof StopRead) outcome = err.outcome;
     else if (err instanceof DriveError) outcome = err.outcome;
-    else state.failure = err;
-  }
-  if (state.failure) {
-    outcome = kind === "SERVER_FOLDER" ? "root_missing" : "upstream_error";
+    else {
+      failure = err;
+      outcome = kind === "SERVER_FOLDER" ? "root_missing" : "upstream_error";
+    }
   }
   const failures = DOCUMENT_FOLDER_SUCCESS.has(outcome)
     ? 0
@@ -514,12 +521,22 @@ export async function readFolderSource(
   });
   annotate({
     action: { name: "documents.folder.read" },
-    meta: { kind, outcome, imported: state.imported, failures },
+    meta: {
+      kind,
+      outcome,
+      imported: state.imported,
+      files_failed: state.filesFailed,
+      failures,
+    },
   });
   // Stamped first, so the card shows a failed read and the next one waits;
   // thrown on, so the job counts it.
-  if (state.failure) throw state.failure;
-  return { outcome, imported: state.imported };
+  if (failure) throw failure;
+  return {
+    outcome,
+    imported: state.imported,
+    filesFailed: state.filesFailed,
+  };
 }
 
 /** Folders read at the same time in one pass. */
@@ -557,7 +574,10 @@ export async function readDueFolderSources(
     async (row): Promise<FolderReadResult | null> => {
       try {
         const result = await readFolderSource(row, deps, now);
-        tally.ok();
+        // A read that went past a file it could not store is no failure of
+        // the folder, but the job lists it.
+        if (result.filesFailed > 0) tally.fail();
+        else tally.ok();
         return result;
       } catch (err) {
         tally.fail();
