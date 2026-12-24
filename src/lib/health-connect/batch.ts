@@ -679,7 +679,6 @@ async function writeDeletes(
   run: BatchRun,
   prisma: PrismaClient,
 ): Promise<void> {
-  // ── Deletes ───────────────────────────────────────────────────────────
   const ids: Array<{ index: number; id: string }> = [];
   run.input.deletes.forEach((raw, index) => {
     const parsed = hcRecordId.safeParse(raw);
@@ -721,9 +720,8 @@ async function deleteRecords(
   userId: string,
   uuids: readonly string[],
   touched: Array<{ type: MeasurementType; measuredAt: Date }>,
-  meals: { mealDays: Set<string>; timezone: string },
+  { mealDays, timezone }: { mealDays: Set<string>; timezone: string },
 ): Promise<Set<string>> {
-  const { mealDays, timezone } = meals;
   const unique = [...new Set(uuids)];
   const where = {
     userId,

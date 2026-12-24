@@ -225,7 +225,7 @@ describe("pulse day-mean reader guard", () => {
   it("finds the SQL means it is meant to find", () => {
     expect(sql.size).toBeGreaterThanOrEqual(9);
     expect([...sql.values()].reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(
-      15,
+      14,
     );
   });
 

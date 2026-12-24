@@ -508,12 +508,10 @@ function finaliseSnapshot(input: {
     });
   }
 
-  // v1.18.6 — build the citation-aware reference-grounding block from the
-  // representative scalars collected above. Deterministic + pure; the route
-  // appends it verbatim after the SNAPSHOT. Null when no present metric is
-  // covered by the reference backbone. Insertion order follows the block-build
-  // order (BP first), giving a stable, inspectable block for the
-  // hallucination-QA pass.
+  // The citation-aware reference-grounding block over the scalars collected
+  // above, without a deselected measure's. The route appends it verbatim after
+  // the SNAPSHOT; null when no present metric is covered by the reference
+  // backbone. In block-build order (BP first), so the block is stable.
   const groundingMetrics = Array.from(
     input.groundingValues,
     ([metric, value]) => ({ metric, value }),
