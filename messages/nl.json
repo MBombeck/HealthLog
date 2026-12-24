@@ -7302,6 +7302,7 @@
       "reselectAction": "Vervanging aanmaken",
       "createDetail": "Het token wordt maar één keer getoond.",
       "revokedToast": "Link ingetrokken.",
+      "accessCount": "Weergaven",
       "revokeFailed": "De link kon niet worden ingetrokken."
     },
     "genderOther": "Anders",

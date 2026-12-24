@@ -20,7 +20,7 @@
  *     locale names a scope identifier (`Allow logging (health:write)`);
  *   - every server check of a token's expiry goes through `isTokenExpired`,
  *     the rule the lists' `state` comes from;
- *   - every scope the server mints has a chip word, so `ScopeChip` never
+ *   - every scope the server mints has a chip word, so `ScopeChips` never
  *     falls back to showing nothing for a real token.
  */
 import { describe, expect, it } from "vitest";
@@ -137,9 +137,9 @@ describe("access handed out is one list", () => {
     );
     expect(RAW_SCOPES.test('{tok.permissions.join(", ")}')).toBe(true);
     expect(RAW_SCOPES.test("<span>{conn.scope}</span>")).toBe(true);
-    expect(RAW_SCOPES.test("<ScopeChip permissions={tok.permissions} />")).toBe(
-      false,
-    );
+    expect(
+      RAW_SCOPES.test("<ScopeChips permissions={tok.permissions} />"),
+    ).toBe(false);
     for (const sample of [
       "apiToken.expiresAt < new Date()",
       "token.expiresAt.getTime() <= now.getTime()",

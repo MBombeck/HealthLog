@@ -115,6 +115,13 @@ describe("<SharingSection> — owner share-link surface (C7)", () => {
     expect(html).not.toContain("FHIR");
   });
 
+  it("says how often the link was opened, beside when it last was", () => {
+    const html = render();
+    expect(html).toContain("Views: 3");
+    // Capitalised: it stands on its own in the cell.
+    expect(html).not.toMatch(/>(?:today|yesterday),/);
+  });
+
   it("folds revoked links into the inactive list (not the active list)", () => {
     const html = render();
     // The active list must NOT contain the revoked link's label.

@@ -7302,6 +7302,7 @@
       "reselectAction": "Crear un reemplazo",
       "createDetail": "El token se muestra solo una vez.",
       "revokedToast": "Enlace revocado.",
+      "accessCount": "Vistas",
       "revokeFailed": "No se pudo revocar el enlace."
     },
     "genderOther": "Otro",

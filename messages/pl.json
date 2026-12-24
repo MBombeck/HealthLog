@@ -7302,6 +7302,7 @@
       "reselectAction": "Utwórz zamiennik",
       "createDetail": "Token jest pokazywany tylko raz.",
       "revokedToast": "Unieważniono link.",
+      "accessCount": "Wyświetlenia",
       "revokeFailed": "Nie udało się unieważnić linku."
     },
     "genderOther": "Inna",

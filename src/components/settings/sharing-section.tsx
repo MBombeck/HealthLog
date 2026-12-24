@@ -46,6 +46,7 @@ import {
   type ShareLinkSummary,
 } from "@/components/settings/share-link-create-form";
 import { useAuth } from "@/hooks/use-auth";
+import { useInstant } from "@/hooks/use-instant";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { apiDelete, apiGet } from "@/lib/api/api-fetch";
@@ -97,6 +98,7 @@ function shareLinkState(link: ShareLinkSummary): TokenState {
 
 function ShareLinksCard() {
   const [{ t }, fmt] = [useTranslations(), useFormatters()];
+  const instant = useInstant();
   const { isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
 
@@ -144,7 +146,12 @@ function ShareLinksCard() {
     date: fmt.dateTime(link.expiresAt),
     meta: link.needsReselection
       ? t("settings.sharing.statusNeedsReselect")
-      : accessMeta(shareLinkState(link), link.lastAccessAt, t, fmt),
+      : accessMeta(shareLinkState(link), link.lastAccessAt, t, instant),
+    // How often it was opened: the one sign that a link was passed on.
+    metaDetail:
+      link.accessCount > 0
+        ? `${t("settings.sharing.accessCount")}: ${link.accessCount}`
+        : undefined,
     // On a phone an open link shows the day it ends, the one date that
     // matters and the one that fits beside the chip.
     phoneMeta: link.active

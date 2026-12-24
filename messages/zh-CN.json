@@ -7302,6 +7302,7 @@
       "reselectAction": "创建替代链接",
       "createDetail": "令牌只显示一次。",
       "revokedToast": "链接已撤销。",
+      "accessCount": "查看次数",
       "revokeFailed": "无法撤销该链接。"
     },
     "genderOther": "其他",

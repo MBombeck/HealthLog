@@ -7302,6 +7302,7 @@
       "reselectAction": "Créer un remplacement",
       "createDetail": "Le jeton n’est affiché qu’une fois.",
       "revokedToast": "Lien révoqué.",
+      "accessCount": "Vues",
       "revokeFailed": "Impossible de révoquer le lien."
     },
     "genderOther": "Autre",

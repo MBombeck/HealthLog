@@ -9,7 +9,8 @@
  * "..." menu whose revoke asks through `ConfirmDialog`. Closed entries sit
  * behind one muted toggle. On a phone both date columns are hidden and one
  * line under the name carries the row's `phoneMeta`, or its `meta` when it
- * names none (a share link shows when it ends).
+ * names none (a share link shows when it ends). There the name wraps instead
+ * of being cut: a phone has no hover title to read the rest from.
  *
  * Where a token stands comes from the server (`state`, `src/lib/auth/
  * token-state.ts`); no list compares `expiresAt` with the device clock.
@@ -28,18 +29,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { InlineAction } from "@/components/ui/inline-action";
 import { TagChip } from "@/components/ui/tag-chip";
-import { formatInstant } from "@/lib/i18n/relative-time";
 import type { TokenState } from "@/lib/auth/token-state";
-import { useTranslations, type useFormatters } from "@/lib/i18n/context";
+import { useTranslations } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 
 type Translate = ReturnType<typeof useTranslations>["t"];
-type Formatters = ReturnType<typeof useFormatters>;
 
-/**
- * One short word per scope, in the order a token's chip prefers them: a
- * token carrying several scopes shows the first that matches.
- */
+/** One short word per scope, in the order a token's chips stand. */
 export const SCOPE_LABEL_KEY: ReadonlyArray<readonly [string, string]> = [
   ["*", "settings.tokenList.scope.all"],
   ["measurements:write", "settings.tokenList.scope.measurements"],
@@ -54,22 +50,26 @@ export const SCOPE_LABEL_KEY: ReadonlyArray<readonly [string, string]> = [
   ["profile:read", "settings.tokenList.scope.profile"],
 ];
 
-/** The chip word for a set of scopes; never a raw scope identifier. */
-export function scopeLabel(
-  permissions: readonly string[],
-  t: Translate,
-): string | null {
-  for (const [scope, key] of SCOPE_LABEL_KEY) {
-    if (permissions.includes(scope)) return t(key);
-  }
-  return null;
-}
-
-/** The scope chip, or nothing for a scope no label names. */
-export function ScopeChip({ permissions }: { permissions: readonly string[] }) {
+/**
+ * What a token may do, one chip per scope and never a raw identifier: a token
+ * that reads and writes says both. Full access already covers the rest.
+ */
+export function ScopeChips({
+  permissions,
+}: {
+  permissions: readonly string[];
+}) {
   const { t } = useTranslations();
-  const label = scopeLabel(permissions, t);
-  return label ? <TagChip>{label}</TagChip> : null;
+  const held = permissions.includes("*") ? ["*"] : permissions;
+  const labels = SCOPE_LABEL_KEY.filter(([scope]) => held.includes(scope));
+  if (labels.length === 0) return null;
+  return (
+    <span className="flex flex-wrap gap-1">
+      {labels.map(([scope, key]) => (
+        <TagChip key={scope}>{t(key)}</TagChip>
+      ))}
+    </span>
+  );
 }
 
 /**
@@ -79,13 +79,11 @@ export function accessMeta(
   state: TokenState,
   lastUsedAt: string | null,
   t: Translate,
-  fmt: Formatters,
+  instant: (iso: string) => string,
 ): string {
   if (state === "revoked") return t("settings.tokenList.revoked");
   if (state === "expired") return t("settings.tokenExpired");
-  return lastUsedAt
-    ? formatInstant(lastUsedAt, t, fmt)
-    : t("settings.tokenNeverUsed");
+  return lastUsedAt ? instant(lastUsedAt) : t("settings.tokenNeverUsed");
 }
 
 export interface AccessRow {
@@ -99,6 +97,8 @@ export interface AccessRow {
   date: string;
   /** Last used, or why it no longer works. */
   meta: string;
+  /** A second line under it (how often a share link was opened). */
+  metaDetail?: string;
   /** The line under the name on a phone; `meta` when absent. */
   phoneMeta?: string;
   /** Revoked (or, for a share link, ended): dimmed, behind the toggle. */
@@ -233,11 +233,14 @@ export function AccessTable({
                     columns.owner ? "md:pl-2" : "md:pl-6",
                   )}
                 >
-                  <span className="block truncate" title={row.name}>
+                  <span
+                    className="block break-words md:truncate"
+                    title={row.name}
+                  >
                     {row.name}
                   </span>
-                  <span className="text-muted-foreground block truncate font-normal md:hidden">
-                    {[row.owner, row.phoneMeta ?? row.meta]
+                  <span className="text-muted-foreground block font-normal break-words md:hidden">
+                    {[row.owner, row.phoneMeta ?? row.meta, row.metaDetail]
                       .filter(Boolean)
                       .join(", ")}
                   </span>
@@ -246,8 +249,11 @@ export function AccessTable({
                 <td className="text-muted-foreground hidden px-2 py-3 md:table-cell">
                   {row.date}
                 </td>
-                <td className="text-muted-foreground hidden truncate px-2 py-3 md:table-cell">
-                  {row.meta}
+                <td className="text-muted-foreground hidden px-2 py-3 md:table-cell">
+                  <span className="block truncate">{row.meta}</span>
+                  {row.metaDetail ? (
+                    <span className="block truncate">{row.metaDetail}</span>
+                  ) : null}
                 </td>
                 <td className="pr-2 text-right md:pr-4">{row.menu ?? null}</td>
               </tr>

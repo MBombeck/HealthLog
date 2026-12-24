@@ -7302,6 +7302,7 @@
       "reselectAction": "새 링크 만들기",
       "createDetail": "토큰은 한 번만 표시돼요.",
       "revokedToast": "링크를 해지했어요.",
+      "accessCount": "조회수",
       "revokeFailed": "링크를 해지하지 못했어요."
     },
     "genderOther": "기타",
