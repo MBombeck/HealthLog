@@ -20,7 +20,14 @@
  *   8. A backup carries the folder without the key, and a restore onto the
  *      same host keeps the stored key for the same folder.
  */
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -106,6 +113,23 @@ vi.mock("@/lib/import/health-connect/queue-staged", async () => {
         };
       },
     ),
+  };
+});
+
+// One file whose ingest fails for a reason of its own, by name.
+const ingestFails = vi.hoisted(() => new Set<string>());
+vi.mock("@/lib/documents/ingest", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/documents/ingest")>();
+  return {
+    ...actual,
+    ingestDocument: async (
+      input: Parameters<typeof actual.ingestDocument>[0],
+    ) => {
+      if (ingestFails.has(input.filename ?? ""))
+        throw new Error("ingest failed");
+      return actual.ingestDocument(input);
+    },
   };
 });
 
@@ -614,6 +638,57 @@ describe("a folder on this server", () => {
     expect(await read("SERVER_FOLDER")).toEqual({ outcome: "ok", imported: 0 });
     expect(await keys()).toBe(before);
   }, 240_000);
+
+  it("stores the files behind one that fails, records the failure and tries that one again", async () => {
+    await seedUser("ADMIN");
+    const dir = join(base, "root", "one-bad");
+    await mkdir(dir, { recursive: true });
+    for (const name of ["a", "b", "c"]) {
+      await writeFile(join(dir, `${name}.pdf`), PDF(`one-bad ${name}`));
+    }
+    expect((await save("server", { folder: "one-bad" })).status).toBe(200);
+    ingestFails.add("b.pdf");
+    await expect(read("SERVER_FOLDER")).rejects.toThrow("ingest failed");
+    expect((await vault()).map((d) => d.filename).sort()).toEqual([
+      "a.pdf",
+      "c.pdf",
+    ]);
+    const failed =
+      await getPrismaClient().documentFolderSource.findFirstOrThrow({
+        where: { userId, kind: "SERVER_FOLDER" },
+      });
+    expect(failed).toMatchObject({
+      lastOutcome: "root_missing",
+      lastImportedCount: 2,
+      consecutiveFailures: 1,
+    });
+    expect(failed.nextAttemptAt.getTime()).toBeGreaterThan(Date.now());
+    ingestFails.clear();
+    expect(await read("SERVER_FOLDER")).toEqual({ outcome: "ok", imported: 1 });
+  });
+
+  // As root every folder opens, so the case only exists for a normal user.
+  it.skipIf(process.getuid?.() === 0)(
+    "refuses a folder it may not open when it is chosen, and records one that is closed later",
+    async () => {
+      await seedUser("ADMIN");
+      const dir = join(base, "root", "closed");
+      await mkdir(dir, { recursive: true });
+      expect((await save("server", { folder: "closed" })).status).toBe(200);
+      await chmod(dir, 0o000);
+      try {
+        expect(await read("SERVER_FOLDER")).toMatchObject({
+          outcome: "root_missing",
+        });
+        const again = await save("server", { folder: "closed" });
+        expect((await again.json()).meta.errorCode).toBe(
+          "documents.folders.root_missing",
+        );
+      } finally {
+        await chmod(dir, 0o755);
+      }
+    },
+  );
 
   it("is off without the root", async () => {
     await seedUser("ADMIN");

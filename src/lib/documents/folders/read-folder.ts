@@ -179,6 +179,8 @@ interface Candidate {
 
 class ReadState {
   imported = 0;
+  /** The first file that failed for no reason of the folder's. */
+  failure: unknown = null;
   exportChecksum: string | null;
   constructor(
     readonly row: FolderSourceRow,
@@ -341,14 +343,21 @@ async function takeAll(state: ReadState, files: Candidate[]): Promise<void> {
     for (const id of states.keys()) known.add(id);
   }
   for (const file of files) {
-    if (file.role === "healthConnectExport") {
-      await takeExport(state, file);
-    } else if (
-      state.documentsOn &&
-      !(file.sourceId && known.has(file.sourceId)) &&
-      !(file.preKey && known.has(file.preKey))
-    ) {
-      await takeDocument(state, file);
+    try {
+      if (file.role === "healthConnectExport") {
+        await takeExport(state, file);
+      } else if (
+        state.documentsOn &&
+        !(file.sourceId && known.has(file.sourceId)) &&
+        !(file.preKey && known.has(file.preKey))
+      ) {
+        await takeDocument(state, file);
+      }
+    } catch (err) {
+      if (err instanceof StopRead || err instanceof DriveError) throw err;
+      // One file must not hold back the ones behind it. It is not remembered,
+      // so the next read tries it again.
+      state.failure ??= err;
     }
   }
 }
@@ -400,7 +409,12 @@ async function readDrive(
   deps: FolderReadDeps,
 ): Promise<void> {
   if (!state.row.serviceAccountKeyEncrypted) throw new StopRead("key_missing");
-  const key = openServiceAccountKey(state.row.serviceAccountKeyEncrypted);
+  let key: ReturnType<typeof openServiceAccountKey> = null;
+  try {
+    key = openServiceAccountKey(state.row.serviceAccountKeyEncrypted);
+  } catch {
+    // Sealed under an encryption key this server no longer has.
+  }
   if (!key) throw new StopRead("key_missing");
   const client = new DriveClient(key, deps.drive);
   await client.checkFolder(state.row.folderRef);
@@ -479,7 +493,10 @@ export async function readFolderSource(
   } catch (err) {
     if (err instanceof StopRead) outcome = err.outcome;
     else if (err instanceof DriveError) outcome = err.outcome;
-    else throw err;
+    else state.failure = err;
+  }
+  if (state.failure) {
+    outcome = kind === "SERVER_FOLDER" ? "root_missing" : "upstream_error";
   }
   const failures = DOCUMENT_FOLDER_SUCCESS.has(outcome)
     ? 0
@@ -499,6 +516,9 @@ export async function readFolderSource(
     action: { name: "documents.folder.read" },
     meta: { kind, outcome, imported: state.imported, failures },
   });
+  // Stamped first, so the card shows a failed read and the next one waits;
+  // thrown on, so the job counts it.
+  if (state.failure) throw state.failure;
   return { outcome, imported: state.imported };
 }
 
