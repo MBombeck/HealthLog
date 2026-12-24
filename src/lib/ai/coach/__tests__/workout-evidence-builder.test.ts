@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { modelExclusionsFor } from "@/lib/ai/model-exclusions";
+
 import { createWorkoutEvidenceBuilder } from "../workout-evidence-builder";
 import type { WorkoutEvidenceInput } from "../workout-evidence";
 
@@ -30,11 +32,15 @@ describe("workout evidence builder", () => {
       timezone: "Europe/London",
       unitPreference: "imperial",
     }));
-    const buildHrSeries = vi.fn(async () => ({
-      source: "workout_series" as const,
-      points: [{ tSec: 0, mean: 120, min: 110, max: 130 }],
-      bucketSec: 60,
-      envelope: false,
+    const readHrEvidence = vi.fn(async () => ({
+      hrSeries: {
+        source: "workout_series" as const,
+        points: [{ tSec: 0, mean: 120, min: 110, max: 130 }],
+        bucketSec: 60,
+        envelope: false,
+      },
+      hrMax: 185,
+      exclusions: modelExclusionsFor(["steps"]),
     }));
     const computeZones = vi.fn(() => ({
       model: "tanaka" as const,
@@ -54,10 +60,8 @@ describe("workout evidence builder", () => {
     const buildWorkoutEvidenceSection = createWorkoutEvidenceBuilder({
       findWorkout,
       findProfile,
-      buildHrSeries,
+      readHrEvidence,
       computeZones,
-      findMeasuredHrMax: vi.fn(async () => null),
-      resolveHrMax: vi.fn(() => 185),
       ageInYears: vi.fn(() => 36),
       parseWhoopZoneDurations: vi.fn(() => [0, 0, 900, 0, 0]),
       buildSportContext,
@@ -68,13 +72,20 @@ describe("workout evidence builder", () => {
     const result = await buildWorkoutEvidenceSection("u1", "w1");
 
     expect(findWorkout).toHaveBeenCalledWith("u1", "w1");
-    expect(buildHrSeries).toHaveBeenCalledWith({
-      userId: "u1",
-      startedAt,
-      endedAt,
-      durationSec: 2400,
-      storedSamples: [{ tSec: 0, mean: 120 }],
-    });
+    expect(readHrEvidence).toHaveBeenCalledWith(
+      "u1",
+      expect.objectContaining({
+        startedAt,
+        endedAt,
+        durationSec: 2400,
+        samples: { samples: [{ tSec: 0, mean: 120 }] },
+      }),
+      expect.any(Date),
+      expect.any(Function),
+    );
+    expect(computeZones).toHaveBeenCalledWith(
+      expect.objectContaining({ hrMax: 185 }),
+    );
     // No limit passed: the builder hands the unlimited reach on, and
     // `buildSportContext` decides whether its 180 days fit.
     expect(buildSportContext).toHaveBeenCalledWith(
@@ -106,6 +117,8 @@ describe("workout evidence builder", () => {
       }),
     );
     expect(result).toEqual(expect.objectContaining({ sportType: "running" }));
+    // Steps are deselected: the session's own count stays out as well.
+    expect(result).not.toHaveProperty("stepCount");
     expect(onSkipped).not.toHaveBeenCalled();
   });
 
@@ -116,10 +129,8 @@ describe("workout evidence builder", () => {
         throw new Error("read failed");
       }),
       findProfile: vi.fn(),
-      buildHrSeries: vi.fn(),
+      readHrEvidence: vi.fn(),
       computeZones: vi.fn(),
-      findMeasuredHrMax: vi.fn(),
-      resolveHrMax: vi.fn(),
       ageInYears: vi.fn(),
       parseWhoopZoneDurations: vi.fn(),
       buildSportContext: vi.fn(),
