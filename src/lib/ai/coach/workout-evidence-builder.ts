@@ -7,24 +7,26 @@ import {
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import {
-  buildWorkoutHrSeries,
-  type WorkoutHrSeries,
-  type WorkoutHrSeriesInput,
-} from "@/lib/workouts/hr-series";
+  isExcludedFromModels,
+  withoutExcludedData,
+  type ModelExclusions,
+} from "@/lib/ai/model-exclusions";
+import { workoutHrEvidence } from "@/lib/workouts/model-hr-evidence";
 import {
   buildSportContext,
   type WorkoutSportContext,
 } from "@/lib/workouts/sport-context";
 import {
   computeZones,
-  resolveHrMax,
   parseWhoopZoneDurations,
   type ComputeZonesInput,
   type WorkoutZones,
 } from "@/lib/workouts/zones";
 import { readRecordedZones } from "@/lib/workouts/recorded-zones";
-import { shownZones } from "@/lib/workouts/shown-zones";
-import { loadMeasuredHrMax } from "@/lib/workouts/measured-hr-max";
+import {
+  shownZones,
+  type RecordedHeartRateZones,
+} from "@/lib/workouts/shown-zones";
 
 import {
   buildWorkoutEvidence,
@@ -65,15 +67,8 @@ interface WorkoutEvidenceDependencies {
     workoutId: string,
   ) => Promise<WorkoutEvidenceRow | null>;
   findProfile: (userId: string) => Promise<WorkoutEvidenceProfile | null>;
-  buildHrSeries: (
-    input: WorkoutHrSeriesInput,
-  ) => Promise<WorkoutHrSeries | null>;
+  readHrEvidence: typeof workoutHrEvidence;
   computeZones: (input: ComputeZonesInput) => WorkoutZones | null;
-  findMeasuredHrMax: (userId: string) => Promise<number | null>;
-  resolveHrMax: (
-    age: number | null,
-    measuredHrMax: number | null,
-  ) => number | null;
   ageInYears: (dateOfBirth: Date | null, timezone: string) => number | null;
   parseWhoopZoneDurations: (metadata: unknown) => number[] | null;
   buildSportContext: (
@@ -86,6 +81,22 @@ interface WorkoutEvidenceDependencies {
   buildEvidence: (input: WorkoutEvidenceInput) => Record<string, unknown>;
   onSkipped: () => void;
 }
+
+/**
+ * Where Apple's zones begin and end says the maximum heart rate, and with it
+ * the age it was estimated from. Kept from models with either, as the
+ * server's own HRmax is; the time in each zone is part of the workout.
+ */
+const hidesHrMax = (exclusions: ModelExclusions) =>
+  isExcludedFromModels("pulse", exclusions) ||
+  exclusions.tokens.has("anthropometrics");
+
+const withoutZoneBounds = (
+  recorded: RecordedHeartRateZones,
+): RecordedHeartRateZones => ({
+  source: recorded.source,
+  zones: recorded.zones.map(({ zone, seconds }) => ({ zone, seconds })),
+});
 
 export function createWorkoutEvidenceBuilder(
   dependencies: WorkoutEvidenceDependencies,
@@ -106,26 +117,31 @@ export function createWorkoutEvidenceBuilder(
       if (!withinReach(row.startedAt, reach)) return null;
 
       const profile = await dependencies.findProfile(userId);
-      const hrSeries = await dependencies.buildHrSeries({
+      // The one read of a session's heart rate for a model: it knows whether
+      // the person keeps their pulse or their age back.
+      const { hrSeries, hrMax, exclusions } = await dependencies.readHrEvidence(
         userId,
-        startedAt: row.startedAt,
-        endedAt: row.endedAt,
-        durationSec: row.durationSec,
-        storedSamples: row.samples?.samples ?? null,
-      });
-      const resolved = dependencies.computeZones({
-        hrMax: dependencies.resolveHrMax(
+        row,
+        new Date(),
+        () =>
           dependencies.ageInYears(
             profile?.dateOfBirth ?? null,
             profile?.timezone ?? DEFAULT_TIMEZONE,
           ),
-          await dependencies.findMeasuredHrMax(userId),
-        ),
+      );
+      const resolved = dependencies.computeZones({
+        hrMax,
         series: hrSeries?.points ?? [],
         bucketSec: hrSeries?.bucketSec ?? 0,
         whoopZoneDurations: dependencies.parseWhoopZoneDurations(row.metadata),
       });
-      const zones = shownZones(readRecordedZones(row.heartRateZones), resolved);
+      const recorded = readRecordedZones(row.heartRateZones);
+      const zones = shownZones(
+        recorded && hidesHrMax(exclusions)
+          ? withoutZoneBounds(recorded)
+          : recorded,
+        resolved,
+      );
       const sportContext = await dependencies.buildSportContext(
         userId,
         row.sportType,
@@ -134,7 +150,7 @@ export function createWorkoutEvidenceBuilder(
         reach,
       );
 
-      return dependencies.buildEvidence({
+      const evidence = dependencies.buildEvidence({
         sportType: row.sportType,
         source: row.source,
         startedAt: row.startedAt,
@@ -153,6 +169,7 @@ export function createWorkoutEvidenceBuilder(
         sportContext,
         unitPreference: resolveUnitPreference(profile?.unitPreference),
       });
+      return withoutExcludedData(evidence, exclusions).value ?? null;
     } catch {
       dependencies.onSkipped();
       return null;
@@ -193,10 +210,8 @@ export const buildWorkoutEvidenceSection = createWorkoutEvidenceBuilder({
         unitPreference: true,
       },
     }),
-  buildHrSeries: buildWorkoutHrSeries,
+  readHrEvidence: workoutHrEvidence,
   computeZones,
-  findMeasuredHrMax: loadMeasuredHrMax,
-  resolveHrMax,
   ageInYears,
   parseWhoopZoneDurations,
   buildSportContext,

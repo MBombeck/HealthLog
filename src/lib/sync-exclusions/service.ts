@@ -19,6 +19,7 @@ import type {
   MeasurementType,
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import { underMeasurementLock } from "@/lib/export/restore-lock";
 import { isP2002 } from "@/lib/prisma-errors";
 import { canonicalDailyTimestamp } from "@/lib/measurements/consolidation-tz";
 import { listLiveMeasurementTypes } from "@/lib/measurements/live-types";
@@ -292,10 +293,12 @@ async function hideStoredReadings(
     )) {
       touched.set(key.measuredAt.toISOString(), key);
     }
-    const { count } = await prisma.measurement.updateMany({
-      where: { id: { in: batch.map((r) => r.id) }, userId, deletedAt: null },
-      data: { ...deletion, syncVersion: { increment: 1 } },
-    });
+    const { count } = await underMeasurementLock(prisma, userId, (tx) =>
+      tx.measurement.updateMany({
+        where: { id: { in: batch.map((r) => r.id) }, userId, deletedAt: null },
+        data: { ...deletion, syncVersion: { increment: 1 } },
+      }),
+    );
     hidden += count;
     if (count === 0) break;
   }

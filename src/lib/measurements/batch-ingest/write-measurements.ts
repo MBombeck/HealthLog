@@ -31,7 +31,7 @@ import {
   statsWriteUnchanged,
   type StoredSampleIdentity,
 } from "@/lib/measurements/batch-stored-rows";
-import { lockMeasurementUser } from "@/lib/measurements/reconcile-external-measurement";
+import { lockMeasurementUser } from "@/lib/export/restore-lock";
 import { type MeasurementReconciliationVerdict } from "@/lib/measurements/reconcile-contract";
 import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-in-chunks";
 import { classifyRangeRejection } from "@/lib/measurements/plausibility-gate";
