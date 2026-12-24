@@ -2,13 +2,17 @@
  * What a person keeps from models under "What the Coach sees" never reaches
  * a prompt (`src/lib/ai/model-exclusions.ts`).
  *
- * Three holds:
+ * Four holds:
  *   - the briefing's features: every field, typed as a full record, so a new
  *     field does not compile without saying which tokens its numbers carry;
  *   - the payload shapes the Coach and the status texts send (change points,
  *     trajectory, derived scores, correlations, signals of the day, series);
  *   - the inventory of every file that calls a model: each is either an exit
- *     that applies the rule, covered by one, or carries no measurement.
+ *     that applies the rule, covered by one, or carries no measurement;
+ *   - the inputs of every file that assembles a prompt from several reads: a
+ *     file is not covered because one of its blocks is. The memory block and
+ *     the workout evidence of a Coach turn left unfiltered for as long as the
+ *     turn counted as covered by its snapshot.
  */
 import { describe, expect, it } from "vitest";
 
@@ -61,7 +65,11 @@ const { owners, n } = numberRegistry();
  * compile until it is listed here with the tokens its numbers belong to.
  */
 const BRIEFING_FIXTURE: Record<keyof RawFeatures, unknown> = {
-  weight: { latest: n("weight"), avg30: n("weight"), bmi: n("weight") },
+  weight: {
+    latest: n("weight"),
+    avg30: n("weight"),
+    bmi: n("weight", "anthropometrics"),
+  },
   bloodPressure: {
     avgSys30: n("bp"),
     avgDia30: n("bp"),
@@ -70,7 +78,7 @@ const BRIEFING_FIXTURE: Record<keyof RawFeatures, unknown> = {
   pulse: { avg30: n("pulse"), latest: n("pulse") },
   bodyFat: { latest: n() },
   gripStrength: { latest: n() },
-  waist: { latest: n() },
+  waist: { latest: n(), whtrLatest: n("anthropometrics") },
   pain: { avg30: n() },
   mood: { avg30: n("mood"), latest: n("mood") },
   sleep: [{ day: "2026-12-01", minutes: n("sleep") }],
@@ -228,6 +236,9 @@ describe("the Coach and status payloads", () => {
     },
     derived: {
       READINESS: { value: 73.2 },
+      STRESS_SCORE: { value: 44.4 },
+      STRAIN_SCORE: { value: 55.5 },
+      TENSION: { fired: true, positive: ["sleep"], negative: ["HRV balance"] },
       COINCIDENT_DEVIATION: { value: 1.7 },
       VASCULAR_AGE_DELTA: { value: 3.3 },
     },
@@ -263,6 +274,130 @@ describe("the Coach and status payloads", () => {
     );
     expect(json).not.toContain("73.2");
     expect(json).not.toContain("0.41");
+  });
+
+  it("takes the ratios that give the height away with the profile", () => {
+    const { value } = withoutExcludedData(
+      {
+        weight: { aggregate: { latest: 82.7, bmi: 26.1 } },
+        bodyMassIndex: { timeline: { recent: [{ value: 26.2 }] } },
+        waist: { latest: 94.5, whtrLatest: 0.53 },
+        trend: [{ type: "BODY_MASS_INDEX", mean: 26.3 }],
+        ratio: [{ type: "WAIST_TO_HEIGHT", mean: 0.54 }],
+      },
+      modelExclusionsFor(["anthropometrics"]),
+    );
+    expect(value).toEqual({
+      weight: { aggregate: { latest: 82.7 } },
+      waist: { latest: 94.5 },
+      trend: [],
+      ratio: [],
+    });
+    // The scale's own BMI gives the weight away the same way.
+    expect(
+      withoutExcludedData(
+        { bodyMassIndex: { timeline: { recent: [{ value: 26.2 }] } } },
+        modelExclusionsFor(["weight"]),
+      ).value,
+    ).toEqual({});
+  });
+
+  it.each(["pulse", "resting_hr"])(
+    "takes a band's own day strain with %s",
+    (token) => {
+      const { value } = withoutExcludedData(
+        {
+          dayStrain: { source: "WHOOP-native", latest: 12.6 },
+          series: [{ type: "DAY_STRAIN", mean: 11.4 }],
+        },
+        modelExclusionsFor([token]),
+      );
+      expect(value).toEqual({ series: [] });
+    },
+  );
+
+  it.each(TOKENS)("%s: takes the recalled monthly review whole", (token) => {
+    const memory = {
+      priorNarrative: { headline: "The clearest change was your weight." },
+      trendMemory: { BODY_FAT: { currentBand: "above" } },
+    };
+    expect(
+      withoutExcludedData({ memory }, modelExclusionsFor([token])).value,
+    ).toEqual({ memory: { trendMemory: memory.trendMemory } });
+    // A module that is no measure to deselect leaves it.
+    expect(
+      withoutExcludedData({ memory }, modelExclusionsFor(["daylight"])).value,
+    ).toEqual({ memory });
+  });
+
+  it.each([
+    ["hrv", ["READINESS", "STRESS_SCORE", "TENSION"]],
+    ["resting_hr", ["READINESS", "STRAIN_SCORE", "TENSION"]],
+    ["pulse", ["STRAIN_SCORE"]],
+    ["sleep", ["READINESS", "TENSION"]],
+    ["anthropometrics", ["VASCULAR_AGE_DELTA"]],
+    ["steps", []],
+  ] as const)("%s takes the scores computed from it: %s", (token, gone) => {
+    // The flag over many vitals follows the registry and is held below.
+    const { COINCIDENT_DEVIATION: _flag, ...scores } = snapshot.derived;
+    const { value } = withoutExcludedData(scores, modelExclusionsFor([token]));
+    const left = Object.keys(value ?? {});
+    expect(Object.keys(scores).filter((id) => !left.includes(id))).toEqual([
+      ...gone,
+    ]);
+  });
+
+  it("a switched-off module takes its own data, not the scores over many measures", () => {
+    // Environment and glucose are no measure to deselect; a new record has
+    // environment off from the start.
+    const ex = modelExclusionsFor(["skin_temp", "daylight", "glucose"]);
+    const json = JSON.stringify(
+      withoutExcludedData(
+        {
+          ...snapshot,
+          glucoseDays: [{ type: "BLOOD_GLUCOSE", mean: 101.9 }],
+          skin: { metric: "skin temperature", mean: 34.9 },
+        },
+        ex,
+      ).value,
+    );
+    for (const figure of ["77.7", "1.7", "73.2", "84.1"]) {
+      expect(json).toContain(figure);
+    }
+    expect(json).not.toContain("101.9");
+    expect(json).not.toContain("34.9");
+    expect(isExcludedFromModels("healthScore", ex)).toBe(false);
+    // A score nothing else feeds leaves with the module's data.
+    expect(
+      isExcludedFromModels("FITNESS_AGE", modelExclusionsFor(["vo2_max"])),
+    ).toBe(true);
+  });
+
+  it("drops a flag over several vitals with any of the vitals that set it off", () => {
+    const flags = {
+      COINCIDENT_DEVIATION: {
+        fired: true,
+        contributing: ["blood glucose above", "pulse above"],
+      },
+      coincident: {
+        fired: true,
+        contributing: [
+          { metric: "skin temperature", direction: "above" },
+          { metric: "pulse", direction: "above" },
+        ],
+      },
+      coincidentFlags: [
+        { day: "2026-12-01", vitals: [{ type: "PULSE" }, { type: "WEIGHT" }] },
+        { day: "2026-12-02", vitals: [{ type: "PULSE" }, { type: "HRV" }] },
+      ],
+    };
+    expect(
+      withoutExcludedData(flags, modelExclusionsFor(["glucose", "skin_temp"]))
+        .value,
+    ).toEqual({ coincidentFlags: flags.coincidentFlags });
+    expect(
+      withoutExcludedData(flags, modelExclusionsFor(["weight"])).value,
+    ).toMatchObject({ coincidentFlags: [{ day: "2026-12-02" }] });
   });
 
   it("leaves the payload untouched with nothing excluded", () => {
@@ -319,9 +454,114 @@ const EXITS: Readonly<Record<string, RegExp>> = {
     /isExcludedFromModels\([\s\S]*buildEvidence\(arrived, digest, exclusions\)/,
   "src/lib/jobs/reaction-line-evidence.ts": /withoutExcludedData\(/,
   "src/lib/jobs/coach-nudge-ai.ts": /isExcludedFromModels\(/,
-  "src/lib/jobs/workout-insight-generate.ts":
-    /isExcludedFromModels\("pulse"[\s\S]*pulseWindow: pulseKept[\s\S]*workoutHrEvidence\(/,
+  "src/lib/jobs/workout-insight-generate.ts": /await workoutHrEvidence\(/,
+  "src/lib/ai/coach/workout-evidence-builder.ts":
+    /readHrEvidence\([\s\S]*withoutExcludedData\(evidence[\s\S]*readHrEvidence: workoutHrEvidence/,
+  "src/lib/workouts/model-hr-evidence.ts":
+    /isExcludedFromModels\("pulse"[\s\S]*pulseWindow: pulseKept[\s\S]*pulseKept\s*\? await userHrMax/,
+  "src/lib/ai/coach/memory/plan-progress.ts":
+    /isExcludedFromModels\(series[\s\S]*await plansForModels\(\s*userId,\s*await prisma\.coachPlan/,
+  "src/lib/ai/coach/memory/context-block.ts":
+    /const rows = await plansForModels\(userId, active\)/,
+  "src/lib/ai/coach/about-me.ts":
+    /readModelExclusions\(userId\)[\s\S]*profileKept && included\.has\("ABOUT_ME"\)/,
+  "src/lib/insights/metric-correlation-context.ts": /withoutExcludedData\(/,
+  "src/lib/insights/status-note-refusal.ts": /isExcludedFromModels\(/,
 };
+
+const NO_MEASUREMENT = "no measurement of the record";
+
+/**
+ * Every read of the record in a file that assembles a prompt from several,
+ * and why what it returns is held: the exit that filters it, or a reason. A
+ * read is a call handed the `userId`, awaited on its own or inside a
+ * `Promise.all`, or a table read directly. One added to these files fails
+ * until it is listed.
+ */
+const PROMPT_INPUTS: Readonly<
+  Record<string, Readonly<Record<string, string>>>
+> = {
+  "src/lib/ai/coach/turn/context.ts": {
+    "prisma.user": "preferences and the display name",
+    buildCoachSnapshot: "src/lib/ai/coach/snapshot.ts",
+    buildWorkoutEvidenceSection: "src/lib/ai/coach/workout-evidence-builder.ts",
+    getSelfContextTextForUser: "src/lib/ai/coach/about-me.ts",
+    getMedicationNames: "read by the outbound screen, not the prompt",
+    getScheduledDosePlan: "read by the outbound screen, not the prompt",
+    isModuleEnabled: NO_MEASUREMENT,
+    readLabsAskedWithinBound: "labs, which no token covers",
+    readLabsNamedIn: "labs, which no token covers",
+  },
+  "src/lib/ai/coach/turn/model.ts": {
+    buildMemoryContextBlock: "src/lib/ai/coach/memory/context-block.ts",
+    runCoachToolLoop: "src/lib/ai/coach/tools/executor.ts",
+    buildCoachDataInventory: "src/lib/ai/coach/snapshot.ts",
+    admittedPriorResults: "names of earlier tables, gated by the selection",
+  },
+  "src/lib/insights/briefing-request/prompt.ts": {
+    buildComparisonSnapshotForUser: "src/lib/insights/exclude-filter.ts",
+    detectGlp1Plateau: "src/lib/insights/exclude-filter.ts",
+    detectDerivedBriefingSignals: "src/lib/insights/exclude-filter.ts",
+    buildBriefingPersonalisationBlock: NO_MEASUREMENT,
+    getSelfContextTextForUser: "src/lib/ai/coach/about-me.ts",
+    buildBriefingIllnessCycleContext: "labels, dates and the cycle phase",
+    briefingFormForRecord: NO_MEASUREMENT,
+    resolveUserTimezone: NO_MEASUREMENT,
+  },
+  "src/lib/insights/comprehensive-generate.ts": {
+    "prisma.user": "the user row; its texts pass the features",
+    extractFeatures: "src/lib/insights/exclude-filter.ts",
+    buildBriefingPersonalisationBlock: NO_MEASUREMENT,
+    failBeforeProvider: NO_MEASUREMENT,
+    buildComparisonSnapshotForUser: "src/lib/insights/exclude-filter.ts",
+    detectGlp1Plateau: "src/lib/insights/exclude-filter.ts",
+    extractBriefingFeatures: "src/lib/insights/exclude-filter.ts",
+    getCachedFeatures: "src/lib/insights/exclude-filter.ts",
+    buildPlanProgressLines: "src/lib/ai/coach/memory/plan-progress.ts",
+    getSelfContextTextForUser: "src/lib/ai/coach/about-me.ts",
+    buildBriefingIllnessCycleContext: "labels, dates and the cycle phase",
+    aiCapabilityForRecord: NO_MEASUREMENT,
+    briefingFormForRecord: NO_MEASUREMENT,
+    resolveProviderChain: NO_MEASUREMENT,
+    resolveUserTimezone: NO_MEASUREMENT,
+    resolveBriefingChain: NO_MEASUREMENT,
+    findGenerationUser: "the user row; its texts pass the features",
+    readGenerationUser: "the user row; its texts pass the features",
+    loadGenerationInputs: "this file's own steps",
+    buildGenerationPrompt: "this file's own steps",
+  },
+  "src/lib/insights/status-pipeline.ts": {
+    getRelevantCorrelationsForMetric:
+      "src/lib/insights/metric-correlation-context.ts",
+    getPreviousInsightContext:
+      "the note's own last text, replaced by the next run",
+    gateUnchangedStatusInput: "src/lib/insights/status-note-refusal.ts",
+    readFreshStatusText: "src/lib/insights/status-note-refusal.ts",
+    refreshUnchangedStatusInsight: "src/lib/insights/status-note-refusal.ts",
+    resolveReadOnlyStatusMiss: "src/lib/insights/status-note-refusal.ts",
+    loadPregnancySnapshotBlock: "a state and a week",
+    openStatusCard: NO_MEASUREMENT,
+    pickVarietyLead: NO_MEASUREMENT,
+    persistStatusInsight: "a write",
+    readModelExclusions: "the rule's own input",
+    resolveUserTimezone: NO_MEASUREMENT,
+    statusSnapshotCharsForRecord: NO_MEASUREMENT,
+  },
+};
+
+/** `read(userId, …)` or `read({ userId, … })`, not a function's own head. */
+const RECORD_READ =
+  /(?<!\bfunction\s)\b([A-Za-z]\w*)\(\s*(?:\{\s*)?(?:userId:\s*)?(?:(?:args|ctx)\.)?userId\b(?!\s*:)/g;
+/** `prisma.measurement.findMany(…)`, listed as `prisma.measurement`. */
+const TABLE_READ =
+  /\b((?:prisma|tx|db)\.\w+)\.(?:find|aggregate|group|count)\w*\(/g;
+
+function recordReads(source: string): string[] {
+  const names = [RECORD_READ, TABLE_READ].flatMap((pattern) =>
+    [...source.matchAll(pattern)].map((match) => match[1]),
+  );
+  return [...new Set(names)].sort();
+}
 
 const CALLERS: Readonly<Record<string, string>> = {
   // Exits.
@@ -458,6 +698,29 @@ describe("every model call is held", () => {
       if (how.startsWith("src/")) expect(EXITS[how], path).toBeDefined();
       if (how === "exit") expect(EXITS[path], path).toBeDefined();
     }
+  });
+
+  it("every read a prompt is assembled from is an exit or has a reason", () => {
+    for (const [path, inputs] of Object.entries(PROMPT_INPUTS)) {
+      const source = stripComments(readSourceText(path), path);
+      expect(recordReads(source), path).toEqual(Object.keys(inputs).sort());
+      for (const [read, how] of Object.entries(inputs)) {
+        if (how.startsWith("src/")) {
+          expect(EXITS[how], `${path}: ${read}`).toBeDefined();
+        }
+      }
+    }
+  });
+
+  it("a read inside a Promise.all is seen, a function's own head is not", () => {
+    expect(
+      recordReads(`async function own(userId: string) {
+        const [rows, sleep] = await Promise.all([
+          prisma.measurement.findMany({ where: { userId } }),
+          readSleep({ userId, days: 7 }),
+        ]);
+      }`),
+    ).toEqual(["prisma.measurement", "readSleep"]);
   });
 
   it("the selection writes clear the cached Coach snapshot", () => {

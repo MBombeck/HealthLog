@@ -14,7 +14,8 @@
  *   most recently changed first; then confidence. A fact waiting for the
  *   person's answer (`proposed`) is never in the block;
  * - active plans, at most {@link PLANS_INJECT_TOP_N}, each with its
- *   server-computed progress sentence (`plan-progress.ts`);
+ *   server-computed progress sentence (`plan-progress.ts`); none on a measure
+ *   the person keeps from models;
  * - near or overdue reminders the person asked for.
  *
  * Everything the person or the background wrote sits inside the self-report
@@ -55,7 +56,11 @@ import type {
   BuildMemoryContextBlockArgs,
   MemoryContextBlock,
 } from "./contract";
-import { computePlanProgress, loadProgressContext } from "./plan-progress";
+import {
+  computePlanProgress,
+  loadProgressContext,
+  plansForModels,
+} from "./plan-progress";
 import {
   MEMORY_BLOCK_MAX_CHARS,
   PROPOSAL_EXPIRY_DAYS,
@@ -208,7 +213,7 @@ async function loadFacts(
 }
 
 async function loadPlans(userId: string, now: Date): Promise<PlanEntry[]> {
-  const rows = await prisma.coachPlan.findMany({
+  const active = await prisma.coachPlan.findMany({
     where: { userId, deletedAt: null, status: "active" },
     orderBy: [{ updatedAt: "desc" }],
     take: PLANS_INJECT_TOP_N * 2,
@@ -221,6 +226,7 @@ async function loadPlans(userId: string, now: Date): Promise<PlanEntry[]> {
       createdAt: true,
     },
   });
+  const rows = await plansForModels(userId, active);
   if (rows.length === 0) return [];
   const ctx = await loadProgressContext(
     userId,
