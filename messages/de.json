@@ -651,7 +651,8 @@
   "offlineBanner": {
     "message": "Keine Verbindung: Änderungen können nicht gespeichert werden.",
     "saveFailed": "Speichern fehlgeschlagen, du bist offline. Bitte versuche es erneut, sobald du wieder online bist.",
-    "stayOnPage": "Diese Seite bleibt lesbar, andere Seiten öffnen sich, sobald du wieder online bist."
+    "stayOnPage": "Diese Seite bleibt lesbar, andere Seiten öffnen sich, sobald du wieder online bist.",
+    "backOnline": "Wieder verbunden."
   },
   "demoBanner": {
     "message": "Demo-Modus: Änderungen werden nicht gespeichert."

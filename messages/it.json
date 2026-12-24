@@ -651,7 +651,8 @@
   "offlineBanner": {
     "message": "Nessuna connessione: le modifiche non possono essere salvate.",
     "saveFailed": "Impossibile salvare: sei offline. Riprova quando torni online.",
-    "stayOnPage": "Questa pagina resta leggibile; le altre si aprono quando torni online."
+    "stayOnPage": "Questa pagina resta leggibile; le altre si aprono quando torni online.",
+    "backOnline": "Di nuovo online."
   },
   "demoBanner": {
     "message": "Modalità demo: le modifiche non vengono salvate."

@@ -33,6 +33,7 @@ import {
 import { useTranslations } from "@/lib/i18n/context";
 
 import { useDeleteEpisode, useRestoreEpisode } from "./use-illness";
+import { undoAction } from "@/lib/undo-toast";
 import type { IllnessEpisodeDTO } from "./types";
 
 export interface EpisodeMenuProps {
@@ -66,15 +67,12 @@ export function EpisodeMenu({
       // reversible. Surface an Undo toast wired to the restore route (the labs
       // delete+undo UX).
       toast.success(t("illness.deletedToast"), {
-        action: {
-          label: t("common.undo"),
-          onClick: () => {
-            restore.mutate(episode.id, {
-              onError: (failure) =>
-                showErrorToast(t("illness.restoreError"), { cause: failure }),
-            });
-          },
-        },
+        ...undoAction(t, () => {
+          restore.mutate(episode.id, {
+            onError: (failure) =>
+              showErrorToast(t("illness.restoreError"), { cause: failure }),
+          });
+        }),
       });
     } catch {
       // Keep the dialog open; the list will surface any error on next read.

@@ -30,6 +30,7 @@ import { useAiCapabilityAnswer } from "@/hooks/use-ai-capability";
 import { useLoadMoreSentinel } from "@/hooks/use-load-more-sentinel";
 import { useTranslations } from "@/lib/i18n/context";
 import { formatRelativeTime } from "@/lib/i18n/relative-time";
+import { undoAction } from "@/lib/undo-toast";
 import { cn } from "@/lib/utils";
 
 /**
@@ -115,10 +116,7 @@ function CoachConversationsBody({ readOnly }: { readOnly: boolean }) {
   function handleDeleteRequest(id: string) {
     requestDelete(id);
     toast.success(t("insights.coach.historyDeleted"), {
-      action: {
-        label: t("common.undo"),
-        onClick: () => undoDelete(id),
-      },
+      ...undoAction(t, () => undoDelete(id)),
     });
   }
 

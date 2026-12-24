@@ -34,6 +34,7 @@ import type {
 
 import { DOCUMENT_KIND_ICONS } from "../document-kind-meta";
 import { documentSourceName } from "../document-source-name";
+import { undoAction } from "@/lib/undo-toast";
 import { rendersInline, usePdfViewerEnabled } from "./original-file";
 
 export type PatchInput = {
@@ -327,10 +328,7 @@ function useDocumentWrites({
         description: t("documents.toast.deletedHint", {
           days: DOCUMENT_PURGE_GRACE_DAYS,
         }),
-        action: {
-          label: t("common.undo"),
-          onClick: () => restore.mutate(id),
-        },
+        ...undoAction(t, () => restore.mutate(id)),
       });
     },
     onError: () => setMutationError(t("documents.detail.deleteError")),

@@ -16,6 +16,7 @@ import {
   useCoachConversationHistory,
   useDeleteCoachConversationWithUndo,
 } from "@/components/insights/coach-panel/use-coach";
+import { undoAction } from "@/lib/undo-toast";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 
 /**
@@ -62,7 +63,7 @@ export function CoachConversationsMemoryCard({
     requestDelete(id);
     if (openId === id) setOpenId(null);
     toast.success(t("insights.coach.historyDeleted"), {
-      action: { label: t("common.undo"), onClick: () => undoDelete(id) },
+      ...undoAction(t, () => undoDelete(id)),
     });
   }
 

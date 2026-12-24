@@ -651,7 +651,8 @@
   "offlineBanner": {
     "message": "未连接网络：修改无法保存。",
     "saveFailed": "保存失败，当前处于离线状态。恢复联网后请重试。",
-    "stayOnPage": "本页仍可阅读；恢复联网后即可打开其他页面。"
+    "stayOnPage": "本页仍可阅读；恢复联网后即可打开其他页面。",
+    "backOnline": "已恢复连接。"
   },
   "demoBanner": {
     "message": "演示模式：修改不会被保存。"

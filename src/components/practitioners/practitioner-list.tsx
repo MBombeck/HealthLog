@@ -42,6 +42,7 @@ import {
 } from "@/hooks/use-practitioners";
 import { CARE_VISITS_PATH as VISITS } from "@/lib/encounters/visit-links";
 import { useTranslations } from "@/lib/i18n/context";
+import { undoAction } from "@/lib/undo-toast";
 import { PractitionerSheet } from "./practitioner-sheet";
 
 /**
@@ -58,15 +59,15 @@ export function deleteWithUndo(
   remove.mutateAsync(id).then(
     () =>
       toast.success(t("practitioners.deleted"), {
-        action: {
-          label: t("common.undo"),
-          onClick: () =>
+        ...undoAction(
+          t,
+          () =>
             void restore.mutateAsync(id).catch((failure) =>
               showErrorToast(t("practitioners.restoreFailed"), {
                 cause: failure,
               }),
             ),
-        },
+        ),
       }),
     (failure) =>
       showErrorToast(t("practitioners.deleteFailed"), { cause: failure }),

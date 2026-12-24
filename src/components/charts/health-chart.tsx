@@ -417,7 +417,7 @@ export function HealthChart({
                     bottom: 8,
                     left: 8,
                   }}
-                  accessibilityLayer
+                  accessibilityLayer={false}
                   onClick={chartDays.onChartClick}
                 >
                   <CartesianGrid

@@ -651,7 +651,8 @@
   "offlineBanner": {
     "message": "Brak połączenia: nie można zapisać zmian.",
     "saveFailed": "Nie udało się zapisać, jesteś offline. Spróbuj ponownie, gdy wrócisz online.",
-    "stayOnPage": "Ta strona pozostaje czytelna, inne otworzą się, gdy wrócisz online."
+    "stayOnPage": "Ta strona pozostaje czytelna, inne otworzą się, gdy wrócisz online.",
+    "backOnline": "Znów online."
   },
   "demoBanner": {
     "message": "Tryb demo: zmiany nie są zapisywane."

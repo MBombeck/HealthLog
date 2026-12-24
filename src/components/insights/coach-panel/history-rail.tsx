@@ -30,6 +30,7 @@ import {
   useDeleteCoachConversationWithUndo,
 } from "./use-coach";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
+import { undoAction } from "@/lib/undo-toast";
 import { EmptyState } from "@/components/ui/empty-state";
 
 /**
@@ -120,14 +121,11 @@ export function HistoryRail({
     if (wasActive) onDeleteActive?.(id);
     requestDelete(id);
     toast.success(t("insights.coach.historyDeleted"), {
-      action: {
-        label: t("common.undo"),
-        onClick: () => {
-          // A delete already committed (window over, or the page was
-          // hidden meanwhile) has nothing to reopen.
-          if (undoDelete(id) && wasActive) onUndoDeleteActive?.(id);
-        },
-      },
+      ...undoAction(t, () => {
+        // A delete already committed (window over, or the page was
+        // hidden meanwhile) has nothing to reopen.
+        if (undoDelete(id) && wasActive) onUndoDeleteActive?.(id);
+      }),
     });
   }
 

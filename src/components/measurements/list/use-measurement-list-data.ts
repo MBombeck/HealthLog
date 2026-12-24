@@ -23,6 +23,7 @@ import {
 
 import { PAGE_SIZE, isGroupedRow, type Measurement } from "./list-model";
 import { isServerComputed } from "./row-actions";
+import { undoAction } from "@/lib/undo-toast";
 import type { MeasurementListFilters } from "./use-measurement-list-filters";
 
 /**
@@ -133,10 +134,7 @@ export function useMeasurementListData({
       void invalidateKeys(queryClient, measurementDependentKeys);
       void refetchInactiveDailyReads(queryClient);
       toast.success(t("measurements.deletedToast"), {
-        action: {
-          label: t("common.undo"),
-          onClick: () => void restoreMeasurements([id]),
-        },
+        ...undoAction(t, () => void restoreMeasurements([id])),
       });
     },
     // A failed row delete says so; it used to fail without a word.
@@ -166,10 +164,7 @@ export function useMeasurementListData({
           ? t("measurements.bulkDeleteSuccessOne")
           : t("measurements.bulkDeleteSuccess", { count: String(deleted) }),
         {
-          action: {
-            label: t("common.undo"),
-            onClick: () => void restoreMeasurements(ids),
-          },
+          ...undoAction(t, () => void restoreMeasurements(ids)),
         },
       );
     },

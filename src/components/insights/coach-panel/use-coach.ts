@@ -1,5 +1,6 @@
 "use client";
 
+import { UNDO_TOAST_MS } from "@/lib/undo-toast";
 import {
   useCallback,
   useEffect,
@@ -363,7 +364,7 @@ export function deleteCoachConversationRequest(id: string): Promise<unknown> {
 // v1.30.1 — delayed-commit delete window, in milliseconds. Long
 // enough to read + tap Undo, short enough that the eventual DELETE
 // isn't a surprise days later.
-export const CONVERSATION_DELETE_UNDO_MS = 6000;
+export const CONVERSATION_DELETE_UNDO_MS = UNDO_TOAST_MS;
 
 export interface CoachConversationDeleteQueue {
   /** Schedule the delete; it commits when the window runs out. */
