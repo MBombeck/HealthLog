@@ -219,7 +219,7 @@ export function SideEffectsSection({ medicationId }: SideEffectsSectionProps) {
             {items.map((row) => (
               <li
                 key={row.id}
-                className="bg-muted/30 flex items-start justify-between gap-2 rounded-md px-2.5 py-2"
+                className="bg-muted/30 flex items-center justify-between gap-2 rounded-md px-2.5 py-2"
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   {/* v1.4.28 — fixed-width date slot pinned to
@@ -227,7 +227,7 @@ export function SideEffectsSection({ medicationId }: SideEffectsSectionProps) {
                       its column across rows. The category badge +
                       entry label + severity chip share the left-most
                       slot; the date claims a 4ch-wide right column. */}
-                  <div className="flex items-start gap-2">
+                  <div className="flex items-baseline gap-2">
                     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
                       {taxonomy?.set === "glp1" && (
                         <Badge variant="outline" className="text-xs">

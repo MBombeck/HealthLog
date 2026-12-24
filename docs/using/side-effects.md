@@ -30,9 +30,9 @@ medication with an entry in the period, also one you have stopped since. It is i
 the PDF, on the shared page and in the FHIR document. A report carries the 200
 newest entries and says so when there are more. There is no tally per symptom.
 
-The GLP-1 section of the report has a list called **Side effects tagged in mood
-entries**. It counts the side-effect tags on your mood entries and does not read
-this log, so the two can differ.
+When a report covers both mood and GLP-1 therapy, its GLP-1 section has a list
+called **Side effects tagged in mood entries**. It counts the side-effect tags
+on your mood entries and does not read this log, so the two can differ.
 
 The section belongs to the standard selection. A selection you saved before, a
 scheduled report and a share link that already exists do not gain it by
