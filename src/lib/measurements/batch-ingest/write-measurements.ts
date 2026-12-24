@@ -372,6 +372,7 @@ export class MeasurementBatchWriter {
     await this.flushPendingReconciles();
     ({ contextsFilled: this.contextsFilled } = await completeDuplicates(
       prisma,
+      this.userId,
       prepared,
       this.results,
       this.stored.existingByExternalKey,

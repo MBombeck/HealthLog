@@ -26,6 +26,7 @@ import type {
 } from "@/generated/prisma/client";
 import { encryptNote, readNote } from "@/lib/crypto/note-cipher";
 import { prisma } from "@/lib/db";
+import { underMeasurementLock } from "@/lib/export/restore-lock";
 import {
   INTEGRATION_BUNDLES,
   RELAYED_SPOT_TYPES,
@@ -128,14 +129,22 @@ async function retire(
     copy: copies[i]!,
     directId: twin.id,
   }));
-  const stays = await moveAdditions(pairs);
+  const { stays, moves } = await additionsToMove(pairs);
   const going = pairs
     .map(({ copy }) => copy)
     .filter((copy) => !stays.has(readingKey(copy)));
   if (going.length === 0) return [];
-  await prisma.measurement.updateMany({
-    where: { id: { in: going.map((c) => c.id) }, deletedAt: null },
-    data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
+  await underMeasurementLock(prisma, userId, async (tx) => {
+    for (const { directId, data } of moves) {
+      await tx.measurement.updateMany({
+        where: { id: directId },
+        data: { ...data, syncVersion: { increment: 1 } },
+      });
+    }
+    await tx.measurement.updateMany({
+      where: { id: { in: going.map((c) => c.id) }, deletedAt: null },
+      data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
+    });
   });
   return going;
 }
@@ -144,18 +153,26 @@ const hasNote = (row: Copy) =>
   row.notesEncrypted !== null || Boolean(row.notes);
 const noteOf = (row: Copy) => readNote(row.notesEncrypted, row.notes);
 
+interface Move {
+  directId: string;
+  data: Pick<
+    Prisma.MeasurementUpdateManyMutationInput,
+    "notesEncrypted" | "glucoseContext"
+  >;
+}
+
 /**
- * Hand each copy's note and meal time to its direct row. Answers the readings
- * whose direct row holds another one, by `readingKey`: those copies stay.
+ * Each copy's note and meal time its direct row lacks, and the readings whose
+ * direct row holds another one, by `readingKey`: those copies stay.
  */
-async function moveAdditions(
+async function additionsToMove(
   pairs: ReadonlyArray<{ copy: Copy; directId: string }>,
-): Promise<Set<string>> {
+): Promise<{ stays: Set<string>; moves: Move[] }> {
   const stays = new Set<string>();
   const annotated = pairs.filter(
     ({ copy }) => hasNote(copy) || copy.glucoseContext !== null,
   );
-  if (annotated.length === 0) return stays;
+  if (annotated.length === 0) return { stays, moves: [] };
   const directs = new Map(
     (
       await prisma.measurement.findMany({
@@ -164,9 +181,10 @@ async function moveAdditions(
       })
     ).map((row) => [row.id, row]),
   );
-  const moves = [];
+  const moves: Array<Move & { key: string }> = [];
   for (const { copy, directId } of annotated) {
     const direct = directs.get(directId);
+    const key = readingKey(copy);
     if (
       !direct ||
       (hasNote(copy) && hasNote(direct) && noteOf(copy) !== noteOf(direct)) ||
@@ -174,7 +192,7 @@ async function moveAdditions(
         direct.glucoseContext !== null &&
         copy.glucoseContext !== direct.glucoseContext)
     ) {
-      stays.add(readingKey(copy));
+      stays.add(key);
       continue;
     }
     const data = {
@@ -185,17 +203,10 @@ async function moveAdditions(
         ? { glucoseContext: copy.glucoseContext }
         : {}),
     };
-    if (Object.keys(data).length > 0) moves.push({ copy, directId, data });
+    if (Object.keys(data).length > 0) moves.push({ key, directId, data });
   }
-  for (const { copy, directId, data } of moves) {
-    // One half of a blood pressure that stays keeps the other with it.
-    if (stays.has(readingKey(copy))) continue;
-    await prisma.measurement.updateMany({
-      where: { id: directId },
-      data: { ...data, syncVersion: { increment: 1 } },
-    });
-  }
-  return stays;
+  // One half of a blood pressure that stays keeps the other with it.
+  return { stays, moves: moves.filter((move) => !stays.has(move.key)) };
 }
 
 /**

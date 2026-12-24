@@ -18,10 +18,12 @@ const PHONE_WRITERS = [
   "src/lib/health-connect/batch.ts",
   "src/app/api/measurements/by-external-ids/route.ts",
   "src/lib/garmin/intraday.ts",
+  "src/lib/measurements/batch-ingest/complete-duplicates.ts",
+  "src/lib/measurements/relayed-copies.ts",
 ] as const;
 
 const BARE_WRITE =
-  /\bprisma\s*\.\s*measurement\s*\.\s*(?:create|update|upsert|delete)\w*\s*\(|\bprisma\s*\.\s*\$executeRaw|insertNewMeasurementRows\(\s*(?:this\.)?prisma\b/g;
+  /\b(?:prisma|db)\s*\.\s*measurement\s*\.\s*(?:create|update|upsert|delete)\w*\s*\(|\bprisma\s*\.\s*\$executeRaw|insertNewMeasurementRows\(\s*(?:this\.)?prisma\b/g;
 
 describe("a phone's readings are written under the account's lock", () => {
   it.each(PHONE_WRITERS)("%s", (path) => {

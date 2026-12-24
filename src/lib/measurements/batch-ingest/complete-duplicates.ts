@@ -18,6 +18,7 @@ import type {
   PrismaClient,
   RecordingMethod,
 } from "@/generated/prisma/client";
+import { underMeasurementLock } from "@/lib/export/restore-lock";
 import {
   externalKeyOf,
   type StoredSampleIdentity,
@@ -36,7 +37,8 @@ import {
 
 /** Fill the rows behind this batch's duplicates; whether a context landed. */
 export async function completeDuplicates(
-  db: Pick<PrismaClient, "measurement">,
+  db: Pick<PrismaClient, "$transaction">,
+  userId: string,
   prepared: readonly PreparedEntry[],
   results: readonly EntryResult[],
   stored: ReadonlyMap<string, StoredSampleIdentity>,
@@ -72,18 +74,26 @@ export async function completeDuplicates(
     }
   }
   await origins.write(({ where, data }) =>
-    db.measurement.updateMany({ where: { ...where, deletedAt: null }, data }),
+    underMeasurementLock(db, userId, (tx) =>
+      tx.measurement.updateMany({ where: { ...where, deletedAt: null }, data }),
+    ),
   );
-  await fillRecordingMethods(db, methods);
+  if (methods.length > 0) {
+    await underMeasurementLock(db, userId, (tx) =>
+      fillRecordingMethods(tx, methods),
+    );
+  }
   if (contexts.length === 0) return { contextsFilled: 0 };
-  const filled = await db.measurement.updateMany({
-    where: {
-      id: { in: contexts },
-      glucoseContext: null,
-      syncVersion: 1,
-      deletedAt: null,
-    } satisfies Prisma.MeasurementWhereInput,
-    data: { glucoseContext: "POSTPRANDIAL", syncVersion: { increment: 1 } },
-  });
+  const filled = await underMeasurementLock(db, userId, (tx) =>
+    tx.measurement.updateMany({
+      where: {
+        id: { in: contexts },
+        glucoseContext: null,
+        syncVersion: 1,
+        deletedAt: null,
+      } satisfies Prisma.MeasurementWhereInput,
+      data: { glucoseContext: "POSTPRANDIAL", syncVersion: { increment: 1 } },
+    }),
+  );
   return { contextsFilled: filled.count };
 }
