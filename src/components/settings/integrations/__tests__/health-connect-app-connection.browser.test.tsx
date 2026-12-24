@@ -78,7 +78,7 @@ describe("<HealthConnectAppConnection> pairing sheet", () => {
 
   it("offers the link that opens the app on an Android browser", async () => {
     const { screen } = await openSheet(PIXEL);
-    const open = screen.getByRole("link", { name: "Open in HealthLog Sync" });
+    const open = screen.getByRole("link", { name: "Open app" });
     await expect.element(open).toBeVisible();
     await expect.element(open).toHaveAttribute("href", LINK);
     // Without the app installed the tap does nothing, so the text stays.

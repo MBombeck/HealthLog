@@ -281,7 +281,7 @@ one row.
 
 Under **Settings > Integrations**, "Connect Android device" shows a QR code.
 Scan it with the phone's camera. When HealthLog is open on that phone, tap
-"Open in HealthLog Sync" instead, or copy the server address and the one-time
+"Open app" instead, or copy the server address and the one-time
 code below the QR code into the app. The code is valid for ten minutes and
 pairs one device once; "New code" makes another. The app gets a token that can
 do exactly two things: read the sync state and send batches. It cannot read

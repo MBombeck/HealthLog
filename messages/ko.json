@@ -7131,7 +7131,7 @@
       "copyServerAddress": "서버 주소 복사",
       "code": "일회용 코드",
       "copyCode": "일회용 코드 복사",
-      "openApp": "HealthLog Sync에서 열기",
+      "openApp": "앱 열기",
       "preview": "Android용 HealthLog Sync, 미리 보기",
       "disconnectTitle": "{device} 연결을 해제할까요?",
       "disconnectBody": "다시 연결할 때까지 휴대폰이 동기화하지 않습니다.",

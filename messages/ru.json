@@ -7131,7 +7131,7 @@
       "copyServerAddress": "Копировать адрес сервера",
       "code": "Одноразовый код",
       "copyCode": "Копировать одноразовый код",
-      "openApp": "Открыть в HealthLog Sync",
+      "openApp": "Открыть приложение",
       "preview": "HealthLog Sync для Android, предварительная версия",
       "disconnectTitle": "Отключить {device}?",
       "disconnectBody": "Телефон перестанет синхронизироваться, пока вы не подключите его снова.",
