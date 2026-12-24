@@ -125,6 +125,39 @@ describe("OpenAI reasoning", () => {
     },
   );
 
+  it("asks once more without the level when the model refuses it unasked, and remembers", async () => {
+    const mock = vi
+      .fn()
+      .mockImplementationOnce(
+        async () =>
+          new Response(
+            JSON.stringify({
+              error: {
+                message:
+                  "Unsupported value: 'reasoning_effort' does not support 'low' with this model.",
+                type: "invalid_request_error",
+                param: "reasoning_effort",
+                code: "unsupported_value",
+              },
+            }),
+            { status: 400 },
+          ),
+      )
+      .mockImplementation(plain("ok"));
+    vi.stubGlobal("fetch", mock);
+    const client = openai("o1");
+    const first = await client.generateCompletion(params({ maxTokens: 250 }));
+    expect(first.content).toBe("ok");
+    expect(body(mock).reasoning_effort).toBe("low");
+    expect(body(mock, 1)).not.toHaveProperty("reasoning_effort");
+    // It still thinks at its own default, so the room stays.
+    expect(body(mock, 1).max_completion_tokens).toBe(250 + 1024);
+
+    await client.generateCompletion(params({ maxTokens: 250 }));
+    expect(mock).toHaveBeenCalledTimes(3);
+    expect(body(mock, 2)).not.toHaveProperty("reasoning_effort");
+  });
+
   it("sends the effort on a round without tools, with room to think", async () => {
     const mock = vi.fn().mockImplementation(plain("ok"));
     vi.stubGlobal("fetch", mock);
