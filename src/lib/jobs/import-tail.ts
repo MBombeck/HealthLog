@@ -45,14 +45,14 @@ export async function afterBulkImport(
   const span = result.measuredSpan;
   let rollupFailed = false;
   if (span) {
+    await retireRelayedCopiesOfAll(userId, {
+      from: new Date(span.from),
+      to: new Date(span.to),
+    });
     try {
       const windowStart = new Date(Date.now() - ROLLUP_FOLD_WINDOW_MS);
       const spanFrom = new Date(span.from);
       const from = spanFrom > windowStart ? spanFrom : windowStart;
-      await retireRelayedCopiesOfAll(userId, {
-        from: spanFrom,
-        to: new Date(span.to),
-      });
       // `to` is exclusive in the aggregator: one millisecond past the newest.
       const to = new Date(new Date(span.to).getTime() + 1);
       if (to > from) await recomputeUserRollups(userId, { from, to });

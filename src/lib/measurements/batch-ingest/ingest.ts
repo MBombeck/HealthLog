@@ -117,8 +117,6 @@ export async function ingestMeasurementBatch(
     userId: user.id,
     prepared,
     results,
-    insertedCount: writer.insertedCount,
-    updatedCount: writer.updatedCount,
     insertedPrepared: writer.insertedPrepared,
     writtenIdentities: writer.writtenIdentities,
     hourInsertedCount: hours.hourInsertedCount,

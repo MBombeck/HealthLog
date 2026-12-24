@@ -3,10 +3,11 @@ import { describe, expect, it } from "vitest";
 import { INTEGRATION_MEASUREMENT_SOURCE } from "@/lib/integrations/metric-freshness";
 
 import {
-  directSourceOfBundle,
+  directIntegrationOfBundle,
   INTEGRATION_BUNDLES,
   INTEGRATION_PACKAGES,
   packagesToSkip,
+  RELAYED_SPOT_TYPES,
 } from "../direct-integrations";
 
 describe("the apps of directly connected integrations", () => {
@@ -26,10 +27,19 @@ describe("the apps of directly connected integrations", () => {
     );
   });
 
+  it("matches spot readings one by one, no night, day total or heart rate", () => {
+    expect(RELAYED_SPOT_TYPES.has("WEIGHT")).toBe(true);
+    for (const type of ["SLEEP_DURATION", "PULSE", "ACTIVITY_STEPS"] as const) {
+      expect(RELAYED_SPOT_TYPES.has(type)).toBe(false);
+    }
+  });
+
   it("finds the source behind a bundle id by exact match only", () => {
-    expect(directSourceOfBundle("com.withings.wiScaleNG")).toBe("WITHINGS");
-    expect(directSourceOfBundle("com.withings.wiscaleng")).toBeNull();
-    expect(directSourceOfBundle("constructor")).toBeNull();
-    expect(directSourceOfBundle(undefined)).toBeNull();
+    expect(directIntegrationOfBundle("com.withings.wiScaleNG")?.source).toBe(
+      "WITHINGS",
+    );
+    expect(directIntegrationOfBundle("com.withings.wiscaleng")).toBeNull();
+    expect(directIntegrationOfBundle("constructor")).toBeNull();
+    expect(directIntegrationOfBundle(undefined)).toBeNull();
   });
 });

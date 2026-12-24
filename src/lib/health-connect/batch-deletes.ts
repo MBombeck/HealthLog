@@ -8,6 +8,7 @@ import {
   releaseHcCycleDetails,
   retireHcFlowDays,
 } from "@/lib/cycle/health-connect-details";
+import { underMeasurementLock } from "@/lib/export/restore-lock";
 import { hcExternalId } from "@/lib/import/health-connect/mapper";
 import { HC_SOURCE } from "@/lib/import/health-connect/sink";
 import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
@@ -45,10 +46,12 @@ export async function deleteRecords(
   });
   const hit = new Set<string>();
   if (rows.length > 0) {
-    await prisma.measurement.updateMany({
-      where: { userId, id: { in: rows.map((r) => r.id) }, deletedAt: null },
-      data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
-    });
+    await underMeasurementLock(prisma, userId, (tx) =>
+      tx.measurement.updateMany({
+        where: { userId, id: { in: rows.map((r) => r.id) }, deletedAt: null },
+        data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
+      }),
+    );
     invalidateUserMeasurements(userId);
     for (const r of rows) {
       touched.push({ type: r.type, measuredAt: r.measuredAt });

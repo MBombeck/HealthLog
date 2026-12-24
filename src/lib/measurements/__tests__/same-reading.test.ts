@@ -22,9 +22,10 @@ const dia = (value: number, s = 0) => ({
 describe("sameReadings", () => {
   it("needs the same type, two seconds and the same number", () => {
     const rows = [weight(74.2), weight(74.2, 60), weight(74.3)];
-    expect([...sameReadings(rows, [weight(74.2, 2)])]).toEqual([0]);
-    expect([...sameReadings([weight(74.2)], [weight(74.2, 3)])]).toEqual([]);
-    expect([...sameReadings([weight(74.2)], [weight(74.200001)])]).toEqual([]);
+    const twin = weight(74.2, 2);
+    expect([...sameReadings(rows, [twin])]).toEqual([[0, twin]]);
+    expect(sameReadings([weight(74.2)], [weight(74.2, 3)]).size).toBe(0);
+    expect(sameReadings([weight(74.2)], [weight(74.200001)]).size).toBe(0);
   });
 
   it("takes both halves of a blood pressure or neither", () => {

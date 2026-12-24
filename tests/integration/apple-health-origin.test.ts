@@ -25,6 +25,7 @@ process.env.ENCRYPTION_KEY =
 
 import type { MeasurementType } from "@/generated/prisma/client";
 import { encrypt } from "@/lib/crypto";
+import { readNote } from "@/lib/crypto/note-cipher";
 import { collectDoctorReportData } from "@/lib/doctor-report-data";
 import { buildFullBackupPayload } from "@/lib/export/full-backup-payload";
 import { streamParseExportXml } from "@/lib/measurements/import-apple-health-export";
@@ -577,6 +578,211 @@ describe("a reading that also came from the direct integration", () => {
       "WITHINGS:BLOOD_PRESSURE_DIA",
       "WITHINGS:BLOOD_PRESSURE_SYS",
     ]);
+  });
+
+  const noteOf = async (where: { source: "WITHINGS" | "APPLE_HEALTH" }) => {
+    const row = await prisma.measurement.findFirstOrThrow({
+      where: { userId, ...where },
+    });
+    return readNote(row.notesEncrypted, row.notes);
+  };
+  const edit = async (externalId: string, body: Record<string, unknown>) => {
+    const { PUT } = await import("@/app/api/measurements/[id]/route");
+    const { id } = await rowOf(externalId);
+    const res = await PUT(
+      new NextRequest(`http://localhost/api/measurements/${id}`, {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+      { params: Promise.resolve({ id }) },
+    );
+    expect(res.status).toBe(200);
+  };
+  const remove = async (externalId: string) => {
+    const { DELETE } = await import("@/app/api/measurements/[id]/route");
+    const { id } = await rowOf(externalId);
+    const res = await DELETE(
+      new NextRequest(`http://localhost/api/measurements/${id}`, {
+        method: "DELETE",
+      }),
+      { params: Promise.resolve({ id }) },
+    );
+    expect(res.status).toBe(200);
+  };
+
+  it("hands the person's note on the copy to the direct reading", async () => {
+    await post(weight("w-1", SCALE));
+    await edit("w-1", { notes: "after the run" });
+    await direct("WEIGHT", 74.2);
+    await providerTail("WEIGHT");
+    expect(await live()).toEqual(["WITHINGS:WEIGHT"]);
+    expect(await noteOf({ source: "WITHINGS" })).toBe("after the run");
+    expect((await rowOf("withings:WEIGHT")).syncVersion).toBe(2);
+
+    // Brought back by an export, the same note is no reason to keep two.
+    await prisma.measurement.updateMany({
+      where: { userId },
+      data: { deletedAt: null },
+    });
+    await providerTail("WEIGHT");
+    expect(await live()).toEqual(["WITHINGS:WEIGHT"]);
+    expect((await rowOf("withings:WEIGHT")).syncVersion).toBe(2);
+  });
+
+  it("hands the copy's meal time to the direct reading", async () => {
+    await post(
+      glucose("g-1", {
+        sourceBundleId: "com.fitbit.FitbitMobile",
+        glucoseMealTime: "postprandial",
+      }),
+    );
+    await prisma.measurement.create({
+      data: {
+        userId,
+        type: "BLOOD_GLUCOSE",
+        value: 132,
+        unit: "mg/dL",
+        source: "GOOGLE_HEALTH",
+        externalId: "gh-1",
+        measuredAt: new Date(AT),
+      },
+    });
+    const { afterProviderWrite } =
+      await import("@/lib/integrations/sync-kit/after-write");
+    await afterProviderWrite({
+      userId,
+      provider: "google-health",
+      touched: [{ type: "BLOOD_GLUCOSE", measuredAt: new Date(AT) }],
+    });
+    expect(await live()).toEqual(["GOOGLE_HEALTH:BLOOD_GLUCOSE"]);
+    expect((await rowOf("gh-1")).glucoseContext).toBe("POSTPRANDIAL");
+  });
+
+  it("keeps both readings whole when each holds a note of its own", async () => {
+    await post(...pressure(121, 79));
+    await edit("bp-Systolic", { notes: "left arm" });
+    await edit("bp-Diastolic", { notes: "sitting" });
+    await direct("BLOOD_PRESSURE_SYS", 121);
+    await direct("BLOOD_PRESSURE_DIA", 79);
+    await edit("withings:BLOOD_PRESSURE_SYS", { notes: "right arm" });
+    await providerTail("BLOOD_PRESSURE_SYS", "BLOOD_PRESSURE_DIA");
+    expect(await live()).toHaveLength(4);
+    const lower = await rowOf("withings:BLOOD_PRESSURE_DIA");
+    expect(readNote(lower.notesEncrypted, lower.notes)).toBeNull();
+  });
+
+  it("does not bring back a direct reading the person deleted", async () => {
+    await direct("WEIGHT", 74.2);
+    expect(await post(weight("w-1", SCALE))).toEqual([
+      "duplicate:same_reading_other_source",
+    ]);
+    await remove("withings:WEIGHT");
+    expect(await post(weight("w-1", SCALE))).toEqual([
+      "skipped:deleted_in_healthlog",
+    ]);
+    expect(await live()).toEqual([]);
+    // A row the server itself retired is no such word of the person.
+    await prisma.measurement.updateMany({
+      where: { userId },
+      data: { deletedByPersonAt: null },
+    });
+    expect(await post(weight("w-1", SCALE))).toEqual(["inserted"]);
+  });
+
+  it("answers each half of a blood pressure by its own direct row", async () => {
+    await direct("BLOOD_PRESSURE_SYS", 121);
+    await direct("BLOOD_PRESSURE_DIA", 79);
+    const at = new Date();
+    await prisma.measurement.updateMany({
+      where: { userId, type: "BLOOD_PRESSURE_DIA" },
+      data: { deletedAt: at, deletedByPersonAt: at },
+    });
+    expect(await post(...pressure(121, 79))).toEqual([
+      "duplicate:same_reading_other_source",
+      "skipped:deleted_in_healthlog",
+    ]);
+  });
+
+  it("retires a stored copy once the phone names its app", async () => {
+    await post(weight("w-1"));
+    await direct("WEIGHT", 74.2);
+    await providerTail("WEIGHT");
+    // Nothing proves the common maker yet.
+    expect(await live()).toHaveLength(2);
+    expect(await post(weight("w-1", SCALE))).toEqual([
+      "duplicate:same_reading_other_source",
+    ]);
+    expect(await live()).toEqual(["WITHINGS:WEIGHT"]);
+    expect(await rowOf("w-1")).toMatchObject({
+      externalSourceVersion: SCALE_ORIGIN,
+      deletedByPersonAt: null,
+    });
+    // The day's count follows the row that went.
+    const day = await prisma.measurementRollup.findFirst({
+      where: { userId, type: "WEIGHT", granularity: "DAY" },
+    });
+    expect(day?.count).toBe(1);
+  });
+
+  it("matches no heart rate sample by sample", async () => {
+    await direct("PULSE", 61, 0);
+    expect(
+      await post({
+        ...weight("hr-1", SCALE),
+        hkIdentifier: "HKQuantityTypeIdentifierHeartRate",
+        unit: "count/min",
+        value: 61,
+      }),
+    ).toEqual(["inserted"]);
+  });
+
+  it("tidies more copies than one page holds, pressures whole", async () => {
+    const start = Date.parse("2020-01-01T08:00:00.000Z");
+    const rows = Array.from({ length: 700 }, (_, n) => n).flatMap((n) =>
+      (["BLOOD_PRESSURE_SYS", "BLOOD_PRESSURE_DIA"] as const).map((type) => ({
+        userId,
+        type,
+        value: type === "BLOOD_PRESSURE_SYS" ? 121 : 79,
+        unit: "mmHg",
+        // One weight first, so a page of 1000 cuts a pressure in two.
+        measuredAt: new Date(start + (n + 1) * 86_400_000),
+      })),
+    );
+    rows.push({
+      userId,
+      type: "WEIGHT" as never,
+      value: 74,
+      unit: "kg",
+      measuredAt: new Date(start),
+    });
+    await prisma.measurement.createMany({
+      data: rows.flatMap((row, i) => [
+        { ...row, source: "WITHINGS" as const, externalId: `d-${i}` },
+        {
+          ...row,
+          source: "APPLE_HEALTH" as const,
+          externalId: `a-${i}`,
+          externalSourceVersion: SCALE_ORIGIN,
+        },
+      ]),
+    });
+    const { retireRelayedCopiesOfAll } =
+      await import("@/lib/measurements/relayed-copies");
+    await retireRelayedCopiesOfAll(userId, {
+      from: new Date(start),
+      to: new Date(start + 701 * 86_400_000),
+    });
+    expect(
+      await prisma.measurement.count({
+        where: { userId, source: "APPLE_HEALTH", deletedAt: null },
+      }),
+    ).toBe(0);
+    expect(
+      await prisma.measurement.count({
+        where: { userId, source: "WITHINGS", deletedAt: null },
+      }),
+    ).toBe(1401);
   });
 
   it("never keeps a sample out for its app alone", async () => {

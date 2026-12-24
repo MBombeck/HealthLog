@@ -17,7 +17,8 @@
  * after it from Apple Health again. A computed bound would follow a deletion
  * or a late backfill and leave days neither side holds. When deliveries
  * resume a new span opens after the old one's end; the gap between the two
- * stays the phone's to fill.
+ * stays the phone's to fill. That holds for a pause nobody read in as well:
+ * an open span only runs on while the readings since the last read do.
  *
  * Systolic and diastolic are one reading, so they share one span: it is
  * stored once, under `BLOOD_PRESSURE_SYS`, and only where both halves came.
@@ -161,6 +162,57 @@ async function startOfCurrentRun(
   return rows[0] ? new Date(rows[0].measured_at) : null;
 }
 
+/**
+ * The last reading before the first pause of two weeks between `from` and
+ * `to`, or null while the readings run on. A deleted reading was delivered too: without it
+ * a deletion would read as a pause and the phone would bring it back.
+ */
+async function lastBeforePause(
+  userId: string,
+  source: MeasurementSource,
+  type: MeasurementType,
+  from: Date,
+  to: Date,
+): Promise<Date | null> {
+  const rows = await prisma.$queryRaw<Array<{ previous: Date | null }>>`
+    SELECT "previous"
+    FROM (
+      SELECT m."measured_at",
+             lag(m."measured_at") OVER (ORDER BY m."measured_at") AS "previous"
+      FROM "measurements" m
+      WHERE m."user_id" = ${userId}
+        AND m."type" = ${type}::"measurement_type"
+        AND m."source" = ${source}::"measurement_source"
+        AND m."measured_at" > ${from}
+        AND m."measured_at" <= ${to}
+    ) AS runs
+    WHERE ("previous" IS NULL
+           AND "measured_at" > ${new Date(from.getTime() + METRIC_QUIET_AFTER_MS)})
+       OR "measured_at" - "previous"
+          > ${METRIC_QUIET_AFTER_MS / 1000}::float8 * interval '1 second'
+    ORDER BY "measured_at" ASC
+    LIMIT 1
+  `;
+  if (!rows[0]) return null;
+  return rows[0].previous ? new Date(rows[0].previous) : from;
+}
+
+/** Where a span's readings paused by `to`; the earlier half decides. */
+async function pauseAfter(
+  userId: string,
+  period: Pick<HealthKitSkipPeriod, "source" | "type">,
+  from: Date,
+  to: Date,
+): Promise<Date | null> {
+  const ends = await Promise.all(
+    typesOfSpan(period.type).map((type) =>
+      lastBeforePause(userId, period.source, type, from, to),
+    ),
+  );
+  const times = ends.flatMap((end) => (end ? [end.getTime()] : []));
+  return times.length > 0 ? new Date(Math.min(...times)) : null;
+}
+
 /** The newest delivered reading per source and span type. */
 function newestBySpan(
   freshness: ReadonlyMap<
@@ -236,32 +288,46 @@ export async function loadHealthKitSkipBundles(
     now.getTime() - at.getTime() < METRIC_QUIET_AFTER_MS;
   let changed = false;
 
+  /** The end of the last closed span per source and metric. */
+  const endedAt = new Map<string, number>();
+  const noteEnd = (period: HealthKitSkipPeriod, until: Date) => {
+    const key = keyOf(period.source, period.type);
+    endedAt.set(key, Math.max(endedAt.get(key) ?? 0, until.getTime()));
+  };
+  for (const period of periods) {
+    if (period.until) noteEnd(period, period.until);
+  }
+
   // Spans that still run, or end now.
+  const running = new Set<string>();
   for (const period of open) {
-    const seen = newest.get(keyOf(period.source, period.type))?.at;
-    const last =
-      seen && seen > period.lastDeliveredAt ? seen : period.lastDeliveredAt;
-    const ends = !delivers(period.source, period.type, last);
-    if (!ends && last === period.lastDeliveredAt) continue;
+    const key = keyOf(period.source, period.type);
+    const from = period.lastDeliveredAt;
+    const seen = newest.get(key)?.at;
+    const last = seen && seen > from ? seen : from;
+    const paused =
+      last.getTime() - from.getTime() > METRIC_QUIET_AFTER_MS
+        ? await pauseAfter(userId, period, from, last)
+        : null;
+    const ends = paused !== null || !delivers(period.source, period.type, last);
+    const until = paused ?? last;
+    if (ends) noteEnd(period, until);
+    else running.add(key);
+    if (!ends && last === from) continue;
     await prisma.healthKitSkipPeriod.updateMany({
       where: { id: period.id, until: null },
-      data: { lastDeliveredAt: last, ...(ends ? { until: last } : {}) },
+      data: { lastDeliveredAt: until, ...(ends ? { until } : {}) },
     });
     changed ||= ends;
   }
 
   // Metrics that deliver without an open span.
-  const openKeys = new Set(open.map((p) => keyOf(p.source, p.type)));
   const starts = [];
   for (const [key, { source, type, at }] of newest) {
-    if (openKeys.has(key) || !delivers(source, type, at)) continue;
-    const ended = periods
-      .filter((p) => keyOf(p.source, p.type) === key)
-      .map((p) => p.until!.getTime());
+    if (running.has(key) || !delivers(source, type, at)) continue;
+    const after = new Date(endedAt.get(key) ?? 0);
     const runs = await Promise.all(
-      typesOfSpan(type).map((t) =>
-        startOfCurrentRun(userId, source, t, new Date(Math.max(0, ...ended))),
-      ),
+      typesOfSpan(type).map((t) => startOfCurrentRun(userId, source, t, after)),
     );
     if (runs.some((start) => start === null)) continue;
     const since = new Date(Math.max(...runs.map((start) => start!.getTime())));

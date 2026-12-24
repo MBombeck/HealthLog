@@ -50,6 +50,7 @@ import {
   sanitiseZodIssues,
 } from "@/lib/api-response";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
+import { underMeasurementLock } from "@/lib/export/restore-lock";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
 import { appleHealthDeletion } from "@/lib/sync/tombstone-repost";
 import { isStatsExternalId } from "@/lib/measurements/batch-ingest/entries";
@@ -168,10 +169,11 @@ async function deleteByExternalIds(request: NextRequest): Promise<Response> {
   // back in HealthKit) may write it again, unlike one deleted in HealthLog
   // (`tombstone-repost.ts`).
   const deletion = appleHealthDeletion();
-  for (const { ids, only, stamp } of deletions(
+  const groups = deletions(
     externalIds,
     parsed.data.computedAt ? new Date(parsed.data.computedAt) : null,
-  )) {
+  );
+  for (const { ids, only, stamp } of groups) {
     affectedRows.push(
       ...(await prisma.measurement.findMany({
         where: {
@@ -184,16 +186,18 @@ async function deleteByExternalIds(request: NextRequest): Promise<Response> {
         select: { type: true, measuredAt: true },
       })),
     );
-    const { count } = await prisma.measurement.updateMany({
-      where: {
-        userId: user.id,
-        source: APP_MINTED_SOURCE,
-        externalId: { in: ids },
-        deletedAt: null,
-        ...only,
-      },
-      data: { ...deletion, ...stamp, syncVersion: { increment: 1 } },
-    });
+    const { count } = await underMeasurementLock(prisma, user.id, (tx) =>
+      tx.measurement.updateMany({
+        where: {
+          userId: user.id,
+          source: APP_MINTED_SOURCE,
+          externalId: { in: ids },
+          deletedAt: null,
+          ...only,
+        },
+        data: { ...deletion, ...stamp, syncVersion: { increment: 1 } },
+      }),
+    );
     result.count += count;
   }
 

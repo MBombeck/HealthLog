@@ -93,17 +93,18 @@ export const INTEGRATION_BUNDLES = [
   bundleIds: readonly string[];
 }>;
 
-const SOURCE_BY_BUNDLE: ReadonlyMap<string, MeasurementSource> = new Map(
-  INTEGRATION_BUNDLES.flatMap((i) =>
-    i.bundleIds.map((id) => [id, i.source] as const),
-  ),
+/** An integration read directly, with its maker's iOS apps. */
+export type BundledIntegration = (typeof INTEGRATION_BUNDLES)[number];
+
+const BY_BUNDLE: ReadonlyMap<string, BundledIntegration> = new Map(
+  INTEGRATION_BUNDLES.flatMap((i) => i.bundleIds.map((id) => [id, i] as const)),
 );
 
-/** The source an iOS app's readings also arrive from directly, or null. */
-export function directSourceOfBundle(
+/** The integration an iOS app's readings also arrive from, or null. */
+export function directIntegrationOfBundle(
   bundleId: string | null | undefined,
-): MeasurementSource | null {
-  return (bundleId && SOURCE_BY_BUNDLE.get(bundleId)) || null;
+): BundledIntegration | null {
+  return (bundleId && BY_BUNDLE.get(bundleId)) || null;
 }
 
 /**
@@ -115,6 +116,14 @@ export const LEFT_OUT_BY_APP: ReadonlySet<MeasurementType> = new Set(
   Object.values(APPLE_HEALTH_TYPE_MAP)
     .map((mapping) => mapping.measurementType)
     .filter((type) => type !== "PULSE" && !CUMULATIVE_HK_TYPES.has(type)),
+);
+
+/**
+ * The metrics a relayed copy is matched to its direct reading in, one by one.
+ * A night is ranked per source instead, not matched stage by stage.
+ */
+export const RELAYED_SPOT_TYPES: ReadonlySet<MeasurementType> = new Set(
+  [...LEFT_OUT_BY_APP].filter((type) => type !== "SLEEP_DURATION"),
 );
 
 /** The integrations this account has connected right now. */
