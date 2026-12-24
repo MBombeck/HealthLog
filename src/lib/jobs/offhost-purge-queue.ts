@@ -5,8 +5,8 @@
  */
 export const OFFHOST_PURGE_QUEUE = "offhost-backup-purge";
 
-/** 03:40, after the nightly upload (02:30) has had its hour. */
-export const OFFHOST_PURGE_CRON = "40 3 * * *";
+/** 04:40, after the nightly upload (03:10, on Sundays behind the weekly backup) has had its hour. */
+export const OFFHOST_PURGE_CRON = "40 4 * * *";
 
 /**
  * `where` on `OffhostPurgeRequest`: due at `now`. A data wipe holds its

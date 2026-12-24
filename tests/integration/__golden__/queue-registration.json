@@ -2966,7 +2966,7 @@
       "timezone": "Europe/Berlin"
     },
     {
-      "cron": "40 3 * * *",
+      "cron": "40 4 * * *",
       "data": {},
       "key": "",
       "kind": "cron",

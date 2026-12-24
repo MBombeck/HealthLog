@@ -182,8 +182,8 @@ export async function enqueueTodayBriefingWarm(payload: {
 
 /**
  * Delay before the single bounded retry of a failed nightly comprehensive
- * warm. 45 minutes: far enough out that a transient 02:30–04:30 provider
- * brown-out has usually cleared, early enough that the retry lands before
+ * warm. 45 minutes: far enough out that a transient provider
+ * brown-out at 04:30 has usually cleared, early enough that the retry lands before
  * the user's morning visit.
  */
 export const PREGENERATE_RETRY_DELAY_SECONDS = 45 * 60;

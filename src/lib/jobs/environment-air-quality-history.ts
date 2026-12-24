@@ -4,7 +4,7 @@
  *
  * Three ways in, all coalesced per account by `singletonKey`:
  *   - the boot discovery after an update and the nightly discovery tick
- *     (02:40 Europe/Berlin, after the 02:10 environment fetch), which offer
+ *     (01:40 Europe/Berlin, after the 01:10 environment fetch), which offer
  *     every account with the module and its air quality on, a place to
  *     resolve days to, and a history that is not through or was last checked
  *     more than a week ago (old entries imported since);

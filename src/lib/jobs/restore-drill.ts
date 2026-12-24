@@ -21,7 +21,7 @@
  * months before it matters.
  *
  * Schedule: 04:11 on the 1st of each month (`11 4 1 * *`), after the
- * 02:30 nightly upload and the 03:xx cleanup window, on a minute slot
+ * 03:10 nightly upload and the 03:xx cleanup window, on a minute slot
  * no other cron uses.
  *
  * The drill reads every account's object, so it runs as a long pass: an
