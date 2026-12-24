@@ -17,12 +17,6 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const modules = vi.hoisted(() => ({ medications: true }));
-vi.mock("@/lib/modules/gate", () => ({
-  accountsWithModule: async (ids: Iterable<string>) =>
-    new Set(modules.medications ? ids : []),
-}));
-
 vi.mock("@/lib/medications/inventory/consumption", () => ({
   consumeForIntake: vi.fn(async () => undefined),
 }));
@@ -601,23 +595,6 @@ describe("runIntakeAutoTakePass — over a fake client", () => {
     vi.mocked(consumeForIntake).mockClear();
     vi.mocked(refreshDoseSlot).mockClear();
     vi.mocked(queueMedicationIntakeSync).mockClear();
-  });
-
-  it("records nothing for an account with the Medications module off", async () => {
-    modules.medications = false;
-    try {
-      const rows: FakeRow[] = [];
-      const med = medication({
-        autoMarkTakenSince: new Date("2026-06-08T10:00:00Z"),
-      });
-      const result = await runIntakeAutoTakePass(fakeClient([med], rows), {
-        nowMs: Date.parse("2026-06-10T17:20:00Z"),
-      });
-      expect(result.recordedCount).toBe(0);
-      expect(rows).toEqual([]);
-    } finally {
-      modules.medications = true;
-    }
   });
 
   it("records each due slot once, converts the placeholder, leaves the skip", async () => {

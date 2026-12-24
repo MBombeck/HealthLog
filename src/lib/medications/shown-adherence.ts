@@ -76,7 +76,7 @@ export function shownAdherence(
       longDays: display.longDays,
       rate7: scored(display.short),
       rate30: scored(display.long),
-      streak: display.short.expected === 0 ? 0 : display.short.streak,
+      streak: display.short.streak,
     };
   }
   const legacy = (
