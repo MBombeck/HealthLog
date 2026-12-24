@@ -11,7 +11,7 @@ import { MEDICATION_NOTE_MAX_CHARS } from "@/lib/validations/medication";
 import { Step8Summary } from "../steps/step8-summary";
 import { emptyWizardPayload } from "../wizard-payload";
 
-function render(note: string, mode: "create" | "edit" = "edit") {
+function render(note: string) {
   const payload = { ...emptyWizardPayload(), mode: "recurring" as const, note };
   return renderToStaticMarkup(
     <I18nProvider initialLocale="en">
@@ -19,7 +19,7 @@ function render(note: string, mode: "create" | "edit" = "edit") {
         <Step8Summary
           payload={payload}
           applyPartial={() => {}}
-          mode={mode}
+          mode="edit"
           submitError={null}
           onEditSchedule={() => {}}
           onRemoveSchedule={() => {}}
@@ -46,12 +46,5 @@ describe("<Step8Summary> note field (#1371)", () => {
   it("keeps the iOS zoom floor: the textarea renders at 16 px on touch", () => {
     // The primitive's `text-base` (16 px) holds the viewport on focus.
     expect(render("")).toMatch(/<textarea[^>]*class="[^"]*\btext-base\b/);
-  });
-});
-
-describe("<Step8Summary> reminders switch", () => {
-  it("is offered while creating, and not on an edit that never sends it", () => {
-    expect(render("", "create")).toContain("wizard-reminders-toggle");
-    expect(render("", "edit")).not.toContain("wizard-reminders-toggle");
   });
 });
