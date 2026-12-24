@@ -1,4 +1,5 @@
 import type { Instrumentation } from "next";
+import { describeError } from "@/lib/logging/describe-error";
 
 /**
  * The admin notice for a host whose login-IP lookups leave it. The geo
@@ -97,12 +98,9 @@ export async function register() {
     // The event-loop monitor comes first, so the loading of the database
     // client and of the worker graph is inside its view, and every stall it
     // reports names the boot step that was running (`boot-steps.ts`).
-    const [{ startEventLoopLagMonitor }, { beginBootStep }] = await Promise.all(
-      [
-        import("@/lib/observability/event-loop-lag"),
-        import("@/lib/boot/boot-steps"),
-      ],
-    );
+    const { startEventLoopLagMonitor } =
+      await import("@/lib/observability/event-loop-lag");
+    const { beginBootStep } = await import("@/lib/boot/boot-steps");
     startEventLoopLagMonitor();
 
     // Every locale falls back to the English message catalog: a process
@@ -139,7 +137,10 @@ export async function register() {
       ]);
       if (await runBootKeyCheck(prisma)) return;
     } catch (err) {
-      console.error("[instrumentation] Encryption key check crashed:", err);
+      console.error(
+        "[instrumentation] Encryption key check crashed:",
+        describeError(err),
+      );
     }
 
     // Every connection is pinned to UTC; say clearly if one is not.
@@ -246,7 +247,7 @@ export async function register() {
           // server unavailable because its producer connection failed.
           console.error(
             "[instrumentation] Failed to start pg-boss producer:",
-            err,
+            describeError(err),
           );
         }
       })();
@@ -281,7 +282,7 @@ export async function register() {
         // Still log to stderr for container health checks
         console.error(
           "[instrumentation] CRITICAL: Failed to start reminder worker:",
-          err,
+          describeError(err),
         );
       }
     })();
@@ -297,10 +298,11 @@ export const onRequestError: Instrumentation.onRequestError = async (
   if (process.env.NEXT_RUNTIME === "edge") return;
 
   try {
-    const [{ getGlitchtipSettings }, { sendGlitchtipEvent }] =
+    const [{ getGlitchtipSettings }, { sendGlitchtipEvent }, { telemetryUrl }] =
       await Promise.all([
         import("@/lib/monitoring-settings"),
         import("@/lib/monitoring/glitchtip"),
+        import("@/lib/monitoring/telemetry-url"),
       ]);
 
     const settings = await getGlitchtipSettings();
@@ -326,7 +328,7 @@ export const onRequestError: Instrumentation.onRequestError = async (
       `Type: ${context.routeType}`,
       `Router: ${context.routerKind}`,
       `Method: ${request.method}`,
-      `Path: ${request.path}`,
+      `Path: ${telemetryUrl(request.path)}`,
       context.renderSource ? `Render: ${context.renderSource}` : null,
       context.revalidateReason
         ? `Revalidate: ${context.revalidateReason}`
@@ -371,7 +373,7 @@ export const onRequestError: Instrumentation.onRequestError = async (
   } catch (reportError) {
     console.error(
       "Global Glitchtip request error reporting crashed:",
-      reportError,
+      describeError(reportError),
     );
   }
 };

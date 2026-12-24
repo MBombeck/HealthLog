@@ -433,15 +433,11 @@ export async function runCycleReminderTick(
         // the medication path: skip the server push, emit the annotation.
         if (isCycleReminderClientManaged(user.notificationPrefs)) {
           summary.suppressedClientManaged += 1;
+          // The account only: the event and its day say where the cycle is.
           getEvent()?.addMeta(
             "cycle_reminder_suppressed_client_managed",
-            `${event}:${today}`,
+            user.id,
           );
-          getEvent()?.addMeta("cycle_reminder_suppressed_meta", {
-            user_id: user.id,
-            event,
-            local_date: today,
-          });
           return;
         }
 

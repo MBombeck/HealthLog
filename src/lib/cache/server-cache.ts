@@ -45,6 +45,7 @@ import { trackBackgroundTask } from "@/lib/logging/background-tasks";
 import { runDetached } from "@/lib/logging/detached";
 import { DEFAULT_TIMEZONE, userDayKey, validTimezoneOr } from "@/lib/tz/format";
 import type { WorkoutsProjection } from "@/lib/workouts/list-read";
+import { redactSecrets } from "@/lib/logging/redact";
 
 /**
  * The key of a cell that may be served stale. It names the reader's zone and
@@ -447,7 +448,7 @@ export class ServerCache<T, K extends string = string> {
               `cache.${this.opts.name ?? "unnamed"}.refresh_failed`,
               JSON.stringify({
                 key_hash: hashCacheKey(key),
-                error: err instanceof Error ? err.message : String(err),
+                error: redactSecrets(String(err)),
               }),
             );
           }),

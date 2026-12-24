@@ -25,7 +25,7 @@ What a HealthLog instance protects, who can reach it and how, what stands in the
 ### Browser
 
 - Server-side sessions: `hls_` token, only its HMAC stored, 30-day sliding expiry (`src/lib/auth/session.ts`). Cookie `__Host-` prefixed, HttpOnly, SameSite=Lax, Secure in production (`src/lib/auth/session-cookie.ts`, `src/lib/auth/secure-cookie.ts`).
-- CSRF: SameSite=Lax on the session cookie and no CORS headers anywhere; OAuth callbacks compare `state` in constant time. `/mcp` and the MCP authorize route also check `Origin` / `Sec-Fetch-Site`.
+- CSRF: SameSite=Lax on the session cookie and no CORS headers anywhere but on `/.well-known/jwks.json`, the public key set of the SMART Health Cards, which verifiers on other origins have to read (`cors-allow-origin-guard.test.ts`); OAuth callbacks compare `state` in constant time. `/mcp` and the MCP authorize route also check `Origin` / `Sec-Fetch-Site`.
 - CSP with a per-request nonce, `object-src 'none'`, `frame-ancestors 'self'`, `form-action 'self'`, third-party hosts in `connect-src` only on the routes that call them; COOP, CORP, COEP and HSTS (`src/proxy.ts`). One `dangerouslySetInnerHTML` in the tree, no markdown renderer.
 - Login: Argon2id passwords or passkeys (`@simplewebauthn/server`), per-account backoff (`src/lib/auth/login-throttle.ts`), per-address limits in Postgres (`src/lib/rate-limit.ts`), step-up MFA within five minutes for sensitive actions (`src/lib/auth/guards/fresh-mfa.ts`).
 - Guards: `session-surface-guard`, `step-up-elevation-guard`, `no-server-actions-guard`, `proxy-csp-*`.

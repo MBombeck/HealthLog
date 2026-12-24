@@ -7,7 +7,7 @@ import { Calendar, CalendarDayButton } from "@/components/ui/calendar";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { useWeekStart } from "@/hooks/use-week-start";
 import { dayPickerWeekStart } from "@/lib/i18n/weekdays";
-import { resolveDateFnsLocale } from "@/components/ui/calendar-locale";
+import { resolveCalendarLocale } from "@/components/ui/calendar-locale";
 import {
   Popover,
   PopoverContent,
@@ -246,7 +246,7 @@ export function DayCalendar({
         endMonth={todayDate}
         disabled={{ after: todayDate }}
         showOutsideDays={false}
-        locale={resolveDateFnsLocale(locale)}
+        locale={resolveCalendarLocale(locale)}
         weekStartsOn={dayPickerWeekStart(firstDay)}
         modifiers={{ entries: withEntries.map(keyToLocalDate) }}
         modifiersClassNames={{

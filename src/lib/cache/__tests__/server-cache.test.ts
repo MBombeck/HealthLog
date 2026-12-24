@@ -453,7 +453,7 @@ describe("ServerCache stale-while-revalidate (wrapSwr / cachedSwr)", () => {
       error: string;
     };
     expect(parsed.key_hash).toBe(hashCacheKey(K));
-    expect(parsed.error).toBe("db gone");
+    expect(parsed.error).toBe("Error: db gone");
 
     // The pending slot is clear — the next stale read retries the build.
     const retry = await cache.wrapSwr(K, builder);

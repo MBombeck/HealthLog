@@ -209,7 +209,7 @@ export const DELETE = apiHandler(
 
     const target = await prisma.user.findUnique({
       where: { id },
-      select: { role: true, username: true },
+      select: { role: true },
     });
     if (!target) return apiError("User not found", 404);
 
@@ -227,7 +227,6 @@ export const DELETE = apiHandler(
           if (state.pending) throw new DeletionRefusal("pending");
           const details = {
             targetUserId: id,
-            username: target.username,
             scheduledPurgeAt: scheduledPurgeAt?.toISOString() ?? null,
           };
           await auditLog("admin.user.delete", {

@@ -84,7 +84,7 @@ export async function notifyIllnessRedFlag(input: {
       metadata: { url: `/illness/${encodeURIComponent(episodeId)}` },
     });
 
-    getEvent()?.addMeta("illness_red_flag_notified", episodeId);
+    getEvent()?.addMeta("system_alert_sent", true);
   } catch (err) {
     getEvent()?.addWarning(
       `illness red-flag notify failed for episode ${episodeId}: ${

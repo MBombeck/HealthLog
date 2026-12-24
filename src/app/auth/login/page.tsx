@@ -31,8 +31,8 @@ import { localizedSignInError } from "@/lib/api/localized-error";
 import {
   InsecureTransportBanner,
   useClientTransport,
+  useTransportVerdict,
 } from "@/components/auth/insecure-transport-banner";
-import { transportVerdict } from "@/lib/auth/client-transport";
 
 /** The server's refusal for a page whose sign-in cookie cannot stick. */
 const INSECURE_TRANSPORT_CODE = "auth.session.insecure_transport";
@@ -133,12 +133,8 @@ export default function LoginPage() {
   const [transportRefused, setTransportRefused] = useState(
     () => searchParams.get("error") === "insecure_transport",
   );
-  const verdict = transportRefused
-    ? "blocked"
-    : transportVerdict(
-        registrationStatus?.sessionCookieSecure === true,
-        clientTransport,
-      );
+  const pageVerdict = useTransportVerdict();
+  const verdict = transportRefused ? "blocked" : pageVerdict;
   const signInBlocked = verdict === "blocked";
 
   function noteRefusal(err: unknown): boolean {

@@ -137,10 +137,11 @@ export async function notifySafetyFloor(input: {
       metadata: { url: "/measurements" },
     });
 
-    getEvent()?.addMeta("safety_floor_notified", decision.reason);
+    // Which floor was crossed is the person's state and stays out of the log.
+    getEvent()?.addMeta("system_alert_sent", true);
   } catch (err) {
     getEvent()?.addWarning(
-      `safety-floor notify failed (${decision.reason}): ${
+      `safety-floor notify failed: ${
         err instanceof Error ? err.message : String(err)
       }`,
     );

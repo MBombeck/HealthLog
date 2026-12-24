@@ -93,7 +93,7 @@ read-only. The file is treated as untrusted input:
 | Resting heart rate, heart-rate variability (RMSSD)             | `RESTING_HEART_RATE`, `HRV_RMSSD`                                                                                                         |
 | Oxygen saturation, respiratory rate, body temperature, VO2 max | the matching types                                                                                                                        |
 | Blood glucose (mmol/L)                                         | `BLOOD_GLUCOSE` in mg/dL, fasting and after-meal context kept                                                                             |
-| Heart rate                                                     | per minute for the last 90 days; older history as hourly means with the hour's minimum and maximum                                        |
+| Heart rate                                                     | per minute inside the raw window (90 days unless changed); older history as hourly means with their range                                 |
 | Steps, active calories, distance                               | one total per day                                                                                                                         |
 | Floors climbed (Android sync only)                             | `FLIGHTS_CLIMBED`, one total per day                                                                                                      |
 | Mindfulness sessions (Android sync only)                       | `MINDFUL_MINUTES`, one row per session with its length                                                                                    |
@@ -158,10 +158,11 @@ that holds it, since you chose to import that file; the sync from the
 phone leaves it deleted.
 
 Heart rate imported per minute ages the way Apple Health heart rate
-does: once a minute is older than 90 days, the nightly pass folds its
-hour into one hourly mean and removes the minutes. A later import of
-an export that still holds those minutes leaves them out, so an hour
-is never counted twice.
+does: once a minute is older than the raw window, the nightly pass folds
+its hour into one hourly mean and removes the minutes. The window is set
+under Admin, System status: 90 days unless changed, 180, 365, or no fold
+at all, which keeps every minute. A later import of an export that still
+holds those minutes leaves them out, so an hour is never counted twice.
 
 ## Privacy
 
@@ -299,8 +300,8 @@ sessions, and exercise sessions as records; steps, active energy, distance
 floors climbed (`FLOORS_CLIMBED_TOTAL`), resting energy
 (`BASAL_CALORIES_TOTAL`) and wheelchair pushes
 (`WHEELCHAIR_PUSHES_COUNT_TOTAL`) as day totals computed by Health Connect,
-so its own app priority already removed doubles; heart rate older than 90
-days as hourly means; nutrition records as meals (`NutritionRecord` with
+so its own app priority already removed doubles; heart rate from before
+`rawHeartRateFrom` as hourly means; nutrition records as meals (`NutritionRecord` with
 `name`, `mealType` and its nutrients in `fields` under the export's column
 names: `energy` in small calories, masses in grams); the server derives the day's nutrient totals from them,
 one app per day as the export import does; hydration as day totals computed

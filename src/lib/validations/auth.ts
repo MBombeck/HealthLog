@@ -87,11 +87,13 @@ export const registerSchema = z.object({
    * through `POST /api/auth/register/setup`; ignored afterwards.
    */
   setupToken: z.string().max(512).optional(),
+  clientTransport: clientTransportSchema.optional(),
 });
 
 /** `POST /api/auth/register/setup`: the setup token of an instance without an account. */
 export const setupTokenSchema = z.object({
   setupToken: z.string().min(1).max(512),
+  clientTransport: clientTransportSchema.optional(),
 });
 
 export const loginPasswordSchema = z.object({

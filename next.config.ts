@@ -70,16 +70,7 @@ const nextConfig: NextConfig = {
         ? { exclude: ["error", "warn"] }
         : false,
   },
-  // v1.4.33 — bfcache hygiene. `Permissions-Policy: unload=()`
-  // tells the browser the page does not need the `unload` event,
-  // which Chromium uses as a hint to admit the page to the
-  // back/forward cache on navigation away. Pair with the absence of
-  // any `beforeunload` / `unload` listener in our own code so the
-  // bfcache restore path stays clear. The other CSP-style security
-  // headers already live on the response via the standalone runtime;
-  // we add only the bfcache hint here.
-  //
-  // v1.4.34 — second rule layers the bfcache-friendly
+  // v1.4.34 — a header rule puts the bfcache-friendly
   // `Cache-Control` directive onto every authenticated HTML page
   // response (the source negative-lookahead excludes `/api/*` and
   // `/_next/*` so static assets keep their immutable caching and API
@@ -293,10 +284,6 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
-      {
-        source: "/:path*",
-        headers: [{ key: "Permissions-Policy", value: "unload=()" }],
-      },
       {
         source: "/((?!api|_next).*)",
         headers: [

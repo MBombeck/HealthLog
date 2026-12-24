@@ -242,7 +242,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
           notificationsSent++;
         } catch (err) {
           getEvent()?.addWarning(
-            "Notification failed for " + med.name + ": " + err,
+            `Notification failed for medication ${med.id}: ${err}`,
           );
         }
       }

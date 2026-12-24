@@ -6,6 +6,7 @@
  */
 import type { PrismaClient } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import { describeError } from "@/lib/logging/describe-error";
 
 export function parseTimeToMinutes(value: string): number {
   const [h, m] = value.split(":").map(Number);
@@ -52,7 +53,8 @@ export function workerLog(
   if (level === "error") {
     // Errors during worker init or shutdown happen outside any request
     // context, so stderr is the only audience the operator has.
-    if (err !== undefined) console.error(`[pg-boss] ${msg}`, err);
+    if (err !== undefined)
+      console.error(`[pg-boss] ${msg}`, describeError(err));
     else console.error(`[pg-boss] ${msg}`);
   }
   // info-level lifecycle messages are intentionally silent — pg-boss own

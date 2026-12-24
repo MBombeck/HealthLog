@@ -29,6 +29,7 @@ import { MAX_SYNC_EXCLUSIONS } from "@/lib/sync-exclusions/filter";
 import { callRoute, type RouteAuth } from "../kit/call-route";
 import { makeMeasurement, makeSession, makeUser } from "../kit/factories";
 import { getPrismaClient, truncateAllTables } from "./setup";
+import { whileDeleting } from "./write-while-deleting";
 
 const prisma = getPrismaClient();
 const ROUTE = "/api/integrations/sync-exclusions";
@@ -145,6 +146,30 @@ describe("sync exclusions", () => {
     ).toBe("inserted");
     const [again] = await garmin(user.id, "SLEEP_DURATION", INSIDE, 290);
     expect(again).toMatchObject({ status: "duplicate", tombstoned: true });
+  });
+
+  it("hides what a sync still adds to the range while it is being hidden", async () => {
+    const user = await makeUser();
+    const session = await makeSession(user);
+    await makeMeasurement(user, {
+      type: "PULSE",
+      unit: "bpm",
+      source: "GARMIN",
+      measuredAt: INSIDE,
+    });
+    // Behind the row the walk has already passed.
+    const res = await whileDeleting(
+      { userId: user.id, measuredAt: new Date(INSIDE.getTime() - 3_600_000) },
+      () =>
+        add<{ hidden: number }>(
+          { source: "GARMIN", type: "PULSE", from: FROM, to: TO },
+          session,
+        ),
+    );
+    expect(res.data.hidden).toBe(2);
+    expect(await prisma.measurement.count({ where: { deletedAt: null } })).toBe(
+      0,
+    );
   });
 
   it("takes the intraday profile of every day an ignored range touches", async () => {

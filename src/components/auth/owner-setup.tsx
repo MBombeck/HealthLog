@@ -4,6 +4,10 @@ import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
+import {
+  InsecureTransportBanner,
+  useTransportVerdict,
+} from "@/components/auth/insecure-transport-banner";
 import { SetupFrame } from "@/components/onboarding/setup-frame";
 import { StepActions } from "@/components/onboarding/step-actions";
 import { StepHeading } from "@/components/onboarding/step-heading";
@@ -11,8 +15,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import { PasswordStrength } from "@/components/ui/password-strength";
+import type { RegistrationStatus } from "@/hooks/use-registration-status";
 import { ApiError, apiGet, apiPost } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
+import { currentClientTransport } from "@/lib/auth/client-transport";
 import { serverSetupStepper } from "@/lib/admin/server-setup";
 import { useTranslations } from "@/lib/i18n/context";
 import { loadDocument } from "@/lib/navigation/load-document";
@@ -59,21 +65,34 @@ function SetupCode() {
   const [token, setToken] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // The token was right, but the proof cookie did not come back.
+  const [proofLost, setProofLost] = useState(false);
   const errorId = useId();
+  const verdict = useTransportVerdict();
+  const blocked = verdict === "blocked" || (proofLost && verdict === "soft");
 
   async function submit() {
-    if (loading || !token.trim()) return;
+    if (loading || blocked || !token.trim()) return;
     setError(null);
     setLoading(true);
     try {
-      await apiPost("/api/auth/register/setup", { setupToken: token.trim() });
+      await apiPost("/api/auth/register/setup", {
+        setupToken: token.trim(),
+        clientTransport: currentClientTransport(),
+      });
       await queryClient.invalidateQueries({
         queryKey: queryKeys.authRegistrationStatus(),
       });
+      const status = queryClient.getQueryData<RegistrationStatus>(
+        queryKeys.authRegistrationStatus(),
+      );
+      if (status?.setupProven) return; // the next screen replaces this one
+      setProofLost(true);
+      if (verdict === "ok") setError(t("auth.registerFailed"));
     } catch (err) {
       setError(localizedApiError(err, t, "auth.setup.invalid"));
-      setLoading(false);
     }
+    setLoading(false);
   }
 
   return (
@@ -96,6 +115,11 @@ function SetupCode() {
           title={t("auth.setup.title")}
           description={t("setup.server.claim.body")}
         />
+        {blocked ? (
+          <div className="mb-6">
+            <InsecureTransportBanner verdict="blocked" />
+          </div>
+        ) : null}
         <div className="space-y-2">
           <Label htmlFor="setup-token">{t("auth.setup.tokenLabel")}</Label>
           <Input
@@ -125,7 +149,7 @@ function SetupCode() {
           primary={{
             label: t("auth.setup.submit"),
             onClick: () => void submit(),
-            disabled: !token.trim(),
+            disabled: blocked || !token.trim(),
           }}
           pending={loading}
         />
@@ -217,6 +241,7 @@ function OwnerAccount() {
         username,
         password,
         timezone: detectBrowserTimezone(),
+        clientTransport: currentClientTransport(),
       });
       queryClient.clear();
       router.replace("/onboarding/server/account-mfa");

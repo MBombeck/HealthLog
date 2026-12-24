@@ -53,8 +53,8 @@ and change again before the minor ships. Three things hold all the same:
 - **Migrations are never edited.** Once a migration is merged into a release
   branch or `main`, it is not changed, renamed or deleted; CI refuses that
   (`docs/contributing/release-policy.md`, "Migrations"). A database a nightly
-  migrated therefore moves on to the next nightly and to the release without
-  a checksum error.
+  migrated therefore moves on to the next nightly and to the release with
+  the same schema as every other install.
 
 ### Before you switch
 
@@ -89,6 +89,10 @@ cosign verify \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   ghcr.io/mbombeck/healthlog:nightly
 ```
+
+Some nightlies of November and December 2026 were started by hand from the
+release branch and name it in the certificate instead
+(`…/nightly-image.yml@refs/heads/release/v1.51.0`).
 
 A release is verified against `docker-publish.yml` on a `v*` tag instead
 (`docs/ops/deploy.md`, "Verify the image signature").

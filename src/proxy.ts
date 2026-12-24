@@ -670,13 +670,8 @@ export function proxy(request: NextRequest) {
 
   // Security headers. Framing is refused by the CSP's `frame-ancestors`; a
   // browser that reads it ignores X-Frame-Options, kept for older ones.
-  response.headers.set("X-Content-Type-Options", "nosniff");
-  response.headers.set("X-Frame-Options", isServeRoute ? "SAMEORIGIN" : "DENY");
-  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  response.headers.set(
-    "Permissions-Policy",
-    "camera=(), microphone=(), geolocation=()",
-  );
+  setBaselineSecurityHeaders(response.headers);
+  if (isServeRoute) response.headers.set("X-Frame-Options", "SAMEORIGIN");
 
   // Paths whose credential is the URL itself (share view, invite, feed).
   setPathCredentialHeaders(pathname, response.headers);
@@ -687,23 +682,10 @@ export function proxy(request: NextRequest) {
     isPage: !isApiRoute && !isStaticFile && !pathname.startsWith("/i18n/"),
     carriesSession: readSessionCookie(request.cookies) !== null,
   });
-  // COOP isolates this BrowsingContextGroup from cross-origin popups (a stray
-  // `window.opener` is a Spectre-class side channel); CORP keeps resources to
-  // same-origin loaders but the health card key set. The last header shuts
-  // the Flash/PDF crossdomain.xml channel some scanners still flag.
-  const corp = pathname === JWKS_PATH ? "cross-origin" : "same-origin";
-  response.headers.set("Cross-Origin-Opener-Policy", "same-origin");
-  response.headers.set("Cross-Origin-Resource-Policy", corp);
-  // COEP `credentialless` completes the cross-origin-isolation triad
-  // without the operational hazard of `require-corp`: cross-origin
-  // no-CORS subresources load with credentials stripped instead of
-  // being blocked outright. The app's CSP already pins `img-src` to
-  // `'self' data:` (Gravatar is proxied same-origin since v1.5.5), so
-  // no shipped surface loads cross-origin subresources at all — the
-  // header is pure defence-in-depth against a future regression and
-  // unlocks `crossOriginIsolated` capabilities should they be needed.
-  response.headers.set("Cross-Origin-Embedder-Policy", "credentialless");
-  response.headers.set("X-Permitted-Cross-Domain-Policies", "none");
+  // The health card key set is read by verifiers on other origins.
+  if (pathname === JWKS_PATH) {
+    response.headers.set("Cross-Origin-Resource-Policy", "cross-origin");
+  }
 
   // CSP — permissive in dev, strict in production. Third-party hosts in
   // `connect-src` are gated to the surfaces that actually need them so a
@@ -803,17 +785,10 @@ export function proxy(request: NextRequest) {
     response.headers.set("Content-Security-Policy", csp);
   }
 
-  // Production-only headers. HSTS carries `preload` so the domain stays
-  // eligible for the Chromium preload list — closes the first-visit MITM
-  // window on hostile networks (F-5, mobile security audit 2026-05-16).
   if (!isDev) {
     response.headers.set(
       "Reporting-Endpoints",
       `csp-endpoint="${cspReportEndpoint}"`,
-    );
-    response.headers.set(
-      "Strict-Transport-Security",
-      "max-age=31536000; includeSubDomains; preload",
     );
   }
 

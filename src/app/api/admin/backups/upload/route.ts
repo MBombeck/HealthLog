@@ -324,7 +324,6 @@ async function createTargetAccount(
         client: tx,
         details: {
           targetUserId: row.id,
-          username: row.username,
           reason: "backup_restore",
           outcome: "created",
         },
@@ -407,7 +406,6 @@ async function discardCreatedAccount(
       ipAddress: actor.ipAddress,
       details: {
         targetUserId: account.id,
-        username: account.username,
         reason: "backup_upload_refused",
         outcome,
       },
@@ -661,7 +659,6 @@ export const POST = apiHandler(async (request: NextRequest) => {
     details: {
       backupId: created.id,
       ownerId: storedOwner?.id,
-      ownerUsername: storedOwner?.username,
       // Set when the copy went into a chosen account; the erased id is not.
       ...(chosen ? { into: chosen.created ? "new" : "existing" } : {}),
       type: uploadType,

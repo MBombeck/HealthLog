@@ -6123,7 +6123,7 @@ model AuditLog {
   actorUserId String? @map("actor_user_id")
 
   action         String // e.g. "auth.login", "measurement.create", "export.csv"
-  details        String? // JSON string, no sensitive data
+  details        String? // JSON string. May hold what a change replaced; the admin view withholds those values (`audit-details-view.ts`)
   ipAddress      String?   @map("ip_address")
   location       String? // e.g. "Berlin, DE" — resolved from IP at log time
   // v1.4.27 B3 — resolved at audit-creation time from the bundled

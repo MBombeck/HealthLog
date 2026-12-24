@@ -159,7 +159,8 @@ and the heart rate of a workout still comes from the activity file.
 - A night's HRV readings start the evening before the day Garmin files them
   under; each is stored at the time it was taken, so the evening part counts
   toward the evening's day.
-- Like Apple Health and Health Connect samples, readings older than 90 days
+- Like Apple Health and Health Connect samples, readings older than the raw
+  window (Admin, System status; 90 days unless changed, or no fold at all)
   are folded into one value per hour. Garmin's nightly averages are not
   folded.
 - Body Battery over the day and a timeline of the sleep stages are not part

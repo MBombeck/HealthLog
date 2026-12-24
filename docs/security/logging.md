@@ -71,13 +71,18 @@ Redaction happens once, where an event leaves the process, not at call sites
 - **Identifiers on failed sign-in**: the typed username or e-mail is stored as
   an HMAC (`identifierHash`), never in clear.
 - **Health values**: routes annotate events with ids, counts and action
-  names, not with a measurement, a note or a document's content. This is a
-  convention held by review and by the central denylist above, not by a
-  structural test.
+  names, not with a measurement, a note or a document's content. A key that
+  names a condition, a medication class, an adherence rate and the like is
+  replaced by the event builder whatever wrote it, and
+  `src/__tests__/health-classification-log-guard.test.ts` reads the call sites
+  of `annotate`, `addMeta` and `addWarning` for them. For a value under a
+  neutral name it stays a convention held by review.
 
 GlitchTip receives the message, the error type, the URL without its query
-string and the request id, after the same redaction
-(`src/lib/monitoring/glitchtip.ts`); the stack is not sent as frames.
+string and fragment and the request id, after the same redaction
+(`src/lib/monitoring/glitchtip.ts`); the stack is not sent as frames. The
+Umami proxy shortens the page address and the referrer the same way
+(`src/lib/monitoring/telemetry-url.ts`) and leaves the page title out.
 
 ## Audit log
 

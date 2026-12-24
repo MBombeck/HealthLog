@@ -8,12 +8,12 @@ import { useTranslations } from "@/lib/i18n/context";
 
 import { useWeekStart } from "@/hooks/use-week-start";
 import { dayPickerWeekStart } from "@/lib/i18n/weekdays";
-import { resolveDateFnsLocale } from "./calendar-locale";
+import { resolveCalendarLocale } from "./calendar-locale";
 
 /**
  * `DateField`'s single-day calendar, in its own module so the field can
  * load it on demand (`date-field.tsx`). Takes the app locale and resolves
- * the date-fns one here, beside react-day-picker, so neither rides the
+ * the calendar's here, beside react-day-picker, so neither rides the
  * field.
  */
 export function DateFieldCalendar({
@@ -41,7 +41,7 @@ export function DateFieldCalendar({
       onSelect={onSelect}
       disabled={disabled}
       defaultMonth={defaultMonth}
-      locale={resolveDateFnsLocale(appLocale)}
+      locale={resolveCalendarLocale(appLocale)}
       captionLayout={span ? "dropdown" : "label"}
       startMonth={span?.startMonth}
       endMonth={span?.endMonth}

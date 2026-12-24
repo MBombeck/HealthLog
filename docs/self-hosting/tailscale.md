@@ -6,15 +6,17 @@ terminates HTTPS with a certificate every device on your tailnet already
 trusts, there is no extra container to run and nothing to renew, and the
 free plan covers all of it. The trade is scope: the instance is reachable
 only from devices signed into your tailnet, which for a personal health
-record is usually the point.
+record is usually the point. That holds once the published port 3000 is
+bound to the host itself (step 1 below); as shipped it answers on every
+network the host is on.
 
 Two modes exist, and the difference matters more here than for most apps:
 
 - **`tailscale serve`** publishes HealthLog inside your tailnet only.
   Every device that should reach it runs the Tailscale client and signs
   into the same tailnet, including the iPhone if you use the iOS app.
-  The instance is invisible from the public internet. This is the right
-  default for a personal health record.
+  It adds nothing to the public internet. This is the right default for a
+  personal health record.
 - **`tailscale funnel`** publishes the same HTTPS endpoint to the public
   internet. No client is needed on the phone, but anyone on the internet
   can reach the sign-in page, so the instance becomes a public deployment
@@ -23,21 +25,26 @@ Two modes exist, and the difference matters more here than for most apps:
 
 ## Set up `tailscale serve`
 
-1. Install Tailscale on the Docker host and sign in. On macOS, the
+1. Bind port 3000 to the host, with the override file in
+   [Keep port 3000 to the host](reverse-proxy.md#keep-port-3000-to-the-host).
+   `tailscale serve` still reaches it; the LAN and the internet no longer
+   do.
+
+2. Install Tailscale on the Docker host and sign in. On macOS, the
    standalone app from tailscale.com is more full-featured than the App
    Store build; either works for this page.
 
-2. With the compose stack running on `localhost:3000`, run:
+3. With the compose stack running on `localhost:3000`, run:
 
    ```bash
    tailscale serve --bg localhost:3000
    ```
 
-3. If HTTPS certificates are not yet enabled for your tailnet, the CLI
+4. If HTTPS certificates are not yet enabled for your tailnet, the CLI
    says so and prints the admin-console link that enables them. Follow
    that link once; it is a one-time, per-tailnet step.
 
-4. The CLI prints the HTTPS URL it now serves, of the form
+5. The CLI prints the HTTPS URL it now serves, of the form
    `https://<machine>.<tailnet>.ts.net`. `--bg` persists the
    configuration across restarts, so this is a run-once command, not
    something to add to a boot script.

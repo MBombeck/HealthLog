@@ -22,13 +22,13 @@ import { prisma } from "@/lib/db";
 import { underMeasurementLock } from "@/lib/export/restore-lock";
 import { isP2002 } from "@/lib/prisma-errors";
 import { canonicalDailyTimestamp } from "@/lib/measurements/consolidation-tz";
+import { tombstoneMatching } from "@/lib/measurements/delete-matching";
 import { listLiveMeasurementTypes } from "@/lib/measurements/live-types";
 import { collapseToTypeDayKeys } from "@/lib/rollups/measurement-rollups";
 import {
   MAX_SYNC_EXCLUSIONS,
   SYNC_EXCLUSION_COMPANIONS,
 } from "@/lib/sync-exclusions/filter";
-import { personDeletion } from "@/lib/sync/tombstone-repost";
 import { dateOnlyKey } from "@/lib/tz/date-only";
 import { shiftDateKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
@@ -46,9 +46,6 @@ export const SYNC_EXCLUSION_SOURCES = [
   "NIGHTSCOUT",
 ] as const satisfies readonly MeasurementSource[];
 export type SyncExclusionSource = (typeof SYNC_EXCLUSION_SOURCES)[number];
-
-/** Readings tombstoned per transaction when a range is saved. */
-const HIDE_CHUNK = 1000;
 
 export interface SyncExclusionView {
   source: SyncExclusionSource;
@@ -262,47 +259,32 @@ async function hideStoredReadings(
   hidden: number;
   touched: Array<{ type: MeasurementType; measuredAt: Date }>;
 }> {
-  const where = {
-    userId,
-    source,
-    type,
-    deletedAt: null,
-    measuredAt: {
-      ...(fromAt && { gte: fromAt }),
-      ...(toAt && { lte: toAt }),
-    },
-  };
-  const deletion = personDeletion();
-  const touched = new Map<
-    string,
-    { type: MeasurementType; measuredAt: Date }
-  >();
+  // No bound on when a row was written, unlike the list's delete: the rule is
+  // saved first, and what a sync that read the rules before it adds meanwhile
+  // is to go as well. A walk only moves forward, so it is repeated until one
+  // finds nothing.
   let hidden = 0;
+  const touched: Array<{ type: MeasurementType; measuredAt: Date }> = [];
   for (;;) {
-    const batch = await prisma.measurement.findMany({
-      where,
-      select: { id: true, measuredAt: true },
-      orderBy: { id: "asc" },
-      // dense-take: one chunk of the delete; each pass tombstones what it
-      // read, and the loop reads the next chunk until none is left.
-      take: HIDE_CHUNK,
-    });
-    if (batch.length === 0) break;
-    for (const key of collapseToTypeDayKeys(
-      batch.map((r) => ({ type, measuredAt: r.measuredAt })),
-    )) {
-      touched.set(key.measuredAt.toISOString(), key);
-    }
-    const { count } = await underMeasurementLock(prisma, userId, (tx) =>
-      tx.measurement.updateMany({
-        where: { id: { in: batch.map((r) => r.id) }, userId, deletedAt: null },
-        data: { ...deletion, syncVersion: { increment: 1 } },
-      }),
+    const pass = await tombstoneMatching(
+      userId,
+      {
+        userId,
+        source,
+        type,
+        deletedAt: null,
+        measuredAt: {
+          ...(fromAt && { gte: fromAt }),
+          ...(toAt && { lte: toAt }),
+        },
+      },
+      { siblings: false },
     );
-    hidden += count;
-    if (count === 0) break;
+    if (pass.deleted === 0) break;
+    hidden += pass.deleted;
+    touched.push(...pass.touched);
   }
-  return { hidden, touched: [...touched.values()] };
+  return { hidden, touched: collapseToTypeDayKeys(touched) };
 }
 
 /** The rule's own source and type, or null when it is not the caller's. */

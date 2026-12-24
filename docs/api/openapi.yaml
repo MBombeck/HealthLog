@@ -3349,7 +3349,8 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "409":
           description: "The request carries a signed-in session (`meta.errorCode: auth.already_authenticated`), or the username or
-            email is taken (`meta.errorCode: profile_claim.taken`)."
+            email is taken (`meta.errorCode: profile_claim.taken`), or the page's transport cannot keep the session
+            cookie (`auth.session.insecure_transport`, only with `clientTransport`; the link is not used up)."
           content:
             application/json:
               schema:
@@ -5177,7 +5178,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "409":
-          description: The instance already has an account (`auth.setup.already_claimed`).
+          description: The instance already has an account (`auth.setup.already_claimed`), or the page's transport cannot keep the
+            proof cookie (`auth.session.insecure_transport`, only with `clientTransport`).
           content:
             application/json:
               schema:
@@ -5238,7 +5240,8 @@ paths:
           description: The email or the username is taken (`auth.register.taken`). Deliberately one message and one code for both,
             so this is not an account-existence oracle. Also the answer when two concurrent signups race past the
             pre-check and the database unique index catches the second. `auth.already_authenticated` when the request
-            carries a signed-in session.
+            carries a signed-in session. `auth.session.insecure_transport` when the page's transport cannot keep the
+            session cookie (only with `clientTransport`; no account is created and no invitation is used up).
           content:
             application/json:
               schema:
@@ -35136,6 +35139,8 @@ components:
           type: string
           minLength: 12
           maxLength: 1024
+        clientTransport:
+          $ref: "#/components/schemas/ClientTransport"
       required:
         - token
         - username
@@ -35145,22 +35150,6 @@ components:
       description: "`token` is the `hlp_` token from the handover link, in the body. `username` follows the registration rules
         and may not start with `managed-`; `email` is required, because the account needs a way back in; `password`
         follows the registration password policy."
-    LoginPasswordRequest:
-      type: object
-      properties:
-        email:
-          type: string
-          minLength: 1
-        password:
-          type: string
-          minLength: 1
-        clientTransport:
-          $ref: "#/components/schemas/ClientTransport"
-      required:
-        - email
-        - password
-      description: "Email-or-username login. The native-client flow returns a paired access + refresh token when
-        X-Client-Type: native or the iOS UA prefix is present."
     ClientTransport:
       type: object
       properties:
@@ -35180,6 +35169,22 @@ components:
       description: Sent by the web client only. When the server issues `Secure` session cookies and this says the page is on
         plain `http://` (and not a loopback host), the sign-in is refused with 409 `auth.session.insecure_transport`
         before any credential, ticket or code is checked or used, because the browser would drop the session cookie.
+    LoginPasswordRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+        clientTransport:
+          $ref: "#/components/schemas/ClientTransport"
+      required:
+        - email
+        - password
+      description: "Email-or-username login. The native-client flow returns a paired access + refresh token when
+        X-Client-Type: native or the iOS UA prefix is present."
     MfaVerifyRequest:
       type: object
       properties:
@@ -35669,6 +35674,8 @@ components:
           type: string
           minLength: 1
           maxLength: 512
+        clientTransport:
+          $ref: "#/components/schemas/ClientTransport"
       required:
         - setupToken
       description: "The instance's setup token: `SETUP_TOKEN` from the server's environment, or the `hlu_` token every server
@@ -35698,6 +35705,8 @@ components:
         setupToken:
           type: string
           maxLength: 512
+        clientTransport:
+          $ref: "#/components/schemas/ClientTransport"
       required:
         - email
         - username

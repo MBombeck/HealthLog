@@ -698,14 +698,18 @@ const LIBPQ_PARAMS = {
  */
 export function connectionFromUrl(databaseUrl) {
   const url = new URL(databaseUrl);
-  const host = decodeURIComponent(url.hostname).replace(/^\[|\]$/g, "");
+  // A lone `%` stands for itself, as Prisma and the `pg` driver read it: a
+  // password that the app connects with has to reach pg_dump as well.
+  const decode = (/** @type {string} */ part) =>
+    decodeURIComponent(part.replace(/%(?![0-9a-f]{2})/gi, "%25"));
+  const host = decode(url.hostname).replace(/^\[|\]$/g, "");
   /** @type {Record<string, string>} */
   const pgEnv = {
     PGHOST: host,
     PGPORT: url.port || "5432",
-    PGUSER: decodeURIComponent(url.username),
-    PGPASSWORD: decodeURIComponent(url.password),
-    PGDATABASE: decodeURIComponent(url.pathname.replace(/^\//, "")),
+    PGUSER: decode(url.username),
+    PGPASSWORD: decode(url.password),
+    PGDATABASE: decode(url.pathname.replace(/^\//, "")),
   };
   for (const [param, value] of url.searchParams) {
     const name = /** @type {Record<string, string>} */ (LIBPQ_PARAMS)[param];

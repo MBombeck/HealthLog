@@ -1043,7 +1043,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
         "409": {
           description:
-            "The request carries a signed-in session (`meta.errorCode: auth.already_authenticated`), or the username or email is taken (`meta.errorCode: profile_claim.taken`).",
+            "The request carries a signed-in session (`meta.errorCode: auth.already_authenticated`), or the username or email is taken (`meta.errorCode: profile_claim.taken`), or the page's transport cannot keep the session cookie (`auth.session.insecure_transport`, only with `clientTransport`; the link is not used up).",
           content: { "application/json": { schema: errorEnvelope } },
         },
         ...stdResponses,
@@ -2562,7 +2562,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
         "409": {
           description:
-            "The instance already has an account (`auth.setup.already_claimed`).",
+            "The instance already has an account (`auth.setup.already_claimed`), or the page's transport cannot keep the proof cookie (`auth.session.insecure_transport`, only with `clientTransport`).",
           content: { "application/json": { schema: errorEnvelope } },
         },
         ...stdResponses,
@@ -2604,7 +2604,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
         "409": {
           description:
-            "The email or the username is taken (`auth.register.taken`). Deliberately one message and one code for both, so this is not an account-existence oracle. Also the answer when two concurrent signups race past the pre-check and the database unique index catches the second. `auth.already_authenticated` when the request carries a signed-in session.",
+            "The email or the username is taken (`auth.register.taken`). Deliberately one message and one code for both, so this is not an account-existence oracle. Also the answer when two concurrent signups race past the pre-check and the database unique index catches the second. `auth.already_authenticated` when the request carries a signed-in session. `auth.session.insecure_transport` when the page's transport cannot keep the session cookie (only with `clientTransport`; no account is created and no invitation is used up).",
           content: { "application/json": { schema: errorEnvelope } },
         },
         ...stdResponses,
