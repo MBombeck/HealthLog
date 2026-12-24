@@ -333,7 +333,7 @@ export class HealthConnectSink {
     outcomes: RowOutcome[],
   ): Promise<number[]> {
     // Spot types only: the dense types (heart rate, sleep) never take this
-    // check, so the read is bounded by one batch's window of sparse readings.
+    // check.
     const twins = await findSameReadings(
       this.prisma,
       this.userId,

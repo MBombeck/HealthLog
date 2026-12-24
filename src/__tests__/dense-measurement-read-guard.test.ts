@@ -71,6 +71,9 @@ const SCOPED_DIRS = [
   "lib/measurements/batch-ingest/",
   "lib/measurements/create/",
   "lib/measurements/list/measurement-list.ts",
+  // The same-reading match both batch routes and the provider syncs ask.
+  "lib/measurements/same-reading.ts",
+  "lib/measurements/relayed-copies.ts",
   "lib/medications/read-medication.ts",
   "lib/medications/update-medication/",
   "lib/medications/delete-medication.ts",
@@ -113,6 +116,8 @@ const ALLOWED: Record<string, string> = {
     "The 30-day per-context glucose summary, the same window and bound as the dashboard and coach glucose panels: at a sensor's fixed rate, below 45 000 rows.",
   "lib/measurements/batch-ingest/write-measurements.ts::p.row.type as MeasurementType":
     "Cross-source merge probe: one ±tolerance window around each posted reading's instant, so the rows found are bounded by the batch size.",
+  "lib/measurements/same-reading.ts::row.type":
+    "Same-reading match: one ±tolerance window around each asked reading's instant, 500 a statement, so the rows found are bounded by the rows asked about.",
   "lib/measurements/create/create-sleep-stage.ts::(shorthand)":
     "Cross-source merge probe for one posted sleep segment: SLEEP_DURATION in a ±tolerance window around its end.",
   "lib/targets/build-response.ts::{ in: recentTypes":
@@ -330,6 +335,18 @@ describe("dense measurement reads stay bounded (#1023)", () => {
       const src = readFileSync(join(SRC, file), "utf8");
       expect(src, file).not.toMatch(/\.measurement\s*\.\s*findMany\s*\(/);
     }
+  });
+
+  it("covers the same-reading match, wherever it is asked from", () => {
+    const files = new Set(untaken.map((r) => r.file));
+    expect(files).toContain("lib/measurements/same-reading.ts");
+    // The copies are read a page at a time.
+    const copies = untakenFindManyReads(
+      "lib/measurements/relayed-copies.ts",
+      readFileSync(join(SRC, "lib/measurements/relayed-copies.ts"), "utf8"),
+    );
+    expect(copies.all).toBeGreaterThan(0);
+    expect(copies.untaken).toEqual([]);
   });
 
   it("plants: an unbounded findMany of a dense type is caught", () => {

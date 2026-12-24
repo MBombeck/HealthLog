@@ -12,68 +12,189 @@
  * The copy is tombstoned, not marked as the person's deletion
  * (`deletedByPersonAt`), nor as Apple Health's. The phone sending it again is
  * answered `duplicate` while the direct reading stands.
+ *
+ * What the person added to the copy, a note or a meal time, moves to the
+ * direct row. Where that row already says something else, both rows stay.
+ *
+ * Tidying up is best effort: a failure is reported and never fails the sync,
+ * the batch or the import it runs in. The next write finds what is left.
  */
-import type { MeasurementType } from "@/generated/prisma/client";
+import type {
+  MeasurementSource,
+  MeasurementType,
+  Prisma,
+} from "@/generated/prisma/client";
+import { encryptNote, readNote } from "@/lib/crypto/note-cipher";
 import { prisma } from "@/lib/db";
 import {
   INTEGRATION_BUNDLES,
-  LEFT_OUT_BY_APP,
+  RELAYED_SPOT_TYPES,
+  type BundledIntegration,
 } from "@/lib/integrations/direct-integrations";
+import { getEvent } from "@/lib/logging/context";
 import { MEASURED_AT_TOLERANCE_MS } from "@/lib/measurements/cross-source-merge";
-import { findSameReadings, sameShownValue } from "./same-reading";
+import {
+  findSameReadings,
+  readingKey,
+  sameShownValue,
+  type ComparableReading,
+} from "./same-reading";
+
+/** Copies read at a time; an import can span years of them. */
+const COPY_PAGE = 1_000;
+
+const COPY_COLUMNS = {
+  id: true,
+  type: true,
+  value: true,
+  measuredAt: true,
+  notes: true,
+  notesEncrypted: true,
+  glucoseContext: true,
+} satisfies Prisma.MeasurementSelect;
+
+type Copy = Prisma.MeasurementGetPayload<{ select: typeof COPY_COLUMNS }>;
+
+/** A copy that went; its day has to be folded again. */
+export type RetiredCopy = ComparableReading & { id: string };
 
 /**
- * Retire the Apple Health copies of what `connection` holds between `from`
- * and `to`. Returns how many went. The caller's own tail refolds the days:
- * a copy lies within two seconds of the reading that was written.
+ * Retire the Apple Health copies of what `integration` holds between `from`
+ * and `to`, and answer which went. A provider's own tail refolds the days: a
+ * copy lies within two seconds of the reading that was written.
  */
 export async function retireRelayedCopies(
   userId: string,
-  connection: string,
+  integration: BundledIntegration,
   written: { types: Iterable<MeasurementType>; from: Date; to: Date },
-): Promise<number> {
-  const integration = INTEGRATION_BUNDLES.find(
-    (i) => i.connection === connection,
+): Promise<RetiredCopy[]> {
+  const types = [...new Set(written.types)].filter((type) =>
+    RELAYED_SPOT_TYPES.has(type),
   );
-  const types = [...new Set(written.types)].filter(
-    // A night is ranked per source, not matched sample by sample.
-    (type) => LEFT_OUT_BY_APP.has(type) && type !== "SLEEP_DURATION",
-  );
-  if (!integration || types.length === 0) return 0;
-  const copies = await prisma.measurement.findMany({
-    where: {
-      userId,
-      source: "APPLE_HEALTH",
-      type: { in: types },
-      deletedAt: null,
-      measuredAt: {
-        gte: new Date(written.from.getTime() - MEASURED_AT_TOLERANCE_MS),
-        lte: new Date(written.to.getTime() + MEASURED_AT_TOLERANCE_MS),
-      },
-      // Named by its app, so a reading from anywhere else never matches.
-      OR: integration.bundleIds.map((id) => ({
-        externalSourceVersion: { startsWith: `${id}|` },
-      })),
-    },
-    select: { id: true, type: true, value: true, measuredAt: true },
+  const retired: RetiredCopy[] = [];
+  if (types.length === 0) return retired;
+  try {
+    let from: Date | null = new Date(
+      written.from.getTime() - MEASURED_AT_TOLERANCE_MS,
+    );
+    while (from) {
+      const page: Copy[] = await prisma.measurement.findMany({
+        where: {
+          userId,
+          source: "APPLE_HEALTH",
+          type: { in: types },
+          deletedAt: null,
+          measuredAt: {
+            gte: from,
+            lte: new Date(written.to.getTime() + MEASURED_AT_TOLERANCE_MS),
+          },
+          // Named by its app, so a reading from anywhere else never matches.
+          OR: integration.bundleIds.map((id) => ({
+            externalSourceVersion: { startsWith: `${id}|` },
+          })),
+        },
+        select: COPY_COLUMNS,
+        orderBy: { measuredAt: "asc" },
+        take: COPY_PAGE,
+      });
+      // A full page may end between the two halves of a blood pressure, so
+      // its last instant opens the next one.
+      const next: Date | null =
+        page.length === COPY_PAGE ? page[page.length - 1]!.measuredAt : null;
+      const whole = next ? page.filter((c) => c.measuredAt < next) : page;
+      retired.push(...(await retire(userId, integration.source, whole)));
+      from = next;
+    }
+  } catch (err) {
+    const message = `${integration.connection}: retiring relayed copies failed for ${userId}: ${err}`;
+    const event = getEvent();
+    if (event) event.addWarning(message);
+    else console.warn(message);
+  }
+  return retired;
+}
+
+async function retire(
+  userId: string,
+  source: MeasurementSource,
+  copies: readonly Copy[],
+): Promise<RetiredCopy[]> {
+  if (copies.length === 0) return [];
+  const twins = await findSameReadings(prisma, userId, source, copies, {
+    sameValue: sameShownValue,
   });
-  if (copies.length === 0) return 0;
-  const twins = await findSameReadings(
-    prisma,
-    userId,
-    integration.source,
-    copies,
-    sameShownValue,
-  );
-  if (twins.size === 0) return 0;
-  const { count } = await prisma.measurement.updateMany({
-    where: {
-      id: { in: [...twins].map((i) => copies[i]!.id) },
-      deletedAt: null,
-    },
+  const pairs = [...twins].map(([i, twin]) => ({
+    copy: copies[i]!,
+    directId: twin.id,
+  }));
+  const stays = await moveAdditions(pairs);
+  const going = pairs
+    .map(({ copy }) => copy)
+    .filter((copy) => !stays.has(readingKey(copy)));
+  if (going.length === 0) return [];
+  await prisma.measurement.updateMany({
+    where: { id: { in: going.map((c) => c.id) }, deletedAt: null },
     data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
   });
-  return count;
+  return going;
+}
+
+const hasNote = (row: Copy) =>
+  row.notesEncrypted !== null || Boolean(row.notes);
+const noteOf = (row: Copy) => readNote(row.notesEncrypted, row.notes);
+
+/**
+ * Hand each copy's note and meal time to its direct row. Answers the readings
+ * whose direct row holds another one, by `readingKey`: those copies stay.
+ */
+async function moveAdditions(
+  pairs: ReadonlyArray<{ copy: Copy; directId: string }>,
+): Promise<Set<string>> {
+  const stays = new Set<string>();
+  const annotated = pairs.filter(
+    ({ copy }) => hasNote(copy) || copy.glucoseContext !== null,
+  );
+  if (annotated.length === 0) return stays;
+  const directs = new Map(
+    (
+      await prisma.measurement.findMany({
+        where: { id: { in: annotated.map((p) => p.directId) } },
+        select: COPY_COLUMNS,
+      })
+    ).map((row) => [row.id, row]),
+  );
+  const moves = [];
+  for (const { copy, directId } of annotated) {
+    const direct = directs.get(directId);
+    if (
+      !direct ||
+      (hasNote(copy) && hasNote(direct) && noteOf(copy) !== noteOf(direct)) ||
+      (copy.glucoseContext !== null &&
+        direct.glucoseContext !== null &&
+        copy.glucoseContext !== direct.glucoseContext)
+    ) {
+      stays.add(readingKey(copy));
+      continue;
+    }
+    const data = {
+      ...(hasNote(copy) && !hasNote(direct)
+        ? { notesEncrypted: copy.notesEncrypted ?? encryptNote(copy.notes) }
+        : {}),
+      ...(copy.glucoseContext !== null && direct.glucoseContext === null
+        ? { glucoseContext: copy.glucoseContext }
+        : {}),
+    };
+    if (Object.keys(data).length > 0) moves.push({ copy, directId, data });
+  }
+  for (const { copy, directId, data } of moves) {
+    // One half of a blood pressure that stays keeps the other with it.
+    if (stays.has(readingKey(copy))) continue;
+    await prisma.measurement.updateMany({
+      where: { id: directId },
+      data: { ...data, syncVersion: { increment: 1 } },
+    });
+  }
+  return stays;
 }
 
 /**
@@ -85,9 +206,9 @@ export async function retireRelayedCopiesOfAll(
   userId: string,
   span: { from: Date; to: Date },
 ): Promise<void> {
-  for (const { connection } of INTEGRATION_BUNDLES) {
-    await retireRelayedCopies(userId, connection, {
-      types: LEFT_OUT_BY_APP,
+  for (const integration of INTEGRATION_BUNDLES) {
+    await retireRelayedCopies(userId, integration, {
+      types: RELAYED_SPOT_TYPES,
       ...span,
     });
   }

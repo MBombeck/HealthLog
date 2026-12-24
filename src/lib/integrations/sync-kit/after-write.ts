@@ -33,6 +33,7 @@ import {
   emitInsertedMeasurementArrivals,
   type InsertedMeasurementArrivalRow,
 } from "@/lib/arrivals/measurement-emit";
+import { INTEGRATION_BUNDLES } from "@/lib/integrations/direct-integrations";
 import { retireRelayedCopies } from "@/lib/measurements/relayed-copies";
 import {
   invalidateUserDashboardSnapshot,
@@ -122,31 +123,28 @@ export async function afterProviderWrite(
   return { rollupFailed };
 }
 
-/** Retire the relayed copies of what was written; never fails the sync. */
+/** Retire the relayed copies of what was written. */
 async function withoutRelayedCopies(
   userId: string,
   provider: string,
   touched: readonly TouchedReading[],
   untilMs = 0,
 ): Promise<void> {
-  if (touched.length === 0) return;
+  const integration = INTEGRATION_BUNDLES.find(
+    (i) => i.connection === provider,
+  );
+  if (!integration || touched.length === 0) return;
   let from = Infinity;
   let to = -Infinity;
   for (const { measuredAt } of touched) {
     from = Math.min(from, measuredAt.getTime());
     to = Math.max(to, measuredAt.getTime() + untilMs);
   }
-  try {
-    await retireRelayedCopies(userId, provider, {
-      types: touched.map((t) => t.type),
-      from: new Date(from),
-      to: new Date(to),
-    });
-  } catch (err) {
-    getEvent()?.addWarning(
-      `${provider}: retiring relayed copies failed for ${userId}: ${err}`,
-    );
-  }
+  await retireRelayedCopies(userId, integration, {
+    types: touched.map((t) => t.type),
+    from: new Date(from),
+    to: new Date(to),
+  });
 }
 
 /** Re-warm the status cards of `types` after a sync (fire and forget). */

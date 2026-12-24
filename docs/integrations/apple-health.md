@@ -221,8 +221,9 @@ run keeps coming from the phone, which may be the only one to hold it.
 When the integration stops (disconnected, a new sign-in needed, failing for a
 day, silent, or the metric quiet for two weeks), the span ends at its last
 reading and the app sends everything after it from Apple Health again. The
-start and the end are stored and never move, so a gap between two
-connections is filled from the phone. "Delete all data" clears them. Steps
+start and the end are stored and never move, so a gap of more than two weeks
+between two connections is filled from the phone, also when the app was not
+opened in the meantime. "Delete all data" clears them. Steps
 and other day totals, heart rate and workouts are always sent; the source
 priority and the duplicate check deal with those.
 
@@ -230,8 +231,12 @@ If a copy still arrives, the server recognises it: a sample from such an app
 with the same value (as precisely as it is shown) within two seconds of the
 direct reading is answered `duplicate` and not stored. When the phone was
 faster, the provider's reading replaces the copy, so one stays in either
-order. A blood pressure counts as one reading: both numbers match, or neither
-is left out. A sample is never refused for its app alone.
+order. A copy stored before the app named its origin goes when the phone sends
+it again with the origin. A note or meal time on the copy moves to the direct
+reading; if that one already has another, both stay. A blood pressure counts
+as one reading: both numbers match, or neither is left out. A direct reading
+you deleted in HealthLog stays deleted: the phone's copy is answered
+`deleted_in_healthlog`. A sample is never refused for its app alone.
 
 ### Apple's workout zones
 
