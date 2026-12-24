@@ -40,6 +40,15 @@ vi.mock("@/lib/ai/capabilities/gate", () => ({
     (aiCapabilityForRecord as (...a: unknown[]) => unknown)(...args),
 }));
 
+// What the person keeps from models; nothing unless a test deselects.
+const excluded = vi.hoisted(() => ({ tokens: [] as string[] }));
+vi.mock("@/lib/ai/coach/history-reach-read", async () => {
+  const { modelExclusionsFor } = await import("@/lib/ai/model-exclusions");
+  return {
+    readModelExclusions: async () => modelExclusionsFor(excluded.tokens),
+  };
+});
+
 const probeProviderPresence = vi.fn();
 vi.mock("@/lib/ai/provider", () => ({
   probeProviderPresence: (...a: unknown[]) => probeProviderPresence(...a),
@@ -98,8 +107,15 @@ function noteRow(fields: {
   };
 }
 
+/** The row every read of the store finds. */
+const storeNote = (fields: Parameters<typeof noteRow>[0]) =>
+  vi
+    .mocked(prisma.insightStatusCache.findUnique)
+    .mockResolvedValue(noteRow(fields) as never);
+
 beforeEach(() => {
   vi.resetAllMocks();
+  excluded.tokens = [];
   vi.mocked(prisma.customMetric.findMany).mockResolvedValue([] as never);
   aiCapabilityForRecord.mockResolvedValue(AVAILABLE);
   probeProviderPresence.mockResolvedValue(true);
@@ -140,9 +156,7 @@ describe("writeStatusNote", () => {
 
 describe("readFreshStatusText", () => {
   it("returns today's real assessment text", async () => {
-    vi.mocked(prisma.insightStatusCache.findUnique).mockResolvedValue(
-      noteRow({ text: "Your weight trend is stable." }) as never,
-    );
+    storeNote({ text: "Your weight trend is stable." });
     const hit = await readFreshStatusText({
       userId: "u1",
       cacheAction: "insights.weight-status.en",
@@ -272,6 +286,31 @@ describe("readFreshStatusText", () => {
   });
 });
 
+describe("a note about a deselected measure", () => {
+  it("is neither served nor re-dated by any reader", async () => {
+    excluded.tokens = ["weight"];
+    storeNote({
+      text: "Your weight is stable.",
+      snapshotHash: "h",
+      inputHash: "h",
+    });
+    const note = {
+      userId: "u1",
+      cacheAction: "insights.weight-status.en",
+      todayKey: TODAY,
+    };
+    expect(await readFreshStatusText({ ...note, force: false })).toBeNull();
+    expect(await readLastGoodStatusText(note)).toBeNull();
+    expect(
+      await refreshUnchangedStatusInsight({ ...note, snapshotHash: "h" }),
+    ).toBeNull();
+    expect(
+      await gateUnchangedStatusInput({ ...note, inputHash: "h", force: false }),
+    ).toBeNull();
+    expect(prisma.insightStatusCache.updateMany).not.toHaveBeenCalled();
+  });
+});
+
 describe("readLastGoodStatusText", () => {
   it("serves a note from an earlier day", async () => {
     vi.mocked(prisma.insightStatusCache.findUnique).mockResolvedValue(
@@ -393,6 +432,46 @@ describe("resolveReadOnlyStatusMiss", () => {
       hasProvider: false,
     });
     expect(enqueueStatusGeneration).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["weight", ["weight"]],
+    ["bmi", ["weight"]],
+    ["metric:SLEEP_DURATION", ["sleep"]],
+    ["derived-score:STRESS_SCORE", ["hrv"]],
+  ] as const)(
+    "%s with %s deselected is finished, with no enqueue and no stored text",
+    async (metric, tokens) => {
+      // A client told to wait would wait for good: the worker writes nothing
+      // about a measure the person keeps from models.
+      excluded.tokens = [...tokens];
+      storeNote({ dateKey: "2026-05-30", text: "Yesterday." });
+      expect(
+        await resolveReadOnlyStatusMiss({ userId: "u1", metric, locale: "en" }),
+      ).toEqual({
+        kind: "unavailable",
+        reason: "user_disabled",
+        hasProvider: true,
+      });
+      expect(enqueueStatusGeneration).not.toHaveBeenCalled();
+      expect(prisma.insightStatusCache.findUnique).not.toHaveBeenCalled();
+    },
+  );
+
+  it("still enqueues the overview and a measure that is not deselected", async () => {
+    excluded.tokens = ["weight"];
+    for (const metric of ["general", "pulse"] as const) {
+      expect(
+        (
+          await resolveReadOnlyStatusMiss({
+            userId: "u1",
+            metric,
+            locale: "en",
+          })
+        ).kind,
+      ).toBe("preparing");
+    }
+    expect(enqueueStatusGeneration).toHaveBeenCalledTimes(2);
   });
 
   it("enqueues generation and returns preparing on a clean miss", async () => {

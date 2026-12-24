@@ -12,7 +12,7 @@
  *      dormant while it is managed. After the claim they are gone, instead of
  *      starting to send the new owner's data. The device connections, which
  *      only bring readings in, stay.
- *   4. The repair in migration 0586, against rows as 1.50.2 wrote them, for a
+ *   4. The repair in migration 0587, against rows as 1.50.2 wrote them, for a
  *      guardian removed earlier, one who stays, a claimed profile and an
  *      ordinary account.
  */
@@ -698,12 +698,12 @@ describe("what a guardian stored on the profile that sends or feeds data", () =>
   });
 });
 
-describe("the repair in migration 0586", () => {
+describe("the repair in migration 0587", () => {
   const statements = topLevelStatements(
     readFileSync(
       join(
         process.cwd(),
-        "prisma/migrations/0586_share_link_creator/migration.sql",
+        "prisma/migrations/0587_share_link_creator/migration.sql",
       ),
       "utf8",
     ),

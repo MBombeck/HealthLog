@@ -21,7 +21,7 @@ import { findActiveGrant, grantAllows } from "@/lib/sharing/grant-access";
 /** Null when the link still holds, else why it does not. */
 export async function guardianMintRefusal(link: {
   userId: string;
-  /** Null: an older share link whose creator migration 0586 did not find. */
+  /** Null: an older share link whose creator migration 0587 did not find. */
   createdById: string | null;
 }): Promise<string | null> {
   const { userId, createdById } = link;

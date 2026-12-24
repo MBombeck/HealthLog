@@ -220,15 +220,14 @@ export async function computeRangeDelta(
   }
 
   if (kind === "day") {
-    const endKey = dailyTotalsEndKey(
-      now,
-      known.timezone ?? (await resolveUserTimezone(userId)),
-    );
+    const timezone = known.timezone ?? (await resolveUserTimezone(userId));
+    const endKey = dailyTotalsEndKey(now, timezone);
     const points = await readDailyTotals(
       userId,
       type,
       shiftDateKey(endKey, -(2 * windowDays - 1)),
       endKey,
+      { ...known, timezone },
     );
     const { current, previous } = splitDailyTotals(points, windowDays, endKey);
     const { delta, deltaPct } = composeDelta(current, previous);

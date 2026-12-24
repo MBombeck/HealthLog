@@ -35,6 +35,8 @@ import type {
 } from "@/generated/prisma/client";
 
 import { reportJobProgress } from "@/lib/jobs/job-observer";
+import { codeFact } from "@/lib/jobs/job-outcome";
+import { operatorLine } from "@/lib/logging/operator-line";
 
 import {
   CONSOLIDATION_GRACE_CUTOFF_HOURS,
@@ -162,8 +164,54 @@ export interface DayWriteContext {
   dateKey: string;
 }
 
+/**
+ * Why a day's fold threw, as a stable code: the Prisma error code when there
+ * is one (`prisma_p2029` for a statement over the bind-parameter limit), else
+ * the error's class. Never the message: a Prisma message can quote the
+ * statement's arguments. Pure.
+ */
+export function failedDayCode(error: unknown): string {
+  const code =
+    typeof error === "object" && error !== null && "code" in error
+      ? (error as { code: unknown }).code
+      : undefined;
+  if (typeof code === "string" && /^P\d{4}$/.test(code)) {
+    return `prisma_${code.toLowerCase()}`;
+  }
+  if (error instanceof Error) return codeFact(error.name) ?? "error";
+  return "unknown";
+}
+
+/**
+ * Say that a day's fold failed. The day keeps its raw rows and the next run
+ * retries it. Said here, once for every pass, on a line that survives the
+ * production build and in the run's wide event: a caller's own `log` may be
+ * silent, and a day that fails on every run must not look like a day still
+ * waiting (#2224). Codes and keys only. Returns the day's code.
+ */
+function reportFailedDay(
+  pass: string,
+  daysFailed: number,
+  day: { userId: string; type: string; dateKey: string; error: unknown },
+): string {
+  const code = failedDayCode(day.error);
+  operatorLine(
+    `[consolidation] pass=${pass} user=${day.userId} type=${day.type} day=${day.dateKey} failed code=${code}; raw rows kept, retried next run`,
+  );
+  annotate({ meta: { [`consolidation.${pass}.days_failed`]: daysFailed } });
+  if (daysFailed === 1) {
+    annotate({ meta: { [`consolidation.${pass}.first_failure`]: code } });
+  }
+  return code;
+}
+
 /** Inputs to one per-user-type-day consolidation pass. */
 export interface ConsolidationParams<TType extends MeasurementType> {
+  /**
+   * The pass's name as a stable code (`dense_intraday_retention`), for the
+   * line and the wide-event fields a failed day leaves.
+   */
+  pass: string;
   prismaClient: PrismaClient;
   options: ConsolidationOptions & { cutoffHours?: number };
   /** Types the pass scans. Accepts an array or a `ReadonlySet`. */
@@ -420,6 +468,8 @@ export async function runConsolidation<TType extends MeasurementType>(
   usersScanned: number;
   dryRun: boolean;
   daysFailed: number;
+  /** `failedDayCode` of the first day that failed, null when none did. */
+  firstFailureCode: string | null;
   stoppedEarly: boolean;
   /** Accounts left for the next run because a restore of them was running. */
   usersDeferredForRestore: number;
@@ -431,6 +481,7 @@ export async function runConsolidation<TType extends MeasurementType>(
   const scanSelect = params.scanSelect ?? DEFAULT_SCAN_SELECT;
   const shouldStop = options.shouldStop ?? (() => false);
   let daysFailed = 0;
+  let firstFailureCode: string | null = null;
   let daysWalked = 0;
   let stoppedEarly = false;
   let usersDeferredForRestore = 0;
@@ -564,6 +615,13 @@ export async function runConsolidation<TType extends MeasurementType>(
           // behaviour for the drains that classify errors in `writeDay`.
           if (!params.onBucketError) throw err;
           daysFailed += 1;
+          const code = reportFailedDay(params.pass, daysFailed, {
+            userId: user.id,
+            type,
+            dateKey,
+            error: err,
+          });
+          firstFailureCode ??= code;
           params.onBucketError({
             userId: user.id,
             type,
@@ -592,6 +650,7 @@ export async function runConsolidation<TType extends MeasurementType>(
     usersScanned: users.length,
     dryRun,
     daysFailed,
+    firstFailureCode,
     stoppedEarly,
     usersDeferredForRestore,
   };

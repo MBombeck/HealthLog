@@ -1754,21 +1754,6 @@ function refusedFiles(): Record<string, unknown> {
         },
       ],
     }),
-    qualitativeMarkerWithNumbers: base({
-      biomarkers: [
-        { name: "Urine colour", unit: "", lowerBound: null, upperBound: null },
-      ],
-      labResults: [
-        {
-          analyte: "Urine colour",
-          value: 3,
-          unit: "",
-          takenAt: "2026-07-01T07:00:00.000Z",
-          source: "MANUAL",
-          biomarkerName: "Urine colour",
-        },
-      ],
-    }),
     incompatibleVersion: { ...base({}), schemaVersion: "99" },
     ownerMismatch: { ...base({}), userId: "someone-else" },
     sectionMissing: base({

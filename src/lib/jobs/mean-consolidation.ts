@@ -51,6 +51,8 @@ export async function runMeanConsolidationForUser(
   perSampleRowsSoftDeleted: number;
   /** Days whose fold threw and were stepped over; retried next run. */
   daysFailed: number;
+  /** Why the first of them failed (`failedDayCode`); null when none did. */
+  firstFailureCode: string | null;
   stoppedEarly: boolean;
 }> {
   const summary = await consolidateDailyMean(prisma, {
@@ -78,6 +80,7 @@ export async function runMeanConsolidationForUser(
     daysConsolidated: summary.totals.daysConsolidated,
     perSampleRowsSoftDeleted: summary.totals.perSampleRowsSoftDeleted,
     daysFailed: summary.totals.daysFailed,
+    firstFailureCode: summary.firstFailureCode ?? null,
     stoppedEarly: summary.stoppedEarly,
   };
 }

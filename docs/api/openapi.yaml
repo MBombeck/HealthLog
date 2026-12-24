@@ -6796,10 +6796,10 @@ paths:
         and takes its stock again. The re-post of an Apple Health dose the person deleted in HealthLog is refused per
         entry, `skipped` with `reason: \"deleted_in_healthlog\"`, writes nothing and takes no stock, whatever row the
         dose had landed on. A fresh install that reads the whole Apple Health history therefore needs no list of deleted
-        ids to skip. The tombstone is kept for 75 days, the retention every Apple Health delete shares. Only the
-        caller's own rows with `source = APPLE_HEALTH` are matched; an id naming anything else is a no-op, never an
-        error. Idempotent. Cookie session or a wildcard Bearer token (the native login); a narrow-scope token is refused
-        403. Metered by the shared per-account write bucket."
+        ids to skip. The tombstone of a taken or skipped dose is kept for 180 days, any other for the 75 days every
+        Apple Health delete shares. Only the caller's own rows with `source = APPLE_HEALTH` are matched; an id naming
+        anything else is a no-op, never an error. Idempotent. Cookie session or a wildcard Bearer token (the native
+        login); a narrow-scope token is refused 403. Metered by the shared per-account write bucket."
       requestBody:
         required: true
         content:
@@ -9363,9 +9363,12 @@ paths:
       tags:
         - Medications
       summary: Delete a medication
-      description: Cascades to the medication's schedules, intake events, dose changes, inventory rows, and side-effect logs.
+      description: "Cascades to the medication's schedules, intake events, dose changes, inventory rows, and side-effect logs.
         Revokes every API token scoped to `medication:<id>:ingest`. Audits as `medication.delete`. The owner, or the
-        guardian of a managed profile acting inside it; an adult's delegate is refused at every level.
+        guardian of a managed profile acting inside it; an adult's delegate is refused at every level. The iPhone app up
+        to 1.7.3 (`User-Agent: HealthLog-iOS/<version>`, or one whose version is not plain numbers) sends this call to
+        archive: from it the medication is set inactive exactly as `PUT { active: false }` does, nothing is deleted, the
+        answer is the same and the audit action is `medication.delete.archived`."
       parameters:
         - in: path
           name: id
@@ -9374,7 +9377,7 @@ paths:
           required: true
       responses:
         "200":
-          description: Deletion succeeded.
+          description: Deletion succeeded, or the medication was archived for an iPhone app up to 1.7.3.
           content:
             application/json:
               schema:
@@ -15884,9 +15887,10 @@ paths:
       tags:
         - Insights
       summary: Read the account's AI-provider settings
-      description: Returns the account's own provider connection state and privacy mode alongside PRESENCE-ONLY flags for the
-        operator's shared key and shared ChatGPT connection. No key, token or account id is ever on this wire. Cookie or
-        Bearer auth; the caller is always resolved as themselves, so this read cannot be delegated to a shared record.
+      description: Returns the account's own provider connection state and the briefing's privacy mode alongside PRESENCE-ONLY
+        flags for the operator's shared key and shared ChatGPT connection. No key, token or account id is ever on this
+        wire. Cookie or Bearer auth; the caller is always resolved as themselves, so this read cannot be delegated to a
+        shared record.
       responses:
         "200":
           description: The settings.
@@ -15901,7 +15905,7 @@ paths:
     put:
       tags:
         - Insights
-      summary: Update the account's AI privacy mode
+      summary: Update what the briefing sends to the AI provider
       description: "Writes `privacyMode` and nothing else. Changing it clears the cached insight text and its timestamp so the
         next generation runs under the new mode. The body is inspected key by key rather than Zod-parsed: an unknown key
         is ignored rather than refused, and a body that recognises nothing is refused with 422 `No changes` rather than
@@ -86454,8 +86458,9 @@ components:
           enum:
             - aggregated
             - raw
-          description: "What leaves for the provider: aggregated figures or raw readings. `aggregated` when the account has never
-            chosen."
+          description: "What the briefing sends to the provider. `aggregated`: summary figures only. `raw`: also daily, weekly and
+            monthly averages; despite the name it adds no single readings. It covers the briefing alone; status notes
+            and the Coach send dated daily values in both modes. `aggregated` when the account has never chosen."
         lastInsightAt:
           anyOf:
             - type: string

@@ -122,9 +122,11 @@ async function planMedicationEdit(input: {
   const oneShotRefusal = refuseOneShotShape(oneShot, schedules);
   if (oneShotRefusal) return oneShotRefusal;
 
-  // Normalise endsOn for one-shot. `oneShot === true` + `startsOn`
-  // means the dose is the start date; endsOn auto-matches.
-  const normalisedEndsOn = oneShot === true && startsOn ? startsOn : endsOn;
+  // A write that does not name it leaves a one-time dose one-time.
+  const willBeOneShot = oneShot ?? existing.oneShot;
+  // Normalise endsOn for one-shot: the dose is the start date, so a moved
+  // start takes the end along.
+  const normalisedEndsOn = willBeOneShot && startsOn ? startsOn : endsOn;
 
   const touchesWindow =
     startsOn !== undefined ||
@@ -141,7 +143,7 @@ async function planMedicationEdit(input: {
       medicationId: id,
       timeZone: courseTz,
       nextWindow,
-      oneShot: oneShot ?? existing.oneShot,
+      oneShot: willBeOneShot,
       createdAt: existing.createdAt,
     });
     if (refusal) return refusal;
@@ -179,7 +181,7 @@ async function planMedicationEdit(input: {
       id,
       existing,
       input: edit,
-      normalisedSchedules: normaliseSchedules(schedules, oneShot),
+      normalisedSchedules: normaliseSchedules(schedules, willBeOneShot),
       wasTracked,
       willTrack,
       trackingChanged,
@@ -293,6 +295,7 @@ async function auditMedicationEdit(
           // Switching automatic recording on or off is a change
           // to how doses are recorded, so the row names it.
           autoMarkTaken: existing.autoMarkTaken,
+          startsOn: existing.startsOn,
           endsOn: existing.endsOn,
         },
         after: {
@@ -302,6 +305,7 @@ async function auditMedicationEdit(
           asNeeded: medication.asNeeded,
           trackIntake: medication.trackIntake,
           autoMarkTaken: medication.autoMarkTaken,
+          startsOn: medication.startsOn,
           endsOn: medication.endsOn,
         },
       }),

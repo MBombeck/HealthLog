@@ -15,13 +15,12 @@
  * (`derive.ts`); the model never writes a label.
  */
 import { annotate } from "@/lib/logging/context";
+import { cutCoachBlock } from "@/lib/ai/coach/sentinel-block";
 import type { CoachFollowUpKind, CoachStepDomain } from "@/lib/ai/coach/types";
 import { coachStepDomainSchema } from "@/lib/ai/coach/stream-events";
 
 import { PROPOSABLE_FOLLOW_UP_KINDS, isFollowUpKind } from "./catalog";
 
-const OPEN_SENTINEL = "---FOLLOWUPS---";
-const CLOSE_SENTINEL = "---END---";
 /** Block body cap in bytes, after the opening marker. */
 export const FOLLOW_UPS_BYTE_CAP = 256;
 /** At most this many proposals are read. */
@@ -54,32 +53,22 @@ function parseLine(line: string): FollowUpProposal | null {
   return { kind, domain: parsedDomain.data };
 }
 
-export function parseFollowUpsSentinel(prose: string): {
+export function parseFollowUpsSentinel(raw: string): {
   prose: string;
   proposals: FollowUpProposal[];
 } {
-  const open = prose.indexOf(OPEN_SENTINEL);
-  if (open === -1) return { prose, proposals: [] };
-  const before = prose.slice(0, open);
-  const afterOpen = prose.slice(open + OPEN_SENTINEL.length);
-  const close = afterOpen.indexOf(CLOSE_SENTINEL);
-  const dropped = (reason: string, stripped: string) => {
+  const { prose, body, closed } = cutCoachBlock(raw, "FOLLOWUPS");
+  if (body === null) return { prose, proposals: [] };
+  const dropped = (reason: string) => {
     annotate({
       action: { name: "coach.followUp.proposal_dropped" },
       meta: { reason },
     });
-    return { prose: stripped, proposals: [] };
+    return { prose, proposals: [] };
   };
-  if (close === -1) {
-    // No closing marker: the rest of the reply is the block. The raw marker
-    // must never reach the person, so the whole tail goes.
-    return dropped("no_end_marker", before.trimEnd());
-  }
-  const body = afterOpen.slice(0, close);
-  const after = afterOpen.slice(close + CLOSE_SENTINEL.length).trim();
-  const stripped = `${before.trimEnd()}${after ? `\n\n${after}` : ""}`;
+  if (!closed) return dropped("no_end_marker");
   if (Buffer.byteLength(body, "utf8") > FOLLOW_UPS_BYTE_CAP) {
-    return dropped("byte_overflow", stripped);
+    return dropped("byte_overflow");
   }
   const proposals: FollowUpProposal[] = [];
   const seen = new Set<string>();
@@ -92,5 +81,5 @@ export function parseFollowUpsSentinel(prose: string): {
     proposals.push(proposal);
     if (proposals.length === MAX_PROPOSALS) break;
   }
-  return { prose: stripped, proposals };
+  return { prose, proposals };
 }

@@ -15,6 +15,12 @@
  * values with weekday labels and aggregates the older window into
  * weekly buckets so the prompt budget stays tight.
  */
+import {
+  isExcludedFromModels,
+  modelExclusionsFor,
+  withoutExcludedData,
+  type ModelExclusions,
+} from "@/lib/ai/model-exclusions";
 import { extractFeatures } from "@/lib/insights/features";
 import type { CoachDataCluster } from "@/lib/validations/coach-prefs";
 import type { UnitPreferences } from "@/lib/measurements/display-transform";
@@ -36,10 +42,9 @@ import {
 } from "./series-condense";
 import {
   buildReferenceGroundingBlock,
-  type GroundingMetricInput,
+  type GroundingValues,
 } from "./reference-grounding";
 import { COACH_SOURCE_MEASUREMENT_TYPES } from "@/lib/ai/coach/source-measurement-types";
-import type { ReferenceMetric } from "@/lib/reference-ranges";
 import { CLUSTER_PRIORITY, sourceCluster } from "./clusters";
 import { COACH_SOURCE_SNAPSHOT_KEY } from "./tools/source-keys";
 import type { CoachProvenance, CoachScope, CoachScopeSource } from "./types";
@@ -110,10 +115,9 @@ export interface CoachSnapshotResult {
 }
 
 /**
- * Build the Coach prompt snapshot for `userId`. Always uses
- * `includeRaw=false` because the Coach replies are conversational and
- * the user is asking the model — they should never depend on raw
- * measurement timestamps that the privacy mode controls.
+ * Build the Coach prompt snapshot for `userId`. It is the same in both
+ * privacy modes: `insightsPrivacyMode` decides what the briefing gets, and
+ * the settings row says the Coach sends daily values either way.
  *
  * The snapshot now carries two sections per active metric:
  *   - aggregate: the v1.4.20 shape (mean, slope, SD, range, count)
@@ -367,6 +371,7 @@ async function buildCoachSnapshotImpl(
     windows: acc.windows,
     metrics: acc.metrics,
     counts: acc.counts,
+    exclusions: modelExclusionsFor(excluded),
   });
 }
 
@@ -409,12 +414,14 @@ function finaliseSnapshot(input: {
   condenseRequested: boolean;
   maxChars: number;
   registry: SnapshotBlockRegistry;
-  groundingValues: Map<ReferenceMetric, number>;
+  groundingValues: GroundingValues;
   hasDiabetes: boolean;
   units: CoachSnapshotResult["units"];
   windows: Set<CoachProvenance["windows"][number]>;
   metrics: Set<CoachProvenance["metrics"][number]>;
   counts: NonNullable<CoachProvenance["counts"]>;
+  /** What the person keeps from models (`model-exclusions.ts`). */
+  exclusions: ModelExclusions;
 }): CoachSnapshotResult {
   const { snapshot, scope, registry, units, counts } = input;
   // v1.4.36 — compactSections drops any zero-row block before
@@ -423,7 +430,22 @@ function finaliseSnapshot(input: {
   // already skipped, but the helper catches future regressions and
   // matches the contract the /insights/generate route applies on its
   // side of the prompt.
-  const compactSnapshot = compactSections(snapshot);
+  //
+  // The blocks that read across sources (change points, trajectory, derived
+  // scores, correlations, signal trust) read without the source narrowing,
+  // so the exclusion rule runs over the whole assembly here, once, before
+  // anything is serialised for a model.
+  const { value: admitted, dropped } = withoutExcludedData(
+    snapshot,
+    input.exclusions,
+  );
+  if (dropped > 0) {
+    annotate({
+      action: { name: "coach.excluded_data.dropped" },
+      meta: { surface: "snapshot", dropped },
+    });
+  }
+  const compactSnapshot = compactSections(admitted ?? {});
 
   // Date the end of every metric series before anything narrates it. Without
   // this each block reads as if its newest number were taken just now, and the
@@ -491,9 +513,10 @@ function finaliseSnapshot(input: {
   // covered by the reference backbone. Insertion order follows the block-build
   // order (BP first), giving a stable, inspectable block for the
   // hallucination-QA pass.
-  const groundingMetrics: GroundingMetricInput[] = Array.from(
-    input.groundingValues.entries(),
-  ).map(([metric, value]) => ({ metric, value }));
+  const groundingMetrics = Array.from(
+    input.groundingValues,
+    ([metric, value]) => ({ metric, value }),
+  ).filter(({ metric }) => !isExcludedFromModels(metric, input.exclusions));
   const referenceGrounding = buildReferenceGroundingBlock({
     metrics: groundingMetrics,
     hasDiabetes: input.hasDiabetes,

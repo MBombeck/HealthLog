@@ -51,6 +51,12 @@ const ADMITTED_ACTIONS = [
 ] as const;
 
 describe("recordActivityVerbLine", () => {
+  it("says archived, not removed, where an older app's delete archived", () => {
+    expect(
+      recordActivityVerbLine(translate, "medication.delete.archived", "Anna"),
+    ).toBe("Anna archived a medication");
+  });
+
   it("each admitted verb has its own line", () => {
     const generic = translate("recordSharing.activity.acted", { name: "Anna" });
     const lines = ADMITTED_ACTIONS.map((action) =>
