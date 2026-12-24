@@ -158,14 +158,16 @@ describe("buildDeterministicNarrative", () => {
       ctx({ metricDeltas: [WEIGHT_DOWN] }),
       "en",
     );
-    expect(en.startsWith("A week of real movement.")).toBe(true);
+    expect(en.startsWith("A week of clear changes.")).toBe(true);
     // The changes sentence + its figures still follow the verdict.
     expect(en).toContain("Weight (");
     const de = buildDeterministicNarrative(
       ctx({ metricDeltas: [WEIGHT_DOWN] }),
       "de",
     );
-    expect(de.startsWith("Eine Woche mit echter Bewegung.")).toBe(true);
+    expect(de.startsWith("Eine Woche mit deutlichen Veränderungen.")).toBe(
+      true,
+    );
   });
 
   it("opens with a calm verdict when nothing moved (en/de, month)", () => {

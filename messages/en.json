@@ -16163,8 +16163,8 @@
       }
     },
     "periodNarrative": {
-      "weekMoving": "A week of real movement.",
-      "monthMoving": "A month of real movement.",
+      "weekMoving": "A week of clear changes.",
+      "monthMoving": "A month of clear changes.",
       "weekCalm": "A calm week.",
       "monthCalm": "A calm month.",
       "weekChanges": "The clearest changes over the last week, compared with the week before: {list}.",

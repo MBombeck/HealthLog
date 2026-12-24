@@ -16163,8 +16163,8 @@
       }
     },
     "periodNarrative": {
-      "weekMoving": "Une semaine qui a bougé.",
-      "monthMoving": "Un mois qui a bougé.",
+      "weekMoving": "Une semaine de nets changements.",
+      "monthMoving": "Un mois de nets changements.",
       "weekCalm": "Une semaine calme.",
       "monthCalm": "Un mois calme.",
       "weekChanges": "Les changements les plus nets de la semaine écoulée, par rapport à la précédente : {list}.",

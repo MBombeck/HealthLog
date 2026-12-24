@@ -16163,8 +16163,8 @@
       }
     },
     "periodNarrative": {
-      "weekMoving": "Eine Woche mit echter Bewegung.",
-      "monthMoving": "Ein Monat mit echter Bewegung.",
+      "weekMoving": "Eine Woche mit deutlichen Veränderungen.",
+      "monthMoving": "Ein Monat mit deutlichen Veränderungen.",
       "weekCalm": "Eine ruhige Woche.",
       "monthCalm": "Ein ruhiger Monat.",
       "weekChanges": "Am deutlichsten verändert in der letzten Woche, verglichen mit der Woche davor: {list}.",
