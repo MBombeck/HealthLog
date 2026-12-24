@@ -16,7 +16,11 @@ import type { CorrelationResult } from "@/lib/insights/correlations";
 
 vi.mock("next/dynamic", () => ({
   default: () => {
-    const Stub = () => <div data-slot="scatter-stub">scatter</div>;
+    const Stub = ({ yAxis }: { yAxis?: { unit?: string } }) => (
+      <div data-slot="scatter-stub" data-y-unit={yAxis?.unit}>
+        scatter
+      </div>
+    );
     Stub.displayName = "ScatterStub";
     return Stub;
   },
@@ -90,6 +94,20 @@ describe("<CorrelationCard>", () => {
   it("renders the empty-state when status=insufficient", () => {
     const html = render(<CorrelationCard result={insufficient} />);
     expect(html).toContain("Need more data to see this relationship");
+  });
+
+  it("puts the unit the payload names on the value axis", () => {
+    const weight: CorrelationResult = {
+      ...okResult,
+      kind: "weight-weekday",
+      yLabel: "Weight (lb)",
+    };
+    expect(render(<CorrelationCard result={weight} />)).toContain(
+      'data-y-unit="lb"',
+    );
+    expect(render(<CorrelationCard result={okResult} />)).toContain(
+      'data-y-unit="mmHg"',
+    );
   });
 
   it("tags the wrapper with the correlation kind", () => {
