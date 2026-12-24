@@ -6,7 +6,7 @@
  * sender. The contract is "the caller composes the localised body".
  *
  * Several call-sites (admin alerts, deploy-webhook, Telegram test
- * routes, reminder-check) compose bodies in English without consulting
+ * routes) compose bodies in English without consulting
  * `User.locale`. This helper closes that gap:
  *
  *   1. resolves the recipient's `User.locale` (falls back to the

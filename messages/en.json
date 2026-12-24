@@ -30,6 +30,7 @@
     "chooseMonth": "Choose month",
     "chooseYear": "Choose year",
     "openTimePicker": "Open time picker",
+    "enterValidTime": "Enter a valid time.",
     "hours": "Hours",
     "minutes": "Minutes",
     "feet": "ft",
@@ -8502,7 +8503,6 @@
     "reminderCheckNotifOn": "Notifications on",
     "reminderCheckNotifOff": "Notifications off",
     "reminderCheckEventsToday": "Events today",
-    "reminderCheckNotifSent": "Sent",
     "shell": {
       "overview": "Overview",
       "sectionsNav": "Admin sections"
@@ -9788,10 +9788,6 @@
       "deployFailedBody": "An error occurred while deploying {application} (#{deployment}): {error}. View logs: {logsUrl}",
       "testNotificationTitle": "HealthLog test notification",
       "testNotificationBody": "This test notification was triggered from the admin panel. If you can see it, the channel is working.",
-      "reminderCheckMissedTitle": "Reminder missed: {medication}",
-      "reminderCheckMissedBody": "{medication} ({dose}) was not logged in the {window} window.",
-      "reminderCheckOverdueTitle": "Dose overdue: {medication}",
-      "reminderCheckOverdueBody": "{medication} ({dose}) in the {window} window is {minutes, plural, one {# minute} other {# minutes}} overdue.",
       "offlineGeoUnavailableTitle": "Offline geolocation databases not loaded",
       "offlineGeoUnavailableBody": "HealthLog is resolving login locations through the online lookup at {host}, so every login IP address leaves this server. To resolve them locally instead, download the GeoLite2-City and GeoLite2-ASN databases with a free MaxMind account, mount the directory into the container, and point GEOLITE2_DIR at it. Steps: {docsUrl}",
       "tlsPinChangedTitle": "TLS leaf certificate changed: {host}",

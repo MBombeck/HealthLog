@@ -34,8 +34,7 @@ export function RemindersSection() {
         | {
             message?: string;
             medications?: Array<{
-              name: string;
-              dose: string;
+              id: string;
               user: string;
               localTime: string;
               dayOfWeek: string;
@@ -45,11 +44,9 @@ export function RemindersSection() {
                 days: string;
                 status: string;
                 label: string;
-                notificationSent?: boolean;
               }>;
               eventsToday: number;
             }>;
-            notificationsSent?: number;
           }
         | undefined
       >("/api/admin/notifications/reminder-check");
@@ -127,14 +124,14 @@ export function RemindersSection() {
                 {t("admin.reminderCheckResults")}
               </h2>
               <div className="space-y-2">
-                {reminderCheck.data.medications.map((med, i) => (
+                {reminderCheck.data.medications.map((med) => (
                   <div
-                    key={i}
+                    key={med.id}
                     className="bg-muted/50 space-y-1.5 rounded-lg p-3"
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-medium">
-                        {med.name} ({med.dose})
+                        {med.user} ({med.id.slice(-6)})
                       </span>
                       <Badge
                         variant={
@@ -147,7 +144,7 @@ export function RemindersSection() {
                       </Badge>
                     </div>
                     <p className="text-muted-foreground text-xs">
-                      {med.user} — {med.dayOfWeek} {med.localTime} —{" "}
+                      {med.dayOfWeek} {med.localTime},{" "}
                       {t("admin.reminderCheckEventsToday")}: {med.eventsToday}
                     </p>
                     {med.schedules.map((sched, j) => {
@@ -173,12 +170,6 @@ export function RemindersSection() {
                             [{sched.days}]
                           </span>
                           <span className={statusColor}>{sched.label}</span>
-                          {sched.notificationSent && (
-                            <span className="text-success flex shrink-0 items-center gap-0.5">
-                              <Bell className="h-3 w-3" />
-                              {t("admin.reminderCheckNotifSent")}
-                            </span>
-                          )}
                         </div>
                       );
                     })}

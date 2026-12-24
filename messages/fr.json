@@ -30,6 +30,7 @@
     "chooseMonth": "Choisir le mois",
     "chooseYear": "Choisir l’année",
     "openTimePicker": "Ouvrir le sélecteur d’heure",
+    "enterValidTime": "Saisissez une heure valide.",
     "hours": "Heures",
     "minutes": "Minutes",
     "feet": "ft",
@@ -8502,7 +8503,6 @@
     "reminderCheckNotifOn": "Notifications activées",
     "reminderCheckNotifOff": "Notifications désactivées",
     "reminderCheckEventsToday": "Événements aujourd'hui",
-    "reminderCheckNotifSent": "Envoyées",
     "shell": {
       "overview": "Vue d'ensemble",
       "sectionsNav": "Sections d'administration"
@@ -9788,10 +9788,6 @@
       "deployFailedBody": "Une erreur est survenue lors du déploiement de {application} (#{deployment}) : {error}. Voir les journaux : {logsUrl}",
       "testNotificationTitle": "HealthLog notification de test",
       "testNotificationBody": "Cette notification de test a été déclenchée depuis le panneau d'administration. Si vous la voyez, le canal fonctionne.",
-      "reminderCheckMissedTitle": "Rappel manqué : {medication}",
-      "reminderCheckMissedBody": "{medication} ({dose}) n'a pas été enregistré dans la fenêtre {window}.",
-      "reminderCheckOverdueTitle": "Prise en retard : {medication}",
-      "reminderCheckOverdueBody": "{medication} ({dose}) dans la fenêtre {window} est en retard de {minutes, plural, one {# minute} other {# minutes}}.",
       "offlineGeoUnavailableTitle": "Bases de géolocalisation hors ligne non chargées",
       "offlineGeoUnavailableBody": "HealthLog résout les localisations de connexion via la requête en ligne vers {host}, donc chaque adresse IP de connexion quitte ce serveur. Pour les résoudre localement, téléchargez les bases GeoLite2-City et GeoLite2-ASN avec un compte MaxMind gratuit, montez le répertoire dans le conteneur et faites-y pointer GEOLITE2_DIR. Étapes : {docsUrl}",
       "tlsPinChangedTitle": "Certificat feuille TLS modifié : {host}",

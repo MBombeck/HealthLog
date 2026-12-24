@@ -30,6 +30,7 @@
     "chooseMonth": "Wybierz miesiąc",
     "chooseYear": "Wybierz rok",
     "openTimePicker": "Otwórz wybór godziny",
+    "enterValidTime": "Podaj prawidłową godzinę.",
     "hours": "Godziny",
     "minutes": "Minuty",
     "feet": "ft",
@@ -8502,7 +8503,6 @@
     "reminderCheckNotifOn": "Powiadomienia włączone",
     "reminderCheckNotifOff": "Powiadomienia wyłączone",
     "reminderCheckEventsToday": "Zdarzenia dzisiaj",
-    "reminderCheckNotifSent": "Wysłane",
     "shell": {
       "overview": "Przegląd",
       "sectionsNav": "Sekcje administracyjne"
@@ -9788,10 +9788,6 @@
       "deployFailedBody": "Wystąpił błąd podczas wdrażania {application} (#{deployment}): {error}. Zobacz logi: {logsUrl}",
       "testNotificationTitle": "HealthLog powiadomienie testowe",
       "testNotificationBody": "To powiadomienie testowe zostało wywołane z panelu administracyjnego. Jeśli je widzisz, kanał działa.",
-      "reminderCheckMissedTitle": "Nieprzyjęta dawka: {medication}",
-      "reminderCheckMissedBody": "{medication} ({dose}) nie zostało zarejestrowane w przedziale {window}.",
-      "reminderCheckOverdueTitle": "Dawka opóźniona: {medication}",
-      "reminderCheckOverdueBody": "{medication} ({dose}) w przedziale {window} jest opóźnione o {minutes, plural, one {# minutę} few {# minuty} many {# minut} other {# minuty}}.",
       "offlineGeoUnavailableTitle": "Bazy geolokalizacji offline nie zostały załadowane",
       "offlineGeoUnavailableBody": "HealthLog rozwiązuje lokalizacje logowania przez zapytanie online do {host}, więc każdy adres IP logowania opuszcza ten serwer. Aby rozwiązywać je lokalnie, pobierz bazy GeoLite2-City i GeoLite2-ASN na bezpłatnym koncie MaxMind, podłącz katalog do kontenera i ustaw na niego GEOLITE2_DIR. Kroki: {docsUrl}",
       "tlsPinChangedTitle": "Zmieniono certyfikat liścia TLS: {host}",

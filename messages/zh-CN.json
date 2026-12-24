@@ -30,6 +30,7 @@
     "chooseMonth": "选择月份",
     "chooseYear": "选择年份",
     "openTimePicker": "打开时间选择器",
+    "enterValidTime": "请输入有效时间。",
     "hours": "小时",
     "minutes": "分钟",
     "feet": "英尺",
@@ -8502,7 +8503,6 @@
     "reminderCheckNotifOn": "通知开",
     "reminderCheckNotifOff": "通知关",
     "reminderCheckEventsToday": "今日事件",
-    "reminderCheckNotifSent": "已发送",
     "shell": {
       "overview": "概览",
       "sectionsNav": "管理分区"
@@ -9788,10 +9788,6 @@
       "deployFailedBody": "部署 {application}（#{deployment}）时出错：{error}。查看日志：{logsUrl}",
       "testNotificationTitle": "HealthLog 测试通知",
       "testNotificationBody": "此测试通知由管理面板触发。如果你能看到它，说明该渠道工作正常。",
-      "reminderCheckMissedTitle": "漏掉提醒：{medication}",
-      "reminderCheckMissedBody": "{medication}（{dose}）未在 {window}时段内记录。",
-      "reminderCheckOverdueTitle": "服药逾期：{medication}",
-      "reminderCheckOverdueBody": "{medication}（{dose}）在 {window}时段内已逾期 {minutes, plural, other {#分钟}}。",
       "offlineGeoUnavailableTitle": "离线地理定位数据库未加载",
       "offlineGeoUnavailableBody": "HealthLog 正在通过 {host} 的在线查询解析登录位置，因此每个登录 IP 地址都会离开这台服务器。若要改为本地解析，请用免费的 MaxMind 账户下载 GeoLite2-City 与 GeoLite2-ASN 数据库，把该目录挂载到容器中，并将 GEOLITE2_DIR 指向它。步骤：{docsUrl}",
       "tlsPinChangedTitle": "TLS 叶证书已变更：{host}",

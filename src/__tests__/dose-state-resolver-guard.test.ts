@@ -60,7 +60,7 @@ const MAY_TOUCH_WINDOWS: Record<string, string> = {
   "lib/app-settings.ts": "stores the configured thresholds",
   "lib/analytics/compliance/parsing.ts": "parses the configured thresholds",
   "app/api/admin/notifications/reminder-check/route.ts":
-    "admin diagnostic of the reminder worker",
+    "admin view of today's doses",
   "lib/openapi/routes/settings.ts": "documents the thresholds",
   "lib/openapi/routes/medications/schemas.ts": "documents the windows",
   "components/medications/scheduling/dose-window.ts":

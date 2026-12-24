@@ -7,6 +7,7 @@ import { hashToken } from "@/lib/auth/hmac";
 import { apiSuccess, apiError, getClientIp } from "@/lib/api-response";
 import { readBodyCapped } from "@/lib/http/read-capped";
 import { isApiGloballyEnabled } from "@/lib/app-settings";
+import { endpointTokenName } from "@/lib/medications/endpoint-token-name";
 import { assertMedicationOwnership } from "@/lib/medications/route-guards";
 import { NextRequest } from "next/server";
 
@@ -121,7 +122,7 @@ export const PUT = apiHandler(
       await prisma.apiToken.create({
         data: {
           userId: user.id,
-          name: `API Endpoint: ${medication.name}`,
+          name: endpointTokenName(medication.name),
           tokenHash: tokenHashValue,
           permissions: ["medication:ingest", scope],
           expiresAt: null,

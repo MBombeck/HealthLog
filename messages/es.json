@@ -30,6 +30,7 @@
     "chooseMonth": "Elegir mes",
     "chooseYear": "Elegir año",
     "openTimePicker": "Abrir el selector de hora",
+    "enterValidTime": "Introduce una hora válida.",
     "hours": "Horas",
     "minutes": "Minutos",
     "feet": "ft",
@@ -8502,7 +8503,6 @@
     "reminderCheckNotifOn": "Notificaciones activadas",
     "reminderCheckNotifOff": "Notificaciones desactivadas",
     "reminderCheckEventsToday": "Eventos de hoy",
-    "reminderCheckNotifSent": "Enviadas",
     "shell": {
       "overview": "Resumen",
       "sectionsNav": "Secciones de administración"
@@ -9788,10 +9788,6 @@
       "deployFailedBody": "Se produjo un error al desplegar {application} (#{deployment}): {error}. Ver registros: {logsUrl}",
       "testNotificationTitle": "HealthLog notificación de prueba",
       "testNotificationBody": "Esta notificación de prueba se activó desde el panel de administración. Si la ves, el canal funciona.",
-      "reminderCheckMissedTitle": "Recordatorio perdido: {medication}",
-      "reminderCheckMissedBody": "{medication} ({dose}) no se registró en la ventana {window}.",
-      "reminderCheckOverdueTitle": "Dosis atrasada: {medication}",
-      "reminderCheckOverdueBody": "{medication} ({dose}) en la ventana {window} lleva {minutes, plural, one {# minuto} other {# minutos}} de retraso.",
       "offlineGeoUnavailableTitle": "Bases de datos de geolocalización sin conexión no cargadas",
       "offlineGeoUnavailableBody": "HealthLog resuelve las ubicaciones de inicio de sesión mediante la consulta en línea a {host}, por lo que cada IP de inicio de sesión sale de este servidor. Para resolverlas localmente, descarga las bases GeoLite2-City y GeoLite2-ASN con una cuenta gratuita de MaxMind, monta el directorio en el contenedor y apunta GEOLITE2_DIR a él. Pasos: {docsUrl}",
       "tlsPinChangedTitle": "Certificado de hoja TLS cambiado: {host}",

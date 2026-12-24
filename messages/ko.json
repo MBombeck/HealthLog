@@ -30,6 +30,7 @@
     "chooseMonth": "월 선택",
     "chooseYear": "연도 선택",
     "openTimePicker": "시각 선택기 열기",
+    "enterValidTime": "올바른 시각을 입력해 주세요.",
     "hours": "시",
     "minutes": "분",
     "feet": "ft",
@@ -8477,7 +8478,6 @@
     "reminderCheckNotifOn": "알림 켜짐",
     "reminderCheckNotifOff": "알림 꺼짐",
     "reminderCheckEventsToday": "오늘 이벤트",
-    "reminderCheckNotifSent": "발송",
     "shell": {
       "overview": "개요",
       "sectionsNav": "관리자 섹션"
@@ -9788,10 +9788,6 @@
       "deployFailedBody": "{application} (#{deployment}) 배포 중 오류가 발생했어요: {error}. 로그 보기: {logsUrl}",
       "testNotificationTitle": "HealthLog 테스트 알림",
       "testNotificationBody": "관리자 패널에서 보낸 테스트 알림이에요. 이 알림이 보이면 채널이 정상 작동해요.",
-      "reminderCheckMissedTitle": "알림 놓침: {medication}",
-      "reminderCheckMissedBody": "{window} 구간에 {medication} ({dose}) 복용 기록이 없어요.",
-      "reminderCheckOverdueTitle": "복용 지연: {medication}",
-      "reminderCheckOverdueBody": "{window} 구간의 {medication} ({dose}) 복용이 {minutes, plural, other {#분}} 지났어요.",
       "offlineGeoUnavailableTitle": "오프라인 위치 데이터베이스가 로드되지 않았어요",
       "offlineGeoUnavailableBody": "HealthLog가 {host}의 온라인 조회로 로그인 위치를 확인하고 있어서, 모든 로그인 IP 주소가 이 서버를 벗어나요. 로컬에서 확인하려면 무료 MaxMind 계정으로 GeoLite2-City와 GeoLite2-ASN 데이터베이스를 내려받아 그 디렉터리를 컨테이너에 마운트하고 GEOLITE2_DIR가 이를 가리키게 하세요. 절차: {docsUrl}",
       "tlsPinChangedTitle": "TLS 리프 인증서 변경: {host}",

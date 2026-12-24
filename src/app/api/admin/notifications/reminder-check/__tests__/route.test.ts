@@ -1,17 +1,13 @@
 /**
- * The admin reminder sweep's SCOPE, which is the half of this route that is
- * easy to state backwards.
- *
- * The route dispatches. Every overdue slot it finds enters the channel cascade
- * and reaches whoever owns the medication, so an unscoped run is a writer into
- * every account on the instance at once — not a reader that somebody else might
- * disturb. These cases pin both arms: no body means the long-standing
- * instance-wide sweep, and a named account means a `where` that cannot reach
- * anyone else.
+ * The admin's look at today's doses: it reads, it sends nothing, and it names
+ * nobody's medication. The worker sends the reminders. A second sender behind
+ * a button once reached every account on the instance.
  *
  * Mutation check: drop the `userId` spread from the route's `where` and the
  * second case fails on the filter it no longer carries.
  */
+import { readFileSync } from "node:fs";
+
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
@@ -42,9 +38,8 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-vi.mock("@/lib/notifications/dispatch-localised", () => ({
-  dispatchLocalisedNotification: vi.fn(async () => undefined),
-}));
+const dispatchNotification = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/notifications/dispatcher", () => ({ dispatchNotification }));
 
 import { POST } from "../route";
 import { requireAdmin } from "@/lib/api-handler";
@@ -87,7 +82,7 @@ beforeEach(() => {
 });
 
 describe("POST /api/admin/notifications/reminder-check", () => {
-  it("sweeps the whole instance when no account is named", async () => {
+  it("covers the whole instance when no account is named", async () => {
     const res = await POST(bare());
     expect(res.status).toBe(200);
     const json = (await res.json()) as { data: { scoped: boolean } };
@@ -95,7 +90,7 @@ describe("POST /api/admin/notifications/reminder-check", () => {
     expect(whereOfLastFindMany()).toEqual({ active: true, trackIntake: true });
   });
 
-  it("narrows the sweep to the named account", async () => {
+  it("narrows the check to the named account", async () => {
     const res = await POST(withBody({ userId: "cku0mock0account0id" }));
     expect(res.status).toBe(200);
     const json = (await res.json()) as { data: { scoped: boolean } };
@@ -107,7 +102,7 @@ describe("POST /api/admin/notifications/reminder-check", () => {
     });
   });
 
-  it("refuses an unknown body key rather than sweeping everything", async () => {
+  it("refuses an unknown body key rather than reading everything", async () => {
     const res = await POST(withBody({ userid: "cku0mock0account0id" }));
     expect(res.status).toBe(422);
     expect(prisma.medication.findMany).not.toHaveBeenCalled();
@@ -117,5 +112,45 @@ describe("POST /api/admin/notifications/reminder-check", () => {
     const res = await POST(withBody({ userId: "../../etc/passwd" }));
     expect(res.status).toBe(422);
     expect(prisma.medication.findMany).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing for a missed dose and names neither medication nor dose", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-17T20:00Z") });
+    const missed = {
+      id: "med-1",
+      userId: "owner-1",
+      name: "Sertraline",
+      dose: "50 mg",
+      notificationsEnabled: true,
+      schedules: [
+        {
+          windowStart: "08:00",
+          windowEnd: "09:00",
+          daysOfWeek: null,
+          dose: null,
+        },
+      ],
+      user: { id: "owner-1", username: "robin", timezone: "UTC" },
+    };
+    vi.mocked(prisma.medication.findMany).mockResolvedValue([
+      missed as unknown as Awaited<
+        ReturnType<typeof prisma.medication.findMany>
+      >[number],
+    ]);
+    const res = await POST(bare());
+    vi.useRealTimers();
+    const text = await res.text();
+    expect(JSON.parse(text).data.medications).toMatchObject([
+      { id: "med-1", user: "robin", schedules: [{ status: "missed" }] },
+    ]);
+    expect(text).not.toMatch(/Sertraline|50 mg/);
+    expect(dispatchNotification).not.toHaveBeenCalled();
+    // Nor does the file hold a way to send.
+    expect(
+      readFileSync(
+        "src/app/api/admin/notifications/reminder-check/route.ts",
+        "utf8",
+      ),
+    ).not.toMatch(/from "@\/lib\/(?:notifications|jobs|telegram)/);
   });
 });
