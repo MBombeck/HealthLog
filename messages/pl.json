@@ -3177,7 +3177,7 @@
           "surprising": "Dni z lepszym nastrojem idą w parze z wyższym tętnem spoczynkowym w Twoich danych, co jest zaskakujące.",
           "none": "Nastrój i tętno spoczynkowe nie zmieniają się wyraźnie razem w tym okresie."
         },
-        "weightWeekday": "Waga w {weekday} jest {delta} kg {direction} Twojej średniej z pozostałych dni, wzorzec wart obserwacji."
+        "weightWeekday": "Waga w {weekday} jest {delta} {unit} {direction} Twojej średniej z pozostałych dni, wzorzec wart obserwacji."
       },
       "dailySameDay": {
         "high": "Więcej {behaviour} tego samego dnia i dzień wcześniej idzie w twoich danych zwykle w parze z {direction} {outcome}. To wzorzec wart obserwacji, nie przyczyna.",
@@ -3839,7 +3839,7 @@
     },
     "bodyTemperature": {
       "title": "Temperatura ciała",
-      "description": "Trend temperatury rdzenia ciała w stopniach Celsjusza. Temperatura skóry z Withings działa na osobnej metryce.",
+      "description": "Trend temperatury rdzenia ciała w {unit}. Temperatura skóry z Withings działa na osobnej metryce.",
       "chartTitle": "Temperatura ciała",
       "emptyState": {
         "title": "Brak temperatury ciała",
@@ -4359,7 +4359,7 @@
     },
     "totalBodyWater": {
       "title": "Całkowita woda w organizmie",
-      "description": "Twoja całkowita woda w organizmie w czasie, w kilogramach.",
+      "description": "Twoja całkowita woda w organizmie w czasie, w {unit}.",
       "chartTitle": "Całkowita woda w organizmie",
       "emptyState": {
         "title": "Brak danych o wodzie"
@@ -4367,7 +4367,7 @@
     },
     "extracellularWater": {
       "title": "Woda zewnątrzkomórkowa",
-      "description": "Twoja woda zewnątrzkomórkowa w czasie, w kilogramach.",
+      "description": "Twoja woda zewnątrzkomórkowa w czasie, w {unit}.",
       "chartTitle": "Woda zewnątrzkomórkowa",
       "emptyState": {
         "title": "Brak danych"
@@ -4375,7 +4375,7 @@
     },
     "intracellularWater": {
       "title": "Woda wewnątrzkomórkowa",
-      "description": "Twoja woda wewnątrzkomórkowa w czasie, w kilogramach.",
+      "description": "Twoja woda wewnątrzkomórkowa w czasie, w {unit}.",
       "chartTitle": "Woda wewnątrzkomórkowa",
       "emptyState": {
         "title": "Brak danych"
@@ -4395,7 +4395,7 @@
     "navNerveResponseScore": "Ocena reakcji nerwowej",
     "boneMass": {
       "title": "Masa kostna",
-      "description": "Twoja masa kostna w czasie, w kilogramach.",
+      "description": "Twoja masa kostna w czasie, w {unit}.",
       "chartTitle": "Masa kostna",
       "emptyState": {
         "title": "Brak danych o masie kostnej"
@@ -4413,7 +4413,7 @@
     "navFlightsClimbed": "Piętra",
     "walkingRunningDistance": {
       "title": "Dystans marsz + bieg",
-      "description": "Dystans marszu i biegu pokonany każdego dnia, w kilometrach.",
+      "description": "Dystans marszu i biegu pokonany każdego dnia, w {unit}.",
       "chartTitle": "Dystans dziennie",
       "emptyState": {
         "title": "Brak danych o dystansie"
@@ -4422,7 +4422,7 @@
     "navWalkingRunningDistance": "Dystans",
     "fatFreeMass": {
       "title": "Masa beztłuszczowa",
-      "description": "Twoja masa beztłuszczowa w czasie, w kilogramach.",
+      "description": "Twoja masa beztłuszczowa w czasie, w {unit}.",
       "chartTitle": "Masa beztłuszczowa",
       "emptyState": {
         "title": "Brak danych"
@@ -4431,7 +4431,7 @@
     "navFatFreeMass": "Masa beztłuszczowa",
     "fatMass": {
       "title": "Masa tłuszczowa",
-      "description": "Twoja masa tłuszczowa w czasie, w kilogramach.",
+      "description": "Twoja masa tłuszczowa w czasie, w {unit}.",
       "chartTitle": "Masa tłuszczowa",
       "emptyState": {
         "title": "Brak danych"
@@ -4450,7 +4450,7 @@
     "navBodyFat": "Tkanka tłuszczowa",
     "muscleMass": {
       "title": "Masa mięśniowa",
-      "description": "Twoja masa mięśniowa w czasie, w kilogramach.",
+      "description": "Twoja masa mięśniowa w czasie, w {unit}.",
       "chartTitle": "Masa mięśniowa",
       "emptyState": {
         "title": "Brak danych"
@@ -4459,7 +4459,7 @@
     "navMuscleMass": "Masa mięśniowa",
     "skinTemperature": {
       "title": "Temperatura skóry",
-      "description": "Temperatura skóry nadgarstka w czasie, w stopniach Celsjusza.",
+      "description": "Temperatura skóry nadgarstka w czasie, w {unit}.",
       "chartTitle": "Temperatura skóry",
       "emptyState": {
         "title": "Brak danych"
@@ -4549,7 +4549,7 @@
     "navRespiratoryRate": "Częstość oddechów",
     "leanBodyMass": {
       "title": "Beztłuszczowa masa ciała",
-      "description": "Twoja beztłuszczowa masa ciała w czasie, w kilogramach.",
+      "description": "Twoja beztłuszczowa masa ciała w czasie, w {unit}.",
       "chartTitle": "Beztłuszczowa masa ciała",
       "emptyState": {
         "title": "Brak danych"
@@ -4585,7 +4585,7 @@
     "navWalkingDoubleSupport": "Podwójne podparcie",
     "walkingStepLength": {
       "title": "Długość kroku",
-      "description": "Twoja średnia długość kroku w czasie, w metrach.",
+      "description": "Twoja średnia długość kroku w czasie, w {unit}.",
       "chartTitle": "Długość kroku",
       "emptyState": {
         "title": "Brak danych"
@@ -4594,7 +4594,7 @@
     "navWalkingStepLength": "Długość kroku",
     "walkingSpeed": {
       "title": "Prędkość chodu",
-      "description": "Twoja średnia prędkość chodu w czasie, w km/h.",
+      "description": "Twoja średnia prędkość chodu w czasie, w {unit}.",
       "chartTitle": "Prędkość chodu",
       "emptyState": {
         "title": "Brak danych"
@@ -4992,7 +4992,7 @@
     "sixMinuteWalk": {
       "title": "Marsz 6-minutowy",
       "description": "Szacunek Apple, jak daleko możesz przejść w sześć minut.",
-      "chartTitle": "Dystans w 6 minut (m)",
+      "chartTitle": "Dystans w 6 minut",
       "emptyState": {
         "title": "Brak danych o marszu 6-minutowym"
       }
@@ -5001,7 +5001,7 @@
     "stairAscentSpeed": {
       "title": "Prędkość wchodzenia po schodach",
       "description": "Jak szybko wchodzisz po schodach, mierzone przez iPhone'a lub Watch.",
-      "chartTitle": "Prędkość wchodzenia (m/s)",
+      "chartTitle": "Prędkość wchodzenia",
       "emptyState": {
         "title": "Brak danych o wchodzeniu po schodach"
       }
@@ -5010,7 +5010,7 @@
     "stairDescentSpeed": {
       "title": "Prędkość schodzenia po schodach",
       "description": "Jak szybko schodzisz po schodach, mierzone przez iPhone'a lub Watch.",
-      "chartTitle": "Prędkość schodzenia (m/s)",
+      "chartTitle": "Prędkość schodzenia",
       "emptyState": {
         "title": "Brak danych o schodzeniu po schodach"
       }

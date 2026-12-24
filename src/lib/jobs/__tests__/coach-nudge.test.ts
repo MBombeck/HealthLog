@@ -156,6 +156,7 @@ describe("findTriggerForUser RECOVERY_SCORE canonical resolution", () => {
     gender: null,
     thresholdsJson: null,
     timezone: "Europe/Berlin",
+    managedProfileAt: null,
   };
 
   /** A prisma stub serving ONLY the supplied RECOVERY_SCORE rows; every other
@@ -615,6 +616,7 @@ describe("runCoachNudgeTick — gates and prefs", () => {
       dateOfBirth: null,
       gender: null,
       thresholdsJson: null,
+      managedProfileAt: null,
     };
   }
 

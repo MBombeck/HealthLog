@@ -11,7 +11,7 @@
  * pairing) shares the one per-user tz resolved here.
  */
 import { prisma } from "@/lib/db";
-import { pregnancyContextActive } from "@/lib/cycle/pregnancy-context";
+import { weightTargetFor } from "@/lib/cycle/pregnancy-context";
 import { probeProviderPresence } from "@/lib/ai/provider";
 import {
   detectAnomalies,
@@ -70,15 +70,16 @@ function classifyProfile(
     gender: string | null;
     thresholdsJson: unknown;
   } | null,
-  pregnancy: boolean,
+  framing: { pregnancy: boolean; whoBands: boolean },
 ) {
   let bmi: number | null = null;
   let bmiClassification = null;
   // During a pregnancy or its postpartum weeks weight is data, not a BMI
-  // category (`pregnancyContextActive`), and no alert grades it either.
-  if (dbUser?.heightCm && summaries.WEIGHT?.latest && !pregnancy) {
+  // (`weightTargetFor`). On a child's record the value stays but the adult
+  // WHO category does not (`whoWeightBandsApply`), and no alert grades it.
+  if (dbUser?.heightCm && summaries.WEIGHT?.latest && !framing.pregnancy) {
     bmi = roundTo(bmiOf(summaries.WEIGHT.latest, dbUser.heightCm), 1);
-    bmiClassification = classifyBMI(bmi);
+    if (framing.whoBands) bmiClassification = classifyBMI(bmi);
   }
 
   let bpClassification = null;
@@ -157,6 +158,7 @@ export async function buildComprehensiveResponse(user: OverviewRecord) {
     select: {
       heightCm: true,
       dateOfBirth: true,
+      managedProfileAt: true,
       gender: true,
       thresholdsJson: true,
       timezone: true,
@@ -186,7 +188,11 @@ export async function buildComprehensiveResponse(user: OverviewRecord) {
     classifyProfile(
       summaries,
       dbUser,
-      await pregnancyContextActive(prisma, userId, userTz),
+      await weightTargetFor(
+        prisma,
+        userId,
+        dbUser && { ...dbUser, timezone: userTz },
+      ),
     );
 
   // The share of the last 90 days' readings in target, by the shared pairing
@@ -228,7 +234,8 @@ export async function buildComprehensiveResponse(user: OverviewRecord) {
   // Which alerts fire, not their wording: the body is cached per record and
   // the route words them in the reader's language (`localiseAlerts`).
   const alerts = generateAlertSpecs({
-    bmi,
+    // The alert grades on the adult cut-offs: none where they do not apply.
+    bmi: bmiClassification ? bmi : null,
     bpAvgSys: summaries.BLOOD_PRESSURE_SYS?.avg30 ?? null,
     bpAvgDia: summaries.BLOOD_PRESSURE_DIA?.avg30 ?? null,
     bpReadings30: sys.filter((r) => r.measuredAt.getTime() >= thirtyDaysAgo)

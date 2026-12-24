@@ -260,7 +260,8 @@ export async function buildTargetsResponse(user: AuthedUser) {
     timezone,
   );
 
-  const framed = await weightTargetFor(prisma, userId, { ...dbUser, timezone });
+  const framedUser = dbUser && { ...dbUser, timezone };
+  const framed = await weightTargetFor(prisma, userId, framedUser);
   const vitalSection = buildVitalTargets({
     recentMeasurements,
     restingPulseProxy,
@@ -268,8 +269,7 @@ export async function buildTargetsResponse(user: AuthedUser) {
     average30ByType,
     heightCm,
     age,
-    adultBands: age != null ? age >= 18 : dbUser?.managedProfileAt == null,
-    pregnancy: framed.pregnancy,
+    whoWeightBands: framed.whoBands,
     gender,
     timezone,
     now,

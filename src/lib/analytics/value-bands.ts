@@ -78,15 +78,36 @@ export function buildTrafficRange(
   };
 }
 
+/** The adult WHO BMI band in kg/m², the one copy its chart geometry reads. */
+const WHO_BMI_RANGE: TrafficRange = {
+  greenMin: 18.5,
+  greenMax: 24.9,
+  orangeMin: 17,
+  orangeMax: 29.9,
+};
+
+/** The WHO BMI band as weight in kg at one height. */
 export function buildWeightRangeFromHeight(heightCm: number): TrafficRange {
   const h2 = heightSquaredM2(heightCm);
 
   return {
-    greenMin: 18.5 * h2,
-    greenMax: 24.9 * h2,
-    orangeMin: 17 * h2,
-    orangeMax: 29.9 * h2,
+    greenMin: WHO_BMI_RANGE.greenMin * h2,
+    greenMax: WHO_BMI_RANGE.greenMax * h2,
+    orangeMin: WHO_BMI_RANGE.orangeMin * h2,
+    orangeMax: WHO_BMI_RANGE.orangeMax * h2,
   };
+}
+
+/**
+ * The BMI chart's bands. Drawn only where the server names a BMI range
+ * (`useRecordHeight`), which it does only where the adult cut-offs apply
+ * (`whoWeightBandsApply`).
+ */
+export function buildWhoBmiBands(): ValueBand[] {
+  return buildBandsFromTrafficRange(WHO_BMI_RANGE, {
+    lowerBound: 0,
+    upperBound: 120,
+  });
 }
 
 /**

@@ -7,6 +7,7 @@ import {
   resolveGlucoseTiles,
 } from "@/components/dashboard/dashboard-gates";
 import type { AuthUser } from "@/hooks/use-auth";
+import { recordHeightCm, useRecordHeight } from "@/hooks/use-record-height";
 import { useRecordViewer } from "@/hooks/use-record-surface";
 import {
   useUnitDisplayOnceMounted,
@@ -118,6 +119,37 @@ function bandsForDisplay(
 }
 
 /**
+ * The data floor of the cards that are not one measurement series (the
+ * medication chart, the workouts, the preventive-care and achievement
+ * cards): the server's presence answer and the achievements cell the
+ * shell's unlock notifier already keeps warm. No card reads a query of its
+ * own to decide whether it exists.
+ */
+function useDataFloors(user: AuthUser | null) {
+  // Asked only where the route admits the record on screen: a refusal would
+  // read as a lost grant and evict the visitor.
+  const presenceReadable = canReadPresence(useRecordViewer());
+  const presenceQuery = useInsightsPresence(Boolean(user) && presenceReadable);
+  const achievementsQuery = useAchievementsQuery({
+    enabled: Boolean(user) && user?.modules?.achievements !== false,
+  });
+  return resolveDataFloors({
+    user: Boolean(user),
+    presence: {
+      readable: presenceReadable,
+      isLoading: presenceQuery.isLoading,
+      isError: presenceQuery.isError,
+      data: presenceQuery.data,
+    },
+    achievements: {
+      isLoading: achievementsQuery.isLoading,
+      isError: achievementsQuery.isError,
+      unlockedCount: achievementsQuery.data?.summary.unlockedCount ?? 0,
+    },
+  });
+}
+
+/**
  * What every dashboard tile reads: the summaries, the resolved layout, the
  * display units and the target bands, each derived once per render here so a
  * tile definition stays a function of this object and nothing else.
@@ -218,6 +250,9 @@ export function useDashboardTileContext({
           heightCm: user?.heightCm ?? null,
           thresholdsJson: null,
           timezone: displayTimezone,
+          // Pregnancy and a child's record are the server's to know: the
+          // weight band waits for the snapshot's.
+          weightFraming: null,
         },
         inSharedRecord,
       ),
@@ -228,6 +263,11 @@ export function useDashboardTileContext({
     [clientBandProfile],
   );
   const bands = snapshot?.targetBands ?? clientBands;
+  // The BMI chart's bands, read only once there is weight to chart.
+  const { bmiBands } = useRecordHeight({
+    bands: true,
+    enabled: (summaries?.WEIGHT?.count ?? 0) > 0,
+  });
 
   // Which way a weight change counts as progress against the stored target.
   // The snapshot carries the server's answer; the fallback asks the same
@@ -246,32 +286,7 @@ export function useDashboardTileContext({
   const directionOf = (key: string): TrendDirectionSentiment =>
     tileDirections?.[key]?.direction ?? "neutral";
 
-  // The data floor of the cards that are not one measurement series (the
-  // medication chart, the workouts, the preventive-care and achievement
-  // cards): the server's presence answer and the achievements cell the
-  // shell's unlock notifier already keeps warm. No card reads a query of its
-  // own to decide whether it exists.
-  // Asked only where the route admits the record on screen: a refusal would
-  // read as a lost grant and evict the visitor.
-  const presenceReadable = canReadPresence(useRecordViewer());
-  const presenceQuery = useInsightsPresence(Boolean(user) && presenceReadable);
-  const achievementsQuery = useAchievementsQuery({
-    enabled: Boolean(user) && user?.modules?.achievements !== false,
-  });
-  const { dataFloors, floorsPending } = resolveDataFloors({
-    user: Boolean(user),
-    presence: {
-      readable: presenceReadable,
-      isLoading: presenceQuery.isLoading,
-      isError: presenceQuery.isError,
-      data: presenceQuery.data,
-    },
-    achievements: {
-      isLoading: achievementsQuery.isLoading,
-      isError: achievementsQuery.isError,
-      unlockedCount: achievementsQuery.data?.summary.unlockedCount ?? 0,
-    },
-  });
+  const { dataFloors, floorsPending } = useDataFloors(user);
 
   // Glucose has no chart slot; the tile flag is its single source of truth.
   // Eligibility walks the untagged bucket beside the four named contexts, so
@@ -286,6 +301,14 @@ export function useDashboardTileContext({
     td,
     tdd,
     user,
+    // The record's height, the snapshot's under a switch (undefined until
+    // it lands), so the BMI card follows the record on screen.
+    recordHeightCm: recordHeightCm(
+      inSharedRecord,
+      user?.heightCm,
+      snapshot?.user.heightCm,
+    ),
+    bmiBands,
     data,
     summaries,
     moodSummary: moodData?.summary,

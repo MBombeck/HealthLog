@@ -143,6 +143,11 @@ export interface BaselineProfile {
    * not read them gets no verdict rather than a wrong one.
    */
   dateOfBirth?: Date | null;
+  /**
+   * A managed record, which without a date of birth may be a child's
+   * (`whoWeightBandsApply`). Absent reads as not managed.
+   */
+  managedProfile?: boolean;
   thresholdsJson?: unknown;
   /** The record's zone, the day `dateOfBirth` turns a year in. */
   timezone?: string;
@@ -160,6 +165,7 @@ export interface BaselineProfileUser {
   dateOfBirth: Date | null;
   gender: string | null;
   heightCm: number | null;
+  managedProfileAt: Date | null;
   thresholdsJson: unknown;
   timezone: string | null;
 }
@@ -188,6 +194,7 @@ export async function loadBaselineProfile(
         dateOfBirth: true,
         gender: true,
         heightCm: true,
+        managedProfileAt: true,
         thresholdsJson: true,
         timezone: true,
       },
@@ -200,6 +207,7 @@ export async function loadBaselineProfile(
     sex,
     heightCm: user?.heightCm ?? null,
     dateOfBirth: user?.dateOfBirth ?? null,
+    managedProfile: user?.managedProfileAt != null,
     thresholdsJson: user?.thresholdsJson ?? null,
     timezone: user?.timezone ?? DEFAULT_TIMEZONE,
   };

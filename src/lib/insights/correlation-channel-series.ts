@@ -46,7 +46,8 @@ import {
   MOVEMENT_DISTANCE_CHANNEL_KEY,
   SYMPTOM_SEVERITY_CHANNEL_KEY,
 } from "@/lib/insights/correlation-channels";
-import { resolveLabFields } from "@/lib/labs/serialise";
+import { withMarkerUnits } from "@/lib/labs/biomarker-units";
+import { LAB_READING_SELECT, resolveLabReading } from "@/lib/labs/serialise";
 import {
   ENVIRONMENT_FIELDS,
   environmentFieldValue,
@@ -893,42 +894,26 @@ export async function fetchLabDraws(
     orderBy: { takenAt: "asc" },
     take: 5000,
     select: {
-      analyte: true,
-      unit: true,
-      referenceLow: true,
-      referenceHigh: true,
-      sourceReferenceLow: true,
-      sourceReferenceHigh: true,
-      sourceReferenceText: true,
-      sourceUnit: true,
-      panel: true,
-      value: true,
+      ...LAB_READING_SELECT,
       takenAt: true,
-      biomarkerId: true,
       biomarker: {
-        select: {
-          id: true,
-          name: true,
-          unit: true,
-          lowerBound: true,
-          upperBound: true,
-          panel: true,
-          hidden: true,
-        },
+        select: { ...LAB_READING_SELECT.biomarker.select, hidden: true },
       },
     },
   });
 
   const draws: LabDrawPoint[] = [];
-  for (const row of rows) {
-    // Exclude retired markers (W3 hidden flag); unlinked rows cannot be hidden.
+  for (const row of await withMarkerUnits(prisma, userId, rows)) {
+    // Exclude retired markers (hidden flag); unlinked rows cannot be hidden.
     if (row.biomarker?.hidden) continue;
-    if (row.value === null || !Number.isFinite(row.value)) continue;
-    const resolved = resolveLabFields(row, row.biomarker);
+    // One series per marker, on its scale; other units stay out.
+    const reading = resolveLabReading(row, row.biomarker);
+    if (!reading.onMarkerScale || reading.value === null) continue;
+    if (!Number.isFinite(reading.value)) continue;
     draws.push({
-      key: `LAB:${resolved.analyte}`,
+      key: `LAB:${reading.analyte}`,
       day: userDayKey(row.takenAt, tz),
-      value: row.value,
+      value: reading.value,
     });
   }
   return draws;

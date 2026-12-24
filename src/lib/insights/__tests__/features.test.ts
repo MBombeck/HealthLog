@@ -454,12 +454,25 @@ describe("extractFeatures: blood pressure against the person's own target", () =
     prismaMock.measurement.findMany.mockResolvedValue(bpRows);
     const f = await extractFeatures("user-1", false);
     expect(f.bloodPressure?.pctInTarget).toBe(100);
+    // The model reads the band it is told to use, as numbers.
+    expect(f.context.bpTargets).toEqual({
+      sysLow: 110,
+      sysHigh: 140,
+      diaLow: 70,
+      diaHigh: 90,
+    });
   });
 
   it("grades against the age default when no target is stored", async () => {
     prismaMock.measurement.findMany.mockResolvedValue(bpRows);
     const f = await extractFeatures("user-1", false);
     expect(f.bloodPressure?.pctInTarget).toBe(0);
+    expect(f.context.bpTargets).toEqual({
+      sysLow: 120,
+      sysHigh: 129,
+      diaLow: 70,
+      diaHigh: 79,
+    });
   });
 
   it("states no share from fewer than five readings", async () => {

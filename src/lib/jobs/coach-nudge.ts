@@ -106,7 +106,7 @@ import { resolveRestMode } from "@/lib/illness/rest-mode";
 import { reconstructSleepNights } from "@/lib/analytics/sleep-night";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/resolver";
-import { weightFramingPaused } from "@/lib/cycle/pregnancy-context";
+import { weightTargetFor } from "@/lib/cycle/pregnancy-context";
 import {
   DEFAULT_HEALTH_PROFILE_AI_SECTIONS,
   type HealthProfileAiSection,
@@ -525,7 +525,7 @@ async function bpTriggered(
   );
 }
 
-/** The weekly mean weight leaving the person's range; never in a pregnancy. */
+/** The weekly mean weight leaving a range that grades it. */
 async function weightTriggered(
   prisma: PrismaClient,
   user: TriggerUser,
@@ -533,7 +533,9 @@ async function weightTriggered(
   now: Date,
 ): Promise<boolean> {
   const range = rangeOf(user, "WEIGHT");
-  if (!range || (await weightFramingPaused(prisma, user, now))) return false;
+  if (!range) return false;
+  const framing = await weightTargetFor(prisma, user.id, user, now);
+  if (framing.target === null && !framing.whoBands) return false;
   const twoWeeksAgo = new Date(now.getTime() - 14 * MS_PER_DAY);
   const rows = await readTrendRows(user, "WEIGHT", twoWeeksAgo, now);
   const valuesOf = (recent: boolean) =>
@@ -634,13 +636,9 @@ export async function findTriggerForUser(
     //    `SLEEP_DURATION` is stored one row per STAGE per night, in
     //    MINUTES. The trigger compares against
     //    the sleep range's `greenMin`, which is in HOURS
-    //    (7). The prior inline model kept each night's MAX single stage
-    //    row (a fragment, not the night) AND fed minutes straight into
-    //    the hours comparison — so a real ~360-480 minute night never
-    //    cleared `< 6.5` and the nudge could never fire. Reusing
-    //    `reconstructSleepNights` gives the proper asleep total
-    //    (CORE+DEEP+REM, multi-source de-duped, user-tz wake-day keyed);
-    //    dividing by 60 converts to the hours the trigger expects.
+    //    (7). `reconstructSleepNights` gives the asleep total
+    //    (CORE+DEEP+REM, one source per night, keyed by the wake day in
+    //    the user's zone); dividing by 60 gives the hours it expects.
     const sleepRows = await prisma.measurement.findMany({
       where: {
         userId: user.id,
@@ -792,9 +790,8 @@ export async function runCoachNudgeTick(
   const dispatchImpl = options.dispatch ?? dispatchNotification;
   const recordNudgeImpl = options.recordNudge ?? recordProactiveNudge;
   const composeAiImpl = options.composeAi ?? composeNudgeWithAI;
-  // v1.25.0 — one budget for the whole sequential tick: a cap on AI
-  // compositions and a wall-clock ceiling so a slow provider can't stall the
-  // 05:15 pass across the user base. Exhaustion → template for the rest.
+  // One budget for the tick: an AI composition cap and a wall-clock ceiling,
+  // so a slow provider cannot stall the 05:15 pass. Exhausted → template.
   const aiTickBudget: NudgeAiTickBudget = createNudgeAiTickBudget();
 
   const summary: CoachNudgeSummary = {
@@ -831,6 +828,7 @@ export async function runCoachNudgeTick(
       gender: true,
       thresholdsJson: true,
       timezone: true,
+      managedProfileAt: true,
     },
   });
   if (users.length === 0) return summary;

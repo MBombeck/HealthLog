@@ -75,6 +75,7 @@ import { COMPLIANCE_EVENT_SELECT } from "@/lib/analytics/compliance/types";
 import { bpContinuityByDay } from "@/lib/insights/bp-continuity";
 import { readDosedMedications } from "@/lib/medications/adherence";
 import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import type { UnitPreference } from "@/lib/measurements/display-transform";
 
 /**
  * v1.4.37 — cold-path correlation window. Trim from 30 to 28 days
@@ -125,6 +126,8 @@ export interface CorrelationsFastPathInput {
    * to English.
    */
   locale?: Locale;
+  /** Reader's mass unit system for the weight × weekday figures and sentence. */
+  unitSystem: UnitPreference;
 }
 
 export async function computeCorrelationHypothesesFastPath(
@@ -340,6 +343,7 @@ export async function computeCorrelationHypothesesFastPath(
     { daily: weightWeekdayPairs },
     t,
     input.locale ?? defaultLocale,
+    input.unitSystem,
   );
 
   annotate({

@@ -15,7 +15,7 @@ import { moduleForMetric } from "@/lib/gamification/achievement-modules";
 import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import { pregnancyDayTest } from "@/lib/cycle/pregnancy-context";
+import { whoWeightBandsDayTest } from "@/lib/cycle/pregnancy-context";
 import { REST_MODE_EPISODE_WHERE } from "@/lib/illness/rest-mode";
 import { requireAuth } from "@/lib/api-handler";
 import type { ModuleKey } from "@/lib/modules/gate";
@@ -109,8 +109,8 @@ async function greenDaysOf(
 ) {
   const userId = user.id;
   const profile = { ...user, timezone: tz };
-  const [inPregnancy, restingRows, restingProxy] = await Promise.all([
-    pregnancyDayTest(prisma, userId),
+  const [bmiGraded, restingRows, restingProxy] = await Promise.all([
+    whoWeightBandsDayTest(prisma, user),
     readRestingRows({
       userId,
       timeZone: tz,
@@ -122,7 +122,7 @@ async function greenDaysOf(
   return getHealthGreenDaySeries({
     buckets,
     heightCm: user.heightCm,
-    inPregnancy,
+    bmiGraded,
     bpTargets: resolveEffectiveBpTargets(profile, user.thresholdsJson),
     restingRows,
     restingProxy,
