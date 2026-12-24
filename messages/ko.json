@@ -10824,7 +10824,7 @@
       "firstDue": "첫 예정일"
     },
     "pushTitle": "건강검진 알림",
-    "appointmentPushTitle": "진료 예약",
+    "appointmentPushTitle": "진료",
     "pushBody": "이제 할 시간이에요: {label}",
     "pushLocation": "(장소: {location})",
     "edit": "편집",

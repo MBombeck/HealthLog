@@ -169,7 +169,7 @@ const PINNED_AFFORDANCES: Record<
     "toast.success": 1,
   },
   "src/components/admin/reminders-section.tsx": {
-    "text-success": 2,
+    "text-success": 1,
     "toast.success": 1,
   },
   "src/components/admin/umami-section.tsx": { "toast.success": 1 },

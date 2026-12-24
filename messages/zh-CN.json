@@ -10824,7 +10824,7 @@
       "firstDue": "首次到期"
     },
     "pushTitle": "体检提醒",
-    "appointmentPushTitle": "就诊预约",
+    "appointmentPushTitle": "就诊",
     "pushBody": "该做了：{label}",
     "pushLocation": "（在 {location}）",
     "edit": "编辑",
