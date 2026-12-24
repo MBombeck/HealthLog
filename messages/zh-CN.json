@@ -1954,9 +1954,11 @@
             "g": "g",
             "tablets": "片",
             "capsules": "粒",
+            "sachets": "袋",
             "drops": "滴",
             "puffs": "喷",
             "sprays": "揿",
+            "pumps": "泵",
             "pieces": "支",
             "other": "其他"
           },

@@ -29,6 +29,7 @@ import {
 import { MEDICATION_IMPORT_SKIP_REASONS } from "@/lib/jobs/medication-intake-import";
 import { isoDateTime } from "@/lib/validations/datetime";
 import { locales } from "@/lib/i18n/config";
+import { DOSE_DESCRIPTION } from "@/lib/medications/dose-units";
 
 // ── Medications (v1.5 scheduling) ────────────────────────────────────
 //
@@ -256,7 +257,7 @@ export const medicationResource = z
     id: z.string(),
     userId: z.string().optional().describe("The record the row belongs to."),
     name: z.string(),
-    dose: z.string(),
+    dose: z.string().describe(DOSE_DESCRIPTION),
     treatmentClass: medicationTreatmentClassEnum,
     deliveryForm: z
       .enum(["ORAL", "INJECTION", "OTHER"])

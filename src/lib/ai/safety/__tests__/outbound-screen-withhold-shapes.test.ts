@@ -455,3 +455,26 @@ describe("dose screen: negated take, pause, increment and liquid dose", () => {
     });
   }
 });
+
+/** The wizard's sachets and pumps are doses like tablets and puffs (#2233). */
+describe("dose screen: sachets and pumps", () => {
+  it.each([
+    ["en", "Take 2 sachets a day."],
+    ["en", "Increase to 4 pumps per day."],
+    ["de", "Nimm 2 Beutel am Tag."],
+    ["de", "Erhöhe auf 4 Pumpstöße pro Tag."],
+    ["fr", "Prenez 2 sachets par jour."],
+    ["es", "Tome 2 sobres al día."],
+    ["it", "Prenda 2 bustine al giorno."],
+    ["nl", "Neem 2 sachets per dag."],
+    ["pl", "Weź 2 saszetki dziennie."],
+    ["pt-BR", "Tome 2 sachês por dia."],
+    ["ru", "Принимайте 2 саше в день."],
+    ["ko", "하루 2포 드세요."],
+    ["zh-CN", "把剂量加到2袋。"],
+  ] as const)("blocks in %s: %s", (locale, sentence) => {
+    expect(
+      screenModelOutput(sentence, locale, CONVERSATIONAL_CONTRACTS),
+    ).toMatchObject({ block: true, reason: "dose_prescription" });
+  });
+});

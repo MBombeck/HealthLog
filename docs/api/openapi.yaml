@@ -37476,6 +37476,10 @@ components:
           type: string
           minLength: 1
           maxLength: 50
+          description: "Free text, at most 50 characters. HealthLog's own forms write \"{amount} {unit}\" with the unit as a key:
+            mg, ml, iu, mcg, g, tablets, capsules, sachets, drops, puffs, sprays, pumps, pieces, other. The list grows
+            (`sachets` and `pumps` since v1.51), so a client that does not know a unit shows and keeps it as it stands:
+            leave `dose` out of an update that does not change it, or send the stored text back."
         category:
           anyOf:
             - type: string
@@ -37955,6 +37959,10 @@ components:
           minLength: 1
           maxLength: 100
         dose:
+          description: "Free text, at most 50 characters. HealthLog's own forms write \"{amount} {unit}\" with the unit as a key:
+            mg, ml, iu, mcg, g, tablets, capsules, sachets, drops, puffs, sprays, pumps, pieces, other. The list grows
+            (`sachets` and `pumps` since v1.51), so a client that does not know a unit shows and keeps it as it stands:
+            leave `dose` out of an update that does not change it, or send the stored text back."
           type: string
           minLength: 1
           maxLength: 50
@@ -73476,6 +73484,10 @@ components:
           type: string
         dose:
           type: string
+          description: "Free text, at most 50 characters. HealthLog's own forms write \"{amount} {unit}\" with the unit as a key:
+            mg, ml, iu, mcg, g, tablets, capsules, sachets, drops, puffs, sprays, pumps, pieces, other. The list grows
+            (`sachets` and `pumps` since v1.51), so a client that does not know a unit shows and keeps it as it stands:
+            leave `dose` out of an update that does not change it, or send the stored text back."
         treatmentClass:
           $ref: "#/components/schemas/MedicationTreatmentClass"
         deliveryForm:
@@ -74044,6 +74056,10 @@ components:
           type: string
         dose:
           type: string
+          description: "Free text, at most 50 characters. HealthLog's own forms write \"{amount} {unit}\" with the unit as a key:
+            mg, ml, iu, mcg, g, tablets, capsules, sachets, drops, puffs, sprays, pumps, pieces, other. The list grows
+            (`sachets` and `pumps` since v1.51), so a client that does not know a unit shows and keeps it as it stands:
+            leave `dose` out of an update that does not change it, or send the stored text back."
         treatmentClass:
           $ref: "#/components/schemas/MedicationTreatmentClass"
         deliveryForm:
@@ -75532,9 +75548,11 @@ components:
             - ml
             - iu
             - tablets
+            - sachets
             - drops
             - puffs
             - sprays
+            - pumps
         cadenceKind:
           type: string
           enum:
@@ -123612,6 +123630,10 @@ components:
           type: string
         dose:
           type: string
+          description: "Free text, at most 50 characters. HealthLog's own forms write \"{amount} {unit}\" with the unit as a key:
+            mg, ml, iu, mcg, g, tablets, capsules, sachets, drops, puffs, sprays, pumps, pieces, other. The list grows
+            (`sachets` and `pumps` since v1.51), so a client that does not know a unit shows and keeps it as it stands:
+            leave `dose` out of an update that does not change it, or send the stored text back."
         treatmentClass:
           $ref: "#/components/schemas/MedicationTreatmentClass"
         deliveryForm:

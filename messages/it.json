@@ -1954,9 +1954,11 @@
             "g": "g",
             "tablets": "compressa/e",
             "capsules": "capsula/e",
+            "sachets": "bustina/e",
             "drops": "gocce",
             "puffs": "spruzzo",
             "sprays": "spruzzo",
+            "pumps": "erogazione/i",
             "pieces": "pezzi",
             "other": "altro"
           },

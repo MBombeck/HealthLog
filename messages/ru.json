@@ -1954,9 +1954,11 @@
             "g": "г",
             "tablets": "таб.",
             "capsules": "капс.",
+            "sachets": "саше",
             "drops": "капли",
             "puffs": "доза",
             "sprays": "впрыск",
+            "pumps": "нажатие",
             "pieces": "шт.",
             "other": "другое"
           },

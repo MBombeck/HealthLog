@@ -14,6 +14,7 @@ import {
   rxNormCodeField,
 } from "./base";
 import { scheduleSchema } from "./schedule";
+import { DOSE_DESCRIPTION } from "@/lib/medications/dose-units";
 import {
   UNITS_PER_DOSE_MESSAGE,
   isSupportedUnitsPerDose,
@@ -110,7 +111,7 @@ const AS_NEEDED_SCHEDULES_MESSAGE =
 export const createMedicationSchema = z
   .object({
     name: z.string().min(1).max(100),
-    dose: z.string().min(1).max(50),
+    dose: z.string().min(1).max(50).describe(DOSE_DESCRIPTION),
     category: medicationCategoryInputSchema.optional(),
     /** v1.4.25 — treatment-class discriminator (GENERIC | GLP1). */
     treatmentClass: z.enum(MEDICATION_TREATMENT_CLASS_VALUES).optional(),
@@ -282,7 +283,7 @@ export const createMedicationSchema = z
 export const updateMedicationSchema = z
   .object({
     name: z.string().min(1).max(100).optional(),
-    dose: z.string().min(1).max(50).optional(),
+    dose: z.string().min(1).max(50).optional().describe(DOSE_DESCRIPTION),
     category: medicationCategoryInputSchema.optional(),
     treatmentClass: z.enum(MEDICATION_TREATMENT_CLASS_VALUES).optional(),
     dosesPerUnit: z.number().int().min(1).max(1000).nullable().optional(),

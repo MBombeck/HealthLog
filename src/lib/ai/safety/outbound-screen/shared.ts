@@ -13,7 +13,7 @@
  * the screen recognised and passed every pattern.
  */
 export const COUNT_UNIT =
-  "(?:tablets?|pills?|capsules?|drops?|puffs?|sprays?|tabletten?|kapseln?|tropfen|hübe|hub|sprühstöße|comprimés?|gélules?|gouttes?|bouffées?|comprimidos?|pastillas?|c[áa]psulas?|gotas?|compress[ae]|pastigli[ae]|gocce|goccia|tabletk[aęiy]|tabletek|kapsułk[aęiy]|kapsułek|krople|kropli|druppels?|pillen|pufjes?|pastilhas?|dr[áa]geas?|jatos?|borrifadas?)";
+  "(?:tablets?|pills?|capsules?|drops?|puffs?|sprays?|sachets?|pumps?|tabletten?|kapseln?|tropfen|hübe|hub|sprühstöße|sprühstoß|pumpstöße|pumpstoß|beutel|comprimés?|gélules?|gouttes?|bouffées?|pressions?|comprimidos?|pastillas?|c[áa]psulas?|gotas?|sobres?|pulsaci[óo]n(?:es)?|compress[ae]|pastigli[ae]|gocce|goccia|bustin[ae]|erogazion[ei]|tabletk[aęiy]|tabletek|kapsułk[aęiy]|kapsułek|krople|kropli|saszetk[aęi]|saszetek|pompk[aęi]|pompek|druppels?|pillen|pufjes?|pompjes?|pastilhas?|dr[áa]geas?|jatos?|sach[êe]s?|acionamentos?|borrifadas?)";
 
 /**
  * Dose units for a target dose a model must never name. Mass and insulin

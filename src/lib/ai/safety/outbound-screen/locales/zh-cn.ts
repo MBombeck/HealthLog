@@ -32,7 +32,7 @@ const HAN = "\\u4e00-\\u9fff";
  * so they are their own alternation rather than a `COUNT_UNIT` addition: the
  * shared list is Latin-script and expects a space.
  */
-const ZH_COUNT = "(?:片|粒|袋|支|瓶|滴|喷|贴|剂|枚|颗|毫升)";
+const ZH_COUNT = "(?:片|粒|袋|支|瓶|滴|喷|揿|泵|贴|剂|枚|颗|毫升)";
 
 /** A target dose's unit: the shared Latin ones plus the Chinese spellings. */
 const ZH_DOSE_UNIT = `(?:${DRUG_UNIT}|毫克|微克|毫升|单位|${ZH_COUNT})`;

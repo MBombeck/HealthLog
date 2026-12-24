@@ -434,6 +434,16 @@ describe("no invented values", () => {
     expect(stepBlocker({ ...open(), doseAmount: "" }, 3)).not.toBeNull();
   });
 
+  it("keeps a unit this build does not know, and leaves the dose out of a save", () => {
+    const seed = open({ dose: "2 lozenges" });
+    expect(seed).toMatchObject({ doseAmount: "2", doseUnit: "lozenges" });
+    expect(stepBlocker(seed, 3)).toBeNull();
+    expect(save(seed, { name: "Renamed" })).toEqual({ name: "Renamed" });
+    expect(save(seed, { doseAmount: "3" })).toMatchObject({
+      dose: "3 lozenges",
+    });
+  });
+
   it("a new unit beside a dose in words asks for the amount", () => {
     const seed = open({ dose: "As directed" });
     expect(stepBlocker(seed, 3)).toBeNull();

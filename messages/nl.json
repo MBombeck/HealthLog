@@ -1954,9 +1954,11 @@
             "g": "g",
             "tablets": "tablet(ten)",
             "capsules": "capsule(s)",
+            "sachets": "sachet(s)",
             "drops": "druppels",
             "puffs": "puf",
             "sprays": "spray",
+            "pumps": "pompje(s)",
             "pieces": "stuks",
             "other": "overig"
           },

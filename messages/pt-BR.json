@@ -1954,9 +1954,11 @@
             "g": "g",
             "tablets": "comprimido(s)",
             "capsules": "cápsula(s)",
+            "sachets": "sachê(s)",
             "drops": "gotas",
             "puffs": "inalação",
             "sprays": "spray",
+            "pumps": "acionamento(s)",
             "pieces": "unidades",
             "other": "outro"
           },
