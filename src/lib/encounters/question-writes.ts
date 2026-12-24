@@ -234,7 +234,8 @@ export async function removeQuestion(
  * Check a replacement of the whole list and return the write, or why not.
  *
  * Checked before the visit edit writes anything and written with it, so a
- * refused edit leaves both alone. The list is judged against the status the
+ * refused edit leaves both alone. The caller names the list it edited: rows it
+ * never saw are never deleted by leaving them out. The list is judged against the status the
  * visit has or gets: ticking off and marking done is one edit. The same list
  * sent back is no write, so a form that always sends everything keeps working
  * on a visit that is over.
@@ -252,10 +253,7 @@ export async function planQuestionReplace(
   if (!entries) return async () => {};
   const list = await lockList(tx, scope);
   if (!list) return "visit-not-found";
-  if (
-    edit.questionsRevision !== undefined &&
-    edit.questionsRevision !== toQuestionList(list.rows).questionsRevision
-  ) {
+  if (edit.questionsRevision !== toQuestionList(list.rows).questionsRevision) {
     return "questions-changed";
   }
   const unchanged =

@@ -889,13 +889,17 @@ export async function seedContractAccount(
     const visit = { id: ids.encounter };
     // Questions are writable while a visit is planned, and kept afterwards.
     await write(
-      "encounter-questions",
+      "encounter-planned",
       "PATCH",
       "api/encounters/[id]",
-      {
-        status: "PLANNED",
-        questions: [{ text: "Is a new blood test needed?", done: false }],
-      },
+      { status: "PLANNED" },
+      visit,
+    );
+    await write(
+      "encounter-question",
+      "POST",
+      "api/encounters/[id]/questions",
+      { text: "Is a new blood test needed?" },
       visit,
     );
     await write(

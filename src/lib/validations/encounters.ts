@@ -140,17 +140,25 @@ export const encounterUpdateSchema = z
     episodeIds: linkIds,
     /** The whole list in order; what it leaves out is removed. */
     questions: encounterQuestionListSchema.optional(),
-    /** The list `questions` was edited from. A stale one is refused. */
+    /**
+     * The list `questions` was edited from, and required with it: replacing a
+     * list nobody read deletes what another device added. A stale one is
+     * refused by the write.
+     */
     questionsRevision: z.string().min(1).max(64).optional(),
   })
   .strict()
   .refine((body) => Object.keys(body).length > 0, {
     message: "name at least one field to change",
   })
-  .refine((body) => body.questions || body.questionsRevision === undefined, {
-    path: ["questionsRevision"],
-    message: "goes with questions",
-  });
+  .refine(
+    (body) =>
+      (body.questions === undefined) === (body.questionsRevision === undefined),
+    {
+      path: ["questionsRevision"],
+      message: "questions and questionsRevision go together",
+    },
+  );
 
 export type EncounterUpdate = z.infer<typeof encounterUpdateSchema>;
 
