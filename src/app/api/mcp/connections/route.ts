@@ -8,7 +8,7 @@
  * always narrowed from the session — never a body field.
  */
 import { apiHandler, requireSelfAuth } from "@/lib/api-handler";
-import { apiError, apiSuccess } from "@/lib/api-response";
+import { apiSuccess } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
 import { listConnectionsForUser } from "@/lib/mcp/oauth/connections";
 
