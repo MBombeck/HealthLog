@@ -8208,7 +8208,15 @@ paths:
       tags:
         - Medications
       summary: Mark a dose taken, skipped or snoozed
-      description: "Updates one intake event by id and returns the full row. A `taken` toggle re-runs slot attribution, so an
+      description: "Updates one intake event by id and returns the full row. Since v1.51 a `taken` on a dose that already
+        holds a recorded take changes nothing: the answer is that row with `alreadyTaken: true`, as on `POST
+        /api/medications/{id}/intake`, so a second device never moves the time of the first one's take. Offer no undo
+        for it. Exceptions: an `injectionSite` sent without a `takenAt` is added to the recorded take, and a
+        `forceSlotInstant` pins it. A recorded time is corrected through `PUT /api/medications/{id}/intake/{eventId}`. A
+        skipped, missed or automatically recorded dose becomes taken as before, and a skip still replaces a recorded
+        take. The `Idempotency-Key` of a take or skip is kept on the row since v1.51: a repeat writes nothing at any
+        later time and answers `alreadyTaken: false` (within 24 hours the first answer, after that the row as it
+        stands), and `expectedIdempotencyKey` on the delete names it. A `taken` toggle re-runs slot attribution, so an
         off-window or edited take re-binds to the right slot instead of leaving `scheduledFor` stale — and when it
         re-binds to a DIFFERENT slot the source row is tombstoned and the dose converges onto the target slot, which
         means the returned row's `id` can differ from the `intakeId` that was sent. Inventory is consumed exactly once
@@ -8219,6 +8227,8 @@ paths:
         an open dose is a contribution while changing a decision the owner already recorded is an edit. Delegable at
         WRITE level over the `medications` section, and the owner is notified when somebody else marks their dose.
         Cookie or Bearer auth."
+      parameters:
+        - *a6
       requestBody:
         required: true
         content:
@@ -8277,8 +8287,8 @@ paths:
                 - status
       responses:
         "200":
-          description: The updated intake event. On a slot move this is the CONVERGED row, whose id may differ from the requested
-            one.
+          description: "The updated intake event, or the recorded one with `alreadyTaken: true`. On a slot move this is the
+            CONVERGED row, whose id may differ from the requested one."
           content:
             application/json:
               schema:
@@ -8313,6 +8323,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
+        "409": *a7
         "422":
           description: "Body validation failed (multi-issue envelope, breadcrumbed as
             `medications.intake.update.validation-failed`), or `meta.errorCode` =
@@ -9860,7 +9871,8 @@ paths:
             hours, returns that row with `alreadyTaken: true` and writes nothing (one further away is a dose of its own
             and answers the nearest open slot, 201). A take or a skip that names a slot already holding a take answers
             the same way: the first take is never overwritten from here, and a deliberate change of a recorded take goes
-            through the row (`POST /api/medications/intake`, `PUT /api/medications/{id}/intake/{eventId}`)."
+            through the row (`PUT /api/medications/{id}/intake/{eventId}`, or `POST /api/medications/intake` for a
+            skip)."
           content:
             application/json:
               schema:
@@ -54693,8 +54705,9 @@ components:
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
             v1.49.0 so does its undo (outcome reopened), and every one carries asOf. `medication.already-taken`: POST
             /api/medications/{id}/intake and POST /api/ingest/medication carry data.alreadyTaken; a take of a taken slot
-            writes nothing. `medication.bulk-already-taken`: POST /api/medications/intake/bulk answers status
-            alreadyTaken per entry with intake, takenAt and takenVia. `medication.undo-precondition`: DELETE
+            writes nothing. Since v1.51.0 so does POST /api/medications/intake, for a take of a taken row.
+            `medication.bulk-already-taken`: POST /api/medications/intake/bulk answers status alreadyTaken per entry
+            with intake, takenAt and takenVia. `medication.undo-precondition`: DELETE
             /api/medications/{id}/intake/{eventId} honours expectedSyncVersion and expectedIdempotencyKey, 409
             medications.intake.changedSinceSeen. `sync.medications-last-updated`: GET /api/sync/state carries
             medications.lastUpdatedAt. `medication.live-activity-tokens`: POST /api/devices takes liveActivityTokens;
@@ -72395,7 +72408,7 @@ components:
       type: object
       properties:
         data:
-          $ref: "#/components/schemas/MedicationIntakeEvent"
+          $ref: "#/components/schemas/RecordedMedicationIntakeEvent"
         error:
           type: "null"
         meta:
@@ -72408,7 +72421,7 @@ components:
         - data
         - error
       additionalProperties: false
-    MedicationIntakeEvent:
+    RecordedMedicationIntakeEvent:
       type: object
       properties:
         id:
@@ -72537,6 +72550,24 @@ components:
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             - type: "null"
+        alreadyTaken:
+          type: boolean
+          description: "True when this POST reported a dose already recorded, or skipped one: the slot it binds to already holds a
+            take. No dose was added and no stock was consumed; the body is the recorded row, so `takenAt` and `takenVia`
+            say when and how. Since v1.51 a take that repeats one only Apple Health had recorded makes the dose
+            HealthLog's own: its time stays, `takenVia` becomes this writer's, and deleting it in Apple Health leaves
+            it. False on a fresh dose (201) and on an idempotency replay (200)."
+        slotInstant:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+          description: "Since v1.49.0. The canonical slot the dose is on: the slot the take or skip bound to (by its window, the
+            nearest open slot, a named `scheduledFor` or a `forceSlotInstant` pin), equal to `scheduledFor` then. Null
+            for a dose on no slot (an ad-hoc take or an extra dose, stored on its own instant). On `alreadyTaken` the
+            slot of the recorded take. The device that recorded the dose gets no silent `MEDICATION_INTAKE_SYNC` for it:
+            this field is its answer, and the sync goes to the account's other devices only."
       required:
         - id
         - userId
@@ -72558,10 +72589,9 @@ components:
         - externalId
         - syncVersion
         - deletedAt
+        - alreadyTaken
+        - slotInstant
       additionalProperties: false
-      description: Single dose log row — the FULL row shape both the intake POST (201/200) and the intake list GET return.
-        `takenAt` is non-null for confirmed intakes; `skipped:true` represents a deliberately-missed dose (no inventory
-        consumption).
     Glp1DetailResponseEnvelope:
       type: object
       properties:
@@ -73195,6 +73225,160 @@ components:
         - data
         - error
       additionalProperties: false
+    MedicationIntakeEvent:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        medicationId:
+          type: string
+        scheduledFor:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        takenAt:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+        skipped:
+          type: boolean
+        autoMissed:
+          type: boolean
+          description: True when the nightly cron closed the slot as missed (no user action). Auto-missed rows count against
+            adherence but never consume inventory.
+        autoRecorded:
+          type: boolean
+          description: v1.42.2 — true when the server recorded this dose because the medication has `autoMarkTaken` on, not the
+            person. It counts as taken everywhere (adherence, history, Coach) and consumed inventory like a manual take.
+            Any take or skip the person records on the row clears it. Clients label such a dose "recorded
+            automatically".
+        attributionSource:
+          type: string
+          enum:
+            - AUTO
+            - USER_PIN
+          description: "How the row bound to its schedule slot: AUTO = the write path's nearest-slot resolution; USER_PIN = the
+            user explicitly pinned the slot (the dedup converge keeps the pinned row)."
+        source:
+          type: string
+          enum:
+            - WEB
+            - API
+            - REMINDER
+            - IMPORT
+            - APPLE_HEALTH
+        takenVia:
+          anyOf:
+            - type: string
+              enum:
+                - WEB
+                - APP
+                - INTEGRATION
+                - TELEGRAM
+                - APPLE_HEALTH
+                - IMPORT
+                - AUTO
+            - type: "null"
+          description: Where the take on this row came from, whatever wrote the row (`source` keeps the writer that created it,
+            `REMINDER` for a projected slot). Null until a take reaches the row, and on takes recorded before migration
+            0515.
+        idempotencyKey:
+          type:
+            - string
+            - "null"
+        createdAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        updatedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        injectionSite:
+          anyOf:
+            - type: string
+              enum:
+                - ABDOMEN_LEFT
+                - ABDOMEN_RIGHT
+                - ABDOMEN_UPPER_LEFT
+                - ABDOMEN_UPPER_RIGHT
+                - THIGH_LEFT
+                - THIGH_RIGHT
+                - UPPER_ARM_LEFT
+                - UPPER_ARM_RIGHT
+            - type: "null"
+          description: Recorded injection site for a site-tracked medication (GLP-1 rotation surface). NULL when the medication
+            does not track sites or none was recorded.
+        doseTaken:
+          description: Free-text dose actually taken when it differed from the scheduled dose (titration weeks, split doses). NULL
+            = the scheduled dose.
+          type:
+            - string
+            - "null"
+        inventoryConsumption:
+          anyOf:
+            - {}
+            - type: "null"
+          description: JSON ledger of the container decrements this intake caused (`[{itemId, units}]`), written by the
+            consumption hook. NULL when nothing was consumed (skipped / no tracked inventory).
+        externalId:
+          description: v1.28 — client-supplied stable id for externally-mirrored intakes (Apple Health sync); the dedup key for
+            re-synced rows. NULL for native rows.
+          type:
+            - string
+            - "null"
+        syncVersion:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+          description: Monotonic per-row version for incremental sync readers; bumps on every mutation.
+        deletedAt:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+          description: Soft-delete tombstone. Non-null rows are excluded from every list/aggregate read; sync readers use it to
+            propagate deletions.
+        appleHealthDeletedAt:
+          description: "Since v1.49.0: who deleted a tombstone. Equal to `deletedAt` when the phone reported the dose deleted
+            through `DELETE /api/medications/intake/by-external-ids`; null, or different, when it was deleted in
+            HealthLog. A re-post of a dose deleted in HealthLog is refused (`skipped`, reason `deleted_in_healthlog`),
+            one the phone reported is written again. Null on every live row; do not show it."
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+      required:
+        - id
+        - userId
+        - medicationId
+        - scheduledFor
+        - takenAt
+        - skipped
+        - autoMissed
+        - autoRecorded
+        - attributionSource
+        - source
+        - takenVia
+        - idempotencyKey
+        - createdAt
+        - updatedAt
+        - injectionSite
+        - doseTaken
+        - inventoryConsumption
+        - externalId
+        - syncVersion
+        - deletedAt
+      additionalProperties: false
+      description: Single dose log row — the FULL row shape both the intake POST (201/200) and the intake list GET return.
+        `takenAt` is non-null for confirmed intakes; `skipped:true` represents a deliberately-missed dose (no inventory
+        consumption).
     DeleteMedicationIntakeEventEnvelope:
       type: object
       properties:
@@ -75025,177 +75209,6 @@ components:
       required:
         - data
         - error
-      additionalProperties: false
-    RecordedMedicationIntakeEvent:
-      type: object
-      properties:
-        id:
-          type: string
-        userId:
-          type: string
-        medicationId:
-          type: string
-        scheduledFor:
-          type: string
-          format: date-time
-          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
-        takenAt:
-          anyOf:
-            - type: string
-              format: date-time
-              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
-            - type: "null"
-        skipped:
-          type: boolean
-        autoMissed:
-          type: boolean
-          description: True when the nightly cron closed the slot as missed (no user action). Auto-missed rows count against
-            adherence but never consume inventory.
-        autoRecorded:
-          type: boolean
-          description: v1.42.2 — true when the server recorded this dose because the medication has `autoMarkTaken` on, not the
-            person. It counts as taken everywhere (adherence, history, Coach) and consumed inventory like a manual take.
-            Any take or skip the person records on the row clears it. Clients label such a dose "recorded
-            automatically".
-        attributionSource:
-          type: string
-          enum:
-            - AUTO
-            - USER_PIN
-          description: "How the row bound to its schedule slot: AUTO = the write path's nearest-slot resolution; USER_PIN = the
-            user explicitly pinned the slot (the dedup converge keeps the pinned row)."
-        source:
-          type: string
-          enum:
-            - WEB
-            - API
-            - REMINDER
-            - IMPORT
-            - APPLE_HEALTH
-        takenVia:
-          anyOf:
-            - type: string
-              enum:
-                - WEB
-                - APP
-                - INTEGRATION
-                - TELEGRAM
-                - APPLE_HEALTH
-                - IMPORT
-                - AUTO
-            - type: "null"
-          description: Where the take on this row came from, whatever wrote the row (`source` keeps the writer that created it,
-            `REMINDER` for a projected slot). Null until a take reaches the row, and on takes recorded before migration
-            0515.
-        idempotencyKey:
-          type:
-            - string
-            - "null"
-        createdAt:
-          type: string
-          format: date-time
-          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
-        updatedAt:
-          type: string
-          format: date-time
-          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
-        injectionSite:
-          anyOf:
-            - type: string
-              enum:
-                - ABDOMEN_LEFT
-                - ABDOMEN_RIGHT
-                - ABDOMEN_UPPER_LEFT
-                - ABDOMEN_UPPER_RIGHT
-                - THIGH_LEFT
-                - THIGH_RIGHT
-                - UPPER_ARM_LEFT
-                - UPPER_ARM_RIGHT
-            - type: "null"
-          description: Recorded injection site for a site-tracked medication (GLP-1 rotation surface). NULL when the medication
-            does not track sites or none was recorded.
-        doseTaken:
-          description: Free-text dose actually taken when it differed from the scheduled dose (titration weeks, split doses). NULL
-            = the scheduled dose.
-          type:
-            - string
-            - "null"
-        inventoryConsumption:
-          anyOf:
-            - {}
-            - type: "null"
-          description: JSON ledger of the container decrements this intake caused (`[{itemId, units}]`), written by the
-            consumption hook. NULL when nothing was consumed (skipped / no tracked inventory).
-        externalId:
-          description: v1.28 — client-supplied stable id for externally-mirrored intakes (Apple Health sync); the dedup key for
-            re-synced rows. NULL for native rows.
-          type:
-            - string
-            - "null"
-        syncVersion:
-          type: integer
-          minimum: -9007199254740991
-          maximum: 9007199254740991
-          description: Monotonic per-row version for incremental sync readers; bumps on every mutation.
-        deletedAt:
-          anyOf:
-            - type: string
-              format: date-time
-              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
-            - type: "null"
-          description: Soft-delete tombstone. Non-null rows are excluded from every list/aggregate read; sync readers use it to
-            propagate deletions.
-        appleHealthDeletedAt:
-          description: "Since v1.49.0: who deleted a tombstone. Equal to `deletedAt` when the phone reported the dose deleted
-            through `DELETE /api/medications/intake/by-external-ids`; null, or different, when it was deleted in
-            HealthLog. A re-post of a dose deleted in HealthLog is refused (`skipped`, reason `deleted_in_healthlog`),
-            one the phone reported is written again. Null on every live row; do not show it."
-          anyOf:
-            - type: string
-              format: date-time
-              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
-            - type: "null"
-        alreadyTaken:
-          type: boolean
-          description: "True when this POST reported a dose already recorded, or skipped one: the slot it binds to already holds a
-            take. No dose was added and no stock was consumed; the body is the recorded row, so `takenAt` and `takenVia`
-            say when and how. Since v1.51 a take that repeats one only Apple Health had recorded makes the dose
-            HealthLog's own: its time stays, `takenVia` becomes this writer's, and deleting it in Apple Health leaves
-            it. False on a fresh dose (201) and on an idempotency replay (200)."
-        slotInstant:
-          anyOf:
-            - type: string
-              format: date-time
-              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
-            - type: "null"
-          description: "Since v1.49.0. The canonical slot the dose is on: the slot the take or skip bound to (by its window, the
-            nearest open slot, a named `scheduledFor` or a `forceSlotInstant` pin), equal to `scheduledFor` then. Null
-            for a dose on no slot (an ad-hoc take or an extra dose, stored on its own instant). On `alreadyTaken` the
-            slot of the recorded take. The device that recorded the dose gets no silent `MEDICATION_INTAKE_SYNC` for it:
-            this field is its answer, and the sync goes to the account's other devices only."
-      required:
-        - id
-        - userId
-        - medicationId
-        - scheduledFor
-        - takenAt
-        - skipped
-        - autoMissed
-        - autoRecorded
-        - attributionSource
-        - source
-        - takenVia
-        - idempotencyKey
-        - createdAt
-        - updatedAt
-        - injectionSite
-        - doseTaken
-        - inventoryConsumption
-        - externalId
-        - syncVersion
-        - deletedAt
-        - alreadyTaken
-        - slotInstant
       additionalProperties: false
     CreateMedicationIntakeResponse:
       type: object

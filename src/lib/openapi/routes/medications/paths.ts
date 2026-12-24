@@ -379,10 +379,11 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       },
     },
     post: {
+      parameters: [idempotencyKeyParameter],
       tags: ["Medications"],
       summary: "Mark a dose taken, skipped or snoozed",
       description:
-        "Updates one intake event by id and returns the full row. A `taken` toggle re-runs slot attribution, so an off-window or edited take re-binds to the right slot instead of leaving `scheduledFor` stale — and when it re-binds to a DIFFERENT slot the source row is tombstoned and the dose converges onto the target slot, which means the returned row's `id` can differ from the `intakeId` that was sent. Inventory is consumed exactly once on a genuine transition into taken and refunded on the way out. A `snoozed` toggle writes the deferral onto the MEDICATION, deferring every pending dose of it. Two transitions are refused for a DELEGATE and stay open to the owner: snoozing, because the field is unbounded and every surface that exists to make delegation visible would describe years of silenced reminders as `marked a dose`; and flipping an already-resolved event, because marking an open dose is a contribution while changing a decision the owner already recorded is an edit. Delegable at WRITE level over the `medications` section, and the owner is notified when somebody else marks their dose. Cookie or Bearer auth.",
+        "Updates one intake event by id and returns the full row. Since v1.51 a `taken` on a dose that already holds a recorded take changes nothing: the answer is that row with `alreadyTaken: true`, as on `POST /api/medications/{id}/intake`, so a second device never moves the time of the first one's take. Offer no undo for it. Exceptions: an `injectionSite` sent without a `takenAt` is added to the recorded take, and a `forceSlotInstant` pins it. A recorded time is corrected through `PUT /api/medications/{id}/intake/{eventId}`. A skipped, missed or automatically recorded dose becomes taken as before, and a skip still replaces a recorded take. The `Idempotency-Key` of a take or skip is kept on the row since v1.51: a repeat writes nothing at any later time and answers `alreadyTaken: false` (within 24 hours the first answer, after that the row as it stands), and `expectedIdempotencyKey` on the delete names it. A `taken` toggle re-runs slot attribution, so an off-window or edited take re-binds to the right slot instead of leaving `scheduledFor` stale — and when it re-binds to a DIFFERENT slot the source row is tombstoned and the dose converges onto the target slot, which means the returned row's `id` can differ from the `intakeId` that was sent. Inventory is consumed exactly once on a genuine transition into taken and refunded on the way out. A `snoozed` toggle writes the deferral onto the MEDICATION, deferring every pending dose of it. Two transitions are refused for a DELEGATE and stay open to the owner: snoozing, because the field is unbounded and every surface that exists to make delegation visible would describe years of silenced reminders as `marked a dose`; and flipping an already-resolved event, because marking an open dose is a contribution while changing a decision the owner already recorded is an edit. Delegable at WRITE level over the `medications` section, and the owner is notified when somebody else marks their dose. Cookie or Bearer auth.",
       requestBody: {
         required: true,
         content: {
@@ -390,16 +391,17 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
       },
       responses: {
+        ...idempotentWrite(),
         ...recordRefusal(
           "Refused: a delegate tried to snooze, or to change a dose the owner had already recorded as taken or skipped (`meta.errorCode` = `sharing.not_permitted`). Both stay open to the owner, and the attempt is filed on the owner's activity trail.",
         ),
         "200": {
           description:
-            "The updated intake event. On a slot move this is the CONVERGED row, whose id may differ from the requested one.",
+            "The updated intake event, or the recorded one with `alreadyTaken: true`. On a slot move this is the CONVERGED row, whose id may differ from the requested one.",
           content: {
             "application/json": {
               schema: dataEnvelope(
-                medicationIntakeEventResource,
+                recordedIntakeEventResource,
                 "MedicationIntakeStatusEnvelope",
               ),
             },
@@ -1712,7 +1714,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
         "200": {
           description:
-            "Idempotent replay — the original event is returned without creating a new row (a key replay with `alreadyTaken: false`, a keyless skip within a minute of a recorded skip the same way). A keyless take that no slot answers, within a minute of a recorded take of the same kind on its own instant (an extra dose of an extra dose, a plain take of a plain take), is a double tap: that row with `alreadyTaken: true`, nothing written. Also a repeat: a take that names no slot, for a slot already holding a take recorded within two hours, returns that row with `alreadyTaken: true` and writes nothing (one further away is a dose of its own and answers the nearest open slot, 201). A take or a skip that names a slot already holding a take answers the same way: the first take is never overwritten from here, and a deliberate change of a recorded take goes through the row (`POST /api/medications/intake`, `PUT /api/medications/{id}/intake/{eventId}`).",
+            "Idempotent replay — the original event is returned without creating a new row (a key replay with `alreadyTaken: false`, a keyless skip within a minute of a recorded skip the same way). A keyless take that no slot answers, within a minute of a recorded take of the same kind on its own instant (an extra dose of an extra dose, a plain take of a plain take), is a double tap: that row with `alreadyTaken: true`, nothing written. Also a repeat: a take that names no slot, for a slot already holding a take recorded within two hours, returns that row with `alreadyTaken: true` and writes nothing (one further away is a dose of its own and answers the nearest open slot, 201). A take or a skip that names a slot already holding a take answers the same way: the first take is never overwritten from here, and a deliberate change of a recorded take goes through the row (`PUT /api/medications/{id}/intake/{eventId}`, or `POST /api/medications/intake` for a skip).",
           content: {
             "application/json": {
               schema: dataEnvelope(

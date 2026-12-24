@@ -453,7 +453,12 @@ async function applyToExisting(
       // auto-take pass's: the "recorded automatically" label goes.
       ...((isExplicitTaken || isExplicitSkip) && { autoRecorded: false }),
       syncVersion: { increment: 1 },
-      idempotencyKey: idempotencyKey ?? existing.idempotencyKey ?? null,
+      // The key names the write whose outcome the row holds. A take without
+      // one over a keyed skip leaves none, or the undo of that skip, which
+      // names its key, would remove the take.
+      idempotencyKey: incomingIsPendingEcho
+        ? (idempotencyKey ?? existing.idempotencyKey)
+        : idempotencyKey,
       // v1.8.5 — write the site only when this write carries a resolved
       // one (taken injection, tracking on, validated). Never clear a
       // previously-recorded site with a null on an idempotent re-post.

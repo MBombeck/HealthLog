@@ -411,6 +411,7 @@ describe("POST /api/medications/intake", () => {
         id: "e1",
         skipped: true,
         takenAt: null,
+        scheduledFor: new Date("2026-05-18T10:00:00.000Z"),
       } as never,
     );
     const res = await POST(req({ intakeId: "e1", status: "skipped" }));
@@ -430,6 +431,7 @@ describe("POST /api/medications/intake", () => {
         id: "e1",
         skipped: true,
         takenAt: null,
+        scheduledFor: new Date("2026-05-18T10:00:00.000Z"),
       } as never,
     );
     const res = await POST(req({ intakeId: "e1", status: "skipped" }));
@@ -442,6 +444,8 @@ describe("POST /api/medications/intake", () => {
         skipped: true,
         autoRecorded: false,
         autoMissed: false,
+        // The key names the write the row holds; this request sent none.
+        idempotencyKey: null,
         syncVersion: { increment: 1 },
       },
     });
@@ -568,7 +572,7 @@ describe("POST /api/medications/intake", () => {
       userId: "user-1",
       medicationId: "m1",
       scheduledFor: oldSlot,
-      takenAt: oldSlot,
+      takenAt: null,
       skipped: false,
       injectionSite: null,
       doseTaken: null,

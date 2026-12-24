@@ -103,7 +103,7 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
   "medication.intake-recorded-push":
     "A take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since v1.49.0 so does its undo (outcome reopened), and every one carries asOf.",
   "medication.already-taken":
-    "POST /api/medications/{id}/intake and POST /api/ingest/medication carry data.alreadyTaken; a take of a taken slot writes nothing.",
+    "POST /api/medications/{id}/intake and POST /api/ingest/medication carry data.alreadyTaken; a take of a taken slot writes nothing. Since v1.51.0 so does POST /api/medications/intake, for a take of a taken row.",
   "medication.bulk-already-taken":
     "POST /api/medications/intake/bulk answers status alreadyTaken per entry with intake, takenAt and takenVia.",
   "medication.undo-precondition":

@@ -7,9 +7,8 @@
  * request seeing what the earlier ones stored. The reads: today's list (with
  * the projection it runs, and every status a row can read as), the
  * compliance buckets cold and from the cache, a query the schema refuses, a
- * reading delegate and nobody. The updates: a take in place, a take that
- * re-binds to another slot (tombstone and converge, the recorded site
- * carried), a pinned take and a pin that is no slot, a skip over a recorded
+ * reading delegate and nobody. The updates: a take in place, a take of a dose
+ * already taken, a pinned take and a pin that is no slot, a skip over a recorded
  * dose, a snooze with and without its end, the not-found answers (an unknown
  * event, another account's, a tombstoned one), the record-only rule both
  * ways, the injection-site refusal and an allowed site, a body the schema
@@ -197,9 +196,8 @@ beforeAll(async () => {
   await intake("todayEvening", twice.id, {
     scheduledFor: "2026-10-15T20:00:00.000Z",
   });
-  // A taken dose whose time is corrected into the evening band: a time
-  // correction says which dose it was, so it re-binds. An OPEN row marked
-  // taken keeps its own slot instead (medication-intake-keeps-its-slot).
+  // A taken dose somebody marks taken again: it stays as it is, and the
+  // answer says so. A time is corrected on the edit route.
   await intake("moveMe", twice.id, {
     scheduledFor: "2026-10-14T08:00:00.000Z",
     takenAt: "2026-10-14T08:05:00.000Z",
@@ -329,7 +327,7 @@ describe("medication-intake-status parity walk", { shuffle: false }, () => {
       });
     });
 
-    it("12 a take that re-binds to another slot", async () => {
+    it("12 a take of a dose already taken", async () => {
       await post("12-take-slot-move", {
         intakeId: ev.moveMe,
         status: "taken",

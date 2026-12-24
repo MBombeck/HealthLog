@@ -22,7 +22,9 @@
       "updatedAt": "<updatedAt>",
       "syncVersion": "<syncVersion>",
       "deletedAt": null,
-      "appleHealthDeletedAt": null
+      "appleHealthDeletedAt": null,
+      "alreadyTaken": false,
+      "slotInstant": "2026-10-11T08:00:00.000Z"
     },
     "error": null
   },
@@ -573,34 +575,11 @@
         "externalId": null,
         "updatedAt": "<updatedAt>",
         "syncVersion": "<syncVersion>",
-        "deletedAt": "<now>",
-        "appleHealthDeletedAt": null
-      },
-      {
-        "id": "<id:23>",
-        "userId": "<id:2>",
-        "medicationId": "<id:3>",
-        "scheduledFor": "2026-10-14T20:00:00.000Z",
-        "takenAt": "2026-10-14T20:30:00.000Z",
-        "skipped": false,
-        "autoMissed": false,
-        "autoRecorded": false,
-        "attributionSource": "AUTO",
-        "takenVia": "WEB",
-        "source": "WEB",
-        "idempotencyKey": null,
-        "createdAt": "<createdAt>",
-        "injectionSite": "ABDOMEN_LEFT",
-        "doseTaken": null,
-        "inventoryConsumption": null,
-        "externalId": null,
-        "updatedAt": "<updatedAt>",
-        "syncVersion": "<syncVersion>",
         "deletedAt": null,
         "appleHealthDeletedAt": null
       },
       {
-        "id": "<id:24>",
+        "id": "<id:23>",
         "userId": "<id:2>",
         "medicationId": "<id:6>",
         "scheduledFor": "2026-10-15T06:00:00.000Z",
@@ -623,7 +602,7 @@
         "appleHealthDeletedAt": null
       },
       {
-        "id": "<id:25>",
+        "id": "<id:24>",
         "userId": "<id:2>",
         "medicationId": "<id:3>",
         "scheduledFor": "2026-10-15T08:00:00.000Z",
@@ -651,7 +630,7 @@
         "appleHealthDeletedAt": null
       },
       {
-        "id": "<id:26>",
+        "id": "<id:25>",
         "userId": "<id:2>",
         "medicationId": "<id:4>",
         "scheduledFor": "2026-10-15T09:00:00.000Z",
@@ -674,7 +653,7 @@
         "appleHealthDeletedAt": null
       },
       {
-        "id": "<id:27>",
+        "id": "<id:26>",
         "userId": "<id:2>",
         "medicationId": "<id:6>",
         "scheduledFor": "2026-10-15T10:00:00.000Z",
@@ -697,7 +676,7 @@
         "appleHealthDeletedAt": null
       },
       {
-        "id": "<id:28>",
+        "id": "<id:27>",
         "userId": "<id:2>",
         "medicationId": "<id:6>",
         "scheduledFor": "2026-10-15T13:00:00.000Z",
@@ -720,7 +699,7 @@
         "appleHealthDeletedAt": null
       },
       {
-        "id": "<id:29>",
+        "id": "<id:28>",
         "userId": "<id:2>",
         "medicationId": "<id:3>",
         "scheduledFor": "2026-10-15T20:00:00.000Z",
@@ -804,17 +783,7 @@
         "userId": "<id:2>",
         "actorUserId": null,
         "details": {
-          "intakeId": "<id:25>",
-          "status": "taken"
-        },
-        "ipAddress": null
-      },
-      {
-        "action": "medications.intake.update",
-        "userId": "<id:2>",
-        "actorUserId": null,
-        "details": {
-          "intakeId": "<id:22>",
+          "intakeId": "<id:24>",
           "status": "taken"
         },
         "ipAddress": null

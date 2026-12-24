@@ -101,6 +101,8 @@ export async function refuseDelegatedChange(input: {
   existing: StatusUpdateEvent;
   intakeId: string;
   status: IntakeStatusUpdate["status"];
+  /** A tap on a dose already taken, answered `alreadyTaken`: no change. */
+  changesNothing: boolean;
   ipAddress: string | null;
 }): Promise<IntakeStatusRefusal | null> {
   const { userId, existing, intakeId, status } = input;
@@ -109,7 +111,7 @@ export async function refuseDelegatedChange(input: {
     const refusal =
       status === "snoozed"
         ? "snooze"
-        : alreadyResolved
+        : alreadyResolved && !input.changesNothing
           ? "resolved_event"
           : null;
     if (refusal) {

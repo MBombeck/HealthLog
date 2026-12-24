@@ -10,6 +10,9 @@
  * rewrites the OWNER's badge, and the compliance rollup recomputes the
  * OWNER's day. The owner is told who marked the dose at the end.
  */
+import type { MedicationIntakeEvent } from "@/generated/prisma/client";
+import { findKeyedIntake } from "@/lib/medications/record-intake/write";
+import { holdsTake } from "@/lib/medications/scheduling/holds-take";
 import { snoozeData } from "@/lib/medications/snooze-scope";
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
@@ -45,16 +48,17 @@ interface StatusContext {
   ipAddress: string | null;
   originDeviceToken: string | null;
   takenVia: "WEB" | "APP";
+  /** The request's `Idempotency-Key`, which a take or skip keeps on its row. */
+  idempotencyKey: string | null;
 }
 
-type UpdatedRow = Extract<
-  Awaited<ReturnType<typeof applyTakenStatus>>,
-  { kind: "updated" }
->["row"];
+type UpdatedRow = MedicationIntakeEvent;
 
 export type IntakeStatusOutcome =
   | IntakeStatusRefusal
   | { kind: "untracked" }
+  /** A dose somebody recorded first, or this very request seen before. */
+  | { kind: "alreadyTaken" | "existing"; row: MedicationIntakeEvent }
   | { kind: "updated"; row: UpdatedRow | null };
 
 /** The owner's snooze length in minutes, from the notification prefs. */
@@ -81,13 +85,14 @@ async function applySkipOrSnooze(ctx: StatusContext, data: IntakeStatusUpdate) {
         id: intakeId,
         slot: existing.scheduledFor,
       },
-      {
+      () => ({
         takenAt: null,
         skipped: true,
         autoRecorded: false,
         autoMissed: false,
+        idempotencyKey: ctx.idempotencyKey,
         syncVersion: { increment: 1 },
-      },
+      }),
       (tx) =>
         restoreForIntake({ client: tx, userId: user.id, eventId: intakeId }),
     );
@@ -203,6 +208,25 @@ function startTails(
   );
 }
 
+/**
+ * The dose a take or skip under this key already wrote, on whichever row it
+ * landed: a take can move onto another slot's row, and the one the client
+ * names is a tombstone then. A snooze writes no row and keeps no key.
+ */
+export async function findRepeatedStatusUpdate(
+  userId: string,
+  idempotencyKey: string | null,
+  { intakeId, status }: IntakeStatusUpdate,
+): Promise<IntakeStatusOutcome | null> {
+  if (idempotencyKey === null || status === "snoozed") return null;
+  const row = await findKeyedIntake({
+    userId,
+    idempotencyKey,
+    medication: { intakeEvents: { some: { id: intakeId } } },
+  });
+  return row && { kind: "existing", row };
+}
+
 /** Apply the status update to the event the route found. */
 export async function updateIntakeStatus(
   ctx: StatusContext,
@@ -219,6 +243,11 @@ export async function updateIntakeStatus(
     existing,
     intakeId,
     status,
+    changesNothing:
+      status === "taken" &&
+      holdsTake(existing) &&
+      data.injectionSite === undefined &&
+      data.forceSlotInstant === undefined,
     ipAddress: ctx.ipAddress,
   });
   if (refused) return refused;
@@ -244,8 +273,16 @@ export async function updateIntakeStatus(
       resolvedInjectionSite: site.site,
       userTz: userTzForHook,
       takenVia: ctx.takenVia,
+      idempotencyKey: ctx.idempotencyKey,
     });
     if (taken.kind === "refused") return taken;
+    if (taken.kind === "alreadyTaken") {
+      annotate({
+        action: { name: "medication.intake.already_taken" },
+        meta: { medication_id: existing.medicationId, event_id: taken.row.id },
+      });
+      return taken;
+    }
     updated = taken.row;
   } else {
     const written = await applySkipOrSnooze(ctx, data);

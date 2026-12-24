@@ -3,7 +3,7 @@
  * replay and dedup answers, the canonical slot write, the convergence probe
  * onto a row already on the named instant, or the standalone insert.
  */
-import type { MedicationIntakeEvent } from "@/generated/prisma/client";
+import type { MedicationIntakeEvent, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import {
   createAdHocIntake,
@@ -64,6 +64,25 @@ type ReplayedIntake = Extract<
 >;
 
 /**
+ * The row an idempotency key already wrote, for this medication, live or
+ * undone since: a repeat of the write that put it there. Whatever happened to
+ * the row afterwards (a corrected time, a skip) stands.
+ */
+export async function findKeyedIntake(input: {
+  userId: string;
+  medication: Prisma.MedicationWhereInput;
+  idempotencyKey: string;
+}): Promise<MedicationIntakeEvent | null> {
+  return prisma.medicationIntakeEvent.findFirst({
+    where: {
+      idempotencyKey: input.idempotencyKey,
+      userId: input.userId,
+      medication: input.medication,
+    },
+  });
+}
+
+/**
  * The dose a write repeats, when it is one: the row its idempotency key
  * already wrote, or, for a dose without a key that no slot answers, the same
  * dose recorded within a minute of it (a double tap, a retried request).
@@ -85,12 +104,10 @@ export async function findReplayedIntake(
 ): Promise<ReplayedIntake | null> {
   const { userId, medicationId: id, idempotencyKey, skipped } = write;
   if (idempotencyKey) {
-    const existing = await prisma.medicationIntakeEvent.findFirst({
-      where: {
-        idempotencyKey,
-        userId,
-        medicationId: id,
-      },
+    const existing = await findKeyedIntake({
+      userId,
+      medication: { id },
+      idempotencyKey,
     });
     return existing
       ? {

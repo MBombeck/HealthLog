@@ -73,21 +73,29 @@ async function inLockedTx<T>(
 }
 
 /**
- * Update the live row `id` under its slot's lock. `extra` runs in the same
+ * Update the live row `id` under its slot's lock. `change` reads the row as it
+ * is under the lock, and null leaves it alone. `extra` runs in the same
  * transaction after the update. `gone` when the row was tombstoned meanwhile.
  */
 export async function updateLiveRow<T>(
   ref: SlotRef & { id: string; slot: Date },
-  data: Prisma.MedicationIntakeEventUpdateManyMutationInput,
-  extra?: (tx: Tx) => Promise<T>,
+  change: (
+    row: MedicationIntakeEvent,
+  ) => Prisma.MedicationIntakeEventUpdateManyMutationInput | null,
+  extra?: (tx: Tx, before: MedicationIntakeEvent) => Promise<T>,
 ) {
   return inLockedTx(ref, [ref.slot], async (tx) => {
+    const live = { id: ref.id, userId: ref.userId, deletedAt: null };
+    const before = await tx.medicationIntakeEvent.findFirst({ where: live });
+    if (!before) throw new Refused("gone");
+    const data = change(before);
+    if (data === null) return before;
     const { count } = await tx.medicationIntakeEvent.updateMany({
-      where: { id: ref.id, userId: ref.userId, deletedAt: null },
+      where: live,
       data,
     });
     if (count === 0) throw new Refused("gone");
-    await extra?.(tx);
+    await extra?.(tx, before);
     return tx.medicationIntakeEvent.findUniqueOrThrow({
       where: { id: ref.id },
     });
@@ -124,16 +132,26 @@ export async function claimTake(
  * target slot through `write`, then `settle` (stock) in the same
  * transaction. `occupied` when the target slot already holds a take (or the
  * write refused the outcome), and nothing changed; `gone` when the source
- * row was tombstoned meanwhile.
+ * row was tombstoned meanwhile, or is no longer at `seenVersion`.
  */
 export async function moveRowToSlot<T>(
-  ref: SlotRef & { id: string; slot: Date; target: Date },
+  ref: SlotRef & {
+    id: string;
+    slot: Date;
+    target: Date;
+    seenVersion?: number;
+  },
   write: (tx: Tx) => Promise<ApplyCanonicalSlotWriteResult>,
   settle: (tx: Tx, applied: ApplyCanonicalSlotWriteResult) => Promise<T>,
 ) {
   return inLockedTx(ref, [ref.slot, ref.target], async (tx) => {
     const { count } = await tx.medicationIntakeEvent.updateMany({
-      where: { id: ref.id, userId: ref.userId, deletedAt: null },
+      where: {
+        id: ref.id,
+        userId: ref.userId,
+        deletedAt: null,
+        syncVersion: ref.seenVersion,
+      },
       data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
     });
     if (count === 0) throw new Refused("gone");
