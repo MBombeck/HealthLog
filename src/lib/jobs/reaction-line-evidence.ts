@@ -3,6 +3,7 @@
  * datum first, then the context the digest already computed.
  */
 import {
+  isExcludedFromModels,
   withoutExcludedData,
   type ModelExclusions,
 } from "@/lib/ai/model-exclusions";
@@ -20,7 +21,9 @@ import { countsModelExcludedPillar } from "@/lib/analytics/score/model-bound";
  *
  * The context passes the person's exclusions (`model-exclusions.ts`): the
  * leading signal goes only when it is not about an excluded metric, and the
- * health score, built from every metric, goes only when nothing is excluded.
+ * health score, built from every metric, goes only when no measure is
+ * deselected. The briefing's lead goes only then too: the stored briefing may
+ * have been written before the person deselected the measure it speaks of.
  */
 export function buildEvidence(
   arrived: string,
@@ -39,12 +42,12 @@ export function buildEvidence(
   },
   exclusions: ModelExclusions,
 ): string {
-  const kept = exclusions.tokens.size === 0;
+  const kept = !isExcludedFromModels("healthScore", exclusions);
   const digest = {
     score: kept ? unfiltered.score : null,
     topSignal:
       withoutExcludedData(unfiltered.topSignal, exclusions).value ?? null,
-    briefingLead: unfiltered.briefingLead,
+    briefingLead: kept ? unfiltered.briefingLead : null,
   };
   const parts: string[] = [arrived];
   if (
