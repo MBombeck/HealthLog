@@ -459,9 +459,12 @@ const LEADING_FILLER_RE = new RegExp(
  *      high. Any other 3-digit group ("1.234" — 1234 or 1.234?) is refused.
  *
  * Rule 4 is for a string on its own. A caller that knows the decimal mark of
- * the document passes it as `decimal`, and the group is read by it, as the
- * value beside the range is: "2.900" next to "3.000 - 20.000" is one row in
- * one notation. A leading zero never groups, so "0.450" needs no mark.
+ * the document passes it as `decimal`, and a group behind that mark is
+ * decimals: "3.000 - 20.000" next to "2.900" is one row in one notation. A
+ * group behind the other mark stays under rule 4, because a file with a comma
+ * may still print "3.500 - 5.100" for a potassium window, and thousands there
+ * would flag every normal value. A leading zero never groups, so "0.450"
+ * needs no mark.
  *
  * The limit of rule 4 is real: a report that prints "5.000" meaning five with
  * three decimal places, read without its mark, is five thousand. The verbatim
@@ -489,11 +492,10 @@ function readNumber(token: string, decimal: DecimalMark | null): number | null {
     const idx = body.search(/[.,]/u);
     const group = body.slice(idx + 1);
     const whole = body.slice(0, idx);
-    const isDecimal = body[idx] === (decimal === "comma" ? "," : ".");
-    if (group.length !== 3 || /^0?$/u.test(whole)) {
+    const isDecimalMark =
+      decimal !== null && body[idx] === (decimal === "comma" ? "," : ".");
+    if (group.length !== 3 || /^0?$/u.test(whole) || isDecimalMark) {
       normalised = `${whole}.${group}`;
-    } else if (decimal !== null) {
-      normalised = isDecimal ? `${whole}.${group}` : whole + group;
     } else if (group === "000") {
       normalised = whole + group;
     } else {

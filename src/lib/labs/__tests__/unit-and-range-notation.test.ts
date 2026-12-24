@@ -34,6 +34,11 @@ describe("a range read with its document's decimal mark", () => {
     expect(bounds("1.000,0 - 2.500,0", null, "comma")).toEqual([1000, 2500]);
   });
 
+  it("keeps only the text when the other mark could be either", () => {
+    expect(bounds("0.450 - 4.500", null, "comma")).toEqual([null, null]);
+    expect(bounds("3.500 - 5.100", "mmol/L", "comma")).toEqual([null, null]);
+  });
+
   it("keeps the rule for a string on its own", () => {
     expect(bounds("150.000 - 400.000")).toEqual([150_000, 400_000]);
     expect(bounds("1.234 - 2.345")).toEqual([null, null]);
