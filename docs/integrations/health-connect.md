@@ -339,7 +339,8 @@ points) and its route (`route`, at most 2,500 points with latitude, longitude
 and altitude). The totals fill the workout's own figures, the curve becomes
 its heart-rate series, and the route is stored encrypted, only while
 "Store workout routes" is on; otherwise it is dropped and the workout lands
-without it. A session sent again with changed figures, curve or route
+without it. `state` says which under `storesRoutes`, so an app sends a route
+only while that is true, and none to a server without the field. A session sent again with changed figures, curve or route
 updates them and answers `updated`. Curve and route points count toward the
 batch's 5,000 samples. Deleting the session in Health Connect takes the curve
 and route with it. The export import does not read routes or totals yet. A meal keeps every nutrient Health Connect has, chloride, folic

@@ -92,7 +92,7 @@ echo "SESSION_COOKIE_SECURE=false" >> .env
 docker compose up -d
 ```
 
-Open `http://<host>:3000`. The first account you register becomes the admin, and onboarding walks you through the rest. The image comes pre-built for `amd64` and `arm64` from [GHCR](https://github.com/MBombeck/HealthLog/pkgs/container/healthlog). `curl -s http://localhost:3000/api/version` shows which version is running.
+Open `http://<host>:3000`. A fresh instance first asks for its setup token, which the app prints to its log (`docker compose logs app | grep "\[setup\]"`); the first account you register with it becomes the admin, and onboarding walks you through the rest. The image comes pre-built for `amd64` and `arm64` from [GHCR](https://github.com/MBombeck/HealthLog/pkgs/container/healthlog). `curl -s http://localhost:3000/api/version` shows which version is running.
 
 Keep a copy of `ENCRYPTION_KEY` somewhere other than this host. Without it the encrypted data cannot be read, and a database backup does not contain it.
 

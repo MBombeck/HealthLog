@@ -50,6 +50,7 @@ import {
 import {
   dataEnvelope,
   profileEmailRateLimitResponse,
+  notFoundResponse,
   stdResponses,
   errorEnvelope,
   loginPasswordSchema,
@@ -933,6 +934,18 @@ const claimRequest = claimSchema.meta({
     "`token` is the `hlp_` token from the handover link, in the body. `username` follows the registration rules and may not start with `managed-`; `email` is required, because the account needs a way back in; `password` follows the registration password policy.",
 });
 
+/**
+ * What a sign-in answers once the credential is proved and the account may
+ * still not come in. `/api/auth/login` describes the same two beside its own.
+ */
+const signInRefused = {
+  "403": {
+    description:
+      "The credential was accepted and the sign-in refused. `meta.errorCode` = `auth.account.deletion_pending`: the account is pending deletion and locked, `meta.purgeAt` is when it is erased. `meta.errorCode` = `auth.mfa.enrollment_required`, for a native caller only: a second-factor policy covers the account, it has no factor and its grace period is over; the person adds one in a browser and signs in again. No session and no token is issued.",
+    content: { "application/json": { schema: errorEnvelope } },
+  },
+};
+
 export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   "/api/auth/claim/sso": {
     post: {
@@ -1095,6 +1108,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   },
   "/api/auth/mfa/verify": {
     post: {
+      security: [],
       tags: ["Auth"],
       summary: "Complete a second-factor login challenge",
       description:
@@ -1114,6 +1128,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
             },
           },
         },
+        ...signInRefused,
         ...stdResponses,
       },
     },
@@ -1121,6 +1136,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   "/api/auth/oidc/native/token": {
     post: {
       tags: ["Auth"],
+      security: [],
       summary: "Exchange a native OIDC handoff code for the token bundle",
       description:
         "The cookie-less native leg of the OIDC SSO flow. The iOS app opens `GET /api/auth/oidc/login?client=native&code_challenge=<S256>` inside an `ASWebAuthenticationSession`; the callback returns a one-time handoff code on `healthlog://oidc-callback?code=hlh_…` (or an `mfa_ticket` when the account has a second factor, completed at /api/auth/mfa/verify). This endpoint exchanges the code + its PKCE `codeVerifier` for the SAME native bundle password login issues.\n\n" +
@@ -1141,6 +1157,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
             },
           },
         },
+        ...signInRefused,
         ...stdResponses,
       },
     },
@@ -1148,6 +1165,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   "/api/auth/native/login": {
     get: {
       tags: ["Auth"],
+      security: [],
       summary: "Start the first-party web-handoff login (browser navigation)",
       description:
         "First leg of the native web-handoff login (iOS #65). On a self-hosted domain the iOS app opens this URL inside an `ASWebAuthenticationSession` with its PKCE `code_challenge`, so the login runs in the instance's real web origin (fixing password autofill + passkeys). The endpoint validates the challenge, sets a short-lived encrypted state cookie carrying the challenge + a DB-clock start time, and 302-redirects to `/auth/login?flow=native`. It writes no database rows. Every error 302-redirects to `healthlog://login-callback?error=<reason>` (a closed set: `invalid_request`, `rate_limited`) — an error carries no code or session. Anonymous; rate-limited 10 / 15 min.",
@@ -1188,6 +1206,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   "/api/auth/native/token": {
     post: {
       tags: ["Auth"],
+      security: [],
       summary: "Exchange a web-handoff code for the token bundle",
       description:
         "Third leg of the native web-handoff login (iOS #65). The app exchanges the one-time handoff code from `healthlog://login-callback?code=hlh_…` plus its PKCE `codeVerifier` for the SAME native bundle password login issues.\n\n" +
@@ -1208,6 +1227,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
             },
           },
         },
+        ...signInRefused,
         ...stdResponses,
       },
     },
@@ -1385,6 +1405,10 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           content: { "application/json": { schema: errorEnvelope } },
         },
         ...stdResponses,
+        "400": {
+          description: "The body is not parseable JSON. Nothing changed.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
       },
     },
   },
@@ -1409,6 +1433,10 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         ...stdResponses,
+        "400": {
+          description: "The body is not parseable JSON. Nothing changed.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
       },
     },
   },
@@ -1432,6 +1460,11 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         ...stdResponses,
+        "409": {
+          description:
+            "No TOTP factor is active, so there are no recovery codes to replace.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
       },
     },
   },
@@ -1481,6 +1514,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
             "`auth.sso_factor.unavailable`: the choice is not open to this account.",
         },
         ...stdResponses,
+        ...notFoundResponse("Account"),
       },
     },
   },
@@ -1605,6 +1639,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   },
   "/api/auth/mfa/webauthn/verify/options": {
     post: {
+      security: [],
       tags: ["Auth"],
       summary: "Begin a mid-login security-key assertion",
       description:
@@ -1638,6 +1673,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   },
   "/api/auth/mfa/webauthn/verify": {
     post: {
+      security: [],
       tags: ["Auth"],
       summary: "Complete a security-key second-factor login challenge",
       description:
@@ -1662,6 +1698,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
             },
           },
         },
+        ...signInRefused,
         ...stdResponses,
       },
     },
@@ -1694,7 +1731,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
         "403": {
           description:
-            "Passkey login is disabled — the operator runs `OIDC_ONLY=true`. `meta.errorCode` = `oidc_only`.",
+            "Passkey login is disabled — the operator runs `OIDC_ONLY=true`. `meta.errorCode` = `oidc_only`. Also `auth.account.deletion_pending`, after the passkey was proved: the account is pending deletion and locked, `meta.purgeAt` is when it is erased.",
           content: { "application/json": { schema: errorEnvelope } },
         },
         "404": {
@@ -1718,6 +1755,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   },
   "/api/auth/refresh": {
     post: {
+      security: [],
       tags: ["Auth"],
       summary: "Rotate refresh token (one-time use)",
       description:

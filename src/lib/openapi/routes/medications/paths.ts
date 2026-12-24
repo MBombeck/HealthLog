@@ -1674,6 +1674,11 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           description: "Medication not found (or owned by another user).",
           content: { "application/json": { schema: errorEnvelope } },
         },
+        "409": {
+          description:
+            "Only for the archive an iPhone app up to 1.7.3 asks for: the edit behind it was refused because no course is running to end. `meta.errorCode` = `medications.course.notRunning`.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
         ...stdResponses,
       },
     },
@@ -2485,6 +2490,11 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         "422": {
           description:
             "The file could not be read (see `MedicationDoseHistoryImportFatalReason` for the closed `errorCode` set), or it holds more than 30 000 importable rows (`errorCode: too_many_rows`).",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "400": {
+          description:
+            "The request body could not be read. Nothing was imported.",
           content: { "application/json": { schema: errorEnvelope } },
         },
       },

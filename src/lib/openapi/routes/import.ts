@@ -682,6 +682,11 @@ export const importPaths: NonNullable<ZodOpenApiObject["paths"]> = {
             },
           },
         },
+        "400": {
+          description:
+            "The request body could not be read. Nothing was imported.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
       },
     },
   },
@@ -749,6 +754,11 @@ export const importPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       },
       responses: {
         ...recordImportResponses("DaylioCsvImportEnvelope"),
+        "400": {
+          description:
+            "The multipart body could not be read. Nothing was imported.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
         "415": {
           description:
             "`import.csv.content_type`: the body is not `multipart/form-data`.",

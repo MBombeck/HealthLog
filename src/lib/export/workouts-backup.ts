@@ -23,6 +23,7 @@ import {
   isExportWorkout,
   isHealthKitWorkout,
 } from "@/lib/workouts/export-healthkit-twins";
+import { moveStoredSports, settleAppSports } from "@/lib/workouts/stored-sport";
 
 // ── Export ───────────────────────────────────────────────────────────────────
 
@@ -356,4 +357,7 @@ export async function restoreWorkouts(ctx: RestoreContext): Promise<void> {
       ...(workout.updatedAt ? { updatedAt: new Date(workout.updatedAt) } : {}),
     })),
   });
+  // A file written before a sport moved holds the old bucket.
+  await moveStoredSports(tx, { userId: ownerId });
+  await settleAppSports(tx, { userId: ownerId });
 }

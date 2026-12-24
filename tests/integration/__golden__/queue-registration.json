@@ -1,5 +1,5 @@
 {
-  "registeredQueueCount": 141,
+  "registeredQueueCount": 142,
   "registeredQueues": [
     "account-deletion-purge",
     "achievement-unlock-sweep",
@@ -141,7 +141,8 @@
     "withings-oauth-state-cleanup",
     "withings-sleep-sync",
     "workout-insight-claim-cleanup",
-    "workout-insight-generate"
+    "workout-insight-generate",
+    "workout-sport-repair"
   ],
   "queues": [
     {
@@ -2258,6 +2259,21 @@
       "retry_delay": 0,
       "retry_delay_max": null,
       "retry_limit": 2
+    },
+    {
+      "dead_letter": null,
+      "deletion_seconds": 604800,
+      "expire_seconds": 900,
+      "heartbeat_seconds": null,
+      "name": "workout-sport-repair",
+      "notify": true,
+      "partition": false,
+      "policy": "short",
+      "retention_seconds": 1209600,
+      "retry_backoff": false,
+      "retry_delay": 0,
+      "retry_delay_max": null,
+      "retry_limit": 2
     }
   ],
   "schedules": [
@@ -4254,6 +4270,12 @@
     },
     {
       "queue": "workout-insight-generate",
+      "options": {
+        "localConcurrency": 1
+      }
+    },
+    {
+      "queue": "workout-sport-repair",
       "options": {
         "localConcurrency": 1
       }
