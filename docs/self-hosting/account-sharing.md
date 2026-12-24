@@ -71,9 +71,10 @@ Aggregate surfaces (the dashboard overview, the health score, the daily
 digest, every insight) read across sections, so a grant naming sections
 never opens one. A figure derived from part of a record reads as a figure
 about the person, and it would not be one. Whole-record grants do not all
-open them equally either: the daily digest and the dashboard's snapshot
-answer at read, while the health score, the dashboard's summary and the
-insights need manage.
+open them equally either. The daily digest and the dashboard's snapshot
+answer at read, and they carry the health score with its parts and the
+owner's briefing as it stands today. The score's own page, the
+dashboard's summary and the insights need manage.
 
 A stored scope never grows. A section added by a later release is not in
 a set somebody ticked before it existed.
@@ -276,12 +277,12 @@ as something to log in as.
   no keys of its own, so under **Settings > AI** inside the profile a
   guardian picks its provider source:
 
-  | Choice              | What serves the profile                                                                                                |
-  | ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-  | The server's AI key | The operator's instance-wide key under **Admin > AI**, and nothing else. The default, and the only option before 1.49. |
-  | No AI provider      | Nothing. Every AI feature of the profile reports that no provider is set up.                                           |
-  | Your default chain  | The default chain the guardian set up on their own account, with the guardian's own keys, sign-ins and local model.    |
-  | Your chain "name"   | One named chain of the guardian's, exactly its entries in its order.                                                   |
+  | Choice              | What serves the profile                                                                                                   |
+  | ------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+  | The server's AI key | The operator's instance-wide key under **Admin > Coach**, and nothing else. The default, and the only option before 1.49. |
+  | No AI provider      | Nothing. Every AI feature of the profile reports that no provider is set up.                                              |
+  | Your default chain  | The default chain the guardian set up on their own account, with the guardian's own keys, sign-ins and local model.       |
+  | Your chain "name"   | One named chain of the guardian's, exactly its entries in its order.                                                      |
 
   A guardian's chain serves the profile exactly as listed: no server key is
   appended behind it and nothing else is tried, so a chain whose provider is
@@ -316,8 +317,8 @@ as something to log in as.
 
 - **Its reminders go to its guardians.** A record with no login has no
   channels of its own, so medication reminders, measurement reminders,
-  safety-floor alerts and low-stock alerts fan out to every active
-  guardian, in that guardian's own language and over the channels that
+  safety-floor alerts, low-stock alerts and seizure-cluster alerts fan
+  out to every active guardian, in that guardian's own language and over the channels that
   guardian already configured. Nothing else fans out; every other event
   stays on the path it was already on. The payloads carry no take or skip
   action, on any channel, so a notification about somebody else's record

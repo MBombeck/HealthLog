@@ -431,7 +431,7 @@ subscription-based AI account for the whole instance — an
 operator-shared subscription provider that users without any
 personal AI setup can opt into.
 
-- **Admin side.** Under **Admin > AI** the operator runs the same
+- **Admin side.** Under **Admin > Coach** the operator runs the same
   device-code OAuth flow as the per-user connection
   (`POST /api/admin/central-codex/device-start` +
   `device-poll`). The tokens land AES-256-GCM-encrypted in the

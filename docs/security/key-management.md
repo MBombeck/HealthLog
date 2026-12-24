@@ -148,7 +148,8 @@ jitter and sampling, never for a value somebody must not guess.
 ### Random credential formats
 
 Only the HMAC of each value is stored; the value itself is shown once or
-travels once.
+travels once. The emergency-card link behind an Apple Wallet pass is the one
+exception: it is also kept sealed with AES-256-GCM, for the pass update.
 
 | Prefix                   | What                                                                  | Entropy         | Lifetime                                         |
 | ------------------------ | --------------------------------------------------------------------- | --------------- | ------------------------------------------------ |

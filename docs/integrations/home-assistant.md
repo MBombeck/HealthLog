@@ -11,7 +11,7 @@ or anything else that can set a header works the same way.
 
 ## Mint a token
 
-Settings > API & Tokens > **Measurement ingest token**. Name it after the thing
+Settings > API & tokens > **Measurement ingest token**. Name it after the thing
 you are pasting it into, because that name is what you will be reading later
 when you decide whether to revoke it.
 

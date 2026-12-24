@@ -99,7 +99,7 @@ Notes:
   when you track none, for example) is skipped, does not count as an error,
   and is listed under **Details for a bug report** on the card.
 - When the same data also arrives through Apple Health or Health Connect, the
-  source order in **Settings > Sources** decides which one a chart shows.
+  source order in **Settings > Source priority** decides which one a chart shows.
   Garmin ranks with the other watches, under pulse, SpO₂ and HRV alike.
 
 ## The original FIT file of an activity

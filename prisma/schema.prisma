@@ -6123,7 +6123,9 @@ model AuditLog {
   actorUserId String? @map("actor_user_id")
 
   action         String // e.g. "auth.login", "measurement.create", "export.csv"
-  details        String? // JSON string, no sensitive data
+  // JSON string. An edit or a deletion names the values it replaced for the
+  // person's own activity feed; an admin sees `adminAuditDetails`.
+  details        String?
   ipAddress      String?   @map("ip_address")
   location       String? // e.g. "Berlin, DE" — resolved from IP at log time
   // v1.4.27 B3 — resolved at audit-creation time from the bundled
@@ -7796,11 +7798,10 @@ model RecommendationFeedback {
 // key-rotation tooling as the rest of the app. GDPR cascade through
 // User keeps the model deletion-clean.
 //
-// `title` is a short snippet of the first user message (≤80 chars,
-// non-encrypted) so the history rail can render without paying the
-// per-message decrypt cost. The snippet is plain text; do not put PII
-// the user explicitly opted out of into it. The summarisation helper
-// in `src/lib/ai/coach/persistence.ts` truncates with an ellipsis.
+// The title is a short snippet of the first user message (≤80 chars, cut
+// with an ellipsis in `src/lib/ai/coach/persistence.ts`), so the history rail
+// renders without opening the messages. It is written to `titleEncrypted`;
+// the plaintext `title` only holds rows from before that column.
 model CoachConversation {
   id             String   @id @default(cuid())
   userId         String   @map("user_id")

@@ -75,8 +75,8 @@ and change again before the minor ships. Three things hold all the same:
 
 From 1.50.0 on, and on every nightly, `/api/version` reports `channel` as
 `release`, `edge`, `nightly` or `development` (a build without a commit, such
-as `pnpm dev`), next to `version` and `buildSha`. Admin > Version and
-database shows the same, with the tag to pull for that channel. A nightly's
+as `pnpm dev`), next to `version` and `buildSha`. **Version and database** in
+Admin > System status shows the same, with the tag to pull for that channel. A nightly's
 `version` is the version on the release branch at that night, which is the
 previous release until the release commit; the channel and the commit tell it
 apart.
