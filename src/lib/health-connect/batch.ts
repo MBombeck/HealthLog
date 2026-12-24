@@ -444,8 +444,7 @@ async function writeCycleRecords(
   const writer = await HcCycleWriter.load(prisma, input.userId, input.timezone);
   const deleting = validHcRecordIds(input.deletes);
 
-  // Flow records first, so a period in the same batch never fills a day a
-  // flow record names.
+  // Flow first: a period in the same batch never fills a flow record's day.
   const ordered = [...records].sort(
     (a, b) =>
       Number(a.days[0]?.fromPeriod ?? true) -

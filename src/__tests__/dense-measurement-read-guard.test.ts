@@ -143,6 +143,8 @@ const ALLOWED_SQL: Record<string, string> = {
     "Canonical-source blood pressure, one type over 365 days: a cuff, a few readings a day. The in-target pairing needs the individual readings.",
   "lib/insights/comprehensive-aggregator.ts::1":
     "Canonical-source blood pressure and weight over 90 days: sparse types, a few rows a day.",
+  "lib/export/pre-restore-copy.ts::1":
+    "One row whatever the account holds: a count, a maximum and a sum over the write stamps, twice per restore.",
   "lib/measurements/reconcile-external-measurement.ts::1":
     "Row locks (`FOR UPDATE`) on an id list the caller already read; returns those ids only.",
   "lib/jobs/pulse-day-mean.ts::1":
