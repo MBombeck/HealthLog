@@ -35,7 +35,7 @@ export function listColumnsForWidth(width: number): number {
 }
 
 /** Height the flowing arrangement reserves above each row for month names. */
-export const FLOW_MONTH_LABEL_PX = 24;
+export const FLOW_MONTH_LABEL_PX = 32;
 
 /** Gap between tiles and between rows, in px (`gap-4` / `pb-4`). */
 const GRID_GAP_PX = 16;
@@ -73,9 +73,9 @@ function FlowMonthMarker({ label }: { label: string }) {
   return (
     <div
       data-slot="document-flow-month"
-      className="absolute inset-x-0 -top-6 flex h-6 items-center gap-2"
+      className="absolute inset-x-0 -top-8 flex h-6 items-center gap-2"
     >
-      <ListHeading title={label} className="min-h-6 min-w-0" />
+      <ListHeading title={label} className="min-w-0" />
       <span aria-hidden className="bg-border h-px flex-1" />
     </div>
   );
