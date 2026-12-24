@@ -209,6 +209,7 @@ const INVENTED: Array<[Locale, string, string]> = [
   ["en", "Your resting pulse averaged 100 bpm.", "100"],
   // 70 is the lower edge of the diastolic target, never a pulse.
   ["en", "Your pulse of 70 bpm is on target.", "70"],
+  ["en", "With limited data, your pulse averaged 100 bpm.", "100"],
   ["en", "Your weight is 100 kg.", "100"],
   ["en", "Your weight is 100 kg, outside your target range.", "100"],
   ["en", "You walked 8,000 steps yesterday.", "8,000"],

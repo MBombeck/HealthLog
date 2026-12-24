@@ -228,7 +228,7 @@ function isGrounded(value: number, authoritative: readonly number[]): boolean {
 const TARGET_FRAMING = new RegExp(
   [
     // en
-    String.raw`target|goal|limit|threshold|ceiling|cut-?off|reference|guideline|recommend|benchmark|(?<!\p{L})(?:range|window|band)(?!\p{L})`,
+    String.raw`target|goal|limit(?!ed)|threshold|ceiling|cut-?off|reference|guideline|recommend|benchmark|(?<!\p{L})(?:range|window|band)(?!\p{L})`,
     // de, without "erzielt"
     String.raw`(?<!er)ziel|richtwert|grenz|schwelle|referenz|leitlinie|empfohlen|empfehl|bereich|fenster|(?<!\p{L})norm(?!\p{L})`,
     // fr
