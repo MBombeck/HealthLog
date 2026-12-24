@@ -47,6 +47,8 @@ import {
   HealthConnectSink,
   type PendingRow,
 } from "@/lib/import/health-connect/sink";
+import { hcDailyStatsExternalId } from "@/lib/import/health-connect/mapper";
+import { deleteMatching } from "@/lib/measurements/delete-matching";
 import { readBackupRestoreJob } from "@/lib/jobs/backup-restore-view";
 import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-in-chunks";
 import {
@@ -450,4 +452,109 @@ describe("a phone writing many readings in one statement", () => {
     },
     60_000,
   );
+});
+
+describe("a phone page that confirms the day totals of an export", () => {
+  it("takes the account's lock once, not once for each day", async () => {
+    const days = Array.from({ length: DAYS }, (_, day) => ({
+      dayKey: noon(day).toISOString().slice(0, 10),
+      value: 1000 + day,
+    }));
+    await prisma.measurement.deleteMany({ where: { userId: OWNER } });
+    await new HealthConnectSink(prisma, OWNER, "file-import").writeDayTotals(
+      "ACTIVITY_STEPS",
+      days,
+      "UTC",
+    );
+    let transactions = 0;
+    const counting = new Proxy(prisma, {
+      get(target, name) {
+        if (name === "$transaction") transactions += 1;
+        return Reflect.get(target, name, target);
+      },
+    });
+    const computedAt = new Date("2026-03-01T08:00:00Z");
+    const { outcomes } = await new HealthConnectSink(
+      counting,
+      OWNER,
+    ).writeDayTotals(
+      "ACTIVITY_STEPS",
+      days.map((d) => ({ ...d, computedAt })),
+      "UTC",
+    );
+
+    expect(outcomes.every((o) => o.status === "unchanged")).toBe(true);
+    expect(transactions).toBe(1);
+    expect(
+      await prisma.measurement.count({
+        where: {
+          userId: OWNER,
+          externalId: hcDailyStatsExternalId("ACTIVITY_STEPS", days[0]!.dayKey),
+          statsComputedAt: computedAt,
+        },
+      }),
+    ).toBe(1);
+    expect(
+      await prisma.measurement.count({
+        where: { userId: OWNER, statsComputedAt: computedAt },
+      }),
+    ).toBe(DAYS);
+  });
+});
+
+describe("deleting all matching while a sync rewrites half a blood pressure", () => {
+  // A Withings sync changes a stored value without the account's lock, so
+  // waiting for the lock is no protection.
+  it.each([
+    ["the half the filter names", "sys-1"],
+    ["the half that goes along", "dia-1"],
+  ])("keeps the whole reading when it is %s", async (_name, rewritten) => {
+    await prisma.measurement.deleteMany({ where: { userId: OWNER } });
+    await prisma.measurement.createMany({
+      data: [0, 1, 2].flatMap((day) =>
+        (["SYS", "DIA"] as const).map((half) => ({
+          id: `${half.toLowerCase()}-${day}`,
+          userId: OWNER,
+          type: `BLOOD_PRESSURE_${half}` as const,
+          value: half === "SYS" ? 120 : 80,
+          unit: "mmHg",
+          source: "WITHINGS" as const,
+          measuredAt: noon(day),
+        })),
+      ),
+    });
+
+    let deleting: ReturnType<typeof deleteMatching> | undefined;
+    await prisma.$transaction(
+      async (tx) => {
+        await lockMeasurementUser(tx, OWNER);
+        deleting = deleteMatching(OWNER, { type: "BLOOD_PRESSURE_SYS" }, 3);
+        deleting.catch(() => {});
+        await vi.waitFor(
+          async () => {
+            const [row] = await prisma.$queryRaw<Array<{ n: bigint }>>`
+              SELECT count(*) AS n FROM pg_stat_activity
+               WHERE wait_event_type = 'Lock' AND wait_event = 'advisory'
+                 AND datname = current_database()
+            `;
+            expect(Number(row?.n ?? 0)).toBeGreaterThan(0);
+          },
+          { timeout: 10_000, interval: 25 },
+        );
+        await prisma.measurement.update({
+          where: { id: rewritten },
+          data: { value: 99 },
+        });
+      },
+      { timeout: 30_000 },
+    );
+
+    expect(await deleting).toMatchObject({ kind: "deleted", deleted: 4 });
+    const left = await prisma.measurement.findMany({
+      where: { userId: OWNER, deletedAt: null },
+      orderBy: { id: "asc" },
+      select: { id: true },
+    });
+    expect(left.map((r) => r.id)).toEqual(["dia-1", "sys-1"]);
+  });
 });

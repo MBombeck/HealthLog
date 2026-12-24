@@ -23,7 +23,11 @@
  * instant with that row; it is still an hour of somebody's heart rate, not
  * the cuff's pulse, and a delete must not take it.
  */
-import type { MeasurementType, Prisma } from "@/generated/prisma/client";
+import type {
+  MeasurementSource,
+  MeasurementType,
+  Prisma,
+} from "@/generated/prisma/client";
 
 /** The types that anchor a reading: deleting one deletes the reading. */
 const BP_HALVES: ReadonlySet<string> = new Set([
@@ -32,7 +36,7 @@ const BP_HALVES: ReadonlySet<string> = new Set([
 ]);
 
 /** Every type a reading's rows can carry. */
-const BP_READING_TYPES: MeasurementType[] = [
+export const BP_READING_TYPES: MeasurementType[] = [
   "BLOOD_PRESSURE_SYS",
   "BLOOD_PRESSURE_DIA",
   "PULSE",
@@ -56,7 +60,9 @@ type MeasurementReader = {
 export interface ReadingSibling {
   id: string;
   type: MeasurementType;
+  source: MeasurementSource;
   measuredAt: Date;
+  updatedAt: Date;
 }
 
 /**
@@ -101,7 +107,13 @@ export async function bloodPressureSiblings(
         deletedAt: state === "live" ? null : a.deletedAt,
       })),
     },
-    select: { id: true, type: true, measuredAt: true },
+    select: {
+      id: true,
+      type: true,
+      source: true,
+      measuredAt: true,
+      updatedAt: true,
+    },
   });
   return found;
 }

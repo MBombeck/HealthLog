@@ -277,7 +277,7 @@ async function hideStoredReadings(
           ...(toAt && { lte: toAt }),
         },
       },
-      { siblings: false },
+      { siblingsUpTo: null },
     );
     if (pass.deleted === 0) break;
     hidden += pass.deleted;

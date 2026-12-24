@@ -536,6 +536,8 @@ export class HealthConnectSink {
     const writeIndex: number[] = [];
     const refused: MeasurementRangeRejection[] = [];
     const refusedValues: Array<{ type: string; value: number }> = [];
+    // Totals an export wrote and the phone confirms, by the phone's instant.
+    const confirmed = new Map<number, string[]>();
     for (let i = 0; i < days.length; i++) {
       const { value, computedAt } = days[i]!;
       const rejection = classifyRangeRejection(type, value);
@@ -549,14 +551,8 @@ export class HealthConnectSink {
       if (prior && prior.deletedAt === null) {
         const same = valuesMatch(prior.value, value);
         if (same && computedAt && prior.statsComputedAt === null) {
-          // The phone confirms a total an export wrote: from now on it is
-          // the phone's, and an older export may not lower it.
-          await underMeasurementLock(this.prisma, this.userId, (tx) =>
-            tx.measurement.updateMany({
-              where: { id: prior.id, statsComputedAt: null },
-              data: { statsComputedAt: computedAt },
-            }),
-          );
+          const ids = confirmed.get(computedAt.getTime()) ?? [];
+          confirmed.set(computedAt.getTime(), [...ids, prior.id]);
         }
         const lowers =
           !computedAt && prior.statsComputedAt !== null && value < prior.value;
@@ -579,6 +575,19 @@ export class HealthConnectSink {
         ...(computedAt ? { statsComputedAt: computedAt } : {}),
       });
       writeIndex.push(i);
+    }
+    if (confirmed.size > 0) {
+      // From now on they are the phone's, and an older export may not lower
+      // them. One transaction for the page: one for each total outlasted the
+      // phone's request when a page held hundreds.
+      await underMeasurementLock(this.prisma, this.userId, async (tx) => {
+        for (const [at, ids] of confirmed) {
+          await tx.measurement.updateMany({
+            where: { id: { in: ids }, statsComputedAt: null },
+            data: { statsComputedAt: new Date(at) },
+          });
+        }
+      });
     }
     recordRangeRejections(HC_SOURCE, refused);
     noteRefusedValues(refusedValues);
