@@ -58,16 +58,10 @@ import { Label } from "@/components/ui/label";
 import { TimesOfDayChips } from "@/components/medications/scheduling/times-of-day-chips";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api-fetch";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import type { RevisionEntrySummary } from "@/lib/medications/scheduling/revision-entries";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
-
-interface RevisionEntrySummary {
-  timesOfDay: string[];
-  label: string | null;
-  dose: string | null;
-  scheduleType: string;
-}
 
 export interface ScheduleRevisionRow {
   id: string;
@@ -98,6 +92,22 @@ export function eraTimes(entries: RevisionEntrySummary[]): string[] {
     Array.isArray(e.timesOfDay) ? e.timesOfDay : [],
   );
   return [...new Set(all)].sort((a, b) => a.localeCompare(b));
+}
+
+/**
+ * How many dose times the dialog may set on an era; 0 leaves them alone and
+ * edits the period only. Times belong to one row, so an era of several rows
+ * keeps its own, as does an as-needed one; a rolling plan has a single time.
+ * The server refuses the same (`correctedRevisionPayload`).
+ */
+export function editableTimesMax(
+  entries:
+    | Pick<RevisionEntrySummary, "scheduleType" | "rollingIntervalDays">[]
+    | undefined,
+): number {
+  if (!entries || entries.length === 0) return 8;
+  if (entries.length > 1 || entries[0].scheduleType === "PRN") return 0;
+  return entries[0].rollingIntervalDays != null ? 1 : 8;
 }
 
 export function ScheduleHistoryTimeline({
@@ -391,6 +401,28 @@ function TimelineRow({
   );
 }
 
+/** The dose times of the era dialog; nothing when they cannot be set. */
+function EraTimes({
+  max,
+  value,
+  onChange,
+}: {
+  max: number;
+  value: string[];
+  onChange: (next: string[]) => void;
+}) {
+  const { t } = useTranslations();
+  if (max === 0) return null;
+  return (
+    <div className="space-y-1.5">
+      <p className="text-sm font-medium">
+        {t("medications.detail.zeitplan.history.timesLabel")}
+      </p>
+      <TimesOfDayChips value={value} onChange={onChange} maxChips={max} />
+    </div>
+  );
+}
+
 /** ISO instant → the local calendar date a `DateInput` understands. */
 function toLocalDateInput(iso: string): string {
   const d = new Date(iso);
@@ -432,6 +464,7 @@ function EraDialog({
   // native `form` attribute rather than nesting inside `<form>` — the same
   // pattern `log-intake-dialog.tsx` uses.
   const formId = useId();
+  const timesMax = editableTimesMax(target?.entries);
   const [times, setTimes] = useState<string[]>(() =>
     target ? eraTimes(target.entries) : [],
   );
@@ -456,7 +489,7 @@ function EraDialog({
     mutationFn: async (input: {
       validFrom: string;
       validUntil: string;
-      timesOfDay: string[];
+      timesOfDay?: string[];
     }) =>
       target
         ? apiPatch<ScheduleRevisionRow>(
@@ -491,7 +524,7 @@ function EraDialog({
   });
 
   function submit() {
-    if (times.length === 0) {
+    if (timesMax > 0 && times.length === 0) {
       setValidationKey("timesMissing");
       return;
     }
@@ -511,7 +544,7 @@ function EraDialog({
     create.mutate({
       validFrom: from.toISOString(),
       validUntil: until.toISOString(),
-      timesOfDay: times,
+      timesOfDay: timesMax > 0 ? times : undefined,
     });
   }
 
@@ -578,12 +611,7 @@ function EraDialog({
         }}
         className="space-y-4"
       >
-        <div className="space-y-1.5">
-          <p className="text-sm font-medium">
-            {t("medications.detail.zeitplan.history.timesLabel")}
-          </p>
-          <TimesOfDayChips value={times} onChange={setTimes} />
-        </div>
+        <EraTimes max={timesMax} value={times} onChange={setTimes} />
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <Label htmlFor="zeitplan-history-from">

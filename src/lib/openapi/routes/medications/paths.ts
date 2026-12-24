@@ -2347,7 +2347,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Medications"],
       summary: "Correct a recorded schedule era",
       description:
-        "Replaces an era's bounds and daily times. A `MANUAL` era updates in place; an `ARCHIVED` era stays as the immutable audit record and the correction is minted as a superseding `MANUAL` revision that takes its place in every historical surface (the response carries the correction's id). Validation mirrors the sibling POST: the era must end at or before the start of the live plan and must not overlap another active era; violations return 422. An era that has already been corrected refuses with 409. Audits as `medication.schedule_revision.updated`.",
+        "Corrects an era's bounds and, when sent, its dose times. The era keeps its rhythm, dose and label. New times are refused with 422 and `meta.errorCode: medications.scheduleRevision.timesNotEditable` on an era of several entries or an as-needed one, and more than one time on a rolling or one-time plan; leave `timesOfDay` out to correct the period alone. A `MANUAL` era updates in place; an `ARCHIVED` era stays as the immutable audit record and the correction is minted as a superseding `MANUAL` revision that takes its place in every historical surface (the response carries the correction's id). Validation mirrors the sibling POST: the era must end at or before the start of the live plan and must not overlap another active era; violations return 422. An era that has already been corrected refuses with 409. Audits as `medication.schedule_revision.updated`.",
       requestParams: {
         path: z.object({ id: z.string(), revisionId: z.string() }),
       },

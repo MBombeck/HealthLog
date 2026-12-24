@@ -24,6 +24,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nProvider } from "@/lib/i18n/context";
 import {
   ScheduleHistoryTimeline,
+  editableTimesMax,
   eraTimes,
   type ScheduleRevisionRow,
 } from "@/components/medications/scheduling/schedule-history-timeline";
@@ -81,6 +82,16 @@ function actionMarkup(html: string, slot: string): string[] {
   );
 }
 
+/** No rhythm of its own: every day. */
+const DAILY = {
+  rrule: null,
+  rollingIntervalDays: null,
+  daysOfWeek: null,
+  cyclicOnWeeks: null,
+  cyclicOffWeeks: null,
+  rhythmUnreadable: false,
+};
+
 const MANUAL_ERA: ScheduleRevisionRow = {
   id: "rev-manual",
   validFrom: "2026-03-12T00:00:00.000Z",
@@ -92,6 +103,7 @@ const MANUAL_ERA: ScheduleRevisionRow = {
       label: null,
       dose: null,
       scheduleType: "SCHEDULED",
+      ...DAILY,
     },
   ],
 };
@@ -107,6 +119,7 @@ const ARCHIVED_ERA: ScheduleRevisionRow = {
       label: "Morgens",
       dose: null,
       scheduleType: "SCHEDULED",
+      ...DAILY,
     },
   ],
 };
@@ -195,12 +208,14 @@ describe("eraTimes", () => {
           label: null,
           dose: null,
           scheduleType: "SCHEDULED",
+          ...DAILY,
         },
         {
           timesOfDay: ["07:00", "12:00"],
           label: null,
           dose: null,
           scheduleType: "SCHEDULED",
+          ...DAILY,
         },
       ]),
     ).toEqual(["07:00", "12:00", "19:00"]);
@@ -214,8 +229,25 @@ describe("eraTimes", () => {
           label: null,
           dose: null,
           scheduleType: "PRN",
+          ...DAILY,
         },
       ]),
     ).toEqual([]);
+  });
+});
+
+describe("editableTimesMax", () => {
+  const row = { scheduleType: "SCHEDULED", rollingIntervalDays: null };
+
+  it("offers the times where one row can take them", () => {
+    expect(editableTimesMax(undefined)).toBe(8);
+    expect(editableTimesMax([])).toBe(8);
+    expect(editableTimesMax([row])).toBe(8);
+    expect(editableTimesMax([{ ...row, rollingIntervalDays: 7 }])).toBe(1);
+  });
+
+  it("leaves the times of several rows and of an as-needed plan alone", () => {
+    expect(editableTimesMax([row, row])).toBe(0);
+    expect(editableTimesMax([{ ...row, scheduleType: "PRN" }])).toBe(0);
   });
 });
