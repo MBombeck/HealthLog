@@ -42,7 +42,6 @@
  * Server-only — reads the rollup tier (via the baseline engine) + the
  * sleep score + mood aggregates. The pure blend is exported for tests.
  */
-import type { ModuleKey } from "@/lib/modules/registry";
 import { resolveModuleMap } from "@/lib/modules/gate";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
@@ -92,6 +91,11 @@ import {
   type NightVital,
 } from "./readiness-night";
 import { wakeDayKeyOf } from "./recovery-resolve";
+import {
+  READINESS_WEIGHTS,
+  readinessPartsFor,
+  type ReadinessBlendKey,
+} from "./readiness-parts";
 import { computeSleepScore } from "./sleep-score";
 import { readSleepRowsFor } from "./sleep-rows";
 import { withReadings } from "./readiness-readings";
@@ -102,57 +106,12 @@ import {
   type ScorePartReading,
 } from "./types";
 
-export { scoreDeviation };
+export { scoreDeviation, READINESS_WEIGHTS, readinessPartsFor };
+export type { ReadinessBlendKey };
 
 const DEFAULT_WINDOW_DAYS = 30;
 /** Minimum present components before a headline is produced (no 1-of-N). */
 export const READINESS_MIN_COMPONENTS = 2;
-
-/**
- * Transparent component weights (renormalised over present components).
- * HRV leads, as in every published recovery method (WHOOP, Athlytic weigh
- * it above resting pulse); load and sleep debt are small additions.
- */
-export const READINESS_WEIGHTS = {
-  rhr: 0.2,
-  hrv: 0.25,
-  sleep: 0.2,
-  respiratory: 0.1,
-  mood: 0.1,
-  load: 0.08,
-  sleepDebt: 0.07,
-} as const;
-
-export type ReadinessBlendKey = keyof typeof READINESS_WEIGHTS;
-
-/**
- * The module whose data a part is. A part of a switched-off module is not in
- * the blend at all: it is neither scored nor listed as missing, and the
- * weights of the others spread over it as for an input the account has never
- * had. The sleep rows still say when the night was, for the pulse and HRV
- * read in it.
- */
-const READINESS_PART_MODULE: Record<ReadinessBlendKey, ModuleKey | null> = {
-  rhr: null,
-  hrv: null,
-  sleep: "sleep",
-  respiratory: null,
-  mood: "mood",
-  load: "workouts",
-  sleepDebt: "sleep",
-};
-
-/** The parts the account's modules leave in the blend. */
-export function readinessPartsFor(
-  modules: Partial<Record<ModuleKey, boolean>>,
-): ReadinessBlendKey[] {
-  return (Object.keys(READINESS_WEIGHTS) as ReadinessBlendKey[]).filter(
-    (key) => {
-      const owner = READINESS_PART_MODULE[key];
-      return owner === null || modules[owner] !== false;
-    },
-  );
-}
 
 /** The parts that only ever take points off, outside the weights. */
 export const READINESS_DAMPER_KEYS = ["temperature", "spo2"] as const;

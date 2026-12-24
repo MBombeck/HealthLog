@@ -117,6 +117,8 @@ export function unfilteredReads(
     }
     const arg = code.slice(m.index + m[0].length, i - 1);
     if (/\bdeletedAt\b/.test(arg)) continue;
+    // The shared check-up filter carries it (`checkups-where.test.ts`).
+    if (/await checkupsWhere\(/.test(arg)) continue;
     if (filtersThroughLiveObject(code, arg, m.index)) continue;
     out.push({ model: m[1], arg: arg.replace(/\s+/g, " ").slice(0, 120) });
   }

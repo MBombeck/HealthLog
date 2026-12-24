@@ -199,6 +199,18 @@ function pulseTargetFor(
     : getPersonalizedPulseTarget(age, sex);
 }
 
+/** The steps trend. A day still running is no day's total and reads low. */
+function stepsTrend(
+  rows: Parameters<typeof computeTrend>[0],
+  clock: { timezone: string; now: Date },
+) {
+  const today = userDayKey(clock.now, clock.timezone);
+  return computeTrend(
+    rows.filter((m) => userDayKey(m.measuredAt, clock.timezone) < today),
+    "ACTIVITY_STEPS",
+  );
+}
+
 export function buildVitalTargets({
   recentMeasurements,
   restingPulseProxy,
@@ -502,15 +514,7 @@ export function buildVitalTargets({
     label: "serverText.targetLabels.stepsPerDay",
     current: latestByType.ACTIVITY_STEPS ?? null,
     average30: average30ByType.ACTIVITY_STEPS ?? null,
-    // A day still running is no day's total and reads low every morning.
-    trend: computeTrend(
-      recentMeasurements.filter(
-        (m) =>
-          userDayKey(m.measuredAt, consistencyClock.timezone) <
-          userDayKey(consistencyClock.now, consistencyClock.timezone),
-      ),
-      "ACTIVITY_STEPS",
-    ),
+    trend: stepsTrend(recentMeasurements, consistencyClock),
     unit: "steps",
     range: stepsRange,
     classification: stepsClassification,

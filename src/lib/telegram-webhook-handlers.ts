@@ -1,7 +1,6 @@
 import { textEquals } from "@/lib/db-like";
 import { activeAccount } from "@/lib/account-deletion/active-account";
 import { prisma } from "@/lib/db";
-import { isModuleEnabled } from "@/lib/modules/gate";
 import { isP2025 } from "@/lib/prisma-errors";
 import { decrypt } from "@/lib/crypto";
 import {
@@ -14,10 +13,7 @@ import { locales, type Locale } from "@/lib/i18n/config";
 import { foldForMatch } from "@/lib/i18n/fold-for-match";
 import { wallClockInTz } from "@/lib/tz/wall-clock";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
-import {
-  logTelegramMood,
-  attachTelegramMoodNote,
-} from "@/lib/mood/create-from-telegram";
+import { attachTelegramMoodNote } from "@/lib/mood/create-from-telegram";
 import { scheduleTelegramAutoDelete } from "@/lib/telegram-cleanup";
 import {
   SATISFIABLE_REMINDER_SELECT,
@@ -33,6 +29,7 @@ import {
   findTelegramDoseMedication,
   listTelegramDoseMedications,
 } from "@/lib/telegram-dose-medications";
+import { answerMoodTap } from "@/lib/telegram-mood-callback";
 import { answerDoseSnooze } from "@/lib/telegram-dose-snooze";
 import { GREETING_WORDS, HELP_WORDS } from "@/lib/telegram-bare-words";
 import {
@@ -375,90 +372,15 @@ export async function handleCallback(update: TelegramUpdate) {
       t("telegram.cancelled"),
     );
   } else if (data.startsWith("mood:")) {
-    // v1.19.0 — log a mood entry 1–5 from a MOOD_REMINDER prompt tap.
-    // The score is the ONLY accepted value; the userId is resolved from
-    // the linked chat above, never from the payload. Confirmation is a
-    // calm callback toast — no chat echo (restraint).
-    const score = parseInt(data.slice("mood:".length).trim(), 10);
-    if (!Number.isInteger(score) || score < 1 || score > 5) {
-      await answerTelegramCallbackQuery(
-        botToken,
-        callback.id,
-        t("telegram.errorInvalidAction"),
-      );
-      return;
-    }
-
-    // The prompt may be older than the switch: refuse, as the push does.
-    if (!(await isModuleEnabled(user.id, "mood"))) {
-      await answerTelegramCallbackQuery(
-        botToken,
-        callback.id,
-        t("telegram.moodOff"),
-      );
-      return;
-    }
-
-    const msgId = messageId ?? "na";
-    // Stable per-tap dedup id (Telegram redelivers non-200 updates). The
-    // mood-create helper upserts on `(userId, source, externalId)`.
-    const externalId = `telegram:mood:${chatId}:${msgId}:${score}`.slice(
-      0,
-      120,
-    );
-
-    const moodResult = await logTelegramMood({
-      userId: user.id,
-      score,
-      tz: user.timezone,
-      externalId,
-    });
-
-    await answerTelegramCallbackQuery(
-      botToken,
-      callback.id,
-      t("telegram.moodLogged", { score: String(score) }),
-    );
-    // Delete the prompt immediately on a tap; the unanswered-prompt
-    // scheduled deletion (written at send time) is then a harmless no-op.
-    if (messageId) {
-      await deleteMessage(botToken, chatId, messageId);
-    }
-
-    // Offer an optional note via force_reply. The reply (when it arrives)
-    // is correlated back to this mood entry through TelegramPromptContext.
-    const notePrompt = await sendTelegramMessage(
-      botToken,
+    await answerMoodTap({
+      data,
+      user,
       chatId,
-      t("telegram.moodNotePrompt"),
-      {
-        replyMarkup: {
-          force_reply: true,
-          input_field_placeholder: t("telegram.buttonMoodNote"),
-        },
-      },
-    );
-    if (notePrompt.ok && notePrompt.messageId) {
-      try {
-        await prisma.telegramPromptContext.create({
-          data: {
-            userId: user.id,
-            chatId,
-            promptMsgId: notePrompt.messageId,
-            kind: "mood_note",
-            refId: moodResult.moodEntryId,
-            // Force-reply context lifespan: the same ~30-min window as the
-            // deletion sweep. A reply after this is treated as expired.
-            expiresAt: new Date(Date.now() + 30 * 60 * 1000),
-          },
-        });
-      } catch {
-        // Best-effort — without the context row the note simply can't bind.
-      }
-      // The note prompt itself self-cleans on the ~30-min sweep whether or
-      // not the user replies.
-      await scheduleAutoDelete(user.id, chatId, [notePrompt.messageId]);
-    }
+      messageId,
+      botToken,
+      callbackId: callback.id,
+      t,
+    });
   } else if (data.startsWith("mood_later")) {
     // v1.19.0 — restrained "remind me later" for the mood nudge. Clears
     // today's dispatch ledger so the next cron tick (inside the user's

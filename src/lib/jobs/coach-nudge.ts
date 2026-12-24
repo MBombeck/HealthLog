@@ -86,10 +86,6 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { getAssistantFlags } from "@/lib/feature-flags";
 import { aiCapabilityForJob } from "@/lib/ai/capabilities/gate";
 import { annotate, getEvent } from "@/lib/logging/context";
-import {
-  getEffectiveRange,
-  type ThresholdOverridesJson,
-} from "@/lib/analytics/effective-range";
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
 import { resolveCoachNudgePrefs } from "@/lib/validations/notification-prefs";
 import { recordProactiveNudge } from "@/lib/ai/coach/persistence";
@@ -116,7 +112,11 @@ import {
   type HealthProfileAiSection,
 } from "@/lib/validations/health-profile-facts";
 import { countRecentDoses } from "@/lib/medications/adherence";
-import { readNewestRowsPerType } from "@/lib/measurements/newest-per-type";
+import {
+  rangeOf,
+  readTrendRows,
+  type TriggerUser,
+} from "@/lib/jobs/coach-nudge-readings";
 import type { ModuleKey } from "@/lib/modules/registry";
 import { resolveModuleMap } from "@/lib/modules/gate";
 import { mean } from "@/lib/stats/central";
@@ -508,51 +508,6 @@ export function buildCoachNudgePayload(
     body = `${body} ${t("coachNudges.focusNote")}`;
   }
   return { title, body };
-}
-
-type TriggerUser = Parameters<typeof weightFramingPaused>[1] & {
-  id: string;
-  heightCm: number | null;
-  dateOfBirth: Date | null;
-  gender: string | null;
-  thresholdsJson: unknown;
-  timezone?: string | null;
-};
-
-/** The person's own range for the metric, or the default one. */
-function rangeOf(
-  user: TriggerUser,
-  metric: "BLOOD_PRESSURE_SYS" | "WEIGHT" | "SLEEP_DURATION",
-) {
-  return getEffectiveRange(
-    metric,
-    user,
-    (user.thresholdsJson ?? null) as ThresholdOverridesJson | null,
-  ).range;
-}
-
-/** More readings of one type than two weeks hold. */
-const TREND_ROW_CAP = 2000;
-
-/**
- * The readings since `since` by the source ladder, as every trend is read: a
- * second scale that shows four kilos more is no drift.
- */
-async function readTrendRows(
-  user: TriggerUser,
-  type: "BLOOD_PRESSURE_SYS" | "WEIGHT",
-  since: Date,
-  now: Date,
-) {
-  const { rows } = await readNewestRowsPerType(user.id, [type], {
-    perTypeCap: TREND_ROW_CAP,
-    since,
-    ladder: {
-      priorityJson: await loadUserSourcePriority(user.id),
-      timeZone: user.timezone ?? DEFAULT_TIMEZONE,
-    },
-  });
-  return rows.filter((row) => row.measuredAt <= now);
 }
 
 /** The systolic weekly mean against the person's own target. */
@@ -1017,8 +972,7 @@ export async function runCoachNudgeTick(
 
       const locale = await resolveJobLocale(user.locale);
       const name = resolveGreetingName(user);
-      // Rotate the opener day to day, stable within a tick.
-      const openerSeed = now.getUTCDate();
+      const openerSeed = now.getUTCDate(); // stable within a tick
 
       // The deterministic template is the DEFAULT and the fail-closed
       // fallback. It is built unconditionally so the AI path always has a

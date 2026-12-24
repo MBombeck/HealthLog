@@ -147,6 +147,15 @@ beforeEach(() => {
   stubCapture();
 });
 
+/** The readings of the account, to the Prisma reads and to the raw capped one. */
+function servesReadings(
+  rows: Array<{ type: string; value: number; measuredAt: Date }>,
+) {
+  const raw = rows.map((row) => ({ ...row, measured_at: row.measuredAt }));
+  vi.mocked(prisma.measurement.findMany).mockResolvedValue(raw as never);
+  vi.mocked(prisma.$queryRaw).mockResolvedValue(raw as never);
+}
+
 describe("status snapshot payload budget", () => {
   it("weight-status: a 2-year daily weigher + daily BP stays under the char cap", async () => {
     const now = new Date();
@@ -165,11 +174,7 @@ describe("status snapshot payload budget", () => {
         measuredAt,
       });
     }
-    vi.mocked(prisma.measurement.findMany).mockResolvedValue(rows as never);
-    // The capped newest-rows read is raw SQL.
-    vi.mocked(prisma.$queryRaw).mockResolvedValue(
-      rows.map((row) => ({ ...row, measured_at: row.measuredAt })) as never,
-    );
+    servesReadings(rows);
 
     await generateWeightStatusForUser("user-1", { locale: "en" });
 
@@ -196,11 +201,7 @@ describe("status snapshot payload budget", () => {
         rows.push({ type, value: 50 + (day % 30), measuredAt });
       }
     }
-    vi.mocked(prisma.measurement.findMany).mockResolvedValue(rows as never);
-    // The capped newest-rows read is raw SQL.
-    vi.mocked(prisma.$queryRaw).mockResolvedValue(
-      rows.map((row) => ({ ...row, measured_at: row.measuredAt })) as never,
-    );
+    servesReadings(rows);
 
     await generateGeneralStatusForUser("user-1", { locale: "en" });
 
@@ -211,7 +212,7 @@ describe("status snapshot payload budget", () => {
   });
 
   it("asks no model for a card without a single reading (weight, overview)", async () => {
-    vi.mocked(prisma.measurement.findMany).mockResolvedValue([] as never);
+    servesReadings([]);
     vi.mocked(runStatusCompletion).mockClear();
     for (const generate of [
       generateWeightStatusForUser,

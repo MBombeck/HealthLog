@@ -258,7 +258,6 @@ describe("medication intake tracking — intake-row readers honour the switch", 
   it("finds the intake readers it exists to police", () => {
     expect(intakeReaders.length).toBeGreaterThanOrEqual(30);
     for (const known of [
-      "lib/jobs/coach-nudge.ts",
       "lib/insights/general-status.ts",
       "lib/analytics/correlations-fast-path.ts",
     ]) {

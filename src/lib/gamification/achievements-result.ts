@@ -11,6 +11,7 @@
  * `pendingUnlocks` carrier the handler persists after the cache read (the write
  * stays OUT of the cached factory — see v1.18.0 notes on the route).
  */
+import { moduleForMetric } from "@/lib/gamification/achievement-modules";
 import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
@@ -25,7 +26,6 @@ import {
   bridgeFrozenStreakGaps,
   calculateLongestStreak,
   evaluateAchievementsWithCompletionDates,
-  moduleForMetric,
   type AchievementMetrics,
   type AchievementProgress,
 } from "@/lib/gamification/achievements";

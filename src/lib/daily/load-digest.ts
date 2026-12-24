@@ -625,7 +625,7 @@ export async function loadDailyDigest(
     gated.modulesRead
       .then((m) => loadQuietSources(user.id, now, m))
       .catch(() => []),
-    checkupsWhere(user.id).then((where) =>
+    (async () =>
       prisma.measurementReminder.findMany({
         // Read up to the end of the person's local day; the filter below keeps
         // what is due now, plus what is due later today when it is a reminder
@@ -633,7 +633,7 @@ export async function loadDailyDigest(
         // it is sent (`holdsOpenAfterReminder`) keeps its due date, so the
         // overdue ones stay here until they are satisfied, skipped or snoozed.
         where: {
-          ...where,
+          ...(await checkupsWhere(user.id)),
           enabled: true,
           nextDueAt: { not: null, lt: todayEndExclusive },
         },
@@ -650,8 +650,7 @@ export async function loadDailyDigest(
         },
         orderBy: { nextDueAt: "asc" },
         take: PREVENTIVE_DUE_READ_LIMIT,
-      }),
-    ),
+      }))(),
     // Standing plans for the (one/day) check-in candidate. The plaintext
     // columns decide due-ness; the encrypted prose is only decrypted below,
     // and only for a coach-enabled account (disabled-module data never

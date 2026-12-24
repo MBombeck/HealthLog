@@ -6,8 +6,7 @@
  * ----------
  * The route previously pulled every measurement of every type from the
  * trailing 90 days into JS, then ran `summarize()` per type plus a
- * pile of in-JS correlation pairings. Post Apple-Health import { roundStable2 } from "@/lib/stats/central";
-import the
+ * pile of in-JS correlation pairings. Post Apple-Health import the
  * unbounded `findMany` on line 49 of the old route routinely returned
  * 100 000+ rows and dominated request time (29 s in the v1.4.34 prod
  * HAR capture, with sibling endpoints cascading into 503s on pool
@@ -98,6 +97,7 @@ import the
  * aggregator collapse `$queryRaw` rows into the same `DataSummary`
  * shape `summarize()` would return.
  */
+import { roundStable2 } from "@/lib/stats/central";
 import { prisma } from "@/lib/db";
 import type { DataSummary } from "@/lib/analytics/trends";
 import {
