@@ -47,6 +47,7 @@ import {
 } from "./ocr-review-types";
 import { filedUnder } from "./use-ocr-marker-units";
 import {
+  rangeShown,
   readingConversion,
   readingUnitBlocked,
   type OcrRowErrors,
@@ -108,7 +109,7 @@ function rangeReview(row: OcrReviewRow): {
   const hasBounds = row.referenceLow !== null || row.referenceHigh !== null;
   const showRangeBadge = isNew && (!isQualitative || hasBounds);
   return {
-    showRange: !isQualitative || isNew,
+    showRange: rangeShown(row),
     showRangeBadge,
     flagRange: showRangeBadge && (lowRangeConfidence || !hasBounds),
   };
