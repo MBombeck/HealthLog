@@ -5,9 +5,8 @@
  * slot's anchor passed, while `currentDose.state`, the today rows and the
  * Live Activity still called the same dose `due` until its on-time window
  * closed. Two computations, two meanings on one wire. Now the dose resolver
- * owns the ladder (`openDoseStateAt`) and the one overdue predicate
- * (`isDoseOverdue`, both in `lib/medications/dose-state/resolve.ts`), and
- * every overdue flag a dose surface publishes is that predicate, a resolved
+ * owns the ladder (`openDoseStateAt` in `lib/medications/dose-state/
+ * resolve.ts`), and every overdue flag a dose surface publishes is a resolved
  * state compared with `"overdue"`, or a passthrough of another such flag.
  *
  * Three tripwires, comments stripped first; the planted cases prove each
@@ -18,8 +17,8 @@
  *      grade a recorded take on time or late (not an open dose);
  *   3. an `overdue` / `nextDueOverdue` / `isOverdue` property in a dose
  *      surface is never computed from the clock or an instant comparison
- *      in place: it is the predicate, a resolved state compared with
- *      `"overdue"`, or a passthrough of another such flag.
+ *      in place: it is a resolved state compared with `"overdue"`, or a
+ *      passthrough of another such flag.
  * A computation under another name slips them; review is the rest.
  */
 import { join } from "node:path";
@@ -61,7 +60,7 @@ const OVERDUE_PROPERTY =
   /\b(?:overdue|nextDueOverdue|isOverdue)\??\s*:\s*([^,;\n}]+)/g;
 /** A value computed from the clock or an instant comparison. */
 const COMPUTED = /(?<!=)[<>]|getTime\(|Date\.now\(/;
-const FROM_RESOLVER = /isDoseOverdue\(|===\s*["']overdue["']/;
+const FROM_RESOLVER = /===\s*["']overdue["']/;
 
 function sourceFiles(): string[] {
   return walkSourceFiles(SRC, { floor: 3000 }).filter(
@@ -102,17 +101,16 @@ describe("one meaning of overdue for a dose", () => {
     ).toHaveLength(1);
     expect(
       offendingProperties(
-        '{ overdue: dose.state === "overdue", isOverdue: isDoseOverdue(i, now), nextDueOverdue: next?.overdue ?? false }',
+        '{ overdue: dose.state === "overdue", nextDueOverdue: next?.overdue ?? false }',
       ),
     ).toEqual([]);
   });
 
-  it("the resolver holds the ladder and the predicate", () => {
+  it("the resolver holds the ladder", () => {
     const home = stripComments(
       readSource(`src/${HOME}`, "export function openDoseStateAt"),
     );
     expect(home).toMatch(/export function openDoseStateAt\s*\(/);
-    expect(home).toMatch(/export function isDoseOverdue\s*\(/);
     expect(RETURNS_OVERDUE.test(home)).toBe(true);
   });
 
