@@ -113,7 +113,12 @@ export const TimeField = React.forwardRef<HTMLInputElement, TimeFieldProps>(
     const hhmm = value ?? internal;
 
     // What the user is typing, shown in place of the formatted value.
-    const draft = useUnreadableDraft(value, t("common.enterValidTime"));
+    const textRef = React.useRef<HTMLInputElement>(null);
+    const draft = useUnreadableDraft(
+      textRef,
+      value,
+      t("common.enterValidTime"),
+    );
     const [open, setOpen] = React.useState(false);
 
     const display = formatHhmm(hhmm, timeFormat, locale);
@@ -159,7 +164,7 @@ export const TimeField = React.forwardRef<HTMLInputElement, TimeFieldProps>(
           />
           {/* Editable display overlay. */}
           <input
-            ref={draft.inputRef}
+            ref={textRef}
             type="text"
             inputMode="numeric"
             autoComplete="off"

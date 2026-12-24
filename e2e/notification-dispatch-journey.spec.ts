@@ -40,7 +40,7 @@
  */
 import type { Page } from "@playwright/test";
 
-import { E2E_NOTIFY, NOTIFY_STORAGE_STATE_PATH } from "./setup/global-setup";
+import { NOTIFY_STORAGE_STATE_PATH } from "./setup/global-setup";
 import { NOTIFICATION_BASE_URL } from "./setup/notification-server";
 import { resetNotificationFixture } from "./setup/notification-fixture";
 import { startSmtpStub, type SmtpStub } from "./setup/smtp-stub";

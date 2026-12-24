@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState, type RefObject } from "react";
 
 /** Where a save acts on the field: its sheet or dialog, its form, its card. */
 const AROUND = '[role="dialog"], form, [data-slot="card"]';
@@ -19,8 +19,11 @@ const ACTIONS =
  * covers the forms as much as the sheets that save on a click, so no form has
  * to know. A new `value` from outside takes the draft's place.
  */
-export function useUnreadableDraft(value: string | undefined, message: string) {
-  const inputRef = useRef<HTMLInputElement>(null);
+export function useUnreadableDraft(
+  inputRef: RefObject<HTMLInputElement | null>,
+  value: string | undefined,
+  message: string,
+) {
   const [typed, setTyped] = useState<string | null>(null);
   const [unreadable, setUnreadable] = useState(false);
   const [seenValue, setSeenValue] = useState(value);
@@ -51,10 +54,9 @@ export function useUnreadableDraft(value: string | undefined, message: string) {
       input.setCustomValidity("");
       document.removeEventListener("click", holdSave, true);
     };
-  }, [unreadable, message]);
+  }, [inputRef, unreadable, message]);
 
   return {
-    inputRef,
     /** What stands in the field instead of the formatted value, if anything. */
     typed,
     unreadable,

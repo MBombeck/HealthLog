@@ -154,7 +154,12 @@ export const DateField = React.forwardRef<HTMLInputElement, DateFieldProps>(
     const iso = value ?? internal;
 
     // What the user is typing, shown in place of the formatted value.
-    const draft = useUnreadableDraft(value, t("labs.editTimestampError"));
+    const textRef = React.useRef<HTMLInputElement>(null);
+    const draft = useUnreadableDraft(
+      textRef,
+      value,
+      t("labs.editTimestampError"),
+    );
 
     // Calendar popover open state — selecting a day commits + closes.
     const [open, setOpen] = React.useState(false);
@@ -218,7 +223,7 @@ export const DateField = React.forwardRef<HTMLInputElement, DateFieldProps>(
           />
           {/* Editable display overlay. */}
           <input
-            ref={draft.inputRef}
+            ref={textRef}
             type="text"
             inputMode="numeric"
             autoComplete="off"
