@@ -79,7 +79,8 @@ export interface SystemStatus {
   version: string;
   nodeVersion: string;
   gitCommit: string;
-  buildTime: string;
+  /** Null for a build without a stamp (local development). */
+  buildTime: string | null;
   startTime: string;
   database: string;
   /**

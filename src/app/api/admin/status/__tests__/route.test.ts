@@ -12,6 +12,11 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
+vi.mock("@/lib/crypto", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/crypto")>()),
+  decrypt: (value: string) => value,
+}));
+
 vi.mock("@/lib/telegram-webhook-state", () => ({
   sendOnlyTelegramReasons: vi.fn(),
 }));
@@ -139,6 +144,48 @@ describe("GET /api/admin/status (integration health summary)", () => {
     });
   });
 
+  it("counts live sessions and tokens and names the running build", async () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_VERSION", "9.9.9");
+    vi.stubEnv("NEXT_PUBLIC_APP_BUILD_SHA", "abc1234");
+    try {
+      const { data } = (await (await GET()).json()) as {
+        data: { version: string; gitCommit: string; buildTime: unknown };
+      };
+      expect(data).toMatchObject({
+        version: "9.9.9",
+        gitCommit: "abc1234",
+        buildTime: null,
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    // Expired rows wait 30 days for the cleanup and are not active.
+    const later = { gt: expect.any(Date) };
+    expect(prisma.session.count).toHaveBeenCalledWith({
+      where: { expiresAt: later },
+    });
+    expect(prisma.apiToken.count).toHaveBeenCalledWith({
+      where: {
+        revoked: false,
+        OR: [{ expiresAt: null }, { expiresAt: later }],
+      },
+    });
+  });
+
+  it("reports Web Push as set up with keys from the environment", async () => {
+    vi.stubEnv("VAPID_PUBLIC_KEY", "pub");
+    vi.stubEnv("VAPID_PRIVATE_KEY", "priv");
+    vi.stubEnv("VAPID_SUBJECT", "mailto:push@example.com");
+    try {
+      const body = (await (await GET()).json()) as {
+        data: { integrations: { webPush: unknown } };
+      };
+      expect(body.data.integrations.webPush).toEqual({ configured: true });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("counts the send-only Telegram channels and names the most frequent reason", async () => {
     vi.mocked(sendOnlyTelegramReasons).mockResolvedValue([
       { reason: "telegram.webhook.tls", count: 2 },
@@ -227,7 +274,7 @@ describe("GET /api/admin/status (integration health summary)", () => {
 
     // Regression: only NON-revoked tokens are counted as "active".
     const tokenCallArgs = vi.mocked(prisma.apiToken.count).mock.calls[0]?.[0];
-    expect(tokenCallArgs).toEqual({ where: { revoked: false } });
+    expect(tokenCallArgs?.where).toMatchObject({ revoked: false });
   });
 
   it("flags a heap limit too small for a long-used account", async () => {

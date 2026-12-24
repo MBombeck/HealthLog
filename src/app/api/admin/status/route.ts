@@ -1,4 +1,3 @@
-import { envOr } from "@/lib/env";
 import { prisma } from "@/lib/db";
 import { apiHandler, requireAdmin } from "@/lib/api-handler";
 import { apiSuccess } from "@/lib/api-response";
@@ -8,9 +7,10 @@ import {
   JOB_FAILURE_WINDOW_HOURS,
   readFailingQueues,
 } from "@/lib/jobs/job-failures";
+import { getVapidConfig } from "@/lib/notifications/vapid-config";
 import { readGoneHolds } from "@/lib/notifications/gone-registrations";
 import { sendOnlyTelegramReasons } from "@/lib/telegram-webhook-state";
-import { readFileSync } from "node:fs";
+import { appVersion } from "@/lib/app-version";
 import {
   containerMemoryLimitMb,
   heapLimitMb,
@@ -24,28 +24,14 @@ import {
   resolveGeoProviderHost,
 } from "@/lib/geo";
 
-// Build timestamp (set at build time via next.config)
-const BUILD_TIME = process.env.BUILD_TIMESTAMP || new Date().toISOString();
 const START_TIME = new Date().toISOString();
-
-// Try to read git commit info
-let gitCommit = envOr("GIT_COMMIT", "unknown");
-try {
-  const head = readFileSync(".git/HEAD", "utf-8").trim();
-  if (head.startsWith("ref:")) {
-    const ref = head.replace("ref: ", "");
-    gitCommit = readFileSync(`.git/${ref}`, "utf-8").trim().slice(0, 8);
-  } else {
-    gitCommit = head.slice(0, 8);
-  }
-} catch {
-  // In Docker or production, .git may not exist
-}
 
 export const GET = apiHandler(async () => {
   await requireAdmin();
   annotate({ action: { name: "admin.status" } });
 
+  // The daily cleanup keeps an expired row for 30 days; it is not active.
+  const now = new Date();
   const [
     userCount,
     measurementCount,
@@ -62,8 +48,13 @@ export const GET = apiHandler(async () => {
     prisma.measurement.count({ where: { deletedAt: null } }),
     prisma.medication.count(),
     prisma.medicationIntakeEvent.count(),
-    prisma.apiToken.count({ where: { revoked: false } }),
-    prisma.session.count(),
+    prisma.apiToken.count({
+      where: {
+        revoked: false,
+        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+      },
+    }),
+    prisma.session.count({ where: { expiresAt: { gt: now } } }),
     prisma.appSettings.findUnique({ where: { id: "singleton" } }),
     // Switched-on Telegram channels Telegram cannot reach back
     // (`telegram-webhook-state.ts`): they send, but no button or reply returns.
@@ -74,11 +65,7 @@ export const GET = apiHandler(async () => {
     appSettings?.umamiScriptUrl && appSettings?.umamiWebsiteId,
   );
   const glitchtipConfigured = Boolean(appSettings?.glitchtipDsn);
-  const webPushConfigured = Boolean(
-    appSettings?.webPushVapidPublicKey &&
-    appSettings?.webPushVapidPrivateKeyEncrypted &&
-    appSettings?.webPushVapidSubject,
-  );
+  const webPushConfigured = (await getVapidConfig()) !== null;
   const workerStatus = getWorkerStatus();
   // `worker.errors` is one unnamed counter, which is how a queue that failed on
   // every run for months could sit behind a number nobody could act on. The
@@ -108,11 +95,12 @@ export const GET = apiHandler(async () => {
   // And the container's own limit against the supported floor.
   const containerLimit = containerMemoryLimitMb();
 
+  const { version, buildSha, builtAt } = appVersion();
   return apiSuccess({
-    version: process.env.npm_package_version || "0.1.0",
+    version,
     nodeVersion: process.version,
-    gitCommit,
-    buildTime: BUILD_TIME,
+    gitCommit: buildSha ?? "unknown",
+    buildTime: builtAt,
     startTime: START_TIME,
     database: "connected",
     memory: {
