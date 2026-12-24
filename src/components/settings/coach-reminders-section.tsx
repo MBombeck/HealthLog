@@ -76,7 +76,6 @@ export function CoachRemindersSection({
 
   const row = (r: CoachReminderDTO) => {
     const busy = pendingId === r.id;
-    const isProposed = r.status === "proposed";
     return (
       <li
         key={r.id}

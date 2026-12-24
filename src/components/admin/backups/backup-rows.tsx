@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ListRow } from "@/components/ui/list-row";
 import { formatBytes } from "@/lib/format/bytes";
 import { useInstant } from "@/hooks/use-instant";
-import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { useTranslations } from "@/lib/i18n/context";
 import type { BackupRow } from "@/types/backups";
 
 import { RestoreRowDialog } from "./restore-dialog";
