@@ -1,8 +1,8 @@
 /**
  * The rules the whole backup file carries beyond its slices: what an absent
  * section restores as, the manifest's shape, the relation links' key names,
- * the lab-unit rule across markers and readings, the stable-id rule of a v2
- * file, and the string form `parseBackupPayload` accepts.
+ * the markers without a unit, the stable-id rule of a v2 file, and the string
+ * form `parseBackupPayload` accepts.
  */
 import { describe, expect, it } from "vitest";
 
@@ -127,80 +127,27 @@ describe("the relation links", () => {
   });
 });
 
-describe("a lab marker's unit against its readings", () => {
+describe("a lab marker without a unit", () => {
   const marker = { id: "bm-1", name: "Urine glucose", unit: "" };
   const reading = {
     analyte: "Urine glucose",
-    value: 5,
     valueText: null,
-    unit: "mg/dL",
     takenAt: AT,
     source: "MANUAL",
+    biomarkerId: "bm-1",
+    biomarkerName: "Urine glucose",
   };
-  const refusal: [string, string] = [
-    "biomarkers.0.unit",
-    'Biomarker "Urine glucose" has numeric readings and needs its unit',
-  ];
 
-  it("refuses a unitless marker a numeric reading is filed under by id", () => {
+  it.each([
+    ["a text", { value: null, valueText: "negative", unit: "" }],
+    ["a number without a unit", { value: 5, unit: "" }],
+    ["a number that kept another unit", { value: 5, unit: "mg/dL" }],
+  ])("restores with %s filed under it", (_, shape) => {
     expect(
       issues({
         ...MINIMAL,
         biomarkers: [marker],
-        labResults: [{ ...reading, biomarkerId: "bm-1", biomarkerName: null }],
-      }),
-    ).toEqual([refusal]);
-  });
-
-  it("refuses a unitless marker a numeric reading is filed under by name", () => {
-    expect(
-      issues({
-        ...MINIMAL,
-        biomarkers: [marker],
-        labResults: [
-          { ...reading, biomarkerId: null, biomarkerName: "Urine glucose" },
-        ],
-      }),
-    ).toEqual([refusal]);
-  });
-
-  it("takes a unitless marker whose readings are all qualitative", () => {
-    expect(
-      issues({
-        ...MINIMAL,
-        biomarkers: [marker],
-        labResults: [
-          {
-            ...reading,
-            value: null,
-            valueText: "negative",
-            unit: "",
-            biomarkerId: "bm-1",
-            biomarkerName: "Urine glucose",
-          },
-        ],
-      }),
-    ).toEqual([]);
-  });
-
-  it("takes a unitless marker when the numeric reading belongs to another", () => {
-    expect(
-      issues({
-        ...MINIMAL,
-        biomarkers: [marker, { id: "bm-2", name: "Glucose", unit: "mg/dL" }],
-        labResults: [
-          { ...reading, biomarkerId: "bm-2", biomarkerName: "Glucose" },
-        ],
-      }),
-    ).toEqual([]);
-  });
-
-  it("takes a numeric reading under a marker that has its unit", () => {
-    expect(
-      issues({
-        ...MINIMAL,
-        biomarkers: [{ ...marker, unit: "mg/dL" }],
-        labResults: [{ ...reading, biomarkerId: "bm-1" }],
+        labResults: [{ ...reading, ...shape }],
       }),
     ).toEqual([]);
   });

@@ -41,7 +41,10 @@ import { prisma } from "@/lib/db";
 import { liveTypeDescent } from "@/lib/measurements/live-type-descent";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { isSourceRankedType } from "@/lib/analytics/source-rank-sql";
-import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
+import {
+  keepOneExternalWriterPerHour,
+  metricKeyForType,
+} from "@/lib/measurements/cumulative-day-sum";
 import { userDayKey } from "@/lib/tz/resolver";
 import {
   Prisma,
@@ -57,11 +60,14 @@ export interface NewestPerTypeRow {
   measuredAt: Date;
   source: MeasurementSource;
   deviceType: string | null;
-  sleepStage: SleepStage | null;
-  /** A sleep row's externalId (the session it was recorded in); null otherwise. */
-  externalId?: string | null;
-  /** The token an `EXTERNAL` row arrived with; part of a sleep writer. */
+  /** The access token of an `EXTERNAL` row: a summed hour keeps one (#1940). */
   ingestTokenId: string | null;
+  sleepStage: SleepStage | null;
+  /**
+   * The row's externalId: a sleep row's session (`sleep/session-mark.ts`), a
+   * whole-day total's `stats:` id for the one-token pick (#1940).
+   */
+  externalId: string | null;
   glucoseContext: GlucoseContext | null;
   /** The reading's own zone (`reading-zone.ts`), or null for the profile's. */
   timeZone?: string | null;
@@ -119,34 +125,31 @@ export async function readNewestRowsPerType(
       measured_at: Date;
       source: string;
       device_type: string | null;
+      ingest_token_id: string | null;
       sleep_stage: string | null;
       external_id: string | null;
-      ingest_token_id: string | null;
       glucose_context: string | null;
       time_zone: string | null;
       read: number;
     }>
   >`
     SELECT y."type", y."value", y."measured_at", y."source", y."device_type",
-           y."sleep_stage", y."external_id", y."ingest_token_id",
-           y."glucose_context", y."time_zone", y."read"
+           y."ingest_token_id", y."sleep_stage", y."external_id", y."glucose_context", y."time_zone", y."read"
     FROM (
       SELECT mt."type" AS "type", x."id", x."value", x."measured_at",
-             x."source"::text AS "source", x."device_type",
+             x."source"::text AS "source", x."device_type", x."ingest_token_id",
              x."sleep_stage"::text AS "sleep_stage",
-             -- A sleep row's externalId names the session a source recorded
-             -- it in (sleep/session-mark.ts); other rows do not need it.
-             CASE WHEN x."sleep_stage" IS NOT NULL THEN x."external_id" END
-               AS "external_id",
-             x."ingest_token_id",
+             -- A sleep row's session (sleep/session-mark.ts), a day total's
+             -- stats: id for the one-token pick (#1940).
+             x."external_id",
              x."glucose_context"::text AS "glucose_context",
              x."time_zone"
              ${shareColumns}
       FROM unnest(${distinct}::text[]) AS mt("type")
       CROSS JOIN LATERAL (
         SELECT m."id", m."value", m."measured_at", m."source",
-               m."device_type", m."sleep_stage", m."external_id",
-               m."ingest_token_id", m."glucose_context",
+               m."device_type", m."ingest_token_id", m."sleep_stage", m."external_id",
+               m."glucose_context",
                m."time_zone"
         FROM measurements m
         ${liveTypeDescent(userId, Prisma.sql`mt."type"::measurement_type`, "newest", since)}
@@ -168,8 +171,8 @@ export async function readNewestRowsPerType(
       measuredAt: new Date(r.measured_at),
       source: r.source as MeasurementSource,
       deviceType: r.device_type,
-      externalId: r.external_id,
       ingestTokenId: r.ingest_token_id,
+      externalId: r.external_id,
       sleepStage: r.sleep_stage as SleepStage | null,
       glucoseContext: r.glucose_context as GlucoseContext | null,
       timeZone: r.time_zone,
@@ -201,7 +204,8 @@ export interface SourceLadder {
 
 /**
  * `rows` narrowed, for every type with a source ladder, to each local day's
- * ladder-winning source (`pickCanonicalSourceRows`); every other row is kept,
+ * ladder-winning source (`pickCanonicalSourceRows`). A type without a ladder
+ * keeps every source, a summed one only one `EXTERNAL` token an hour (#1940),
  * and the input order is kept. Two devices reporting the same day are two
  * estimates of one value: without this a mean blends them and the newest row
  * is whichever synced last. Sleep stage rows pass untouched, since the night
@@ -217,6 +221,9 @@ export function narrowToSourceLadder<
     measuredAt: Date;
     source: MeasurementSource;
     deviceType?: string | null;
+    /** The writer columns the one-token-an-hour pick reads (#1940). */
+    ingestTokenId: string | null;
+    externalId: string | null;
   },
 >(
   rows: readonly T[],
@@ -238,7 +245,10 @@ export function narrowToSourceLadder<
         ? null
         : metricKeyForType(type as MeasurementType);
     if (!metricKey || !isSourceRankedType(type as MeasurementType)) {
-      for (const row of list) kept.add(row);
+      const typed = list as ReadonlyArray<T & { type: MeasurementType }>;
+      for (const row of keepOneExternalWriterPerHour(typed, dayKey)) {
+        kept.add(row);
+      }
       continue;
     }
     const days = list.map((row) => dayKey(row.measuredAt));

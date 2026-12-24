@@ -146,6 +146,7 @@ export function LabFilterRail({
         <FilterBar
           isFiltered={isFiltered}
           onReset={onResetFilters}
+          total={total}
           count={
             total !== undefined
               ? tCount("labs.filter.markerCount", total, {

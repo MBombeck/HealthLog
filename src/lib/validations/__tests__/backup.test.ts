@@ -212,7 +212,7 @@ describe("backupPayloadSchema — v1.28 backup-completeness domains", () => {
 
   // A qualitative marker is minted with an empty unit and its readings are
   // stored under it; the file the account's own backup wrote must parse.
-  describe("units of qualitative lab markers", () => {
+  describe("lab markers without a unit", () => {
     const base = {
       schemaVersion: "1",
       exportedAt: "2026-05-08T07:00:00.000Z",
@@ -237,39 +237,6 @@ describe("backupPayloadSchema — v1.28 backup-completeness domains", () => {
         labResults: [qualitativeReading],
       });
       expect(r.success).toBe(true);
-    });
-
-    it("still needs the unit on a numeric reading", () => {
-      const r = backupPayloadSchema.safeParse({
-        ...base,
-        labResults: [
-          {
-            ...qualitativeReading,
-            value: 5,
-            valueText: null,
-            biomarkerId: null,
-          },
-        ],
-      });
-      expect(r.success).toBe(false);
-      expect(r.error?.issues.map((i) => i.path.join("."))).toEqual([
-        "labResults.0.unit",
-      ]);
-    });
-
-    it("refuses an empty unit on a marker a numeric reading is filed under", () => {
-      const r = backupPayloadSchema.safeParse({
-        ...base,
-        biomarkers: [qualitativeMarker],
-        labResults: [
-          qualitativeReading,
-          { ...qualitativeReading, value: 5, valueText: null, unit: "mg/dL" },
-        ],
-      });
-      expect(r.success).toBe(false);
-      expect(r.error?.issues.map((i) => i.path.join("."))).toEqual([
-        "biomarkers.0.unit",
-      ]);
     });
   });
 

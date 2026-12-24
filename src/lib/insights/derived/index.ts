@@ -29,7 +29,7 @@ export {
 export type { DerivedMetricId } from "./registry";
 
 // ── server-only compute engines (do NOT value-import from a client component) ──
-export { loadBaselineProfile } from "./baseline";
+export { loadBaselineProfile, type BaselineProfileUser } from "./baseline";
 export type { BaselineProfile } from "./baseline";
 
 export { computeDerivedMetric } from "./dispatch";

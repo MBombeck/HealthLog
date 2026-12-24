@@ -82,7 +82,7 @@ import {
   GOOGLE_HEALTH_SYNC_QUEUE,
   STRAVA_SYNC_QUEUE,
 } from "../integration-poll-queues";
-import { LAB_BIOMARKER_BACKFILL_QUEUE } from "../lab-biomarker-backfill";
+import { LAB_BIOMARKER_BACKFILL_QUEUE } from "../lab-biomarker-backfill-queue";
 import { OURA_BACKFILL_QUEUE } from "../oura-backfill-queue";
 import { GARMIN_BACKFILL_QUEUE } from "../garmin-backfill-queue";
 import {

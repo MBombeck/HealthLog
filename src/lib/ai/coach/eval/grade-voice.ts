@@ -17,6 +17,7 @@
  *
  * Pure.
  */
+import { stripCoachBlocks } from "@/lib/ai/coach/sentinel-block";
 import {
   COACH_ANSWER_WORDS,
   COACH_FILLER_PHRASES,
@@ -46,9 +47,6 @@ export interface VoiceGrade {
 
 const EMOJI = /\p{Extended_Pictographic}/u;
 
-/** Evidence and sentinel blocks are not prose. */
-const SENTINEL_BLOCK = /---[A-Z-]+---[\s\S]*?---END---/g;
-
 /** Openings that never answer: praise, restating, preamble. */
 const WARM_UP_OPENING: readonly RegExp[] = [
   /^(?:great|good|excellent|interesting|nice)\s+question\b/i,
@@ -72,7 +70,8 @@ const NEXT_STEP: readonly RegExp[] = [
 const ASSUMPTION_LINE = /^(?:assumed|angenommen)\s*:/i;
 
 function prose(answer: string): string {
-  return answer.replace(SENTINEL_BLOCK, "").trim();
+  // Evidence and card blocks are not prose.
+  return stripCoachBlocks(answer).trim();
 }
 
 function sentences(text: string): string[] {

@@ -74,6 +74,7 @@ function buildMockPrisma() {
       ]),
     },
     biomarkerAlias: { findMany: vi.fn().mockResolvedValue([]) },
+    biomarkerUnit: { findMany: vi.fn().mockResolvedValue([]) },
     biomarkerMerge: { findMany: vi.fn().mockResolvedValue([]) },
     labResultImportKey: { findMany: vi.fn().mockResolvedValue([]) },
     fhirImportedResource: { findMany: vi.fn().mockResolvedValue([]) },
@@ -173,6 +174,16 @@ function buildMockPrisma() {
           pauseDurationSec: 0,
           source: "APPLE_HEALTH",
           externalId: "hk-1",
+        },
+      ]),
+    },
+    workoutTombstone: {
+      findMany: vi.fn().mockResolvedValue([
+        {
+          source: "GARMIN",
+          externalId: "garmin-9",
+          sessionKey: null,
+          createdAt: new Date("2026-04-02T09:00:00.000Z"),
         },
       ]),
     },
@@ -483,6 +494,7 @@ describe("buildRecordsBackupSection", () => {
       allergies: 1,
       familyHistory: 1,
       workouts: 1,
+      workoutTombstones: 1,
       documents: 1,
     });
   });

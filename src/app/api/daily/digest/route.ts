@@ -20,6 +20,8 @@
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { apiSuccess } from "@/lib/api-response";
 import { loadDailyDigest } from "@/lib/daily/load-digest";
+import { offersSleepAsk } from "@/lib/daily/sleep-rating-ask";
+import { HERO_ITEM_KINDS_HEADER } from "@/lib/dashboard/widgets/held-kinds";
 import { resolveOrigin } from "@/lib/http/origin";
 import { nativeRequestLocale } from "@/lib/i18n/server-locale";
 
@@ -46,10 +48,18 @@ export const GET = apiHandler(async (request: Request) => {
   // The Wallet offer only on the reader's own record: a pass is made by the
   // card's owner, at the origin this request reached.
   const walletOrigin = grantId === null ? resolveOrigin(request) : null;
+  // The sleep question only on the reader's own record, and to an app only
+  // when it names the category: an older build has no picker for it.
+  const sleepAsk = offersSleepAsk({
+    authMethod,
+    grantId,
+    declared: request.headers.get(HERO_ITEM_KINDS_HEADER),
+  });
   const digest = await loadDailyDigest(user, new Date(), {
     ...(locale ? { locale } : {}),
     adminAsks,
     walletOrigin,
+    sleepAsk,
   });
 
   return apiSuccess(digest);

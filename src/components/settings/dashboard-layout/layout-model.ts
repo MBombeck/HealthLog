@@ -1,6 +1,7 @@
 import type {
   DashboardLayout,
   DashboardWidgetId,
+  HeroRingId,
 } from "@/lib/dashboard-layout";
 import { HERO_ITEM_KINDS, type HeroItemKind } from "@/lib/daily/priority-item";
 
@@ -125,6 +126,16 @@ export const WIDGET_LABEL_KEYS: Record<DashboardWidgetId, string> = {
   energyIntake: "nutrients.names.energy",
 };
 
+/** Each ring's name in the ring picker: the name its page carries. */
+export const HERO_RING_LABEL_KEYS: Record<HeroRingId, string> = {
+  HEALTH_SCORE: "insights.healthScore.label",
+  SLEEP_SCORE: "insights.derived.composite.SLEEP_SCORE.title",
+  READINESS: "insights.derived.composite.READINESS.title",
+  RECOVERY_SCORE: "insights.derived.scores.recovery",
+  MED_COMPLIANCE: "dashboard.medications",
+  CYCLE: "nav.cycle",
+};
+
 export const HERO_ITEM_LABEL_KEYS: Record<HeroItemKind, string> = {
   coach_checkin: "dashboard.heroItems.coach_checkin",
   dose_window: "dashboard.heroItems.dose_window",
@@ -136,4 +147,5 @@ export const HERO_ITEM_LABEL_KEYS: Record<HeroItemKind, string> = {
   same_time_baseline: "dashboard.heroItems.same_time_baseline",
   upcoming_visit: "dashboard.heroItems.upcoming_visit",
   feature_offer: "dashboard.heroItems.feature_offer",
+  sleep_rating: "dashboard.heroItems.sleep_rating",
 };

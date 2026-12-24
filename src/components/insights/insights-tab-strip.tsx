@@ -40,10 +40,11 @@ import {
 import {
   hasMetricData,
   type InsightInputs,
-  type InsightMetric,
 } from "@/lib/insights/metric-availability";
+import { SUB_PAGE_TABS } from "@/lib/insights/sub-page-tabs";
 import type { ModuleKey } from "@/lib/modules/registry";
 import { isSurfaceVisible } from "@/lib/modules/surface";
+import { hasRecoveryData } from "@/lib/insights/recovery-empty";
 
 /**
  * v1.4.25 — routed tab strip for `/insights`.
@@ -155,6 +156,8 @@ export interface InsightsTabStripProps {
    * inputs.
    */
   hasEcgRecordings?: boolean;
+  /** A device (WHOOP, Oura, Polar) wrote a recovery score: Device scores shows. */
+  hasDeviceRecovery?: boolean;
 }
 
 /**
@@ -198,207 +201,6 @@ const ECG_TAB_CHILD = {
   href: `${INSIGHTS_OVERVIEW_PATH}/ecg`,
   labelKey: "insights.navEcg",
 } as const;
-
-/**
- * Slug → (label key, gating metric) mapping. Keeping the metric here
- * means the tab strip and the empty-state gates on each sub-page can
- * stay in sync from a single source of truth — adding a sub-page is
- * one row.
- */
-// v1.4.33 — label + gating-metric for every routed sub-page. Pill
-// ORDER is owned by `SUB_PAGE_SLUGS` (which iterates the keys of
-// `SUB_PAGE_METRIC`) so adding a new metric is one row in
-// `sub-page-metric.ts` and the strip picks it up automatically.
-export const SUB_PAGE_TABS: Record<
-  SubPageSlug,
-  { labelKey: string; metric: InsightMetric }
-> = {
-  // ── vitals ──
-  "blood-pressure": {
-    labelKey: "insights.navBloodPressure",
-    metric: "BLOOD_PRESSURE_SYS",
-  },
-  pulse: { labelKey: "insights.navPulse", metric: "PULSE" },
-  oxygen: {
-    labelKey: "insights.navOxygenSaturation",
-    metric: "OXYGEN_SATURATION",
-  },
-  "body-temperature": {
-    labelKey: "insights.navBodyTemperature",
-    metric: "BODY_TEMPERATURE",
-  },
-  "respiratory-rate": {
-    labelKey: "insights.navRespiratoryRate",
-    metric: "RESPIRATORY_RATE",
-  },
-  // v1.25 — pain (0–10 NRS).
-  pain: { labelKey: "insights.navPainNrs", metric: "PAIN_NRS" },
-  // ── body composition ──
-  weight: { labelKey: "insights.navWeight", metric: "WEIGHT" },
-  bmi: { labelKey: "insights.navBmi", metric: "BMI" },
-  "body-fat": { labelKey: "insights.navBodyFat", metric: "BODY_FAT" },
-  "body-water": {
-    labelKey: "insights.navTotalBodyWater",
-    metric: "TOTAL_BODY_WATER",
-  },
-  "bone-mass": { labelKey: "insights.navBoneMass", metric: "BONE_MASS" },
-  "fat-free-mass": {
-    labelKey: "insights.navFatFreeMass",
-    metric: "FAT_FREE_MASS",
-  },
-  "fat-mass": { labelKey: "insights.navFatMass", metric: "FAT_MASS" },
-  "muscle-mass": { labelKey: "insights.navMuscleMass", metric: "MUSCLE_MASS" },
-  "visceral-fat": {
-    labelKey: "insights.navVisceralFat",
-    metric: "VISCERAL_FAT",
-  },
-  "lean-body-mass": {
-    labelKey: "insights.navLeanBodyMass",
-    metric: "LEAN_BODY_MASS",
-  },
-  // v1.25 — waist circumference + waist-to-height ratio.
-  waist: {
-    labelKey: "insights.navWaistCircumference",
-    metric: "WAIST_CIRCUMFERENCE",
-  },
-  "waist-to-height": {
-    labelKey: "insights.navWaistToHeight",
-    metric: "WAIST_TO_HEIGHT",
-  },
-  // ── activity ──
-  steps: {
-    labelKey: "insights.navSteps",
-    metric: "ACTIVITY_STEPS",
-  },
-  "active-energy": {
-    labelKey: "insights.navActiveEnergy",
-    metric: "ACTIVE_ENERGY_BURNED",
-  },
-  // v1.4.32 — workouts pill. Gate is event-driven; the
-  // availability helper reads `inputs.hasWorkouts` rather than a
-  // `summaries[…].count`.
-  workouts: { labelKey: "insights.navWorkouts", metric: "WORKOUTS" },
-  "flights-climbed": {
-    labelKey: "insights.navFlightsClimbed",
-    metric: "FLIGHTS_CLIMBED",
-  },
-  "walking-distance": {
-    labelKey: "insights.navWalkingRunningDistance",
-    metric: "WALKING_RUNNING_DISTANCE",
-  },
-  "walking-steadiness": {
-    labelKey: "insights.navWalkingSteadiness",
-    metric: "WALKING_STEADINESS",
-  },
-  "walking-heart-rate": {
-    labelKey: "insights.navWalkingHeartRateAverage",
-    metric: "WALKING_HEART_RATE_AVERAGE",
-  },
-  "walking-asymmetry": {
-    labelKey: "insights.navWalkingAsymmetry",
-    metric: "WALKING_ASYMMETRY",
-  },
-  "double-support-time": {
-    labelKey: "insights.navWalkingDoubleSupport",
-    metric: "WALKING_DOUBLE_SUPPORT",
-  },
-  "step-length": {
-    labelKey: "insights.navWalkingStepLength",
-    metric: "WALKING_STEP_LENGTH",
-  },
-  "walking-speed": {
-    labelKey: "insights.navWalkingSpeed",
-    metric: "WALKING_SPEED",
-  },
-  // v1.10.0 — cardio fitness (VO2 max) + Apple-Health Mobility additions.
-  "cardio-fitness": {
-    labelKey: "insights.navCardioFitness",
-    metric: "VO2_MAX",
-  },
-  falls: { labelKey: "insights.navFalls", metric: "FALL_COUNT" },
-  "six-minute-walk": {
-    labelKey: "insights.navSixMinuteWalk",
-    metric: "SIX_MINUTE_WALK_DISTANCE",
-  },
-  "stair-ascent-speed": {
-    labelKey: "insights.navStairAscentSpeed",
-    metric: "STAIR_ASCENT_SPEED",
-  },
-  "stair-descent-speed": {
-    labelKey: "insights.navStairDescentSpeed",
-    metric: "STAIR_DESCENT_SPEED",
-  },
-  // v1.25 — grip strength.
-  "grip-strength": {
-    labelKey: "insights.navGripStrength",
-    metric: "GRIP_STRENGTH",
-  },
-  // ── sleep ──
-  sleep: { labelKey: "insights.navSleep", metric: "SLEEP_DURATION" },
-  // v1.10.0 — sleep breathing-disturbance index.
-  "breathing-disturbances": {
-    labelKey: "insights.navBreathingDisturbances",
-    metric: "BREATHING_DISTURBANCES",
-  },
-  // ── cardiovascular ──
-  "resting-pulse": {
-    labelKey: "insights.navRestingHr",
-    metric: "RESTING_HEART_RATE",
-  },
-  hrv: { labelKey: "insights.navHrv", metric: "HEART_RATE_VARIABILITY" },
-  "pulse-wave-velocity": {
-    labelKey: "insights.navPulseWaveVelocity",
-    metric: "PULSE_WAVE_VELOCITY",
-  },
-  "vascular-age": {
-    labelKey: "insights.navVascularAge",
-    metric: "VASCULAR_AGE",
-  },
-  // v1.10.0 — cardio recovery (post-exercise HR drop).
-  "cardio-recovery": {
-    labelKey: "insights.navCardioRecovery",
-    metric: "CARDIO_RECOVERY",
-  },
-  // ── hearing ──
-  "environmental-audio": {
-    labelKey: "insights.navAudioExposureEnv",
-    metric: "AUDIO_EXPOSURE_ENV",
-  },
-  "headphone-audio": {
-    labelKey: "insights.navAudioExposureHeadphone",
-    metric: "AUDIO_EXPOSURE_HEADPHONE",
-  },
-  "audio-events": {
-    labelKey: "insights.navAudioExposureEvent",
-    metric: "AUDIO_EXPOSURE_EVENT",
-  },
-  // ── environment ──
-  daylight: {
-    labelKey: "insights.navTimeInDaylight",
-    metric: "TIME_IN_DAYLIGHT",
-  },
-  // ── metabolic ──
-  "blood-glucose": {
-    labelKey: "insights.navBloodGlucose",
-    metric: "BLOOD_GLUCOSE",
-  },
-  ketones: { labelKey: "insights.navBloodKetones", metric: "BLOOD_KETONES" },
-  "skin-temperature": {
-    labelKey: "insights.navSkinTemperature",
-    metric: "SKIN_TEMPERATURE",
-  },
-  // v1.10.0 — overnight wrist temperature.
-  "wrist-temperature": {
-    labelKey: "insights.navWristTemperature",
-    metric: "WRIST_TEMPERATURE",
-  },
-  // ── mood ──
-  mood: { labelKey: "insights.navMood", metric: "MOOD" },
-  // ── events ──
-  medications: { labelKey: "insights.navMedication", metric: "MEDICATION" },
-  // v1.29 — nutrient intake (hydration + micronutrients).
-  nutrients: { labelKey: "insights.navNutrients", metric: "NUTRIENTS" },
-};
 
 /**
  * v1.18.0 — a partial `ModuleKey → enabled` map (the `modules` field
@@ -472,6 +274,7 @@ function buildTabs(
   tileOrder: ReadonlyMap<string, number> | undefined,
   modules: InsightsModuleMap | undefined,
   hasEcgRecordings: boolean | undefined,
+  hasDeviceRecovery: boolean | undefined,
 ): TabEntry[] {
   // v1.4.36 — strict gating contract: a sub-page only surfaces a
   // pill when the availability inputs CONFIRM the metric has at
@@ -530,13 +333,12 @@ function buildTabs(
     },
   ];
 
-  // v1.18.0 — Recovery is an Insights pill, no longer a left-nav home. It
-  // is a composite wearable surface (WHOOP / Polar / Oura recovery, strain,
-  // ANS charge, cardio load), not a single MeasurementType, so it has no
-  // `summaries[METRIC].count` to gate on — the page data-gates every block
-  // and falls back to a calm empty note. The pill is otherwise present like
-  // Overview, but it is hidden when the `recovery` module is disabled.
-  if (isSurfaceVisible("insights-page:recovery", modules)) {
+  // Recovery draws several device types; its pill shows once one has a reading.
+  if (
+    isSurfaceVisible("insights-page:recovery", modules) &&
+    (hasDeviceRecovery === true ||
+      hasRecoveryData(availability?.summaries ?? {}))
+  ) {
     entries.push({
       kind: "link",
       href: `${INSIGHTS_OVERVIEW_PATH}/recovery`,
@@ -673,21 +475,13 @@ function InsightsTabStripImpl({
   tileOrder,
   modules,
   hasEcgRecordings,
+  hasDeviceRecovery,
 }: InsightsTabStripProps) {
   const { t } = useTranslations();
   const pathname = usePathname();
   const mounted = useMounted();
-  // v1.4.31 — memoise the pill list so the strip's main render
-  // path doesn't rebuild the array on every parent re-render. The
-  // strip is wrapped in `React.memo` (see export below); the memo
-  // here keeps the inner `<Link>` references stable so React's
-  // reconciliation short-circuits when neither pathname nor
-  // availability changed.
-  //
-  // v1.15.14 — the saved-layout visibility set + order map join the
-  // deps so the strip re-derives when the user toggles a sub-page in
-  // "Anpassen". The shell memoises both props so an unchanged layout
-  // doesn't churn the array.
+  // Memoised so an unchanged set of inputs keeps the `<Link>` references
+  // stable inside the `React.memo` export; the shell memoises its props.
   const tabs = useMemo(
     () =>
       buildTabs(
@@ -696,30 +490,22 @@ function InsightsTabStripImpl({
         tileOrder,
         modules,
         hasEcgRecordings,
+        hasDeviceRecovery,
       ),
-    [availability, visibleTileIds, tileOrder, modules, hasEcgRecordings],
+    [
+      availability,
+      visibleTileIds,
+      tileOrder,
+      modules,
+      hasEcgRecordings,
+      hasDeviceRecovery,
+    ],
   );
 
-  // Fire a toast on the falling edge of `regenerating`. Same rising-edge ref
-  // guard as the W3 implementation so the toast fires exactly once per
-  // regenerate cycle. v1.15.18 — the toast is HONEST: only a `"fresh"`
-  // outcome reads "refreshed". v1.15.20 — the honesty extends to the
-  // non-fresh outcomes: `"rate-limited"` (429) says the quota is exhausted,
-  // `"empty"` (transient 503) says nothing fresh arrived, `"timeout"` keeps
-  // its "still working, try again" hint, and `"no-provider"` stays silent
-  // (the surface already shows the connect-AI empty state). Previously
-  // `"empty"` lumped 429 + 503 together AND toasted success — a rate-limited
-  // regenerate claimed "refreshed" while serving the old text. The latest
-  // outcome is read through a ref-free dep so the effect fires only on the
-  // spinner edge.
-  //
-  // Refs #786 — the edge watches the COMBINED busy state (`regenerating ||
-  // regenerateSettling`): a timed-out regenerate flows straight into
-  // settling, so the spinner never falls at the client abort and NO error toast fires
-  // while the server may still deliver. The edge fires once settling
-  // resolves, with the proven outcome — `"fresh"` (success) or
-  // `"settle-failed"` (its own honest error copy). The mapping is the pure
-  // `regenerateToastKind` seam above.
+  // Fire one toast on the falling edge of the COMBINED busy state
+  // (`regenerating || regenerateSettling`, #786): a timed-out regenerate
+  // flows straight into settling, so no error toast fires while the server
+  // may still deliver. The outcome maps through `regenerateToastKind`.
   const busy = regenerating || regenerateSettling;
   const lastBusyRef = useRef<boolean>(busy);
   useEffect(() => {

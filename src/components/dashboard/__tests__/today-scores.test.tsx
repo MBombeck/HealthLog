@@ -35,8 +35,8 @@ const MORNING = {
       href: "/insights/scores/sleep",
     },
     readiness: {
-      ring: { score: null, band: null, fresh: false, asOfDay: "2026-11-24" },
-      line: "Last 81 on Nov 24",
+      ring: { score: 64, band: "yellow", fresh: true, asOfDay: "2026-11-26" },
+      line: "Resting heart rate 40",
       href: "/insights/scores/readiness",
     },
   },
@@ -48,10 +48,44 @@ describe("scoreTiles", () => {
     expect(tiles.map((x) => [x.id, x.score, x.line])).toEqual([
       ["health", 82, "\u22124 vs baseline"],
       ["sleep", 76, "7h 20m"],
-      ["readiness", null, "Last 81 on Nov 24"],
+      ["readiness", 64, "Resting heart rate 40"],
     ]);
-    // A past readiness keeps the bare track, not the "no data" dash.
-    expect(tiles[2].stale).toBe(true);
+  });
+
+  it("shows only the scores that have a value: none, some or all", () => {
+    // No data: no tile, not even the Health score's provisional face.
+    expect(
+      scoreTiles(
+        { score: null } as unknown as DailyDigest,
+        { scores: { sleep: null, readiness: null } } as unknown as DailyMorning,
+        t,
+        "en",
+      ),
+    ).toEqual([]);
+    // Partial: a sleep tile without a value (a morning cached before the
+    // rule) drops out; the others keep their order.
+    const partial = scoreTiles(
+      DIGEST,
+      {
+        scores: {
+          ...MORNING.scores,
+          sleep: {
+            ring: { score: null, band: null, fresh: false, asOfDay: null },
+            line: null,
+            href: "/insights/scores/sleep",
+          },
+        },
+      } as unknown as DailyMorning,
+      t,
+      "en",
+    );
+    expect(partial.map((x) => x.id)).toEqual(["health", "readiness"]);
+    // Full: all three.
+    expect(scoreTiles(DIGEST, MORNING, t, "en").map((x) => x.id)).toEqual([
+      "health",
+      "sleep",
+      "readiness",
+    ]);
   });
 
   it("names the pillar the green band leaves unsaid before anything else", () => {
@@ -83,14 +117,10 @@ describe("scoreTiles", () => {
     ).toEqual(["health"]);
   });
 
-  it("draws the Health score's provisional face without a score", () => {
-    const [health] = scoreTiles(
-      { score: null } as unknown as DailyDigest,
-      null,
-      t,
-      "en",
-    );
-    expect(health).toMatchObject({ score: null, stale: false, line: null });
+  it("has no Health score tile while the score has no value", () => {
+    expect(
+      scoreTiles({ score: null } as unknown as DailyDigest, null, t, "en"),
+    ).toEqual([]);
   });
 });
 
@@ -107,6 +137,33 @@ describe("<TodayScores>", () => {
     expect(html).toContain('href="/insights/scores/readiness"');
     // Each wide tile spans two of the strip's six columns.
     expect(html.match(/col-span-2/g)).toHaveLength(3);
+  });
+
+  it("spreads two scores evenly when one has no value, and draws nothing for none", () => {
+    const two = renderToStaticMarkup(
+      <I18nProvider initialLocale="en">
+        <TodayScores
+          digest={DIGEST}
+          morning={
+            {
+              scores: { sleep: null, readiness: MORNING.scores.readiness },
+            } as unknown as DailyMorning
+          }
+        />
+      </I18nProvider>,
+    );
+    expect(two.match(/data-slot="today-score-compact"/g)).toHaveLength(2);
+    expect(two).toContain("grid-cols-2");
+    expect(two.match(/col-span-3/g)).toHaveLength(2);
+    const none = renderToStaticMarkup(
+      <I18nProvider initialLocale="en">
+        <TodayScores
+          digest={{ score: null } as unknown as DailyDigest}
+          morning={null}
+        />
+      </I18nProvider>,
+    );
+    expect(none).toBe("");
   });
 
   it("paints only the number and the name on either face: no line, no band word", () => {
@@ -149,7 +206,9 @@ describe("<TodayScores>", () => {
       ]).toContain(words);
     });
     const visible = html.replace(/<[^>]*>/g, " ");
-    expect(visible).not.toMatch(/7h 20m|Last 81|Blood pressure|not from today/);
+    expect(visible).not.toMatch(
+      /7h 20m|Resting heart rate 40|Blood pressure|not from today/,
+    );
     expect(visible).not.toMatch(/\b(good|fair|low|moderate|high)\b/i);
     expect(html).not.toContain('data-slot="score-ring-tile-line"');
   });

@@ -496,9 +496,14 @@ describe("GET /api/workouts — training load (v1.44)", () => {
         .slice(0, 10),
       dayTrimp: 80,
     }));
-    vi.mocked(prisma.strainTrimpCache.findMany).mockResolvedValue(
-      rows as never,
-    );
+    // The training load is one statement (`trainingLoadSql`); answer it with
+    // the stored impulse and nothing else.
+    vi.mocked(prisma.$queryRaw).mockImplementation((async (sql: {
+      strings?: readonly string[];
+    }) =>
+      (sql.strings ?? []).join("").includes("strain_trimp_cache")
+        ? rows.map((r) => ({ kind: "trimp", day: r.day, v: r.dayTrimp }))
+        : []) as never);
     const first = await (await GET(makeRequest())).json();
     expect(first.data.trainingLoad).toMatchObject({
       status: "ok",

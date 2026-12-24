@@ -35,12 +35,20 @@ import {
   isNamedSleepStageBody,
   sleepStageEntrySchema,
 } from "@/lib/validations/sleep-stage-entry";
+import { SYNC_EXCLUDED_REASON } from "@/lib/sync-exclusions/filter";
 import { NextRequest } from "next/server";
 import { auditLog } from "@/lib/auth/audit";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 const DUPLICATE_MESSAGE = "A measurement with this data already exists";
 const DUPLICATE_META = { errorCode: "measurement.duplicate_timestamp" };
+// The answer the named sleep-stage arm gives a stage kept out of the sync:
+// final, so a client drops the entry instead of retrying it.
+const EXCLUDED_MESSAGE = "This reading is kept out of the sync";
+const EXCLUDED_META = {
+  errorCode: "measurement.excluded",
+  reason: SYNC_EXCLUDED_REASON,
+};
 
 export const GET = apiHandler(async (request: NextRequest) => {
   const { user } = await requireRecordAuth("read", "measurements");
@@ -213,6 +221,9 @@ async function postMeasurement(request: NextRequest) {
     if ("duplicate" in created) {
       return apiError(DUPLICATE_MESSAGE, 409, DUPLICATE_META);
     }
+    if ("excluded" in created) {
+      return apiError(EXCLUDED_MESSAGE, 410, EXCLUDED_META);
+    }
     return apiSuccess(created.rows.map(answerRow), 201);
   }
 
@@ -249,6 +260,9 @@ async function postMeasurement(request: NextRequest) {
   const created = await createReading(writer, parsed.data);
   if ("duplicate" in created) {
     return apiError(DUPLICATE_MESSAGE, 409, DUPLICATE_META);
+  }
+  if ("excluded" in created) {
+    return apiError(EXCLUDED_MESSAGE, 410, EXCLUDED_META);
   }
   return apiSuccess(answerRow(created.row), 201);
 }

@@ -15,10 +15,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getPrismaClient, truncateAllTables } from "./setup";
-import {
-  readRollupBuckets,
-  recomputeUserRollups,
-} from "@/lib/rollups/measurement-rollups";
+import { recomputeUserRollups } from "@/lib/rollups/measurement-rollups";
+import { readRollupBuckets } from "@/lib/rollups/measurement-rollup-reads";
 import { readLiveBuckets } from "@/lib/measurements/daily-series-read";
 import { readTieredRollupSeries } from "@/lib/rollups/measurement-read-wmy";
 import { readAllTimeExtremes } from "@/lib/insights/feature-blocks";

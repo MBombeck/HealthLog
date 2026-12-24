@@ -12,6 +12,7 @@ import {
 } from "@/lib/dashboard/tile-comparison";
 import { dashboardScorePillarsExample } from "@/lib/openapi/examples";
 import { recoveryEmptySchema } from "../recovery-empty";
+import { hrvMeasureSchema } from "../hrv-measure";
 import { trendSentiment, trendVerdict } from "../trend-verdict";
 import { z } from "zod/v4";
 import { locales } from "@/lib/i18n/config";
@@ -142,7 +143,7 @@ export const scoreObserved = z
     unit: z
       .string()
       .describe(
-        "Unit token: `bpm`, `ms`, `breaths/min`, `score`, `min` (a duration), `%`, `clock` (minutes after local midnight), `sd-min` (a spread in minutes), or a pillar's own unit (`mmHg`, `mmol/L`, `mg/dL`, `steps/day`, `min/night`, `ratio`).",
+        "Unit token: `bpm`, `ms`, `breaths/min`, `score`, `min` (a duration), `%`, `clock` (minutes after local midnight), `sd-min` (a spread in minutes), or a pillar's own unit (`mmHg`, `mmol/L`, `mg/dL`, `steps/day`, `min/week`, `min/night`, `ratio`).",
       ),
     asOf: z
       .string()
@@ -415,8 +416,20 @@ export const readinessValue = z
       .array(
         z.object({
           key: z
-            .enum(["rhr", "hrv", "sleep", "respiratory", "mood"])
-            .describe("Contributor id."),
+            .enum([
+              "rhr",
+              "hrv",
+              "sleep",
+              "respiratory",
+              "mood",
+              "load",
+              "sleepDebt",
+              "temperature",
+              "spo2",
+            ])
+            .describe(
+              "Contributor id. 1.51 adds `load` (the 7-day against the 42-day training load), `sleepDebt` (the five-night balance) and the two dampers `temperature` and `spo2`, which carry weight 0 and only take points off the blend when outside the person's band. A client renders an id it does not know with a plain glyph.",
+            ),
           value: z
             .number()
             .nullable()
@@ -426,13 +439,13 @@ export const readinessValue = z
           weight: z
             .number()
             .describe(
-              "Effective weight after redistributing missing contributors.",
+              "Effective weight after redistributing missing contributors; 0 on a damper.",
             ),
           ...scorePartReadingFields,
         }),
       )
       .describe(
-        "All five contributors, present and dropped. When `fresh` is false none carries a value: the stored day keeps no breakdown.",
+        "Every contributor, present and dropped: the seven weighted parts, then the two dampers. When `fresh` is false none carries a value: the stored day keeps no breakdown.",
       ),
     series: z
       .array(z.number())
@@ -611,6 +624,66 @@ export const healthScoreWeights = z
     id: "HealthScoreWeights",
     description:
       "1.50 (feature `insights.score-origin`) — one entry per counted pillar, in `composition` order, with the weight the scorer gave it. The score is the plain mean of the counted pillars, so every weight is 1 / the number counted; a pillar that did not count has no entry. Optional so a composite cached before 1.50 stays valid; the live scorer always sets it.",
+  });
+
+export const healthScoreActivityParts = z
+  .object({
+    decidedBy: z
+      .enum(["steps", "exercise"])
+      .describe(
+        "The part the pillar's score, `observed` and `reference` come from: the higher of the two after the cap.",
+      ),
+    capped: z
+      .boolean()
+      .describe(
+        "True when the exercise part was held to 50 points above the steps part.",
+      ),
+    steps: z
+      .object({
+        score: z.number().int().min(0).max(100),
+        stepsPerDay: z.number().int(),
+        plateau: z
+          .number()
+          .int()
+          .describe("10,000 steps a day, 8,000 from age 60 (Paluch 2022)."),
+      })
+      .nullable()
+      .describe("Null when fewer than 21 of the 28 days carry steps."),
+    exercise: z
+      .object({
+        score: z
+          .number()
+          .int()
+          .min(0)
+          .max(100)
+          .describe("0.75 × aerobicScore + 0.25 × strengthScore."),
+        aerobicScore: z
+          .number()
+          .int()
+          .min(0)
+          .max(100)
+          .describe(
+            "Moderate plus twice the vigorous minutes a week, against the WHO 2020 150.",
+          ),
+        strengthScore: z
+          .number()
+          .int()
+          .min(0)
+          .max(100)
+          .describe("Strength days a week against the WHO 2020 two."),
+        moderateMinPerWeek: z.number().int(),
+        vigorousMinPerWeek: z.number().int(),
+        strengthDaysPerWeek: z.number(),
+      })
+      .nullable()
+      .describe(
+        "Null when no training source covers the window: no device exercise minutes in it and no workout in the last 90 days, or a first record later than the window's eighth day.",
+      ),
+  })
+  .meta({
+    id: "HealthScoreActivityParts",
+    description:
+      "1.51 (feature `insights.score-activity-parts`) — the activity pillar's two parts, resolved on the server. The pillar is the higher of the steps part and the exercise part, the exercise part held to 50 points above the steps part, so the number alone cannot say which part it came from. ACTIVITY only; every other pillar omits the key. Render as given, never recompute.",
   });
 
 export const healthScoreBasis = z
@@ -843,6 +916,17 @@ export const scoreDetail = z
           .object({ name: z.string(), url: z.string() })
           .nullable()
           .describe("The cited standard."),
+        references: z
+          .array(
+            z.object({
+              key: z.string().describe("The input the reference backs."),
+              name: z.string(),
+              url: z.string(),
+            }),
+          )
+          .describe(
+            "The study or guideline behind each input that has one of its own, listed as rows under the standard.",
+          ),
       })
       .describe(
         "How the score is made, as criteria rows. Replaces the method prose; render the rows, write no sentence around them.",
@@ -1766,13 +1850,13 @@ export const dashboardSnapshotResponse = z
         .nullable()
         .optional()
         .describe(
-          "Server feature `dashboard.default-six-tiles`: the default tile set while the owner has not chosen the tiles, null once they have. Chosen means `layout.tilesCustomized`, a pinned tile, or any tile switched on or off against the server default; only a stored tile set equal to the default's reads as untouched, and a chosen set is shown whole, however many tiles it holds. At most six widget ids, picked in a fixed order (bp, pulse, sleep, steps, weight, mood, glucose, oxygenSaturation, hrv, respiratoryRate, bodyFat, vo2Max, then the rest) among the tiles switched on with a reading from the last 90 days; an odd count stays as it is. The published `layout` already has every other tile switched off. A settings screen shows these as the switched-on tiles and sends `tilesCustomized: true` with the first tile edit; the server marks any other change to a tile's switch or pin as a choice too, and a save that sends the served tiles back unchanged keeps the account on the default set.",
+          "Server feature `dashboard.default-six-tiles`: the default tile set while the owner has not chosen the tiles, null once they have. Chosen means `layout.tilesCustomized` or any tile switched on or off against the server default; only a stored tile set equal to the default's reads as untouched, and a chosen set is shown whole, however many tiles it holds. At most six widget ids, picked in a fixed order (bp, pulse, sleep, steps, weight, mood, glucose, oxygenSaturation, hrv, respiratoryRate, bodyFat, vo2Max, then the rest) among the tiles switched on with a reading from the last 90 days; an odd count stays as it is. The published `layout` already has every other tile switched off. A settings screen shows these as the switched-on tiles and sends `tilesCustomized: true` with the first tile edit; the server marks any other change to a tile's switch as a choice too, and a save that sends the served tiles back unchanged keeps the account on the default set.",
         ),
       order: z
         .array(z.string())
         .optional()
         .describe(
-          'v1.50 — every widget whose tile is switched on, in the order the tile row shows them: pinned widgets (`widgets[].pinned`) first, then those in `attention` (range, change, today), then the rest; each group by saved order. Show every one: the web lays them out six to a row on a wide screen, three where six do not fit, two on a phone, with four, five or fewer tiles one row where they fit. There is no "All values" switch. Widgets without data are not removed here; skip them when rendering.',
+          'v1.50 — every widget whose tile is switched on, in the order the tile row shows them. Since 1.51 that is the saved order (`widgets[].order`) alone, on every client; nothing moves a tile up (the pin and the ordering by `attention` are gone). Show every one: the web lays them out six to a row on a wide screen, three where six do not fit, two on a phone, with four, five or fewer tiles one row where they fit. There is no "All values" switch. Widgets without data are not removed here; skip them when rendering.',
         ),
       comparison: z
         .record(
@@ -1798,7 +1882,9 @@ export const dashboardSnapshotResponse = z
         .describe(
           "v1.43 — per measurement type, which way a change counts. `weightTrend` stays.",
         ),
-      summaries: dataSummaryRecord,
+      summaries: dataSummaryRecord.describe(
+        "Keyed by `MeasurementType`. v1.51 — only types with at least one reading are present; a missing type reads as `count` 0. Earlier servers sent an empty summary for every type.",
+      ),
       lastSeenByType: z.record(z.string(), z.unknown()),
       mood: z.object({
         summary: dataSummaryRecord.nullable(),
@@ -1829,6 +1915,7 @@ export const dashboardSnapshotResponse = z
         .describe(
           "Non-null when two writer buckets reported clearly different asleep totals for the latest night's main session (> 45 min apart and > 20% of the larger total). Observational only — the served summary stays the winning writer's totals; clients may show a discreet 'sources disagree' hint next to the sleep tile's headline. Null when the writers agree or the sleep module is off; optional for older cached snapshots.",
         ),
+      hrvMeasure: hrvMeasureSchema,
       weightTrend: z
         .object({
           direction: z
@@ -2064,7 +2151,7 @@ export const dashboardSnapshotResponse = z
             .enum(["green", "yellow", "red"])
             .nullable()
             .describe(
-              "The server's band; render it as given. Null only on a READINESS or SLEEP_SCORE ring that is not `fresh` (1.50): a band is a statement about today. A RECOVERY_SCORE ring from a device keeps the colour it has always had until the ring is rebuilt on the vendor's thresholds (1.51).",
+              "The server's band; render it as given. Null only on a READINESS or SLEEP_SCORE ring that is not `fresh` (1.50): a band is a statement about today. A RECOVERY_SCORE ring from WHOOP takes WHOOP's own zones since 1.51 (green from 67, yellow 34 to 66, red up to 33); one from another device keeps the colour it has always had.",
             ),
           fresh: z
             .boolean()
@@ -2288,12 +2375,65 @@ export const insightsPresenceResponse = z
         "At least one workout. False while the workouts module is off.",
       ),
     hasEcgRecordings: z.boolean().describe("At least one ECG recording."),
+    hasDeviceRecovery: z
+      .boolean()
+      .describe(
+        "At least one recovery score a device wrote (WHOOP, Oura, Polar); the readiness HealthLog computes does not count. False while the recovery module is off.",
+      ),
+    hasPreventiveCare: z
+      .boolean()
+      .describe(
+        "An enabled preventive-care reminder, or a planned visit within the next 14 days.",
+      ),
+    records: z
+      .object({
+        labs: z.boolean(),
+        imaging: z.boolean(),
+        medications: z.boolean(),
+        allergies: z.boolean(),
+        illness: z.boolean(),
+        seizures: z.boolean(),
+        visits: z.boolean(),
+        surgeries: z.boolean(),
+        immunizations: z.boolean(),
+        familyHistory: z.boolean(),
+        cycle: z.boolean(),
+        mood: z.boolean(),
+      })
+      .optional()
+      .describe(
+        "Only with `?detail=1`. Whether each record section holds an entry (lab results, imaging exams, medications, allergies, illness episodes, seizures, visits, completed procedures, vaccinations, family history, cycle days, mood entries of any age). The report picker offers a section only with one.",
+      ),
+    scores: z
+      .object({
+        READINESS: z.boolean(),
+        SLEEP_SCORE: z.boolean(),
+        HEALTH_SCORE: z.boolean(),
+        STRESS_SCORE: z.boolean(),
+        STRAIN_SCORE: z.boolean(),
+      })
+      .optional()
+      .describe(
+        "Only with `?detail=1`. Whether each HealthLog score has ever had a value. A score page whose 30-day window is empty leaves for Insights only when this is false; otherwise it shows the empty day.",
+      ),
+    hrvMeasure: hrvMeasureSchema,
   })
   .meta({
     id: "InsightsPresence",
     description:
       "Which Insights pages have something to show for the record: what the tab strip gates its pills on. Counts and flags only, no values.",
   });
+
+export const insightsPresenceQuery = z
+  .object({
+    detail: z
+      .literal("1")
+      .optional()
+      .describe(
+        "`1` adds `records` and `scores`, which only the report picker and the score pages read.",
+      ),
+  })
+  .meta({ id: "InsightsPresenceQuery" });
 
 export const ecgDetailQuery = z
   .object({
@@ -2802,6 +2942,7 @@ export const analyticsSummariesSliceResponse = z
     lastSeenByType: z.record(z.string(), lastSeenSlot),
     sleepSourceDiscrepancy,
     recoveryEmpty: recoveryEmptySchema,
+    hrvMeasure: hrvMeasureSchema,
   })
   .meta({
     id: "AnalyticsSummariesSlice",
@@ -2957,6 +3098,7 @@ const healthScorePillar = z.object({
             .describe(
               "Which input set the score and by how much. Blood pressure only today: it is the one pillar that scores the WORSE of two axes, so the number alone cannot say which one it came from. A pillar with nothing of the kind to say omits the key.",
             ),
+          activityParts: healthScoreActivityParts.optional(),
           noiseFloor: z.number(),
           deltaEligible: z
             .boolean()
@@ -3244,7 +3386,7 @@ export const insightsSettingsResponse = z
     privacyMode: z
       .enum(["aggregated", "raw"])
       .describe(
-        "What leaves for the provider: aggregated figures or raw readings. `aggregated` when the account has never chosen.",
+        "What the briefing sends to the provider. `aggregated`: summary figures only. `raw`: also daily, weekly and monthly averages; despite the name it adds no single readings. It covers the briefing alone; status notes and the Coach send dated daily values in both modes. `aggregated` when the account has never chosen.",
       ),
     lastInsightAt: isoDateTime()
       .nullable()
@@ -3888,6 +4030,70 @@ export const intradayPulseResponse = z
     id: "IntradayPulseResponse",
     description:
       "One local day's intraday heart-rate shape, plus at most one cautious elevated-at-rest window. Computed from raw samples through the read-swap pattern rather than persisted as ten-minute rollups for all history. Awareness only, never a diagnosis.",
+  });
+
+// ── Intraday SpO2 / HRV (`/api/insights/intraday`) ────────────────────
+
+export const intradayVitalQuery = z
+  .object({
+    kind: z
+      .enum(["spo2", "hrv"])
+      .describe(
+        "Which readings: SpO2, or HRV (SDNN or RMSSD, whichever holds more that day).",
+      ),
+    date: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional()
+      .describe(
+        "The local day to read. Defaults to the record's local today. Anything but a `YYYY-MM-DD` literal is a 422.",
+      ),
+  })
+  .meta({ id: "IntradayVitalQuery" });
+
+export const intradayVitalResponse = z
+  .object({
+    dateKey: z.string().describe("The local day that was read."),
+    timezone: z.string().describe("The zone the day was anchored to."),
+    kind: z.enum(["spo2", "hrv"]),
+    type: measurementTypeEnum
+      .nullable()
+      .describe(
+        "The type charted: `OXYGEN_SATURATION`, or for HRV `HEART_RATE_VARIABILITY` (SDNN) or `HRV_RMSSD`, the one with more samples that day, the account's measure on a tie. Null when the day holds no reading.",
+      ),
+    source: measurementSourceEnum
+      .nullable()
+      .describe(
+        "The one source charted: of the sources with readings that day, the one the account's source order ranks first. Null with `type`.",
+      ),
+    unit: z.string().describe("Canonical unit of `type`."),
+    bucketMinutes: z.number().int().describe("Width of one bucket."),
+    series: z
+      .array(
+        z.object({
+          startMinute: z
+            .number()
+            .int()
+            .describe("Minutes since local midnight at the bucket start."),
+          mean: z.number(),
+          count: z.number().int().describe("Readings behind the mean."),
+          min: z.number().optional().describe("Bucket low."),
+          max: z.number().optional().describe("Bucket high."),
+        }),
+      )
+      .describe(
+        "The day's readings, ascending. A provider's one value a night (Garmin's nightly SpO2 and HRV averages) is not a reading and is not in it.",
+      ),
+    resolution: z
+      .enum(["tenMin", "hourly"])
+      .describe(
+        "`tenMin` from live readings, `hourly` from the dense fold's hourly means when the day is outside the raw window.",
+      ),
+  })
+  .meta({
+    id: "IntradayVitalResponse",
+    description:
+      "One local day of SpO2 or HRV readings in ten-minute buckets, the read behind the intraday chart on the SpO2 and HRV pages.",
   });
 
 export const scoreHistoryQuery = z

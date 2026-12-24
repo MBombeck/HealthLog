@@ -11,7 +11,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import type {
   ExternalMeasurementWrite,
   MeasurementReconciliationVerdict,
-} from "../reconcile-external-measurement";
+} from "../reconcile-contract";
 import { reconcileExternalMeasurementsInChunks } from "../reconcile-in-chunks";
 
 function entry(i: number): ExternalMeasurementWrite {

@@ -291,7 +291,6 @@ function checkupStateBadges(
 function CheckupListRow({
   reminder,
   due,
-  categoryLabel,
   cadenceText,
   meta,
   stateBadges,
@@ -305,7 +304,6 @@ function CheckupListRow({
 }: {
   reminder: MeasurementReminder;
   due: ReturnType<typeof relativeDueKey>;
-  categoryLabel: string;
   cadenceText: string | null;
   meta: React.ReactNode;
   /** The same Coach and disabled badges the card view shows. */
@@ -335,7 +333,6 @@ function CheckupListRow({
             <span className="text-foreground">
               {t(due.key, { days: due.days })}
             </span>
-            <span>{categoryLabel}</span>
             {cadenceText ? <span>{cadenceText}</span> : null}
           </div>
           {meta}
@@ -525,11 +522,9 @@ export function VorsorgeCard({
     due.key === "measurementReminders.nextDue.today" || isOverdueDue(due);
   const progress = intervalProgress(reminder, now);
 
-  // The category line: the measurement, or "self-planned" for a free-text
-  // exam, with the cadence beside it in the same muted style.
-  const categoryLabel = isLinked
-    ? t(`measurementReminders.types.${reminder.measurementType}`)
-    : t("measurementReminders.selfPlanned");
+  // The cadence rides the metric line in the same muted style. No category
+  // chip: a typed reminder's title already names its measurement, and
+  // "self-planned" said nothing the reader could act on.
   const cadenceText = cadence || null;
 
   // A typed reminder's heading links to its readings; a free-text one has
@@ -608,7 +603,6 @@ export function VorsorgeCard({
         <CheckupListRow
           reminder={reminder}
           due={due}
-          categoryLabel={categoryLabel}
           cadenceText={cadenceText}
           meta={skipSnoozeMeta}
           stateBadges={stateBadges}
@@ -631,7 +625,6 @@ export function VorsorgeCard({
         <MedicationCardHeader
           name={resolveReminderLabel(reminder, t)}
           dose=""
-          categoryLabel={categoryLabel}
           metricMeta={cadenceText}
           href={measurementsHref}
           linkLabel={

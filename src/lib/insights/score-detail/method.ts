@@ -14,13 +14,16 @@ import {
 } from "@/lib/analytics/score/shared";
 import type { ScorePillarWeight } from "@/lib/analytics/score/types";
 import {
+  READINESS_DAMPER_KEYS,
   READINESS_MIN_COMPONENTS,
   READINESS_WEIGHTS,
 } from "@/lib/insights/derived/readiness";
+import { READINESS_NIGHT_BASELINE_NIGHTS } from "@/lib/insights/derived/readiness-night";
+import { CTL_DAYS, ATL_DAYS } from "@/lib/insights/training-load";
 import { SLEEP_SUBSCORE_WEIGHTS } from "@/lib/insights/derived/sleep-score";
 import type { WellnessScoreOrigin } from "@/lib/insights/derived/wellness-scores";
 
-import { SCORE_STANDARDS } from "./standards";
+import { SCORE_INPUT_REFERENCES, SCORE_STANDARDS } from "./standards";
 import type {
   ScoreDetailId,
   ScoreMethod,
@@ -44,6 +47,9 @@ const SLEEP_RHYTHM_DAYS = 30;
 const STRESS_BASELINE_DAYS = 7;
 /** The strain anchor's chronic window. */
 const STRAIN_CHRONIC_DAYS = 42;
+
+/** The activity pillar's two parts: unweighted, read over the pillar's window. */
+const ACTIVITY_PARTS = ["ACTIVITY_STEPS", "ACTIVITY_EXERCISE"] as const;
 
 /** The three bands of a score kind, best first. */
 export function scoreCriteria(
@@ -71,18 +77,24 @@ export function scoreCriteria(
   ];
 }
 
+/** Nights the sleep debt balance runs over (`computeSleepDebt`). */
+const SLEEP_DEBT_NIGHTS = 5;
+
 function readinessInputs(): ScoreMethodInput[] {
   const against = READINESS_BASELINE_DAYS;
+  // Resting pulse and HRV are read from the night against the device's own
+  // nights; the day's value against 30 days stands in until it has them.
+  const night = READINESS_NIGHT_BASELINE_NIGHTS;
   return [
     {
       key: "rhr",
       weight: READINESS_WEIGHTS.rhr,
-      window: { unit: "day", count: 1, against },
+      window: { unit: "night", count: 1, against: night },
     },
     {
       key: "hrv",
       weight: READINESS_WEIGHTS.hrv,
-      window: { unit: "day", count: 1, against },
+      window: { unit: "night", count: 1, against: night },
     },
     {
       key: "sleep",
@@ -99,6 +111,22 @@ function readinessInputs(): ScoreMethodInput[] {
       weight: READINESS_WEIGHTS.respiratory,
       window: { unit: "day", count: 1, against },
     },
+    {
+      key: "load",
+      weight: READINESS_WEIGHTS.load,
+      window: { unit: "day", count: ATL_DAYS, against: CTL_DAYS },
+    },
+    {
+      key: "sleepDebt",
+      weight: READINESS_WEIGHTS.sleepDebt,
+      window: { unit: "night", count: SLEEP_DEBT_NIGHTS, against: null },
+    },
+    // The dampers carry no weight: they only take points off.
+    ...READINESS_DAMPER_KEYS.map((key): ScoreMethodInput => ({
+      key,
+      weight: null,
+      window: { unit: "day", count: 1, against },
+    })),
   ];
 }
 
@@ -152,6 +180,23 @@ export function scoreMethod(
       : "computed";
   const criteria = origin === "device" ? [] : scoreCriteria(kind);
   const standard = SCORE_STANDARDS[metric];
+  const references = SCORE_INPUT_REFERENCES[metric] ?? [];
+  return {
+    ...methodBody(metric, origin, criteria, standard, options),
+    references,
+  };
+}
+
+function methodBody(
+  metric: ScoreDetailId,
+  origin: ScoreMethod["origin"],
+  criteria: ScoreMethodCriterion[],
+  standard: ScoreMethod["standard"],
+  options: {
+    healthWeights?: readonly ScorePillarWeight[];
+    healthWindows?: ReadonlyMap<string, number>;
+  },
+): Omit<ScoreMethod, "references"> {
   switch (metric) {
     case "READINESS":
       return {
@@ -175,15 +220,20 @@ export function scoreMethod(
     case "HEALTH_SCORE":
       return {
         origin,
-        inputs: (options.healthWeights ?? []).map((w) => ({
-          key: w.id,
-          weight: w.weight,
-          window: {
-            unit: "day",
+        inputs: (options.healthWeights ?? []).flatMap((w) => {
+          const window = {
+            unit: "day" as const,
             count: options.healthWindows?.get(w.id) ?? 30,
             against: null,
-          },
-        })),
+          };
+          // The activity pillar is the higher of two parts, not a blend of
+          // them, so the parts carry no weight of their own.
+          const parts = w.id === "ACTIVITY" ? ACTIVITY_PARTS : [];
+          return [
+            { key: w.id, weight: w.weight, window },
+            ...parts.map((key) => ({ key, weight: null, window })),
+          ];
+        }),
         criteria,
         minimum: null,
         standard,
@@ -208,6 +258,11 @@ export function scoreMethod(
         inputs: [
           {
             key: "workouts",
+            weight: null,
+            window: { unit: "day", count: 1, against: STRAIN_CHRONIC_DAYS },
+          },
+          {
+            key: "effort",
             weight: null,
             window: { unit: "day", count: 1, against: STRAIN_CHRONIC_DAYS },
           },

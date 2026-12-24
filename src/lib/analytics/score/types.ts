@@ -18,6 +18,11 @@ import type { GlucoseUnit } from "@/lib/glucose";
  * rules moved (`healthScoreNoticeItemKey`). It is NOT the schema version
  * of the report.
  *
+ * 5 — v1.51: the activity pillar reads exercise beside steps. It is the
+ *     higher of the steps part and the exercise part (WHO 2020 aerobic
+ *     minutes and strength days), the exercise part held to 50 points
+ *     above the steps part. No account scores lower than under v4; an
+ *     account with no training source scores exactly as before.
  * 4 — v1.38: three domains stopped being the price of admission. A score
  *     is computed from whatever is readable and says how broad that is
  *     (`scoreBasis`); only an account with nothing readable at all is
@@ -28,7 +33,7 @@ import type { GlucoseUnit } from "@/lib/glucose";
  *     scores in the app, and the fitness pillar left the catalogue.
  * 2 — the composite the previous line shipped.
  */
-export const SCORE_VERSION = 4 as const;
+export const SCORE_VERSION = 5 as const;
 
 /**
  * The pillars a score can be built from.
@@ -167,12 +172,37 @@ export interface PillarValue {
    * has nothing of the kind to say says nothing.
    */
   scoreBasis?: BpScoreBasis;
+  /**
+   * 1.51 — the activity pillar's two parts, resolved on the server. Activity
+   * only: the pillar is the steps part or the exercise part, whichever is
+   * higher, so the number alone cannot say which one it came from. Absent
+   * on every other pillar.
+   */
+  activityParts?: ActivityParts;
   /** Score points that a weekly move must clear before it is narrated. */
   noiseFloor: number;
   /** Slow markers set the level and stay out of the composite's noise floor. */
   deltaEligible: boolean;
   /** Input/scoring mode identity, part of the stored day's fingerprint. */
   deltaIdentity: string;
+}
+
+export interface ActivityParts {
+  /** The part the pillar's score and its `observed` / `reference` come from. */
+  decidedBy: "steps" | "exercise";
+  /** True when the exercise part was held to 50 points above the steps part. */
+  capped: boolean;
+  /** Null when fewer than 21 of the 28 days carry steps. */
+  steps: { score: number; stepsPerDay: number; plateau: number } | null;
+  /** Null when there is no training source covering the window. */
+  exercise: {
+    score: number;
+    aerobicScore: number;
+    strengthScore: number;
+    moderateMinPerWeek: number;
+    vigorousMinPerWeek: number;
+    strengthDaysPerWeek: number;
+  } | null;
 }
 
 export interface ScorePillarResult {
@@ -403,12 +433,43 @@ export interface ActivityDay {
   value: number;
 }
 
+/** One day's device exercise minutes, from the source the steps ladder picks. */
+export interface ExerciseDay {
+  day: string;
+  moderate: number;
+  vigorous: number;
+}
+
+/** A canonical workout, as much of it as the exercise part reads. */
+export interface ExerciseWorkout {
+  sportType: string;
+  startedAt: Date;
+  durationSec: number;
+  pauseDurationSec: number | null;
+  avgHeartRate: number | null;
+}
+
+/**
+ * 1.51 — the exercise part's inputs. Absent when the account has no
+ * training source at all (no device minutes in the window, no workout in
+ * the last 90 days); the pillar then scores from steps exactly as before.
+ */
+export interface ActivityExerciseInput {
+  devices: ExerciseDay[];
+  /** Canonical workouts; empty when the workouts module is off. */
+  workouts: ExerciseWorkout[];
+  /** The earliest local day any training source has a record for. */
+  earliestDay: string;
+  sources: string[];
+}
+
 export interface ActivityPillarInput extends DomainReadState {
   asOf: Date;
   timezone: string;
   ageYears: number | null;
   days: ActivityDay[];
   sources: string[];
+  exercise?: ActivityExerciseInput | null;
 }
 
 export interface SleepPillarNight {

@@ -122,6 +122,20 @@ test.describe("phone-width density guard", () => {
           briefing: LONG_HEADLINE_BRIEFING,
           scoreRings: MOCK_SCORE_RINGS,
         });
+        // The row draws the rings the morning resolved; the server has no Health
+        // score for this account, so the morning is told the mocked one is shown.
+        await page.route(/\/api\/daily\/morning(\?|$)/, async (route) => {
+          const response = await route.fetch();
+          const json = await response.json();
+          if (json.data) {
+            json.data.heroRings = {
+              chosen: ["HEALTH_SCORE", "SLEEP_SCORE", "READINESS"],
+              shown: ["HEALTH_SCORE"],
+              choices: ["HEALTH_SCORE"],
+            };
+          }
+          await route.fulfill({ response, json });
+        });
         // The top of the dashboard reads the unified daily digest from
         // `/api/daily/digest`. Mock it with a deterministic digest (a score
         // and one ask) so the ask card and the score row paint without

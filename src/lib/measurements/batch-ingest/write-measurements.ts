@@ -10,6 +10,10 @@
  * identity with another entry and hold none in the store, the set reconciler
  * (`reconcileExternalMeasurementsInChunks`) for the rest.
  */
+import {
+  SYNC_EXCLUDED_REASON,
+  withoutExcludedReadings,
+} from "@/lib/sync-exclusions/filter";
 import { prisma } from "@/lib/db";
 import {
   MEASURED_AT_TOLERANCE_MS,
@@ -26,10 +30,8 @@ import {
   sampleIsStoredDuplicate,
   statsWriteUnchanged,
 } from "@/lib/measurements/batch-stored-rows";
-import {
-  lockMeasurementUser,
-  type MeasurementReconciliationVerdict,
-} from "@/lib/measurements/reconcile-external-measurement";
+import { lockMeasurementUser } from "@/lib/measurements/reconcile-external-measurement";
+import { type MeasurementReconciliationVerdict } from "@/lib/measurements/reconcile-contract";
 import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-in-chunks";
 import { classifyRangeRejection } from "@/lib/measurements/plausibility-gate";
 import {
@@ -79,6 +81,12 @@ export const STALE_STATS_REASON = "stale" as const;
 const STALE_STATS_ENTRY = {
   status: "skipped",
   reason: STALE_STATS_REASON,
+} as const;
+
+/** The answer to a reading the person keeps out of the integration's sync. */
+const EXCLUDED_ENTRY = {
+  status: "skipped",
+  reason: SYNC_EXCLUDED_REASON,
 } as const;
 
 /** What the reads before the write loop found for this batch. */
@@ -309,7 +317,24 @@ export class MeasurementBatchWriter {
   ) {}
 
   /** Write every prepared row, in order, recording each verdict. */
-  async write(prepared: PreparedEntry[]): Promise<void> {
+  async write(all: PreparedEntry[]): Promise<void> {
+    if (all.length === 0) return;
+    // A reading the person keeps out of the integration's sync is answered
+    // `skipped`, final like every skip, and never written.
+    const { kept: prepared, excluded } = await withoutExcludedReadings(
+      prisma,
+      all,
+      (p) => ({
+        userId: this.userId,
+        source: p.row.source as string,
+        type: p.row.type as string,
+        measuredAt: new Date(p.row.measuredAt as Date | string),
+      }),
+    );
+    for (const index of excluded) {
+      const p = all[index]!;
+      this.results[p.index] = { index: p.index, ...EXCLUDED_ENTRY };
+    }
     if (prepared.length === 0) return;
     this.stored = await readStoredState(this.userId, prepared);
 
@@ -560,6 +585,11 @@ export class MeasurementBatchWriter {
           reason: verdict.error?.code ?? "write_failed",
         };
         this.failedCount++;
+        return;
+      case "excluded":
+        // The write above already dropped these; a rule saved in between
+        // lands here.
+        this.results[p.index] = { index: p.index, ...EXCLUDED_ENTRY };
         return;
       case "rejected_range":
         // The reconciler carries the same plausibility gate the first pass

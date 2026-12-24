@@ -41,11 +41,8 @@
  *  - load: the day's training-load score when a device or HealthLog computes
  *    one; no value otherwise.
  */
-import {
-  daysBetweenDateKeys,
-  shiftDateKey,
-  weekdayOfDateKey,
-} from "@/lib/tz/format";
+import { type IsoWeekday, weekStartOfDateKey } from "@/lib/week-start";
+import { daysBetweenDateKeys, shiftDateKey } from "@/lib/tz/format";
 
 import type {
   ActivityGoalKey,
@@ -185,10 +182,9 @@ export function metricValue(
   }
 }
 
-/** Monday on or before `date` (the calendar's weeks run Monday to Sunday). */
-export function weekStartOf(date: string): string {
-  const weekday = weekdayOfDateKey(date); // 0 = Sunday
-  return shiftDateKey(date, -((weekday + 6) % 7));
+/** The first day of the week on or before `date` (the account's week start). */
+export function weekStartOf(date: string, firstDay: IsoWeekday): string {
+  return weekStartOfDateKey(date, firstDay);
 }
 
 export function monthStartOf(date: string): string {
@@ -224,9 +220,11 @@ export interface PeriodBounds {
 export function periodBounds(
   period: ActivityPeriod,
   anchor: string,
+  /** The account's first day of the week (`loadUserWeekStart`, #1809). */
+  firstDay: IsoWeekday,
 ): PeriodBounds {
   if (period === "week") {
-    const start = weekStartOf(anchor);
+    const start = weekStartOf(anchor, firstDay);
     const end = shiftDateKey(start, 6);
     return {
       period,
@@ -242,8 +240,8 @@ export function periodBounds(
   }
   const start = monthStartOf(anchor);
   const end = shiftDateKey(start, daysInMonth(start) - 1);
-  const gridStart = weekStartOf(start);
-  const gridEnd = shiftDateKey(weekStartOf(end), 6);
+  const gridStart = weekStartOf(start, firstDay);
+  const gridEnd = shiftDateKey(weekStartOf(end, firstDay), 6);
   // Date keys order lexically, so the earliest is the smallest string.
   const readStart = [
     shiftMonth(start, -REFERENCE_MONTHS),

@@ -417,7 +417,7 @@ export async function dispatchNotification(
       try {
         const prepared = prepareChannelSend(
           ref.type,
-          channel.config,
+          channel,
           delivery.recipientUserId,
           recipientPayload,
           apnsTargets?.kind === "send" ? apnsTargets : undefined,
@@ -582,7 +582,7 @@ function annotateClientManagedSkip(payload: NotificationPayload): void {
 
 function prepareChannelSend(
   type: ChannelType,
-  encryptedConfig: string,
+  channel: { config: string; webhookUnreachableAt?: Date | null },
   recipientUserId: string,
   payload: NotificationPayload,
   /**
@@ -597,7 +597,7 @@ function prepareChannelSend(
 ): PreparedChannelSend {
   let decrypted: string;
   try {
-    decrypted = decrypt(encryptedConfig);
+    decrypted = decrypt(channel.config);
   } catch {
     getEvent()?.addWarning(`Failed to decrypt ${type} channel config`);
     // A config that can't be decrypted is a structurally-permanent failure,
@@ -632,7 +632,8 @@ function prepareChannelSend(
           },
         };
       }
-      return { send: () => sendViaTelegram(config, payload) };
+      const sendOnly = Boolean(channel.webhookUnreachableAt);
+      return { send: () => sendViaTelegram(config, payload, { sendOnly }) };
     }
     case "NTFY": {
       let config: NtfyChannelConfig;

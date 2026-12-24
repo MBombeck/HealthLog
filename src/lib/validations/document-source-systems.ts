@@ -5,7 +5,9 @@
  * would be a label the person never chose rendered as if HealthLog vouched for
  * it. OTHER covers any importer that is neither. REPORT_SCHEDULE is the
  * scheduled doctor report, written by the server only: a request may never
- * claim it (`DOCUMENT_UPLOAD_SOURCE_SYSTEMS`).
+ * claim it (`DOCUMENT_UPLOAD_SOURCE_SYSTEMS`). GOOGLE_DRIVE and SERVER_FOLDER
+ * are the folder sources (#1617), likewise written only by the server's own
+ * scheduled read.
  */
 export const DOCUMENT_UPLOAD_SOURCE_SYSTEMS = [
   "PAPERLESS",
@@ -15,6 +17,8 @@ export const DOCUMENT_UPLOAD_SOURCE_SYSTEMS = [
 export const DOCUMENT_SOURCE_SYSTEMS = [
   ...DOCUMENT_UPLOAD_SOURCE_SYSTEMS,
   "REPORT_SCHEDULE",
+  "GOOGLE_DRIVE",
+  "SERVER_FOLDER",
 ] as const;
 export type DocumentSourceSystemValue =
   (typeof DOCUMENT_SOURCE_SYSTEMS)[number];

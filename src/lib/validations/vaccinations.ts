@@ -31,7 +31,7 @@ import {
   VACCINE_CATALOG_SLUGS,
 } from "@/lib/vaccinations/vaccine-catalog";
 import { isoDateTime } from "@/lib/validations/datetime";
-import { dateOnlyInput } from "@/lib/validations/date-only";
+import { dateOnlyDayKey, dateOnlyInput } from "@/lib/validations/date-only";
 
 const KNOWN_SLUGS: ReadonlySet<string> = new Set(VACCINE_CATALOG_SLUGS);
 
@@ -74,6 +74,12 @@ const antigenSlug = z
     message: "must be a slug the vaccine catalogue offers",
   });
 
+/**
+ * The batch's expiry date as the card prints it, `YYYY-MM-DD`. No future
+ * check: a batch given today usually expires months ahead.
+ */
+const lotExpiresOn = dateOnlyDayKey();
+
 /** Bounded at the link service's own cap, so an over-long list is a 422. */
 const linkIds = z.array(id).max(100).optional();
 
@@ -101,6 +107,7 @@ export const vaccinationCreateSchema = (timeZone: string) =>
       seriesDoses: z.number().int().min(1).max(10).nullable().optional(),
       /** Chargenbezeichnung. A batch code, not a secret. */
       lotNumber: z.string().min(1).max(64).nullable().optional(),
+      lotExpiresOn: lotExpiresOn.nullable().optional(),
       site: vaccinationSiteEnum.nullable().optional(),
       practitionerId: id.nullable().optional(),
       encounterId: id.nullable().optional(),
@@ -150,6 +157,7 @@ export const vaccinationUpdateSchema = (timeZone: string) =>
       doseNumber: z.number().int().min(1).max(20).nullable().optional(),
       seriesDoses: z.number().int().min(1).max(10).nullable().optional(),
       lotNumber: z.string().min(1).max(64).nullable().optional(),
+      lotExpiresOn: lotExpiresOn.nullable().optional(),
       site: vaccinationSiteEnum.nullable().optional(),
       practitionerId: id.nullable().optional(),
       encounterId: id.nullable().optional(),

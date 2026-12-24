@@ -50,6 +50,7 @@ export const SAMPLE_INPUT: WalletPassContentInput = {
   authenticationToken: "a".repeat(64),
   origin: "https://health.example.org",
   linkUrl: `https://health.example.org/e/hlm_${"0".repeat(48)}`,
+  qrCode: true,
   asOfDay: "2026-11-24",
   expiresAt: new Date("2027-11-24T10:00:00.000Z"),
   expiresOnDay: "2027-11-24",

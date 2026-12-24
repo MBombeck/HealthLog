@@ -71,7 +71,6 @@ describe("<SleepDebtCard>", () => {
     const html = render(<SleepDebtCard debt={READY_DEBT} />);
     // 60 min = 1h 0m short — the small, recovering balance a normal sleeper sees.
     expect(html).toContain("1h 0m short");
-    expect(html).toContain("5 nights");
   });
 
   it("inherits the standard Card rhythm (no compact override)", () => {
@@ -155,10 +154,10 @@ describe("SleepDebtCard with a device's own debt", () => {
     source: "WHOOP",
   };
 
-  it("shows the device's figure and names the device where the window stood", () => {
+  it("shows the device's figure, with the device behind the (i)", () => {
     const html = render(<SleepDebtCard debt={WHOOP_DEBT} />);
     expect(html).toContain("1h 5m short");
-    expect(html).toContain("WHOOP");
+    expect(html).toContain('data-slot="hint"');
     // The balance's own wording does not describe a device's figure.
     expect(html).not.toContain("Outstanding balance");
     expect(html).not.toContain("HealthLog&#x27;s own estimate");
@@ -179,6 +178,5 @@ describe("SleepDebtCard with a device's own debt", () => {
       <SleepDebtCard debt={{ ...WHOOP_DEBT, debtMinutes: 0 }} />,
     );
     expect(html).toContain("All caught up");
-    expect(html).toContain("WHOOP");
   });
 });

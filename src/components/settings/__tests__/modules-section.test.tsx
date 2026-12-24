@@ -99,6 +99,8 @@ function buildUser(
     unitPreference: "metric",
     timeFormat: "AUTO",
     dateFormat: "AUTO",
+    weekStart: "AUTO",
+    weekStartDay: 1,
     medicineRegistry: "NONE",
     showNavCounts: true,
     disableCoach: false,

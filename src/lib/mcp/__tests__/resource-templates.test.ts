@@ -9,7 +9,9 @@ vi.mock("@/lib/db", () => ({
     nutrientIntakeDay: {
       findMany: vi.fn(async () => []),
       groupBy: vi.fn(async () => []),
+      findFirst: vi.fn(async () => null),
     },
+    measurement: { findFirst: vi.fn(async () => null) },
     user: { findUnique: vi.fn() },
   },
 }));

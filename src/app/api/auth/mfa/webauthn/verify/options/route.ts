@@ -17,7 +17,10 @@ import { apiError, apiSuccess } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { annotate } from "@/lib/logging/context";
 import { checkAuthSurfaceRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
-import { loadActiveChallenge } from "@/lib/auth/mfa/challenge";
+import {
+  isLoginChallengeKind,
+  loadActiveChallenge,
+} from "@/lib/auth/mfa/challenge";
 import { createMfaAuthenticationOptions } from "@/lib/auth/mfa/webauthn";
 import { mfaWebauthnLoginOptionsSchema } from "@/lib/validations/mfa";
 
@@ -50,7 +53,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
 
   // Only a login-issued challenge may begin a login assertion here. Reject any
   // other challenge kind with the same generic 401.
-  if (challenge.kind !== "login") {
+  if (!isLoginChallengeKind(challenge.kind)) {
     annotate({ action: { name: "auth.mfa.verify.invalid_ticket" } });
     return apiError("Invalid or expired challenge", 401);
   }

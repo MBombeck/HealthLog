@@ -41,6 +41,7 @@
  * button is the open-trigger.
  */
 
+import { CharCount } from "@/components/ui/char-count";
 import type { Locale } from "@/lib/i18n/config";
 import { useCallback, useId, useRef, useState } from "react";
 import { Loader2, Sparkles } from "lucide-react";
@@ -226,8 +227,7 @@ export function NaturalLanguageExtractor({
   }, []);
 
   const errorMessage = error ? resolveErrorMessage(error, t) : null;
-  const charCount = text.length;
-  const overLimit = charCount > MAX_TEXT_LENGTH;
+  const overLimit = text.length > MAX_TEXT_LENGTH;
 
   return (
     <ResponsiveSheet
@@ -297,9 +297,7 @@ export function NaturalLanguageExtractor({
             aria-invalid={overLimit || error?.kind === "empty" || undefined}
             aria-describedby={errorMessage ? `${textareaId}-error` : undefined}
           />
-          <div className="text-muted-foreground mt-1 text-right text-xs">
-            {charCount} / {MAX_TEXT_LENGTH}
-          </div>
+          <CharCount used={text.length} max={MAX_TEXT_LENGTH} />
         </div>
 
         {errorMessage ? (

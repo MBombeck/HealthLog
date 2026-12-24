@@ -15,6 +15,7 @@
  * `410` (`measurement.deleted_in_healthlog`) and stays deleted; one the
  * phone reported deleted in Apple Health is written again.
  */
+import { SYNC_EXCLUDED_REASON } from "@/lib/sync-exclusions/filter";
 import type { z } from "zod/v4";
 
 import { prisma } from "@/lib/db";
@@ -24,7 +25,10 @@ import { fireAndForget } from "@/lib/logging/fire-and-forget";
 import { auditLog } from "@/lib/auth/audit";
 import { apiError, apiSuccess } from "@/lib/api-response";
 import { deletedInHealthLogRefusal } from "@/lib/sync/tombstone-repost-response";
-import { getUnitForType } from "@/lib/validations/measurement";
+import {
+  getUnitForType,
+  outOfRangeMessage,
+} from "@/lib/validations/measurement";
 import { shapeMeasurementNotes } from "@/lib/crypto/note-cipher";
 import {
   APPLE_HEALTH_MIRROR_INCLUDE,
@@ -39,10 +43,8 @@ import {
   toSleepStageSegment,
   type sleepStageEntrySchema,
 } from "@/lib/validations/sleep-stage-entry";
-import {
-  MeasurementReconciliationError,
-  reconcileExternalMeasurement,
-} from "@/lib/measurements/reconcile-external-measurement";
+import { reconcileExternalMeasurement } from "@/lib/measurements/reconcile-external-measurement";
+import { MeasurementReconciliationError } from "@/lib/measurements/reconcile-contract";
 import {
   MEASURED_AT_TOLERANCE_MS,
   isMergeableSource,
@@ -139,9 +141,17 @@ export async function createNamedSleepStage(
   if (verdict.status === "duplicate" && verdict.tombstoned === true) {
     return deletedInHealthLogRefusal("measurement", verdict.row.id);
   }
+  // A stage the person keeps out of the source's sync: final, like a
+  // reading deleted in HealthLog (410), so the app stops sending it.
+  if (verdict.status === "excluded") {
+    return apiError("This reading is kept out of the sync", 410, {
+      errorCode: "measurement.excluded",
+      reason: SYNC_EXCLUDED_REASON,
+    });
+  }
   if (verdict.status === "rejected_range") {
     // The schema applies the same band, so this is the two gates disagreeing.
-    return apiError("Value out of plausible range", 422, {
+    return apiError(outOfRangeMessage("SLEEP_DURATION"), 422, {
       errorCode: "measurement.create.invalid",
     });
   }

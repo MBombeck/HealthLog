@@ -617,7 +617,7 @@ describe("GET /api/auth/oidc/callback", () => {
 
     // No session — the partial state lives in the single-use ticket.
     expect(createSession).not.toHaveBeenCalled();
-    expect(createMfaChallenge).toHaveBeenCalledWith("user-1", "login");
+    expect(createMfaChallenge).toHaveBeenCalledWith("user-1", "login.oidc");
 
     const location = res.headers.get("location")!;
     expect(location).toContain("/auth/login");

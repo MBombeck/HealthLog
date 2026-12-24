@@ -145,6 +145,7 @@ describe("forgetGoneRegistrations on Wallet pass registrations (real Postgres)",
         contentHash: "0".repeat(64),
         contentChangedAt: new Date(),
         consentTextVersion: "1",
+        qrCode: true,
       }),
     );
     const ids: string[] = [];

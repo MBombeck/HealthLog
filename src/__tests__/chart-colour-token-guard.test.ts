@@ -69,7 +69,6 @@ const SERIES_PALETTES = [
   "src/components/insights/sleep/sleep-hypnogram-chart.tsx",
   "src/components/insights/sleep/sleep-quality-section.tsx",
   "src/components/insights/recovery/recovery-section.tsx",
-  "src/components/insights/nutrients/micronutrients-card.tsx",
   "src/components/charts/nutrient-daily-bar-chart.tsx",
   "src/components/charts/mood-chart/plot.tsx",
   "src/components/charts/health-chart.tsx",
