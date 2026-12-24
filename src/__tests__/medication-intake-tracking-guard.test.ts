@@ -96,7 +96,7 @@ const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
   "lib/medications/inventory/consumption.ts":
     "units consumed by a recorded dose",
   "lib/medications/intake-slot-dedup.ts":
-    "folds duplicate rows of doses already recorded",
+    "removes open rows of doses already recorded",
   "lib/doctor-report/collect-medications.ts":
     "the report's administration ledger lists recorded doses; collect.ts gates rates via expectsDoses",
   "lib/notifications/live-activity-answered.ts":
@@ -132,7 +132,7 @@ const MAY_READ_EVERY_ROW: Record<string, string> = {
   "lib/medications/inventory/consumption.ts":
     "units consumed by a recorded dose",
   "lib/medications/intake-slot-dedup.ts":
-    "folds duplicate rows of doses already recorded",
+    "removes open rows of doses already recorded",
   // The medication create and edit write the schedule rows and answer
   // through `medicationDetail` (read-medication.ts), which shapes them with
   // scheduleWireFields and derives the due state the switch allows.

@@ -38,6 +38,7 @@
  * ingest surface.
  */
 import { prisma as defaultPrisma } from "@/lib/db";
+import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
 import { pregnancyContextActive } from "@/lib/cycle/pregnancy-context";
 import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
 import {
@@ -261,12 +262,11 @@ export async function detectPersonalRecordsForUser(
   const weightTarget = resolveWeightTargetOverride(userRow?.thresholdsJson);
   let latestWeightKg: number | null = null;
   if (weightTarget) {
-    const latestWeight = await prisma.measurement.findFirst({
-      where: { userId, type: "WEIGHT", deletedAt: null },
-      orderBy: { measuredAt: "desc" },
-      select: { value: true },
-    });
-    latestWeightKg = latestWeight?.value ?? null;
+    // The weight tile's headline: of the latest day, the ladder's source.
+    const [latest] = await readLatestCanonical(userId, priorityJson, null, [
+      "WEIGHT",
+    ]);
+    latestWeightKg = latest?.value ?? null;
   }
   // No weight or BMI record in a pregnancy or after a birth.
   const pregnant = await pregnancyContextActive(prisma, userId, tz);
