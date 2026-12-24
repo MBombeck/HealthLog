@@ -50,9 +50,9 @@ import { workerLog } from "./reminder/shared";
 
 export const ENVIRONMENT_FETCH_QUEUE = "environment-fetch";
 
-/** Daily 02:10 Europe/Berlin — early, before the 02:30+ maintenance window so
+/** Daily 01:10 Europe/Berlin — early, before the maintenance window so
  * the night's weather rows exist before any briefing/insight pre-gen reads. */
-export const ENVIRONMENT_FETCH_CRON = "10 2 * * *";
+export const ENVIRONMENT_FETCH_CRON = "10 1 * * *";
 
 export const ENVIRONMENT_FETCH_CONCURRENCY = 1;
 

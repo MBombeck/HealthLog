@@ -64,7 +64,7 @@ describe("data-backup — pg-boss send policy", () => {
     expect(weekly.cron).toBe("0 3 * * 0");
     expect(weekly.scheduleOptions).toBe(DATA_BACKUP_SEND_OPTIONS);
     const nightly = jobOf(OFFHOST_BACKUP_QUEUE);
-    expect(nightly.cron).toBe("30 2 * * *");
+    expect(nightly.cron).toBe("50 1 * * *");
     expect(nightly.scheduleOptions).toBe(OFFHOST_BACKUP_SEND_OPTIONS);
   });
 

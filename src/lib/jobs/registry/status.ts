@@ -91,10 +91,10 @@ import {
 import { defineJob, type JobDefinition, type JobGroup } from "./define-job";
 
 const GENERAL_STATUS_QUEUE = "insights-general-status";
-const GENERAL_STATUS_CRON = "0 2 * * *";
+const GENERAL_STATUS_CRON = "0 1 * * *";
 
 /**
- * The six per-metric status crons that followed the 02:00 batch. The batch
+ * The six per-metric status crons that followed the 01:00 batch. The batch
  * builds every card, so they only re-read cards it had just written; their
  * schedules and queues are removed where they still exist.
  */

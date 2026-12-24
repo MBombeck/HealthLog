@@ -211,8 +211,8 @@ import {
 
 /** Weekly, Sunday 03:00. The send options carry the backup's long expiry. */
 const DATA_BACKUP_CRON = "0 3 * * 0";
-/** 02:30: after the audit and idempotency cleanups, before the weekly backup. */
-const OFFHOST_BACKUP_CRON = "30 2 * * *";
+/** 01:50: after the database dump, before the weekly backup. */
+const OFFHOST_BACKUP_CRON = "50 1 * * *";
 const RATE_LIMIT_CLEANUP_QUEUE = "rate-limit-cleanup";
 const RATE_LIMIT_CLEANUP_CRON = "*/5 * * * *";
 const IDEMPOTENCY_CLEANUP_QUEUE = "idempotency-cleanup";

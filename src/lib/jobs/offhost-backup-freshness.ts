@@ -36,7 +36,7 @@
 
 /**
  * Hours between two scheduled off-host runs. Tracks `OFFHOST_BACKUP_CRON`
- * (`30 2 * * *`) in `src/lib/jobs/reminder/register-maintenance.ts`, which
+ * (`50 1 * * *`) in `src/lib/jobs/registry/maintenance.ts`, which
  * every schedule runs in `Europe/Berlin` (`tz` in `registrar-shared.ts`).
  * This is the number the card quotes — the schedule's own period, not the
  * threshold a verdict is measured against.
@@ -47,7 +47,7 @@ export const OFFHOST_BACKUP_PERIOD_HOURS = 24;
  * Slack on top of one period, before a verdict moves.
  *
  * Two things make a healthy host miss a bare 24 hours. The schedule is
- * Berlin-local, so on the DST fall-back night the gap between two 02:30 runs
+ * Berlin-local, so on the DST fall-back night the gap between two 01:50 runs
  * is 25 hours and every account on every host would cross one period on the
  * same morning. And the ledger instant is when THAT account's object landed,
  * deliberately: on a cohort walked one account at a time, an account reached
