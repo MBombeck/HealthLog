@@ -58,9 +58,9 @@ import {
 } from "@/lib/validations/mental-health";
 import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
 import {
-  LAB_FIELDS_SELECT,
-  resolveLabFields,
-  type LabFieldRow,
+  LAB_READING_SELECT,
+  resolveLabReading,
+  type LabReadingRow,
   type ResolvedBiomarker,
 } from "@/lib/labs/serialise";
 
@@ -403,8 +403,7 @@ function scoreInputsFor(args: {
   >;
   labs: Settled<
     Array<
-      LabFieldRow & {
-        value: number | null;
+      LabReadingRow & {
         takenAt: Date;
         source: string;
         biomarker: ResolvedBiomarker | null;
@@ -438,13 +437,19 @@ function scoreInputsFor(args: {
     tz,
     input.profile.sourcePriorityJson,
   );
-  const hba1c = args.labs.value.filter((row) => {
-    const name = normaliseAnalyte(row.biomarker?.name ?? row.analyte);
-    return row.value != null && HBA1C_NAMES[name] === true;
+  // Each reading with its number, unit and window in one unit
+  // (`resolveLabReading`), never a stored figure beside the marker's unit.
+  const labReadings = args.labs.value.flatMap((row) => {
+    if (row.value == null) return [];
+    return [{ row, reading: resolveLabReading(row, row.biomarker) }];
   });
-  const lipids = args.labs.value.filter((row) => {
+  const hba1c = labReadings.filter(({ row }) => {
     const name = normaliseAnalyte(row.biomarker?.name ?? row.analyte);
-    return row.value != null && LIPID_NAMES[name] === true;
+    return HBA1C_NAMES[name] === true;
+  });
+  const lipids = labReadings.filter(({ row }) => {
+    const name = normaliseAnalyte(row.biomarker?.name ?? row.analyte);
+    return LIPID_NAMES[name] === true;
   });
   const adiposityCanonical = pickStableSourceRows(
     args.adiposity.value,
@@ -478,9 +483,9 @@ function scoreInputsFor(args: {
       hba1cReadFailed: input.modules.labs && !args.labs.ok,
       fastingReadFailed: input.modules.glucose && !args.glucose.ok,
       hba1c: input.modules.labs
-        ? hba1c.map((row) => ({
-            value: row.value!,
-            unit: row.biomarker?.unit ?? row.unit,
+        ? hba1c.map(({ row, reading }) => ({
+            value: reading.value!,
+            unit: reading.unit,
             at: row.takenAt,
             source: row.source,
           }))
@@ -561,19 +566,16 @@ function scoreInputsFor(args: {
       source: "live",
       readFailed: !args.labs.ok,
       asOf,
-      rows: lipids.map((row) => {
-        const range = resolveLabFields(row, row.biomarker);
-        return {
-          marker: row.biomarker?.name ?? row.analyte,
-          value: row.value!,
-          unit: row.unit || row.biomarker?.unit || "",
-          referenceLow: range.referenceLow,
-          referenceHigh: range.referenceHigh,
-          panel: row.panel,
-          at: row.takenAt,
-          source: row.source,
-        };
-      }),
+      rows: lipids.map(({ row, reading }) => ({
+        marker: reading.analyte,
+        value: reading.value!,
+        unit: reading.unit,
+        referenceLow: reading.referenceLow,
+        referenceHigh: reading.referenceHigh,
+        panel: row.panel,
+        at: row.takenAt,
+        source: row.source,
+      })),
     },
   };
 }
@@ -681,13 +683,9 @@ export async function computeUserHealthScore(
               value: { not: null },
             },
             orderBy: { takenAt: "asc" },
-            // The window the labs page judges each reading against.
-            select: {
-              ...LAB_FIELDS_SELECT,
-              value: true,
-              takenAt: true,
-              source: true,
-            },
+            // The resolver's own columns (`resolveLabReading`), so the
+            // number, unit and window of a reading arrive together.
+            select: { ...LAB_READING_SELECT, takenAt: true, source: true },
           }),
           [],
           ["GLYCAEMIA", "LIPIDS"],

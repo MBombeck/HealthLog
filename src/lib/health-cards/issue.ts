@@ -8,7 +8,7 @@
  * instance's own JWKS cannot verify is never handed out.
  */
 import { prisma } from "@/lib/db";
-import { LAB_FIELDS_SELECT, resolveLabFields } from "@/lib/labs/serialise";
+import { LAB_READING_SELECT, resolveLabReading } from "@/lib/labs/serialise";
 import { dateOnlyKey } from "@/lib/tz/date-only";
 
 import {
@@ -58,11 +58,9 @@ export async function issueHealthCard(input: {
       : prisma.labResult.findMany({
           where: { userId: input.userId, id: { in: labIds }, deletedAt: null },
           select: {
-            ...LAB_FIELDS_SELECT,
-            value: true,
+            ...LAB_READING_SELECT,
             valueText: true,
             takenAt: true,
-            sourceValue: true,
           },
         }),
     doseIds.length === 0
@@ -86,18 +84,18 @@ export async function issueHealthCard(input: {
   if (!name) return { ok: false, reason: "name_missing" };
 
   const labResults: CardLabResult[] = labs.map((r) => {
-    // The window and unit the app shows: the marker's current band, the
-    // reading's own report window first, and the unit that band is in.
-    const range = resolveLabFields(r, r.biomarker);
+    // The number, its unit and its window come from one place, so the card
+    // never signs a stored figure beside a unit it is not in.
+    const reading = resolveLabReading(r, r.biomarker);
     return {
       analyte: r.analyte,
       markerName: r.biomarker?.name ?? null,
-      value: r.value,
+      value: reading.value,
       valueText: r.valueText,
-      unit: range.unit,
+      unit: reading.unit,
       takenAt: r.takenAt,
-      referenceLow: range.referenceLow,
-      referenceHigh: range.referenceHigh,
+      referenceLow: reading.referenceLow,
+      referenceHigh: reading.referenceHigh,
     };
   });
   const vaccinations: CardVaccination[] = doses.map((d) => ({

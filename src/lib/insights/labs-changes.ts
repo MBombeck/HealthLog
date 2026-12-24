@@ -39,7 +39,7 @@ export interface LabChangeRow extends SourceReferenceRange {
    * another unit; it sets the precision the converted value is read at.
    */
   sourceValue?: number | null;
-  /** The catalog band: the marker's current one (`resolveLabFields`). */
+  /** The catalog band: the marker's current one (`resolveLabReading`). */
   referenceLow: number | null;
   referenceHigh: number | null;
   takenAt: Date;
