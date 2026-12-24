@@ -542,35 +542,41 @@ describe("Health Connect day totals of two phones", () => {
     expect(await shownSteps(userId)).toEqual([300]);
   });
 
-  it("what a phone counted is written under the account's lock", async () => {
-    const { userId, a } = await two();
-    const figures = () => prisma.healthConnectPhoneFigure.count();
-    const { sent, during } = await prisma.$transaction(
-      async (tx) => {
-        await lockMeasurementUser(tx, userId);
-        const sent = sendPhone(a, [
-          steps(500, null),
-          hc("HYDRATION_VOLUME_TOTAL", 1, null),
-          {
-            metric: "SCREEN_TIME_DAY",
-            day: DAY,
-            totalMinutes: 90,
-            eveningMinutes: 10,
-            unlocks: 5,
-            categories: {},
-            partial: false,
-            computedAt: T1,
-            appLevel: false,
-          },
-        ]);
-        await new Promise((r) => setTimeout(r, 1500));
-        // "Delete all data" holds this lock while it empties the same table.
-        return { sent, during: await figures() };
+  it.each([
+    ["steps", steps(500, null)],
+    ["water", hc("HYDRATION_VOLUME_TOTAL", 1, null)],
+    [
+      "screen time",
+      {
+        metric: "SCREEN_TIME_DAY",
+        day: DAY,
+        totalMinutes: 90,
+        eveningMinutes: 10,
+        unlocks: 5,
+        categories: {},
+        partial: false,
+        computedAt: T1,
+        appLevel: false,
       },
-      { timeout: 20_000 },
-    );
-    expect(during).toBe(0);
-    expect(await sent).toEqual(["inserted", "inserted", "inserted"]);
-    expect(await figures()).toBe(3);
-  });
+    ],
+  ])(
+    "%s: what a phone counted is written under the account's lock",
+    async (_, entry) => {
+      const { userId, a } = await two();
+      const figures = () => prisma.healthConnectPhoneFigure.count();
+      const { sent, during } = await prisma.$transaction(
+        async (tx) => {
+          await lockMeasurementUser(tx, userId);
+          const sent = sendPhone(a, [entry]);
+          await new Promise((r) => setTimeout(r, 1500));
+          // "Delete all data" holds this lock while it empties the table.
+          return { sent, during: await figures() };
+        },
+        { timeout: 20_000 },
+      );
+      expect(during).toBe(0);
+      expect(await sent).toEqual(["inserted"]);
+      expect(await figures()).toBe(1);
+    },
+  );
 });
