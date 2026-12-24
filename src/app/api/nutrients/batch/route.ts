@@ -17,8 +17,9 @@
  * Upsert key = the composite PK (userId, day, nutrient, source). Re-post
  * replaces amount / unit / externalSourceVersion, unless it was computed
  * earlier than the stored total (`computedAt` on both): then it is skipped
- * `stale`. Without `computedAt` the last writer wins; a bridge corrects a day
- * by posting 0. Per-entry status
+ * `stale`. An entry with `replaces` that lowers the stored total without
+ * naming it is skipped `lower_than_stored` (`day-total-replaces.ts`). Without
+ * either field the last writer wins; a bridge corrects a day by posting 0. Per-entry status
  * is `updated` then, never `duplicate`. Validation failures (`unit_mismatch` |
  * `value_out_of_range` | `day_invalid`) are always isolated per entry. The
  * write (`writeNutrientDayTotals`) runs as two batched groups; a write failure
@@ -208,6 +209,7 @@ async function postBatch(request: NextRequest): Promise<Response> {
       unit: definition.unit,
       externalSourceVersion: entry.externalSourceVersion ?? null,
       computedAt: entry.computedAt ? new Date(entry.computedAt) : null,
+      replaces: entry.replaces,
     });
   }
 
@@ -218,10 +220,10 @@ async function postBatch(request: NextRequest): Promise<Response> {
   inserted += written.inserted;
   updated += written.updated;
   for (const { index, status } of written.statuses) {
-    if (status === "failed" || status === "stale") {
-      skip(index, status === "failed" ? "upsert_failed" : status);
-    } else {
+    if (status === "inserted" || status === "updated") {
       results[index] = { index, status };
+    } else {
+      skip(index, status === "failed" ? "upsert_failed" : status);
     }
   }
 

@@ -91,6 +91,7 @@ export const SERVER_FEATURES = [
   "nutrition.meal-source-deletions",
   "measurements.stats-deletion-computed-at",
   "nutrients.computed-at",
+  "nutrients.replaces",
   "practitioners.suggestions",
   "sleep.night-rating",
 ] as const;
@@ -271,4 +272,6 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "DELETE /api/measurements/by-external-ids takes an optional computedAt (ISO 8601): when the phone found the stats: rows of the list empty. A stats: total or heart-rate window sent later with an earlier computedAt answers skipped with reason stale instead of bringing the row back, and a row computed after it is not deleted. Without the key the field is refused with 422.",
   "nutrients.computed-at":
     "POST /api/nutrients/batch accepts an optional computedAt (ISO 8601) per entry; a day total computed earlier than the stored one answers skipped with reason stale, and without computedAt the last write wins.",
+  "nutrients.replaces":
+    "POST /api/nutrients/batch accepts an optional replaces per entry: the total this device last sent for the day, or null when it never sent one. An entry lower than the stored total answers skipped with reason lower_than_stored unless replaces equals the stored one; settled for the device, which neither sends it again nor remembers it as sent. Without the field the last write wins and the reason never comes.",
 };

@@ -23,6 +23,7 @@ import {
   mapLiveRecord,
 } from "@/lib/import/health-connect/records";
 import { importValue } from "@/lib/integrations/import-value";
+import type { ReplacedTotal } from "@/lib/measurements/day-total-replaces";
 import {
   hcExternalId,
   hcHydrationMl,
@@ -41,7 +42,6 @@ import {
   refreshHealthConnectDayTotals,
   writeHealthConnectDayTotals,
 } from "@/lib/nutrition/meals/day-totals";
-import { userDayKey } from "@/lib/tz/format";
 import {
   HC_SYNC_RECORD_TYPES,
   hcAggregateSchema,
@@ -49,14 +49,9 @@ import {
   hcRecordSchema,
   type HcItemStatus,
 } from "@/lib/validations/health-connect-sync";
-import { deleteSourceWorkouts } from "@/lib/workouts/delete-by-external-ids";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { ownValue } from "@/lib/own-key";
-import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
-import {
-  deleteMealsByExternalId,
-  type MealWriteEntry,
-} from "@/lib/nutrition/meals/write";
+import type { MealWriteEntry } from "@/lib/nutrition/meals/write";
 import { isCycleAvailableForUser } from "@/lib/cycle/gate";
 import { DELETED_IN_HEALTHLOG_ENTRY } from "@/lib/sync/tombstone-repost";
 import { HcCycleWriter } from "@/lib/import/health-connect/cycle-days";
@@ -64,10 +59,8 @@ import type {
   HcCycleDay,
   HcCycleDetail,
 } from "@/lib/import/health-connect/records";
-import {
-  releaseHcCycleDetails,
-  retireHcFlowDays,
-} from "@/lib/cycle/health-connect-details";
+import { retireHcFlowDays } from "@/lib/cycle/health-connect-details";
+import { deleteRecords } from "./batch-deletes";
 import {
   writeCycleDetailRecords,
   writeHeights,
@@ -124,6 +117,28 @@ function combine(outcomes: readonly RowOutcome[], extraSkips: string[]) {
     extraSkips[0] ??
     "no_value";
   return { status: "skipped" as const, reason };
+}
+
+/** What a day total says besides its figure, `replaces` as the row stores it. */
+interface SentTotal {
+  computedAt?: Date;
+  replaces?: ReplacedTotal;
+}
+
+type SentWaterDay = {
+  index: number;
+  dayKey: string;
+  litres: number;
+} & SentTotal;
+
+function sentTotal(
+  agg: { computedAt?: string; replaces?: number | null },
+  stored: (total: number) => number,
+): SentTotal {
+  return {
+    ...(agg.computedAt && { computedAt: new Date(agg.computedAt) }),
+    replaces: agg.replaces == null ? agg.replaces : stored(agg.replaces),
+  };
 }
 
 /** One batch's shared state while its three parts are written. */
@@ -524,7 +539,7 @@ async function writeCycleRecords(
  */
 async function writeHydration(
   run: BatchRun,
-  days: ReadonlyArray<{ index: number; dayKey: string; litres: number }>,
+  days: readonly SentWaterDay[],
 ): Promise<void> {
   if (days.length === 0) return;
   if (!(await isModuleEnabled(run.input.userId, "nutrients"))) {
@@ -548,6 +563,8 @@ async function writeHydration(
         day: d.dayKey,
         code: "water",
         amount: hcHydrationMl(d.litres),
+        computedAt: d.computedAt,
+        replaces: d.replaces,
       })),
       { zeroRemoves: true },
     );
@@ -564,11 +581,10 @@ async function writeAggregates(run: BatchRun): Promise<void> {
   // ── Aggregates ────────────────────────────────────────────────────────
   const days = new Map<
     MeasurementType,
-    Array<{ index: number; dayKey: string; value: number; computedAt?: Date }>
+    Array<{ index: number; dayKey: string; value: number } & SentTotal>
   >();
   const hourly: Array<{ index: number; row: PendingRow }> = [];
-  const hydration: Array<{ index: number; dayKey: string; litres: number }> =
-    [];
+  const hydration: SentWaterDay[] = [];
   const screenTime: Array<{ index: number; day: HcScreenTimeDay }> = [];
   run.input.aggregates.forEach((raw, index) => {
     const parsed = hcAggregateSchema.safeParse(raw);
@@ -610,7 +626,12 @@ async function writeAggregates(run: BatchRun): Promise<void> {
       return;
     }
     if (agg.metric === "HYDRATION_VOLUME_TOTAL") {
-      hydration.push({ index, dayKey: agg.day, litres: agg.value });
+      hydration.push({
+        index,
+        dayKey: agg.day,
+        litres: agg.value,
+        ...sentTotal(agg, hcHydrationMl),
+      });
       return;
     }
     if (agg.metric === SCREEN_TIME_DAY_METRIC) {
@@ -623,7 +644,7 @@ async function writeAggregates(run: BatchRun): Promise<void> {
       index,
       dayKey: agg.day,
       value: importValue(agg.value * factor),
-      ...(agg.computedAt ? { computedAt: new Date(agg.computedAt) } : {}),
+      ...sentTotal(agg, (total) => importValue(total * factor)),
     });
     days.set(type, list);
   });
@@ -707,93 +728,4 @@ async function writeDeletes(
       });
     }
   }
-}
-
-/**
- * Soft-delete the rows the listed records became: `hc:<uuid>` and every
- * `hc:<uuid>:<n>` row (heart-rate samples, sleep stages) of this source, the
- * cycle days of a flow or period record, and the workout of that id. Answers the ids that removed anything; pushes the
- * removed rows' identities onto `touched` for the rollup tail.
- */
-async function deleteRecords(
-  prisma: PrismaClient,
-  userId: string,
-  uuids: readonly string[],
-  touched: Array<{ type: MeasurementType; measuredAt: Date }>,
-  meals: { mealDays: Set<string>; timezone: string },
-): Promise<Set<string>> {
-  const { mealDays, timezone } = meals;
-  const unique = [...new Set(uuids)];
-  const where = {
-    userId,
-    source: HC_SOURCE,
-    deletedAt: null,
-    OR: unique.flatMap((uuid) => [
-      { externalId: hcExternalId(uuid) },
-      { externalId: { startsWith: `${hcExternalId(uuid)}:` } },
-    ]),
-  };
-  const rows = await prisma.measurement.findMany({
-    where,
-    select: { id: true, type: true, measuredAt: true, externalId: true },
-  });
-  const hit = new Set<string>();
-  if (rows.length > 0) {
-    await prisma.measurement.updateMany({
-      where: { userId, id: { in: rows.map((r) => r.id) }, deletedAt: null },
-      data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
-    });
-    invalidateUserMeasurements(userId);
-    for (const r of rows) {
-      touched.push({ type: r.type, measuredAt: r.measuredAt });
-      // `hc:<uuid>` or `hc:<uuid>:<n>`: the uuid is the second segment.
-      const uuid = r.externalId?.split(":")[1];
-      if (uuid) hit.add(uuid);
-    }
-  }
-  const mealIds = await deleteMealsByExternalId(
-    prisma,
-    userId,
-    MEAL_SOURCE.HEALTH_CONNECT,
-    unique.map((uuid) => hcExternalId(uuid)),
-  );
-  for (const [externalId, occurredAt] of mealIds) {
-    const uuid = externalId.split(":")[1];
-    if (uuid) hit.add(uuid);
-    mealDays.add(userDayKey(occurredAt, timezone));
-  }
-  const days = await prisma.cycleDayLog.findMany({
-    where: {
-      userId,
-      source: HC_SOURCE,
-      deletedAt: null,
-      OR: where.OR,
-    },
-    select: { id: true, date: true, externalId: true, hcRecordRefs: true },
-  });
-  if (days.length > 0) {
-    await retireHcFlowDays(prisma, userId, timezone, days);
-    for (const d of days) {
-      const uuid = d.externalId?.split(":")[1];
-      if (uuid) hit.add(uuid);
-    }
-  }
-  for (const uuid of await releaseHcCycleDetails(
-    prisma,
-    userId,
-    timezone,
-    unique,
-  )) {
-    hit.add(uuid);
-  }
-  const workouts = await deleteSourceWorkouts(
-    userId,
-    unique.map((uuid) => hcExternalId(uuid)),
-    HC_SOURCE,
-  );
-  for (const externalId of workouts.deletedExternalIds) {
-    const uuid = externalId.split(":")[1];
-    if (uuid) hit.add(uuid);
-  }
-  return hit;
 }

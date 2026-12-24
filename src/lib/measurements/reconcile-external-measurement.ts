@@ -12,6 +12,7 @@ import {
   classifyRangeRejection,
   recordRangeRejections,
 } from "@/lib/measurements/plausibility-gate";
+import { isLowerThanStored } from "@/lib/measurements/day-total-replaces";
 import {
   aggregationAuthority,
   exactMatchFor,
@@ -309,10 +310,10 @@ async function reconcileOne(
       return { status: "duplicate", row: kept, tombstoned: true };
     }
 
-    // A newer `stats:` total stays: the entry was computed before the stored
-    // one (an out-of-order replay). Only an entry that states when it was
-    // computed is compared; one without behaves as before.
-    if (isStaleStatsWrite(canonical, desired)) {
+    // A newer `stats:` total stays, and so does a higher one the entry does
+    // not name; an entry that states neither time nor total overwrites.
+    const refused = refusedTotal(canonical, desired, options);
+    if (refused) {
       if (redundant) {
         await retireCollision(tx, redundant, true);
       }
@@ -320,7 +321,7 @@ async function reconcileOne(
       return {
         status: "duplicate",
         row: reconciledRow(canonical),
-        stale: true,
+        ...refused,
         ...(redundant ? { retiredCollisionId: redundant.id } : {}),
       };
     }
@@ -406,6 +407,23 @@ function naturalKey(desired: ExternalMeasurementWrite): string {
 }
 
 type Entry = { desired: ExternalMeasurementWrite; index: number };
+
+/**
+ * Why the stored total stays, as the verdict says it: it was computed later
+ * than the entry's, or it is live, higher, and not named by the entry.
+ */
+function refusedTotal(
+  stored: Pick<Measurement, "deletedAt" | "value" | "statsComputedAt">,
+  desired: ExternalMeasurementWrite,
+  options: MeasurementReconciliationOptions,
+): { stale: true } | { lower: true } | null {
+  if (isStaleStatsWrite(stored, desired)) return { stale: true };
+  const replaces = options.replaces?.(desired);
+  return stored.deletedAt === null &&
+    isLowerThanStored(stored.value, desired.value, replaces)
+    ? { lower: true }
+    : null;
+}
 
 /**
  * Run `write` under a savepoint and hand back its verdicts, or none when it
@@ -554,21 +572,24 @@ async function settleExactMatches(
         (exactMatchFor(options, desired) === "duplicate" &&
           (row.deletedAt === null || deletedInHealthLog(row))) ||
         deletionKeepsOut(row, options.origin);
-      const stale = isStaleStatsWrite(row, desired);
+      const refused = refusedTotal(row, desired, options);
       const weaker =
         desired.aggregationProvenance != null &&
         aggregationAuthority(desired.aggregationProvenance) <
           aggregationAuthority(row.aggregationProvenance);
       const unchanged =
-        !weaker && !stale && !keeps && measurementWriteUnchanged(row, desired);
-      if (weaker || stale || keeps || unchanged) {
+        !weaker &&
+        !refused &&
+        !keeps &&
+        measurementWriteUnchanged(row, desired);
+      if (weaker || refused || keeps || unchanged) {
         settled.push([
           index,
           {
             status: "duplicate",
             row: reconciled,
             ...(keeps && row.deletedAt !== null ? { tombstoned: true } : {}),
-            ...(stale && !keeps ? { stale: true } : {}),
+            ...(refused && !keeps ? refused : {}),
             ...(unchanged && { unchanged }),
           },
         ]);

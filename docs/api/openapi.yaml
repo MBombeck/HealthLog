@@ -26241,8 +26241,9 @@ paths:
         correlation's UUID, or `hkg:<sha256 hex>` for a group of loose dietary samples, grouped on the device by source,
         start, end and food type), unique per account and source. A re-post of the same id with any field different
         answers `updated` and replaces the meal whole (a nutrient left out is removed); the same content answers
-        `unchanged`. A meal deleted in HealthLog or through `deletes` is a tombstone: the id answers `skipped deleted`
-        from then on.
+        `unchanged`. A meal deleted through `deletes` comes back when the same source sends it again and answers
+        `updated` under its old id (server feature `nutrition.meal-source-deletions`; before it, any deletion was
+        final). A meal deleted in HealthLog stays deleted: the id answers `skipped deleted` from then on.
 
 
         Nutrients are keyed by syncable catalog code, each `{ amount, unit }` in the catalog's canonical unit (the same
@@ -36344,6 +36345,14 @@ components:
             type: string
             minLength: 1
             maxLength: 120
+        computedAt:
+          description: When the phone found the `stats:` rows of the list (day totals, heart-rate windows) empty. A total sent
+            afterwards with an earlier `computedAt` is answered `skipped`, reason `stale`, instead of bringing the row
+            back, and a row computed later than this is not deleted. Samples in the list ignore it. Send it only to a
+            server that lists `measurements.stats-deletion-computed-at`; an older one refuses the field with 422.
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
       required:
         - externalIds
       description: iOS deletion-sync. Up to 500 externalIds per call; matching rows owned by other users are silently skipped
@@ -43359,13 +43368,24 @@ components:
               minimum: 0
               description: Steps, floors climbed and wheelchair pushes as a count, active and basal energy in small calories
                 (`Energy.inCalories`), distance in metres, hydration in litres (`Volume.inLiters`). A hydration total of
-                0 removes the day's Health Connect water figure.
+                0 removes the day's Health Connect water figure; so does a 0 of any other metric that carries
+                `replaces`, while without it a 0 is stored as a total of 0.
             computedAt:
               description: When the phone computed the total. A total computed earlier than the stored one is answered `skipped`,
                 reason `stale`.
               type: string
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            replaces:
+              description: "The total this phone last sent for the day, in the metric's unit, or null when it never sent one. A total
+                lower than the stored one, 0 included, is taken only when this equals the stored one; otherwise it is
+                answered `skipped`, reason `lower_than_stored`: the server knows more of the day than this phone does,
+                so the phone neither sends the total again nor remembers it as sent. Without the field the last total
+                stands, as before. Sent only when `state` lists the `day-total-replaces` capability."
+              anyOf:
+                - type: number
+                  minimum: 0
+                - type: "null"
           required:
             - metric
             - day
@@ -43385,13 +43405,24 @@ components:
               minimum: 0
               description: Steps, floors climbed and wheelchair pushes as a count, active and basal energy in small calories
                 (`Energy.inCalories`), distance in metres, hydration in litres (`Volume.inLiters`). A hydration total of
-                0 removes the day's Health Connect water figure.
+                0 removes the day's Health Connect water figure; so does a 0 of any other metric that carries
+                `replaces`, while without it a 0 is stored as a total of 0.
             computedAt:
               description: When the phone computed the total. A total computed earlier than the stored one is answered `skipped`,
                 reason `stale`.
               type: string
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            replaces:
+              description: "The total this phone last sent for the day, in the metric's unit, or null when it never sent one. A total
+                lower than the stored one, 0 included, is taken only when this equals the stored one; otherwise it is
+                answered `skipped`, reason `lower_than_stored`: the server knows more of the day than this phone does,
+                so the phone neither sends the total again nor remembers it as sent. Without the field the last total
+                stands, as before. Sent only when `state` lists the `day-total-replaces` capability."
+              anyOf:
+                - type: number
+                  minimum: 0
+                - type: "null"
           required:
             - metric
             - day
@@ -43411,13 +43442,24 @@ components:
               minimum: 0
               description: Steps, floors climbed and wheelchair pushes as a count, active and basal energy in small calories
                 (`Energy.inCalories`), distance in metres, hydration in litres (`Volume.inLiters`). A hydration total of
-                0 removes the day's Health Connect water figure.
+                0 removes the day's Health Connect water figure; so does a 0 of any other metric that carries
+                `replaces`, while without it a 0 is stored as a total of 0.
             computedAt:
               description: When the phone computed the total. A total computed earlier than the stored one is answered `skipped`,
                 reason `stale`.
               type: string
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            replaces:
+              description: "The total this phone last sent for the day, in the metric's unit, or null when it never sent one. A total
+                lower than the stored one, 0 included, is taken only when this equals the stored one; otherwise it is
+                answered `skipped`, reason `lower_than_stored`: the server knows more of the day than this phone does,
+                so the phone neither sends the total again nor remembers it as sent. Without the field the last total
+                stands, as before. Sent only when `state` lists the `day-total-replaces` capability."
+              anyOf:
+                - type: number
+                  minimum: 0
+                - type: "null"
           required:
             - metric
             - day
@@ -43437,13 +43479,24 @@ components:
               minimum: 0
               description: Steps, floors climbed and wheelchair pushes as a count, active and basal energy in small calories
                 (`Energy.inCalories`), distance in metres, hydration in litres (`Volume.inLiters`). A hydration total of
-                0 removes the day's Health Connect water figure.
+                0 removes the day's Health Connect water figure; so does a 0 of any other metric that carries
+                `replaces`, while without it a 0 is stored as a total of 0.
             computedAt:
               description: When the phone computed the total. A total computed earlier than the stored one is answered `skipped`,
                 reason `stale`.
               type: string
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            replaces:
+              description: "The total this phone last sent for the day, in the metric's unit, or null when it never sent one. A total
+                lower than the stored one, 0 included, is taken only when this equals the stored one; otherwise it is
+                answered `skipped`, reason `lower_than_stored`: the server knows more of the day than this phone does,
+                so the phone neither sends the total again nor remembers it as sent. Without the field the last total
+                stands, as before. Sent only when `state` lists the `day-total-replaces` capability."
+              anyOf:
+                - type: number
+                  minimum: 0
+                - type: "null"
           required:
             - metric
             - day
@@ -43463,13 +43516,24 @@ components:
               minimum: 0
               description: Steps, floors climbed and wheelchair pushes as a count, active and basal energy in small calories
                 (`Energy.inCalories`), distance in metres, hydration in litres (`Volume.inLiters`). A hydration total of
-                0 removes the day's Health Connect water figure.
+                0 removes the day's Health Connect water figure; so does a 0 of any other metric that carries
+                `replaces`, while without it a 0 is stored as a total of 0.
             computedAt:
               description: When the phone computed the total. A total computed earlier than the stored one is answered `skipped`,
                 reason `stale`.
               type: string
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            replaces:
+              description: "The total this phone last sent for the day, in the metric's unit, or null when it never sent one. A total
+                lower than the stored one, 0 included, is taken only when this equals the stored one; otherwise it is
+                answered `skipped`, reason `lower_than_stored`: the server knows more of the day than this phone does,
+                so the phone neither sends the total again nor remembers it as sent. Without the field the last total
+                stands, as before. Sent only when `state` lists the `day-total-replaces` capability."
+              anyOf:
+                - type: number
+                  minimum: 0
+                - type: "null"
           required:
             - metric
             - day
@@ -43489,13 +43553,24 @@ components:
               minimum: 0
               description: Steps, floors climbed and wheelchair pushes as a count, active and basal energy in small calories
                 (`Energy.inCalories`), distance in metres, hydration in litres (`Volume.inLiters`). A hydration total of
-                0 removes the day's Health Connect water figure.
+                0 removes the day's Health Connect water figure; so does a 0 of any other metric that carries
+                `replaces`, while without it a 0 is stored as a total of 0.
             computedAt:
               description: When the phone computed the total. A total computed earlier than the stored one is answered `skipped`,
                 reason `stale`.
               type: string
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            replaces:
+              description: "The total this phone last sent for the day, in the metric's unit, or null when it never sent one. A total
+                lower than the stored one, 0 included, is taken only when this equals the stored one; otherwise it is
+                answered `skipped`, reason `lower_than_stored`: the server knows more of the day than this phone does,
+                so the phone neither sends the total again nor remembers it as sent. Without the field the last total
+                stands, as before. Sent only when `state` lists the `day-total-replaces` capability."
+              anyOf:
+                - type: number
+                  minimum: 0
+                - type: "null"
           required:
             - metric
             - day
@@ -43515,13 +43590,24 @@ components:
               minimum: 0
               description: Steps, floors climbed and wheelchair pushes as a count, active and basal energy in small calories
                 (`Energy.inCalories`), distance in metres, hydration in litres (`Volume.inLiters`). A hydration total of
-                0 removes the day's Health Connect water figure.
+                0 removes the day's Health Connect water figure; so does a 0 of any other metric that carries
+                `replaces`, while without it a 0 is stored as a total of 0.
             computedAt:
               description: When the phone computed the total. A total computed earlier than the stored one is answered `skipped`,
                 reason `stale`.
               type: string
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            replaces:
+              description: "The total this phone last sent for the day, in the metric's unit, or null when it never sent one. A total
+                lower than the stored one, 0 included, is taken only when this equals the stored one; otherwise it is
+                answered `skipped`, reason `lower_than_stored`: the server knows more of the day than this phone does,
+                so the phone neither sends the total again nor remembers it as sent. Without the field the last total
+                stands, as before. Sent only when `state` lists the `day-total-replaces` capability."
+              anyOf:
+                - type: number
+                  minimum: 0
+                - type: "null"
           required:
             - metric
             - day
@@ -46496,7 +46582,8 @@ components:
       description: "Bulk day-total upsert, max 500 entries. Upsert key is the composite primary key (userId, day, nutrient,
         source). The credential decides the source, never the body: a cookie session or a native-login token writes the
         APPLE_HEALTH row, a `measurements:write` token the EXTERNAL row. A manual water entry is never clobbered. A
-        re-post replaces the stored total (last-writer-wins day-total contract); post 0 to correct a day."
+        re-post replaces the stored total, unless both carry `computedAt` and the stored one is later, or the entry
+        carries `replaces`, is lower and does not name it; post 0 to correct a day."
     NutrientIntakeEntry:
       type: object
       properties:
@@ -46516,6 +46603,23 @@ components:
           type: string
           minLength: 1
           maxLength: 120
+        computedAt:
+          description: When the client computed the total. An entry computed earlier than the stored total is answered `skipped`,
+            reason `stale`, and the later total stays; without it the last write wins. Server feature
+            `nutrients.computed-at`; an older server ignores the field.
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        replaces:
+          description: "The total this device last sent for the day, in the same unit, or null when it never sent one. An entry
+            lower than the stored total, 0 included, is taken only when this equals the stored one; otherwise it is
+            answered `skipped`, reason `lower_than_stored`: the server knows more of the day than this device does, so
+            the device neither sends the entry again nor remembers it as sent. Without the field the last write wins,
+            and the reason never comes. Server feature `nutrients.replaces`; an older server ignores the field."
+          anyOf:
+            - type: number
+              minimum: 0
+            - type: "null"
       required:
         - day
         - nutrient
@@ -47498,7 +47602,8 @@ components:
             $ref: "#/components/schemas/MealEntryInput"
         deletes:
           default: []
-          description: External ids the source deleted (HealthKit `HKDeletedObject.uuid`). Each becomes a tombstone.
+          description: External ids the source deleted (HealthKit `HKDeletedObject.uuid`). Each becomes a tombstone the same
+            source may lift by sending the meal again.
           type: array
           items:
             type: string
@@ -47518,8 +47623,8 @@ components:
           description: The source's own id, 1 to 200 characters, opaque to the server and unique per account and source. iOS sends
             the UUID of an HKCorrelationTypeIdentifierFood sample, or `hkg:<sha256 hex>` for a group of loose dietary
             samples without a correlation (grouped on the device by source, start, end and food type). A re-post of the
-            same id replaces the meal whole and answers `updated` (a group that lost members included); a deletion is
-            final.
+            same id replaces the meal whole and answers `updated` (a group that lost members included), also after the
+            source had it deleted; a deletion in HealthLog is final.
         occurredAt:
           type: string
           format: date-time
@@ -54680,6 +54785,10 @@ components:
               - dashboard.hero-rings
               - dashboard.saved-tile-order
               - care.treatment-series-conditions
+              - nutrition.meal-source-deletions
+              - measurements.stats-deletion-computed-at
+              - nutrients.computed-at
+              - nutrients.replaces
               - practitioners.suggestions
               - sleep.night-rating
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
@@ -55001,23 +55110,37 @@ components:
             number of conditions: POST and PATCH /api/treatment-series take episodeIds (replace semantics, up to 100,
             every id a live condition of the caller or a 404), and every series read carries conditions[] in link order.
             The single episodeId on writes and condition on reads remain for one minor, deprecated, and go in 1.52.
-            `practitioners.suggestions`: GET /api/practitioners/suggestions returns the practices (practice, location,
-            phone, decrypted) and specialties the caller's own address book holds, newest first, at most 50 each, folded
-            across case and spacing. Offer them while a practitioner is added; picking a practice fills its address and
-            phone into the fields still empty. `sleep.night-rating`: The person's own rating of a night, 1 very poor to
-            5 very good (Consensus Sleep Diary quality item): PUT /api/sleep/rating { date, rating } stores it per wake
-            day (201 first, 200 replaced; 422 sleep.rating.future_night for a night after today, sleep.rating.too_old
-            for one more than a year back), GET /api/sleep/night carries it as rating (null when unrated). Stored as a
-            SLEEP_QUALITY_SELF measurement (MANUAL, externalId sleep-rating:<date>), removed by deleting that reading,
-            part of no score. GET /api/daily/digest asks may carry kind sleep_rating (tier due, itemKey
-            sleep_rating:<today>) once last night is in and unrated, only on the reader's own record and, over Bearer,
-            only when the request names sleep_rating in X-HealthLog-Hero-Item-Kinds; three mornings left unanswered
-            within 14 days (Later, or the question delivered in a digest response, a background fetch included, and the
-            night not rated that day) with no night rated since pause it until the oldest leaves the window: title Last
-            night, body its time asleep; actions Rate (intent sleep.rate, no href: the web opens the five faces in a
-            sheet, the app its own) and Later (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It
-            follows the ask-only category sleep_rating in enabledHeroItemKinds (on for every account, stored layouts
-            included, unless every category is off), which a Bearer save keeps unless named in
+            `nutrition.meal-source-deletions`: A meal deleted through deletes of POST /api/nutrition/meals/batch comes
+            back when the same source sends it again: it answers updated with its old id, instead of skipped deleted. A
+            meal deleted in HealthLog (DELETE /api/nutrition/meals/{id}) still answers skipped deleted for good. Meals
+            deleted through deletes before the server kept the origin come back too where its audit log proves who
+            deleted them. `measurements.stats-deletion-computed-at`: DELETE /api/measurements/by-external-ids takes an
+            optional computedAt (ISO 8601): when the phone found the stats: rows of the list empty. A stats: total or
+            heart-rate window sent later with an earlier computedAt answers skipped with reason stale instead of
+            bringing the row back, and a row computed after it is not deleted. Without the key the field is refused with
+            422. `nutrients.computed-at`: POST /api/nutrients/batch accepts an optional computedAt (ISO 8601) per entry;
+            a day total computed earlier than the stored one answers skipped with reason stale, and without computedAt
+            the last write wins. `nutrients.replaces`: POST /api/nutrients/batch accepts an optional replaces per entry:
+            the total this device last sent for the day, or null when it never sent one. An entry lower than the stored
+            total answers skipped with reason lower_than_stored unless replaces equals the stored one; settled for the
+            device, which neither sends it again nor remembers it as sent. Without the field the last write wins and the
+            reason never comes. `practitioners.suggestions`: GET /api/practitioners/suggestions returns the practices
+            (practice, location, phone, decrypted) and specialties the caller's own address book holds, newest first, at
+            most 50 each, folded across case and spacing. Offer them while a practitioner is added; picking a practice
+            fills its address and phone into the fields still empty. `sleep.night-rating`: The person's own rating of a
+            night, 1 very poor to 5 very good (Consensus Sleep Diary quality item): PUT /api/sleep/rating { date, rating
+            } stores it per wake day (201 first, 200 replaced; 422 sleep.rating.future_night for a night after today,
+            sleep.rating.too_old for one more than a year back), GET /api/sleep/night carries it as rating (null when
+            unrated). Stored as a SLEEP_QUALITY_SELF measurement (MANUAL, externalId sleep-rating:<date>), removed by
+            deleting that reading, part of no score. GET /api/daily/digest asks may carry kind sleep_rating (tier due,
+            itemKey sleep_rating:<today>) once last night is in and unrated, only on the reader's own record and, over
+            Bearer, only when the request names sleep_rating in X-HealthLog-Hero-Item-Kinds; three mornings left
+            unanswered within 14 days (Later, or the question delivered in a digest response, a background fetch
+            included, and the night not rated that day) with no night rated since pause it until the oldest leaves the
+            window: title Last night, body its time asleep; actions Rate (intent sleep.rate, no href: the web opens the
+            five faces in a sheet, the app its own) and Later (ask.later:ask-later:<today>:sleep_rating:<today>, until
+            tomorrow). It follows the ask-only category sleep_rating in enabledHeroItemKinds (on for every account,
+            stored layouts included, unless every category is off), which a Bearer save keeps unless named in
             X-HealthLog-Hero-Item-Kinds."
       required:
         - version
@@ -59773,6 +59896,11 @@ components:
                 type:
                   - string
                   - "null"
+              computedAt:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                  - type: "null"
               createdAt:
                 type: string
                 minLength: 1
@@ -59832,6 +59960,11 @@ components:
                 additionalProperties:
                   type: number
               deletedAt:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                  - type: "null"
+              sourceDeletedAt:
                 anyOf:
                   - type: string
                     minLength: 1
@@ -97885,7 +98018,8 @@ components:
             server refusing the batch. `record-origin`: a record may carry `device`. `record-detail`: a record may carry
             `recordingMethod`, and a sleep, exercise or mindfulness session `title` and `notes`. `workout-detail`: an
             exercise session may carry `totals`, `samples` and `route`. `gzip`: a batch may be sent with
-            `Content-Encoding: gzip`; the decompressed body is held to `maxBytes`."
+            `Content-Encoding: gzip`; the decompressed body is held to `maxBytes`. `day-total-replaces`: a day total may
+            carry `replaces`."
         types:
           type: object
           propertyNames:
@@ -98004,11 +98138,12 @@ components:
                   - not_found
               reason:
                 description: "Why an item was skipped or rejected: `same_reading_other_source`, `same_instant_exists`,
-                  `profile_height_set`, `hour_already_raw`, `folded_window`, `stale`, `day_logged_elsewhere`,
-                  `heavier_flow_same_day`, `deleted_in_healthlog`, `excluded`, `deleted`, `type_not_wanted`,
-                  `cycle_module_off`, `nutrients_module_off`, `skipped_package`, `out_of_range`, `malformed`,
-                  `no_value`, `unknown_stage`, `out_of_bed`, `unmapped_stage`, `meal_record`, `unit_mismatch`,
-                  `unknown_nutrient`, `value_out_of_range`, `time_invalid`, `empty`, `write_failed`, `upsert_failed`."
+                  `profile_height_set`, `hour_already_raw`, `folded_window`, `stale`, `lower_than_stored`,
+                  `day_logged_elsewhere`, `heavier_flow_same_day`, `deleted_in_healthlog`, `excluded`, `deleted`,
+                  `type_not_wanted`, `cycle_module_off`, `nutrients_module_off`, `skipped_package`, `out_of_range`,
+                  `malformed`, `no_value`, `unknown_stage`, `out_of_bed`, `unmapped_stage`, `meal_record`,
+                  `unit_mismatch`, `unknown_nutrient`, `value_out_of_range`, `time_invalid`, `empty`, `write_failed`,
+                  `upsert_failed`."
                 type: string
             required:
               - kind
@@ -106600,13 +106735,15 @@ components:
         - index
         - status
       additionalProperties: false
-      description: "Per-entry ingest outcome. skipped reasons: unit_mismatch | value_out_of_range | day_invalid |
-        upsert_failed. The first three are verdicts on the entry itself and terminal: resending it unchanged is skipped
-        again, so log and drop it. `upsert_failed` is a write failure on the server's side, not a verdict on the entry:
-        nothing was stored for it, and it should be sent again on a later sync. A write failure takes out the whole
-        group it was written in (every new day total, or every existing one), so several entries can carry it at once. A
-        response carrying it is marked `Cache-Control: no-store` and is not kept for `Idempotency-Key` replay, so the
-        retry writes again rather than replaying the failure."
+      description: "Per-entry ingest outcome. skipped reasons: unit_mismatch | value_out_of_range | day_invalid | stale |
+        lower_than_stored | upsert_failed. `stale`: the stored total was computed later than this one (`computedAt`) and
+        stays; drop the entry. `lower_than_stored`: the stored total is higher and the entry's `replaces` does not name
+        it; drop the entry. The first three are verdicts on the entry itself and terminal: resending it unchanged is
+        skipped again, so log and drop it. `upsert_failed` is a write failure on the server's side, not a verdict on the
+        entry: nothing was stored for it, and it should be sent again on a later sync. A write failure takes out the
+        whole group it was written in (every new day total, or every existing one), so several entries can carry it at
+        once. A response carrying it is marked `Cache-Control: no-store` and is not kept for `Idempotency-Key` replay,
+        so the retry writes again rather than replaying the failure."
     NutrientOverviewEnvelope:
       type: object
       properties:
@@ -107339,8 +107476,8 @@ components:
       additionalProperties: false
       description: "One result per meal and per delete, index-aligned with the request. `skipped` never fails the request.
         Reasons: unit_mismatch, unknown_nutrient, value_out_of_range, time_invalid, empty (no nutrient and no name),
-        deleted (a tombstone: deleted in HealthLog or by the source; do not retry), upsert_failed (transient; send
-        again, the answer is not cached under the Idempotency-Key)."
+        deleted (deleted in HealthLog; do not retry), upsert_failed (transient; send again, the answer is not cached
+        under the Idempotency-Key)."
     MealListEnvelope:
       type: object
       properties:
