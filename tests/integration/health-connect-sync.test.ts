@@ -2773,6 +2773,12 @@ describe("batch: cycle details", () => {
     await prisma.$transaction((tx) =>
       restoreCycleData(tx, q.userId, payload, []),
     );
+    // Only the marks are the subject: whether a restored day keeps its source
+    // is the restore's own case.
+    await prisma.cycleDayLog.updateMany({
+      where: { userId: q.userId },
+      data: { source: "HEALTH_CONNECT" },
+    });
     expect(await day(q.userId, "2026-11-21")).toMatchObject({
       basalBodyTempC: 36.5,
       deletedAt: null,
