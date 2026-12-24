@@ -8,7 +8,7 @@ import { ListCapNotice } from "@/components/ui/list-cap-notice";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { useAuth } from "@/hooks/use-auth";
 import { useInstant } from "@/hooks/use-instant";
-import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { useTranslations } from "@/lib/i18n/context";
 import { useManagedProfileActivity } from "@/lib/queries/use-managed-profiles";
 import type { RecordActivityEntry } from "@/lib/queries/use-account-grants";
 import { recordActivityVerbLine } from "@/lib/record-activity/activity-verb";
