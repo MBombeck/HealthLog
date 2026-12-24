@@ -102,6 +102,29 @@ describe("OpenAI reasoning", () => {
     expect(result.reasoning).toBeUndefined();
   });
 
+  // A status note asks for 250 tokens. A model that thinks at its own default
+  // inside them answers nothing, so it is told its lowest level and given room.
+  it.each([
+    ["gpt-5", "minimal"],
+    ["o4-mini", "low"],
+  ])(
+    "holds %s, which thinks unasked, to its lowest level",
+    async (model, effort) => {
+      const mock = vi.fn().mockImplementation(plain("ok"));
+      vi.stubGlobal("fetch", mock);
+      await openai(model).generateCompletion(params({ maxTokens: 250 }));
+      expect(body(mock).reasoning_effort).toBe(effort);
+      expect(body(mock).max_completion_tokens).toBe(250 + 1024);
+
+      // With tools no level may be sent; the room stays.
+      await openai(model).generateCompletion(
+        params({ maxTokens: 250, tools: TOOLS }),
+      );
+      expect(body(mock, 1)).not.toHaveProperty("reasoning_effort");
+      expect(body(mock, 1).max_completion_tokens).toBe(250 + 1024);
+    },
+  );
+
   it("sends the effort on a round without tools, with room to think", async () => {
     const mock = vi.fn().mockImplementation(plain("ok"));
     vi.stubGlobal("fetch", mock);
