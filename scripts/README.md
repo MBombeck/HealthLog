@@ -31,7 +31,7 @@ typecheck.
 - **`seed-demo.ts`** + **`seed-demo-v15.sql`**: populate a demo tenant. It deletes every account in the target database first. A demo deploy (`DEMO_MODE=true`) re-runs `seed-demo.ts` itself every day (`src/lib/jobs/demo-refresh.ts`); run it by hand only to set up a new demo database.
 - **`bench/`**: `seed-large-account.ts` (a synthetic ten-year account of about 1.26 million measurement rows) and `run.ts` (latency and SQL statements per request against it); see `docs/contributing/benchmarks.md`. Results land in `bench/results/`.
 - **`test-notifications.ts`**: exercise the notification dispatcher + reminder check.
-- **`fetch-geolite2.sh`**: download the MaxMind GeoLite2 MMDBs (needs a licence key) before `docker build`.
+- **`fetch-geolite2.sh`**: download the MaxMind GeoLite2 MMDBs (needs a licence key) before `docker build`, or the keyless IP2Location LITE DB11 and ASN LITE MMDBs with `GEO_DB_PROVIDER=ip2location`.
 - **`build-pdf-fonts.py`**: rebuild the fonts the doctor-report PDF embeds (`src/lib/doctor-report-pdf/fonts/`) from the upstream Noto sources; needs `fonttools`. The source URLs are in its header.
 - **`install-hooks.sh`**: install the local git hooks.
 - **`generate-sw-version.mjs`**, **`check-bundle-budget.mjs`**: service-worker version stamp and bundle-size report (`pnpm bundle-report`).

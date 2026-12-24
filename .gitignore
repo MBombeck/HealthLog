@@ -65,6 +65,8 @@ next-env.d.ts
 # required. The folder + a `.gitkeep` are tracked so the Dockerfile
 # COPY target always exists.
 /assets/geolite2/*.mmdb
+# IP2Location LITE MMDBs fetched by GEO_DB_PROVIDER=ip2location.
+/assets/geolite2/*.MMDB
 
 # Internal working notes (per-release reports, backlog, iOS coordination).
 # Everything user-facing lives in README, CHANGELOG and docs/.
