@@ -63,10 +63,11 @@ let catalogNamesCache: ReadonlyMap<string, readonly string[]> | null = null;
 
 /**
  * Which catalog analyte a NAME is, for telling two markers of one account
- * apart from two spellings of one marker. It needs no conversion: "GPT" and "ALT" are one analyte whether or not
- * the registry can move it between units, so every seed, every alias in
- * `ANALYTE_ALIASES` and every name in `LAB_NAME_ALIASES` claims here, folded
- * with and without dots. A name two analytes claim matches neither.
+ * apart from two spellings of one marker. It needs no conversion: "GPT" and
+ * "ALT" are one analyte whether or not the registry can move it between units,
+ * so every seed, every alias in `ANALYTE_ALIASES` and every name in
+ * `LAB_NAME_ALIASES` claims here, folded with and without dots. A name two
+ * analytes claim matches neither.
  * Exported for the guard test.
  */
 export function catalogNameIndex(): {
