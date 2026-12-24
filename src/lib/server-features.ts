@@ -97,6 +97,7 @@ export const SERVER_FEATURES = [
   "measurements.stats-deletion-computed-at",
   "nutrients.computed-at",
   "nutrients.replaces",
+  "measurements.stats-replaces",
   "practitioners.suggestions",
   "sleep.night-rating",
   "sleep.pap-nights",
@@ -370,4 +371,6 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "GET /api/measurements/series with kind steps (or steps among kinds) carries dayTotals: { day, value, source } per local day, oldest first, exactly days local days with today included, one source per day by the person's source order, a day without a reading absent, a source whose day adds up to 0 giving way to one that counted something. Build day values from it, never by adding up points. change compares the first and the last finished day, today left out.",
   "mood.entry-sections":
     "GET /api/mood/tags and GET /api/mood/tags/layout carry entrySections (stateOfMind, work, contacts, leisure, events, linkedDay, details, each { key, visible }, in the person's order) and entrySliders (a1 to a5, { key, visible }): what a mood entry shows below the tags, resolved over the defaults. PUT /api/mood/tags/layout takes either list and keeps every field it is not sent. A hidden section still shows when editing an entry that holds something in it.",
+  "measurements.stats-replaces":
+    "POST /api/measurements/batch accepts an optional replaces on a stats:<HKQuantityTypeIdentifier>:<YYYY-MM-DD> day total: the total this device last sent for the day, a list of up to four when an answer got lost and either may be stored, or null when it never sent one. A total lower than the stored one answers skipped with reason lower_than_stored unless the stored one equals one of them. Without the field the last write wins and the reason never comes; hourly sums and heart-rate windows ignore it.",
 };

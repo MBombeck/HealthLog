@@ -3,6 +3,7 @@
  * become, or to the per-entry refusal that keeps it out. Nothing is written
  * here; hourly sums are validated and set aside for their own write.
  */
+import type { ReplacedTotal } from "@/lib/measurements/day-total-replaces";
 import type { MeasurementType, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { buildAppleHealthOrigin } from "@/lib/measurements/reading-origin";
@@ -371,6 +372,9 @@ function prepareMeasurementEntry(
   return {
     index,
     entry,
+    ...(named !== undefined && CUMULATIVE_HK_TYPES.has(mapped.type)
+      ? { replaces: storedReplaces(entry) }
+      : {}),
     row: {
       userId,
       type: mapped.type,
@@ -418,6 +422,12 @@ function prepareMeasurementEntry(
       timeZone,
     },
   };
+}
+
+/** A day total's `replaces` in the unit and rounding its value is stored in. */
+function storedReplaces(entry: BatchIngestEntry): ReplacedTotal {
+  if (entry.replaces == null) return entry.replaces;
+  return mapAppleHealthEntry({ ...entry, value: entry.replaces })?.value;
 }
 
 /**
