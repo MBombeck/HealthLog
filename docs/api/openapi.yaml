@@ -16123,17 +16123,11 @@ paths:
     post:
       tags:
         - Admin
-      summary: Run the medication-reminder sweep
-      description: >-
-        The admin panel's manual reminder sweep: it classifies every active medication's dose windows against the OWNING
-        account's wall clock and dispatches a MEDICATION_REMINDER for each overdue slot that has no intake event today.
-        Cookie auth only — `requireAdmin()` refuses every Bearer caller, wildcard scope included.
-
-
-        Scope is the thing to get right. With no body the sweep is INSTANCE-WIDE and dispatches into every account that
-        has an overdue dose and a configured channel; that is the operator button's behaviour and it is deliberate. A
-        caller that means to sweep one account sends `userId` and stops being a second writer for every other one. The
-        selector can only narrow: it feeds the Prisma `where`, never the authorisation.
+      summary: Check where today's doses stand
+      description: "Where today's doses of every active medication stand, read against the owning account's wall clock. It
+        only reads: the reminders are sent by the background worker. Medications are named by id and owner, never by
+        name or dose. With no body it covers the whole instance; `userId` narrows it to one account. Cookie auth only:
+        `requireAdmin()` refuses every Bearer caller, wildcard scope included."
       security: *a13
       requestBody:
         required: false
@@ -16150,7 +16144,7 @@ paths:
               additionalProperties: false
       responses:
         "200":
-          description: The sweep's findings and how many reminders it sent.
+          description: The state of today's doses.
           content:
             application/json:
               schema:
@@ -87063,15 +87057,11 @@ components:
           maximum: 9007199254740991
         scoped:
           type: boolean
-          description: True when the request named a `userId` and the sweep therefore walked one account only.
+          description: True when the request named a `userId` and the check therefore covers one account only.
         medications:
           type: array
           items:
             $ref: "#/components/schemas/AdminReminderMedication"
-        notificationsSent:
-          type: integer
-          minimum: -9007199254740991
-          maximum: 9007199254740991
         message:
           type: string
       required:
@@ -87079,19 +87069,15 @@ components:
         - missedThresholdMinutes
         - scoped
         - medications
-        - notificationsSent
         - message
       additionalProperties: false
-      description: What the sweep found and what it sent. `notificationsSent` counts DISPATCHES, not deliveries — each one
-        enters the channel cascade and the per-channel verdict lands in the `push_attempts` ledger the notification
-        diagnostic surfaces.
+      description: Where today's doses stand. Nothing is sent.
     AdminReminderMedication:
       type: object
       properties:
-        name:
+        id:
           type: string
-        dose:
-          type: string
+          description: The medication's id. Its name and dose are the owner's and are not part of the answer.
         user:
           type: string
         timezone:
@@ -87111,8 +87097,7 @@ components:
           minimum: -9007199254740991
           maximum: 9007199254740991
       required:
-        - name
-        - dose
+        - id
         - user
         - timezone
         - localTime
@@ -87121,8 +87106,8 @@ components:
         - schedules
         - eventsToday
       additionalProperties: false
-      description: One active medication the sweep walked, with the account it belongs to and that account's local clock — the
-        sweep classifies every window against the owner's timezone, never the operator's.
+      description: "One active medication, with the account it belongs to and that account's local clock: every window is read
+        in the owner's timezone, never the operator's."
     AdminReminderScheduleStatus:
       type: object
       properties:
@@ -87146,19 +87131,14 @@ components:
               minimum: -9007199254740991
               maximum: 9007199254740991
             - type: "null"
-        notificationSent:
-          type: boolean
       required:
         - window
         - days
         - status
         - label
         - minutesPastEnd
-        - notificationSent
       additionalProperties: false
-      description: One dose window as the sweep classified it against the OWNING account's wall clock, and whether this run
-        dispatched for it. `notificationSent` is false for a window that is still open, for a day the schedule does not
-        cover, and for a slot that already has an intake event today.
+      description: One dose window as the check classified it against the owning account's wall clock.
     AdminDiagnosticResponse:
       type: object
       properties:
@@ -101970,8 +101950,9 @@ components:
         resolved rather than an id. `reason`, `outcome` and `bodySite` are the decrypted free text (null on a
         key-rotation gap). `kind: PROCEDURE` marks a procedure or surgery, and `bodySite` with `laterality` say where;
         both are carried on every kind so switching a visit's kind away and back loses nothing. `reminderNextDueAt` is
-        the server-computed instant a booked appointment next nudges, and is null for a visit that already happened or
-        whose one-shot reminder is spent."
+        the server-computed instant a booked appointment next nudges: the day before at the hour of the visit, or two
+        hours before when it was booked less than a day ahead. It is null for a visit that already happened, whose
+        one-shot reminder is spent, or that was booked too late for one."
     Practitioner:
       type: object
       properties:
