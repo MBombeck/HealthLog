@@ -33,6 +33,7 @@ import {
 } from "./report-sections";
 import { imagingRegionLabel } from "@/lib/imaging/labels";
 import { withLabUnit } from "@/lib/labs/dimensionless";
+import { labReadingDay } from "@/lib/labs/reading-day";
 
 /** Join the parts of a composed value, dropping the ones with nothing in. */
 function compose(parts: Array<string | null | undefined>): string {
@@ -54,12 +55,14 @@ export function LabResultsSection({
   t,
   report,
   scope,
+  timeZone,
   fmtDate,
   fmtLab,
 }: {
   t: Translate;
   report: DoctorReportData;
   scope: LeafScope;
+  timeZone: string;
   fmtDate: (iso: string) => string;
   /** Lab figures keep the precision they were recorded at (`formatLabValue`). */
   fmtLab: LabNumberFormat;
@@ -121,7 +124,7 @@ export function LabResultsSection({
                     ? ` (${t("doctorReport.labsCatalogRangeLabel")} ${catalog})`
                     : "")
                 : null,
-              fmtDate(lab.takenAt),
+              fmtDate(labReadingDay(lab.takenAt, timeZone)),
             ])}
           />
         );

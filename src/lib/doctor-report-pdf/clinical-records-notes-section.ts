@@ -18,6 +18,7 @@ import {
   type DoctorReportPdfRenderContext,
 } from "./render-context";
 import { withLabUnit } from "@/lib/labs/dimensionless";
+import { labReadingDay } from "@/lib/labs/reading-day";
 import { drawImagingTable } from "./imaging-section";
 import { drawSurgicalHistoryTable } from "./surgical-history-section";
 import { drawTreatmentSeriesTable } from "./treatment-series-section";
@@ -137,7 +138,7 @@ export function buildClinicalRecordsNotesSection(
         isQualitative
           ? ""
           : statusGlyph(lr.value as number, lr.referenceLow, lr.referenceHigh),
-        fmtDate(lr.takenAt),
+        fmtDate(labReadingDay(lr.takenAt, context.footerTz)),
       ];
     });
 

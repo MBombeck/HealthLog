@@ -36,15 +36,28 @@ function profileZoneLabels(source: string): string[] {
 /** A report source that turns a day key into its noon-UTC instant. */
 const NOON_ANCHOR = /T12:00:00|\bdateOnlyAtNoonUtc\(/;
 
+/** Compares the anchor in its query and prints nothing. */
+const ANCHOR_IN_QUERY = new Set(["collect-medications.ts"]);
+
+/** A lab reading's day, or the day a dose changed, resolved to its day key. */
+const STATED =
+  /\b(?:labReadingDay|statedOrInstantDayKey)\(\s*[\w.]+\.(?:takenAt|effectiveFrom|since)\b/g;
+/** The same field handed to the report's formatter as an instant. */
+const STATED_AS_INSTANT =
+  /\bfmtDate\(\s*[\w.]+\.(?:takenAt|effectiveFrom|currentDose\.since)\b/g;
+
 /** Draw real instants; the anchors in them belong to their day table. */
 const REAL_INSTANTS = new Set(["custom-metrics/custom-metric-chart.tsx"]);
 
 describe("labels of day-anchored points", () => {
-  const anchored = readSourceFolder("src/components", { floor: 700 })
+  const anchored = [
+    ...readSourceFolder("src/components", { floor: 700 }),
+    ...readSourceFolder("src/app", { floor: 500 }),
+  ]
     .map(([file, source]) => ({ file, source }))
     .filter(({ source }) => HANDLES_DAY_ANCHORS.test(source));
 
-  it("finds the components it guards", () => {
+  it("finds the sources it guards", () => {
     expect(anchored.length).toBeGreaterThan(20);
     expect(anchored.map(({ file }) => file)).toEqual(
       expect.arrayContaining([
@@ -86,12 +99,33 @@ describe("labels of day-anchored points", () => {
     ];
     const offenders = reports
       .filter(([file]) => !file.includes("__tests__"))
+      .filter(([file]) => !ANCHOR_IN_QUERY.has(file))
       .filter(([, source]) => NOON_ANCHOR.test(source))
       .map(([file]) => file);
     expect(offenders).toEqual([]);
     expect(
       NOON_ANCHOR.test("fmtDate(dateOnlyAtNoonUtc(day).toISOString())"),
     ).toBe(true);
+  });
+
+  it("dates a lab reading and a dose change by the day they state", () => {
+    const sources = [
+      ...readSourceFolder("src/components/clinician", { floor: 5 }),
+      ...readSourceFolder("src/lib/doctor-report-pdf", { floor: 10 }),
+    ]
+      .filter(([file]) => !file.includes("__tests__"))
+      .map(([file, source]) => ({ file, source }));
+    // Read through the resolver, and never straight into the formatter.
+    const reads = sources.flatMap(({ source }) => source.match(STATED) ?? []);
+    expect(reads.length).toBeGreaterThanOrEqual(4);
+    const offenders = sources.flatMap(({ file, source }) =>
+      (source.match(STATED_AS_INSTANT) ?? []).map((hit) => `${file}: ${hit}`),
+    );
+    expect(offenders).toEqual([]);
+    expect("fmtDate(lab.takenAt)".match(STATED_AS_INSTANT)).toHaveLength(1);
+    expect(
+      "fmtDate(\n  med.currentDose.since,\n)".match(STATED_AS_INSTANT),
+    ).toHaveLength(1);
   });
 
   it.each(["Pacific/Auckland", "America/Los_Angeles", "Europe/Berlin"])(

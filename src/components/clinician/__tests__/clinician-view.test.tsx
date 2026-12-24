@@ -248,6 +248,67 @@ describe("<ClinicianView>", () => {
     ).not.toContain("Named effect drug");
   });
 
+  // A value stated by its date stands at noon UTC, the next day from UTC+12
+  // on; one with its time falls on its day in the owner's zone.
+  it.each([
+    ["Pacific/Auckland", "2026-06-08"],
+    ["Europe/Berlin", "2026-06-07"],
+    ["America/Los_Angeles", "2026-06-07"],
+  ])("prints a stated lab and dose day as itself in %s", (timezone, drawn) => {
+    const lab = (analyte: string, takenAt: string) => ({
+      panel: null,
+      analyte,
+      value: 5.2,
+      valueText: null,
+      unit: "mmol/L",
+      sourceValue: null,
+      referenceLow: null,
+      referenceHigh: null,
+      catalogReferenceLow: null,
+      catalogReferenceHigh: null,
+      sourceReferenceText: null,
+      referenceOrigin: "catalog" as const,
+      referenceDivergesFromCatalog: false,
+      takenAt,
+      count: 1,
+    });
+    const since = "2026-06-05T12:00:00.000Z";
+    const html = render(
+      makeReport({
+        labResults: [
+          lab("Stated", "2026-06-10T12:00:00.000Z"),
+          lab("Old row", "2026-06-03T00:00:00.000Z"),
+          lab("Timed", "2026-06-07T20:30:00.000Z"),
+        ],
+        glp1: {
+          medications: [
+            {
+              name: "Tirzepatide",
+              currentDose: { value: 2.5, unit: "mg", since },
+              doseHistory: [
+                { effectiveFrom: since, value: 2.5, unit: "mg", note: null },
+              ],
+              lastInjection: null,
+              compliance: { taken: 1, total: 1 },
+            },
+          ],
+          weightDeltaKg: null,
+          weightStartKg: null,
+          weightEndKg: null,
+          sideEffects: [],
+        },
+      }),
+      { timezone, dateFormat: "YMD" },
+    );
+    const days = [...html.matchAll(/2026-06-\d\d/g)].map(([day]) => day);
+    expect([...new Set(days)].sort()).toEqual([
+      "2026-06-03",
+      "2026-06-05",
+      drawn,
+      "2026-06-10",
+    ]);
+  });
+
   it("names both windows when a lab's report and the saved band disagree", () => {
     // Two windows that disagree about the same number, and a card showing one
     // of them is a partial answer. The PDF settles this with a footnote under

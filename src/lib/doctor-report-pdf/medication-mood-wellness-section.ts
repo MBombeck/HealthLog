@@ -14,6 +14,7 @@ import { GLP1_SIDE_EFFECT_TAG_LABEL_KEYS } from "../medications/glp1-side-effect
 import { buildMedicationEffectSection } from "./activity-effect-sections";
 import { drawDoseLog, drawMedicationList } from "./medication-list-section";
 import { recoverySourceLabel } from "@/lib/scores/registry";
+import { statedOrInstantDayKey } from "@/lib/tz/date-only";
 
 const MOOD_LABEL_KEYS: Record<number, string> = {
   1: "doctorReport.moodAwful",
@@ -29,6 +30,14 @@ const WELLNESS_SCORE_LABEL_KEYS: Record<string, string> = {
   STRESS_SCORE: "doctorReport.wellnessStress",
   STRAIN_SCORE: "doctorReport.wellnessStrain",
 };
+
+/** The day a dose changed: the one it was stated for, or its instant's. */
+function doseChangeDay(
+  { fmtDate, footerTz }: DoctorReportPdfRenderContext,
+  at: string,
+): string {
+  return fmtDate(statedOrInstantDayKey(at, footerTz));
+}
 
 /**
  * One row of the wellness table. A recovery row is named by its source:
@@ -222,7 +231,7 @@ export function buildMedicationMoodWellnessSection(
           t("doctorReport.glp1CurrentDose", {
             value: formatRecordedNumber(med.currentDose.value, num),
             unit: med.currentDose.unit,
-            since: fmtDate(med.currentDose.since),
+            since: doseChangeDay(context, med.currentDose.since),
           }),
           margin,
           y,
@@ -252,7 +261,7 @@ export function buildMedicationMoodWellnessSection(
       }
       if (med.doseHistory.length > 0) {
         const historyRows = med.doseHistory.map((dc) => [
-          fmtDate(dc.effectiveFrom),
+          doseChangeDay(context, dc.effectiveFrom),
           `${formatRecordedNumber(dc.value, num)} ${dc.unit}`,
           dc.note ?? "",
         ]);

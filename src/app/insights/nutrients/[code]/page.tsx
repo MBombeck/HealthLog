@@ -286,7 +286,7 @@ function ValuesSheet({
           <ListItem
             key={d.day}
             data-day={d.day}
-            title={fmt.dateWithWeekdaySmart(`${d.day}T12:00:00Z`)}
+            title={fmt.dateWithWeekdaySmart(d.day)}
             meta={Object.keys(d.bySource ?? {})
               .filter(isNutrientSource)
               .map((source) => t(NUTRIENT_SOURCE_LABEL_KEYS[source]))
