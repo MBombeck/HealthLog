@@ -129,7 +129,8 @@
         "seizureTypes": 1,
         "seizureEvents": 2,
         "imagingExams": 1,
-        "mealEntries": 2,
+        "mealEntries": 3,
+        "mealImportKeys": 1,
         "syncExclusions": 2,
         "screenTimeDays": 2,
         "documentFolderSources": 1
@@ -356,7 +357,8 @@
           "seizureTypes": 1,
           "seizureEvents": 2,
           "imagingExams": 1,
-          "mealEntries": 2,
+          "mealEntries": 3,
+          "mealImportKeys": 1,
           "syncExclusions": 2,
           "screenTimeDays": 2,
           "documentFolderSources": 1

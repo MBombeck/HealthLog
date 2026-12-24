@@ -43380,15 +43380,7 @@ components:
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             replaces:
-              description: "The total this phone last sent for the day, in the metric's unit, or null when it never sent one. A total
-                lower than the stored one, 0 included, is taken only when this equals the stored one; otherwise it is
-                answered `skipped`, reason `lower_than_stored`: the server knows more of the day than this phone does,
-                so the phone neither sends the total again nor remembers it as sent. Without the field the last total
-                stands, as before. Sent only when `state` lists the `day-total-replaces` capability."
-              anyOf:
-                - type: number
-                  minimum: 0
-                - type: "null"
+              $ref: "#/components/schemas/DayTotalReplaces"
           required:
             - metric
             - day
@@ -43417,15 +43409,7 @@ components:
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             replaces:
-              description: "The total this phone last sent for the day, in the metric's unit, or null when it never sent one. A total
-                lower than the stored one, 0 included, is taken only when this equals the stored one; otherwise it is
-                answered `skipped`, reason `lower_than_stored`: the server knows more of the day than this phone does,
-                so the phone neither sends the total again nor remembers it as sent. Without the field the last total
-                stands, as before. Sent only when `state` lists the `day-total-replaces` capability."
-              anyOf:
-                - type: number
-                  minimum: 0
-                - type: "null"
+              $ref: "#/components/schemas/DayTotalReplaces"
           required:
             - metric
             - day
@@ -43454,15 +43438,7 @@ components:
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             replaces:
-              description: "The total this phone last sent for the day, in the metric's unit, or null when it never sent one. A total
-                lower than the stored one, 0 included, is taken only when this equals the stored one; otherwise it is
-                answered `skipped`, reason `lower_than_stored`: the server knows more of the day than this phone does,
-                so the phone neither sends the total again nor remembers it as sent. Without the field the last total
-                stands, as before. Sent only when `state` lists the `day-total-replaces` capability."
-              anyOf:
-                - type: number
-                  minimum: 0
-                - type: "null"
+              $ref: "#/components/schemas/DayTotalReplaces"
           required:
             - metric
             - day
@@ -43491,15 +43467,7 @@ components:
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             replaces:
-              description: "The total this phone last sent for the day, in the metric's unit, or null when it never sent one. A total
-                lower than the stored one, 0 included, is taken only when this equals the stored one; otherwise it is
-                answered `skipped`, reason `lower_than_stored`: the server knows more of the day than this phone does,
-                so the phone neither sends the total again nor remembers it as sent. Without the field the last total
-                stands, as before. Sent only when `state` lists the `day-total-replaces` capability."
-              anyOf:
-                - type: number
-                  minimum: 0
-                - type: "null"
+              $ref: "#/components/schemas/DayTotalReplaces"
           required:
             - metric
             - day
@@ -43528,15 +43496,7 @@ components:
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             replaces:
-              description: "The total this phone last sent for the day, in the metric's unit, or null when it never sent one. A total
-                lower than the stored one, 0 included, is taken only when this equals the stored one; otherwise it is
-                answered `skipped`, reason `lower_than_stored`: the server knows more of the day than this phone does,
-                so the phone neither sends the total again nor remembers it as sent. Without the field the last total
-                stands, as before. Sent only when `state` lists the `day-total-replaces` capability."
-              anyOf:
-                - type: number
-                  minimum: 0
-                - type: "null"
+              $ref: "#/components/schemas/DayTotalReplaces"
           required:
             - metric
             - day
@@ -43565,15 +43525,7 @@ components:
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             replaces:
-              description: "The total this phone last sent for the day, in the metric's unit, or null when it never sent one. A total
-                lower than the stored one, 0 included, is taken only when this equals the stored one; otherwise it is
-                answered `skipped`, reason `lower_than_stored`: the server knows more of the day than this phone does,
-                so the phone neither sends the total again nor remembers it as sent. Without the field the last total
-                stands, as before. Sent only when `state` lists the `day-total-replaces` capability."
-              anyOf:
-                - type: number
-                  minimum: 0
-                - type: "null"
+              $ref: "#/components/schemas/DayTotalReplaces"
           required:
             - metric
             - day
@@ -43602,15 +43554,7 @@ components:
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             replaces:
-              description: "The total this phone last sent for the day, in the metric's unit, or null when it never sent one. A total
-                lower than the stored one, 0 included, is taken only when this equals the stored one; otherwise it is
-                answered `skipped`, reason `lower_than_stored`: the server knows more of the day than this phone does,
-                so the phone neither sends the total again nor remembers it as sent. Without the field the last total
-                stands, as before. Sent only when `state` lists the `day-total-replaces` capability."
-              anyOf:
-                - type: number
-                  minimum: 0
-                - type: "null"
+              $ref: "#/components/schemas/DayTotalReplaces"
           required:
             - metric
             - day
@@ -43620,6 +43564,24 @@ components:
         - $ref: "#/components/schemas/HealthConnectHourlyOxygenSaturation"
         - $ref: "#/components/schemas/HealthConnectScreenTimeDay"
       type: object
+    DayTotalReplaces:
+      anyOf:
+        - anyOf:
+            - type: number
+              minimum: 0
+            - minItems: 1
+              maxItems: 4
+              type: array
+              items:
+                type: number
+                minimum: 0
+        - type: "null"
+      description: "The total this device last sent for the day, in the entry's unit, or null when it never sent one. A device
+        that sent a total whose answer never came sends a list: the last confirmed total and the unconfirmed ones, at
+        most 4. An entry lower than the stored total, 0 included, is taken only when the stored one equals one of these;
+        otherwise it is answered `skipped`, reason `lower_than_stored`: the server knows more of the day than this
+        device does, so the device neither sends the entry again nor remembers it as sent. Without the field the last
+        write wins, as before, and the reason never comes."
     HealthConnectHourlyHeartRate:
       type: object
       properties:
@@ -46614,15 +46576,7 @@ components:
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
         replaces:
-          description: "The total this device last sent for the day, in the same unit, or null when it never sent one. An entry
-            lower than the stored total, 0 included, is taken only when this equals the stored one; otherwise it is
-            answered `skipped`, reason `lower_than_stored`: the server knows more of the day than this device does, so
-            the device neither sends the entry again nor remembers it as sent. Without the field the last write wins,
-            and the reason never comes. Server feature `nutrients.replaces`; an older server ignores the field."
-          anyOf:
-            - type: number
-              minimum: 0
-            - type: "null"
+          $ref: "#/components/schemas/DayTotalReplaces"
       required:
         - day
         - nutrient
@@ -55124,26 +55078,27 @@ components:
             422. `nutrients.computed-at`: POST /api/nutrients/batch accepts an optional computedAt (ISO 8601) per entry;
             a day total computed earlier than the stored one answers skipped with reason stale, and without computedAt
             the last write wins. `nutrients.replaces`: POST /api/nutrients/batch accepts an optional replaces per entry:
-            the total this device last sent for the day, or null when it never sent one. An entry lower than the stored
-            total answers skipped with reason lower_than_stored unless replaces equals the stored one; settled for the
-            device, which neither sends it again nor remembers it as sent. Without the field the last write wins and the
-            reason never comes. `practitioners.suggestions`: GET /api/practitioners/suggestions returns the practices
-            (practice, location, phone, decrypted) and specialties the caller's own address book holds, newest first, at
-            most 50 each, folded across case and spacing. Offer them while a practitioner is added; picking a practice
-            fills its address and phone into the fields still empty. `sleep.night-rating`: The person's own rating of a
-            night, 1 very poor to 5 very good (Consensus Sleep Diary quality item): PUT /api/sleep/rating { date, rating
-            } stores it per wake day (201 first, 200 replaced; 422 sleep.rating.future_night for a night after today,
-            sleep.rating.too_old for one more than a year back), GET /api/sleep/night carries it as rating (null when
-            unrated). Stored as a SLEEP_QUALITY_SELF measurement (MANUAL, externalId sleep-rating:<date>), removed by
-            deleting that reading, part of no score. GET /api/daily/digest asks may carry kind sleep_rating (tier due,
-            itemKey sleep_rating:<today>) once last night is in and unrated, only on the reader's own record and, over
-            Bearer, only when the request names sleep_rating in X-HealthLog-Hero-Item-Kinds; three mornings left
-            unanswered within 14 days (Later, or the question delivered in a digest response, a background fetch
-            included, and the night not rated that day) with no night rated since pause it until the oldest leaves the
-            window: title Last night, body its time asleep; actions Rate (intent sleep.rate, no href: the web opens the
-            five faces in a sheet, the app its own) and Later (ask.later:ask-later:<today>:sleep_rating:<today>, until
-            tomorrow). It follows the ask-only category sleep_rating in enabledHeroItemKinds (on for every account,
-            stored layouts included, unless every category is off), which a Bearer save keeps unless named in
+            the total this device last sent for the day, a list of up to four when an answer got lost and either may be
+            stored, or null when it never sent one. An entry lower than the stored total answers skipped with reason
+            lower_than_stored unless the stored one equals one of them; settled for the device, which neither sends it
+            again nor remembers it as sent. Without the field the last write wins and the reason never comes.
+            `practitioners.suggestions`: GET /api/practitioners/suggestions returns the practices (practice, location,
+            phone, decrypted) and specialties the caller's own address book holds, newest first, at most 50 each, folded
+            across case and spacing. Offer them while a practitioner is added; picking a practice fills its address and
+            phone into the fields still empty. `sleep.night-rating`: The person's own rating of a night, 1 very poor to
+            5 very good (Consensus Sleep Diary quality item): PUT /api/sleep/rating { date, rating } stores it per wake
+            day (201 first, 200 replaced; 422 sleep.rating.future_night for a night after today, sleep.rating.too_old
+            for one more than a year back), GET /api/sleep/night carries it as rating (null when unrated). Stored as a
+            SLEEP_QUALITY_SELF measurement (MANUAL, externalId sleep-rating:<date>), removed by deleting that reading,
+            part of no score. GET /api/daily/digest asks may carry kind sleep_rating (tier due, itemKey
+            sleep_rating:<today>) once last night is in and unrated, only on the reader's own record and, over Bearer,
+            only when the request names sleep_rating in X-HealthLog-Hero-Item-Kinds; three mornings left unanswered
+            within 14 days (Later, or the question delivered in a digest response, a background fetch included, and the
+            night not rated that day) with no night rated since pause it until the oldest leaves the window: title Last
+            night, body its time asleep; actions Rate (intent sleep.rate, no href: the web opens the five faces in a
+            sheet, the app its own) and Later (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It
+            follows the ask-only category sleep_rating in enabledHeroItemKinds (on for every account, stored layouts
+            included, unless every category is off), which a Bearer save keeps unless named in
             X-HealthLog-Hero-Item-Kinds."
       required:
         - version
@@ -59972,6 +59927,11 @@ components:
                   - type: string
                     minLength: 1
                   - type: "null"
+              deletedByPersonAt:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                  - type: "null"
               createdAt:
                 type: string
                 minLength: 1
@@ -59987,6 +59947,28 @@ components:
               - nutrients
               - createdAt
               - updatedAt
+            additionalProperties: {}
+        mealImportKeys:
+          default: []
+          type: array
+          items:
+            type: object
+            properties:
+              source:
+                type: string
+                minLength: 1
+                maxLength: 32
+              externalId:
+                type: string
+                minLength: 1
+                maxLength: 200
+              createdAt:
+                type: string
+                minLength: 1
+            required:
+              - source
+              - externalId
+              - createdAt
             additionalProperties: {}
         syncExclusions:
           default: []
@@ -63123,6 +63105,7 @@ components:
         - documentImportKeys
         - nutrientDays
         - mealEntries
+        - mealImportKeys
         - syncExclusions
         - documentFolderSources
         - screenTimeDays

@@ -13,7 +13,10 @@
  *     source sending the meal again means it is there again, so its row is
  *     live once more ({@link deletedAtSource}, the measurements' rule in
  *     `@/lib/sync/tombstone-repost`);
- *   - a meal deleted in HealthLog → `skipped deleted`, for good.
+ *   - a meal deleted in HealthLog → `skipped deleted`, for good: by its
+ *     tombstone, and by its key once that is purged (`./import-keys`). Only a
+ *     file the person imports brings it back (`origin`, the measurements'
+ *     and workouts' rule `personDeletionHolds`).
  *
  * Nothing here writes a day total. Apple Health and bridges send their own;
  * for Health Connect, which sends none, the callers derive them from the
@@ -34,6 +37,11 @@ import {
   type MealSource,
   type MealType,
 } from "@/lib/nutrition/meals/shared";
+import { heldMealKeys } from "@/lib/nutrition/meals/import-keys";
+import {
+  personDeletionHolds,
+  type RecordWriteOrigin,
+} from "@/lib/sync/tombstone-repost";
 import type { MealSkipReason } from "@/lib/validations/nutrition-meals";
 
 /** How far ahead of the server clock a meal may start. */
@@ -61,7 +69,10 @@ export type MealWriteResult =
     }
   | { status: "skipped"; reason: MealSkipReason };
 
-type MealDb = Pick<PrismaClient, "mealEntry" | "$transaction">;
+type MealDb = Pick<
+  PrismaClient,
+  "mealEntry" | "mealImportKey" | "$transaction"
+>;
 
 /** The stored form of one entry, after the checks. */
 interface Normal {
@@ -192,7 +203,7 @@ interface Slot {
   id: string | null;
   /** Deleted by the person: no re-post brings it back. */
   deleted: boolean;
-  /** The source's own deletion, which this batch lifts when it sends the meal. */
+  /** A deletion this write lifts: the source's own, or any under an import. */
   tombstone: Date | null;
   revive: Date | null;
   value: Normal;
@@ -211,7 +222,10 @@ export async function writeMeals(
   userId: string,
   source: MealSource,
   entries: readonly MealWriteEntry[],
-  now: Date = new Date(),
+  {
+    now = new Date(),
+    origin = "sync",
+  }: { now?: Date; origin?: RecordWriteOrigin } = {},
 ): Promise<MealWriteResult[]> {
   const results: MealWriteResult[] = new Array(entries.length);
   const checked: Array<{ index: number; externalId: string; value: Normal }> =
@@ -233,10 +247,11 @@ export async function writeMeals(
   });
   const slots = new Map<string, Slot>();
   for (const row of stored) {
+    const lifts = deletedAtSource(row) || !personDeletionHolds(origin);
     slots.set(row.externalId, {
       id: row.id,
-      deleted: row.deletedAt !== null && !deletedAtSource(row),
-      tombstone: deletedAtSource(row) ? row.deletedAt : null,
+      deleted: row.deletedAt !== null && !lifts,
+      tombstone: lifts ? row.deletedAt : null,
       revive: null,
       value: {
         occurredAt: row.occurredAt,
@@ -251,10 +266,26 @@ export async function writeMeals(
     });
   }
 
+  // Read after the rows: a purge in between has moved the key by then.
+  const fresh = [...new Set(checked.map((c) => c.externalId))].filter(
+    (id) => !slots.has(id),
+  );
+  let purged = await heldMealKeys(db, userId, source, fresh);
+  if (purged.size > 0 && !personDeletionHolds(origin)) {
+    await db.mealImportKey.deleteMany({
+      where: { userId, source, externalId: { in: [...purged] } },
+    });
+    purged = new Set();
+  }
+
   // In request order, so an id sent twice in one batch reads as an insert
   // followed by an update, exactly as two batches would.
   for (const { index, externalId, value } of checked) {
     const slot = slots.get(externalId);
+    if (purged.has(externalId)) {
+      results[index] = { status: "skipped", reason: "deleted" };
+      continue;
+    }
     if (!slot) {
       slots.set(externalId, {
         id: null,
@@ -353,7 +384,11 @@ export async function writeMeals(
             // revival names the tombstone it lifts.
             where: { id: s.id, ...(s.revive && { deletedAt: s.revive }) },
             data: {
-              ...(s.revive && { deletedAt: null, sourceDeletedAt: null }),
+              ...(s.revive && {
+                deletedAt: null,
+                sourceDeletedAt: null,
+                deletedByPersonAt: null,
+              }),
               occurredAt: s.value.occurredAt,
               endedAt: s.value.endedAt,
               nameEncrypted: sealMealName(s.value.name),

@@ -58,7 +58,17 @@ export const mealEntryBackupSchema = z
     deletedAt: isoDateTime.nullable().optional(),
     // Absent from files written before v1.51: such a tombstone stays final.
     sourceDeletedAt: isoDateTime.nullable().optional(),
+    deletedByPersonAt: isoDateTime.nullable().optional(),
     createdAt: isoDateTime,
     updatedAt: isoDateTime,
+  })
+  .passthrough();
+
+/** The key of a deleted meal whose row is gone (`MealImportKey`). */
+export const mealImportKeyBackupSchema = z
+  .object({
+    source: z.string().min(1).max(32),
+    externalId: z.string().min(1).max(200),
+    createdAt: isoDateTime,
   })
   .passthrough();
