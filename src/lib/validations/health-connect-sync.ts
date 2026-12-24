@@ -757,6 +757,10 @@ export const hcStateResultSchema = z
     historyFrom: isoDateTime().nullable().meta({
       description: "How far back to read; null is the whole history.",
     }),
+    storesRoutes: z.boolean().meta({
+      description:
+        "v1.51: whether this account keeps GPS routes (`storeWorkoutRoutes`). While it is false the batch drops a session's `route`, so an app sends one only when this is true; on a server that does not send the field, an app sends none.",
+    }),
     capabilities: z.array(z.string()).meta({
       description:
         "What this server understands beyond the first contract, so an app can send a newer field without an older server refusing the batch. `record-origin`: a record may carry `device`. `record-detail`: a record may carry `recordingMethod`, and a sleep, exercise or mindfulness session `title` and `notes`. `workout-detail`: an exercise session may carry `totals`, `samples` and `route`. `gzip`: a batch may be sent with `Content-Encoding: gzip`; the decompressed body is held to `maxBytes`.",

@@ -24,6 +24,7 @@ import { isStableExternalId } from "@/lib/validations/external-id";
 import { HC_MAX_EXERCISE_TYPE_CODE } from "@/lib/validations/health-connect-sync";
 import {
   HC_EXERCISE_TYPE_SCHEME_KEY,
+  legacyWrittenHealthConnectSport,
   mapHealthConnectSportType,
   type HcExerciseTypeScheme,
 } from "./exercise-types";
@@ -59,7 +60,7 @@ export async function settleResentExerciseTypes(
   if (coded.length === 0) return new Set();
   const ids = coded.map((s) => s.externalId);
   const codes = coded.map((s) => s.exerciseType);
-  const written = codes.map((c) => mapHealthConnectSportType(c, "platform"));
+  const written = codes.map(legacyWrittenHealthConnectSport);
   const sports = codes.map((c) => mapHealthConnectSportType(c, scheme));
   const rows = await prisma.$queryRaw<
     Array<{ externalId: string; resported: boolean }>
