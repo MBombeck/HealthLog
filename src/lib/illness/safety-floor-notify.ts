@@ -150,11 +150,9 @@ export async function notifySafetyFloor(input: {
       managedFanoutEvent: "SAFETY_FLOOR_ALERT",
       urgent: true,
       // Tap target: the readings the alert is about.
-      // The tag keeps two floors apart, and the records a Guardian looks after.
-      metadata: {
-        url: "/measurements",
-        webPushTag: `safety:${userId}:${decision.reason}`,
-      },
+      // `signal` keeps two floors apart on the device; `collapseKey` hashes
+      // it with the record, so neither leaves in the clear as the key.
+      metadata: { url: "/measurements", signal: decision.reason },
     });
 
     if (wentUndelivered(outcome)) {

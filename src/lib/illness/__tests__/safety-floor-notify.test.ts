@@ -46,6 +46,8 @@ vi.mock("@/lib/notifications/reminder-dedup", () => ({
   releaseNotificationEvent: (...a: unknown[]) => releaseMock(...a),
 }));
 
+import { collapseKey } from "@/lib/notifications/collapse-key";
+
 import { notifySafetyFloor } from "../safety-floor-notify";
 import type { SafetyFloorDecision } from "../safety-floors";
 
@@ -131,6 +133,18 @@ describe("notifySafetyFloor", () => {
         dedupKey: expect.stringContaining("bp_hypertensive"),
       }),
     );
+  });
+
+  it("keeps two floors apart on the device without naming either in the key", async () => {
+    const keys: string[] = [];
+    for (const decision of [bpHigh, glucoseLowSymptomatic]) {
+      await notifySafetyFloor({ userId: "u9", decision });
+      const opts = dispatchMock.mock.lastCall![0];
+      keys.push(collapseKey({ ...opts, message: "m", recordUserId: "u9" }));
+      expect(keys.at(-1)).not.toContain("u9");
+      expect(keys.at(-1)).not.toContain(decision.reason);
+    }
+    expect(keys[0]).not.toBe(keys[1]);
   });
 
   it("claims then admits an anchored Guardian fan-out for a managed profile", async () => {
