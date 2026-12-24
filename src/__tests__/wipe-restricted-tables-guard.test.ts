@@ -44,7 +44,7 @@ describe("deletes on tables the app's role may not delete from", () => {
 
   it("gives every wiped restricted model its own eraser, and no other", () => {
     expect(Object.keys(WIPE_ERASERS).sort()).toEqual(
-      restrictedModels.filter((model) => WIPE_MODELS.includes(model)).sort(),
+      WIPE_MODELS.filter((model) => restrictedModels.includes(model)).sort(),
     );
   });
 

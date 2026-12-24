@@ -198,6 +198,9 @@ import { ownValue } from "@/lib/own-key";
  *
  * `mealCiphertext` is the same rule for a meal's name
  * (`mealEntries.<id>.nameEncrypted`); the meal restores without a name.
+ *
+ * `screenTimeCiphertext` is the same rule for a screen-time day's app level
+ * (`screenTimeDays.<day>.appsEncrypted`); the day restores without it.
  */
 export type SkippedCatalogue =
   | "cycleSymptom"
@@ -230,6 +233,7 @@ export type SkippedCatalogue =
   | "vaccinationCiphertext"
   | "imagingCiphertext"
   | "mealCiphertext"
+  | "screenTimeCiphertext"
   | "environmentLocationCiphertext";
 
 /** One key this instance does not know, and the links it cost. */

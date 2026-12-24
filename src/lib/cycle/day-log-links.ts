@@ -149,10 +149,11 @@ function dayContent(row: DayLogWithLinks): string {
  * Who owns a day is its `source`: the sync, the export import and the phone's
  * delete report write and remove `HEALTH_CONNECT` days only. A day the person
  * corrected, or added a note or a symptom to, is theirs from then on, as
- * `docs/integrations/health-connect.md` promises. The record id goes with it:
- * it means nothing on a manual day, and a manual day that still carries one
- * is how a day restored under the wrong source is told apart
- * (`restoredDayOwners`, migration 0586).
+ * `docs/integrations/health-connect.md` promises. The record ids go with it,
+ * the day's own and those behind single fields (`hcRecordRefs`): they mean
+ * nothing on a manual day, and a manual day that still carries one is how a
+ * day restored under the wrong source is told apart (`restoredDayOwners`,
+ * migration 0705).
  *
  * Call it after every write by the person, with the day as it read before:
  * the forms send every field, so only the comparison says whether anything
@@ -172,6 +173,7 @@ export async function claimChangedDay(before: DayLogWithLinks) {
     data: {
       source: "MANUAL",
       externalId: null,
+      hcRecordRefs: [],
       syncVersion: { increment: 1 },
     },
   });

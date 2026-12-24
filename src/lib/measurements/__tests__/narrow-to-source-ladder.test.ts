@@ -6,6 +6,7 @@ import { narrowToSourceLadder } from "../newest-per-type";
 
 const PRIORITY = { metricPriority: { weight: ["WITHINGS", "APPLE_HEALTH"] } };
 const at = (iso: string) => new Date(iso);
+const writer = { ingestTokenId: null, externalId: null };
 
 describe("narrowToSourceLadder", () => {
   it("keeps each day's ladder-winning source of a ranked type, in input order", () => {
@@ -15,24 +16,28 @@ describe("narrowToSourceLadder", () => {
         value: 80,
         measuredAt: at("2026-07-01T06:00:00Z"),
         source: "WITHINGS" as const,
+        ...writer,
       },
       {
         type: "WEIGHT",
         value: 83,
         measuredAt: at("2026-07-01T09:00:00Z"),
         source: "APPLE_HEALTH" as const,
+        ...writer,
       },
       {
         type: "BLOOD_GLUCOSE",
         value: 95,
         measuredAt: at("2026-07-01T07:00:00Z"),
         source: "APPLE_HEALTH" as const,
+        ...writer,
       },
       {
         type: "WEIGHT",
         value: 82,
         measuredAt: at("2026-07-02T09:00:00Z"),
         source: "APPLE_HEALTH" as const,
+        ...writer,
       },
     ];
     const kept = narrowToSourceLadder(rows, PRIORITY, "UTC");
@@ -49,12 +54,14 @@ describe("narrowToSourceLadder", () => {
         value: 80,
         measuredAt: at("2026-07-01T06:00:00Z"),
         source: "WITHINGS" as const,
+        ...writer,
       },
       {
         type: "WEIGHT",
         value: 83,
         measuredAt: at("2026-07-01T23:30:00Z"),
         source: "APPLE_HEALTH" as const,
+        ...writer,
       },
     ];
     expect(
@@ -65,6 +72,26 @@ describe("narrowToSourceLadder", () => {
     ).toEqual([80, 83]);
   });
 
+  it("keeps one EXTERNAL token an hour of a summed type without a ladder", () => {
+    const falls = (iso: string, value: number, token: string) => ({
+      type: "FALL_COUNT",
+      value,
+      measuredAt: at(iso),
+      source: "EXTERNAL" as const,
+      ingestTokenId: token,
+      externalId: null,
+    });
+    const rows = [
+      falls("2026-07-01T08:05:00Z", 2, "tok-a"),
+      falls("2026-07-01T08:20:00Z", 3, "tok-b"),
+      falls("2026-07-01T09:10:00Z", 1, "tok-a"),
+    ];
+    // At eight both bridges sent; the larger one stands. At nine one did.
+    expect(
+      narrowToSourceLadder(rows, PRIORITY, "UTC").map((r) => r.value),
+    ).toEqual([3, 1]);
+  });
+
   it("passes sleep stage rows untouched", () => {
     const rows = [
       {
@@ -72,12 +99,14 @@ describe("narrowToSourceLadder", () => {
         value: 60,
         measuredAt: at("2026-07-01T01:00:00Z"),
         source: "WITHINGS" as const,
+        ...writer,
       },
       {
         type: "SLEEP_DURATION",
         value: 70,
         measuredAt: at("2026-07-01T01:00:00Z"),
         source: "APPLE_HEALTH" as const,
+        ...writer,
       },
     ];
     expect(narrowToSourceLadder(rows, PRIORITY, "UTC")).toHaveLength(2);
@@ -93,6 +122,7 @@ describe("narrowToSourceLadder", () => {
       value,
       measuredAt: at(iso),
       source,
+      ...writer,
     });
     // The cap kept only the second scale's late reading of July 1st.
     const rows = [

@@ -14,6 +14,7 @@ import { TotpCard } from "./totp-card";
 import { SecurityKeysCard, type WebauthnKeyInfo } from "./security-keys-card";
 import { PasskeyListSection } from "./passkey-list-section";
 import { PasskeyUpgradeNudge } from "./passkey-upgrade-nudge";
+import type { SsoSecondFactorStatus } from "./sso-factor-switch";
 
 interface MfaStatus {
   totp: { enabled: boolean };
@@ -21,6 +22,7 @@ interface MfaStatus {
   webauthn: WebauthnKeyInfo[];
   passkeyNudgeDismissed: boolean;
   proofMethods: string[];
+  ssoSecondFactor?: SsoSecondFactorStatus;
 }
 
 interface PasskeyInfo {
@@ -65,11 +67,13 @@ export function SecuritySection() {
           <TotpCard
             enabled={status.totp.enabled}
             recoveryCodesRemaining={status.recoveryCodesRemaining}
+            ssoSecondFactor={status.ssoSecondFactor}
           />
 
           <SecurityKeysCard
             keys={status.webauthn}
             totpEnabled={status.totp.enabled}
+            ssoSecondFactor={status.ssoSecondFactor}
           />
 
           <PasskeyListSection

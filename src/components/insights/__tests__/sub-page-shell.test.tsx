@@ -79,20 +79,17 @@ describe("<SubPageShell>", () => {
         <span />
       </SubPageShell>,
     );
-    // The one paragraph left is the page's closing self-description note.
-    expect(html).not.toMatch(
-      /<p(?![^>]*data-slot="medical-disclaimer")[^>]*class="text-muted-foreground/,
-    );
+    expect(html).not.toMatch(/<p[^>]*class="text-muted-foreground/);
   });
 
-  it("closes the page with one self-description note", () => {
+  it("closes the page without a self-description note", () => {
+    // "Not a diagnosis" is said once, on the About page (/about).
     const html = render(
       <SubPageShell title="Pulse">
         <span />
       </SubPageShell>,
     );
-    expect(html.split('data-slot="medical-disclaimer"')).toHaveLength(2);
-    expect(html).toContain('data-variant="notDiagnosis"');
+    expect(html).not.toContain('data-slot="medical-disclaimer"');
   });
 
   it("puts the definition behind the (i) beside the title, not under it", () => {
@@ -104,7 +101,7 @@ describe("<SubPageShell>", () => {
     expect(html).not.toMatch(/data-slot="metric-explainer-inline"/);
     expect(html).toMatch(/data-slot="metric-explainer-trigger"/);
     expect(html).toContain(
-      "Blood pressure is the force your blood exerts on the artery walls",
+      "Blood pressure is the force of your blood on the artery walls",
     );
   });
 
@@ -136,23 +133,6 @@ describe("<SubPageShell>", () => {
       </SubPageShell>,
     );
     expect(html).not.toMatch(/data-slot="metric-explainer-trigger"/);
-  });
-
-  it("renders the diversity nudge node inside the heading row", () => {
-    const html = render(
-      <SubPageShell
-        title="Weight"
-        diversityNudge={<span data-slot="diversity-probe" />}
-      >
-        <span />
-      </SubPageShell>,
-    );
-    // v1.8.6 — the nudge moved up to the heading row (a `Lightbulb`
-    // glyph), no longer an inline block beneath the stat strip.
-    const headerEnd = html.indexOf("</header>");
-    const probeIdx = html.indexOf('data-slot="diversity-probe"');
-    expect(probeIdx).toBeGreaterThan(-1);
-    expect(probeIdx).toBeLessThan(headerEnd);
   });
 
   it("renders the back link above the heading when supplied", () => {

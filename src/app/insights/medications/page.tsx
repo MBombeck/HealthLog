@@ -13,14 +13,12 @@ import {
 import { pollAttemptCount } from "@/lib/queries/refetch-interval";
 import { queryKeys } from "@/lib/query-keys";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Progress } from "@/components/ui/progress";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { ComplianceHeatmap } from "@/components/charts/compliance-heatmap";
-import { CoachLaunchButton } from "@/components/insights/coach-launch-button";
 import { InsightStatusCard } from "@/components/insights/insight-status-card";
 import { MetricTargetSummary } from "@/components/insights/metric-target-summary";
 import { MedicationEfficacySummary } from "@/components/insights/medication-efficacy-summary";
@@ -29,7 +27,6 @@ import { Glp1SubstanceCurveSummary } from "@/components/insights/glp1-substance-
 import { SubPageShell } from "@/components/insights/sub-page-shell";
 import { TileHeader } from "@/components/insights/tile-header";
 import { apiGet } from "@/lib/api/api-fetch";
-import { getMedicationCategoryLabel } from "@/lib/medications/category-label";
 import { formatDose } from "@/lib/medications/format-dose";
 import { scoredRate } from "@/lib/medications/shown-adherence";
 
@@ -167,7 +164,6 @@ export default function InsightsMedikamentePage() {
   if (isComprehensiveLoading) {
     return (
       <SubPageShell
-        disclaimer="notCause"
         title={t("insights.medicationCompliance")}
         explainerMetric="medications"
       >
@@ -186,7 +182,6 @@ export default function InsightsMedikamentePage() {
   if (isComprehensiveError) {
     return (
       <SubPageShell
-        disclaimer="notCause"
         title={t("insights.medicationCompliance")}
         explainerMetric="medications"
       >
@@ -205,7 +200,6 @@ export default function InsightsMedikamentePage() {
     // (the dedicated medication-management surface).
     return (
       <SubPageShell
-        disclaimer="notCause"
         title={t("insights.medicationCompliance")}
         explainerMetric="medications"
       >
@@ -220,16 +214,12 @@ export default function InsightsMedikamentePage() {
             </Button>
           }
         />
-        <CoachLaunchButton
-          prefill={t("insights.medicationsEmpty.coachPrefill")}
-        />
       </SubPageShell>
     );
   }
 
   return (
     <SubPageShell
-      disclaimer="notCause"
       title={t("insights.medicationCompliance")}
       info={t("insights.subPage.medikamenteDescription")}
       explainerMetric="medications"
@@ -242,40 +232,19 @@ export default function InsightsMedikamentePage() {
         {medications.map((med) => {
           const medicationSummary = medicationSummaryById.get(med.id);
           // The per-medication card runs its header through `<TileHeader>`
-          // (Pill glyph + name), with dose, category and streak in one
-          // muted line below; every datum of the older, taller card stays.
-          const categoryLabel = getMedicationCategoryLabel(
-            med.category,
-            t,
-            med.categoryLabel,
-          );
+          // (Pill glyph + name), with the dose in one muted line below. The
+          // streak belongs to Achievements, not to an adherence read.
           return (
             <Card key={med.id} density="compact">
               <CardHeader>
                 <TileHeader icon={Pill} title={med.name} />
                 <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                   <DoseText dose={med.dose} />
-                  <span aria-hidden="true">·</span>
-                  <span>{categoryLabel}</span>
-                  {med.streak > 0 ? (
-                    <Badge
-                      variant="outline"
-                      className="ml-auto shrink-0 text-xs"
-                    >
-                      {med.streak === 1
-                        ? t("insights.dayStreakOne", { count: med.streak })
-                        : t("insights.dayStreak", { count: med.streak })}
-                    </Badge>
-                  ) : null}
                 </div>
               </CardHeader>
               <CardContent className="space-y-2">
                 {/* A window with no dose to score shows "no doses yet",
                     never a rate. */}
-                <ShownRate
-                  label={t("insights.compliance7d")}
-                  rate={scoredRate(med.compliance7, med.taken7 + med.missed7)}
-                />
                 <ShownRate
                   label={t("insights.compliance30d")}
                   rate={scoredRate(med.compliance30, med.expected30)}

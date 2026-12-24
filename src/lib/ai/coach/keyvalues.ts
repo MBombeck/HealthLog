@@ -28,6 +28,11 @@
  *     `coach.keyvalues.parse_partial` (mixed valid + invalid) for ops
  *     visibility.
  */
+import {
+  COACH_BLOCK_END,
+  coachBlockMarker,
+  cutCoachBlock,
+} from "./sentinel-block";
 import { coachKeyValueSchema, type CoachKeyValue } from "./types";
 
 /** Sentinel block payload hard cap — 1 KB after the opening marker. */
@@ -38,9 +43,6 @@ const SENTINEL_LINE_CAP = 8;
 const VALUE_BYTE_CAP = 200;
 /** Per-line label cap mirroring the prompt-contract value of 40 chars. */
 const LABEL_BYTE_CAP = 80;
-
-const OPEN_SENTINEL = "---KEYVALUES---";
-const CLOSE_SENTINEL = "---END---";
 
 /**
  * Why a candidate row failed to parse. Surfaces to the caller via
@@ -173,55 +175,27 @@ export interface SentinelParseResult {
  * so the user never sees the raw sentinel.
  */
 export function parseKeyValuesSentinel(raw: string): SentinelParseResult {
-  if (!raw) {
-    return { prose: "", keyValues: [], malformed: false, malformedEntries: [] };
+  // The byte cap is defence-in-depth: an adversarial reply could otherwise
+  // pad the block with megabytes of garbage.
+  const { prose, body, closed, truncated } = cutCoachBlock(
+    raw,
+    "KEYVALUES",
+    SENTINEL_BYTE_CAP,
+  );
+  if (body === null) {
+    return { prose, keyValues: [], malformed: false, malformedEntries: [] };
   }
-
-  const openIdx = raw.indexOf(OPEN_SENTINEL);
-  if (openIdx === -1) {
-    return {
-      prose: raw,
-      keyValues: [],
-      malformed: false,
-      malformedEntries: [],
-    };
-  }
-
-  // Everything before the opening marker is prose; trim trailing
-  // whitespace introduced by the marker's own leading newline so the
-  // bubble doesn't render an extra blank paragraph.
-  const prose = raw.slice(0, openIdx).replace(/\s+$/u, "");
 
   const malformedEntries: SentinelMalformedEntry[] = [];
-
-  const afterOpen = raw.slice(openIdx + OPEN_SENTINEL.length);
-  // Look for the closing sentinel; if missing, the block is
-  // malformed — fall back to the original prose and emit nothing.
-  const closeRel = afterOpen.indexOf(CLOSE_SENTINEL);
-  let bodyRaw: string;
-  let malformedClose = false;
-  if (closeRel === -1) {
-    // Treat the rest of the reply as the block body so we can still
-    // parse what's there — but flag malformed so the caller knows
-    // the contract wasn't fully met.
-    bodyRaw = afterOpen;
-    malformedClose = true;
+  // Without a closing marker the rows are still read, but the contract
+  // wasn't met and the caller logs it.
+  if (!closed) {
     malformedEntries.push({
-      rawLine: CLOSE_SENTINEL,
+      rawLine: COACH_BLOCK_END,
       reason: "no_END_marker",
     });
-  } else {
-    bodyRaw = afterOpen.slice(0, closeRel);
   }
-
-  // Defence-in-depth: cap the sentinel payload at 1 KB before we
-  // bother parsing. An adversarial reply could otherwise pad the
-  // block with megabytes of garbage.
-  let body = bodyRaw;
-  let truncated = false;
-  if (body.length > SENTINEL_BYTE_CAP) {
-    body = body.slice(0, SENTINEL_BYTE_CAP);
-    truncated = true;
+  if (truncated) {
     malformedEntries.push({
       rawLine: `<payload truncated at ${SENTINEL_BYTE_CAP} bytes>`,
       reason: "byte_overflow",
@@ -231,10 +205,8 @@ export function parseKeyValuesSentinel(raw: string): SentinelParseResult {
   const lines = body
     .split(/\r?\n/)
     .map((l) => l.trim())
-    .filter((l) => l.length > 0)
-    // Skip any stray opening / closing markers that landed inside the
-    // body (rare but cheap to ignore).
-    .filter((l) => l !== OPEN_SENTINEL && l !== CLOSE_SENTINEL);
+    // A repeated opening marker inside the body is not a row.
+    .filter((l) => l.length > 0 && l !== coachBlockMarker("KEYVALUES"));
 
   const kept: CoachKeyValue[] = [];
   for (const line of lines) {
@@ -252,11 +224,7 @@ export function parseKeyValuesSentinel(raw: string): SentinelParseResult {
   //   - block payload was truncated to fit the 1 KB cap, OR
   //   - the block was present but yielded zero valid rows, OR
   //   - any individual row failed to parse (mixed-format drift).
-  const malformed =
-    malformedClose ||
-    truncated ||
-    kept.length === 0 ||
-    malformedEntries.length > 0;
+  const malformed = kept.length === 0 || malformedEntries.length > 0;
 
   return {
     prose,
@@ -270,34 +238,10 @@ export function parseKeyValuesSentinel(raw: string): SentinelParseResult {
  * The text with every evidence block taken out, for surfaces that render
  * model prose but never asked for the block (#1761: the Insights briefing
  * once received the Coach's sentinel rule and wrote the block into its
- * paragraph). Each block is cut by the same rule the Coach parser applies,
- * so the two can never disagree on where the block starts: everything from
- * the opening marker goes, up to and including the closing one. Text after
- * a closed block is kept; an unterminated block runs to the end and goes
- * whole. Text without the opening marker comes back unchanged (same
- * reference).
+ * paragraph). Text without a block comes back unchanged (same reference).
  */
 export function stripKeyValuesBlocks(raw: string): string {
-  if (!raw.includes(OPEN_SENTINEL)) return raw;
-  let rest = raw;
-  const kept: string[] = [];
-  while (rest.includes(OPEN_SENTINEL)) {
-    const openIdx = rest.indexOf(OPEN_SENTINEL);
-    kept.push(parseKeyValuesSentinel(rest).prose);
-    const closeIdx = rest.indexOf(
-      CLOSE_SENTINEL,
-      openIdx + OPEN_SENTINEL.length,
-    );
-    rest =
-      closeIdx === -1
-        ? ""
-        : rest.slice(closeIdx + CLOSE_SENTINEL.length).replace(/^\s+/u, "");
-  }
-  kept.push(rest);
-  return kept
-    .filter((part) => part.length > 0)
-    .join("\n\n")
-    .replace(/\s+$/u, "");
+  return cutCoachBlock(raw, "KEYVALUES").prose;
 }
 
 /**

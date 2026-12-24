@@ -152,6 +152,8 @@ export interface CycleBackupSection {
     deletedAt?: string | null;
     /** Disaster recovery, where set: `deletedAt` if the phone deleted it. */
     appleHealthDeletedAt?: string;
+    /** Disaster recovery, where set: the Health Connect field owners. */
+    hcRecordRefs?: string[];
     createdAt?: string;
     updatedAt?: string;
     /**
@@ -331,6 +333,7 @@ export async function buildCycleBackupSection(
             ...(d.appleHealthDeletedAt
               ? { appleHealthDeletedAt: d.appleHealthDeletedAt.toISOString() }
               : {}),
+            ...(d.hcRecordRefs?.length ? { hcRecordRefs: d.hcRecordRefs } : {}),
             createdAt: d.createdAt.toISOString(),
             updatedAt: d.updatedAt.toISOString(),
           }

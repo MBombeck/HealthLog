@@ -1,6 +1,7 @@
 import type { AggregatedFeatures } from "@/lib/insights/features";
 import type { Glp1SnapshotBlock } from "../glp1-snapshot";
-import type { CoachProvenanceMetric, CoachScopeSource } from "../types";
+import type { CoachScopeSource } from "../types";
+import type { CoachProvenanceMetric } from "../provenance-metric";
 
 interface ProfileContextBlocksContext {
   excludesMedications: boolean;

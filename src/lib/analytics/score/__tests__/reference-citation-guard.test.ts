@@ -305,10 +305,12 @@ const PILLARS: Record<
       ]);
     },
     // ESH 2023 (Mancia et al., J Hypertens 2023): systolic 120–129 under
-    // 65, 130–139 at 65 and over. Two rows, resolved in bp-targets.ts.
+    // 65, 130–139 from 65 to 79, 130–150 from 80 (the 140–150 arm and the
+    // 130–139 arm accepted when tolerated). Three rows, in bp-targets.ts.
     declared: [
       "clinical-threshold|120|129|ESH 2023",
       "clinical-threshold|130|139|ESH 2023",
+      "clinical-threshold|130|150|ESH 2023",
     ],
   },
   GLYCAEMIA: {
@@ -353,13 +355,33 @@ const PILLARS: Record<
           days: days(24, 7_500),
           sources: ["APPLE_HEALTH"],
         }),
+        // The exercise part deciding: no steps, WHO minutes from the device.
+        computeActivityPillar({
+          ...live,
+          asOf: NOW,
+          ageYears: profile.ageYears,
+          days: [],
+          sources: [],
+          exercise: {
+            devices: days(28, 25).map((point) => ({
+              day: point.day,
+              moderate: point.value,
+              vigorous: 0,
+            })),
+            workouts: [],
+            earliestDay: "2026-05-01",
+            sources: ["APPLE_HEALTH"],
+          },
+        }),
       ]),
     // Paluch 2022 (Lancet Public Health meta-analysis): the mortality
     // benefit of stepping plateaus near 10k/day under 60 and near 8k at
-    // 60 and over. Two published values.
+    // 60 and over. Two published values. WHO 2020 (Bull, BJSM 54:1451):
+    // 150 to 300 moderate-equivalent minutes a week, for the exercise part.
     declared: [
       "guideline-band|0|10000|Paluch 2022",
       "guideline-band|0|8000|Paluch 2022",
+      "guideline-band|150|300|WHO 2020",
     ],
   },
   SLEEP: {

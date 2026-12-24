@@ -65,38 +65,51 @@ export function WorkoutDetailHeader({ workout }: WorkoutDetailHeaderProps) {
   const { preference } = useUnitDisplay();
   const sportLabelKey = `insights.workouts.sport.${workout.sportType}`;
   const sportName = translateOrNull(t, sportLabelKey) ?? workout.sportType;
+  // A session the recording app named carries its own title; the sport then
+  // moves to the date line, so neither is lost.
+  const title = workout.title?.trim() || null;
 
   return (
-    <header
-      data-slot="workout-detail-header"
-      // v1.30 mobile audit (W-1) — stack below sm so the long-format date
-      // line never squeezes beside a text-2xl duration at 360px.
-      className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4"
-    >
-      <div className="flex min-w-0 items-start gap-4">
-        {renderSportIconBadge(workout.sportType)}
-        <div className="min-w-0 flex-1 space-y-1">
-          <p className="text-muted-foreground text-xs">
-            {sourceLine(workout, t)}
-          </p>
-          <h2 className="truncate text-lg font-semibold sm:text-xl">
-            {sportName}
-          </h2>
-          <p className="text-muted-foreground text-sm">
-            {`${fmt.dateWithWeekdaySmart(workout.startedAt)}, ${fmt.time(workout.startedAt)}–${fmt.time(workout.endedAt)}`}
-          </p>
+    <>
+      <header
+        data-slot="workout-detail-header"
+        // v1.30 mobile audit (W-1) — stack below sm so the long-format date
+        // line never squeezes beside a text-2xl duration at 360px.
+        className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4"
+      >
+        <div className="flex min-w-0 items-start gap-4">
+          {renderSportIconBadge(workout.sportType)}
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="text-muted-foreground text-xs">
+              {sourceLine(workout, t)}
+            </p>
+            <h2 className="truncate text-lg font-semibold sm:text-xl">
+              {title ?? sportName}
+            </h2>
+            <p className="text-muted-foreground text-sm">
+              {`${title ? `${sportName}, ` : ""}${fmt.dateWithWeekdaySmart(workout.startedAt)}, ${fmt.time(workout.startedAt)}–${fmt.time(workout.endedAt)}`}
+            </p>
+          </div>
         </div>
-      </div>
-      <div className="flex items-center gap-2 sm:flex-col sm:items-end sm:gap-0 sm:text-right">
-        <span className="text-2xl font-semibold tabular-nums">
-          {formatDuration(workout.durationSec, t)}
-        </span>
-        {workout.distanceM != null ? (
-          <span className="text-muted-foreground text-xs tabular-nums">
-            {formatDistance(workout.distanceM, locale, preference)}
+        <div className="flex items-center gap-2 sm:flex-col sm:items-end sm:gap-0 sm:text-right">
+          <span className="text-2xl font-semibold tabular-nums">
+            {formatDuration(workout.durationSec, t)}
           </span>
-        ) : null}
-      </div>
-    </header>
+          {workout.distanceM != null ? (
+            <span className="text-muted-foreground text-xs tabular-nums">
+              {formatDistance(workout.distanceM, locale, preference)}
+            </span>
+          ) : null}
+        </div>
+      </header>
+      {workout.notes?.trim() ? (
+        <p
+          data-slot="workout-detail-notes"
+          className="text-foreground text-sm whitespace-pre-line"
+        >
+          {workout.notes.trim()}
+        </p>
+      ) : null}
+    </>
   );
 }

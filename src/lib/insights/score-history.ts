@@ -50,6 +50,7 @@ import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 
 import type { ScoreHistoryId } from "./score-history-ids";
+import type { ScoreDetailId } from "./score-detail/types";
 
 const MS_PER_DAY = 86_400_000;
 const SCORE_SCALE_MAX = 100;
@@ -324,5 +325,49 @@ export async function readScoreHistory(
       index === 0 ? { ...point, seamBreak: false } : point,
     ),
     band: points.length > 0 ? usualBand(values) : null,
+  };
+}
+
+/**
+ * Whether each HealthLog score has ever had a value, from the same rows its
+ * history reads: the health score's daily record, the
+ * readiness, stress and strain rows the nightly jobs write (a band's own
+ * strain counts, its page shows that), and the sleep stages the sleep score
+ * is computed from. A score page's opening view leaves only on `false`.
+ * One indexed `findFirst` each.
+ */
+export async function readScorePresence(
+  userId: string,
+  shows: { sleep: boolean },
+): Promise<Record<ScoreDetailId, boolean>> {
+  const one = { select: { id: true } } as const;
+  const computed = (type: "RECOVERY_SCORE" | "STRESS_SCORE" | "STRAIN_SCORE") =>
+    prisma.measurement.findFirst({
+      where: { userId, type, source: "COMPUTED", deletedAt: null },
+      ...one,
+    });
+  const [health, readiness, stress, strain, bandStrain, sleep] =
+    await Promise.all([
+      prisma.healthScoreRecord.findFirst({ where: { userId }, ...one }),
+      computed("RECOVERY_SCORE"),
+      computed("STRESS_SCORE"),
+      computed("STRAIN_SCORE"),
+      prisma.measurement.findFirst({
+        where: { userId, type: "DAY_STRAIN", deletedAt: null },
+        ...one,
+      }),
+      shows.sleep
+        ? prisma.measurement.findFirst({
+            where: { userId, type: "SLEEP_DURATION", deletedAt: null },
+            ...one,
+          })
+        : null,
+    ]);
+  return {
+    HEALTH_SCORE: health !== null,
+    READINESS: readiness !== null,
+    SLEEP_SCORE: sleep !== null,
+    STRESS_SCORE: stress !== null,
+    STRAIN_SCORE: strain !== null || bandStrain !== null,
   };
 }

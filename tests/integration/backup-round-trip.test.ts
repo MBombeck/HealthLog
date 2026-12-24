@@ -202,6 +202,7 @@ const COUNT_BACK: Record<
   Biomarker: (p, userId) => p.biomarker.count({ where: { userId } }),
   BiomarkerAlias: (p, userId) => p.biomarkerAlias.count({ where: { userId } }),
   BiomarkerMerge: (p, userId) => p.biomarkerMerge.count({ where: { userId } }),
+  BiomarkerUnit: (p, userId) => p.biomarkerUnit.count({ where: { userId } }),
   Allergy: (p, userId) => p.allergy.count({ where: { userId } }),
   FamilyHistoryEntry: (p, userId) =>
     p.familyHistoryEntry.count({ where: { userId } }),
@@ -241,15 +242,23 @@ const COUNT_BACK: Record<
   HealthScoreRecord: (p, userId) =>
     p.healthScoreRecord.count({ where: { userId } }),
   Workout: (p, userId) => p.workout.count({ where: { userId } }),
+  WorkoutTombstone: (p, userId) =>
+    p.workoutTombstone.count({ where: { userId } }),
   NutrientIntakeDay: (p, userId) =>
     p.nutrientIntakeDay.count({ where: { userId } }),
   MealEntry: (p, userId) => p.mealEntry.count({ where: { userId } }),
+  SyncExclusion: (p, userId) => p.syncExclusion.count({ where: { userId } }),
+  DocumentFolderSource: (p, userId) =>
+    p.documentFolderSource.count({ where: { userId } }),
+  ScreenTimeDay: (p, userId) => p.screenTimeDay.count({ where: { userId } }),
   InboundDocument: (p, userId) =>
     p.inboundDocument.count({ where: { userId } }),
   Practitioner: (p, userId) => p.practitioner.count({ where: { userId } }),
   Encounter: (p, userId) => p.encounter.count({ where: { userId } }),
   TreatmentSeries: (p, userId) =>
     p.treatmentSeries.count({ where: { userId } }),
+  TreatmentSeriesConditionLink: (p, userId) =>
+    p.treatmentSeriesConditionLink.count({ where: { userId } }),
   EncounterDocumentLink: (p, userId) =>
     p.encounterDocumentLink.count({ where: { userId } }),
   EncounterLabLink: (p, userId) =>
@@ -313,6 +322,10 @@ const COUNT_BACK: Record<
     p.environmentContext.count({ where: { userId } }),
   EnvironmentTravelLocation: (p, userId) =>
     p.environmentTravelLocation.count({ where: { userId } }),
+  EnvironmentHome: (p, userId) =>
+    p.environmentHome.count({ where: { userId } }),
+  EnvironmentHomeDay: (p, userId) =>
+    p.environmentHomeDay.count({ where: { userId } }),
   DawarichDay: (p, userId) => p.dawarichDay.count({ where: { userId } }),
   EcgRecording: (p, userId) => p.ecgRecording.count({ where: { userId } }),
   // No own `userId` column — reached through the drug, like the schedules.
@@ -966,6 +979,7 @@ describe("every model the plan claims two-ended survives a real restore", () => 
       doseNumber: dose.doseNumber,
       seriesDoses: dose.seriesDoses,
       lotNumber: dose.lotNumber,
+      lotExpiresOn: dose.lotExpiresOn?.toISOString().slice(0, 10) ?? null,
       site: dose.site,
       practitioner: dose.practitioner?.name ?? null,
       encounterAt: dose.encounter?.occurredAt.toISOString() ?? null,
@@ -990,6 +1004,7 @@ describe("every model the plan claims two-ended survives a real restore", () => 
       doseNumber: 3,
       seriesDoses: 3,
       lotNumber: "RT-4471",
+      lotExpiresOn: "2027-03-31",
       site: "LEFT_ARM",
       practitioner: "Round-trip practice",
       encounterAt: "2026-06-30T08:00:00.000Z",
@@ -1453,7 +1468,10 @@ describe("every model the plan claims two-ended survives a real restore", () => 
     // names it.
     const restoredSeries = await prisma.treatmentSeries.findFirstOrThrow({
       where: { userId: OWNER_ID },
-      include: { sessions: { select: { id: true } } },
+      include: {
+        sessions: { select: { id: true } },
+        conditionLinks: { select: { episodeId: true } },
+      },
     });
     expect({
       title: decryptFromBytes(restoredSeries.titleEncrypted),
@@ -1467,7 +1485,7 @@ describe("every model the plan claims two-ended survives a real restore", () => 
       endedOn: restoredSeries.endedOn?.toISOString().slice(0, 10),
       prescriber: restoredSeries.prescriberId !== null,
       performer: restoredSeries.performerId !== null,
-      episode: restoredSeries.episodeId !== null,
+      conditions: restoredSeries.conditionLinks.length,
       sessions: restoredSeries.sessions.length,
     }).toEqual({
       title: "Physiotherapy, left knee",
@@ -1479,7 +1497,7 @@ describe("every model the plan claims two-ended survives a real restore", () => 
       endedOn: "2026-07-30",
       prescriber: true,
       performer: true,
-      episode: true,
+      conditions: 1,
       sessions: 1,
     });
 
@@ -2873,6 +2891,8 @@ const PORTABLE_BOOKKEEPING_COLUMNS: Readonly<Record<string, string>> = {
     "the offline-sync counter of this host; a portable restore starts every row at its first version",
   appleHealthDeletedAt:
     "who deleted a tombstone; a portable file carries no tombstones",
+  deletedByPersonAt:
+    "who deleted a tombstone; a portable file carries no tombstones",
   statsComputedAt:
     "when this host computed a statistics total; sync bookkeeping",
   externalSourceVersion:
@@ -2893,6 +2913,7 @@ const PORTABLE_COLUMN_ONLY_DR: Readonly<Record<string, string>> = {
     [
       "Biomarker",
       "BiomarkerAlias",
+      "BiomarkerUnit",
       "CustomMetric",
       "CustomMetricEntry",
       "CycleDayLog",
@@ -2936,6 +2957,8 @@ const PORTABLE_COLUMN_ONLY_DR: Readonly<Record<string, string>> = {
     "the low-stock notice's cursor on this host",
   "Workout.metadata":
     "the provider's raw payload (HealthKit events, zones, bundle id); the readable fields travel as columns",
+  "CycleDayLog.hcRecordRefs":
+    "which Health Connect record filled which field of the day, the sync's delete bookkeeping on this host",
   "UserHealthProfile.pendingQuestionsEncrypted":
     "suggestion chips this host derived after a save, derived again after the next one",
 };
@@ -2947,6 +2970,8 @@ const PORTABLE_COLUMN_ONLY_DR: Readonly<Record<string, string>> = {
 const PORTABLE_PRESENCE_ONLY: Readonly<Record<string, string>> = {
   "MedicationScheduleRevision.supersededByRevisionId":
     "travels as a position in the drug's own era list and is written against the id the era got",
+  "CoachConversation.workoutId":
+    "travels as the session's own key (source, start, source id) and is written against the id the restored workout got",
 };
 
 /** How a column is compared after a portable round trip, or why it is not. */
@@ -3341,6 +3366,8 @@ const USER_ROW_STAMPED: Readonly<Record<string, string>> = {
   notificationPrefsRevisedAt: REVISION_MOVES,
   coachPrefsRevisedAt: REVISION_MOVES,
   healthScoreConfigRevisedAt: REVISION_MOVES,
+  environmentActiveHomeId:
+    "re-pointed by the environment section at the saved home it restored",
 };
 
 describe("the account's own settings survive a real restore", () => {
@@ -3364,7 +3391,10 @@ describe("the account's own settings survive a real restore", () => {
         !column.isId &&
         !column.isUpdatedAt &&
         column.name !== "username" &&
-        column.name !== "role",
+        column.name !== "role" &&
+        // A reference to another row (the active saved home) has no value
+        // to invent; the environment section carries and re-points it.
+        !column.isForeignKey,
     );
     const unfillable: string[] = [];
     for (const column of fillable) {

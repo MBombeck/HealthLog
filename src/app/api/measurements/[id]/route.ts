@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { personDeletion } from "@/lib/sync/tombstone-repost";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
@@ -12,6 +13,7 @@ import {
 } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import {
+  ROUTE_OWNED_MEASUREMENT_TYPES,
   updateMeasurementSchema,
   USER_CORRECTABLE_MEASUREMENT_SOURCES,
   validateMeasurementRange,
@@ -141,6 +143,29 @@ export const PUT = apiHandler(
         "A meal context can only be set on a blood glucose reading",
         422,
         { errorCode: "measurement.update.glucose_context_not_glucose" },
+      );
+    }
+
+    // The person's own night rating has its own writer, which keys the row on
+    // the night and stores a whole level (`src/lib/sleep/rating.ts`). An edit
+    // here may pick another level; it may not land between two, and it may
+    // not move the rating to another instant, which would leave the row
+    // keyed on one night and shown on another. Rating another night is
+    // `PUT /api/sleep/rating`.
+    if (
+      ROUTE_OWNED_MEASUREMENT_TYPES.has(existing.type) &&
+      ((data.value !== undefined && !Number.isInteger(data.value)) ||
+        (data.measuredAt !== undefined &&
+          data.measuredAt.getTime() !== existing.measuredAt.getTime()))
+    ) {
+      annotate({
+        action: { name: "measurements.update.validation-failed" },
+        meta: { measurement_id: id, reason: "night_rating" },
+      });
+      return apiError(
+        "A night rating takes a whole level and stays on its night",
+        422,
+        { errorCode: "measurement.update.night_rating" },
       );
     }
 
@@ -274,7 +299,8 @@ export const DELETE = apiHandler(
     // transaction and with the same `deletedAt`, which is how the restore
     // route knows to bring them back together. Each sibling bumps its own
     // `syncVersion`, so a paired client sees every row's tombstone.
-    const deletedAt = new Date();
+    // The person's deletion: no sync writes the reading back.
+    const deletion = personDeletion();
     const siblings = await prisma.$transaction(async (tx) => {
       const found = await bloodPressureSiblings(
         tx,
@@ -284,7 +310,7 @@ export const DELETE = apiHandler(
       );
       await tx.measurement.update({
         where: { id },
-        data: { deletedAt, syncVersion: { increment: 1 } },
+        data: { ...deletion, syncVersion: { increment: 1 } },
       });
       if (found.length > 0) {
         await tx.measurement.updateMany({
@@ -293,7 +319,7 @@ export const DELETE = apiHandler(
             userId: user.id,
             deletedAt: null,
           },
-          data: { deletedAt, syncVersion: { increment: 1 } },
+          data: { ...deletion, syncVersion: { increment: 1 } },
         });
       }
       return found;

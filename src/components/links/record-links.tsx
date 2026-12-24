@@ -28,6 +28,7 @@ import {
   FolderOpen,
   Pill,
   Plus,
+  ScanLine,
   Syringe,
   type LucideIcon,
 } from "lucide-react";
@@ -50,7 +51,8 @@ import { cn } from "@/lib/utils";
 import type { EncounterKind } from "@/generated/prisma/client";
 import type { RelatedLink } from "@/lib/links/related";
 
-export type RecordLinkKind = RelatedLink["kind"];
+/** The relation matrix's kinds, and the imaging exam a document reads. */
+export type RecordLinkKind = RelatedLink["kind"] | "imagingExam";
 
 type Translate = ReturnType<typeof useTranslations>["t"];
 
@@ -61,6 +63,7 @@ export const RECORD_LINK_ICONS: Record<RecordLinkKind, LucideIcon> = {
   conditionEpisode: Activity,
   medication: Pill,
   vaccination: Syringe,
+  imagingExam: ScanLine,
 };
 
 /** The kind's name, singular. Literal calls, so the i18n guard sees each. */
@@ -78,6 +81,8 @@ export function recordLinkKindText(t: Translate, kind: RecordLinkKind): string {
       return t("links.related.kind.medication");
     case "vaccination":
       return t("links.related.kind.vaccination");
+    case "imagingExam":
+      return t("links.related.kind.imagingExam");
   }
 }
 

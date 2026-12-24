@@ -332,7 +332,14 @@ export function ClaimProfile({
         className="mt-6 space-y-4"
         data-slot="claim-form"
       >
-        <FieldGroup htmlFor="claim-username" label={t("auth.username")}>
+        <FieldGroup
+          htmlFor="claim-username"
+          label={t("auth.username")}
+          hint={usernameReserved ? undefined : t("auth.claim.usernameHint")}
+          error={
+            usernameReserved ? t("auth.claim.usernameReserved") : undefined
+          }
+        >
           <Input
             id="claim-username"
             value={username}
@@ -344,20 +351,10 @@ export function ClaimProfile({
             autoCapitalize="none"
             spellCheck={false}
             aria-invalid={usernameReserved || undefined}
-            aria-describedby={`${errorId}-username`}
-          />
-          <p
-            id={`${errorId}-username`}
-            className={
-              usernameReserved
-                ? "text-destructive text-xs"
-                : "text-muted-foreground text-xs"
+            aria-describedby={
+              usernameReserved ? "claim-username-error" : undefined
             }
-          >
-            {usernameReserved
-              ? t("auth.claim.usernameReserved")
-              : t("auth.claim.usernameHint")}
-          </p>
+          />
         </FieldGroup>
         {offersPassword && (
           <>

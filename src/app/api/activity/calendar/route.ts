@@ -12,6 +12,7 @@
  * Owned by the Workouts module, like the page that shows it: a switched-off
  * module answers 403 here as `/api/workouts` does.
  */
+import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import { NextRequest } from "next/server";
 
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
@@ -65,7 +66,8 @@ export const GET = apiHandler(async (request: NextRequest) => {
     });
   }
 
-  const bounds = periodBounds(parsed.data.period, anchor);
+  const weekStart = await loadUserWeekStart(user.id);
+  const bounds = periodBounds(parsed.data.period, anchor, weekStart);
   const lastRead = bounds.gridEnd < today ? bounds.gridEnd : today;
   const [{ days, loadType }, goalRow] = await Promise.all([
     readActivityDays({
@@ -98,5 +100,11 @@ export const GET = apiHandler(async (request: NextRequest) => {
   const chosen = resolveModuleListLayout(goalRow?.moduleListLayoutJson).lists
     .workouts.summaryMeasure;
   const measure = resolveCalendarMeasure(chosen, calendar.available);
-  return apiSuccess({ ...calendar, measure, timezone: tz, loadType });
+  return apiSuccess({
+    ...calendar,
+    measure,
+    timezone: tz,
+    weekStart,
+    loadType,
+  });
 });

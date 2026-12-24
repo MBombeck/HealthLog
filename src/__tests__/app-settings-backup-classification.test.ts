@@ -154,6 +154,8 @@ describe("AppSettings column backup classification", () => {
       serverSetupCompletedAt: new Date("2026-11-20T00:00:00.000Z"),
       serverSetupStepsJson: { done: ["registration"] },
       pushRelayDecision: "off",
+      denseIntradayFoldEnabled: false,
+      denseIntradayFoldDays: 365,
     };
     // The fixture is itself held to the schema, so a new column cannot be
     // left out of this case.

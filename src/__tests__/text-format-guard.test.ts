@@ -126,7 +126,6 @@ describe("a row label has no colon", () => {
     "medications.lastIntake",
     "targets.average30d",
     "documents.upload.storageUsed",
-    "insights.derived.vitals.typicalRange",
     "records.life.auditC.source",
     "records.life.screening.source",
   ]);
@@ -153,6 +152,10 @@ describe("a row label has no colon", () => {
     "labs.merge.aliasesAdded",
     "recordImport.markersMatched",
     "recordImport.markersCreated",
+    "recordImport.daylio.tagsMatched",
+    "recordImport.daylio.tagsCreated",
+    "recordImport.daylio.metricsMatched",
+    "recordImport.daylio.metricsCreated",
     "seizures.report.markersTitle",
     "seizures.report.classificationNote",
   ]);

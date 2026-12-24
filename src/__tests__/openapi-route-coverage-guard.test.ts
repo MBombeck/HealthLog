@@ -242,6 +242,10 @@ const UNPUBLISHED: Readonly<Record<string, Exemption>> = {
     methods: ["POST"],
   },
   "/api/admin/data": { kind: "adminConsole", methods: ["DELETE"] },
+  "/api/admin/dense-intraday-fold": {
+    kind: "adminConsole",
+    methods: ["GET", "PUT"],
+  },
   "/api/admin/drain-per-sample-cumulative": {
     kind: "adminConsole",
     methods: ["POST"],
@@ -391,6 +395,12 @@ const UNPUBLISHED: Readonly<Record<string, Exemption>> = {
     methods: ["GET"],
   },
   "/.well-known/oauth-protected-resource": {
+    kind: "wellKnown",
+    methods: ["GET"],
+  },
+  // The SMART Health Card key set (#1437), an RFC 7517 JWK Set that health
+  // card verifiers read; its shape is the specification's, not this API's.
+  "/.well-known/jwks.json": {
     kind: "wellKnown",
     methods: ["GET"],
   },

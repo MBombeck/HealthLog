@@ -119,6 +119,9 @@ export const WIPE_MODELS = [
   "LabResultDocumentLink",
   "MedicationDocumentLink",
   "MedicationConditionLink",
+  // A series' condition links cascade from the series and from the condition
+  // alike, so they go before either, for the same reason.
+  "TreatmentSeriesConditionLink",
   "Encounter",
   // The series after the sessions that name it (SetNull), before the
   // practitioners and conditions it names.
@@ -139,6 +142,16 @@ export const WIPE_MODELS = [
   // ── Meal entries ────────────────────────────────────────────────────────
   "MealEntry",
 
+  // ── Workout tombstones (deleted workouts' keys) ──────────────────────────
+  "WorkoutTombstone",
+
+  // ── Sync exclusions (what an integration keeps out) ─────────────────────
+  "SyncExclusion",
+
+  // ── Screen time ─────────────────────────────────────────────────────────
+  // The day breakdown beside the SCREEN_TIME measurements, app names sealed.
+  "ScreenTimeDay",
+
   // ── Imaging exams ───────────────────────────────────────────────────────
   // The document link cascades from the exam and from the stored document,
   // so it goes first for a truthful count.
@@ -156,6 +169,8 @@ export const WIPE_MODELS = [
   // cascade from the marker; named before it so their counts read true.
   "BiomarkerAlias",
   "BiomarkerMerge",
+  // A marker's further units; cascade from the marker too.
+  "BiomarkerUnit",
   "Biomarker",
   "CustomMetricEntry",
   "MenstrualCycle",
@@ -188,6 +203,10 @@ export const WIPE_MODELS = [
   // ── Context and engagement ──────────────────────────────────────────────
   "EnvironmentContext",
   "EnvironmentTravelLocation",
+  // The home each day counted for, then the saved homes. The days
+  // point at a home with SET NULL, so they go first for a truthful count.
+  "EnvironmentHomeDay",
+  "EnvironmentHome",
   // v1.43 — Dawarich daily movement values. Part of the environment record.
   "DawarichDay",
   "HealthProfileFactRevision",
@@ -215,6 +234,9 @@ export const WIPE_MODELS = [
   // encrypted API tokens. A wipe that left them would leave a working
   // credential to another system behind an account that erased everything.
   "DocumentSourceConnection",
+  // The folders documents are read from (#1617), with a sealed Google service
+  // account key: a working credential to another system.
+  "DocumentFolderSource",
   "ExtractedFact",
   // v1.40 — background AI runs over a document or a lab scan. A queued scan
   // holds the uploaded report until it is read, and a finished run holds what
@@ -391,9 +413,8 @@ export const WIPE_EXEMPT: Readonly<Record<string, string>> = {
  * Models that carry no `userId` and belong to the instance rather than to any
  * account, so no wipe of a single account may touch them.
  *
- * Everything else without a `userId` reaches a wiped or exempt model through a
- * chain of `onDelete: Cascade` relations and needs no entry here; the
- * completeness test proves that reachability rather than assuming it.
+ * Anything else without a `userId` reaches a wiped or exempt model through a
+ * chain of `onDelete: Cascade` relations; the completeness test proves it.
  */
 export const INSTANCE_SCOPED: Readonly<Record<string, string>> = {
   AppSettings: "instance-wide configuration singleton",
@@ -406,6 +427,7 @@ export const INSTANCE_SCOPED: Readonly<Record<string, string>> = {
   EncryptionKeyCanary:
     "one known value per configured encryption key id, checked at boot; belongs to the instance's keys, not to any account",
   RateLimit: "instance-wide rate-limit buckets, keyed by string, self-expiring",
+  HealthCardSigningKey: "the instance's health card signing keys (#1437)",
   OAuthCallbackClaim:
     "single-use claims on in-flight OAuth callbacks, keyed on a hash of the state, minutes-lived and swept by expiry; no user id",
   HostMetric: "instance-wide host telemetry, not attributable to an account",
@@ -538,6 +560,7 @@ export const USER_RESET = {
   garminKeyExpiresAt: null,
   garminBackfillProgress: Prisma.DbNull,
   garminBackfillCompletedAt: null,
+  screenTimeAppLevel: null,
   polarAccessTokenEncrypted: null,
   polarUserIdEncrypted: null,
   polarClientIdEncrypted: null,
@@ -590,82 +613,8 @@ export const USER_RESET = {
   onboardingTourProgressJson: Prisma.DbNull,
 } satisfies Prisma.UserUpdateInput;
 
-/**
- * `User` columns the wipe leaves alone, each with the reason. Same contract as
- * {@link WIPE_EXEMPT}: sign-in, identity, and how the interface is rendered.
- */
-export const USER_KEPT_FIELDS: Readonly<Record<string, string>> = {
-  fitbitClientIdEncrypted:
-    "the removed Fitbit integration's, emptied by migration 0503 and kept one release for rollback safety; nothing in this release reads or writes it, and the next minor drops it",
-  fitbitClientSecretEncrypted:
-    "the removed Fitbit integration's, emptied by migration 0503 and kept one release for rollback safety; nothing in this release reads or writes it, and the next minor drops it",
-  id: "the account's primary key",
-  username: "the account's sign-in identity",
-  email: "the account's sign-in identity and recovery address",
-  passwordHash: "a sign-in credential — the account password",
-  role: "the account's authorisation level, set by the operator",
-  oidcIssuer: "a sign-in credential — the external identity binding",
-  oidcSub: "a sign-in credential — the external identity binding",
-  createdAt: "when the account was created; the account is preserved",
-  updatedAt: "row bookkeeping maintained by Prisma",
-  dashboardWidgetsRevisedAt:
-    "lock-token bookkeeping the database moves itself when the wipe resets the document (migration 0554)",
-  insightsLayoutRevisedAt:
-    "lock-token bookkeeping the database moves itself when the wipe resets the document (migration 0554)",
-  medicationListLayoutRevisedAt:
-    "lock-token bookkeeping the database moves itself when the wipe resets the document (migration 0554)",
-  moodTagLayoutRevisedAt:
-    "lock-token bookkeeping the database moves itself when the wipe resets the document (migration 0554)",
-  modulePreferencesRevisedAt:
-    "lock-token bookkeeping the database moves itself when the wipe resets the document (migration 0554)",
-  notificationPrefsRevisedAt:
-    "lock-token bookkeeping the database moves itself when the wipe resets the document (migration 0554)",
-  coachPrefsRevisedAt:
-    "lock-token bookkeeping the database moves itself when the wipe resets the document (migration 0554)",
-  healthScoreConfigRevisedAt:
-    "lock-token bookkeeping the database moves itself when the wipe resets the document (migration 0554)",
-  managedProfileAt:
-    "whether this record is one somebody else runs — account shape, not record content. Clearing it would strip the guardian's reach from a record that has no credentials of its own, leaving an account nobody can open, administer or delete. Emptying a record is not emancipating the person in it.",
-  totpSecretEncrypted: "a second-factor credential",
-  totpConfirmedAt: "second-factor enrolment state",
-  totpLastStep:
-    "second-factor replay guard; clearing it re-opens a replay window",
-  mfaEnforced: "the operator's per-account second-factor policy",
-  passkeyUpgradeNudgeDismissed:
-    "an interface nudge the person already dismissed",
-  adminNoticesDismissed:
-    "one-time admin notices this admin already dismissed; interface state, not record content",
-  walletRelayHintDismissed:
-    "the Wallet relay prompt the person already dismissed; interface state, not record content",
-  walletReadyPushDismissed:
-    "the person's no to the Wallet ready push; a notification preference, not record content",
-  dismissedHints:
-    "one-time hints the person already put away; interface state, not record content",
-  timezone: "an interface preference — how dates and times are rendered",
-  locale: "an interface preference — which language the interface speaks",
-  unitPreference: "an interface preference — metric or imperial rendering",
-  timeFormat: "an interface preference — 12- or 24-hour rendering",
-  dateFormat: "an interface preference — date-order rendering",
-  glucoseUnit: "an interface preference — mg/dL or mmol/L rendering",
-  medicineRegistry:
-    "an interface preference — which official registry the leaflet search opens, not record content",
-  showNavCounts:
-    "an interface preference — whether the navigation shows its counts, not record content",
-  disclaimerAcknowledgedAt:
-    "the account's acknowledgement of the medical disclaimer, which is about the app and not about the record",
-  disclaimerAcknowledgedVersion:
-    "the version of the medical disclaimer the account acknowledged",
-  documentQuotaBytes:
-    "a per-account storage quota set by the operator, not by the person",
-  syncResetAt:
-    "sync bookkeeping, not record content: the wipe sets it to its own time rather than clearing it, so a paired client's delta cursor from before the wipe is refused and the client starts over",
-  deletionRequestedAt:
-    "the account's deletion lifecycle, not record content; an account pending deletion is locked and cannot ask for a wipe, so this is null whenever one runs",
-  deletionPurgeAt:
-    "the account's deletion lifecycle, not record content; null whenever a wipe runs, for the same reason",
-  deletionRequestedById:
-    "the account's deletion lifecycle, not record content; null whenever a wipe runs, for the same reason",
-};
+// `USER_KEPT_FIELDS` lives in its own module, beside the reset list.
+export { USER_KEPT_FIELDS } from "./user-kept-fields";
 
 /**
  * Wiped models that do NOT carry a `userId`, and the columns that say the row

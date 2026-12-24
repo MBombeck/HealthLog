@@ -160,7 +160,7 @@ const SPARSE_RUN_THRESHOLD = 7;
 const OVERDUE_GRACE_DAYS = 14;
 
 /** The profile's typical cycle length, floored at a week. */
-function typicalCycleLength(profile?: CycleProfileLengths): number {
+export function typicalCycleLength(profile?: CycleProfileLengths): number {
   return Math.max(Math.round(profile?.typicalCycleLength ?? 28) || 28, 7);
 }
 

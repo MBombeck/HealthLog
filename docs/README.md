@@ -51,7 +51,9 @@ notes, and machine-readable specs that ship alongside the source:
   a Google Drive folder as the Health Connect source, served as WebDAV by
   one rclone container.
 - [`using/`](./using/) — notes on using the app that sit close to the
-  code. [`using/search.md`](./using/search.md) covers the command palette's
+  code. HealthLog describes your own data; it does not diagnose, and a
+  pattern it shows is not a cause (the app says this once, in Settings >
+  About). [`using/search.md`](./using/search.md) covers the command palette's
   record search: opening it, what it finds, how matching works, and its
   limits on very large and shared records.
   [`using/cycle-calendar-feed.md`](./using/cycle-calendar-feed.md) covers
@@ -62,6 +64,8 @@ notes, and machine-readable specs that ship alongside the source:
   postpartum state of cycle tracking, and
   [`using/emergency-card.md`](./using/emergency-card.md) the emergency card,
   its offline copy, the wallet card and its QR link.
+  [`using/nutrients.md`](./using/nutrients.md) explains the nutrients page:
+  its range, which days count, and the reference against your own target.
   [`using/energy-balance.md`](./using/energy-balance.md) explains the daily
   energy balance, when a day has none, and how it reaches the correlations
   and the Coach.
@@ -79,7 +83,7 @@ notes, and machine-readable specs that ship alongside the source:
   [`using/treatment-series.md`](./using/treatment-series.md) covers courses
   of several visits, such as a physiotherapy prescription.
   [`using/medication-leaflets.md`](./using/medication-leaflets.md) covers
-  finding a medication's official leaflet and saving its link.
+  finding a medication's official leaflet and saving its link or its PDF.
   [`using/documents-without-ai.md`](./using/documents-without-ai.md) covers
   what the server reads with no AI: text layers, scans by OCR, and lab
   values read by rule into the review.

@@ -32,6 +32,7 @@ import {
 } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
+import { resetSsoFactorChoice } from "@/lib/auth/sso-second-factor";
 import { prisma } from "@/lib/db";
 import { destroyOtherSessions } from "@/lib/auth/session";
 import { decrypt } from "@/lib/crypto";
@@ -169,6 +170,8 @@ export const POST = apiHandler(async (req: Request) => {
     ipAddress: getClientIp(req),
     details: { factor: "totp" },
   });
+  // A first factor starts the SSO second-factor choice over.
+  await resetSsoFactorChoice(user.id, "factor_added", getClientIp(req));
   annotate({ action: { name: "auth.mfa.enabled" } });
 
   // `recoveryCodes` is redaction-denylisted (`/recovery.?code/i`).

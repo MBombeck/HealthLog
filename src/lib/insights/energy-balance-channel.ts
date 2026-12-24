@@ -9,10 +9,8 @@
  * absent like every other thin channel. The caller skips the read when the
  * `nutrients` module is off.
  */
-import {
-  ENERGY_BALANCE_CHANNEL_KEY,
-  type NamedSeries,
-} from "@/lib/insights/correlation-discovery";
+import { type NamedSeries } from "@/lib/insights/correlation-discovery";
+import { ENERGY_BALANCE_CHANNEL_KEY } from "@/lib/insights/correlation-channels";
 import { prisma } from "@/lib/db";
 import { MIN_PAIRED_N } from "@/lib/insights/correlations";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";

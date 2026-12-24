@@ -22,7 +22,8 @@
  *         and that has delivered nothing for a day, a source the stall rule
  *         holds quiet (`source_stalled`, one per source, never beside a
  *         sign-in ask for the same source), and last a feature the person
- *         has not used yet (`FEATURE_ASK_KINDS`), offered once.
+ *         has not used yet (`FEATURE_ASK_KINDS`), offered once; before it,
+ *         last night once it is in and not rated yet (`sleep_rating`).
  *    Inside a tier the digest's own order holds.
  *  - No cap and no fold: every row that passes these rules is asked, in
  *    that order. The rules are what keeps the card short; more than
@@ -60,10 +61,8 @@ import {
   ASK_INTENT,
   askLaterKey,
   doseMedicationId,
-  EMERGENCY_WALLET_ASK_KEY,
   OPTIONAL_ASK_KINDS,
 } from "@/lib/daily/ask-intents";
-import { WALLET_CREATE_PATH } from "@/lib/emergency-card/wallet-pass/constants";
 import {
   coachCheckinItemKey,
   doseWindowItemKey,
@@ -74,6 +73,11 @@ import type { EncounterKind } from "@/generated/prisma/client";
 import { resolveIntlLocale } from "@/lib/format-locale";
 import { getDateTimeFormat } from "@/lib/intl/formatter-cache";
 import { encounterKindLabelKey } from "@/lib/encounters/kind-label";
+import {
+  SLEEP_RATING_ASK_KIND,
+  sleepRatingAskFor,
+} from "@/lib/daily/sleep-rating-ask";
+import { buildEmergencyWalletAsk } from "@/lib/daily/emergency-wallet-ask";
 
 export { ASK_INTENT, OPTIONAL_ASK_KINDS };
 import type {
@@ -192,6 +196,7 @@ export const DAILY_ASK_KINDS = [
   ...SOURCE_ASK_KINDS,
   ...ADMIN_ASK_KINDS,
   ...FEATURE_ASK_KINDS,
+  SLEEP_RATING_ASK_KIND,
 ] as const;
 export type DailyAskKind = (typeof DAILY_ASK_KINDS)[number];
 
@@ -267,6 +272,11 @@ export interface AskLoadInputs {
   snoozedDoseItemKeys?: ReadonlySet<string>;
   /** Offer the emergency card for Wallet (`readEmergencyWalletAsk`). */
   emergencyWalletAsk?: boolean;
+  /**
+   * The loader found last night unrated, the question not paused, and this
+   * reader one it may be put to (`readSleepAskOpen`); absent asks nothing.
+   */
+  sleepAskOpen?: boolean;
 }
 
 /** One digest candidate and what the policy needs to know about it. */
@@ -310,6 +320,8 @@ export interface ResolveDailyAsksInput {
    * Rest mode and the set-aside keys like any other row.
    */
   featureAsks?: readonly DailyAsk[];
+  /** Last night to rate, worded (`buildSleepRatingAsk`), or null. */
+  sleepAsk?: DailyAsk | null;
   /** Item keys held back: a dose's running snooze, an ask set aside today. */
   snoozedItemKeys: ReadonlySet<string>;
   /** The reader's local day, `YYYY-MM-DD`, for the "later" key. */
@@ -458,6 +470,14 @@ export function resolveDailyAsks(input: ResolveDailyAsksInput): DailyAsk[] {
       continue;
     }
     push(ask);
+  }
+  // Then last night, which asks only today.
+  if (
+    input.sleepAsk &&
+    !input.snoozedItemKeys.has(input.sleepAsk.itemKey) &&
+    (!input.enabledKinds || input.enabledKinds.includes(SLEEP_RATING_ASK_KIND))
+  ) {
+    push(input.sleepAsk);
   }
   // Last: what can wait for good.
   for (const ask of input.featureAsks ?? []) {
@@ -619,33 +639,6 @@ export function sourceStalledAsks(
 }
 
 /**
- * The Wallet offer: Add opens its Wallet section (web `href`, app flow); Later
- * holds it back `EMERGENCY_WALLET_LATER_DAYS` days; a pass or a no ends it.
- */
-export function buildEmergencyWalletAsk(t: Translate, day: string): DailyAsk {
-  return {
-    kind: "emergency_wallet",
-    tier: "due",
-    itemKey: EMERGENCY_WALLET_ASK_KEY,
-    title: t("daily.ask.walletTitle"),
-    body: t("daily.ask.walletMeta"),
-    subject: null,
-    actions: [
-      {
-        labelKey: "daily.action.add",
-        intent: ASK_INTENT.walletAdd,
-        href: WALLET_CREATE_PATH,
-      },
-      {
-        labelKey: "daily.action.later",
-        intent: `${ASK_INTENT.later}:${askLaterKey(day, EMERGENCY_WALLET_ASK_KEY)}`,
-      },
-    ],
-    learnMore: null,
-  };
-}
-
-/**
  * The digest's adapter: every item the digest built (before the rail's
  * kind filter and cap: the asks apply the person's switches themselves, so
  * a mandatory ask survives them) with what the policy reads about each,
@@ -733,6 +726,7 @@ export function asksFromDigest(
     featureAsks: input.emergencyWalletAsk
       ? [buildEmergencyWalletAsk(t, input.todayLocalDate)]
       : [],
+    sleepAsk: sleepRatingAskFor(input, t),
     enabledKinds: input.enabledHeroItemKinds,
     snoozedItemKeys: input.snoozedDoseItemKeys ?? new Set(),
     today: input.todayLocalDate,
@@ -889,6 +883,7 @@ export function wordAsk(
     case "push_relay":
     case "server_setup":
     case "emergency_wallet":
+    case "sleep_rating":
       return { title: ask.title, body: ask.body };
   }
 }

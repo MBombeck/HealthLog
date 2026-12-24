@@ -76,6 +76,7 @@ import {
   mealEntryBackupSchema,
   nutrientDaySchema,
 } from "@/lib/export/nutrients-backup-schema";
+import { syncExclusionBackupSchema } from "@/lib/export/sync-exclusions-backup-schema";
 import { onboardingRecordBackupSchema } from "@/lib/export/onboarding-backup-schema";
 import { relationLinkBackupSchema } from "@/lib/export/relation-links-backup-schema";
 import {
@@ -723,6 +724,17 @@ describe("measurements and nutrients", () => {
     },
     required: ["day", "nutrient", "amount", "unit", "source"],
     nonEmpty: ["day", "nutrient", "unit", "source"],
+  });
+
+  describeSlice("a sync exclusion", {
+    schema: syncExclusionBackupSchema,
+    valid: {
+      source: "GARMIN",
+      type: "SLEEP_DURATION",
+      fromAt: "2026-06-10T00:00:00.000Z",
+      toAt: "2026-06-12T23:59:59.999Z",
+    },
+    required: ["source", "type", "fromAt", "toAt"],
   });
 
   describeSlice("a meal entry", {

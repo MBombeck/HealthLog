@@ -32,7 +32,6 @@ import { Input } from "@/components/ui/input";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
-import { EmptyState } from "@/components/ui/empty-state";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import {
@@ -173,7 +172,7 @@ export function PasskeyListSection({
   /** `proofMethods` from `GET /api/auth/me/mfa`. */
   proofMethods?: readonly string[];
 }) {
-  const [{ t }, fmt] = [useTranslations(), useFormatters()];
+  const { t } = useTranslations();
   const queryClient = useQueryClient();
   const [msg, setMsg] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -284,9 +283,7 @@ export function PasskeyListSection({
       />
 
       <div className="space-y-4">
-        {!passkeys || passkeys.length === 0 ? (
-          <EmptyState variant="plain" title={t("settings.noPasskeys")} />
-        ) : (
+        {!passkeys || passkeys.length === 0 ? null : (
           <ul className="divide-y" data-testid="passkeys-list">
             {passkeys.map((pk) => (
               <li key={pk.id} className="py-2">
@@ -354,13 +351,7 @@ export function PasskeyListSection({
                               ? t("settings.backedUp")
                               : t("common.no")}
                           </Badge>
-                          <span className="text-muted-foreground">
-                            {pk.lastUsedAt
-                              ? t("settings.security.keys.lastUsed", {
-                                  date: fmt.date(pk.lastUsedAt),
-                                })
-                              : t("settings.security.keys.neverUsed")}
-                          </span>
+                          <PasskeyLastUsed at={pk.lastUsedAt} />
                         </div>
                       </>
                     )}
@@ -549,5 +540,17 @@ export function PasskeyListSection({
         </AlertDialog>
       </div>
     </SettingsCard>
+  );
+}
+
+/** When a key was last used, as a date; a key never used shows none. */
+function PasskeyLastUsed({ at }: { at: string | null }) {
+  const { t } = useTranslations();
+  const fmt = useFormatters();
+  if (!at) return null;
+  return (
+    <time dateTime={at} className="text-muted-foreground">
+      {t("settings.security.keys.lastUsed", { date: fmt.date(at) })}
+    </time>
   );
 }

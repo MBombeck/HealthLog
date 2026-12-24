@@ -26,6 +26,12 @@
  *   --kind-map "A=KIND,B=KIND"
  *                         type by Paperless document type or Papra tag name;
  *                         anything unmatched gets --kind, or HealthLog's OTHER
+ *   --paperless-version archived|original
+ *                         which Paperless-ngx file to import: the archived
+ *                         PDF/A with Paperless's OCR text (the default), or
+ *                         the untouched upload. A document Paperless has no
+ *                         archived version of is imported as its original,
+ *                         and the run says so
  *   --dry-run             list what would be imported, with sizes; send nothing
  *   --ai-read             let HealthLog read the documents with AI as they
  *                         arrive (by default automatic reading is held back)
@@ -92,6 +98,7 @@ function readOptions(argv, env) {
       since: { type: "string" },
       kind: { type: "string" },
       "kind-map": { type: "string" },
+      "paperless-version": { type: "string", default: "archived" },
       "dry-run": { type: "boolean", default: false },
       "ai-read": { type: "boolean", default: false },
       help: { type: "boolean", default: false },
@@ -144,6 +151,13 @@ function readOptions(argv, env) {
     aiRead: values["ai-read"],
   };
   if (source === "paperless") {
+    options.paperlessVersion = values["paperless-version"];
+    if (
+      options.paperlessVersion !== "archived" &&
+      options.paperlessVersion !== "original"
+    ) {
+      throw new StopError('--paperless-version is "archived" or "original".');
+    }
     options.baseUrl = trimSlash(values["paperless-url"] ?? env.PAPERLESS_URL);
     options.sourceToken = env.PAPERLESS_TOKEN;
     if (!options.baseUrl) throw new StopError("--paperless-url is required.");
@@ -281,6 +295,38 @@ function filenameFrom(response, fallback) {
 
 // ── Paperless-ngx ──────────────────────────────────────────────────────────
 
+/**
+ * Which file to download: the archived PDF/A when wanted and Paperless has
+ * one (`archived_file_name` is set exactly then), the original otherwise.
+ * `/download/` alone is no test, since it quietly serves the original when
+ * there is no archive. The same rule as `src/lib/documents/sources/
+ * paperless-file.ts`, repeated here because the script runs on its own.
+ */
+function paperlessFile(sourceId, doc, wanted) {
+  const text = (v) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  const base = `/api/documents/${encodeURIComponent(sourceId)}/download/`;
+  const original = text(doc.original_file_name);
+  const archived = text(doc.archived_file_name);
+  if (wanted === "archived" && archived) {
+    // The archived file is always a PDF: `scan.jpg` arrives as `scan.pdf`.
+    const dot = original ? original.lastIndexOf(".") : -1;
+    return {
+      path: base,
+      version: "archived",
+      fellBack: false,
+      filename: original
+        ? `${dot > 0 ? original.slice(0, dot) : original}.pdf`
+        : archived,
+    };
+  }
+  return {
+    path: `${base}?original=true`,
+    version: "original",
+    fellBack: wanted === "archived",
+    filename: original,
+  };
+}
+
 function paperless(options) {
   const headers = {
     Authorization: `Token ${options.sourceToken}`,
@@ -353,6 +399,11 @@ function paperless(options) {
         const date = created ?? added;
         // Checked here as well: an older server may ignore the date filter.
         if (options.since && date && date < options.since) continue;
+        const file = paperlessFile(
+          String(doc.id),
+          doc,
+          options.paperlessVersion,
+        );
         yield {
           sourceId: String(doc.id),
           title: titleOf(
@@ -362,7 +413,11 @@ function paperless(options) {
           ),
           date,
           dateFallback: created ? null : added ? "added" : "none",
-          filename: doc.original_file_name ?? null,
+          filename: file.filename,
+          file,
+          note: file.fellBack
+            ? "Paperless-ngx has no archived PDF/A of it, so the original is taken"
+            : null,
           kindKeys:
             doc.document_type != null && typeNames.has(doc.document_type)
               ? [typeNames.get(doc.document_type)]
@@ -377,14 +432,16 @@ function paperless(options) {
         `${base}/api/documents/${encodeURIComponent(doc.sourceId)}/metadata/`,
         headers,
       );
-      return typeof meta.original_size === "number" ? meta.original_size : null;
+      const size =
+        doc.file.version === "archived"
+          ? meta.archive_size
+          : meta.original_size;
+      return typeof size === "number" ? size : null;
     },
     async download(doc) {
-      const response = await request(
-        label,
-        `${base}/api/documents/${encodeURIComponent(doc.sourceId)}/download/?original=true`,
-        { headers: { Authorization: headers.Authorization } },
-      );
+      const response = await request(label, `${base}${doc.file.path}`, {
+        headers: { Authorization: headers.Authorization },
+      });
       return readDownload(label, response, doc);
     },
   };
@@ -733,6 +790,7 @@ async function run(argv, env = process.env) {
         out(
           `  ${doc.date ?? "no date"}  ${kind.padEnd(16)} ${size === null ? "?" : mib(size)}  ${where}`,
         );
+        if (doc.note) out(`    ${doc.note}`);
         continue;
       }
 
@@ -763,6 +821,7 @@ async function run(argv, env = process.env) {
         continue;
       }
 
+      if (doc.note) out(`  original  ${where}: ${doc.note}`);
       const file = await source.download(doc);
       if (file.skip) {
         tally.skipped.push({ where, reason: file.skip });

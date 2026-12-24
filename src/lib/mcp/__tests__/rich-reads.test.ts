@@ -89,9 +89,9 @@ vi.mock("@/lib/rollups/live-counts", async () => {
 });
 vi.mock("@/lib/db", () => ({ prisma: { labResult, measurement, user } }));
 // The daily totals of a step-like metric come from the DAY rollups.
-vi.mock("@/lib/rollups/measurement-rollups", async (importOriginal) => ({
+vi.mock("@/lib/rollups/measurement-rollup-reads", async (importOriginal) => ({
   ...(await importOriginal<
-    typeof import("@/lib/rollups/measurement-rollups")
+    typeof import("@/lib/rollups/measurement-rollup-reads")
   >()),
   readRollupBuckets: vi.fn(),
 }));
@@ -113,7 +113,7 @@ import { MEASUREMENT_TYPE_LABEL_KEYS } from "@/lib/measurements/type-label-keys"
 import { readCoachCorrelations } from "@/lib/ai/coach/tools/correlations-read";
 import { buildCoachReadStrip } from "@/lib/insights/derived/coach-read";
 import { readBestGranularityRollups } from "@/lib/rollups/measurement-read-wmy";
-import { readRollupBuckets } from "@/lib/rollups/measurement-rollups";
+import { readRollupBuckets } from "@/lib/rollups/measurement-rollup-reads";
 
 const USER = "user-1";
 
@@ -863,7 +863,9 @@ describe("sleep and step-like totals are read per night and per day", () => {
   }
 
   it("compare_metric reads sleep as nights asleep, not a mean of stage rows", async () => {
-    serveSleep(Array.from({ length: 20 }, (_, i) => night(i)).flat());
+    // More nights than the longer window holds, so its count is the window's
+    // at any time of day: before 07:00 UTC today's night has not ended yet.
+    serveSleep(Array.from({ length: 40 }, (_, i) => night(i)).flat());
     const res = await compareMetric(USER, {
       metric: "sleep",
       window: "last7days",
@@ -873,7 +875,7 @@ describe("sleep and step-like totals are read per night and per day", () => {
     expect(res.a?.mean).toBe(480);
     expect(res.b?.mean).toBe(480);
     expect(res.a?.count).toBe(7);
-    expect(res.b?.count).toBe(20);
+    expect(res.b?.count).toBe(30);
     expect(res.a?.granularity).toBe("night");
     expect(res.delta?.mean).toBe(0);
     expect(readBestGranularityRollups).not.toHaveBeenCalled();

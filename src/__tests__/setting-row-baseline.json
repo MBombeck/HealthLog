@@ -2,8 +2,6 @@
   "about": "Per file: <SettingsCardHeader> elements with a description (headerDescriptions) and hand-built `flex min-h-11 items-center justify-between` rows under components/settings and components/admin (handBuiltRows), counted by setting-row-guard.test.ts. A number may only go down: lower it when a file drops one, remove the entry at zero, never raise or add one.",
   "headerDescriptions": {
     "components/admin/admin-setup-page.tsx": 1,
-    "components/admin/ai-server-key-section.tsx": 1,
-    "components/admin/central-codex-section.tsx": 1,
     "components/admin/danger-zone-section.tsx": 1,
     "components/admin/encryption-section.tsx": 1,
     "components/admin/invite-tokens-section.tsx": 1,

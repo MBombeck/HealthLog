@@ -11,7 +11,7 @@
  *   - an entry the cycle app replaces keeps its day;
  *   - a restore gives every day back under the source that wrote it, so the
  *     sync still reaches it, a file from after the old, wrong restore included;
- *   - migration 0586 repairs the days that restore had written, and it and the
+ *   - migration 0705 repairs the days that restore had written, and it and the
  *     restore leave the person every day they had put something on.
  */
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -54,6 +54,15 @@ const flow = (n: number, level: number, day = DAY) => ({
   time: `${day}T08:00:00Z`,
   zoneOffsetSeconds: 3600,
   flow: level,
+});
+
+/** A detail record: it fills one field of a day, whoever owns the day. */
+const temperature = (n: number, day = DAY) => ({
+  id: uuid(n),
+  type: "BasalBodyTemperatureRecord",
+  time: `${day}T06:00:00Z`,
+  zoneOffsetSeconds: 3600,
+  temperature: 36.6,
 });
 
 async function account(role: "USER" | "ADMIN" = "USER") {
@@ -152,6 +161,19 @@ describe("a day the person changed", () => {
     });
     expect(await phone(a, { records: [flow(1, 3)] })).toEqual(["updated"]);
     expect(await phone(a, { deletes: [uuid(1)] })).toEqual(["deleted"]);
+  });
+
+  it("keeps a field a detail record filled, once the day is theirs", async () => {
+    const a = await account();
+    await phone(a, { records: [flow(1, 2), temperature(2)] });
+    expect((await day(a)).hcRecordRefs).toHaveLength(1);
+    await edit(a, { flow: "HEAVY" });
+    expect(await phone(a, { deletes: [uuid(2)] })).toEqual(["not_found"]);
+    expect(await day(a)).toMatchObject({
+      source: "MANUAL",
+      hcRecordRefs: [],
+      basalBodyTempC: 36.6,
+    });
   });
 
   it("is theirs through the one-tap period start and the shared write", async () => {
@@ -318,7 +340,7 @@ describe("a restore", () => {
       readFileSync(
         resolve(
           process.cwd(),
-          "prisma/migrations/0586_health_connect_days_restored_as_manual/migration.sql",
+          "prisma/migrations/0705_health_connect_days_restored_as_manual/migration.sql",
         ),
         "utf8",
       ),
@@ -331,11 +353,11 @@ describe("a restore", () => {
     body: Record<string, unknown>,
     date = DAY,
   ) {
-    const { externalId } = await day(a, date);
+    const { externalId, hcRecordRefs } = await day(a, date);
     await edit(a, body, date);
     await getPrismaClient().cycleDayLog.update({
       where: { userId_date: { userId: a.user.id, date } },
-      data: { source, externalId },
+      data: { source, externalId, hcRecordRefs },
     });
   }
 
@@ -385,7 +407,37 @@ describe("a restore", () => {
     );
   });
 
-  it("is told from a corrected flow by the audit log in migration 0586", async () => {
+  it("is told by the fields the detail records did not fill", async () => {
+    for (const repair of [migrate, throughACopy]) {
+      const a = await account("ADMIN");
+      const [phones, persons] = ["2026-11-10", "2026-11-11"] as const;
+      await phone(a, {
+        records: [
+          temperature(1, phones),
+          flow(2, 2, persons),
+          temperature(3, persons),
+        ],
+      });
+      await writeAsManual(a);
+      await editBefore(a, "MANUAL", { sexualActivity: true }, persons);
+      await repair(a);
+      expect(await states(a)).toEqual([
+        [phones, "HEALTH_CONNECT", null, false],
+        [persons, "MANUAL", null, false],
+      ]);
+      expect(await phone(a, { deletes: [uuid(1), uuid(3)] })).toEqual([
+        "deleted",
+        "not_found",
+      ]);
+      expect(await day(a, persons)).toMatchObject({
+        basalBodyTempC: 36.6,
+        hcRecordRefs: [],
+      });
+      await truncateAllTables(getPrismaClient());
+    }
+  });
+
+  it("is told from a corrected flow by the audit log in migration 0705", async () => {
     const a = await account();
     await phone(a, { records: [flow(1, 1), flow(2, 1, "2026-11-22")] });
     await writeAsManual(a);
@@ -407,7 +459,7 @@ describe("a restore", () => {
     expect(await states(a)).toEqual(before);
   });
 
-  it("is repaired in the stored rows by migration 0586, a taken-over day left alone", async () => {
+  it("is repaired in the stored rows by migration 0705, a taken-over day left alone", async () => {
     const a = await seed();
     await phone(a, { records: [flow(3, 1, "2026-11-23")] });
     const before = await states(a);

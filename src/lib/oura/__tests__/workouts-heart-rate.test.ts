@@ -14,6 +14,7 @@ vi.mock("@/lib/db", () => ({
       createManyAndReturn: createManyAndReturnMock,
       findFirst: findFirstMock,
     },
+    workoutTombstone: { findMany: async () => [] },
     workout: {
       createManyAndReturn: createManyAndReturnMock,
       update: updateMock,

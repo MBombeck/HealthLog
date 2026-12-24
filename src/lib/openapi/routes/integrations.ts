@@ -31,6 +31,7 @@
  * come from `src/lib/validations/*` so the wire contract stays single-source.
  */
 import { z } from "zod/v4";
+import { GARMIN_BACKFILL_STEPS } from "@/lib/garmin/backfill-progress";
 import {
   CONNECTION_HEALTH_ACTIONS,
   CONNECTION_HEALTH_REASONS,
@@ -58,7 +59,14 @@ import {
   garminKeyExpirySchema,
 } from "@/lib/validations/garmin";
 import { withingsCredentialsSchema } from "@/lib/validations/withings";
-import { dataEnvelope, errorEnvelope, stdResponses } from "./shared";
+import {
+  dataEnvelope,
+  errorEnvelope,
+  measurementTypeEnum,
+  stdResponses,
+} from "./shared";
+import { MAX_SYNC_EXCLUSIONS } from "@/lib/sync-exclusions/filter";
+import { SYNC_EXCLUSION_SOURCES } from "@/lib/sync-exclusions/service";
 import { isoDateTime } from "@/lib/validations/datetime";
 
 // Mirror the route's `directionEnum` — per-metric sync direction.
@@ -673,7 +681,7 @@ const garminKeyExpiry = z
   });
 
 const garminUnavailableResources = z
-  .array(z.enum(["daily", "activities", "sleep", "hrv", "weight", "cycle"]))
+  .array(z.enum(GARMIN_BACKFILL_STEPS))
   .describe(
     "Resources Garmin refuses for this account with a lasting 4xx (a menstrual-cycle summary for someone who tracks no cycle, say). Each is skipped by the sync and counts as done for the backfill; none turns the connection red. A new key clears the list.",
   );
@@ -1432,7 +1440,150 @@ const integrationStatusEnvelope = z
       "The one read behind the integrations settings surface. It carries every field the per-provider status routes carry, so a client has the choice of one round-trip per provider or this one; the per-provider routes remain for callers that want a single provider.",
   });
 
+const syncExclusionSource = z.enum(SYNC_EXCLUSION_SOURCES);
+
+const syncExclusionRule = z
+  .object({
+    id: z.string(),
+    type: measurementTypeEnum,
+    from: isoDateTime()
+      .nullable()
+      .describe(
+        "Start of the ignored range; null with `to` when the metric is switched off.",
+      ),
+    to: isoDateTime().nullable(),
+  })
+  .meta({ id: "SyncExclusionRule" });
+
+const syncExclusionList = z
+  .object({
+    source: syncExclusionSource,
+    types: z
+      .array(measurementTypeEnum)
+      .describe(
+        "The metrics this source has stored for the account, and any a rule names.",
+      ),
+    rules: z.array(syncExclusionRule),
+  })
+  .meta({ id: "SyncExclusionList" });
+
+const addSyncExclusionBody = z
+  .object({
+    source: syncExclusionSource,
+    type: measurementTypeEnum,
+    from: isoDateTime().optional(),
+    to: isoDateTime().optional(),
+  })
+  .meta({
+    id: "AddSyncExclusionRequest",
+    description:
+      "No `from` and `to`: the metric is switched off for the source. Both: readings of the metric measured in `[from, to]` are ignored.",
+  });
+
+const addSyncExclusionResult = z
+  .object({
+    id: z.string(),
+    hidden: z
+      .number()
+      .int()
+      .nonnegative()
+      .describe(
+        "Readings already stored in the range, now deleted for the person.",
+      ),
+  })
+  .meta({ id: "AddSyncExclusionResult" });
+
 export const integrationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
+  "/api/integrations/sync-exclusions": {
+    get: {
+      tags: ["Integrations"],
+      summary: "List what one integration keeps out of the sync",
+      description:
+        "The metrics the source has stored for the account, and the person's rules for it: a metric switched off (`from` and `to` null) or a date range of a metric ignored. Every sync drops a matching reading before it is stored; the batch routes answer such an entry `skipped` with reason `excluded`. Own record only: a cookie session or a wildcard token.",
+      requestParams: { query: z.object({ source: syncExclusionSource }) },
+      responses: {
+        "200": {
+          description: "The metrics and the rules.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                syncExclusionList,
+                "SyncExclusionListResponse",
+              ),
+            },
+          },
+        },
+        ...stdResponses,
+      },
+    },
+    post: {
+      tags: ["Integrations"],
+      summary: "Switch a metric off, or ignore a date range of it",
+      description:
+        "Adds a rule for one source and metric. A date range also deletes, as the person's own deletion, the readings of that metric already stored from that source in the range: they stay deleted, and no later correction from the provider writes them back. Switching a metric off keeps what is stored. The same rule twice answers the existing one, and a range saved again hides what it holds again. Own record only: a cookie session or a wildcard token.",
+      requestBody: {
+        required: true,
+        content: { "application/json": { schema: addSyncExclusionBody } },
+      },
+      responses: {
+        "200": {
+          description:
+            "The rule existed already. `hidden` counts what its range held again.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                addSyncExclusionResult,
+                "AddSyncExclusionExisting",
+              ),
+            },
+          },
+        },
+        "201": {
+          description: "Rule added.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                addSyncExclusionResult,
+                "AddSyncExclusionResponse",
+              ),
+            },
+          },
+        },
+        "409": {
+          description: `The account already keeps ${MAX_SYNC_EXCLUSIONS} rules. \`meta.errorCode\` = \`integrations.sync-exclusions.limit_reached\`.`,
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        ...stdResponses,
+      },
+    },
+  },
+  "/api/integrations/sync-exclusions/{id}": {
+    delete: {
+      tags: ["Integrations"],
+      summary: "Remove a sync exclusion",
+      description:
+        "Switches the metric back on, or stops ignoring the range. Readings a range hid stay deleted; what syncs from now on is stored again. Another account's rule answers 404.",
+      requestParams: { path: z.object({ id: z.string() }) },
+      responses: {
+        "200": {
+          description: "Removed.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                z.object({ deleted: z.literal(true) }),
+                "DeleteSyncExclusionResponse",
+              ),
+            },
+          },
+        },
+        "404": {
+          description: "No such rule on this account.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        ...stdResponses,
+      },
+    },
+  },
   "/api/integrations/healthkit": {
     get: {
       tags: ["Integrations"],
