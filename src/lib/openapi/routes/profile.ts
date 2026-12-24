@@ -1767,6 +1767,10 @@ export const profilePaths: NonNullable<ZodOpenApiObject["paths"]> = {
           content: { "application/json": { schema: errorEnvelope } },
         },
         ...stdResponses,
+        "400": {
+          description: "The uploaded file could not be read.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
       },
     },
     delete: {
@@ -2270,6 +2274,10 @@ export const profilePaths: NonNullable<ZodOpenApiObject["paths"]> = {
         "422": {
           description:
             '`metric` was omitted and the body did not carry `{ "confirm": "RESET_THRESHOLDS" }`. Nothing was reset.',
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "413": {
+          description: "The body is larger than 64 KiB. Nothing was reset.",
           content: { "application/json": { schema: errorEnvelope } },
         },
       },
