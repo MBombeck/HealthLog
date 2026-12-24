@@ -47,6 +47,7 @@
 - Compliance answers of the API carry `scored`: false means no dose was due or decided in the window, so its `rate` is no adherence and an app shows an empty state instead of 100 %.
 
 ### Changed
+
 - Adherence is judged on one scale: from 90 % very good, from 80 % good, below that low. The goal on the insights page called 75 % "Good" while the overview warned about it, and the insight cards praised only from 95 %.
 - `GET /api/medications/{id}/cadence` is deprecated and will be removed in 1.52.0. No client reads it any more; the dose history and the compliance read carry the same figures.
 
