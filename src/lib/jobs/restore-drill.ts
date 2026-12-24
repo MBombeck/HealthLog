@@ -380,7 +380,6 @@ export async function handleRestoreDrill(
         return jobDone({ skipped: "offhost_backup_not_configured" });
       }
       evt.addWarning(`restore-drill failed: ${err}`);
-      await reportWorkerError(RESTORE_DRILL_QUEUE, err);
       await keepOutcome(evt, {
         ok: false,
         accountsChecked: 0,

@@ -110,7 +110,8 @@ export async function reportHandlerLoadFailure(
  * `ok: false`.
  *
  * A handler that throws keeps its own error — re-wrapping it would only bury
- * the original stack — but its run still gets the `job.run.failed` line.
+ * the original stack — but it is reported and gets the `job.run.failed` line
+ * like one that returned `jobFailed`. A handler reports only what it survives.
  */
 export function runJob<J>(
   queue: string,
@@ -127,6 +128,7 @@ export function runJob<J>(
         () => handler(jobs),
       );
     } catch (error) {
+      await reportWorkerError(queue, error);
       await signalRunFailed(queue, "handler_threw", error);
       throw error;
     }

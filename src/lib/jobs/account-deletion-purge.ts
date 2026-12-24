@@ -346,7 +346,6 @@ export async function handleAccountDeletionPurge(
       });
     } catch (err) {
       evt.addWarning(`account-deletion-purge failed: ${err}`);
-      await reportWorkerError(ACCOUNT_DELETION_PURGE_QUEUE, err);
       return jobFailed("account deletion purge failed", err);
     }
   });
