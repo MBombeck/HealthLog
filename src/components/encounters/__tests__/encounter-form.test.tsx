@@ -47,10 +47,10 @@ import {
   EncounterForm,
   draftFromEncounter,
   derivedStatus,
-  draftInstant,
   draftToBody,
   emptyDraft,
 } from "../encounter-form";
+import { instantFromField } from "@/lib/tz/instant-field";
 
 /**
  * The form body, rendered directly rather than through its sheet: the sheet is
@@ -81,17 +81,17 @@ function renderForm(over?: {
 
 describe("nothing but the date is required", () => {
   it("admits a draft carrying only a date", () => {
-    // `draftInstant(...) !== null` is the sheet's ONLY save gate, so a draft
+    // `instantFromField(...) !== null` is the sheet's ONLY save gate, so a draft
     // with no practitioner, no reason, no outcome and no link is saveable.
     const draft = emptyDraft({ occurredAt: "2026-08-08T10:00" });
     expect(draft.practitioner).toBeNull();
     expect(draft.reason).toBe("");
     expect(draft.documentIds).toEqual([]);
-    expect(draftInstant(draft.occurredAt)).not.toBeNull();
+    expect(instantFromField(draft.occurredAt)).not.toBeNull();
   });
 
   it("refuses only when the date itself cannot be read", () => {
-    expect(draftInstant("not a date")).toBeNull();
+    expect(instantFromField("not a date")).toBeNull();
   });
 
   it("marks the date field required and nothing else", () => {

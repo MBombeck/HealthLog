@@ -6707,10 +6707,6 @@
         "modelOptionCustom": "自定义标识……",
         "modelCustomLabel": "自定义模型标识",
         "modelCustomPlaceholder": "gpt-5",
-        "baseUrlLabel": "基础 URL（高级）",
-        "baseUrlPlaceholder": "https://api.openai.com/v1",
-        "showAdvanced": "显示高级选项",
-        "hideAdvanced": "隐藏高级选项",
         "apiKey": "API 密钥",
         "apiKeyPlaceholder": "sk-……"
       },

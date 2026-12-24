@@ -6707,10 +6707,6 @@
         "modelOptionCustom": "직접 입력한 슬러그…",
         "modelCustomLabel": "직접 입력한 모델 슬러그",
         "modelCustomPlaceholder": "gpt-5",
-        "baseUrlLabel": "기본 URL (고급)",
-        "baseUrlPlaceholder": "https://api.openai.com/v1",
-        "showAdvanced": "고급 설정 보기",
-        "hideAdvanced": "고급 설정 숨기기",
         "apiKey": "API 키",
         "apiKeyPlaceholder": "sk-…"
       },
