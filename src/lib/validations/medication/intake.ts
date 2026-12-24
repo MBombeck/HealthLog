@@ -205,6 +205,15 @@ export const updateIntakeEventSchema = z
       .describe(
         "Set the injection site of this dose, or `null` to clear it. Absent keeps it. A site is accepted only on a dose that is taken after the edit, of an INJECTION medication with site tracking on, and inside the medication's effective allowed set (its allowed sites minus the account-wide exclusions); anything else answers 422 `medications.intake.injection_site.disallowed`. Clearing is always allowed.",
       ),
+    expectedSyncVersion: z
+      .number()
+      .int()
+      .min(0)
+      .max(999_999_999)
+      .optional()
+      .describe(
+        "Since v1.51.0. The row's `syncVersion` this edit is based on, the same precondition the undo sends on `DELETE /api/medications/{id}/intake/{eventId}`: when somebody changed the dose since, 409 `medications.intake.changedSinceSeen` and nothing is written. Compared under the lock the write takes, also when the dose moves to another slot. Absent means unchecked.",
+      ),
   })
   .meta({
     id: "UpdateMedicationIntakeEventRequest",

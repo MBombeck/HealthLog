@@ -35,12 +35,34 @@ interface SlotRef {
 }
 
 /** Why a by-id write did not happen. */
-export type RowWriteRefusal = "gone" | "occupied";
+export type RowWriteRefusal = "gone" | "occupied" | "changedSinceSeen";
+
+/** The 409 of a write or undo that names an older version of the row. */
+export const CHANGED_SINCE_SEEN = {
+  message: "The dose changed since it was read",
+  status: 409,
+  errorCode: "medications.intake.changedSinceSeen",
+} as const;
 
 class Refused extends Error {
   constructor(readonly reason: RowWriteRefusal) {
     super(reason);
   }
+}
+
+/** The live row under the lock, still at the version the caller saw, if any. */
+async function readLiveRow(
+  tx: Tx,
+  ref: SlotRef & { id: string; seenVersion?: number },
+): Promise<MedicationIntakeEvent> {
+  const row = await tx.medicationIntakeEvent.findFirst({
+    where: { id: ref.id, userId: ref.userId, deletedAt: null },
+  });
+  if (!row) throw new Refused("gone");
+  if (ref.seenVersion !== undefined && row.syncVersion !== ref.seenVersion) {
+    throw new Refused("changedSinceSeen");
+  }
+  return row;
 }
 
 async function inLockedTx<T>(
@@ -75,23 +97,22 @@ async function inLockedTx<T>(
 /**
  * Update the live row `id` under its slot's lock. `change` reads the row as it
  * is under the lock, and null leaves it alone. `extra` runs in the same
- * transaction after the update. `gone` when the row was tombstoned meanwhile.
+ * transaction after the update. `gone` when the row was tombstoned meanwhile,
+ * `changedSinceSeen` when it is no longer at `seenVersion`.
  */
 export async function updateLiveRow<T>(
-  ref: SlotRef & { id: string; slot: Date },
+  ref: SlotRef & { id: string; slot: Date; seenVersion?: number },
   change: (
     row: MedicationIntakeEvent,
   ) => Prisma.MedicationIntakeEventUpdateManyMutationInput | null,
   extra?: (tx: Tx, before: MedicationIntakeEvent) => Promise<T>,
 ) {
   return inLockedTx(ref, [ref.slot], async (tx) => {
-    const live = { id: ref.id, userId: ref.userId, deletedAt: null };
-    const before = await tx.medicationIntakeEvent.findFirst({ where: live });
-    if (!before) throw new Refused("gone");
+    const before = await readLiveRow(tx, ref);
     const data = change(before);
     if (data === null) return before;
     const { count } = await tx.medicationIntakeEvent.updateMany({
-      where: live,
+      where: { id: ref.id, userId: ref.userId, deletedAt: null },
       data,
     });
     if (count === 0) throw new Refused("gone");
@@ -132,7 +153,8 @@ export async function claimTake(
  * target slot through `write`, then `settle` (stock) in the same
  * transaction. `occupied` when the target slot already holds a take (or the
  * write refused the outcome), and nothing changed; `gone` when the source
- * row was tombstoned meanwhile, or is no longer at `seenVersion`.
+ * row was tombstoned meanwhile, `changedSinceSeen` when it is no longer at
+ * `seenVersion`.
  */
 export async function moveRowToSlot<T>(
   ref: SlotRef & {
@@ -145,13 +167,9 @@ export async function moveRowToSlot<T>(
   settle: (tx: Tx, applied: ApplyCanonicalSlotWriteResult) => Promise<T>,
 ) {
   return inLockedTx(ref, [ref.slot, ref.target], async (tx) => {
+    await readLiveRow(tx, ref);
     const { count } = await tx.medicationIntakeEvent.updateMany({
-      where: {
-        id: ref.id,
-        userId: ref.userId,
-        deletedAt: null,
-        syncVersion: ref.seenVersion,
-      },
+      where: { id: ref.id, userId: ref.userId, deletedAt: null },
       data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
     });
     if (count === 0) throw new Refused("gone");
@@ -164,5 +182,7 @@ export async function moveRowToSlot<T>(
 }
 
 export function isRowWriteRefusal(value: unknown): value is RowWriteRefusal {
-  return value === "gone" || value === "occupied";
+  return (
+    value === "gone" || value === "occupied" || value === "changedSinceSeen"
+  );
 }

@@ -918,6 +918,11 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
             },
           },
         },
+        "409": {
+          description:
+            "`medications.intake.changedSinceSeen`, only with `expectedSyncVersion` (since v1.51.0): the row changed since the client read it. Nothing was written, no stock moved; re-read the slot.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
         "404": {
           description:
             "No live event with that id under this medication and record. An unknown id and an already-tombstoned one are indistinguishable.",

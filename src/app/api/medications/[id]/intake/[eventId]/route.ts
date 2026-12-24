@@ -18,6 +18,7 @@ import {
   findDeletableIntakeEvent,
   readUndoPrecondition,
 } from "@/lib/medications/delete-intake-event";
+import { CHANGED_SINCE_SEEN } from "@/lib/medications/scheduling/slot-move";
 import { NextRequest } from "next/server";
 import { auditLog } from "@/lib/auth/audit";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
@@ -149,9 +150,8 @@ export const DELETE = apiHandler(
       originDeviceToken: request.headers.get("x-device-id"),
     });
     if (deleted === "changedSinceSeen") {
-      return apiError("The dose changed since it was read", 409, {
-        errorCode: "medications.intake.changedSinceSeen",
-      });
+      const { message, status, errorCode } = CHANGED_SINCE_SEEN;
+      return apiError(message, status, { errorCode });
     }
 
     return apiSuccess({ deleted: true });

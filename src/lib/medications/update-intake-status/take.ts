@@ -24,6 +24,7 @@ import {
   restoreForIntake,
 } from "@/lib/medications/inventory/consumption";
 import {
+  CHANGED_SINCE_SEEN,
   claimTake,
   isRowWriteRefusal,
   moveRowToSlot,
@@ -94,6 +95,9 @@ async function targetSlotOf(
 
 /** The refusal of a by-id write that found its row gone or its slot taken. */
 export function rowWriteRefused(reason: RowWriteRefusal): IntakeStatusRefusal {
+  if (reason === "changedSinceSeen") {
+    return { kind: "refused", ...CHANGED_SINCE_SEEN };
+  }
   return reason === "gone"
     ? {
         kind: "refused",
@@ -301,7 +305,7 @@ export async function applyTakenStatus(input: TakeInput) {
     target.attributionSource,
   );
   // The row changed since it was read: what it holds now decides.
-  if (moved === "gone" && !pins) return inPlace(undefined);
+  if (moved === "changedSinceSeen" && !pins) return inPlace(undefined);
   if (isRowWriteRefusal(moved)) return rowWriteRefused(moved);
   return { kind: "updated" as const, row: moved };
 }

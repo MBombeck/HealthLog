@@ -12,6 +12,7 @@ export const SERVER_FEATURES = [
   "medication.bulk-already-taken",
   "medication.status-already-taken",
   "medication.undo-precondition",
+  "medication.edit-precondition",
   "sync.medications-last-updated",
   "medication.live-activity-tokens",
   "push.relay",
@@ -111,6 +112,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "POST /api/medications/intake leaves a recorded take alone and answers it with data.alreadyTaken, and keeps the Idempotency-Key of a take or skip on the row, so expectedIdempotencyKey names it.",
   "medication.undo-precondition":
     "DELETE /api/medications/{id}/intake/{eventId} honours expectedSyncVersion and expectedIdempotencyKey, 409 medications.intake.changedSinceSeen.",
+  "medication.edit-precondition":
+    "PUT /api/medications/{id}/intake/{eventId} honours expectedSyncVersion in the body, 409 medications.intake.changedSinceSeen.",
   "sync.medications-last-updated":
     "GET /api/sync/state carries medications.lastUpdatedAt.",
   "medication.live-activity-tokens":
