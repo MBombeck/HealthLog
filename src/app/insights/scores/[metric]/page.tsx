@@ -8,11 +8,14 @@ import { useTranslations } from "@/lib/i18n/context";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScorePage } from "@/components/insights/score-page/score-page";
 import {
+  SCORE_TITLE_KEYS,
+  scoreOfSlug,
+} from "@/components/insights/score-page/score-title";
+import {
   DEVICE_RECOVERY_LABEL_KEYS,
   deviceSourceOf,
   useScoreRows,
 } from "@/components/insights/recovery/device-score-rows";
-import type { ScoreDetailId } from "@/lib/insights/score-detail/types";
 import { metricHref } from "@/lib/links/metric-hrefs";
 
 /**
@@ -28,31 +31,18 @@ import { metricHref } from "@/lib/links/metric-hrefs";
  * view tile never dead-ends. An unknown slug falls back to readiness.
  */
 
-const SLUG_TO_METRIC: Record<string, ScoreDetailId> = {
-  sleep: "SLEEP_SCORE",
-  readiness: "READINESS",
-  health: "HEALTH_SCORE",
-  stress: "STRESS_SCORE",
-  strain: "STRAIN_SCORE",
-};
-
-/** The page's one heading per score. */
-const TITLE_KEYS: Record<ScoreDetailId, string> = {
-  READINESS: "insights.derived.composite.READINESS.title",
-  SLEEP_SCORE: "insights.derived.composite.SLEEP_SCORE.title",
-  HEALTH_SCORE: "insights.healthScore.label",
-  STRESS_SCORE: "insights.derived.scores.stress",
-  STRAIN_SCORE: "insights.derived.scores.strain",
-};
-
 export default function CompositeScorePage() {
   const { t } = useTranslations();
   const params = useParams<{ metric: string }>();
   const slug = typeof params.metric === "string" ? params.metric : "";
   if (slug === "recovery") return <RecoveryRedirect />;
-  const metric = SLUG_TO_METRIC[slug] ?? "READINESS";
+  const metric = scoreOfSlug(slug);
   return (
-    <ScorePage key={metric} metric={metric} title={t(TITLE_KEYS[metric])} />
+    <ScorePage
+      key={metric}
+      metric={metric}
+      title={t(SCORE_TITLE_KEYS[metric])}
+    />
   );
 }
 

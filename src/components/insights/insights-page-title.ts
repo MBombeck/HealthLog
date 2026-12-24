@@ -1,3 +1,7 @@
+import {
+  SCORE_TITLE_KEYS,
+  scoreOfSlug,
+} from "@/components/insights/score-page/score-title";
 import { useTranslations } from "@/lib/i18n/context";
 import {
   INSIGHTS_OVERVIEW_PATH,
@@ -28,20 +32,33 @@ export const INSIGHTS_EXTRA_PAGES: ReadonlyArray<{
 const SUB_PAGE_SLUG_SET: ReadonlySet<string> = new Set(SUB_PAGE_SLUGS);
 
 /**
- * The name of the Insights page at `pathname`, as its pill or catalog entry
- * reads. One workout is named by its kind, so opening it from the list is
- * announced; an ECG recording and a nutrient keep their list's name.
- * Null for the overview and for a page that is neither (the shell's
- * "Insights" stands).
+ * The name of a page one level below a named one, so opening it from there is
+ * announced: a workout by its kind, everything else by its own heading.
+ */
+const DETAIL_TITLE_KEYS: Readonly<Record<string, (id: string) => string>> = {
+  workouts: () => "palette.records.kind.workout",
+  ecg: () => "insights.ecg.sectionTitle",
+  nutrients: (code) => `nutrients.names.${code}`,
+  scores: (slug) => SCORE_TITLE_KEYS[scoreOfSlug(slug)],
+  values: () => "insights.scorePage.allValues",
+};
+
+/**
+ * The name of the Insights page at `pathname`, as its pill, catalog entry or
+ * heading reads. Null for the overview, where the shell's "Insights" stands.
  */
 export function insightsPageTitleKey(pathname: string): string | null {
   const prefix = INSIGHTS_OVERVIEW_PATH + "/";
   if (!pathname.startsWith(prefix)) return null;
   const [slug, id] = pathname.slice(prefix.length).split("/");
-  if (slug === "workouts" && id) return "palette.records.kind.workout";
+  if (id && Object.hasOwn(DETAIL_TITLE_KEYS, slug)) {
+    return DETAIL_TITLE_KEYS[slug](id);
+  }
   if (SUB_PAGE_SLUG_SET.has(slug)) {
     return SUB_PAGE_TABS[slug as SubPageSlug].labelKey;
   }
+  // Opened from a metric, not listed in the search as a page of its own.
+  if (slug === "sources") return "sourceProvenance.title";
   return INSIGHTS_EXTRA_PAGES.find((p) => p.slug === slug)?.labelKey ?? null;
 }
 
@@ -49,5 +66,7 @@ export function insightsPageTitleKey(pathname: string): string | null {
 export function useInsightsPageTitle(pathname: string): void {
   const { t } = useTranslations();
   const key = insightsPageTitleKey(pathname);
-  useDocumentTitle(key === null ? null : t(key));
+  const name = key === null ? null : t(key);
+  // An address with an unknown nutrient has no name and shows "not found".
+  useDocumentTitle(name === key ? null : name);
 }

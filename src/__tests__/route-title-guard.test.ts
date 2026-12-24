@@ -50,6 +50,7 @@ function lookup(key: string): string | undefined {
 /** Pages that render nothing of their own and only send the visitor on. */
 const REDIRECT_ONLY: Readonly<Record<string, string>> = {
   "/settings": "Forwards to the first Settings section.",
+  "/insights/health-score": "Forwards to the Health score's page.",
   "/onboarding": "Forwards to the screen the setup flow resumes on.",
   "/onboarding/server": "Forwards to the server setup step that is due.",
   "/claim/[token]": "The handover link's edge hop onto /auth/claim.",
@@ -217,16 +218,10 @@ describe("the naming shells claim the title", () => {
   });
 });
 
-/**
- * Insights pages reached from the overview rather than a pill; they share
- * the shell's "Insights" name.
- */
-const INSIGHTS_OVERVIEW_CHILDREN = new Set([
-  "/insights/health-score",
-  "/insights/sources",
-  "/insights/scores/[metric]",
-  "/insights/values/[type]",
-]);
+/** A nutrient's page is named after its code, so the sample is a real one. */
+function insightsSamplePath(route: string): string {
+  return samplePath(route.replace("[code]", "vitamin_d"));
+}
 
 describe("every Insights page has a name of its own", () => {
   const insightsRoutes = PAGE_FILES.map(routeOf).filter((route) =>
@@ -238,8 +233,8 @@ describe("every Insights page has a name of its own", () => {
   });
 
   it.each(insightsRoutes)("%s", (route) => {
-    if (INSIGHTS_OVERVIEW_CHILDREN.has(route)) return;
-    const key = insightsPageTitleKey(samplePath(route));
+    if (route in REDIRECT_ONLY) return;
+    const key = insightsPageTitleKey(insightsSamplePath(route));
     expect(key, `${route} has no Insights name`).not.toBeNull();
     expect(lookup(key ?? ""), `${route}: ${key}`).toBeDefined();
   });
@@ -253,12 +248,6 @@ describe("every Insights page has a name of its own", () => {
     }
   });
 });
-
-/** Record pages that keep their list's name: no word for one of them exists. */
-const NAMED_LIKE_THEIR_LIST = new Set([
-  "/insights/ecg/[id]",
-  "/insights/nutrients/[code]",
-]);
 
 describe("a record's page is not titled like the list it opens from", () => {
   const titleKey = (path: string) =>
@@ -282,11 +271,20 @@ describe("a record's page is not titled like the list it opens from", () => {
   });
 
   it.each(recordRoutes)("%s", (route) => {
-    const own = titleKey(samplePath(route));
+    const own = titleKey(insightsSamplePath(route));
     const list = titleKey(route.replace(/\/[^/]+$/, ""));
-    if (NAMED_LIKE_THEIR_LIST.has(route)) expect(own).toBe(list);
-    else expect(own).not.toBe(list);
+    expect(own).not.toBe(list);
     expect(lookup(own ?? ""), `${route}: ${own}`).toBeDefined();
+  });
+});
+
+describe("a score's page is titled by its heading", () => {
+  it.each([
+    ["sleep", "insights.derived.composite.SLEEP_SCORE.title"],
+    ["health", "insights.healthScore.label"],
+    ["unknown", "insights.derived.composite.READINESS.title"],
+  ])("%s", (slug, key) => {
+    expect(insightsPageTitleKey(`/insights/scores/${slug}`)).toBe(key);
   });
 });
 
