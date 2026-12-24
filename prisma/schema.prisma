@@ -9609,11 +9609,11 @@ model CycleDayLog {
   /// come back (`src/lib/sync/tombstone-repost.ts`).
   appleHealthDeletedAt DateTime? @map("apple_health_deleted_at")
   /// The Health Connect cycle-detail records that filled a field of this
-  /// day, one `<field>:<record uuid>` each (`intermenstrualBleeding`,
-  /// `basalBodyTempC`, `ovulationTest`, `cervicalMucus`, `sexualActivity`).
-  /// A delete of such a record takes back that field alone
-  /// (`src/lib/cycle/health-connect-details.ts`).
-  /// @internal: delete bookkeeping of the Android sync; no read surface, backup or export shows it.
+  /// day, one `<tag>:<record uuid>` each. The tag is a keyed hash of the
+  /// field, never its name: one of the five fields is sealed, and naming it
+  /// here would say its value. A delete of such a record takes back that
+  /// field alone (`src/lib/cycle/health-connect-details.ts`).
+  /// @internal: delete bookkeeping of the Android sync; no read surface shows it, only a disaster-recovery backup carries it.
   hcRecordRefs         String[]  @default([]) @map("hc_record_refs")
 
   createdAt DateTime @default(now()) @map("created_at")

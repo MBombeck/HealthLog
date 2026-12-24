@@ -6,10 +6,18 @@
  * basal body temperature, ovulation test, cervical mucus, sexual activity)
  * each fill one field of a day instead, often a day another record owns.
  * Health Connect reports a deleted record by its id alone, so the day keeps
- * `<field>:<record uuid>` in `hcRecordRefs` for each field such a record
+ * `<tag>:<record uuid>` in `hcRecordRefs` for each field such a record
  * filled, and a delete takes back that field and nothing else.
+ *
+ * The tag stands for the field without naming it. A sexual-activity record
+ * carries that one fact, which the day keeps sealed; its name beside the
+ * sealed value would say it in plain text, in the database and in every dump.
+ * All five fields are tagged alike, so none stands out by being hidden. The
+ * tag is an HMAC over the account and the field: the same field reads
+ * differently on two accounts, and nobody learns it from their own.
  */
 import type { PrismaClient } from "@/generated/prisma/client";
+import { hashToken } from "@/lib/auth/hmac";
 import { HcCycleWriter } from "@/lib/import/health-connect/cycle-days";
 import {
   HC_CYCLE_DETAIL_CLEARED,
@@ -23,22 +31,43 @@ export const HC_CYCLE_DETAIL_FIELDS = Object.keys(
   HC_CYCLE_DETAIL_CLEARED,
 ) as HcCycleDetailField[];
 
-/** `<field>:<uuid>`, the mark a day keeps for the record behind a field. */
+/** Length of a tag: 64 bits tell five fields apart many times over. */
+const TAG_CHARS = 16;
+
+function fieldTag(userId: string, field: HcCycleDetailField): string {
+  return hashToken(`cycle-detail:${userId}:${field}`).slice(0, TAG_CHARS);
+}
+
+/** `<tag>:<uuid>`, the mark a day keeps for the record behind a field. */
 export function hcCycleDetailRef(
+  userId: string,
   field: HcCycleDetailField,
   uuid: string,
 ): string {
-  return `${field}:${uuid}`;
+  return `${fieldTag(userId, field)}:${uuid}`;
+}
+
+/**
+ * What a mark's first part stands for on this account. The field's own name is
+ * read too: nightly builds before 1.51.0 wrote it, and such a mark goes when
+ * its field is claimed or taken back.
+ */
+function fieldsByTag(userId: string): Map<string, HcCycleDetailField> {
+  return new Map(
+    HC_CYCLE_DETAIL_FIELDS.flatMap((field) => [
+      [fieldTag(userId, field), field] as const,
+      [field, field] as const,
+    ]),
+  );
 }
 
 function parseRef(
   ref: string,
+  byTag: ReadonlyMap<string, HcCycleDetailField>,
 ): { field: HcCycleDetailField; uuid: string } | null {
   const at = ref.indexOf(":");
-  if (at < 0) return null;
-  const field = ref.slice(0, at) as HcCycleDetailField;
-  if (!(field in HC_CYCLE_DETAIL_CLEARED)) return null;
-  return { field, uuid: ref.slice(at + 1) };
+  const field = at < 0 ? undefined : byTag.get(ref.slice(0, at));
+  return field ? { field, uuid: ref.slice(at + 1) } : null;
 }
 
 /**
@@ -47,18 +76,20 @@ function parseRef(
  */
 export async function claimHcCycleDetail(
   prisma: PrismaClient,
+  userId: string,
   id: string,
   field: HcCycleDetailField,
   uuid: string,
 ): Promise<void> {
-  const prefix = `${field}:%`;
-  const ref = hcCycleDetailRef(field, uuid);
+  const earlier = [`${fieldTag(userId, field)}:%`, `${field}:%`];
+  const ref = hcCycleDetailRef(userId, field, uuid);
   await prisma.$executeRaw`
     UPDATE cycle_day_logs
        SET hc_record_refs = ARRAY(
-             SELECT r FROM unnest(hc_record_refs) AS r WHERE r NOT LIKE ${prefix}
+             SELECT r FROM unnest(hc_record_refs) AS r 
+              WHERE r NOT LIKE ALL(${earlier}::text[])
            ) || ${ref}::text
-     WHERE id = ${id}`;
+     WHERE id = ${id} AND user_id = ${userId}`;
 }
 
 /**
@@ -80,8 +111,9 @@ export async function releaseHcCycleDetails(
   const hit = new Set<string>();
   if (uuids.length === 0) return hit;
   const wanted = new Set(uuids);
+  const byTag = fieldsByTag(userId);
   const candidates = uuids.flatMap((uuid) =>
-    HC_CYCLE_DETAIL_FIELDS.map((field) => hcCycleDetailRef(field, uuid)),
+    [...byTag.keys()].map((tag) => `${tag}:${uuid}`),
   );
   const rows = await prisma.cycleDayLog.findMany({
     where: { userId, hcRecordRefs: { hasSome: candidates } },
@@ -100,7 +132,7 @@ export async function releaseHcCycleDetails(
   const emptied: Array<{ id: string; date: string }> = [];
   for (const row of rows) {
     const released = row.hcRecordRefs
-      .map((ref) => ({ ref, parsed: parseRef(ref) }))
+      .map((ref) => ({ ref, parsed: parseRef(ref, byTag) }))
       .filter(
         ({ parsed }) =>
           parsed !== null &&
