@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/db";
+import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import { readNewestRowsPerType } from "@/lib/measurements/newest-per-type";
+import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { readRecentMoodScores } from "@/lib/mood/recent-scores";
 import {
   getBloodPressureSystemPrompt,
@@ -49,9 +51,10 @@ import {
   type StatusCardPlugin,
   type StatusTextResult,
 } from "@/lib/insights/status-pipeline";
-import { userDayKey } from "@/lib/tz/resolver";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
+import { estimateDailyDoseCount } from "@/lib/medications/supply-runway";
+import { bpContinuityByDay } from "@/lib/insights/bp-continuity";
 import { canonicalDailyTimestamp } from "@/lib/measurements/consolidation-tz";
 
 /**
@@ -331,10 +334,18 @@ async function readBpChannels(userId: string, userTz: string) {
   // `applyPayloadBudget` trims further; the cap keeps the read bounded for
   // Apple-Health-rich accounts: 1095 = 365 d × 3 channels. #1398: shared
   // fairly across the three channels, so no channel pushes another out.
+  // Each day keeps its ladder-winning source, as the dashboard tile reads it.
   const { rows: measurements } = await readNewestRowsPerType(
     userId,
     ["WEIGHT", "BLOOD_PRESSURE_SYS", "BLOOD_PRESSURE_DIA"],
-    { perTypeCap: 1095, totalCap: 1095 },
+    {
+      perTypeCap: 1095,
+      totalCap: 1095,
+      ladder: {
+        priorityJson: await loadUserSourcePriority(userId),
+        timeZone: userTz,
+      },
+    },
   );
 
   const now = new Date();
@@ -444,6 +455,7 @@ async function readBpMoodContext(userId: string, now: Date, userTz: string) {
   // Compact graded series for the prompt. The `*Series.daily` buckets
   // above stay for the correlation pairing + in-target gate; only the
   // graded shape is embedded so the full daily arrays never ship.
+  const weekStart = await loadUserWeekStart(userId);
   const gradedFromDaily = (buckets: DailyBucket[]) =>
     buildGradedSeriesFromPoints(
       buckets.map((b) => ({
@@ -455,6 +467,7 @@ async function readBpMoodContext(userId: string, now: Date, userTz: string) {
       })),
       now,
       userTz,
+      weekStart,
     );
   const moodGraded = gradedFromDaily(moodSeries.daily);
   return { moodSeries, moodMean, moodGraded };
@@ -527,6 +540,8 @@ async function readBpMedicationContext(
             scheduledFor: true,
             takenAt: true,
             skipped: true,
+            autoMissed: true,
+            attributionSource: true,
           },
         });
 
@@ -537,6 +552,8 @@ async function readBpMedicationContext(
         scheduledFor: event.scheduledFor,
         takenAt: event.takenAt,
         skipped: event.skipped,
+        autoMissed: event.autoMissed,
+        attributionSource: event.attributionSource,
       }));
 
     const medicationContext = buildComplianceMedicationContext(
@@ -562,33 +579,36 @@ async function readBpMedicationContext(
     return {
       name: sanitizeForPrompt(medication.name),
       dose: sanitizeForPrompt(medication.dose, 50),
-      schedulesPerDay: medication.schedules.length,
+      // Doses a day under the cadence (0.71 for Monday to Friday, 2 for
+      // two times a day), not the number of schedule rows.
+      schedulesPerDay: round(estimateDailyDoseCount(medication.schedules), 2),
       compliance7: compliance7.rate,
       compliance30: compliance30.rate,
     };
   });
 
-  const expectedBpIntakesPerDay = bpMedications.reduce(
-    (sum, medication) => sum + medication.schedules.length,
-    0,
+  const expectedBpIntakesPerDay = round(
+    estimateDailyDoseCount(bpMedications.flatMap((m) => m.schedules)),
+    2,
   );
-  const takenByDay = new Map<string, number>();
-  for (const event of bpMedicationEvents) {
-    if (event.skipped || !event.takenAt) continue;
-    // Key on the user's own calendar day so the continuity tally aligns
-    // with the user-tz day keys the systolic series is bucketed under.
-    const dayKey = userDayKey(event.scheduledFor, userTz);
-    takenByDay.set(dayKey, (takenByDay.get(dayKey) ?? 0) + 1);
-  }
+  // The share of the doses due that day that were taken, from the
+  // compliance ledger, keyed on the user's own calendar day like the
+  // systolic series. A day with nothing due has no value.
+  const continuityByDay = bpContinuityByDay({
+    medications: bpMedications,
+    events: bpMedicationEvents,
+    from: new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000),
+    now,
+    timeZone: userTz,
+    dayZone: userTz,
+  });
 
   const continuityVsSystolicSeries = sysDaily.map((point) => {
     // DST-safe: dayOffsetToDayKey computes calendar days, not 24h ticks.
     const dayKey = dayOffsetToDayKey(now, point.dayOffset, userTz);
-    const taken = takenByDay.get(dayKey) ?? 0;
+    const continuity = continuityByDay.get(dayKey);
     const continuityPct =
-      expectedBpIntakesPerDay > 0
-        ? round(Math.min(1, taken / expectedBpIntakesPerDay) * 100, 1)
-        : null;
+      continuity === undefined ? null : round(continuity * 100, 1);
     return {
       day: dayKey,
       dayOffset: point.dayOffset,

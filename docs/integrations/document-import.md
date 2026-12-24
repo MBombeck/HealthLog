@@ -142,6 +142,10 @@ Options:
 "Befund=DOCTOR_REPORT,Labor=LAB_RESULT"` picks the type by Paperless
   document type or by Papra tag; anything unmatched gets `--kind`, or
   _Other_.
+- `--paperless-version archived|original` picks the Paperless file. The
+  default, `archived`, takes the archived PDF/A with the text layer
+  Paperless's OCR already wrote, so HealthLog can read values from it
+  without AI. `original` takes the file exactly as it was uploaded.
 - `--dry-run` lists what would be copied, with sizes and a total, and sends
   nothing. Worth running first. It only talks to the source, so it needs no
   HealthLog token and also lists documents HealthLog already has.
@@ -151,8 +155,10 @@ Options:
 What it does:
 
 - It copies one document at a time and keeps only one file in memory.
-- It sends the original file (for Paperless, the original rather than the
-  archived PDF), the title, the document date, and the source id.
+- It sends the file (for Paperless, the archived PDF/A unless you ask for
+  the original), the title, the document date, and the source id. When
+  Paperless has no archived version of a document, the script sends the
+  original and prints a line saying so.
 - The document date is the date the source has for the document. When the
   source has none, the script uses the day the document was added there, and
   lists those documents in its summary so you can correct the date.

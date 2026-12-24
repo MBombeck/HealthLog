@@ -78,7 +78,6 @@ const KNOWN_GAPS = new Set([
   "components/settings/nutrient-intake-card.tsx",
   "components/settings/security-section/index.tsx",
   "components/settings/security-section/passkey-list-section.tsx",
-  "components/settings/sources-section.tsx",
   "components/settings/thresholds-editor-section.tsx",
 ]);
 

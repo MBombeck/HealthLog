@@ -29,15 +29,10 @@ export function HeroSettingsFieldset({
   draft: DashboardLayoutDraft;
 }) {
   const { t } = useTranslations();
-  const heroNoteId = useId();
   const todayCardSwitchId = useId();
   const { saveMutation, setTodayCardVisible, toggleHeroItem } = draft;
   return (
-    <fieldset
-      aria-describedby={heroNoteId}
-      data-slot="hero-content-settings"
-      className="min-w-0 space-y-3"
-    >
+    <fieldset data-slot="hero-content-settings" className="min-w-0 space-y-3">
       <legend className="text-foreground text-sm font-medium">
         {t("dashboard.morning.heroItemsTitle")}
       </legend>
@@ -72,9 +67,6 @@ export function HeroSettingsFieldset({
           );
         })}
       </SettingRows>
-      <p id={heroNoteId} className="text-foreground text-sm">
-        {t("dashboard.asksAlwaysShown")}
-      </p>
     </fieldset>
   );
 }

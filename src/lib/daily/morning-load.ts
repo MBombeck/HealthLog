@@ -1,21 +1,16 @@
 /**
  * IO seam for the morning read (`morning.ts`): gathers the facts the rules
- * read and hands them to the pure builder.
- *
- * Only two callers: `GET /api/daily/morning` and the server render of `/`.
- * The digest loader stays as it was, so the reaction-line job and the daily
- * push, which read the digest, never compute a morning; the one job that
- * warms it is `morning-digest-refresh`, once last night's sleep is in.
+ * read and hands them to the pure builder. Two callers: `GET
+ * /api/daily/morning` and the server render of `/`; the one job that warms it
+ * is `morning-digest-refresh`, once last night's sleep is in.
  *
  * The heavy reads (the coincident engine, readiness, the sleep score, the
- * device scores of the day) share one SWR cell keyed by the reader's local
- * day, like the digest's extras cell, so the first visit of the morning pays
- * once and the next ones are warm. What must be true the moment it changes
- * stays outside the cell and is read on every request: a confirmed safety
- * floor, Rest mode, a quiet source, a visit, and the snapshot's dose count.
+ * device scores) share one SWR cell keyed by the reader's local day, so the
+ * first visit of the morning pays once. What must be true the moment it
+ * changes is read on every request: a confirmed safety floor, Rest mode, a
+ * quiet source, a visit, and the snapshot's dose count.
  *
- * Data, not AI: no model is reachable from here and nothing here reaches one
- * (`morning-model-free-guard.test.ts`).
+ * Data, not AI: nothing here reaches a model (`morning-model-free-guard.test.ts`).
  */
 import { shouldRunWeb } from "@/lib/process-type";
 import { SESSION_USER_SELECT, type SessionUser } from "@/lib/auth/session-user";
@@ -38,7 +33,9 @@ import {
   morningExtrasCacheKey,
   readLastNight,
 } from "@/lib/daily/last-night";
-import { resolveModuleMap } from "@/lib/modules/gate";
+import { cycleRingFacts, resolveModuleMap } from "@/lib/modules/gate";
+import { readTodayCycle, type TodayCycleRead } from "@/lib/cycle/today-verdict";
+import type { CycleRingState } from "@/lib/dashboard/hero-rings";
 import { resolveRestMode } from "@/lib/illness/rest-mode";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { translateOrNull } from "@/lib/i18n/translate-code";
@@ -195,6 +192,7 @@ async function readReadiness(
         key: c.key,
         value: c.value,
         weight: c.weight,
+        ...(c.measure ? { measure: c.measure } : {}),
       })),
       fresh,
       asOfDay,
@@ -310,6 +308,42 @@ function loadMorningExtrasCached(
   );
 }
 
+/**
+ * Today's cycle place for the cycle ring: the cycle page's own read
+ * (`readTodayCycle`) in its own day cell, paid only by a record that chose
+ * the ring; a cycle write evicts it (`invalidateUserHealthContext`).
+ */
+function loadMorningCycleCached(
+  user: SessionUser,
+  todayKey: string,
+  now: Date,
+): Promise<{ cycle: TodayCycleRead | null }> {
+  return cachedSwr(
+    caches.analytics as ServerCache<{ cycle: TodayCycleRead | null }>,
+    dayCellKey(
+      `${morningCacheKey(user.id, todayKey)}|cycle`,
+      user.timezone,
+      now,
+    ),
+    async () => ({
+      cycle: await readTodayCycle(user.id, user.timezone, now).catch(
+        () => null,
+      ),
+    }),
+    annotate,
+    MORNING_CACHE_TTL_MS,
+  );
+}
+
+/** Whether the cycle ring may be offered, from the gate's profile read. */
+function cycleRingState(
+  cycleOn: boolean,
+  facts: { tracked: boolean; discreet: boolean } | null,
+): CycleRingState {
+  if (!cycleOn || !facts?.tracked) return "off";
+  return facts.discreet ? "hidden" : "offered";
+}
+
 /** The confirmed floor reasons of the last 24 hours, newest first. */
 async function readFloorReasons(userId: string, now: Date): Promise<string[]> {
   try {
@@ -331,10 +365,9 @@ async function readFloorReasons(userId: string, now: Date): Promise<string[]> {
 }
 
 /**
- * The floor facts of the last 24 hours, in the reader's units: the reading
- * behind the newest confirmed floor, and, when none is confirmed, a reading
- * past a floor that the engine has not confirmed yet (`floorReading`). Both
- * are the extreme reading in the floor's direction (`floorFromReadings`).
+ * The last 24 hours' floor facts, in the reader's units: the newest confirmed
+ * floor's reading, else one past an unconfirmed floor (`floorReading`), each
+ * the extreme in the floor's direction (`floorFromReadings`).
  */
 async function readFloor(
   userId: string,
@@ -477,9 +510,8 @@ function sourceName(source: string): string {
 }
 
 /**
- * A device score on its vendor's own scale, under the vendor's own name, and
- * without a HealthLog band. Polar's Nightly Recharge is stored rescaled to 0
- * to 100 (`polar/map.ts`) and shown back on its 1 to 6 scale.
+ * A device score on its vendor's scale and name, without a HealthLog band;
+ * Polar's Nightly Recharge, stored as 0 to 100 (`polar/map.ts`), reads 1 to 6.
  */
 export function toDeviceSourceValue(
   row: DeviceScoreRow,
@@ -569,6 +601,7 @@ export async function loadDailyMorning(
     { floor, floorReading },
     quiet,
     visit,
+    cycleFacts,
   ] = await Promise.all([
     readDashboardSnapshotCached(user, undefined, {
       locale: options.locale,
@@ -601,7 +634,19 @@ export async function loadDailyMorning(
         select: { occurredAt: true },
       })
       .catch(() => null),
+    // The gate's own read of the cycle profile, no read of its own.
+    modulesRead.then((m) =>
+      m.cycle !== false ? cycleRingFacts(user.id).catch(() => null) : null,
+    ),
   ]);
+
+  // The cycle ring: its facts only when chosen and allowed to show.
+  const heroRingOrder = snapshot.layout.heroRingOrder ?? [];
+  const cycleRing = cycleRingState(modules.cycle !== false, cycleFacts);
+  const cycle =
+    cycleRing === "offered" && heroRingOrder.includes("CYCLE")
+      ? (await loadMorningCycleCached(user, todayKey, now)).cycle
+      : null;
 
   const { t } = getServerTranslator(locale);
   const formatters = makeFormatters(
@@ -684,6 +729,11 @@ export async function loadDailyMorning(
           )
         : [],
     dosesToday: snapshot.medsToday.scheduledToday,
+    dosesTaken: snapshot.medsToday.takenToday,
+    heroRingOrder,
+    healthScore: snapshot.healthScore?.score ?? null,
+    cycleRing,
+    cycle,
     visitToday: visit ? { timeLabel: formatters.time(visit.occurredAt) } : null,
     readinessAsOfLabel: readiness?.asOfDay
       ? shortDate(readiness.asOfDay, locale)
@@ -704,11 +754,10 @@ export async function loadDailyMorning(
 }
 
 /**
- * Settle the digest and the morning together for the server render of `/`:
- * both or neither. The morning block renders only from both, and a page that
- * seeded one of them would paint the fallback hero and swap in the morning
- * after hydration, a sentence that changes under the reader. Undefined is
- * "not settled in time or failed"; the client then fetches both.
+ * Settle the digest and the morning for the server render of `/`, both or
+ * neither: a page that seeded one would paint the fallback hero and swap the
+ * morning in after hydration, a sentence changing under the reader.
+ * Undefined is "not settled in time or failed"; the client fetches both.
  */
 export function settleTodayPair<D, M>(
   digest: D | undefined,
@@ -720,11 +769,9 @@ export function settleTodayPair<D, M>(
 }
 
 /**
- * Warm the morning for one account, after last night's sleep is in: the cell
- * of the day is dropped and rebuilt, so the first visit of the morning reads
- * the night that just arrived. Fail-soft: a warm that fails leaves the next
- * request to build it. A worker that answers no requests warms nothing: its
- * cache is never read.
+ * Warm one account's morning once last night's sleep is in: the day's cell
+ * is dropped and rebuilt, so the first visit reads the new night. Fail-soft;
+ * a worker that answers no requests warms nothing, its cache is never read.
  */
 export async function warmDailyMorning(
   userId: string,
@@ -732,7 +779,6 @@ export async function warmDailyMorning(
   now: Date = new Date(),
 ): Promise<boolean> {
   if (!shouldRunWeb()) {
-    // A split worker answers no requests, so its cache is never read.
     annotate({ action: { name: "daily.morning_warm.skipped_worker" } });
     return true;
   }

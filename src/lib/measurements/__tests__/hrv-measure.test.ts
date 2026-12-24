@@ -32,6 +32,7 @@ import {
 } from "@/lib/insights/metric-status-registry";
 import { selectTrendCharts } from "@/lib/insights/trend-chart-select";
 import type { DailyBriefing } from "@/lib/ai/schema";
+import type { HrvMeasure } from "@/lib/measurements/hrv-measure";
 
 beforeEach(() => {
   present.clear();
@@ -105,17 +106,21 @@ describe("the trends row HRV slot", () => {
       },
     ],
   };
-  const hrvChart = (metrics: Record<string, { count: number }>) =>
+  // The measure is the server's (`presence.hrvMeasure`); the row reads it.
+  const hrvChart = (
+    metrics: Record<string, { count: number }>,
+    hrvMeasure: HrvMeasure | null,
+  ) =>
     selectTrendCharts(hrvBriefing, {
-      presence: { metrics, hasMood: false },
+      presence: { metrics, hasMood: false, hrvMeasure },
     }).find((chart) => chart.metric === "hrv");
 
   it("charts RMSSD, named, when the account has both", () => {
     expect(
-      hrvChart({
-        HRV_RMSSD: { count: 3 },
-        HEART_RATE_VARIABILITY: { count: 3 },
-      }),
+      hrvChart(
+        { HRV_RMSSD: { count: 3 }, HEART_RATE_VARIABILITY: { count: 3 } },
+        "HRV_RMSSD",
+      ),
     ).toMatchObject({
       types: ["HRV_RMSSD"],
       titleKey: "measurements.typeHrvRmssd",
@@ -123,13 +128,29 @@ describe("the trends row HRV slot", () => {
   });
 
   it("charts SDNN, named, without RMSSD", () => {
-    expect(hrvChart({ HEART_RATE_VARIABILITY: { count: 3 } })).toMatchObject({
+    expect(
+      hrvChart(
+        { HEART_RATE_VARIABILITY: { count: 3 } },
+        "HEART_RATE_VARIABILITY",
+      ),
+    ).toMatchObject({
       types: ["HEART_RATE_VARIABILITY"],
       titleKey: "measurements.typeHeartRateVariability",
     });
   });
 
   it("charts RMSSD for an RMSSD-only account instead of leaving the slot out", () => {
-    expect(hrvChart({ HRV_RMSSD: { count: 3 } })?.types).toEqual(["HRV_RMSSD"]);
+    expect(hrvChart({ HRV_RMSSD: { count: 3 } }, "HRV_RMSSD")?.types).toEqual([
+      "HRV_RMSSD",
+    ]);
+  });
+
+  it("charts the served measure even when the counts would pick the other", () => {
+    expect(
+      hrvChart(
+        { HRV_RMSSD: { count: 3 }, HEART_RATE_VARIABILITY: { count: 3 } },
+        "HEART_RATE_VARIABILITY",
+      )?.types,
+    ).toEqual(["HEART_RATE_VARIABILITY"]);
   });
 });

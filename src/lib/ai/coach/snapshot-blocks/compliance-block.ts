@@ -14,6 +14,7 @@
  * already read plus the shared accumulators, so the emitted shape and
  * ordering are unchanged.
  */
+import type { IsoWeekday } from "@/lib/week-start";
 import {
   buildComplianceLedgerRows,
   buildComplianceMedicationContext,
@@ -25,9 +26,10 @@ import {
 import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
 import { courseStatusAt } from "@/lib/medications/course-window";
 import { isMedicationActiveAt } from "@/lib/medications/medication-active";
-import { isoWeekKey, tzWeekday } from "../snapshot-series";
+import { tzWeekday, weekKey } from "../snapshot-series";
 import type { RegisterBlock } from "../series-condense";
-import type { CoachProvenance, CoachProvenanceMetric } from "../types";
+import type { CoachProvenance } from "../types";
+import type { CoachProvenanceMetric } from "../provenance-metric";
 import { userDayKey } from "@/lib/tz/format";
 import { sanitizeForPrompt } from "@/lib/insights/sanitize";
 
@@ -174,6 +176,8 @@ const SCHEDULED_MEDICATION_CAP = 12;
 interface ComplianceBlockContext {
   complianceMeds: ComplianceBlockMedication[];
   userTz: string;
+  /** First day of the week (`loadUserWeekStart`). */
+  weekStart: IsoWeekday;
   cutoff: Date;
   recentCutoff: Date;
   now: Date;
@@ -215,6 +219,7 @@ export function buildComplianceBlock(
   const {
     complianceMeds,
     userTz,
+    weekStart,
     cutoff,
     recentCutoff,
     now,
@@ -339,7 +344,7 @@ export function buildComplianceBlock(
       .sort((a, b) => a.date.localeCompare(b.date));
     const olderByWeek = new Map<string, { taken: number; total: number }>();
     for (const r of olderRows) {
-      const key = isoWeekKey(r.at, userTz);
+      const key = weekKey(r.at, userTz, weekStart);
       const e = olderByWeek.get(key) ?? { taken: 0, total: 0 };
       e.total += 1;
       if (isTaken(r)) e.taken += 1;

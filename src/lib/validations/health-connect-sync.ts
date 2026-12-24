@@ -15,13 +15,20 @@
 import { z } from "zod/v4";
 
 import { isoDateTime } from "@/lib/validations/datetime";
+import { hcScreenTimeDaySchema } from "@/lib/validations/screen-time-sync";
+import { hcWorkoutDetailFields } from "@/lib/validations/health-connect-workout-detail";
 
 /** Items per batch, over records, aggregates and deletes together. */
 export const HC_SYNC_MAX_ITEMS = 500;
-/** Heart-rate samples per batch, over every record in it. */
+/**
+ * Samples per batch, over every record in it: heart-rate samples, and a
+ * session's heart-rate curve and route points.
+ */
 export const HC_SYNC_MAX_SAMPLES = 5000;
 /** Body ceiling of a batch. */
 export const HC_SYNC_MAX_BYTES = 4 * 1024 * 1024;
+/** The largest `ExerciseSessionRecord` exercise type code accepted. */
+export const HC_MAX_EXERCISE_TYPE_CODE = 10_000;
 
 /** The one-time pairing code: `hcp_` and 32 lowercase hex characters. */
 export const HC_PAIRING_CODE_PATTERN = /^hcp_[0-9a-f]{32}$/;
@@ -72,6 +79,23 @@ export type HcInstantRecordType = keyof typeof HC_INSTANT_RECORD_TABLES;
 export const HC_CYCLE_RECORD_TYPES = [
   "MenstruationFlowRecord",
   "MenstruationPeriodRecord",
+  "IntermenstrualBleedingRecord",
+  "BasalBodyTemperatureRecord",
+  "OvulationTestRecord",
+  "CervicalMucusRecord",
+  "SexualActivityRecord",
+] as const;
+
+/**
+ * The cycle records that fill one field of a day-log rather than its flow.
+ * Each owns its field on its day; a delete takes back that field alone.
+ */
+export const HC_CYCLE_DETAIL_RECORD_TYPES = [
+  "IntermenstrualBleedingRecord",
+  "BasalBodyTemperatureRecord",
+  "OvulationTestRecord",
+  "CervicalMucusRecord",
+  "SexualActivityRecord",
 ] as const;
 
 /** Every record type the batch accepts, in the order `state` lists them. */
@@ -83,6 +107,8 @@ export const HC_SYNC_RECORD_TYPES = [
   "NutritionRecord",
   ...HC_CYCLE_RECORD_TYPES,
   "MindfulnessSessionRecord",
+  "SkinTemperatureRecord",
+  "HeightRecord",
 ] as const;
 
 export type HcSyncRecordType = (typeof HC_SYNC_RECORD_TYPES)[number];
@@ -94,6 +120,8 @@ export const HC_DAILY_METRICS = [
   "DISTANCE_TOTAL",
   "HYDRATION_VOLUME_TOTAL",
   "FLOORS_CLIMBED_TOTAL",
+  "BASAL_CALORIES_TOTAL",
+  "WHEELCHAIR_PUSHES_COUNT_TOTAL",
 ] as const;
 
 const recordBase = {
@@ -119,6 +147,22 @@ const recordBase = {
         "`metadata.device`: who made the device that took the reading, and its model. Sent only when `state` lists the `record-origin` capability. Stored with the package as the row's origin.",
     }),
   lastModified: isoDateTime().optional(),
+  recordingMethod: z.number().int().min(0).max(3).optional().meta({
+    description:
+      "`metadata.recordingMethod`: 1 recorded during a session the person started, 2 taken by a device on its own, 3 typed in by hand, 0 unknown. Sent only when `state` lists the `record-detail` capability. Stored on the reading and shown beside its origin.",
+  }),
+};
+
+/** A title and a note an app wrote on a session (`record-detail`). */
+const sessionText = {
+  title: z.string().max(400).nullable().optional().meta({
+    description:
+      "The session's title. Sent only when `state` lists `record-detail`. Stored encrypted.",
+  }),
+  notes: z.string().max(4000).nullable().optional().meta({
+    description:
+      "The session's note. Sent only when `state` lists `record-detail`. Stored encrypted.",
+  }),
 };
 
 /** One export column value: a number, or a TEXT column holding an integer. */
@@ -179,6 +223,7 @@ export const hcSleepRecordSchema = z
     ...recordBase,
     type: z.literal("SleepSessionRecord"),
     ...interval,
+    ...sessionText,
     stages: z
       .array(
         z
@@ -205,12 +250,14 @@ export const hcExerciseRecordSchema = z
     ...recordBase,
     type: z.literal("ExerciseSessionRecord"),
     ...interval,
+    ...sessionText,
     exerciseType: z
       .number()
       .int()
       .min(0)
-      .max(10_000)
+      .max(HC_MAX_EXERCISE_TYPE_CODE)
       .meta({ description: "`ExerciseSessionRecord.EXERCISE_TYPE_*`." }),
+    ...hcWorkoutDetailFields,
   })
   .strict()
   .meta({ id: "HealthConnectExerciseSessionRecord" });
@@ -238,7 +285,7 @@ export const hcNutritionRecordSchema = z
       })
       .meta({
         description:
-          "The record's nutrients under the Health Connect export's column names and units: `energy` in small calories (`Energy.inCalories`), every mass in grams (`protein`, `total_carbohydrate`, `total_fat`, `saturated_fat`, `monounsaturated_fat`, `polyunsaturated_fat`, `sugar`, `dietary_fiber`, `cholesterol`, `sodium`, `potassium`, `caffeine`, the vitamins and minerals by their snake_case names). Unknown fields are ignored.",
+          "The record's nutrients under the Health Connect export's column names and units: `energy` in small calories (`Energy.inCalories`), every mass in grams (`protein`, `total_carbohydrate`, `total_fat`, `saturated_fat`, `monounsaturated_fat`, `polyunsaturated_fat`, `sugar`, `dietary_fiber`, `cholesterol`, `sodium`, `potassium`, `caffeine`, `trans_fat`, `unsaturated_fat`, `chloride`, `folic_acid`, the vitamins and minerals by their snake_case names) and `energy_from_fat` in small calories. Unknown fields are ignored.",
       }),
   })
   .strict()
@@ -279,12 +326,132 @@ export const hcMindfulnessRecordSchema = z
     ...recordBase,
     type: z.literal("MindfulnessSessionRecord"),
     ...interval,
+    ...sessionText,
   })
   .strict()
   .meta({
     id: "HealthConnectMindfulnessSessionRecord",
     description: "The session's length becomes mindful minutes.",
   });
+
+/** A spot record on one local day: an instant and its zone offset. */
+const cycleInstant = {
+  time: isoDateTime(),
+  zoneOffsetSeconds: zoneOffset.optional().meta({
+    description:
+      "The record's zone offset; the local day is read in it. Without it the account's time zone decides.",
+  }),
+};
+
+export const hcIntermenstrualBleedingRecordSchema = z
+  .object({
+    ...recordBase,
+    type: z.literal("IntermenstrualBleedingRecord"),
+    ...cycleInstant,
+  })
+  .strict()
+  .meta({
+    id: "HealthConnectIntermenstrualBleedingRecord",
+    description: "Marks the day's spotting outside a period.",
+  });
+
+export const hcBasalBodyTemperatureRecordSchema = z
+  .object({
+    ...recordBase,
+    type: z.literal("BasalBodyTemperatureRecord"),
+    ...cycleInstant,
+    temperature: z.number().min(30).max(45).meta({
+      description: "`BasalBodyTemperatureRecord.temperature` in °C.",
+    }),
+  })
+  .strict()
+  .meta({ id: "HealthConnectBasalBodyTemperatureRecord" });
+
+export const hcOvulationTestRecordSchema = z
+  .object({
+    ...recordBase,
+    type: z.literal("OvulationTestRecord"),
+    ...cycleInstant,
+    result: z.number().int().min(0).max(3).meta({
+      description:
+        "`OvulationTestRecord.result`: 1 positive (LH surge), 2 high (estrogen surge), 3 negative, 0 inconclusive.",
+    }),
+  })
+  .strict()
+  .meta({ id: "HealthConnectOvulationTestRecord" });
+
+export const hcCervicalMucusRecordSchema = z
+  .object({
+    ...recordBase,
+    type: z.literal("CervicalMucusRecord"),
+    ...cycleInstant,
+    appearance: z.number().int().min(0).max(64).meta({
+      description:
+        "`CervicalMucusRecord.appearance`: 1 dry, 2 sticky, 3 creamy, 4 watery, 5 egg white. 0 unknown and 6 unusual have no counterpart and are answered `skipped`, reason `no_value`.",
+    }),
+  })
+  .strict()
+  .meta({ id: "HealthConnectCervicalMucusRecord" });
+
+export const hcSexualActivityRecordSchema = z
+  .object({
+    ...recordBase,
+    type: z.literal("SexualActivityRecord"),
+    ...cycleInstant,
+    protectionUsed: z.number().int().min(0).max(2).meta({
+      description:
+        "`SexualActivityRecord.protectionUsed`: 1 protected, 2 unprotected, 0 unknown.",
+    }),
+  })
+  .strict()
+  .meta({
+    id: "HealthConnectSexualActivityRecord",
+    description:
+      "Stored under the account's sensitive-category encryption, as every sexual-activity entry.",
+  });
+
+/**
+ * A skin-temperature session (`FEATURE_SKIN_TEMPERATURE`): the deviations a
+ * wearable measured from its own baseline over a night. Their mean becomes
+ * the night's `BODY_TEMPERATURE_DEVIATION` at the session's end.
+ */
+export const hcSkinTemperatureRecordSchema = z
+  .object({
+    ...recordBase,
+    type: z.literal("SkinTemperatureRecord"),
+    ...interval,
+    deltas: z
+      .array(
+        z
+          .object({
+            time: isoDateTime(),
+            delta: z.number().min(-10).max(10).meta({
+              description: "`SkinTemperatureRecord.Delta.delta` in °C.",
+            }),
+          })
+          .strict(),
+      )
+      .max(HC_SYNC_MAX_SAMPLES),
+  })
+  .strict()
+  .meta({ id: "HealthConnectSkinTemperatureRecord" });
+
+/**
+ * A height (`HeightRecord.height` in metres). It fills the profile's height
+ * when the profile has none; a height already set is never overwritten.
+ */
+export const hcHeightRecordSchema = z
+  .object({
+    ...recordBase,
+    type: z.literal("HeightRecord"),
+    time: isoDateTime(),
+    zoneOffsetSeconds: zoneOffset.optional(),
+    height: z.number().min(0).max(3).meta({
+      description: "`HeightRecord.height` in metres.",
+    }),
+  })
+  .strict()
+  .meta({ id: "HealthConnectHeightRecord" });
 
 export const hcRecordSchema = z
   .discriminatedUnion("type", [
@@ -296,6 +463,13 @@ export const hcRecordSchema = z
     hcMenstruationFlowRecordSchema,
     hcMenstruationPeriodRecordSchema,
     hcMindfulnessRecordSchema,
+    hcIntermenstrualBleedingRecordSchema,
+    hcBasalBodyTemperatureRecordSchema,
+    hcOvulationTestRecordSchema,
+    hcCervicalMucusRecordSchema,
+    hcSexualActivityRecordSchema,
+    hcSkinTemperatureRecordSchema,
+    hcHeightRecordSchema,
   ])
   .meta({ id: "HealthConnectRecord" });
 
@@ -304,6 +478,10 @@ export type HcInstantRecord = z.infer<typeof hcInstantRecordSchema>;
 export type HcCycleRecord = z.infer<
   | typeof hcMenstruationFlowRecordSchema
   | typeof hcMenstruationPeriodRecordSchema
+>;
+export type HcCycleDetailRecord = Extract<
+  HcRecord,
+  { type: (typeof HC_CYCLE_DETAIL_RECORD_TYPES)[number] }
 >;
 
 const dayKey = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -316,7 +494,7 @@ export const hcDailyAggregateSchema = z
     }),
     value: z.number().min(0).meta({
       description:
-        "Steps and floors climbed as a count, active energy in small calories (`Energy.inCalories`), distance in metres, hydration in litres (`Volume.inLiters`). A hydration total of 0 removes the day's Health Connect water figure.",
+        "Steps, floors climbed and wheelchair pushes as a count, active and basal energy in small calories (`Energy.inCalories`), distance in metres, hydration in litres (`Volume.inLiters`). A hydration total of 0 removes the day's Health Connect water figure.",
     }),
     computedAt: isoDateTime().optional().meta({
       description:
@@ -341,6 +519,28 @@ export const hcHourlyHeartRateSchema = z
   .strict()
   .meta({ id: "HealthConnectHourlyHeartRate" });
 
+/**
+ * SpO2 of one local hour, before `rawDenseFrom`, computed on the phone from
+ * the hour's readings (Health Connect has no SpO2 aggregate). Written as the
+ * hourly row the nightly fold writes for raw readings of that age.
+ */
+export const hcHourlyOxygenSaturationSchema = z
+  .object({
+    metric: z.literal("OXYGEN_SATURATION_PCT"),
+    hour: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}T\d{2}$/)
+      .meta({ description: "The local hour, `YYYY-MM-DDTHH`." }),
+    zoneOffsetSeconds: zoneOffset,
+    avg: z.number().min(0).max(100).meta({
+      description: "Mean of the hour's readings, in percent.",
+    }),
+    min: z.number().min(0).max(100),
+    max: z.number().min(0).max(100),
+  })
+  .strict()
+  .meta({ id: "HealthConnectHourlyOxygenSaturation" });
+
 export const hcAggregateSchema = z
   .discriminatedUnion("metric", [
     hcDailyAggregateSchema.extend({ metric: z.literal("STEPS_COUNT_TOTAL") }),
@@ -354,7 +554,15 @@ export const hcAggregateSchema = z
     hcDailyAggregateSchema.extend({
       metric: z.literal("FLOORS_CLIMBED_TOTAL"),
     }),
+    hcDailyAggregateSchema.extend({
+      metric: z.literal("BASAL_CALORIES_TOTAL"),
+    }),
+    hcDailyAggregateSchema.extend({
+      metric: z.literal("WHEELCHAIR_PUSHES_COUNT_TOTAL"),
+    }),
     hcHourlyHeartRateSchema,
+    hcHourlyOxygenSaturationSchema,
+    hcScreenTimeDaySchema,
   ])
   .meta({ id: "HealthConnectAggregate" });
 
@@ -381,13 +589,13 @@ export const hcBatchRequestSchema = z
     aggregates: z.array(hcAggregateSchema).max(HC_SYNC_MAX_ITEMS).optional(),
     deletes: z.array(hcRecordId).max(HC_SYNC_MAX_ITEMS).optional().meta({
       description:
-        "Record ids Health Connect reported deleted. Each removes the rows that record became (a spot reading, a heart-rate series, a sleep session's stages, a workout, a meal, the cycle days of a flow or period record).",
+        "Record ids Health Connect reported deleted. Each removes the rows that record became (a spot reading, a heart-rate series, a sleep session's stages, a skin-temperature night, a workout, a meal, the cycle days of a flow or period record, the field a cycle-detail record filled). A height taken into the profile stays.",
     }),
   })
   .strict()
   .meta({
     id: "HealthConnectBatchRequest",
-    description: `At most ${HC_SYNC_MAX_ITEMS} items over records, aggregates and deletes together, ${HC_SYNC_MAX_SAMPLES} heart-rate samples, and ${HC_SYNC_MAX_BYTES} bytes.`,
+    description: `At most ${HC_SYNC_MAX_ITEMS} items over records, aggregates and deletes together, ${HC_SYNC_MAX_SAMPLES} samples (heart-rate samples, and a session's curve and route points together), and ${HC_SYNC_MAX_BYTES} bytes.`,
   });
 
 export const HC_ITEM_STATUSES = [
@@ -412,6 +620,7 @@ export const HC_SKIP_REASONS = [
   // A reading HealthLog already has, from this or another source.
   "same_reading_other_source",
   "same_instant_exists",
+  "profile_height_set",
   "hour_already_raw",
   "folded_window",
   "stale",
@@ -419,6 +628,7 @@ export const HC_SKIP_REASONS = [
   "heavier_flow_same_day",
   // Removed in HealthLog; a sync does not bring it back.
   "deleted_in_healthlog",
+  "excluded",
   "deleted",
   // Switched off, or arriving through a direct integration.
   "type_not_wanted",
@@ -520,11 +730,11 @@ export const hcStateResultSchema = z
     tokenExpiresAt: isoDateTime().nullable(),
     wantedTypes: z.array(z.string()).meta({
       description:
-        "Record types the server takes now. A record of any other type is answered `skipped`, reason `type_not_wanted`. `NutritionRecord` is listed only while the account's nutrients module is on and the menstruation types only while its cycle module is on, so the list grows when a module is turned on; the app reads a newly listed type's history from its start.",
+        "Record types the server takes now. A record of any other type is answered `skipped`, reason `type_not_wanted`. `NutritionRecord` is listed only while the account's nutrients module is on and the cycle types (menstruation and the cycle details) only while its cycle module is on, so the list grows when a module is turned on; the app reads a newly listed type's history from its start.",
     }),
     wantedAggregates: z.array(z.string()).meta({
       description:
-        "Day-total metrics the server takes now. `HYDRATION_VOLUME_TOTAL` is listed only while the account's nutrients module is on.",
+        "Day-total metrics the server takes now. `HYDRATION_VOLUME_TOTAL` is listed only while the account's nutrients module is on. `SCREEN_TIME_DAY` is listed by a server that takes phone usage. `OXYGEN_SATURATION_PCT` (hourly SpO2 before `rawDenseFrom`) is listed whenever `OxygenSaturationRecord` is a wanted type.",
     }),
     skipPackages: z.array(z.string()).meta({
       description:
@@ -535,12 +745,16 @@ export const hcStateResultSchema = z
       description:
         "Heart rate before this instant is sent as `HEART_RATE_BPM` hourly aggregates, from it on as samples.",
     }),
+    rawDenseFrom: isoDateTime().meta({
+      description:
+        "SpO2 before this instant is sent as `OXYGEN_SATURATION_PCT` hourly aggregates, from it on as raw records: the boundary the nightly fold folds older readings at. Read only by an app that sends that aggregate.",
+    }),
     historyFrom: isoDateTime().nullable().meta({
       description: "How far back to read; null is the whole history.",
     }),
     capabilities: z.array(z.string()).meta({
       description:
-        "What this server understands beyond the first contract, so an app can send a newer field without an older server refusing the batch. `record-origin`: a record may carry `device`.",
+        "What this server understands beyond the first contract, so an app can send a newer field without an older server refusing the batch. `record-origin`: a record may carry `device`. `record-detail`: a record may carry `recordingMethod`, and a sleep, exercise or mindfulness session `title` and `notes`. `workout-detail`: an exercise session may carry `totals`, `samples` and `route`. `gzip`: a batch may be sent with `Content-Encoding: gzip`; the decompressed body is held to `maxBytes`.",
     }),
     types: z
       .record(

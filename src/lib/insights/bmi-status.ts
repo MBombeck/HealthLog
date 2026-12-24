@@ -1,7 +1,11 @@
 import { prisma } from "@/lib/db";
 import { getBmiSystemPrompt, getBmiUserPrompt } from "@/lib/ai/prompts/bmi";
-import { classifyBMI } from "@/lib/analytics/classifications";
+import {
+  classifyBMI,
+  whoWeightBandsApply,
+} from "@/lib/analytics/classifications";
 import { pregnancyContextActive } from "@/lib/cycle/pregnancy-context";
+import { ageInYears } from "@/lib/tz/date-only";
 import { getNoKeyBmiStatusText } from "@/lib/insights/no-key-fallbacks";
 import { computeSteadyRun } from "@/lib/insights/assessment-context";
 import {
@@ -63,6 +67,18 @@ export function prepareBmiStatusForUser(
   return prepareStatusCard(BMI_STATUS_CARD, userId, options);
 }
 
+/** Why a record has no BMI assessment: a pregnancy, or not an adult's. */
+function withheldBmiText(locale: string, pregnancy: boolean): string {
+  if (pregnancy) {
+    return locale === "de"
+      ? "Während der Schwangerschaft und der Zeit danach gibt es keine BMI-Einschätzung."
+      : "There is no BMI assessment during a pregnancy and the weeks after it.";
+  }
+  return locale === "de"
+    ? "Die BMI-Einschätzung nach WHO gilt nur für Erwachsene."
+    : "The WHO BMI assessment applies to adults only.";
+}
+
 /** The BMI snapshot: the weight series scaled by the profile height. */
 async function buildBmiSnapshot(
   ctx: StatusCardContext,
@@ -70,9 +86,7 @@ async function buildBmiSnapshot(
   const { userId, locale, userTz, todayKey } = ctx;
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: {
-      heightCm: true,
-    },
+    select: { heightCm: true, dateOfBirth: true, managedProfileAt: true },
   });
 
   if (!user?.heightCm || user.heightCm <= 0) {
@@ -90,17 +104,23 @@ async function buildBmiSnapshot(
     };
   }
 
-  // During a pregnancy or its postpartum weeks a BMI band frames a body that
-  // is supposed to change: no assessment, and no model call to write one.
-  if (await pregnancyContextActive(prisma, userId, userTz)) {
+  // The card is a WHO band placement, so where the adult cut-offs do not
+  // grade the record (`whoWeightBandsApply`) there is no assessment and no
+  // model call to write one: in a pregnancy or its postpartum weeks a band
+  // frames a body that is supposed to change, and a child's record is not
+  // described by them at all.
+  const pregnancy = await pregnancyContextActive(prisma, userId, userTz);
+  const adult = whoWeightBandsApply({
+    ageYears: ageInYears(user.dateOfBirth, userTz),
+    managedProfile: user.managedProfileAt != null,
+    pregnancy: false,
+  });
+  if (pregnancy || !adult) {
     return {
       phase: "served",
       result: {
         hasProvider: true,
-        text:
-          locale === "de"
-            ? "Während der Schwangerschaft und der Zeit danach gibt es keine BMI-Einschätzung."
-            : "There is no BMI assessment during a pregnancy and the weeks after it.",
+        text: withheldBmiText(locale, pregnancy),
         cached: true,
         updatedAt: null,
       },
@@ -272,6 +292,8 @@ async function readWeightRows(userId: string, userTz: string) {
       timeZone: true,
       source: true,
       deviceType: true,
+      ingestTokenId: true,
+      externalId: true,
       type: true,
     },
   });

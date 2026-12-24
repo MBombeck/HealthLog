@@ -79,7 +79,10 @@ before treating a warning as a regression.
       workouts it writes carry `source: EXTERNAL`;
     - `POST /api/tokens/documents` mints `documents:write`, accepted by
       `POST /api/documents/inbound` and `GET /api/documents/inbound/source`
-      only.
+      only;
+    - `POST /api/tokens/environment-home` mints `environment:home:activate`,
+      accepted by `PUT /api/environment/homes/active` only, on the holder's
+      own account; it cannot read a home.
 
     `POST /api/tokens` is **not** among them — that generic mint was removed in
     v1.30.17. The path still lists (`GET`) and revokes (`DELETE /api/tokens/{id}`)

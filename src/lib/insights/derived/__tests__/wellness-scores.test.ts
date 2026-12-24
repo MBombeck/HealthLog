@@ -468,6 +468,30 @@ describe("computeWellnessScore — origin and device source", () => {
     },
   );
 
+  it.each([
+    ["WHOOP", 67, "green"],
+    ["WHOOP", 66, "yellow"],
+    ["WHOOP", 34, "yellow"],
+    ["WHOOP", 33, "red"],
+    // Another device keeps the colour shipped apps have always drawn.
+    ["OURA", 68, "yellow"],
+  ] as const)(
+    "a %s recovery of %d takes the band %s",
+    async (source, value, band) => {
+      byType({
+        RECOVERY_SCORE: [
+          { value, measuredAt: new Date("2026-06-02T06:00:00Z"), source },
+        ],
+      });
+      const r = await computeWellnessScore("RECOVERY_SCORE", "u1", PROFILE, {
+        now: NOW,
+      });
+      expect(r.status).toBe("ok");
+      if (r.status !== "ok") return;
+      expect(r.value.band).toBe(band);
+    },
+  );
+
   it("a day strain served from the device names the latest reading's source", async () => {
     byType({
       STRAIN_SCORE: [],

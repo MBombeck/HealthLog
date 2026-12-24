@@ -16,17 +16,16 @@ import { significantPearsonCorrelation } from "@/lib/analytics/correlations";
 import { resolveMedicationCategories } from "@/lib/medication-category";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import {
+  bpContinuityByDay,
+  type ContinuityIntakeEvent,
+  type ContinuityMedication,
+} from "@/lib/insights/bp-continuity";
 
 import type { DailyValue } from "./daily-series";
 
-interface BpIntakeEvent {
-  scheduledFor: Date;
-  takenAt: Date | null;
-  skipped: boolean;
-}
-
 /** Read the tracked scheduled medications with what compliance needs. */
-async function readScheduledMedications(userId: string) {
+export async function readScheduledMedications(userId: string) {
   const medicationRows = await prisma.medication.findMany({
     // As-needed (PRN) medications never surface a compliance rate (no
     // expected doses).
@@ -70,7 +69,7 @@ export async function readMedicationCompliance(args: {
   );
 
   const medCompliance = [];
-  const bpMedicationEvents: BpIntakeEvent[] = [];
+  const bpMedicationEvents: ContinuityIntakeEvent[] = [];
   const bpMedications = medications.filter(
     (med) => (categoryMap[med.id] ?? "OTHER") === "BLOOD_PRESSURE",
   );
@@ -98,10 +97,14 @@ export async function readMedicationCompliance(args: {
 
   for (const med of medications) {
     const events = eventsByMed.get(med.id) ?? [];
+    // The fields the ledger reads, as on the medication detail page: an
+    // auto-missed row and a take pinned to its slot count the same here.
     const mapped = events.map((e) => ({
       takenAt: e.takenAt,
       skipped: e.skipped,
       scheduledFor: e.scheduledFor,
+      autoMissed: e.autoMissed,
+      attributionSource: e.attributionSource,
     }));
     // Engine-routed denominator.
     const medicationContext = buildComplianceMedicationContext(
@@ -137,11 +140,7 @@ export async function readMedicationCompliance(args: {
 
     if ((categoryMap[med.id] ?? "OTHER") === "BLOOD_PRESSURE") {
       bpMedicationEvents.push(
-        ...events.map((e) => ({
-          scheduledFor: e.scheduledFor,
-          takenAt: e.takenAt,
-          skipped: e.skipped,
-        })),
+        ...mapped.map((e) => ({ ...e, medicationId: med.id })),
       );
     }
   }
@@ -153,16 +152,21 @@ export async function readMedicationCompliance(args: {
  * Correlation: BP medication continuity × systolic BP.
  *
  * Uses the same daily BP_SYS series the aggregator pre-computed — no second
- * round-trip. The intake-side aggregation matches the legacy code:
- * continuity = min(1, taken / expectedPerDay), pairing every day that had a
- * sys reading.
+ * round-trip. Continuity per day is `bpContinuityByDay`, the one rule the
+ * blood-pressure status text reads too: the doses due that day under each
+ * medication's cadence, taken over taken plus missed. A day with nothing due
+ * has no point; a due dose nobody recorded is missed, as on the card.
  */
 export function bpMedicationContinuity(args: {
-  bpMedications: Array<{ schedules: unknown[] }>;
-  bpMedicationEvents: BpIntakeEvent[];
+  bpMedications: ContinuityMedication[];
+  bpMedicationEvents: ContinuityIntakeEvent[];
   sysDaily: DailyValue[];
+  since: Date;
+  now: Date;
+  timezone: string;
 }) {
-  const { bpMedications, bpMedicationEvents, sysDaily } = args;
+  const { bpMedications, bpMedicationEvents, sysDaily, since, now, timezone } =
+    args;
   let bpMedicationCorrelation: {
     r: number;
     strength: string;
@@ -174,55 +178,31 @@ export function bpMedicationContinuity(args: {
     sysBP: number;
   }> = [];
 
-  const expectedBpIntakesPerDay = bpMedications.reduce(
-    (sum, med) => sum + med.schedules.length,
-    0,
-  );
-
-  if (expectedBpIntakesPerDay > 0) {
-    // Daily systolic means (already keyed YYYY-MM-DD) from the SQL pass.
-    // `sysDaily` (UTC `date_trunc` from the aggregator's `dailyByType`) and
-    // `takenByDay` below (intake `scheduledFor` truncated to UTC) both live
-    // in the SAME UTC day-key space and are internally consistent with each
-    // other, so this join stays UTC. Only the mood pairings moved to a
-    // separately derived local-day series (their partner, the mood series,
-    // is local-day-keyed). This correlation migrates to local when the
-    // measurement-rollup tier buckets per-user tz; re-keying it here without
-    // the local-bucketed rollup would mean per-request raw re-aggregation.
-    const sysByDay = new Map<string, number>();
-    for (const row of sysDaily) {
-      sysByDay.set(row.day, row.value);
-    }
-
-    const takenByDay = new Map<string, number>();
-    // Days that carry an intake record of ANY kind. A logged skip is a real
-    // zero and belongs in the series; a day the person never touched is not a
-    // zero, it is nothing, and pairing it against that day's systolic reading
-    // invented a data point they never produced. Absence is not zero, here as
-    // everywhere else in this project, so the unlogged day drops out of both
-    // the scatter and the coefficient rather than dragging continuity down.
-    const loggedDays = new Set<string>();
-    for (const event of bpMedicationEvents) {
-      // eslint-disable-next-line healthlog/no-utc-day-key -- UTC by design: pairs intake days with the DAY rollup buckets in sysByDay, which are UTC days
-      const dayKey = event.scheduledFor.toISOString().slice(0, 10);
-      loggedDays.add(dayKey);
-      if (event.skipped || !event.takenAt) continue;
-      takenByDay.set(dayKey, (takenByDay.get(dayKey) ?? 0) + 1);
-    }
+  if (bpMedications.length > 0) {
+    // `sysDaily` keys UTC days (the aggregator's DAY rollups), so the
+    // continuity side is keyed on UTC days too and both share one boundary.
+    // It moves to the user's day when the rollup tier buckets per user zone.
+    const continuityByDay = bpContinuityByDay({
+      medications: bpMedications,
+      events: bpMedicationEvents,
+      from: since,
+      now,
+      timeZone: timezone,
+      dayZone: "UTC",
+    });
 
     const pairs: Array<{ a: number; b: number; date: Date }> = [];
-    for (const [dayKey, avgSys] of sysByDay.entries()) {
-      if (!loggedDays.has(dayKey)) continue;
-      const taken = takenByDay.get(dayKey) ?? 0;
-      const continuity = Math.min(1, taken / expectedBpIntakesPerDay);
+    for (const row of sysDaily) {
+      const continuity = continuityByDay.get(row.day);
+      if (continuity === undefined) continue;
       pairs.push({
         a: continuity,
-        b: avgSys,
-        date: dayKeyAsUtcMidnight(dayKey),
+        b: row.value,
+        date: dayKeyAsUtcMidnight(row.day),
       });
       bpMedicationScatterData.push({
         continuityPct: Math.round(continuity * 100),
-        sysBP: Math.round(avgSys * 10) / 10,
+        sysBP: Math.round(row.value * 10) / 10,
       });
     }
 

@@ -284,6 +284,11 @@ export const SETTINGS_CARDS: ReadonlyArray<SettingsCardEntry> = [
     anchor: "import-medications-csv",
     titleKey: "recordImport.row.medications",
   },
+  {
+    section: "export",
+    anchor: "import-daylio-csv",
+    titleKey: "recordImport.row.daylio",
+  },
   // ── Thresholds ──
   {
     section: "thresholds",

@@ -179,6 +179,44 @@ describe("<DocumentRecordLinks>", () => {
     expect(html).not.toContain(ADD);
   });
 
+  it("names the imaging exam the page belongs to, read-only", () => {
+    const html = render(
+      <DocumentRecordLinks
+        doc={doc({
+          imagingLinks: [
+            {
+              examId: "exam-1",
+              modality: "MRI",
+              bodyPart: "Knee",
+              side: "LEFT",
+              performedAt: "2026-03-01T00:00:00.000Z",
+            },
+          ],
+        })}
+        canManage
+        seedFresh
+        onChange={() => undefined}
+      />,
+    );
+    expect(html).toContain('data-kind="imagingExam"');
+    expect(html).toContain('href="/imaging?exam=exam-1"');
+    expect(html).toContain("MRI, Knee (left)");
+    // Filed from the exam's sheet: the link menu offers no imaging picker.
+    expect(html).not.toContain("document-links-add-imagingExam");
+  });
+
+  it("shows no imaging chip when the grant withholds the exams", () => {
+    const html = render(
+      <DocumentRecordLinks
+        doc={doc({ imagingLinks: null })}
+        canManage={false}
+        seedFresh
+        onChange={() => undefined}
+      />,
+    );
+    expect(html).not.toContain('data-kind="imagingExam"');
+  });
+
   it("shows no dose chip and offers no dose picker when the grant withholds the doses", () => {
     const html = render(
       <DocumentRecordLinks

@@ -90,6 +90,7 @@ const SINGLE_FIELD_SUBMITTERS = [
   "components/settings/date-format-select.tsx",
   "components/settings/mood-reminder-card.tsx",
   "components/settings/time-format-select.tsx",
+  "components/settings/week-start-select.tsx",
 ];
 
 /** Submitters that send several fields and must read the answer. */

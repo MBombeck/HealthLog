@@ -82,6 +82,9 @@ limit for a document).
 
 - Imports count against the person's normal upload allowance (60 an hour) and
   storage quota.
+- From Paperless-ngx the picker imports the archived PDF/A, which carries the
+  text layer Paperless's OCR wrote, and the original upload when Paperless has
+  no archived version. The import script does the same by default.
 - A document that is already in HealthLog is not stored twice. Each import is
   keyed by system, instance (the archive's origin) and document id, so the
   same id on two Paperless-ngx instances is two documents; a key imported

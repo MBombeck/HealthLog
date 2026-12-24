@@ -172,8 +172,12 @@ function explainCompletedRun(raw: string): string | null {
       failed !== null && attempted !== null
         ? `${failed} of ${attempted} items`
         : "some items";
+    const firstCause =
+      typeof did.failure_cause === "string" && did.failure_cause !== "none"
+        ? ` First cause: ${did.failure_cause}.`
+        : "";
     return (
-      `The run completed, but ${share} it attempted failed. ` +
+      `The run completed, but ${share} it attempted failed.${firstCause} ` +
       `It carried on past each one; the app log has a warning per item.`
     );
   }

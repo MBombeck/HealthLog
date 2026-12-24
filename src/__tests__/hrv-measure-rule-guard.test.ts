@@ -79,7 +79,41 @@ const CHOOSERS = [
   "lib/dashboard/score-narrative.ts",
   "lib/sleep/night-overlays.ts",
   "lib/ai/coach/memory/plan-progress.ts",
+  "lib/mood/linked-context.ts",
+  "lib/analytics/intraday-vital-io.ts",
+  "lib/personal-records/pr-direction.ts",
 ] as const;
+
+/**
+ * Where the decision is made: the rule and the server helper that applies it,
+ * which every read publishing `hrvMeasure` calls. Nothing else applies it.
+ */
+const DECIDERS: ReadonlySet<string> = new Set([
+  "lib/measurements/hrv-measure.ts",
+  "lib/measurements/hrv-measure-read.ts",
+]);
+
+/** The reads that publish the decision, each from the one helper. */
+const PUBLISHERS = [
+  "app/api/analytics/route.ts",
+  "app/api/insights/presence/route.ts",
+  "lib/dashboard/snapshot-read.ts",
+] as const;
+
+/**
+ * The web readers that need the account's measure, each reading the served
+ * `hrvMeasure` (the dashboard snapshot, the summaries slice, the presence
+ * answer) rather than counting summaries.
+ */
+const CLIENT_READERS = [
+  "components/dashboard/tiles/tile-context.ts",
+  "components/insights/healthkit-metric-page.tsx",
+  "lib/insights/trend-chart-select.ts",
+] as const;
+
+/** Applying the rule: calling it, or walking the measures for one with data. */
+const APPLIES_RULE =
+  /\bprimaryHrvMeasure\s*\(|\bHRV_MEASURES\s*\.\s*(?:find|findIndex|filter|some|every)\s*\(/g;
 
 /**
  * A reader that takes SDNN as its HRV by itself: the SDNN type literal passed
@@ -114,6 +148,8 @@ const SDNN_ALLOWED: Readonly<Record<string, string>> = {
   "lib/measurements/dense-intraday-sources.ts":
     "the intra-day tier's types; SDNN is the intra-day HRV",
   "lib/measurements/categories.ts": "the category of each type",
+  "components/settings/sources-section.tsx":
+    "the SDNN source ladder's own type: it shows the ladder once SDNN has a reading, it picks no HRV",
   "lib/sync-stall/device-ingest.ts":
     "which types count as a device's ingest; it picks no HRV",
   "lib/insights/metric-status-registry.ts":
@@ -143,7 +179,6 @@ const SDNN_ALLOWED: Readonly<Record<string, string>> = {
     "SDNN-only vital scan, no RMSSD arm yet",
   "lib/insights/mood-crosstab.ts": "SDNN-only crosstab, no RMSSD arm yet",
   "lib/cycle/phase-crosstab.ts": "SDNN-only crosstab, no RMSSD arm yet",
-  "lib/mood/linked-context.ts": "SDNN-only day context, no RMSSD arm yet",
 };
 
 /**
@@ -186,9 +221,25 @@ const HRV_NAME_ALLOWED: Readonly<Record<string, string>> = {
     "the alias finds the HRV entry; `withHrvMeasure` rewrites it to the account's measure",
   "lib/daily/briefing-today.ts":
     "the precision lookup; `SIGNAL_READING_TYPES` reads both measures",
-  "lib/daily/morning.ts":
-    "the readiness contributor's link to the HRV page, which chooses itself",
 };
+
+/**
+ * The two HRV measures written out as a list (`["HEART_RATE_VARIABILITY",
+ * "HRV_RMSSD"]`), in either order. A list of exactly the pair is "HRV" and
+ * is `HRV_MEASURES`: the intraday day chart walked such a list SDNN first and
+ * charted whichever measure had more readings, so the HRV page's day chart
+ * could draw SDNN under an RMSSD headline, and the dashboard tile's attention
+ * judged SDNN first while the tile showed RMSSD. Only the rule spells the
+ * pair out.
+ */
+const HRV_PAIR_LITERAL = new RegExp(
+  `\\[\\s*${MEASURE}\\s*,\\s*${MEASURE}\\s*,?\\s*\\]`,
+  "g",
+);
+
+const HRV_PAIR_ALLOWED: ReadonlySet<string> = new Set([
+  "lib/measurements/hrv-measure.ts",
+]);
 
 function isSource(rel: string): boolean {
   return (
@@ -335,6 +386,37 @@ describe("no reader picks its own HRV measure (#2013)", () => {
     ).toEqual([]);
   });
 
+  it("matches the HRV pair written out as a list", () => {
+    for (const line of [
+      `hrv: ["HEART_RATE_VARIABILITY", "HRV_RMSSD"],`,
+      `(["HEART_RATE_VARIABILITY", "HRV_RMSSD"] as const).map(read)`,
+      `const T = [\n  "HRV_RMSSD",\n  "HEART_RATE_VARIABILITY",\n];`,
+    ]) {
+      expect(line.match(HRV_PAIR_LITERAL), line).not.toBeNull();
+    }
+    for (const line of [
+      `hrv: HRV_MEASURES,`,
+      `["RESTING_HEART_RATE", "HEART_RATE_VARIABILITY", "HRV_RMSSD"]`,
+      `metric === "hrv" ? [type, x] : [type]`,
+    ]) {
+      expect(line.match(HRV_PAIR_LITERAL), line).toBeNull();
+    }
+  });
+
+  it("spells the HRV pair out only in the rule", () => {
+    const matches = scanSourceMatches(SRC, HRV_PAIR_LITERAL, {
+      fileFloor: 3000,
+      // The rule's own `HRV_MEASURES`.
+      matchFloor: 1,
+      include: isSource,
+      stripComments: true,
+    });
+    const offenders = matches
+      .filter((m) => !HRV_PAIR_ALLOWED.has(m.file))
+      .map((m) => `${m.file}:${m.line}  ${m.text.replace(/\s+/g, " ")}`);
+    expect(offenders).toEqual([]);
+  });
+
   it("breaks a tie between the two measures RMSSD first", () => {
     // The night overlay's tie order is the rule's order.
     expect(OVERLAY_KIND_SPECS.hrv.types).toEqual(HRV_MEASURES);
@@ -345,5 +427,50 @@ describe("no reader picks its own HRV measure (#2013)", () => {
     expect(code).toMatch(
       /from\s+["']@\/lib\/measurements\/hrv-measure(?:-read)?["']/,
     );
+  });
+});
+
+describe("the HRV measure is decided once, on the server (ios-dev#233)", () => {
+  it("matches the shapes it is meant to catch", () => {
+    const planted = [
+      `const m = primaryHrvMeasure((t) => (summaries?.[t]?.count ?? 0) > 0);`,
+      `const m = HRV_MEASURES.find((t) => counts[t] > 0);`,
+      `HRV_MEASURES . some((t) => has(t))`,
+    ];
+    for (const line of planted) {
+      expect(line.match(APPLIES_RULE), line).not.toBeNull();
+    }
+    expect(`HRV_MEASURES.map((type) => [type, x])`.match(APPLIES_RULE)).toBe(
+      null,
+    );
+  });
+
+  it("applies the rule only in the server helper", () => {
+    const matches = scanSourceMatches(SRC, APPLIES_RULE, {
+      fileFloor: 3000,
+      // The rule's own definition and walk, and the helper's two calls
+      // (gated, then ungated).
+      matchFloor: 4,
+      include: isSource,
+      stripComments: true,
+    });
+    const offenders = matches
+      .filter((m) => !DECIDERS.has(m.file))
+      .map((m) => `${m.file}:${m.line}  ${m.text}`);
+    expect(offenders).toEqual([]);
+  });
+
+  it.each(PUBLISHERS)("%s publishes the helper's answer", (rel) => {
+    const code = stripComments(readSourceText(join(SRC, rel)));
+    expect(code).toMatch(
+      /from\s+["']@\/lib\/measurements\/hrv-measure-read["']/,
+    );
+    expect(code).toMatch(/\breadPrimaryHrvMeasure\s*\(/);
+  });
+
+  it.each(CLIENT_READERS)("%s reads the served hrvMeasure", (rel) => {
+    const code = stripComments(readSourceText(join(SRC, rel)));
+    expect(code).toMatch(/\.hrvMeasure\b/);
+    expect(code).not.toMatch(/hrv-measure-read/);
   });
 });

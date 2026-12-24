@@ -50,11 +50,11 @@ import {
   sweepStaleSleepSegments,
   type SleepSegmentSweep,
 } from "@/lib/sleep/sweep-stale-segments";
+import { reconcileExternalMeasurements } from "@/lib/measurements/reconcile-external-measurement";
 import {
   MeasurementReconciliationError,
-  reconcileExternalMeasurements,
   type ExternalMeasurementWrite,
-} from "@/lib/measurements/reconcile-external-measurement";
+} from "@/lib/measurements/reconcile-contract";
 import { verdictChangedRows } from "@/lib/measurements/reconcile-rules";
 
 import { hasActivityScope } from "./oauth";

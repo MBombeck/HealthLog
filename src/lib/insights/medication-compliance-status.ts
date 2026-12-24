@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/db";
+import { loadUserWeekStart } from "@/lib/user-format-preferences";
+import type { IsoWeekday } from "@/lib/week-start";
 import {
   getMedicationComplianceSystemPrompt,
   getMedicationComplianceUserPrompt,
@@ -44,6 +46,7 @@ import {
   type StatusNoteCodec,
 } from "@/lib/insights/status-pipeline";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
+import { estimateDailyDoseCount } from "@/lib/medications/supply-runway";
 
 // 360 daily days + 24 monthly windows ≈ 1080 days of intake history.
 const COMPLIANCE_HISTORY_DAYS = 360 + 24 * 30;
@@ -299,6 +302,7 @@ async function buildMedicationComplianceSnapshot(
   // the canonical engine on the user's own tz. `userTz` was already
   // resolved above for the cache day-key.
 
+  const weekStart = await loadUserWeekStart(userId);
   const medicationSnapshots = medications.map((medication) =>
     medicationSnapshot({
       medication,
@@ -306,6 +310,7 @@ async function buildMedicationComplianceSnapshot(
       categoryMap,
       now,
       userTz,
+      weekStart,
       locale,
     }),
   );
@@ -417,6 +422,7 @@ function medicationSnapshot(args: {
   categoryMap: Record<string, string>;
   now: Date;
   userTz: string;
+  weekStart: IsoWeekday;
   locale: SupportedLocale;
 }) {
   const { medication, medicationEvents, categoryMap, now, userTz, locale } =
@@ -465,7 +471,12 @@ function medicationSnapshot(args: {
     now,
     tz: userTz,
   });
-  const dailySeries = buildGradedSeriesFromPoints(perDayRecords, now, userTz);
+  const dailySeries = buildGradedSeriesFromPoints(
+    perDayRecords,
+    now,
+    userTz,
+    args.weekStart,
+  );
   const latestDay = dailyBudgeted.daily[0] ?? null;
 
   // v1.18.10 — the finished recent-vs-baseline adherence comparison
@@ -491,7 +502,8 @@ function medicationSnapshot(args: {
     name: sanitizeForPrompt(medication.name),
     dose: sanitizeForPrompt(medication.dose, 50),
     category: categoryMap[medication.id] ?? "OTHER",
-    schedulesPerDay: medication.schedules.length,
+    // Doses a day under the cadence, not the number of schedule rows.
+    schedulesPerDay: round(estimateDailyDoseCount(medication.schedules), 2),
     compliance7: compliance7.rate,
     compliance30: compliance30.rate,
     streak: compliance7.streak,

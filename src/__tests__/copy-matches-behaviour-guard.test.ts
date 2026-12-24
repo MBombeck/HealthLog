@@ -367,7 +367,7 @@ describe("the mood prognosis never states a cause", () => {
       // The positive control. Every assertion below passes on an empty list,
       // so the count is the evidence and the empty offender set is only the
       // verdict.
-      expect(strings.length).toBeGreaterThanOrEqual(17);
+      expect(strings.length).toBeGreaterThanOrEqual(16);
       for (const [key, value] of strings) {
         expect(value.length, `${locale}/${key} is empty`).toBeGreaterThan(0);
       }

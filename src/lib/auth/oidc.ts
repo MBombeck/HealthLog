@@ -245,13 +245,17 @@ export function buildAuthorizationUrl(params: {
    */
   forceLogin?: boolean;
   /**
-   * Ask the provider to authenticate afresh AND to say when it did: `prompt=login`
-   * plus `max_age=0` (OpenID Connect Core 3.1.2.1). With `max_age` in the
-   * request the ID token must carry `auth_time`, which is what the re-proof
-   * leg checks before it counts the round trip as a proof.
+   * Ask the provider to authenticate afresh AND to say when it did:
+   * `prompt=login` plus `max_age` (OpenID Connect Core 3.1.2.1). With
+   * `max_age` in the request the ID token must carry `auth_time`, which is
+   * what the re-proof leg checks before it counts the round trip as a proof.
+   * The value is in seconds and must be positive: `prompt=login` already
+   * demands the fresh sign-in, and Authelia up to 4.39.28 treats `max_age=0`
+   * as a login that no fresh authentication can ever satisfy.
    */
-  reauthenticate?: boolean;
+  reauthenticateWithinSeconds?: number;
 }): string {
+  const reauth = params.reauthenticateWithinSeconds;
   const url = new URL(params.metadata.authorization_endpoint);
   url.search = new URLSearchParams({
     response_type: "code",
@@ -262,8 +266,8 @@ export function buildAuthorizationUrl(params: {
     nonce: params.nonce,
     code_challenge: params.codeChallenge,
     code_challenge_method: "S256",
-    ...(params.forceLogin || params.reauthenticate ? { prompt: "login" } : {}),
-    ...(params.reauthenticate ? { max_age: "0" } : {}),
+    ...(params.forceLogin || reauth !== undefined ? { prompt: "login" } : {}),
+    ...(reauth !== undefined ? { max_age: String(reauth) } : {}),
   }).toString();
   return url.toString();
 }

@@ -49,16 +49,18 @@ import { isSurfaceVisible } from "@/lib/modules/surface";
 import {
   discoverCorrelations,
   discoverEmergingCorrelations,
+  discoverLabOutcomeCorrelations,
+  EARLY_WINDOW_DAYS,
+} from "@/lib/insights/correlation-discovery";
+import {
   withoutModelFencedPairs,
   CAFFEINE_CHANNEL_KEY,
   ENERGY_BALANCE_CHANNEL_KEY,
   HYDRATION_CHANNEL_KEY,
   NUTRIENT_CHANNEL_PREFIX,
-  discoverLabOutcomeCorrelations,
-  EARLY_WINDOW_DAYS,
   MEDICATION_COMPLIANCE_CHANNEL_KEY,
   SYMPTOM_SEVERITY_CHANNEL_KEY,
-} from "@/lib/insights/correlation-discovery";
+} from "@/lib/insights/correlation-channels";
 import { assembleDiscoveryMatrix } from "@/lib/insights/discovery-matrix";
 import { fetchLabDraws } from "@/lib/insights/correlation-channel-series";
 import {

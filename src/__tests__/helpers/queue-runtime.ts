@@ -268,9 +268,6 @@ export const QUEUE_RUNTIME: Readonly<Record<string, QueueRuntime>> = {
   "mood-rollup-full-backfill": short(
     "One account's mood entries, a few a day.",
   ),
-  "step-consolidation": short(
-    "One account's legacy step rows, one transaction per day.",
-  ),
   "step-consolidation-repair": short(
     "One account's tombstoned step rows inside the retention window.",
   ),
@@ -516,6 +513,9 @@ export const QUEUE_RUNTIME: Readonly<Record<string, QueueRuntime>> = {
     },
     why: "One Gadgetbridge database (512 MB) or FHIR Bundle (32 MB); stops at ten minutes or the job's budget, keeps what it wrote and fails for a retry that continues; a one-shot with retryLimit 0.",
   },
+  "document-folder-read": short(
+    "At most 20 due folders per pass and 25 documents per folder, each download with a ten-minute timeout and the vault's per-file cap; the Health Connect import runs on its own queue.",
+  ),
   "health-connect-remote-fetch": short(
     "At most 20 due folders per pass, one GET each with a ten-minute timeout and a 1 GiB cap; the import itself runs on its own queue.",
   ),
@@ -541,6 +541,9 @@ export const QUEUE_RUNTIME: Readonly<Record<string, QueueRuntime>> = {
   ),
   "wearable-cycle-repair": short(
     "Reads the wearable period days still without a cycle, a few hundred per account at most, and opens or attributes each with a short transaction.",
+  ),
+  "health-connect-exercise-type-repair": short(
+    "Stamps the numbering on Health Connect workouts whose code decides it, five hundred rows per update and forty updates per run at most.",
   ),
   "measurement-maintenance": {
     runtime: "long",

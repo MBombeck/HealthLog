@@ -45,6 +45,7 @@
  * so a re-sync overwrites the recording's verdict in place rather than
  * inserting a duplicate.
  */
+import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
 import type {
   MeasurementType,
   RhythmClassification,
@@ -353,21 +354,7 @@ export async function syncUserEcg(
   }
 
   const now = new Date();
-  const defaultStartUnix = Math.floor(
-    (now.getTime() - ECG_BACKFILL_DAYS * 24 * 60 * 60 * 1000) / 1000,
-  );
-  const defaultEndUnix = Math.floor(now.getTime() / 1000);
-  const hasProviderWindow =
-    Number.isSafeInteger(options.startdate) &&
-    Number.isSafeInteger(options.enddate) &&
-    options.startdate! >= 0 &&
-    options.startdate! <= options.enddate!;
-  const startUnix = hasProviderWindow
-    ? Math.min(defaultStartUnix, options.startdate!)
-    : defaultStartUnix;
-  const endUnix = hasProviderWindow
-    ? Math.max(defaultEndUnix, options.enddate!)
-    : defaultEndUnix;
+  const { startUnix, endUnix } = ecgReadWindow(options, now);
 
   // Withings API plans (2026-10-12): ECG signals and the AFib verdicts are
   // Advanced Biomarkers. On the free plan the Heart endpoints answer 277; that
@@ -427,7 +414,18 @@ export async function syncUserEcg(
   const touched: Array<{ type: MeasurementType; measuredAt: Date }> = [];
   let sourceWriteError: { cause: unknown } | null = null;
 
-  for (const entry of entries) {
+  // Recordings the person keeps out of the sync are not written.
+  const { kept: allowed } = await withoutExcludedReadings(
+    prisma,
+    entries,
+    (entry) => ({
+      userId,
+      source: "WITHINGS",
+      type: ECG_TYPE,
+      measuredAt: new Date(entry.timestamp * 1000),
+    }),
+  );
+  for (const entry of allowed) {
     const classification = mapWithingsAfib(entry.ecg?.afib);
     if (!classification) {
       // Not an ECG entry (or no afib verdict) — skip silently.
@@ -531,6 +529,34 @@ export async function syncUserEcg(
 
   await recordSyncSuccess(userId, "withings", { leg: WITHINGS_LEG_ECG });
   return imported;
+}
+
+/**
+ * The Unix-second window the Heart List is read over: the backfill window up
+ * to now, widened to a provider-named window (a webhook's `startdate` /
+ * `enddate`) when that one is well-formed.
+ */
+function ecgReadWindow(
+  options: { startdate?: number; enddate?: number },
+  now: Date,
+): { startUnix: number; endUnix: number } {
+  const defaultStartUnix = Math.floor(
+    (now.getTime() - ECG_BACKFILL_DAYS * 24 * 60 * 60 * 1000) / 1000,
+  );
+  const defaultEndUnix = Math.floor(now.getTime() / 1000);
+  const hasProviderWindow =
+    Number.isSafeInteger(options.startdate) &&
+    Number.isSafeInteger(options.enddate) &&
+    options.startdate! >= 0 &&
+    options.startdate! <= options.enddate!;
+  return {
+    startUnix: hasProviderWindow
+      ? Math.min(defaultStartUnix, options.startdate!)
+      : defaultStartUnix,
+    endUnix: hasProviderWindow
+      ? Math.max(defaultEndUnix, options.enddate!)
+      : defaultEndUnix,
+  };
 }
 
 async function rememberEcgPlan(

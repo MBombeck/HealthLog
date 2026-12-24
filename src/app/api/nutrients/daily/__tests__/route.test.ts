@@ -13,9 +13,14 @@ vi.mock("@/lib/db", () => ({
   prisma: {
     nutrientIntakeDay: {
       findMany: vi.fn(),
+      findFirst: vi.fn(),
     },
     user: { findUnique: vi.fn() },
   },
+}));
+
+vi.mock("@/lib/measurements/latest-canonical", () => ({
+  readLatestCanonical: vi.fn(),
 }));
 
 vi.mock("@/lib/modules/gate", () => ({
@@ -35,6 +40,7 @@ vi.mock("next/headers", () => ({
 
 import { GET } from "../route";
 import { prisma } from "@/lib/db";
+import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
 import { apiError } from "@/lib/api-response";
 import { getSession } from "@/lib/auth/session";
 import { requireModuleEnabled } from "@/lib/modules/gate";
@@ -71,6 +77,8 @@ beforeEach(() => {
   vi.mocked(getSession).mockResolvedValue(sessionFor("FEMALE") as never);
   vi.mocked(requireModuleEnabled).mockResolvedValue({ enabled: true } as never);
   vi.mocked(prisma.nutrientIntakeDay.findMany).mockResolvedValue([] as never);
+  vi.mocked(prisma.nutrientIntakeDay.findFirst).mockResolvedValue(null);
+  vi.mocked(readLatestCanonical).mockResolvedValue([]);
   // No targets set: the account row carries none.
   vi.mocked(prisma.user.findUnique).mockResolvedValue(null);
 });
@@ -95,7 +103,7 @@ describe("GET /api/nutrients/daily", () => {
   });
 
   it("rejects an out-of-range days value with 422", async () => {
-    for (const bad of ["0", "91", "abc"]) {
+    for (const bad of ["0", "3651", "abc"]) {
       const res = await GET(getReq(`?nutrient=water&days=${bad}`));
       expect(res.status, `days=${bad}`).toBe(422);
     }
@@ -165,7 +173,7 @@ describe("GET /api/nutrients/daily", () => {
       expect.objectContaining({
         where: expect.objectContaining({
           userId: "user-1",
-          nutrient: "caffeine",
+          nutrient: { in: ["caffeine", "energy"] },
           day: { gte: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) },
         }),
       }),

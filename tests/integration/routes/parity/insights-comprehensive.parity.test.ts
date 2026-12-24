@@ -66,9 +66,11 @@ vi.mock("@/lib/logging/transports", async (importOriginal) => {
   };
 });
 
-vi.mock("@/lib/rollups/measurement-rollups", async (importOriginal) => {
+vi.mock("@/lib/rollups/measurement-rollup-reads", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("@/lib/rollups/measurement-rollups")>();
+    await importOriginal<
+      typeof import("@/lib/rollups/measurement-rollup-reads")
+    >();
   const { effectRecorder } = await import("../../../kit/parity");
   return {
     ...actual,
@@ -222,8 +224,8 @@ async function seedSparseRecord(userId: string): Promise<void> {
       {
         userId,
         type: "BLOOD_PRESSURE_SYS" as const,
-        // Higher on the days the morning dose was skipped, so the
-        // continuity correlation has something to find.
+        // Higher on the days the morning dose was skipped. A skip is not a
+        // missed dose, so the continuity correlation leaves those days out.
         value: 131 + ((d * 3) % 11) + (d % 5 === 0 ? 22 : 0),
         unit: "mmHg",
         measuredAt: at(d, 4, 10),
@@ -362,11 +364,14 @@ beforeAll(async () => {
   const rollups = await vi.importActual<
     typeof import("@/lib/rollups/measurement-rollups")
   >("@/lib/rollups/measurement-rollups");
+  const reads = await vi.importActual<
+    typeof import("@/lib/rollups/measurement-rollup-reads")
+  >("@/lib/rollups/measurement-rollup-reads");
   // The whole history, as the boot backfill folds it: the read refresh
   // alone covers ninety days, and a type folded only that far is not
   // covered, so the walk would take the live path for it.
   await rollups.recomputeUserRollups(OWNER_ID);
-  await rollups.ensureUserRollupsFresh(OWNER_ID);
+  await reads.ensureUserRollupsFresh(OWNER_ID);
   const moodRollups = await vi.importActual<
     typeof import("@/lib/rollups/mood-rollups")
   >("@/lib/rollups/mood-rollups");
@@ -386,7 +391,7 @@ beforeAll(async () => {
   // alone covers ninety days, and a type folded only that far is not
   // covered, so the walk would take the live path for it.
   await rollups.recomputeUserRollups(SPARSE_ID);
-  await rollups.ensureUserRollupsFresh(SPARSE_ID);
+  await reads.ensureUserRollupsFresh(SPARSE_ID);
   await settleBackgroundTasks();
   sparse = await makeSession(sparseRow);
 

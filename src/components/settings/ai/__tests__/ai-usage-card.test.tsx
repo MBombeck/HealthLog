@@ -76,9 +76,6 @@ describe("AiUsageCard", () => {
     const html = render(CAPPED);
     expect(html).toContain("about 48,000 tokens a day, estimated");
     expect(html).toContain("about 400,000 tokens a day, estimated");
-    expect(html).toContain(
-      "Measured: 100,000 tokens a day over the last 7 days",
-    );
   });
 
   it("shows no figure before there is an estimate, and no line about it", () => {
@@ -94,30 +91,11 @@ describe("AiUsageCard", () => {
       measuredDays: 0,
     });
     expect(html).not.toContain("tokens a day, estimated");
-    expect(html).not.toContain('data-slot="ai-usage-measured"');
     // Following the default is the selected level and nothing more: no
     // sentence under the list repeats it.
     expect(html).not.toContain('data-slot="ai-usage-default"');
     // No stored choice: nothing to return to.
     expect(html).not.toContain('data-slot="ai-usage-use-default"');
-  });
-
-  it("follows the server's estimates, not a day threshold of its own", () => {
-    // Two measured days, but the server already published estimates: the
-    // card shows the measured line because the server said it may.
-    const ready = render({ ...CAPPED, measuredDays: 2 });
-    expect(ready).toContain(
-      "Measured: 100,000 tokens a day over the last 2 days",
-    );
-    // Seven days, but the server withheld every estimate: no measured line.
-    const withheld = render({
-      ...CAPPED,
-      options: CAPPED.options.map((o) => ({
-        ...o,
-        estimatedTokensPerDay: null,
-      })),
-    });
-    expect(withheld).not.toContain('data-slot="ai-usage-measured"');
   });
 
   it("stacks the estimate under the level on a narrow screen", () => {

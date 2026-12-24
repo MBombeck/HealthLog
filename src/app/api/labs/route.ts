@@ -20,6 +20,7 @@ import { enqueueReminderSatisfy } from "@/lib/jobs/reminder-satisfy";
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
 import { resolveOrMintBiomarker } from "@/lib/labs/biomarker-store";
 import { isDimensionlessUnit } from "@/lib/labs/dimensionless";
+import { valueRangeRefusal } from "@/lib/labs/value-range-refusal";
 import {
   readingInMarkerUnit,
   type ReadingRefusal,
@@ -72,6 +73,7 @@ function toResolved(
     lowerBound: number | null;
     upperBound: number | null;
     panel: string | null;
+    analyteKey: string | null;
   } | null,
 ): ResolvedBiomarker | null {
   return bm ?? null;
@@ -131,6 +133,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
             lowerBound: true,
             upperBound: true,
             panel: true,
+            analyteKey: true,
           },
         },
       },
@@ -153,6 +156,30 @@ export const GET = apiHandler(async (request: NextRequest) => {
 
 export const POST = apiHandler(withIdempotency<[NextRequest]>(postLabResult));
 
+/**
+ * The audit breadcrumb of a refused create. Free-text `analyte` / `unit` /
+ * `note` could land verbatim in a Zod issue message, so values are stripped
+ * from it. Through `auditLog()`, the only writer that stamps
+ * `actorUserId`: a bare `prisma.auditLog.create` files a delegate's malformed
+ * payload as if the owner had typed it.
+ */
+function auditInvalidCreate(
+  userId: string,
+  issues: Parameters<typeof sanitiseZodIssues>[0],
+): void {
+  const auditIssues = sanitiseZodIssues(issues, {
+    stripValuesFromMessage: true,
+  });
+  fireAndForget(
+    () =>
+      auditLog("labs.create.validation-failed", {
+        userId,
+        details: { issues: auditIssues },
+      }),
+    { action: "audit.log.write" },
+  );
+}
+
 async function postLabResult(request: NextRequest) {
   // v1.36.x — a delegated write. The free-text path may MINT a biomarker, and
   // it mints it under `user.id`: the marker joins the record's catalogue, not
@@ -168,22 +195,7 @@ async function postLabResult(request: NextRequest) {
       action: "labs.create.validation-failed",
       countIssues: true,
       errorCode: "labs.create.invalid",
-      onInvalid: (error) => {
-        // Free-text `analyte` / `unit` / `note` could land verbatim in a Zod
-        // issue message — strip values from the audit-ledger breadcrumb.
-        const auditIssues = sanitiseZodIssues(error.issues, {
-          stripValuesFromMessage: true,
-        });
-        // Through `auditLog()`, the only writer that stamps `actorUserId`.
-        fireAndForget(
-          () =>
-            auditLog("labs.create.validation-failed", {
-              userId: user.id,
-              details: { issues: auditIssues },
-            }),
-          { action: "audit.log.write" },
-        );
-      },
+      onInvalid: (error) => auditInvalidCreate(user.id, error.issues),
     },
   );
   if (!parsed.ok) return parsed.error;
@@ -278,6 +290,8 @@ async function postLabResult(request: NextRequest) {
       return unitRefusal(reading.reason, unit, biomarker);
     }
     storedValue = reading.value;
+    const outOfRange = valueRangeRefusal(biomarker.name, reading.value);
+    if (outOfRange) return outOfRange;
     storedSourceLow = reading.sourceReferenceLow;
     storedSourceHigh = reading.sourceReferenceHigh;
     if (reading.converted) {

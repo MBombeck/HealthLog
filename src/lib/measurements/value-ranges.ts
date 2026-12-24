@@ -7,6 +7,7 @@
  * server-side writers.
  */
 
+import { getUnitForType } from "@/lib/measurements/unit-map";
 import { ownValue } from "@/lib/own-key";
 
 // Plausible ranges per measurement type
@@ -211,8 +212,13 @@ export const VALUE_RANGES: Record<string, { min: number; max: number }> = {
   SLEEP_CONSISTENCY: { min: 0, max: 100 },
   // Recommended sleep duration in minutes — 0..1440 covers the 24-hour day.
   SLEEP_NEED: { min: 0, max: 1440 },
+  SLEEP_QUALITY_SELF: { min: 1, max: 5 },
   // Sleep debt in minutes: 0 is a settled balance, a day is the ceiling.
   SLEEP_DEBT: { min: 0, max: 1440 },
+  SCREEN_TIME: { min: 0, max: 1440 },
+  // 21:00 to midnight.
+  SCREEN_TIME_EVENING: { min: 0, max: 180 },
+  PHONE_UNLOCKS: { min: 0, max: 5000 },
   // Day energy expenditure in kJ — 50 000 kJ (~12 000 kcal) is a generous
   // ceiling over any plausible ultra-endurance day.
   ENERGY_EXPENDITURE_KJ: { min: 0, max: 50000 },
@@ -279,6 +285,18 @@ export const VALUE_RANGES: Record<string, { min: number; max: number }> = {
   // (mm for cm, cm for m) would produce.
   CYCLING_DISTANCE: { min: 0, max: 1_000_000 },
   ROWING_DISTANCE: { min: 0, max: 300_000 },
+  // Wheelchair activity, per day. Everyday use is a few thousand pushes and
+  // a few kilometres; the ceilings sit above a wheelchair marathon (about
+  // 42 km and some 30,000 pushes) with room for a long ultra day.
+  WHEELCHAIR_PUSHES: { min: 0, max: 100_000 },
+  WHEELCHAIR_DISTANCE: { min: 0, max: 300_000 },
+  // The body-water split, kg: each part a share of TOTAL_BODY_WATER's band.
+  EXTRACELLULAR_WATER: { min: 1, max: 60 },
+  INTRACELLULAR_WATER: { min: 1, max: 70 },
+  // Withings' Nerve Response Score, 0 to 100.
+  NERVE_RESPONSE_SCORE: { min: 0, max: 100 },
+  MODERATE_ACTIVITY_MINUTES: { min: 0, max: 1440 },
+  VIGOROUS_ACTIVITY_MINUTES: { min: 0, max: 1440 },
   ROWING_SPEED: { min: 0, max: 10 },
   RUNNING_SPEED: { min: 0, max: 15 },
   RUNNING_POWER: { min: 0, max: 2000 },
@@ -311,6 +329,65 @@ export const VALUE_RANGES: Record<string, { min: number; max: number }> = {
   WAIST_TO_HEIGHT: { min: 0.2, max: 1.5 },
 };
 
+/**
+ * The band a value of `type` must sit in, with the unit it is counted in, or
+ * null for a type without a band. The unit is the symbol a reader knows
+ * (`kg`, `%`, `°C`, `min`), or null for a count or a score, which has none.
+ * Every refusal of an out-of-range value names this, through
+ * {@link outOfRangeMessage} on the server and `expectedRangeText` on the
+ * client, so a value in the wrong unit (percent for kilograms, pounds for
+ * kilograms) reads as that at once instead of as "outside the range".
+ */
+export interface ExpectedRange {
+  min: number;
+  max: number;
+  unit: string | null;
+}
+
+/** Canonical unit words that have a shorter symbol. */
+const UNIT_SYMBOLS: Record<string, string> = {
+  minutes: "min",
+  hours: "h",
+  celsius: "°C",
+};
+
+/** Canonical unit words that name what is counted, not a unit. */
+const COUNTED = new Set([
+  "score",
+  "event",
+  "count",
+  "steps",
+  "years",
+  "valence",
+  "state",
+  "ratio",
+  "rating",
+  "load",
+  "level",
+  "flow",
+  "flights",
+  "unknown",
+]);
+
+export function expectedRange(type: string): ExpectedRange | null {
+  const range = ownValue(VALUE_RANGES, type);
+  if (!range) return null;
+  const unit = getUnitForType(type);
+  return {
+    min: range.min,
+    max: range.max,
+    unit: COUNTED.has(unit) ? null : (ownValue(UNIT_SYMBOLS, unit) ?? unit),
+  };
+}
+
+/** The one sentence a refused out-of-range value of `type` gets. */
+export function outOfRangeMessage(type: string): string {
+  const range = expectedRange(type);
+  if (!range) return "Value is outside the plausible range";
+  const unit = range.unit ? ` ${range.unit}` : "";
+  return `Value must be between ${range.min} and ${range.max}${unit} for ${type}`;
+}
+
 export function validateMeasurementRange(
   type: string,
   value: number,
@@ -320,7 +397,7 @@ export function validateMeasurementRange(
   if (!Number.isFinite(value)) return "Value must be a finite number";
   const range = ownValue(VALUE_RANGES, type);
   if (range && (value < range.min || value > range.max)) {
-    return `Value must be between ${range.min} and ${range.max}`;
+    return outOfRangeMessage(type);
   }
   return null;
 }

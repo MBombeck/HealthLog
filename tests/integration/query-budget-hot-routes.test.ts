@@ -103,7 +103,9 @@ const BUDGET = {
   // request (`coverage-inflight.ts`); the score narrative probed again after
   // the snapshot's own probe had settled.
   // 88 → 86: one read of the source order per GET request (see the summary).
-  dashboardSnapshot: 86,
+  // 86 → 87: the account's HRV measure (`readPrimaryHrvMeasure`), one
+  // statement per read, so no client picks between RMSSD and SDNN.
+  dashboardSnapshot: 87,
   // The digest composes the snapshot (its own cell, rebuilt here) and adds
   // its rail's reads; 143 before the slice change above.
   // 133 → 134, targets 21 → 22 (1.49.0): the 90-day window aggregate folds
@@ -133,7 +135,8 @@ const BUDGET = {
   // 131 → 133: the start page's asks read the asks set aside today (one
   // indexed prefix read of the dismiss ledger) and whether a dose snooze
   // runs (a bare count; the full snooze read only when one does).
-  dailyDigest: 133,
+  // 133 → 134: the snapshot's HRV measure (`readPrimaryHrvMeasure`).
+  dailyDigest: 134,
   // The morning read (1.50.0): the snapshot (its own cell, rebuilt here, 88
   // of them), the coincident engine, readiness and the sleep score in one day
   // cell, the floor ledger, the quiet-source stamps and the day's first
@@ -153,7 +156,8 @@ const BUDGET = {
   // timing between them no longer moves the count.
   // 122 → 123: last night is read once per user and day (`readLastNight`),
   // shared with the digest, instead of taken from the snapshot's newest row.
-  dailyMorning: 123,
+  // 123 → 124: the snapshot's HRV measure (`readPrimaryHrvMeasure`).
+  dailyMorning: 124,
   // The target cards; their seven-day means come from the slice when a
   // fresh one is cached, here (evicted) from the slice's window aggregate.
   // 22 → 23, health status 59 → 60 (1.49.0): both grade weight and BMI, and
@@ -180,15 +184,22 @@ const BUDGET = {
   dayView: 47,
   // 60 → 59: one coverage probe per GET request (see the digest).
   // 59 → 51: one read of the source order per GET request (see the summary).
-  healthStatus: 51,
+  // 51 → 52: the account's first day of the week, read once per GET request
+  // (`loadUserWeekStart`) for the weekly buckets of every series.
+  healthStatus: 52,
   correlations: 43,
-  batchIngest500: 28,
+  // 28 → 29: the person's sync exclusions, read once per batch before the
+  // write (`withoutExcludedReadings`, #1814).
+  batchIngest500: 29,
   // A history page of 500 daily totals whose values changed (#2174). Each
   // entry took a reconciler transaction of its own, about twelve statements,
   // so the page cost about 6 000 and ran past a reverse proxy's timeout. The
   // set reconciler reads the stored rows once per chunk of 200 and
-  // overwrites them a hundred to a statement.
-  batchOverwrite500: 51,
+  // overwrites them a hundred to a statement. 51 → 60 on this branch: the
+  // sync exclusions are read once for the batch and once per chunk (4), and
+  // a summed type refolds the competing days on either side, which takes
+  // the keyed refold past one chunk (one more transaction of 5 statements).
+  batchOverwrite500: 60,
   // 500 samples at instants stored rows hold under other ids: each entry
   // still moves its row through the reconciler, but in six transactions
   // (the set insert's, then chunks of 200) instead of one each.
@@ -811,6 +822,46 @@ describe("statement budgets on the hot routes (real Postgres)", () => {
       m,
       BUDGET.batchIngest500,
     );
+    expect(exclusionReads(m.statements), "sync exclusions read per batch").toBe(
+      1,
+    );
+  });
+
+  it("POST /api/measurements/batch reads the sync exclusions once, whatever the items and types", async () => {
+    const { POST } = await import("@/app/api/measurements/batch/route");
+    const start = daysAgo(4).getTime() + 30_000;
+    const kinds = [
+      ["HKQuantityTypeIdentifierHeartRate", 60, "count/min"],
+      ["HKQuantityTypeIdentifierBodyMass", 80, "kg"],
+      ["HKQuantityTypeIdentifierOxygenSaturation", 0.97, "%"],
+    ] as const;
+    const entries = Array.from({ length: 150 }, (_, i) => {
+      const [hkIdentifier, value, unit] = kinds[i % kinds.length]!;
+      const at = new Date(start + i * 60_000).toISOString();
+      return {
+        hkIdentifier,
+        value,
+        unit,
+        startDate: at,
+        endDate: at,
+        externalId: `budget-mixed-${i}`,
+      };
+    });
+    const m = await countStatements(async () => {
+      const res = await (POST as unknown as Handler)(
+        new NextRequest("http://localhost/api/measurements/batch", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ entries }),
+        }),
+        { params: Promise.resolve({}) },
+      );
+      return { status: res.status };
+    });
+    expect(m.result.status).toBe(200);
+    // One read for the batch: a lookup per item or per type would make this
+    // 150 or 3.
+    expect(exclusionReads(m.statements)).toBe(1);
   });
 
   it("POST /api/measurements/batch, 500 changed daily totals", async () => {
@@ -881,3 +932,8 @@ describe("statement budgets on the hot routes (real Postgres)", () => {
     ).toBeLessThanOrEqual(BUDGET.batchReidentified500Transactions);
   });
 });
+
+/** The statements that read the person's sync exclusions. */
+function exclusionReads(statements: readonly string[]): number {
+  return statements.filter((s) => /FROM\s+"sync_exclusions"/.test(s)).length;
+}

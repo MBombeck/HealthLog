@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo } from "react";
-import { BookOpen } from "lucide-react";
 
 import { useTranslations } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
@@ -125,27 +124,18 @@ export function PhaseEducationCard({
           className,
         )}
       >
-        {/* Zone 1 — eyebrow + phase name with a hue dot (never colour-only). */}
-        <div className="flex items-center gap-2">
-          <BookOpen
-            className="text-foreground h-4 w-4 shrink-0"
-            aria-hidden="true"
-          />
-          <span className="text-muted-foreground text-xs font-medium">
-            {t("cycle.phaseEducation.title")}
-          </span>
-        </div>
-
+        {/* Zone 1 — the phase name with a hue dot (never colour-only). The
+            section's name stays on `aria-label`; no visible eyebrow above it. */}
         {stillLearning ? (
           <p
             data-slot="cycle-phase-education-learning"
-            className="text-muted-foreground mt-2 text-sm"
+            className="text-muted-foreground text-sm"
           >
             {t("cycle.phaseEducation.stillLearning")}
           </p>
         ) : (
           <>
-            <h3 className="text-foreground mt-2 flex items-center gap-2 text-base font-semibold">
+            <h3 className="text-foreground flex items-center gap-2 text-base font-semibold">
               <span
                 aria-hidden="true"
                 className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"

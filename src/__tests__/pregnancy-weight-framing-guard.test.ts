@@ -24,7 +24,7 @@ import { readSourceFolder } from "@/__tests__/helpers/source-files";
 const CLASSIFIER =
   /\b(classifyBMI|classifyBmi|bmiCategory|getWeightRange|resolveWeightTargetOverride|getBmiClassificationKey|evaluateWeightTrigger)\(/;
 const HELPER =
-  /\b(pregnancyContextActive|pregnancyContextFor|pregnancyDayTest|weightFramingPaused|weightTargetFor)\(/;
+  /\b(pregnancyContextActive|pregnancyContextFor|pregnancyDayTest|weightFramingPaused|weightTargetFor|whoWeightBandsFor|whoWeightBandsDayTest)\(/;
 
 const NEED_NOT_ASK: Readonly<Record<string, string>> = {
   "lib/analytics/classifications.ts":
@@ -38,6 +38,8 @@ const NEED_NOT_ASK: Readonly<Record<string, string>> = {
     "takes `pregnancy` as a required input; every caller asks the helper",
   "lib/targets/vitals-builder.ts":
     "takes `pregnancy` from build-response.ts, which asks the helper",
+  "lib/gamification/health-green-days.ts":
+    "takes `inPregnancy` as a required input; achievements-result.ts asks the helper",
   "components/dashboard/tiles/tile-context.ts":
     "client fallback until the snapshot lands; the snapshot's weight trend asks the helper",
 };

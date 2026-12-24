@@ -31,6 +31,9 @@ vi.mock("@/lib/auth/audit", () => ({
 }));
 
 vi.mock("@/lib/logging/context", () => ({ annotate: vi.fn() }));
+vi.mock("@/lib/auth/sso-second-factor", () => ({
+  resetSsoFactorChoice: vi.fn(async () => {}),
+}));
 
 vi.mock("@/lib/auth/existing-factor-proof", () => ({
   checkCookieEnrollmentProof: vi.fn(),

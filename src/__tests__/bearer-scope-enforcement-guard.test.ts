@@ -346,6 +346,10 @@ describe("T3 — the mint sites are frozen", () => {
     // two routes that accept it.
     "app/api/health-connect/pair/route.ts": "[HEALTH_CONNECT_WRITE_SCOPE]",
     "app/api/tokens/workouts/route.ts": "[WORKOUTS_WRITE_SCOPE]",
+    // Home switch from an automation (#1759). A literal, one scope, one
+    // route that accepts it.
+    "app/api/tokens/environment-home/route.ts":
+      "[ENVIRONMENT_HOME_ACTIVATE_SCOPE]",
     // MCP, audience-bound to `/mcp`. `health:write` requires explicit consent.
     "app/api/mcp/tokens/route.ts": "SCOPE_HEALTH_READ / SCOPE_HEALTH_WRITE",
     "app/api/mcp/oauth/token/route.ts":
@@ -374,6 +378,7 @@ describe("T3 — the mint sites are frozen", () => {
       "app/api/tokens/measurements/route.ts",
       "app/api/tokens/documents/route.ts",
       "app/api/tokens/workouts/route.ts",
+      "app/api/tokens/environment-home/route.ts",
       "app/api/health-connect/pair/route.ts",
       "app/api/mcp/tokens/route.ts",
       "app/api/mcp/oauth/token/route.ts",
@@ -425,6 +430,7 @@ describe("T4 — declared scopes are exported constants, never string literals",
     // would have gone on passing while the surface it describes grew.
     const DECLARED_SCOPES = [
       "DOCUMENTS_WRITE_SCOPE",
+      "ENVIRONMENT_HOME_ACTIVATE_SCOPE",
       "FHIR_READ_SCOPE",
       "HEALTH_CONNECT_WRITE_SCOPE",
       "MEASUREMENTS_WRITE_SCOPE",
@@ -575,6 +581,36 @@ describe("T4c — `workouts:write` opens exactly one door", () => {
         (m) => m[1],
       ),
     ).toEqual(["POST"]);
+  });
+});
+
+describe("T4e — `environment:home:activate` opens exactly one door", () => {
+  it("only the home switch declares the scope, and only on its PUT", () => {
+    // The set of files naming the scope IS its reach (#1759): switching the
+    // active home and nothing else. Not the overview, which reads every saved
+    // location, not saving or removing a home, not the legacy home PUT.
+    const declaring = sourceFiles().filter((rel) => {
+      const src = read(rel);
+      return (
+        requireAuthScopes(src).includes("ENVIRONMENT_HOME_ACTIVATE_SCOPE") ||
+        recordAuthScopes(src).includes("ENVIRONMENT_HOME_ACTIVATE_SCOPE")
+      );
+    });
+    expect(declaring).toEqual(["app/api/environment/homes/active/route.ts"]);
+    const route = readSource(
+      "src/app/api/environment/homes/active/route.ts",
+      "ENVIRONMENT_HOME_ACTIVATE_SCOPE",
+    );
+    expect(
+      requireAuthScopes(route).filter(
+        (x) => x === "ENVIRONMENT_HOME_ACTIVATE_SCOPE",
+      ),
+    ).toHaveLength(1);
+    expect(
+      [...route.matchAll(/export const (GET|POST|PUT|PATCH|DELETE)\b/g)].map(
+        (m) => m[1],
+      ),
+    ).toEqual(["PUT"]);
   });
 });
 
