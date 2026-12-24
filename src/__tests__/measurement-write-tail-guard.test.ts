@@ -81,15 +81,15 @@ const WRITE_SITES: Record<string, string> = {
   "lib/mcp/writes.ts": REPORTED_TAIL,
   "lib/sleep/rating.ts": TAIL_VIA("app/api/sleep/rating/route.ts"),
   "lib/measurements/create-from-telegram.ts": REPORTED_TAIL,
-  "lib/whoop/sync-body.ts": TAIL,
-  "lib/whoop/webhook-handler.ts": TAIL,
-  "lib/whoop/sync-sleep.ts": TAIL,
+  "lib/whoop/sync-body.ts": PROVIDER_TAIL,
+  "lib/whoop/webhook-handler.ts": PROVIDER_TAIL,
+  "lib/whoop/sync-sleep.ts": PROVIDER_TAIL,
   // Retiring the rows of Oura sleep periods the person rejected or deleted.
-  "lib/oura/sync.ts": TAIL,
+  "lib/oura/sync.ts": PROVIDER_TAIL,
   // Retiring the rows of nights Garmin no longer reports.
-  "lib/garmin/sync.ts": TAIL,
+  "lib/garmin/sync.ts": PROVIDER_TAIL,
   // Retiring the equivalent-distance rows earlier Oura syncs wrote.
-  "lib/oura/retire-distance.ts": TAIL,
+  "lib/oura/retire-distance.ts": PROVIDER_TAIL,
   // Integration syncs: each collects the (type, day) pairs it touched and
   // runs the provider write step over them.
   "lib/google-health/sync-core.ts": PROVIDER_TAIL,
@@ -98,12 +98,11 @@ const WRITE_SITES: Record<string, string> = {
   "lib/garmin/intraday.ts": PROVIDER_TAIL,
   "lib/nightscout/sync.ts": PROVIDER_TAIL,
   "lib/withings/sync.ts": PROVIDER_TAIL,
-  "lib/oura/sync-heart-rate.ts":
-    "collects the days each heart-rate page touched; refolds them and re-warms the type once per window",
-  "lib/withings/sync-activity.ts":
-    "refolds the touched days (and the day a moved row left) and re-warms the touched types",
-  "lib/withings/sync-ecg.ts":
-    "refolds the touched days and re-warms the touched types at the end of the sync",
+  // Heart rate: once per window, over the days its pages reached.
+  "lib/oura/sync-heart-rate.ts": PROVIDER_TAIL,
+  // Activity: the touched days, and the day a moved row left.
+  "lib/withings/sync-activity.ts": PROVIDER_TAIL,
+  "lib/withings/sync-ecg.ts": PROVIDER_TAIL,
   // The reconcile primitive writes one row inside the caller's transaction;
   // its callers (Polar, Oura, WHOOP, the Apple export import) collect the
   // verdicts' dirty identities and run the tail once per batch.
@@ -249,28 +248,27 @@ describe("measurement write tail", () => {
     expect(missing).toEqual([]);
   });
 
-  it("the syncs that run both legs by hand call both", () => {
-    const handRolled = Object.entries(WRITE_SITES)
-      .filter(([, reason]) => reason.includes("re-warms"))
-      .map(([file]) => file)
-      // The export and file importers leave both legs to their workers,
-      // which run them once over the whole import.
-      .filter(
-        (file) =>
-          file !== "lib/measurements/import-apple-health-export-writer.ts" &&
-          file !== "lib/import/health-connect/sink.ts" &&
-          file !== "lib/import/file-import/write-measurements.ts",
-      );
-    expect(handRolled.length).toBeGreaterThan(0);
-    const missing = handRolled.filter((file) => {
-      const src = readFileSync(join(SRC, file), "utf8");
-      return !(
-        /recomputeBucketsFor(Measurement|Keys)|afterMeasurementMutation/.test(
-          src,
-        ) &&
-        /invalidateStatusInsightsForTypes|afterMeasurementMutation/.test(src)
-      );
-    });
-    expect(missing).toEqual([]);
+  // The step wakes the person's iPhone beside the refold. Four Withings and
+  // Oura syncs ran only the refold, so the app showed their new night, steps
+  // or pulse when it was next opened, not when they arrived.
+  it("no provider sync runs the inner tail past the provider step", () => {
+    const providers = [
+      "garmin",
+      "google-health",
+      "nightscout",
+      "oura",
+      "polar",
+      "whoop",
+      "withings",
+    ];
+    const files = providers.flatMap((dir) =>
+      walkSourceFiles(join(SRC, "lib", dir), { floor: 1 })
+        .filter((rel) => !/__tests__|\.test\./.test(rel))
+        .map((rel) => join("lib", dir, rel)),
+    );
+    const using = (call: RegExp) =>
+      files.filter((file) => call.test(readFileSync(join(SRC, file), "utf8")));
+    expect(using(/afterProviderWrite\s*\(/).length).toBeGreaterThan(8);
+    expect(using(/afterMeasurementMutation\s*\(/)).toEqual([]);
   });
 });

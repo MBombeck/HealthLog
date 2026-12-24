@@ -1,6 +1,6 @@
 /**
  * WHOOP sleep sync. Fetches sleep activity records since the incremental
- * cursor (24 h overlap for the re-score lag), maps each scored record via
+ * cursor (7 days of overlap for the re-score lag), maps each scored record via
  * `mapSleep` (per-stage SLEEP_DURATION rows, SLEEP_NEED, the SLEEP_*
  * percentages, RESPIRATORY_RATE), and upserts as `source = WHOOP`.
  *
@@ -40,8 +40,7 @@ import {
   type WhoopMeasurementUpsert,
 } from "./sync-core";
 import { prisma } from "@/lib/db";
-import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
-import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
+import { afterProviderWrite } from "@/lib/integrations/sync-kit/after-write";
 import { getEvent } from "@/lib/logging/context";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
@@ -87,11 +86,11 @@ async function sweepNapNightScores(
       where: { id: { in: stale.map((r) => r.id) }, deletedAt: null },
       data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
     });
-    await afterMeasurementMutation(userId, stale, {
-      source: "sync",
-      label: "whoop.nap-scores",
+    await afterProviderWrite({
+      userId,
+      provider: "whoop.nap-scores",
+      touched: stale,
     });
-    invalidateUserMeasurements(userId);
   } catch (err) {
     getEvent()?.addWarning(`whoop: nap night-score sweep failed: ${err}`);
   }

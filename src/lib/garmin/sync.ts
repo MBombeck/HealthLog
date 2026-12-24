@@ -45,7 +45,6 @@ import { classifyIntegrationError } from "@/lib/integrations/http-status-classif
 import type { InsertedMeasurementArrivalRow } from "@/lib/arrivals/measurement-emit";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { afterProviderWrite } from "@/lib/integrations/sync-kit/after-write";
-import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
 import type { SyncWriteResult } from "@/lib/outcome/written-outcome";
 import { maybeEnqueueMorningRefresh } from "@/lib/daily/morning-refresh-trigger";
 import { walkPages } from "@/lib/integrations/page-walk";
@@ -232,11 +231,7 @@ export async function retireGarminSleepDays(
       where: { userId, id: { in: rows.map((r) => r.id) }, deletedAt: null },
       data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
     });
-    await afterMeasurementMutation(userId, rows, {
-      source: "sync",
-      label: "garmin",
-    });
-    invalidateUserMeasurements(userId);
+    await afterProviderWrite({ userId, provider: "garmin", touched: rows });
     annotate({ meta: { garmin_sleep_retired_rows: res.count } });
     return res.count;
   } catch (err) {
