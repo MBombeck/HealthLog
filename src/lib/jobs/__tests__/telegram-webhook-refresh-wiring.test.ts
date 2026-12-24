@@ -34,12 +34,13 @@ beforeEach(() => {
 });
 
 describe("the Telegram webhook refresh", () => {
-  it("runs once at worker start", async () => {
+  it("runs once at worker start, and takes the bot over then", async () => {
     const pass = INTEGRATION_SYNC_GROUP.discovery?.find(
       (entry) => entry.name === "telegram-webhook-refresh",
     );
     await pass?.run();
     await vi.waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    expect(refresh).toHaveBeenCalledWith({ takeOver: true });
   });
 
   it.each([
@@ -48,7 +49,7 @@ describe("the Telegram webhook refresh", () => {
   ])("runs with the %s pass and cannot fail it", async (_mode, handle) => {
     refresh.mockRejectedValue(new Error("down"));
     const outcome = await handle([]);
-    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(refresh.mock.calls).toEqual([[]]);
     expect(outcome).toMatchObject({ ok: true });
   });
 });

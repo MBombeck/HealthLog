@@ -100,6 +100,7 @@ vi.mock("@/lib/medications/dose-day-refresh", () => ({
 vi.mock("@/lib/modules/gate", () => ({ isModuleEnabled: vi.fn() }));
 
 import { POST, GET } from "../route";
+import { decrypt } from "@/lib/crypto";
 import { prisma } from "@/lib/db";
 import { invalidateUserMedications } from "@/lib/cache/invalidate";
 import {
@@ -301,6 +302,29 @@ describe("Telegram webhook — secret verification", () => {
       callback_query_id: "cb-1",
       text: expect.stringMatching(/\S/),
     });
+  });
+
+  // The bots of one server share a secret, so an update of another person's
+  // bot passes it. A button that bot sent names an action its text need not.
+  it.each([
+    ["the account's own bot", "123456", 1],
+    ["another bot of this server", "654321", 0],
+  ])("a tap on a button of %s", async (_, sender, recorded) => {
+    vi.mocked(decrypt).mockReturnValue("123456:abc");
+    const message = {
+      message_id: 555,
+      chat: { id: 7777 },
+      from: { id: sender },
+    };
+    const update = callbackUpdate("mood:5", { message });
+
+    const res = await POST(tgRequest(update));
+
+    expect(res.status).toBe(200);
+    expect(logTelegramMood).toHaveBeenCalledTimes(recorded);
+    expect(await res.json()).toMatchObject(
+      recorded ? { status: "ok" } : { method: "answerCallbackQuery" },
+    );
   });
 
   it("returns 200 with a valid header secret (happy path baseline)", async () => {

@@ -167,9 +167,14 @@ with Telegram by itself, under a secret of its own; there is nothing to set.
 choice at the top of the chat and removes the reminder.
 
 The webhook is registered when the Telegram card is saved, at every start and
-every hour, so a changed `APP_URL` or secret takes effect with the restart. A
-bot has one webhook: if a copy of your instance runs with the same bot, switch
-Telegram off on the copy, or the two take the buttons from each other.
+every hour, so a changed `APP_URL` or secret takes effect with the restart.
+
+A bot has one webhook, so give every server its own bot. If a copy of your
+instance runs with the same bot, the server that started or saved the card last
+receives the taps, and a dose you tap is recorded there. The other one sends
+without buttons within the hour and names the reason in Admin > System status.
+Switch Telegram off on the copy: the server you keep has its buttons back within
+the hour, or at once when you save its card.
 
 ### Send only, when Telegram cannot reach your server
 
@@ -179,7 +184,7 @@ a sign-in from your reverse proxy. An instance on a LAN, behind a VPN or on
 plain HTTP still switches Telegram on, as send only: reminders and
 notifications arrive, but without buttons, and replies to the bot are not read.
 The same happens within the hour when Telegram accepts the address but its
-deliveries fail. The card says "Send only: replies need a public address",
+deliveries fail. The card says "Send only: replies do not reach this server",
 Admin > System status counts the accounts in this state and names the reason,
 and the support report lists them.
 

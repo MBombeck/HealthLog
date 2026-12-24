@@ -51,7 +51,10 @@ import {
   PUT as putTelegram,
 } from "@/app/api/settings/telegram/route";
 import { telegramWebhookSecret } from "@/lib/telegram-webhook-secret";
-import { refreshTelegramWebhooks } from "@/lib/telegram-webhook-state";
+import {
+  refreshTelegramWebhooks,
+  sendOnlyTelegramReasons,
+} from "@/lib/telegram-webhook-state";
 import { POST as subscribeWebPush } from "@/app/api/notifications/web-push/route";
 
 import { anonymous, callRoute, type RouteAuth } from "../../kit/call-route";
@@ -67,7 +70,10 @@ const upstream = vi.hoisted(() => ({
   tokenRejected: false,
   // Telegram is not reached at all: the request times out.
   noAnswer: false,
-  // What getWebhookInfo answers: the webhook as Telegram holds it.
+  // getWebhookInfo alone is not answered.
+  noInfo: false,
+  // What getWebhookInfo answers: the webhook as Telegram holds it, with the
+  // address the last setWebhook or deleteWebhook left there.
   info: { url: "", pending_update_count: 0 } as Record<string, unknown>,
 }));
 
@@ -105,9 +111,16 @@ vi.mock("@/lib/safe-fetch", async (importOriginal) => {
           { status: 400, headers: { "content-type": "application/json" } },
         );
       }
-      const result = String(url).endsWith("/getWebhookInfo")
-        ? upstream.info
-        : true;
+      const method = String(url).split("/").at(-1);
+      if (method === "getWebhookInfo" && upstream.noInfo) {
+        throw new Error("timeout");
+      }
+      const result = method === "getWebhookInfo" ? { ...upstream.info } : true;
+      if (method === "setWebhook") {
+        upstream.info.url = JSON.parse(String(init.body)).url;
+      } else if (method === "deleteWebhook") {
+        upstream.info.url = "";
+      }
       return new Response(JSON.stringify({ ok: true, result }), {
         status: 200,
         headers: { "content-type": "application/json" },
@@ -152,6 +165,7 @@ beforeEach(async () => {
   upstream.refuse = "";
   upstream.tokenRejected = false;
   upstream.noAnswer = false;
+  upstream.noInfo = false;
   upstream.info = { url: "", pending_update_count: 0 };
   process.env.APP_URL = "https://health.example";
   delete process.env.NEXT_PUBLIC_APP_URL;
@@ -346,6 +360,8 @@ describe("the toggle-only body", () => {
       true,
     );
 
+    upstream.info.url = WEBHOOK_URL;
+
     const res = await save(
       "telegram",
       { enabled: false },
@@ -364,6 +380,7 @@ describe("the toggle-only body", () => {
     expect(after?.enabled).toBe(false);
     expect(after?.config).toBe(row.config);
     expect(upstream.requests.map((r) => r.url)).toEqual([
+      "https://api.telegram.org/botsaved-token/getWebhookInfo",
       "https://api.telegram.org/botsaved-token/deleteWebhook",
     ]);
   });
@@ -755,6 +772,112 @@ describe("Telegram switched on where Telegram cannot reach the server", () => {
 
     await save("telegram", { enabled: false }, other.session);
     expect(sentTo("deleteWebhook")).toHaveLength(1);
+  });
+
+  /**
+   * A copy of the instance under another address, with the same bot. Telegram
+   * delivers a bot's taps to one address only, so a tap must never end up at
+   * a server the person does not look at without either one saying so.
+   */
+  describe("a bot two servers use", () => {
+    const COPY_URL = "https://copy.example/api/telegram/webhook";
+    const pass = async (server: string, atStart = false) => {
+      process.env.APP_URL = `https://${server}.example`;
+      return refreshTelegramWebhooks({ takeOver: atStart });
+    };
+
+    it("the hourly pass leaves another server's address standing and turns send only", async () => {
+      const { user } = await enableStored();
+      upstream.info.url = COPY_URL;
+      upstream.requests.length = 0;
+
+      expect(await pass("health")).toEqual({
+        checked: 1,
+        restored: 0,
+        marked: 1,
+      });
+
+      expect(sentTo("setWebhook")).toEqual([]);
+      expect(upstream.info.url).toBe(COPY_URL);
+      expect(
+        (await channel(user.id, "TELEGRAM"))?.webhookUnreachableReason,
+      ).toBe("telegram.webhook.otherServer");
+      expect(await sendOnlyTelegramReasons()).toEqual([
+        { reason: "telegram.webhook.otherServer", count: 1 },
+      ]);
+    });
+
+    it("a start and a save take the bot over, and the address then stays", async () => {
+      const { user, session } = await enableStored();
+      expect(await pass("copy", true)).toMatchObject({ marked: 0 });
+      expect(upstream.info.url).toBe(COPY_URL);
+
+      for (const server of ["health", "copy", "health"]) await pass(server);
+      expect(upstream.info.url).toBe(COPY_URL);
+
+      process.env.APP_URL = "https://health.example";
+      await save("telegram", { enabled: true }, session);
+      expect(upstream.info.url).toBe(WEBHOOK_URL);
+      expect(
+        (await channel(user.id, "TELEGRAM"))?.webhookUnreachableAt,
+      ).toBeNull();
+    });
+
+    it("the hourly pass registers again once the other server let the bot go", async () => {
+      const { user } = await enableStored();
+      upstream.info.url = COPY_URL;
+      await pass("health");
+      upstream.info.url = "";
+
+      expect(await pass("health")).toMatchObject({ restored: 1 });
+      expect(upstream.info.url).toBe(WEBHOOK_URL);
+      expect(
+        (await channel(user.id, "TELEGRAM"))?.webhookUnreachableAt,
+      ).toBeNull();
+    });
+
+    it.each([
+      ["another server's address", () => (upstream.info.url = COPY_URL)],
+      ["an address Telegram does not name", () => (upstream.noInfo = true)],
+    ])("switching off leaves %s alone", async (_, arrange) => {
+      const { session } = await enableStored();
+      arrange();
+
+      await save("telegram", { enabled: false }, session);
+
+      expect(sentTo("deleteWebhook")).toEqual([]);
+    });
+  });
+
+  it("registers nothing while Telegram does not say what is waiting", async () => {
+    const { user } = await enableStored();
+    upstream.requests.length = 0;
+    // Taps refused under the old secret wait there; registering now would
+    // deliver them and record their doses hours late.
+    upstream.info = {
+      url: WEBHOOK_URL,
+      pending_update_count: 3,
+      last_error_date: Math.floor(Date.now() / 1000) - 60,
+      last_error_message: "Wrong response from the webhook: 401 Unauthorized",
+    };
+    upstream.noInfo = true;
+    const failuresSince = new Date(Date.now() + 60_000);
+
+    expect(await refreshTelegramWebhooks({ failuresSince })).toEqual({
+      checked: 1,
+      restored: 0,
+      marked: 0,
+    });
+    expect(sentTo("setWebhook")).toEqual([]);
+    expect(
+      (await channel(user.id, "TELEGRAM"))?.webhookUnreachableAt,
+    ).toBeNull();
+
+    upstream.noInfo = false;
+    await refreshTelegramWebhooks({ failuresSince });
+    expect(sentTo("setWebhook")).toEqual([
+      expect.objectContaining({ drop_pending_updates: true }),
+    ]);
   });
 
   it("a save Telegram does not answer keeps a running channel's state", async () => {

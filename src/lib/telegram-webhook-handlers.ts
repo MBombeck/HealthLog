@@ -76,6 +76,8 @@ export interface TelegramUpdate {
     message?: {
       message_id?: number;
       chat?: { id: number | string };
+      /** The bot that sent the message; absent once Telegram dropped it. */
+      from?: { id?: number | string };
     };
   };
 }
@@ -90,6 +92,20 @@ function escapeHtml(input: string): string {
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
+}
+
+/**
+ * Whether the tapped message came from this bot, whose id opens its token.
+ * Every bot of the server delivers under one secret, so a person with a bot of
+ * their own could send somebody a button whose hidden action records in that
+ * person's account. A message Telegram no longer holds names no sender.
+ */
+function sentByBot(
+  message: NonNullable<TelegramUpdate["callback_query"]>["message"],
+  botToken: string,
+): boolean {
+  const sender = message?.from?.id;
+  return sender === undefined || String(sender) === botToken.split(":")[0];
 }
 
 /**
@@ -186,6 +202,10 @@ export async function handleCallback(update: TelegramUpdate) {
   const user = await findTelegramUser(chatId);
   if (!user?.telegramBotToken) return unlinkedChatReply(callback);
   const botToken = decrypt(user.telegramBotToken);
+  // The other bot's tap can only be answered in the response, not with this one.
+  if (!sentByBot(callback.message, botToken)) {
+    return unlinkedChatReply(callback);
+  }
   const locale = resolveBotLocale(user.locale);
   const { t } = getServerTranslator(locale);
 

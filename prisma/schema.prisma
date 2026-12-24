@@ -6198,7 +6198,7 @@ model NotificationChannel {
   // replies). NULL = the webhook works. Set and cleared by `src/lib/telegram-webhook-state.ts`.
   webhookUnreachableAt     DateTime? @map("webhook_unreachable_at")
   // Why: the `apiErrors` code of the address this server checked, of
-  // Telegram's refusal, or of failing deliveries. Read by the admin status and support report.
+  // Telegram's refusal, of failing deliveries, or of another server holding the bot. Read by the admin status and support report.
   webhookUnreachableReason String?   @map("webhook_unreachable_reason")
 
   user        User                     @relation(fields: [userId], references: [id], onDelete: Cascade)

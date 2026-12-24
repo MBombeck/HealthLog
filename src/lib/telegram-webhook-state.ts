@@ -12,6 +12,12 @@
  * `refreshTelegramWebhooks` keeps that true for every switched-on channel, at
  * worker start and every hour: it registers the webhook again with today's
  * address and secret, and asks Telegram whether deliveries get through.
+ *
+ * A bot has one webhook. When a second server runs with the same bot (a copy
+ * of this one, a test instance), only a start and a save of the card take it:
+ * taking it every hour would move the taps back and forth, and a dose taken on
+ * the phone would land at whichever server held the bot that hour. The server
+ * that lost it sends without buttons and says so.
  */
 import { decrypt } from "@/lib/crypto";
 import { prisma } from "@/lib/db";
@@ -45,6 +51,7 @@ export type TelegramSendOnlyReason =
   | "telegram.webhook.localhost"
   | "telegram.webhook.portNotAllowed"
   | "telegram.webhook.deliveryFailed"
+  | "telegram.webhook.otherServer"
   | Exclude<TelegramWebhookRefusal, "telegram.webhook.invalidToken">;
 
 /**
@@ -186,8 +193,9 @@ function botTokenOf(config: string): string | null {
 
 /**
  * Remove the bot's webhook after a channel was switched off, unless another
- * switched-on account uses the same bot: a bot has one webhook, and one bot
- * may serve a whole household.
+ * switched-on account uses the same bot (one bot may serve a whole household)
+ * or the webhook is not this server's: switching Telegram off on a copy must
+ * not silence the buttons of the server that keeps the bot.
  */
 export async function releaseTelegramWebhook(botToken: string): Promise<void> {
   const rows = await prisma.notificationChannel.findMany({
@@ -195,6 +203,9 @@ export async function releaseTelegramWebhook(botToken: string): Promise<void> {
     select: { config: true },
   });
   if (rows.some((row) => botTokenOf(row.config) === botToken)) return;
+  const target = telegramWebhookTarget();
+  const info = await getTelegramWebhookInfo(botToken);
+  if (!("url" in target) || info?.url !== target.url) return;
   await deleteTelegramWebhook(botToken);
 }
 
@@ -218,18 +229,24 @@ function failuresCountFrom(): Date {
  * Taps this server refused with 401 are dropped with the registration that
  * caused it. They wait at Telegram for up to a day, and recording a dose at
  * the hour of the repair, for a button that seemed dead when it was tapped,
- * would be wrong. Taps that wait for any other reason are kept.
+ * would be wrong. Taps that wait for any other reason are kept. So nothing is
+ * registered before Telegram said what is waiting; the next pass asks again.
  */
 async function refreshWebhook(
   botToken: string,
   url: string,
   deliveryFailedAt: Date | null,
   failuresSince: Date,
+  takeOver: boolean,
 ): Promise<TelegramWebhookOutcome> {
   const info = await getTelegramWebhookInfo(botToken);
-  const waiting = (info?.pending_update_count ?? 0) > 0;
+  if (!info) return { state: "no_answer" };
+  if (!takeOver && info.url && info.url !== url) {
+    return { state: "unreachable", reason: "telegram.webhook.otherServer" };
+  }
+  const waiting = info.pending_update_count > 0;
   const failedAt =
-    info?.url === url ? new Date((info.last_error_date ?? 0) * 1000) : null;
+    info.url === url ? new Date((info.last_error_date ?? 0) * 1000) : null;
   if (
     failedAt &&
     failedAt >= failuresSince &&
@@ -238,7 +255,7 @@ async function refreshWebhook(
     return { state: "unreachable", reason: "telegram.webhook.deliveryFailed" };
   }
   return registerTelegramWebhook(botToken, {
-    dropPending: waiting && /\b401\b/.test(info?.last_error_message ?? ""),
+    dropPending: waiting && /\b401\b/.test(info.last_error_message ?? ""),
   });
 }
 
@@ -246,11 +263,13 @@ async function refreshWebhook(
  * Refresh the webhook of every switched-on channel, once per bot, and write
  * what came of it: the mark is set where the way back is gone and cleared
  * where it works. A refused token leaves the row to the sender, which reports
- * it on the next send; no answer from Telegram leaves it as it is.
+ * it on the next send; no answer from Telegram leaves it as it is. `takeOver`
+ * also claims a bot whose webhook stands at another address, as a start does.
  */
 export async function refreshTelegramWebhooks({
   failuresSince = failuresCountFrom(),
-}: { failuresSince?: Date } = {}): Promise<{
+  takeOver = false,
+}: { failuresSince?: Date; takeOver?: boolean } = {}): Promise<{
   checked: number;
   restored: number;
   marked: number;
@@ -293,6 +312,7 @@ export async function refreshTelegramWebhooks({
       target.url,
       bot.failedAt,
       failuresSince,
+      takeOver,
     );
     // Both writes are bound to the row still being switched on: a channel
     // switched off during the pass keeps the state its switch wrote.
