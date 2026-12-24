@@ -45,9 +45,12 @@ describe("migration 0726", () => {
         idempotencyKey?: string;
         externalId?: null;
         skipped?: boolean;
+        /** Hours the row was created after the dose; before it when absent. */
+        createdAfter?: number;
       },
     ) => {
       const at = new Date(Date.UTC(2026, 5, 1, ++hour));
+      const { createdAfter = -1, ...columns } = data;
       return prisma.medicationIntakeEvent.create({
         data: {
           id: name,
@@ -56,7 +59,8 @@ describe("migration 0726", () => {
           scheduledFor: at,
           takenAt: data.skipped ? null : at,
           externalId: `hk-${name}`,
-          ...data,
+          createdAt: new Date(at.getTime() + createdAfter * 3_600_000),
+          ...columns,
         },
       });
     };
@@ -70,6 +74,20 @@ describe("migration 0726", () => {
       syncVersion: 0,
     });
     // A take was there before, or may have been.
+    // Moved to another slot in HealthLog: a new row under the source of the
+    // old one, already taken, which Health then joined.
+    await row("movedReminder", {
+      source: "REMINDER",
+      ...HEALTH,
+      syncVersion: 1,
+      createdAfter: 2,
+    });
+    await row("movedHealthSkip", {
+      source: "APPLE_HEALTH",
+      ...HEALTH,
+      syncVersion: 1,
+      createdAfter: 2,
+    });
     await row("webFirst", { source: "WEB", ...HEALTH, syncVersion: 1 });
     await row("tickedOnSlot", {
       source: "REMINDER",
@@ -109,6 +127,8 @@ describe("migration 0726", () => {
       created: "APPLE_HEALTH",
       onSlot: "APPLE_HEALTH",
       unstamped: "APPLE_HEALTH",
+      movedReminder: null,
+      movedHealthSkip: null,
       webFirst: null,
       tickedOnSlot: null,
       telegramFirst: null,

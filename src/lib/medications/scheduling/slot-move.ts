@@ -13,10 +13,18 @@
  * Both now run inside one transaction holding the slot locks, write only a
  * live row (`deletedAt: null`), and a move onto a taken slot rolls back whole.
  */
-import type { Prisma } from "@/generated/prisma/client";
+import type {
+  IntakeTakenVia,
+  MedicationIntakeEvent,
+  Prisma,
+} from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { isP2002 } from "@/lib/prisma-errors";
-import { lockSlot, slotLockKey } from "@/lib/medications/scheduling/slot-lock";
+import {
+  lockSlot,
+  slotLockKey,
+  withSlotLock,
+} from "@/lib/medications/scheduling/slot-lock";
 import type { ApplyCanonicalSlotWriteResult } from "@/lib/medications/scheduling/slot-upsert";
 
 type Tx = Prisma.TransactionClient;
@@ -83,6 +91,31 @@ export async function updateLiveRow<T>(
     return tx.medicationIntakeEvent.findUniqueOrThrow({
       where: { id: ref.id },
     });
+  });
+}
+
+/**
+ * A take recorded in HealthLog repeats one only Apple Health had recorded:
+ * the dose is the person's own record from now on (`dose-rule.ts`, `claim`),
+ * so deleting it in Apple Health leaves it. Its time stays. Every writer that
+ * answers `alreadyTaken` answers with the row this returns; any other take
+ * comes back untouched.
+ */
+export async function claimTake(
+  client: Pick<Tx, "medicationIntakeEvent">,
+  row: MedicationIntakeEvent,
+  takenVia: IntakeTakenVia,
+): Promise<MedicationIntakeEvent> {
+  if (row.takenVia !== "APPLE_HEALTH") return row;
+  const key = slotLockKey({ ...row, slot: row.scheduledFor });
+  return withSlotLock(client, key, async (tx) => {
+    const { count } = await tx.medicationIntakeEvent.updateMany({
+      where: { id: row.id, deletedAt: null, takenVia: "APPLE_HEALTH" },
+      data: { takenVia, syncVersion: { increment: 1 } },
+    });
+    return count === 0
+      ? row
+      : { ...row, takenVia, syncVersion: row.syncVersion + 1 };
   });
 }
 

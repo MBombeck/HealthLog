@@ -32,6 +32,7 @@ import {
 import { consumeForIntake } from "@/lib/medications/inventory/consumption";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
 import { recordedEventOf } from "@/lib/notifications/medication-intake-recorded";
+import { claimTake } from "@/lib/medications/scheduling/slot-move";
 import { resolveNewTake } from "@/lib/medications/scheduling/nearest-open-slot";
 import { isP2002 } from "@/lib/prisma-errors";
 import type { MedicationIntakeEvent } from "@/generated/prisma/client";
@@ -191,8 +192,9 @@ function foldMedicationName(name: string): string {
   return name.trim().replace(/\s+/g, " ").toLocaleLowerCase("en");
 }
 
-/** A dose reported twice: nothing written, the recorded row (see OpenAPI). */
-function alreadyTakenAnswer(row: MedicationIntakeEvent) {
+/** A dose reported twice: no new dose, the recorded row (see OpenAPI). */
+async function alreadyTakenAnswer(recorded: MedicationIntakeEvent) {
+  const row = await claimTake(prisma, recorded, "INTEGRATION");
   annotate({
     action: { name: "ingest.medication.already_taken" },
     meta: { medication_id: row.medicationId, event_id: row.id },

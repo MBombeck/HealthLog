@@ -1870,7 +1870,7 @@ export const repeatedIntakeEventResource = medicationIntakeEventResource
     alreadyTaken: z
       .boolean()
       .describe(
-        "True when this POST reported a dose already recorded, or skipped one: the slot it binds to already holds a take. Nothing was written and no stock was consumed; the body is the recorded row, so `takenAt` and `takenVia` say when and how. False on a fresh dose (201) and on an idempotency replay (200).",
+        "True when this POST reported a dose already recorded, or skipped one: the slot it binds to already holds a take. No dose was added and no stock was consumed; the body is the recorded row, so `takenAt` and `takenVia` say when and how. Since v1.51 a take that repeats one only Apple Health had recorded makes the dose HealthLog's own: its time stays, `takenVia` becomes this writer's, and deleting it in Apple Health leaves it. False on a fresh dose (201) and on an idempotency replay (200).",
       ),
   })
   .meta({ id: "RepeatedMedicationIntakeEvent" });

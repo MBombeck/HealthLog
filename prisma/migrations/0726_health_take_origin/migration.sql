@@ -8,14 +8,16 @@
 --
 -- Older rows cannot all say that. A Health record used to overwrite the time
 -- and the origin of a take recorded in HealthLog, so `APPLE_HEALTH` may hide
--- a dose the person had ticked off. It is certain only on a row written at
--- most once after it was created (`sync_version`), when that leaves no room
--- for an earlier take:
+-- a dose the person had ticked off. `sync_version` counts the writes since a
+-- row was created, so the stamp is certain where that leaves no room for an
+-- earlier take:
 --
---   - Health created the row (`source`); or
---   - the server projected it (`REMINDER`), and it carries no idempotency
---     key: the one write since brought the Health id. A Telegram take, the
---     only take that creates a `REMINDER` row by itself, always has a key.
+--   - Health created the row (`source`) and nothing was written since; or
+--   - the server projected it (`REMINDER`), open, before the dose was taken,
+--     and the one write since brought the Health id. A row created with a
+--     take already on it is excluded: a Telegram take carries an idempotency
+--     key, and a dose moved to another slot in HealthLog, which gets a new row
+--     under the source of its old one, is created after it was taken.
 --
 -- Every other older row loses the stamp, reads as "origin not on record", and
 -- a deletion in Apple Health leaves the dose. A take Health created before
@@ -43,10 +45,13 @@ BEGIN
     WHERE "taken_via" = 'APPLE_HEALTH'
       AND "external_id" IS NOT NULL
       AND NOT (
-          "sync_version" <= 1
-          AND (
-              "source" = 'APPLE_HEALTH'
-              OR ("source" = 'REMINDER' AND "idempotency_key" IS NULL)
+          ("source" = 'APPLE_HEALTH' AND "sync_version" = 0)
+          OR (
+              "source" = 'REMINDER'
+              AND "sync_version" <= 1
+              AND "idempotency_key" IS NULL
+              AND "taken_at" IS NOT NULL
+              AND "created_at" <= "taken_at"
           )
       );
 

@@ -10,7 +10,10 @@
  */
 import type { Prisma } from "@/generated/prisma/client";
 import type { MedicationImportEntry } from "@/lib/jobs/medication-intake-import";
-import { holdsAnswer } from "@/lib/medications/scheduling/holds-take";
+import {
+  holdsAnswer,
+  holdsTake,
+} from "@/lib/medications/scheduling/holds-take";
 import { applyCanonicalSlotWrite } from "@/lib/medications/scheduling/slot-upsert";
 
 interface LandedDose {
@@ -65,26 +68,24 @@ export async function answerHeldSlots(
   });
   // Imported before, live or since deleted by the person: stays as it is.
   const known = new Set(rows.map((row) => row.idempotencyKey));
-  const answered = new Set(
-    rows
-      .filter((row) => row.deletedAt === null && holdsAnswer(row))
-      .map(slotOf),
-  );
+  const live = rows.filter((row) => row.deletedAt === null);
+  const taken = new Set(live.filter(holdsTake).map(slotOf));
+  const answered = new Set(live.filter(holdsAnswer).map(slotOf));
 
   for (const dose of doses) {
     if (known.has(dose.idempotencyKey)) continue;
-    const taken = dose.takenAt !== null;
-    // A skip only answers a slot without an answer.
-    if (!taken && answered.has(slotOf(dose))) continue;
+    const isTake = dose.takenAt !== null;
+    // A take answers a slot without a take, a skip one without an answer.
+    if ((isTake ? taken : answered).has(slotOf(dose))) continue;
     const applied = await applyCanonicalSlotWrite({
       client: tx,
       userId,
       medicationId: dose.medicationId,
       canonicalSlot: dose.scheduledFor,
       takenAt: dose.takenAt,
-      skipped: !taken,
-      isExplicitTaken: taken,
-      isExplicitSkip: !taken,
+      skipped: !isTake,
+      isExplicitTaken: isTake,
+      isExplicitSkip: !isTake,
       idempotencyKey: dose.idempotencyKey,
       createSource: "IMPORT",
       doseTaken: dose.doseTaken ?? null,
@@ -95,7 +96,12 @@ export async function answerHeldSlots(
       id: applied.row.id,
       idempotencyKey: dose.idempotencyKey,
       medicationId: dose.medicationId,
-      takenAt: applied.consumedTransition ? dose.takenAt : null,
+      // A row that kept a stock stamp has drawn already, and the batch claim
+      // (`consumeImportedIntakesBatch`) refuses a stamped row.
+      takenAt:
+        applied.consumedTransition && applied.row.inventoryConsumption === null
+          ? dose.takenAt
+          : null,
     });
   }
   return landed;

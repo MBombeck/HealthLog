@@ -27,6 +27,7 @@ import type { WorkerScheduleRow } from "@/lib/medications/scheduling/worker-help
 import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
 import * as autoTake from "./auto-take-correction";
 import { decideDose } from "./dose-rule";
+import { claimTake } from "./slot-move";
 
 type PrismaLike = autoTake.SlotWriteClient;
 
@@ -378,7 +379,14 @@ async function applyToExisting(
   // A take onto a slot that already holds a take writes nothing and answers
   // `alreadyTaken` (the same key again: a replay). Checked before the
   // delegate branch, so a guardian's take on a taken slot answers
-  // `alreadyTaken` too.
+  // `alreadyTaken` too. Over a take only Apple Health recorded, the row also
+  // becomes the person's own.
+  if (decision === "claim") {
+    const row = takenVia
+      ? await claimTake(client, existing, takenVia)
+      : existing;
+    return { ...NO_OP, row, alreadyTaken: true };
+  }
   if (isExplicitTaken && decision === "alreadyTaken") {
     const replay =
       idempotencyKey !== null && idempotencyKey === existing.idempotencyKey;

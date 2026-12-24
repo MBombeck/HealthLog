@@ -97,7 +97,7 @@ const TABLE: Row[] = [
     "taken in Apple Health",
     "apply",
     "apply",
-    "alreadyTaken",
+    "claim",
     "alreadyTaken",
     "keep",
     false,

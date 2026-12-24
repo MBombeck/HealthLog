@@ -7187,12 +7187,12 @@ paths:
         and takes its stock again. The re-post of an Apple Health dose the person deleted in HealthLog is refused per
         entry, `skipped` with `reason: \"deleted_in_healthlog\"`, writes nothing and takes no stock, whatever row the
         dose had landed on. A fresh install that reads the whole Apple Health history therefore needs no list of deleted
-        ids to skip. Since v1.51 only a dose Apple Health recorded is deleted: one the person recorded in HealthLog, or
-        whose origin is not on record, keeps its row, time and stock, loses the externalId and is not counted in
-        `deletedCount`. The tombstone is kept for 75 days, the retention every Apple Health delete shares. Only the
-        caller's own rows with `source = APPLE_HEALTH` are matched; an id naming anything else is a no-op, never an
-        error. Idempotent. Cookie session or a wildcard Bearer token (the native login); a narrow-scope token is refused
-        403. Metered by the shared per-account write bucket."
+        ids to skip. Since v1.51 only a dose Apple Health recorded is deleted: one the person recorded in HealthLog,
+        before or after Apple Health did, or whose origin is not on record, keeps its row, time and stock, loses the
+        externalId and is not counted in `deletedCount`. The tombstone is kept for 75 days, the retention every Apple
+        Health delete shares. Only the caller's own rows with `source = APPLE_HEALTH` are matched; an id naming anything
+        else is a no-op, never an error. Idempotent. Cookie session or a wildcard Bearer token (the native login); a
+        narrow-scope token is refused 403. Metered by the shared per-account write bucket."
       requestBody:
         required: true
         content:
@@ -73384,11 +73384,13 @@ components:
             and since v1.51 only adds its `externalId`; the recorded `takenAt` and `takenVia` stay. A dose the phone
             reported deleted through `DELETE /api/medications/intake/by-external-ids` is the other case: posted again,
             it is back in Apple Health and lands as a new dose (`inserted`). `alreadyTaken` — the slot already holds a
-            take recorded by another writer or another key, and this entry was a take or a skip: nothing was written, no
+            take recorded by another writer or another key, and this entry was a take or a skip: no dose was added, no
             stock consumed or refunded; `intake` is the recorded row, `takenAt` and `takenVia` say when and how it was
-            taken. Advance the cursor and warn before a second dose. `skipped` — not stored; see `reason`. Since v1.49.0
-            that includes the re-post of an Apple Health dose (`externalId`) the person deleted in HealthLog,
-            `deleted_in_healthlog`: it stays deleted, nothing was written and no stock was taken."
+            taken. Since v1.51 a take that repeats one only Apple Health had recorded makes the dose HealthLog's own:
+            its time stays, `takenVia` becomes this writer's, and deleting it in Apple Health leaves it. Advance the
+            cursor and warn before a second dose. `skipped` — not stored; see `reason`. Since v1.49.0 that includes the
+            re-post of an Apple Health dose (`externalId`) the person deleted in HealthLog, `deleted_in_healthlog`: it
+            stays deleted, nothing was written and no stock was taken."
         reason:
           description: "Why a `skipped` entry was not stored. Among others: `deleted_in_healthlog` (since v1.49.0) for the re-post
             of a dose the person deleted in HealthLog, `medication_not_found`, `unstable_external_id`,
@@ -75152,8 +75154,10 @@ components:
         alreadyTaken:
           type: boolean
           description: "True when this POST reported a dose already recorded, or skipped one: the slot it binds to already holds a
-            take. Nothing was written and no stock was consumed; the body is the recorded row, so `takenAt` and
-            `takenVia` say when and how. False on a fresh dose (201) and on an idempotency replay (200)."
+            take. No dose was added and no stock was consumed; the body is the recorded row, so `takenAt` and `takenVia`
+            say when and how. Since v1.51 a take that repeats one only Apple Health had recorded makes the dose
+            HealthLog's own: its time stays, `takenVia` becomes this writer's, and deleting it in Apple Health leaves
+            it. False on a fresh dose (201) and on an idempotency replay (200)."
         slotInstant:
           anyOf:
             - type: string
@@ -117660,8 +117664,10 @@ components:
         alreadyTaken:
           type: boolean
           description: "True when this POST reported a dose already recorded, or skipped one: the slot it binds to already holds a
-            take. Nothing was written and no stock was consumed; the body is the recorded row, so `takenAt` and
-            `takenVia` say when and how. False on a fresh dose (201) and on an idempotency replay (200)."
+            take. No dose was added and no stock was consumed; the body is the recorded row, so `takenAt` and `takenVia`
+            say when and how. Since v1.51 a take that repeats one only Apple Health had recorded makes the dose
+            HealthLog's own: its time stays, `takenVia` becomes this writer's, and deleting it in Apple Health leaves
+            it. False on a fresh dose (201) and on an idempotency replay (200)."
       required:
         - id
         - userId

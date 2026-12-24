@@ -175,6 +175,29 @@ describe("a history file and the doses already there", () => {
     expect(await unitsLeft()).toBe(26);
   });
 
+  it("does not claim a dose only Apple Health recorded", async () => {
+    await row(9, {
+      takenAt: at(9, 8, 5),
+      takenVia: "APPLE_HEALTH",
+      externalId: "hk-9",
+    });
+    expect(await importFile([{ day: 9, takenAt: at(9, 8, 10) }])).toMatchObject(
+      { imported: 0, skipped: 1 },
+    );
+    expect(await liveRow(9)).toMatchObject({
+      takenAt: at(9, 8, 5),
+      takenVia: "APPLE_HEALTH",
+    });
+  });
+
+  it("lands on a missed dose that still carries an old stock stamp", async () => {
+    await row(9, { autoMissed: true, inventoryConsumption: [] });
+    expect(await importFile([{ day: 9, takenAt: at(9, 8, 10) }])).toMatchObject(
+      { imported: 1, skipped: 0 },
+    );
+    expect((await liveRow(9)).takenAt).toEqual(at(9, 8, 10));
+  });
+
   it("leaves a dose the person deleted deleted", async () => {
     await importFile([{ day: 9, takenAt: at(9, 8, 10) }]);
     await prisma().medicationIntakeEvent.updateMany({

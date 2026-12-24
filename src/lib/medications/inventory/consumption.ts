@@ -390,8 +390,8 @@ export interface ImportedIntakeConsumption {
 /**
  * Consume inventory for one bounded import chunk.
  *
- * The caller passes only rows returned by `createManyAndReturn`, so every event
- * is fresh and invisible outside the caller's transaction. One medication
+ * The caller passes only takes it wrote in its own transaction and that carry
+ * no stamp yet (`answerHeldSlots`), so every event is unclaimed. One medication
  * advisory lock serializes chunks for the same medication, one inventory read
  * feeds the entire chunk, and each touched item is written once. Event stamps
  * keep a retry observable exactly once.

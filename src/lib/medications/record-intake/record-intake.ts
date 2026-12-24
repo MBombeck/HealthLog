@@ -27,6 +27,7 @@ import { recordedEventOf } from "@/lib/notifications/medication-intake-recorded"
 import { notifyDelegatedIntake } from "@/lib/notifications/delegated-intake";
 import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
 import { resolveNewTake } from "@/lib/medications/scheduling/nearest-open-slot";
+import { claimTake } from "@/lib/medications/scheduling/slot-move";
 import type { MedicationIntakeEvent } from "@/generated/prisma/client";
 import {
   resolveIntakeAttribution,
@@ -357,6 +358,7 @@ export async function recordIntake(
     resolvedInjectionSite: site.site,
     resolvedDoseTaken,
   };
+  const via = ctx.intakeSource === "WEB" ? "WEB" : "APP";
   const replayed = await findReplayedIntake(write);
   if (replayed?.kind === "existing") return replayed;
   if (replayed?.kind === "alreadyTaken") {
@@ -364,7 +366,7 @@ export async function recordIntake(
       action: { name: "medication.intake.repeat_tap" },
       meta: { medication_id: id, event_id: replayed.row.id },
     });
-    return replayed;
+    return { ...replayed, row: await claimTake(prisma, replayed.row, via) };
   }
   if (bound.alreadyTaken) {
     annotate({
@@ -373,7 +375,7 @@ export async function recordIntake(
     });
     return {
       kind: "alreadyTaken",
-      row: bound.alreadyTaken,
+      row: await claimTake(prisma, bound.alreadyTaken, via),
       slotInstant: bound.canonicalSlot,
     };
   }

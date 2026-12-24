@@ -12,6 +12,7 @@
  * | ------------------------------ | ------------------------ | ------ |
  * | taken in HealthLog             | taken, Apple Health      | one dose: own time stays, the Health id joins (`attach`) |
  * | taken in HealthLog             | skipped, anywhere        | stays taken (`alreadyTaken`) |
+ * | taken in Apple Health only     | taken, not Apple Health  | stays with its time, and is HealthLog's from now on (`claim`) |
  * | taken, whoever recorded it     | taken or skipped, not Apple Health | stays (`alreadyTaken`) |
  * | taken in Apple Health only     | taken or skipped, Apple Health | the newer Health record (`apply`): an edit in Health is a new record |
  * | open, missed or skipped        | taken                    | taken (`apply`) |
@@ -21,7 +22,8 @@
  * | taken in Apple Health only     | deleted in Apple Health  | deleted |
  *
  * A dose is never lost in doubt: a take whose origin is not on record counts
- * as recorded in HealthLog.
+ * as recorded in HealthLog, and which of two records of one dose arrives first
+ * does not decide whether it survives a deletion in Apple Health.
  */
 import { holdsTake } from "./holds-take";
 
@@ -45,10 +47,12 @@ export interface IncomingDose {
 /**
  * - `apply`: the incoming outcome becomes the row's.
  * - `attach`: the same dose; only its Apple Health id joins the row.
+ * - `claim`: the same dose, recorded here too; only its origin changes.
  * - `alreadyTaken`: a take holds the row; nothing is written.
  * - `keep`: the row says it already, or says more; nothing is written.
  */
-export type DoseDecision = "apply" | "attach" | "alreadyTaken" | "keep";
+export type DoseDecision =
+  "apply" | "attach" | "claim" | "alreadyTaken" | "keep";
 
 /**
  * A take a person recorded in HealthLog, or one whose origin is unknown.
@@ -68,7 +72,10 @@ export function decideDose(
     return held.takenAt !== null || held.skipped ? "keep" : "apply";
   }
   if (!incoming.fromAppleHealth) {
-    return holdsTake(held) ? "alreadyTaken" : "apply";
+    if (!holdsTake(held)) return "apply";
+    return incoming.outcome === "taken" && !takenInHealthLog(held)
+      ? "claim"
+      : "alreadyTaken";
   }
   if (takenInHealthLog(held)) {
     return incoming.outcome === "taken" ? "attach" : "alreadyTaken";

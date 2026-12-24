@@ -127,7 +127,11 @@ async function takeInPlace(
       // The person confirmed it; no longer automatic, and no longer a miss.
       autoRecorded: false,
       autoMissed: false,
-      ...(!wasTaken && { takenVia: input.takenVia }),
+      // A take only Apple Health had recorded is the person's own once they
+      // mark it here (`dose-rule.ts`, `claim`).
+      ...((!wasTaken || existing.takenVia === "APPLE_HEALTH") && {
+        takenVia: input.takenVia,
+      }),
       ...(attributionSource !== undefined && { attributionSource }),
       syncVersion: { increment: 1 },
       ...(resolvedInjectionSite !== null && {
