@@ -89,6 +89,25 @@ The `BACKUP_*` row is the one an operator can narrow: leaving the backup key
 off the web container costs the admin connection test and the key's line in
 the recovery kit, and nothing else.
 
+### When to rotate the data keys
+
+Rotate `ENCRYPTION_KEYS` in any of these cases:
+
+- **At once when a key may have been seen**: a leaked `.env`, a lost backup of
+  it, a host someone else had access to. See
+  [compromise response](#compromise-response).
+- **Every two years otherwise.** NIST SP 800-57 Part 1 gives a key that
+  encrypts stored data an originator usage period of at most two years.
+- **Long before 2^32 encryptions under one key.** Every value gets a random
+  96-bit IV, for which NIST SP 800-38D, section 8.3, sets that limit. A
+  household does not come near it: a hundred thousand encrypted writes a day
+  would take more than a hundred years. The two-year rule is the one that
+  applies.
+
+Nothing rotates on its own and nothing reminds you; put the date in your own
+calendar. The steps are in
+[`ops/encryption-key-rotation.md`](../ops/encryption-key-rotation.md).
+
 ## Compromise response
 
 | Exposed                                               | Do                                                                                                                                                                                                                                                                         |

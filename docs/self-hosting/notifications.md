@@ -60,10 +60,11 @@ open **Admin > Push and channels** (`/admin/services`), and find the
 keys**: the server mints a fresh keypair, stores the private key encrypted
 at rest with your `ENCRYPTION_KEY`, seeds a placeholder subject, and fills
 in the public key. Edit the subject to your real `mailto:` address and
-save. The card shows a "configured" badge once all three fields are set —
-no shell, no copy-paste.
+save. The card shows "Active" once all three are set, here or in the
+environment: no shell, no copy-paste.
 
-> If a keypair already exists, **Generate keys** asks you to confirm before
+> If a keypair already exists, stored or from the environment,
+> **Generate keys** asks you to confirm before
 > replacing it. Regenerating invalidates every existing browser
 > subscription, so each device has to re-subscribe afterwards. Only
 > regenerate when you mean to.
