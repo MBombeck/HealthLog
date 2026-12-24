@@ -47,6 +47,14 @@ export function drawBpHomeWeeks(
     ],
     body: weeks.flatMap((week): RowInput[] => {
       const medicines = bpWeekMedicationLines(t, week);
+      const reference = bpWeekReferenceLine(t, week.summary);
+      // Across the week's own row, so each stands under the week it is for.
+      const below = [
+        ...(medicines.length > 0
+          ? [`${t("nav.medications")}: ${medicines.join("; ")}`]
+          : []),
+        ...(reference ? [reference] : []),
+      ];
       return [
         [
           bpWeekPeriodCell(t, week, context.fmtCalendarDate),
@@ -55,17 +63,7 @@ export function drawBpHomeWeeks(
           bpWeekMeanCell(week.summary.overall),
           bpWeekCountCell(t, week),
         ],
-        // The medicines of those days, across the week's own row.
-        ...(medicines.length > 0
-          ? [
-              [
-                {
-                  content: `${t("nav.medications")}: ${medicines.join("; ")}`,
-                  colSpan: 5,
-                },
-              ],
-            ]
-          : []),
+        ...below.map((content) => [{ content, colSpan: 5 }]),
       ];
     }),
     theme: "grid",
@@ -89,20 +87,8 @@ export function drawBpHomeWeeks(
       bottom: tableBottomMargin,
     },
   });
-  y =
+  return (
     (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable
-      .finalY + 5;
-
-  const withReference = weeks.find((week) => week.summary.reference);
-  const reference = withReference
-    ? bpWeekReferenceLine(t, withReference.summary)
-    : null;
-  if (reference) {
-    y = ensureSpace(y, 4);
-    doc.setFontSize(9);
-    doc.setFont(PDF_FONT_FAMILY, "normal");
-    doc.text(reference, margin, y);
-    y += 4;
-  }
-  return y + 4;
+      .finalY + 9
+  );
 }

@@ -10,13 +10,13 @@ Leaving day 1 out is HealthLog's own rule. The paper calls it a "matter of debat
 
 ## Which readings count
 
-- **The window.** Morning is 04:00 to 11:59, evening 18:00 to 03:59, so a reading at one in the morning belongs to the evening before. The hours you choose set the reminder only. Midday readings stay in your record and are not part of the week.
+- **The window.** Morning is 04:00 to 11:59, evening 18:00 to 03:59, so a reading at one in the morning belongs to the evening before. The day changes at 04:00 with them, also for a start at night: today is then the evening still running. The hours you choose set the reminder only. Midday readings stay in your record and are not part of the week.
 - **The pair.** In each window the first reading that has another one 45 seconds to ten minutes after it, and that second one. A third reading, one taken too soon, or a single one does not count. Readings typed in by hand have no minimum distance, because two values are often entered within seconds.
-- **The device.** A reading from a watch, a wristband or a ring never counts.
-- **The source.** One source a day, the one your source order picks, as on the chart.
+- **The device.** A reading taken by a watch, a wristband or a ring never counts. A value you typed in does, also when you typed it on a watch, and a device of unknown kind is taken for a cuff.
+- **The source.** Each window is read from one source, so the same readings arriving twice are not counted twice: the first in your source order that has two fitting readings there. A cuff that syncs in the morning and readings you type in the evening both count.
 - **Day 1** never counts.
 
-The averages appear once six morning and six evening readings count, which is three full days. Until then the card says that there are not enough readings. A corrected, deleted or late reading changes everything at once, because nothing is stored but the start.
+The averages appear once six morning and six evening readings count, which is three full days. Until then the card says that there are not enough readings. A corrected, deleted or late reading changes everything at once, because nothing is stored but the start. Only a week you have followed with a new one stays finished, whatever you delete.
 
 Beside the averages stands the paper's comparison value for home readings of adults, 135/85 mmHg. HealthLog does not compare your averages with it. It is left out for anyone under 18 and during a pregnancy (the weeks after the birth included), where the paper uses other yardsticks.
 

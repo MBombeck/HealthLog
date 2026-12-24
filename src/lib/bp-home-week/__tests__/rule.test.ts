@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  bpWeekStartDay,
   computeBpHomeWeek,
   type BpHomeWeekFacts,
   type BpHomeWeekView,
@@ -20,6 +21,9 @@ const WEEK: BpHomeWeekFacts = {
   cancelledAt: null,
 };
 
+/** The default source order for blood pressure, best first. */
+const LADDER = ["WITHINGS", "APPLE_HEALTH", "HEALTH_CONNECT", "MANUAL"];
+
 let seq = 0;
 type Over = Partial<Omit<BpWeekRow, "id" | "type" | "value" | "measuredAt">> & {
   pulse?: number;
@@ -29,12 +33,13 @@ type Over = Partial<Omit<BpWeekRow, "id" | "type" | "value" | "measuredAt">> & {
 function reading(at: string, sys = 128, dia = 82, over: Over = {}) {
   const { pulse, ...rest } = over;
   const id = `r${String(++seq).padStart(4, "0")}`;
+  const rank = LADDER.indexOf(rest.source ?? "APPLE_HEALTH");
   const base = {
     source: "APPLE_HEALTH",
+    sourceRank: rank < 0 ? 90 : rank,
     deviceType: null,
     recordingMethod: null,
     timeZone: null,
-    daySource: "APPLE_HEALTH",
     measuredAt: new Date(at),
     ...rest,
   };
@@ -57,7 +62,11 @@ function compute(
   readings: Array<ReturnType<typeof reading>>,
   now: string,
   week: Partial<BpHomeWeekFacts> = {},
-  extra: { rows?: BpWeekRow[]; referenceApplies?: boolean } = {},
+  extra: {
+    rows?: BpWeekRow[];
+    referenceApplies?: boolean;
+    newerBegun?: boolean;
+  } = {},
 ): BpHomeWeekView {
   return computeBpHomeWeek({
     week: { ...WEEK, ...week },
@@ -69,6 +78,7 @@ function compute(
     ),
     now: new Date(now),
     referenceApplies: extra.referenceApplies ?? true,
+    newerBegun: extra.newerBegun ?? false,
   });
 }
 
@@ -141,9 +151,9 @@ describe("which readings of a window count", () => {
   });
 
   it.each([
-    ["MANUAL source", { source: "MANUAL", daySource: "MANUAL" }],
-    ["TELEGRAM source", { source: "TELEGRAM", daySource: "TELEGRAM" }],
-    ["MCP source", { source: "MCP", daySource: "MCP" }],
+    ["MANUAL source", { source: "MANUAL" }],
+    ["TELEGRAM source", { source: "TELEGRAM" }],
+    ["MCP source", { source: "MCP" }],
     ["recordingMethod MANUAL", { recordingMethod: "MANUAL" }],
   ])("typed-in readings have no minimum distance (%s)", (_name, over) => {
     const view = compute(
@@ -199,17 +209,166 @@ describe("which readings of a window count", () => {
     }
   });
 
-  it("a reading of a source the day does not use is set aside", () => {
-    const other = { source: "WITHINGS", daySource: "APPLE_HEALTH" };
-    const view = compute(
-      [
-        reading(day2("07:00:00")),
-        reading(day2("07:00:50"), 140, 90, other),
-        reading(day2("07:02:00")),
-      ],
-      AFTER,
-    );
-    expect(outcome(view)).toEqual([true, "duplicate", true]);
+  it("a device value typed in by hand counts, on whatever it was typed", () => {
+    for (const over of [
+      { source: "MANUAL" },
+      { source: "APPLE_HEALTH", recordingMethod: "MANUAL" },
+    ]) {
+      const view = compute(
+        [
+          reading(day2("07:00:00"), 120, 80, { ...over, deviceType: "watch" }),
+          reading(day2("07:00:10"), 122, 81, { ...over, deviceType: "watch" }),
+        ],
+        AFTER,
+      );
+      expect(outcome(view)).toEqual([true, true]);
+    }
+  });
+
+  it.each(["unknown", "other", "phone", null])(
+    "a device named %s is taken for a cuff",
+    (deviceType) => {
+      const over = { deviceType };
+      const view = compute(
+        [
+          reading(day2("07:00:00"), 120, 80, over),
+          reading(day2("07:02:00"), 122, 81, over),
+        ],
+        AFTER,
+      );
+      expect(outcome(view)).toEqual([true, true]);
+    },
+  );
+
+  describe("one source a window", () => {
+    const typed = { source: "MANUAL" };
+    const withings = { source: "WITHINGS" };
+    const evening = (clock: string) => `2027-01-05T${clock}+01:00`;
+    const night = (view: BpHomeWeekView) =>
+      view.days[1].evening.readings.map((r) => r.reason ?? r.counted);
+
+    it("a synced cuff in the morning and typed readings in the evening give four", () => {
+      const view = compute(
+        [
+          reading(day2("07:00:00")),
+          reading(day2("07:02:00")),
+          reading(evening("19:30:00"), 124, 78, typed),
+          reading(evening("19:32:00"), 122, 77, typed),
+        ],
+        evening("20:06:00"),
+      );
+      expect(outcome(view)).toEqual([true, true]);
+      expect(night(view)).toEqual([true, true]);
+      expect(view.days[1].evening.state).toBe("complete");
+      expect(view.progress.countedReadings).toBe(4);
+    });
+
+    it("the first typed reading of the evening waits for its second", () => {
+      const view = compute(
+        [
+          reading(day2("07:00:00")),
+          reading(day2("07:02:00")),
+          reading(evening("19:30:00"), 124, 78, typed),
+        ],
+        evening("19:31:00"),
+      );
+      expect(view.days[1].evening.state).toBe("one");
+      expect(view.nextStep?.slot).toBe("evening");
+    });
+
+    it("a pair across the change of the UTC day stays one pair", () => {
+      // 00:59 and 01:01 in Berlin are two UTC days; the second day's morning
+      // belongs to another source.
+      const view = compute(
+        [
+          reading("2027-01-06T00:59:00+01:00", 124, 78, typed),
+          reading("2027-01-06T01:01:00+01:00", 122, 77, typed),
+          reading("2027-01-06T07:00:00+01:00"),
+          reading("2027-01-06T07:02:00+01:00"),
+        ],
+        AFTER,
+      );
+      expect(night(view)).toEqual([true, true]);
+      expect(outcome(view, 3)).toEqual([true, true]);
+    });
+
+    it("of two sources with a pair the better ranked one counts", () => {
+      const view = compute(
+        [
+          reading(day2("07:00:00")),
+          reading(day2("07:00:30"), 121, 79, withings),
+          reading(day2("07:02:00")),
+          reading(day2("07:02:30"), 122, 80, withings),
+        ],
+        AFTER,
+      );
+      expect(outcome(view)).toEqual(["duplicate", true, "duplicate", true]);
+    });
+
+    it("a source without a pair gives way to one that has it, whatever its rank", () => {
+      const view = compute(
+        [
+          reading(day2("07:00:00"), 140, 90, withings),
+          reading(day2("07:00:50")),
+          reading(day2("07:02:00")),
+        ],
+        AFTER,
+      );
+      expect(outcome(view)).toEqual(["duplicate", true, true]);
+    });
+
+    it("without a pair the source that waits for its second goes first", () => {
+      const rows = [
+        reading(day2("07:00:00"), 140, 90, withings),
+        reading(day2("09:00:00"), 124, 78, typed),
+      ];
+      const waiting = compute(rows, day2("09:01:00"));
+      expect(slot(waiting).state).toBe("one");
+      expect(waiting.nextStep?.slot).toBe("morning");
+      expect(slot(waiting).readings.map((r) => r.reason)).toEqual([
+        "duplicate",
+        undefined,
+      ]);
+      // Once nothing waits any more, the better ranked source stands.
+      expect(outcome(compute(rows, AFTER))).toEqual([
+        "outside_pair",
+        "duplicate",
+      ]);
+    });
+
+    it("sources of one rank are told apart by name, not by order", () => {
+      const a = { source: "EXTERNAL" };
+      const b = { source: "IMPORT" };
+      const view = compute(
+        [
+          reading(day2("07:00:00"), 120, 80, b),
+          reading(day2("07:00:10"), 121, 80, a),
+          reading(day2("07:02:00"), 120, 80, b),
+          reading(day2("07:02:10"), 121, 80, a),
+        ],
+        AFTER,
+      );
+      expect(outcome(view)).toEqual(["duplicate", true, "duplicate", true]);
+    });
+
+    it("a wristband never takes the window from a cuff", () => {
+      const view = compute(
+        [
+          reading(day2("07:00:00"), 150, 95, {
+            ...withings,
+            deviceType: "band",
+          }),
+          reading(day2("07:01:00"), 150, 95, {
+            ...withings,
+            deviceType: "band",
+          }),
+          reading(day2("07:03:00")),
+          reading(day2("07:04:30")),
+        ],
+        AFTER,
+      );
+      expect(outcome(view)).toEqual(["cuffless", "cuffless", true, true]);
+    });
   });
 
   it("the reasons rank: cuffless, duplicate, then day one", () => {
@@ -220,7 +379,7 @@ describe("which readings of a window count", () => {
           deviceType: "watch",
           source: "WITHINGS",
         }),
-        reading(at("07:01:00"), 120, 80, { source: "WITHINGS" }),
+        reading(at("07:01:00"), 120, 80, { source: "MANUAL" }),
         reading(at("07:02:00")),
         reading(at("07:03:00")),
       ],
@@ -278,7 +437,7 @@ describe("which readings of a window count", () => {
       value,
       measuredAt: at(clock),
       source: "WITHINGS",
-      daySource: "WITHINGS",
+      sourceRank: 0,
       deviceType: null,
       recordingMethod: null,
       timeZone: null,
@@ -613,6 +772,57 @@ describe("the state of the week", () => {
   it("changes its day at 04:00", () => {
     expect(compute([], "2027-01-06T03:59:00+01:00").dayIndexToday).toBe(2);
     expect(compute([], "2027-01-06T04:00:00+01:00").dayIndexToday).toBe(3);
+  });
+
+  it("stays on day 7 through the night after it", () => {
+    const night = compute(
+      [reading("2027-01-11T01:00:00+01:00")],
+      "2027-01-11T01:01:00+01:00",
+    );
+    expect(night.dayIndexToday).toBe(7);
+    expect(night.nextStep?.slot).toBe("evening");
+    expect(compute([], "2027-01-11T03:59:00+01:00").dayIndexToday).toBe(7);
+    expect("dayIndexToday" in compute([], "2027-01-11T04:00:00+01:00")).toBe(
+      false,
+    );
+  });
+
+  it("stays over once a newer week has begun, whatever becomes of its readings", () => {
+    const left = [reading("2027-01-10T18:00:00+01:00")];
+    const now = "2027-01-10T18:03:00+01:00";
+    expect(compute(left, now).status).toBe("active");
+    const over = compute(left, now, {}, { newerBegun: true });
+    expect(over.status).toBe("completed");
+    expect("dayIndexToday" in over).toBe(false);
+    expect("nextStep" in over).toBe(false);
+    const cancelled = compute(
+      left,
+      now,
+      { cancelledAt: new Date("2027-01-08T12:00:00Z") },
+      { newerBegun: true },
+    );
+    expect(cancelled.status).toBe("cancelled");
+  });
+
+  it("begins on the day whose windows are running", () => {
+    expect(
+      bpWeekStartDay("today", new Date("2027-01-04T01:00:00+01:00"), TZ),
+    ).toBe("2027-01-03");
+    expect(
+      bpWeekStartDay("tomorrow", new Date("2027-01-04T01:00:00+01:00"), TZ),
+    ).toBe("2027-01-04");
+    expect(
+      bpWeekStartDay("today", new Date("2027-01-04T04:00:00+01:00"), TZ),
+    ).toBe("2027-01-04");
+    // So a reading taken right after a start at night is day 1's, and waits.
+    const view = compute(
+      [reading("2027-01-04T01:05:00+01:00")],
+      "2027-01-04T01:06:00+01:00",
+      { startDay: "2027-01-03" },
+    );
+    expect(view.dayIndexToday).toBe(1);
+    expect(view.days[0].evening.state).toBe("one");
+    expect(view.nextStep?.slot).toBe("evening");
   });
 
   it("completes with the last evening's pair, or at 04:00 after it", () => {

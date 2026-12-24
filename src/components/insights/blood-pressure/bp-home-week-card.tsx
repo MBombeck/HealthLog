@@ -131,30 +131,29 @@ function WeekCard({
           date: fmt.dateShortSmartCalendar(week.startDay),
         });
 
-  const items = (
-    [
-      ["morning", t("insights.bpTimeOfDay.part.morning"), summary.morning],
-      ["evening", t("insights.bpTimeOfDay.part.evening"), summary.evening],
-      ["overall", t("insights.bpHomeWeek.overall"), summary.overall],
-    ] satisfies Array<[string, string, BpWeekMean]>
-  ).flatMap<ValueRowItem>(([key, label, mean]) =>
+  const notEnough = t("insights.bpHomeWeek.notEnough");
+  const means: Array<[string, string, BpWeekMean]> = [
+    ["morning", t("insights.bpTimeOfDay.part.morning"), summary.morning],
+    ["evening", t("insights.bpTimeOfDay.part.evening"), summary.evening],
+    ["overall", t("insights.bpHomeWeek.overall"), summary.overall],
+  ];
+  const anyMean = means.some(([, , mean]) => mean.systolic !== undefined);
+  // Beside an average that is there, the ones still missing show a dash.
+  const items = means.map<ValueRowItem>(([key, label, mean]) =>
     mean.systolic === undefined || mean.diastolic === undefined
-      ? []
-      : [
-          {
-            key,
-            label,
-            value: `${fmt.integer(mean.systolic)}/${fmt.integer(mean.diastolic)}`,
-            unit: "mmHg",
-          },
-        ],
+      ? { key, label, value: "—", title: notEnough }
+      : {
+          key,
+          label,
+          value: `${fmt.integer(mean.systolic)}/${fmt.integer(mean.diastolic)}`,
+          unit: "mmHg",
+        },
   );
   const today = week.dayIndexToday
     ? week.days[week.dayIndexToday - 1]
     : undefined;
   const readings = t("insights.bpHomeWeek.readingsOf", { count, planned });
   const reference = bpWeekReferenceLine(t, summary);
-  const enough = summary.overall.systolic !== undefined;
 
   const menu =
     active && canCancel
@@ -208,13 +207,11 @@ function WeekCard({
         />
       </CardHeader>
       <CardContent className="space-y-3">
-        {items.length > 0 ? (
+        {anyMean ? (
           <ValueRow items={items} slot="bp-home-week-means" />
-        ) : null}
-        {/* Said while a part or the whole still lacks its average. */}
-        {enough ? null : (
+        ) : (
           <p className="text-sm" data-slot="bp-home-week-not-enough">
-            {t("insights.bpHomeWeek.notEnough")}
+            {notEnough}
           </p>
         )}
         <div className="flex items-center gap-3">

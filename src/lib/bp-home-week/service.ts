@@ -11,14 +11,13 @@ import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import {
   DEFAULT_TIMEZONE,
   daysBetweenDateKeys,
-  shiftDateKey,
   userDayKey,
   validTimezoneOr,
 } from "@/lib/tz/format";
 import type { BpHomeWeekStart } from "@/lib/validations/bp-home-week";
 
 import { readBpHomeWeek, readLatestBpHomeWeek, type BpWeekDb } from "./read";
-import { BP_WEEK_DAYS, type BpHomeWeekView } from "./rule";
+import { BP_WEEK_DAYS, bpWeekStartDay, type BpHomeWeekView } from "./rule";
 
 /** How long a finished week stays on the page: until the visit is behind. */
 export const BP_WEEK_VISIBLE_DAYS = 30;
@@ -54,8 +53,7 @@ export async function startBpHomeWeek(
   now: Date,
 ): Promise<BpHomeWeekView | "already-active"> {
   const zone = validTimezoneOr(timeZone, DEFAULT_TIMEZONE);
-  const today = userDayKey(now, zone);
-  const startDay = input.startDay === "today" ? today : shiftDateKey(today, 1);
+  const startDay = bpWeekStartDay(input.startDay, now, zone);
   return prisma.$transaction(async (tx) => {
     // `pg_advisory_xact_lock` returns void, which the client cannot read.
     await tx.$queryRaw`

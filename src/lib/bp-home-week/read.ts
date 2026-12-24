@@ -2,16 +2,14 @@
  * Loads a stored home blood pressure week and works it out (`rule.ts`).
  *
  * The rows are the record's own blood-pressure measurements around the week,
- * with the source their UTC day uses: the one pick of the blood-pressure
- * series (`bloodPressureDaySourceSql`), narrowed so that a wrist, band or
- * ring device cannot claim a day a cuff was used on. The pulse is the time of
- * day read's (`readPulseForReadings`).
+ * each with its source's place on the account's order; the rule picks one
+ * source a window from them. The pulse is the time of day read's
+ * (`readPulseForReadings`).
  */
 import type { BpHomeWeek, PrismaClient } from "@/generated/prisma/client";
-import { buildSourceRankCase } from "@/lib/analytics/source-rank-sql";
+import { sourceLadderOfType } from "@/lib/analytics/source-rank-sql";
 import { pregnancyDayTest } from "@/lib/cycle/pregnancy-context";
 import { prisma } from "@/lib/db";
-import { bloodPressureDaySourceSql } from "@/lib/measurements/series/read-blood-pressure";
 import { readPulseForReadings } from "@/lib/measurements/series/read-bp-time-of-day";
 import { VALUE_RANGES } from "@/lib/measurements/value-ranges";
 import { ageInYears, dateOnlyKey } from "@/lib/tz/date-only";
@@ -21,7 +19,6 @@ import { READING_ZONE_SLACK_MS } from "@/lib/tz/reading-zone";
 import {
   bpWeekBounds,
   computeBpHomeWeek,
-  CUFFLESS_DEVICE_TYPES,
   type BpHomeWeekFacts,
   type BpHomeWeekView,
   type BpWeekRow,
@@ -29,11 +26,13 @@ import {
 
 export type BpWeekDb = Pick<
   PrismaClient,
-  "$queryRaw" | "$queryRawUnsafe" | "bpHomeWeek" | "cycleProfile" | "user"
+  "$queryRaw" | "bpHomeWeek" | "cycleProfile" | "measurement" | "user"
 >;
 
 /** The paper's threshold is for adults; children are read by percentile. */
 const REFERENCE_MIN_AGE = 18;
+
+const BP_TYPES = ["BLOOD_PRESSURE_SYS", "BLOOD_PRESSURE_DIA"] as const;
 
 export function bpWeekFacts(row: BpHomeWeek): BpHomeWeekFacts {
   return {
@@ -48,35 +47,6 @@ export function bpWeekFacts(row: BpHomeWeek): BpHomeWeekFacts {
   };
 }
 
-const CUFF_ONLY = `COALESCE(lower(mm."device_type"), '') NOT IN (${CUFFLESS_DEVICE_TYPES.map(
-  (type) => `'${type}'`,
-).join(", ")})`;
-
-/**
- * The rows of whole UTC days, so each day's source is picked from all of its
- * readings. `rank` and the device list are code literals; every value is a
- * positional parameter.
- */
-function weekRowsSql(rank: string): string {
-  return `
-    SELECT mm."id", mm."type"::text AS type, mm."source"::text AS source,
-           mm."value"::double precision AS value, mm."measured_at",
-           mm."device_type", mm."recording_method"::text AS recording_method,
-           mm."time_zone",
-           (${bloodPressureDaySourceSql(rank, CUFF_ONLY)})::text AS day_source
-    FROM measurements mm
-    WHERE mm."user_id" = $1
-      AND mm."deleted_at" IS NULL
-      AND mm."measured_at" >= date_trunc('day', $2::timestamptz AT TIME ZONE 'UTC')
-      AND mm."measured_at" < $3::timestamptz AT TIME ZONE 'UTC'
-      AND (
-        (mm."type" = 'BLOOD_PRESSURE_SYS'::"measurement_type" AND mm."value" >= $4)
-        OR (mm."type" = 'BLOOD_PRESSURE_DIA'::"measurement_type" AND mm."value" >= $5)
-      )
-    ORDER BY mm."measured_at" ASC, mm."id" ASC
-  `;
-}
-
 async function readRows(
   db: BpWeekDb,
   userId: string,
@@ -84,45 +54,44 @@ async function readRows(
   priorityJson: unknown,
 ): Promise<BpWeekRow[]> {
   const { start, end } = bpWeekBounds(week);
-  const from = new Date(start.getTime() - READING_ZONE_SLACK_MS);
-  const to = new Date(end.getTime() + READING_ZONE_SLACK_MS);
-  to.setUTCHours(24, 0, 0, 0);
-  // A cancelled week stands as it stood: what came after picks no source.
-  const until =
-    week.cancelledAt && week.cancelledAt < to
-      ? new Date(week.cancelledAt.getTime() + 1)
-      : to;
-  const rows = await db.$queryRawUnsafe<
-    Array<{
-      id: string;
-      type: BpWeekRow["type"];
-      source: string;
-      value: number;
-      measured_at: Date;
-      device_type: string | null;
-      recording_method: string | null;
-      time_zone: string | null;
-      day_source: string | null;
-    }>
-  >(
-    weekRowsSql(buildSourceRankCase(priorityJson, '"type"', '"source"')),
-    userId,
-    from,
-    until,
-    VALUE_RANGES.BLOOD_PRESSURE_SYS.min,
-    VALUE_RANGES.BLOOD_PRESSURE_DIA.min,
+  const ladder: readonly string[] = sourceLadderOfType(
+    "BLOOD_PRESSURE_SYS",
+    priorityJson,
   );
-  return rows.map((row) => ({
-    id: row.id,
-    type: row.type,
-    source: row.source,
-    value: Number(row.value),
-    measuredAt: row.measured_at,
-    deviceType: row.device_type,
-    recordingMethod: row.recording_method,
-    timeZone: row.time_zone,
-    daySource: row.day_source,
-  }));
+  const rows = await db.measurement.findMany({
+    where: {
+      userId,
+      deletedAt: null,
+      measuredAt: {
+        gte: new Date(start.getTime() - READING_ZONE_SLACK_MS),
+        lt: new Date(end.getTime() + READING_ZONE_SLACK_MS),
+      },
+      OR: BP_TYPES.map((type) => ({
+        type,
+        value: { gte: VALUE_RANGES[type].min },
+      })),
+    },
+    orderBy: [{ measuredAt: "asc" }, { id: "asc" }],
+    select: {
+      id: true,
+      type: true,
+      value: true,
+      measuredAt: true,
+      source: true,
+      deviceType: true,
+      recordingMethod: true,
+      timeZone: true,
+    },
+  });
+  return rows.map((row) => {
+    const rank = ladder.indexOf(row.source);
+    return {
+      ...row,
+      type: row.type as BpWeekRow["type"],
+      // A source off the order comes after every one on it.
+      sourceRank: rank < 0 ? ladder.length : rank,
+    };
+  });
 }
 
 /** The record's stored weeks, each worked out as of `now`. */
@@ -133,12 +102,18 @@ export async function readBpHomeWeeks(
   db: BpWeekDb = prisma,
 ): Promise<BpHomeWeekView[]> {
   if (weeks.length === 0) return [];
-  const [user, pregnantOn] = await Promise.all([
+  const [user, pregnantOn, newest] = await Promise.all([
     db.user.findUnique({
       where: { id: userId },
       select: { dateOfBirth: true, sourcePriorityJson: true },
     }),
     pregnancyDayTest(db, userId),
+    // A cancelled one counts too: it could begin only once this one was over.
+    db.bpHomeWeek.findFirst({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      select: { createdAt: true },
+    }),
   ]);
   const views: BpHomeWeekView[] = [];
   for (const row of weeks) {
@@ -170,6 +145,7 @@ export async function readBpHomeWeeks(
         now,
         referenceApplies:
           !pregnant && (age === null || age >= REFERENCE_MIN_AGE),
+        newerBegun: newest !== null && newest.createdAt > row.createdAt,
       }),
     );
   }

@@ -22463,11 +22463,13 @@ paths:
         window and the means are worked out here on every read, so a corrected or late reading changes them at once; a
         client renders them as given. The rules: the windows are those of the time-of-day read (04:00 to 11:59 and 18:00
         to 03:59, a reading at 01:00 is the evening before), on the reading's own zone when it has one, else the week's;
-        a reading is a systolic with the nearest diastolic of the same source within five minutes; wrist, band and ring
-        devices never count; one source a day, the pick of the blood-pressure series; day 1 never counts (the app's own
-        rule, which the paper leaves open); the first reading with another 45 seconds to 10 minutes after it makes the
-        pair of its window, and readings typed in by hand have no minimum distance. Behind the feature key
-        `measurements.bp-home-week`. Auth via cookie or Bearer."
+        a reading is a systolic with the nearest diastolic of the same source within five minutes; a watch, band or ring
+        never counts unless the reading was typed in by hand, and any other device is taken for a cuff; one source a
+        window, the best on the record's source order that has a pair there, else the best whose reading waits for its
+        second, else the best with a reading, so a synced cuff in the morning and typed readings in the evening both
+        count; day 1 never counts (the app's own rule, which the paper leaves open); the first reading with another 45
+        seconds to 10 minutes after it makes the pair of its window, and readings typed in by hand have no minimum
+        distance. Behind the feature key `measurements.bp-home-week`. Auth via cookie or Bearer."
       responses:
         "200":
           description: The week, or null.
@@ -44685,7 +44687,8 @@ components:
           enum:
             - today
             - tomorrow
-          description: Day 1, a calendar day in the record's time zone. Day 1 never counts, so an evening start is fine.
+          description: Day 1, in the record's time zone. A day changes at 04:00 like the windows, so at 01:00 today is still the
+            day before and its evening is running. Day 1 never counts, so an evening start is fine.
         morningHour:
           type: integer
           minimum: 4
@@ -101814,7 +101817,7 @@ components:
             - completed
             - cancelled
           description: active from the start on, a planned week included; completed once the last evening's pair is there, at
-            04:00 after day 7 at the latest.
+            04:00 after day 7 at the latest. A week stays completed once a newer one has been started.
         plannedDays:
           type: integer
           minimum: -9007199254740991
@@ -101826,7 +101829,8 @@ components:
           type: string
           description: "`YYYY-MM-DD`"
         dayIndexToday:
-          description: 1 to 7, changing at 04:00. Absent before the start and once the week is over.
+          description: 1 to 7, changing at 04:00, so it stays 7 through the night after day 7. Absent before the start and once
+            the week is over.
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
@@ -101955,9 +101959,10 @@ components:
           type: boolean
           description: Part of the means.
         reason:
-          description: "Why the reading does not count, first match in this order: cuffless (a wrist, band or ring device),
-            duplicate (another source is used for this day), day_one, too_close (between the pair, under 45 s after its
-            first), extra (after the pair), outside_pair (before the pair, or left without a second). Absent on a
+          description: "Why the reading does not count, first match in this order: cuffless (taken by a watch, band or ring; never
+            a reading typed in by hand, and any other deviceType, `unknown` and `other` included, is taken for a cuff),
+            duplicate (another source is used for this window), day_one, too_close (between the pair, under 45 s after
+            its first), extra (after the pair), outside_pair (before the pair, or left without a second). Absent on a
             counting reading, and on one still waiting for its second."
           type: string
           enum:

@@ -108,6 +108,30 @@ describe("BpHomeWeekCard", () => {
     expect(slot("bp-home-week-reference")).toBeNull();
   });
 
+  it("shows a dash for the average still missing beside one that is there", async () => {
+    const { screen } = await mount({
+      ...RUNNING,
+      progress: { countedReadings: 6, plannedReadings: 24 },
+      summary: {
+        ...RUNNING.summary,
+        overall: { count: 6 },
+        morning: { count: 6, systolic: 128, diastolic: 82 },
+      },
+    });
+    await expect.element(screen.getByText("128/82")).toBeVisible();
+    const cells = [
+      ...slot("bp-home-week-means")!.querySelectorAll<HTMLElement>(
+        "[data-key]",
+      ),
+    ].map((cell) => [cell.dataset.key, cell.querySelector("dd")?.textContent]);
+    expect(cells).toEqual([
+      ["morning", "128/82mmHg"],
+      ["evening", "—"],
+      ["overall", "—"],
+    ]);
+    expect(slot("bp-home-week-not-enough")).toBeNull();
+  });
+
   it("shows the averages as served, the comparison value beside them", async () => {
     const { screen } = await mount(OVER);
     await expect.element(screen.getByText("128/82")).toBeVisible();

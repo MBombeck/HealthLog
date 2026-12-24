@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { BpHomeWeekSection } from "@/components/clinician/bp-home-week-section";
 import {
@@ -8,9 +8,14 @@ import {
   bpWeekReferenceLine,
 } from "@/lib/bp-home-week/report-lines";
 import type { DoctorReportData } from "@/lib/doctor-report-data";
+import { drawBpHomeWeeks } from "@/lib/doctor-report-pdf/bp-home-week-section";
+import type { DoctorReportPdfRenderContext } from "@/lib/doctor-report-pdf/render-context";
 import { bpHomeWeekObservations } from "@/lib/fhir/resources/bp-home-week";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import type { ReportLeafId } from "@/lib/report-selection/catalogue";
+
+const table = vi.hoisted(() => vi.fn());
+vi.mock("jspdf-autotable", () => ({ default: table, applyPlugin: vi.fn() }));
 
 const { t } = getServerTranslator("en");
 
@@ -92,6 +97,45 @@ describe("the week in the doctor report", () => {
     }
     expect(page).toContain("12 of 24");
     expect(page).toContain("Examplopril 5 mg");
+  });
+
+  it("puts the comparison value under the weeks it holds for in the PDF", () => {
+    const { reference: _reference, ...summary } = FULL.summary;
+    const pregnant: Week = { ...FULL, startDay: "2027-02-01", summary };
+    const text = vi.fn();
+    drawBpHomeWeeks(
+      {
+        doc: {
+          setFontSize: vi.fn(),
+          setFont: vi.fn(),
+          setTextColor: vi.fn(),
+          text,
+          lastAutoTable: { finalY: 60 },
+        },
+        data: { bpHomeWeeks: [pregnant, FULL, FEW] },
+        t,
+        margin: 15,
+        tableBottomMargin: 20,
+        ensureSpace: (y: number) => y,
+        fmtCalendarDate: (iso: string) => iso.slice(0, 10),
+      } as unknown as DoctorReportPdfRenderContext,
+      20,
+    );
+    const rows = (
+      table.mock.calls[0][1].body as Array<Array<string | { content: string }>>
+    ).map(([cell]) => (typeof cell === "string" ? cell : cell.content));
+    const line = "Comparison for home readings: 135/85\u00a0mmHg (ESH 2021)";
+    expect(rows.filter((cell) => cell === line)).toHaveLength(1);
+    expect(rows.indexOf(line)).toBeGreaterThan(
+      rows.findIndex((cell) => cell.startsWith("2027-01-04")),
+    );
+    expect(rows.indexOf(line)).toBeLessThan(
+      rows.findLastIndex((cell) => cell.startsWith("2027-01-04")),
+    );
+    // Nothing about it stands outside the week's own rows.
+    expect(text.mock.calls.map(([words]) => words)).toEqual([
+      "Blood pressure week",
+    ]);
   });
 
   it("keeps the medicines back without their leaf, and itself without both halves", () => {

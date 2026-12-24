@@ -17,9 +17,14 @@
  *     reading at 01:00 is the evening before. Midday readings are not here.
  *  2. A reading is a systolic row with the nearest diastolic row of the same
  *     source within five minutes; a diastolic row is used once.
- *  3. A reading of a wrist, band or ring device never counts (`cuffless`).
- *  4. One source a day, the pick every blood-pressure series uses
- *     (`bloodPressureDaySourceSql`); a reading of another is `duplicate`.
+ *  3. A reading of a watch, band or ring never counts (`cuffless`), unless it
+ *     was typed in: then the device is what it was typed on. Any other device
+ *     (`unknown`, `other`, none) is taken for a cuff.
+ *  4. One source a window: the best on the account's source order that has a
+ *     pair there, else the best whose reading still waits for its second,
+ *     else the best with a reading. A reading of another is `duplicate`. Not
+ *     the one source a day of the series: a cuff synced in the morning and
+ *     readings typed in the evening are both the week's.
  *  5. Day 1 never counts (`day_one`).
  *  6. The first reading that has another 45 seconds to 10 minutes after it
  *     makes the pair, and those two count. Typed-in readings have no minimum.
@@ -84,7 +89,11 @@ const SECOND_READING_AFTER_MS = 60_000;
 const ROW_PAIR_MS = 5 * 60_000;
 
 /** Device types without a cuff, as `deviceTypeEnum` spells them. */
-export const CUFFLESS_DEVICE_TYPES = ["watch", "band", "ring"] as const;
+const CUFFLESS_DEVICE_TYPES: ReadonlySet<string> = new Set([
+  "watch",
+  "band",
+  "ring",
+]);
 const TYPED_IN_SOURCES: ReadonlySet<string> = new Set([
   "MANUAL",
   "TELEGRAM",
@@ -111,18 +120,18 @@ export interface BpHomeWeekFacts {
   cancelledAt: Date | null;
 }
 
-/** One stored blood-pressure row with the source its UTC day uses. */
+/** One stored blood-pressure row. */
 export interface BpWeekRow {
   id: string;
   type: "BLOOD_PRESSURE_SYS" | "BLOOD_PRESSURE_DIA";
   value: number;
   measuredAt: Date;
   source: string;
+  /** The source's place on the account's blood-pressure order, 0 for best. */
+  sourceRank: number;
   deviceType: string | null;
   recordingMethod: string | null;
   timeZone: string | null;
-  /** The ladder's source for the row's day, or null when it picked none. */
-  daySource: string | null;
 }
 
 export interface BpWeekReading {
@@ -193,6 +202,20 @@ export function bpWeekDayKey(at: Date, zone: string): string {
   return wall.hour < BP_DAY_START_HOUR ? shiftDateKey(key, -1) : key;
 }
 
+/**
+ * Day 1 of a week started `now`. Today is the day whose windows are running,
+ * so a start at 01:00 begins with the evening it falls in, like every reading
+ * taken then.
+ */
+export function bpWeekStartDay(
+  startDay: "today" | "tomorrow",
+  now: Date,
+  zone: string,
+): string {
+  const today = bpWeekDayKey(now, zone);
+  return startDay === "today" ? today : shiftDateKey(today, 1);
+}
+
 /** The instant a day's clock reads `hour` in `zone`. */
 export function instantAt(dayKey: string, hour: number, zone: string): Date {
   const [year, month, day] = dayKey.split("-").map(Number);
@@ -236,14 +259,20 @@ interface Reading {
   systolic: number;
   diastolic: number;
   pulse: number | null;
+  source: string;
+  sourceRank: number;
   cuffless: boolean;
-  otherSource: boolean;
   typedIn: boolean;
 }
 
-function isCuffless(deviceType: string | null): boolean {
-  return (CUFFLESS_DEVICE_TYPES as readonly string[]).includes(
-    deviceType?.toLowerCase() ?? "",
+function isTypedIn(row: BpWeekRow): boolean {
+  return TYPED_IN_SOURCES.has(row.source) || row.recordingMethod === "MANUAL";
+}
+
+function isCuffless(row: BpWeekRow): boolean {
+  return (
+    !isTypedIn(row) &&
+    CUFFLESS_DEVICE_TYPES.has(row.deviceType?.toLowerCase() ?? "")
   );
 }
 
@@ -257,8 +286,7 @@ function readingsOf(
   pulseBySystolicId: ReadonlyMap<string, number>,
   weekZone: string,
 ): Reading[] {
-  const party = (row: BpWeekRow) =>
-    `${row.source}|${isCuffless(row.deviceType)}`;
+  const party = (row: BpWeekRow) => `${row.source}|${isCuffless(row)}`;
   const diastolic = new Map<string, BpWeekRow[]>();
   for (const row of rows) {
     if (row.type !== "BLOOD_PRESSURE_DIA") continue;
@@ -295,10 +323,10 @@ function readingsOf(
       systolic: sys.value,
       diastolic: dia.value,
       pulse: pulseBySystolicId.get(sys.id) ?? null,
-      cuffless: isCuffless(sys.deviceType),
-      otherSource: sys.source !== sys.daySource,
-      typedIn:
-        TYPED_IN_SOURCES.has(sys.source) || sys.recordingMethod === "MANUAL",
+      source: sys.source,
+      sourceRank: sys.sourceRank,
+      cuffless: isCuffless(sys),
+      typedIn: isTypedIn(sys),
     });
   }
   return readings.sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
@@ -317,6 +345,26 @@ function findPair(readings: readonly Reading[]): [Reading, Reading] | null {
   return null;
 }
 
+/** The readings of the one source a window is read from (rule 4). */
+function oneSource(
+  readings: readonly Reading[],
+  waits: (r: Reading) => boolean,
+): Reading[] {
+  const bySource = new Map<string, Reading[]>();
+  for (const r of readings) {
+    bySource.set(r.source, [...(bySource.get(r.source) ?? []), r]);
+  }
+  const ranked = [...bySource.values()].sort(
+    ([a], [b]) => a.sourceRank - b.sourceRank || (a.source < b.source ? -1 : 1),
+  );
+  return (
+    ranked.find((own) => findPair(own)) ??
+    ranked.find((own) => own.some(waits)) ??
+    ranked[0] ??
+    []
+  );
+}
+
 interface ResolvedSlot {
   view: BpWeekSlotView;
   counted: Reading[];
@@ -332,17 +380,21 @@ function resolveSlot(args: {
   now: number;
 }): ResolvedSlot {
   const { readings, day, slot, dayOne, weekZone, now } = args;
-  const eligible = readings.filter((r) => !r.cuffless && !r.otherSource);
-  const pair = findPair(eligible);
   // A reading waits by the clock it was taken on: for a traveller the
   // window ends where they are, not at home.
   const until = (r: Reading) =>
     Math.min(r.at + PAIR_MAX_MS, slotWindow(day, slot, r.zone).end);
-  const waiting = pair ? null : (eligible.find((r) => now < until(r)) ?? null);
+  const waits = (r: Reading) => now < until(r);
+  const eligible = oneSource(
+    readings.filter((r) => !r.cuffless),
+    waits,
+  );
+  const pair = findPair(eligible);
+  const waiting = pair ? null : (eligible.find(waits) ?? null);
 
   const reasonOf = (r: Reading): BpWeekReason | null => {
     if (r.cuffless) return "cuffless";
-    if (r.otherSource) return "duplicate";
+    if (r.source !== eligible[0].source) return "duplicate";
     if (dayOne) return "day_one";
     if (pair) {
       if (r === pair[0] || r === pair[1]) return null;
@@ -445,8 +497,14 @@ export function computeBpHomeWeek(input: {
   now: Date;
   /** Whether the paper's threshold holds for this person in this week. */
   referenceApplies: boolean;
+  /**
+   * Whether another week was started after this one. That needed this one to
+   * be over, so it stays over, also when a reading of its last evening is
+   * deleted afterwards.
+   */
+  newerBegun: boolean;
 }): BpHomeWeekView {
-  const { week, pulseBySystolicId, referenceApplies } = input;
+  const { week, pulseBySystolicId, referenceApplies, newerBegun } = input;
   const cancelled = week.cancelledAt;
   const now = (cancelled ?? input.now).getTime();
   const rows = cancelled
@@ -494,7 +552,8 @@ export function computeBpHomeWeek(input: {
   const bounds = bpWeekBounds(week);
   const status: BpWeekStatus = cancelled
     ? "cancelled"
-    : now >= bounds.end.getTime() ||
+    : newerBegun ||
+        now >= bounds.end.getTime() ||
         days[days.length - 1].evening.state === "complete"
       ? "completed"
       : "active";

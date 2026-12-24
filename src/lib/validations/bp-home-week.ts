@@ -21,7 +21,7 @@ export const bpHomeWeekStartSchema = z
   .object({
     startDay: z.enum(["today", "tomorrow"]).meta({
       description:
-        "Day 1, a calendar day in the record's time zone. Day 1 never counts, so an evening start is fine.",
+        "Day 1, in the record's time zone. A day changes at 04:00 like the windows, so at 01:00 today is still the day before and its evening is running. Day 1 never counts, so an evening start is fine.",
     }),
     morningHour: z
       .number()
@@ -58,7 +58,7 @@ const readingSchema = z
     counted: z.boolean().meta({ description: "Part of the means." }),
     reason: z.enum(BP_WEEK_REASONS).optional().meta({
       description:
-        "Why the reading does not count, first match in this order: cuffless (a wrist, band or ring device), duplicate (another source is used for this day), day_one, too_close (between the pair, under 45 s after its first), extra (after the pair), outside_pair (before the pair, or left without a second). Absent on a counting reading, and on one still waiting for its second.",
+        "Why the reading does not count, first match in this order: cuffless (taken by a watch, band or ring; never a reading typed in by hand, and any other deviceType, `unknown` and `other` included, is taken for a cuff), duplicate (another source is used for this window), day_one, too_close (between the pair, under 45 s after its first), extra (after the pair), outside_pair (before the pair, or left without a second). Absent on a counting reading, and on one still waiting for its second.",
     }),
   })
   .meta({ id: "BpHomeWeekReading" });
@@ -125,14 +125,14 @@ export const bpHomeWeekSchema = z
     id: z.string(),
     status: z.enum(BP_WEEK_STATUSES).meta({
       description:
-        "active from the start on, a planned week included; completed once the last evening's pair is there, at 04:00 after day 7 at the latest.",
+        "active from the start on, a planned week included; completed once the last evening's pair is there, at 04:00 after day 7 at the latest. A week stays completed once a newer one has been started.",
     }),
     plannedDays: z.number().int(),
     startDay: dayKey,
     endDay: dayKey,
     dayIndexToday: z.number().int().optional().meta({
       description:
-        "1 to 7, changing at 04:00. Absent before the start and once the week is over.",
+        "1 to 7, changing at 04:00, so it stays 7 through the night after day 7. Absent before the start and once the week is over.",
     }),
     timeZone: z.string().meta({
       description: "IANA zone, taken from the profile when the week started.",

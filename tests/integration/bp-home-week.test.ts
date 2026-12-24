@@ -5,8 +5,9 @@
  * report and its FHIR bundle.
  */
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { contractExample } from "./contract-example";
 import { cookieJar } from "./mock-next-headers";
 import { getPrismaClient, truncateAllTables } from "./setup";
 import { runBpHomeWeekReminderTick } from "@/lib/bp-home-week/reminder";
@@ -324,7 +325,7 @@ describe("the readings", () => {
     expect(summary).not.toHaveProperty("reference");
   });
 
-  it("takes the day's one source, and a wristband never claims the day", async () => {
+  it("reads each window from one source, and a wristband never claims it", async () => {
     await startedAWeekAgo();
     // Withings ranks above Apple Health for blood pressure by default.
     const rows = (
@@ -351,15 +352,211 @@ describe("the readings", () => {
         ...rows("WITHINGS", "band", 3, "07:00:00", 150),
         ...rows("APPLE_HEALTH", null, 3, "07:03:00", 120),
         ...rows("APPLE_HEALTH", null, 3, "07:04:30", 122),
+        // A cuff through Apple Health in the morning, typed in the evening.
+        ...rows("APPLE_HEALTH", "unknown", 4, "07:00:00", 120),
+        ...rows("APPLE_HEALTH", "other", 4, "07:01:30", 122),
+        // Two sources with a pair each: the account's order decides.
+        ...rows("APPLE_HEALTH", null, 5, "07:00:00", 130),
+        ...rows("WITHINGS", null, 5, "07:00:10", 120),
+        ...rows("APPLE_HEALTH", null, 5, "07:01:30", 132),
+        ...rows("WITHINGS", null, 5, "07:01:40", 122),
       ],
     });
-    const outcome = (await getWeek())!.days
-      .slice(1, 3)
-      .map((d) => d.morning.readings.map((r) => r.reason ?? r.counted));
-    expect(outcome).toEqual([
-      [true, true, "duplicate"],
-      ["cuffless", true, true],
+    await enter(at(4, "19:30"), 124, 78);
+    await enter(at(4, "19:32"), 122, 77);
+    let week = (await getWeek())!;
+    const outcome = (part: "morning" | "evening", index: number) =>
+      week.days[index - 1][part].readings.map((r) => r.reason ?? r.counted);
+    expect(outcome("morning", 2)).toEqual([true, true, "duplicate"]);
+    expect(outcome("morning", 3)).toEqual(["cuffless", true, true]);
+    expect(outcome("morning", 4)).toEqual([true, true]);
+    expect(outcome("evening", 4)).toEqual([true, true]);
+    expect(outcome("morning", 5)).toEqual([
+      "duplicate",
+      true,
+      "duplicate",
+      true,
     ]);
+    expect(week.progress.countedReadings).toBe(10);
+
+    await prisma.user.update({
+      where: { id: OWNER },
+      data: {
+        sourcePriorityJson: { bloodPressure: ["APPLE_HEALTH", "WITHINGS"] },
+      },
+    });
+    week = (await getWeek())!;
+    expect(outcome("morning", 5)).toEqual([
+      true,
+      "duplicate",
+      true,
+      "duplicate",
+    ]);
+  });
+});
+
+/**
+ * The same on a set clock: what depends on the hour, and the bodies the apps
+ * check against (`contract-example.ts`). 4 January 2027 is a Monday.
+ */
+describe("on a set clock", () => {
+  const clock = async (iso: string) => {
+    vi.setSystemTime(new Date(iso));
+    await signIn(OWNER);
+  };
+  const berlin = (day: string, time: string) => `2027-01-${day}T${time}+01:00`;
+  const synced = (iso: string, sys: number, dia: number) =>
+    prisma.measurement.createMany({
+      data: (["BLOOD_PRESSURE_SYS", "BLOOD_PRESSURE_DIA"] as const).map(
+        (type) => ({
+          userId: OWNER,
+          type,
+          unit: "mmHg",
+          value: type === "BLOOD_PRESSURE_SYS" ? sys : dia,
+          source: "APPLE_HEALTH" as const,
+          deviceType: "unknown",
+          measuredAt: new Date(iso),
+        }),
+      ),
+    });
+  const example = (name: string, kind: "request" | "response", body: unknown) =>
+    contractExample(
+      `measurements-blood-pressure-home-week.${name}`,
+      kind,
+      body,
+    );
+  const get = async (name: string) => {
+    const week = await getWeek();
+    example(name, "response", { data: { week }, error: null });
+    return week;
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("walks a week from its start to its end", async () => {
+    await clock(berlin("04", "19:00:00"));
+    expect(await get("get-none")).toBeNull();
+    example("post", "request", START);
+    const started = await startWeek(START, "bpweek-example-1");
+    expect(started.status).toBe(201);
+    example("post", "response", started.body);
+    const { id } = started.body.data.week;
+
+    const again = await startWeek();
+    expect(again.status).toBe(409);
+    expect(again.body.meta.errorCode).toBe("bpHomeWeek.alreadyActive");
+    example("post-already-active", "response", again.body);
+    const invalid = { ...START, morningHour: 12 };
+    const refused = await startWeek(invalid);
+    expect(refused.status).toBe(422);
+    example("post-invalid", "request", invalid);
+    example("post-invalid", "response", refused.body);
+
+    // Day 2: a synced cuff in the morning, typed readings in the evening.
+    await clock(berlin("06", "07:01:10"));
+    await synced(berlin("05", "07:00:00"), 128, 82);
+    await synced(berlin("05", "07:02:00"), 126, 80);
+    await enter(new Date(berlin("05", "19:30:00")), 124, 78, 64);
+    await enter(new Date(berlin("05", "19:30:20")), 122, 78, 62);
+    // Day 3: the first reading waits for its second.
+    await enter(new Date(berlin("06", "07:00:30")), 130, 84, 66);
+    const running = (await get("get-active-one"))!;
+    expect(running.status).toBe("active");
+    expect(running.dayIndexToday).toBe(3);
+    expect(running.progress.countedReadings).toBe(4);
+    expect(running.days[2].morning.state).toBe("one");
+    expect(running.nextStep).toMatchObject({
+      slot: "morning",
+      after: new Date(berlin("06", "07:01:30")).toISOString(),
+    });
+
+    await clock(berlin("11", "09:00:00"));
+    const few = (await get("get-completed-without-means"))!;
+    expect(few.status).toBe("completed");
+    expect(few.summary.overall).toEqual({ count: 4 });
+    for (const day of ["06", "07"]) {
+      for (const [index, time] of ["07:03:00", "07:05:00"].entries()) {
+        const [ms, md] = MORNINGS[index];
+        const [es, ed] = EVENINGS[index];
+        await enter(new Date(berlin(day, time)), ms, md, 64);
+        const evening = time.replace("07:", "20:");
+        await enter(new Date(berlin(day, evening)), es, ed, 64);
+      }
+    }
+    const full = (await get("get-completed-with-means"))!;
+    expect(full.summary.overall.systolic).toBeDefined();
+    expect(full.summary.reference).toEqual(MEANS.reference);
+
+    const over = await cancelWeek(id);
+    expect(over.status).toBe(409);
+    example("id-cancel.post-not-active", "response", over.body);
+    const unknown = await cancelWeek("cm0example0000000000000000");
+    expect(unknown.status).toBe(404);
+    example("id-cancel.post-not-found", "response", unknown.body);
+
+    const next = await startWeek({ ...START, startDay: "tomorrow" });
+    expect(next.status).toBe(201);
+    const ended = await cancelWeek(next.body.data.week.id);
+    expect(ended.body.data.week.status).toBe("cancelled");
+    example("id-cancel.post", "response", ended.body);
+  });
+
+  it("at 01:00 today is still the evening before", async () => {
+    await clock(berlin("04", "01:00:00"));
+    const { week } = (await startWeek()).body.data;
+    expect(week.startDay).toBe("2027-01-03");
+    expect(week.dayIndexToday).toBe(1);
+    await clock(berlin("04", "01:06:00"));
+    await enter(new Date(berlin("04", "01:05:00")), 128, 82);
+    const after = (await getWeek())!;
+    expect(after.days[0].evening.state).toBe("one");
+    expect(after.nextStep?.slot).toBe("evening");
+    await cancelWeek(week.id);
+    const next = await startWeek({ ...START, startDay: "tomorrow" });
+    expect(next.body.data.week.startDay).toBe("2027-01-04");
+  });
+
+  it("a week stays over once a newer one has begun", async () => {
+    await clock(berlin("04", "06:00:00"));
+    const older = (await startWeek()).body.data.week.id;
+    await clock(berlin("10", "18:10:00"));
+    await enter(new Date(berlin("10", "18:00:00")), 128, 82);
+    await enter(new Date(berlin("10", "18:02:00")), 126, 80);
+    const newer = (await startWeek()).body.data.week.id;
+    expect(newer).toBeDefined();
+    await prisma.measurement.updateMany({
+      where: { userId: OWNER, measuredAt: new Date(berlin("10", "18:02:00")) },
+      data: { deletedAt: new Date() },
+    });
+
+    await clock(berlin("10", "19:00:00"));
+    const refused = await cancelWeek(older);
+    expect(refused.status).toBe(409);
+    expect(refused.body.meta.errorCode).toBe("bpHomeWeek.notActive");
+    const statuses = async () =>
+      (
+        await collectDoctorReportData(
+          OWNER,
+          {
+            start: new Date(berlin("04", "00:00:00")),
+            end: new Date(),
+            days: 7,
+          },
+          selectionFromLeaves(["BLOOD_PRESSURE_SYS", "BLOOD_PRESSURE_DIA"]),
+        )
+      ).bpHomeWeeks?.map((week) => week.status);
+    expect(await statuses()).toEqual(["active", "completed"]);
+
+    // Ending the newer one does not wake the older one either.
+    expect((await cancelWeek(newer)).status).toBe(200);
+    expect(await statuses()).toEqual(["completed"]);
+    expect(await getWeek()).toMatchObject({ id: older, status: "completed" });
+    expect((await startWeek()).status).toBe(201);
   });
 });
 
@@ -439,6 +636,24 @@ describe("the reminder", () => {
     await tick(3, "07:06");
     expect(sent).toHaveBeenCalledTimes(1);
     await tick(3, "20:06");
+    expect(sent).toHaveBeenCalledTimes(2);
+
+    // A morning synced from a cuff does not set the typed evening aside.
+    await prisma.measurement.createMany({
+      data: ["07:00", "07:02"].flatMap((clock) =>
+        (["BLOOD_PRESSURE_SYS", "BLOOD_PRESSURE_DIA"] as const).map((type) => ({
+          userId: OWNER,
+          type,
+          unit: "mmHg",
+          value: type === "BLOOD_PRESSURE_SYS" ? 126 : 80,
+          source: "APPLE_HEALTH" as const,
+          measuredAt: at(4, clock),
+        })),
+      ),
+    });
+    await enter(at(4, "19:30"), 124, 78);
+    await enter(at(4, "19:32"), 122, 77);
+    await tick(4, "20:06");
     expect(sent).toHaveBeenCalledTimes(2);
   });
 });
