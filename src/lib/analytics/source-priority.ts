@@ -120,6 +120,9 @@ const SUMMED_METRIC_KEYS: ReadonlySet<SourcePriorityMetricKey> = new Set(
  * the output's stability — including tie-breaking on first-seen
  * device-type — depends on the caller honouring this contract.
  *
+ * `sourceOnly` stops after step 2, for a point value that must equal the
+ * dashboard tile's: the tile's SQL ranks the day by source alone.
+ *
  * @returns the filtered row list (subset of input) plus the
  *          per-day picked source — useful for debug overlays / audit
  *          logging downstream.
@@ -129,6 +132,7 @@ export function pickCanonicalSourceRows<T extends SourcePickerRow>(
   metricKey: SourcePriorityMetricKey,
   userPriorityJson: unknown,
   dayKey: (d: Date) => string,
+  opts: { sourceOnly?: boolean } = {},
 ): {
   canonicalRows: T[];
   pickedByDay: Map<string, MeasurementSource>;
@@ -216,9 +220,9 @@ export function pickCanonicalSourceRows<T extends SourcePickerRow>(
     const pickedRows = slot.rows.filter((row) => row.source === picked);
 
     // ── Axis 2: keep only rows from the top-ranked device-type. ──
-    // Single-row fast path — no device-type discrimination needed.
-    if (pickedRows.length === 1) {
-      canonicalRows.push(pickedRows[0]);
+    // Skipped for a source-only pick and a single row.
+    if (opts.sourceOnly || pickedRows.length === 1) {
+      canonicalRows.push(...pickedRows);
       continue;
     }
 

@@ -15,6 +15,8 @@
  * Server-only.
  */
 import { aiCapabilityForRecord } from "@/lib/ai/capabilities/gate";
+import { readModelExclusions } from "@/lib/ai/coach/history-reach-read";
+import { isExcludedFromModels } from "@/lib/ai/model-exclusions";
 import { prisma } from "@/lib/db";
 import { planDayValue } from "@/lib/jobs/coach-plan-review";
 import { isHrvPlanMetric, resolvePlanMetric } from "@/lib/ai/coach/plan-metric";
@@ -228,6 +230,27 @@ export async function loadProgressContext(
   };
 }
 
+/**
+ * The plans a model may be told about: not one on a measure the person keeps
+ * from models (`model-exclusions.ts`). The whole plan stays out, not only its
+ * progress: its own words and its target speak of the same measure. An HRV
+ * plan is asked for by either measure, since both are HRV.
+ */
+export async function plansForModels<T extends { metric: string }>(
+  userId: string,
+  plans: readonly T[],
+): Promise<T[]> {
+  if (plans.length === 0) return [];
+  const exclusions = await readModelExclusions(userId);
+  return plans.filter(({ metric }) => {
+    const series = resolvePlanMetric(metric, "HRV_RMSSD")?.type;
+    return (
+      !isExcludedFromModels(metric, exclusions) &&
+      (series === undefined || !isExcludedFromModels(series, exclusions))
+    );
+  });
+}
+
 function decryptOrNull(buf: Uint8Array | null): string | null {
   if (!buf) return null;
   try {
@@ -253,11 +276,14 @@ export async function buildPlanProgressLines(
   if (!capability.available) return [];
   if (!(await isModuleEnabled(userId, "coach"))) return [];
 
-  const plans = await prisma.coachPlan.findMany({
-    where: { userId, deletedAt: null, status: "active" },
-    orderBy: [{ updatedAt: "desc" }],
-    select: { metric: true, targetEncrypted: true, createdAt: true },
-  });
+  const plans = await plansForModels(
+    userId,
+    await prisma.coachPlan.findMany({
+      where: { userId, deletedAt: null, status: "active" },
+      orderBy: [{ updatedAt: "desc" }],
+      select: { metric: true, targetEncrypted: true, createdAt: true },
+    }),
+  );
   if (plans.length === 0) return [];
 
   const ctx = await loadProgressContext(

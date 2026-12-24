@@ -71,7 +71,7 @@ import { getLabs } from "./run/get-labs";
 import { getIllnessRecovery } from "./run/get-illness-recovery";
 import { getWorkouts } from "./run/get-workouts";
 import { getCycle } from "./run/get-cycle";
-import { getCorrelations } from "./run/get-correlations";
+import { getCorrelations, patternsLeft } from "./run/get-correlations";
 import { getMetricTable } from "./run/get-metric-table";
 import { getEnvironment } from "./run/get-environment";
 import { getDay } from "./run/get-day";
@@ -227,7 +227,10 @@ function forModel(
     action: { name: "coach.excluded_data.dropped" },
     meta: { tool: name, dropped },
   });
-  return personal.value ?? { present: false, reason: "not_available" };
+  if (!personal.value) return { present: false, reason: "not_available" };
+  return name === "get_correlations"
+    ? patternsLeft(personal.value)
+    : personal.value;
 }
 
 async function dispatch(
