@@ -23,14 +23,12 @@ import { useTranslations } from "@/lib/i18n/context";
 
 import { MEASUREMENT_TYPE_LABEL_KEYS as TYPE_LABEL_KEYS } from "../measurement-list-meta";
 
-import {
-  measurementSourceWithOrigin,
-  toDateTimeLocalValue,
-} from "./list-model";
+import { measurementSourceWithOrigin } from "./list-model";
 import { MeasurementEntryFields } from "../entry/measurement-entry-fields";
 import { deleteConfirmDescription } from "./row-actions";
 import type { MeasurementEdit } from "./use-measurement-edit";
 import type { MeasurementRowDisplay } from "./use-measurement-row-display";
+import { nowFieldValue } from "@/lib/tz/instant-field";
 
 /**
  * The edit sheet (a bottom sheet on phones): value in the display unit,
@@ -119,7 +117,7 @@ export function MeasurementEditSheet({
               }
               measuredAt={editMeasuredAt}
               onMeasuredAtChange={setEditMeasuredAt}
-              maxMeasuredAt={toDateTimeLocalValue(new Date().toISOString())}
+              maxMeasuredAt={nowFieldValue()}
               notes={editNotes}
               onNotesChange={setEditNotes}
               invalid={!!editError}

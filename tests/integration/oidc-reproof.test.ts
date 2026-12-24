@@ -190,7 +190,10 @@ describe("confirming at the identity provider", () => {
       METADATA.authorization_endpoint,
     );
     expect(authorize.searchParams.get("prompt")).toBe("login");
-    expect(authorize.searchParams.get("max_age")).toBe("0");
+    // The clock tolerance the callback grants before the start, so any
+    // sign-in the provider may reuse under it is one the callback accepts.
+    // Never 0, which Authelia up to 4.39.28 can never satisfy.
+    expect(authorize.searchParams.get("max_age")).toBe("60");
     expect(authorize.searchParams.get("state")).toBeTruthy();
     expect(authorize.searchParams.get("nonce")).toBeTruthy();
     expect(authorize.searchParams.get("code_challenge_method")).toBe("S256");
@@ -270,6 +273,19 @@ describe("confirming at the identity provider", () => {
         where: { userId: USER_ID, action: "auth.mfa.failed" },
       }),
     ).toBe(1);
+  });
+
+  it("refuses a provider session that was open before the re-proof started", async () => {
+    const sessionId = await startSession(HOUR);
+    // Two minutes old: inside the five-minute window, but from before the
+    // round trip began, so the provider did not ask for the password.
+    providerSays(SUB, 120);
+    const { res } = await roundTrip("/settings/api", sessionId);
+    expect(
+      new URL(res.headers.get("location")!).searchParams.get("reproof"),
+    ).toBe("failed");
+    expect((await reproofAtOf(sessionId)).reproofAt).toBeNull();
+    expect((await mintMeasurementToken()).status).toBe(401);
   });
 
   it("refuses a different subject at the same provider", async () => {

@@ -183,6 +183,14 @@ notification or a calendar; under `Strict` they would arrive signed out.
 Cross-site and same-site-but-cross-origin writes are refused by the server
 regardless (`src/lib/http/cross-site-guard.ts`, 403 `request.cross_site`).
 
+The cookies that carry a sign-in flow between two requests (the SSO state,
+the pending SSO link, the managed-profile claim, the app's sign-in handoff,
+the setup proof, the trusted device, the Codex device codes and the
+integration connect states) get the same prefix and `Path=/` on every
+`Secure` install (`src/lib/auth/host-cookie.ts`), so a sibling host under the
+same domain cannot plant one. They are read under that name only; a plain-HTTP
+install keeps the bare names.
+
 **Concurrent sessions.** There is no limit on how many sessions or devices an
 account has. Settings, Security lists each web session and app sign-in with
 device, coarse place and masked address; each can be ended, or all others at

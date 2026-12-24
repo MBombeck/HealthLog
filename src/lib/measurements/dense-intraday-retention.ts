@@ -416,6 +416,8 @@ export interface DenseIntradayRetentionSummary {
    * first day this one did not reach.
    */
   stoppedEarly: boolean;
+  /** Why the first failed day failed (`failedDayCode`), when one did. */
+  firstFailureCode?: string | null;
   totals: {
     usersScanned: number;
     daysConsolidated: number;
@@ -546,6 +548,7 @@ export async function runDenseIntradayRetention(
   // consolidation passes by their `await runConsolidation`.
   const walkSource = async (source: DenseIntradayFoldSource) =>
     await runConsolidation<MeasurementType>({
+      pass: `dense_intraday_retention_${source.toLowerCase()}`,
       prismaClient,
       options: { ...options, cutoffHours },
       types: DENSE_INTRADAY_FOLD_TYPES_BY_SOURCE[source],
@@ -812,14 +815,10 @@ export async function runDenseIntradayRetention(
               retiredDaily = true;
             }
 
-            // Delete the out-of-window per-sample rows of the hours folded
-            // here in the same transaction. EXCLUDE the adopted canonical
-            // rows: a per-sample row that happened to fall on an hourly
-            // anchor is the row just adopted as that hour's mean, so removing
-            // it would erase the fold.
-            //
-            // How, and whether the change feed hears of it, depends on the
-            // source and the day's age: `dense-fold-removal.ts`.
+            // Remove the folded samples in the same transaction, never an
+            // adopted hourly row (a sample on an hourly anchor became that
+            // hour's mean); how depends on source and age, see
+            // `dense-fold-removal.ts`.
             const dropped = await removeFoldedSamples(tx, {
               userId,
               removal: foldRemovalFor(source, dayStart, retentionDays),
@@ -998,6 +997,7 @@ export async function runDenseIntradayRetention(
   for (const source of DENSE_INTRADAY_FOLD_SOURCES) {
     const walk = await walkSource(source);
     summary.totals.daysFailed += walk.daysFailed;
+    summary.firstFailureCode ??= walk.firstFailureCode;
     summary.totals.usersScanned = Math.max(
       summary.totals.usersScanned,
       walk.usersScanned,
