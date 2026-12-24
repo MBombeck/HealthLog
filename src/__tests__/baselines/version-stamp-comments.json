@@ -904,7 +904,7 @@
     "components/insights/coach-panel/suggested-replies.tsx": 1,
     "components/insights/coach-panel/turn-activity.tsx": 1,
     "components/insights/coach-panel/use-coach-facts.ts": 1,
-    "components/insights/coach-panel/use-coach.ts": 48,
+    "components/insights/coach-panel/use-coach.ts": 47,
     "components/insights/coach-panel/use-resettable-value.ts": 3,
     "components/insights/coincident-deviation-card.tsx": 1,
     "components/insights/correlation-card.tsx": 4,
