@@ -381,14 +381,16 @@ function composeDoseLedger(input: {
     intakes: historyIntakes,
   });
 
-  // A skip on the open rolling dose answers it.
-  const skippedAt = mapped.filter((e) => e.skipped).map((e) => e.scheduledFor);
+  // A skip on the open rolling dose, or a recorded miss, answers it.
+  const answeredAt = mapped
+    .filter((e) => e.skipped || e.autoMissed)
+    .map((e) => e.scheduledFor);
   const openRollingBands = ledger
     .openRollingBands()
     .filter(
       (b) =>
         nearestAnchorBand(b.at, ledger.bands) === null &&
-        !skippedAt.some((at) => nearestAnchorBand(at, [b]) !== null),
+        !answeredAt.some((at) => nearestAnchorBand(at, [b]) !== null),
     );
 
   return {
