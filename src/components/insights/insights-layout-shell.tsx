@@ -8,6 +8,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useMounted } from "@/hooks/use-mounted";
 import { useAiCapability } from "@/hooks/use-ai-capability";
 import { InsightsTabStrip } from "@/components/insights/insights-tab-strip";
+import { useInsightsPageTitle } from "@/components/insights/insights-page-title";
 import { useInsightsAdvisorQuery } from "@/components/insights/use-insights-advisor";
 import { useInsightsLayoutQuery } from "@/hooks/use-insights-layout";
 import type { InsightInputs } from "@/lib/insights/metric-availability";
@@ -54,6 +55,7 @@ export function InsightsLayoutShell({ children }: { children: ReactNode }) {
   // regenerate affordance on at hydration time and trip React #418.
   const mounted = useMounted();
   const pathname = usePathname();
+  useInsightsPageTitle(pathname ?? "");
   const advisorEnabled =
     mounted &&
     isAuthenticated &&

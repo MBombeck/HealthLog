@@ -14,6 +14,7 @@ import {
 } from "@/components/insights/recovery/device-score-rows";
 import type { ScoreDetailId } from "@/lib/insights/score-detail/types";
 import { metricHref } from "@/lib/links/metric-hrefs";
+import { HEALTHLOG_SCORES } from "@/lib/scores/registry";
 
 /**
  * `/insights/scores/<metric>` — a score's own page, one page for every
@@ -36,15 +37,6 @@ const SLUG_TO_METRIC: Record<string, ScoreDetailId> = {
   strain: "STRAIN_SCORE",
 };
 
-/** The page's one heading per score. */
-const TITLE_KEYS: Record<ScoreDetailId, string> = {
-  READINESS: "insights.derived.composite.READINESS.title",
-  SLEEP_SCORE: "insights.derived.composite.SLEEP_SCORE.title",
-  HEALTH_SCORE: "insights.healthScore.label",
-  STRESS_SCORE: "insights.derived.scores.stress",
-  STRAIN_SCORE: "insights.derived.scores.strain",
-};
-
 export default function CompositeScorePage() {
   const { t } = useTranslations();
   const params = useParams<{ metric: string }>();
@@ -52,7 +44,11 @@ export default function CompositeScorePage() {
   if (slug === "recovery") return <RecoveryRedirect />;
   const metric = SLUG_TO_METRIC[slug] ?? "READINESS";
   return (
-    <ScorePage key={metric} metric={metric} title={t(TITLE_KEYS[metric])} />
+    <ScorePage
+      key={metric}
+      metric={metric}
+      title={t(HEALTHLOG_SCORES[metric].titleKey)}
+    />
   );
 }
 

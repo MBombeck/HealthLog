@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { NativeReturnNotice } from "@/components/auth/native-return-notice";
+import { routeTitleMetadata } from "@/lib/navigation/route-title-metadata";
 
 /**
  * #163 B2 — the native sign-in's opt-in https return.
@@ -24,10 +25,13 @@ import { NativeReturnNotice } from "@/components/auth/native-return-notice";
  * (`path-credential-headers.ts`), and the page loads nothing from another
  * origin.
  */
-export const metadata: Metadata = {
-  robots: { index: false, follow: false },
-  referrer: "no-referrer",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    ...(await routeTitleMetadata("auth.native.returnTitle")),
+    robots: { index: false, follow: false },
+    referrer: "no-referrer",
+  };
+}
 
 export default function NativeReturnPage() {
   return <NativeReturnNotice />;
