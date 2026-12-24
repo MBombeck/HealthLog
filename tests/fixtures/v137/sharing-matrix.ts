@@ -433,6 +433,22 @@ export const ADMITTED_MUTATING_HANDLERS = [
     "restore",
   ),
   handler(
+    "app/api/measurements/blood-pressure/home-week/route.ts",
+    "/api/measurements/blood-pressure/home-week",
+    "POST",
+    "measurements",
+    "manage",
+    "create",
+  ),
+  handler(
+    "app/api/measurements/blood-pressure/home-week/[id]/cancel/route.ts",
+    "/api/measurements/blood-pressure/home-week/[id]/cancel",
+    "POST",
+    "measurements",
+    "manage",
+    "update",
+  ),
+  handler(
     "app/api/treatment-series/route.ts",
     "/api/treatment-series",
     "POST",

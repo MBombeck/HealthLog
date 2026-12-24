@@ -55,6 +55,10 @@ export const BP_PANEL_LOINC = "85354-9";
 export const BP_SYS_LOINC = "8480-6";
 export const BP_DIA_LOINC = "8462-4";
 export const BP_UNIT = "mm[Hg]";
+/** The panel for averaged pressures and its components (time aspect mean). */
+export const BP_MEAN_PANEL_LOINC = "96607-7";
+export const BP_MEAN_SYS_LOINC = "96608-5";
+export const BP_MEAN_DIA_LOINC = "96609-3";
 
 /**
  * Per-context glucose LOINC, byte-aligned to the iOS table:

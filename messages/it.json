@@ -361,6 +361,12 @@
       "mood_tags": {
         "too_many": "Questo file supererebbe il numero di tag personali consentito per un'importazione."
       }
+    },
+    "bpHomeWeek": {
+      "alreadyActive": "Una settimana della pressione è già in corso.",
+      "notActive": "Questa settimana della pressione è già finita.",
+      "notFound": "Questa settimana della pressione non esiste più.",
+      "invalid": "Controlla il giorno di inizio e gli orari dei promemoria."
     }
   },
   "doctorReport": {
@@ -5380,6 +5386,34 @@
         "accessibility": "Accessibilità",
         "other": "Altro"
       }
+    },
+    "bpHomeWeek": {
+      "title": "Settimana della pressione",
+      "startMeta": "7 giorni, due misurazioni mattina e sera",
+      "dayOf": "Giorno {day} di {days}",
+      "startsOn": "Inizia il {date}",
+      "overall": "Complessivo",
+      "notEnough": "Misurazioni insufficienti per una media",
+      "today": "Oggi: mattina {morning}, sera {evening}",
+      "slot": {
+        "upcoming": "più tardi",
+        "open": "in attesa",
+        "one": "1 di 2",
+        "complete": "fatto",
+        "missed": "saltato"
+      },
+      "reference": "Riferimento per le misurazioni a casa: {value} ({source})",
+      "readingsOf": "{count} di {planned} misurazioni",
+      "medicationTaken": "{name}, {taken} assunte",
+      "medicationTakenOf": "{name}, {taken} di {planned} assunte",
+      "pushTitleMorning": "Pressione del mattino",
+      "pushTitleEvening": "Pressione della sera",
+      "pushBody": "È ora di due misurazioni, a un minuto di distanza",
+      "end": "Termina la settimana",
+      "endTitle": "Terminare questa settimana?",
+      "endBody": "Le tue misurazioni restano salvate.",
+      "again": "Nuova settimana",
+      "error": "Impossibile caricare la settimana della pressione."
     }
   },
   "thresholds": {
@@ -13379,7 +13413,9 @@
       "viewSteps": "Vedi i passi",
       "openSource": "Apri",
       "add": "Aggiungi",
-      "rate": "Valuta"
+      "rate": "Valuta",
+      "start": "Inizia",
+      "no": "No"
     },
     "ask": {
       "medication": "Farmaco",
@@ -13403,7 +13439,9 @@
       "relayMeta": "Crittografato",
       "walletTitle": "Tessera SOS",
       "walletMeta": "Metti in Wallet",
-      "sleepTitle": "Stanotte"
+      "sleepTitle": "Stanotte",
+      "bpWeekTitle": "Pressione",
+      "bpWeekMeta": "Misura 7 giorni"
     },
     "today": {
       "deltaShort": "{delta} vs riferimento",
@@ -14081,7 +14119,9 @@
       "imagingExamUpdate": "{name} ha modificato un esame di diagnostica",
       "imagingExamDelete": "{name} ha eliminato un esame di diagnostica",
       "measurementDeleteMatching": "{name} ha eliminato tutte le misurazioni di un filtro",
-      "sleepRatingSave": "{name} ha valutato una notte di sonno"
+      "sleepRatingSave": "{name} ha valutato una notte di sonno",
+      "bpHomeWeekStart": "{name} ha iniziato una settimana della pressione",
+      "bpHomeWeekCancel": "{name} ha terminato una settimana della pressione"
     },
     "section": {
       "measurements": {

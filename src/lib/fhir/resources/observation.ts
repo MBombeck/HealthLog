@@ -3,7 +3,8 @@
  * in the canonical order — one latest reading per measurement type, the
  * blood-pressure panel, the computed BMI, glucose per context, the clinical
  * glucose panel, labs, medication adherence, the opt-in mood average, then the
- * descriptive wellness composites under `survey`.
+ * descriptive wellness composites under `survey` and the guided blood pressure
+ * weeks.
  *
  * The per-domain blocks (glucose, labs) live in their own modules and draw ids
  * from the SAME allocator, so a document builder's references stay stable and a
@@ -37,6 +38,7 @@ import {
   glucoseClinicalObservations,
   glucoseContextObservations,
 } from "@/lib/fhir/resources/glucose";
+import { bpHomeWeekObservations } from "@/lib/fhir/resources/bp-home-week";
 import { labObservations } from "@/lib/fhir/resources/labs";
 import { ownValue } from "@/lib/own-key";
 import { recoverySourceLabelEn } from "@/lib/scores/registry";
@@ -303,5 +305,6 @@ export function observationsFromReportData(
     ...adherenceObservations(data, nextId),
     ...moodObservation(data, nextId),
     ...wellnessObservations(data, nextId),
+    ...bpHomeWeekObservations(data, nextId),
   ];
 }

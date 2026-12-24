@@ -33,6 +33,7 @@ import {
   quietMeta,
   SOURCE_ASK_TITLE,
 } from "@/lib/daily/asks";
+import { buildBpWeekAsk } from "@/lib/daily/bp-week-ask-row";
 import { buildEmergencyWalletAsk } from "@/lib/daily/emergency-wallet-ask";
 import { buildSleepRatingAsk } from "@/lib/daily/sleep-rating-ask";
 import { CONNECTION_LABELS } from "@/lib/integrations/connection-health";
@@ -69,6 +70,7 @@ const ASKS_SOURCE = [
     "buildEmergencyWalletAsk",
   ]),
   readSource("src/lib/daily/sleep-rating-ask.ts", ["buildSleepRatingAsk"]),
+  readSource("src/lib/daily/bp-week-ask-row.ts", ["buildBpWeekAsk"]),
 ].join("\n");
 /** Quiet days a source's state line can count, small and large. */
 const QUIET_DAYS = [1, 2, 3, 4, 5, 7, 11, 12, 21, 22, 25, 99, 100, 365, 1000];
@@ -120,6 +122,8 @@ describe(`asks text budget at ${ASK_TEXT_BUDGET.phoneCssPx} px`, () => {
         "daily.action.later",
         "daily.action.setUp",
         "daily.action.add",
+        "daily.action.start",
+        "daily.action.no",
         "admin.pushRelay.question.yes",
       ]),
     );
@@ -156,6 +160,7 @@ describe(`asks text budget at ${ASK_TEXT_BUDGET.phoneCssPx} px`, () => {
       const wallet = buildEmergencyWalletAsk(t, "2026-07-15");
       // The longest night a phone shows: two-digit hours and minutes.
       const sleep = buildSleepRatingAsk(t, "2026-07-15", 659);
+      const bpWeek = buildBpWeekAsk(t, "bp_week_offer:e1");
       const metas: Record<string, string> = {
         overdueNow: t("daily.ask.overdueNow"),
         dueNow: t("daily.ask.dueNow"),
@@ -168,6 +173,7 @@ describe(`asks text budget at ${ASK_TEXT_BUDGET.phoneCssPx} px`, () => {
         relay: relay.body ?? "",
         wallet: wallet.body ?? "",
         sleep: sleep.body ?? "",
+        bpWeek: bpWeek.body ?? "",
       };
       // A dose's meta as the server sends it, at every time of day and
       // hour cycle: with the time when it fits, else the state alone.
@@ -199,6 +205,7 @@ describe(`asks text budget at ${ASK_TEXT_BUDGET.phoneCssPx} px`, () => {
         relay: relay.title,
         wallet: wallet.title,
         sleep: sleep.title,
+        bpWeek: bpWeek.title,
       };
       // A quiet source is titled with the provider's name.
       for (const source of STALL_SOURCES) {

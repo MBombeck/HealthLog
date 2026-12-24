@@ -91,9 +91,12 @@ export const CLIENT_MANAGED_APNS_EVENTS: Record<string, ClientManagedGate> = {
     tag: (metadata) => str(metadata?.reminderId),
     // For a client that schedules check-ups and appointments itself; the iOS
     // app schedules neither and leaves the flag off. A treatment series
-    // running out is not one of them, so the flag leaves that push alone
-    // (`treatment-series/expiry-reminder.ts`).
-    covers: (metadata) => typeof metadata?.treatmentSeriesId !== "string",
+    // running out and the blood pressure week are not among them, so the flag
+    // leaves those pushes alone (`treatment-series/expiry-reminder.ts`,
+    // `bp-home-week/reminder.ts`).
+    covers: (metadata) =>
+      typeof metadata?.treatmentSeriesId !== "string" &&
+      typeof metadata?.bpHomeWeekId !== "string",
   },
 };
 

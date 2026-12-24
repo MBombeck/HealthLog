@@ -36,7 +36,11 @@ import { plainPushText } from "@/lib/notifications/strip-emoji";
 import { stripHtml } from "@/lib/notifications/strip-html";
 import { isManagedGuardianDelivery } from "@/lib/notifications/managed-delivery";
 import { NEUTRAL_TAP_PATH } from "@/lib/notifications/tap-target";
-import { iosMetadataFor } from "@/lib/notifications/senders/ios-metadata";
+import {
+  apnsCategoryFor,
+  GENERIC_EVENT,
+  iosMetadataFor,
+} from "@/lib/notifications/senders/ios-metadata";
 import type { NotificationTap } from "@/lib/notifications/types";
 
 export interface ApnsPayload {
@@ -585,6 +589,8 @@ export async function sendViaApns(
     urgent?: boolean;
     /** The dispatch offers no completion action — see `NotificationPayload`. */
     suppressActions?: boolean;
+    /** A category in place of the event's own — see `NotificationPayload`. */
+    apnsCategory?: string;
     recordUserId?: string;
     recipientUserId?: string;
     tap?: NotificationTap;
@@ -688,7 +694,6 @@ export async function sendViaApns(
     // metadata must not carry the event name. Collapse the category /
     // threadId / collapseId and the data eventType to a generic value so
     // CYCLE_PERIOD_SOON never surfaces on the lock screen.
-    const GENERIC_EVENT = "REMINDER";
     const routingEvent = payload.discreet ? GENERIC_EVENT : payload.eventType;
     // `apns-collapse-id` REPLACES an earlier undelivered push carrying the
     // same id. Keyed on the event type it made every medication reminder
@@ -751,10 +756,7 @@ export async function sendViaApns(
           // A suppressed-action dispatch drops the category for the same
           // reason a managed delivery does: the category IS the action row,
           // and an appointment nudge has no action the server would accept.
-          category:
-            managedDelivery || payload.suppressActions
-              ? undefined
-              : routingEvent,
+          category: apnsCategoryFor(payload, managedDelivery),
           // Future-proof for an iOS Notification Service Extension. iOS
           // ignores the flag when no extension is registered, so it's a
           // no-op on today's binary but unblocks NSE work without a

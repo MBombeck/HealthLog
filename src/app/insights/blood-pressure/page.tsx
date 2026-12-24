@@ -19,6 +19,7 @@ import { CoachReadStrip } from "@/components/insights/derived/coach-read-strip";
 import { MetricTargetSummary } from "@/components/insights/metric-target-summary";
 import { SubPageShell } from "@/components/insights/sub-page-shell";
 import { useBpTargetBand } from "@/lib/queries/use-bp-target-band";
+import { BpHomeWeekCard } from "@/components/insights/blood-pressure/bp-home-week-card";
 import { BpTimeOfDayCard } from "@/components/insights/blood-pressure/bp-time-of-day-card";
 import { useBpTimeOfDayState } from "@/components/insights/blood-pressure/use-bp-time-of-day-state";
 import { seriesColorsFor } from "@/components/measurements/measurement-type-colors";
@@ -87,6 +88,8 @@ export default function InsightsBlutdruckPage() {
             </Button>
           }
         />
+        {/* A week can be the first thing measured. */}
+        <BpHomeWeekCard />
       </SubPageShell>
     );
   }
@@ -188,6 +191,8 @@ export default function InsightsBlutdruckPage() {
         chartPart={timeOfDay.partOfDay ?? "all"}
         onChartPartChange={timeOfDay.setChartPart}
       />
+
+      <BpHomeWeekCard />
 
       {/* v1.12.4 — target card sits between the chart and the assessment on
           the canonical spine (ESH classification + sys/dia band + 30-day S/D

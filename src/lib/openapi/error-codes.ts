@@ -99,6 +99,12 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "aiRuns.workerUnavailable",
     ],
     allergy: ["allergy.invalid"],
+    bpHomeWeek: [
+      "bpHomeWeek.alreadyActive",
+      "bpHomeWeek.invalid",
+      "bpHomeWeek.notActive",
+      "bpHomeWeek.notFound",
+    ],
     analytics: ["analytics.invalid_query"],
     anamnesis: [
       "anamnesis.auditC.deleted_in_healthlog",

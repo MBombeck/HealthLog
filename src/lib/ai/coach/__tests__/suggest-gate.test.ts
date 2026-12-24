@@ -13,6 +13,11 @@ vi.mock("@/lib/modules/gate", () => ({
 }));
 import { isModuleEnabled } from "@/lib/modules/gate";
 
+vi.mock("@/lib/bp-home-week/service", () => ({
+  hasActiveBpHomeWeek: vi.fn(async () => false),
+}));
+import { hasActiveBpHomeWeek } from "@/lib/bp-home-week/service";
+
 const NOW = new Date("2026-06-16T12:00:00.000Z");
 
 describe("decideFromPrefs", () => {
@@ -109,6 +114,19 @@ describe("gateSuggestion", () => {
       now: NOW,
     });
     expect(d).toEqual({ surface: false, reason: "duplicate" });
+  });
+
+  it("does not offer the pressure protocol while a guided week runs", async () => {
+    const ask = () =>
+      gateSuggestion({
+        prisma: fakePrisma(null),
+        userId: "u1",
+        cadence: CADENCE_CATALOG.bp_7_2_2,
+        now: NOW,
+      });
+    expect(await ask()).toEqual({ surface: true });
+    vi.mocked(hasActiveBpHomeWeek).mockResolvedValueOnce(true);
+    expect(await ask()).toEqual({ surface: false, reason: "duplicate" });
   });
 
   it("suppresses a module-gated cadence when its module is disabled", async () => {

@@ -361,6 +361,12 @@
       "mood_tags": {
         "too_many": "Mit dieser Datei hättest du mehr eigene Tags, als ein Import anlegen darf."
       }
+    },
+    "bpHomeWeek": {
+      "alreadyActive": "Es läuft schon eine Blutdruck-Woche.",
+      "notActive": "Diese Blutdruck-Woche ist schon vorbei.",
+      "notFound": "Diese Blutdruck-Woche gibt es nicht mehr.",
+      "invalid": "Prüfe den Beginn und die Uhrzeiten der Erinnerungen."
     }
   },
   "doctorReport": {
@@ -5380,6 +5386,34 @@
         "accessibility": "Bedienungshilfen",
         "other": "Sonstiges"
       }
+    },
+    "bpHomeWeek": {
+      "title": "Blutdruck-Woche",
+      "startMeta": "7 Tage, je zwei Messungen morgens und abends",
+      "dayOf": "Tag {day} von {days}",
+      "startsOn": "Beginnt am {date}",
+      "overall": "Gesamt",
+      "notEnough": "Zu wenige Messungen für einen Mittelwert",
+      "today": "Heute: morgens {morning}, abends {evening}",
+      "slot": {
+        "upcoming": "später",
+        "open": "offen",
+        "one": "1 von 2",
+        "complete": "fertig",
+        "missed": "verpasst"
+      },
+      "reference": "Vergleichswert für Messungen zu Hause: {value} ({source})",
+      "readingsOf": "{count} von {planned} Messungen",
+      "medicationTaken": "{name}, {taken} genommen",
+      "medicationTakenOf": "{name}, {taken} von {planned} genommen",
+      "pushTitleMorning": "Blutdruck am Morgen",
+      "pushTitleEvening": "Blutdruck am Abend",
+      "pushBody": "Zeit für zwei Messungen im Abstand von einer Minute",
+      "end": "Woche beenden",
+      "endTitle": "Diese Woche beenden?",
+      "endBody": "Deine Messungen bleiben erhalten.",
+      "again": "Neue Woche",
+      "error": "Die Blutdruck-Woche konnte nicht geladen werden."
     }
   },
   "thresholds": {
@@ -13379,7 +13413,9 @@
       "viewSteps": "Schritte ansehen",
       "openSource": "Öffnen",
       "add": "Anlegen",
-      "rate": "Bewerten"
+      "rate": "Bewerten",
+      "start": "Start",
+      "no": "Nein"
     },
     "ask": {
       "medication": "Medikament",
@@ -13403,7 +13439,9 @@
       "relayMeta": "Verschlüsselt",
       "walletTitle": "Notfallkarte",
       "walletMeta": "In Wallet legen",
-      "sleepTitle": "Letzte Nacht"
+      "sleepTitle": "Letzte Nacht",
+      "bpWeekTitle": "Blutdruck",
+      "bpWeekMeta": "Woche messen"
     },
     "today": {
       "deltaShort": "{delta} zum Ausgangswert",
@@ -14081,7 +14119,9 @@
       "imagingExamUpdate": "{name} hat eine Bildgebung bearbeitet",
       "imagingExamDelete": "{name} hat eine Bildgebung gelöscht",
       "measurementDeleteMatching": "{name} hat alle Messwerte zu einem Filter gelöscht",
-      "sleepRatingSave": "{name} hat eine Nacht bewertet"
+      "sleepRatingSave": "{name} hat eine Nacht bewertet",
+      "bpHomeWeekStart": "{name} hat eine Blutdruck-Woche begonnen",
+      "bpHomeWeekCancel": "{name} hat eine Blutdruck-Woche beendet"
     },
     "section": {
       "measurements": {

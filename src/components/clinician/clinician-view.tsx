@@ -42,6 +42,7 @@ import type { ShareViewDocument } from "@/lib/clinician-share/share-view-data";
 import type { ReportLeafId } from "@/lib/report-selection/catalogue";
 import type { ReportSelection } from "@/lib/report-selection/selection";
 import { PageHeader } from "@/components/ui/page-header";
+import { BpHomeWeekSection } from "./bp-home-week-section";
 import { DocumentEntry } from "./documents-list";
 import { ShareDownloadActions } from "./download-actions";
 import { EmergencySection, PatientIdentitySection } from "./identity-sections";
@@ -222,6 +223,12 @@ export function ClinicianView({
               report={report}
               scope={scope}
               fmtDigits={fmt.number}
+            />
+            <BpHomeWeekSection
+              t={t}
+              report={report}
+              scope={scope}
+              fmtCalendarDate={calendarDateIn(dateFormat, locale)}
             />
             {report.bmi !== null &&
             report.bmi !== undefined &&

@@ -985,6 +985,66 @@ manageContract("POST /api/measurement-reminders", {
     })) === 1,
 });
 
+const HOME_WEEK = "/api/measurements/blood-pressure/home-week";
+
+manageContract(`POST ${HOME_WEEK}`, {
+  contract: ADMITTED_MUTATING_HANDLERS.find(
+    (entry) => entry.route === HOME_WEEK && entry.action === "POST",
+  )!,
+  prepare: async (ownerId) => ({ ownerId }),
+  act: async () => {
+    const { POST } =
+      await import("@/app/api/measurements/blood-pressure/home-week/route");
+    return call(POST as Handler, "POST", HOME_WEEK, {
+      startDay: "today",
+      morningHour: 7,
+      eveningHour: 20,
+      reminders: true,
+    });
+  },
+  ok: 201,
+  auditAction: "measurement.bp-home-week.start",
+  applied: async ({ ownerId }) =>
+    (await getPrismaClient().bpHomeWeek.count({
+      where: { userId: ownerId },
+    })) === 1,
+});
+
+manageContract(`POST ${HOME_WEEK}/[id]/cancel`, {
+  contract: ADMITTED_MUTATING_HANDLERS.find(
+    (entry) => entry.route === `${HOME_WEEK}/[id]/cancel`,
+  )!,
+  prepare: async (ownerId) =>
+    getPrismaClient().bpHomeWeek.create({
+      data: {
+        userId: ownerId,
+        startDay: new Date(
+          `${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`,
+        ),
+        timeZone: "UTC",
+        morningHour: 7,
+        eveningHour: 20,
+        reminders: true,
+      },
+    }),
+  act: async (row) => {
+    const { POST } =
+      await import("@/app/api/measurements/blood-pressure/home-week/[id]/cancel/route");
+    return call(
+      POST as Handler,
+      "POST",
+      `${HOME_WEEK}/${row.id}/cancel`,
+      {},
+      { id: row.id },
+    );
+  },
+  ok: 200,
+  auditAction: "measurement.bp-home-week.cancel",
+  applied: async (row) =>
+    (await getPrismaClient().bpHomeWeek.findUnique({ where: { id: row.id } }))
+      ?.cancelledAt !== null,
+});
+
 manageContract("PATCH /api/measurement-reminders/[id]", {
   contract: ADMITTED_MUTATING_HANDLERS.find(
     (entry) =>

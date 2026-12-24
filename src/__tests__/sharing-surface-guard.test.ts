@@ -936,6 +936,14 @@ const DELEGABLE_ROUTES: Record<string, DelegableEntry> = {
     domain: "measurements",
     why: "The record's blood-pressure readings averaged by part of the day. The series read and the pulse lookup both bind the resolved user id, the hours are read in the record's own zone, and the route holds no write arm.",
   },
+  "app/api/measurements/blood-pressure/home-week/route.ts": {
+    domain: "measurements",
+    why: "The record's guided blood pressure week, worked out from its own readings. It names no medicine, so a measurements-only grant sees none; the start is the manage arm below.",
+  },
+  "app/api/measurements/blood-pressure/home-week/[id]/cancel/route.ts": {
+    domain: "measurements",
+    why: "Ending the record's blood pressure week early. Reached only through this module's MANAGE arm; the argument for admitting it is the manage literal's reason line, and the entry here is what leg (a) freezes and leg (f) checks the section against.",
+  },
   "app/api/measurement-reminders/route.ts": {
     domain: "measurements",
     why: "The record's own reminder schedule — what the owner asked to be reminded of, not a notification channel or a device. The GET reads `userId: user.id`; creating a reminder stays on `requireAuth()`.",
@@ -2013,6 +2021,16 @@ const DELEGABLE_MANAGE_ROUTES: Record<string, ManageEntry> = {
     conditions: [],
     why: "Reopening a deleted visit with its links intact.",
   },
+  "app/api/measurements/blood-pressure/home-week/route.ts": {
+    domain: "measurements",
+    conditions: [],
+    why: "Starting the record's blood pressure week. MANAGE and not WRITE, as for a check-up reminder: it makes the server remind the owner twice a day. One week runs at a time, decided under a lock on the record.",
+  },
+  "app/api/measurements/blood-pressure/home-week/[id]/cancel/route.ts": {
+    domain: "measurements",
+    conditions: [],
+    why: "Ending the record's blood pressure week early. The id is looked up under the resolved record, no reading is touched and the week keeps what it held.",
+  },
   "app/api/treatment-series/[id]/route.ts": {
     domain: "profile",
     conditions: ["C4"],
@@ -2742,7 +2760,7 @@ const ACTOR_ROUTES: Record<string, string> = {
  * page a read grant opens depends on, so they declare read level (leg (k)).
  * 372 -> 370.
  */
-const FROZEN_ENTRY_COUNT = 370;
+const FROZEN_ENTRY_COUNT = 372;
 
 /**
  * The two surfaces that authenticate a Bearer token outside `requireAuth` —

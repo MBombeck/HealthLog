@@ -1,3 +1,4 @@
+import { drawBpHomeWeeks } from "./bp-home-week-section";
 import { PDF_FONT_FAMILY } from "./fonts";
 import type { jsPDF } from "jspdf";
 import { GLUCOSE_CONTEXT_BUCKETS } from "@/lib/glucose";
@@ -605,6 +606,11 @@ export function buildMeasurementsChartsSection(
       y,
     );
     y += 8;
+  }
+
+  if (data.bpHomeWeeks && data.bpHomeWeeks.length > 0) {
+    heading();
+    y = drawBpHomeWeeks(context, y);
   }
 
   if (data.bmi) {

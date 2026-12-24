@@ -361,6 +361,12 @@
       "mood_tags": {
         "too_many": "С этим файлом своих тегов станет больше, чем допускает импорт."
       }
+    },
+    "bpHomeWeek": {
+      "alreadyActive": "Неделя измерения АД уже идёт.",
+      "notActive": "Эта неделя измерения АД уже закончилась.",
+      "notFound": "Этой недели измерения АД больше нет.",
+      "invalid": "Проверьте день начала и время напоминаний."
     }
   },
   "doctorReport": {
@@ -5380,6 +5386,34 @@
         "accessibility": "Спец. возможности",
         "other": "Другое"
       }
+    },
+    "bpHomeWeek": {
+      "title": "Неделя измерения АД",
+      "startMeta": "7 дней, по два измерения утром и вечером",
+      "dayOf": "День {day} из {days}",
+      "startsOn": "Начало {date}",
+      "overall": "В целом",
+      "notEnough": "Недостаточно измерений для среднего значения",
+      "today": "Сегодня: утро {morning}, вечер {evening}",
+      "slot": {
+        "upcoming": "позже",
+        "open": "открыто",
+        "one": "1 из 2",
+        "complete": "готово",
+        "missed": "пропущено"
+      },
+      "reference": "Значение для сравнения при домашних измерениях: {value} ({source})",
+      "readingsOf": "{count} из {planned} измерений",
+      "medicationTaken": "{name}, принято {taken}",
+      "medicationTakenOf": "{name}, принято {taken} из {planned}",
+      "pushTitleMorning": "АД утром",
+      "pushTitleEvening": "АД вечером",
+      "pushBody": "Пора сделать два измерения с перерывом в минуту",
+      "end": "Завершить неделю",
+      "endTitle": "Завершить эту неделю?",
+      "endBody": "Ваши измерения сохранятся.",
+      "again": "Новая неделя",
+      "error": "Не удалось загрузить неделю измерения АД."
     }
   },
   "thresholds": {
@@ -13379,7 +13413,9 @@
       "viewSteps": "Показать шаги",
       "openSource": "Открыть",
       "add": "Добавить",
-      "rate": "Оценить"
+      "rate": "Оценить",
+      "start": "Начать",
+      "no": "Нет"
     },
     "ask": {
       "medication": "Лекарство",
@@ -13403,7 +13439,9 @@
       "relayMeta": "Зашифровано",
       "walletTitle": "SOS-карта",
       "walletMeta": "Для Apple Wallet",
-      "sleepTitle": "Прошлая ночь"
+      "sleepTitle": "Прошлая ночь",
+      "bpWeekTitle": "АД",
+      "bpWeekMeta": "Измерять 7 дней"
     },
     "today": {
       "deltaShort": "{delta} к базовому",
@@ -14081,7 +14119,9 @@
       "imagingExamUpdate": "{name} изменил(а) исследование",
       "imagingExamDelete": "{name} удалил(а) исследование",
       "measurementDeleteMatching": "{name} убрал(а) все измерения по фильтру",
-      "sleepRatingSave": "{name} оценил(а) ночь сна"
+      "sleepRatingSave": "{name} оценил(а) ночь сна",
+      "bpHomeWeekStart": "{name} начал(а) неделю измерения АД",
+      "bpHomeWeekCancel": "{name} завершил(а) неделю измерения АД"
     },
     "section": {
       "measurements": {

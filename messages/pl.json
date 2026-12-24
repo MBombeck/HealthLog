@@ -361,6 +361,12 @@
       "mood_tags": {
         "too_many": "Ten plik przekroczyłby liczbę własnych tagów dozwoloną dla importu."
       }
+    },
+    "bpHomeWeek": {
+      "alreadyActive": "Tydzień pomiarów ciśnienia już trwa.",
+      "notActive": "Ten tydzień pomiarów ciśnienia już się skończył.",
+      "notFound": "Ten tydzień pomiarów ciśnienia już nie istnieje.",
+      "invalid": "Sprawdź dzień początku i godziny przypomnień."
     }
   },
   "doctorReport": {
@@ -5380,6 +5386,34 @@
         "accessibility": "Ułatwienia dostępu",
         "other": "Inne"
       }
+    },
+    "bpHomeWeek": {
+      "title": "Tydzień pomiarów ciśnienia",
+      "startMeta": "7 dni, po dwa pomiary rano i wieczorem",
+      "dayOf": "Dzień {day} z {days}",
+      "startsOn": "Początek {date}",
+      "overall": "Łącznie",
+      "notEnough": "Za mało pomiarów, aby podać średnią",
+      "today": "Dzisiaj: rano {morning}, wieczorem {evening}",
+      "slot": {
+        "upcoming": "później",
+        "open": "otwarte",
+        "one": "1 z 2",
+        "complete": "gotowe",
+        "missed": "pominięte"
+      },
+      "reference": "Wartość porównawcza dla pomiarów w domu: {value} ({source})",
+      "readingsOf": "{count} z {planned} pomiarów",
+      "medicationTaken": "{name}, przyjęto {taken}",
+      "medicationTakenOf": "{name}, przyjęto {taken} z {planned}",
+      "pushTitleMorning": "Ciśnienie krwi rano",
+      "pushTitleEvening": "Ciśnienie krwi wieczorem",
+      "pushBody": "Czas na dwa pomiary w odstępie minuty",
+      "end": "Zakończ tydzień",
+      "endTitle": "Zakończyć ten tydzień?",
+      "endBody": "Twoje pomiary zostaną zachowane.",
+      "again": "Nowy tydzień",
+      "error": "Nie udało się wczytać tygodnia pomiarów ciśnienia."
     }
   },
   "thresholds": {
@@ -13379,7 +13413,9 @@
       "viewSteps": "Zobacz kroki",
       "openSource": "Otwórz",
       "add": "Dodaj",
-      "rate": "Oceń"
+      "rate": "Oceń",
+      "start": "Zacznij",
+      "no": "Nie"
     },
     "ask": {
       "medication": "Lek",
@@ -13403,7 +13439,9 @@
       "relayMeta": "Szyfrowane",
       "walletTitle": "Karta SOS",
       "walletMeta": "Dodaj do Wallet",
-      "sleepTitle": "Ostatnia noc"
+      "sleepTitle": "Ostatnia noc",
+      "bpWeekTitle": "Ciśnienie",
+      "bpWeekMeta": "Mierz 7 dni"
     },
     "today": {
       "deltaShort": "{delta} wzgl. bazowej",
@@ -14081,7 +14119,9 @@
       "imagingExamUpdate": "{name} edytował badanie obrazowe",
       "imagingExamDelete": "{name} usunął badanie obrazowe",
       "measurementDeleteMatching": "{name} usunął wszystkie pomiary pasujące do filtra",
-      "sleepRatingSave": "{name} ocenił noc snu"
+      "sleepRatingSave": "{name} ocenił noc snu",
+      "bpHomeWeekStart": "{name} rozpoczął tydzień pomiarów ciśnienia",
+      "bpHomeWeekCancel": "{name} zakończył tydzień pomiarów ciśnienia"
     },
     "section": {
       "measurements": {

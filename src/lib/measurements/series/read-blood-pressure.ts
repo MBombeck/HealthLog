@@ -103,6 +103,28 @@ export async function readBloodPressureSeries(
 }
 
 /**
+ * The one source a UTC day of blood pressure is read from, as a window
+ * expression over `measurements mm` rows already narrowed to one user and to
+ * the two floor-passing types: the best-ranked source among the day's
+ * systolic rows, null on a day without one. `rank` is a `buildSourceRankCase`
+ * CASE. `eligible` narrows which systolic rows may name the source (the home
+ * week keeps cuffless devices from claiming a day); a code literal, never
+ * request input.
+ */
+export function bloodPressureDaySourceSql(
+  rank: string,
+  eligible?: string,
+): string {
+  const names = `mm."type" = 'BLOOD_PRESSURE_SYS'::"measurement_type"${
+    eligible ? ` AND ${eligible}` : ""
+  }`;
+  return `FIRST_VALUE(CASE WHEN ${names} THEN mm."source" END) OVER (
+          PARTITION BY date_trunc('day', mm."measured_at")
+          ORDER BY NOT (${names}), (${rank}), mm."source"::text
+        )`;
+}
+
+/**
  * The series statement: every floor-passing systolic and diastolic row from
  * `$2` on, of the source the ladder picks for its UTC day. `$1` is the user,
  * `$2` the window start, `$3` and `$4` the systolic and diastolic floors;
@@ -133,14 +155,7 @@ export function bloodPressureSeriesSql(rank: string): string {
            w."value", w."measured_at"
     FROM (
       SELECT mm."id", mm."type", mm."source", mm."value", mm."measured_at",
-        FIRST_VALUE(
-          CASE WHEN mm."type" = 'BLOOD_PRESSURE_SYS'::"measurement_type"
-            THEN mm."source" END
-        ) OVER (
-          PARTITION BY date_trunc('day', mm."measured_at")
-          ORDER BY mm."type" <> 'BLOOD_PRESSURE_SYS'::"measurement_type",
-            (${rank}), mm."source"::text
-        ) AS canonical_source
+        ${bloodPressureDaySourceSql(rank)} AS canonical_source
       FROM measurements mm
       WHERE mm."user_id" = $1
         AND mm."deleted_at" IS NULL

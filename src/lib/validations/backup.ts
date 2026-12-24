@@ -129,6 +129,7 @@ import {
   treatmentSeriesBackupSchema,
   treatmentSeriesConditionLinkBackupSchema,
 } from "@/lib/export/visits-backup-schema";
+import { bpHomeWeekBackupSchema } from "@/lib/export/bp-home-weeks-backup-schema";
 import { syncExclusionBackupListSchema } from "@/lib/export/sync-exclusions-backup-schema";
 import { documentFolderSourceBackupSchema } from "@/lib/export/document-folders-backup-schema";
 import {
@@ -234,6 +235,8 @@ export const backupPayloadSchema = z
     // What each integration keeps out of the sync (#1814). Defaulted: an
     // older file carries no key.
     syncExclusions: syncExclusionBackupListSchema.default([]),
+    // The guided blood pressure weeks (1.51); an older file has no key.
+    bpHomeWeeks: z.array(bpHomeWeekBackupSchema).default([]),
     // The folders documents are read from (#1617), without their keys; a
     // file written before them has no key.
     documentFolderSources: z

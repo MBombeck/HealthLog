@@ -142,6 +142,9 @@ export const WIPE_MODELS = [
   // ── Meal entries ────────────────────────────────────────────────────────
   "MealEntry",
 
+  // ── Blood pressure weeks (their readings are measurements) ─────────────
+  "BpHomeWeek",
+
   // ── Workout tombstones (deleted workouts' keys) ──────────────────────────
   "WorkoutTombstone",
 

@@ -361,6 +361,12 @@
       "mood_tags": {
         "too_many": "Este arquivo passaria do número de tags próprias que uma importação pode atingir."
       }
+    },
+    "bpHomeWeek": {
+      "alreadyActive": "Já há uma semana da pressão arterial em andamento.",
+      "notActive": "Esta semana da pressão arterial já terminou.",
+      "notFound": "Esta semana da pressão arterial não existe mais.",
+      "invalid": "Confira o dia de início e os horários dos lembretes."
     }
   },
   "doctorReport": {
@@ -5380,6 +5386,34 @@
         "accessibility": "Acessibilidade",
         "other": "Outros"
       }
+    },
+    "bpHomeWeek": {
+      "title": "Semana da pressão arterial",
+      "startMeta": "7 dias, duas medições de manhã e à noite",
+      "dayOf": "Dia {day} de {days}",
+      "startsOn": "Começa em {date}",
+      "overall": "No total",
+      "notEnough": "Medições insuficientes para uma média",
+      "today": "Hoje: manhã {morning}, noite {evening}",
+      "slot": {
+        "upcoming": "mais tarde",
+        "open": "em aberto",
+        "one": "1 de 2",
+        "complete": "feito",
+        "missed": "perdido"
+      },
+      "reference": "Referência para medições em casa: {value} ({source})",
+      "readingsOf": "{count} de {planned} medições",
+      "medicationTaken": "{name}, {taken} tomadas",
+      "medicationTakenOf": "{name}, {taken} de {planned} tomadas",
+      "pushTitleMorning": "Pressão arterial da manhã",
+      "pushTitleEvening": "Pressão arterial da noite",
+      "pushBody": "Hora de duas medições, com um minuto entre elas",
+      "end": "Encerrar semana",
+      "endTitle": "Encerrar esta semana?",
+      "endBody": "Suas medições continuam salvas.",
+      "again": "Nova semana",
+      "error": "Não foi possível carregar a semana da pressão arterial."
     }
   },
   "thresholds": {
@@ -13379,7 +13413,9 @@
       "viewSteps": "Ver passos",
       "openSource": "Abrir",
       "add": "Adicionar",
-      "rate": "Avaliar"
+      "rate": "Avaliar",
+      "start": "Iniciar",
+      "no": "Não"
     },
     "ask": {
       "medication": "Medicamento",
@@ -13403,7 +13439,9 @@
       "relayMeta": "Criptografado",
       "walletTitle": "Cartão SOS",
       "walletMeta": "Salvar na Wallet",
-      "sleepTitle": "Última noite"
+      "sleepTitle": "Última noite",
+      "bpWeekTitle": "Pressão",
+      "bpWeekMeta": "Medir 7 dias"
     },
     "today": {
       "deltaShort": "{delta} vs. baseline",
@@ -14081,7 +14119,9 @@
       "imagingExamUpdate": "{name} editou um exame de imagem",
       "imagingExamDelete": "{name} excluiu um exame de imagem",
       "measurementDeleteMatching": "{name} removeu todas as leituras de um filtro",
-      "sleepRatingSave": "{name} avaliou uma noite de sono"
+      "sleepRatingSave": "{name} avaliou uma noite de sono",
+      "bpHomeWeekStart": "{name} iniciou uma semana da pressão arterial",
+      "bpHomeWeekCancel": "{name} encerrou uma semana da pressão arterial"
     },
     "section": {
       "measurements": {

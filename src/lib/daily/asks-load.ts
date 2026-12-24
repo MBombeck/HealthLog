@@ -30,6 +30,7 @@ import {
   sleepAskShownKey,
   sleepRatingAskKey,
 } from "@/lib/daily/sleep-rating-ask";
+import { readBpWeekOffer } from "@/lib/daily/bp-week-ask";
 import { doseWindowItemKey } from "@/lib/daily/priority-item-key";
 import type { MedsTodayBlock } from "@/lib/dashboard/meds-today";
 import { annotate } from "@/lib/logging/context";
@@ -285,6 +286,8 @@ export interface AskReaderOptions {
   walletOrigin?: string | null;
   /** The sleep question may be put to this reader (`offersSleepAsk`). */
   sleepAsk?: boolean;
+  /** The blood pressure week may be offered (`offersBpWeekAsk`). */
+  bpWeekAsk?: boolean;
 }
 
 /**
@@ -301,20 +304,25 @@ export async function readAskInputs(
   adminAsk: AdminAskKind | null;
   snoozedDoseItemKeys: Set<string>;
   emergencyWalletAsk: boolean;
+  bpWeekOffer: string | null;
   sleepAskOpen: boolean;
   /** The question was already put today (`recordSleepAskShown`). */
   sleepAskShownToday: boolean;
 }> {
   const today = userDayKey(now, user.timezone);
-  const [snoozedDoseItemKeys, adminAsk, laters] = await Promise.all([
-    readSnoozedDoseKeys(user.id, user.timezone, medsToday, now).catch(
-      () => new Set<string>(),
-    ),
-    options.adminAsks && user.role === "ADMIN"
-      ? readAdminAsk(user.id).catch(() => null)
-      : Promise.resolve(null),
-    readAskLaterKeys(user.id, today).catch(() => null),
-  ]);
+  const [snoozedDoseItemKeys, adminAsk, laters, bpWeekOffer] =
+    await Promise.all([
+      readSnoozedDoseKeys(user.id, user.timezone, medsToday, now).catch(
+        () => new Set<string>(),
+      ),
+      options.adminAsks && user.role === "ADMIN"
+        ? readAdminAsk(user.id).catch(() => null)
+        : Promise.resolve(null),
+      readAskLaterKeys(user.id, today).catch(() => null),
+      options.bpWeekAsk
+        ? readBpWeekOffer(user.id, now).catch(() => null)
+        : Promise.resolve(null),
+    ]);
   const laterKeys = laters?.keys ?? null;
   for (const key of laterKeys ?? []) snoozedDoseItemKeys.add(key);
   // Without the ledger a "Later" cannot be told, and a failed read asks
@@ -350,6 +358,7 @@ export async function readAskInputs(
       daily_digest_admin_ask: adminAsk,
       daily_digest_held_asks: snoozedDoseItemKeys.size,
       daily_digest_wallet_ask: emergencyWalletAsk,
+      daily_digest_bp_week_ask: bpWeekOffer !== null,
       daily_digest_sleep_ask_open: sleepAskOpen,
     },
   });
@@ -357,6 +366,7 @@ export async function readAskInputs(
     adminAsk,
     snoozedDoseItemKeys,
     emergencyWalletAsk,
+    bpWeekOffer,
     sleepAskOpen,
     sleepAskShownToday,
   };

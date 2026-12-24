@@ -966,6 +966,34 @@ export async function seedEveryTwoEndedModel(
       createdAt: AT("2026-07-04T09:00:00.000Z"),
     },
   });
+  // Two guided blood pressure weeks: one that ran, one ended early.
+  await prisma.bpHomeWeek.create({
+    data: {
+      id: "bp-week-ran",
+      userId: OWNER_ID,
+      startDay: AT("2026-06-01T00:00:00.000Z"),
+      plannedDays: 7,
+      timeZone: "Europe/Berlin",
+      morningHour: 7,
+      eveningHour: 20,
+      reminders: true,
+      createdAt: AT("2026-05-31T18:00:00.000Z"),
+    },
+  });
+  await prisma.bpHomeWeek.create({
+    data: {
+      id: "bp-week-cancelled",
+      userId: OWNER_ID,
+      startDay: AT("2026-04-06T00:00:00.000Z"),
+      plannedDays: 7,
+      timeZone: "America/New_York",
+      morningHour: 6,
+      eveningHour: 21,
+      reminders: false,
+      cancelledAt: AT("2026-04-08T09:30:00.000Z"),
+      createdAt: AT("2026-04-05T18:00:00.000Z"),
+    },
+  });
   // What an integration keeps out (#1814): a metric switched off and an
   // ignored range. A restore that dropped them would let the next sync
   // write those readings again.

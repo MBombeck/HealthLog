@@ -156,6 +156,10 @@ export function recordActivityVerbLine(
       });
     case "measurement.restore":
       return t("recordSharing.activityVerb.measurementRestore", { name });
+    case "measurement.bp-home-week.start":
+      return t("recordSharing.activityVerb.bpHomeWeekStart", { name });
+    case "measurement.bp-home-week.cancel":
+      return t("recordSharing.activityVerb.bpHomeWeekCancel", { name });
     case "labResult.update":
       return t("recordSharing.activityVerb.labResultUpdate", { name });
     case "labResult.delete":

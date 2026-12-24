@@ -361,6 +361,12 @@
       "mood_tags": {
         "too_many": "Ce fichier dépasserait le nombre d'étiquettes personnelles qu'une importation peut atteindre."
       }
+    },
+    "bpHomeWeek": {
+      "alreadyActive": "Une semaine de tension est déjà en cours.",
+      "notActive": "Cette semaine de tension est déjà terminée.",
+      "notFound": "Cette semaine de tension n’existe plus.",
+      "invalid": "Vérifiez le jour de début et les heures de rappel."
     }
   },
   "doctorReport": {
@@ -5380,6 +5386,34 @@
         "accessibility": "Accessibilité",
         "other": "Autres"
       }
+    },
+    "bpHomeWeek": {
+      "title": "Semaine de tension",
+      "startMeta": "7 jours, deux mesures matin et soir",
+      "dayOf": "Jour {day} sur {days}",
+      "startsOn": "Début le {date}",
+      "overall": "Ensemble",
+      "notEnough": "Pas assez de mesures pour une moyenne",
+      "today": "Aujourd’hui : matin {morning}, soir {evening}",
+      "slot": {
+        "upcoming": "plus tard",
+        "open": "ouvert",
+        "one": "1 sur 2",
+        "complete": "terminé",
+        "missed": "manqué"
+      },
+      "reference": "Repère pour les mesures à domicile : {value} ({source})",
+      "readingsOf": "{count} mesures sur {planned}",
+      "medicationTaken": "{name}, {taken} prises",
+      "medicationTakenOf": "{name}, {taken} prises sur {planned}",
+      "pushTitleMorning": "Tension du matin",
+      "pushTitleEvening": "Tension du soir",
+      "pushBody": "C’est le moment de faire deux mesures, à une minute d’intervalle",
+      "end": "Terminer la semaine",
+      "endTitle": "Terminer cette semaine ?",
+      "endBody": "Vos mesures restent dans votre dossier.",
+      "again": "Nouvelle semaine",
+      "error": "Impossible de charger la semaine de tension."
     }
   },
   "thresholds": {
@@ -13379,7 +13413,9 @@
       "viewSteps": "Voir les pas",
       "openSource": "Ouvrir",
       "add": "Ajouter",
-      "rate": "Noter"
+      "rate": "Noter",
+      "start": "Démarrer",
+      "no": "Non"
     },
     "ask": {
       "medication": "Médicament",
@@ -13403,7 +13439,9 @@
       "relayMeta": "Chiffré",
       "walletTitle": "Carte SOS",
       "walletMeta": "Ajouter à Wallet",
-      "sleepTitle": "Nuit dernière"
+      "sleepTitle": "Nuit dernière",
+      "bpWeekTitle": "Tension",
+      "bpWeekMeta": "Mesurer 7 jours"
     },
     "today": {
       "deltaShort": "{delta} vs référence",
@@ -14081,7 +14119,9 @@
       "imagingExamUpdate": "{name} a modifié un examen d'imagerie",
       "imagingExamDelete": "{name} a supprimé un examen d'imagerie",
       "measurementDeleteMatching": "{name} a supprimé toutes les mesures d'un filtre",
-      "sleepRatingSave": "{name} a noté une nuit de sommeil"
+      "sleepRatingSave": "{name} a noté une nuit de sommeil",
+      "bpHomeWeekStart": "{name} a commencé une semaine de tension",
+      "bpHomeWeekCancel": "{name} a terminé une semaine de tension"
     },
     "section": {
       "measurements": {

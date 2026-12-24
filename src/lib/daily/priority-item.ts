@@ -22,6 +22,7 @@ import type { ModuleKey } from "@/lib/modules/registry";
 import {
   ASK_LATER_KEY_PREFIX,
   ASK_SET_ASIDE_KEYS,
+  BP_WEEK_OFFER_KEY_PREFIX,
 } from "@/lib/daily/ask-intents";
 
 /**
@@ -141,6 +142,7 @@ export function isDismissibleItemKey(itemKey: string): boolean {
     // An ask set aside for the day, or for good (`ask-intents.ts`).
     itemKey.startsWith(`${ASK_LATER_KEY_PREFIX}:`) ||
     ASK_SET_ASIDE_KEYS.includes(itemKey) ||
+    itemKey.startsWith(BP_WEEK_OFFER_KEY_PREFIX) ||
     DISMISSIBLE_PRIORITY_ITEM_KINDS.some((kind) =>
       itemKey.startsWith(`${kind}:`),
     ) ||

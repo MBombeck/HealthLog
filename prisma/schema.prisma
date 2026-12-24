@@ -1222,6 +1222,7 @@ model User {
   // The saved homes and the day each one counted for.
   environmentHomes                          EnvironmentHome[]
   environmentHomeDays                       EnvironmentHomeDay[]
+  bpHomeWeeks                               BpHomeWeek[]
   // v1.28 — micronutrient intake daily totals synced from Apple Health
   // (vitamins, minerals, water, caffeine). Opt-in `nutrients` module, off
   // by default; the ingest route refuses while the module is off.
@@ -2417,6 +2418,37 @@ enum MeasurementAggregationProvenance {
   LEGACY_UNKNOWN
 
   @@map("measurement_aggregation_provenance")
+}
+
+/// A guided home blood pressure week: when it runs and when it reminds. The
+/// readings stay ordinary measurements; status, progress and means are
+/// computed on every read (`src/lib/bp-home-week/`), never stored, so a
+/// corrected reading changes them everywhere at once. At most one week runs
+/// per account, held by a lock in `startBpHomeWeek`.
+model BpHomeWeek {
+  id          String    @id @default(cuid())
+  userId      String    @map("user_id")
+  /// Day 1, a calendar day in `timeZone`.
+  startDay    DateTime  @map("start_day") @db.Date
+  plannedDays Int       @default(7) @map("planned_days")
+  /// The profile's zone when the week was started, fixed for the week, so a
+  /// move does not shift a finished one.
+  timeZone    String    @map("time_zone")
+  /// Local hours the two reminders go out in.
+  morningHour Int       @map("morning_hour")
+  eveningHour Int       @map("evening_hour")
+  reminders   Boolean
+  /// Set when the person ends the week early; it then stands as it stood.
+  cancelledAt DateTime? @map("cancelled_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startDay(sort: Desc)])
+  // The reminder tick reads the weeks around today over every account.
+  @@index([startDay])
+  @@map("bp_home_weeks")
 }
 
 model Measurement {

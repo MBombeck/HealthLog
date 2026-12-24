@@ -39,6 +39,7 @@ import {
   CalendarClock,
   CloudOff,
   Compass,
+  HeartPulse,
   MessageCircle,
   Moon,
   Pill,
@@ -80,6 +81,7 @@ const KIND_ICON: Record<DailyAskKind, LucideIcon> = {
   server_setup: Compass,
   emergency_wallet: Wallet,
   sleep_rating: Moon,
+  bp_week_offer: HeartPulse,
 };
 
 /** The dose action's intent; on the web it opens the intake sheet. */

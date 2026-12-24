@@ -3,7 +3,13 @@
  * apart from the collector that assembles the report around them.
  */
 import { prisma } from "@/lib/db";
-import { courseStatusOn, dayKeyOfDate } from "@/lib/medications/course-window";
+import { buildLedgerCompliance } from "@/lib/doctor-report-helpers";
+import {
+  courseStatusOn,
+  dayKeyOfDate,
+  medicationWindow,
+} from "@/lib/medications/course-window";
+import { pauseErasInCourse } from "@/lib/medications/medication-active";
 import {
   COURSES_COMPLIANCE_SELECT,
   SCHEDULE_COMPLIANCE_SELECT,
@@ -132,6 +138,49 @@ export function findReportIntakeEvents(userId: string, start: Date, end: Date) {
     },
     orderBy: [{ scheduledFor: "asc" }, { id: "asc" }],
   });
+}
+
+/**
+ * Medication compliance through the dose-ledger authority: the same engine
+ * the detail page uses, not a raw-row tally. As-needed medications are
+ * excluded: no schedule, no expected dose, no fabricated 100 % on a clinical
+ * report. The medication itself stays on the list. A medication with intake
+ * tracking off is excluded the same way (`expectsDoses`).
+ */
+export function reportCompliance(
+  medications: Awaited<ReturnType<typeof findReportMedications>>,
+  intakeEvents: Awaited<ReturnType<typeof findReportIntakeEvents>>,
+  timezone: string,
+  start: Date,
+  end: Date,
+) {
+  return buildLedgerCompliance(
+    medications.map((m) => ({
+      id: m.id,
+      name: m.name,
+      asNeeded: m.asNeeded,
+      trackIntake: m.trackIntake,
+      ...medicationWindow(m),
+      oneShot: m.oneShot,
+      createdAt: m.createdAt,
+      schedules: m.schedules,
+      scheduleRevisions: m.scheduleRevisions,
+      pauseEras: pauseErasInCourse(m.pauseEras, m, timezone),
+      courses: m.courses,
+    })),
+    intakeEvents.map((e) => ({
+      medicationId: e.medicationId,
+      scheduledFor: e.scheduledFor,
+      takenAt: e.takenAt,
+      skipped: e.skipped,
+      autoMissed: e.autoMissed ?? false,
+      attributionSource: e.attributionSource ?? undefined,
+    })),
+    timezone,
+    start,
+    end,
+    end,
+  );
 }
 
 /** The medication list rows: each medication with the courses inside the window. */

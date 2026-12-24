@@ -60,7 +60,7 @@ import {
   MeasurementFormFooter,
   PairedGlucoseField,
 } from "./measurement-form-parts";
-import { nowFieldValue } from "@/lib/tz/instant-field";
+import { instantFromField, nowFieldValue } from "@/lib/tz/instant-field";
 
 interface MeasurementFormProps {
   onSuccess?: () => void;
@@ -224,7 +224,12 @@ export function MeasurementForm({
 
     try {
       let created: SavedRows;
-      const timestamp = new Date(measuredAt).toISOString();
+      // The field knows minutes only. An entry left at "now" is saved with its
+      // seconds, so a second reading a minute after the first is never refused
+      // as the same instant.
+      const timestamp =
+        instantFromField(measuredAt, new Date().toISOString()) ??
+        new Date(measuredAt).toISOString();
 
       if (isBpMode) {
         // Batch: Sys + Dia + optional Pulse
