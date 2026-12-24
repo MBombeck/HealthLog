@@ -63,6 +63,57 @@ function quotaGbInput(bytes: number | null): string {
   return String(Math.round((bytes / 1_073_741_824) * 10) / 10);
 }
 
+/** The role and the second-factor requirement of an account that signs in. */
+function SignInActions({
+  user: u,
+  isSelf,
+  update,
+}: {
+  user: AdminUser;
+  isSelf: boolean;
+  update: (data: Record<string, unknown>) => void;
+}) {
+  const { t } = useTranslations();
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="px-3 text-xs"
+        onClick={() => update({ role: u.role === "ADMIN" ? "USER" : "ADMIN" })}
+        disabled={isSelf}
+        title={
+          isSelf
+            ? t("admin.ownRoleUnchangeable")
+            : u.role === "ADMIN"
+              ? t("admin.demoteToUser")
+              : t("admin.promoteToAdmin")
+        }
+      >
+        <Shield className="h-3 w-3" aria-hidden="true" />
+        {u.role === "ADMIN" ? t("admin.toUser") : t("admin.toAdmin")}
+        <span className="sr-only">, {u.username}</span>
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        className={`px-3 text-xs ${u.mfaEnforced ? "text-success" : ""}`}
+        onClick={() => update({ mfaEnforced: !u.mfaEnforced })}
+        title={
+          u.mfaEnforced
+            ? t("admin.mfaEnforcedOnHint")
+            : t("admin.mfaEnforcedOffHint")
+        }
+        aria-pressed={u.mfaEnforced}
+      >
+        <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+        {u.mfaEnforced ? t("admin.mfaEnforcedOn") : t("admin.mfaEnforcedOff")}
+        <span className="sr-only">, {u.username}</span>
+      </Button>
+    </>
+  );
+}
+
 export function UserManagementSection() {
   const [{ t }, fmt] = [useTranslations(), useFormatters()];
   const currentUserId = useAuth().user?.id ?? "";
@@ -190,52 +241,15 @@ export function UserManagementSection() {
   const renderUserActions = (u: AdminUser) => (
     <>
       <PendingDeletionControls user={u} />
-      <Button
-        variant="ghost"
-        size="sm"
-        className="px-3 text-xs"
-        onClick={() =>
-          updateUser.mutate({
-            id: u.id,
-            data: {
-              role: u.role === "ADMIN" ? "USER" : "ADMIN",
-            },
-          })
-        }
-        disabled={u.id === currentUserId}
-        title={
-          u.id === currentUserId
-            ? t("admin.ownRoleUnchangeable")
-            : u.role === "ADMIN"
-              ? t("admin.demoteToUser")
-              : t("admin.promoteToAdmin")
-        }
-      >
-        <Shield className="h-3 w-3" aria-hidden="true" />
-        {u.role === "ADMIN" ? t("admin.toUser") : t("admin.toAdmin")}
-        <span className="sr-only">, {u.username}</span>
-      </Button>
-      <Button
-        variant="ghost"
-        size="sm"
-        className={`px-3 text-xs ${u.mfaEnforced ? "text-success" : ""}`}
-        onClick={() =>
-          updateUser.mutate({
-            id: u.id,
-            data: { mfaEnforced: !u.mfaEnforced },
-          })
-        }
-        title={
-          u.mfaEnforced
-            ? t("admin.mfaEnforcedOnHint")
-            : t("admin.mfaEnforcedOffHint")
-        }
-        aria-pressed={u.mfaEnforced}
-      >
-        <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-        {u.mfaEnforced ? t("admin.mfaEnforcedOn") : t("admin.mfaEnforcedOff")}
-        <span className="sr-only">, {u.username}</span>
-      </Button>
+      {/* A managed profile never signs in: no role, second factor or
+          password of its own, only a quota. */}
+      {!u.managedProfile && (
+        <SignInActions
+          user={u}
+          isSelf={u.id === currentUserId}
+          update={(data) => updateUser.mutate({ id: u.id, data })}
+        />
+      )}
       {/* The icon tools travel as one group: on a phone the row wraps
           between the labelled toggles and the tools, never leaving the
           sign-out icon alone on a line. */}
@@ -250,16 +264,18 @@ export function UserManagementSection() {
         >
           <Pencil className="h-3 w-3" aria-hidden="true" />
         </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="px-2 text-xs"
-          onClick={() => startReset(u)}
-          title={t("admin.resetPassword")}
-          aria-label={t("admin.resetPassword")}
-        >
-          <KeyRound className="h-3 w-3" aria-hidden="true" />
-        </Button>
+        {!u.managedProfile && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="px-2 text-xs"
+            onClick={() => startReset(u)}
+            title={t("admin.resetPassword")}
+            aria-label={t("admin.resetPassword")}
+          >
+            <KeyRound className="h-3 w-3" aria-hidden="true" />
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="sm"
@@ -488,8 +504,14 @@ export function UserManagementSection() {
               updateUser.mutate({
                 id: editingUser.id,
                 data: {
-                  username: editUsername,
-                  email: editEmail || null,
+                  // Only what changed: the server judges a name it is sent,
+                  // and one written elsewhere need not pass this form's rule.
+                  ...(editUsername !== editingUser.username && {
+                    username: editUsername,
+                  }),
+                  ...((editEmail || null) !== editingUser.email && {
+                    email: editEmail || null,
+                  }),
                   // Empty clears the override; a value clamps to the same
                   // bounds the server schema enforces (0.1–1024 GB).
                   documentQuotaBytes:
@@ -507,6 +529,7 @@ export function UserManagementSection() {
               <Label htmlFor="edit-username">{t("auth.username")}</Label>
               <Input
                 id="edit-username"
+                disabled={editingUser.managedProfile}
                 value={editUsername}
                 onChange={(e) => setEditUsername(e.target.value)}
                 autoComplete="off"
@@ -519,6 +542,7 @@ export function UserManagementSection() {
               <Input
                 id="edit-email"
                 type="email"
+                disabled={editingUser.managedProfile}
                 value={editEmail}
                 onChange={(e) => setEditEmail(e.target.value)}
                 placeholder={t("common.optional")}

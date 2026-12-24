@@ -12,6 +12,7 @@ import {
   getClientIp,
   safeJson,
 } from "@/lib/api-response";
+import { managedProfileRefusal } from "@/lib/admin/managed-profile-refusal";
 import { annotate } from "@/lib/logging/context";
 import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { destroyAllSessions } from "@/lib/auth/session";
@@ -62,9 +63,12 @@ export const POST = apiHandler(
 
     const target = await prisma.user.findUnique({
       where: { id },
-      select: { locale: true, username: true },
+      select: { locale: true, username: true, managedProfileAt: true },
     });
     if (!target) return apiError("User not found", 404);
+    // A password would turn the profile into an account that signs in, without
+    // its Guardians learning of it.
+    if (target.managedProfileAt) return managedProfileRefusal();
 
     const locale = await resolveServerLocale({
       request,
