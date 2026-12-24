@@ -16071,6 +16071,12 @@
       "systolicBloodPressure": "Systolic blood pressure",
       "diastolicBloodPressure": "Diastolic blood pressure"
     },
+    "bmiStatus": {
+      "noHeight": "The BMI assessment needs a height in the profile.",
+      "pregnancy": "There is no BMI assessment during a pregnancy and the weeks after it.",
+      "notAdult": "The WHO BMI assessment applies to adults only.",
+      "noDateOfBirth": "The BMI assessment needs a date of birth in the profile."
+    },
     "efficacyResult": {
       "lower": "Since the start, the average is {amount} lower.",
       "higher": "Since the start, the average is {amount} higher.",

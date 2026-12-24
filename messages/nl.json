@@ -16071,6 +16071,12 @@
       "systolicBloodPressure": "Systolische bloeddruk",
       "diastolicBloodPressure": "Diastolische bloeddruk"
     },
+    "bmiStatus": {
+      "noHeight": "Voor de BMI-beoordeling ontbreekt de lengte in het profiel.",
+      "pregnancy": "Tijdens een zwangerschap en in de weken erna is er geen BMI-beoordeling.",
+      "notAdult": "De BMI-beoordeling volgens de WHO geldt alleen voor volwassenen.",
+      "noDateOfBirth": "Voor de BMI-beoordeling ontbreekt de geboortedatum in het profiel."
+    },
     "efficacyResult": {
       "lower": "Sinds de start ligt het gemiddelde {amount} lager.",
       "higher": "Sinds de start ligt het gemiddelde {amount} hoger.",
