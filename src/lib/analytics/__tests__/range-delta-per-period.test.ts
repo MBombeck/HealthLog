@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  readRollupBuckets: vi.fn(),
   readCanonicalRollupBuckets: vi.fn(),
+  readDayTotals: vi.fn(),
   findMany: vi.fn(),
 }));
 
 vi.mock("@/lib/db", () => ({
   prisma: { measurement: { findMany: mocks.findMany } },
 }));
-vi.mock("@/lib/rollups/measurement-rollup-reads", () => ({
-  readRollupBuckets: mocks.readRollupBuckets,
+vi.mock("@/lib/measurements/cumulative-day-totals", () => ({
+  readCanonicalCumulativeDayTotals: mocks.readDayTotals,
 }));
 vi.mock("@/lib/rollups/measurement-read", () => ({
   loadUserSourcePriority: vi.fn(async () => null),
@@ -29,35 +29,30 @@ import { dailyTotalsEndKey } from "@/lib/analytics/period-values";
 const DAY_MS = 86_400_000;
 const NOW = Date.UTC(2026, 5, 30, 12);
 
-function dayRow(daysAgo: number, total: number, samples: number) {
-  const bucketStart = new Date(Date.UTC(2026, 5, 30) - daysAgo * DAY_MS);
+function dayTotal(daysAgo: number, total: number) {
+  const at = new Date(Date.UTC(2026, 5, 30) - daysAgo * DAY_MS);
   return {
-    bucketStart,
-    count: samples,
-    mean: total / samples,
-    minValue: 0,
-    maxValue: total,
-    sd: null,
-    slope: null,
-    r2: null,
-    computedAt: bucketStart,
+    dateKey: at.toISOString().slice(0, 10),
+    total,
+    source: "APPLE_HEALTH",
+    lastUpdatedAt: at,
   };
 }
 
 beforeEach(() => {
-  mocks.readRollupBuckets.mockReset();
+  mocks.readDayTotals.mockReset();
   mocks.findMany.mockReset();
 });
 
 describe("computeRangeDelta — per-day and per-night metrics", () => {
   it("compares average daily step totals, not the mean of the readings", async () => {
     // Six complete days of 8,000 in the previous week and five in the
-    // current one. Today is still arriving as 200 small samples and must not
-    // count: its partial total made every morning's delta read "down".
-    mocks.readRollupBuckets.mockResolvedValue([
-      ...[8, 9, 10, 11, 12, 13].map((d) => dayRow(d, 8000, 1)),
-      ...[1, 2, 3, 4, 5].map((d) => dayRow(d, 8000, 1)),
-      dayRow(0, 4000, 200),
+    // current one. Today is still running and must not count: its partial
+    // total made every morning's delta read "down".
+    mocks.readDayTotals.mockResolvedValue([
+      ...[8, 9, 10, 11, 12, 13].map((d) => dayTotal(d, 8000)),
+      ...[1, 2, 3, 4, 5].map((d) => dayTotal(d, 8000)),
+      dayTotal(0, 4000),
     ]);
 
     const result = await computeRangeDelta("u", "ACTIVITY_STEPS", "7d", NOW);
@@ -66,9 +61,11 @@ describe("computeRangeDelta — per-day and per-night metrics", () => {
     expect(result.previous).toMatchObject({ count: 6, mean: 8000 });
     expect(result.current).toMatchObject({ count: 5, mean: 8000, sum: 40_000 });
     expect(result.delta).toBe(0);
-    const [, , , from, to] = mocks.readRollupBuckets.mock.calls[0]!;
-    expect((from as Date).toISOString()).toBe("2026-06-16T00:00:00.000Z");
-    expect((to as Date).toISOString()).toBe("2026-06-30T00:00:00.000Z");
+    expect(mocks.readDayTotals.mock.calls[0]![0]).toMatchObject({
+      timeZone: "UTC",
+      fromDateKey: "2026-06-16",
+      toDateKey: "2026-06-29",
+    });
   });
 
   it("counts each day of a reading toward the half it lies in", async () => {
@@ -80,8 +77,11 @@ describe("computeRangeDelta — per-day and per-night metrics", () => {
         const daysAgo = 729 - i;
         const value = daysAgo < 365 ? 90 : 80;
         return {
-          ...dayRow(daysAgo, value, 1),
+          bucketStart: new Date(Date.UTC(2026, 5, 30) - daysAgo * DAY_MS),
+          count: 1,
+          mean: value,
           minValue: value,
+          maxValue: value,
           sumValue: value,
           days: 1,
         };
@@ -100,9 +100,9 @@ describe("computeRangeDelta — per-day and per-night metrics", () => {
     // West of UTC in the evening: the UTC day already rolled over, the
     // user's calendar did not.
     ["America/New_York", "2026-07-01T01:00:00.000Z", "2026-06-29"],
-    // East of UTC in the early morning: the bucket keyed yesterday is still
-    // filling until UTC midnight.
-    ["Asia/Tokyo", "2026-06-29T20:00:00.000Z", "2026-06-28"],
+    // East of UTC in the early morning: the UTC day has not rolled over, the
+    // user's calendar has.
+    ["Asia/Tokyo", "2026-06-29T20:00:00.000Z", "2026-06-29"],
     ["Europe/Berlin", "2026-06-30T06:00:00.000Z", "2026-06-29"],
     ["UTC", "2026-06-30T12:00:00.000Z", "2026-06-29"],
   ])("ends the daily-total window on a completed day in %s", (tz, iso, end) => {
