@@ -53,7 +53,7 @@ const moduleListPrefsEntry = z
     groupBy: z
       .enum(MODULE_GROUP_BYS)
       .describe(
-        'Whether the labs list shows its server-resolved categories (`category`) or one flat list (`none`). Default "none". The labs list stays flat while `GET /api/labs/overview` answers `grouped: false`. The other lists ignore it.',
+        'Whether the labs list shows its server-resolved categories (`category`) or one flat list (`none`). Default "none". The labs list stays flat while `GET /api/labs/overview` answers `grouped: false`. The vaccinations list shows its doses grouped by vaccine (`category`, its default) or every dose by date, newest first (`none`). The other lists ignore it.',
       ),
     groupsOpen: z
       .enum(MODULE_GROUPS_OPEN)
@@ -91,12 +91,13 @@ const moduleListLayoutSchema = z
       illness: moduleListPrefsEntry,
       vorsorge: moduleListPrefsEntry,
       workouts: moduleListPrefsEntry,
+      vaccinations: moduleListPrefsEntry,
     }),
   })
   .meta({
     id: "ModuleListLayout",
     description:
-      "Per-user presentation of the labs, illness, checkups and workouts pages. Display-only; a client that does not render a list ignores it.",
+      "Per-user presentation of the labs, illness, checkups, workouts and vaccinations pages. Display-only; a client that does not render a list ignores it.",
   });
 
 // v1.16.11 — the one threshold read every dose-status consumer makes
@@ -411,6 +412,12 @@ const telegramSettingsResponse = z
       .describe(
         "The stored chat id, returned in full. It is an addressing value, not a credential — the bot token is what authorises a send.",
       ),
+    webhook: z
+      .enum(["active", "unreachable"])
+      .nullable()
+      .describe(
+        "Whether the bot's webhook is registered. `active`: Telegram accepted this server's webhook address, so messages carry buttons; it does not prove that updates get through a firewall. `unreachable`: the webhook could not be registered (an `APP_URL` Telegram cannot reach, typically a LAN-only instance, or no `TELEGRAM_WEBHOOK_SECRET`), so the channel is send only and its messages carry no buttons. Registration is retried on every save that keeps the channel on and once a day. Null while the channel is off.",
+      ),
   })
   .meta({
     id: "TelegramSettingsResponse",
@@ -503,7 +510,7 @@ export const settingsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Notifications"],
       summary: "Read the caller's Telegram channel config",
       description:
-        "Returns the enabled flag, the chat id and `hasBotToken`. The bot token is never returned. Auth via cookie or Bearer.",
+        "Returns the enabled flag, the chat id, `hasBotToken` and `webhook`, whether Telegram can reach this server. The bot token is never returned. Auth via cookie or Bearer.",
       responses: {
         "200": {
           description: "Stored Telegram config.",
@@ -523,7 +530,7 @@ export const settingsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Notifications"],
       summary: "Update the caller's Telegram channel config",
       description:
-        "Accepts either the toggle-only body or the full config, then registers (on enable) or deletes (on disable) the Telegram webhook for the bot before persisting. Webhook deletion is best-effort and its failure does not fail the write; webhook REGISTRATION is not — a rejected registration aborts the whole call and nothing is stored. The response is `{ updated: true }` with no config echo. Auth via cookie or Bearer.\n\n" +
+        'Accepts either the toggle-only body or the full config, then registers (on enable) or deletes (on disable) the Telegram webhook for the bot before persisting. Webhook deletion is best-effort and its failure does not fail the write. A registration that fails because Telegram cannot reach `APP_URL`, or because `TELEGRAM_WEBHOOK_SECRET` is not set, still switches the channel on, as send only: `GET` then reads `webhook: "unreachable"`. Only a bot token Telegram refuses aborts the call (422, `telegram.webhook.invalidToken`) and stores nothing. The response is `{ updated: true }` with no config echo. Auth via cookie or Bearer.\n\n' +
         "An operator can switch Telegram off for the whole instance. While that switch is off, a body that sets `enabled` to true is refused with 403 before any webhook call and nothing is stored. Disabling the channel keeps working either way. Read the switch from `GET /api/settings/global-services`.",
       requestBody: {
         required: true,
@@ -551,11 +558,6 @@ export const settingsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           content: { "application/json": { schema: errorEnvelope } },
         },
         ...jsonBodyRefusals,
-        "500": {
-          description:
-            "The deployment cannot register a Telegram webhook because `APP_URL` (or `NEXT_PUBLIC_APP_URL`) is missing or unparseable. An operator configuration problem, not a client one — retrying will not help.",
-          content: { "application/json": { schema: errorEnvelope } },
-        },
         ...stdResponses,
         "422": {
           description:

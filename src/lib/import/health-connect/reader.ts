@@ -86,6 +86,7 @@ export const HC_TABLES = [
   "steps_record_table",
   "active_calories_burned_record_table",
   "distance_record_table",
+  "wheelchair_pushes_record_table",
   "hydration_record_table",
   "nutrition_record_table",
   "heart_rate_record_table",
@@ -310,4 +311,9 @@ export function hcNumber(value: unknown): number | null {
     return Number.isFinite(n) ? n : null;
   }
   return null;
+}
+
+/** A TEXT column's trimmed value, or null when empty or not text. */
+export function hcText(value: unknown): string | null {
+  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
 }

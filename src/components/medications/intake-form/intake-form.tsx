@@ -32,6 +32,7 @@ import {
   describeInjectionSite,
   type InjectionSiteKey,
 } from "@/lib/medications/injection-sites";
+import { nowFieldValue } from "@/lib/tz/instant-field";
 import {
   attributeIntake,
   slotFieldsOf,
@@ -66,14 +67,6 @@ function offeredSites(
   return (medication?.offeredInjectionSites ?? []) as InjectionSiteKey[];
 }
 
-/** `YYYY-MM-DDTHH:mm` in the browser's local time, the date-time field's value. */
-export function toDateTimeLocal(d: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
-    d.getHours(),
-  )}:${pad(d.getMinutes())}`;
-}
-
 export type IntakeOutcome = "taken" | "skipped";
 
 /** The form's state for one medication (picked or fixed). */
@@ -85,7 +78,7 @@ export function useIntakeFormState({
   initialTakenAt?: string;
 }) {
   const [takenAt, setTakenAt] = useState(
-    () => initialTakenAt ?? toDateTimeLocal(new Date()),
+    () => initialTakenAt ?? nowFieldValue(),
   );
   const [outcome, setOutcome] = useState<IntakeOutcome>("taken");
   const [doseOverride, setDoseOverride] = useState<string | null>(null);
@@ -342,7 +335,7 @@ export function IntakeFormFields({
           id={`${idPrefix}-taken-at`}
           data-testid={testIdPrefix ? `${testIdPrefix}-taken-at` : undefined}
           value={form.takenAt}
-          max={maxTakenAt ?? toDateTimeLocal(new Date())}
+          max={maxTakenAt ?? nowFieldValue()}
           onChange={(value) => form.setTakenAt(value)}
           required
         />
@@ -366,9 +359,6 @@ export function IntakeFormFields({
             placeholder={form.configuredDose}
             autoComplete="off"
           />
-          <p className="text-muted-foreground text-xs">
-            {t("medications.intakeForm.doseHint")}
-          </p>
         </div>
       )}
 

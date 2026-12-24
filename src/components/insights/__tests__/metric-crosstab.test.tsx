@@ -59,10 +59,11 @@ describe("<MetricCrosstab>", () => {
     expect(html).toContain('data-direction="down"');
   });
 
-  it("states confidence through the grade chip", () => {
+  it("carries confidence as data, not as a chip", () => {
     const html = render([row({ confidence: "high" })]);
-    expect(html).toMatch(/data-slot="score-pill"[^>]*data-tone="success"/);
-    expect(html).toContain("High confidence");
+    expect(html).not.toContain('data-slot="score-pill"');
+    expect(html).not.toContain("High confidence");
+    expect(html).toContain('data-confidence="high"');
   });
 
   it("draws the row icon when one is given", () => {

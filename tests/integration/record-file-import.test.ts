@@ -247,6 +247,7 @@ function bundle() {
         vaccineCode: { text: "Tetanus booster" },
         occurrenceDateTime: "2024-05-03",
         lotNumber: "LOT-1",
+        expirationDate: "2025-11-30",
       }),
       entry({
         resourceType: "MedicationStatement",
@@ -311,6 +312,11 @@ describe("FHIR Bundle import", () => {
     });
     // An import states what was taken; it does not start reminding.
     expect(medication.notificationsEnabled).toBe(false);
+    const dose = await prisma.vaccinationRecord.findFirstOrThrow({
+      where: { userId: user.id },
+    });
+    expect(dose.lotNumber).toBe("LOT-1");
+    expect(dose.lotExpiresOn?.toISOString().slice(0, 10)).toBe("2025-11-30");
     expect(
       await prisma.illnessEpisode.count({ where: { userId: user.id } }),
     ).toBe(1);

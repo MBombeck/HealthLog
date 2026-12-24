@@ -108,6 +108,8 @@ interface FakeActivity {
   steps?: number;
   distance?: number;
   calories?: number;
+  moderate?: number;
+  intense?: number;
   brand?: number;
 }
 
@@ -145,7 +147,7 @@ afterEach(() => {
 });
 
 describe("fetchWithingsActivity", () => {
-  it("POSTs getactivity with steps + distance + calories in data_fields", async () => {
+  it("POSTs getactivity with steps, distance, calories and the intensity durations in data_fields", async () => {
     const fetchMock = installFetchMock([]);
     await fetchWithingsActivity("token", "2026-05-01", "2026-05-12");
 
@@ -159,7 +161,9 @@ describe("fetchWithingsActivity", () => {
     expect(body).toContain("action=getactivity");
     expect(body).toContain("startdateymd=2026-05-01");
     expect(body).toContain("enddateymd=2026-05-12");
-    expect(body).toContain("data_fields=steps%2Cdistance%2Ccalories");
+    expect(body).toContain(
+      "data_fields=steps%2Cdistance%2Ccalories%2Cmoderate%2Cintense",
+    );
   });
 
   it("returns one entry per day from the response", async () => {
@@ -449,6 +453,34 @@ describe("syncUserActivity — field mapping + idempotency", () => {
     expect(rows.map((r) => r.value)).toEqual(
       expect.not.arrayContaining([9100, 410]),
     );
+  });
+
+  it("writes the intensity minutes of a day another app's steps cover", async () => {
+    // No other source sends the intensity split, so a brand-18 day that skips
+    // its whole-day totals still writes its moderate and intense minutes.
+    installFetchMock([
+      {
+        date: "2026-05-13",
+        steps: 9100,
+        calories: 410,
+        moderate: 1500,
+        intense: 600,
+        brand: 18,
+      },
+    ]);
+    vi.mocked(daysWithOtherStepSource).mockResolvedValueOnce(
+      new Set(["2026-05-13"]),
+    );
+    vi.mocked(prisma.measurement.findMany).mockResolvedValue([]);
+    vi.mocked(prisma.measurement.createMany).mockResolvedValue({ count: 2 });
+
+    await syncUserActivity("user-1");
+
+    const rows = createManyRows();
+    expect(rows.map((r) => [r.type, r.value])).toEqual([
+      ["MODERATE_ACTIVITY_MINUTES", 25],
+      ["VIGOROUS_ACTIVITY_MINUTES", 10],
+    ]);
   });
 
   it("keeps a brand-18 day when no other source delivered steps that day", async () => {

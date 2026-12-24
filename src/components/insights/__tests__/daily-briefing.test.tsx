@@ -126,7 +126,7 @@ describe("<DailyBriefing>", () => {
     expect(html).toContain('href="/insights/recovery"');
   });
 
-  it("renders a glucose signal and finding as linked rows with their delta", () => {
+  it("renders a glucose finding as a linked row and lists no day signals", () => {
     const html = render(
       <DailyBriefing
         briefing={{
@@ -150,15 +150,14 @@ describe("<DailyBriefing>", () => {
         }}
       />,
     );
-    expect(html).toMatch(
-      /data-slot="daily-briefing-signal"[^>]*data-metric="glucose"/,
-    );
+    // The briefing text and the findings already carry the day's signals.
+    expect(html).not.toContain('data-slot="daily-briefing-signal"');
+    expect(html).not.toContain("Glucose is up by this time of day");
     expect(html).toMatch(
       /data-slot="daily-briefing-finding"[^>]*data-metric="glucose"/,
     );
     expect(html).toContain('href="/insights/blood-glucose"');
-    expect(html).toContain("Glucose is up by this time of day");
-    expect(html).toContain("+0.8 mmol/L");
+    expect(html).toContain("Glucose steady over the month");
   });
 
   it("renders the delta string when supplied", () => {

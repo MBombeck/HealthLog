@@ -12,7 +12,7 @@ import { useTranslations } from "@/lib/i18n/context";
 
 import {
   formatMeasurementSource,
-  measurementOrigin,
+  measurementOriginDetail,
   measurementSourceWithOrigin,
   sourceBadgeClass,
   type Measurement,
@@ -77,7 +77,7 @@ export function SourceOrigin({
       }
     >
       {label}
-      <span className="sr-only">, {measurementOrigin(m)}</span>
+      <span className="sr-only">, {measurementOriginDetail(m, t)}</span>
     </button>
   );
 

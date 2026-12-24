@@ -51,9 +51,14 @@ const KINDS = [...RELATED_KINDS] as RelatedKind[];
 
 /**
  * Link sources that are not kinds of the matrix. An imaging exam
- * files its report and pictures and is read from its own page only.
+ * files its report and pictures and is read from its own page only; a
+ * treatment series names its conditions, and the condition reads its series
+ * through the series list.
  */
-const OUTSIDE_MATRIX: ReadonlySet<string> = new Set(["imagingExam"]);
+const OUTSIDE_MATRIX: ReadonlySet<string> = new Set([
+  "imagingExam",
+  "treatmentSeries",
+]);
 
 function pairs(): Array<[RelatedKind, RelatedKind]> {
   const out: Array<[RelatedKind, RelatedKind]> = [];

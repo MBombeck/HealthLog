@@ -33,8 +33,10 @@ vi.mock("next/headers", async () => {
         const value = cookieJar.get(name);
         return value ? { name, value } : undefined;
       },
-      set: (name: string, value: string) => {
-        cookieJar.set(name, value);
+      // A browser drops a cookie that comes back with `Max-Age=0`.
+      set: (name: string, value: string, options?: { maxAge?: number }) => {
+        if (options?.maxAge === 0) cookieJar.delete(name);
+        else cookieJar.set(name, value);
       },
       delete: (name: string) => {
         cookieJar.delete(name);

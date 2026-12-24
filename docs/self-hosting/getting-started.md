@@ -478,7 +478,9 @@ volume before it migrates, and that dump is the way back; without the
 your encryption key with every dump: a dump without the key cannot be read.
 
 The database image is a separate matter: a new Postgres minor is a change of
-the `image:` line. The move from 16 to 18 runs by itself on the first start
+the `image:` line, plus whatever its release notes ask for afterwards
+([`docs/ops/deploy.md`](../ops/deploy.md#a-postgres-minor-update) lists what
+applies to this schema). The move from 16 to 18 runs by itself on the first start
 of the compose file from v1.46; a database you run yourself moves by dump
 and restore. Both are in
 [`docs/ops/postgres-major-upgrade.md`](../ops/postgres-major-upgrade.md).

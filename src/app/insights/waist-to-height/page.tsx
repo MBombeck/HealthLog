@@ -3,7 +3,6 @@
 import { Scaling } from "lucide-react";
 
 import { HealthKitMetricPage } from "@/components/insights/healthkit-metric-page";
-import { useTranslations } from "@/lib/i18n/context";
 
 /**
  * v1.25 — `/insights/waist-to-height`.
@@ -13,7 +12,6 @@ import { useTranslations } from "@/lib/i18n/context";
  * the generic metric template for its detail spine + assessment.
  */
 export default function InsightsWaistToHeightPage() {
-  const { t } = useTranslations();
   return (
     <HealthKitMetricPage
       measurementType="WAIST_TO_HEIGHT"
@@ -25,7 +23,6 @@ export default function InsightsWaistToHeightPage() {
       statIcon={Scaling}
       emptyStateIcon={<Scaling className="size-6" />}
       emptyStateCtaType="WAIST_TO_HEIGHT"
-      coachPrefill={t("insights.waistToHeight.coachPrefill")}
     />
   );
 }

@@ -22,6 +22,7 @@
  */
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import { importZone } from "@/lib/import/import-zone";
 import {
   readCsvRecords,
   type CsvDelimiter,
@@ -263,7 +264,7 @@ export async function importLabsCsv(args: {
   // calendar day a reading is a duplicate on is cut in it too. Cutting the
   // days in the account's zone while reading the file in another split one
   // draw day in two, or folded two into one.
-  const timezone = query.timezone ?? tz;
+  const timezone = importZone(query.timezone, tz);
   const report = new RecordImportReport("labs", dryRun);
   const index: MarkerIndex = await loadMarkerIndex(prisma, userId);
   // A dry run works on a copy, so the markers it pretends to mint never leak.

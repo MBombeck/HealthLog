@@ -53,7 +53,6 @@ describe("rollup group queue policies", () => {
   it.each([
     ["rollup-full-backfill", "exclusive"],
     ["mood-rollup-full-backfill", "exclusive"],
-    ["step-consolidation", "exclusive"],
     ["step-consolidation-repair", "exclusive"],
     ["cumulative-pr-rederive", "exclusive"],
     ["mean-consolidation", "exclusive"],
@@ -115,6 +114,7 @@ describe("maintenance group queue policies", () => {
   it.each([
     ["lab-document-date-repair", "short"],
     ["wearable-cycle-repair", "short"],
+    ["health-connect-exercise-type-repair", "short"],
   ])("%s is %s", (queue, policy) => {
     expectPolicy("maintenance", queue, policy);
   });

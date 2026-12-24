@@ -1,5 +1,5 @@
 /**
- * Nightly retention of two ledgers that only ever grew.
+ * Nightly retention of the ledgers that only ever grew.
  *
  * - `telegram_reminder_messages`: one row per reminder sent to Telegram, so a
  *   tap on its buttons finds the dose it was about. A row was removed only
@@ -12,8 +12,14 @@
  *   use behind `ai.usage`), two weeks (the nudge's "recently active"
  *   check), or at today (the budget). A row goes 180 days after its last
  *   write, which leaves half a year of daily totals to look at by hand.
+ * - The asks' day rows in `dismissed_priority_items`: a "Later" on an ask
+ *   (`ask-later:<day>:…`) and the morning the sleep question was put
+ *   (`sleep_rating.shown:<day>`), one row per person and day. The digest reads
+ *   them for today, the Wallet offer's week, or the sleep question's two
+ *   weeks; a row goes two days after the longest of those. A dismissal for
+ *   good names no day and stays.
  *
- * Neither table holds anything a person entered, and neither is in the
+ * None of these rows holds anything a person entered, and none is in the
  * backup. The measurement-reminder event ledger is deliberately not here: it
  * is the history of completed and skipped check-ups, shown on the day view
  * and kept in the backup like any other record.
@@ -24,14 +30,18 @@
 import type { Job } from "pg-boss";
 
 import type { PrismaClient } from "@/generated/prisma/client";
+import {
+  ASK_LATER_KEY_PREFIX,
+  EMERGENCY_WALLET_LATER_DAYS,
+} from "@/lib/daily/ask-intents";
+import {
+  SLEEP_ASK_PAUSE_DAYS,
+  sleepAskShownKey,
+} from "@/lib/daily/sleep-rating-ask";
 import { jobDone, type JobOutcome } from "@/lib/jobs/job-outcome";
 import { PURGE_BATCH_SIZE, PURGE_MAX_BATCHES } from "@/lib/jobs/purge-batch";
 import { getWorkerPrisma } from "@/lib/jobs/reminder/shared";
 import { withBackgroundEvent } from "@/lib/logging/background";
-
-export const LEDGER_RETENTION_CLEANUP_QUEUE = "ledger-retention-cleanup";
-/** Daily at 03:58 Europe/Berlin, the last slot of the 03:xx window. */
-export const LEDGER_RETENTION_CLEANUP_CRON = "58 3 * * *";
 
 const DAY_MS = 86_400_000;
 
@@ -39,13 +49,31 @@ const DAY_MS = 86_400_000;
 export const TELEGRAM_REMINDER_MESSAGE_RETENTION_DAYS = 30;
 /** Days a Coach usage day is kept after its last write. */
 export const COACH_USAGE_RETENTION_DAYS = 180;
+/** Days an ask's day row is kept: past the longest window that reads one. */
+export const ASK_DAY_ROW_RETENTION_DAYS =
+  Math.max(SLEEP_ASK_PAUSE_DAYS, EMERGENCY_WALLET_LATER_DAYS) + 2;
+
+/** A LIKE pattern for keys starting with `prefix`, its wildcards escaped. */
+function startsWithPattern(prefix: string): string {
+  return `${prefix.replace(/[\\%_]/g, "\\$&")}%`;
+}
 
 export interface LedgerRetentionCleanupPayload {
   triggeredAt?: string;
 }
 
-/** The tables and the column each one ages by. Literals, spliced below. */
-const LEDGERS = [
+/**
+ * The tables and the column each one ages by. Literals, spliced below;
+ * `itemKeyPrefixes` limits a shared table to the rows that age, bound as a
+ * parameter.
+ */
+const LEDGERS: ReadonlyArray<{
+  key: "telegram_reminder_messages" | "coach_usage" | "ask_day_rows";
+  table: string;
+  column: string;
+  retentionDays: number;
+  itemKeyPrefixes?: readonly string[];
+}> = [
   {
     key: "telegram_reminder_messages",
     table: "telegram_reminder_messages",
@@ -58,7 +86,14 @@ const LEDGERS = [
     column: "updated_at",
     retentionDays: COACH_USAGE_RETENTION_DAYS,
   },
-] as const;
+  {
+    key: "ask_day_rows",
+    table: "dismissed_priority_items",
+    column: "dismissed_at",
+    retentionDays: ASK_DAY_ROW_RETENTION_DAYS,
+    itemKeyPrefixes: [`${ASK_LATER_KEY_PREFIX}:`, sleepAskShownKey("")],
+  },
+];
 
 export type RetainedLedger = (typeof LEDGERS)[number]["key"];
 
@@ -82,13 +117,23 @@ export async function cleanupRetainedLedgers(
     for (let batch = 0; batch < maxBatches; batch++) {
       // `ledger.table` and `ledger.column` are the literals above, never input.
       // account-deletion: retention ages rows out whatever their account's state; a frozen record keeps no more than an active one.
-      const removed = await prisma.$executeRawUnsafe(
-        `DELETE FROM "${ledger.table}" WHERE "id" IN (
-           SELECT "id" FROM "${ledger.table}"
-            WHERE "${ledger.column}" < $1 LIMIT $2)`,
-        cutoff,
-        batchSize,
-      );
+      const removed = ledger.itemKeyPrefixes
+        ? await prisma.$executeRawUnsafe(
+            `DELETE FROM "${ledger.table}" WHERE "id" IN (
+               SELECT "id" FROM "${ledger.table}"
+                WHERE "${ledger.column}" < $1
+                  AND "item_key" LIKE ANY($3::text[]) LIMIT $2)`,
+            cutoff,
+            batchSize,
+            ledger.itemKeyPrefixes.map(startsWithPattern),
+          )
+        : await prisma.$executeRawUnsafe(
+            `DELETE FROM "${ledger.table}" WHERE "id" IN (
+               SELECT "id" FROM "${ledger.table}"
+                WHERE "${ledger.column}" < $1 LIMIT $2)`,
+            cutoff,
+            batchSize,
+          );
       total += removed;
       if (removed < batchSize) {
         finished = true;
@@ -121,6 +166,7 @@ export async function handleLedgerRetentionCleanup(
       return jobDone({
         telegram_reminder_messages_deleted: deleted.telegram_reminder_messages,
         coach_usage_days_deleted: deleted.coach_usage,
+        ask_day_rows_deleted: deleted.ask_day_rows,
         drained,
       });
     } catch (err) {

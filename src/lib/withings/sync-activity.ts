@@ -12,10 +12,12 @@
  *   - `steps`     → ACTIVITY_STEPS         (count)
  *   - `distance`  → WALKING_RUNNING_DISTANCE (metres)
  *   - `calories`  → ACTIVE_ENERGY_BURNED   (kcal)
+ *   - `moderate`  → MODERATE_ACTIVITY_MINUTES (seconds → minutes)
+ *   - `intense`   → VIGOROUS_ACTIVITY_MINUTES (seconds → minutes)
  *
- * `elevation`, `totalcalories`, soft/moderate/intense/active duration
- * are deliberately skipped — no clean MeasurementType counterpart
- * today. Re-evaluated when v1.5 ships the iOS workout passthrough.
+ * `elevation`, `totalcalories`, the soft (light) and total active
+ * durations are deliberately skipped — no clean MeasurementType
+ * counterpart.
  *
  * Idempotency: every row writes through the v1.4.25 W17b/c composite
  * unique (Migration 0055 — `(userId, type, measuredAt, source,
@@ -33,6 +35,8 @@
  * 2026-05-13 reading in Tokyo, off-by-one for every dashboard tile that
  * reads the row in user-local time.
  */
+import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
+import { deletedByPerson } from "@/lib/sync/tombstone-repost";
 import type { MeasurementType } from "@/generated/prisma/client";
 
 import { prisma } from "@/lib/db";
@@ -65,6 +69,7 @@ import {
   recordSyncSuccess,
 } from "@/lib/integrations/status";
 import { walkPages } from "@/lib/integrations/page-walk";
+import { importValue } from "@/lib/integrations/import-value";
 
 const WITHINGS_MEASURE_URL = "https://wbsapi.withings.net/v2/measure";
 
@@ -99,12 +104,14 @@ export interface WithingsActivityEntry {
    * Health Mate, such as an Apple Health or Google Fit day.
    */
   brand?: number;
+  /** Seconds at moderate intensity. */
+  moderate?: number;
+  /** Seconds at high intensity. */
+  intense?: number;
   // The fields below are not ingested today (see file header):
   elevation?: number;
   totalcalories?: number;
   soft?: number;
-  moderate?: number;
-  intense?: number;
   active?: number;
 }
 
@@ -116,13 +123,32 @@ export interface WithingsActivityEntry {
  * settles) is one row here plus no other code change.
  */
 const ACTIVITY_FIELD_MAP: ReadonlyArray<{
-  field: keyof Pick<WithingsActivityEntry, "steps" | "distance" | "calories">;
+  field: keyof Pick<
+    WithingsActivityEntry,
+    "steps" | "distance" | "calories" | "moderate" | "intense"
+  >;
   type: MeasurementType;
+  /** Multiplier on the raw value: the intensity durations arrive in seconds. */
+  scale?: number;
 }> = [
   { field: "steps", type: "ACTIVITY_STEPS" },
   { field: "distance", type: "WALKING_RUNNING_DISTANCE" },
   { field: "calories", type: "ACTIVE_ENERGY_BURNED" },
+  // The intensity split, stored in minutes.
+  { field: "moderate", type: "MODERATE_ACTIVITY_MINUTES", scale: 1 / 60 },
+  { field: "intense", type: "VIGOROUS_ACTIVITY_MINUTES", scale: 1 / 60 },
 ];
+
+/**
+ * Fields a day from another app's steps skips: whole-day totals that app
+ * already delivered, which a second copy would count twice. The intensity
+ * split is not among them, because no other source sends it.
+ */
+const WHOLE_DAY_TOTAL_FIELDS: ReadonlySet<string> = new Set([
+  "steps",
+  "distance",
+  "calories",
+]);
 
 /**
  * Where the per-day activity rows sat up to v1.39.2: noon UTC of the date.
@@ -131,6 +157,71 @@ const ACTIVITY_FIELD_MAP: ReadonlyArray<{
  */
 function legacyActivityMeasuredAt(yyyymmdd: string): Date {
   return new Date(`${yyyymmdd}T12:00:00.000Z`);
+}
+
+/** One per-day activity value the sync wants to land. */
+interface PlannedRow {
+  type: MeasurementType;
+  measuredAt: Date;
+  /** The pre-v1.39.3 noon-UTC anchor of the same date. */
+  legacyMeasuredAt: Date;
+  value: number;
+  externalId: string;
+}
+
+/**
+ * One read for the whole batch: every existing WITHINGS / non-sleep row for a
+ * planned day, found by its stable `externalId` or, for a row written before
+ * it carried one, by the day's old noon-UTC slot. A match is rewritten in
+ * place, including its `measuredAt`, so a row written under the old anchor
+ * moves to local noon on the next sync rather than being duplicated beside it.
+ */
+async function storedActivityMatcher(userId: string, planned: PlannedRow[]) {
+  const slotKey = (type: MeasurementType, measuredAt: Date) =>
+    `${type}|${measuredAt.getTime()}`;
+  const existingRows = await prisma.measurement.findMany({
+    where: {
+      userId,
+      source: "WITHINGS",
+      sleepStage: null,
+      type: { in: [...new Set(planned.map((p) => p.type))] },
+      OR: [
+        { externalId: { in: planned.map((p) => p.externalId) } },
+        {
+          measuredAt: {
+            in: [
+              ...new Map(
+                planned.flatMap((p) => [
+                  [p.measuredAt.getTime(), p.measuredAt],
+                  [p.legacyMeasuredAt.getTime(), p.legacyMeasuredAt],
+                ]),
+              ).values(),
+            ],
+          },
+        },
+      ],
+    },
+    select: {
+      id: true,
+      type: true,
+      measuredAt: true,
+      externalId: true,
+      value: true,
+      deletedAt: true,
+      deletedByPersonAt: true,
+    },
+  });
+  type Existing = (typeof existingRows)[number];
+  const byExternalId = new Map<string, Existing>();
+  const bySlot = new Map<string, Existing>();
+  for (const row of existingRows) {
+    if (row.externalId) byExternalId.set(row.externalId, row);
+    bySlot.set(slotKey(row.type, row.measuredAt), row);
+  }
+  return (p: PlannedRow): Existing | undefined =>
+    byExternalId.get(p.externalId) ??
+    bySlot.get(slotKey(p.type, p.measuredAt)) ??
+    bySlot.get(slotKey(p.type, p.legacyMeasuredAt));
 }
 
 /**
@@ -151,7 +242,7 @@ export async function fetchWithingsActivity(
     // when explicitly listed in `data_fields`. Steps + distance +
     // calories cover the W17b mapping; future expansion adds fields
     // here without touching the write path.
-    data_fields: "steps,distance,calories",
+    data_fields: "steps,distance,calories,moderate,intense",
   };
 
   const walk = await walkPages<number, WithingsActivityEntry>(
@@ -352,14 +443,6 @@ export async function syncUserActivity(
   // `(type, measuredAt)` slot has its `value` rewritten (the four-column
   // dedup keys on `(userId, type, measuredAt, source, sleepStage=null)`),
   // a fresh slot is inserted with the stable `externalId`.
-  interface PlannedRow {
-    type: MeasurementType;
-    measuredAt: Date;
-    /** The pre-v1.39.3 noon-UTC anchor of the same date. */
-    legacyMeasuredAt: Date;
-    value: number;
-    externalId: string;
-  }
   const collected: PlannedRow[] = [];
   // A day Health Mate holds from another app is that app's data. When the
   // app reaches HealthLog through its own integration (Apple Health, Health
@@ -379,29 +462,28 @@ export async function syncUserActivity(
   let external = 0;
   for (const entry of entries) {
     if (!entry.date) continue;
-    if (
-      entry.brand === WITHINGS_EXTERNAL_BRAND &&
-      duplicateDays.has(entry.date)
-    ) {
-      external++;
-      continue;
-    }
+    // A day another app wrote into Health Mate keeps its intensity split
+    // and skips only the whole-day totals that app already delivered.
+    const externalDuplicateDay =
+      entry.brand === WITHINGS_EXTERNAL_BRAND && duplicateDays.has(entry.date);
+    if (externalDuplicateDay) external++;
     // Local noon of the date in the user's zone: the instant reads the same
     // calendar day there. Noon UTC read as the next day from UTC+13 on
     // (Auckland in summer, Tonga, Samoa), so every daily total landed a day
     // late for those users.
     const measuredAt = canonicalDailyTimestamp(entry.date, timeZone);
-    for (const { field, type } of ACTIVITY_FIELD_MAP) {
+    for (const { field, type, scale } of ACTIVITY_FIELD_MAP) {
       const raw = entry[field];
       // Withings returns 0 for "active but no movement" — that's
       // valid (a day of rest still records 0 steps). Only skip
       // undefined / null / NaN.
       if (raw == null || !Number.isFinite(raw)) continue;
+      if (externalDuplicateDay && WHOLE_DAY_TOTAL_FIELDS.has(field)) continue;
       collected.push({
         type,
         measuredAt,
         legacyMeasuredAt: legacyActivityMeasuredAt(entry.date),
-        value: raw,
+        value: scale ? importValue(raw * scale) : raw,
         externalId: `withings:activity:${userId}:${entry.date}:${field}`,
       });
     }
@@ -409,7 +491,7 @@ export async function syncUserActivity(
 
   if (external > 0) {
     getEvent()?.addWarning(
-      `withings activity: skipped ${external} day(s) Health Mate holds from another app that syncs its own steps`,
+      `withings activity: skipped the whole-day totals of ${external} day(s) Health Mate holds from another app that syncs its own steps`,
     );
   }
 
@@ -417,69 +499,33 @@ export async function syncUserActivity(
   // past 200 000, a negative distance) is a provider artefact, not a day. Drop
   // it before the plan is read against the table, so it can neither insert a
   // fresh impossible slot nor overwrite a good stored one.
-  const planned = dropImplausibleMeasurements("withings", collected, (p) => ({
-    type: p.type,
-    value: p.value,
-  }));
+  // A day the person keeps out of the sync is not written either.
+  const { kept: planned } = await withoutExcludedReadings(
+    prisma,
+    dropImplausibleMeasurements("withings", collected, (p) => ({
+      type: p.type,
+      value: p.value,
+    })),
+    (p) => ({
+      userId,
+      source: "WITHINGS",
+      type: p.type,
+      measuredAt: p.measuredAt,
+    }),
+  );
 
   if (planned.length > 0) {
-    const slotKey = (type: MeasurementType, measuredAt: Date) =>
-      `${type}|${measuredAt.getTime()}`;
-
     try {
-      // One read for the whole batch: every existing WITHINGS / non-sleep
-      // row for a planned day, found by its stable `externalId` or, for a
-      // row written before it carried one, by the day's old noon-UTC slot.
-      // A match is rewritten in place, including its `measuredAt`, so a row
-      // written under the old anchor moves to local noon on the next sync
-      // rather than being duplicated beside it.
-      const distinctTypes = [...new Set(planned.map((p) => p.type))];
-      const existingRows = await prisma.measurement.findMany({
-        where: {
-          userId,
-          source: "WITHINGS",
-          sleepStage: null,
-          type: { in: distinctTypes },
-          OR: [
-            { externalId: { in: planned.map((p) => p.externalId) } },
-            {
-              measuredAt: {
-                in: [
-                  ...new Map(
-                    planned.flatMap((p) => [
-                      [p.measuredAt.getTime(), p.measuredAt],
-                      [p.legacyMeasuredAt.getTime(), p.legacyMeasuredAt],
-                    ]),
-                  ).values(),
-                ],
-              },
-            },
-          ],
-        },
-        select: {
-          id: true,
-          type: true,
-          measuredAt: true,
-          externalId: true,
-          value: true,
-          deletedAt: true,
-        },
-      });
-      type Existing = (typeof existingRows)[number];
-      const byExternalId = new Map<string, Existing>();
-      const bySlot = new Map<string, Existing>();
-      for (const row of existingRows) {
-        if (row.externalId) byExternalId.set(row.externalId, row);
-        bySlot.set(slotKey(row.type, row.measuredAt), row);
-      }
+      const findExisting = await storedActivityMatcher(userId, planned);
 
       const toCreate: PlannedRow[] = [];
       const toUpdate: Array<{ id: string; p: PlannedRow }> = [];
       for (const p of planned) {
-        const existing =
-          byExternalId.get(p.externalId) ??
-          bySlot.get(slotKey(p.type, p.measuredAt)) ??
-          bySlot.get(slotKey(p.type, p.legacyMeasuredAt));
+        const existing = findExisting(p);
+        if (existing && deletedByPerson(existing)) {
+          // A day the person deleted stays deleted.
+          continue;
+        }
         if (existing) {
           // Only write when something moved: an unchanged LIVE day is a pure
           // no-op, nothing to refold or count. A TOMBSTONED row always writes,

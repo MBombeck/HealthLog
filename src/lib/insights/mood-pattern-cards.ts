@@ -21,6 +21,7 @@
  *
  * Pure; the caller hands over the entries and which days carry a note.
  */
+import { isoWeekdayOf } from "@/lib/i18n/weekdays";
 import { welchTTest } from "@/lib/insights/correlations";
 import { benjaminiHochberg } from "@/lib/insights/correlation-discovery";
 import type {
@@ -99,7 +100,7 @@ interface Candidate {
 /** 0 = Monday … 6 = Sunday, read off the day key itself. */
 export function weekdayOfKey(dateKey: string): number {
   const d = new Date(`${dateKey}T12:00:00Z`);
-  return (d.getUTCDay() + 6) % 7;
+  return isoWeekdayOf(d.getUTCDay()) - 1;
 }
 
 function collapseDays(

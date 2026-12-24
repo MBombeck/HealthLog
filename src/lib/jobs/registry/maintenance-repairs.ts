@@ -4,6 +4,7 @@
  * by its boot discovery in `maintenance-discovery.ts` only while it has
  * something to repair.
  */
+import { HC_EXERCISE_TYPE_REPAIR_QUEUE } from "@/lib/jobs/health-connect-import-queue";
 import { LAB_DOCUMENT_DATE_REPAIR_QUEUE } from "@/lib/jobs/lab-document-date-repair-queue";
 import { WEARABLE_CYCLE_REPAIR_QUEUE } from "@/lib/jobs/wearable-cycle-repair-queue";
 
@@ -36,6 +37,20 @@ export const MAINTENANCE_REPAIR_JOBS: readonly JobDefinition[] = [
     load: async () =>
       (await import("@/lib/jobs/wearable-cycle-repair"))
         .handleWearableCycleRepair,
+  }),
+  // Health Connect workouts stored before their exercise type carried its
+  // numbering.
+  defineJob({
+    queue: HC_EXERCISE_TYPE_REPAIR_QUEUE,
+    policy: {
+      policy: "short",
+      reason:
+        "Fixed singleton key; collapse queued duplicates only, so a boot during a run can queue the next one.",
+    },
+    work: { localConcurrency: 1 },
+    load: async () =>
+      (await import("@/lib/jobs/health-connect-exercise-type-repair"))
+        .handleHealthConnectExerciseTypeRepair,
   }),
   // Demo deploys only (`DEMO_MODE=true`); empty everywhere else.
   ...maintenanceDemoJobs(),

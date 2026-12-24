@@ -106,9 +106,6 @@ export function extractorToWizardPartial(
   if (typeof result.endsOn === "string") {
     out.endsOn = isoStringToDate(result.endsOn);
   }
-  if (result.oneShot === true && out.startsOn) {
-    out.endsOn = out.startsOn;
-  }
 
   return out;
 }

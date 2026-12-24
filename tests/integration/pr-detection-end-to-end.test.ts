@@ -179,7 +179,10 @@ describe("PR detection — drift guard (real DB)", () => {
     // v1.34 — the seeded user carries no weight target, so weight / BMI keep
     // their null direction and stay out of the trackable set.
     const trackable = measurementTypeEnum.options.filter((t) =>
-      isPRTrackable(t as MeasurementType, { weightGoal: null }),
+      isPRTrackable(t as MeasurementType, {
+        weightGoal: null,
+        hrvMeasure: null,
+      }),
     );
     expect(result.scanned).toBeGreaterThanOrEqual(trackable.length);
   });

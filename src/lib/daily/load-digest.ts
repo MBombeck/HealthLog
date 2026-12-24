@@ -109,7 +109,9 @@ import {
   loadQuietSources,
   wordQuietSources,
 } from "@/lib/sync-stall/quiet-load";
-import { readAskInputs } from "@/lib/daily/asks-load";
+import { readAskInputs, type AskReaderOptions } from "@/lib/daily/asks-load";
+import { afterDigestBuilt } from "@/lib/daily/digest-built";
+import { readDismissedItemKeys } from "@/lib/daily/dismissed-keys";
 
 /** Integration states that mean "your action is needed to keep data flowing". */
 const SYNC_ISSUE_STATES = ["error_reauth", "parked"] as const;
@@ -531,7 +533,7 @@ function toDigestArrival(
   };
 }
 
-export interface DailyDigestLoadOptions {
+export interface DailyDigestLoadOptions extends AskReaderOptions {
   /**
    * Overrides the dashboard's hero visibility for non-hero consumers.
    * Passing `PRIORITY_ITEM_KINDS` keeps notification eligibility independent
@@ -544,10 +546,6 @@ export interface DailyDigestLoadOptions {
    * resolves the locale from the request.
    */
   locale?: Locale;
-  /** Ask the admin question; a browser session on its own record only. */
-  adminAsks?: boolean;
-  /** The origin reached, on the reader's own record: the Wallet ask's. */
-  walletOrigin?: string | null;
 }
 
 /**
@@ -859,10 +857,7 @@ export async function loadDailyDigest(
     ? { dayOfCycle: cycleRead.dayOfCycle, phase: cycleRead.phase }
     : null;
 
-  // Dismiss ledger (P — Today rail dismiss). Only the OBSERVATIONAL kinds
-  // (milestone / ecg_new_recording / tension_window) can ever be dismissed, so
-  // only their candidate keys are worth looking up — never a full per-user
-  // history read. At most 3 keys, so this is a single indexed `IN (...)`.
+  // The dismiss ledger, for the observational items alone (`dismissed-keys`).
   const candidateItemKeys = [
     milestone ? milestoneItemKey(milestone) : null,
     latestEcg ? ecgItemKey(latestEcg.recordedAt) : null,
@@ -872,14 +867,10 @@ export async function loadDailyDigest(
     sameTime ? sameTimeBaselineItemKey(todayLocalDate, sameTime.type) : null,
   ].filter((k): k is string => k !== null);
 
-  const dismissedRows =
-    candidateItemKeys.length > 0
-      ? await prisma.dismissedPriorityItem.findMany({
-          where: { userId: user.id, itemKey: { in: candidateItemKeys } },
-          select: { itemKey: true },
-        })
-      : [];
-  const dismissedItemKeys = new Set(dismissedRows.map((r) => r.itemKey));
+  const dismissedItemKeys = await readDismissedItemKeys(
+    user.id,
+    candidateItemKeys,
+  );
 
   const resolvedLocale: Locale = locale;
   const { t } = getServerTranslator(resolvedLocale);
@@ -919,6 +910,13 @@ export async function loadDailyDigest(
     : null;
 
   const nextOpensAt = nextDoseOpensAt(snapshot.medsToday);
+  const { sleepAskShownToday, ...askInputs } = await readAskInputs(
+    user,
+    snapshot.medsToday,
+    now,
+    options,
+    lastNight.sleep !== null,
+  );
   const digest = buildDailyDigest(
     {
       now,
@@ -964,7 +962,7 @@ export async function loadDailyDigest(
         toTodayVital(v, units, resolvedLocale, t),
       ),
       cycle,
-      ...(await readAskInputs(user, snapshot.medsToday, now, options)),
+      ...askInputs,
       scoreSteady: score
         ? steadyRun(scoreDays ?? [], todayLocalDate, {
             value: score.value,
@@ -981,22 +979,10 @@ export async function loadDailyDigest(
     t,
   );
 
-  annotate({
-    action: { name: "daily.digest.build" },
-    meta: {
-      daily_digest_phase: digest.phase,
-      daily_digest_sleep_pending: digest.sleepPending,
-      daily_digest_item_count: digest.worthALook.length,
-      daily_digest_has_score: digest.score !== null,
-      daily_digest_has_checkin: digest.worthALook.some(
-        (i) => i.kind === "coach_checkin",
-      ),
-      daily_digest_has_milestone: digest.worthALook.some(
-        (i) => i.kind === "milestone",
-      ),
-      daily_digest_just_in_kind: digest.justIn?.kind ?? null,
-      daily_digest_has_reaction_line: digest.reactionLine !== null,
-    },
+  await afterDigestBuilt(digest, {
+    userId: user.id,
+    today: todayLocalDate,
+    sleepAskShownToday,
   });
 
   return digest;

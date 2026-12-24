@@ -76,6 +76,7 @@ interface CompliancePayload {
   complianceDisplay: {
     shortDays: number;
     short: { rate: number; taken: number; expected: number; missed: number };
+    long: { rate: number; taken: number; expected: number; missed: number };
   };
 }
 
@@ -187,7 +188,7 @@ function complianceBlock(page: Page, medicationId: string) {
 }
 
 /**
- * Read the card's short-window adherence percentage.
+ * Read the card's adherence percentage (the long window, the one it shows).
  *
  * The rate's presence is the gate: the skeleton and the quiet error fallback
  * reserve the same footprint as the loaded bars and carry no rates, so an
@@ -201,8 +202,8 @@ async function readCardRate(page: Page, medicationId: string): Promise<number> {
   await expect(
     block,
     "the card never painted an adherence figure",
-  ).toHaveAttribute("data-rate-short", /^\d+$/, { timeout: 20_000 });
-  return Number(await block.getAttribute("data-rate-short"));
+  ).toHaveAttribute("data-rate-long", /^\d+$/, { timeout: 20_000 });
+  return Number(await block.getAttribute("data-rate-long"));
 }
 
 /** The dashboard tile's most recent day, as the tile itself computed it. */
@@ -421,7 +422,7 @@ test.describe("medication adherence journey", () => {
     await expect
       .poll(
         () =>
-          complianceBlock(page, medicationId).getAttribute("data-rate-short"),
+          complianceBlock(page, medicationId).getAttribute("data-rate-long"),
         {
           timeout: 30_000,
           message: "the card never re-read its schedule after the take",
@@ -477,7 +478,7 @@ test.describe("medication adherence journey", () => {
     // So the rate has moved off zero and is nowhere near a hundred — one dose
     // taken against at least six missed.
     const rateAfter = await readCardRate(page, medicationId);
-    expect(rateAfter).toBe(compliance.complianceDisplay.short.rate);
+    expect(rateAfter).toBe(compliance.complianceDisplay.long.rate);
     expect(rateAfter).toBeGreaterThan(0);
     expect(rateAfter).toBeLessThanOrEqual(20);
 

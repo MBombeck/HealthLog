@@ -35,6 +35,7 @@ const BASE: EmergencyWalletApple = {
   canCreate: true,
   createPath: "/emergency-card#wallet",
   consentTextVersion: "2026-11-24",
+  qrCodeDefault: true,
   pass: null,
 };
 
@@ -50,6 +51,7 @@ const PASS = {
   voidedAt: null,
   voidReason: null,
   lastFetchedAt: null,
+  qrCode: true,
   downloadPath: "/api/emergency-card/wallet/apple/pass" as const,
 };
 
@@ -97,6 +99,32 @@ describe("<AppleWalletCard>", () => {
     expect(html).toContain('data-slot="wallet-fields-row"');
     expect(html).toContain("8 of 12");
     expect(html).toContain("Learn more");
+  });
+
+  it("offers the QR code as one switch row, set as the server says", () => {
+    const qrSwitch = (html: string) =>
+      /<button(?=[^>]*id="wallet-qr-code")[^>]*>/.exec(html)?.[0] ?? "";
+    const on = render(BASE);
+    // Inside the same list as the two other rows, no text of its own.
+    expect(on).toMatch(
+      /data-slot="wallet-rows"[\s\S]*data-slot="wallet-qr-row"[\s\S]*<\/ul>/,
+    );
+    expect(on).toContain(">QR code to the full card<");
+    expect(qrSwitch(on)).toContain('aria-checked="true"');
+    const off = render({ ...BASE, qrCodeDefault: false });
+    expect(qrSwitch(off)).toContain('aria-checked="false"');
+  });
+
+  it("shows the live pass's QR code choice, changeable in place", () => {
+    const qrSwitch = (html: string) =>
+      /<button(?=[^>]*id="wallet-qr-code")[^>]*>/.exec(html)?.[0] ?? "";
+    expect(qrSwitch(render({ ...BASE, pass: PASS }))).toContain(
+      'aria-checked="true"',
+    );
+    const html = render({ ...BASE, pass: { ...PASS, qrCode: false } });
+    expect(html).toContain('data-slot="wallet-qr-row"');
+    expect(qrSwitch(html)).toContain('aria-checked="false"');
+    expect(qrSwitch(html)).not.toMatch(/\sdisabled=""/);
   });
 
   it("shows a live pass with its pill, the add and the withdraw", () => {

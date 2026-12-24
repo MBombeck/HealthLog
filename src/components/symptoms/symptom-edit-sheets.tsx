@@ -36,17 +36,11 @@ import {
   useUpdateSymptomDefinition,
   useUpdateSymptomEvent,
 } from "./use-symptoms";
-
-/** An instant as the `DateTimeField` value: local wall time, minute grain. */
-function toLocalValue(iso: string): string {
-  const at = new Date(iso);
-  const local = new Date(at.getTime() - at.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 16);
-}
-
-function nowLocalValue(): string {
-  return toLocalValue(new Date().toISOString());
-}
+import {
+  instantFieldValue,
+  instantFromField,
+  nowFieldValue,
+} from "@/lib/tz/instant-field";
 
 export function EditSymptomEventSheet({
   event,
@@ -60,7 +54,9 @@ export function EditSymptomEventSheet({
   const { t } = useTranslations();
   const update = useUpdateSymptomEvent();
   const [intensity, setIntensity] = useState<number>(event.intensity);
-  const [occurredAt, setOccurredAt] = useState(toLocalValue(event.occurredAt));
+  const [occurredAt, setOccurredAt] = useState(
+    instantFieldValue(event.occurredAt),
+  );
   const [note, setNote] = useState(event.note ?? "");
   // The occurrence's illness link, loaded with it and editable like the rest
   // (#1237: the sheet used to carry no link at all, so an occurrence's
@@ -80,7 +76,7 @@ export function EditSymptomEventSheet({
   const initialEpisodeId = effectiveEpisodeId(event.episodeId, episodeOptions);
   const dirty =
     intensity !== event.intensity ||
-    occurredAt !== toLocalValue(event.occurredAt) ||
+    occurredAt !== instantFieldValue(event.occurredAt) ||
     note !== (event.note ?? "") ||
     linkedEpisodeId !== initialEpisodeId;
   const low = t("symptoms.entry.anchorLow");
@@ -88,12 +84,17 @@ export function EditSymptomEventSheet({
 
   async function handleSave() {
     setError(null);
+    const at = instantFromField(occurredAt, event.occurredAt);
+    if (at === null) {
+      setError(t("symptoms.saveError"));
+      return;
+    }
     try {
       await update.mutateAsync({
         id: event.id,
         input: {
           intensity,
-          occurredAt: new Date(occurredAt).toISOString(),
+          occurredAt: at,
           note: note.trim() ? note.trim() : null,
           ...(linkedEpisodeId !== initialEpisodeId
             ? { episodeId: linkedEpisodeId }
@@ -151,7 +152,7 @@ export function EditSymptomEventSheet({
             id="symptom-event-occurred-at"
             value={occurredAt}
             onChange={setOccurredAt}
-            max={nowLocalValue()}
+            max={nowFieldValue()}
             required
           />
         </FieldGroup>

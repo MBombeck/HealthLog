@@ -181,7 +181,17 @@ describe("<RecentAchievementsCard> — achievements module gate", () => {
 
   it("renders the tile by default when the module key is absent (default-on)", () => {
     mockUser = { modules: {} };
-    mockData = { summary: {}, achievements: [], metrics: {} };
+    mockData = {
+      summary: {},
+      achievements: [
+        {
+          ...baseAchievement,
+          id: "a",
+          completedAt: "2026-04-15T12:00:00.000Z",
+        },
+      ],
+      metrics: {},
+    };
     expect(render()).toContain('data-slot="recent-achievements-card"');
   });
 });
@@ -195,25 +205,29 @@ describe("<RecentAchievementsCard>", () => {
     mockData = undefined;
     const html = render();
     expect(html).toContain('data-slot="recent-achievements-skeleton"');
-    // Neither the empty-state copy nor any content item paints while
-    // pending — nothing to retract.
-    expect(html).not.toContain("No achievements yet");
+    // No content item paints while pending — nothing to retract.
     expect(html).not.toContain('data-slot="recent-achievement-item"');
     // The card header still anchors the footprint.
     expect(html).toContain("Recent unlocks");
   });
 
-  it("shows the empty-state CTA when no unlocks exist", () => {
+  it("renders nothing when no unlocks exist", () => {
     mockData = { summary: {}, achievements: [], metrics: {} };
-    const html = render();
-    expect(html).toContain("No achievements yet");
-    // Link to /achievements so the user can discover the feature
-    expect(html).toContain('href="/achievements"');
-    expect(html).toContain("View all");
+    expect(render()).toBe("");
   });
 
   it("routes the header through the canonical TileHeader (foreground icon, h2)", () => {
-    mockData = { summary: {}, achievements: [], metrics: {} };
+    mockData = {
+      summary: {},
+      achievements: [
+        {
+          ...baseAchievement,
+          id: "a",
+          completedAt: "2026-04-15T12:00:00.000Z",
+        },
+      ],
+      metrics: {},
+    };
     const html = render();
     // Adopts the shared tile-header primitive so it matches sibling tiles…
     expect(html).toContain('data-slot="tile-header"');

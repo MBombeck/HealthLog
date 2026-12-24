@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/db", () => ({
   prisma: { measurement: { findMany: mocks.findMany } },
 }));
-vi.mock("@/lib/rollups/measurement-rollups", () => ({
+vi.mock("@/lib/rollups/measurement-rollup-reads", () => ({
   readRollupBuckets: mocks.readRollupBuckets,
 }));
 vi.mock("@/lib/rollups/measurement-read", () => ({
@@ -24,9 +24,9 @@ vi.mock("@/lib/tz/resolver", () => ({
 
 import {
   computeRangeDelta,
-  dailyTotalsEndKey,
   splitDailyTotals,
 } from "@/lib/analytics/range-delta";
+import { dailyTotalsEndKey } from "@/lib/analytics/period-values";
 
 const DAY_MS = 86_400_000;
 const NOW = Date.UTC(2026, 5, 30, 12);

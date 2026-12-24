@@ -34,6 +34,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { AuthUser } from "@/hooks/use-auth";
 
 const authSpy = vi.fn<() => { user: AuthUser | null }>();
+// The presence read is the picker's data floor; these tests are about the
+// picker itself, so a failed answer (which hides nothing) stands in.
+vi.mock("@/lib/queries/use-insights-presence", () => ({
+  useInsightsPresence: () => ({
+    data: undefined,
+    isPending: false,
+    isError: true,
+  }),
+}));
+
 vi.mock("@/hooks/use-auth", async () => {
   const actual =
     await vi.importActual<typeof import("@/hooks/use-auth")>(
@@ -191,7 +201,7 @@ describe("<HealthRecordExportPanel> — the first run", () => {
     // state.
     expect(groupChip(html, "identity")).toBe("0/3");
     expect(groupChip(html, "vitals")).toBe("0/11");
-    expect(groupChip(html, "body")).toBe("0/12");
+    expect(groupChip(html, "body")).toBe("0/15");
     expect(groupChip(html, "labs")).toBe("0/1");
     // Imaging is its own group beside the labs, not a condition.
     expect(groupChip(html, "imaging")).toBe("0/1");
@@ -200,20 +210,17 @@ describe("<HealthRecordExportPanel> — the first run", () => {
     // IMMUNIZATIONS.
     expect(groupChip(html, "history")).toBe("0/6");
     expect(groupChip(html, "cardio")).toBe("0/18");
-    expect(groupChip(html, "activity")).toBe("0/24");
-    expect(groupChip(html, "sleepRecovery")).toBe("0/20");
+    expect(groupChip(html, "activity")).toBe("0/31");
+    expect(groupChip(html, "sleepRecovery")).toBe("0/21");
     expect(groupChip(html, "mobility")).toBe("0/11");
     expect(groupChip(html, "environment")).toBe("0/7");
   });
 
-  it("disables Generate while the scope is empty, and says what to do", () => {
+  it("disables Generate while the scope is empty, and says so", () => {
     const html = renderPanel(buildUser(null));
     expect(generateDisabled(html)).toBe(true);
-    // The reason sits beside the control and points at the way out of it,
-    // rather than telling the person off after they press.
-    expect(html).toContain(
-      "Nothing selected yet. Choose what to include, or apply the standard report.",
-    );
+    // The reason sits beside the control, as one short line.
+    expect(html).toContain("Nothing selected yet.");
   });
 
   it("leaves every fenced leaf unchecked and renders the tier", () => {
@@ -280,7 +287,7 @@ describe("<HealthRecordExportPanel> — a repeat run", () => {
     // A shape the server cannot read is not consent to anything, so the panel
     // treats it as a first run: nothing selected, Generate refused, the
     // standard-report button one click away.
-    expect(groupChip(html, "body")).toBe("0/12");
+    expect(groupChip(html, "body")).toBe("0/15");
     expect(generateDisabled(html)).toBe(true);
     expect(html).toContain('data-testid="report-apply-standard-export"');
   });

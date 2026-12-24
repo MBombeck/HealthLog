@@ -322,7 +322,7 @@ function ActiveProviderSelect({
  * Switch-rendered provider configuration. The component is the
  * "form below adapts dynamically" half of the maintainer's pulldown contract:
  * pick Codex → see Codex form; pick OpenAI → see API-key + model
- * dropdown + base-URL override. The card frame is the same in every
+ * dropdown. The card frame is the same in every
  * branch so transitions feel like updating a single concept rather
  * than swapping pages.
  */

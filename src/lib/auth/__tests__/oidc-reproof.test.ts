@@ -124,24 +124,38 @@ describe("recentProofMethods offers the identity provider", () => {
 describe("isFreshAuthTime", () => {
   const now = 1_800_000_000_000;
   const seconds = (ms: number) => Math.floor(ms / 1000);
+  // A round trip that started long ago, so only the window decides.
+  const longRound = { startedAtMs: now - 3_600_000, nowMs: now };
 
   it("accepts an authentication inside the five-minute window", () => {
-    expect(isFreshAuthTime(seconds(now - 10_000), now)).toBe(true);
-    expect(isFreshAuthTime(seconds(now - 300_000), now)).toBe(true);
+    expect(isFreshAuthTime(seconds(now - 10_000), longRound)).toBe(true);
+    expect(isFreshAuthTime(seconds(now - 300_000), longRound)).toBe(true);
   });
 
   it("refuses one older than the window", () => {
-    expect(isFreshAuthTime(seconds(now - 301_000), now)).toBe(false);
-    expect(isFreshAuthTime(seconds(now - 3_600_000), now)).toBe(false);
+    expect(isFreshAuthTime(seconds(now - 301_000), longRound)).toBe(false);
+    expect(isFreshAuthTime(seconds(now - 3_600_000), longRound)).toBe(false);
+  });
+
+  it("refuses a sign-in from before the re-proof started, however recent", () => {
+    const round = { startedAtMs: now - 30_000, nowMs: now };
+    // Signed in at the start or after it: the round trip's own sign-in.
+    expect(isFreshAuthTime(seconds(now - 30_000), round)).toBe(true);
+    expect(isFreshAuthTime(seconds(now - 5_000), round)).toBe(true);
+    // Inside the clock tolerance before the start.
+    expect(isFreshAuthTime(seconds(now - 85_000), round)).toBe(true);
+    // A provider session already open two minutes before the start: inside
+    // the five-minute window, still refused.
+    expect(isFreshAuthTime(seconds(now - 150_000), round)).toBe(false);
   });
 
   it("refuses a token that does not say when", () => {
-    expect(isFreshAuthTime(null, now)).toBe(false);
+    expect(isFreshAuthTime(null, longRound)).toBe(false);
   });
 
   it("tolerates a provider clock a minute ahead, and no more", () => {
-    expect(isFreshAuthTime(seconds(now + 30_000), now)).toBe(true);
-    expect(isFreshAuthTime(seconds(now + 120_000), now)).toBe(false);
+    expect(isFreshAuthTime(seconds(now + 30_000), longRound)).toBe(true);
+    expect(isFreshAuthTime(seconds(now + 120_000), longRound)).toBe(false);
   });
 });
 
@@ -186,6 +200,7 @@ describe("recordOidcReproof", () => {
     sessionId: "s1",
     issuer: ISSUER,
     ipAddress: "203.0.113.5",
+    startedAtMs: now - 5 * 60_000,
     nowMs: now,
   };
 
@@ -256,6 +271,18 @@ describe("recordOidcReproof", () => {
     );
   });
 
+  it("refuses a sign-in from before the re-proof started without stamping", async () => {
+    db.findUser.mockResolvedValue(accountRow());
+    const outcome = await recordOidcReproof({
+      ...args,
+      startedAtMs: now - 10_000,
+      // Two minutes old: inside the window, but before the round trip began.
+      identity: { sub: "sub-1", authTime: Math.floor(now / 1000) - 120 },
+    });
+    expect(outcome).toEqual({ ok: false, reason: "stale_auth_time" });
+    expect(db.updateSession).not.toHaveBeenCalled();
+  });
+
   it("refuses a different subject without stamping", async () => {
     db.findUser.mockResolvedValue(accountRow());
     const outcome = await recordOidcReproof({
@@ -284,9 +311,21 @@ describe("the re-proof return and state", () => {
         intent: "reproof",
         reproofUserId: "u1",
         reproofSessionId: "s1",
+        reproofStartedAt: 1_800_000_000_000,
       }),
     );
     expect(ok?.intent).toBe("reproof");
+    // Without the start time the callback could not bind auth_time to it.
+    expect(
+      readStoredOidcState(
+        JSON.stringify({
+          ...base,
+          intent: "reproof",
+          reproofUserId: "u1",
+          reproofSessionId: "s1",
+        }),
+      ),
+    ).toBeNull();
     expect(
       readStoredOidcState(
         JSON.stringify({ ...base, intent: "reproof", reproofUserId: "u1" }),

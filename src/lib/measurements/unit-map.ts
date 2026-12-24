@@ -139,8 +139,12 @@ const unitMap: Record<string, string> = {
   SLEEP_CONSISTENCY: "%",
   // Recommended sleep duration in minutes (WHOOP reports ms; mapper ÷60000).
   SLEEP_NEED: "minutes",
+  SLEEP_QUALITY_SELF: "score",
   // The share of that need a device attributes to sleep debt, in minutes.
   SLEEP_DEBT: "minutes",
+  SCREEN_TIME: "minutes",
+  SCREEN_TIME_EVENING: "minutes",
+  PHONE_UNLOCKS: "count",
   // Day energy expenditure in kilojoules (WHOOP-native; kept in kJ so the
   // device value round-trips rather than being converted to kcal).
   ENERGY_EXPENDITURE_KJ: "kJ",
@@ -200,6 +204,14 @@ const unitMap: Record<string, string> = {
   // Apple sport quantities (#1415), in the SI units HealthKit writes.
   CYCLING_DISTANCE: "m",
   ROWING_DISTANCE: "m",
+  // Wheelchair activity: a dimensionless tally and SI metres.
+  WHEELCHAIR_PUSHES: "count",
+  WHEELCHAIR_DISTANCE: "m",
+  EXTRACELLULAR_WATER: "kg",
+  INTRACELLULAR_WATER: "kg",
+  NERVE_RESPONSE_SCORE: "score",
+  MODERATE_ACTIVITY_MINUTES: "minutes",
+  VIGOROUS_ACTIVITY_MINUTES: "minutes",
   ROWING_SPEED: "m/s",
   RUNNING_SPEED: "m/s",
   RUNNING_POWER: "W",

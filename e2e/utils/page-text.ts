@@ -122,6 +122,9 @@ export async function readPageText(page: Page): Promise<PageText> {
           !el.closest('[data-slot="hint"]') &&
           // A detail page's meta line is record data, not an explanation.
           el.getAttribute("data-slot") !== "page-header-meta" &&
+          // So is a row whose meta line lists figures (counts and sizes per
+          // year); the row says so with `data-record-meta`.
+          !el.closest("[data-record-meta]") &&
           // So is a card's "Updated today, 14:30" stamp. It also reads the
           // clock: "Updated yesterday" is two words, the same-day form four,
           // and a cached card appears only once its first read has run, so
