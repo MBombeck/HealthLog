@@ -184,10 +184,6 @@ function authoritativeValues(
   // authoritative on exactly the same footing.
   walkNumbers(extra, push);
 
-  // The guideline targets the system prompt states, which it asks the model
-  // to compare against ("below the 140/90 target"). Trade-off: an invented
-  // figure that happens to equal one of them (140, 90, 60, 100, ...) passes.
-  for (const target of GUIDELINE_TARGET_VALUES) push(target);
   // Sleep is handed over in minutes and read in hours: "7.8 hours".
   for (const minutes of sleepMinutes(features)) push(minutes / 60);
 
@@ -220,6 +216,19 @@ function isGrounded(value: number, authoritative: readonly number[]): boolean {
     if (Math.abs(value - a) <= tol) return true;
   }
   return false;
+}
+
+/**
+ * True when `value` is a guideline target the system prompt states, which it
+ * asks the model to compare against ("below the 140/90 target"), as written
+ * or rounded to a whole number (24.9 as 25). No tolerance: around a clinical
+ * threshold a figure two percent off is a different statement. Trade-off: an
+ * invented figure that equals a target (140, 90, 60, 100, ...) passes.
+ */
+function isGuidelineTarget(value: number): boolean {
+  return GUIDELINE_TARGET_VALUES.some(
+    (target) => value === target || value === Math.round(target),
+  );
 }
 
 /**
@@ -296,6 +305,7 @@ export function findUngroundedBriefingNumbers(
       locale,
       (value, raw, kind) =>
         isStructural(value, raw) ||
+        isGuidelineTarget(value) ||
         isGrounded(value, authoritative) ||
         (kind === "duration" && isGrounded(value, durationParts)),
     );

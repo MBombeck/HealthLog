@@ -62,6 +62,7 @@ const LEGIT: Array<[Locale, string]> = [
   ["de", "Du liegst über dem Richtwert von 8 000 Schritten."],
   ["en", "Your pulse sits inside the 60-100 bpm window."],
   ["en", "A BMI band of 18.5-24.9 is the broad reference."],
+  ["en", "The broad BMI reference ends at 25."],
   ["de", "Das BMI-Band 18,5-24,9 ist die grobe Referenz."],
   ["de", "Seit dem 21.12. ist dein Gewicht 82,4 kg."],
   ["en", "Since 2026-12-15 your weight is 82.4 kg."],
@@ -82,6 +83,9 @@ const INVENTED: Array<[Locale, string, string]> = [
   ["de", "Average glucose was 5.6.", "5.6"],
   // The minute part of a sleep figure grounds a duration, not a bare number.
   ["en", "Your resting pulse was 47 today.", "47"],
+  // A guideline target grounds itself, not the figures around it.
+  ["en", "Your systolic pressure averaged 138.", "138"],
+  ["de", "Dein Ruhepuls lag bei 99.", "99"],
 ];
 
 describe("the briefing number check reads honest numbers as written", () => {
