@@ -478,6 +478,7 @@ export const seizurePaths: NonNullable<ZodOpenApiObject["paths"]> = {
       responses: {
         ...recordRefusal(MODULE_OFF),
         "201": ok("Type created.", seizureType, "CreateSeizureTypeEnvelope"),
+        ...notFound("seizures.rescue.medicationNotFound", "medication"),
         ...stdResponses,
       },
     },
