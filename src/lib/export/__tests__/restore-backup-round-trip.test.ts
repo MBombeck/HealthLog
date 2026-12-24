@@ -60,7 +60,7 @@ vi.mock("@/lib/crypto", async (importOriginal) => ({
 vi.mock("@/lib/auth/audit", () => ({ auditLog: vi.fn() }));
 // The copy of the present state has its own test (`backup-pre-restore-copy`).
 vi.mock("@/lib/export/pre-restore-copy", () => ({
-  readingsMark: vi.fn(async () => "unchanged"),
+  accountMark: vi.fn(async () => "unchanged"),
   takePreRestoreCopy: vi.fn(async () => ({ id: "kept" })),
   dropPreRestoreCopy: vi.fn(),
 }));

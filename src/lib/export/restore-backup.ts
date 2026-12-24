@@ -61,10 +61,12 @@ import { dropPreRestoreCopy } from "@/lib/export/pre-restore-copy";
 import { lockAccountReadings } from "@/lib/export/restore-lock";
 import {
   checkBackupBeforeRestore,
-  keepLateReadings,
+  copyFailedRefusal,
+  keepLateChanges,
   keepPresentState,
   type KeptState,
   openAndReadBackup,
+  PresentStateNotKeptError,
   RESTORE_AFTER_TRANSACTION_ALLOWANCE_MS,
   refused,
   type ReadBackup,
@@ -291,12 +293,12 @@ async function replaceAccount(
   ownerId: string,
   restoreInstanceSettings: boolean,
   retargeted: boolean,
-  transactionTimeoutMs: number,
   tracker: RestoreProgressTracker,
   prepass: MeasurementRestorePrepass,
   recordCommit: RestoreBackupInput["recordCommit"],
   kept: KeptState,
 ): Promise<TransactionResult> {
+  const { transactionTimeoutMs } = kept;
   tracker.report("clearing");
   return prisma.$transaction(
     async (tx) => {
@@ -336,7 +338,6 @@ async function replaceAccount(
           tracker.report("measurements");
         },
       };
-      await keepLateReadings(tx, ownerId, kept);
       for (const step of RESTORE_CLEAR_STEPS) await step.run(ctx);
       for (const step of RESTORE_STEPS) await step.run(ctx);
 
@@ -345,6 +346,7 @@ async function replaceAccount(
         foreignBefore,
         await countForeignReferences(tx, ownerId, tenantEdges),
       );
+      await keepLateChanges(ownerId, kept);
       // Paired clients' delta cursors are no longer valid (see
       // `User.syncResetAt`). Stamped as the last write, so it commits with
       // the data, and stamped again right after the commit to cover a cursor
@@ -386,6 +388,9 @@ async function transactionRefusal(
   retargeted: boolean,
   err: unknown,
 ): Promise<RestoreBackupOutcome> {
+  if (err instanceof PresentStateNotKeptError) {
+    return copyFailedRefusal(input, ownerId, err);
+  }
   const verbose = err instanceof Error ? err.message : String(err);
   const classified = classifyRestoreFailure(err);
   await auditLog("admin.backups.restore.failed", {
@@ -703,7 +708,6 @@ export async function restoreBackup(
       owner.id,
       restoreInstanceSettings,
       retargeted,
-      transactionTimeoutMs,
       tracker,
       prepass,
       input.recordCommit,
@@ -714,7 +718,7 @@ export async function restoreBackup(
     return transactionRefusal(
       input,
       owner.id,
-      transactionTimeoutMs,
+      kept.transactionTimeoutMs,
       retargeted,
       err,
     );

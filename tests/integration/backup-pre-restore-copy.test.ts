@@ -15,6 +15,10 @@ import type { Job } from "pg-boss";
 import { processDueAccountDeletions } from "@/lib/jobs/account-deletion-purge";
 import type { DataBackupPayload } from "@/lib/jobs/data-backup-policy";
 import { handleDataBackup } from "@/lib/jobs/reminder/backup-handlers";
+import {
+  RESTORE_CLEAR_STEPS,
+  type RestoreStep,
+} from "@/lib/export/backup-domains";
 import { restoreBackup } from "@/lib/export/restore-backup";
 import {
   STORED_BACKUP_SELECT,
@@ -214,6 +218,165 @@ describe("a restore", () => {
     // Nothing arrived this time, so the one copy stands.
     expect(writer.copies).toBe(1);
     expect(await weights(user.id)).toEqual([TODAY, LATE]);
+  });
+
+  /** A dose, a mood and a lab value, entered by hand. */
+  async function enterByHand(userId: string) {
+    const db = getPrismaClient();
+    const at = new Date("2026-07-28T07:00:00.000Z");
+    const medication = await db.medication.findFirstOrThrow({
+      where: { userId },
+    });
+    await db.medicationIntakeEvent.create({
+      data: {
+        userId,
+        medicationId: medication.id,
+        scheduledFor: at,
+        takenAt: at,
+      },
+    });
+    await db.moodEntry.create({
+      data: {
+        userId,
+        date: "2026-07-28",
+        mood: "GUT",
+        score: 4,
+        source: "MANUAL",
+        moodLoggedAt: at,
+      },
+    });
+    await enterLab(userId);
+  }
+
+  async function enterLab(userId: string) {
+    await getPrismaClient().labResult.create({
+      data: {
+        userId,
+        analyte: "TSH",
+        value: 2,
+        unit: "mU/L",
+        takenAt: new Date("2026-07-28T07:00:00.000Z"),
+      },
+    });
+  }
+
+  const held = async (userId: string) => {
+    const where = { userId };
+    const db = getPrismaClient();
+    return {
+      doses: await db.medicationIntakeEvent.count({ where }),
+      moods: await db.moodEntry.count({ where }),
+      labs: await db.labResult.count({ where }),
+    };
+  };
+
+  const undo = async (userId: string) => {
+    const kept = await copy(userId, { startsWith: "PRE_RESTORE_" });
+    expect(await restoreCopy(userId, kept.id)).toMatchObject({ ok: true });
+  };
+
+  it("keeps every other entry that arrived while the present state was copied", async () => {
+    const { user, sunday } = await sundayAndSince();
+    await getPrismaClient().medication.create({
+      data: { userId: user.id, name: "Dailyx", dose: "5 mg" },
+    });
+    writer.after = () => enterByHand(user.id);
+    writer.copies = 0;
+    expect(await restoreCopy(user.id, sunday.id)).toMatchObject({ ok: true });
+    expect(writer.copies).toBe(2);
+    expect(await held(user.id)).toEqual({ doses: 0, moods: 0, labs: 0 });
+    await undo(user.id);
+    expect(await held(user.id)).toEqual({ doses: 1, moods: 1, labs: 1 });
+  });
+
+  it("notices a change to a row that hangs off another", async () => {
+    const { user, sunday } = await sundayAndSince();
+    const db = getPrismaClient();
+    const medication = await db.medication.create({
+      data: { userId: user.id, name: "Dailyx", dose: "5 mg" },
+    });
+    writer.after = async () => {
+      await db.medicationSchedule.create({
+        data: {
+          medicationId: medication.id,
+          windowStart: "08:00",
+          windowEnd: "10:00",
+        },
+      });
+    };
+    expect(await restoreCopy(user.id, sunday.id)).toMatchObject({ ok: true });
+    await undo(user.id);
+    expect(
+      await db.medicationSchedule.count({
+        where: { medication: { userId: user.id } },
+      }),
+    ).toBe(1);
+  });
+
+  it("keeps a reading that arrived while the copy was taken again", async () => {
+    const { user, sunday } = await sundayAndSince();
+    writer.after = async () => {
+      await weigh(user.id, LATE);
+      writer.after = () => weigh(user.id, LATE - 1);
+    };
+    expect(await restoreCopy(user.id, sunday.id)).toMatchObject({ ok: true });
+    await undo(user.id);
+    expect(await weights(user.id)).toEqual([TODAY, LATE, LATE - 1]);
+  });
+
+  it("keeps an entry that arrived while the account was being emptied", async () => {
+    const { user, sunday } = await sundayAndSince();
+    const steps = RESTORE_CLEAR_STEPS as RestoreStep[];
+    const arrives = {
+      name: "test: a lab value arrives",
+      run: () => enterLab(user.id),
+    };
+    steps.splice(1, 0, arrives);
+    try {
+      expect(await restoreCopy(user.id, sunday.id)).toMatchObject({ ok: true });
+    } finally {
+      steps.splice(steps.indexOf(arrives), 1);
+    }
+    expect((await held(user.id)).labs).toBe(0);
+    await undo(user.id);
+    expect((await held(user.id)).labs).toBe(1);
+  });
+
+  it("changes nothing when the copy cannot be written a second time", async () => {
+    const { user, sunday } = await sundayAndSince();
+    writer.after = async () => {
+      await weigh(user.id, LATE);
+      writer.fails = true;
+    };
+    expect(await restoreCopy(user.id, sunday.id)).toMatchObject({
+      ok: false,
+      code: "copy_failed",
+    });
+    expect(await weights(user.id)).toEqual([TODAY, LATE]);
+    expect(await copies(user.id)).toEqual(["WEEKLY_AUTO"]);
+    const refusal = await getPrismaClient().auditLog.findFirstOrThrow({
+      where: { action: "admin.backups.restore.failed" },
+    });
+    expect(JSON.stringify(refusal.details)).toContain("no space left");
+  });
+
+  it("changes nothing on an account that never holds still", async () => {
+    const { user, sunday } = await sundayAndSince();
+    let next = LATE;
+    const again = async () => {
+      await weigh(user.id, next--);
+      writer.after = again;
+    };
+    writer.after = again;
+    writer.copies = 0;
+    expect(await restoreCopy(user.id, sunday.id)).toMatchObject({
+      ok: false,
+      code: "copy_failed",
+      status: 503,
+    });
+    expect(writer.copies).toBe(4);
+    expect(await weights(user.id)).toEqual([TODAY, LATE, 71, 70, 69]);
+    expect(await copies(user.id)).toEqual(["WEEKLY_AUTO"]);
   });
 
   // A worker that stops between the commit and the mark would run the restore

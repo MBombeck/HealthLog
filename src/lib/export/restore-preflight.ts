@@ -7,7 +7,6 @@
  * part of the contract: a file that fails two of them is refused for the
  * first.
  */
-import type { Prisma } from "@/generated/prisma/client";
 import { auditLog } from "@/lib/auth/audit";
 import { prisma } from "@/lib/db";
 import {
@@ -18,8 +17,8 @@ import {
 import { BackupBlobTooLargeError } from "@/lib/export/backup-blob";
 import { findIncompleteDocument } from "@/lib/export/documents-backup";
 import {
+  accountMark,
   dropPreRestoreCopy,
-  readingsMark,
   takePreRestoreCopy,
 } from "@/lib/export/pre-restore-copy";
 import type { MeasurementRestorePrepass } from "@/lib/export/restore-context";
@@ -389,11 +388,47 @@ function fitsDeadline(
   );
 }
 
-/** The copy that undoes this restore, and the readings it was taken of. */
+/**
+ * How often the copy is taken again when the account changed under it. An
+ * account that is still changing after that is left as it is.
+ */
+const LATE_COPIES = 3;
+
+/** The copy that undoes this restore, and the record it was taken of. */
 export interface KeptState {
   copyId: string;
   requestedAt: Date;
-  readings: string;
+  mark: string;
+  /** The transaction's limit, with room to take the copy again inside it. */
+  transactionTimeoutMs: number;
+}
+
+/** The present state could not be kept; thrown inside the restore, undoes it. */
+export class PresentStateNotKeptError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = "PresentStateNotKeptError";
+  }
+}
+
+/** Record and answer that the present state could not be kept. */
+export async function copyFailedRefusal(
+  input: RestoreBackupInput,
+  ownerId: string,
+  err: unknown,
+): Promise<RestoreBackupOutcome> {
+  const reason =
+    err instanceof PresentStateNotKeptError ? (err.cause ?? err) : err;
+  const message = reason instanceof Error ? reason.message : String(reason);
+  await auditRefusal(input, { ownerId, reason: "copy_failed", message });
+  const told =
+    reason instanceof BackupBlobTooLargeError ||
+    reason instanceof PresentStateNotKeptError;
+  return refused(
+    503,
+    "copy_failed",
+    `The account's current data could not be kept first, so nothing was changed. ${told ? message : "The audit log names the error."}`,
+  );
 }
 
 /**
@@ -413,27 +448,14 @@ export async function keepPresentState(
   { ok: true; kept: KeptState } | { ok: false; outcome: RestoreBackupOutcome }
 > {
   const requestedAt = input.requestedAt ?? new Date();
+  const startedAt = Date.now();
   let copyId: string;
-  let readings: string;
+  let mark: string;
   try {
-    readings = await readingsMark(prisma, ownerId);
+    mark = await accountMark(prisma, ownerId, transactionTimeoutMs);
     ({ id: copyId } = await takePreRestoreCopy(prisma, ownerId, requestedAt));
   } catch (err) {
-    await auditRefusal(input, {
-      ownerId,
-      reason: "copy_failed",
-      message: err instanceof Error ? err.message : String(err),
-    });
-    return {
-      ok: false,
-      outcome: refused(
-        503,
-        "copy_failed",
-        err instanceof BackupBlobTooLargeError
-          ? `The account's current data could not be kept first, so nothing was changed. ${err.message}`
-          : "The account's current data could not be kept first, so nothing was changed. The audit log names the error.",
-      ),
-    };
+    return { ok: false, outcome: await copyFailedRefusal(input, ownerId, err) };
   }
   if (!fitsDeadline(input, transactionTimeoutMs)) {
     await dropPreRestoreCopy(prisma, copyId);
@@ -447,24 +469,61 @@ export async function keepPresentState(
       ),
     };
   }
-  return { ok: true, kept: { copyId, requestedAt, readings } };
+  // Taking the copy again runs inside the transaction, so its limit has room
+  // for that at the pace just measured, as far as the deadline allows.
+  const now = Date.now();
+  const spareMs =
+    (input.deadline ?? Infinity) -
+    now -
+    RESTORE_AFTER_TRANSACTION_ALLOWANCE_MS -
+    transactionTimeoutMs;
+  const lateMs = Math.min((LATE_COPIES + 1) * (now - startedAt), spareMs);
+  return {
+    ok: true,
+    kept: {
+      copyId,
+      requestedAt,
+      mark,
+      transactionTimeoutMs: transactionTimeoutMs + Math.max(0, lateMs),
+    },
+  };
 }
 
 /**
- * Take the copy again when a reading arrived after it was started. Called
- * inside the restore's transaction, under its account lock and before its first
- * delete: whatever a phone sent while the copy was being written would
- * otherwise be deleted and stand in neither copy. The writer goes over a
- * connection of its own and replaces the copy under the same name.
+ * Take the copy again when the account changed since it was started: a dose
+ * ticked off, a mood, a lab value, a reading a phone sent. Without it the
+ * restore deletes the entry and no copy holds it.
+ *
+ * Asked at the end of the restore's transaction and over a connection of its
+ * own, which still sees the account as it was, plus whatever anyone added
+ * meanwhile. So one question covers the time the first copy took and the time
+ * the restore took, for writers that hold no lock against it as well. The
+ * answer is asked again after every further copy, and an account that never
+ * holds still undoes the restore ({@link PresentStateNotKeptError}). The copy
+ * is replaced under the same name.
  */
-export async function keepLateReadings(
-  tx: Pick<Prisma.TransactionClient, "$queryRaw">,
+export async function keepLateChanges(
   ownerId: string,
   kept: KeptState,
 ): Promise<void> {
-  if ((await readingsMark(tx, ownerId)) === kept.readings) return;
-  annotate({ meta: { restore_copy_taken_again: true } });
-  await takePreRestoreCopy(prisma, ownerId, kept.requestedAt);
+  for (let taken = 0; ; taken++) {
+    const mark = await accountMark(prisma, ownerId, kept.transactionTimeoutMs);
+    if (mark === kept.mark) return;
+    if (taken === LATE_COPIES) {
+      throw new PresentStateNotKeptError(
+        "It kept changing while it was copied. Try again when nothing is being entered or synced.",
+      );
+    }
+    kept.mark = mark;
+    annotate({ meta: { restore_copy_taken_again: taken + 1 } });
+    try {
+      await takePreRestoreCopy(prisma, ownerId, kept.requestedAt);
+    } catch (err) {
+      throw new PresentStateNotKeptError("Writing it again failed.", {
+        cause: err,
+      });
+    }
+  }
 }
 
 /**

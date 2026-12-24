@@ -42,8 +42,6 @@ const EXEMPT: Record<string, string> = {
     "sums rollup counts and reads single latest values",
   "lib/measurements/dense-series-read.ts":
     "means of dense spot types, never a day sum",
-  "lib/export/pre-restore-copy.ts":
-    "sums write stamps to tell a changed account, never values",
   "lib/doctor-report/dense-buckets.ts":
     "pulse, HRV, SpO2 and glucose buckets, never a day sum",
 };
