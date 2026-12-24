@@ -87,7 +87,14 @@ vi.mock("@/lib/rollups/live-counts", async () => {
     ) => countLiveReadingsPerType(userId, types, Number.MAX_SAFE_INTEGER, null),
   };
 });
-vi.mock("@/lib/db", () => ({ prisma: { labResult, measurement, user } }));
+vi.mock("@/lib/db", () => ({
+  prisma: {
+    labResult,
+    measurement,
+    user,
+    biomarkerUnit: { findMany: async () => [] },
+  },
+}));
 // The daily totals of a step-like metric come from the DAY rollups.
 vi.mock("@/lib/rollups/measurement-rollup-reads", async (importOriginal) => ({
   ...(await importOriginal<
