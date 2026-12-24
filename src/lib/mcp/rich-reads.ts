@@ -35,6 +35,7 @@ import type { MeasurementType } from "@/generated/prisma/client";
 
 import { prisma } from "@/lib/db";
 import { resolveMarkerForRead } from "@/lib/labs/biomarker-resolve";
+import { withMarkerUnits } from "@/lib/labs/biomarker-units";
 import {
   HRV_MEASURE_DISPLAY_NAME,
   isHrvMeasure,
@@ -60,7 +61,7 @@ import {
   type MetricStatusMetricId,
 } from "@/lib/insights/metric-status-registry";
 import { allSignals, getSignal } from "@/lib/signals/registry";
-import { resolveLabReading } from "@/lib/labs/serialise";
+import { LAB_READING_SELECT, resolveLabReading } from "@/lib/labs/serialise";
 import { sanitizeValueText } from "@/lib/ai/coach/labs-snapshot";
 import { scrubFenceMarkers } from "@/lib/ai/coach/data-fence";
 import { encodeOffsetCursor } from "@/lib/mcp/pagination";
@@ -1353,32 +1354,10 @@ export async function getLabHistory(
     skip: offset,
     take: limit + 1,
     select: {
+      ...LAB_READING_SELECT,
       id: true,
-      analyte: true,
-      panel: true,
-      value: true,
       valueText: true,
-      unit: true,
-      referenceLow: true,
-      referenceHigh: true,
-      sourceReferenceLow: true,
-      sourceReferenceHigh: true,
-      sourceReferenceText: true,
-      sourceUnit: true,
-      sourceValue: true,
       takenAt: true,
-      biomarkerId: true,
-      biomarker: {
-        select: {
-          id: true,
-          name: true,
-          unit: true,
-          lowerBound: true,
-          upperBound: true,
-          panel: true,
-          analyteKey: true,
-        },
-      },
     },
   });
 
@@ -1391,7 +1370,7 @@ export async function getLabHistory(
   }
 
   const hasMore = rows.length > limit;
-  const page = hasMore ? rows.slice(0, limit) : rows;
+  const page = await withMarkerUnits(prisma, userId, rows.slice(0, limit));
 
   const readings: LabHistoryReading[] = page.map((row) => {
     const resolved = resolveLabReading(row, row.biomarker);

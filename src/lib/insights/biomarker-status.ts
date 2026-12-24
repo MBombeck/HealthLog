@@ -34,6 +34,7 @@ import type {
   EffectiveReferenceRange,
   ReferenceRangeStatus,
 } from "@/lib/labs/reference-range";
+import { withMarkerUnits } from "@/lib/labs/biomarker-units";
 import { resolveLabReading } from "@/lib/labs/serialise";
 import { getNoKeyBiomarkerStatusText } from "@/lib/insights/no-key-fallbacks";
 import { hashInsightSnapshot } from "@/lib/insights/snapshot-hash";
@@ -204,8 +205,10 @@ async function prepareBiomarkerStatus(
   });
   // Each reading on the marker's scale (`resolveLabReading`); one whose unit
   // does not convert into it has no place in the marker's series.
-  const onScale = rows.flatMap((r) => {
-    const reading = resolveLabReading(r, marker);
+  const linked = rows.map((r) => ({ ...r, biomarker: marker }));
+  const loaded = await withMarkerUnits(prisma, ctx.userId, linked);
+  const onScale = loaded.flatMap((r) => {
+    const reading = resolveLabReading(r, r.biomarker);
     return reading.onMarkerScale && reading.value !== null
       ? [{ id: r.id, takenAt: r.takenAt, reading, value: reading.value }]
       : [];
