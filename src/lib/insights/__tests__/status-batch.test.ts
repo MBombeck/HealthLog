@@ -1,5 +1,18 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
+// Nothing is kept from models on this record (`model-exclusions.ts`); the
+// exclusion rule has its own guard.
+vi.mock("@/lib/ai/coach/history-reach-read", async (importOriginal) => {
+  const { NO_MODEL_EXCLUSIONS } = await import("@/lib/ai/model-exclusions");
+  return {
+    ...(await importOriginal<
+      typeof import("@/lib/ai/coach/history-reach-read")
+    >()),
+    readCoachExclusions: async () => new Set(),
+    readModelExclusions: async () => NO_MODEL_EXCLUSIONS,
+  };
+});
+
 // Mock the seven prepare modules. Each test sets a prepare's return to a
 // `served` or `pending` card. The pending card's `finalize` / `timeout` are
 // vi.fn so we can assert the fan-out hit the right closure.

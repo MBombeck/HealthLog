@@ -4,7 +4,7 @@
  * The single write path between intake events and inventory items.
  * Every seam that flips an intake event to TAKEN calls
  * `consumeForIntake`; every seam that takes a row OUT of taken
- * (skip toggle, edit, delete, bulk delete, slot-dedup tombstone)
+ * (skip toggle, edit, delete, bulk delete)
  * calls `restoreForIntake`. No other module may write
  * `medicationInventoryItem` rows outside the inventory CRUD routes —
  * a convention test pins that.

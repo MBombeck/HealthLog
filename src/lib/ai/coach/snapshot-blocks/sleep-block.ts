@@ -34,7 +34,7 @@ import {
   type SleepRhythmDto,
 } from "@/lib/insights/derived/sleep-rhythm";
 import type { NativeSleepDebt } from "@/lib/insights/derived/native-sleep-debt";
-import type { ReferenceMetric } from "@/lib/reference-ranges";
+import type { GroundingValues } from "../reference-grounding";
 import { bucketWeekly, tzWeekday } from "../snapshot-series";
 import type { RegisterBlock } from "../series-condense";
 import type { CoachProvenance, CoachScopeSource } from "../types";
@@ -111,7 +111,7 @@ interface SleepTimelineBlockContext {
   metrics: Set<CoachProvenanceMetric>;
   counts: NonNullable<CoachProvenance["counts"]>;
   registerBlock: RegisterBlock;
-  groundingValues: Map<ReferenceMetric, number>;
+  groundingValues: GroundingValues;
 }
 
 /**

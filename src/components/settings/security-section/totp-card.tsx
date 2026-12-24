@@ -56,6 +56,9 @@ import {
 } from "./existing-factor-reauth-dialog";
 import { InlineAction } from "@/components/ui/inline-action";
 
+/** The shape of a recovery code: three groups of five. */
+const RECOVERY_SHAPE = "XXXXX-XXXXX-XXXXX";
+
 interface SetupData {
   otpauthUri: string;
   totpSecret: string;
@@ -530,7 +533,7 @@ export function TotpCard({
                       inputMode={disableMethod === "totp" ? "numeric" : "text"}
                       autoComplete="one-time-code"
                       placeholder={
-                        disableMethod === "totp" ? "123456" : "XXXXX-XXXXX"
+                        disableMethod === "totp" ? "123456" : RECOVERY_SHAPE
                       }
                       className="font-mono"
                     />

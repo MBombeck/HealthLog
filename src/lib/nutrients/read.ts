@@ -11,7 +11,9 @@
  * of its own.
  */
 import { prisma } from "@/lib/db";
+import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
 import type { BinaryReferenceSex } from "@/lib/profile/sex";
+import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import {
   NUTRIENT_CATALOG,
   NUTRIENT_CODES,
@@ -81,6 +83,17 @@ async function readFirstNutrientDay(userId: string): Promise<string | null> {
   return first?.day ?? null;
 }
 
+/** The weight tile's headline: of the latest day, the ladder's source. */
+async function readHeadlineWeight(userId: string): Promise<number | null> {
+  const [latest] = await readLatestCanonical(
+    userId,
+    await loadUserSourcePriority(userId),
+    null,
+    ["WEIGHT"],
+  );
+  return latest?.value ?? null;
+}
+
 /** Days with energy logged: the nutrition days coverage counts against. */
 function loggedEnergyDays(folds: ReadonlyMap<string, DayFold>): Set<string> {
   const days = new Set<string>();
@@ -139,11 +152,7 @@ export async function readNutrientOverview(
     }) as Promise<StoredRow[]>,
     readNutrientTargets(userId),
     readFirstNutrientDay(userId),
-    prisma.measurement.findFirst({
-      where: { userId, type: "WEIGHT", deletedAt: null },
-      orderBy: { measuredAt: "desc" },
-      select: { value: true },
-    }),
+    readHeadlineWeight(userId),
   ]);
 
   const byCode = new Map<string, { unit: string; rows: StoredRow[] }>();
@@ -215,7 +224,7 @@ export async function readNutrientOverview(
     carbohydrates: loggedAmounts.get("carbohydrates") ?? empty,
     fat: loggedAmounts.get("fat") ?? empty,
     alcohol: loggedAmounts.get("alcohol") ?? empty,
-    weightKg: weight?.value ?? null,
+    weightKg: weight,
   });
 
   return { nutrients, rowCount: rows.length, energyShares, firstDay };
