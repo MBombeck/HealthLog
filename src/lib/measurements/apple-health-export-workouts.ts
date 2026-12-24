@@ -404,6 +404,7 @@ export async function foldIntoHealthKitRows(
     sportType: row.sportType,
     startedAt: row.startedAt,
     durationSec: row.durationSec,
+    metadata: row.metadata,
   });
   const stored = await readAppleHealthSessionRows(
     prisma,

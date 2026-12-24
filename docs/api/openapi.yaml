@@ -37872,6 +37872,12 @@ components:
                   - crossTraining
                   - mixedCardio
                   - other
+              healthKitActivityType:
+                description: "`HKWorkoutActivityType.rawValue` of a workout read from HealthKit. When the server knows the value it
+                  derives the stored sport from it and `sportType` is not used."
+                type: integer
+                minimum: 0
+                maximum: 100000
               startedAt:
                 type: string
                 format: date-time
