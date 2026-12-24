@@ -22458,7 +22458,7 @@ paths:
         - Records
       summary: List treatment series
       description: The caller's live treatment series, open ones (PLANNED, ACTIVE) first, each newest start first. Read at the
-        same section and level as the visit list.
+        same section and level as the visit list. At most 500; `meta.truncated` says when there are more.
       parameters:
         - in: query
           name: episodeId
@@ -33418,7 +33418,8 @@ paths:
       tags:
         - Records
       summary: List imaging exams (v1.50)
-      description: The record's imaging exams, newest exam day first, each with its filed documents. At most 500.
+      description: The record's imaging exams, newest exam day first, each with its filed documents. At most 500;
+        `meta.truncated` says when there are more.
       responses:
         "200":
           description: The exams.
@@ -101612,14 +101613,11 @@ components:
         error:
           type: "null"
         meta:
-          type: object
-          properties:
-            requestId:
-              type: string
-          additionalProperties: false
+          $ref: "#/components/schemas/ListCapMeta"
       required:
         - data
         - error
+        - meta
       additionalProperties: false
     TreatmentSeries:
       type: object
@@ -122715,14 +122713,11 @@ components:
         error:
           type: "null"
         meta:
-          type: object
-          properties:
-            requestId:
-              type: string
-          additionalProperties: false
+          $ref: "#/components/schemas/ListCapMeta"
       required:
         - data
         - error
+        - meta
       additionalProperties: false
     ImagingExamList:
       type: object

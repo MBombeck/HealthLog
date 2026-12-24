@@ -10,7 +10,13 @@
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api-fetch";
+import {
+  apiDelete,
+  apiGet,
+  apiGetList,
+  apiPatch,
+  apiPost,
+} from "@/lib/api/api-fetch";
 import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 import {
   encounterDependentKeys,
@@ -42,14 +48,14 @@ const BASE = "/api/treatment-series";
 export function useTreatmentSeriesList(enabled = true, episodeId?: string) {
   return useQuery({
     queryKey: queryKeys.treatmentSeriesList(episodeId),
-    queryFn: async () =>
-      (
-        await apiGet<{ series: TreatmentSeries[] }>(
-          episodeId
-            ? `${BASE}?episodeId=${encodeURIComponent(episodeId)}`
-            : BASE,
-        )
-      ).series,
+    queryFn: async () => {
+      const { data, cap } = await (episodeId
+        ? apiGetList<{ series: TreatmentSeries[] }>(
+            `/api/treatment-series?episodeId=${encodeURIComponent(episodeId)}`,
+          )
+        : apiGetList<{ series: TreatmentSeries[] }>("/api/treatment-series"));
+      return { series: data.series, cap };
+    },
     enabled,
   });
 }

@@ -16,6 +16,7 @@ import { Paperclip, Plus, ScanLine } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { FilterBar, FilterBarSelect } from "@/components/ui/filter-bar";
+import { ListCapNotice } from "@/components/ui/list-cap-notice";
 import { ListGroup, ListHeading, ListItem } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
@@ -119,7 +120,7 @@ export function ImagingView() {
       <PageHeader
         title={t("imaging.title")}
         actions={
-          canAdd && allExams.length > 0 ? (
+          canAdd && data?.exams.length !== 0 ? (
             <Button
               className="min-h-11 sm:min-h-9"
               data-slot="imaging-add"
@@ -222,6 +223,7 @@ export function ImagingView() {
               </section>
             ))
           )}
+          <ListCapNotice cap={data?.cap} />
         </div>
       )}
 
