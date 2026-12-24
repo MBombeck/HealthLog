@@ -372,7 +372,9 @@ function ListHeading({
     <div
       data-slot="list-heading"
       className={cn(
-        "flex min-h-9 items-center justify-between gap-3",
+        "flex items-center justify-between gap-3",
+        // Room for the control; a bare name stands its own height over the group.
+        action && "min-h-9",
         className,
       )}
     >
