@@ -36,6 +36,7 @@ import { buildBriefingIllnessCycleContext } from "@/lib/insights/illness-cycle-b
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import type { McpAuthContext } from "./auth";
 import { labUnitText } from "@/lib/labs/dimensionless";
+import { withMarkerUnits } from "@/lib/labs/biomarker-units";
 import { LAB_READING_SELECT, resolveLabReading } from "@/lib/labs/serialise";
 import type { ReferenceRangeStatus } from "@/lib/labs/reference-range";
 
@@ -223,7 +224,7 @@ async function collectLabTrajectories(
 
   // Group by analyte (case-insensitive); newest first within each group.
   const groups = new Map<string, typeof rows>();
-  for (const row of rows) {
+  for (const row of await withMarkerUnits(prisma, userId, rows)) {
     const key = row.analyte.toLowerCase();
     const bucket = groups.get(key);
     if (bucket) bucket.push(row);
