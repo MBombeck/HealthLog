@@ -82,6 +82,16 @@ const RETRY_OPTIONS = {
  */
 export const INTEGRATION_BACKFILL_EXPIRE_SECONDS = 16 * 60 * 60;
 
+/**
+ * How long an import may go without a sign of life before pg-boss fails it.
+ * pg-boss refreshes it while the worker lives, so only a killed process stops
+ * it; its row then held the one lane, for every account and provider, until
+ * the expiry above. An hour rather than the backups' five minutes: an import
+ * that ran the process out of memory is retried after it, and must not do so
+ * every few minutes.
+ */
+const INTEGRATION_BACKFILL_HEARTBEAT_SECONDS = 60 * 60;
+
 export function bootStaggerSecondsFor(kind: IntegrationBackfillKind): number {
   return (
     (INTEGRATION_BACKFILL_BOOT_ORDER.indexOf(kind) + 1) *
@@ -151,6 +161,7 @@ export function integrationBackfillAdmissionSendOptions(
   return {
     ...RETRY_OPTIONS,
     expireInSeconds: INTEGRATION_BACKFILL_EXPIRE_SECONDS,
+    heartbeatSeconds: INTEGRATION_BACKFILL_HEARTBEAT_SECONDS,
     singletonKey: integrationBackfillAdmissionSingletonKey(payload),
     group: INTEGRATION_BACKFILL_ADMISSION_GROUP,
   };

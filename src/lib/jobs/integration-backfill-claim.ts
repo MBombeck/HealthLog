@@ -17,7 +17,7 @@
  * its progress note, so the sender has nothing left to do.
  *
  * A running (`active`) job does not count: after a crash its row stays
- * active until its expiry, and discovery must still be able to offer the
+ * active until its heartbeat runs out, and discovery must still be able to offer the
  * import at the next boot. The import lock keeps that offer from running
  * beside a live run.
  */

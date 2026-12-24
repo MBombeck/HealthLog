@@ -30,6 +30,7 @@
  * The queue MUST be registered in the maintenance registrar
  * (`src/lib/jobs/reminder/register-maintenance.ts`) so pg-boss provisions it.
  */
+import { BACKUP_HEARTBEAT_SECONDS } from "@/lib/jobs/data-backup-policy";
 import { AI_BUDGETS } from "@/lib/ai/ai-budgets";
 import { aiEgressRefusal } from "@/lib/ai/capabilities/egress";
 import { aiCapabilityForJob } from "@/lib/ai/capabilities/gate";
@@ -490,6 +491,7 @@ export async function enqueueContentIndexBackfill(
   };
   const jobId = await boss.send(CONTENT_INDEX_BACKFILL_QUEUE, payload, {
     expireInSeconds: CONTENT_INDEX_BACKFILL_EXPIRE_SECONDS,
+    heartbeatSeconds: BACKUP_HEARTBEAT_SECONDS,
     retryLimit: 3,
     retryDelay: 60,
     retryBackoff: true,
