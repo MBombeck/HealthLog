@@ -52,11 +52,16 @@ import { isPlausibleEntryInstant } from "@/lib/validations/entry-instant";
 
 import {
   isSymptomBuiltinCode,
+  RETIRED_BUILTIN_LABELS,
   SYMPTOM_BUILTINS,
   symptomBuiltinLabelKey,
   type SymptomBuiltinCode,
 } from "./builtin";
-import { encryptSymptomText, nextSymptomDefinitionSortOrder } from "./server";
+import {
+  decryptSymptomText,
+  encryptSymptomText,
+  nextSymptomDefinitionSortOrder,
+} from "./server";
 import { SYMPTOM_INTENSITY_MAX, SYMPTOM_INTENSITY_MIN } from "./shared";
 
 /** One entry as the route's schema hands it over (types checked, not values). */
@@ -140,13 +145,29 @@ async function resolveBuiltinDefinitions(
   if (codes.length === 0) return byCode;
   const existing = await prisma.symptomDefinition.findMany({
     where: { userId, code: { in: codes } },
-    select: { id: true, code: true },
+    select: { id: true, code: true, labelEncrypted: true },
   });
-  for (const row of existing) if (row.code) byCode.set(row.code, row.id);
+  const translator = getServerTranslator(locale);
+  for (const row of existing) {
+    if (!row.code) continue;
+    byCode.set(row.code, row.id);
+    const code = row.code as SymptomBuiltinCode;
+    const retired = RETIRED_BUILTIN_LABELS[code];
+    const label = retired && decryptSymptomText(row.labelEncrypted, "label");
+    if (!label || !retired.includes(label)) continue;
+    await prisma.symptomDefinition.update({
+      where: { id: row.id },
+      data: {
+        labelEncrypted: encryptSymptomText(
+          translator.t(symptomBuiltinLabelKey(code)),
+        ),
+        icon: SYMPTOM_BUILTINS[code].icon,
+      },
+    });
+  }
   const missing = codes.filter((code) => !byCode.has(code));
   if (missing.length === 0) return byCode;
 
-  const translator = getServerTranslator(locale);
   let sortOrder = await nextSymptomDefinitionSortOrder(userId);
   for (const code of missing) {
     try {
