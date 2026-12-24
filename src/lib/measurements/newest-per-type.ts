@@ -42,6 +42,7 @@ import { liveTypeDescent } from "@/lib/measurements/live-type-descent";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { isSourceRankedType } from "@/lib/analytics/source-rank-sql";
 import {
+  isCumulativeDaySumType,
   keepOneExternalWriterPerHour,
   metricKeyForType,
 } from "@/lib/measurements/cumulative-day-sum";
@@ -208,7 +209,10 @@ export interface SourceLadder {
  * keeps every source, a summed one only one `EXTERNAL` token an hour (#1940),
  * and the input order is kept. Two devices reporting the same day are two
  * estimates of one value: without this a mean blends them and the newest row
- * is whichever synced last. Sleep stage rows pass untouched, since the night
+ * is whichever synced last. A point value is picked by source alone, as the
+ * tile's headline and window means are, so one source with two devices reads
+ * the same here; a step-like day also drops its lower-ranked devices, whose
+ * pieces would add up. Sleep stage rows pass untouched, since the night
  * reconstruction resolves their source itself.
  *
  * A `capped` type's oldest day is cut by the row cap, not by the day, so the
@@ -263,6 +267,7 @@ export function narrowToSourceLadder<
       metricKey,
       priorityJson,
       dayKey,
+      { sourceOnly: !isCumulativeDaySumType(type) },
     );
     for (const row of canonicalRows) kept.add(row);
   }

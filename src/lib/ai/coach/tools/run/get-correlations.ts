@@ -40,3 +40,23 @@ export async function getCorrelations(
     },
   };
 }
+
+/**
+ * What is left of a read after the measures the person keeps from models were
+ * taken out of it. With no pair and no fired flag left it is a miss, never a
+ * present answer with an empty list, and the reason says why: the patterns
+ * are on record, about a measure left out of what models see.
+ */
+export function patternsLeft(result: CoachToolResult): CoachToolResult {
+  if (!result.present) return result;
+  const data = (result.data ?? {}) as {
+    drivers?: unknown[];
+    coincident?: { fired?: boolean };
+  };
+  const { drivers = [], ...rest } = data;
+  if (drivers.length > 0) return result;
+  if (!data.coincident?.fired) {
+    return { present: false, reason: "unavailable_in_scope" };
+  }
+  return { ...result, data: rest };
+}
