@@ -43,6 +43,14 @@ import {
 } from "@/lib/insights/score-history-ids";
 import { isoDateTime } from "@/lib/validations/datetime";
 
+/** The `?locale=` override the narrated reads accept. */
+const localeOverride = z
+  .enum(locales)
+  .optional()
+  .describe(
+    "Optional UI-locale override, any language the app ships; defaults to the session locale.",
+  );
+
 /** The retrospective periods the narrative route accepts, read off the engine. */
 const NARRATIVE_PERIOD_VALUES = Object.keys(PERIOD_DAYS);
 
@@ -58,12 +66,7 @@ export const metricStatusQuery = z
       .describe(
         "HealthKit metric id to assess (e.g. RESTING_HEART_RATE, SLEEP_DURATION). Closed enum: an unknown id 422s. The seven specialised metrics are served by their own routes and are not accepted here.",
       ),
-    locale: z
-      .enum(locales)
-      .optional()
-      .describe(
-        "Optional UI-locale override, any language the app ships; defaults to the session locale.",
-      ),
+    locale: localeOverride,
   })
   .meta({ id: "MetricStatusQuery" });
 
@@ -206,6 +209,7 @@ export const derivedMetricQuery = z
       .describe(
         "1.50 (`insights.score-detail-v2`) — the local calendar day (`YYYY-MM-DD`, the account's zone) a score page shows, for READINESS, SLEEP_SCORE, HEALTH_SCORE, STRESS_SCORE and STRAIN_SCORE: `detail` then describes that day. Absent: the newest scored day. A day outside the page's 30-day window (today and the 29 days before it), or on another metric, is a 422. The rest of the response is the score as it stands now either way.",
       ),
+    locale: localeOverride,
   })
   .meta({ id: "DerivedMetricQuery" });
 
@@ -1007,6 +1011,7 @@ export const derivedBatchQuery = z
       .describe(
         "Comma-separated derived-metric tokens. Each is a `<DERIVED_METRIC_ID>` or `<DERIVED_METRIC_ID>:<MeasurementType>` (the colon sub-targets the single measurement type a baseline metric works over — a vital for `VITALS_BASELINE`, a cumulative day metric for `SAME_TIME_BASELINE`; see the `type` parameter on `GET /api/insights/derived`). An unknown id 422s; a `type` outside the MeasurementType enum 422s; at most 24 tokens; duplicates collapse.",
       ),
+    locale: localeOverride,
   })
   .meta({ id: "DerivedBatchQuery" });
 
@@ -1312,12 +1317,7 @@ export const glp1PlateauResponse = z
 // metric-status route which carries it as a query field).
 export const insightStatusQuery = z
   .object({
-    locale: z
-      .enum(locales)
-      .optional()
-      .describe(
-        "Optional UI-locale override, any language the app ships; defaults to the session locale.",
-      ),
+    locale: localeOverride,
   })
   .meta({ id: "InsightStatusQuery" });
 
@@ -1378,12 +1378,7 @@ export const biomarkerAssessmentQuery = z
       .describe(
         "User-scoped biomarker id to assess. A cross-user or unknown id returns an `insufficient` envelope, not a 404 (existence sealed).",
       ),
-    locale: z
-      .enum(locales)
-      .optional()
-      .describe(
-        "Optional UI-locale override, any language the app ships; defaults to the session locale.",
-      ),
+    locale: localeOverride,
   })
   .meta({ id: "BiomarkerAssessmentQuery" });
 
@@ -4116,6 +4111,7 @@ export const scoreHistoryQuery = z
       .describe(
         `Trailing window in local calendar days ending today (1–${SCORE_HISTORY_MAX_DAYS}). The score page's "All values" sends 30, 90, or ${SCORE_HISTORY_MAX_DAYS} for "All". Out of range is a 422, never a silent clamp.`,
       ),
+    locale: localeOverride,
   })
   .meta({ id: "ScoreHistoryQuery" });
 
