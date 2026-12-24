@@ -24,10 +24,12 @@
 import type { MeasurementType } from "@/generated/prisma/client";
 import type { RollupCoverageMap } from "@/lib/rollups/measurement-coverage";
 import type { TrainingLoad } from "@/lib/insights/training-load";
+import { annotate } from "@/lib/logging/context";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 
 import { computeVitalsBaseline, type BaselineProfile } from "./baseline";
 import { readLatestDayMean } from "./coincident-deviation";
+import { loadNativeSleepDebt, type NativeSleepDebt } from "./native-sleep-debt";
 import type { NightVital } from "./readiness-night";
 import { computeSleepDebt } from "./sleep-debt";
 import { sleepNeedMinutes } from "./sleep-score";
@@ -144,7 +146,30 @@ export function loadFactorOf(load: TrainingLoad, todayKey: string): FactorRead {
   };
 }
 
-/** The sleep debt part from the nights already read for the night vitals. */
+/**
+ * The device's debt for the sleep debt part, read only for an account with a
+ * `SLEEP_DEBT` reading, so an account without a band sends no statement for
+ * it. A failed read leaves the computed balance in place, never the score.
+ */
+export function readNativeSleepDebt(
+  userId: string,
+  coverage: RollupCoverageMap,
+  priorityJson: unknown,
+  now: Date,
+): Promise<NativeSleepDebt | null> {
+  if (!coverage.has("SLEEP_DEBT")) return Promise.resolve(null);
+  return loadNativeSleepDebt(userId, priorityJson, now).catch(() => {
+    annotate({ meta: { readinessNativeSleepDebtReadFailed: true } });
+    return null;
+  });
+}
+
+/**
+ * The sleep debt part: the debt the sleep page shows. The device's debt when
+ * the `sleepDebt` ladder selects it (`loadNativeSleepDebt`, which holds it
+ * for its own freshness window), else the balance over the nights already
+ * read for the night vitals.
+ */
 export function sleepDebtFactor(
   nights: readonly {
     night: string;
@@ -153,7 +178,19 @@ export function sleepDebtFactor(
   }[],
   ageYears: number | null,
   todayKey: string,
+  native: NativeSleepDebt | null,
 ): FactorRead {
+  if (native) {
+    return {
+      value: scoreSleepDebt(native.debtMinutes),
+      day: todayKey,
+      reading: {
+        today: native.debtMinutes,
+        lastAt: new Date(`${todayKey}T12:00:00.000Z`),
+        center: null,
+      },
+    };
+  }
   const debtNights = nights
     .map((n) => ({
       night: n.night,
