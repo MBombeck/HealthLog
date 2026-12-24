@@ -4,12 +4,12 @@ import {
   classifyBP,
   classifySteps,
   bmiOf,
-  getBpTargetsByAge,
   getStepsRange,
   getWeightRange,
   heightSquaredM2,
 } from "@/lib/analytics/classifications";
 import { isBpReadingInTarget } from "@/lib/analytics/bp-in-target";
+import { bpTargetsForAge } from "@/lib/analytics/bp-targets";
 import { pairByTimestamp } from "@/lib/analytics/correlations";
 import {
   classifyPulseByTarget,
@@ -255,8 +255,7 @@ export function buildVitalTargets({
   });
 
   const bpRange =
-    bpTargetOverride ??
-    (age != null ? getBpTargetsByAge(age, referenceSex) : null);
+    bpTargetOverride ?? (age != null ? bpTargetsForAge(age) : null);
   const bpPairsByDay = buildBpPairsByDay(recentMeasurements, bpRange, timezone);
   let bpClassification: TargetItem["classification"] = null;
   if (

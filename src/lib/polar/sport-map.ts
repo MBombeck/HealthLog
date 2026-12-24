@@ -22,8 +22,8 @@
  * judgment calls the Strava table documents, so a Polar row and a Strava row of
  * the same real-world sport land in the same bucket:
  *   - paddle sports (canoe, kayak, stand-up paddling) → `"rowing"`.
- *   - racket / paddle-court sports (badminton, padel, squash, table tennis,
- *     tennis, pickleball, racquetball) → `"tennis"`.
+ *   - racket / paddle-court sports (padel, squash, table tennis, tennis,
+ *     pickleball, racquetball) → `"tennis"`; badminton has its own bucket.
  *   - functional / mixed-modal + climbing (functional training, crossfit,
  *     climbing) → `"crossTraining"`.
  *   - recovery / mobility work (pilates, stretching, mobility, physiotherapy)
@@ -128,7 +128,7 @@ export const POLAR_SPORT_TABLE: readonly PolarSportTableRow[] = [
   // ── racket / paddle-court ──
   { name: "TENNIS", canonical: "tennis" },
   { name: "TABLE_TENNIS", canonical: "tennis" },
-  { name: "BADMINTON", canonical: "tennis" },
+  { name: "BADMINTON", canonical: "badminton" },
   { name: "SQUASH", canonical: "tennis" },
   { name: "PADEL", canonical: "tennis" },
   { name: "PICKLEBALL", canonical: "tennis" },
