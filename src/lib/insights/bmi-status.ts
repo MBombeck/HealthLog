@@ -220,6 +220,7 @@ async function buildBmiSnapshot(
 
   return {
     snapshot,
+    hasData: measurements.length > 0,
     inputHash,
     finish: () => ({
       // BMI is a per-user height transform of WEIGHT (no discovery channel

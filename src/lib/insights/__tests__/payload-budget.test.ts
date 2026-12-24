@@ -166,6 +166,10 @@ describe("status snapshot payload budget", () => {
       });
     }
     vi.mocked(prisma.measurement.findMany).mockResolvedValue(rows as never);
+    // The capped newest-rows read is raw SQL.
+    vi.mocked(prisma.$queryRaw).mockResolvedValue(
+      rows.map((row) => ({ ...row, measured_at: row.measuredAt })) as never,
+    );
 
     await generateWeightStatusForUser("user-1", { locale: "en" });
 
@@ -193,6 +197,10 @@ describe("status snapshot payload budget", () => {
       }
     }
     vi.mocked(prisma.measurement.findMany).mockResolvedValue(rows as never);
+    // The capped newest-rows read is raw SQL.
+    vi.mocked(prisma.$queryRaw).mockResolvedValue(
+      rows.map((row) => ({ ...row, measured_at: row.measuredAt })) as never,
+    );
 
     await generateGeneralStatusForUser("user-1", { locale: "en" });
 
@@ -200,5 +208,18 @@ describe("status snapshot payload budget", () => {
     // Pre-rewrite a many-type dense account could exceed 100 K tokens;
     // the graded rewrite lands it around ~12 KB.
     expect(chars).toBeLessThanOrEqual(BUDGET_CHARS);
+  });
+
+  it("asks no model for a card without a single reading (weight, overview)", async () => {
+    vi.mocked(prisma.measurement.findMany).mockResolvedValue([] as never);
+    vi.mocked(runStatusCompletion).mockClear();
+    for (const generate of [
+      generateWeightStatusForUser,
+      generateGeneralStatusForUser,
+    ]) {
+      const card = await generate("user-1", { locale: "en" });
+      expect(card.text).toBeTruthy();
+    }
+    expect(runStatusCompletion).not.toHaveBeenCalled();
   });
 });

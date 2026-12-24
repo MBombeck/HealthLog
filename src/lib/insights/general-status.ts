@@ -249,6 +249,11 @@ async function buildGeneralSnapshot(
 
   return {
     snapshot,
+    hasData:
+      measurements.length > 0 ||
+      sleepNights.length > 0 ||
+      adherenceSeries.daily.length > 0 ||
+      moodEntries.length > 0,
     finish: () => ({
       // The overview spans many metrics with no single graded mean to band,
       // so the steady-run signal is left to the previous-context comparison

@@ -46,6 +46,7 @@ export interface MoodInsightsResponse {
   // rollout; the live endpoint always populates it.
   dimensions?: MoodDimensionSummaryData[];
   weekday: MoodWeekdayRow[];
+  weekdayExtremes?: { best: number; worst: number } | null;
   timeOfDay: MoodTimeOfDayPattern;
   stability: MoodStabilityData | null;
   tags: MoodTagRow[];

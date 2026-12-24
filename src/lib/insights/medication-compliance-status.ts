@@ -333,6 +333,7 @@ async function buildMedicationComplianceSnapshot(
 
   return {
     snapshot,
+    hasData: true,
     finish: () => ({
       // Adherence spans multiple medications with no single card-level graded
       // mean to band, so the steady-run signal is left to the previous-context

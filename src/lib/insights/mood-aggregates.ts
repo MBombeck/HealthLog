@@ -74,6 +74,8 @@ import {
   computeMoodStability,
   computeTimeOfDayAverages,
   computeWeekdayAverages,
+  weekdayExtremes,
+  type WeekdayExtremes,
   type DistributionRow,
   type MoodStability,
   type TimeOfDayPattern,
@@ -500,6 +502,7 @@ export interface MoodAggregates {
    */
   dimensions: MoodDimensionSummary[];
   weekday: WeekdayRow[];
+  weekdayExtremes: WeekdayExtremes | null;
   /**
    * v1.9.0 — average mood per part of day, bucketed in each entry's own
    * timezone. `reliable` gates the chart + takeaway against the once-a-day
@@ -737,6 +740,7 @@ export function computeMoodAggregates(args: {
       dayOffsetToDayKey(now, 0, tz),
     ),
     weekday,
+    weekdayExtremes: weekdayExtremes(weekday),
     timeOfDay,
     stability,
     stabilityByWindow,

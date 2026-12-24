@@ -350,6 +350,7 @@ async function buildWeightSnapshot(
 
   return {
     snapshot,
+    hasData: weightSeries.daily.length > 0,
     inputHash,
     finish: () => ({
       context: {

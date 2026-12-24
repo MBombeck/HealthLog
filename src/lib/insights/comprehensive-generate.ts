@@ -142,6 +142,8 @@ export type GenerateOutcome =
         | "unavailable"
         | "no-provider"
         | "no-consent"
+        /** Nothing recorded that a briefing could speak about. */
+        | "no-data"
         | "budget"
         | "scope-changed"
         | "profile-scope-changed";
@@ -676,6 +678,14 @@ async function loadGenerationInputs(
     dbUser,
     extracted.next,
   );
+  // An empty record: only the context block is left, and it counts nothing.
+  const { context, ...blocks } = prompt.features;
+  if (
+    context?.totalMeasurements === 0 &&
+    Object.values(blocks).every((block) => block === undefined)
+  ) {
+    return { stop: { status: "skipped", reason: "no-data" } };
+  }
   return {
     next: {
       userId,

@@ -298,6 +298,7 @@ async function buildBloodPressureSnapshot(
 
   return {
     snapshot,
+    hasData: sysSeries.daily.length > 0 || diaSeries.daily.length > 0,
     finish: () => ({
       context: {
         repeatCount: computeSteadyRun(sysGraded.weekly, sysGraded.monthly),
