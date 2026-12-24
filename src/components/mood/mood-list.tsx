@@ -6,6 +6,7 @@ import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
+import { ListPagination } from "@/components/ui/list-pagination";
 import { EmptyState } from "@/components/ui/empty-state";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -30,7 +31,6 @@ import {
   useSeededFormDismissal,
 } from "@/components/forms/use-seeded-form-dismissal";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { DateTimeField } from "@/components/ui/date-time-field";
 import { Label } from "@/components/ui/label";
@@ -41,14 +41,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Loader2,
-  Plus,
-  Smile,
-  Trash2,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+import { Loader2, Plus, Smile, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTableSort } from "@/hooks/use-table-sort";
@@ -90,6 +83,7 @@ import {
 } from "@/components/data-list";
 import { useRovingRadioGroup } from "@/hooks/use-roving-radio-group";
 import { useEntryEditLink } from "@/components/forms/use-entry-edit-link";
+import { FreeTextTagsField } from "./free-text-tags-field";
 import { MoodTagPicker, type RatedFactor } from "./mood-tag-picker";
 import {
   EMPTY_LEVEL_A,
@@ -114,6 +108,11 @@ import {
   droppedAnyLinkKeys,
   type DroppedLinkKeysWire,
 } from "@/lib/mood/dropped-link-keys";
+import {
+  instantFieldValue,
+  instantFromField,
+  nowFieldValue,
+} from "@/lib/tz/instant-field";
 
 // The score map under its local name; `@/lib/mood/labels` owns it.
 const MOOD_SCORES = MOOD_SCORE_BY_ENUM as Record<string, number>;
@@ -125,13 +124,6 @@ const MOOD_LEVELS_LIST = [
   "SCHLECHT",
   "LAUSIG",
 ] as const;
-
-function toDateTimeLocalValue(isoString: string): string {
-  const date = new Date(isoString);
-  const offset = date.getTimezoneOffset();
-  const local = new Date(date.getTime() - offset * 60 * 1000);
-  return local.toISOString().slice(0, 16);
-}
 
 interface MoodListProps {
   /**
@@ -450,7 +442,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
       tagKeys: string[];
       ratedFactors: RatedFactor[];
       levelA: LevelAState;
-      context: MoodContextState;
+      context: ReturnType<typeof moodContextPayload>;
       note: string | null;
       moodLoggedAt: string;
     }) => {
@@ -466,7 +458,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
         // Always stated on this path, and `null` when every section is empty:
         // the dialog shows the whole context, so an omission here would leave
         // a context the person just cleared sitting on the row.
-        context: moodContextPayload(context),
+        context,
         note,
         moodLoggedAt,
       });
@@ -538,7 +530,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
       levelA: levelAFromEntry(entry),
       context: moodContextFromEntry(entry.context),
       note: entry.note ?? "",
-      moodLoggedAt: toDateTimeLocalValue(entry.moodLoggedAt),
+      moodLoggedAt: instantFieldValue(entry.moodLoggedAt),
     };
     setEditing(entry);
     setEditMood(seed.mood);
@@ -579,8 +571,8 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
     e.preventDefault();
     if (!editing || !editMood) return;
 
-    const measuredDate = new Date(editMoodLoggedAt);
-    if (Number.isNaN(measuredDate.getTime())) {
+    const at = instantFromField(editMoodLoggedAt, editing.moodLoggedAt);
+    if (at === null) {
       setEditError(t("mood.invalidTimestamp"));
       return;
     }
@@ -600,9 +592,9 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
       tagKeys: editTagKeys,
       ratedFactors: editRatedFactors,
       levelA: editLevelA,
-      context: editContext,
+      context: moodContextPayload(editContext, editing.context?.eventAt),
       note: trimmedNote.length > 0 ? trimmedNote : null,
-      moodLoggedAt: measuredDate.toISOString(),
+      moodLoggedAt: at,
     });
   }
 
@@ -622,10 +614,8 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
   return (
     <>
       <div className="space-y-4">
-        {/* v1.16.1 — unified filter rail (`<FilterBar>`), same grammar as
-            the measurements list: date range · mood · source as compact
-            pills, active filters as removable chips, reset + count.
-            Filter state and query keys unchanged. */}
+        {/* The filter rail (`<FilterBar>`), the measurements list's grammar;
+            with no entry at all it is not drawn. */}
         <FilterBar
           isFiltered={
             moodFilter !== "ALL" ||
@@ -639,6 +629,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
             setPage(1);
             clearSelection();
           }}
+          total={data?.meta?.total}
           count={
             data?.meta?.total !== undefined
               ? t("mood.entryCount", {
@@ -854,38 +845,11 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground text-sm">
-              {t("mood.pageInfo", {
-                page: String(page),
-                total: String(totalPages),
-              })}
-            </span>
-            <div className="flex gap-1">
-              {/* v1.15.13 — match the measurements list's 44px pagination
-                  target (was `size="sm"`, below the WCAG 2.5.5 floor). */}
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-11"
-                disabled={page <= 1}
-                onClick={() => goToPage((p) => p - 1)}
-                aria-label={t("mood.previousPage")}
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-11"
-                disabled={page >= totalPages}
-                onClick={() => goToPage((p) => p + 1)}
-                aria-label={t("mood.nextPage")}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
+          <ListPagination
+            page={page}
+            totalPages={totalPages}
+            goToPage={goToPage}
+          />
         )}
       </div>
 
@@ -940,27 +904,16 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
                 value={editMoodLoggedAt}
                 onChange={setEditMoodLoggedAt}
                 // v1.17 — match the server bound: no future instant.
-                max={toDateTimeLocalValue(new Date().toISOString())}
+                max={nowFieldValue()}
                 required
               />
             </div>
 
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-3">
-                <Label htmlFor="edit-tags" optional>
-                  {t("mood.tags")}
-                </Label>
-                <span className="text-muted-foreground text-xs">
-                  {t("mood.tagsHelp")}
-                </span>
-              </div>
-              <Input
-                id="edit-tags"
-                value={editTagsInput}
-                onChange={(e) => setEditTagsInput(e.target.value)}
-                placeholder={t("mood.tagsPlaceholder")}
-              />
-            </div>
+            <FreeTextTagsField
+              entryTags={editing.tags}
+              value={editTagsInput}
+              onChange={setEditTagsInput}
+            />
 
             {/* v1.8.5 — structured-tag taxonomy picker. */}
             <div className="space-y-2">

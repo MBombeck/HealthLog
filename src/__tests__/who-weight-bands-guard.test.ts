@@ -44,6 +44,8 @@ const NEED_NOT_ASK: Readonly<Record<string, string>> = {
     "takes `whoWeightBands` from build-response.ts, which asks `weightTargetFor`",
   "lib/dashboard/bands.ts":
     "takes `weightFraming` from the snapshot, which asks `weightTargetFor`; the client fallback passes none",
+  "lib/gamification/health-green-days.ts":
+    "takes `bmiGraded` from achievements-result.ts, which asks `whoWeightBandsDayTest`",
   "hooks/use-record-height.ts":
     "draws the BMI bands only where the targets route names a BMI range, which it does through the rule",
   "app/insights/weight/weight-band.ts":

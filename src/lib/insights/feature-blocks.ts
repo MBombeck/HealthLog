@@ -11,7 +11,10 @@
  */
 import { prisma } from "@/lib/db";
 import { Prisma } from "@/generated/prisma/client";
-import { buildSourceRankCase } from "@/lib/analytics/source-rank-sql";
+import {
+  buildSourceRankCase,
+  oneExternalWriterPerHourSql,
+} from "@/lib/analytics/source-rank-sql";
 import { dayWeightedRowsSql, foldMeanSql } from "@/lib/measurements/day-mean";
 import { liveTypeDescent } from "@/lib/measurements/live-type-descent";
 import { readTierCoveredTypes } from "@/lib/rollups/tier-coverage";
@@ -24,19 +27,21 @@ import {
   loadUserSourcePriority,
   utcBucketEnd,
 } from "@/lib/rollups/measurement-read";
-import { classifyAgainstEffectiveRange } from "@/lib/labs/reference-range";
 import { calendarDaysUntil } from "@/lib/measurement-reminders/due-day";
-import { resolveLabFields } from "@/lib/labs/serialise";
-import { isModuleEnabled } from "@/lib/modules/gate";
 import {
-  readRollupBuckets,
-  ROLLUP_FOLD_WINDOW_MS,
-} from "@/lib/rollups/measurement-rollups";
+  LAB_READING_SELECT,
+  resolveLabReading,
+  type ResolvedLabReading,
+} from "@/lib/labs/serialise";
+import { sameLabUnit } from "@/lib/labs/unit-normalise";
+import { isModuleEnabled } from "@/lib/modules/gate";
+import { ROLLUP_FOLD_WINDOW_MS } from "@/lib/rollups/measurement-rollups";
+import { readRollupBuckets } from "@/lib/rollups/measurement-rollup-reads";
 import {
   canonicalWorkoutsInRange,
   readWorkoutsAroundRange,
 } from "@/lib/workouts/canonical-read";
-import { labUnitText } from "@/lib/labs/dimensionless";
+import { labUnitDisplay } from "@/lib/labs/dimensionless";
 import { deriveBucketedTypes } from "@/lib/signals/adapters/correlation";
 import type {
   AggregatedFeatures,
@@ -54,6 +59,26 @@ export interface AllTimeExtremes {
   mean: number | null;
   min: number | null;
   max: number | null;
+}
+
+/**
+ * A summed day from two EXTERNAL tokens keeps one of them (#1940); the pick
+ * reads whole UTC days of the raw arm's types and bounds.
+ */
+function rawArmPick(
+  userId: string,
+  list: readonly MeasurementType[],
+  floor: Date | null,
+  until: Date | null,
+): Prisma.Sql {
+  return oneExternalWriterPerHourSql({
+    alias: "x",
+    scope: Prisma.sql`x."user_id" = ${userId}
+      AND x."type" IN (${Prisma.join(list.map((t) => Prisma.sql`${t}::measurement_type`))})
+      ${floor === null ? Prisma.empty : Prisma.sql`AND x."measured_at" >= date_trunc('day', ${floor}::timestamp)`}
+      ${until === null ? Prisma.empty : Prisma.sql`AND x."measured_at" <= ${until}`}`,
+    types: list,
+  });
 }
 
 /**
@@ -148,10 +173,12 @@ export async function readAllTimeExtremes(
              x."measured_at", x."value"
       FROM unnest(${[...list]}::text[]) AS mt("type")
       CROSS JOIN LATERAL (
-        SELECT m."source", m."measured_at", m."value"
+        SELECT m."type", m."source", m."measured_at", m."value",
+               m."ingest_token_id"
         FROM measurements m
         ${liveTypeDescent(userId, Prisma.sql`mt."type"::measurement_type`, "oldest", floor, until)}
-      ) x`;
+      ) x
+      WHERE ${rawArmPick(userId, list, floor, until)}`;
   // Without a floor, the readings of a tier-read type older than `tierFrom`
   // are a closed block: nothing written after the fold window can change
   // them. They come from the pre-fold remainder (`pre-fold-remainder.ts`),
@@ -434,29 +461,11 @@ export async function readLabsBriefingBlock(
     orderBy: { takenAt: "desc" },
     take: LABS_MAX_FLAGGED * 16,
     select: {
-      analyte: true,
-      panel: true,
-      unit: true,
-      value: true,
+      ...LAB_READING_SELECT,
       valueText: true,
-      referenceLow: true,
-      referenceHigh: true,
-      sourceReferenceLow: true,
-      sourceReferenceHigh: true,
-      sourceReferenceText: true,
-      sourceUnit: true,
       takenAt: true,
-      biomarkerId: true,
       biomarker: {
-        select: {
-          id: true,
-          name: true,
-          unit: true,
-          lowerBound: true,
-          upperBound: true,
-          panel: true,
-          hidden: true,
-        },
+        select: { ...LAB_READING_SELECT.biomarker.select, hidden: true },
       },
     },
   });
@@ -465,31 +474,36 @@ export async function readLabsBriefingBlock(
   // Group rows per biomarker identity (linked id, else lower-cased analyte),
   // newest-first, so we can read the latest reading + the immediately prior one
   // for a trend. Hidden markers are dropped entirely.
-  const byMarker = new Map<string, typeof rows>();
+  const byMarker = new Map<
+    string,
+    Array<{ row: (typeof rows)[number]; reading: ResolvedLabReading }>
+  >();
   for (const row of rows) {
     if (row.biomarker?.hidden) continue;
-    const resolved = resolveLabFields(row, row.biomarker);
-    const key = row.biomarkerId ?? `analyte:${resolved.analyte.toLowerCase()}`;
+    const reading = resolveLabReading(row, row.biomarker);
+    const key = row.biomarkerId ?? `analyte:${reading.analyte.toLowerCase()}`;
     const list = byMarker.get(key) ?? [];
-    list.push(row);
+    list.push({ row, reading });
     byMarker.set(key, list);
   }
 
   const flagged: NonNullable<AggregatedFeatures["labs"]>["flagged"] = [];
   for (const list of byMarker.values()) {
-    const latest = list[0];
-    const resolved = resolveLabFields(latest, latest.biomarker);
-    const rangeStatus = classifyAgainstEffectiveRange(
-      latest.value,
-      resolved.effectiveRange,
-    );
+    const { row: latest, reading: resolved } = list[0];
+    const rangeStatus = resolved.rangeStatus;
 
-    // Trend = latest numeric reading vs the immediately prior numeric reading.
+    // Trend = latest numeric reading vs the immediately prior numeric reading
+    // in the same unit.
     let trend: "rising" | "falling" | "flat" | null = null;
-    if (latest.value !== null) {
-      const prior = list.find((r, i) => i > 0 && r.value !== null);
+    if (resolved.value !== null) {
+      const prior = list.find(
+        ({ reading }, i) =>
+          i > 0 &&
+          reading.value !== null &&
+          sameLabUnit(reading.unit, resolved.unit),
+      )?.reading;
       if (prior?.value != null) {
-        const delta = latest.value - prior.value;
+        const delta = resolved.value - prior.value;
         const eps = Math.max(Math.abs(prior.value) * 0.02, 1e-9);
         trend = delta > eps ? "rising" : delta < -eps ? "falling" : "flat";
       }
@@ -501,9 +515,9 @@ export async function readLabsBriefingBlock(
 
     flagged.push({
       analyte: resolved.analyte,
-      value: latest.value,
+      value: resolved.value,
       valueText: latest.valueText ? sanitizeLabel(latest.valueText, 60) : null,
-      unit: labUnitText(resolved.unit),
+      unit: labUnitDisplay(resolved.unit),
       rangeStatus,
       trend,
       takenAt: latest.takenAt.toISOString(),

@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 
+import { valueRangeRefusal } from "@/lib/labs/value-range-refusal";
 import { resolveStoredTimezone } from "@/lib/tz/resolver";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import {
@@ -14,10 +15,12 @@ import { overwriteDetails } from "@/lib/sharing/audit-details";
 import { prisma } from "@/lib/db";
 import { invalidateUserHealthScore } from "@/lib/cache/invalidate";
 import {
+  resolveLabReading,
   type ResolvedBiomarker,
   serialiseLabResult,
   serialiseLabResultDetail,
 } from "@/lib/labs/serialise";
+import { sameLabUnit } from "@/lib/labs/unit-normalise";
 import { decryptNoteFromBytes, encryptNoteToBytes } from "@/lib/labs/store";
 import { annotate } from "@/lib/logging/context";
 import { withRelated } from "@/lib/links/related";
@@ -51,6 +54,7 @@ const biomarkerSelect = {
   lowerBound: true,
   upperBound: true,
   panel: true,
+  analyteKey: true,
 } as const;
 
 function toResolved(
@@ -61,6 +65,7 @@ function toResolved(
     lowerBound: number | null;
     upperBound: number | null;
     panel: string | null;
+    analyteKey: string | null;
   } | null,
 ): ResolvedBiomarker | null {
   return bm ?? null;
@@ -94,6 +99,34 @@ export const GET = apiHandler(
     );
   },
 );
+
+/**
+ * v1.18.9 — a row keeps its type. Editing `value` on a qualitative row or
+ * `valueText` on a numeric row would either leave both columns populated or
+ * strand the row in an ambiguous state. The cross-type edit is refused with a
+ * 422; types are switched by deleting and re-adding.
+ */
+function crossTypeRefusal(
+  existing: { valueText: string | null },
+  d: { value?: unknown; valueText?: unknown },
+) {
+  const rowIsQualitative = existing.valueText !== null;
+  if (rowIsQualitative && d.value !== undefined) {
+    return apiError(
+      "This is a qualitative reading. Edit its result text, not a numeric value",
+      422,
+      { errorCode: "labs.update.qualitativeExpected" },
+    );
+  }
+  if (!rowIsQualitative && d.valueText !== undefined) {
+    return apiError(
+      "This is a numeric reading. Edit its value, not a qualitative result",
+      422,
+      { errorCode: "labs.update.numericExpected" },
+    );
+  }
+  return null;
+}
 
 export const PUT = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
@@ -170,37 +203,22 @@ export const PUT = apiHandler(
       );
     }
 
-    // v1.18.9 — a row keeps its type. Editing `value` on a qualitative row or
-    // `valueText` on a numeric row would either leave both columns populated or
-    // strand the row in an ambiguous state. Reject the cross-type edit with a
-    // 422 — switch types by deleting and re-adding.
-    const rowIsQualitative = existing.valueText !== null;
-    if (rowIsQualitative && d.value !== undefined) {
-      return apiError(
-        "This is a qualitative reading. Edit its result text, not a numeric value",
-        422,
-        { errorCode: "labs.update.qualitativeExpected" },
-      );
-    }
-    if (!rowIsQualitative && d.valueText !== undefined) {
-      return apiError(
-        "This is a numeric reading. Edit its value, not a qualitative result",
-        422,
-        { errorCode: "labs.update.numericExpected" },
-      );
-    }
+    const crossType = crossTypeRefusal(existing, d);
+    if (crossType) return crossType;
 
     // Build `data` field-by-field. `undefined` → leave the column untouched;
     // an explicit `null` on `panel` / `note` / a reference bound clears it.
     // A reading linked to a catalog marker is edited via VALUE / takenAt /
     // note here; its name / unit / range stay resolved from the biomarker.
     const data: Record<string, unknown> = {};
+    const base = await writeAsShown(existing, user.id, d, data);
     if (d.panel !== undefined) data.panel = d.panel;
     if (d.analyte !== undefined) data.analyte = d.analyte;
-    // Set when a changed value retires a conversion whose printed range text is
-    // in the report's unit (see below).
+    // Set when a changed value retires its printed range text (see below).
     let dropPrintedText = false;
     if (d.value !== undefined) {
+      const refused = valueRangeRefusal(existing.analyte, d.value, existing);
+      if (refused) return refused;
       data.value = d.value;
       // A number the person typed is no longer the conversion of what the
       // report printed, so the "converted from" record would now be wrong. Only
@@ -208,8 +226,8 @@ export const PUT = apiHandler(
       // the value untouched (the web edit dialog does) must not erase the
       // record. Both sides are plain numbers (`value` is a Float column).
       if (
-        d.value !== existing.value &&
-        (existing.sourceValue !== null || existing.sourceUnit !== null)
+        d.value !== base.value &&
+        (base.sourceValue !== null || base.sourceUnit !== null)
       ) {
         data.sourceValue = null;
         data.sourceUnit = null;
@@ -218,10 +236,7 @@ export const PUT = apiHandler(
         // and every reader would present it as the marker unit's window, so
         // it goes with the record. The bounds stay: they were converted with
         // the value and are already in the marker's unit.
-        if (
-          existing.sourceUnit !== null &&
-          existing.sourceReferenceText !== null
-        ) {
+        if (base.sourceUnit !== null && existing.sourceReferenceText !== null) {
           data.sourceReferenceText = null;
           dropPrintedText = true;
         }
@@ -273,8 +288,8 @@ export const PUT = apiHandler(
     // same way.
     if (
       isInvertedRange(
-        effectiveBound(d.sourceReferenceLow, existing.sourceReferenceLow),
-        effectiveBound(d.sourceReferenceHigh, existing.sourceReferenceHigh),
+        effectiveBound(d.sourceReferenceLow, base.sourceReferenceLow),
+        effectiveBound(d.sourceReferenceHigh, base.sourceReferenceHigh),
       )
     ) {
       return apiError(
@@ -374,3 +389,57 @@ export const DELETE = apiHandler(
     return apiSuccess({ deleted: true });
   },
 );
+
+/**
+ * An older linked reading stored in another unit than its marker's is shown
+ * converted into the marker's (`resolveLabReading`), so a value or window
+ * typed against it is in the marker's unit. When the edit touches either, the
+ * whole reading is written as it is shown (into `data`), and the edit starts
+ * from that; the reading as stored otherwise.
+ */
+async function writeAsShown<
+  Row extends Parameters<typeof resolveLabReading>[0],
+>(
+  existing: Row,
+  userId: string,
+  d: {
+    value?: number;
+    sourceReferenceLow?: number | null;
+    sourceReferenceHigh?: number | null;
+  },
+  data: Record<string, unknown>,
+): Promise<Row> {
+  if (
+    existing.biomarkerId === null ||
+    existing.value === null ||
+    (d.value === undefined &&
+      d.sourceReferenceLow === undefined &&
+      d.sourceReferenceHigh === undefined)
+  ) {
+    return existing;
+  }
+  const marker = await prisma.biomarker.findFirst({
+    where: { id: existing.biomarkerId, userId },
+    select: biomarkerSelect,
+  });
+  if (!marker) return existing;
+  const reading = resolveLabReading(existing, marker);
+  if (!reading.onMarkerScale || sameLabUnit(existing.unit, reading.unit)) {
+    return existing;
+  }
+  const shown = {
+    unit: marker.unit,
+    value: reading.value,
+    sourceValue: reading.sourceValue,
+    sourceUnit: reading.sourceUnit,
+    sourceReferenceLow: reading.sourceReferenceLow,
+    sourceReferenceHigh: reading.sourceReferenceHigh,
+  };
+  data.unit = shown.unit;
+  data.value = shown.value;
+  data.sourceValue = shown.sourceValue;
+  data.sourceUnit = shown.sourceUnit;
+  data.sourceReferenceLow = shown.sourceReferenceLow;
+  data.sourceReferenceHigh = shown.sourceReferenceHigh;
+  return { ...existing, ...shown };
+}

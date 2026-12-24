@@ -18,6 +18,16 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
+// The presence read is the picker's data floor; these tests are about the
+// picker itself, so a failed answer (which hides nothing) stands in.
+vi.mock("@/lib/queries/use-insights-presence", () => ({
+  useInsightsPresence: () => ({
+    data: undefined,
+    isPending: false,
+    isError: true,
+  }),
+}));
+
 vi.mock("@/hooks/use-auth", () => ({
   useAuth: () => ({
     user: { id: "u1", role: "USER" },
@@ -137,7 +147,7 @@ describe("<SharingSection> — owner share-link surface (C7)", () => {
   it("surfaces the frozen-set warning so the write-once contract is explicit", () => {
     const html = render();
     // The set cannot be edited after creation — the UI must say so.
-    expect(html).toContain("fixed once you create the link");
+    expect(html).toContain("be changed later.");
   });
 
   it("shows a document-count badge on a link that carries documents", () => {

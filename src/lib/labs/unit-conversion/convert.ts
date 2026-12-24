@@ -11,6 +11,12 @@
  *      "analyte"`): each unit is moved to a unit the entry lists by scale where
  *      needed, then unit -> hub -> unit.
  *
+ *   0. Before 2 and 3: a unit the person added to the marker with a factor of
+ *      their own (`markerUnits`, the `BiomarkerUnit` rows) converts by that
+ *      factor into the marker's unit. This is `via: "marker"`. Their choice
+ *      wins over the tables: they read the report, and a lab that prints
+ *      "mil" means one number on its own reports.
+ *
  * Everything else is a refusal, never a guess: an unknown unit, an analyte with
  * no entry, a value that is not finite. A mass to amount pair asked for without
  * an analyte key is an `unknown_analyte` refusal: it is never a scale pair.
@@ -27,16 +33,47 @@ import { ownValue } from "@/lib/own-key";
 export type ConversionRefusal =
   "unknown_analyte" | "unknown_unit" | "not_finite";
 
+export type ConversionVia = "analyte" | "scale" | "marker";
+
 export type ConvertedValue =
-  | { ok: true; value: number; via: "analyte" | "scale" }
+  | { ok: true; value: number; via: ConversionVia }
   | { ok: false; reason: ConversionRefusal };
+
+/**
+ * A unit the person added to a marker: one of it is `factor` of the marker's
+ * own unit. Only meaningful when converting INTO that marker's unit.
+ */
+export interface MarkerUnitFactor {
+  unit: string;
+  factor: number;
+}
+
+/** The marker's own unit for `unit`, or null when the person added none. */
+export function markerUnitFor(
+  markerUnits: readonly MarkerUnitFactor[] | null | undefined,
+  unit: string,
+): MarkerUnitFactor | null {
+  if (!markerUnits || markerUnits.length === 0) return null;
+  const norm = normaliseLabUnit(unit);
+  return (
+    markerUnits.find(
+      (u) =>
+        normaliseLabUnit(u.unit) === norm &&
+        Number.isFinite(u.factor) &&
+        u.factor > 0,
+    ) ?? null
+  );
+}
 
 export interface ConvertLabValueInput {
   /** Catalog slug or registry key of the marker's analyte; null when it has none. */
   analyteKey: string | null | undefined;
   value: number;
   from: string;
+  /** The marker's unit. */
   to: string;
+  /** The units the person added to the marker, each with its factor into `to`. */
+  markerUnits?: readonly MarkerUnitFactor[] | null;
 }
 
 /** `unit` written as one of the entry's own units, by scale where it is not one. */
@@ -65,6 +102,14 @@ export function convertLabValue(input: ConvertLabValueInput): ConvertedValue {
   const fromNorm = normaliseLabUnit(from);
   const toNorm = normaliseLabUnit(to);
   if (fromNorm === toNorm) return { ok: true, value, via: "scale" };
+
+  const own = markerUnitFor(input.markerUnits, fromNorm);
+  if (own) {
+    const result = value * own.factor;
+    return Number.isFinite(result)
+      ? { ok: true, value: result, via: "marker" }
+      : { ok: false, reason: "not_finite" };
+  }
 
   const a = scaleUnitOf(fromNorm);
   const b = scaleUnitOf(toNorm);
@@ -105,13 +150,13 @@ export type ConvertedRange =
       ok: true;
       low: number | null;
       high: number | null;
-      via: "analyte" | "scale";
+      via: ConversionVia;
     }
   | { ok: false; reason: ConversionRefusal };
 
 /**
  * Both bounds of a reference range, or the refusal. An open bound (null) stays
- * open. Every conversion has a positive slope, so the bounds keep their order.
+ * open. Every conversion has a positive slope (a marker unit's factor is positive), so the bounds keep their order.
  */
 export function convertLabRange(input: {
   analyteKey: string | null | undefined;
@@ -119,25 +164,38 @@ export function convertLabRange(input: {
   high: number | null;
   from: string;
   to: string;
+  markerUnits?: readonly MarkerUnitFactor[] | null;
 }): ConvertedRange {
-  const { analyteKey, from, to } = input;
+  const { analyteKey, from, to, markerUnits } = input;
   const bounds: Array<number | null> = [input.low, input.high];
   const converted: Array<number | null> = [];
-  let via: "analyte" | "scale" = "scale";
+  let via: ConversionVia = "scale";
   for (const bound of bounds) {
     if (bound === null) {
       converted.push(null);
       continue;
     }
-    const result = convertLabValue({ analyteKey, value: bound, from, to });
+    const result = convertLabValue({
+      analyteKey,
+      value: bound,
+      from,
+      to,
+      markerUnits,
+    });
     if (!result.ok) return result;
-    if (result.via === "analyte") via = "analyte";
+    if (result.via !== "scale") via = result.via;
     converted.push(result.value);
   }
   // A range of nothing but open bounds still has to name a way: the units must
   // convert at all.
   if (input.low === null && input.high === null) {
-    const probe = convertLabValue({ analyteKey, value: 1, from, to });
+    const probe = convertLabValue({
+      analyteKey,
+      value: 1,
+      from,
+      to,
+      markerUnits,
+    });
     if (!probe.ok) return probe;
     via = probe.via;
   }

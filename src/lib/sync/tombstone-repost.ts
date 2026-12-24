@@ -74,6 +74,97 @@ export function deletedInHealthLog(row: TombstoneOrigin): boolean {
 }
 
 /**
+ * The data a delete by the person writes on a measurement: the tombstone and
+ * its origin, the same instant in both. No sync writes such a row back, not
+ * even a provider's re-score ({@link deletedByPerson}); every revive path
+ * checks it (`measurement-person-deletion-guard.test.ts`).
+ */
+export function personDeletion(now: Date = new Date()): {
+  deletedAt: Date;
+  deletedByPersonAt: Date;
+} {
+  return { deletedAt: now, deletedByPersonAt: now };
+}
+
+/**
+ * Where a write of synced records comes from: a `sync` (a provider poll, the
+ * phone's batch, a webhook) or a `file-import` the person started on purpose
+ * (an Apple Health or Health Connect export, a FIT file).
+ */
+export type RecordWriteOrigin = "sync" | "file-import";
+
+/**
+ * Whether a deletion by the person keeps a record of this write out. The one
+ * rule for measurements and workouts: no sync ever brings a deleted record
+ * back, while a file the person imports on purpose lifts the deletion for
+ * the records that file holds. Read by the measurement reconciler, by the
+ * workout tombstones (`withoutDeletedWorkouts`) and, through
+ * {@link importRevives}, by every import path that writes measurements, so
+ * none of them can drift (`import-person-deletion-guard.test.ts`).
+ */
+export function personDeletionHolds(origin: RecordWriteOrigin): boolean {
+  return origin === "sync";
+}
+
+/**
+ * The stored row of a record this write carries is deleted, and the write
+ * brings it back: a file import, under {@link personDeletionHolds}. A sync
+ * leaves a deleted row deleted.
+ */
+export function importRevives(
+  row: { deletedAt: Date | null },
+  origin: RecordWriteOrigin,
+): boolean {
+  return row.deletedAt !== null && !personDeletionHolds(origin);
+}
+
+/**
+ * The columns a revived row is written with: live, and without a memory of
+ * who deleted it, so a later deletion is judged on its own.
+ */
+export const REVIVED_ROW = {
+  deletedAt: null,
+  deletedByPersonAt: null,
+  appleHealthDeletedAt: null,
+} as const;
+
+/**
+ * What an update of a stored row writes about its deletion: {@link REVIVED_ROW}
+ * for a file import, which brings a deleted row back (and changes nothing on
+ * a live one), nothing for a sync.
+ */
+export function revivalColumns(
+  origin: RecordWriteOrigin,
+): typeof REVIVED_ROW | Record<string, never> {
+  return personDeletionHolds(origin) ? {} : REVIVED_ROW;
+}
+
+/**
+ * The measurement is deleted by the person and this write may not bring it
+ * back: {@link deletedByPerson} under {@link personDeletionHolds}.
+ */
+export function deletionKeepsOut(
+  row: { deletedAt: Date | null; deletedByPersonAt: Date | null },
+  origin: RecordWriteOrigin = "sync",
+): boolean {
+  return deletedByPerson(row) && personDeletionHolds(origin);
+}
+
+/**
+ * The measurement is deleted and the person deleted it: no sync writes it
+ * back. False for a live row, and for a row the server's own housekeeping
+ * retired (a provider's re-scored night, a folded window), which a provider
+ * may write again.
+ */
+export function deletedByPerson(row: {
+  deletedAt: Date | null;
+  deletedByPersonAt: Date | null;
+}): boolean {
+  if (row.deletedAt == null || row.deletedByPersonAt == null) return false;
+  return row.deletedByPersonAt.getTime() === row.deletedAt.getTime();
+}
+
+/**
  * Every by-external-ids family, keyed by the route directory under
  * `src/app/api`, with how a re-post of a deleted id is answered and the files
  * that decide it.
@@ -84,6 +175,10 @@ export function deletedInHealthLog(row: TombstoneOrigin): boolean {
  * `revive-empty`: one row per day that many samples feed (a cycle day). A
  * day deleted in HealthLog is refused like a sample; a day deleted in Apple
  * Health is written again from empty fields, so nothing it held comes back.
+ * `ledger`: the rows are removed outright and the person's delete remembers
+ * the key in a table of its own (`personDelete`, `workout_tombstones`); the
+ * source's delete writes nothing there. The ingest drops a remembered key
+ * with `deleted_in_healthlog`, and writes one deleted at the source again.
  * `no-person-delete`: the rows are removed outright, and the person cannot
  * delete an Apple Health row of this family in HealthLog (`personDelete`
  * says how that is enforced), so every deletion is Apple Health's and a
@@ -126,11 +221,13 @@ export const EXTERNAL_ID_TOMBSTONE_FAMILIES = {
     ],
   },
   "workouts/by-external-ids": {
-    rule: "no-person-delete",
-    personDelete: {
-      file: "app/api/workouts/[id]/route.ts",
-      refusal: "workout.delete.synced_source",
-    },
+    rule: "ledger",
+    personDelete: "lib/workouts/delete-workout.ts",
+    delete: "lib/workouts/delete-by-external-ids.ts",
+    ingest: [
+      "lib/workouts/batch-ingest/ingest.ts",
+      "lib/import/health-connect/sink.ts",
+    ],
   },
   "insights/ecg/by-external-ids": {
     rule: "no-person-delete",

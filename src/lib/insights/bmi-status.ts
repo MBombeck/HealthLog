@@ -292,6 +292,8 @@ async function readWeightRows(userId: string, userTz: string) {
       timeZone: true,
       source: true,
       deviceType: true,
+      ingestTokenId: true,
+      externalId: true,
       type: true,
     },
   });

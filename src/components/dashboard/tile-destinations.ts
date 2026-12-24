@@ -16,7 +16,7 @@
  * passes the same `insights-page:<slug>` surface gate the tab strip uses.
  */
 import type { SubPageSlug } from "@/lib/insights/sub-page-metric";
-import { insightsPageHref } from "@/lib/links/hrefs";
+import { insightsPageHref } from "@/lib/links/metric-hrefs";
 import {
   TILE_CAPABLE_WIDGET_IDS,
   type TileCapableWidgetId,

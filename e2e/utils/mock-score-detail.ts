@@ -166,6 +166,7 @@ function detailFor(metric: string, picked: string | null) {
         name: "Plews et al. 2013, Sports Medicine",
         url: "https://doi.org/10.1007/s40279-013-0071-8",
       },
+      references: [],
     },
   };
 }

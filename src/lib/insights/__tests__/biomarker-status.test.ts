@@ -199,7 +199,7 @@ describe("generateBiomarkerStatus — cache read", () => {
 
 describe("generateBiomarkerStatus — generation path", () => {
   it("builds a snapshot, runs the completion, and persists with an inputHash", async () => {
-    const reading = { id: "r1", value: 95, takenAt: TAKEN_AT };
+    const reading = { id: "r1", value: 95, unit: "mg/dL", takenAt: TAKEN_AT };
     vi.mocked(prisma.labResult.findMany).mockResolvedValue([reading] as never);
     vi.mocked(prisma.labResult.count).mockResolvedValue(1 as never);
 
@@ -248,7 +248,12 @@ describe("generateBiomarkerStatus — prompt-injection fence", () => {
       name: hostileName,
       unit: hostileUnit,
     } as never);
-    const reading = { id: "r1", value: 95, takenAt: TAKEN_AT };
+    const reading = {
+      id: "r1",
+      value: 95,
+      unit: hostileUnit,
+      takenAt: TAKEN_AT,
+    };
     vi.mocked(prisma.labResult.findMany).mockResolvedValue([reading] as never);
     vi.mocked(prisma.labResult.count).mockResolvedValue(1 as never);
 
@@ -296,6 +301,7 @@ describe("generateBiomarkerStatus — per-user tz (QA F5)", () => {
     const reading = {
       id: "r-ny",
       value: 95,
+      unit: "mg/dL",
       takenAt: new Date("2026-06-20T23:30:00.000Z"),
     };
     vi.mocked(prisma.user.findUnique).mockResolvedValue({
@@ -322,7 +328,7 @@ describe("generateBiomarkerStatus — per-user tz (QA F5)", () => {
 
 describe("generateBiomarkerStatus — input gate (regenerate only on a new reading)", () => {
   it("re-stamps the cached text WITHOUT calling the provider when the latest reading is unchanged", async () => {
-    const reading = { id: "r1", value: 95, takenAt: TAKEN_AT };
+    const reading = { id: "r1", value: 95, unit: "mg/dL", takenAt: TAKEN_AT };
     // A prior assessment from an earlier day whose inputHash matches the
     // current latest reading — readFreshStatusText misses on the day key, but
     // the input gate matches the fingerprint.
@@ -349,10 +355,16 @@ describe("generateBiomarkerStatus — input gate (regenerate only on a new readi
   });
 
   it("regenerates when a new reading lands (inputHash differs)", async () => {
-    const oldReading = { id: "r1", value: 95, takenAt: TAKEN_AT };
+    const oldReading = {
+      id: "r1",
+      value: 95,
+      unit: "mg/dL",
+      takenAt: TAKEN_AT,
+    };
     const newReading = {
       id: "r2",
       value: 130,
+      unit: "mg/dL",
       takenAt: new Date("2026-06-25T08:00:00.000Z"),
     };
     // The cached row's inputHash is for the OLD reading; the live latest is the

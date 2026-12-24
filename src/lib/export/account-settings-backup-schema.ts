@@ -60,6 +60,7 @@ export const accountSettingsBackupSchema = z
     showNavCounts: z.boolean().optional(),
     timeFormat: z.string().optional(),
     dateFormat: z.string().optional(),
+    weekStart: z.string().optional(),
     modulePreferencesJson: z.unknown().optional(),
     thresholdsJson: z.unknown().optional(),
     healthScoreConfigJson: z.unknown().optional(),

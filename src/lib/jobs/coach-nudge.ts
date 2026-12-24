@@ -647,13 +647,9 @@ export async function findTriggerForUser(
     //    `SLEEP_DURATION` is stored one row per STAGE per night, in
     //    MINUTES. The trigger compares against
     //    `effectiveRange("SLEEP_DURATION").greenMin`, which is in HOURS
-    //    (7). The prior inline model kept each night's MAX single stage
-    //    row (a fragment, not the night) AND fed minutes straight into
-    //    the hours comparison — so a real ~360-480 minute night never
-    //    cleared `< 6.5` and the nudge could never fire. Reusing
-    //    `reconstructSleepNights` gives the proper asleep total
-    //    (CORE+DEEP+REM, multi-source de-duped, user-tz wake-day keyed);
-    //    dividing by 60 converts to the hours the trigger expects.
+    //    (7). `reconstructSleepNights` gives the asleep total
+    //    (CORE+DEEP+REM, one source per night, keyed by the wake day in
+    //    the user's zone); dividing by 60 gives the hours it expects.
     const sleepRows = await prisma.measurement.findMany({
       where: {
         userId: user.id,

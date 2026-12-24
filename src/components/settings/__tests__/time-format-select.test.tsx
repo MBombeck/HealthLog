@@ -47,6 +47,8 @@ function buildUser(timeFormat: TimeFormatPreference): AuthUser {
     unitPreference: "metric",
     timeFormat,
     dateFormat: "AUTO",
+    weekStart: "AUTO",
+    weekStartDay: 1,
     medicineRegistry: "NONE",
     showNavCounts: true,
     disableCoach: false,

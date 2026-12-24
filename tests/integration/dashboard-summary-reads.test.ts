@@ -216,7 +216,7 @@ describe("dashboard summary reads — parity with the pre-v1.38.5 SQL", () => {
 
     const [legacy, shipped] = await Promise.all([
       legacySparkBuckets(userId),
-      readSparkBuckets(getPrismaClient(), userId, TYPES, SPARK_DAYS),
+      readSparkBuckets(getPrismaClient(), userId, TYPES, SPARK_DAYS, null),
     ]);
 
     expect(shipped).toEqual(legacy);
@@ -239,6 +239,7 @@ describe("dashboard summary reads — parity with the pre-v1.38.5 SQL", () => {
       userId,
       TYPES,
       SPARK_DAYS,
+      null,
     );
     for (const type of new Set(spark.map((r) => r.type))) {
       const stamps = spark

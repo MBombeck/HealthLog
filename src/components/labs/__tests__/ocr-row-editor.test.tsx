@@ -23,6 +23,7 @@ const baseRow: OcrReviewRow = {
   biomarkerMatch: "existing",
   markerUnit: "mmol/L",
   markerAnalyteKey: null,
+  markerUnits: [],
   duplicateOf: null,
   biomarkerId: "bm-ldl",
   matchKind: "name",
@@ -211,47 +212,87 @@ describe("<OcrRowEditor> unit differs but converts", () => {
     unit: "mmol/L",
     markerUnit: "mg/dL",
     markerAnalyteKey: "fasting-glucose",
+    markerUnits: [],
   };
 
-  it("says what Save will store and what the report stated, not that it is blocked", () => {
+  it("shows the converted value as one muted line, no sentence", () => {
     const html = render(undefined, "en", converts);
-    expect(html).toContain('data-slot="ocr-row-converted-badge"');
+    expect(html).toContain('data-slot="ocr-row-converted"');
     // The converted value keeps the precision of the printed 5.6.
-    expect(html).toContain(
-      "Saved as 101\u00a0mg/dL, converted from 5.6\u00a0mmol/L",
-    );
+    expect(html).toContain("= 101\u00a0mg/dL");
+    expect(html).not.toContain("Saved as");
     expect(html).not.toContain("Tracked in");
     expect(html).not.toContain('aria-invalid="true"');
   });
 
-  it("wraps the sentence instead of cutting off the printed value", () => {
-    const html = render(undefined, "en", converts);
-    const badge =
-      /<span[^>]*data-slot="ocr-row-converted-badge"[^>]*>([\s\S]*?)<\/span><\/span>/.exec(
-        html,
-      );
-    expect(badge).not.toBeNull();
-    const tag = badge![0].slice(0, badge![0].indexOf(">"));
-    expect(tag).toContain("whitespace-normal");
-    expect(badge![0]).not.toContain("truncate");
-  });
-
-  it("speaks German too", () => {
-    const html = render(undefined, "de", converts);
-    expect(html).toContain("umgerechnet aus 5,6\u00a0mmol/L");
-  });
-
   it("shows nothing when the units agree", () => {
     const html = render(undefined, "en", { ...converts, unit: "mg/dL" });
-    expect(html).not.toContain("ocr-row-converted-badge");
+    expect(html).not.toContain("ocr-row-converted");
   });
 
   it("still says it is blocked when the analyte is not known", () => {
     const html = render(undefined, "en", {
       ...converts,
       markerAnalyteKey: null,
+      markerUnits: [],
     });
     expect(html).toContain("Tracked in mg/dL; this report says mmol/L");
-    expect(html).not.toContain("ocr-row-converted-badge");
+    expect(html).not.toContain("ocr-row-converted");
+  });
+});
+
+describe("<OcrRowEditor> a unit the person adds to the marker (#1785)", () => {
+  const counted: OcrReviewRow = {
+    ...baseRow,
+    analyte: "Erythrocytes",
+    value: 4.6,
+    takenAt: "2026-12-01",
+    unit: "mil/mm3",
+    markerUnit: "10^3/µL",
+    markerAnalyteKey: null,
+    markerUnits: [],
+    biomarkerId: "bm-rbc",
+  };
+
+  it("takes the factor on the row while the row is blocked, no button", () => {
+    const html = render(undefined, "en", counted);
+    expect(html).toContain('data-slot="ocr-row-unit-factor"');
+    expect(html).toContain("1\u00a0mil/mm3 =");
+    expect(html).not.toContain("ocr-row-add-unit");
+    expect(html).not.toContain('data-slot="badge"');
+  });
+
+  it("offers nothing for a new marker, which takes the row's unit", () => {
+    const html = render(undefined, "en", {
+      ...counted,
+      biomarkerMatch: "new",
+      biomarkerId: null,
+      markerUnit: null,
+    });
+    expect(html).not.toContain("ocr-row-unit-factor");
+  });
+
+  it("shows the converted value of a unit the person gave a factor", () => {
+    const html = render(undefined, "en", {
+      ...counted,
+      markerUnits: [{ unit: "mil/mm3", factor: 1000 }],
+    });
+    expect(html).toContain("= 4,600\u00a010³/µL");
+    expect(html).not.toContain("ocr-row-unit-factor");
+    expect(html).not.toContain("Tracked in");
+  });
+
+  it("keeps the factor field open once a factor is typed", () => {
+    const html = renderToStaticMarkup(
+      <I18nProvider initialLocale="en">
+        <OcrRowEditor
+          row={{ ...counted, markerUnits: [{ unit: "mil/mm3", factor: 1000 }] }}
+          onChange={() => {}}
+          factor="1000"
+        />
+      </I18nProvider>,
+    );
+    expect(html).toContain('value="1000"');
+    expect(html).toContain("= 4,600\u00a010³/µL");
   });
 });

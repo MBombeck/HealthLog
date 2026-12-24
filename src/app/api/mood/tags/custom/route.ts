@@ -11,8 +11,9 @@ import {
   mintCustomTagKey,
   encryptCustomLabel,
   CUSTOM_CATEGORY_ID,
-  MAX_CUSTOM_TAGS_PER_USER,
 } from "@/lib/mood/custom-tags";
+import { countOwnCustomTags } from "@/lib/mood/custom-tag-count";
+import { MAX_CUSTOM_TAGS_PER_USER } from "@/lib/mood/custom-tag-limits";
 import { resolveCategoryKeyForUser } from "@/lib/mood/tag-groups";
 
 export const dynamic = "force-dynamic";
@@ -36,9 +37,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
   });
   if (!parsed.ok) return parsed.error;
 
-  const activeCount = await prisma.moodTag.count({
-    where: { userId: user.id, isActive: true },
-  });
+  const activeCount = await countOwnCustomTags(user.id);
   if (activeCount >= MAX_CUSTOM_TAGS_PER_USER) {
     return apiError(
       `Custom tag limit reached (${MAX_CUSTOM_TAGS_PER_USER})`,

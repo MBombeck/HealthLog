@@ -91,14 +91,14 @@ describe("<MoodCorrelationCards>", () => {
     expect(html).not.toContain("Weak");
   });
 
-  it("still shows the badge and the n · r caption for a correlation that cleared the bar", () => {
+  it("shows the n · r caption and no strength badge for a correlation that cleared the bar", () => {
     const html = renderSleep({
       result: { r: 0.82, strength: "stark", n: 24 },
       points: Array.from({ length: 24 }, (_, i) => ({ x: i, y: i })),
       n: 24,
     });
 
-    expect(html).toContain("Strong");
+    expect(html).not.toContain("Strong");
     expect(html).toContain("24 paired days");
   });
 });

@@ -1,83 +1,87 @@
 /**
- * v1.4.36 — exclude-metrics filter for the AI Insights payload.
+ * The briefing's features without what the person keeps from models.
  *
- * Mirrors the Coach snapshot's `excludeMetrics` contract so the user
- * has a single privacy contract across both surfaces: what's hidden
- * from the Coach turn stays hidden from the Insights generation. The
- * filter drops matching keys off the features object BEFORE
- * `JSON.stringify` so the LLM never sees the excluded data.
+ * The briefing reads the same selection as the Coach ("What the Coach
+ * sees", mirrored onto `insightsExcludeMetrics`), and applies it through the
+ * one model-bound rule (`model-exclusions.ts`) over every field: the
+ * per-metric blocks, the historical comparison, the signals of the day, the
+ * correlations, the seasonal contrast and the bucketed series of the raw
+ * mode. Before, each token dropped one top-level key and the same values
+ * left through the other fields.
  *
- * The token vocabulary is the same `coachExcludeMetricEnum` from
- * `src/lib/validations/coach-prefs.ts` — see the comment there for
- * the canonical list. The mapping below pairs each token with the
- * features.ts field keys it gates; tokens with no mapped fields
- * (e.g. Apple Health metrics that don't have a dedicated features
- * branch yet) are no-ops on this surface but keep the contract
- * symmetric so adding a future field is one-line.
- *
- * Anthropometrics is special-cased: rather than dropping the whole
- * `context` field (which carries non-PII totals like `dataSpanDays`),
- * we strip just `heightCm` / `ageYears` / `gender` from it.
+ * `context` stays, because it carries the counts the model needs for
+ * coverage; with `anthropometrics` excluded its profile fields are null.
  */
+import {
+  modelExclusionsFor,
+  withoutExcludedData,
+} from "@/lib/ai/model-exclusions";
 import type { AggregatedFeatures, RawFeatures } from "./features";
 
-/**
- * Map exclude-token → features.ts top-level keys to remove. `null`
- * means the token gates a substructure inside `context` and is
- * handled inline below.
- */
-const EXCLUDE_TO_FEATURE_KEYS: Record<
-  string,
-  ReadonlyArray<keyof AggregatedFeatures>
-> = {
-  bp: ["bloodPressure"],
-  weight: ["weight"],
-  pulse: ["pulse"],
-  mood: ["mood"],
-  compliance: ["medications"],
-  medications: ["medications"],
-  sleep: ["sleep"],
-  steps: ["activity"],
-  // hrv / resting_hr — no dedicated features branch yet (carried only
-  // by the Coach Apple-Health blocks). Keep the entry for symmetry +
-  // future-proofing.
-  hrv: [],
-  resting_hr: [],
-};
+// `bpTargets` with them: its age default names an age group.
+const PROFILE_KEYS = ["heightCm", "ageYears", "gender", "bpTargets"] as const;
 
 /**
- * Return a shallow copy of `features` with every key gated by an
- * active exclude-token removed. Idempotent. Original payload is not
- * mutated — same posture as the snapshot filter so call sites can
- * keep both the filtered + unfiltered shape if they need to.
+ * The optional blocks an oversized payload sheds before its last try: a size
+ * measure, not a privacy one, so it drops whole top-level blocks and leaves
+ * the rest as it was.
+ */
+const SIZE_SHED_KEYS = ["medications", "sleep", "activity"] as const;
+
+export function withoutBlocksForSize<
+  T extends AggregatedFeatures | RawFeatures,
+>(features: T): T {
+  const next = { ...features } as Record<string, unknown>;
+  for (const key of SIZE_SHED_KEYS) delete next[key];
+  next.context = {
+    ...features.context,
+    heightCm: null,
+    ageYears: null,
+    gender: null,
+  };
+  return next as T;
+}
+
+/**
+ * A copy of `features` without the excluded data. Idempotent; the input is
+ * not mutated.
  */
 export function applyInsightsExcludeFilter<
   T extends AggregatedFeatures | RawFeatures,
 >(features: T, excludeMetrics: ReadonlyArray<string>): T {
   if (excludeMetrics.length === 0) return features;
-  const next = { ...features } as Record<string, unknown>;
-  for (const token of excludeMetrics) {
-    const keys = EXCLUDE_TO_FEATURE_KEYS[token];
-    if (keys) {
-      for (const key of keys) {
-        delete next[key as string];
-      }
-    }
-    if (
-      token === "anthropometrics" &&
-      next.context &&
-      typeof next.context === "object"
-    ) {
-      // Anthropometrics gates the profile sub-fields inside `context`.
-      // The rest of context (totals, span days) stays — those are
-      // aggregate counts the model needs for narrative coverage even
-      // when the profile is hidden.
-      const ctx = { ...(next.context as Record<string, unknown>) };
-      ctx.heightCm = null;
-      ctx.ageYears = null;
-      ctx.gender = null;
-      next.context = ctx;
-    }
+  const { value } = withoutExcludedData(
+    features,
+    modelExclusionsFor(excludeMetrics),
+  );
+  const next = (value ?? {}) as Record<string, unknown>;
+  const context = { ...((next.context as object | undefined) ?? {}) } as Record<
+    string,
+    unknown
+  >;
+  for (const key of PROFILE_KEYS) {
+    if (!(key in context)) context[key] = null;
   }
-  return next as T;
+  return { ...next, context } as unknown as T;
+}
+
+/**
+ * The blocks both briefing paths add to the features, under the same rule:
+ * the comparison and the derived signals lose the excluded rows, and the
+ * GLP-1 plateau, a fixed sentence about weight and dose, leaves only whole.
+ */
+export function briefingBlocksWithoutExcluded<C, P, D>(
+  blocks: { comparison: C | null; plateau: P | null; derived: D | null },
+  excludeMetrics: ReadonlyArray<string>,
+): { comparison: C | null; plateau: P | null; derived: D | null } {
+  if (excludeMetrics.length === 0) return blocks;
+  const ex = modelExclusionsFor(excludeMetrics);
+  const plateau = withoutExcludedData(blocks.plateau, ex);
+  const derived = withoutExcludedData(blocks.derived, ex).value ?? null;
+  const signals = (derived as { signals?: unknown[] } | null)?.signals;
+  return {
+    comparison: withoutExcludedData(blocks.comparison, ex).value ?? null,
+    plateau: plateau.dropped === 0 ? blocks.plateau : null,
+    derived: Array.isArray(signals) && signals.length === 0 ? null : derived,
+  };
 }

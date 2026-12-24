@@ -37,7 +37,7 @@ export function drawTreatmentSeriesTable(
       seriesPeriodCell(t, row, fmtDate),
       row.prescriberName ?? "—",
       row.performerName ?? "—",
-      row.conditionLabel ?? "—",
+      row.conditionLabels.length > 0 ? row.conditionLabels.join(", ") : "—",
     ]);
 
     autoTable(doc, {
@@ -49,7 +49,7 @@ export function drawTreatmentSeriesTable(
           t("treatmentSeries.reportColPeriod"),
           t("treatmentSeries.prescriber"),
           t("treatmentSeries.performer"),
-          t("treatmentSeries.condition"),
+          t("doctorReport.visitsColConditions"),
         ],
       ],
       body: seriesRows,

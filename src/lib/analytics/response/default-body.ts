@@ -9,13 +9,14 @@ import { annotate } from "@/lib/logging/context";
 import type { Locale } from "@/lib/i18n/config";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/resolver";
 import { readSummariesSlice } from "@/lib/analytics/summaries-slice";
-import { ensureUserRollupsFresh } from "@/lib/rollups/measurement-rollups";
+import { ensureUserRollupsFresh } from "@/lib/rollups/measurement-rollup-reads";
 import { probeRollupCoverage } from "@/lib/rollups/measurement-coverage";
 import { resolveModuleMap } from "@/lib/modules/gate";
 import { gateSummariesByModules } from "@/lib/dashboard/widget-modules";
 
 import { readBpInTargetBlock } from "./bp-in-target";
 import { readCorrelationBlock } from "./correlations";
+import { resolveUnitPreference } from "@/lib/measurements/display-transform";
 import { readGlucoseBlocks } from "./glucose";
 import { readHealthScoreBlock } from "./health-score";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
@@ -138,6 +139,7 @@ export async function buildAnalyticsResponse(
     userTz,
     coverage,
     locale,
+    unitSystem: resolveUnitPreference(user.unitPreference),
   });
   const { glucoseEnabled, healthScore } = await readHealthScoreBlock({
     user,

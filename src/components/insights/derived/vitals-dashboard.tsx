@@ -5,7 +5,7 @@ import { Footprints, Gauge, HeartPulse, Scale } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useTranslations, useFormatters } from "@/lib/i18n/context";
+import { useTranslations } from "@/lib/i18n/context";
 import { measurementUnitLabel } from "@/lib/measurements/unit-label";
 import { getUnitForType } from "@/lib/measurements/unit-map";
 import { useUnitDisplay } from "@/hooks/use-unit-display";
@@ -14,12 +14,7 @@ import { metricName } from "@/lib/measurements/type-label-keys";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { SparklineDeltaTile } from "./sparkline-delta-tile";
 import { METRIC_PROVENANCE } from "./standards";
-import {
-  BuildingTile,
-  MetricProvenance,
-  tileVisible,
-  type TileProps,
-} from "./tile-parts";
+import { BuildingTile, tileVisible, type TileProps } from "./tile-parts";
 import {
   CUMULATIVE_TILE_LAYOUT_ID,
   SameTimeBaselineTile,
@@ -42,12 +37,13 @@ import type { HrvBalanceValue } from "@/lib/insights/derived/hrv-balance";
 import type { BmiValue } from "@/lib/insights/derived/bmi";
 import type { SixMinuteWalkValue } from "@/lib/insights/derived/six-minute-walk";
 import { TrendTile } from "@/components/ui/trend-tile";
+import { metricFractionDigits } from "@/lib/measurements/value-domain";
 
 /**
  * v1.10.0 — the Vitals dashboard surface (Apple-Health-Highlights grid).
  *
  * A responsive grid of `SparklineDeltaTile`s, one per available vital, each
- * framed with its personal typical range (the flagship baseline metric) plus
+ * against its personal typical range (the flagship baseline metric) plus
  * the four passthrough/derived re-frames (cardio-fitness band, vascular-age
  * delta, HRV balance, BMI). Every tile is data-availability-gated:
  *   - absent (`no_readings_in_window` / `no_height` / `no_weight`) → the tile
@@ -55,7 +51,9 @@ import { TrendTile } from "@/components/ui/trend-tile";
  *   - provisional (`insufficient_history_for_band`) → the tile renders with a
  *     `CoverageMeter` that shows the honest "N of 7 days" state, never a
  *     headline number from too-little history.
- *   - ok → the full value + framing line + a provenance ⓘ affordance.
+ *   - ok → the value, its sparkline and, where a norm exists, one short
+ *     framing line. How a number is worked out lives on its metric page,
+ *     not behind an (i) on every tile.
  *
  * The whole grid (every vital tile AND the wellness-score strip) reads from
  * ONE batched `/api/insights/derived/batch` request, fanned out server-side
@@ -134,11 +132,7 @@ function unitLabel(type: string, t: (key: string) => string): string {
   return measurementUnitLabel(type, getUnitForType(type), t);
 }
 
-/**
- * v1.15.11 — the layout `order` for a tile id, used to sort the grid.
- * Falls back to `MAX_SAFE_INTEGER` (render last) for an unenumerated id and to
- * a stable 0 when no layout is present (callers keep their source order).
- */
+/** A tile id's layout `order`: an unknown id sorts last, no layout keeps source order. */
 function tileOrder(layout: InsightsLayout | undefined, tileId: string): number {
   if (!layout) return 0;
   return resolveTileLayout(layout, tileId).order;
@@ -164,7 +158,6 @@ function BaselineTile({
   type: string;
 }) {
   const { t } = useTranslations();
-  const fmt = useFormatters();
   const unitDisplay = useUnitDisplay();
   // `VITALS_BASELINE` is the type-generic engine and needs the type on the
   // token; the dedicated bands pin their own single input, so no `type`.
@@ -218,11 +211,12 @@ function BaselineTile({
   // band frames it. Printing the band's centre here put the 30-day median
   // where every other surface prints the current value.
   const latest = headline(type);
-  // Range bounds + latest + sparkline are ABSOLUTE readings → affine-convert.
-  const framing = t("insights.derived.vitals.typicalRange", {
-    low: fmt.number(toShown(v.low), 1),
-    high: fmt.number(toShown(v.high), 1),
-  });
+  // Latest + sparkline are ABSOLUTE readings → affine-convert. The usual
+  // range itself is the metric page's "usual range" card, not a tile line.
+  // A converted type reads at its display unit's precision, as on its page.
+  const digits = unitDisplay.isTransformed(type)
+    ? unitDisplay.decimalsFor(type)
+    : metricFractionDigits(type);
   const displaySeries = unitDisplay.isTransformed(type)
     ? v.series.map(toShown)
     : v.series;
@@ -235,21 +229,11 @@ function BaselineTile({
         unit={unit}
         icon={Icon}
         series={displaySeries}
-        framing={framing}
+        precision={digits}
         // v1.43 — resolved on the server against the person's own target
         // or profile default; an older server sends none and the tile
         // stays neutral rather than assuming a polarity.
         directionSentiment={v.direction?.direction ?? "neutral"}
-        provenance={
-          // v1.29.1 muted this on VITALS_BASELINE tiles because the always-on
-          // "typical range = median ± MAD" caption repeated across every vital
-          // baseline tile and read as clutter. v1.29.2 restores the context —
-          // now behind the compact (i) trigger (`InfoPopover`) instead of a
-          // full-width caption, so every baseline tile carries it again
-          // without the repetition or the header-row squeeze that clipped the
-          // cardio-fitness heading.
-          <MetricProvenance metric={metric} provenance={data.provenance} />
-        }
       />
     </div>
   );
@@ -264,9 +248,13 @@ function BaselineTile({
  */
 function SixMinuteWalkTile({ read, isLoading }: TileProps) {
   const { t } = useTranslations();
+  const unitDisplay = useUnitDisplay();
   const data = read<SixMinuteWalkValue>({ metric: "SIX_MINUTE_WALK_BAND" });
   if (isLoading || !data || data.status !== "ok" || !data.value) return null;
   const v = data.value;
+  // Distance, line and change in the reader's unit; the band stays metric.
+  const type = "SIX_MINUTE_WALK_DISTANCE";
+  const delta = v.trendDelta;
   const framing =
     v.band != null && v.percentOfPredicted != null
       ? t(`insights.derived.vitals.sixMinuteBand.${v.band}`, {
@@ -281,20 +269,14 @@ function SixMinuteWalkTile({ read, isLoading }: TileProps) {
     >
       <SparklineDeltaTile
         label={metricName("SIX_MINUTE_WALK_DISTANCE", t)}
-        value={v.distanceM}
-        unit={unitLabel("SIX_MINUTE_WALK_DISTANCE", t)}
+        value={unitDisplay.toDisplay(type, v.distanceM)}
+        unit={unitDisplay.unitFor(type)}
         icon={MEASUREMENT_TYPE_ICONS.SIX_MINUTE_WALK_DISTANCE ?? Footprints}
-        series={v.series}
-        delta={v.trendDelta}
+        series={v.series.map((m) => unitDisplay.toDisplay(type, m))}
+        delta={delta === null ? null : unitDisplay.toDisplayDelta(type, delta)}
         directionSentiment="up-good"
         framing={framing}
         precision={0}
-        provenance={
-          <MetricProvenance
-            metric="SIX_MINUTE_WALK_BAND"
-            provenance={data.provenance}
-          />
-        }
       />
     </div>
   );
@@ -329,9 +311,6 @@ function FitnessAgeTile({ read, isLoading }: TileProps) {
         directionSentiment="up-good"
         framing={framing}
         precision={1}
-        provenance={
-          <MetricProvenance metric="FITNESS_AGE" provenance={data.provenance} />
-        }
       />
     </div>
   );
@@ -370,12 +349,6 @@ function VascularAgeTile({ read, isLoading }: TileProps) {
         directionSentiment="up-bad"
         framing={framing}
         precision={0}
-        provenance={
-          <MetricProvenance
-            metric="VASCULAR_AGE_DELTA"
-            provenance={data.provenance}
-          />
-        }
       />
     </div>
   );
@@ -383,8 +356,8 @@ function VascularAgeTile({ read, isLoading }: TileProps) {
 
 /**
  * HRV (SDNN) balance tile (reuses the baseline engine). The headline is the
- * latest SDNN reading, as on the dashboard; the balance framing places the
- * trailing week's mean against the band.
+ * latest SDNN reading, as on the dashboard, with its trailing curve. No band
+ * word under it: the value and the curve carry it.
  */
 function HrvBalanceTile({ read, isLoading, headline }: TileProps) {
   const { t } = useTranslations();
@@ -414,7 +387,6 @@ function HrvBalanceTile({ read, isLoading, headline }: TileProps) {
     );
   }
   const v = data.value!;
-  const framing = t(`insights.derived.vitals.hrvBand.${v.band}`);
   return (
     <div data-slot="vitals-tile" data-metric="HRV_BALANCE" data-state="ok">
       <SparklineDeltaTile
@@ -424,11 +396,7 @@ function HrvBalanceTile({ read, isLoading, headline }: TileProps) {
         icon={HeartPulse}
         series={v.series}
         directionSentiment="up-good"
-        framing={framing}
         precision={0}
-        provenance={
-          <MetricProvenance metric="HRV_BALANCE" provenance={data.provenance} />
-        }
       />
     </div>
   );
@@ -453,9 +421,6 @@ function BmiTile({ read, isLoading }: TileProps) {
         directionSentiment="neutral"
         framing={framing}
         precision={1}
-        provenance={
-          <MetricProvenance metric="BMI" provenance={data.provenance} />
-        }
       />
     </div>
   );

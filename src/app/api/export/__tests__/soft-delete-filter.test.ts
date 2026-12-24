@@ -34,6 +34,9 @@ vi.mock("@/lib/db", () => ({
     consentReceipt: { findMany: vi.fn() },
     nutrientIntakeDay: { findMany: vi.fn().mockResolvedValue([]) },
     mealEntry: { findMany: vi.fn().mockResolvedValue([]) },
+    syncExclusion: { findMany: async () => [] },
+    documentFolderSource: { findMany: async () => [] },
+    screenTimeDay: { findMany: vi.fn().mockResolvedValue([]) },
     user: { findUnique: vi.fn() },
     passkey: { findMany: vi.fn(), count: vi.fn(async () => 0) },
     apiToken: { count: vi.fn() },
@@ -69,12 +72,14 @@ vi.mock("@/lib/db", () => ({
     labResult: { findMany: vi.fn() },
     biomarker: { findMany: vi.fn() },
     biomarkerAlias: { findMany: vi.fn() },
+    biomarkerUnit: { findMany: vi.fn(async () => []) },
     biomarkerMerge: { findMany: vi.fn() },
     labResultImportKey: { findMany: vi.fn(async () => []) },
     fhirImportedResource: { findMany: vi.fn(async () => []) },
     allergy: { findMany: vi.fn() },
     familyHistoryEntry: { findMany: vi.fn() },
     workout: { findMany: vi.fn() },
+    workoutTombstone: { findMany: vi.fn().mockResolvedValue([]) },
     inboundDocument: { findMany: vi.fn() },
     // What a document was filed against, and what was read out of it.
     documentConditionLink: { findMany: vi.fn() },
@@ -96,6 +101,8 @@ vi.mock("@/lib/db", () => ({
     onboardingRecord: { findUnique: vi.fn().mockResolvedValue(null) },
     environmentTravelLocation: { findMany: vi.fn().mockResolvedValue([]) },
     dawarichDay: { findMany: vi.fn().mockResolvedValue([]) },
+    environmentHome: { findMany: vi.fn().mockResolvedValue([]) },
+    environmentHomeDay: { findMany: vi.fn().mockResolvedValue([]) },
     environmentContext: { findMany: vi.fn().mockResolvedValue([]) },
     personalRecord: { findMany: vi.fn().mockResolvedValue([]) },
     coachReminder: { findMany: vi.fn().mockResolvedValue([]) },
@@ -113,6 +120,7 @@ vi.mock("@/lib/db", () => ({
     encounter: { findMany: vi.fn().mockResolvedValue([]) },
     practitioner: { findMany: vi.fn().mockResolvedValue([]) },
     treatmentSeries: { findMany: vi.fn().mockResolvedValue([]) },
+    treatmentSeriesConditionLink: { findMany: vi.fn().mockResolvedValue([]) },
     healthScoreRecord: { findMany: vi.fn().mockResolvedValue([]) },
     intradayCumulativeProfile: { findMany: vi.fn().mockResolvedValue([]) },
     correlationPattern: { findMany: vi.fn().mockResolvedValue([]) },
@@ -372,10 +380,13 @@ describe("v1.4.41 W-DELETED-2 — soft-delete invisibility", () => {
     // aggregation; the soft-delete scope must survive on that path too.
     const rawCalls = vi.mocked(prisma.$queryRaw).mock.calls;
     expect(rawCalls.length).toBeGreaterThan(0);
-    for (const [strings] of rawCalls) {
-      expect((strings as unknown as readonly string[]).join("?")).toContain(
-        `"deleted_at" IS NULL`,
-      );
+    // A tagged template passes its strings; a `Prisma.sql` fragment (the
+    // resting-pulse proxy behind the pulse badges) carries them.
+    for (const [query] of rawCalls) {
+      const strings = Array.isArray(query)
+        ? (query as readonly string[])
+        : (query as unknown as { strings: readonly string[] }).strings;
+      expect(strings.join("?")).toContain(`"deleted_at" IS NULL`);
     }
   });
 });

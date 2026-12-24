@@ -21,7 +21,7 @@ import { healthScoreAlgorithmItemKey } from "@/lib/daily/priority-item-key";
  * the server actually sends.
  *
  * The analytics read IS mocked, because it is the page's secondary read and
- * the states it drives — waiting for data, safety signposting — depend on
+ * the states it drives — no data, safety signposting — depend on
  * what the seeded account happens to hold. Fixing it makes those two rows
  * deterministic without touching the write path under test.
  */
@@ -169,7 +169,7 @@ test.describe("Settings → Health Score", () => {
     ).toHaveCount(0);
   });
 
-  test("tells waiting for data apart from safety guidance and a failed read", async ({
+  test("says nothing about missing data, and names safety guidance and a failed read", async ({
     page,
   }) => {
     await page.goto("/settings/score", { waitUntil: "domcontentloaded" });
@@ -181,7 +181,11 @@ test.describe("Settings → Health Score", () => {
         `[data-slot="score-pillar-row"][data-pillar="${pillar}"] [data-slot="score-pillar-state"]`,
       );
 
-    await expect(state("LIPIDS")).toHaveAttribute("data-state", "waiting");
+    // A pillar without data says nothing: the choice is a setting.
+    await expect(
+      page.locator('[data-slot="score-pillar-row"][data-pillar="LIPIDS"]'),
+    ).toHaveCount(1);
+    await expect(state("LIPIDS")).toHaveCount(0);
     // Safety signposting is its own state and never a configuration error.
     await expect(state("WELLBEING")).toHaveAttribute("data-state", "crisis");
     // A failed read is a failure, not absence.
@@ -194,6 +198,16 @@ test.describe("Settings → Health Score", () => {
   test("renders the score notice and lets it be dismissed", async ({
     page,
   }) => {
+    // The note speaks only to an account that changed what counts, so the
+    // configuration read reports a chosen recipe.
+    await page.route(/\/api\/auth\/me\/health-score-config$/, async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const response = await route.fetch();
+      const body = await response.json();
+      body.data.version = Math.max(1, body.data.version ?? 0);
+      body.data.changedAt ??= "2026-07-31T09:00:00.000Z";
+      await route.fulfill({ response, json: body });
+    });
     await page.goto("/settings/score", { waitUntil: "domcontentloaded" });
     const notice = page.locator('[data-slot="score-change-notice"]');
     await settleBeforeMeasure(page, notice);

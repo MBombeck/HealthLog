@@ -171,8 +171,10 @@ code again, also not after an update or a relay restore.
 The relay card has **Send test push**: one harmless sealed notification to
 each of your own devices that use the relay. The card shows what the relay
 answered, verified against its pinned signing key, and whether the push was
-accepted for delivery. Use it after turning the relay on, after an update, or
-when someone says notifications stopped.
+accepted for delivery. Once you open the notification, the app reports it
+the next time it syncs, and the card adds when the push was opened on that
+device. Use it after turning the relay on, after an update, or when someone
+says notifications stopped.
 
 Your server signs every relay request with its own instance key. It replaces
 that key every 30 days through the relay's rotation endpoint, and **Rotate
@@ -341,8 +343,9 @@ Both wakes go only to app versions that registered a push key; older app
 versions get nothing new. A server with its own APNs key sends the same
 sealed wakes itself.
 
-Mood, measurement and cycle reminders do not go over the relay; the app plans
-them itself. A medication reminder goes over the relay to exactly the devices
+The mood reminder does not go over the relay; the app plans it itself.
+Check-up, appointment and cycle reminders do, because the app plans none of
+them. A medication reminder goes over the relay to exactly the devices
 the server would remind over its own APNs key: a device set to server
 delivery, a device without its own setting on an account set to server
 delivery, and a device that reminds itself but whose local plan has run out

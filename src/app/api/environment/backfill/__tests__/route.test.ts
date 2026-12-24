@@ -62,8 +62,10 @@ vi.mock("@/lib/db", () => ({
     user: {
       findUnique: vi.fn(async () => ({
         homeLocationEncrypted: new Uint8Array([1]),
-        homeSince: new Date("2025-01-01T00:00:00Z"),
       })),
+    },
+    environmentHomeDay: {
+      findFirst: vi.fn(async () => ({ date: "2025-01-01" })),
     },
   },
 }));

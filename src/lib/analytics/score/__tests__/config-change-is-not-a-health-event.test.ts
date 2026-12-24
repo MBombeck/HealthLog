@@ -147,6 +147,8 @@ const fakeDb = vi.hoisted(() => {
         );
       },
     },
+    // The activity read's one statement: steps beside workouts (none here).
+    $queryRaw: async () => activityUnionRows(rows),
     mentalHealthAssessment: { findMany: none },
     labResult: { findMany: none },
     dismissedPriorityItem: {
@@ -273,6 +275,7 @@ import { MODULE_KEYS } from "@/lib/modules/registry";
 import { healthScoreConfigFromSelection } from "../config";
 import { computeUserHealthScore } from "../reader";
 import { SCORE_PILLAR_IDS, SCORE_VERSION } from "../types";
+import { activityUnionRows } from "./fixtures/activity-union";
 
 /** The recipe as the settings write would have stored it. */
 function recipe(changedAt: Date): unknown {

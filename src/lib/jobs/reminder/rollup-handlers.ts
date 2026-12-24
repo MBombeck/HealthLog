@@ -5,6 +5,7 @@
  * dense-retention passes on one tick. The registry binds them
  * (`registry/rollup.ts`) and loads this module on the first job.
  */
+import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import type { Job, PgBoss } from "pg-boss";
 
 import {
@@ -18,7 +19,6 @@ import {
 import { runDenseIntradayHourlyRebuildForUser } from "@/lib/jobs/dense-intraday-hourly-rebuild";
 import type { DenseIntradayHourlyRebuildPayload } from "@/lib/jobs/dense-intraday-hourly-rebuild";
 import {
-  DENSE_INTRADAY_RETENTION_ENABLED,
   runDenseIntradayRetentionForUser,
   type DenseIntradayRetentionPayload,
 } from "@/lib/jobs/dense-intraday-retention";
@@ -30,10 +30,6 @@ import {
 } from "@/lib/jobs/mean-consolidation";
 import { reportWorkerError } from "@/lib/jobs/report-worker-error";
 import {
-  runStepConsolidationForUser,
-  type StepConsolidationPayload,
-} from "@/lib/jobs/step-consolidation";
-import {
   runStepConsolidationRepairForUser,
   type StepConsolidationRepairPayload,
 } from "@/lib/jobs/step-consolidation-repair";
@@ -43,6 +39,7 @@ import {
   MEAN_CONSOLIDATION_CUTOFF_HOURS,
 } from "@/lib/measurements/consolidate-daily-mean";
 import { runDenseIntradayRetention } from "@/lib/measurements/dense-intraday-retention";
+import { loadDenseIntradayFold } from "@/lib/measurements/dense-intraday-fold-setting";
 import {
   drainPerSampleCumulative,
   DRAIN_CUMULATIVE_CUTOFF_HOURS,
@@ -93,6 +90,13 @@ export async function handleRollupRecompute(
       from: new Date(payload.from),
       to: new Date(payload.to),
     });
+    // A DAY refold a request left to the queue: the readers rebuild from
+    // the new buckets.
+    if (payload.invalidate) {
+      invalidateUserMeasurements(payload.userId, {
+        touchedFrom: new Date(payload.from),
+      });
+    }
   }
   return jobDone({ buckets_recomputed: jobs.length });
 }
@@ -139,30 +143,6 @@ export async function handleRollupFullBackfill(
     rows_upserted: rowsUpsertedTotal,
     windows_folded: windowsTotal,
     continued,
-  });
-}
-
-/** Collapses legacy granular step rows into one daily total per day. */
-export async function handleStepConsolidation(
-  jobs: Job<StepConsolidationPayload>[],
-): Promise<JobOutcome> {
-  let daysTotal = 0;
-  let legacyRowsTotal = 0;
-  for (const job of jobs) {
-    const { userId } = job.data;
-    const { daysConsolidated, legacyRowsSoftDeleted } =
-      await runStepConsolidationForUser(userId);
-    daysTotal += daysConsolidated;
-    legacyRowsTotal += legacyRowsSoftDeleted;
-    workerLog(
-      "info",
-      `[step-consolidation] user=${userId} days=${daysConsolidated} legacyRowsSoftDeleted=${legacyRowsSoftDeleted}`,
-    );
-  }
-  return jobDone({
-    users: jobs.length,
-    days_consolidated: daysTotal,
-    legacy_rows_soft_deleted: legacyRowsTotal,
   });
 }
 
@@ -252,6 +232,7 @@ export async function handleMeanConsolidation(
   let daysTotal = 0;
   let perSampleRowsTotal = 0;
   let daysFailedTotal = 0;
+  let firstFailureCode: string | null = null;
   let stoppedEarly = false;
   for (const job of jobs) {
     const { userId } = job.data;
@@ -261,6 +242,7 @@ export async function handleMeanConsolidation(
     daysTotal += daysConsolidated;
     perSampleRowsTotal += perSampleRowsSoftDeleted;
     daysFailedTotal += summary.daysFailed;
+    firstFailureCode ??= summary.firstFailureCode ?? null;
     workerLog(
       "info",
       `[mean-consolidation] user=${userId} days=${daysConsolidated} perSampleRowsSoftDeleted=${perSampleRowsSoftDeleted}`,
@@ -276,6 +258,7 @@ export async function handleMeanConsolidation(
     items_attempted: daysTotal + daysFailedTotal,
     items_failed: daysFailedTotal,
     partial_failed: daysFailedTotal > 0,
+    failure_cause: firstFailureCode ?? "none",
   });
 }
 
@@ -293,6 +276,7 @@ export async function handleDenseIntradayRetention(
   let perSampleRowsTotal = 0;
   let derivedRestingRowsTotal = 0;
   let daysFailedTotal = 0;
+  let firstFailureCode: string | null = null;
   let stoppedEarly = false;
   for (const job of jobs) {
     const { userId } = job.data;
@@ -311,6 +295,7 @@ export async function handleDenseIntradayRetention(
       perSampleRowsTotal += perSampleRowsSoftDeleted;
       derivedRestingRowsTotal += derivedRestingRowsUpserted;
       daysFailedTotal += summary.daysFailed;
+      firstFailureCode ??= summary.firstFailureCode ?? null;
       workerLog(
         "info",
         `[dense-intraday-retention] user=${userId} days=${daysConsolidated} perSampleRowsSoftDeleted=${perSampleRowsSoftDeleted} derivedRestingRowsUpserted=${derivedRestingRowsUpserted}`,
@@ -334,6 +319,7 @@ export async function handleDenseIntradayRetention(
     items_attempted: daysTotal + daysFailedTotal,
     items_failed: daysFailedTotal,
     partial_failed: daysFailedTotal > 0,
+    failure_cause: firstFailureCode ?? "none",
   });
 }
 
@@ -483,8 +469,10 @@ export function drainCumulativeHandler(
     let denseSkipped = false;
     let rollupDaysRefolded = 0;
     // Days a drain stepped over because their fold threw (each drain retries
-    // them next night), counted for the run (`FanOutTally`).
+    // them next night), counted for the run (`FanOutTally`), and why the
+    // first of them failed.
     let daysFailed = 0;
+    let firstFailureCode: string | null = null;
 
     for (const job of jobs) {
       try {
@@ -498,6 +486,7 @@ export function drainCumulativeHandler(
         bucketsCollapsed += summary.totals.bucketsCollapsed;
         perSampleRowsDeleted += summary.totals.perSampleRowsDeleted;
         daysFailed += summary.totals.daysFailed;
+        firstFailureCode ??= summary.firstFailureCode ?? null;
         workerLog(
           "info",
           `[drain-cumulative] triggeredAt=${job.data.triggeredAt} usersScanned=${summary.totals.usersScanned} bucketsCollapsed=${summary.totals.bucketsCollapsed} perSampleRowsDeleted=${summary.totals.perSampleRowsDeleted} dailyRowsUpserted=${summary.totals.dailyRowsUpserted}`,
@@ -523,6 +512,7 @@ export function drainCumulativeHandler(
         meanDaysConsolidated += meanSummary.totals.daysConsolidated;
         meanRowsSoftDeleted += meanSummary.totals.perSampleRowsSoftDeleted;
         daysFailed += meanSummary.totals.daysFailed;
+        firstFailureCode ??= meanSummary.firstFailureCode ?? null;
         workerLog(
           "info",
           `[mean-consolidation] triggeredAt=${job.data.triggeredAt} usersScanned=${meanSummary.totals.usersScanned} daysConsolidated=${meanSummary.totals.daysConsolidated} perSampleRowsSoftDeleted=${meanSummary.totals.perSampleRowsSoftDeleted} dailyRowsUpserted=${meanSummary.totals.dailyRowsUpserted} daysFailed=${meanSummary.totals.daysFailed}`,
@@ -537,20 +527,22 @@ export function drainCumulativeHandler(
       }
 
       // The dense intra-day retention drain: HRV and pulse only, keeping the
-      // last DENSE_INTRADAY_RETENTION_DAYS raw for the Stress engine. These
-      // types are never in the destructive daily-mean allowlist.
+      // operator's window raw (`loadDenseIntradayFold`). These types are
+      // never in the destructive daily-mean allowlist.
       try {
-        if (!DENSE_INTRADAY_RETENTION_ENABLED) {
+        const fold = await loadDenseIntradayFold();
+        if (!fold.active) {
           denseSkipped = true;
           workerLog(
             "info",
-            "[dense-intraday-retention] disabled via DENSE_INTRADAY_RETENTION_ENABLED — skipping the nightly walk (operator kill-switch)",
+            `[dense-intraday-retention] switched off (${fold.lockedByEnv ? "DENSE_INTRADAY_RETENTION_ENABLED" : "admin setting"}), skipping the nightly walk`,
           );
         } else {
           const denseSummary = await runDenseIntradayRetention(
             getWorkerPrisma(),
             {
               dryRun: false,
+              retentionDays: fold.days,
               shouldStop,
               deferUser: isRollupFullBackfillPending,
               log: (line) => workerLog("info", line),
@@ -560,6 +552,7 @@ export function drainCumulativeHandler(
           denseDaysConsolidated += denseSummary.totals.daysConsolidated;
           denseRowsSoftDeleted += denseSummary.totals.perSampleRowsSoftDeleted;
           daysFailed += denseSummary.totals.daysFailed;
+          firstFailureCode ??= denseSummary.firstFailureCode ?? null;
           workerLog(
             "info",
             `[dense-intraday-retention] triggeredAt=${job.data.triggeredAt} usersScanned=${denseSummary.totals.usersScanned} daysConsolidated=${denseSummary.totals.daysConsolidated} perSampleRowsSoftDeleted=${denseSummary.totals.perSampleRowsSoftDeleted} hourlyRowsUpserted=${denseSummary.totals.hourlyRowsUpserted} dailyRowsRetired=${denseSummary.totals.dailyRowsRetired}`,
@@ -643,6 +636,7 @@ export function drainCumulativeHandler(
         daysFailed,
       items_failed: daysFailed,
       partial_failed: daysFailed > 0,
+      failure_cause: firstFailureCode ?? "none",
     };
 
     if (firstFailure) {

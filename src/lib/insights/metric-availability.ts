@@ -81,6 +81,10 @@ export type InsightMetric =
   // #1367 — blood ketones, keyed on its MeasurementType like glucose.
   | "BLOOD_KETONES"
   | "TOTAL_BODY_WATER"
+  // The Withings Body Scan's split of it and its feet nerve reading.
+  | "EXTRACELLULAR_WATER"
+  | "INTRACELLULAR_WATER"
+  | "NERVE_RESPONSE_SCORE"
   | "BONE_MASS"
   // Body fat percentage, keyed on its MeasurementType like the rest of the
   // body-composition pages.
@@ -97,6 +101,8 @@ export type InsightMetric =
   | "AUDIO_EXPOSURE_ENV"
   | "AUDIO_EXPOSURE_HEADPHONE"
   | "TIME_IN_DAYLIGHT"
+  // Phone usage from the Android sync, keyed on its MeasurementType.
+  | "SCREEN_TIME"
   | "WALKING_STEADINESS"
   | "AUDIO_EXPOSURE_EVENT"
   | "RESPIRATORY_RATE"

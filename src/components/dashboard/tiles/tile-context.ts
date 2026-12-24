@@ -8,6 +8,7 @@ import {
 } from "@/components/dashboard/dashboard-gates";
 import type { AuthUser } from "@/hooks/use-auth";
 import { recordHeightCm, useRecordHeight } from "@/hooks/use-record-height";
+import { useRecordViewer } from "@/hooks/use-record-surface";
 import {
   useUnitDisplayOnceMounted,
   type UnitDisplay,
@@ -21,6 +22,11 @@ import {
 } from "@/lib/dashboard/bands";
 import type { DashboardLayout } from "@/lib/dashboard-layout";
 import { resolveGlucoseUnit } from "@/lib/glucose";
+import { useAchievementsQuery } from "@/lib/queries/use-achievements-query";
+import {
+  canReadPresence,
+  useInsightsPresence,
+} from "@/lib/queries/use-insights-presence";
 import {
   useDisplayTimezone,
   useFormatters,
@@ -33,6 +39,7 @@ import {
   weightTrendReferenceKg,
 } from "@/lib/targets/weight-trend";
 
+import { resolveDataFloors } from "./data-floors";
 import type { DashboardData } from "./use-dashboard-data";
 import { seriesColorsFor } from "@/components/measurements/measurement-type-colors";
 
@@ -109,6 +116,37 @@ function bandsForDisplay(
     pulseBands: bands.pulseBands,
     bodyFatBands: bands.bodyFatBands,
   };
+}
+
+/**
+ * The data floor of the cards that are not one measurement series (the
+ * medication chart, the workouts, the preventive-care and achievement
+ * cards): the server's presence answer and the achievements cell the
+ * shell's unlock notifier already keeps warm. No card reads a query of its
+ * own to decide whether it exists.
+ */
+function useDataFloors(user: AuthUser | null) {
+  // Asked only where the route admits the record on screen: a refusal would
+  // read as a lost grant and evict the visitor.
+  const presenceReadable = canReadPresence(useRecordViewer());
+  const presenceQuery = useInsightsPresence(Boolean(user) && presenceReadable);
+  const achievementsQuery = useAchievementsQuery({
+    enabled: Boolean(user) && user?.modules?.achievements !== false,
+  });
+  return resolveDataFloors({
+    user: Boolean(user),
+    presence: {
+      readable: presenceReadable,
+      isLoading: presenceQuery.isLoading,
+      isError: presenceQuery.isError,
+      data: presenceQuery.data,
+    },
+    achievements: {
+      isLoading: achievementsQuery.isLoading,
+      isError: achievementsQuery.isError,
+      unlockedCount: achievementsQuery.data?.summary.unlockedCount ?? 0,
+    },
+  });
 }
 
 /**
@@ -248,6 +286,8 @@ export function useDashboardTileContext({
   const directionOf = (key: string): TrendDirectionSentiment =>
     tileDirections?.[key]?.direction ?? "neutral";
 
+  const { dataFloors, floorsPending } = useDataFloors(user);
+
   // Glucose has no chart slot; the tile flag is its single source of truth.
   // Eligibility walks the untagged bucket beside the four named contexts, so
   // an account whose source never writes a meal-time tag still sees a tile.
@@ -272,9 +312,11 @@ export function useDashboardTileContext({
     data,
     summaries,
     moodSummary: moodData?.summary,
-    hrv: pickHrvSummary(summaries),
+    hrv: pickHrvSummary(summaries, snapshot?.tiles.hrvMeasure),
     layout: layout as DashboardLayout,
     layoutResolved,
+    dataFloors,
+    floorsPending,
     compareBaseline,
     tileCompareDelta,
     tileStaleDays,
@@ -282,8 +324,8 @@ export function useDashboardTileContext({
     isTileVisible,
     widgetOrder,
     directionOf,
-    // The one-row order (pinned, then the tiles with something to say, then
-    // the rest), resolved on the server; saving the layout refetches it.
+    // The tile order (every switched-on tile in saved order), resolved on
+    // the server; saving the layout refetches it.
     tileOrder: snapshot?.tiles.order,
     // Where each ranged tile's means sit against its band, placed on the
     // server; until the snapshot lands the lines render uncoloured.

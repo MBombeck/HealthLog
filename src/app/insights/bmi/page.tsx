@@ -11,7 +11,6 @@ import { useInsightsLayoutPrefs } from "@/hooks/use-insights-layout-prefs";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { HealthChartDynamic } from "@/components/charts/health-chart-dynamic";
-import { CoachLaunchButton } from "@/components/insights/coach-launch-button";
 import { SlugInsightStatusCard } from "@/components/insights/slug-insight-status-card";
 import { MetricEmptyState } from "@/components/insights/metric-empty-state";
 import { MetricTargetSummary } from "@/components/insights/metric-target-summary";
@@ -69,7 +68,6 @@ export default function InsightsBmiPage() {
               </Link>
             </Button>
           }
-          coachPrefill={t("insights.emptyState.bmi.coachPrefill")}
         />
       </SubPageShell>
     );
@@ -93,7 +91,6 @@ export default function InsightsBmiPage() {
             </Button>
           }
         />
-        <CoachLaunchButton prefill={t("insights.bmiHeight.coachPrefill")} />
       </SubPageShell>
     );
   }

@@ -32,6 +32,7 @@ import {
 import { formatReferenceRange } from "@/lib/labs/reference-range";
 import { EncounterSuggestionField } from "@/components/encounters/encounter-suggestion-field";
 import { useTranslations } from "@/lib/i18n/context";
+import { parseDecimalEntry } from "@/lib/measurements/entry-units";
 import { queryKeys } from "@/lib/query-keys";
 
 import { BiomarkerForm } from "./biomarker-form";
@@ -43,27 +44,13 @@ import type {
 } from "./types";
 import {
   labUnitLabel,
-  labUnitText,
+  labUnitDisplay,
   withLabUnit,
 } from "@/lib/labs/dimensionless";
+import { nowFieldValue } from "@/lib/tz/instant-field";
 
 const NOTE_MAX_LENGTH = 2000;
 const DEFINE_NEW = "__define_new__";
-
-function defaultTakenAtValue() {
-  const now = new Date();
-  const offset = now.getTimezoneOffset();
-  const local = new Date(now.getTime() - offset * 60 * 1000);
-  return local.toISOString().slice(0, 16);
-}
-
-/** Parse a free-text decimal that may use a comma separator. */
-function parseDecimal(raw: string): number | null {
-  const trimmed = raw.trim().replace(",", ".");
-  if (trimmed === "") return null;
-  const n = Number(trimmed);
-  return Number.isFinite(n) ? n : null;
-}
 
 /** The per-reading fields "Save & add another" decides to keep or clear. */
 export interface LabEntryDraft {
@@ -165,7 +152,7 @@ export function LabForm({
   );
   const [value, setValue] = useState("");
   const [valueText, setValueText] = useState("");
-  const [takenAt, setTakenAt] = useState(defaultTakenAtValue);
+  const [takenAt, setTakenAt] = useState(nowFieldValue);
   /**
    * The visit this reading came out of, when the suggestion offered one.
    *
@@ -254,7 +241,7 @@ export function LabForm({
       }
       qualitativeValue = trimmed;
     } else {
-      numericValue = parseDecimal(value);
+      numericValue = parseDecimalEntry(value);
       if (numericValue === null) {
         setError(t("labs.form.requiredError"));
         return;
@@ -348,7 +335,7 @@ export function LabForm({
           parsedSourceRange.low,
           parsedSourceRange.high,
           labNumber,
-        )} ${labUnitText(selected?.unit)}`.trim()
+        )} ${labUnitDisplay(selected?.unit)}`.trim()
     : "";
 
   // Two buttons at most (`ActionPair`): with "Save and add another" on offer,
@@ -503,7 +490,7 @@ export function LabForm({
               range="past"
               value={takenAt}
               onChange={setTakenAt}
-              max={defaultTakenAtValue()}
+              max={nowFieldValue()}
               required
             />
           </div>

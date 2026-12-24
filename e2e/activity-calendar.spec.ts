@@ -32,6 +32,17 @@ test.describe("workouts page", () => {
     reducedMotion: "reduce",
   });
 
+  // The calendar draws with workouts or steps and not without; the test
+  // account has neither, so its presence answer says it has workouts.
+  test.beforeEach(async ({ page }) => {
+    await page.route("**/api/insights/presence", async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      if (body?.data) body.data.hasWorkouts = true;
+      await route.fulfill({ response, json: body });
+    });
+  });
+
   test("draws the month and pages back", async ({ page }) => {
     await page.goto("/insights/workouts");
     const card = page.locator('[data-slot="activity-calendar"]');

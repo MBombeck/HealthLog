@@ -17,6 +17,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { whoWeightBandsApply } from "@/lib/analytics/classifications";
 import { resolveWeightTargetOverride } from "@/lib/analytics/effective-range";
 import { ageInYears } from "@/lib/tz/date-only";
+import { memoizePerRequest } from "@/lib/request-cache";
 import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 
 import { resolvePregnancyState } from "./pregnancy";
@@ -28,7 +29,13 @@ export async function pregnancyContextActive(
   timezone: string,
   now: Date = new Date(),
 ): Promise<boolean> {
-  const fields = await loadPregnancyFields(db, userId);
+  // One point read per request: the score row, the weight framing and the
+  // derived profile all ask on the same request.
+  const fields = await memoizePerRequest(
+    `pregnancy-fields:${userId}`,
+    () => loadPregnancyFields(db, userId),
+    { readsOnly: true },
+  );
   if (!fields) return false;
   return resolvePregnancyState(fields, userDayKey(now, timezone))
     .predictionsPaused;

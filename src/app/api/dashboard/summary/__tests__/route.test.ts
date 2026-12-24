@@ -65,6 +65,8 @@ vi.mock("@/lib/db", () => ({
     // 365-day distinct-day streak set. Three raw calls per request,
     // in the order the Promise.all dispatches them.
     $queryRaw: vi.fn(),
+    // The BMI derivation's weight headline (`readLatestCanonical`).
+    $queryRawUnsafe: vi.fn(async () => []),
   },
 }));
 
@@ -1206,6 +1208,18 @@ describe("GET /api/dashboard/summary — mood + BMI cards", () => {
     } as never);
     vi.mocked(prisma.measurement.findMany).mockResolvedValue(weights as never);
     bmiWeights.rows = weights;
+    const [newest] = weights;
+    (prisma.$queryRawUnsafe as ReturnType<typeof vi.fn>).mockResolvedValue(
+      newest
+        ? [
+            {
+              type: "WEIGHT",
+              value: newest.value,
+              measured_at: newest.measuredAt,
+            },
+          ]
+        : [],
+    );
   }
 
   it("emits a mood card from the canonical daily series", async () => {

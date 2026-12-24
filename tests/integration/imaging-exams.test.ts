@@ -18,6 +18,7 @@ import {
   GET as readExam,
   PATCH as patchExam,
 } from "@/app/api/imaging/[id]/route";
+import { GET as readDocument } from "@/app/api/documents/inbound/[id]/route";
 
 import { cookieJar, headerJar } from "./mock-next-headers";
 import { getPrismaClient, truncateAllTables } from "./setup";
@@ -159,6 +160,48 @@ describe("imaging exams", () => {
         where: { documentId: foreign.id },
       }),
     ).toBe(0);
+  });
+
+  it("names its exams on the document's detail read", async () => {
+    const owner = await person("owner");
+    const report = await vaultDocument(owner.id, "MRI report");
+    const loose = await vaultDocument(owner.id, "Unfiled page");
+    signIn(owner);
+
+    const created = await createExam(
+      json("POST", "/api/imaging", {
+        modality: "MRI",
+        performedAt: "2026-05-14",
+        side: "LEFT",
+        bodyPart: "Knee",
+        documentIds: [report.id],
+      }) as never,
+    );
+    const exam = await data<ExamDto>(created);
+
+    const res = await readDocument(
+      json("GET", `/api/documents/inbound/${report.id}`) as never,
+      params(report.id),
+    );
+    expect(res.status).toBe(200);
+    const detail = await data<{ imagingLinks: unknown[] | null }>(res);
+    expect(detail.imagingLinks).toEqual([
+      {
+        examId: exam.id,
+        modality: "MRI",
+        bodyPart: "Knee",
+        side: "LEFT",
+        performedAt: exam.performedAt,
+      },
+    ]);
+
+    const none = await readDocument(
+      json("GET", `/api/documents/inbound/${loose.id}`) as never,
+      params(loose.id),
+    );
+    expect(
+      (await data<{ imagingLinks: unknown[] | null }>(none)).imagingLinks,
+    ).toEqual([]);
   });
 
   it("reads the day as a date-only value in the owner's zone", async () => {

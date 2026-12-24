@@ -159,14 +159,6 @@ export function BackupsSection() {
           <BackupRowsTable rows={rows} {...rowActions} />
 
           <BackupRowsCards rows={rows} {...rowActions} />
-
-          <p className="text-muted-foreground mt-2 text-xs">
-            {data!.preWipeCopyDays > 0
-              ? t("admin.section.backups.retentionNote", {
-                  days: data!.preWipeCopyDays,
-                })
-              : t("admin.section.backups.retentionNoteNoGrace")}
-          </p>
         </div>
       )}
 

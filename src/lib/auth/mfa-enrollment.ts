@@ -22,11 +22,12 @@
  *     cookie below sends pages to `/enroll-mfa` without a database read);
  *   - a new native or SSO-native sign-in is refused with
  *     `auth.mfa.enrollment_required` (`refuseNativeSignInWithoutFactor`). A
- *     sign-in token minted before, and its refresh, keep working in 1.50: the
- *     shipped iPhone builds are not built for a refusal there. The account
- *     payload carries the state and the date, and the account's devices are
- *     told once when the grace period starts (`mfa-grace-notice.ts`). 1.51
- *     confines those tokens as well.
+ *     sign-in token minted before, and its refresh, keep working: the shipped
+ *     iPhone builds are not built for a refusal there. The account payload
+ *     carries the state and the date, and the account's devices are told once
+ *     when the grace period starts (`mfa-grace-notice.ts`). Confining those
+ *     tokens waits for an app build that handles the refusal, and is announced
+ *     one minor ahead.
  *
  * The decision is made from the account and the policy at request time,
  * never from a value stored when a session began: a session that predates the
@@ -167,6 +168,30 @@ function policyIntroducedAt(): Promise<Date> {
   return introducedAt;
 }
 
+/** Whether one of the three policies requires this account to have a factor. */
+function policyCovers(
+  policy: MfaPolicy,
+  user: Pick<MfaPolicyUser, "role" | "mfaEnforced">,
+): boolean {
+  return (
+    policy.mfaRequired ||
+    (user.role === "ADMIN" && policy.mfaRequiredForAdmins) ||
+    user.mfaEnforced
+  );
+}
+
+/**
+ * Whether a policy covers the account, whatever factors it has: the same
+ * rule `resolveMfaEnrollment` applies before it looks at enrolment. False on
+ * a public demo, where no policy applies.
+ */
+export async function mfaPolicyCoversAccount(
+  user: Pick<MfaPolicyUser, "role" | "mfaEnforced">,
+): Promise<boolean> {
+  if (process.env.DEMO_MODE === "true") return false;
+  return policyCovers(await readPolicy(), user);
+}
+
 /**
  * Whether, and by when, the account must enrol a second factor. Cheap by
  * construction: an account with TOTP answers with zero queries, one no policy
@@ -182,10 +207,7 @@ export async function resolveMfaEnrollment(
   if (process.env.DEMO_MODE === "true") return NOT_REQUIRED;
 
   const policy = await readPolicy();
-  const instancePolicy =
-    policy.mfaRequired ||
-    (user.role === "ADMIN" && policy.mfaRequiredForAdmins);
-  if (!instancePolicy && !user.mfaEnforced) return NOT_REQUIRED;
+  if (!policyCovers(policy, user)) return NOT_REQUIRED;
 
   // A policy applies and there is no TOTP. Any of three credentials satisfies
   // the requirement: a registered security key (the MFA WebAuthn store,

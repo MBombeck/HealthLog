@@ -1,5 +1,6 @@
 "use client";
 
+import { CharCount } from "@/components/ui/char-count";
 import { useId, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -601,19 +602,7 @@ function GroupEditorSheet({
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-3">
             <Label htmlFor={labelInputId}>{t("mood.manage.groupLabel")}</Label>
-            <span
-              className={`text-xs tabular-nums ${
-                label.length >= GROUP_LABEL_MAX
-                  ? "text-destructive"
-                  : "text-muted-foreground"
-              }`}
-              aria-live="polite"
-            >
-              {t("mood.noteCharCount", {
-                count: String(label.length),
-                max: String(GROUP_LABEL_MAX),
-              })}
-            </span>
+            <CharCount inline used={label.length} max={GROUP_LABEL_MAX} />
           </div>
           <Input
             id={labelInputId}

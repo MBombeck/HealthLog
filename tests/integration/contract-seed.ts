@@ -245,6 +245,15 @@ export async function seedContractAccount(
       },
     );
   }
+  // A Drive folder the account reads documents from (`GET /api/documents/folders`).
+  await prisma.documentFolderSource.create({
+    data: {
+      userId: CONTRACT_USER_ID,
+      kind: "GOOGLE_DRIVE",
+      folderRef: "1AbCdEfGhIjKlMnOpQrStUv",
+      serviceAccountEmail: "reader@example-project.iam.gserviceaccount.com",
+    },
+  });
   await prisma.measurement.createMany({
     data: rows.map((row, i) => ({
       userId: CONTRACT_USER_ID,
@@ -603,6 +612,43 @@ export async function seedContractAccount(
       source: "APPLE_HEALTH",
       externalId: "contract-rhythm-1",
       rhythmClassification: "IRREGULAR",
+    },
+  });
+
+  // ── Screen time ────────────────────────────────────────────────────────
+  // One day from the Android sync: the day row the breakdown reads, with an
+  // app list so the owner's read carries one.
+  const sealApps = (await import("@/lib/ai/coach/bytes-codec")).encryptToBytes;
+  const screenDay = daysAgo(1).toISOString().slice(0, 10);
+  // The day figure the read lists a day by; without it the day is hidden.
+  await prisma.measurement.create({
+    data: {
+      userId: CONTRACT_USER_ID,
+      type: "SCREEN_TIME",
+      value: 65,
+      unit: "minutes",
+      measuredAt: daysAgo(1, 12),
+      source: "HEALTH_CONNECT",
+      externalId: `stats:androidScreenTime:${screenDay}`,
+    },
+  });
+  await prisma.screenTimeDay.create({
+    data: {
+      userId: CONTRACT_USER_ID,
+      day: new Date(`${screenDay}T00:00:00.000Z`),
+      partial: false,
+      computedAt: daysAgo(0, 6),
+      categories: { social: 40, video: 25 },
+      appsEncrypted: sealApps(
+        JSON.stringify([
+          {
+            package: "org.example.chat",
+            label: "Chat",
+            category: "social",
+            minutes: 40,
+          },
+        ]),
+      ),
     },
   });
 
@@ -1193,6 +1239,7 @@ export async function seedContractAccount(
       contentHash: "0".repeat(64),
       contentChangedAt: new Date(),
       consentTextVersion: "1",
+      qrCode: true,
     }),
   );
   await prisma.walletPassRegistration.create({

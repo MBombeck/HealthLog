@@ -9,10 +9,13 @@ import {
   type ServerCache,
 } from "@/lib/cache/server-cache";
 import { readSummariesSlice } from "@/lib/analytics/summaries-slice";
+import { withReadingsOnly } from "@/lib/analytics/served-summaries";
 import { loadRecoveryEmpty } from "@/lib/insights/recovery-empty-read";
 import { resolveModuleMap } from "@/lib/modules/gate";
 import { gateSummariesByModules } from "@/lib/dashboard/widget-modules";
+import { readPrimaryHrvMeasure } from "@/lib/measurements/hrv-measure-read";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
+import { resolveUnitPreference } from "@/lib/measurements/display-transform";
 import {
   buildAnalyticsResponse,
   type AnalyticsBody,
@@ -99,11 +102,14 @@ export const GET = apiHandler(async (request?: Request) => {
     );
     return apiSuccess({
       ...slim,
-      summaries: slimGated.summaries,
+      summaries: withReadingsOnly(slimGated.summaries),
       lastSeenByType: slimGated.lastSeenByType,
       // Resolved here, from the gated summaries and the Oura connection, so
       // a client renders the recovery page's empty note without deciding it.
       recoveryEmpty: await loadRecoveryEmpty(user.id, slimGated.summaries),
+      // The account's HRV measure, from the one rule, so no client picks
+      // between RMSSD and SDNN off the summaries above.
+      hrvMeasure: await readPrimaryHrvMeasure(user.id),
     });
   }
 
@@ -120,11 +126,14 @@ export const GET = apiHandler(async (request?: Request) => {
   // localised per reader, so the cache key MUST include the locale; otherwise a
   // language switch would serve another locale's cached interpretation for up to
   // the TTL. Every other block is locale-independent, so per-locale entries only
-  // cost a little duplication (most users have one locale).
+  // cost a little duplication (most users have one locale). The weight ×
+  // weekday sentence states its figure in the reader's mass unit, so the unit
+  // system is part of the key too.
   const locale = await resolveServerLocale({ userLocale: user.locale ?? null });
+  const units = resolveUnitPreference(user.unitPreference);
   const cachedBody = await cachedSwr(
     caches.analytics as ServerCache<AnalyticsBody>,
-    dayCellKey(`${user.id}|default|${locale}`, user.timezone),
+    dayCellKey(`${user.id}|default|${locale}|${units}`, user.timezone),
     () => buildAnalyticsResponse(user, locale),
     annotate,
   );
@@ -138,5 +147,5 @@ export const GET = apiHandler(async (request?: Request) => {
   // type and stays on the hot path's Map-lookup side of the cache.
   const body = enrichLastSeenDaysAgo(cachedBody);
 
-  return apiSuccess(body);
+  return apiSuccess({ ...body, summaries: withReadingsOnly(body.summaries) });
 });
