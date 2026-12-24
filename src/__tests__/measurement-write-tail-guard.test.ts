@@ -47,6 +47,14 @@ const TAIL_VIA = (file: string) => `${TAIL_VIA_PREFIX}${file}`;
 const PROVIDER_TAIL = "runs afterProviderWrite";
 
 /**
+ * A reading the person reported (form, assistant, chat): the shared tail plus
+ * what only a reported reading starts, the safety check among it.
+ */
+const REPORTED_TAIL = TAIL_VIA(
+  "lib/measurements/create/after-readings-created.ts",
+);
+
+/**
  * Every file with a measurement write, and how it keeps the two readers
  * current. A file listed here must still contain a write (a stale entry
  * fails too).
@@ -67,12 +75,12 @@ const WRITE_SITES: Record<string, string> = {
   "lib/measurements/batch-ingest/write-measurements.ts": TAIL_VIA(
     "lib/measurements/batch-ingest/tail.ts",
   ),
-  "lib/measurements/create/create-readings.ts": TAIL,
+  "lib/measurements/create/create-readings.ts": REPORTED_TAIL,
   "lib/mental-health/score-projection.ts": TAIL,
   "lib/insights/score-row.ts": TAIL,
-  "lib/mcp/writes.ts": TAIL,
+  "lib/mcp/writes.ts": REPORTED_TAIL,
   "lib/sleep/rating.ts": TAIL_VIA("app/api/sleep/rating/route.ts"),
-  "lib/measurements/create-from-telegram.ts": TAIL,
+  "lib/measurements/create-from-telegram.ts": REPORTED_TAIL,
   "lib/whoop/sync-body.ts": TAIL,
   "lib/whoop/webhook-handler.ts": TAIL,
   "lib/whoop/sync-sleep.ts": TAIL,
@@ -207,6 +215,26 @@ describe("measurement write tail", () => {
           ),
       );
     expect(missing).toEqual([]);
+  });
+
+  it("every path a person reports a reading through asks the safety check", () => {
+    const claimed = Object.entries(WRITE_SITES)
+      .filter(([, reason]) => reason === REPORTED_TAIL)
+      .map(([file]) => file);
+    expect(claimed.length).toBe(3);
+    for (const file of claimed) {
+      expect(readFileSync(join(SRC, file), "utf8"), file).toMatch(
+        /afterReadingsCreated\s*\(/,
+      );
+    }
+    for (const file of [
+      "lib/measurements/create/after-readings-created.ts",
+      "lib/measurements/batch-ingest/tail.ts",
+    ]) {
+      expect(readFileSync(join(SRC, file), "utf8"), file).toMatch(
+        /runSafetyFloorCheck\s*\(/,
+      );
+    }
   });
 
   it("the files that claim the provider write step call it", () => {

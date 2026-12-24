@@ -7,10 +7,15 @@ import { maybeEnqueueMorningRefresh } from "@/lib/daily/morning-refresh-trigger"
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
 import { groupRowsByArrivalKind } from "@/lib/arrivals/measurement-kind";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
+import { runSafetyFloorCheck } from "@/lib/illness/safety-floor-check";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 
 import type { EntryResult, PreparedEntry } from "./entries";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
+
+/** How old a typed-in reading may be for the safety check to ask about it. */
+const RECENT_READING_MS = 24 * 60 * 60 * 1000;
 
 type Identity = { type: MeasurementType; measuredAt: Date };
 
@@ -61,6 +66,7 @@ async function afterMeasurementsWritten(args: {
   userId: string;
   prepared: PreparedEntry[];
   results: EntryResult[];
+  insertedPrepared: PreparedEntry[];
   writtenIdentities: Identity[];
   freshlyInsertedRows: Identity[];
 }): Promise<void> {
@@ -96,6 +102,33 @@ async function afterMeasurementsWritten(args: {
   await afterMeasurementMutation(userId, writtenIdentities, {
     source: wroteManualRow ? "manual" : "sync",
   });
+
+  // A reading typed into the app arrives here too, and the safety check asks
+  // about it as it does for the form. Only what was just taken: an outbox that
+  // drains days later has nothing urgent left to say. Newest first, since the
+  // check reads one reading per type.
+  const since = Date.now() - RECENT_READING_MS;
+  const typedIn = args.insertedPrepared
+    .filter((p) => p.row.source === "MANUAL")
+    .map((p) => ({
+      type: p.row.type as string,
+      value: p.row.value,
+      measuredAt: new Date(p.row.measuredAt),
+      glucoseContext: p.row.glucoseContext ?? null,
+    }))
+    .filter((r) => r.measuredAt.getTime() >= since)
+    .sort((a, b) => b.measuredAt.getTime() - a.measuredAt.getTime());
+  if (typedIn.length > 0) {
+    fireAndForget(
+      async () =>
+        runSafetyFloorCheck({
+          userId,
+          written: typedIn,
+          timezone: await resolveUserTimezone(userId),
+        }),
+      { action: "measurement.safety_floor.check" },
+    );
+  }
 
   // Apple-Health sleep is the third sleep transport. If any SLEEP_DURATION
   // row for last night just landed, kick the debounced morning refresh so the

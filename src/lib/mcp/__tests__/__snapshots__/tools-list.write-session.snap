@@ -4667,6 +4667,16 @@
         "systolic": {
           "type": "number",
           "description": "Systolic (the higher number), in mmHg."
+        "glucoseContext": {
+          "description": "BLOOD_GLUCOSE only, ignored for any other type: whether the reading was fasting, after a meal, at bedtime or at random. Ask the user when they did not say; a fasting value counts in the health score only with it.",
+          "type": "string",
+          "enum": [
+            "FASTING",
+            "POSTPRANDIAL",
+            "RANDOM",
+            "BEDTIME"
+          ]
+        },
         },
         "diastolic": {
           "type": "number",
