@@ -114,6 +114,7 @@ describe("restoring export workouts stored under the old keys", () => {
         links,
         payload: {
           workouts: slice.workouts,
+          workoutTombstones: slice.workoutTombstones,
         },
       } as unknown as RestoreContext;
       await clearWorkouts(ctx);

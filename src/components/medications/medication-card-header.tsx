@@ -37,7 +37,8 @@ import { CardHeader, CardTitle } from "@/components/ui/card";
 export interface MedicationCardHeaderProps {
   name: string;
   dose: string;
-  categoryLabel: string;
+  /** Optional second chip (a lab panel or unit). Medication cards leave it out. */
+  categoryLabel?: string;
   /**
    * v1.18.6.1 — an inline chip rendered DIRECTLY to the right of the name on
    * line 1 (e.g. the Vorsorge cadence chip "alle 7 Tage"), mirroring how the
@@ -101,9 +102,11 @@ export function MedicationCardHeader({
             {dose}
           </Badge>
         ) : null}
-        <Badge variant="outline" className="text-xs">
-          {categoryLabel}
-        </Badge>
+        {categoryLabel ? (
+          <Badge variant="outline" className="text-xs">
+            {categoryLabel}
+          </Badge>
+        ) : null}
         {/* v1.18.10 — cadence (and any future metric meta) reads as part of
             the metric line itself: same muted weight/colour as the row, no
             shaded pill. */}

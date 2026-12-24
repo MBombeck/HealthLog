@@ -15,10 +15,10 @@
  *     (only the air-quality part is fetched then, as the nightly gap fill
  *     does);
  *   - otherwise in the dated location period that covers it, else at the
- *     home, but the home only from `homeSince` on, by the same rule the
- *     nightly fetch places a day with (`resolveLocationForDay`). A home
- *     without a `homeSince` places no day at all, there as here. A day
- *     before the home was set is never placed there: the weather and air of
+ *     home that counted for the day (the latest activation on or before it),
+ *     by the same rule the nightly fetch places a day with
+ *     (`resolveLocationForDay`). A day before the first activation is
+ *     never placed at a home: the weather and air of
  *     a place the person was not at would be wrong data in the
  *     correlations, the Coach and the day view, and an empty day is honest
  *     where a wrong one is not. Such a day is filled only when a period
@@ -108,8 +108,9 @@ import {
   airQualityColumns,
   buildUpsert,
   inAnyPeriod,
+  environmentTimezone,
+  readHomeStretches,
   readTravelOverrides,
-  resolveHome,
   resolveLocationForDay,
   utcDayKey,
   type ResolvedLocation,
@@ -331,9 +332,11 @@ export async function collectAirQualityHistory(
   if (!user || !isAirQualityActive(user.environmentAirQualityEnabled)) {
     return null;
   }
-  const home = resolveHome(user);
-  const travel = await readTravelOverrides(userId);
-  const timezone = home?.timezone ?? user.timezone;
+  const [homes, travel] = await Promise.all([
+    readHomeStretches(userId),
+    readTravelOverrides(userId),
+  ]);
+  const timezone = environmentTimezone(user);
   const cutoff = shiftDateKey(utcDayKey(now), -AIR_QUALITY_HISTORY_SETTLE_DAYS);
   if (cutoff < AIR_QUALITY_EARLIEST_DAY) {
     return {
@@ -377,7 +380,7 @@ export async function collectAirQualityHistory(
     } else if (inAnyPeriod(date, travel.unreadable)) {
       location = null;
     } else {
-      location = resolveLocationForDay(date, home, travel.overrides);
+      location = resolveLocationForDay(date, homes, travel.overrides);
     }
     if (!location) continue;
     // Outside what the source serves at this place: left empty, not counted.

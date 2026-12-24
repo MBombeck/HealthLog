@@ -31,7 +31,7 @@ import { readBestGranularityRollups } from "@/lib/rollups/measurement-read-wmy";
 import { probeRollupCoverage } from "@/lib/rollups/measurement-coverage";
 import { dayValue } from "@/lib/measurements/day-mean";
 import { resolveUserTimezone } from "@/lib/measurements/consolidation-base";
-import { reconstructNights } from "@/lib/insights/derived/sleep-score";
+import { reconstructSleepNights } from "@/lib/analytics/sleep-night";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import type { Derived } from "@/lib/insights/derived/types";
 import {
@@ -366,7 +366,7 @@ async function readDayLogSymptomBurden(
 /**
  * Reconstruct per-night asleep totals over the well baseline window AND the
  * episode window for the sleep-as-context observation. Reuses the canonical
- * `reconstructNights` engine wholesale (session-clustering, local-wake-day
+ * `reconstructSleepNights` engine wholesale (session-clustering, local-wake-day
  * keying, multi-source writer-dedup — a WHOOP + Apple Health night is counted
  * ONCE) so the figures match every other sleep surface. The night's `night`
  * key is ALREADY the local wake-day string, so it joins the engine's
@@ -426,8 +426,10 @@ async function readEpisodeSleepNights(
     }),
   ]);
 
+  // The night every sleep surface shows (`nightSleepMinutes`): a day of naps
+  // alone counts with the naps' time asleep, as on the sleep page.
   const toPoints = (rows: typeof baselineRows): SleepNightPoint[] =>
-    reconstructNights(rows, tz, priorityJson)
+    reconstructSleepNights(rows, tz, priorityJson)
       .filter((n) => n.asleepMinutes > 0)
       .map((n) => ({ day: n.night, asleepMinutes: n.asleepMinutes }));
 

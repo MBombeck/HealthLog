@@ -38,6 +38,7 @@ describe("the boundary calendar is the caller's, not Berlin's", () => {
     const out = bucketTimeSeries(points, {
       bucket: "month",
       timeZone: "Europe/Berlin",
+      weekStart: 1,
     });
     expect(new Date(out.points[0].timestamp).toISOString()).toBe(
       "2025-03-01T00:00:00.000Z",
@@ -48,6 +49,7 @@ describe("the boundary calendar is the caller's, not Berlin's", () => {
     const out = bucketTimeSeries(points, {
       bucket: "month",
       timeZone: "Asia/Tokyo",
+      weekStart: 1,
     });
     expect(new Date(out.points[0].timestamp).toISOString()).toBe(
       "2025-04-01T00:00:00.000Z",
@@ -66,10 +68,12 @@ describe("the boundary calendar is the caller's, not Berlin's", () => {
     const berlin = bucketTimeSeries(sundayEvening, {
       bucket: "week",
       timeZone: "Europe/Berlin",
+      weekStart: 1,
     });
     const tokyo = bucketTimeSeries(sundayEvening, {
       bucket: "week",
       timeZone: "Asia/Tokyo",
+      weekStart: 1,
     });
     expect(new Date(berlin.points[0].timestamp).toISOString()).toBe(
       "2025-03-24T00:00:00.000Z",
@@ -88,6 +92,7 @@ describe("bucketTimeSeries()", () => {
     const result = bucketTimeSeries(points, {
       bucket: allGrain(points),
       timeZone: BERLIN,
+      weekStart: 1,
     });
     expect(result.bucket).toBe("day");
     expect(result.points).toHaveLength(5);
@@ -101,6 +106,7 @@ describe("bucketTimeSeries()", () => {
     const result = bucketTimeSeries(points, {
       bucket: allGrain(points),
       timeZone: BERLIN,
+      weekStart: 1,
     });
     expect(result.bucket).toBe("week");
     // 200 / 7 ≈ 28.5 — first/last weeks may be partial → 29 distinct keys.
@@ -120,6 +126,7 @@ describe("bucketTimeSeries()", () => {
     const result = bucketTimeSeries(points, {
       bucket: allGrain(points),
       timeZone: BERLIN,
+      weekStart: 1,
     });
     expect(result.bucket).toBe("month");
     // ~26 calendar months
@@ -141,6 +148,7 @@ describe("bucketTimeSeries()", () => {
     const result = bucketTimeSeries(points, {
       bucket: "week",
       timeZone: BERLIN,
+      weekStart: 1,
     });
     expect(result.points).toHaveLength(2);
     expect(result.points.map((p) => p.values.weight)).toEqual([80, 90]);
@@ -155,6 +163,7 @@ describe("bucketTimeSeries()", () => {
     const result = bucketTimeSeries(points, {
       bucket: "week",
       timeZone: BERLIN,
+      weekStart: 1,
     });
     expect(result.points).toHaveLength(1);
     const point = result.points[0];
@@ -169,8 +178,35 @@ describe("bucketTimeSeries()", () => {
     const result = bucketTimeSeries(points, {
       bucket: "month",
       timeZone: BERLIN,
+      weekStart: 1,
     });
     expect(result.bucket).toBe("month");
     expect(result.points).toHaveLength(1);
+  });
+});
+
+describe("bucketTimeSeries() week start", () => {
+  // Saturday 4, Sunday 5 and Monday 6 January 2025, noon UTC.
+  const days = ["2025-01-04", "2025-01-05", "2025-01-06"].map((day, i) => ({
+    timestamp: new Date(`${day}T12:00:00Z`),
+    values: { v: i + 1 },
+  }));
+  const starts = (weekStart: 1 | 6 | 7) =>
+    bucketTimeSeries(days, {
+      bucket: "week",
+      timeZone: "UTC",
+      weekStart,
+    }).points.map((p) => new Date(p.timestamp).toISOString().slice(0, 10));
+
+  it("cuts Monday weeks", () => {
+    expect(starts(1)).toEqual(["2024-12-30", "2025-01-06"]);
+  });
+
+  it("cuts Sunday weeks", () => {
+    expect(starts(7)).toEqual(["2024-12-29", "2025-01-05"]);
+  });
+
+  it("cuts Saturday weeks", () => {
+    expect(starts(6)).toEqual(["2025-01-04"]);
   });
 });

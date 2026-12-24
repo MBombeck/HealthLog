@@ -1060,6 +1060,10 @@ const DELEGABLE_ROUTES: Record<string, DelegableEntry> = {
     domain: "measurements",
     why: "The record's hypnogram. Read-only, module-gated on the record, no write of any kind on the path.",
   },
+  "app/api/sleep/rating/route.ts": {
+    domain: "measurements",
+    why: "The record's own rating of one night (v1.51): PUT one `SLEEP_QUALITY_SELF` row keyed `sleep-rating:<day>` under the resolved user id, gated on the record's sleep module. Nothing else in the file.",
+  },
   "app/api/sleep/rhythm/route.ts": {
     domain: "measurements",
     why: "The record's sleep rhythm, built from `buildSleepRhythm(user.id)` and gated on the record's sleep module.",
@@ -1079,6 +1083,10 @@ const DELEGABLE_ROUTES: Record<string, DelegableEntry> = {
   "app/api/nutrition/meals/route.ts": {
     domain: "measurements",
     why: "The record's meals in a window, scoped by the resolved user id. The name is opened for the reader; nothing beyond the meal rows.",
+  },
+  "app/api/screen-time/route.ts": {
+    domain: "measurements",
+    why: "The record's screen-time days, scoped by the resolved user id: the day figures and the minutes per app category. The per-app names are served only when the actor is the record's owner, never to someone reading a shared record.",
   },
   "app/api/nutrition/meals/[id]/after/route.ts": {
     domain: "measurements",
@@ -1147,6 +1155,10 @@ const DELEGABLE_ROUTES: Record<string, DelegableEntry> = {
   "app/api/practitioners/[id]/route.ts": {
     domain: "profile",
     why: "One practitioner of the record, fetch-then-guard against the resolved user.",
+  },
+  "app/api/practitioners/suggestions/route.ts": {
+    domain: "profile",
+    why: "The practices and specialties the record's own address book holds, offered back by the add-doctor form. A read over the resolved user's rows; on the caller's own record also over the address books shared with them for reading, frozen by `session-surface-guard.test.ts` (S7).",
   },
   "app/api/illness/episodes/route.ts": {
     domain: "illness",
@@ -1712,7 +1724,7 @@ const DELEGABLE_ROUTES: Record<string, DelegableEntry> = {
   },
   "app/api/insights/presence/route.ts": {
     domain: "record",
-    why: "Which surfaces have data: reading counts per type and presence flags, the floor of the Insights tab strip and its Trends row. Counts and flags only, no values, bound to the resolved user id, no provider on the path. Read level, so a page that reads it never refuses a grant that opened the page; leg (k) holds it there.",
+    why: "Which surfaces have data: reading counts per type and presence flags, the floor of the Insights tab strip and of the dashboard's data-floored cards. Counts and flags only, no values, bound to the resolved user id, no provider on the path. Read level, because the dashboard a read grant opens needs the answer; leg (k) holds it there.",
   },
   "app/api/insights/correlations/route.ts": {
     domain: "record",
@@ -1741,6 +1753,10 @@ const DELEGABLE_ROUTES: Record<string, DelegableEntry> = {
   "app/api/insights/patterns/[id]/route.ts": {
     domain: "record",
     why: "Dismissing one pattern. Reached only through this module's MANAGE arm; the argument for admitting it is the manage literal's reason line, and the entry here is what leg (a) freezes and leg (f) checks the section against.",
+  },
+  "app/api/insights/intraday/route.ts": {
+    domain: "record",
+    why: "The intraday SpO2 and HRV series. Reached only through this module's MANAGE arm; the argument for admitting it is the manage literal's reason line, and the entry here is what leg (a) freezes and leg (f) checks the section against.",
   },
   "app/api/insights/pulse/intraday/route.ts": {
     domain: "record",
@@ -1821,6 +1837,8 @@ const DELEGABLE_ROUTES: Record<string, DelegableEntry> = {
  * a property of the list.
  */
 const DELEGABLE_WRITE_ROUTES: Record<string, string> = {
+  "app/api/sleep/rating/route.ts":
+    "Rating a night of the record, or rating it again. One row per wake day under the resolved record; a delegate who may enter its readings may say how a night went, as they may enter the night's other readings by hand.",
   "app/api/measurements/route.ts":
     "Entering a reading. Both POST arms — single and batch — land rows under the resolved record; the safety-floor check, the reminder satisfaction and the rollup recompute all address the same record and are correct under substitution. The narrow ingest scope this route also names never reaches the substitution: it is refused a selector outright, so every row it writes is its own holder's.",
   "app/api/labs/route.ts":
@@ -2340,6 +2358,11 @@ const DELEGABLE_MANAGE_ROUTES: Record<string, ManageEntry> = {
     conditions: [],
     why: "Dismissing one pattern. The dismissal stores its own evidence hash and effect size, so it reverses and reads back.",
   },
+  "app/api/insights/intraday/route.ts": {
+    domain: "record",
+    conditions: [],
+    why: "The intraday SpO2 and HRV series.",
+  },
   "app/api/insights/pulse/intraday/route.ts": {
     domain: "record",
     conditions: [],
@@ -2701,12 +2724,25 @@ const ACTOR_ROUTES: Record<string, string> = {
  * Imaging exams (#1672) join the record, write and manage lists: the list and
  * detail routes, the create arm, and the edit and delete. 360 -> 364.
  *
+ * The SpO2 and HRV day read (`insights/intraday`) joins the record list and
+ * the manage literal, beside the pulse day read. 369 -> 371.
+ *
+ * "Delete all matching" (`measurements/delete-matching`) leaves the record
+ * list and the manage literal: the owner rule (`requireAuth`), because every
+ * reading it matches is stamped as the person's own deletion. 371 -> 369.
+ *
+ * The address book's suggestions (`practitioners/suggestions`) join the record
+ * list beside the address book itself. 369 -> 370.
+ *
+ * The night rating (`sleep/rating`, v1.51) joins the record and write lists.
+ * 370 -> 372.
+ *
  * The presence answer (`insights/presence`) and the GLP-1 plateau note
  * (`insights/glp1-plateau`) leave the manage literal: both are reads that a
  * page a read grant opens depends on, so they declare read level (leg (k)).
- * 366 -> 364.
+ * 372 -> 370.
  */
-const FROZEN_ENTRY_COUNT = 364;
+const FROZEN_ENTRY_COUNT = 370;
 
 /**
  * The two surfaces that authenticate a Bearer token outside `requireAuth` —
@@ -3485,7 +3521,7 @@ describe("(g) the MANAGE route set is frozen", () => {
 
   it("keeps the admitted mutation inventory complete and discoverable", () => {
     expect(ADMITTED_MUTATING_HANDLERS.length).toBeGreaterThan(0);
-    expect(ADMITTED_MUTATING_HANDLERS.length).toBe(113);
+    expect(ADMITTED_MUTATING_HANDLERS.length).toBe(114);
 
     const expected = ADMITTED_MUTATING_HANDLERS.map(
       ({ handlerModule, action, level }) =>
@@ -4294,11 +4330,10 @@ describe(
   () => {
     it("the walk reaches the pages it should", () => {
       // Non-zero evidence for every step. The presence route is read by the
-      // Insights layout, so its walk must arrive at `/insights`; the MANAGE
-      // reads as a set must arrive at Insights pages; and the population must
-      // not be empty.
+      // dashboard, so its walk must arrive at `/`; the MANAGE reads as a set
+      // must arrive at Insights pages; and the population must not be empty.
       expect(pagesReaching("app/api/insights/presence/route.ts")).toContain(
-        "/insights",
+        "/",
       );
       expect(pagesReaching("app/api/insights/glp1-plateau/route.ts")).toContain(
         "/medications/x",

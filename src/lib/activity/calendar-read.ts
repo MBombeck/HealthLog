@@ -3,6 +3,11 @@
  * total, the exercise minutes, the training load and the workouts, over the
  * window `periodBounds` asks for. The arithmetic lives in `calendar-math.ts`.
  *
+ * Exercise minutes are the activity score's (`device-exercise-minutes.ts`):
+ * Apple's exercise minutes or a Garmin's or Withings' moderate plus vigorous
+ * minutes, one source a day, so a day that earns exercise points shows its
+ * minutes here.
+ *
  * Steps follow the same rule as the steps chart: each UTC day resolves to the
  * source the person's priority ladder picks (`seriesRowsFrom`, the helper the
  * series route reads through), and the picked rows are then cut at the
@@ -10,8 +15,9 @@
  * the same number. Workouts go through the cross-source collapse the workout
  * list applies, so a session recorded by two devices counts once.
  *
- * Bounded: four aggregate queries returning at most one row per day of the
- * window (about 220 days for a month), plus the workouts of that window.
+ * Bounded: aggregate queries returning at most one row per day of the
+ * window (about 220 days for a month), the device minute rows (about one a
+ * day per source), plus the workouts of that window.
  */
 import type { MeasurementType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
@@ -23,6 +29,12 @@ import { seriesRowsFrom } from "@/lib/measurements/series-canonical";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
+import {
+  canonicalDeviceMinuteRows,
+  DEVICE_EXERCISE_MINUTE_TYPES,
+  deviceExerciseDays,
+  exerciseMinutesOfDay,
+} from "@/lib/analytics/score/device-exercise-minutes";
 
 import type { ActivityDayInput } from "./calendar-math";
 
@@ -78,6 +90,39 @@ async function dailyAggregate(
   return new Map(rows.map((r) => [r.day, r]));
 }
 
+/** Each local day's exercise minutes, by the activity score's definition. */
+async function exerciseMinutesByDay(
+  userId: string,
+  tz: string,
+  priorityJson: unknown,
+  from: Date,
+  to: Date,
+): Promise<Map<string, number>> {
+  const rows = await prisma.measurement.findMany({
+    where: {
+      userId,
+      type: { in: [...DEVICE_EXERCISE_MINUTE_TYPES] },
+      deletedAt: null,
+      measuredAt: { gte: from, lt: to },
+    },
+    select: {
+      type: true,
+      value: true,
+      source: true,
+      measuredAt: true,
+      deviceType: true,
+      ingestTokenId: true,
+      externalId: true,
+    },
+  });
+  const dayOf = (date: Date) => userDayKey(date, tz);
+  const days = deviceExerciseDays(
+    canonicalDeviceMinuteRows(rows, priorityJson, dayOf),
+    dayOf,
+  );
+  return new Map(days.map((d) => [d.day, exerciseMinutesOfDay(d)]));
+}
+
 function meanOf(row: DayAggregateRow | undefined): number | null {
   return row && row.n > 0 ? row.total / row.n : null;
 }
@@ -105,7 +150,7 @@ export async function readActivityDays(args: {
 
   const [steps, exercise, loads, workoutRows] = await Promise.all([
     dailyAggregate(userId, tz, priorityJson, "ACTIVITY_STEPS", from, to),
-    dailyAggregate(userId, tz, priorityJson, "EXERCISE_MINUTES", from, to),
+    exerciseMinutesByDay(userId, tz, priorityJson, from, to),
     Promise.all(
       LOAD_TYPES.map((type) =>
         dailyAggregate(userId, tz, priorityJson, type, from, to),
@@ -168,7 +213,7 @@ export async function readActivityDays(args: {
       return {
         date,
         steps: steps.get(date)?.total ?? null,
-        exerciseMinutes: exercise.get(date)?.total ?? null,
+        exerciseMinutes: exercise.get(date) ?? null,
         workoutMinutes: w ? Math.round(w.minutes) : 0,
         workoutCount: w?.count ?? 0,
         workoutsBySport: w?.bySport ?? {},

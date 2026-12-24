@@ -33,6 +33,7 @@ import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { apiSuccess } from "@/lib/api-response";
 import { readDashboardSnapshotCached } from "@/lib/dashboard/snapshot-read";
+import { withReadingsOnly } from "@/lib/analytics/served-summaries";
 import { nativeRequestLocale } from "@/lib/i18n/server-locale";
 import { ownRecord } from "@/lib/own-key";
 
@@ -75,11 +76,12 @@ export const GET = apiHandler(async (request: Request) => {
   // The cached read (user-row mapping, locale resolution, SWR cell) is
   // shared with the dashboard RSC prefetch — see
   // `src/lib/dashboard/snapshot-read.ts` for the cache-key/TTL contract.
-  const { body } = await readDashboardSnapshotCached(
-    user,
-    time,
-    locale ? { locale } : {},
-  );
+  // The app draws the hero rings it resolves (`scoreRings`); the web reads
+  // the morning's resolved row instead.
+  const { body } = await readDashboardSnapshotCached(user, time, {
+    ...(locale ? { locale } : {}),
+    scoreRings: authMethod === "bearer",
+  });
 
   // Only surface timings on the cache-miss path (the hit path skips the
   // whole builder and leaves `timings` empty).
@@ -89,5 +91,9 @@ export const GET = apiHandler(async (request: Request) => {
     });
   }
 
-  return apiSuccess(body);
+  // Only the types with a reading go on the wire; a missing type is count 0.
+  return apiSuccess({
+    ...body,
+    tiles: { ...body.tiles, summaries: withReadingsOnly(body.tiles.summaries) },
+  });
 });

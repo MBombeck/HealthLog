@@ -20,7 +20,7 @@ describe("seriesDraftToBody", () => {
       validUntil: null,
       prescriberId: null,
       performerId: null,
-      episodeId: null,
+      episodeIds: [],
       note: null,
     });
   });
@@ -36,7 +36,7 @@ describe("seriesDraftToBody", () => {
     });
   });
 
-  it("round-trips a series read into the same body", () => {
+  it("round-trips a series read into the same body, every condition kept", () => {
     const draft = draftFromSeries({
       id: "s1",
       title: "Radiation",
@@ -52,7 +52,11 @@ describe("seriesDraftToBody", () => {
       nextSessionAt: null,
       prescriber: null,
       performer: null,
-      condition: { id: "e1", label: "Condition", date: null, redacted: false },
+      conditions: [
+        { id: "e1", label: "Knee", date: null, redacted: false },
+        { id: "e2", label: null, date: null, redacted: true },
+      ],
+      condition: { id: "e1", label: "Knee", date: null, redacted: false },
       note: "morning slots",
       createdAt: "2026-11-01T00:00:00.000Z",
       updatedAt: "2026-11-01T00:00:00.000Z",
@@ -65,7 +69,8 @@ describe("seriesDraftToBody", () => {
       validUntil: "2026-12-31",
       prescriberId: null,
       performerId: null,
-      episodeId: "e1",
+      // A condition the viewer may not read keeps its link: the id goes back.
+      episodeIds: ["e1", "e2"],
       note: "morning slots",
     });
   });

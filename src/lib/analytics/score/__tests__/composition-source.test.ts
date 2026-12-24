@@ -53,6 +53,7 @@ import {
 } from "../modules";
 import { computeUserHealthScore } from "../reader";
 import { SCORE_PILLAR_IDS, type ScorePillarId } from "../types";
+import { activityUnionRows } from "./fixtures/activity-union";
 
 const NOW = new Date("2026-08-20T12:00:00.000Z");
 const DAY_MS = 86_400_000;
@@ -218,6 +219,8 @@ function fakePrisma(): PrismaClient {
     },
     mentalHealthAssessment: { findMany: async () => ASSESSMENTS },
     labResult: { findMany: async () => [] },
+    workout: { findMany: async () => [] },
+    $queryRaw: async () => activityUnionRows(MEASUREMENTS),
     dismissedPriorityItem: { findUnique: async () => null },
     // v1.38 — no stored day behind this account, so the composition note
     // has nothing to compare against. These cases are about what the

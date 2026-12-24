@@ -537,3 +537,88 @@ describe("POST /api/insights/chat — integration", () => {
     expect(messages.length).toBe(0);
   });
 });
+
+describe("POST /api/insights/chat — a conversation opened from a workout", () => {
+  it("carries the workout's pace and elevation gain on the second turn", async () => {
+    const { userId } = await seedUserWithSession();
+    const prisma = getPrismaClient();
+    const startedAt = new Date(Date.now() - 2 * 3_600_000);
+    const workout = await prisma.workout.create({
+      data: {
+        userId,
+        sportType: "running",
+        startedAt,
+        endedAt: new Date(startedAt.getTime() + 1_800_000),
+        durationSec: 1800,
+        totalDistanceM: 5000,
+        elevationM: 62,
+        source: "APPLE_HEALTH",
+        externalId: "coach-pace-run",
+      },
+    });
+    runProviderMock.mockResolvedValue({
+      result: {
+        content: "That run looked steady.",
+        tokensUsed: 10,
+        model: "mock",
+        providerType: "openai",
+      },
+      workingProvider: { providerType: "openai", instance: {} },
+      fallbackHops: [],
+      tokensSpent: 0,
+    });
+    const { POST } = await import("@/app/api/insights/chat/route");
+    const send = async (body: Record<string, unknown>) => {
+      const res = await (POST as (req: Request) => Promise<Response>)(
+        new Request("http://localhost/api/insights/chat", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        }),
+      );
+      expect(res.status).toBe(200);
+      await readStream(res);
+    };
+
+    await send({ message: "How did my run go?", workoutId: workout.id });
+    const conversation = await prisma.coachConversation.findFirstOrThrow({
+      where: { userId },
+    });
+    expect(conversation.workoutId).toBe(workout.id);
+
+    // The web client sends the launch id on the first turn only.
+    await send({ conversationId: conversation.id, message: "And my pace?" });
+
+    expect(runProviderMock).toHaveBeenCalledTimes(2);
+    const firstTurn = thisWorkoutOf(runProviderMock.mock.calls[0]);
+    const secondTurn = thisWorkoutOf(runProviderMock.mock.calls[1]);
+    // Everything the first turn had, the pace and the climb included.
+    expect(secondTurn).toEqual(firstTurn);
+    // The 62 m climb, whatever key the evidence states it under.
+    expect(JSON.stringify(secondTurn)).toMatch(/:62[,}]/);
+  });
+});
+
+/** The `thisWorkout` block of the prompt a provider call carried, parsed. */
+function thisWorkoutOf(call: unknown): unknown {
+  const prompts: string[] = [];
+  const walk = (value: unknown): void => {
+    if (typeof value === "string") {
+      if (value.includes('"thisWorkout":')) prompts.push(value);
+    } else if (value && typeof value === "object") {
+      Object.values(value).forEach(walk);
+    }
+  };
+  walk(call);
+  expect(prompts.length).toBeGreaterThan(0);
+  const prompt = prompts[0];
+  const from = prompt.indexOf('"thisWorkout":') + '"thisWorkout":'.length;
+  let depth = 0;
+  for (let i = from; i < prompt.length; i++) {
+    if (prompt[i] === "{") depth++;
+    if (prompt[i] === "}" && --depth === 0) {
+      return JSON.parse(prompt.slice(from, i + 1));
+    }
+  }
+  throw new Error("unbalanced thisWorkout block");
+}

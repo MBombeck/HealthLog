@@ -24,6 +24,11 @@ export const ASK_INTENT = {
    * `href` is the web's page, the app opens its own add flow.
    */
   walletAdd: "emergency_wallet.add",
+  /**
+   * Rates last night (`sleep_rating`): the web opens the five levels in a
+   * sheet, the app its own; either writes `PUT /api/sleep/rating`.
+   */
+  sleepRate: "sleep.rate",
 } as const;
 
 /**
@@ -70,6 +75,7 @@ export const ASK_SET_ASIDE_KEYS: readonly string[] = [EMERGENCY_WALLET_ASK_KEY];
  * (the safety tier) and the admin's setup and consent questions.
  * `feature_offer` is no rail kind: it is the switch of the asks that offer
  * a feature the person has not used yet (`FEATURE_ASK_KINDS` in `asks.ts`).
+ * `sleep_rating` asks for a rating of last night once it is in.
  */
 export const OPTIONAL_ASK_KINDS = [
   "dose_window",
@@ -78,4 +84,5 @@ export const OPTIONAL_ASK_KINDS = [
   "coach_checkin",
   "sync_issue",
   "feature_offer",
+  "sleep_rating",
 ] as const;

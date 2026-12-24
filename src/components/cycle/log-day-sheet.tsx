@@ -986,10 +986,6 @@ export function LogDaySheet({
             >
               {t("cycle.sheet.intermenstrualBleeding")}
             </Label>
-            <FieldInfo
-              label={t("cycle.fieldInfo.spottingLabel")}
-              detail={t("cycle.fieldInfo.spotting")}
-            />
           </div>
           <Switch
             id="cycle-intermenstrual"
@@ -1075,15 +1071,7 @@ export function LogDaySheet({
         }
       >
         {/* BBT */}
-        <Field
-          label={t("cycle.sheet.temperature")}
-          info={
-            <FieldInfo
-              label={t("cycle.fieldInfo.bbtLabel")}
-              detail={t("cycle.fieldInfo.bbt")}
-            />
-          }
-        >
+        <Field label={t("cycle.sheet.temperature")}>
           <Input
             type="number"
             inputMode="decimal"
@@ -1096,9 +1084,6 @@ export function LogDaySheet({
             className="w-32"
             aria-label={t("cycle.sheet.temperature")}
           />
-          <p className="text-muted-foreground text-xs">
-            {t("cycle.sheet.bbtHint")}
-          </p>
           {resolveBbt(bbt) != null && (
             <SwitchRow
               className="mt-3"
@@ -1112,15 +1097,7 @@ export function LogDaySheet({
         </Field>
 
         {/* Ovulation test */}
-        <Field
-          label={t("cycle.sheet.ovulationTest")}
-          info={
-            <FieldInfo
-              label={t("cycle.fieldInfo.ovulationTestLabel")}
-              detail={t("cycle.fieldInfo.ovulationTest")}
-            />
-          }
-        >
+        <Field label={t("cycle.sheet.ovulationTest")}>
           <div className="flex flex-wrap gap-2">
             {OPK_VALUES.map((v) => (
               <Chip
@@ -1170,15 +1147,7 @@ export function LogDaySheet({
             </div>
           </Field>
         ) : (
-          <Field
-            label={t("cycle.sheet.mucus")}
-            info={
-              <FieldInfo
-                label={t("cycle.fieldInfo.mucusLabel")}
-                detail={t("cycle.fieldInfo.mucus")}
-              />
-            }
-          >
+          <Field label={t("cycle.sheet.mucus")}>
             <div className="flex flex-wrap gap-2">
               {MUCUS_VALUES.map((v) => (
                 <Chip

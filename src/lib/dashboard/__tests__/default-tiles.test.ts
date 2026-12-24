@@ -144,7 +144,7 @@ describe("isTileChoiceDeliberate", () => {
     ).toBe(true);
   });
 
-  it("reads the marker, a pin, or a tile the default leaves off as a choice", () => {
+  it("reads the marker, or a tile switched against the default, as a choice", () => {
     expect(
       isTileChoiceDeliberate({
         ...DEFAULT_DASHBOARD_LAYOUT,
@@ -158,8 +158,25 @@ describe("isTileChoiceDeliberate", () => {
           w.id === id ? { ...w, ...patch } : w,
         ),
       });
-    expect(edit({ pinned: true }, "weight")).toBe(true);
     expect(edit({ tileVisible: true }, "energyIntake")).toBe(true);
+    // A deprecated pin is no choice and switches nothing on.
+    expect(edit({ pinned: true }, "weight")).toBe(false);
+    expect(edit({ pinned: true }, "energyIntake")).toBe(false);
+  });
+
+  it("reads a stored pin from before 1.51 as the choice 0693 made of it", () => {
+    // A layout that reaches storage past the migration (a settings backup
+    // from before 1.51, restored) still holds its pins.
+    const pinned = {
+      ...DEFAULT_DASHBOARD_LAYOUT,
+      widgets: DEFAULT_DASHBOARD_LAYOUT.widgets.map((w) =>
+        w.id === "weight" ? { ...w, pinned: true } : w,
+      ),
+    };
+    const read = resolveDashboardLayout(pinned);
+    expect(read.tilesCustomized).toBe(true);
+    expect(isTileChoiceDeliberate(read)).toBe(true);
+    expect(read.widgets.some((w) => "pinned" in w)).toBe(false);
   });
 
   it("keeps the marker through storage and drops it on a reset", () => {
@@ -320,6 +337,7 @@ describe("settleTileChoice", () => {
       delivered(null),
     );
     expect(tileOnIds(marked)).toEqual(["bp", "pulse", "weight"]);
+    // A deprecated pin on a served tile changes nothing: no choice.
     const pinned = await settleTileChoice(
       stored,
       {
@@ -330,7 +348,7 @@ describe("settleTileChoice", () => {
       },
       delivered(["bp", "pulse", "weight"]),
     );
-    expect(pinned.tilesCustomized).toBe(true);
+    expect(pinned.tilesCustomized).toBeUndefined();
   });
 
   it("stores what an account that already chose sends", async () => {

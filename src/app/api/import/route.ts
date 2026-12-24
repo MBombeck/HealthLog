@@ -23,10 +23,12 @@ import { NextRequest } from "next/server";
 import { droppedLinkKeysForWire } from "@/lib/mood/tag-links";
 import { normalizeJsonImportFile } from "@/lib/import/json/normalize";
 import { runJsonImport } from "@/lib/import/json/run";
+import { RecordImportRefusal } from "@/lib/import/record-import-report";
 import {
   JSON_IMPORT_MAX_BYTES,
   jsonImportSchema,
 } from "@/lib/import/json/schema";
+import { JSON_IMPORT_MAX_ROWS } from "@/lib/import/json/limits";
 
 export const POST = apiHandler(async (request: NextRequest) => {
   const { user } = await requireAuth();
@@ -53,21 +55,43 @@ export const POST = apiHandler(async (request: NextRequest) => {
       422,
     );
   }
+  // The night ratings arrive as measurements and count against their limit.
+  const measurementRows =
+    (parsed.data.measurements?.length ?? 0) + normalized.sleepRatings.length;
+  if (measurementRows > JSON_IMPORT_MAX_ROWS) {
+    return apiError("Too many measurements in one file", 422, {
+      errorCode: "import.rows.too_many",
+    });
+  }
 
+  let outcome: Awaited<ReturnType<typeof runJsonImport>>;
+  try {
+    outcome = await runJsonImport({
+      userId: user.id,
+      measurements: parsed.data.measurements,
+      sleepRatings: normalized.sleepRatings,
+      moodEntries: parsed.data.moodEntries,
+      customMoodTagCategories: parsed.data.customMoodTagCategories,
+      customMoodTags: parsed.data.customMoodTags,
+      ipAddress: getClientIp(request),
+    });
+  } catch (err) {
+    // The file's own mood tags would take the account past the import
+    // ceiling; nothing was written.
+    if (err instanceof RecordImportRefusal) {
+      return apiError("Too many custom mood tags for this account", 422, {
+        errorCode: err.errorCode,
+      });
+    }
+    throw err;
+  }
   const {
     stats: written,
     writeFailed,
     droppedLinkKeys,
     keptMoodTagKeys,
     keptMoodCategoryKeys,
-  } = await runJsonImport({
-    userId: user.id,
-    measurements: parsed.data.measurements,
-    moodEntries: parsed.data.moodEntries,
-    customMoodTagCategories: parsed.data.customMoodTagCategories,
-    customMoodTags: parsed.data.customMoodTags,
-    ipAddress: getClientIp(request),
-  });
+  } = outcome;
   const stats = {
     ...written,
     skipped: written.skipped + normalized.skipped,

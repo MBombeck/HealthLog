@@ -13,7 +13,9 @@
  *
  * Bearer-auth + cookie-auth both work via the shared `requireAuth()`
  * helper. The Coach prompt builder + snapshot builder both read this
- * row on every turn — there's no caching layer to invalidate.
+ * row; the snapshot is cached per process for a minute, so a write clears
+ * the record's cached snapshots and a changed selection reaches the next
+ * turn.
  */
 import { apiHandler, requireAuth } from "@/lib/api-handler";
 import {
@@ -24,6 +26,7 @@ import {
 } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
 import { prisma } from "@/lib/db";
+import { invalidateUserProfile } from "@/lib/cache/invalidate";
 import {
   takeBaseToken,
   guardedUserDocumentUpdate,
@@ -126,6 +129,7 @@ export const PUT = apiHandler(async (req: Request) => {
     },
   });
   if ("conflict" in guarded) return guarded.conflict;
+  invalidateUserProfile(user.id);
 
   annotate({
     action: { name: "auth.me.coach-prefs.put" },

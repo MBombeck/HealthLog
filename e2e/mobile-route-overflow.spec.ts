@@ -101,6 +101,11 @@ const DYNAMIC_ROUTES: Record<string, Resolver> = {
     ].map((group) => `/settings/layout/${group}`),
   "/settings/modules/[module]": async () =>
     MODULE_SETTINGS_PAGE_IDS.map((module) => `/settings/modules/${module}`),
+  // A code the record need not hold: the page still draws its frame.
+  "/insights/nutrients/[code]": async () => [
+    "/insights/nutrients/vitamin_d",
+    "/insights/nutrients/sodium",
+  ],
   "/insights/scores/[metric]": async () =>
     ["sleep", "readiness", "recovery", "stress", "strain"].map(
       (metric) => `/insights/scores/${metric}`,

@@ -46,7 +46,6 @@ import { ConfirmButton } from "@/components/ui/confirm-button";
 import { SettingLinkRow } from "@/components/ui/setting-link-row";
 import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/ui/empty-state";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { useTranslations } from "@/lib/i18n/context";
@@ -61,7 +60,10 @@ import {
   SOURCE_PRIORITY_METRIC_KEYS,
   type SourcePriorityMetricKey,
 } from "@/lib/validations/source-priority";
+import type { MeasurementType } from "@/generated/prisma/client";
 import { apiGet, apiPut } from "@/lib/api/api-fetch";
+import { hasCount } from "@/lib/data/shown";
+import { useInsightsPresence } from "@/lib/queries/use-insights-presence";
 import { HRV_MEASURE_LABEL_KEY } from "@/lib/measurements/hrv-measure";
 
 /**
@@ -137,6 +139,41 @@ const METRIC_LABEL_KEYS: Record<SourcePriorityMetricKey, string> = {
   stressLevel: "settings.sections.sources.metrics.stressLevel",
   trainingReadiness: "settings.sections.sources.metrics.trainingReadiness",
   acuteTrainingLoad: "settings.sections.sources.metrics.acuteTrainingLoad",
+};
+
+/**
+ * The measurement types each ladder ranks, so a ladder shows only once one of
+ * them has a value (`src/lib/data/shown.ts`). Typed exhaustively: a new
+ * ladder key does not compile without its types.
+ */
+const METRIC_TYPES: Record<
+  SourcePriorityMetricKey,
+  readonly MeasurementType[]
+> = {
+  steps: ["ACTIVITY_STEPS"],
+  activeEnergy: ["ACTIVE_ENERGY_BURNED"],
+  walkingRunningDistance: ["WALKING_RUNNING_DISTANCE"],
+  flightsClimbed: ["FLIGHTS_CLIMBED"],
+  sleep: ["SLEEP_DURATION"],
+  weight: ["WEIGHT"],
+  bloodPressure: ["BLOOD_PRESSURE_SYS", "BLOOD_PRESSURE_DIA"],
+  pulse: ["PULSE"],
+  bodyFat: ["BODY_FAT"],
+  bodyTemperature: ["BODY_TEMPERATURE"],
+  spo2: ["OXYGEN_SATURATION"],
+  hrv: ["HEART_RATE_VARIABILITY"],
+  hrvRmssd: ["HRV_RMSSD"],
+  restingHeartRate: ["RESTING_HEART_RATE"],
+  vo2Max: ["VO2_MAX"],
+  skinTemperature: ["SKIN_TEMPERATURE"],
+  respiratoryRate: ["RESPIRATORY_RATE"],
+  recovery: ["RECOVERY_SCORE"],
+  stress: ["STRESS_SCORE"],
+  sleepDebt: ["SLEEP_DEBT"],
+  bodyBattery: ["BODY_BATTERY"],
+  stressLevel: ["STRESS_LEVEL"],
+  trainingReadiness: ["TRAINING_READINESS"],
+  acuteTrainingLoad: ["ACUTE_TRAINING_LOAD"],
 };
 
 const DEVICE_TYPE_LABEL_KEYS: Record<DeviceType, string> = {
@@ -316,16 +353,21 @@ export function SourcesSection() {
     return inUse === null || inUse.has(source);
   }
 
-  // The metrics worth showing: those with at least one source in use. A
-  // metric nobody delivers has nothing to rank.
+  // The metrics worth showing: a value and a source in use (a failed presence
+  // answer hides nothing).
+  const presenceQuery = useInsightsPresence(true);
+  const metrics = presenceQuery.isError ? null : presenceQuery.data?.metrics;
   const visibleMetrics = useMemo(() => {
     if (!priority) return [] as SourcePriorityMetricKey[];
-    return SOURCE_PRIORITY_METRIC_KEYS.filter((metric) =>
-      (priority.metricPriority[metric] ?? DEFAULT_SOURCE_PRIORITY[metric]).some(
-        (source) => inUse === null || inUse.has(source),
-      ),
+    return SOURCE_PRIORITY_METRIC_KEYS.filter(
+      (metric) =>
+        (metrics === null ||
+          METRIC_TYPES[metric].some((type) => hasCount(metrics?.[type]))) &&
+        (
+          priority.metricPriority[metric] ?? DEFAULT_SOURCE_PRIORITY[metric]
+        ).some((source) => inUse === null || inUse.has(source)),
     );
-  }, [priority, inUse]);
+  }, [priority, inUse, metrics]);
 
   // Every group starts collapsed except the first, so the page opens on one
   // worked example instead of twenty open ladders. Toggled groups are
@@ -347,9 +389,7 @@ export function SourcesSection() {
   }
 
   // The per-metric expander shows every metric whose ladder has been
-  // overridden, plus a hint when none has. Counter lives next to the
-  // expander label so the section "asks" for attention proportional
-  // to its setting.
+  // overridden, plus a hint when none has.
   const overriddenMetrics = useMemo(() => {
     if (!priority) return [] as SourcePriorityMetricKey[];
     return SOURCE_PRIORITY_METRIC_KEYS.filter((metric) => {
@@ -382,15 +422,9 @@ export function SourcesSection() {
           title={t("settings.sections.sources.cardTitle")}
         />
 
-        {isLoading || !priority ? (
+        {isLoading || !priority || presenceQuery.isPending ? (
           <SourcesSkeletonList />
-        ) : visibleMetrics.length === 0 ? (
-          <EmptyState
-            variant="plain"
-            data-testid="sources-none-in-use"
-            title={t("settings.sections.sources.noneInUse")}
-          />
-        ) : (
+        ) : visibleMetrics.length === 0 ? null : (
           <div className="divide-border/70 divide-y">
             {visibleMetrics.map((metric) => {
               const list = (
@@ -492,11 +526,9 @@ export function SourcesSection() {
           </div>
         )}
 
-        {/* ── v1.4.25 — per-metric override expander ──
-            Collapsed by default. The global ladder above already
-            covers every metric; this section lets a power user reset
-            a single metric back to the constant default in one click. */}
-        {priority && (
+        {/* The per-metric overrides, collapsed; a reset per metric. Only
+            with an override: nothing to reset is not a section. */}
+        {priority && overriddenMetrics.length > 0 && (
           <div className="border-border space-y-2 border-t pt-4">
             <button
               type="button"
@@ -521,34 +553,25 @@ export function SourcesSection() {
               className="space-y-3"
             >
               {showPerMetric ? (
-                <>
-                  {overriddenMetrics.length === 0 ? (
-                    <EmptyState
-                      variant="plain"
-                      title={t("settings.sections.sources.perMetricEmpty")}
+                <SettingRows>
+                  {overriddenMetrics.map((metric) => (
+                    <SettingRow
+                      key={metric}
+                      label={t(METRIC_LABEL_KEYS[metric])}
+                      trailing={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => resetMetricToDefault(metric)}
+                          disabled={saveMutation.isPending}
+                        >
+                          {t("settings.sections.sources.resetMetric")}
+                        </Button>
+                      }
                     />
-                  ) : (
-                    <SettingRows>
-                      {overriddenMetrics.map((metric) => (
-                        <SettingRow
-                          key={metric}
-                          label={t(METRIC_LABEL_KEYS[metric])}
-                          trailing={
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => resetMetricToDefault(metric)}
-                              disabled={saveMutation.isPending}
-                            >
-                              {t("settings.sections.sources.resetMetric")}
-                            </Button>
-                          }
-                        />
-                      ))}
-                    </SettingRows>
-                  )}
-                </>
+                  ))}
+                </SettingRows>
               ) : null}
             </div>
           </div>
@@ -573,9 +596,11 @@ export function SourcesSection() {
                   showDeviceType ? "rotate-180" : ""
                 }`}
               />
-              {t("settings.sections.sources.deviceTypeToggle", {
-                count: deviceTypeOverrideCount,
-              })}
+              {deviceTypeOverrideCount > 0
+                ? t("settings.sections.sources.deviceTypeToggle", {
+                    count: deviceTypeOverrideCount,
+                  })
+                : t("settings.sections.sources.deviceTypeDefault")}
             </button>
             <div
               id="sources-device-type-panel"
@@ -589,16 +614,18 @@ export function SourcesSection() {
                     <span className="text-sm font-medium">
                       {t("settings.sections.sources.deviceTypeDefault")}
                     </span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={resetDeviceTypeAxis}
-                      disabled={saveMutation.isPending}
-                    >
-                      <RotateCcw className="h-3 w-3" />
-                      {t("settings.sections.sources.resetDeviceTypes")}
-                    </Button>
+                    {deviceTypeOverrideCount > 0 ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={resetDeviceTypeAxis}
+                        disabled={saveMutation.isPending}
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                        {t("settings.sections.sources.resetDeviceTypes")}
+                      </Button>
+                    ) : null}
                   </div>
                   <ul className="space-y-1">
                     {(
@@ -673,20 +700,22 @@ export function SourcesSection() {
             reset used to ride the header's status slot, which carries
             status, not actions; Cancel + Save join it while a draft is open. */}
         <SettingsCardActions>
-          <ConfirmButton
-            slot="settings-sources-reset"
-            variant="outline"
-            size="sm"
-            icon={<RotateCcw className="h-3.5 w-3.5" />}
-            label={t("settings.sections.sources.resetDefaults")}
-            title={t("settings.sections.sources.resetDefaultsTitle")}
-            body={t("settings.sections.sources.resetDefaultsBody")}
-            confirmLabel={t("settings.sections.sources.resetDefaultsConfirm")}
-            disabled={saveMutation.isPending}
-            pending={resetMutation.isPending}
-            onConfirm={() => resetMutation.mutate()}
-            destructive
-          />
+          {overriddenMetrics.length > 0 || deviceTypeOverrideCount > 0 ? (
+            <ConfirmButton
+              slot="settings-sources-reset"
+              variant="outline"
+              size="sm"
+              icon={<RotateCcw className="h-3.5 w-3.5" />}
+              label={t("settings.sections.sources.resetDefaults")}
+              title={t("settings.sections.sources.resetDefaultsTitle")}
+              body={t("settings.sections.sources.resetDefaultsBody")}
+              confirmLabel={t("settings.sections.sources.resetDefaultsConfirm")}
+              disabled={saveMutation.isPending}
+              pending={resetMutation.isPending}
+              onConfirm={() => resetMutation.mutate()}
+              destructive
+            />
+          ) : null}
           {dirty && priority ? (
             <>
               <Button

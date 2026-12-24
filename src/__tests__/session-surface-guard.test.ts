@@ -35,7 +35,11 @@
 import { describe, it, expect } from "vitest";
 import { join } from "node:path";
 
-import { readSourceText, walkSourceFiles } from "./helpers/source-files";
+import {
+  readSource,
+  readSourceText,
+  walkSourceFiles,
+} from "./helpers/source-files";
 import { NATIVE_OIDC_RETURN_PATH } from "@/lib/auth/native-return";
 
 const SRC = join(process.cwd(), "src");
@@ -589,5 +593,57 @@ describe("S6 — the Android pairing code rides the body, never the URL", () => 
   it("never touches the URL", () => {
     const src = read(PAIR);
     expect(src).not.toMatch(/searchParams|nextUrl|request\.url|params\s*:/);
+  });
+});
+
+describe("S7 — reads of another record without switching into it are frozen", () => {
+  /**
+   * Every other cross-record read resolves one record per
+   * request through `requireRecordAuth`, which switches into it. The add-doctor
+   * suggestions read the address books of every record shared with the
+   * caller, on the caller's own record, without a switch. They ask
+   * `readableGrants` which records those are, and that helper decides by
+   * the resolver's own predicates. What this freezes is who may ask it, and
+   * that it keeps asking the same three questions.
+   */
+  const CROSS_RECORD_ALLOWLIST: Record<string, string> = {
+    "app/api/practitioners/suggestions/route.ts":
+      "offers the practices of address books shared for reading; only on the caller's own record, nothing copied until picked",
+  };
+
+  it("no file under src/app reads shared records unlisted", () => {
+    const readers = appFilesMatching(/\breadableGrants\s*\(/);
+    expect(readers.length).toBeGreaterThan(0);
+    expect(readers).toEqual(Object.keys(CROSS_RECORD_ALLOWLIST).sort());
+  });
+
+  it("the helper decides by the record resolver's predicates", () => {
+    const src = readSource("src/lib/sharing/grant-access.ts", [
+      "export async function readableGrants(",
+    ]);
+    const start = src.indexOf("export async function readableGrants(");
+    expect(start).toBeGreaterThan(-1);
+    const body = src.slice(start, src.indexOf("\n}\n", start));
+    expect(body).toContain("revokedAt: null");
+    expect(body).toContain("acceptedAt: { not: null }");
+    expect(body).toContain('grantAllows(grant, "read", now)');
+    expect(body).toContain("grantCoversDomain(grant, domain)");
+    expect(body).toContain("deletionRequestedAt === null");
+    expect(body).toContain("take: READABLE_GRANTOR_LIMIT");
+  });
+
+  it("the route asks only on the caller's own record", () => {
+    const src = readSource("src/app/api/practitioners/suggestions/route.ts", [
+      "readableGrants",
+    ]);
+    expect(src).toMatch(
+      /grantId === null\s*\?\s*await readableGrants\(user\.id, "profile"\)/,
+    );
+  });
+
+  it("every allowlist entry carries a reason", () => {
+    for (const [rel, reason] of Object.entries(CROSS_RECORD_ALLOWLIST)) {
+      expect(reason.trim().length, `${rel} has no reason`).toBeGreaterThan(0);
+    }
   });
 });

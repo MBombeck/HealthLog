@@ -58,7 +58,9 @@ export const encounterKeys = {
    * series' counts are its sessions, so every visit write must evict them,
    * and a series write evicts the visit cards that name it.
    */
-  treatmentSeriesList: () => ["encounters", "series", "list"] as const,
+  /** Every series, or those naming one condition (its page). */
+  treatmentSeriesList: (episodeId?: string) =>
+    ["encounters", "series", "list", episodeId ?? null] as const,
   treatmentSeries: (id: string) =>
     ["encounters", "series", "detail", id] as const,
   /**
@@ -97,6 +99,8 @@ export const encounterKeys = {
   practitionerList: (q?: string) =>
     ["practitioners", "list", q ?? null] as const,
   practitioner: (id: string) => ["practitioners", "detail", id] as const,
+  /** What the add-doctor form offers back; evicted with every address-book write. */
+  practitionerSuggestions: () => ["practitioners", "suggestions"] as const,
 
   /* ── mutation keys ──────────────────────────────────────────────── */
 

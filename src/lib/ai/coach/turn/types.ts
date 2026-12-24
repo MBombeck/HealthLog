@@ -89,6 +89,12 @@ export interface TurnConversation {
    */
   priorSummary: string | null;
   /**
+   * The workout the conversation was opened from, kept on the conversation so
+   * every turn carries its evidence. Null or absent when it was not opened
+   * from a workout.
+   */
+  workoutId?: string | null;
+  /**
    * v1.39.4 — the earlier assistant messages that hold tables, with the
    * names the turn's context gives them. Absent or empty on a new
    * conversation.

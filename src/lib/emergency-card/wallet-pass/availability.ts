@@ -19,6 +19,7 @@
  * with its own certificate never reads `relay_off`.
  */
 import { isApiGloballyEnabled } from "@/lib/app-settings";
+import { hasPublicHttpsAppUrl } from "@/lib/http/origin";
 import {
   relayConfig,
   WALLET_RELAY_CONSENT_TEXT_VERSION,
@@ -58,6 +59,11 @@ export interface EmergencyWalletApple {
   canCreate: boolean;
   createPath: typeof WALLET_CREATE_PATH;
   consentTextVersion: string | null;
+  /**
+   * Whether a new pass starts with the QR code to the full card: on when the
+   * operator configured a public https URL, off otherwise. The owner chooses.
+   */
+  qrCodeDefault: boolean;
   pass: WalletPassSummary | null;
 }
 
@@ -162,6 +168,7 @@ export async function resolveEmergencyWalletApple(input: {
       passTypeIdentifier: null,
       canCreate: false,
       consentTextVersion: null,
+      qrCodeDefault: false,
       pass: null,
     };
   }
@@ -205,6 +212,7 @@ export async function resolveEmergencyWalletApple(input: {
     canCreate: available && input.authMethod === "cookie",
     consentTextVersion:
       readiness.signer === "RELAY" ? WALLET_RELAY_CONSENT_TEXT_VERSION : null,
+    qrCodeDefault: hasPublicHttpsAppUrl(),
     pass: row ? toWalletPassSummary(row, input.now) : null,
   };
 }

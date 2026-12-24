@@ -550,11 +550,11 @@ const accountPayload = z
             }),
           )
           .describe(
-            "The API routes a browser session in state `required` may still reach (from v1.51 a sign-in token too) (account read, sign-out, removing a device's push binding, enrolment, the public probes). `prefix` admits every path under `path`. Read it from here rather than keeping a copy: the list may change between releases. `POST /api/auth/refresh` with `revoke: true` also always works.",
+            "The API routes a browser session in state `required` may still reach (account read, sign-out, removing a device's push binding, enrolment, the public probes). `prefix` admits every path under `path`. Read it from here rather than keeping a copy: the list may change between releases. `POST /api/auth/refresh` with `revoke: true` also always works.",
           ),
       })
       .describe(
-        "Whether a second-factor policy requires this caller to enrol a factor (TOTP, a security key or a passkey), and by when; decided by the same function that enforces it. `none`: no policy covers the account, it has a factor, it is a public demo, or the caller is a narrow-scope token; `grace`: enrol by `dueAt`, everything works until then; `required`: `dueAt` has passed; a new native sign-in is refused with 403 `auth.mfa.enrollment_required` until the account enrols, and for a browser session every route outside `openPaths` answers the same 403. A sign-in token keeps working in v1.50, refresh included; from v1.51 it is held to `openPaths` like a browser session. The account's devices get one SECURITY_ALERT (`securityKind` `mfa_due`) when the grace period starts.",
+        "Whether a second-factor policy requires this caller to enrol a factor (TOTP, a security key or a passkey), and by when; decided by the same function that enforces it. `none`: no policy covers the account, it has a factor, it is a public demo, or the caller is a narrow-scope token; `grace`: enrol by `dueAt`, everything works until then; `required`: `dueAt` has passed; a new native sign-in is refused with 403 `auth.mfa.enrollment_required` until the account enrols, and for a browser session every route outside `openPaths` answers the same 403. A sign-in token keeps working, refresh included. The account's devices get one SECURITY_ALERT (`securityKind` `mfa_due`) when the grace period starts.",
       ),
     glucoseUnit: z
       .enum(["mg/dL", "mmol/L"])
@@ -568,6 +568,20 @@ const accountPayload = z
       .boolean()
       .describe(
         "#1113 — whether the navigation shows its counts (doses due on Medications, check-ups due on Checkups). `true` by default. When `false`, show no count and do not call `GET /api/nav/counts`. Set it with `PATCH /api/auth/me/show-nav-counts`.",
+      ),
+    // #1809 — enumerated because a client decides its week grid on it.
+    weekStart: z
+      .enum(["AUTO", "MONDAY", "SATURDAY", "SUNDAY"])
+      .describe(
+        "#1809 — the account's first day of the week, as stored. `AUTO`: calendars, heatmaps and date pickers follow the device region, and weekly numbers keep ISO weeks (Monday). `MONDAY`, `SATURDAY`, `SUNDAY` pin the first day for every week-based view and aggregation. Set it with `PATCH /api/user/profile` (`weekStart`).",
+      ),
+    weekStartDay: z
+      .number()
+      .int()
+      .min(1)
+      .max(7)
+      .describe(
+        "#1809 — the first day of the weeks the server's weekly numbers use, as an ISO weekday (1 = Monday, 6 = Saturday, 7 = Sunday): the pinned day, or 1 under `AUTO`. Fold week buckets on this day so they match the server's. With a pinned `weekStart` it is also the first column of every calendar; under `AUTO` a calendar may follow the device region instead.",
       ),
     dismissedHints: z
       .array(z.string())

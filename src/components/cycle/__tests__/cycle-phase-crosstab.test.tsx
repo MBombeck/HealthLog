@@ -129,9 +129,8 @@ describe("<CyclePhaseCrosstab>", () => {
       expect(html).toContain("+1.0 mmol/L");
       expect(html).toContain("6.0");
       expect(html).not.toContain("mg/dL");
-      expect(render(<CyclePhaseHeadline headline={glucose} />)).toContain(
-        "mmol/L",
-      );
+      // No generic sentence above the grid: the row carries the difference.
+      expect(render(<CyclePhaseHeadline headline={glucose} />)).toBe("");
     } finally {
       reader.glucoseUnit = "mg/dL";
     }

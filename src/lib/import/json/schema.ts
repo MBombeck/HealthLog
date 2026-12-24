@@ -18,7 +18,10 @@
  */
 import { z } from "zod/v4";
 
-import { RhythmClassification } from "@/generated/prisma/enums";
+import {
+  RecordingMethod,
+  RhythmClassification,
+} from "@/generated/prisma/enums";
 import { decodeKeyList } from "@/lib/mood/context-vocabulary";
 import { isValidTimezone } from "@/lib/tz/format";
 import { isoDateTime } from "@/lib/validations/datetime";
@@ -29,9 +32,19 @@ import {
 import {
   glucoseContextEnum,
   measurementTypeEnum,
+  ROUTE_OWNED_MEASUREMENT_TYPES,
+  outOfRangeMessage,
+  routeOwnedTypeRefusal,
   validateMeasurementRange,
 } from "@/lib/validations/measurement";
 import { moodContextSchema, moodLevelEnum } from "@/lib/validations/mood";
+import {
+  SLEEP_RATING_MAX,
+  SLEEP_RATING_MIN,
+  SLEEP_RATING_TYPE,
+  sleepRatingDay,
+} from "@/lib/sleep/rating-levels";
+import { isCalendarDateKey } from "@/lib/tz/date-only";
 import { SLEEP_STAGE_NAMES } from "@/lib/validations/sleep-stage-entry";
 
 import { fallbackMoodDateStart } from "./mood-instant";
@@ -67,6 +80,9 @@ export const jsonImportMeasurementSchema = z
     // Which device wrote the reading (watch, phone). The per-night sleep
     // collapse picks between writers by it.
     deviceType: z.string().min(1).max(32).optional(),
+    // How the reading came about (typed in by hand, recorded during an
+    // activity, recorded automatically): part of what the reading says.
+    recordingMethod: z.enum(RecordingMethod).nullable().optional(),
     // The IANA zone the reading was taken in, as the batch route stores it.
     // A name the server cannot read is stored as null (the profile zone),
     // never a refusal of the file.
@@ -83,17 +99,54 @@ export const jsonImportMeasurementSchema = z
     // @external-id-checked-per-entry: src/lib/import/json/measurements.ts
     externalId: z.string().min(1).max(120).optional(),
   })
-  .refine(
-    (data) => validateMeasurementRange(data.type, data.value) === null,
-    "Wert ausserhalb des plausiblen Bereichs",
-  )
+  .refine((data) => validateMeasurementRange(data.type, data.value) === null, {
+    error: (issue) => outOfRangeMessage((issue.input as { type: string }).type),
+  })
   .refine(
     (data) =>
       data.valueMin === undefined ||
       data.valueMax === undefined ||
       data.valueMin <= data.valueMax,
     { message: "valueMin must be <= valueMax", path: ["valueMin"] },
+  )
+  .refine(
+    (data) => !ROUTE_OWNED_MEASUREMENT_TYPES.has(data.type),
+    routeOwnedTypeRefusal,
   );
+
+/**
+ * A row of the person's own night rating, as both exporters write it: a
+ * `SLEEP_QUALITY_SELF` reading. The generic measurement schema above refuses
+ * the type, so `normalize.ts` takes these rows out of the file and the import
+ * hands each to the rating's own writer (`sleep-ratings.ts`). Held to the
+ * scale `PUT /api/sleep/rating` holds: a whole level from 1 to 5. A row is a
+ * rating only when it was entered by hand; the night is the key the row
+ * carries (a disaster-recovery file) or the day of its instant. Checked per
+ * row, so one row off the scale is skipped rather than refusing the file.
+ */
+export const jsonImportSleepRatingSchema = z
+  .object({
+    type: z.literal(SLEEP_RATING_TYPE),
+    value: z.number().int().min(SLEEP_RATING_MIN).max(SLEEP_RATING_MAX),
+    measuredAt: validateEntryInstant(
+      isoDateTime().transform((s) => new Date(s)),
+    ),
+    source: z.literal("MANUAL").optional(),
+    // Only the night key the rating's writer mints is read, and only for its
+    // day: the writer mints the stored key again from that day.
+    externalId: z
+      .string()
+      .refine((id) => {
+        const day = sleepRatingDay(id);
+        return day !== null && isCalendarDateKey(day);
+      })
+      .optional(),
+  })
+  .transform(({ value, measuredAt, externalId }) => ({
+    value,
+    measuredAt,
+    night: externalId === undefined ? null : sleepRatingDay(externalId),
+  }));
 
 /**
  * A multi-select of the day context. The backup writes it as the stored JSON

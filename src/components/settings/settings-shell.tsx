@@ -458,12 +458,10 @@ export function SettingsShell({
     (section) => section.slug === activeSlug,
   );
 
-  // v1.18.6.1 — resolve the heading once. Pages pass an explicit `heading`
-  // (the canonical path); the slug fallback keeps the shell renderable on
-  // its own (and in tests that mount it without a heading) by deriving the
-  // title from the active section. The heading lives in the shell so it can
-  // occupy its own grid row spanning only the content column — see the grid
-  // below.
+  // v1.18.6.1 — resolve the heading once, for the page and the document title.
+  // Pages pass an explicit `heading`; without one the active section stands
+  // in. It lives in the shell so it can occupy its own grid row spanning only
+  // the content column, see the grid below.
   const resolvedHeading =
     heading ??
     (activeSection

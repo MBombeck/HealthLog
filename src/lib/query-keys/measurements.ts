@@ -43,6 +43,30 @@ export const measurementKeys = {
     ] as const,
 
   /**
+   * What "Delete all matching" would delete under the list's filters
+   * (`POST /api/measurements/delete-matching` with `preview: true`). Under
+   * the `["measurements"]` prefix, so any measurement write re-reads it.
+   */
+  measurementsDeleteMatchingPreview: (params: {
+    type: string | undefined;
+    sourceEq: string | undefined;
+    from: string | undefined;
+    to: string | undefined;
+    valueMin: number | undefined;
+    valueMax: number | undefined;
+  }) =>
+    [
+      "measurements",
+      "delete-matching-preview",
+      params.type ?? null,
+      params.sourceEq ?? null,
+      params.from ?? null,
+      params.to ?? null,
+      params.valueMin ?? null,
+      params.valueMax ?? null,
+    ] as const,
+
+  /**
    * The person's latest manual readings (`GET /api/measurements?sourceEq=
    * MANUAL`), from which the add form and the capture picker read which
    * types they log by hand. Under the `["measurements"]` prefix, so a save
@@ -165,14 +189,12 @@ export const measurementKeys = {
     ["measurements", "glucose-ketone-index", days] as const,
 
   /**
-   * v1.8.5 — bounded recent-timestamp read powering the
-   * measurement-diversity nudge on an insights category page. Keyed by
-   * the page's `MeasurementType` so each metric caches its own window.
-   * Shares the `measurement-dependent` invalidation prefix below so an
-   * edit/delete in the values subpage re-runs the clustering check.
+   * The screen-time days (`GET /api/screen-time?days=`). Under the
+   * `["measurements"]` prefix, so a sync that writes the day figures
+   * refreshes the breakdown with them.
    */
-  measurementDiversity: (type: string) =>
-    ["measurement-diversity", type] as const,
+  screenTimeDays: (days: number) =>
+    ["measurements", "screen-time", days] as const,
 
   /**
    * v1.18.7 — per-day drill-down list for one `MeasurementType`

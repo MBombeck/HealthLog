@@ -55,6 +55,7 @@ describe("mapGarminDailySummary", () => {
     heartRate: { restingValue: 55 },
     stress: { avgLevel: 31 },
     bodyBattery: { maxValue: 88 },
+    intensityMinutes: { moderate: 14, vigorous: 0 },
   };
 
   it("maps every daily field to its type and unit, keyed on the day", () => {
@@ -68,6 +69,8 @@ describe("mapGarminDailySummary", () => {
       RESTING_HEART_RATE: 55,
       STRESS_LEVEL: 31,
       BODY_BATTERY: 88,
+      MODERATE_ACTIVITY_MINUTES: 14,
+      VIGOROUS_ACTIVITY_MINUTES: 0,
     });
     const units = Object.fromEntries(rows.map((r) => [r.type, r.unit]));
     expect(units).toMatchObject({
@@ -79,7 +82,12 @@ describe("mapGarminDailySummary", () => {
       RESTING_HEART_RATE: "bpm",
       STRESS_LEVEL: "score",
       BODY_BATTERY: "score",
+      MODERATE_ACTIVITY_MINUTES: "minutes",
+      VIGOROUS_ACTIVITY_MINUTES: "minutes",
     });
+    expect(rows.map((r) => r.externalId)).toContain(
+      "daily:2026-10-22:intensity_vigorous",
+    );
     expect(rows.map((r) => r.externalId)).toContain(
       "daily:2026-10-22:body_battery",
     );
@@ -118,6 +126,7 @@ describe("mapGarminSleep", () => {
     averageSpO2Value: 95,
     averageRespirationValue: 14.5,
     sleepScores: { overall: { value: 79, qualifierKey: "FAIR" } },
+    sleepNeed: { actual: 540 },
   };
 
   it("maps stage totals onto the wake instant, light as CORE", () => {
@@ -138,6 +147,7 @@ describe("mapGarminSleep", () => {
       SLEEP_SCORE: 79,
       OXYGEN_SATURATION: 95,
       RESPIRATORY_RATE: 14.5,
+      SLEEP_NEED: 540,
     });
     expect(new Set(rows.map((r) => r.externalId)).size).toBe(rows.length);
   });

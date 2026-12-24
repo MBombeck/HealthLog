@@ -34,6 +34,7 @@ import {
   arr,
   conceptCode,
   conceptText,
+  fhirDateKey,
   firstDated,
   firstInstant,
   obj,
@@ -161,6 +162,12 @@ function buildImmunization(
   // stores it.
   const occurredAt = dayKeyAsUtcMidnight(dated.dateKey);
   const dose = obj(arr(r.protocolApplied)[0])?.doseNumberPositiveInt;
+  // A full day only: a month alone would be stored as its first day, a month
+  // earlier than the batch actually expires.
+  const lotExpiresOn =
+    typeof r.expirationDate === "string" && r.expirationDate.length === 10
+      ? fhirDateKey(r.expirationDate)
+      : null;
   return {
     fallback: `${name}|${occurredAt.toISOString()}`,
     same: async (userId) =>
@@ -178,6 +185,9 @@ function buildImmunization(
             occurredAt,
             vaccineName: name,
             lotNumber: str(r.lotNumber, 64),
+            lotExpiresOn: lotExpiresOn
+              ? dayKeyAsUtcMidnight(lotExpiresOn)
+              : null,
             doseNumber:
               typeof dose === "number" && Number.isInteger(dose) && dose > 0
                 ? Math.min(dose, 20)

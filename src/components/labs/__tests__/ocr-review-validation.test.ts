@@ -27,6 +27,7 @@ function row(overrides: Partial<OcrReviewRow> = {}): OcrReviewRow {
     biomarkerMatch: "existing",
     markerUnit: "mmol/L",
     markerAnalyteKey: null,
+    markerUnits: [],
     duplicateOf: null,
     biomarkerId: "bm-ldl",
     matchKind: "name",
@@ -250,6 +251,7 @@ describe("a reading in another unit than its marker's", () => {
       biomarkerMatch: "existing" as const,
       markerUnit,
       markerAnalyteKey: null,
+      markerUnits: [],
       duplicateOf: null,
       biomarkerId: "bm-glucose",
       matchKind: "name" as const,
@@ -276,6 +278,7 @@ describe("a reading in another unit that can be converted", () => {
       unit: "mmol/L",
       markerUnit: "mg/dL",
       markerAnalyteKey: "fasting-glucose",
+      markerUnits: [],
       ...overrides,
     });
 
@@ -319,6 +322,7 @@ describe("a reading in another unit that can be converted", () => {
       biomarkerMatch: "existing" as const,
       markerUnit: "mg/dL",
       markerAnalyteKey: "fasting-glucose",
+      markerUnits: [],
       duplicateOf: null,
       biomarkerId: "bm-glucose",
       matchKind: "name" as const,

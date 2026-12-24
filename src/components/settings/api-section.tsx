@@ -84,6 +84,7 @@ const SCOPE_LABEL_KEY: ReadonlyArray<readonly [string, string]> = [
   ["measurements:write", "settings.tokenList.scope.measurements"],
   ["workouts:write", "settings.tokenList.scope.workouts"],
   ["documents:write", "settings.tokenList.scope.documents"],
+  ["environment:home:activate", "settings.tokenList.scope.homes"],
   ["medication:ingest", "settings.tokenList.scope.medication"],
   ["health:write", "settings.tokenList.scope.mcpWrite"],
   ["health:read", "settings.tokenList.scope.mcpRead"],

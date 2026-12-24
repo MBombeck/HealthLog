@@ -21,7 +21,7 @@ import { ChartLine, Palette, type LucideIcon } from "lucide-react";
 
 import { ADMIN_SECTIONS } from "@/components/admin/admin-shell";
 import { INSIGHTS_EXTRA_PAGES } from "@/components/insights/insights-page-title";
-import { SUB_PAGE_TABS } from "@/components/insights/insights-tab-strip";
+import { SUB_PAGE_TABS } from "@/lib/insights/sub-page-tabs";
 import {
   NAV_ACCOUNT_MENU_DESTINATIONS,
   NAV_DESTINATIONS,

@@ -1,10 +1,10 @@
-import { SUB_PAGE_TABS } from "@/components/insights/insights-tab-strip";
 import { useTranslations } from "@/lib/i18n/context";
 import {
   INSIGHTS_OVERVIEW_PATH,
   SUB_PAGE_SLUGS,
   type SubPageSlug,
 } from "@/lib/insights/sub-page-metric";
+import { SUB_PAGE_TABS } from "@/lib/insights/sub-page-tabs";
 import { useDocumentTitle } from "@/lib/navigation/route-title";
 
 /**

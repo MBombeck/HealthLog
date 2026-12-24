@@ -114,7 +114,10 @@ describe("<HealthChart> — sparse-data render contract", () => {
     const html = await renderChart(buildData([]));
 
     expect(html).toContain('data-slot="chart-empty-state"');
-    expect(html).toContain("Für den gewählten Bereich liegen keine Messungen");
+    // One line, no sentence under it.
+    expect(html).not.toContain(
+      "Für den gewählten Bereich liegen keine Messungen",
+    );
     expect(html).not.toContain('data-slot="chart-sparse-caption"');
   });
 
