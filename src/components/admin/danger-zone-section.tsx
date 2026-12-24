@@ -119,6 +119,9 @@ export function DangerZoneSection() {
         <ConfirmDialog
           open={open}
           onOpenChange={(next) => {
+            // Open until the request has answered: the progress stays on
+            // screen and a stray dismissal cannot fire it twice.
+            if (wipeAllData.isPending) return;
             setOpen(next);
             if (!next) setTyped("");
           }}
@@ -127,11 +130,16 @@ export function DangerZoneSection() {
           confirmLabel={t("admin.finalDelete")}
           confirmDisabled={!matched}
           pending={wipeAllData.isPending}
-          onConfirm={() => {
-            setTyped("");
-            wipeAllData.mutate();
-          }}
+          onConfirm={() =>
+            wipeAllData.mutate(undefined, {
+              onSettled: () => {
+                setOpen(false);
+                setTyped("");
+              },
+            })
+          }
           slot="admin-delete-all-data"
+          holdOpen
           destructive
           extra={
             <FieldGroup
