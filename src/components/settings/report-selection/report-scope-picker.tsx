@@ -120,7 +120,10 @@ export function ReportScopePicker({
     new Set(),
   );
 
-  const presence = useInsightsPresence(true, { detail: true });
+  const presence = useInsightsPresence(true, {
+    detail: true,
+    fresh: true,
+  });
   const hidden = new Set(hiddenLeaves ?? []);
   const data = presence.isError ? undefined : presence.data;
   const hasData = (leaf: ReportLeafId): boolean => {
