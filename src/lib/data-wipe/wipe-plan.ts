@@ -689,12 +689,10 @@ export const WIPE_OWNER_FIELDS: Readonly<Record<string, readonly string[]>> = {
   NotificationEvent: ["recordUserId"],
   NotificationEgressAuthorization: ["recordUserId", "recipientUserId"],
   ManagedProfileHandover: ["profileId", "createdById"],
-  // The record a clinician share link opens, and the guardian who made it.
+  // The record a standing link opens (#1350), and who made it: the owner, or
+  // the guardian of a managed profile.
   ClinicianShareLink: ["userId", "createdById"],
-  // #1350 — the record the feed serves, and the carrier who minted it.
   CycleCalendarFeed: ["userId", "createdById"],
-  // The same for the care calendar feed and the emergency card link a
-  // guardian made for a managed profile.
   CareCalendarFeed: ["userId", "createdById"],
   EmergencyCardLink: ["userId", "createdById"],
   // A wallet pass on this record, and one this account made as the guardian
