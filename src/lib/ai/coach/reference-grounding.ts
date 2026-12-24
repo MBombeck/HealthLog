@@ -61,7 +61,7 @@ import {
  * built, so the grounding reads the SAME number the rest of the snapshot
  * does.
  */
-export interface GroundingMetricInput {
+interface GroundingMetricInput {
   readonly metric: ReferenceMetric;
   /**
    * Current representative value in the metric's reference unit (e.g. the

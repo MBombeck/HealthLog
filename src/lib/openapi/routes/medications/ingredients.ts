@@ -159,6 +159,10 @@ export const medicationIngredientPaths: NonNullable<ZodOpenApiObject["paths"]> =
             content: { "application/json": { schema: errorEnvelope } },
           },
           "503": aiCheckFailedResponse,
+          "400": {
+            description: "The multipart body could not be read.",
+            content: { "application/json": { schema: errorEnvelope } },
+          },
         },
       },
     },

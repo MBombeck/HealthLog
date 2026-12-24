@@ -19,6 +19,8 @@
  *   - the exempt sets still hold their rows, so the "kept" half of the
  *     confirmation copy is true;
  *   - the instance-scoped tables are untouched;
+ *   - the built-in rows of a wiped table (mood tags, their groups, cycle
+ *     symptoms), which belong to no account, are all still there;
  *   - every `User` row survives with `USER_RESET` applied;
  *   - the audit history goes and exactly one receipt row replaces it.
  *
@@ -39,6 +41,7 @@ import {
   INSTANCE_SCOPED,
   USER_KEPT_FIELDS,
   USER_RESET,
+  WIPE_CATALOGUE_MODELS,
   WIPE_EXEMPT,
 } from "@/lib/data-wipe/wipe-plan";
 
@@ -155,6 +158,18 @@ describe("DELETE /api/admin/data leaves nothing it promised to delete", () => {
     // A row that names no account, such as a sign-in for an unknown name.
     await prisma.auditLog.create({ data: { action: "auth.login.failed" } });
 
+    // The catalogue rows the migrations seed, before anything is wiped.
+    const catalogue = async (model: string) =>
+      prisma.$queryRawUnsafe<unknown[]>(
+        `SELECT * FROM "${tables.get(model)!}" WHERE "user_id" IS NULL ORDER BY "id"`,
+      );
+    const catalogueBefore = new Map<string, unknown[]>();
+    for (const model of WIPE_CATALOGUE_MODELS) {
+      const rows = await catalogue(model);
+      expect(rows.length, `${model} is seeded`).toBeGreaterThan(0);
+      catalogueBefore.set(model, rows);
+    }
+
     const seeded = await seedEveryTable(prisma, admin.id);
     expect(
       seeded.length,
@@ -188,7 +203,8 @@ describe("DELETE /api/admin/data leaves nothing it promised to delete", () => {
       const table = tables.get(model)!;
       // `AuditLog` is wiped inside the transaction and keeps exactly two
       // rows: the erasure's own trace and the receipt written after the commit.
-      const expected = model === "AuditLog" ? 2 : 0;
+      const expected =
+        model === "AuditLog" ? 2 : (catalogueBefore.get(model)?.length ?? 0);
       if ((await countRows(prisma, table)) > expected) {
         survivors.push(`${model} (${table})`);
       }
@@ -197,6 +213,11 @@ describe("DELETE /api/admin/data leaves nothing it promised to delete", () => {
       survivors,
       `rows survived a wipe that told the operator everything was deleted:\n${survivors.join("\n")}`,
     ).toEqual([]);
+
+    // ── assert: what belongs to every account is still there ──
+    for (const [model, before] of catalogueBefore) {
+      expect(await catalogue(model), `${model}: built-in rows`).toEqual(before);
+    }
 
     const auditRows = await prisma.auditLog.findMany({
       select: { action: true },
