@@ -41,11 +41,12 @@ export interface DayTotalWriter {
 /** One outcome per total, index-aligned; `measuredAt` is each day's instant. */
 export async function writeDayTotalRows(
   tx: Prisma.TransactionClient,
-  { userId, origin, phoneRows }: DayTotalWriter,
+  writer: DayTotalWriter,
   type: MeasurementType,
   sent: readonly DayTotal[],
   measuredAt: readonly Date[],
 ): Promise<RowOutcome[]> {
+  const { userId, phoneRows } = writer;
   const outcomes: RowOutcome[] = new Array(sent.length);
   const ids = sent.map((d) => hcDailyStatsExternalId(type, d.dayKey));
   const rows = await tx.measurement.findMany({
@@ -118,7 +119,7 @@ export async function writeDayTotalRows(
   // figure; the row takes what the phones read together.
   const verdicts = await reconcileExternalMeasurements(tx, writes, {
     exactExternalMatch: "update",
-    origin,
+    origin: writer.origin,
   });
   verdicts.forEach((verdict, at) => {
     outcomes[writeIndex[at]!] = outcomeOf(verdict);

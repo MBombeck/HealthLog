@@ -35,6 +35,10 @@ function emittedReasons(): Set<string> {
     "reason:",
   );
   const sink = readSource("src/lib/import/health-connect/sink.ts", "reason:");
+  const dayTotals = readSource(
+    "src/lib/import/health-connect/day-total-rows.ts",
+    "reason:",
+  );
   const records = readSource(
     "src/lib/import/health-connect/records.ts",
     "skipped",
@@ -48,6 +52,7 @@ function emittedReasons(): Set<string> {
     ...reasonLiterals(batch),
     ...reasonLiterals(details),
     ...reasonLiterals(sink),
+    ...reasonLiterals(dayTotals),
     // `combine`'s fallback when a record became no row at all.
     ...all(batch, /\?\?\s*"([a-z_]+)"/g),
     ...all(records, /\[\s*"([a-z_]+)"\s*\]/g),
