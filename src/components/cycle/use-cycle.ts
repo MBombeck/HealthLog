@@ -13,7 +13,13 @@
  */
 import { CONFIRM_SAVED } from "@/lib/api/mutation-feedback";
 import { useEffect, useMemo } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+  type QueryKey,
+} from "@tanstack/react-query";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
 import {
@@ -36,6 +42,7 @@ import {
   cycleDependentKeys,
   invalidateKeys,
   queryKeys,
+  refetchInactiveDailyReads,
 } from "@/lib/query-keys";
 import type {
   CalendarResponse,
@@ -67,6 +74,18 @@ export interface SymptomPhaseRow {
   total: number;
   topPhase: "MENSTRUAL" | "FOLLICULAR" | "OVULATORY" | "LUTEAL";
   topShare: number;
+}
+
+/**
+ * Evict what a cycle write changed. The digest and the morning rings read
+ * cycle rows and are off screen on the cycle page, so they refetch as well.
+ */
+async function evictCycle(
+  qc: QueryClient,
+  keys: readonly QueryKey[],
+): Promise<void> {
+  await invalidateKeys(qc, keys);
+  await refetchInactiveDailyReads(qc);
 }
 
 /** The `/api/cycle/insights` read: the phase-contrast rows + the headline. */
@@ -241,7 +260,7 @@ export function useDeleteCustomSymptom() {
         `/api/cycle/symptoms/custom/${encodeURIComponent(key)}`,
       );
     },
-    onSuccess: () => invalidateKeys(qc, cycleDependentKeys),
+    onSuccess: () => evictCycle(qc, cycleDependentKeys),
     // v1.16.4 — a failed delete used to fail silently (the sheet clears the
     // chip optimistically), so surface the rejection.
     onError: (failure) =>
@@ -298,7 +317,7 @@ export function useLogDay() {
       });
     },
     onSuccess: () => {
-      void invalidateKeys(qc, cycleDayWriteKeys);
+      void evictCycle(qc, cycleDayWriteKeys);
       toastWrittenOutcome("success", t("cycle.saveSuccess"));
     },
   });
@@ -370,7 +389,7 @@ export function usePatchDayLog() {
       );
     },
     onSuccess: (data) => {
-      void invalidateKeys(qc, cycleDayWriteKeys);
+      void evictCycle(qc, cycleDayWriteKeys);
       toastWrittenOutcome(
         "success",
         restoredMessage(t("cycle.saveSuccess"), data?.restored),
@@ -392,7 +411,7 @@ export function useStartPeriod() {
       });
     },
     onSuccess: (data, date) => {
-      void invalidateKeys(qc, cycleDayWriteKeys);
+      void evictCycle(qc, cycleDayWriteKeys);
       toastWrittenOutcome(
         "success",
         data?.absorbed
@@ -423,7 +442,7 @@ export function useEndPeriod() {
       });
     },
     onSuccess: () => {
-      void invalidateKeys(qc, cycleDayWriteKeys);
+      void evictCycle(qc, cycleDayWriteKeys);
       toastWrittenOutcome("success", t("cycle.periodEndSaved"));
     },
     onError: (failure) =>
@@ -448,7 +467,7 @@ export function useDeleteDayLog() {
       );
     },
     onSuccess: (data) => {
-      void invalidateKeys(qc, cycleDayWriteKeys);
+      void evictCycle(qc, cycleDayWriteKeys);
       toastWrittenOutcome(
         "success",
         restoredMessage(t("cycle.deleteSuccess"), data?.restored),
@@ -490,7 +509,7 @@ export function useUpdateCyclePrefs() {
       return apiPatch<CycleProfileDTO>("/api/auth/me/cycle-prefs", patch);
     },
     onSuccess: () => {
-      void invalidateKeys(qc, cycleDependentKeys);
+      void evictCycle(qc, cycleDependentKeys);
       // The enable flag + goal live on /api/auth/me too — repaint the nav gate.
       void qc.invalidateQueries({ queryKey: queryKeys.authMe() });
     },

@@ -18,6 +18,7 @@ import {
 
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api-fetch";
 import {
+  dailyReadKeys,
   invalidateKeys,
   queryKeys,
   refetchInactiveDailyReads,
@@ -31,8 +32,8 @@ import {
  * creating, editing, deleting or marking one done changes what the digest
  * surfaces as due. Marking it done from the section (or the tile) leaves the
  * digest + dashboard snapshot UNMOUNTED, so invalidating only the reminders
- * root marked the daily reads stale but never refetched them
- * (`refetchOnMount: false`) — the reminder lingered on the Today rail until
+ * root marked the daily reads stale but never refetched them, and the
+ * reminder lingered on the Today rail until
  * the 120 s poll. Force the inactive daily reads to refetch alongside the
  * reminders invalidation so the rail clears at once, the same freshness
  * contract the medication intake surfaces use. The inactive pass fetches
@@ -47,8 +48,7 @@ export function invalidateReminderReads(qc: QueryClient): Promise<unknown> {
     invalidateKeys(qc, [
       queryKeys.measurementReminders(),
       queryKeys.navCounts(),
-      queryKeys.dailyDigest(),
-      queryKeys.dashboardSnapshot(),
+      ...dailyReadKeys,
       queryKeys.dayRoot(),
     ]),
     refetchInactiveDailyReads(qc),

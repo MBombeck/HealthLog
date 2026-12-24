@@ -1,10 +1,10 @@
 /**
  * Pin how the notifications switch is named.
  *
- * A single title id once landed on both the section heading and the row's
- * name, producing a duplicate-id axe failure and announcing the heading as
- * the switch's name. The heading carries `*-heading`; the switch is named by
- * the row's own label, bound to it with `for`, and points at nothing else.
+ * A single title id once landed on both a section heading and the row's name,
+ * producing a duplicate-id axe failure and announcing the heading as the
+ * switch's name. The switch is named by the row's own label, bound to it with
+ * `for`, and points at nothing else.
  */
 
 import { describe, expect, it, vi } from "vitest";
@@ -12,7 +12,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { I18nProvider } from "@/lib/i18n/context";
-import { NotificationsSection } from "@/components/medications/sections/notifications-section";
+import { NotificationsBody } from "@/components/medications/sections/notifications-section";
 
 vi.mock("@/hooks/use-auth", () => ({
   useAuth: () => ({
@@ -42,15 +42,14 @@ function render(node: React.ReactNode, client: QueryClient) {
   );
 }
 
-describe("<NotificationsSection> — the switch's name", () => {
-  it("names the switch by its row label, not the section heading", () => {
+describe("<NotificationsBody> — the switch's name", () => {
+  it("names the switch by its row label", () => {
     const client = makeClient();
     const html = render(
-      <NotificationsSection medicationId="med-1" notificationsEnabled={true} />,
+      <NotificationsBody medicationId="med-1" notificationsEnabled={true} />,
       client,
     );
 
-    expect(html).toContain('id="medication-detail-notifications-heading"');
     expect(html).not.toContain('id="medication-detail-notifications-title"');
     expect(html).toContain('for="medication-detail-notifications-switch"');
     expect(html).toContain('id="medication-detail-notifications-switch"');

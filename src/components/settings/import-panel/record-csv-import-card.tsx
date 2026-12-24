@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Download, FlaskConical, Pill } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { apiFetch, ApiError } from "@/lib/api/api-fetch";
+import { invalidateAfterBulkWrite } from "@/lib/query-keys";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import {
   RECORD_IMPORT_TEMPLATES,
@@ -170,6 +172,7 @@ function RecordCsvImportSheet({
   const [error, setError] = useState<string | null>(null);
   const [check, setCheck] = useState<RecordImportResult | null>(null);
   const [done, setDone] = useState<RecordImportResult | null>(null);
+  const queryClient = useQueryClient();
 
   const fields = fieldsFor(kind);
   const columns = useMemo(() => {
@@ -252,6 +255,8 @@ function RecordCsvImportSheet({
               : t("recordImport.error.failed"),
       );
     } finally {
+      // A lost answer can still have written rows.
+      if (!dryRun) void invalidateAfterBulkWrite(queryClient);
       setBusy(false);
     }
   }

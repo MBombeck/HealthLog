@@ -22,12 +22,13 @@ import { fitFailureCodeOf, type FitFailureCode } from "@/lib/fit/errors";
 import { WrittenOutcomeLine } from "@/components/outcome/written-outcome-line";
 import { classifyWrittenOutcome } from "@/lib/outcome/written-outcome";
 import { useTranslations } from "@/lib/i18n/context";
-import { queryKeys } from "@/lib/query-keys";
+import { invalidateAfterBulkWrite, queryKeys } from "@/lib/query-keys";
 import {
   ImportPickerRow,
   ImportSource,
   useFinishedJobMeta,
 } from "./import-card-shell";
+import { useRefreshAfterImport } from "./use-refresh-after-import";
 import {
   FIT_BATCH_MAX_FILES,
   runFitBatch,
@@ -239,12 +240,18 @@ export function FitImportSource() {
         void queryClient.invalidateQueries({
           queryKey: queryKeys.fitImportStatus(),
         });
+        void invalidateAfterBulkWrite(queryClient);
       }
     },
     [queryClient],
   );
 
   const job = statusQuery.data?.job ?? null;
+  useRefreshAfterImport(
+    statusQuery.data
+      ? job && { id: job.jobId, ended: TERMINAL_STATES.includes(job.status) }
+      : undefined,
+  );
   const isRunning = job !== null && !TERMINAL_STATES.includes(job.status);
   const isDone = job?.status === "done";
   const isFailed = job?.status === "failed";

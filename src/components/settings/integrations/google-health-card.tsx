@@ -22,11 +22,7 @@ import { apiFetchRaw, readApiError } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { useTranslations } from "@/lib/i18n/context";
 import type { IntegrationCallbackUrls } from "@/lib/integrations/callback-urls";
-import {
-  invalidateKeys,
-  measurementDependentKeys,
-  queryKeys,
-} from "@/lib/query-keys";
+import { invalidateAfterBulkWrite, queryKeys } from "@/lib/query-keys";
 
 import {
   completedGoogleHealthResourceCount,
@@ -72,10 +68,7 @@ export function GoogleHealthCard({
         resource.written > 0,
     );
     if (!workoutCommitted) return;
-    queryClient.invalidateQueries({ queryKey: queryKeys.workouts() });
-    // prettier-ignore
-    queryClient.invalidateQueries({ queryKey: queryKeys.dashboardSnapshot() });
-    queryClient.invalidateQueries({ queryKey: queryKeys.analytics() });
+    void invalidateAfterBulkWrite(queryClient);
   }
 
   async function pollSyncStatus(
@@ -196,7 +189,7 @@ export function GoogleHealthCard({
             t("settings.googleHealthSyncResult", { count: result.imported }),
           ),
         });
-        void invalidateKeys(queryClient, measurementDependentKeys);
+        void invalidateAfterBulkWrite(queryClient);
         queryClient.invalidateQueries({ queryKey: queryKeys.googleHealth() });
         queryClient.invalidateQueries({
           queryKey: queryKeys.integrationsStatus(),
