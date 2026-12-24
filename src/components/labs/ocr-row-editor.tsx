@@ -30,7 +30,7 @@ import {
   labUnitLabel,
   markerHasNoUnit,
 } from "@/lib/labs/dimensionless";
-import type { MarkerUnitFactor } from "@/lib/labs/unit-conversion/convert";
+import type { MarkerIndex } from "@/lib/labs/marker-name-match";
 import {
   OCR_ANALYTE_MAX,
   OCR_UNIT_MAX,
@@ -39,7 +39,11 @@ import {
 
 import { LabUnitInput } from "./lab-unit-input";
 import { MarkerMatchField } from "./marker-match-field";
-import { chooseMarker, type OcrReviewRow } from "./ocr-review-types";
+import {
+  chooseMarker,
+  renameReviewRow,
+  type OcrReviewRow,
+} from "./ocr-review-types";
 import { filedUnder } from "./use-ocr-marker-units";
 import {
   readingConversion,
@@ -109,26 +113,23 @@ function rangeReview(row: OcrReviewRow): {
   };
 }
 
+/** A marker of the account by id; null until the markers have loaded. */
+function markerOf(index: MarkerIndex | null, id: string) {
+  return index?.markers.find((m) => m.id === id) ?? null;
+}
+
 export function OcrRowEditor({
   row,
   onChange,
   errors,
-  markerLookup = () => null,
+  markerIndex = null,
   factor = null,
   onFactor = () => {},
 }: {
   row: OcrReviewRow;
   onChange: (next: OcrReviewRow) => void;
-  /**
-   * The account's marker by id, for the matched marker's name and the
-   * analyte a chosen suggestion converts with. Absent: names fall back to the
-   * printed analyte.
-   */
-  markerLookup?: (biomarkerId: string) => {
-    name: string;
-    analyteKey: string | null;
-    units: readonly MarkerUnitFactor[];
-  } | null;
+  /** The account's markers, for names, analytes and a retyped name; null: loading. */
+  markerIndex?: MarkerIndex | null;
   /** The blocking fields of this row, once a save has been attempted. */
   errors?: OcrRowErrors;
   /** The factor typed for the row's unit under its marker, as typed. */
@@ -204,7 +205,9 @@ export function OcrRowEditor({
           <div className="min-w-0 flex-1 space-y-1">
             <Input
               value={row.analyte}
-              onChange={(e) => onChange({ ...row, analyte: e.target.value })}
+              onChange={(e) =>
+                onChange(renameReviewRow(row, e.target.value, markerIndex))
+              }
               aria-label={t("labs.ocr.analyteLabel")}
               {...invalidProps(
                 errors?.analyteTooLong ? "analyteTooLong" : "analyte",
@@ -220,7 +223,8 @@ export function OcrRowEditor({
             <MarkerMatchField
               matchedName={
                 row.biomarkerId !== null
-                  ? (markerLookup(row.biomarkerId)?.name ?? row.analyte)
+                  ? (markerOf(markerIndex, row.biomarkerId)?.name ??
+                    row.analyte)
                   : null
               }
               analyte={row.analyte}
@@ -228,7 +232,9 @@ export function OcrRowEditor({
               chosenId={row.chosenBiomarkerId}
               onChoose={(suggestion) =>
                 onChange(
-                  chooseMarker(row, suggestion, (id) => markerLookup(id)),
+                  chooseMarker(row, suggestion, (id) =>
+                    markerOf(markerIndex, id),
+                  ),
                 )
               }
               slot="ocr-row-marker"

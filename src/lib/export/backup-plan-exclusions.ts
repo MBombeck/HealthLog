@@ -59,21 +59,15 @@ export const NOT_IN_BACKUP_MODELS: Readonly<Record<string, string>> = {
   Device:
     "An APNs token identifying one install on one phone. Restored elsewhere it addresses a device that will never receive from this host.",
   PushSubscription:
-    "A Web Push endpoint issued by one browser for one origin. Another host cannot send to it, and the browser that owns it re-subscribes on its own.",
+    "A Web Push endpoint issued by one browser for one origin. Another host cannot send to it. On this host it is still valid after a restore, which leaves it in place.",
   NotificationChannel:
-    "Carries channel secrets (Telegram chat binding, ntfy topic). Same reasoning as ApiToken.",
-  // Moved here from the coverage-pending register. The entry there read "a
-  // restore reverts to defaults, so an account that had deliberately silenced
-  // a category starts being notified again", which implies the tuning is
-  // recoverable and merely unbuilt. It is not. A preference addresses ONE
-  // channel by a hard foreign key, the restore deletes every channel, and the
-  // channel model is deliberately excluded right above this line. A carried
-  // preference would point at a row that cannot exist — the same constraint
-  // violation the custom mood categories were causing, waiting to happen.
-  // Re-applying somebody's tuning to a channel they add AFTER a restore is a
-  // feature about channel TYPES, not a backup contract about rows.
+    "Carries channel secrets (Telegram chat binding, ntfy topic). Same reasoning as ApiToken, and like it left in place by a restore on this host.",
+  // Bound to one channel by a hard foreign key, and the channel is excluded
+  // right above, so on another host there is nothing for a carried preference
+  // to point at. On this host the channel and its preferences stay through a
+  // restore.
   NotificationPreference:
-    "Per-event choices, each bound to one notification channel by a foreign key. The channel is excluded above and the restore deletes every one, so a carried preference would address a channel that will never exist.",
+    "Per-event choices, each bound to one notification channel by a foreign key. The channel is excluded above, so on another host a carried preference would address a channel that does not exist there; on this host a restore leaves the channel and its preferences in place.",
   UserKnownDevice:
     "A device-recognition ledger. Restoring it would pre-trust devices on a host that has never seen them.",
   StepUpElevation:
