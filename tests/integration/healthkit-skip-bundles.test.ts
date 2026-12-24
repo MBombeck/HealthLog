@@ -330,6 +330,20 @@ describe("skipBundles", () => {
     expect(await load(later)).toEqual(spans);
   });
 
+  it("ends a blood pressure where its first half stopped, not where the other paused", async () => {
+    await connect();
+    await deliver("BLOOD_PRESSURE_SYS", ...weekly(100, 1));
+    await deliver("BLOOD_PRESSURE_DIA", ...weekly(100, 1));
+    await load();
+    const later = new Date(NOW.getTime() + 90 * DAY);
+    await ledger("connected", later);
+    await deliver("BLOOD_PRESSURE_DIA", ...weekly(-6, -20));
+    await deliver("BLOOD_PRESSURE_SYS", ...weekly(-6, -34), day(1, later));
+    expect((await load(later)).map((span) => span.until)).toEqual([
+      day(-20).toISOString(),
+    ]);
+  });
+
   it("does not stretch a span over an unread gap when the source is down again", async () => {
     await connect();
     await deliver("WEIGHT", ...weekly(100, 1));

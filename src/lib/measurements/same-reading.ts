@@ -33,7 +33,7 @@ export interface ComparableReading {
 }
 
 /** A stored reading that states the same as another; deleted when stamped. */
-export interface StoredTwin extends ComparableReading {
+interface StoredTwin extends ComparableReading {
   id: string;
   deletedAt: Date | null;
 }

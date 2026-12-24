@@ -163,8 +163,8 @@ async function startOfCurrentRun(
 }
 
 /**
- * The last reading before the first pause of two weeks after `from`, or null
- * while the readings run on. A deleted reading was delivered too: without it
+ * The last reading before the first pause of two weeks between `from` and
+ * `to`, or null while the readings run on. A deleted reading was delivered too: without it
  * a deletion would read as a pause and the phone would bring it back.
  */
 async function lastBeforePause(
@@ -172,6 +172,7 @@ async function lastBeforePause(
   source: MeasurementSource,
   type: MeasurementType,
   from: Date,
+  to: Date,
 ): Promise<Date | null> {
   const rows = await prisma.$queryRaw<Array<{ previous: Date | null }>>`
     SELECT "previous"
@@ -183,6 +184,7 @@ async function lastBeforePause(
         AND m."type" = ${type}::"measurement_type"
         AND m."source" = ${source}::"measurement_source"
         AND m."measured_at" > ${from}
+        AND m."measured_at" <= ${to}
     ) AS runs
     WHERE ("previous" IS NULL
            AND "measured_at" > ${new Date(from.getTime() + METRIC_QUIET_AFTER_MS)})
@@ -195,15 +197,16 @@ async function lastBeforePause(
   return rows[0].previous ? new Date(rows[0].previous) : from;
 }
 
-/** Where a span's readings paused after `from`; the earlier half decides. */
+/** Where a span's readings paused by `to`; the earlier half decides. */
 async function pauseAfter(
   userId: string,
   period: Pick<HealthKitSkipPeriod, "source" | "type">,
   from: Date,
+  to: Date,
 ): Promise<Date | null> {
   const ends = await Promise.all(
     typesOfSpan(period.type).map((type) =>
-      lastBeforePause(userId, period.source, type, from),
+      lastBeforePause(userId, period.source, type, from, to),
     ),
   );
   const times = ends.flatMap((end) => (end ? [end.getTime()] : []));
@@ -304,7 +307,7 @@ export async function loadHealthKitSkipBundles(
     const last = seen && seen > from ? seen : from;
     const paused =
       last.getTime() - from.getTime() > METRIC_QUIET_AFTER_MS
-        ? await pauseAfter(userId, period, from)
+        ? await pauseAfter(userId, period, from, last)
         : null;
     const ends = paused !== null || !delivers(period.source, period.type, last);
     const until = paused ?? last;
