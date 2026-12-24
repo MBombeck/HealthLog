@@ -82,6 +82,7 @@ import type { RestoreContext } from "@/lib/export/restore-context";
 import { restoreSensitiveData } from "@/lib/export/sensitive-backup";
 import { restoreSymptomsData } from "@/lib/export/symptoms-backup";
 import { restoreSeizuresData } from "@/lib/export/seizures-backup";
+import { claimedSinceCopy } from "@/lib/managed-profiles/handover-standing-access";
 import { restoreVaccinationsData } from "@/lib/export/vaccinations-backup";
 import { restoreImagingData } from "@/lib/export/imaging-backup";
 import {
@@ -203,6 +204,12 @@ export const RESTORE_STEPS: readonly RestoreStep[] = [
         ctx.payload,
         {
           retargeted: ctx.retargeted,
+          claimedSince:
+            (await claimedSinceCopy(
+              ctx.tx,
+              ctx.ownerId,
+              ctx.payload.exportedAt,
+            )) !== null,
           medicationCategoryKeyBySourceKey:
             ctx.links.medicationCategoryKeyBySourceKey,
         },
@@ -436,7 +443,12 @@ export const RESTORE_STEPS: readonly RestoreStep[] = [
       ctx.reportSection("sensitive");
       Object.assign(
         ctx.cleared,
-        await restoreSensitiveData(ctx.tx, ctx.ownerId, ctx.payload),
+        await restoreSensitiveData(
+          ctx.tx,
+          ctx.ownerId,
+          ctx.payload,
+          await claimedSinceCopy(ctx.tx, ctx.ownerId, ctx.payload.exportedAt),
+        ),
       );
     },
   },

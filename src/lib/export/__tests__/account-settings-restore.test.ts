@@ -7,7 +7,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Prisma } from "@/generated/prisma/client";
+import { USER_RESET } from "@/lib/data-wipe/wipe-plan";
 import { restoreAccountSettings } from "@/lib/export/account-settings-restore";
+import { HANDOVER_RESET_COLUMNS } from "@/lib/managed-profiles/handover-standing-access";
 
 const PRIVATE_ENDPOINT = "http://10.20.30.40:11434";
 
@@ -42,6 +44,7 @@ describe("restoring an admin account's settings", () => {
     const { tx, update } = adminTx();
     const result = await restoreAccountSettings(tx, "admin-1", payload, {
       retargeted: false,
+      claimedSince: false,
     });
     expect(result.refused).toEqual([]);
     expect(update).toHaveBeenCalledWith({
@@ -56,11 +59,45 @@ describe("restoring an admin account's settings", () => {
     const { tx, update } = adminTx();
     const result = await restoreAccountSettings(tx, "admin-1", payload, {
       retargeted: true,
+      claimedSince: false,
     });
     expect(result.refused).toEqual(["aiBaseUrl"]);
     expect(update).toHaveBeenCalledWith({
       where: { id: "admin-1" },
       data: { aiProvider: "LOCAL" },
+    });
+  });
+
+  it("leaves out what a handover took off the account, and names it", async () => {
+    const { tx, update } = adminTx();
+    const copy = Object.fromEntries(
+      HANDOVER_RESET_COLUMNS.map((column) => [column, USER_RESET[column]]),
+    );
+    const result = await restoreAccountSettings(
+      tx,
+      "claimed-1",
+      {
+        accountSettings: {
+          ...copy,
+          aiProvider: "LOCAL",
+          aiBaseUrl: "https://llm.example.org/v1",
+          aiProviderChain: null,
+          reportScheduleJson: { cadence: "MONTHLY" },
+          documentsAutoAiRead: true,
+          timezone: "Europe/Berlin",
+        },
+      },
+      { retargeted: false, claimedSince: true },
+    );
+    expect(result.refused.sort()).toEqual([
+      "aiLocalBaseUrl",
+      "aiProvider",
+      "documentsAutoAiRead",
+      "reportScheduleJson",
+    ]);
+    expect(update).toHaveBeenCalledWith({
+      where: { id: "claimed-1" },
+      data: { timezone: "Europe/Berlin" },
     });
   });
 });

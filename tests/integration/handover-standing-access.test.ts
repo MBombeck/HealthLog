@@ -12,7 +12,9 @@
  *      dormant while it is managed. After the claim they are gone, instead of
  *      starting to send the new owner's data. The device connections, which
  *      only bring readings in, stay.
- *   4. The repair in migration 0587, against rows as 1.50.2 wrote them, for a
+ *   4. A copy of the record from before the claim, restored after it, brings
+ *      none of that back.
+ *   5. The repair in migration 0587, against rows as 1.50.2 wrote them, for a
  *      guardian removed earlier, one who stays, a claimed profile and an
  *      ordinary account.
  */
@@ -28,6 +30,9 @@ process.env.API_TOKEN_HMAC_KEY ??=
 import { topLevelStatements } from "../../scripts/migrate-deploy.mjs";
 import { cookieJar, headerJar } from "./mock-next-headers";
 import { getPrismaClient, switchSessionTo, truncateAllTables } from "./setup";
+import { takePreWipeCopy } from "@/lib/account-deletion/pre-wipe-copy";
+import { restoreBackup } from "@/lib/export/restore-backup";
+import { STORED_BACKUP_SELECT } from "@/lib/export/stored-backup";
 import { destroyAllSessions } from "@/lib/auth/end-all-sessions";
 import { hashToken } from "@/lib/auth/hmac";
 import { resolveProviderChain } from "@/lib/ai/provider";
@@ -695,6 +700,140 @@ describe("what a guardian stored on the profile that sends or feeds data", () =>
         select: { userId: true, actingAsUserId: true },
       }),
     ).toEqual({ userId: first.id, actingAsUserId: null });
+  });
+});
+
+describe("a copy of the record restored after the claim", () => {
+  async function setAiAndReport(baseUrl: string) {
+    const ai = await import("@/app/api/user/ai-provider/route");
+    const report = await import("@/app/api/settings/report-schedule/route");
+    const answers = [
+      await call(
+        ai.PATCH,
+        jsonRequest("/api/user/ai-provider", "PATCH", {
+          provider: "LOCAL",
+          baseUrl,
+          model: "some-model",
+        }),
+      ),
+      await call(
+        report.PUT,
+        jsonRequest("/api/settings/report-schedule", "PUT", {
+          cadence: "MONTHLY",
+          window: "PERIOD",
+        }),
+      ),
+    ];
+    expect(answers.map((r) => r.status)).toEqual([200, 200]);
+  }
+
+  /** Answers the names of the settings the restore left out. */
+  async function restore(backupId: string): Promise<string[]> {
+    const backup = await getPrismaClient().dataBackup.findUniqueOrThrow({
+      where: { id: backupId },
+      select: STORED_BACKUP_SELECT,
+    });
+    const outcome = await restoreBackup({
+      backup,
+      actorUserId: (await makeUser("admin")).id,
+      ipAddress: null,
+      restoreInstanceSettings: false,
+    });
+    if (!outcome.ok) throw new Error(outcome.message);
+    return outcome.response.skipped.catalogueKeys.map((entry) => entry.key);
+  }
+
+  const settings = (id: string) =>
+    getPrismaClient().user.findUniqueOrThrow({
+      where: { id },
+      select: {
+        aiProvider: true,
+        aiLocalBaseUrl: true,
+        reportScheduleJson: true,
+      },
+    });
+
+  it.each([
+    ["the handover row is there", false],
+    ["the guardian erased their data and took the row along", true],
+  ])("brings nothing of the guardian back when %s", async (_name, erased) => {
+    const prisma = getPrismaClient();
+    const { first, second, profile } = await household();
+    await signIn(first.id, profile.id);
+    await setAiAndReport("https://llm.example.org/v1");
+    await prisma.consentReceipt.create({
+      data: {
+        userId: profile.id,
+        kind: "ai_full",
+        artefact: "{}",
+        signedAt: new Date(),
+      },
+    });
+    const share = await makeShare();
+    await recordWeight(profile.id, NEW_WEIGHT);
+    leaveSession();
+    const before = await takePreWipeCopy(prisma, profile.id);
+
+    await handOver(profile.id, second.id);
+    if (erased) await prisma.managedProfileHandover.deleteMany({});
+    await prisma.measurement.deleteMany({ where: { userId: profile.id } });
+
+    const leftOut = await restore(before.id);
+
+    expect(await prisma.measurement.count()).toBe(1);
+    expect(await settings(profile.id)).toEqual({
+      aiProvider: null,
+      aiLocalBaseUrl: null,
+      reportScheduleJson: null,
+    });
+    expect(await resolveProviderChain(profile.id, "briefing")).toEqual([]);
+    expect(leftOut).toEqual(
+      expect.arrayContaining(["aiLocalBaseUrl", "reportScheduleJson"]),
+    );
+    expect(
+      await prisma.consentReceipt.count({
+        where: { userId: profile.id, revokedAt: null },
+      }),
+    ).toBe(0);
+    expect(await unlock(share)).toBe(401);
+    expect(await prisma.notificationChannel.count()).toBe(0);
+  });
+
+  it("brings back what the new owner set up themselves", async () => {
+    const prisma = getPrismaClient();
+    const { first, profile } = await household();
+    await handOver(profile.id, first.id);
+    // Two days ago, so the copy below is the owner's by any reading.
+    const claimed = new Date(Date.now() - 2 * DAY);
+    await prisma.managedProfileHandover.updateMany({
+      data: { usedAt: claimed },
+    });
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "audit_logs" DISABLE TRIGGER USER`,
+    );
+    try {
+      await prisma.auditLog.updateMany({ data: { createdAt: claimed } });
+    } finally {
+      await prisma.$executeRawUnsafe(
+        `ALTER TABLE "audit_logs" ENABLE TRIGGER USER`,
+      );
+    }
+    await signIn(profile.id);
+    await setAiAndReport("https://own-llm.example.org/v1");
+    leaveSession();
+    const own = await takePreWipeCopy(prisma, profile.id);
+    await prisma.user.update({
+      where: { id: profile.id },
+      data: { aiProvider: null, aiLocalBaseUrl: null },
+    });
+
+    expect(await restore(own.id)).toEqual([]);
+
+    expect(await settings(profile.id)).toMatchObject({
+      aiProvider: "LOCAL",
+      aiLocalBaseUrl: "https://own-llm.example.org/v1",
+      reportScheduleJson: expect.objectContaining({ cadence: "MONTHLY" }),
+    });
   });
 });
 

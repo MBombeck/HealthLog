@@ -319,11 +319,16 @@ export interface SensitiveRestoreInput {
  * decrypted answers. Recomputing would mean decrypting every administration
  * during a restore, which is exactly the handling this data is kept away from,
  * and the stored flag is what the history view has been reading all along.
+ *
+ * `claimedAt` is set when the record's person took it over after the copy was
+ * written: consent a guardian gave comes back as withdrawn at the claim, as
+ * the claim left it.
  */
 export async function restoreSensitiveData(
   tx: Prisma.TransactionClient,
   ownerId: string,
   payload: SensitiveRestoreInput,
+  claimedAt: Date | null = null,
 ): Promise<SensitiveRestoreCleared> {
   const [clearedAssessments, clearedReceipts] = await Promise.all([
     tx.mentalHealthAssessment.deleteMany({ where: { userId: ownerId } }),
@@ -366,7 +371,7 @@ export async function restoreSensitiveData(
         kind: entry.kind,
         artefact: entry.artefact,
         signedAt: new Date(entry.signedAt),
-        revokedAt: entry.revokedAt ? new Date(entry.revokedAt) : null,
+        revokedAt: entry.revokedAt ? new Date(entry.revokedAt) : claimedAt,
         ...(entry.createdAt ? { createdAt: new Date(entry.createdAt) } : {}),
       })),
     });

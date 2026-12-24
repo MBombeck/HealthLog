@@ -377,6 +377,11 @@ managed marker, and stops fanning reminders out to its guardians.
   that uses a provider app a guardian lent asks for a reconnect once that
   guardian no longer manages the record.
 
+  Restoring a copy of the record from before the claim does not undo this. No
+  copy carries links, channels or keys, and the restore leaves out the AI
+  setup, the report schedule and the AI consent the copy holds from before,
+  and names the settings in its report.
+
 - How the person signs in depends on the instance:
 
   | Instance                          | Ways in                    |

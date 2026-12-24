@@ -8,6 +8,8 @@ import {
   admitAccountSettings,
   type AccountSettingsBackupEntry,
 } from "@/lib/export/account-settings-backup";
+import { USER_RESET } from "@/lib/data-wipe/wipe-plan";
+import { HANDOVER_RESET_COLUMNS } from "@/lib/managed-profiles/handover-standing-access";
 import { remapMedicationListCategoryOrder } from "@/lib/medication-list-layout";
 
 /** The slice of a parsed backup this restore consumes. */
@@ -23,6 +25,11 @@ export interface AccountSettingsRestoreSource {
    * wrote (`backup-upload-type.ts`), so its settings are that author's word.
    */
   retargeted: boolean;
+  /**
+   * The record was claimed by its person after the copy was written
+   * (`claimedSinceCopy`), so the copy holds a guardian's setup.
+   */
+  claimedSince: boolean;
   /**
    * Custom medication category keys the medications step re-minted, file key
    * to new key. The list layout's category order is rewritten through it.
@@ -72,6 +79,17 @@ export async function restoreAccountSettings(
   const { data, refused } = admitAccountSettings(entry, {
     operatorTrusted: !source.retargeted && current.role === "ADMIN",
   });
+
+  // What the claim took off the account stays off: the person keeps what they
+  // set up since, and the report names what the copy would have brought back.
+  if (source.claimedSince) {
+    const file: Record<string, unknown> = data;
+    for (const column of HANDOVER_RESET_COLUMNS) {
+      if (!(column in file)) continue;
+      if (file[column] !== USER_RESET[column]) refused.push(column);
+      delete file[column];
+    }
+  }
 
   if (
     "medicationListLayoutJson" in data &&

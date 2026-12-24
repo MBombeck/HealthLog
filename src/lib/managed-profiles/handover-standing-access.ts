@@ -150,6 +150,43 @@ async function resetColumns(
 }
 
 /**
+ * When the record's person claimed it after a copy of it was written, else
+ * null. Such a copy still holds what the guardians set up, so the restore
+ * leaves that part of it out: the columns above, and the consent they gave.
+ *
+ * The row lock comes first. A claim that is committing finishes before the
+ * question is asked, and one that starts later waits for the restore and then
+ * clears what it wrote. A copy read while the claim was committing is stamped
+ * just after it, hence the minute; nobody has set up anything of their own by
+ * then. The claim is on the profile's own trail as well, because a guardian
+ * who erases their data takes the handover row they made with them.
+ */
+export async function claimedSinceCopy(
+  tx: Transaction,
+  ownerId: string,
+  exportedAt: string,
+): Promise<Date | null> {
+  await tx.$queryRaw`
+    SELECT 1 AS locked FROM "users" WHERE "id" = ${ownerId} FOR NO KEY UPDATE
+  `;
+  const since = { gte: new Date(new Date(exportedAt).getTime() - 60_000) };
+  const handover = await tx.managedProfileHandover.findFirst({
+    where: { profileId: ownerId, usedAt: since },
+    select: { usedAt: true },
+  });
+  if (handover) return handover.usedAt;
+  const entry = await tx.auditLog.findFirst({
+    where: {
+      userId: ownerId,
+      action: "managed_profile.claimed",
+      createdAt: since,
+    },
+    select: { createdAt: true },
+  });
+  return entry?.createdAt ?? null;
+}
+
+/**
  * End every standing access on the profile, inside the claim's transaction.
  * The audit rows carry counts, model names and column names, never a value.
  */
