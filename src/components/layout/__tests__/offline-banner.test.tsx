@@ -37,10 +37,12 @@ function render(node: React.ReactNode, locale: "en" | "de" = "en") {
 describe("<OfflineBanner>", () => {
   it("renders nothing during SSR — hydration starts hidden", () => {
     // The component initialises `isOnline === true`, so its first
-    // render (the SSR pass) returns `null`. The client-side effect
+    // render (the SSR pass) is the empty live region. The client-side effect
     // then reads `navigator.onLine` and flips state if needed.
     const html = render(<OfflineBanner />);
-    expect(html).toBe("");
+    expect(html).toContain('role="status"');
+    expect(html).not.toContain('data-slot="offline-banner"');
+    expect(html.replace(/<[^>]*>/g, "")).toBe("");
   });
 
   it("ships the EN copy for `offlineBanner.message`", () => {

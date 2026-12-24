@@ -128,8 +128,8 @@ export default async function AboutPage() {
 
         <Section id="project" title={t("aboutPage.project")}>
           <p>
-            HealthLog is an open-source, self-hostable personal-health-tracking
-            application. The source code lives at{" "}
+            HealthLog is a source-available, self-hostable
+            personal-health-tracking application. The source code lives at{" "}
             <a
               href="https://github.com/MBombeck/HealthLog"
               target="_blank"

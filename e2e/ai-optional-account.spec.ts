@@ -125,7 +125,10 @@ test("J4: the Coach memory stays readable and deletable with the Coach hidden", 
       res.request().method() === "DELETE",
     { timeout: 30_000 },
   );
-  await row.locator('[data-slot="settings-coach-conversation-delete"]').click();
+  await row.getByTestId("settings-coach-conversation-menu").click();
+  await page
+    .locator('[data-slot="settings-coach-conversation-delete"]')
+    .click();
   await expect(row).toHaveCount(0);
   expect((await deleted).ok()).toBe(true);
   expect(await coachConversationCount()).toBe(0);

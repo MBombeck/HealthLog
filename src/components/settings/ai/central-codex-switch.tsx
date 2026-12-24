@@ -114,7 +114,7 @@ export function CentralCodexSwitch({
               disabled={save.isPending}
               onClick={() => setPendingEnable(false)}
             >
-              {t("settings.ai.centralCodex.cancel")}
+              {t("common.cancel")}
             </Button>
             <Button
               type="button"

@@ -5,7 +5,7 @@ import { StickyNote } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DayLink, DayLinkAt } from "@/components/day/day-link";
 import { formatDurationMinutes } from "@/lib/i18n/duration";
-import { formatRelativeShort } from "@/lib/i18n/relative-time";
+import { useInstant } from "@/hooks/use-instant";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { rawDisplayFractionDigits } from "@/lib/measurements/display-transform";
 import { ListGroup, ListItem } from "@/components/ui/list-row";
@@ -73,8 +73,9 @@ function MeasurementRow({
     startEdit,
   } = rows;
   const { isGrouped, isSelected, isExpanded } = rowState(m, rows);
-  const { t, locale } = useTranslations();
+  const { t } = useTranslations();
   const fmt = useFormatters();
+  const instant = useInstant();
   const { rowDisplay, rowIdentityAttrs } = display;
   const Icon = TYPE_ICONS[m.type];
   const isSleep = m.type === "SLEEP_DURATION";
@@ -93,7 +94,7 @@ function MeasurementRow({
     : isGrouped
       ? fmt.integer(m.value)
       : fmt.number(rowDisplay(m).value, rawDisplayFractionDigits(m.type));
-  const when = formatRelativeShort(m.measuredAt, t, locale, fmt);
+  const when = instant(m.measuredAt, { dayOnly: isGrouped });
   const select = isGrouped
     ? { onSelect: () => toggleExpand(m.dayKey as string) }
     : selectable

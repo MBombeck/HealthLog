@@ -279,7 +279,7 @@ function post(url: string, body?: unknown): Request {
 
 async function call(
   modulePath: string,
-  verb: "GET" | "POST" | "PATCH",
+  verb: "GET" | "POST" | "PATCH" | "DELETE",
   request: Request,
   params: Record<string, string> = {},
 ): Promise<{ status: number; body: Envelope }> {
@@ -386,6 +386,39 @@ describe("a guardian's document AI runs under the profile's capability", () => {
     expect(status).toBe(403);
     expect(body.meta?.errorCode).toBe("assistant.disabled.documentAi");
     for (const spy of SPIES) expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("lets the guardian stop a read of the profile's document (#1403)", async () => {
+    const { guardian, profile } = await guardianInside();
+    const document = await storeDocument(profile.id);
+    const prisma = getPrismaClient();
+    const run = await prisma.documentAiRun.create({
+      data: {
+        userId: profile.id,
+        kind: "DOCUMENT_INDEX",
+        documentId: document.id,
+        status: "QUEUED",
+        paramsJson: { mode: "vision" },
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+
+    const { status, body } = await call(
+      "@/app/api/ai-runs/[id]/route",
+      "DELETE",
+      new Request(`http://localhost/api/ai-runs/${run.id}`, {
+        method: "DELETE",
+      }),
+      { id: run.id },
+    );
+
+    expect(status).toBe(200);
+    expect(body.data).toEqual({ stopped: true });
+    const audit = await prisma.auditLog.findFirstOrThrow({
+      where: { action: "documents.inbound.readStop" },
+    });
+    expect(audit.userId).toBe(profile.id);
+    expect(audit.actorUserId).toBe(guardian.id);
   });
 
   it("answers the AI transport probe for the profile", async () => {
@@ -563,6 +596,17 @@ describe("an adult's MANAGE delegate", () => {
           "@/app/api/ai-runs/[id]/route",
           "GET",
           new Request("http://localhost/api/ai-runs/run-1"),
+          { id: "run-1" },
+        ),
+      ],
+      [
+        "ai run stop",
+        call(
+          "@/app/api/ai-runs/[id]/route",
+          "DELETE",
+          new Request("http://localhost/api/ai-runs/run-1", {
+            method: "DELETE",
+          }),
           { id: "run-1" },
         ),
       ],

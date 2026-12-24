@@ -6,10 +6,10 @@ import { reloadOnceForChunkError } from "@/lib/pwa/chunk-reload";
 
 export default function AppError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   useEffect(() => {
     // Surface to any client-side error tracker that's already hooked up.
@@ -26,5 +26,5 @@ export default function AppError({
     reloadOnceForChunkError(error);
   }, [error]);
 
-  return <ErrorDetails error={error} reset={reset} />;
+  return <ErrorDetails error={error} retry={retry} />;
 }

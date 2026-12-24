@@ -7,14 +7,13 @@ import {
   Loader2,
   MessagesSquare,
   Paperclip,
-  Search,
   Target,
   Trash2,
 } from "lucide-react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { FilterBarSearch } from "@/components/ui/filter-bar";
+import { ListHeading } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { ConversationRename } from "@/components/insights/coach-panel/conversation-rename";
@@ -75,7 +74,7 @@ function CoachConversationsBody({ readOnly }: { readOnly: boolean }) {
     isFetchingNextPage,
     fetchNextPage,
   } = useCoachConversationHistory({ search: debouncedFilter });
-  const { pendingDeleteIds, requestDelete, undoDelete } =
+  const { pendingDeleteIds, requestDelete } =
     useDeleteCoachConversationWithUndo();
 
   // pendingDeleteIds is a client-only hide filter for the just-armed undo
@@ -109,19 +108,6 @@ function CoachConversationsBody({ readOnly }: { readOnly: boolean }) {
     router.push(`/coach?c=${id}`);
   }
 
-  // v1.30.1 — one tap deletes (with an Undo toast); see
-  // `use-coach.ts`'s `useDeleteCoachConversationWithUndo` for the
-  // rationale — this mirrors the rail's identical fix.
-  function handleDeleteRequest(id: string) {
-    requestDelete(id);
-    toast.success(t("insights.coach.historyDeleted"), {
-      action: {
-        label: t("common.undo"),
-        onClick: () => undoDelete(id),
-      },
-    });
-  }
-
   return (
     <div className="mx-auto flex h-full min-h-0 w-full max-w-screen-xl flex-col gap-4 px-4 pt-6 pb-4 md:px-6">
       <header className="flex flex-col gap-3">
@@ -147,20 +133,13 @@ function CoachConversationsBody({ readOnly }: { readOnly: boolean }) {
             </Button>
           }
         />
-        <div className="relative">
-          <Search
-            aria-hidden="true"
-            className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-          />
-          <Input
-            type="search"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            placeholder={t("insights.coach.historySearchPlaceholder")}
-            data-slot="coach-conversations-search"
-            className="h-11 pl-9"
-          />
-        </div>
+        <FilterBarSearch
+          value={filter}
+          onChange={setFilter}
+          placeholder={t("insights.coach.historySearchPlaceholder")}
+          label={t("insights.coach.historySearchPlaceholder")}
+          slot="coach-conversations-search"
+        />
       </header>
 
       <div
@@ -202,11 +181,9 @@ function CoachConversationsBody({ readOnly }: { readOnly: boolean }) {
               key={group.id}
               data-slot="coach-conversations-group"
               data-group={group.id}
-              className="flex flex-col gap-1.5"
+              className="flex flex-col gap-3"
             >
-              <h2 className="text-muted-foreground px-1 text-xs font-medium">
-                {t(group.labelKey)}
-              </h2>
+              <ListHeading title={t(group.labelKey)} className="px-1" />
               <ul className="flex flex-col gap-1">
                 {group.conversations.map((c) => {
                   return (
@@ -261,7 +238,7 @@ function CoachConversationsBody({ readOnly }: { readOnly: boolean }) {
                         type="button"
                         variant="ghost"
                         size="icon-lg"
-                        onClick={() => handleDeleteRequest(c.id)}
+                        onClick={() => requestDelete(c.id)}
                         aria-label={t("insights.coach.historyDeleteAria")}
                         data-slot="coach-conversations-delete"
                         className="shrink-0"

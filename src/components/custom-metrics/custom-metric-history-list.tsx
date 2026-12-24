@@ -34,6 +34,7 @@ import { queryKeys } from "@/lib/query-keys";
 
 import { formatMetricValue } from "./format-value";
 import type { CustomMetricEntryDto } from "./types";
+import { undoAction } from "@/lib/undo-toast";
 import { instantFieldValue, instantFromField } from "@/lib/tz/instant-field";
 
 const NOTE_MAX_LENGTH = 2000;
@@ -107,10 +108,7 @@ export function CustomMetricHistoryList({
     onSuccess: (_data, id) => {
       invalidate();
       toast.success(t("customMetrics.entry.deletedToast"), {
-        action: {
-          label: t("common.undo"),
-          onClick: () => void restoreEntry(id),
-        },
+        ...undoAction(t, () => void restoreEntry(id)),
       });
     },
     onError: (failure) =>

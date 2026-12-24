@@ -8,6 +8,7 @@ import {
   entryEditHref,
   type EntryEditKind,
 } from "@/components/forms/entry-edit-link";
+import { undoAction } from "@/lib/undo-toast";
 import type { useTranslations } from "@/lib/i18n/context";
 
 type Translate = ReturnType<typeof useTranslations>["t"];
@@ -62,18 +63,15 @@ export function showEntrySavedToast({
     description: recordName
       ? t("recordSharing.toast.savedTo", { name: recordName })
       : undefined,
-    action: undo
-      ? {
-          label: t("common.undo"),
-          onClick: () => {
-            undo().then(
-              () => toast(t("common.entryUndone")),
-              (cause: unknown) =>
-                showErrorToast(t("common.entryUndoFailed"), { cause }),
-            );
-          },
-        }
-      : undefined,
+    ...(undo
+      ? undoAction(t, () => {
+          undo().then(
+            () => toast(t("common.entryUndone")),
+            (cause: unknown) =>
+              showErrorToast(t("common.entryUndoFailed"), { cause }),
+          );
+        })
+      : {}),
     // Sonner styles any element that carries its button attributes, so the
     // link reads as the toast's second button and navigates as a link.
     cancel: editHref ? (

@@ -100,6 +100,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "aiRuns.failed",
       "aiRuns.notFound",
       "aiRuns.readerBusy",
+      "aiRuns.stopped",
       "aiRuns.timedOut",
       "aiRuns.workerUnavailable",
     ],

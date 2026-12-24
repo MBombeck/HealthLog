@@ -47,13 +47,12 @@ export function RecordAnamnesisSection() {
   const { t } = useTranslations();
 
   return (
-    <div className="space-y-6" data-slot="record-anamnesis-section">
+    <div className="space-y-4" data-slot="record-anamnesis-section">
       <SettingsCard>
         <SettingsCardHeader
           anchor="allergies"
           icon={ShieldAlert}
           title={t("records.allergies.cardTitle")}
-          description={t("records.allergies.cardDescription")}
         />
         <AllergyManager />
       </SettingsCard>
@@ -63,7 +62,6 @@ export function RecordAnamnesisSection() {
           anchor="family-history"
           icon={Users}
           title={t("records.family.cardTitle")}
-          description={t("records.family.cardDescription")}
         />
         {/* Above the list: the manager closes with its action row, and
             nothing follows a card's actions (design standards §12). */}

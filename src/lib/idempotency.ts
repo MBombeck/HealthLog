@@ -38,6 +38,7 @@ import {
 } from "@/lib/auth/acting-carrier";
 import { refuseStaleRecordSessionClaim } from "@/lib/sharing/record-session-fence";
 import { hashToken } from "@/lib/auth/hmac";
+import { isTokenExpired } from "@/lib/auth/token-state";
 import { annotate } from "@/lib/logging/context";
 import { isP2002 } from "@/lib/prisma-errors";
 import { findActiveGrant } from "@/lib/sharing/grant-access";
@@ -547,17 +548,16 @@ export async function defaultUserIdResolver(): Promise<string | null> {
     return session ? session.user.id : null;
   }
 
-  const tokenHashValue = hashToken(ownToken);
   const apiToken = await prisma.apiToken
     .findUnique({
-      where: { tokenHash: tokenHashValue },
+      where: { tokenHash: hashToken(ownToken) },
       select: { userId: true, revoked: true, expiresAt: true },
     })
     .catch(() => null);
 
   if (!apiToken || apiToken.revoked) return null;
   if (await pendingDeletionOf(apiToken.userId)) return null;
-  if (apiToken.expiresAt && apiToken.expiresAt <= new Date()) return null;
+  if (isTokenExpired(apiToken.expiresAt)) return null;
   return apiToken.userId;
 }
 

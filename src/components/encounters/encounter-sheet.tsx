@@ -62,6 +62,7 @@ import {
   type EncounterDraft,
 } from "./encounter-form";
 import { EncounterRelatedLinks } from "./encounter-related-links";
+import { undoAction } from "@/lib/undo-toast";
 import { instantFromField, nowFieldValue } from "@/lib/tz/instant-field";
 
 export function EncounterSheet({
@@ -230,15 +231,15 @@ export function EncounterSheet({
                         // closed, so it awaits the restore itself rather than
                         // passing callbacks a closed sheet never receives.
                         toast.success(t("encounters.deleted"), {
-                          action: {
-                            label: t("common.undo"),
-                            onClick: () =>
+                          ...undoAction(
+                            t,
+                            () =>
                               void restore.mutateAsync(id).catch((failure) =>
                                 showErrorToast(t("encounters.restoreFailed"), {
                                   cause: failure,
                                 }),
                               ),
-                          },
+                          ),
                         });
                       },
                       onError: (failure) =>

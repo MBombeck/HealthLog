@@ -13,6 +13,7 @@ import { listPage } from "@/lib/http/list-query";
 import { annotate } from "@/lib/logging/context";
 import { hashQueryTokens } from "@/lib/documents/content-index";
 import { isoDateToUtc } from "@/lib/documents/ingest";
+import { liveDocumentRuns } from "@/lib/documents/ai-runs/store";
 import {
   loadConditionLinks,
   loadDocumentEncounterLinks,
@@ -210,6 +211,11 @@ export async function listVaultDocuments(
       visitLinkMap.get(doc.id) ?? [],
     ),
   );
+  const runs = await liveDocumentRuns(
+    userId,
+    documents.map((dto) => dto.id),
+  );
+  for (const dto of documents) dto.aiRun = runs.get(dto.id) ?? null;
   if (caller) {
     await attachOwnerSourceUrls(
       caller,

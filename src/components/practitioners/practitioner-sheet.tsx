@@ -20,9 +20,12 @@
  * fields still empty; nothing typed is overwritten.
  */
 import { useId, useState } from "react";
+import { Trash2 } from "lucide-react";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
+import { ActionMenu } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { FieldGroup } from "@/components/ui/field-group";
 import { Input } from "@/components/ui/input";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
@@ -120,12 +123,15 @@ export function PractitionerSheet({
   onOpenChange,
   practitioner,
   onSaved,
+  onDelete,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** `null` creates; a row edits it. */
   practitioner: Practitioner | null;
   onSaved?: (row: Practitioner) => void;
+  /** The address book's delete, in the sheet's "..."; asks first. */
+  onDelete?: (row: Practitioner) => void;
 }) {
   const { t } = useTranslations();
   const { create, update } = usePractitionerMutations();
@@ -178,6 +184,17 @@ export function PractitionerSheet({
       description={t("practitioners.formDescription")}
       footer={
         <>
+          {practitioner && onDelete ? (
+            <ActionMenu disabled={pending} slot="practitioner-more">
+              <DropdownMenuItem
+                variant="destructive"
+                onSelect={() => onDelete(practitioner)}
+              >
+                <Trash2 aria-hidden="true" />
+                {t("common.delete")}
+              </DropdownMenuItem>
+            </ActionMenu>
+          ) : null}
           <Button
             type="button"
             variant="outline"

@@ -407,7 +407,7 @@ export default function PrivacyPage() {
           bodyEn={
             <>
               <p>
-                HealthLog is an open-source, self-hostable
+                HealthLog is a source-available, self-hostable
                 personal-health-tracking application. Source code is published
                 at{" "}
                 <a

@@ -13,15 +13,9 @@
  * the MCP page; both are listed and revoked here.
  */
 
-import { useId, useState } from "react";
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Braces,
-  ExternalLink,
-  KeyRound,
-  MoreHorizontal,
-  Trash2,
-} from "lucide-react";
+import { Braces, ExternalLink, KeyRound } from "lucide-react";
 
 import {
   NEW_TOKEN_PARAM,
@@ -37,29 +31,28 @@ import {
   patchTokenMirror,
 } from "@/components/settings/apple-health-mirror-token";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
+import { RowMenu } from "@/components/ui/row-menu";
+import {
+  AccessTable,
+  ScopeChips,
+  accessMeta,
+  tokenColumns,
+  type AccessRow,
+} from "@/components/settings/access-table";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-button";
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenuCheckboxItem } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
-import { InlineAction } from "@/components/ui/inline-action";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TagChip } from "@/components/ui/tag-chip";
 import { useAuth } from "@/hooks/use-auth";
+import { useInstant } from "@/hooks/use-instant";
 import { apiFetchRaw, apiGet } from "@/lib/api/api-fetch";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { useUrlSearch } from "@/lib/url-state";
-import { cn } from "@/lib/utils";
-import { formatHealthInstant } from "@/components/settings/integrations/integration-health-copy";
+import type { TokenState } from "@/lib/auth/token-state";
 
 interface ApiTokenInfo {
   id: string;
@@ -69,38 +62,12 @@ interface ApiTokenInfo {
   expiresAt: string | null;
   createdAt: string;
   revoked: boolean;
+  state: TokenState;
   mirrorToAppleHealth: boolean;
 }
 
 /** The public API reference. */
 const API_REFERENCE_URL = "https://docs.healthlog.dev/reference/api-endpoints/";
-
-/**
- * One short word per scope, in the order a token's chip prefers them: a
- * token carrying several scopes shows the first that matches.
- */
-const SCOPE_LABEL_KEY: ReadonlyArray<readonly [string, string]> = [
-  ["*", "settings.tokenList.scope.all"],
-  ["measurements:write", "settings.tokenList.scope.measurements"],
-  ["workouts:write", "settings.tokenList.scope.workouts"],
-  ["documents:write", "settings.tokenList.scope.documents"],
-  ["environment:home:activate", "settings.tokenList.scope.homes"],
-  ["medication:ingest", "settings.tokenList.scope.medication"],
-  ["health:write", "settings.tokenList.scope.mcpWrite"],
-  ["health:read", "settings.tokenList.scope.mcpRead"],
-  ["fhir:read", "settings.tokenList.scope.fhir"],
-  ["profile:read", "settings.tokenList.scope.profile"],
-];
-
-function scopeLabel(
-  permissions: readonly string[],
-  t: (key: string) => string,
-): string {
-  for (const [scope, key] of SCOPE_LABEL_KEY) {
-    if (permissions.includes(scope)) return t(key);
-  }
-  return permissions.join(", ");
-}
 
 export function ApiSection() {
   const search = useUrlSearch();
@@ -119,9 +86,8 @@ export function ApiSection() {
 function TokensCard() {
   const { t } = useTranslations();
   const fmt = useFormatters();
+  const instant = useInstant();
   const { isAuthenticated } = useAuth();
-  const [showRevoked, setShowRevoked] = useState(false);
-  const captionId = useId();
 
   const {
     data: tokens,
@@ -135,19 +101,15 @@ function TokensCard() {
     enabled: isAuthenticated,
   });
 
-  const active = (tokens ?? []).filter((tok) => !tok.revoked);
-  const revoked = (tokens ?? []).filter((tok) => tok.revoked);
-  const rows = showRevoked ? [...active, ...revoked] : active;
-
-  const lastUsed = (tok: ApiTokenInfo) => {
-    if (tok.revoked) return t("settings.tokenList.revoked");
-    if (tok.expiresAt && new Date(tok.expiresAt) < new Date()) {
-      return t("settings.tokenExpired");
-    }
-    return tok.lastUsedAt
-      ? formatHealthInstant(tok.lastUsedAt, t, fmt)
-      : t("settings.tokenNeverUsed");
-  };
+  const rows: AccessRow[] = (tokens ?? []).map((tok) => ({
+    id: tok.id,
+    name: tok.name,
+    access: <ScopeChips permissions={tok.permissions} />,
+    date: fmt.date(tok.createdAt),
+    meta: accessMeta(tok.state, tok.lastUsedAt, t, instant),
+    closed: tok.state === "revoked",
+    menu: tok.state === "revoked" ? undefined : <TokenMenu token={tok} />,
+  }));
 
   return (
     <SettingsCard flush data-slot="api-tokens-card">
@@ -168,7 +130,7 @@ function TokensCard() {
         >
           <Skeleton className="h-24 w-full" />
         </div>
-      ) : rows.length === 0 && revoked.length === 0 ? (
+      ) : rows.length === 0 ? (
         <div className="border-t px-4 py-4 md:px-6">
           <EmptyState
             variant="plain"
@@ -187,102 +149,18 @@ function TokensCard() {
           />
         </div>
       ) : (
-        <div
-          className="border-t"
-          role="region"
-          aria-labelledby={captionId}
-          data-testid="settings-api-tokens-table"
-        >
-          <table className="w-full text-sm md:table-fixed">
-            <caption id={captionId} className="sr-only">
-              {t("settings.tokenList.caption")}
-            </caption>
-            <thead className="max-md:sr-only">
-              <tr className="text-muted-foreground border-b text-xs">
-                <th
-                  scope="col"
-                  className="px-4 py-2 text-left font-medium md:pl-6"
-                >
-                  {t("settings.tokenTableName")}
-                </th>
-                <th
-                  scope="col"
-                  className="w-28 px-2 py-2 text-left font-medium md:w-36"
-                >
-                  {t("settings.tokenList.scopeColumn")}
-                </th>
-                <th
-                  scope="col"
-                  className="hidden w-36 px-2 py-2 text-left font-medium md:table-cell"
-                >
-                  {t("settings.tokenTableCreated")}
-                </th>
-                <th
-                  scope="col"
-                  className="hidden w-44 px-2 py-2 text-left font-medium md:table-cell"
-                >
-                  {t("settings.tokenTableLastUsed")}
-                </th>
-                <th scope="col" className="w-14 py-2 pr-4 md:pr-6">
-                  <span className="sr-only">
-                    {t("settings.tokenTableActions")}
-                  </span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((tok) => (
-                <tr
-                  key={tok.id}
-                  className={cn(
-                    "border-b last:border-b-0",
-                    tok.revoked && "opacity-60",
-                  )}
-                  aria-disabled={tok.revoked || undefined}
-                  data-testid="settings-api-token-row"
-                >
-                  <th
-                    scope="row"
-                    className="w-full max-w-0 px-4 py-3 text-left font-medium md:w-auto md:max-w-none md:pl-6"
-                  >
-                    <span className="block truncate">{tok.name}</span>
-                    {/* On a phone the two date columns fold into one meta line. */}
-                    <span className="text-muted-foreground block truncate font-normal md:hidden">
-                      {lastUsed(tok)}
-                    </span>
-                  </th>
-                  <td className="px-2 py-3 whitespace-nowrap">
-                    <TagChip>{scopeLabel(tok.permissions, t)}</TagChip>
-                  </td>
-                  <td className="text-muted-foreground hidden px-2 py-3 md:table-cell">
-                    {fmt.date(tok.createdAt)}
-                  </td>
-                  <td className="text-muted-foreground hidden truncate px-2 py-3 md:table-cell">
-                    {lastUsed(tok)}
-                  </td>
-                  <td className="pr-2 text-right md:pr-4">
-                    {tok.revoked ? null : <TokenMenu token={tok} />}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {revoked.length > 0 ? (
-            <div className="border-t px-4 py-2 md:px-6">
-              <InlineAction
-                tone="muted"
-                size="sm"
-                aria-expanded={showRevoked}
-                onClick={() => setShowRevoked((open) => !open)}
-                data-testid="settings-api-tokens-show-revoked"
-              >
-                {showRevoked
-                  ? t("settings.tokenList.hideRevoked")
-                  : t("settings.revokedTokensTitle", { count: revoked.length })}
-              </InlineAction>
-            </div>
-          ) : null}
-        </div>
+        <AccessTable
+          rows={rows}
+          caption={t("settings.tokenList.caption")}
+          columns={tokenColumns(t)}
+          showClosedLabel={(count) =>
+            t("settings.revokedTokensTitle", { count })
+          }
+          hideClosedLabel={t("settings.tokenList.hideRevoked")}
+          testId="settings-api-tokens-table"
+          rowTestId="settings-api-token-row"
+          toggleTestId="settings-api-tokens-show-revoked"
+        />
       )}
       <UnattributedReadingsNotice className="border-t px-4 py-3 md:px-6" />
     </SettingsCard>
@@ -293,7 +171,6 @@ function TokensCard() {
 function TokenMenu({ token }: { token: ApiTokenInfo }) {
   const { t } = useTranslations();
   const queryClient = useQueryClient();
-  const [confirming, setConfirming] = useState(false);
   const [savingMirror, setSavingMirror] = useState(false);
   const measurement = isMeasurementTokenInfo(token.permissions);
 
@@ -327,62 +204,27 @@ function TokenMenu({ token }: { token: ApiTokenInfo }) {
   }
 
   return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="min-h-11 min-w-11 sm:size-9 sm:min-h-9 sm:min-w-9"
-            aria-label={t("settings.tokenList.menuLabel", { name: token.name })}
-            data-testid="settings-api-token-menu"
-          >
-            <MoreHorizontal className="size-4" aria-hidden="true" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="end"
-          className="w-64 max-w-[calc(100vw-2rem)]"
+    <RowMenu
+      label={t("settings.tokenList.menuLabel", { name: token.name })}
+      remove={{
+        label: t("settings.tokenRevokeAction"),
+        title: t("settings.tokenRevoke"),
+        body: t("settings.tokenRevokeDescription"),
+        onConfirm: () => void revoke(),
+      }}
+      slot="settings-api-token"
+    >
+      {measurement ? (
+        <DropdownMenuCheckboxItem
+          checked={token.mirrorToAppleHealth}
+          disabled={savingMirror}
+          onCheckedChange={(next) => void setMirror(next === true)}
+          data-slot="apple-health-mirror-switch"
         >
-          {measurement ? (
-            <DropdownMenuCheckboxItem
-              checked={token.mirrorToAppleHealth}
-              disabled={savingMirror}
-              onCheckedChange={(next) => void setMirror(next === true)}
-              data-slot="apple-health-mirror-switch"
-            >
-              {t("settings.measurementsToken.appleHealth.label")}
-            </DropdownMenuCheckboxItem>
-          ) : null}
-          <DropdownMenuItem
-            variant="destructive"
-            onSelect={() => setConfirming(true)}
-            data-testid="settings-api-token-revoke"
-          >
-            <Trash2 aria-hidden="true" />
-            {t("settings.tokenRevokeAction")}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {confirming ? (
-        <ConfirmDialog
-          open
-          onOpenChange={(open) => {
-            if (!open) setConfirming(false);
-          }}
-          title={t("settings.tokenRevoke")}
-          body={t("settings.tokenRevokeDescription")}
-          confirmLabel={t("settings.tokenRevokeAction")}
-          destructive
-          slot="settings-api-token-revoke"
-          onConfirm={() => {
-            setConfirming(false);
-            void revoke();
-          }}
-        />
+          {t("settings.measurementsToken.appleHealth.label")}
+        </DropdownMenuCheckboxItem>
       ) : null}
-    </>
+    </RowMenu>
   );
 }
 

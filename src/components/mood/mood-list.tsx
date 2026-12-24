@@ -108,6 +108,7 @@ import {
   droppedAnyLinkKeys,
   type DroppedLinkKeysWire,
 } from "@/lib/mood/dropped-link-keys";
+import { undoAction } from "@/lib/undo-toast";
 import {
   instantFieldValue,
   instantFromField,
@@ -358,10 +359,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
       void invalidateKeys(queryClient, moodDependentKeys);
       void refetchInactiveDailyReads(queryClient);
       toast.success(t("mood.deletedToast"), {
-        action: {
-          label: t("common.undo"),
-          onClick: () => void restoreEntries([id]),
-        },
+        ...undoAction(t, () => void restoreEntries([id])),
       });
     },
     // v1.11.5 — a failed delete used to fail silently (no onError handler),
@@ -391,10 +389,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
           ? t("mood.bulkDeleteSuccessOne")
           : t("mood.bulkDeleteSuccess", { count: String(deleted) }),
         {
-          action: {
-            label: t("common.undo"),
-            onClick: () => void restoreEntries(ids),
-          },
+          ...undoAction(t, () => void restoreEntries(ids)),
         },
       );
     },

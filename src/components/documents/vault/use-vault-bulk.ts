@@ -12,6 +12,7 @@ import {
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useTranslations } from "@/lib/i18n/context";
 import { documentDependentKeys, invalidateKeys } from "@/lib/query-keys";
+import { undoAction } from "@/lib/undo-toast";
 import type {
   DocumentBulkAction,
   DocumentBulkResultDto,
@@ -161,10 +162,7 @@ export function useVaultBulk({
                   description: t("documents.toast.deletedHint", {
                     days: DOCUMENT_PURGE_GRACE_DAYS,
                   }),
-                  action: {
-                    label: t("common.undo"),
-                    onClick: () => restoreBulk(okIds),
-                  },
+                  ...undoAction(t, () => restoreBulk(okIds)),
                 },
               );
             }

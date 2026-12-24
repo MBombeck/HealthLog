@@ -105,11 +105,16 @@ const INVENTORY: Readonly<Record<string, Poll>> = {
     shape: "until-done",
     cadence: "2 s until no restore is active",
   },
+  "components/documents/detail/use-document-detail.ts": {
+    sites: 1,
+    shape: "until-done",
+    cadence: "4 s while a background AI read works on the open document",
+  },
   "components/documents/vault/use-vault-library.ts": {
     sites: 1,
     shape: "until-done",
     cadence:
-      "4 s until no document is inside its 3-minute upload window without an index",
+      "4 s until no document is being read or inside its 3-minute upload window without an index",
   },
   "components/insights/coach-panel/coach-conversation.tsx": {
     sites: 1,

@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { ListCapNotice } from "@/components/ui/list-cap-notice";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { useAuth } from "@/hooks/use-auth";
-import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { useInstant } from "@/hooks/use-instant";
+import { useTranslations } from "@/lib/i18n/context";
 import { useManagedProfileActivity } from "@/lib/queries/use-managed-profiles";
 import type { RecordActivityEntry } from "@/lib/queries/use-account-grants";
 import { recordActivityVerbLine } from "@/lib/record-activity/activity-verb";
@@ -95,7 +96,7 @@ function ManagedProfileActivityList({ profileId }: { profileId: string }) {
 
 function ActivityRow({ entry }: { entry: RecordActivityEntry }) {
   const { t } = useTranslations();
-  const fmt = useFormatters();
+  const instant = useInstant();
   const { user } = useAuth();
   const who = !entry.actor
     ? t("recordSharing.activity.deletedAccount")
@@ -116,7 +117,7 @@ function ActivityRow({ entry }: { entry: RecordActivityEntry }) {
             })}
       </span>
       <span className="text-muted-foreground text-xs">
-        {fmt.dateTime(new Date(entry.createdAt))}
+        {instant(entry.createdAt)}
       </span>
     </li>
   );

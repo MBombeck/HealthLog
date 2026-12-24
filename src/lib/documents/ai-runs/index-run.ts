@@ -38,8 +38,10 @@ import {
   pdfRenderFailed,
   providerReadFailure,
   readerBusyFailure,
+  readWasStopped,
+  type RunOrigin,
 } from "./run-support";
-import { settleAiRunBudget } from "./store";
+import { RUN_STOPPED, settleAiRunBudget } from "./store";
 import type {
   AiRunBudget,
   AiRunOutcome,
@@ -61,9 +63,7 @@ export const DOCUMENT_INDEX_RESERVE_TOKENS =
   AI_BUDGETS.documentTranscribe.maxTokens;
 
 /** Who asked: a request (with its client address) or a background run. */
-export interface IndexOrigin {
-  ipAddress: string | null;
-  worker: boolean;
+export interface IndexOrigin extends RunOrigin {
   /**
    * A background run's deadline, which the lab staging after the index plans
    * its reads against. A request has none: the staging then makes at most
@@ -82,6 +82,27 @@ const failure = (f: {
   message: string;
   errorCode: string;
 }): AiRunOutcome<never> => ({ ok: false, ...f });
+
+/**
+ * A read that found nothing: the reason is kept on the document (#776) so the
+ * detail view can explain the missing index after the toast is gone, unless
+ * the person stopped the read, which writes nothing more to it.
+ */
+async function failedAttempt(
+  ids: { userId: string; documentId: string; origin: IndexOrigin },
+  reason: Extract<
+    Parameters<typeof recordIndexAttempt>[2],
+    { indexed: false }
+  >["reason"],
+  outcome: AiRunOutcome<never>,
+): Promise<AiRunOutcome<never>> {
+  if (await readWasStopped(ids.origin)) return { ok: false, ...RUN_STOPPED };
+  await recordIndexAttempt(ids.userId, ids.documentId, {
+    indexed: false,
+    reason,
+  });
+  return outcome;
+}
 
 async function finishIndex(
   userId: string,
@@ -125,6 +146,7 @@ async function finishIndex(
   // never fails the index that just succeeded.
   const staging = await maybeAutoStageLabFacts(userId, documentId, {
     schedule: origin.schedule,
+    stillWanted: origin.stillWanted,
   }).catch(() => null);
   const labFactsStaged = staging?.staged === true ? staging.facts : 0;
   return {
@@ -141,8 +163,10 @@ export async function executeDocumentIndex(args: {
   origin: IndexOrigin;
 }): Promise<AiRunOutcome<DocumentIndexRunResult>> {
   const { userId, document, input, origin } = args;
+  const ids = { userId, documentId: document.id, origin };
 
   if (input.mode === "text") {
+    if (await readWasStopped(origin)) return { ok: false, ...RUN_STOPPED };
     const { tokenCount } = await upsertContentIndex({
       userId,
       documentId: document.id,
@@ -163,9 +187,7 @@ export async function executeDocumentIndex(args: {
   });
   if (!vision.ok) {
     // Preparation failed before any provider dispatch — the reservation and
-    // the slot go back. Refs #776 — each failure is also recorded on the row
-    // so the detail view can explain the missing index after the toast is
-    // gone.
+    // the slot go back.
     await settleAiRunBudget(userId, budget, 0, null);
     await refundDocumentAiSlot(userId);
     // A busy reader says nothing about the document: no attempt is recorded.
@@ -173,39 +195,40 @@ export async function executeDocumentIndex(args: {
     if (vision.reason === "pdfRendererUnavailable") {
       // The recorded reason keeps its name: a provider that takes PDF files
       // whole would read this scan, and the stored outcome is a wire value.
-      await recordIndexAttempt(userId, document.id, {
-        indexed: false,
-        reason: "pdf-needs-anthropic",
-      });
-      return pdfRendererUnavailable();
+      return failedAttempt(
+        ids,
+        "pdf-needs-anthropic",
+        pdfRendererUnavailable(),
+      );
     }
     if (vision.reason === "rasterFailed") {
-      await recordIndexAttempt(userId, document.id, {
-        indexed: false,
-        reason: "raster-failed",
-      });
-      return pdfRenderFailed();
+      return failedAttempt(ids, "raster-failed", pdfRenderFailed());
     }
     if (vision.reason === "fileType") {
-      await recordIndexAttempt(userId, document.id, {
-        indexed: false,
-        reason: "local-unsupported",
-      });
-      return failure({
-        status: 422,
-        message: "This document can't be scanned. Use local OCR (text mode).",
-        errorCode: "documents.inbound.fileType",
-      });
+      return failedAttempt(
+        ids,
+        "local-unsupported",
+        failure({
+          status: 422,
+          message: "This document can't be scanned. Use local OCR (text mode).",
+          errorCode: "documents.inbound.fileType",
+        }),
+      );
     }
-    await recordIndexAttempt(userId, document.id, {
-      indexed: false,
-      reason: "decrypt-error",
-    });
-    return failure({
-      status: 422,
-      message: "Couldn't read the stored document.",
-      errorCode: "documents.inbound.extractFailed",
-    });
+    return failedAttempt(
+      ids,
+      "decrypt-error",
+      failure({
+        status: 422,
+        message: "Couldn't read the stored document.",
+        errorCode: "documents.inbound.extractFailed",
+      }),
+    );
+  }
+  // Stopped while the pages were prepared: the provider is never asked.
+  if (await readWasStopped(origin)) {
+    await settleAiRunBudget(userId, budget, 0, null);
+    return { ok: false, ...RUN_STOPPED };
   }
 
   if (vision.mode === "text") {
@@ -233,28 +256,32 @@ export async function executeDocumentIndex(args: {
     }));
   } catch (err) {
     await settleAiRunBudget(userId, budget, 0, null);
-    await recordIndexAttempt(userId, document.id, {
-      indexed: false,
-      reason: "provider-error",
-    });
     if (err instanceof DocumentDescribeError) {
-      return failure({
-        status: 422,
-        message: "Couldn't read the document. Try a clearer copy.",
-        errorCode: "documents.inbound.extractFailed",
-      });
+      return failedAttempt(
+        ids,
+        "provider-error",
+        failure({
+          status: 422,
+          message: "Couldn't read the document. Try a clearer copy.",
+          errorCode: "documents.inbound.extractFailed",
+        }),
+      );
     }
     annotate({
       action: { name: "documents.contentIndex.failed" },
       meta: { reason: "provider_error", mode: "vision" },
     });
-    return providerReadFailure(
-      err,
-      failure({
-        status: 502,
-        message: "Couldn't read the document. Try a clearer copy.",
-        errorCode: "documents.inbound.extractFailed",
-      }),
+    return failedAttempt(
+      ids,
+      "provider-error",
+      providerReadFailure(
+        err,
+        failure({
+          status: 502,
+          message: "Couldn't read the document. Try a clearer copy.",
+          errorCode: "documents.inbound.extractFailed",
+        }),
+      ),
     );
   }
   await settleAiRunBudget(userId, budget, budget.reserved, servedBy);
@@ -265,17 +292,18 @@ export async function executeDocumentIndex(args: {
   // provider was called); the honest answer is an error plus the recorded
   // reason.
   if (text.trim().length === 0) {
-    await recordIndexAttempt(userId, document.id, {
-      indexed: false,
-      reason: "empty-transcription",
-    });
-    return failure({
-      status: 422,
-      message:
-        "The provider returned no text for this document. Try a clearer copy.",
-      errorCode: "documents.inbound.extractFailed",
-    });
+    return failedAttempt(
+      ids,
+      "empty-transcription",
+      failure({
+        status: 422,
+        message:
+          "The provider returned no text for this document. Try a clearer copy.",
+        errorCode: "documents.inbound.extractFailed",
+      }),
+    );
   }
+  if (await readWasStopped(origin)) return { ok: false, ...RUN_STOPPED };
   const { tokenCount } = await upsertContentIndex({
     userId,
     documentId: document.id,

@@ -713,6 +713,7 @@ export function DocumentFactsSection({
             <DocumentFactsReadActions
               documentId={doc.id}
               canExtract
+              reading={doc.aiRun !== null}
               withoutAi={false}
               onStaged={resetChoices}
               openReview={() => setOpen(true)}
@@ -723,6 +724,7 @@ export function DocumentFactsSection({
         <DocumentFactsReadActions
           documentId={doc.id}
           canExtract={canExtract}
+          reading={doc.aiRun !== null}
           onStaged={resetChoices}
           openReview={() => setOpen(true)}
         />
