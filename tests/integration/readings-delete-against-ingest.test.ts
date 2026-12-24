@@ -391,7 +391,7 @@ describe("a phone writing many readings in one statement", () => {
           records: [],
           aggregates: [],
           deletes: Array.from({ length: DAYS }, (_, day) => recordUuid(day)),
-          skipPackages: new Set(),
+          leavesOut: () => false,
         }),
     ],
     [
