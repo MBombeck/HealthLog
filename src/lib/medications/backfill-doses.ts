@@ -34,8 +34,10 @@ import {
 } from "@/lib/medications/dose-day-refresh";
 import {
   consumeForIntake,
+  loadOpenStock,
   resolveUnitsPerDose,
 } from "@/lib/medications/inventory/consumption";
+import { drawDose } from "@/lib/medications/inventory/draw";
 import { reconcileOneShotState } from "@/lib/medications/lifecycle";
 import { writeIntake } from "@/lib/medications/record-intake/write";
 import { localDayWindow } from "@/lib/tz/local-day";
@@ -112,7 +114,7 @@ const BACKFILL_MEDICATION_INCLUDE = {
 export interface BackfillPlan {
   /** The open slots, oldest first. */
   slots: Date[];
-  /** Units the slots take from stock, capped at what is in stock; null without stock. */
+  /** Units the slots take from stock; null when they take none. */
   stockUnits: number | null;
 }
 
@@ -175,7 +177,10 @@ export async function planBackfill(input: {
   return { slots, stockUnits: await stockUnitsFor(medication, slots, userTz) };
 }
 
-/** What `slots` take from stock, capped at the stock on hand; null without any. */
+/**
+ * What `slots` take from stock, drawn the way recording them draws it (a pack
+ * registered after a dose gives it nothing); null when they take nothing.
+ */
 async function stockUnitsFor(
   medication: {
     id: string;
@@ -189,29 +194,24 @@ async function stockUnitsFor(
   userTz: string,
 ): Promise<number | null> {
   if (slots.length === 0) return null;
-  const stock = await prisma.medicationInventoryItem.aggregate({
-    where: {
-      userId: medication.userId,
-      medicationId: medication.id,
-      state: { in: ["ACTIVE", "IN_USE"] },
-      unitsRemaining: { gt: 0 },
-    },
-    _sum: { unitsRemaining: true },
-  });
-  const onHand = Number(stock._sum.unitsRemaining ?? 0);
-  if (!(onHand > 0)) return null;
-  const owed = slots.reduce(
-    (sum, at) =>
-      sum +
-      resolveUnitsPerDose({
+  const stock = await loadOpenStock(prisma, medication.userId, medication.id);
+  const nowMs = Date.now();
+  let units = 0;
+  for (const at of slots) {
+    const { stamp } = drawDose(stock, {
+      takenAt: at,
+      units: resolveUnitsPerDose({
         scheduledFor: at,
         timeZone: userTz,
         medicationUnitsPerDose: medication.unitsPerDose,
         schedules: medication.schedules,
       }),
-    0,
-  );
-  return Math.round(Math.min(owed, onHand) * 10_000) / 10_000;
+      timeZone: userTz,
+      nowMs,
+    });
+    for (const entry of stamp) units += entry.units;
+  }
+  return units > 0 ? Math.round(units * 10_000) / 10_000 : null;
 }
 
 /**

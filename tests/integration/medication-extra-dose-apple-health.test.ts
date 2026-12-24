@@ -367,6 +367,7 @@ async function stock(userId: string, medicationId: string): Promise<void> {
       unitsTotal: 100,
       unitsRemaining: 100,
       firstUseAt: new Date(Date.now() - 60 * DAY_MS),
+      createdAt: new Date(Date.now() - 60 * DAY_MS),
     },
   });
 }
