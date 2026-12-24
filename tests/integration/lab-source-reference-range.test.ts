@@ -195,6 +195,7 @@ describe("a printed reference range, end to end", () => {
       USER_ID,
       new Date("2026-01-01T00:00:00.000Z"),
       new Date("2026-12-31T23:59:59.000Z"),
+      "UTC",
     );
     expect(labs?.[0]).toMatchObject({
       referenceLow: 3.9,
@@ -274,6 +275,7 @@ describe("a printed reference range, end to end", () => {
       USER_ID,
       new Date("2026-01-01T00:00:00.000Z"),
       new Date("2026-12-31T23:59:59.000Z"),
+      "UTC",
     );
     expect(labs?.[0].sourceReferenceText).toBeNull();
     expect(labs?.[0].referenceLow).toBeCloseTo(3.9 * 18.0182, 6);
@@ -364,6 +366,7 @@ describe("a printed reference range, end to end", () => {
       USER_ID,
       new Date("2026-01-01T00:00:00.000Z"),
       new Date("2026-12-31T23:59:59.000Z"),
+      "UTC",
     );
     expect(labs?.[0].sourceReferenceText).toBeNull();
     // An edited value is no longer a conversion, and prints as typed.

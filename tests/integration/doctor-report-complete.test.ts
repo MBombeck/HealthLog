@@ -16,13 +16,15 @@ import { readPdfText } from "@/lib/documents/pdfjs";
 import { loadEmergencyCard } from "@/lib/emergency-card/card-data";
 import { buildFhirDocumentBundle } from "@/lib/fhir/build-bundle";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
+import { endCurrentCourse } from "@/lib/medications/courses";
 import {
   ALL_LEAF_IDS,
   type ReportLeafId,
 } from "@/lib/report-selection/catalogue";
 import { selectionFromLeaves } from "@/lib/report-selection/selection";
 
-import { userDayKey } from "@/lib/tz/format";
+import { shiftDateKey, userDayKey } from "@/lib/tz/format";
+import { startOfLocalDayKey } from "@/lib/tz/local-day";
 
 import { getPrismaClient, truncateAllTables } from "./setup";
 
@@ -45,12 +47,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function makeUser(): Promise<string> {
+async function makeUser(timezone = "Europe/Berlin"): Promise<string> {
   const user = await getPrismaClient().user.create({
     data: {
       username: "complete-report",
       email: "complete-report@example.test",
-      timezone: "Europe/Berlin",
+      timezone,
     },
   });
   return user.id;
@@ -295,6 +297,131 @@ describe("medications of the period", () => {
     expect(statuses).toEqual(["completed"]);
   });
 
+  it("lists a finished course without a logged dose, switched off later", async () => {
+    // Left on, the same course is listed with everything missed. Switching it
+    // off after its end says nothing about the period, tracked or not.
+    const userId = await makeUser();
+    const span = async (
+      name: string,
+      start: string,
+      end: string,
+      more = {},
+    ) => {
+      const id = await daily(userId, name, {
+        startsOn: new Date(`${start}T00:00:00.000Z`),
+        endsOn: new Date(`${end}T00:00:00.000Z`),
+        ...more,
+      });
+      await course(userId, id, start, end);
+      return id;
+    };
+    const off = { active: false };
+    const inside = ["2026-06-11", "2026-06-13"] as const;
+    const on = await span("Left on", ...inside);
+    const tracked = await span("Tracked", ...inside, off);
+    const untracked = await span("Untracked", ...inside, {
+      ...off,
+      trackIntake: false,
+    });
+    await span("Before the period", "2026-05-01", "2026-05-07", off);
+    // Paused before the period began and never resumed: not taken in it.
+    const paused = await span("Paused before", "2026-05-20", "2026-06-13", off);
+    await getPrismaClient().medicationPauseEra.create({
+      data: {
+        userId,
+        medicationId: paused,
+        pausedAt: new Date("2026-05-25T08:00:00.000Z"),
+      },
+    });
+
+    const data = await collect(userId);
+    expect(data.medications.map((m) => [m.name, m.state])).toEqual([
+      ["Left on", null],
+      ["Tracked", null],
+      ["Untracked", null],
+    ]);
+    expect(data.compliance[on]).toMatchObject({ taken: 0, missed: 3 });
+    expect(data.compliance[tracked]).toMatchObject({ taken: 0, missed: 3 });
+    expect(data.compliance[untracked]).toBeUndefined();
+    const statuses = buildFhirDocumentBundle(data, { insuranceNumber: null })
+      .entry.map((e) => e.resource)
+      .flatMap((r) =>
+        r.resourceType === "MedicationStatement" ? [r.status] : [],
+      );
+    expect(statuses).toEqual(Array(3).fill("completed"));
+
+    // A period that ends while the course ran holds it as running.
+    const during = await collect(userId, {
+      ...RANGE,
+      end: new Date("2026-06-12T21:59:59.999Z"),
+      days: 3,
+    });
+    expect(during.medications.map((m) => m.name)).toContain("Tracked");
+    expect(during.compliance[tracked]).toMatchObject({ taken: 0, missed: 2 });
+  });
+
+  it("reads a course ended today as over", async () => {
+    const prisma = getPrismaClient();
+    const userId = await makeUser();
+    const startsOn = new Date("2026-06-10T00:00:00.000Z");
+    const id = await daily(userId, "Ended today", {
+      treatmentClass: "GLP1",
+      startsOn,
+    });
+    await prisma.medicationCourse.create({
+      data: { userId, medicationId: id, startsOn },
+    });
+    // "End course", two hours before the report.
+    vi.setSystemTime(new Date("2026-06-16T08:00:00.000Z"));
+    await endCurrentCourse({
+      userId,
+      medicationId: id,
+      timeZone: "Europe/Berlin",
+    });
+    vi.setSystemTime(NOW);
+    await prisma.medicationDoseChange.create({
+      data: {
+        medicationId: id,
+        effectiveFrom: new Date("2026-06-10T12:00:00.000Z"),
+        doseValue: 1,
+        doseUnit: "mg",
+      },
+    });
+    const data = await collect(userId);
+    expect(data.medications[0].courses?.[0]?.status).toBe("ENDED");
+    expect(data.glp1?.medications[0].currentDose).toBeNull();
+    expect(data.emergency?.medications ?? []).toEqual([]);
+  });
+
+  it("does not take the last dose of the period for the last one ever", async () => {
+    const userId = await makeUser();
+    const id = await daily(userId, "Stopped in April", { active: false });
+    // Daily from 1 March to 28 April, no pause on record.
+    await take(
+      userId,
+      id,
+      Array.from({ length: 59 }, (_, i) => 49 + i),
+    );
+    const march = await collect(userId, {
+      start: new Date("2026-02-28T23:00:00.000Z"),
+      end: new Date("2026-03-31T21:59:59.999Z"),
+      days: 31,
+    });
+    expect(march.medications.map((m) => [m.name, m.state])).toEqual([
+      ["Stopped in April", null],
+    ]);
+    const spring = await collect(userId, {
+      start: new Date("2026-02-28T23:00:00.000Z"),
+      end: NOW,
+      days: 108,
+    });
+    expect(spring.medications[0].state).toEqual({
+      kind: "PAUSED",
+      since: null,
+    });
+    expect(spring.compliance[id].missed).toBe(0);
+  });
+
   it("reads a pause older than the pause history from its own date", async () => {
     const userId = await makeUser();
     const id = await daily(userId, "Old pause", {
@@ -447,6 +574,71 @@ describe("a report whose last day is today", () => {
     );
     // The period stays the one that was asked for.
     expect(data.period.end).toBe(morning.toISOString());
+  });
+});
+
+describe("values stated by their date only", () => {
+  // Such a value stands at noon UTC, which is the next day from UTC+12 on and
+  // the same day everywhere else.
+  it.each([
+    "Pacific/Auckland",
+    "Pacific/Tongatapu",
+    "Europe/Berlin",
+    "America/Los_Angeles",
+  ])("belong to the period by that date in %s", async (timezone) => {
+    const prisma = getPrismaClient();
+    const userId = await makeUser(timezone);
+    const at = (day: string) => new Date(`2026-06-${day}T12:00:00.000Z`);
+    for (const day of ["09", "10", "15", "16"]) {
+      await prisma.labResult.create({
+        data: {
+          userId,
+          analyte: `Day ${day}`,
+          value: 42,
+          unit: "ng/mL",
+          takenAt: at(day),
+        },
+      });
+    }
+    const id = await daily(userId, "Tirzepatide", { treatmentClass: "GLP1" });
+    await prisma.medicationDoseChange.create({
+      data: {
+        medicationId: id,
+        effectiveFrom: at("16"),
+        doseValue: 2.5,
+        doseUnit: "mg",
+      },
+    });
+
+    const labsOf = async (from: string, to: string, end?: Date) => {
+      const data = await collect(userId, {
+        start: startOfLocalDayKey(from, timezone),
+        end:
+          end ??
+          new Date(
+            startOfLocalDayKey(shiftDateKey(to, 1), timezone).getTime() - 1,
+          ),
+        days: 7,
+      });
+      return {
+        labs: (data.labResults ?? []).map((l) => l.analyte),
+        dose: data.glp1?.medications[0]?.currentDose?.value ?? null,
+      };
+    };
+    // Up to today, which has not ended yet.
+    vi.setSystemTime(startOfLocalDayKey("2026-06-16", timezone));
+    vi.setSystemTime(Date.now() + 8 * 3_600_000);
+    expect(await labsOf("2026-06-10", "2026-06-16", new Date())).toEqual({
+      labs: ["Day 10", "Day 15", "Day 16"],
+      dose: 2.5,
+    });
+    // A period of one's own, long over.
+    vi.setSystemTime(NOW.getTime() + 30 * DAY_MS);
+    expect(await labsOf("2026-06-10", "2026-06-15")).toEqual({
+      labs: ["Day 10", "Day 15"],
+      dose: null,
+    });
+    expect((await labsOf("2026-06-10", "2026-06-16")).dose).toBe(2.5);
   });
 });
 

@@ -79,6 +79,23 @@ export function medicationActiveWhere(
 }
 
 /**
+ * A medication whose latest course is over as a Prisma filter: the ENDED arm
+ * of `courseStatusAt`, whatever the switch says. `now` and `today` as in
+ * {@link medicationActiveWhere}.
+ */
+export function medicationCourseOverWhere(
+  now: Date,
+  today: string,
+): Prisma.MedicationWhereInput {
+  return {
+    OR: [
+      { endedAt: { lte: now } },
+      { endsOn: { lt: dayKeyAsUtcMidnight(today) } },
+    ],
+  };
+}
+
+/**
  * #1952 — a pause era's span in day keys on the person's clock, read inside
  * its medication's course. A pause stands inside the course: once the course
  * is over (`courseStatusAt` ENDED), one still open, or resumed after the

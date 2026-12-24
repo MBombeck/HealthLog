@@ -17,6 +17,10 @@ import {
   customLookupOf,
   resolveVaccineEntry,
 } from "@/lib/vaccinations/resolve-vaccine-entry";
+import {
+  isLabDateOnly,
+  labReadingDaySearchRange,
+} from "@/lib/labs/reading-day";
 import { resolveEffectiveReferenceRange } from "@/lib/labs/reference-range";
 import { getEvent } from "@/lib/logging/context";
 import { decryptAllergyReaction } from "@/lib/doctor-report-helpers";
@@ -42,14 +46,27 @@ import {
  * marker with a count, so the report is a concise panel rather than a raw
  * dump. Readings group by their biomarker and carry its name; a legacy
  * unlinked reading groups by its own name, case-insensitively.
+ *
+ * A reading stated by its date belongs to the window by that date: it stands
+ * at noon UTC, which from UTC+12 on is outside the day it names.
  */
 export async function loadLabResults(
   userId: string,
   start: Date,
   end: Date,
+  timeZone: string,
 ): Promise<DoctorReportData["labResults"]> {
-  const rows = await prisma.labResult.findMany({
-    where: { userId, takenAt: { gte: start, lte: end }, deletedAt: null },
+  const firstDay = userDayKey(start, timeZone);
+  const lastDay = userDayKey(end, timeZone);
+  const found = await prisma.labResult.findMany({
+    where: {
+      userId,
+      takenAt: {
+        gte: labReadingDaySearchRange(firstDay).gte,
+        lt: labReadingDaySearchRange(lastDay).lt,
+      },
+      deletedAt: null,
+    },
     orderBy: { takenAt: "asc" },
     select: {
       panel: true,
@@ -68,6 +85,11 @@ export async function loadLabResults(
       biomarkerId: true,
       biomarker: { select: { name: true, panel: true } },
     },
+  });
+  const rows = found.filter(({ takenAt }) => {
+    if (!isLabDateOnly(takenAt)) return takenAt >= start && takenAt <= end;
+    const day = dateOnlyKey(takenAt);
+    return day >= firstDay && day <= lastDay;
   });
   const byAnalyte = new Map<
     string,
