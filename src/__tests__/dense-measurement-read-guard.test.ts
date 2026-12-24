@@ -87,6 +87,8 @@ const SCOPED_DIRS = [
  * list, keyed `<file>::<type expression>`, with why each stays bounded.
  */
 const ALLOWED: Record<string, string> = {
+  'lib/export/screen-time-backup.ts::"SCREEN_TIME"':
+    "A phone's day figure, one row per day, read for the days the export writes.",
   "lib/insights/score-history.ts::(shorthand)":
     "STRESS_SCORE or STRAIN_SCORE (the `type` argument), the COMPUTED rows the nightly jobs write, one a day, over the history window.",
   "lib/analytics/summaries-slice-passes.ts::(shorthand)":
