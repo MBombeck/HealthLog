@@ -4,10 +4,16 @@
  * apart is held here on its own: the same row with one of them changed stays
  * deleted.
  */
-import { beforeEach, describe, expect, it } from "vitest";
+import type { PgBoss } from "pg-boss";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Prisma } from "@/generated/prisma/client";
-import { runRemovedRecordRepairForUser } from "@/lib/jobs/removed-record-repair";
+import { setGlobalBoss } from "@/lib/jobs/boss-instance";
+import {
+  REMOVED_RECORD_REPAIR_QUEUE,
+  enqueueRemovedRecordRepair,
+  runRemovedRecordRepairForUser as repairAt,
+} from "@/lib/jobs/removed-record-repair";
 import { getPrismaClient, truncateAllTables } from "./setup";
 
 const USER_ID = "user-removed-records";
@@ -16,6 +22,14 @@ const prisma = () => getPrismaClient();
 
 /** 03:31 in Berlin, inside the pass's hour, in summer (UTC+2). */
 const PASS_RUN = new Date("2026-10-10T01:31:00.000Z");
+/** The start after the update that carries the repair. */
+const NOW = new Date("2026-12-05T08:00:00.000Z");
+const runRemovedRecordRepairForUser = (userId: string) => repairAt(userId, NOW);
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  setGlobalBoss(null);
+});
 
 beforeEach(async () => {
   await truncateAllTables(prisma());
@@ -127,6 +141,23 @@ describe("doses the nightly cleanup removed", () => {
     expect(await isLive(row.id)).toBe(false);
   });
 
+  it("stay deleted when the audit log no longer reaches back that far", async () => {
+    vi.stubEnv("AUDIT_LOG_RETENTION_DAYS", "30");
+    await dose("2026-10-05T06:00:00Z");
+    const row = await removed();
+    const recent = await removed({
+      scheduledFor: new Date("2026-11-24T11:00:00Z"),
+      takenAt: new Date("2026-11-24T11:00:00Z"),
+      deletedAt: new Date("2026-11-25T02:31:00Z"),
+    });
+    await dose("2026-11-24T07:00:00Z");
+    expect((await runRemovedRecordRepairForUser(USER_ID)).dosesRestored).toBe(
+      1,
+    );
+    expect(await isLive(row.id)).toBe(false);
+    expect(await isLive(recent.id)).toBe(true);
+  });
+
   it("stay deleted when the person has entered the dose again", async () => {
     await dose("2026-10-05T06:00:00Z");
     const row = await removed();
@@ -158,11 +189,11 @@ describe("imported step days the consolidation folded", () => {
         ...over,
       },
     });
-  const total = (value: number) =>
-    step("2026-11-30T11:00:00Z", value, {
+  const total = (value: number, day = "2026-11-30", after = 0) =>
+    step(`${day}T11:00:00Z`, value, {
       source: "MANUAL",
-      externalId: "stats:HKQuantityTypeIdentifierStepCount:2026-11-30",
-      createdAt: FOLDED_AT,
+      externalId: `stats:HKQuantityTypeIdentifierStepCount:${day}`,
+      createdAt: new Date(FOLDED_AT.getTime() + after),
       deletedAt: null,
     });
   const liveValues = async () =>
@@ -185,6 +216,50 @@ describe("imported step days the consolidation folded", () => {
     expect(
       (await runRemovedRecordRepairForUser(USER_ID)).stepDaysRestored,
     ).toBe(0);
+  });
+
+  it("come back day by day when the pass folded a week at once", async () => {
+    // Two readings a day, one of them just before local midnight; the pass
+    // took some milliseconds for each day.
+    const days = ["26", "27", "28", "29", "30"];
+    for (const [i, day] of days.entries()) {
+      const deletedAt = new Date(FOLDED_AT.getTime() + i * 40);
+      const own = { deletedAt };
+      await step(`2026-11-${day}T08:00:00Z`, 1000 + i, own);
+      await step(`2026-11-${day}T22:59:00Z`, 100, own);
+      // A reading typed in by hand went into the 28th: that day stays folded.
+      if (day === "28") {
+        await step("2026-11-28T10:00:00Z", 500, { ...own, source: "MANUAL" });
+      }
+      await total(
+        1100 + i + (day === "28" ? 500 : 0),
+        `2026-11-${day}`,
+        i * 40,
+      );
+    }
+    const send = vi.fn(async () => "job");
+    setGlobalBoss({ send } as unknown as PgBoss);
+    expect(await enqueueRemovedRecordRepair(0, NOW)).toMatchObject({
+      enqueued: 1,
+      error: null,
+    });
+    expect(send).toHaveBeenCalledWith(
+      REMOVED_RECORD_REPAIR_QUEUE,
+      expect.objectContaining({ userId: USER_ID }),
+      expect.anything(),
+    );
+    expect(await runRemovedRecordRepairForUser(USER_ID)).toEqual({
+      dosesRestored: 0,
+      stepDaysRestored: 4,
+    });
+    expect(await liveValues()).toEqual([
+      1000, 100, 1001, 100, 1602, 1003, 100, 1004, 100,
+    ]);
+    // Nothing left to find: the day in doubt does not queue a job each start.
+    expect(await enqueueRemovedRecordRepair(0, NOW)).toMatchObject({
+      enqueued: 0,
+      error: null,
+    });
   });
 
   it.each<[string, () => Promise<unknown>]>([

@@ -13,12 +13,16 @@
  *     back when it was deleted in the pass's hour without a medication entry
  *     in the audit log around it, another answered dose of the medication
  *     lies within the tolerance, and none is close enough to be the same
- *     dose. A copy a second device sent stays deleted.
+ *     dose. A copy a second device sent stays deleted. So does a row deleted
+ *     before the oldest audit entry this server keeps: the entry that would
+ *     name the person may be gone.
  *   - **Steps.** The start-up consolidation folded the single step rows of a
  *     file import into a `MANUAL` day total. A later import with the full day
  *     then found deleted rows and added nothing. The imported rows come back
  *     and the total goes, when the total was written at the instant the rows
- *     were deleted and is exactly their sum.
+ *     were deleted and is exactly their sum. The pass folded every day of an
+ *     account within moments, so the instant alone does not tell two days
+ *     apart: a total takes only the rows of its own day.
  *
  * Both rows would otherwise be erased for good when their retention ends.
  * Stock is left alone: the pass gave a dose's units back, and the person may
@@ -30,6 +34,7 @@
 import { dropPendingDeletion } from "@/lib/account-deletion/active-account";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import { getAuditLogRetentionDays } from "@/lib/jobs/audit-log-cleanup";
 import { getGlobalBoss } from "@/lib/jobs/boss-instance";
 import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
 import { isP2002 } from "@/lib/prisma-errors";
@@ -37,6 +42,8 @@ import { recomputeBucketsForMeasurement } from "@/lib/rollups/measurement-rollup
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 
 export const REMOVED_RECORD_REPAIR_QUEUE = "removed-record-repair";
+
+const MS_PER_DAY = 86_400_000;
 
 /** One account at a time: the repair is small and never urgent. */
 export const REMOVED_RECORD_REPAIR_CONCURRENCY = 1;
@@ -60,11 +67,11 @@ const ofUser = (userId: string | null) =>
  * zone every schedule of the worker runs in, and walked one account after the
  * other. Stored instants are UTC without a zone.
  */
-const removedDoses = (userId: string | null) => Prisma.sql`
+const removedDoses = (userId: string | null, auditedSince: Date) => Prisma.sql`
   SELECT r."id", r."user_id" AS "userId", r."medication_id" AS "medicationId",
          r."scheduled_for" AS "scheduledFor"
   FROM medication_intake_events r
-  WHERE r."deleted_at" IS NOT NULL
+  WHERE r."deleted_at" >= ${auditedSince}
     ${ofUser(userId)}
     AND (r."taken_at" IS NOT NULL OR r."skipped")
     AND r."attribution_source" = 'AUTO'
@@ -99,7 +106,13 @@ const removedDoses = (userId: string | null) => Prisma.sql`
         )
     )`;
 
-/** Day totals the consolidation wrote over imported rows, with those rows. */
+/**
+ * Day totals the consolidation wrote over imported rows, with those rows. It
+ * put each total on noon of the account's local day, so the day is the twelve
+ * hours either side of it, whatever zone the account is in by now. On the day
+ * the clocks change an hour of rows may be missing from the sum, and the day
+ * stays folded.
+ */
 const foldedStepDays = (userId: string | null) => Prisma.sql`
   SELECT t."id" AS "totalId", t."user_id" AS "userId",
          t."measured_at" AS "totalAt",
@@ -111,8 +124,8 @@ const foldedStepDays = (userId: string | null) => Prisma.sql`
    AND r."source" <> 'COMPUTED'
    AND r."deleted_at" BETWEEN t."created_at" - interval '10 seconds'
                           AND t."created_at" + interval '10 seconds'
-   AND r."measured_at" BETWEEN t."measured_at" - interval '36 hours'
-                           AND t."measured_at" + interval '36 hours'
+   AND r."measured_at" >= t."measured_at" - interval '12 hours'
+   AND r."measured_at" < t."measured_at" + interval '12 hours'
   WHERE t."type" = 'ACTIVITY_STEPS'
     AND t."source" = 'MANUAL'
     AND t."deleted_at" IS NULL
@@ -137,8 +150,13 @@ interface FoldedStepDay {
   rowAt: Date[];
 }
 
+/** Since when the audit log is sure to hold every entry, with a day's margin. */
+const auditedSince = (now: Date) =>
+  new Date(now.getTime() - (getAuditLogRetentionDays() - 1) * MS_PER_DAY);
+
 export async function runRemovedRecordRepairForUser(
   userId: string,
+  now = new Date(),
 ): Promise<RemovedRecordRepairSummary> {
   const summary = { dosesRestored: 0, stepDaysRestored: 0 };
   const { timezone } = await prisma.user.findUniqueOrThrow({
@@ -147,7 +165,7 @@ export async function runRemovedRecordRepairForUser(
   });
 
   for (const dose of await prisma.$queryRaw<RemovedDose[]>(
-    removedDoses(userId),
+    removedDoses(userId, auditedSince(now)),
   )) {
     try {
       const { count } = await prisma.medicationIntakeEvent.updateMany({
@@ -185,7 +203,7 @@ export async function runRemovedRecordRepairForUser(
     summary.stepDaysRestored += 1;
     const utcDays = new Map(
       [day.totalAt, ...day.rowAt].map((at) => [
-        Math.floor(at.getTime() / 86_400_000),
+        Math.floor(at.getTime() / MS_PER_DAY),
         at,
       ]),
     );
@@ -199,12 +217,13 @@ export async function runRemovedRecordRepairForUser(
 /** At start: one job for each account that holds such a row. */
 export async function enqueueRemovedRecordRepair(
   startAfterSeconds = 0,
+  now = new Date(),
 ): Promise<{ enqueued: number; skipped: number; error: string | null }> {
   const boss = getGlobalBoss();
   if (!boss) return { enqueued: 0, skipped: 0, error: null };
   try {
     const [doses, days] = await Promise.all([
-      prisma.$queryRaw<RemovedDose[]>(removedDoses(null)),
+      prisma.$queryRaw<RemovedDose[]>(removedDoses(null, auditedSince(now))),
       prisma.$queryRaw<FoldedStepDay[]>(foldedStepDays(null)),
     ]);
     const ids = [...new Set([...doses, ...days].map((row) => row.userId))];
