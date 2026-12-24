@@ -9,6 +9,8 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { satisfyDueReminders } from "@/lib/measurement-reminders/satisfy-due";
+
 import { cookieJar, headerJar } from "./mock-next-headers";
 import { getPrismaClient, truncateAllTables } from "./setup";
 
@@ -106,6 +108,72 @@ describe("a check-up answered by hand", () => {
       },
     );
     expect(status).toBe(201);
+    expect((await nextDue(reminder.id))!.getTime()).toBeGreaterThan(Date.now());
+  });
+
+  // The card saves the reading and then marks the check-up done; released
+  // apps do the same through /complete.
+  it.each([
+    [
+      "satisfy",
+      () => import("@/app/api/measurement-reminders/[id]/satisfy/route"),
+    ],
+    [
+      "complete",
+      () => import("@/app/api/measurement-reminders/[id]/complete/route"),
+    ],
+  ])("is one completion when the card then calls /%s", async (_name, load) => {
+    const prisma = getPrismaClient();
+    const reminder = await dueReminder("WEIGHT");
+    const measuredAt = new Date(Date.now() - 60_000);
+    await post(
+      await import("@/app/api/measurements/route"),
+      "/api/measurements",
+      {
+        type: "WEIGHT",
+        value: 80,
+        measuredAt: measuredAt.toISOString(),
+      },
+    );
+    const { POST } = await load();
+    const response = await POST(
+      new NextRequest(
+        `http://localhost/api/measurement-reminders/${reminder.id}`,
+        {
+          method: "POST",
+        },
+      ),
+      { params: Promise.resolve({ id: reminder.id }) },
+    );
+    expect(response.status).toBe(200);
+    await satisfyDueReminders(prisma, userId);
+
+    const events = await prisma.measurementReminderEvent.findMany({
+      where: { reminderId: reminder.id },
+      select: { source: true, onTime: true, occurredAt: true },
+    });
+    expect(events).toEqual([
+      { source: "auto_measurement", onTime: false, occurredAt: measuredAt },
+    ]);
+  });
+
+  it("still takes a done by hand when an old reading left it due", async () => {
+    const reminder = await dueReminder("WEIGHT");
+    await post(
+      await import("@/app/api/measurements/route"),
+      "/api/measurements",
+      {
+        type: "WEIGHT",
+        value: 80,
+        measuredAt: new Date(Date.now() - 10 * DAY_MS).toISOString(),
+      },
+    );
+    expect((await nextDue(reminder.id))!.getTime()).toBeLessThan(Date.now());
+    const { POST } =
+      await import("@/app/api/measurement-reminders/[id]/satisfy/route");
+    await POST(new NextRequest("http://localhost/x", { method: "POST" }), {
+      params: Promise.resolve({ id: reminder.id }),
+    });
     expect((await nextDue(reminder.id))!.getTime()).toBeGreaterThan(Date.now());
   });
 

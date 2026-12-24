@@ -158,12 +158,42 @@ export function satisfiedNextDueAt(
   );
 }
 
+/** How long after a completion a "done" by hand still means that one. */
+const SAME_COMPLETION_MS = 5 * 60_000;
+
+/**
+ * Whether a "done" by hand repeats a completion written moments ago. The
+ * check-up card saves the reading and then marks the check-up done, and the
+ * save has already resolved it, at the reading's time. Read as a new
+ * completion, the second would stand in the history as an extra one, on time
+ * against the due date the first had just moved. A check-up the first left
+ * due, after a reading dated days back, still takes the "done".
+ */
+async function repeatsCompletion(
+  prisma: PrismaClient,
+  reminder: SatisfiableReminder,
+  now: Date,
+): Promise<boolean> {
+  if (reminder.lastSatisfiedAt === null) return false;
+  if (reminder.nextDueAt !== null && reminder.nextDueAt <= now) return false;
+  const last = await prisma.measurementReminderEvent.findFirst({
+    where: { reminderId: reminder.id },
+    orderBy: { createdAt: "desc" },
+    select: { kind: true, createdAt: true },
+  });
+  return (
+    last?.kind === "SATISFIED" &&
+    now.getTime() - last.createdAt.getTime() < SAME_COMPLETION_MS
+  );
+}
+
 /**
  * Mark a reminder's cadence satisfied at `satisfiedAt` and reschedule.
  *
  * Forward-only: if `satisfiedAt` is not strictly after the existing
  * `lastSatisfiedAt`, nothing is written and `{ satisfied: false }` is
- * returned. Otherwise stamps `lastSatisfiedAt = satisfiedAt`, recomputes
+ * returned; the same for a "done" by hand that repeats a completion written
+ * moments ago (`repeatsCompletion`). Otherwise stamps `lastSatisfiedAt = satisfiedAt`, recomputes
  * `nextDueAt` anchored at `max(satisfiedAt, lastSkippedAt)`, clears any
  * snooze, appends the SATISFIED ledger row, and returns
  * `{ satisfied: true, nextDueAt }`.
@@ -184,6 +214,12 @@ export async function satisfyReminder(
   if (
     reminder.lastSatisfiedAt !== null &&
     satisfiedAt.getTime() <= reminder.lastSatisfiedAt.getTime()
+  ) {
+    return { satisfied: false, nextDueAt: null };
+  }
+  if (
+    (source === "manual" || source === "telegram") &&
+    (await repeatsCompletion(prisma, reminder, satisfiedAt))
   ) {
     return { satisfied: false, nextDueAt: null };
   }

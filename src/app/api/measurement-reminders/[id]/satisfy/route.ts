@@ -60,9 +60,9 @@ export const POST = apiHandler(
 
     const now = new Date();
     // The ONE shared satisfaction primitive — same code the cron
-    // auto-resolve and the eventful worker use. A manual "Erledigt" is
-    // always strictly after any prior satisfy, so the forward-only guard
-    // advances it.
+    // auto-resolve and the eventful worker use. A no-op when a reading saved
+    // moments ago has already resolved the check-up; the row comes back as it
+    // stands.
     await satisfyReminder(prisma, existing, timezone, now, "manual");
 
     const updated = await prisma.measurementReminder.findUniqueOrThrow({
