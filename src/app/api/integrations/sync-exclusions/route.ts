@@ -105,6 +105,8 @@ export const POST = apiHandler(async (request: NextRequest) => {
     await afterMeasurementMutation(user.id, outcome.touched, {
       source: "manual",
       label: "sync-exclusions",
+      // As for the list's delete: a range can hold years of readings.
+      refold: "queued",
     });
   }
   if (outcome.kind === "exists") {
