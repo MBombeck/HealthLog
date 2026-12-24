@@ -11,12 +11,27 @@ import { SERVER_FEATURES } from "@/lib/server-features";
 
 import { rememberImportAlias } from "../biomarker-aliases";
 
-/** The alias written for `printed` on a marker called `markerName`, or null. */
-async function learned(markerName: string, printed: string) {
+/**
+ * The alias written for `printed` on a marker called `markerName`, or null,
+ * in an account that has markers called `others` as well.
+ */
+async function learned(
+  markerName: string,
+  printed: string,
+  others: readonly string[] = [],
+) {
   const upsert = vi.fn(async (_args: { create: { name: string } }) => ({}));
+  const markers = [...others, markerName].map((name) => ({
+    id: name === markerName ? "bm-1" : name,
+    name,
+    unit: "mg/dL",
+    analyteKey: null,
+    hidden: false,
+    units: [],
+  }));
   const client = {
-    biomarker: { findMany: vi.fn(async () => []) },
-    biomarkerAlias: { upsert },
+    biomarker: { findMany: vi.fn(async () => markers) },
+    biomarkerAlias: { findMany: vi.fn(async () => []), upsert },
   } as unknown as Parameters<typeof rememberImportAlias>[0];
   const written = await rememberImportAlias(
     client,
@@ -88,6 +103,34 @@ describe("a printed name that is as good as the marker's", () => {
     ["혈소판", "PLT"],
   ])("%s learns %s", async (marker, printed) => {
     expect(await learned(marker, printed)).toBe(printed);
+  });
+});
+
+/**
+ * A name that already arrives somewhere, or that names more than the chosen
+ * marker does, was picked for one value: learned, it would send every later
+ * value to that marker, in the same unit and ticked for saving.
+ */
+describe("a printed name that belongs to another marker", () => {
+  it.each([
+    ["Bilirubin direkt", "Bilirubin", ["Bilirubin gesamt"]],
+    // Whatever the marker is called, the catalog sends the name elsewhere.
+    ["Gallenfarbstoff", "Bilirubin", ["Bilirubin gesamt"]],
+    ["Kreatinin-Clearance", "Kreatinin", ["Creatinine"]],
+    // Without the other marker the name still says less than this one does.
+    ["Bilirubin direkt", "Bilirubin", []],
+    ["Kreatinin-Clearance", "Kreatinin", []],
+    ["Lp-PLA2 Aktivität", "Lp-PLA2", []],
+  ])("%s does not learn %s beside %j", async (marker, printed, others) => {
+    expect(await learned(marker, printed, others)).toBeNull();
+  });
+
+  it.each([
+    // The catalog knows the name, but no marker of the account answers to it.
+    ["Gallenfarbstoff", "Bilirubin", ["Zink"]],
+    ["RDW-CV", "Red cell distribution width (RDW)", ["Bilirubin gesamt"]],
+  ])("%s learns %s beside %j", async (marker, printed, others) => {
+    expect(await learned(marker, printed, others)).toBe(printed);
   });
 });
 

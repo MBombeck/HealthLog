@@ -13,6 +13,8 @@ import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { foldForMatch } from "@/lib/i18n/fold-for-match";
 
 import { catalogKeyForName } from "./analyte-match";
+import { loadMarkerIndex, resolveInIndex } from "./biomarker-resolve";
+import { addsToName } from "./marker-name-match";
 import { leavesSpecimenOut } from "./specimen";
 
 type AliasClient = Pick<PrismaClient, "biomarkerAlias" | "biomarker">;
@@ -162,7 +164,10 @@ function namesAnotherAnalyte(
  * aliases as taken. A name the catalog knows for another analyte is not stored
  * either: "Natrium" filed under Potassium is a misread that was put right, and
  * as a spelling it would send every later sodium value there, in the same
- * unit. Returns whether an alias was written.
+ * unit. For the same reason a name stays unlearned when the catalog already
+ * brings it to another marker of the account ("Bilirubin" to the total one,
+ * though this value went to the direct one), and when the marker's name is
+ * this name with something added. Returns whether an alias was written.
  */
 export async function rememberImportAlias(
   client: AliasClient,
@@ -174,15 +179,22 @@ export async function rememberImportAlias(
   const nameFolded = foldForMatch(name).slice(0, BIOMARKER_ALIAS_MAX_LENGTH);
   if (!nameFolded || nameFolded === foldForMatch(marker.name)) return false;
   if (namesAnotherAnalyte(marker, name)) return false;
-  const others = await client.biomarker.findMany({
-    where: { userId, id: { not: marker.id } },
-    select: { name: true },
-  });
+  // "pH" picked once for "pH (urine)" must not send the next blood pH there.
+  if (addsToName(name, marker.name) || leavesSpecimenOut(marker.name, name)) {
+    return false;
+  }
+  const { markers, aliases } = await loadMarkerIndex(client, userId);
+  const others = markers.filter((other) => other.id !== marker.id);
   if (others.some((other) => foldForMatch(other.name) === nameFolded)) {
     return false;
   }
-  // "pH" picked once for "pH (urine)" must not send the next blood pH there.
-  if (leavesSpecimenOut(marker.name, name)) return false;
+  // Where the name goes without the spelling this choice may move. Read
+  // without a unit: once learned, it answers whatever the unit is.
+  const today = resolveInIndex(
+    { markers, aliases: aliases.filter((a) => a.nameFolded !== nameFolded) },
+    name,
+  );
+  if (today && today.marker.id !== marker.id) return false;
   await client.biomarkerAlias.upsert({
     where: { userId_nameFolded: { userId, nameFolded } },
     create: {

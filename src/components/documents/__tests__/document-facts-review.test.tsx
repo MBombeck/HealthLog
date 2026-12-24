@@ -283,18 +283,18 @@ describe("<FactRow>", () => {
       hidden: false,
       createdAt: new Date("2026-01-01T00:00:00.000Z"),
     });
-    const html = (...names: string[]) =>
+    const html = (name: string, other: string) =>
       render(
         <FactRow
           {...rowProps}
           markers={{
-            index: { markers: names.map(marker), aliases: [] },
+            index: { markers: [name, other].map(marker), aliases: [] },
             failed: false,
           }}
           fact={{
             ...unitless,
-            data: { ...unitless.data, label: "pH" },
-            biomarkerId: "pH",
+            data: { ...unitless.data, label: name },
+            biomarkerId: name,
             matchKind: "name",
             suggestions: [],
           }}
@@ -303,6 +303,7 @@ describe("<FactRow>", () => {
       );
     const choice = 'data-slot="document-fact-marker-choice"';
     expect(html("pH", "pH (urine)")).toContain(choice);
+    expect(html("Kreatinin", "Urinkreatinin")).toContain(choice);
     expect(html("pH", "Phosphate")).not.toContain(choice);
   });
 

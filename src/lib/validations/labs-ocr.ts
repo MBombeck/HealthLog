@@ -320,7 +320,8 @@ export const ocrCommitRowSchema = (timeZone: string) =>
        * `biomarkerId` was chosen for) as another spelling of the marker, so
        * the next report with the same name matches on its own. Default true.
        * Not remembered: the marker's own name, another marker's own name, a
-       * name the catalog knows for another analyte than the marker's, a
+       * name the catalog knows for another analyte than the marker's or brings
+       * to another marker, a name the marker's own only adds to, a
        * `printedName` that answered to a marker before, and a name the same
        * commit files under more than one marker.
        */
@@ -328,7 +329,7 @@ export const ocrCommitRowSchema = (timeZone: string) =>
         .boolean()
         .optional()
         .describe(
-          "Default true; false keeps the printed name from becoming another spelling of the marker. Whatever is sent, a printed name that leaves out the specimen the marker's own name states is not remembered: `pH` for a marker `pH (urine)`, while `U-pH` is.",
+          "Default true; false keeps the printed name from becoming another spelling of the marker. Whatever is sent, a printed name that says less than the marker's own name is not remembered (`pH` for a marker `pH (urine)`, while `U-pH` is; `Bilirubin` for `Bilirubin, direct`), nor is one the catalog already brings to another marker of the record.",
         ),
     })
     // Numeric XOR qualitative: exactly one of value / valueText.
