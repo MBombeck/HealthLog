@@ -46,8 +46,9 @@
  *   - `apiFetchRaw` is a plain same-origin `fetch` passthrough for call
  *     sites that need the `Response` itself — blob downloads, SSE
  *     streams, manual status branching. No `.ok` check, no unwrap, and
- *     deliberately NO default timeout: the Coach chat stream and other
- *     long-lived responses ride this path with their own signals. A
+ *     deliberately NO default timeout for a GET or a POST: the Coach chat
+ *     stream and other long-lived responses ride this path with their own
+ *     signals. A PUT, PATCH or DELETE is a save and gets the default. A
  *     caller that finds the raw `Response` refused passes it to
  *     `throwApiError`, so the refusal reaches its handler as the same
  *     `ApiError` the verb helpers throw.
@@ -215,8 +216,10 @@ export async function apiFetchEnvelope<
 /**
  * Plain same-origin `fetch` passthrough for call sites that need the raw
  * `Response` — blob downloads, SSE streams, manual status branching.
- * Performs no `.ok` check, no envelope unwrap, and applies no default
- * timeout (SSE streams legitimately outlive any fixed window).
+ * Performs no `.ok` check and no envelope unwrap. A GET or a POST gets no
+ * default timeout (SSE streams and uploads outlive any fixed window). A PUT,
+ * PATCH or DELETE does: without one a settings switch stayed locked for as
+ * long as the browser waited on a dead connection.
  */
 export async function apiFetchRaw(
   path: string,
@@ -229,8 +232,12 @@ export async function apiFetchRaw(
   //
   // The echo is validated from headers only — the body is never touched, so an
   // SSE stream and a blob download reach their reader intact.
+  const saves = /^(?:PUT|PATCH|DELETE)$/i.test(init?.method ?? "GET");
   return validateResponseContext(
-    await fetch(path, withRecordFenceHeaders(init)),
+    await fetch(
+      path,
+      withRecordFenceHeaders(saves ? withDefaultTimeout(init) : init),
+    ),
   );
 }
 

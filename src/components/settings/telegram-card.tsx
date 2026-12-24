@@ -89,6 +89,8 @@ export function TelegramCard({
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
+        // The save asks Telegram first, which may itself be slow.
+        signal: AbortSignal.timeout(60_000),
       }).catch(() => null);
 
       if (res?.ok) {
