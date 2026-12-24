@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // --- Engine mocks hoisted before importing the module under test. ---
 vi.mock("@/lib/modules/gate", () => ({
@@ -816,7 +816,15 @@ describe("detect_changepoints", () => {
 // ── nights and day totals ────────────────────────────────────────────
 describe("sleep and step-like totals are read per night and per day", () => {
   const DAY = 24 * 60 * 60 * 1000;
-  const todayUtc = Math.floor(Date.now() / DAY) * DAY;
+  // A fixed midday: today's night, which wakes at 07:00 UTC, is over.
+  const now = new Date("2026-05-20T12:00:00Z");
+  const todayUtc = Math.floor(now.getTime() / DAY) * DAY;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   /**
    * One WHOOP night waking at 07:00 UTC `daysAgo` days back: 240 min core,
