@@ -24,7 +24,7 @@
  *
  */
 import type { PrismaClient } from "@/generated/prisma/client";
-import { annotate } from "@/lib/logging/context";
+import { logCaught } from "@/lib/logging/signal";
 
 /**
  * How far back the anchor lookup reads. The key already carries the local
@@ -135,12 +135,9 @@ export async function claimNotificationEvent(
     // Fail closed: a worker that cannot durably claim the event must not
     // contact a provider. A later tick may retry after the transaction rolls
     // back, so an outage delays rather than duplicates a notification.
-    annotate({
-      action: { name: "notification.claim.failed" },
-      meta: {
-        eventType: input.eventType,
-        error: err instanceof Error ? err.name : "unknown",
-      },
+    // Its own line: an action named here would rename the request's.
+    logCaught("notification.claim.failed", err, {
+      eventType: input.eventType,
     });
     return false;
   }
