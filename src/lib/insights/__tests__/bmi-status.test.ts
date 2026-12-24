@@ -118,12 +118,17 @@ beforeEach(() => {
   vi.mocked(prisma.measurement.groupBy).mockResolvedValue([] as never);
 });
 
+/** The record facts the card asks for before anything else. */
+function mockRecord(row: object) {
+  vi.mocked(prisma.user.findUnique).mockResolvedValue(row as never);
+}
+
 /** The profile height and the weight rows the BMI snapshot reads. */
 function mockBmiInputs(
   heightCm: number,
   weights: Array<{ value: number; measuredAt: Date }>,
 ) {
-  vi.mocked(prisma.user.findUnique).mockResolvedValue({ heightCm } as never);
+  mockRecord({ heightCm });
   vi.mocked(prisma.measurement.findMany).mockResolvedValue(weights as never);
 }
 
@@ -363,7 +368,7 @@ describe("generateBmiStatusForUser — a record without an assessment", () => {
   ])(
     "says why (%s) in every language, without a model call",
     async (reason, row) => {
-      vi.mocked(prisma.user.findUnique).mockResolvedValue(row as never);
+      mockRecord(row);
       const texts = new Set<string>();
       for (const locale of locales) {
         // The page visit (`readOnly`) and the generation say the same, and
