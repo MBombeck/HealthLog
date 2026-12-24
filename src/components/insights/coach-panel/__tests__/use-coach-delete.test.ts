@@ -13,6 +13,7 @@ import {
 } from "@/lib/ai/coach/delete-journal";
 import {
   commitCoachConversationDelete,
+  COACH_DELETE_WINDOW_MS,
   createCoachConversationDeleteQueue,
   deleteCoachConversationRequest,
   removeCoachConversationFromCaches,
@@ -47,7 +48,9 @@ describe("Coach conversation delete queue", () => {
     const commit = vi.fn();
     const queue = createCoachConversationDeleteQueue(commit);
     queue.request("c1");
-    vi.advanceTimersByTime(UNDO_TOAST_MS - 1);
+    // Past the toast's own time, so an Undo on screen is never too late.
+    expect(COACH_DELETE_WINDOW_MS).toBeGreaterThan(UNDO_TOAST_MS);
+    vi.advanceTimersByTime(COACH_DELETE_WINDOW_MS - 1);
     expect(commit).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(commit).toHaveBeenCalledExactlyOnceWith("c1");
@@ -65,7 +68,7 @@ describe("Coach conversation delete queue", () => {
     expect(commit.mock.calls).toEqual([["c1"], ["c2"]]);
 
     // Committed once: neither the timer nor a second flush repeats it.
-    vi.advanceTimersByTime(UNDO_TOAST_MS);
+    vi.advanceTimersByTime(COACH_DELETE_WINDOW_MS);
     queue.flush();
     expect(commit).toHaveBeenCalledTimes(2);
   });
@@ -76,7 +79,7 @@ describe("Coach conversation delete queue", () => {
     queue.request("c1");
     expect(queue.undo("c1")).toBe(true);
     queue.flush();
-    vi.advanceTimersByTime(UNDO_TOAST_MS);
+    vi.advanceTimersByTime(COACH_DELETE_WINDOW_MS);
     expect(commit).not.toHaveBeenCalled();
 
     queue.request("c2");

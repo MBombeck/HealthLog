@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { MessagesSquare, Trash2 } from "lucide-react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
@@ -18,7 +17,6 @@ import {
   useCoachConversationHistory,
   useDeleteCoachConversationWithUndo,
 } from "@/components/insights/coach-panel/use-coach";
-import { undoAction } from "@/lib/undo-toast";
 import { useInstant } from "@/hooks/use-instant";
 import { useTranslations } from "@/lib/i18n/context";
 
@@ -51,7 +49,7 @@ export function CoachConversationsMemoryCard({
   const instant = useInstant();
   const [openId, setOpenId] = useState<string | null>(null);
   const history = useCoachConversationHistory({ enabled: isAuthenticated });
-  const { pendingDeleteIds, requestDelete, undoDelete } =
+  const { pendingDeleteIds, requestDelete } =
     useDeleteCoachConversationWithUndo();
 
   const visible = useMemo(
@@ -65,9 +63,6 @@ export function CoachConversationsMemoryCard({
   function remove(id: string) {
     requestDelete(id);
     if (openId === id) setOpenId(null);
-    toast.success(t("insights.coach.historyDeleted"), {
-      ...undoAction(t, () => undoDelete(id)),
-    });
   }
 
   // No conversation: no card (`src/lib/data/shown.ts`).

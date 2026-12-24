@@ -10,7 +10,6 @@ import {
   Target,
   Trash2,
 } from "lucide-react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { FilterBarSearch } from "@/components/ui/filter-bar";
@@ -30,7 +29,6 @@ import { useAiCapabilityAnswer } from "@/hooks/use-ai-capability";
 import { useLoadMoreSentinel } from "@/hooks/use-load-more-sentinel";
 import { useTranslations } from "@/lib/i18n/context";
 import { formatRelativeTime } from "@/lib/i18n/relative-time";
-import { undoAction } from "@/lib/undo-toast";
 import { cn } from "@/lib/utils";
 
 /**
@@ -76,7 +74,7 @@ function CoachConversationsBody({ readOnly }: { readOnly: boolean }) {
     isFetchingNextPage,
     fetchNextPage,
   } = useCoachConversationHistory({ search: debouncedFilter });
-  const { pendingDeleteIds, requestDelete, undoDelete } =
+  const { pendingDeleteIds, requestDelete } =
     useDeleteCoachConversationWithUndo();
 
   // pendingDeleteIds is a client-only hide filter for the just-armed undo
@@ -108,16 +106,6 @@ function CoachConversationsBody({ readOnly }: { readOnly: boolean }) {
     }
     // Reuse the existing `?c=<id>` open mechanism on the Coach page.
     router.push(`/coach?c=${id}`);
-  }
-
-  // v1.30.1 — one tap deletes (with an Undo toast); see
-  // `use-coach.ts`'s `useDeleteCoachConversationWithUndo` for the
-  // rationale — this mirrors the rail's identical fix.
-  function handleDeleteRequest(id: string) {
-    requestDelete(id);
-    toast.success(t("insights.coach.historyDeleted"), {
-      ...undoAction(t, () => undoDelete(id)),
-    });
   }
 
   return (
@@ -250,7 +238,7 @@ function CoachConversationsBody({ readOnly }: { readOnly: boolean }) {
                         type="button"
                         variant="ghost"
                         size="icon-lg"
-                        onClick={() => handleDeleteRequest(c.id)}
+                        onClick={() => requestDelete(c.id)}
                         aria-label={t("insights.coach.historyDeleteAria")}
                         data-slot="coach-conversations-delete"
                         className="shrink-0"
