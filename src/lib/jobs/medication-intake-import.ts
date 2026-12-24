@@ -6,6 +6,7 @@ import { prisma, toJson } from "@/lib/db";
 import { jobDone, jobFailed, type JobOutcome } from "@/lib/jobs/job-outcome";
 import { jobBudget } from "@/lib/jobs/job-budget";
 import { enqueueSupplementNutrientRecompute } from "@/lib/medications/ingredients/recompute-job";
+import { answerHeldSlots } from "@/lib/medications/intake-import-converge";
 import { consumeImportedIntakesBatch } from "@/lib/medications/inventory/consumption";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
 export const MEDICATION_INTAKE_IMPORT_CHUNK_SIZE = 100;
@@ -59,13 +60,10 @@ export interface MedicationImportPayload {
  *
  * `duplicate_in_file` — two rows of the same submission resolve to the same
  * medication and slot, so only one can be written.
- * `already_recorded` — the dose is already on the ledger for that slot from an
- * earlier import. `source` is part of the live-row unique
- * `(user_id, medication_id, scheduled_for, source)`, so this does NOT cover a
- * dose the person logged by hand at the same slot on another surface: that row
- * and the imported one are distinct keys and both are written. Cross-surface
- * dedup is a slot-window question, not a unique-key one, and it does not exist
- * yet — do not read this reason as though it did.
+ * `already_recorded` — the ledger already holds a recorded dose at exactly that
+ * slot, whoever recorded it, or this import wrote it before (a dose the person
+ * deleted since stays deleted). A slot with a pending or missed row is not
+ * recorded: the file answers it (`intake-import-converge.ts`).
  *
  * Those two used to be one `skippedDuplicates` number, which is how a file whose
  * every row collapsed onto one key could report "27 duplicates skipped" about 27
@@ -634,29 +632,29 @@ async function processNextChunk(
           idempotencyKey: true,
         },
       });
-      const createdKeys = new Set(created.map((event) => event.idempotencyKey));
-      const alreadyRecordedDetails: MedicationImportSkipDetail[] = [];
-      for (const entry of uniqueEntries) {
-        if (
-          !createdKeys.has(entry.idempotencyKey) &&
-          entry.sourceLine !== undefined
-        ) {
-          alreadyRecordedDetails.push({
-            line: entry.sourceLine,
-            reason: "already_recorded",
-          });
-        }
-      }
+      // A slot nobody answered has a row too; its dose is written onto it.
+      const landed = await answerHeldSlots(tx, {
+        userId: row.recordUserId,
+        entries: uniqueEntries,
+        inserted: created,
+        medicationIdOf: resolveMedicationId,
+      });
+      const landedKeys = new Set(landed.map((event) => event.idempotencyKey));
+      const alreadyRecordedDetails = uniqueEntries.flatMap(
+        ({ idempotencyKey, sourceLine: line }): MedicationImportSkipDetail[] =>
+          landedKeys.has(idempotencyKey) || line === undefined
+            ? []
+            : [{ line, reason: "already_recorded" }],
+      );
 
-      // Inventory is per medication and a skip consumes nothing, so the created
-      // rows are grouped and the skips left out. `consumeImportedIntakesBatch`
-      // asserts it claimed every event handed to it, which only holds for rows
-      // that actually carry a take.
+      // Inventory is per medication, so the landed rows are grouped, without the
+      // ones that owe no stock: `consumeImportedIntakesBatch` asserts it claimed
+      // every event handed to it, which only holds for rows that carry a take.
       const consumedByMedication = new Map<
         string,
         Array<{ eventId: string; intakeAt: Date }>
       >();
-      for (const event of created) {
+      for (const event of landed) {
         if (event.takenAt === null) continue;
         const bucket = consumedByMedication.get(event.medicationId);
         const entry = { eventId: event.id, intakeAt: event.takenAt };
@@ -681,10 +679,10 @@ async function processNextChunk(
       const nextProgress = advanceMedicationImportProgress(progress, {
         from: progress.processed,
         processed: entries.length,
-        imported: created.length,
+        imported: landed.length,
         skippedByReason: {
           duplicate_in_file: entries.length - uniqueEntries.length,
-          already_recorded: uniqueEntries.length - created.length,
+          already_recorded: uniqueEntries.length - landed.length,
         },
         skipDetails: [...duplicateDetails, ...alreadyRecordedDetails],
       });
