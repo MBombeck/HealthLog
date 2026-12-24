@@ -337,7 +337,8 @@ describe("the Coach and status payloads", () => {
   it.each([
     ["hrv", ["READINESS", "STRESS_SCORE", "TENSION"]],
     ["resting_hr", ["READINESS", "STRAIN_SCORE", "TENSION"]],
-    ["pulse", ["STRAIN_SCORE"]],
+    // Readiness reads the training load, the strain of the last weeks.
+    ["pulse", ["READINESS", "STRAIN_SCORE", "TENSION"]],
     ["sleep", ["READINESS", "TENSION"]],
     ["anthropometrics", ["VASCULAR_AGE_DELTA"]],
     ["steps", []],
