@@ -40,11 +40,13 @@ const WAYS: ReadonlyArray<{
     name: "wrench",
     named: /wrench/i,
     backed: () => {
-      // Throws if either anchor is gone from the header.
+      // Throws if an anchor is gone: the header's customize control, and the
+      // wrench that control draws on every page.
       readSource("src/components/dashboard/dashboard-header.tsx", [
-        "<Wrench",
+        "<PageCustomizeButton",
         "/settings/layout/dashboard",
       ]);
+      readSource("src/components/ui/page-customize.tsx", ["<Wrench"]);
       return true;
     },
   },
