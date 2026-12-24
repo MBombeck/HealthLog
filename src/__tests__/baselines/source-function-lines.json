@@ -12,7 +12,7 @@
     "app/api/coach/about-me/route.ts :: apiHandler(arg) #2": 309,
     "app/api/cycle/day-logs/bulk/route.ts :: postBulk": 203,
     "app/api/cycle/insights/route.ts :: apiHandler(arg)": 216,
-    "app/api/encounters/[id]/route.ts :: apiHandler(arg) #2": 256,
+    "app/api/encounters/[id]/route.ts :: apiHandler(arg) #2": 241,
     "app/api/export/health-record/route.ts :: apiHandler(arg)": 230,
     "app/api/ingest/medication/route.ts :: apiHandler(arg)": 247,
     "app/api/insights/cards/route.ts :: apiHandler(arg)": 203,

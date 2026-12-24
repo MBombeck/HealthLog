@@ -81,7 +81,7 @@ describe("<VisitQuestionsCard>", () => {
   it("shows a long question whole and ticks from its text", async () => {
     const net = server(visit());
     await render(visit());
-    const long = page.getByText("and what if I forget it?");
+    const long = page.getByText(/what if I forget it/);
     await expect.element(long).toBeVisible();
     const label = long.element();
     expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth + 1);
