@@ -6,8 +6,9 @@ import { NextRequest } from "next/server";
  * needed to harden against first-visit MITM and against a script that
  * would send what it reads to another host.
  *
- *   - HSTS now carries `; preload` so the served host is
- *     eligible for the Chromium HSTS preload list.
+ *   - HSTS holds the host and its subdomains to HTTPS for a year. It
+ *     carries no `preload`: that enters somebody else's domain on the
+ *     browsers' list.
  *   - `connect-src` names no connected service: the browser never
  *     speaks to one.
  *
@@ -51,11 +52,11 @@ function makeRequest(
   });
 }
 
-describe("proxy.ts HSTS preload (F-5, 2026-05-16)", () => {
-  it("attaches `preload` to the Strict-Transport-Security header in production", () => {
+describe("proxy.ts HSTS (F-5, 2026-05-16)", () => {
+  it("ships in production, without `preload`", () => {
     const res = proxy(makeRequest("/", { healthlog_session: "sess-1" }));
     expect(res.headers.get("strict-transport-security")).toBe(
-      "max-age=31536000; includeSubDomains; preload",
+      "max-age=31536000; includeSubDomains",
     );
   });
 

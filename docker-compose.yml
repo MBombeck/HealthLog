@@ -590,8 +590,10 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
+    # The host's side of the port: "3000" is every network interface,
+    # APP_BIND="127.0.0.1:3000" only this host (docs/self-hosting/reverse-proxy.md).
     ports:
-      - "3000:3000"
+      - "${APP_BIND:-3000}:3000"
     environment:
       <<: *healthlog_env
     # The database dumps (DB_BACKUP_DIR). Without this mount the app still

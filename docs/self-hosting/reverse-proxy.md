@@ -18,18 +18,15 @@ tailnet with no extra container. See
 
 With a proxy or `tailscale serve` on the same host, nothing else has to reach
 port 3000 directly, yet the published port answers the whole LAN, and the
-internet on a server with a public address. Bind it to loopback in a
-`docker-compose.override.yml` beside the compose file:
+internet on a server with a public address. Bind it to loopback in `.env`
+beside the compose file:
 
-```yaml
-services:
-  app:
-    ports: !override
-      - "127.0.0.1:3000:3000"
+```bash
+APP_BIND="127.0.0.1:3000"
 ```
 
-`!override` replaces the list; without it Compose adds the entry and keeps the
-open one. It needs Docker Compose 2.24.4 or later. A proxy in its own container
+It is the host's side of the published port, an address and a port or a port
+alone. A proxy in its own container
 or on another machine cannot reach the host's loopback: put the container on
 HealthLog's Docker network, or keep the port open and set
 [`TRUSTED_PROXY_CIDRS`](#trusted_proxy_cidrs--name-the-proxy).
@@ -384,10 +381,11 @@ from a public CA (or `tailscale serve` on a tailnet).
 - **Nginx** (and Nginx Proxy Manager's custom configuration): the
   `ssl_protocols` and `ssl_ciphers` lines in the bare Nginx block above.
 
-The app sends `Strict-Transport-Security: max-age=31536000; includeSubDomains;
-preload` on every response. `includeSubDomains` applies to every host under
-the instance's domain: if other services there still need plain HTTP, strip
-or override the header at the proxy.
+The app sends `Strict-Transport-Security: max-age=31536000; includeSubDomains`
+on every response. `includeSubDomains` applies to every host under the
+instance's domain: if other services there still need plain HTTP, strip or
+override the header at the proxy. A domain on the browsers' preload list needs
+`preload` in the header as well: set it at the proxy.
 
 Check the result with `openssl s_client -connect your-instance.example.com:443 -tls1_1`
 (it must fail) or any TLS scanner.

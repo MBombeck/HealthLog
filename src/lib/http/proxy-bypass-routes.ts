@@ -120,12 +120,12 @@ export function setBaselineSecurityHeaders(headers: Headers): void {
   headers.set("Cross-Origin-Embedder-Policy", "credentialless");
   // Shuts the Flash/PDF crossdomain.xml channel some scanners still flag.
   headers.set("X-Permitted-Cross-Domain-Policies", "none");
-  // `preload` keeps the domain eligible for the browsers' preload list, which
-  // closes the first visit over a hostile network.
+  // No `preload`: entering a domain on the browsers' list is its owner's
+  // decision, and hard to take back.
   if (process.env.NODE_ENV !== "development") {
     headers.set(
       "Strict-Transport-Security",
-      "max-age=31536000; includeSubDomains; preload",
+      "max-age=31536000; includeSubDomains",
     );
   }
 }
