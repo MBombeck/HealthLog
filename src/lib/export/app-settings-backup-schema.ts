@@ -77,5 +77,11 @@ export const appSettingsBackupSchema = z
     // 1.49 — the operator's answer to the relay question (CHECK in migration
     // 0556). Absent on an older file; the host keeps its own answer.
     pushRelayDecision: z.enum(["on", "off"]).nullable().optional(),
+    // 1.51 — the dense intraday fold setting (CHECK in migration 0685).
+    // Absent on an older file; the host keeps its own.
+    denseIntradayFoldEnabled: z.boolean().optional(),
+    denseIntradayFoldDays: z
+      .union([z.literal(90), z.literal(180), z.literal(365)])
+      .optional(),
   })
   .passthrough();

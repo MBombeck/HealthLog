@@ -16,7 +16,10 @@ import {
  * with no weight target on file, which is the historical behaviour every
  * assertion below was written against.
  */
-const NO_GOAL: PRDirectionContext = { weightGoal: null };
+const NO_GOAL: PRDirectionContext = {
+  weightGoal: null,
+  hrvMeasure: "HEART_RATE_VARIABILITY",
+};
 
 describe("getPRDirection", () => {
   // Drift guard — every canonical MeasurementType MUST land in exactly
@@ -50,6 +53,19 @@ describe("getPRDirection", () => {
     for (const t of maxMetrics) {
       expect(getPRDirection(t, NO_GOAL)).toBe(PersonalRecordDirection.MAX);
     }
+  });
+
+  it("keeps one HRV record, on the account's HRV measure", () => {
+    // `hrv-measure.ts`: RMSSD whenever the account has any, SDNN without.
+    const rmssd = { ...NO_GOAL, hrvMeasure: "HRV_RMSSD" as const };
+    expect(getPRDirection("HRV_RMSSD", rmssd)).toBe(
+      PersonalRecordDirection.MAX,
+    );
+    expect(getPRDirection("HEART_RATE_VARIABILITY", rmssd)).toBeNull();
+    expect(getPRDirection("HRV_RMSSD", NO_GOAL)).toBeNull();
+    const none = { ...NO_GOAL, hrvMeasure: null };
+    expect(getPRDirection("HRV_RMSSD", none)).toBeNull();
+    expect(getPRDirection("HEART_RATE_VARIABILITY", none)).toBeNull();
   });
 
   it("returns MIN for resting HR + composition + cardiovascular-risk + audio", () => {
@@ -108,14 +124,14 @@ describe("getPRDirection — user weight goal", () => {
 
   it("stays null when no weight target is set", () => {
     for (const t of goalMetrics) {
-      expect(getPRDirection(t, { weightGoal: null })).toBeNull();
-      expect(isPRTrackable(t, { weightGoal: null })).toBe(false);
+      expect(getPRDirection(t, { ...NO_GOAL, weightGoal: null })).toBeNull();
+      expect(isPRTrackable(t, { ...NO_GOAL, weightGoal: null })).toBe(false);
     }
   });
 
   it("reads MIN when the user is working down toward their target", () => {
     for (const t of goalMetrics) {
-      expect(getPRDirection(t, { weightGoal: "lower" })).toBe(
+      expect(getPRDirection(t, { ...NO_GOAL, weightGoal: "lower" })).toBe(
         PersonalRecordDirection.MIN,
       );
     }
@@ -123,7 +139,7 @@ describe("getPRDirection — user weight goal", () => {
 
   it("reads MAX when the user is working up toward their target", () => {
     for (const t of goalMetrics) {
-      expect(getPRDirection(t, { weightGoal: "higher" })).toBe(
+      expect(getPRDirection(t, { ...NO_GOAL, weightGoal: "higher" })).toBe(
         PersonalRecordDirection.MAX,
       );
     }
@@ -133,8 +149,8 @@ describe("getPRDirection — user weight goal", () => {
     for (const type of measurementTypeEnum.options) {
       const t = type as MeasurementType;
       if (goalMetrics.includes(t)) continue;
-      expect(getPRDirection(t, { weightGoal: "lower" })).toBe(
-        getPRDirection(t, { weightGoal: null }),
+      expect(getPRDirection(t, { ...NO_GOAL, weightGoal: "lower" })).toBe(
+        getPRDirection(t, { ...NO_GOAL, weightGoal: null }),
       );
     }
   });

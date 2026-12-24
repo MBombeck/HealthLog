@@ -2399,7 +2399,6 @@
     "src/lib/measurements/__tests__/canonical-daily-timestamp.test.ts": 0,
     "src/lib/measurements/__tests__/categories.test.ts": 0,
     "src/lib/measurements/__tests__/consolidate-daily-mean.test.ts": 0,
-    "src/lib/measurements/__tests__/consolidate-legacy-steps.test.ts": 0,
     "src/lib/measurements/__tests__/consolidation-scan-paged.test.ts": 0.1,
     "src/lib/measurements/__tests__/create-from-telegram.test.ts": 0,
     "src/lib/measurements/__tests__/cross-source-merge.test.ts": 0,

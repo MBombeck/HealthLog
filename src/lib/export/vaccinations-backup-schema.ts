@@ -27,6 +27,8 @@ export const vaccinationBackupSchema = z
     doseNumber: z.number().int().nullable().optional(),
     seriesDoses: z.number().int().nullable().optional(),
     lotNumber: z.string().nullable().optional(),
+    // Absent on a file written before 1.51.
+    lotExpiresOn: z.iso.date().nullable().optional(),
     site: z.enum(VaccinationSite).nullable().optional(),
     practitionerId: z.string().nullable().optional(),
     encounterId: z.string().nullable().optional(),

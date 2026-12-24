@@ -26,7 +26,7 @@ describe("makeBucketLabelFormatters (#490)", () => {
       { timestamp: new Date("2026-07-05T10:00:00Z"), values: { WEIGHT: 80 } },
       { timestamp: new Date("2026-07-20T10:00:00Z"), values: { WEIGHT: 82 } },
     ],
-    { bucket: "month", timeZone: BERLIN },
+    { bucket: "month", timeZone: BERLIN, weekStart: 1 },
   );
 
   it("labels a Berlin July month bucket as July for every profile", () => {
@@ -68,7 +68,7 @@ describe("makeBucketLabelFormatters (#490)", () => {
           values: { WEIGHT: 80 },
         },
       ],
-      { bucket: "week", timeZone: BERLIN },
+      { bucket: "week", timeZone: BERLIN, weekStart: 1 },
     );
     const ts = weekBucket.points[0].timestamp;
     expect(ts).toBe(Date.UTC(2026, 6, 13));

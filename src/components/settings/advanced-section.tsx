@@ -152,7 +152,6 @@ function DataResetCard() {
         title={t("settings.dangerZone")}
         description={t("settings.dangerZoneDescription")}
       />
-      <p className="text-sm">{t("settings.dangerZoneDetail")}</p>
 
       {msg && (
         <p
@@ -299,13 +298,12 @@ function AccountDeleteCard() {
         anchor="delete-account"
         icon={Trash2}
         title={t("settings.deleteAccountCardTitle")}
-        description={t("settings.deleteAccountCardDescription")}
+        description={
+          graceDays > 0
+            ? t("settings.deleteAccountCardDetailGrace", { days: graceDays })
+            : t("settings.deleteAccountCardDetail")
+        }
       />
-      <p className="text-sm">
-        {graceDays > 0
-          ? t("settings.deleteAccountCardDetailGrace", { days: graceDays })
-          : t("settings.deleteAccountCardDetail")}
-      </p>
 
       {msg && (
         <p

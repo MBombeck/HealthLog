@@ -148,8 +148,6 @@ export function AppLogPreviewSection() {
         title={t("admin.section.app-logs.cardTitle")}
       />
 
-      <p className="text-sm">{t("admin.section.app-logs.processDetail")}</p>
-
       {/* Filters and the refresh share one toolbar row above the table; the
           header status slot carries status, not actions (design standards
           §12). */}

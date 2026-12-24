@@ -9,6 +9,7 @@ import {
   readFailingQueues,
 } from "@/lib/jobs/job-failures";
 import { readGoneHolds } from "@/lib/notifications/gone-registrations";
+import { sendOnlyTelegramReasons } from "@/lib/telegram-webhook-state";
 import { readFileSync } from "node:fs";
 import {
   containerMemoryLimitMb,
@@ -53,6 +54,7 @@ export const GET = apiHandler(async () => {
     tokenCount,
     sessionCount,
     appSettings,
+    telegramSendOnly,
   ] = await Promise.all([
     prisma.user.count(),
     // v1.4.41 — exclude soft-deleted measurements from the
@@ -63,6 +65,9 @@ export const GET = apiHandler(async () => {
     prisma.apiToken.count({ where: { revoked: false } }),
     prisma.session.count(),
     prisma.appSettings.findUnique({ where: { id: "singleton" } }),
+    // Switched-on Telegram channels Telegram cannot reach back
+    // (`telegram-webhook-state.ts`): they send, but no button or reply returns.
+    sendOnlyTelegramReasons(),
   ]);
 
   const umamiConfigured = Boolean(
@@ -149,6 +154,14 @@ export const GET = apiHandler(async () => {
           }
         : null,
       webPush: webPushConfigured ? { configured: true } : null,
+      // The most frequent reason stands for all: one host, one cause.
+      telegram:
+        telegramSendOnly.length > 0
+          ? {
+              sendOnly: telegramSendOnly.reduce((n, r) => n + r.count, 0),
+              reason: telegramSendOnly[0].reason,
+            }
+          : null,
     },
     // How login IPs are placed on this host. Admin-only: the public
     // `/api/version` keeps just `offlineGeoEnabled` and `geoProviderHost`.

@@ -10,25 +10,96 @@
  * answer keeps its readable shape. Added beside it: the air-quality state
  * (the account switch, the operator switch, how many days carry air-quality
  * values), the newest stored day for the dashboard chips (with its air
- * quality only while the part is on), and every attribution line in
- * `attributions`, and the progress of the air-quality history backfill
+ * quality only while the part is on, and its `hotNight` verdict), every
+ * attribution line in `attributions`, and the progress of the air-quality history backfill
  * (`airQuality.history`).
+ *
+ * The saved homes (`homes`), the active one's id
+ * (`activeHomeId`) and the first day a home counted for (`firstHomeDay`).
+ * `home` stays: it is the active home, for clients that know one home only.
  */
 import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { apiSuccess } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
 import { requireModuleEnabled } from "@/lib/modules/gate";
 import { prisma } from "@/lib/db";
+import type { Prisma } from "@/generated/prisma/client";
 import { OPEN_METEO_ATTRIBUTION } from "@/lib/environment/open-meteo";
 import { isAirQualityOperatorDisabled } from "@/lib/environment/open-meteo-air-quality";
 import { environmentAttributionLines } from "@/lib/environment/air-quality-contract";
 import { readLocation } from "@/lib/environment/location-cipher";
 import { isAirQualityActive } from "@/lib/environment/service";
 import { readAirQualityHistoryState } from "@/lib/environment/air-quality-history";
+import { readHomes } from "@/lib/environment/homes";
+import { isHotNightOn } from "@/lib/environment/hot-nights";
 import { ENVIRONMENT_FETCH_QUEUE } from "@/lib/jobs/environment-fetch";
 import { readQueueFailureForUser } from "@/lib/jobs/job-failures";
 
 export const dynamic = "force-dynamic";
+
+/** The newest stored day, as the overview reads it. */
+const LATEST_DAY_SELECT = {
+  date: true,
+  fetchedAt: true,
+  tempMin: true,
+  tempMax: true,
+  apparentMax: true,
+  pm25Mean: true,
+  pm10Mean: true,
+  no2Mean: true,
+  o3Max8h: true,
+  eaqiMax: true,
+  uvIndexMax: true,
+  dustMax: true,
+  pollenAlderMax: true,
+  pollenBirchMax: true,
+  pollenGrassMax: true,
+  pollenMugwortMax: true,
+  pollenOliveMax: true,
+  pollenRagweedMax: true,
+  aqFetchedAt: true,
+} satisfies Prisma.EnvironmentContextSelect;
+
+/**
+ * The newest stored day for the dashboard chips. Its air-quality part only
+ * while the part is on, and only once it was fetched: an unfetched day says
+ * nothing, which is not the same as clean air.
+ */
+function latestDayView(
+  latest: Prisma.EnvironmentContextGetPayload<{
+    select: typeof LATEST_DAY_SELECT;
+  }>,
+  airActive: boolean,
+  hotNight: boolean,
+) {
+  return {
+    date: latest.date,
+    tempMin: latest.tempMin,
+    tempMax: latest.tempMax,
+    apparentMax: latest.apparentMax,
+    hotNight,
+    airQuality:
+      airActive && latest.aqFetchedAt
+        ? {
+            pm25Mean: latest.pm25Mean,
+            pm10Mean: latest.pm10Mean,
+            no2Mean: latest.no2Mean,
+            o3Max8h: latest.o3Max8h,
+            eaqiMax: latest.eaqiMax,
+            uvIndexMax: latest.uvIndexMax,
+            dustMax: latest.dustMax,
+            pollen: {
+              alder: latest.pollenAlderMax,
+              birch: latest.pollenBirchMax,
+              grass: latest.pollenGrassMax,
+              mugwort: latest.pollenMugwortMax,
+              olive: latest.pollenOliveMax,
+              ragweed: latest.pollenRagweedMax,
+            },
+          }
+        : null,
+  };
+}
 
 export const GET = apiHandler(async () => {
   const { user } = await requireAuth();
@@ -44,6 +115,7 @@ export const GET = apiHandler(async () => {
     airDays,
     latestAir,
     lastFetchFailure,
+    savedHomes,
   ] = await Promise.all([
     prisma.user.findUnique({
       where: { id: user.id },
@@ -70,27 +142,7 @@ export const GET = apiHandler(async () => {
     prisma.environmentContext.findFirst({
       where: { userId: user.id },
       orderBy: { date: "desc" },
-      select: {
-        date: true,
-        fetchedAt: true,
-        tempMin: true,
-        tempMax: true,
-        apparentMax: true,
-        pm25Mean: true,
-        pm10Mean: true,
-        no2Mean: true,
-        o3Max8h: true,
-        eaqiMax: true,
-        uvIndexMax: true,
-        dustMax: true,
-        pollenAlderMax: true,
-        pollenBirchMax: true,
-        pollenGrassMax: true,
-        pollenMugwortMax: true,
-        pollenOliveMax: true,
-        pollenRagweedMax: true,
-        aqFetchedAt: true,
-      },
+      select: LATEST_DAY_SELECT,
     }),
     // A day "carries air quality" when the feed returned hourly values for
     // it; a day fetched with nothing in it (outside the feed) does not count.
@@ -107,6 +159,7 @@ export const GET = apiHandler(async () => {
     // shipped could render as "0 days recorded" and nothing else. The queue
     // knows; the overview asks it.
     readQueueFailureForUser(ENVIRONMENT_FETCH_QUEUE, user.id),
+    readHomes(user.id),
   ]);
 
   const homeLocation = profile
@@ -119,8 +172,7 @@ export const GET = apiHandler(async () => {
           lon: homeLocation.lon,
           label: homeLocation.label === "" ? null : homeLocation.label,
           timezone: profile.homeTimezone ?? profile.timezone,
-          // Effective-from instant: the settings surface uses it to label the
-          // home and to prefill the backfill start (conservative default range).
+          // The instant the active home was activated.
           since: profile.homeSince?.toISOString() ?? null,
         }
       : null;
@@ -159,42 +211,21 @@ export const GET = apiHandler(async () => {
     (latestAir?.date ?? latest?.date ?? new Date().toISOString()).slice(0, 4),
   );
 
+  // Warm for its place (#2138), judged on the server so the chip and the
+  // Coach count by the same rule.
   const latestDay = latest
-    ? {
-        date: latest.date,
-        tempMin: latest.tempMin,
-        tempMax: latest.tempMax,
-        apparentMax: latest.apparentMax,
-        // The air-quality part of the day only while the part is on, and
-        // only once it was fetched: an unfetched day says nothing, which is
-        // not the same as clean air.
-        airQuality:
-          airActive && latest.aqFetchedAt
-            ? {
-                pm25Mean: latest.pm25Mean,
-                pm10Mean: latest.pm10Mean,
-                no2Mean: latest.no2Mean,
-                o3Max8h: latest.o3Max8h,
-                eaqiMax: latest.eaqiMax,
-                uvIndexMax: latest.uvIndexMax,
-                dustMax: latest.dustMax,
-                pollen: {
-                  alder: latest.pollenAlderMax,
-                  birch: latest.pollenBirchMax,
-                  grass: latest.pollenGrassMax,
-                  mugwort: latest.pollenMugwortMax,
-                  olive: latest.pollenOliveMax,
-                  ragweed: latest.pollenRagweedMax,
-                },
-              }
-            : null,
-      }
+    ? latestDayView(
+        latest,
+        airActive,
+        await isHotNightOn(user.id, latest.date, latest.tempMin),
+      )
     : null;
 
   annotate({
     action: { name: "environment.overview.read" },
     meta: {
       has_home: home !== null,
+      home_count: savedHomes.homes.length,
       travel_count: travel.length,
       context_days: contextCount,
       air_quality_days: airDays,
@@ -205,6 +236,9 @@ export const GET = apiHandler(async () => {
 
   return apiSuccess({
     home,
+    homes: savedHomes.homes,
+    activeHomeId: savedHomes.activeHomeId,
+    firstHomeDay: savedHomes.firstHomeDay,
     travel,
     context: {
       days: contextCount,

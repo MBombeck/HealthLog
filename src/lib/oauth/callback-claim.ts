@@ -27,6 +27,7 @@
  * A failed exchange settles the claim with its error page. Trying again means
  * starting a new connect, which mints a new state and so a new claim.
  */
+import { expireHostCookie } from "@/lib/auth/host-cookie";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
@@ -174,7 +175,7 @@ export async function duplicateOAuthCallback(
   const response = NextResponse.redirect(
     settled && row?.location ? row.location : opts.fallbackUrl,
   );
-  response.cookies.delete(opts.stateCookie);
+  expireHostCookie(response.cookies, opts.stateCookie);
   return response;
 }
 
@@ -195,6 +196,6 @@ export async function runOAuthCallbackOnce(
   const duplicate = await duplicateOAuthCallback(provider, state, opts);
   if (duplicate) return duplicate;
   const response = NextResponse.redirect(opts.fallbackUrl);
-  response.cookies.delete(opts.stateCookie);
+  expireHostCookie(response.cookies, opts.stateCookie);
   return response;
 }

@@ -336,14 +336,7 @@ export function GrantInviteCard() {
             value={expiresOn}
             min={tomorrowIso(ownerTimezone)}
             onChange={setExpiresOn}
-            aria-describedby="grant-invite-expires-hint"
           />
-          <p
-            id="grant-invite-expires-hint"
-            className="text-muted-foreground text-xs"
-          >
-            {t("recordSharing.invite.expiresHint")}
-          </p>
         </FieldGroup>
         {error && (
           <p role="alert" className="text-destructive text-sm">

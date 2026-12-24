@@ -296,6 +296,20 @@ const vaccinationLink = z
       "A link to one of the caller's vaccination doses — \"this page records that dose\". `catalogSlug` is the catalogue entry when this release still knows the dose's slug, for the reader's own bundle to name; null is the signal to show `vaccineName`, the person's own wording. The same table the dose's own `/api/vaccinations/{id}/links` writes from the other end.",
   });
 
+const imagingLink = z
+  .object({
+    examId: z.string(),
+    modality: z.string(),
+    bodyPart: z.string().nullable(),
+    side: z.string().nullable(),
+    performedAt: z.string(),
+  })
+  .meta({
+    id: "DocumentImagingLink",
+    description:
+      "v1.51 — an imaging exam this document is filed against, \"this is that exam's report or picture\". `modality` (`MRI`, `CT`, `X_RAY`, `ULTRASOUND`, `MAMMOGRAPHY`, `OTHER`) and `side` (`LEFT`, `RIGHT`, `BOTH`) are enum constants for the reader's own bundle; treat an unknown modality as OTHER. `bodyPart` is the person's own wording. `performedAt` is the exam day at UTC midnight. Written from the exam's side (`imagingExam.documentIds`); the document only reads it.",
+  });
+
 const inboundDocument = z
   .object({
     id: z.string(),
@@ -342,7 +356,7 @@ const inboundDocument = z
   .meta({
     id: "InboundDocument",
     description:
-      "A stored document. The raw bytes are stored encrypted at rest and never returned; this is the metadata + staging summary. `status` is STORED for a freshly uploaded file (no extraction run). `title` is the user label (plaintext); `documentDate` is the user filing date; `reportDate` is the model-transcribed date (null until extraction runs). `servingClass` says how `/original` delivers the file — render inline (`inline`) or download-only (`attachment`); render/download by it, never by MIME guess. `hasContentIndex` is true when the document has a content-search index (auto-indexed on upload); `contentIndexSource` says how that index was produced — `vision` means an AI provider read the original, the other values are provider-free local extractions, and it is null when `hasContentIndex` is false. `lastIndexAttemptAt` is when the most recent index attempt finished (successful or not; null when none ran); `lastIndexOutcome` says why that attempt produced no index, and is null when the attempt succeeded or none ran. `hasThumbnail` is true when a preview thumbnail has been rendered in the background (fetch it from `/api/documents/inbound/{id}/thumbnail`); false means no preview yet or an unsupported type — show a placeholder. `sourceSystem` / `sourceId` say where an imported document came from and its id there (both null for a document added in HealthLog); `REPORT_SCHEDULE` marks a doctor report the server filed on the owner's schedule (no `sourceUrl`); treat an unknown `sourceSystem` as OTHER when decoding. `sourceUrl` is the document's page in the Paperless-ngx or Papra archive the owner has connected (http or https), built by the server from that connection; it is filled on the list (`GET /api/documents/inbound`) and on the detail read and edit (`GET` / `PATCH /api/documents/inbound/{id}`), only for the owner acting on their own record and only while the connection, the id and the operator's origin list allow it; it is null for a delegate or a guardian and in every other response. Open it in a browser; never send credentials to it. Treat an unknown `kind` value as OTHER when decoding.",
+      "A stored document. The raw bytes are stored encrypted at rest and never returned; this is the metadata + staging summary. `status` is STORED for a freshly uploaded file (no extraction run). `title` is the user label (plaintext); `documentDate` is the user filing date; `reportDate` is the model-transcribed date (null until extraction runs). `servingClass` says how `/original` delivers the file — render inline (`inline`) or download-only (`attachment`); render/download by it, never by MIME guess. `hasContentIndex` is true when the document has a content-search index (auto-indexed on upload); `contentIndexSource` says how that index was produced — `vision` means an AI provider read the original, the other values are provider-free local extractions, and it is null when `hasContentIndex` is false. `lastIndexAttemptAt` is when the most recent index attempt finished (successful or not; null when none ran); `lastIndexOutcome` says why that attempt produced no index, and is null when the attempt succeeded or none ran. `hasThumbnail` is true when a preview thumbnail has been rendered in the background (fetch it from `/api/documents/inbound/{id}/thumbnail`); false means no preview yet or an unsupported type — show a placeholder. `sourceSystem` / `sourceId` say where an imported document came from and its id there (both null for a document added in HealthLog); `REPORT_SCHEDULE` marks a doctor report the server filed on the owner's schedule (no `sourceUrl`); `GOOGLE_DRIVE` and `SERVER_FOLDER` mark a document the server read from the owner's Drive folder or a folder on the server (`sourceId` is a file key and checksum, nothing to look up; no `sourceUrl`); treat an unknown `sourceSystem` as OTHER when decoding. `sourceUrl` is the document's page in the Paperless-ngx or Papra archive the owner has connected (http or https), built by the server from that connection; it is filled on the list (`GET /api/documents/inbound`) and on the detail read and edit (`GET` / `PATCH /api/documents/inbound/{id}`), only for the owner acting on their own record and only while the connection, the id and the operator's origin list allow it; it is null for a delegate or a guardian and in every other response. Open it in a browser; never send credentials to it. Treat an unknown `kind` value as OTHER when decoding.",
   });
 
 export const inboundDocumentDetail = inboundDocument
@@ -926,6 +940,12 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
                       .describe(
                         "How many of the caller's documents are deleted and not yet purged (Recently deleted, `GET /api/documents/inbound/deleted`). Always 0 while acting inside somebody else's record, where Recently deleted is not offered.",
                       ),
+                    labResultCount: z
+                      .number()
+                      .int()
+                      .describe(
+                        "How many live documents are filed as lab results. The lab pages link to them only when this is above zero.",
+                      ),
                   })
                   .meta({ id: "DocumentUsage" }),
                 "DocumentUsageEnvelope",
@@ -1043,7 +1063,15 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           content: {
             "application/json": {
               schema: dataEnvelope(
-                withRelated(inboundDocumentDetail),
+                z.intersection(
+                  withRelated(inboundDocumentDetail),
+                  z.object({
+                    imagingLinks: z.array(imagingLink).nullable().meta({
+                      description:
+                        "v1.51 — the imaging exams this document belongs to, oldest exam first. Null under a grant that does not cover the labs section the exams live in. Present on this read only; absent on servers older than v1.51.",
+                    }),
+                  }),
+                ),
                 "InboundDocumentDetailEnvelope",
               ),
             },

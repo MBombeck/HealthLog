@@ -489,8 +489,10 @@ test.describe("the day view", () => {
       page.locator('[data-slot="main-content-wrapper"]'),
     ).toBeVisible();
     // The asks and the score row are today: nothing in them opens another
-    // day. (The charts further down do; `day-doors.spec.ts` walks one.)
-    await expect(page.locator('[data-slot="today-scores"]')).toBeVisible();
+    // day. (The charts further down do; `day-doors.spec.ts` walks one.) The
+    // score row appears only with a value, so the area is read once the page
+    // has settled, whichever of its parts this account shows.
+    await page.waitForLoadState("networkidle");
     await expect(
       page.locator(
         '[data-slot^="today-"] [data-slot="day-link"], [data-slot^="today-"] [data-day-links="true"]',

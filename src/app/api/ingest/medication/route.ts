@@ -335,9 +335,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
             : {}),
         },
       });
-      // v1.4.49 — strip `message` from the audit-ledger row; external
-      // ingest carries free-text `medicationName` + opaque
-      // `idempotencyKey`.
+      // Free-text `medicationName` and `idempotencyKey` stay out of the row.
       const auditIssues = sanitiseZodIssues(error.issues, {
         stripValuesFromMessage: true,
       });

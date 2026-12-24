@@ -39,7 +39,7 @@ export const CITATIONS = {
    * The last joint ESC/ESH guideline was 2018; ESH published 2023
    * standalone (ESC withdrew from the joint authoring). Targets that
    * HealthLog uses (SBP 120-129 / DBP 70-79 for <65; SBP 130-139 / DBP
-   * 70-79 for ≥65) are unchanged from 2018 to 2023.
+   * 70-79 for 65-79; SBP 130-150 / DBP 70-79 for ≥80, both ESH arms).
    */
   ESH_2023_HYPERTENSION: {
     id: "esh-2023-hypertension",

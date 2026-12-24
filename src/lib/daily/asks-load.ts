@@ -23,6 +23,13 @@ import {
   resolveEmergencyWalletApple,
 } from "@/lib/emergency-card/wallet-pass/availability";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
+import { readSleepRatings } from "@/lib/sleep/rating";
+import {
+  SLEEP_ASK_PAUSE_DAYS,
+  sleepAskPaused,
+  sleepAskShownKey,
+  sleepRatingAskKey,
+} from "@/lib/daily/sleep-rating-ask";
 import { doseWindowItemKey } from "@/lib/daily/priority-item-key";
 import type { MedsTodayBlock } from "@/lib/dashboard/meds-today";
 import { annotate } from "@/lib/logging/context";
@@ -121,17 +128,33 @@ async function readSnoozedDoseKeys(
  * ledger rows `ask-later:<today>:<itemKey>`. Yesterday's rows no longer
  * match, so a "later" lasts for the rest of the local day; the Wallet
  * offer's later holds for `EMERGENCY_WALLET_LATER_DAYS` days, so its rows
- * from the days before count too.
+ * from the days before count too. The same statement reads the sleep
+ * question's "Later" of the last `SLEEP_ASK_PAUSE_DAYS` days and the mornings
+ * it was put, which decide whether it rests (`sleepAskPaused`):
+ * `sleepLaterDays` and `sleepShownDays`, today included.
  */
 async function readAskLaterKeys(
   userId: string,
   today: string,
-): Promise<string[]> {
+): Promise<{
+  keys: string[];
+  sleepLaterDays: string[];
+  sleepShownDays: string[];
+}> {
   const prefix = askLaterKey(today, "");
   const walletLaterKeys = Array.from(
     { length: EMERGENCY_WALLET_LATER_DAYS - 1 },
     (_, i) =>
       askLaterKey(shiftDateKey(today, -(i + 1)), EMERGENCY_WALLET_ASK_KEY),
+  );
+  const sleepLaterByKey = new Map(
+    Array.from({ length: SLEEP_ASK_PAUSE_DAYS }, (_, i) => {
+      const day = shiftDateKey(today, -i);
+      return [askLaterKey(day, sleepRatingAskKey(day)), day] as const;
+    }),
+  );
+  const sleepShownByKey = new Map(
+    [...sleepLaterByKey.values()].map((day) => [sleepAskShownKey(day), day]),
   );
   const rows = await prisma.dismissedPriorityItem.findMany({
     where: {
@@ -139,18 +162,57 @@ async function readAskLaterKeys(
       OR: [
         { itemKey: { startsWith: prefix } },
         // The asks set aside for good name no day (`ASK_SET_ASIDE_KEYS`).
-        { itemKey: { in: [...ASK_SET_ASIDE_KEYS, ...walletLaterKeys] } },
+        {
+          itemKey: {
+            in: [
+              ...ASK_SET_ASIDE_KEYS,
+              ...walletLaterKeys,
+              ...sleepLaterByKey.keys(),
+              ...sleepShownByKey.keys(),
+            ],
+          },
+        },
       ],
     },
     select: { itemKey: true },
   });
-  return rows.map((row) =>
-    row.itemKey.startsWith(prefix)
-      ? row.itemKey.slice(prefix.length)
-      : walletLaterKeys.includes(row.itemKey)
-        ? EMERGENCY_WALLET_ASK_KEY
-        : row.itemKey,
-  );
+  const keys: string[] = [];
+  const sleepLaterDays: string[] = [];
+  const sleepShownDays: string[] = [];
+  for (const { itemKey } of rows) {
+    const shownDay = sleepShownByKey.get(itemKey);
+    if (shownDay !== undefined) {
+      sleepShownDays.push(shownDay);
+      continue;
+    }
+    const sleepDay = sleepLaterByKey.get(itemKey);
+    if (sleepDay !== undefined) sleepLaterDays.push(sleepDay);
+    if (itemKey.startsWith(prefix)) keys.push(itemKey.slice(prefix.length));
+    else if (walletLaterKeys.includes(itemKey)) {
+      keys.push(EMERGENCY_WALLET_ASK_KEY);
+    } else if (sleepDay === undefined) keys.push(itemKey);
+  }
+  return { keys, sleepLaterDays, sleepShownDays };
+}
+
+/**
+ * Notes that the digest put the sleep question this morning, once a day
+ * (`sleepAskShownKey`), so that a morning it is left unanswered counts like
+ * a "Later" (`sleepAskPaused`). Bookkeeping: a failed write costs the next
+ * morning's count, never the digest.
+ */
+export async function recordSleepAskShown(
+  userId: string,
+  day: string,
+): Promise<void> {
+  try {
+    await prisma.dismissedPriorityItem.createMany({
+      data: [{ userId, itemKey: sleepAskShownKey(day) }],
+      skipDuplicates: true,
+    });
+  } catch {
+    annotate({ meta: { daily_digest_sleep_ask_shown_failed: true } });
+  }
 }
 
 /**
@@ -189,26 +251,89 @@ async function readEmergencyWalletAsk(
   return emergencyCardHasHealthItems(card);
 }
 
+/**
+ * Whether the sleep question is open today: today's night is not rated and
+ * the question does not rest (`sleepAskPaused`), from the ratings of the
+ * last two weeks and the question's own "Later" and shown rows
+ * (`readAskLaterKeys`).
+ * Whether last night is in at all is the digest's (`sleepRatingAskFor`).
+ */
+async function readSleepAskOpen(
+  userId: string,
+  today: string,
+  laterDays: string[],
+  shownDays: string[],
+): Promise<boolean> {
+  const days = Array.from({ length: SLEEP_ASK_PAUSE_DAYS }, (_, i) =>
+    shiftDateKey(today, -i),
+  );
+  const ratings = await readSleepRatings(userId, days);
+  if (ratings.has(today)) return false;
+  return !sleepAskPaused({
+    today,
+    laterDays,
+    shownDays,
+    ratedDays: [...ratings.keys()],
+  });
+}
+
+/** Which asks the request may put to this reader. */
+export interface AskReaderOptions {
+  /** Ask the admin question; a browser session on its own record only. */
+  adminAsks?: boolean;
+  /** The origin reached, on the reader's own record: the Wallet ask's. */
+  walletOrigin?: string | null;
+  /** The sleep question may be put to this reader (`offersSleepAsk`). */
+  sleepAsk?: boolean;
+}
+
+/**
+ * `lastNightIn`: last night is in (`lastNight.sleep`), the one case the sleep
+ * question can be asked, so the ratings are read only then.
+ */
 export async function readAskInputs(
   user: SessionUser,
   medsToday: MedsTodayBlock,
   now: Date,
-  options: { adminAsks?: boolean; walletOrigin?: string | null },
+  options: AskReaderOptions,
+  lastNightIn = false,
 ): Promise<{
   adminAsk: AdminAskKind | null;
   snoozedDoseItemKeys: Set<string>;
   emergencyWalletAsk: boolean;
+  sleepAskOpen: boolean;
+  /** The question was already put today (`recordSleepAskShown`). */
+  sleepAskShownToday: boolean;
 }> {
-  const [snoozedDoseItemKeys, adminAsk, laterKeys] = await Promise.all([
+  const today = userDayKey(now, user.timezone);
+  const [snoozedDoseItemKeys, adminAsk, laters] = await Promise.all([
     readSnoozedDoseKeys(user.id, user.timezone, medsToday, now).catch(
       () => new Set<string>(),
     ),
     options.adminAsks && user.role === "ADMIN"
       ? readAdminAsk(user.id).catch(() => null)
       : Promise.resolve(null),
-    readAskLaterKeys(user.id, userDayKey(now, user.timezone)).catch(() => null),
+    readAskLaterKeys(user.id, today).catch(() => null),
   ]);
+  const laterKeys = laters?.keys ?? null;
   for (const key of laterKeys ?? []) snoozedDoseItemKeys.add(key);
+  // Without the ledger a "Later" cannot be told, and a failed read asks
+  // nothing: a rated night asked again is worse than an ask that waits for
+  // the next read. Set aside today, it is not asked either way.
+  const sleepAskOpen =
+    options.sleepAsk &&
+    lastNightIn &&
+    laters &&
+    !snoozedDoseItemKeys.has(sleepRatingAskKey(today))
+      ? await readSleepAskOpen(
+          user.id,
+          today,
+          laters.sleepLaterDays,
+          laters.sleepShownDays,
+        ).catch(() => false)
+      : false;
+  // Unknown without the ledger: taken as noted, so nothing is written.
+  const sleepAskShownToday = laters?.sleepShownDays.includes(today) ?? true;
   // Without the ledger a no or a recent "Later" cannot be told, so the
   // offer waits rather than come back.
   const emergencyWalletAsk =
@@ -225,7 +350,14 @@ export async function readAskInputs(
       daily_digest_admin_ask: adminAsk,
       daily_digest_held_asks: snoozedDoseItemKeys.size,
       daily_digest_wallet_ask: emergencyWalletAsk,
+      daily_digest_sleep_ask_open: sleepAskOpen,
     },
   });
-  return { adminAsk, snoozedDoseItemKeys, emergencyWalletAsk };
+  return {
+    adminAsk,
+    snoozedDoseItemKeys,
+    emergencyWalletAsk,
+    sleepAskOpen,
+    sleepAskShownToday,
+  };
 }

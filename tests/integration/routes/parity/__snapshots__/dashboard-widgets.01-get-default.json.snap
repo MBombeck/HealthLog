@@ -4,11 +4,13 @@
     "data": {
       "version": 1,
       "selectedScoreRings": [
-        "MED_COMPLIANCE"
+        "SLEEP_SCORE",
+        "READINESS"
       ],
       "heroRingOrder": [
         "HEALTH_SCORE",
-        "MED_COMPLIANCE"
+        "SLEEP_SCORE",
+        "READINESS"
       ],
       "enabledHeroItemKinds": [
         "coach_checkin",
@@ -20,7 +22,8 @@
         "tension_window",
         "same_time_baseline",
         "upcoming_visit",
-        "feature_offer"
+        "feature_offer",
+        "sleep_rating"
       ],
       "hero": "score",
       "todayCardVisible": true,

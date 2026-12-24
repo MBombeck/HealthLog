@@ -17,7 +17,7 @@ import type { CoachResultTable as Table } from "@/lib/ai/coach/types";
 
 import { CoachResults, countResultsInSection } from "../coach-results";
 import { CoachResultChart } from "../result-chart";
-import { selectCoachChartTokens } from "../chat-bubble";
+import { selectCoachChartTokens } from "../coach-chart-tokens";
 
 function table(overrides: Partial<Table> = {}): Table {
   return {

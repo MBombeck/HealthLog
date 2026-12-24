@@ -57,6 +57,7 @@ import {
 import {
   convertLabRange,
   convertLabValue,
+  type MarkerUnitFactor,
 } from "@/lib/labs/unit-conversion/convert";
 import { sameLabUnit } from "@/lib/labs/unit-normalise";
 
@@ -70,6 +71,12 @@ export interface ResolvedBiomarker {
   panel: string | null;
   /** Which analyte the marker is (catalog slug or registry-only key), if known. */
   analyteKey: string | null;
+  /**
+   * The further units the person gave the marker, with their factors. A reader
+   * that has them at hand passes them; the others lose nothing, because
+   * setting a factor rewrites the stored readings (`marker-unit-reconvert.ts`).
+   */
+  units?: readonly MarkerUnitFactor[];
 }
 
 /** The lab-result row shape the resolver reads (Prisma row subset). */
@@ -257,13 +264,14 @@ export interface ResolvedLabReading extends ResolvedLabFields {
 
 /**
  * `value`, stored in `unit`, on the marker's scale: converted when the units
- * differ and the registry has the pair, null when it does not. The one rule
+ * differ and the registry or the marker's own factors have the pair, null when
+ * they do not. The one rule
  * for a bare number; `resolveLabReading` applies it to a whole row.
  */
 export function labValueOnMarkerScale(
   value: number,
   unit: string,
-  marker: Pick<ResolvedBiomarker, "unit" | "analyteKey">,
+  marker: Pick<ResolvedBiomarker, "unit" | "analyteKey" | "units">,
 ): number | null {
   if (sameLabUnit(unit, marker.unit)) return value;
   const converted = convertLabValue({
@@ -271,6 +279,7 @@ export function labValueOnMarkerScale(
     value,
     from: unit,
     to: marker.unit,
+    markerUnits: marker.units,
   });
   return converted.ok ? converted.value : null;
 }
@@ -319,6 +328,7 @@ export function resolveLabReading(
     high: row.sourceReferenceHigh,
     from: row.unit,
     to: biomarker.unit,
+    markerUnits: biomarker.units,
   });
   const printedAs = conversionFields(row);
   const source = printedAs.converted

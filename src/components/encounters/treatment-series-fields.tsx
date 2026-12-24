@@ -1,31 +1,19 @@
 "use client";
 
 /**
- * The treatment-series form's fields. The condition picker follows the
- * illness module, like the visit form's link pickers: off, it is not there.
+ * The treatment-series form's fields. The conditions picker is the visit
+ * form's, and follows the illness module the same way: off, it is not there.
  */
-import { Stethoscope } from "lucide-react";
-
 import { DateField } from "@/components/ui/date-field";
 import { FieldGroup } from "@/components/ui/field-group";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  EntityLinkPicker,
-  serverPagingFrom,
-} from "@/components/links/entity-link-picker";
-import {
-  pickerPivot,
-  useLinkPickerPages,
-} from "@/components/links/use-link-picker-pages";
 import { useAuth } from "@/hooks/use-auth";
-import { useFormatters, useTranslations } from "@/lib/i18n/context";
-import type { IllnessEpisodeDTO } from "@/lib/illness/dto";
-import { queryKeys } from "@/lib/query-keys";
+import { useTranslations } from "@/lib/i18n/context";
 
 import { ENCOUNTER_KINDS, encounterKindText } from "./encounter-labels";
-import { fetchEpisodePage } from "./encounter-link-pickers";
+import { ConditionLinkPicker } from "./encounter-link-pickers";
 import { PractitionerCombobox } from "./practitioner-combobox";
 import type { TreatmentSeriesDraft } from "./treatment-series-draft";
 
@@ -40,15 +28,8 @@ export function TreatmentSeriesFields({
   enabled: boolean;
 }) {
   const { t } = useTranslations();
-  const format = useFormatters();
   const { user } = useAuth();
   const illnessOn = user?.modules?.illness === true;
-  const episodes = useLinkPickerPages<IllnessEpisodeDTO>({
-    enabled: enabled && illnessOn,
-    pivot: pickerPivot(draft.startsOn || null),
-    queryKey: queryKeys.illnessEpisodesPicker,
-    fetchPage: fetchEpisodePage,
-  });
 
   return (
     <div className="space-y-4" data-slot="treatment-series-form">
@@ -149,49 +130,13 @@ export function TreatmentSeriesFields({
       </FieldGroup>
 
       {illnessOn ? (
-        <EntityLinkPicker
-          icon={Stethoscope}
-          title={t("treatmentSeries.condition")}
+        <ConditionLinkPicker
           slot="series-condition"
-          pending={episodes.pending}
-          error={episodes.error}
-          errorLabel={t("links.picker.loadError")}
-          onRetry={episodes.retry}
-          selected={draft.episodeId ? [draft.episodeId] : []}
-          // One condition per series: the last pick replaces the first.
-          onChange={(ids) => {
-            const added = ids.find((id) => id !== draft.episodeId);
-            const id =
-              added ??
-              (draft.episodeId && ids.includes(draft.episodeId)
-                ? draft.episodeId
-                : null);
-            const picked = episodes.items.find((e) => e.id === id);
-            patch({
-              episodeId: id,
-              conditionLabel:
-                picked?.label ?? (id ? draft.conditionLabel : null),
-            });
-          }}
-          options={episodes.items.map((episode) => ({
-            id: episode.id,
-            label: episode.label,
-            dateLabel: episode.onsetAt ? format.date(episode.onsetAt) : null,
-          }))}
-          server={serverPagingFrom(episodes)}
-          knownOptions={
-            draft.episodeId && draft.conditionLabel
-              ? [
-                  {
-                    id: draft.episodeId,
-                    label: draft.conditionLabel,
-                    dateLabel: null,
-                  },
-                ]
-              : []
-          }
-          searchPlaceholder={t("links.picker.searchPlaceholder")}
-          emptyLabel={t("encounters.form.linkNothingToOffer")}
+          enabled={enabled}
+          anchor={draft.startsOn || null}
+          linked={draft.conditions}
+          selected={draft.episodeIds}
+          onChange={(ids) => patch({ episodeIds: ids })}
         />
       ) : null}
 

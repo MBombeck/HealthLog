@@ -64,6 +64,10 @@ function pillarReading(
   if (observed.label) return observed.label;
   switch (key) {
     case "ACTIVITY":
+      // Decided by the exercise part: its weekly minutes, as a duration.
+      if (observed.unit === "min/week") {
+        return `${formatDurationMinutes(observed.value, t)}${t("charts.perWeek")}`;
+      }
       // A grouped count ("6.647"); the plural still reads its number.
       return t("insights.healthScore.observedActivity", {
         value: fmt.integer(Math.round(observed.value)),
@@ -125,7 +129,9 @@ export function scorePartMeta(
   const usual =
     observed.unit === "breaths/min"
       ? fmt.number(part.usual.value, 1)
-      : observed.unit === "bpm" || observed.unit === "ms"
+      : observed.unit === "bpm" ||
+          observed.unit === "ms" ||
+          observed.unit === "TRIMP"
         ? fmt.number(part.usual.value)
         : formatValue(part.usual.value, observed.unit, t, fmt);
   return t("insights.scorePage.againstUsual", { reading, usual });

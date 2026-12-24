@@ -391,7 +391,8 @@ export interface DoctorReportData {
     lastSessionAt: string | null;
     prescriberName: string | null;
     performerName: string | null;
-    conditionLabel: string | null;
+    /** Labels of the conditions the series treats, in link order. */
+    conditionLabels: string[];
   }> | null;
   /**
    * The surgical history (v1.39.1): every visit of kind PROCEDURE that
@@ -430,6 +431,8 @@ export interface DoctorReportData {
     antigenSlug: string | null;
     vaccineName: string | null;
     lotNumber: string | null;
+    /** The batch's expiry date, `YYYY-MM-DD`. */
+    lotExpiresOn: string | null;
     site: string | null;
     practitionerName: string | null;
     series: Array<{
@@ -637,6 +640,9 @@ export interface CanonicalCollapseRow {
   measuredAt: Date;
   source: MeasurementSource;
   deviceType?: string | null;
+  /** The access token of an `EXTERNAL` row: a summed hour keeps one (#1940). */
+  ingestTokenId: string | null;
+  externalId: string | null;
 }
 
 export interface DoctorReportRange {

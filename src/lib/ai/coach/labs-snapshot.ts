@@ -84,7 +84,7 @@ import { prisma } from "@/lib/db";
 import { userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { isModuleEnabled } from "@/lib/modules/gate";
-import { labUnitText } from "@/lib/labs/dimensionless";
+import { labUnitDisplay } from "@/lib/labs/dimensionless";
 import { resolveMarkerForRead } from "@/lib/labs/biomarker-resolve";
 
 /** Cap on distinct biomarkers in the block (newest reading first). */
@@ -342,7 +342,7 @@ function labReading(
     valueText: row.valueText ? sanitizeValueText(row.valueText) : null,
     // A value without a unit is stored as "1"; the model is shown none,
     // so it never writes "3.6 1".
-    unit: sanitizeForPrompt(labUnitText(resolved.unit), MAX_UNIT_CHARS),
+    unit: sanitizeForPrompt(labUnitDisplay(resolved.unit), MAX_UNIT_CHARS),
     referenceLow: resolved.referenceLow,
     referenceHigh: resolved.referenceHigh,
     // A qualitative row has nothing to compare against the bounds →

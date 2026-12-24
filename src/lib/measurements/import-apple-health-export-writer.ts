@@ -6,6 +6,11 @@
  * fold) and flushes them. The parser in
  * `import-apple-health-export.ts` owns the order the flushes run in.
  */
+import { withoutDeletedWorkouts } from "@/lib/workouts/tombstones";
+import {
+  revivalColumns,
+  type RecordWriteOrigin,
+} from "@/lib/sync/tombstone-repost";
 import { Prisma } from "@/generated/prisma/client";
 import type { MeasurementType, PrismaClient } from "@/generated/prisma/client";
 import {
@@ -17,7 +22,7 @@ import {
   isSameReadingAcrossSource,
   MEASURED_AT_TOLERANCE_MS,
 } from "@/lib/measurements/cross-source-merge";
-import type { ExternalMeasurementWrite } from "@/lib/measurements/reconcile-external-measurement";
+import type { ExternalMeasurementWrite } from "@/lib/measurements/reconcile-contract";
 import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-in-chunks";
 import {
   FOLDED_WINDOW_REASON,
@@ -44,13 +49,32 @@ import { emitInsertedMeasurementArrivals } from "@/lib/arrivals/measurement-emit
 import { maybeEnqueueMorningRefresh } from "@/lib/daily/morning-refresh-trigger";
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
 import { validateMeasurementRange } from "@/lib/validations/measurement";
-import { ownRecord, type OwnRecord } from "@/lib/own-key";
+import {
+  ImportTally,
+  tallyReason,
+  type MutableTypeStat,
+} from "@/lib/measurements/import-apple-health-export-tally";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
+import {
+  SYNC_EXCLUDED_REASON,
+  withoutExcludedReadings,
+} from "@/lib/sync-exclusions/filter";
+
+/**
+ * Every write here is the person's own export (`personDeletionHolds`): it
+ * brings back the readings, totals and workouts it holds that they deleted.
+ */
+const FILE_IMPORT: RecordWriteOrigin = "file-import";
 
 /** The Prisma surface the import writes through. */
 export type ExportImportPrisma = Pick<
   PrismaClient,
-  "measurement" | "workout" | "cycleDayLog" | "$transaction" | "$queryRawUnsafe"
+  | "measurement"
+  | "workout"
+  | "workoutTombstone"
+  | "cycleDayLog"
+  | "$transaction"
+  | "$queryRawUnsafe"
 >;
 
 /** Flush row written to the `Measurement` table. */
@@ -66,14 +90,6 @@ export interface PreparedMeasurement {
   deviceType: string | null;
 }
 
-/** Per-type running stats accumulator. */
-export interface MutableTypeStat {
-  read: number;
-  inserted: number;
-  updated: number;
-  durationMs: number;
-}
-
 type CumulativeSourceSubtotals = Map<string, number>;
 
 /** The two halves of a blood pressure reading are one kind for an id match. */
@@ -83,70 +99,6 @@ function kindOf(type: MeasurementType): string {
     : type;
 }
 
-/** Count one more `key` in a reason tally. */
-export function tallyReason(map: OwnRecord<number>, key: string): void {
-  map[key] = (map[key] ?? 0) + 1;
-}
-
-/** The counters one import run reports. */
-export class ImportTally {
-  readonly perType = ownRecord<MutableTypeStat>();
-  readonly workouts = {
-    read: 0,
-    inserted: 0,
-    updated: 0,
-    duplicate: 0,
-    mergedIntoHealthKit: 0,
-    unknownActivityType: 0,
-    routesAttached: 0,
-    durationMs: 0,
-  };
-  readonly clinical = { skipped: 0 };
-  readonly deferred = ownRecord<number>();
-  readonly unknown = ownRecord<number>();
-  readonly writtenByHealthLog = {
-    byMarker: 0,
-    byExternalId: 0,
-    matchedManual: 0,
-  };
-  // An export can carry the same sample twice (a correlation's records also
-  // stand on their own), so a left-out sample is counted by its sample key.
-  private readonly countedOwn = new Set<string>();
-  recordsRead = 0;
-  rowsUpserted = 0;
-  readonly cumulativeEstimatedDays = new Set<string>();
-  cumulativeEstimatedRows = 0;
-  // The instants this import wrote measurements at, oldest and newest. The
-  // worker folds the rollup table over exactly this span afterwards.
-  spanFrom: Date | null = null;
-  spanTo: Date | null = null;
-
-  bumpStat(type: MeasurementType): MutableTypeStat {
-    const key = type as string;
-    let stat = this.perType[key];
-    if (!stat) {
-      stat = { read: 0, inserted: 0, updated: 0, durationMs: 0 };
-      this.perType[key] = stat;
-    }
-    return stat;
-  }
-
-  countOwn(
-    reason: keyof ImportTally["writtenByHealthLog"],
-    sampleKey: string,
-  ): void {
-    if (this.countedOwn.has(sampleKey)) return;
-    this.countedOwn.add(sampleKey);
-    this.writtenByHealthLog[reason] += 1;
-  }
-
-  widenSpan(at: Date): void {
-    if (this.spanFrom === null || at < this.spanFrom) this.spanFrom = at;
-    if (this.spanTo === null || at > this.spanTo) this.spanTo = at;
-  }
-}
-
-/** The rows one import run queued, and the flushes that write them. */
 export class ExportImportWriter {
   // Spot-row batch awaiting flush.
   readonly spotBatch: PreparedMeasurement[] = [];
@@ -161,9 +113,8 @@ export class ExportImportWriter {
   // queued rows that carried the origin marker.
   private readonly healthLogIdOf = new Map<PreparedMeasurement, string>();
   private readonly markedRows = new Set<PreparedMeasurement>();
-  // Marked cumulative samples that named a HealthLog row id, held to the end
-  // of the parse and added to their day only when the id is not this
-  // account's. Small: one per mirrored total.
+  // Marked cumulative samples naming a HealthLog row id, held to the end of
+  // the parse and added to their day only when the id is not this account's.
   private readonly markedCumulative: Array<{
     type: MeasurementType;
     healthLogId: string;
@@ -391,13 +342,43 @@ export class ExportImportWriter {
     });
   }
 
+  // A reading the person keeps out of the Apple Health sync touches
+  // nothing: neither a new row nor a stored one, live or deleted. Settled
+  // before the unchanged check, the insert and the update, so an excluded
+  // row is never counted as written, and never revived.
+  private async withoutExcluded(
+    rows: PreparedMeasurement[],
+  ): Promise<PreparedMeasurement[]> {
+    const { kept, excluded } = await withoutExcludedReadings(
+      this.prisma,
+      rows,
+      (row) => ({
+        userId: this.userId,
+        source: "APPLE_HEALTH",
+        type: row.type,
+        measuredAt: row.measuredAt,
+      }),
+    );
+    for (const index of excluded) {
+      tallyReason(
+        this.tally.unknown,
+        `${rows[index]!.type}::${SYNC_EXCLUDED_REASON}`,
+      );
+    }
+    return kept;
+  }
+
   async flushSpotBatch(): Promise<void> {
     const { prisma, userId, tally } = this;
     const unknown = tally.unknown;
     if (this.spotBatch.length === 0) return;
     const incoming = this.spotBatch.splice(0, this.spotBatch.length);
-    const chunk = await this.withoutFoldedWindows(
-      await this.withoutManualMirrors(await this.withoutHealthLogIds(incoming)),
+    const chunk = await this.withoutExcluded(
+      await this.withoutFoldedWindows(
+        await this.withoutManualMirrors(
+          await this.withoutHealthLogIds(incoming),
+        ),
+      ),
     );
     for (const row of incoming) {
       this.healthLogIdOf.delete(row);
@@ -431,16 +412,20 @@ export class ExportImportWriter {
     let createdRows: InsertedMeasurementRow[] = [];
     const failedInsertIndexes = new Set<number>();
     try {
-      createdRows = await insertNewMeasurementRows(prisma, createData);
+      createdRows = await insertNewMeasurementRows(prisma, createData, {
+        exclusionsApplied: true,
+      });
     } catch {
       // Retain the old per-sample failure isolation if an unexpected database
       // error rejects the bulk statement. Conflicts remain non-errors because
       // every retry still skips duplicates.
       for (let index = 0; index < createData.length; index += 1) {
         try {
-          const created = await insertNewMeasurementRows(prisma, [
-            createData[index],
-          ]);
+          const created = await insertNewMeasurementRows(
+            prisma,
+            [createData[index]],
+            { exclusionsApplied: true },
+          );
           createdRows.push(...created);
         } catch {
           failedInsertIndexes.add(index);
@@ -535,6 +520,9 @@ export class ExportImportWriter {
           externalSourceVersion: row.externalSourceVersion,
           sleepStage: row.sleepStage ?? null,
           deviceType: row.deviceType,
+          // The person's own export brings a reading they deleted back
+          // (`personDeletionHolds`); on a live row this changes nothing.
+          ...revivalColumns(FILE_IMPORT),
         },
       });
       stat.updated += 1;
@@ -565,7 +553,22 @@ export class ExportImportWriter {
     const { prisma, userId, tally } = this;
     const workouts = tally.workouts;
     if (this.workoutBatch.length === 0) return;
-    const all = this.workoutBatch.splice(0, this.workoutBatch.length);
+    const pending = this.workoutBatch.splice(0, this.workoutBatch.length);
+    // The person's own export: a workout they deleted in HealthLog, under
+    // its export key or as the iPhone app's row of the same session, is
+    // written again, and its tombstone goes (`personDeletionHolds`).
+    const { kept: all } = await withoutDeletedWorkouts(
+      userId,
+      pending,
+      (row) => ({
+        source: "APPLE_HEALTH",
+        externalId: row.externalId,
+        session: row,
+      }),
+      prisma,
+      FILE_IMPORT,
+    );
+    if (all.length === 0) return;
     // #1414: a session the iPhone app already stored under its HealthKit
     // UUID is that row. The export fills what it leaves empty, any export
     // copy of it stored earlier folds into it, and nothing new is stored.
@@ -716,10 +719,12 @@ export class ExportImportWriter {
         });
       }
       const writeStart = Date.now();
+      // The person's own export: a day total they deleted comes back
+      // (`personDeletionHolds`), as its workouts and single readings do.
       const verdicts = await reconcileExternalMeasurementsInChunks(
         prisma,
         writes,
-        { exactExternalMatch: "update" },
+        { exactExternalMatch: "update", origin: FILE_IMPORT },
       );
       verdicts.forEach((verdict, index) => {
         // The reconciler carries the same plausibility gate the block above
@@ -727,6 +732,12 @@ export class ExportImportWriter {
         // the same counter the earlier guard uses and count no row.
         if (verdict.status === "rejected_range") {
           tallyReason(unknown, `${type}::aggregate_out_of_range`);
+          return;
+        }
+        // A reading the person keeps out of the sync counts as nothing
+        // written, as on the spot path.
+        if (verdict.status === "excluded") {
+          tallyReason(unknown, `${type}::${SYNC_EXCLUDED_REASON}`);
           return;
         }
         tally.cumulativeEstimatedDays.add(days[index]!);

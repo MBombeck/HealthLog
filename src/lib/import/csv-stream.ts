@@ -222,9 +222,21 @@ export class CsvTooLargeError extends Error {
  */
 export async function* readCsvRecords(
   stream: ReadableStream<Uint8Array>,
-  opts: { maxBytes: number; delimiter?: CsvDelimiter | "auto" },
+  opts: {
+    maxBytes: number;
+    delimiter?: CsvDelimiter | "auto";
+    /** Told the separator once it is known, before the first record. */
+    onDelimiter?: (delimiter: CsvDelimiter) => void;
+  },
 ): AsyncGenerator<CsvRecord, void, undefined> {
   const tokenizer = new CsvTokenizer(opts.delimiter ?? "auto");
+  let told = false;
+  const tell = () => {
+    if (!told && tokenizer.detectedDelimiter !== null) {
+      told = true;
+      opts.onDelimiter?.(tokenizer.detectedDelimiter);
+    }
+  };
   const decoder = new TextDecoder("utf-8");
   const reader = stream.getReader();
   let bytes = 0;
@@ -234,14 +246,13 @@ export async function* readCsvRecords(
       if (done) break;
       bytes += value.byteLength;
       if (bytes > opts.maxBytes) throw new CsvTooLargeError(opts.maxBytes);
-      for (const record of tokenizer.push(
-        decoder.decode(value, { stream: true }),
-      )) {
-        yield record;
-      }
+      const records = tokenizer.push(decoder.decode(value, { stream: true }));
+      tell();
+      for (const record of records) yield record;
     }
-    for (const record of tokenizer.push(decoder.decode())) yield record;
-    for (const record of tokenizer.end()) yield record;
+    const tail = [...tokenizer.push(decoder.decode()), ...tokenizer.end()];
+    tell();
+    for (const record of tail) yield record;
   } finally {
     reader.releaseLock();
   }

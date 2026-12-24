@@ -22,6 +22,8 @@ export interface IdentityFieldsChanged {
   anthropometrics: boolean;
   /** The timezone was written with a value other than the one stored. */
   timezone: boolean;
+  /** The first day of the week was written (#1809). Optional: only the profile writer sets it. */
+  weekStart?: boolean;
 }
 
 export async function afterIdentityFieldsChanged(
@@ -30,7 +32,10 @@ export async function afterIdentityFieldsChanged(
 ): Promise<void> {
   // The targets grid (BMI band, BP-by-age range, body-fat band), the
   // derived-score baseline (age, sex, height) and the analytics snapshot.
-  if (changed.anthropometrics) invalidateUserProfile(userId);
+  // A week start moves every weekly bucket the analytics snapshot holds.
+  if (changed.anthropometrics || changed.weekStart) {
+    invalidateUserProfile(userId);
+  }
   if (changed.timezone) {
     // The resolved zone is cached for a minute in process.
     invalidateUserTimezone(userId);

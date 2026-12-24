@@ -50,7 +50,11 @@ vi.mock("@/hooks/use-auth", () => ({
 }));
 
 import { I18nProvider } from "@/lib/i18n/context";
-import { MoodTagPicker } from "../mood-tag-picker";
+import {
+  MoodTagPicker,
+  TAG_SEARCH_FROM,
+  matchesTagSearch,
+} from "../mood-tag-picker";
 import { primeLocales } from "@/__tests__/helpers/prime-locales";
 
 primeLocales("de");
@@ -151,5 +155,26 @@ describe("<MoodTagPicker> — custom labels + inline create", () => {
     const custom = html.indexOf("Gartenarbeit");
     expect(feelings).toBeGreaterThanOrEqual(0);
     expect(custom).toBeGreaterThan(feelings);
+  });
+
+  it("offers a search only past a few dozen tags, as an import brings", () => {
+    expect(render()).not.toContain('data-slot="mood-tag-search"');
+    const custom = CATALOG.categories[1] as { tags: object[] };
+    const many = Array.from({ length: TAG_SEARCH_FROM + 1 }, (_, i) => ({
+      ...(custom.tags[0] as object),
+      key: `custom:${i}`,
+      label: `Projekt ${i}`,
+    }));
+    queryState.catalog = {
+      categories: [CATALOG.categories[0], { ...custom, tags: many }],
+    };
+    expect(render()).toContain('data-slot="mood-tag-search"');
+  });
+
+  it("matches a search in any case and without accents", () => {
+    expect(matchesTagSearch("Rückenübungen", "rucken")).toBe(true);
+    expect(matchesTagSearch("Spaziergang mit dem Hund", "HUND")).toBe(true);
+    expect(matchesTagSearch("Gaming", "lesen")).toBe(false);
+    expect(matchesTagSearch("Gaming", "  ")).toBe(true);
   });
 });

@@ -11,7 +11,10 @@
  */
 import { prisma } from "@/lib/db";
 import { Prisma } from "@/generated/prisma/client";
-import { buildSourceRankCase } from "@/lib/analytics/source-rank-sql";
+import {
+  buildSourceRankCase,
+  oneExternalWriterPerHourSql,
+} from "@/lib/analytics/source-rank-sql";
 import { dayWeightedRowsSql, foldMeanSql } from "@/lib/measurements/day-mean";
 import { liveTypeDescent } from "@/lib/measurements/live-type-descent";
 import { readTierCoveredTypes } from "@/lib/rollups/tier-coverage";
@@ -26,20 +29,19 @@ import {
 } from "@/lib/rollups/measurement-read";
 import { calendarDaysUntil } from "@/lib/measurement-reminders/due-day";
 import {
+  LAB_READING_SELECT,
   resolveLabReading,
   type ResolvedLabReading,
 } from "@/lib/labs/serialise";
 import { sameLabUnit } from "@/lib/labs/unit-normalise";
 import { isModuleEnabled } from "@/lib/modules/gate";
-import {
-  readRollupBuckets,
-  ROLLUP_FOLD_WINDOW_MS,
-} from "@/lib/rollups/measurement-rollups";
+import { ROLLUP_FOLD_WINDOW_MS } from "@/lib/rollups/measurement-rollups";
+import { readRollupBuckets } from "@/lib/rollups/measurement-rollup-reads";
 import {
   canonicalWorkoutsInRange,
   readWorkoutsAroundRange,
 } from "@/lib/workouts/canonical-read";
-import { labUnitText } from "@/lib/labs/dimensionless";
+import { labUnitDisplay } from "@/lib/labs/dimensionless";
 import { deriveBucketedTypes } from "@/lib/signals/adapters/correlation";
 import type {
   AggregatedFeatures,
@@ -57,6 +59,26 @@ export interface AllTimeExtremes {
   mean: number | null;
   min: number | null;
   max: number | null;
+}
+
+/**
+ * A summed day from two EXTERNAL tokens keeps one of them (#1940); the pick
+ * reads whole UTC days of the raw arm's types and bounds.
+ */
+function rawArmPick(
+  userId: string,
+  list: readonly MeasurementType[],
+  floor: Date | null,
+  until: Date | null,
+): Prisma.Sql {
+  return oneExternalWriterPerHourSql({
+    alias: "x",
+    scope: Prisma.sql`x."user_id" = ${userId}
+      AND x."type" IN (${Prisma.join(list.map((t) => Prisma.sql`${t}::measurement_type`))})
+      ${floor === null ? Prisma.empty : Prisma.sql`AND x."measured_at" >= date_trunc('day', ${floor}::timestamp)`}
+      ${until === null ? Prisma.empty : Prisma.sql`AND x."measured_at" <= ${until}`}`,
+    types: list,
+  });
 }
 
 /**
@@ -151,10 +173,12 @@ export async function readAllTimeExtremes(
              x."measured_at", x."value"
       FROM unnest(${[...list]}::text[]) AS mt("type")
       CROSS JOIN LATERAL (
-        SELECT m."source", m."measured_at", m."value"
+        SELECT m."type", m."source", m."measured_at", m."value",
+               m."ingest_token_id"
         FROM measurements m
         ${liveTypeDescent(userId, Prisma.sql`mt."type"::measurement_type`, "oldest", floor, until)}
-      ) x`;
+      ) x
+      WHERE ${rawArmPick(userId, list, floor, until)}`;
   // Without a floor, the readings of a tier-read type older than `tierFrom`
   // are a closed block: nothing written after the fold window can change
   // them. They come from the pre-fold remainder (`pre-fold-remainder.ts`),
@@ -437,31 +461,11 @@ export async function readLabsBriefingBlock(
     orderBy: { takenAt: "desc" },
     take: LABS_MAX_FLAGGED * 16,
     select: {
-      analyte: true,
-      panel: true,
-      unit: true,
-      value: true,
+      ...LAB_READING_SELECT,
       valueText: true,
-      referenceLow: true,
-      referenceHigh: true,
-      sourceReferenceLow: true,
-      sourceReferenceHigh: true,
-      sourceReferenceText: true,
-      sourceUnit: true,
-      sourceValue: true,
       takenAt: true,
-      biomarkerId: true,
       biomarker: {
-        select: {
-          id: true,
-          name: true,
-          unit: true,
-          lowerBound: true,
-          upperBound: true,
-          panel: true,
-          hidden: true,
-          analyteKey: true,
-        },
+        select: { ...LAB_READING_SELECT.biomarker.select, hidden: true },
       },
     },
   });
@@ -513,7 +517,7 @@ export async function readLabsBriefingBlock(
       analyte: resolved.analyte,
       value: resolved.value,
       valueText: latest.valueText ? sanitizeLabel(latest.valueText, 60) : null,
-      unit: labUnitText(resolved.unit),
+      unit: labUnitDisplay(resolved.unit),
       rangeStatus,
       trend,
       takenAt: latest.takenAt.toISOString(),

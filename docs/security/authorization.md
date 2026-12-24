@@ -43,12 +43,12 @@ There are two: `USER` and `ADMIN`.
 
 ## Transports and scopes
 
-| Credential                                          | Reaches                                                                                                                                                                                                                                                         |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Web session (cookie)                                | everything the account may reach, including the cookie-only surfaces: admin routes, second-factor management, managed-profile creation, offering a manage grant                                                                                                 |
-| Wildcard token `["*"]` (the iOS app's access token) | what a cookie session reaches, except the cookie-only surfaces                                                                                                                                                                                                  |
-| Narrow token                                        | only routes that name its scope: `measurements:write`, `workouts:write`, `documents:write`, `fhir:read`, the per-medication ingest pair (`medication:ingest`, `medication:<id>:ingest`). Everything else answers 403 and writes an `undeclared_scope` audit row |
-| MCP token (`health:read`, `health:write`)           | only `/mcp`. A `health:write` token is bound to `/mcp` and refused on every REST write; it admits only the MCP write tools, each confirmed by the user                                                                                                          |
+| Credential                                          | Reaches                                                                                                                                                                                                                                                                                      |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web session (cookie)                                | everything the account may reach, including the cookie-only surfaces: admin routes, second-factor management, managed-profile creation, offering a manage grant                                                                                                                              |
+| Wildcard token `["*"]` (the iOS app's access token) | what a cookie session reaches, except the cookie-only surfaces                                                                                                                                                                                                                               |
+| Narrow token                                        | only routes that name its scope: `measurements:write`, `workouts:write`, `documents:write`, `environment:home:activate`, `fhir:read`, the per-medication ingest pair (`medication:ingest`, `medication:<id>:ingest`). Everything else answers 403 and writes an `undeclared_scope` audit row |
+| MCP token (`health:read`, `health:write`)           | only `/mcp`. A `health:write` token is bound to `/mcp` and refused on every REST write; it admits only the MCP write tools, each confirmed by the user                                                                                                                                       |
 
 Bearer scope is fail-closed: `requireAuth()` without an argument admits a
 cookie session or a wildcard token and nothing narrower, so a new route cannot
@@ -109,7 +109,10 @@ Guards: `acting-account-boundary-guard.test.ts`, `sharing-surface-guard.test.ts`
 calendar feeds each open a fixed, read-only selection of one record to
 whoever holds the link ([the list](authentication.md#url-credentials)). They
 are created only by the owner (or a guardian, for a managed profile), behind a
-fresh proof, and are revocable.
+fresh proof, and are revocable. A clinician share link written before its
+owner picked the sections it opens served a selection nobody chose, so it
+was closed. Settings lists it as needing a new selection; the owner creates
+a new link and picks what it should contain.
 
 ## Modules and AI
 

@@ -22,6 +22,7 @@ import {
 import type { aiCapabilityToServe } from "@/lib/ai/capabilities/gate";
 import { ageInYears } from "@/lib/tz/date-only";
 import { decryptFromBytes } from "@/lib/ai/coach/bytes-codec";
+import { readNote } from "@/lib/crypto/note-cipher";
 import { buildWorkoutHrSeries } from "@/lib/workouts/hr-series";
 import { computeZones, parseWhoopZoneDurations } from "@/lib/workouts/zones";
 import { userHrMax } from "@/lib/workouts/measured-hr-max";
@@ -96,6 +97,20 @@ async function loadWorkout(id: string, ai: AiState) {
 }
 
 type StoredWorkout = NonNullable<Awaited<ReturnType<typeof loadWorkout>>>;
+
+/** A sealed free-text column, or null when empty or unreadable. */
+function openText(workoutId: string, sealed: Uint8Array | null): string | null {
+  if (!sealed) return null;
+  try {
+    return readNote(sealed, null);
+  } catch {
+    annotate({
+      action: { name: "workouts.detail.text_undecryptable" },
+      meta: { workoutId },
+    });
+    return null;
+  }
+}
 
 /**
  * The detail body for a workout the caller owns, or null when the id names
@@ -381,6 +396,10 @@ function shapeDetail(
     source: row.source,
     externalId: row.externalId,
     metadata: row.metadata,
+    // The recording app's own title and note, sealed at rest. A row whose
+    // text cannot be opened reads as one without, like the insight above.
+    title: openText(row.id, row.titleEncrypted),
+    notes: openText(row.id, row.notesEncrypted),
     // #1343 — the watch's own figures for the session, read by name from
     // the metadata (FIT import keys, Garmin's and WHOOP's as a fallback).
     // The row's own figures stand; what it lacks comes from the canonical

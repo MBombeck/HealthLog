@@ -185,7 +185,8 @@ const STATIC_SURFACE_MODULE = {
   // The nightly RMSSD series is the recovery module's. The dashboard HRV tile
   // falls back to it when an account has no SDNN, and a fallback must not
   // serve recovery data the primary type refuses. `HEART_RATE_VARIABILITY`
-  // (SDNN) is a plain vital and stays unowned.
+  // (SDNN) carries no key here although `measurement-scope.ts` gives it to
+  // recovery; `measurement-owner-agreement.test.ts` records that difference.
   "summary:HRV_RMSSD": "recovery",
   "summary:BREATHING_DISTURBANCES": "sleep",
   // Synthetic keys: derived from `NutrientIntakeDay` and `MoodEntry` rather
@@ -206,11 +207,12 @@ const STATIC_SURFACE_MODULE = {
 
   // ── Dashboard hero score rings ──
   // The three derived rings follow their derived score; the dose ring is
-  // medications'.
+  // medications', the cycle ring the cycle's.
   "score-ring:READINESS": "recovery",
   "score-ring:RECOVERY_SCORE": "recovery",
   "score-ring:SLEEP_SCORE": "sleep",
   "score-ring:MED_COMPLIANCE": "medications",
+  "score-ring:CYCLE": "cycle",
 
   // ── Settings sections ──
   "settings:environment": "environment",

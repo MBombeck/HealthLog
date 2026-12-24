@@ -475,6 +475,7 @@ const DISPOSITIONS: Record<StructuredLeafId, Disposition> = {
           antigenSlug: null,
           vaccineName: "Seasonal influenza",
           lotNumber: "LOT-7781",
+          lotExpiresOn: null,
           site: null,
           practitionerName: null,
           series: [],

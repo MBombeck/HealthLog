@@ -37,7 +37,7 @@ import { SwitchRow } from "@/components/ui/switch-row";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api-fetch";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
-import { weekdayOptions } from "@/lib/i18n/weekdays";
+import { useWeekdayOptions } from "@/hooks/use-week-start";
 import type { LifeCircumstancesDto } from "@/lib/profile/life-circumstances";
 import { queryKeys } from "@/lib/query-keys";
 import {
@@ -199,7 +199,7 @@ function SectionBody({
   onSaved: () => void;
 }) {
   const fmt = useFormatters();
-  const { locale } = useTranslations();
+  const weekdayChoices = useWeekdayOptions("short");
   const [values, setValues] = useState<Values>(() =>
     initialValues(section.facts),
   );
@@ -498,7 +498,7 @@ function SectionBody({
                 ? t("records.life.derived.freeDaysDefault")
                 : undefined
             }
-            options={weekdayOptions(locale, "short")}
+            options={weekdayChoices}
             value={
               values.FREE_WEEKDAYS.days.map(String) as Array<
                 "1" | "2" | "3" | "4" | "5" | "6" | "7"

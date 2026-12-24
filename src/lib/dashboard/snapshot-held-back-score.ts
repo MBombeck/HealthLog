@@ -64,6 +64,7 @@ export function computeSnapshotScoreReport(
       labs: modules.labs !== false,
       sleep: modules.sleep !== false,
       mentalHealth: modules.mentalHealth !== false,
+      workouts: modules.workouts !== false,
     },
     healthScoreConfigJson: user.healthScoreConfigJson,
     bpTargets: bp.targets,

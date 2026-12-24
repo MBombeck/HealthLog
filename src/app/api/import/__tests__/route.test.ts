@@ -1353,3 +1353,40 @@ describe("POST /api/import — external-id stability floor", () => {
     expect(body.data.skipped).toBe(0);
   });
 });
+
+describe("POST /api/import — the file's row limit", () => {
+  it("counts the night ratings against the measurements' limit, with a code", async () => {
+    vi.mocked(checkRateLimit).mockResolvedValue({
+      allowed: true,
+      limit: 5,
+      remaining: 4,
+      resetAt: Date.now() + 1000,
+    });
+    const reading = (type: string, i: number) => ({
+      type,
+      value: type === "WEIGHT" ? 80 : 4,
+      unit: type === "WEIGHT" ? "kg" : "score",
+      measuredAt: new Date(Date.UTC(2020, 0, 1) + i * 60_000).toISOString(),
+    });
+    const measurements = [
+      ...Array.from({ length: 6_000 }, (_, i) => reading("WEIGHT", i)),
+      ...Array.from({ length: 4_001 }, (_, i) =>
+        reading("SLEEP_QUALITY_SELF", i),
+      ),
+    ];
+
+    const response = await POST(
+      new NextRequest("http://localhost/api/import", {
+        method: "POST",
+        body: JSON.stringify({ measurements }),
+        headers: { "content-type": "application/json" },
+      }),
+    );
+
+    expect(response.status).toBe(422);
+    const body = (await response.json()) as ApiErrorEnvelope & {
+      meta?: { errorCode?: string };
+    };
+    expect(body.meta?.errorCode).toBe("import.rows.too_many");
+  });
+});

@@ -38,6 +38,10 @@
  * `anchor: "population"`. The anchor is derived from the TRIMP INPUT, never
  * from the 0–100 OUTPUT, so there is no circular feedback.
  *
+ * A workout without a usable HR series but with a rated effort (Apple's
+ * logged or estimated 0 to 10) counts by that effort on the same TRIMP
+ * scale (`strain-effort.ts`, session RPE).
+ *
  * Days with NO usable HR series but WITH active energy fall back to an
  * active-energy-only proxy so a "logged but no series" workout still
  * registers some strain (clearly the weaker signal, and with no personal
@@ -62,8 +66,16 @@
  * Server-only — runs from the nightly pg-boss job in
  * `src/lib/jobs/strain-score.ts`.
  */
-import type { MeasurementType, PrismaClient } from "@/generated/prisma/client";
+import {
+  Prisma,
+  type MeasurementSource,
+  type MeasurementType,
+  type PrismaClient,
+} from "@/generated/prisma/client";
+import { oneExternalWriterPerHourSql } from "@/lib/analytics/source-rank-sql";
 import { loadBaselineProfile } from "@/lib/insights/derived/baseline";
+import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
+import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import type { ProfileSex } from "@/lib/profile/sex";
 import {
   scoreDayKey,
@@ -82,6 +94,11 @@ import {
   pickCanonicalSourceRows,
   type SourcePickerRow,
 } from "@/lib/analytics/source-priority";
+import {
+  effortForWorkout,
+  effortTrimp,
+  readEffortRatings,
+} from "@/lib/insights/strain-effort";
 
 /** The per-day idempotency-key prefix for a stored Strain score row. */
 export const STRAIN_SCORE_EXTERNAL_ID_PREFIX = "strain:";
@@ -405,29 +422,38 @@ export async function computeStrainScore(
   // rows, so the sums pick exactly as the rows would. A watch writing active
   // energy every few seconds holds more rows a day than any cap that used to
   // stand here, and a capped read ended the day's total mid-afternoon.
-  const energyGroups = await prisma.measurement.groupBy({
-    by: ["source", "deviceType"],
-    where: {
-      userId,
-      type: "ACTIVE_ENERGY_BURNED" as MeasurementType,
-      deletedAt: null,
-      measuredAt: { gte: dayStart, lt: dayEnd },
-    },
-    orderBy: [{ source: "asc" }, { deviceType: "asc" }],
-    _sum: { value: true },
-  });
+  // Two EXTERNAL tokens keep one per hour before the sum (#1940).
+  const scope = Prisma.sql`m."user_id" = ${userId}
+    AND m."type" = 'ACTIVE_ENERGY_BURNED'::measurement_type
+    AND m."measured_at" >= ${dayStart} AND m."measured_at" < ${dayEnd}`;
+  const energyGroups = await prisma.$queryRaw<
+    Array<{
+      source: MeasurementSource;
+      device_type: string | null;
+      total: number;
+    }>
+  >`
+    SELECT m."source", m."device_type", SUM(m."value")::float8 AS total
+    FROM measurements m
+    WHERE ${scope} AND m."deleted_at" IS NULL
+      AND ${oneExternalWriterPerHourSql({ alias: "m", scope })}
+    GROUP BY 1, 2
+    ORDER BY 1, 2`;
   const energyRows = energyGroups.map((g) => ({
     source: g.source,
-    deviceType: g.deviceType,
+    deviceType: g.device_type,
+    // Picked in SQL above.
+    ingestTokenId: null,
+    externalId: null,
     measuredAt: dayStart,
     type: "ACTIVE_ENERGY_BURNED" as MeasurementType,
-    value: g._sum.value ?? 0,
+    value: Number(g.total ?? 0),
   }));
 
   // The day's workouts + their HR series, with the session identity the
   // cross-source picker needs: one run recorded by the watch and synced again
   // through a second service is one training impulse, not two.
-  const [account, workouts] = await Promise.all([
+  const [account, workouts, efforts] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
       select: { sourcePriorityJson: true },
@@ -449,6 +475,12 @@ export async function computeStrainScore(
         take: 100,
       }),
     ),
+    readEffortRatings(
+      prisma,
+      userId,
+      new Date(dayStart.getTime() - MS_PER_DAY),
+      new Date(dayEnd.getTime() + MS_PER_DAY),
+    ),
   ]);
 
   // The watch and the phone relay (or a ring) both write the day's active
@@ -463,27 +495,35 @@ export async function computeStrainScore(
 
   let dayTrimp = 0;
   let workoutsWithSeries = 0;
-  if (canTrimp) {
-    const trimpOf = (w: (typeof workouts.rows)[number]): number => {
-      const raw = w.samples?.samples;
-      if (!Array.isArray(raw)) return 0;
-      return banisterTrimp(
-        raw as unknown as HrSample[],
-        hrRest!,
-        hrMax!,
-        profile.sex,
-      );
-    };
-    const sessions = canonicalWorkoutTrimps(
-      workouts.rows,
-      account?.sourcePriorityJson ?? null,
-      trimpOf,
-      (at) => startsInRange(workouts.range, at),
-    );
-    for (const trimp of sessions) {
-      dayTrimp += trimp;
-      workoutsWithSeries += 1;
-    }
+  // The heart-rate series first; a session without one counts by its rated
+  // effort (`strain-effort.ts`), which needs no HRmax or resting rate.
+  const trimpOf = (w: (typeof workouts.rows)[number]): number => {
+    const raw = w.samples?.samples;
+    const series =
+      canTrimp && Array.isArray(raw)
+        ? banisterTrimp(
+            raw as unknown as HrSample[],
+            hrRest!,
+            hrMax!,
+            profile.sex,
+          )
+        : 0;
+    if (series > 0) return series;
+    const effort = effortForWorkout(efforts, w);
+    return effort === null
+      ? 0
+      : effortTrimp(effort, (w.durationSec ?? 0) / 60, profile.sex);
+  };
+  const sessions = canonicalWorkoutTrimps(
+    workouts.rows,
+    account?.sourcePriorityJson ?? null,
+    trimpOf,
+    (at) => startsInRange(workouts.range, at),
+  );
+  for (const trimp of sessions) {
+    if (!(trimp > 0)) continue;
+    dayTrimp += trimp;
+    workoutsWithSeries += 1;
   }
 
   // v1.10.3 — resolve the personal-vs-population reference from the user's
@@ -590,19 +630,17 @@ export async function loadStrainInputs(
     sex: base.sex,
   };
 
-  // Most recent resting-HR reading within a 30-day window — the HRrest input
-  // for the TRIMP reserve fraction. Null when the user has no recent RHR.
+  // The resting-HR tile's headline within a 30-day window (of the latest
+  // day, the reading of the source the person's order puts first) is the
+  // HRrest input for the TRIMP reserve fraction. Null when the user has no
+  // recent RHR.
   const since = new Date(now.getTime() - 30 * MS_PER_DAY);
-  const rhr = await prisma.measurement.findFirst({
-    where: {
-      userId,
-      type: "RESTING_HEART_RATE" as MeasurementType,
-      deletedAt: null,
-      measuredAt: { gte: since },
-    },
-    orderBy: { measuredAt: "desc" },
-    select: { value: true },
-  });
+  const [rhr] = await readLatestCanonical(
+    userId,
+    await loadUserSourcePriority(userId),
+    since,
+    ["RESTING_HEART_RATE"],
+  );
   return { profile, hrRest: rhr?.value ?? null };
 }
 

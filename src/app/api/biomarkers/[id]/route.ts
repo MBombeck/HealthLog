@@ -23,10 +23,19 @@ import {
 } from "@/lib/labs/biomarker-aliases";
 import { serialiseBiomarker } from "@/lib/labs/biomarker-dto";
 import { labValueOnMarkerScale } from "@/lib/labs/serialise";
+import {
+  checkMarkerUnits,
+  lockMarker,
+  replaceMarkerUnits,
+  unitsByMarker,
+  unitsOf,
+} from "@/lib/labs/biomarker-units";
+import { reconvertMarkerReadings } from "@/lib/labs/marker-unit-reconvert";
 import { mergedInto } from "@/lib/labs/biomarker-merge";
 import { encryptContextToBytes } from "@/lib/labs/biomarker-store";
 import { matchAnalyteKey } from "@/lib/labs/analyte-match";
 import { DIMENSIONLESS_UNIT, markerHasNoUnit } from "@/lib/labs/dimensionless";
+import type { MarkerUnitFactor } from "@/lib/labs/unit-conversion/convert";
 import { sameLabUnit } from "@/lib/labs/unit-normalise";
 import { annotate } from "@/lib/logging/context";
 import { computeLabTrend } from "@/lib/labs/lab-trend";
@@ -43,6 +52,7 @@ import { fireAndForget } from "@/lib/logging/fire-and-forget";
  *
  * PUT applies a partial edit (`data` built field-by-field; an explicit `null`
  * clears `context` / `panel` / a bound, an omitted key leaves it untouched).
+ * `aliases` and `units` each replace their whole set when sent.
  * DELETE hard-deletes the catalog definition together with every reading it
  * owns, in one userId-narrowed transaction — removing a biomarker is a
  * deliberate "drop this and its values" action. Cross-user rows surface as
@@ -67,12 +77,11 @@ export const GET = apiHandler(
       });
     }
 
-    const [aliases, readings] = await Promise.all([
+    const [aliases, units, readings] = await Promise.all([
       aliasNamesByMarker(prisma, user.id, [row]),
-      // v1.44 — the marker's numeric readings for the trend line, on the
-      // marker's scale: an older reading stored in another unit is converted,
-      // or left out when its unit does not convert. The cap is far above any
-      // real panel history.
+      unitsByMarker(prisma, user.id, [row.id]),
+      // v1.44 — the marker's numeric readings for the trend line. The cap is
+      // far above any real panel history.
       prisma.labResult.findMany({
         where: {
           userId: user.id,
@@ -88,11 +97,7 @@ export const GET = apiHandler(
       }),
     ]);
     const trend = computeLabTrend(
-      readings.flatMap((r) => {
-        const value =
-          r.value === null ? null : labValueOnMarkerScale(r.value, r.unit, row);
-        return value === null ? [] : [{ takenAt: r.takenAt, value }];
-      }),
+      trendPoints(row, units.get(row.id) ?? [], readings),
       { low: row.lowerBound, high: row.upperBound },
       new Date(),
     );
@@ -106,11 +111,35 @@ export const GET = apiHandler(
     });
 
     return apiSuccess({
-      ...serialiseBiomarker(row, aliases.get(row.id) ?? []),
+      ...serialiseBiomarker(
+        row,
+        aliases.get(row.id) ?? [],
+        units.get(row.id) ?? [],
+      ),
       trend,
     });
   },
 );
+
+/**
+ * The trend's points in the marker's unit. A reading stored as printed under
+ * another unit (from before every reading was converted on write) is read the
+ * way the chart reads it, and left out when it does not convert, so the trend
+ * and the line it describes are one series.
+ */
+function trendPoints(
+  marker: { unit: string; analyteKey: string | null },
+  units: readonly MarkerUnitFactor[],
+  readings: readonly { takenAt: Date; value: number | null; unit: string }[],
+): { takenAt: Date; value: number }[] {
+  return readings.flatMap((r) => {
+    const value =
+      r.value === null
+        ? null
+        : labValueOnMarkerScale(r.value, r.unit, { ...marker, units });
+    return value === null ? [] : [{ takenAt: r.takenAt, value }];
+  });
+}
 
 /**
  * A marker without a unit (minted from a text result, or the unity) holds a
@@ -238,6 +267,71 @@ async function stampFirstUnit(
   return count;
 }
 
+/**
+ * The further units an edit stores: the set it sends, checked against the unit
+ * the marker has after the edit, or none when the unit changes without them
+ * (every factor pointed into the old unit). Null leaves the stored set alone.
+ */
+function unitsForEdit(
+  id: string,
+  edit: { unit?: string; units?: { unit: string; factor: number }[] },
+  storedUnit: string,
+  unitChanges: boolean,
+):
+  | { ok: true; units: { unit: string; factor: number }[] | null }
+  | { ok: false; error: Response } {
+  if (edit.units === undefined) {
+    return { ok: true, units: unitChanges ? [] : null };
+  }
+  const checked = checkMarkerUnits(edit.unit ?? storedUnit, edit.units);
+  if (checked.ok) return { ok: true, units: checked.units };
+  annotate({
+    action: { name: "labs.biomarker.update.units-refused" },
+    meta: { biomarkerId: id, reason: checked.reason },
+  });
+  return {
+    ok: false,
+    error: apiError("These units cannot be added to the biomarker", 422, {
+      errorCode: `biomarkers.units.${checked.reason}`,
+      ...(checked.unit ? { unit: checked.unit } : {}),
+    }),
+  };
+}
+
+/**
+ * The fields of a marker the edit's audit row shows before and after. A
+ * factor changes what every reading in that unit stores, so the feed shows
+ * the set too.
+ */
+function auditedMarker(
+  marker: {
+    name: string;
+    unit: string;
+    lowerBound: number | null;
+    upperBound: number | null;
+    panel: string | null;
+    hidden: boolean;
+  },
+  units: readonly { unit: string; factor: number }[],
+) {
+  return {
+    name: marker.name,
+    unit: marker.unit,
+    lowerBound: marker.lowerBound,
+    upperBound: marker.upperBound,
+    panel: marker.panel,
+    hidden: marker.hidden,
+    units: unitsAudit(units),
+  };
+}
+
+/** A marker's units as one audit value: "mil/mm3 = 1, /nL = 1000". */
+function unitsAudit(units: readonly { unit: string; factor: number }[]) {
+  return units.length > 0
+    ? units.map((u) => `${u.unit} = ${u.factor}`).join(", ")
+    : null;
+}
+
 export const PUT = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
     // v1.37.0 — MANAGE, and the closest call in this domain: a reference range
@@ -320,6 +414,9 @@ export const PUT = apiHandler(
       }
     }
 
+    const units = unitsForEdit(id, d, existing.unit, unitChanges);
+    if (!units.ok) return units.error;
+
     // Build `data` field-by-field. `undefined` → leave the column untouched;
     // an explicit `null` on `context` / `panel` / a bound clears it.
     const data: Record<string, unknown> = {};
@@ -364,8 +461,13 @@ export const PUT = apiHandler(
 
     const aliasesBefore =
       (await aliasNamesByMarker(prisma, user.id, [existing])).get(id) ?? [];
+    const unitsBefore = await unitsOf(prisma, user.id, id);
     let restamped = 0;
+    let reconverted = 0;
     const updated = await prisma.$transaction(async (tx) => {
+      // An edit that sends no column of the marker itself (units only) writes
+      // no row of it, so nothing would hold two such edits apart.
+      await lockMarker(tx, user.id, id);
       const row = await tx.biomarker.update({ where: { id }, data });
       if (namesFirstUnit) {
         restamped = await stampFirstUnit(tx, user.id, id, row.unit);
@@ -373,10 +475,20 @@ export const PUT = apiHandler(
       if (d.aliases !== undefined) {
         await replaceAliases(tx, user.id, row, d.aliases);
       }
+      if (units.units) {
+        await replaceMarkerUnits(tx, user.id, id, units.units);
+        reconverted = await reconvertMarkerReadings(
+          tx,
+          user.id,
+          row,
+          units.units,
+        );
+      }
       return row;
     });
     const aliasesAfter =
       (await aliasNamesByMarker(prisma, user.id, [updated])).get(id) ?? [];
+    const unitsAfter = await unitsOf(prisma, user.id, id);
     invalidateUserHealthScore(user.id);
 
     await auditLog("biomarker.update", {
@@ -390,23 +502,11 @@ export const PUT = apiHandler(
         biomarkerId: id,
         // How many stored numbers took the unit a marker without one was given.
         ...(restamped > 0 ? { restampedReadings: restamped } : {}),
+        // How many stored numbers a new or corrected factor wrote again.
+        ...(reconverted > 0 ? { reconvertedReadings: reconverted } : {}),
         ...overwriteDetails({
-          before: {
-            name: existing.name,
-            unit: existing.unit,
-            lowerBound: existing.lowerBound,
-            upperBound: existing.upperBound,
-            panel: existing.panel,
-            hidden: existing.hidden,
-          },
-          after: {
-            name: updated.name,
-            unit: updated.unit,
-            lowerBound: updated.lowerBound,
-            upperBound: updated.upperBound,
-            panel: updated.panel,
-            hidden: updated.hidden,
-          },
+          before: auditedMarker(existing, unitsBefore),
+          after: auditedMarker(updated, unitsAfter),
           redacted: [
             ...(d.context !== undefined ? ["context"] : []),
             // Named, not quoted: the spellings are the person's own text.
@@ -420,10 +520,14 @@ export const PUT = apiHandler(
 
     annotate({
       action: { name: "labs.biomarker.update" },
-      meta: { biomarkerId: id, restampedReadings: restamped },
+      meta: {
+        biomarkerId: id,
+        restampedReadings: restamped,
+        reconvertedReadings: reconverted,
+      },
     });
 
-    return apiSuccess(serialiseBiomarker(updated, aliasesAfter));
+    return apiSuccess(serialiseBiomarker(updated, aliasesAfter, unitsAfter));
   },
 );
 

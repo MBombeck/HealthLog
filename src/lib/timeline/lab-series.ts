@@ -17,10 +17,12 @@
  * construction. Older ones were linked by the backfill under the unit of the
  * group's newest reading, so a row's own `unit` can still differ from the
  * marker's. Such a row is converted through the unit-conversion registry
- * when the pair is known (its printed window with it) and otherwise left out
+ * when the pair is known, or by the factor the person set for that unit on
+ * the marker (its printed window with it), and otherwise left out
  * and counted in `excluded`: it is never drawn on a scale it is not in.
  */
 import { resolveLabReading, type LabFieldRow } from "@/lib/labs/serialise";
+import type { MarkerUnitFactor } from "@/lib/labs/unit-conversion/convert";
 import {
   timelineLabKey,
   type TimelineLabMarker,
@@ -43,6 +45,8 @@ export interface LabLineMarker {
   upperBound: number | null;
   panel: string | null;
   analyteKey: string | null;
+  /** The further units the person gave the marker, with their factors. */
+  units?: readonly MarkerUnitFactor[];
 }
 
 /** One numeric reading of a marker, with the report it came from. */
@@ -138,6 +142,7 @@ const MARKER_SELECT = {
   upperBound: true,
   panel: true,
   analyteKey: true,
+  units: { select: { unit: true, factor: true } },
 } as const;
 
 /**

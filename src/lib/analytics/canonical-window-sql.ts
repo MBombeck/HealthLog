@@ -17,6 +17,7 @@
  * unqualified `"type"` / `"source"` columns.
  */
 import { boundInstantSql } from "@/lib/analytics/request-clock-sql";
+import { oneExternalWriterPerHourText } from "@/lib/analytics/source-rank-sql";
 
 /** One cell of readings: a value, how often it occurs, in one source's hour. */
 export interface CanonicalCellRow {
@@ -81,6 +82,10 @@ export function closedWindowSql(rankUnqualified: string): string {
           AND mm."deleted_at" IS NULL
           AND mm."measured_at" >= ${boundInstantSql(2)}
           AND mm."measured_at" < ${boundInstantSql(3)}
+          AND ${oneExternalWriterPerHourText({
+            alias: "mm",
+            scope: `mm."user_id" = $1 AND mm."measured_at" >= ${boundInstantSql(2)} AND mm."measured_at" < ${boundInstantSql(3)}`,
+          })}
         GROUP BY 1, 2, 3, 4
       ),
       canon AS (
@@ -143,6 +148,12 @@ export function edgeWindowSql(rankUnqualified: string): string {
             OR mm."measured_at" >= ${today}
             OR ${cutHour(5)} OR ${cutHour(6)} OR ${cutHour(7)}
           )
+          -- The pick reads whole UTC days, so a cut hour keeps the token its
+          -- day keeps in the closed block (#1940).
+          AND ${oneExternalWriterPerHourText({
+            alias: "mm",
+            scope: `mm."user_id" = $1 AND mm."measured_at" >= date_trunc('day', ${now} - INTERVAL '90 days')`,
+          })}
         GROUP BY 1, 2, 3, 4, 5, 6, 7
       )
       SELECT c."type"::text AS type, c."source"::text AS source, c.h AS at,

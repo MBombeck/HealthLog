@@ -22,8 +22,8 @@
  * labs: `./labs-part.ts`.
  */
 import { labsPart } from "@/lib/day/labs-part";
+import { openText } from "@/lib/day/open-text";
 import { seizuresPart } from "@/lib/day/seizures-part";
-import { decryptFromBytes } from "@/lib/ai/coach/bytes-codec";
 import type {
   DayEvent,
   DayRunningItem,
@@ -32,7 +32,6 @@ import type {
 import { prisma } from "@/lib/db";
 import { SCREENER_INSTRUMENTS } from "@/lib/validations/mental-health";
 import { listTargetsBySource } from "@/lib/links/link-service";
-import { getEvent } from "@/lib/logging/context";
 import { readTakenIntakeEvents } from "@/lib/day/taken-intakes";
 import { pauseEraSpan } from "@/lib/medications/medication-active";
 import { lastDayCovered } from "@/lib/life-events/dates";
@@ -76,22 +75,6 @@ function zoneSafeWindow(frame: DayFrame): { gte: Date; lt: Date } {
     gte: new Date(frame.dayStart.getTime() - 14 * 3_600_000),
     lt: new Date(frame.dayEnd.getTime() + 14 * 3_600_000),
   };
-}
-
-/** Decrypt a free-text column for the response, or null with a warning. */
-export function openText(
-  buf: Uint8Array | null | undefined,
-  what: string,
-): string | null {
-  if (!buf || buf.byteLength === 0) return null;
-  try {
-    return decryptFromBytes(buf);
-  } catch (err) {
-    getEvent()?.addWarning(
-      `day ${what} decrypt failed: ${err instanceof Error ? err.message : String(err)}`,
-    );
-    return null;
-  }
 }
 
 /** Day n of a period that began on `since`, counting `since` as day 1. */
@@ -991,8 +974,8 @@ async function cyclePart(frame: DayFrame): Promise<SectionPart> {
 /* ─── environment, life events ────────────────────────────────────────────── */
 
 async function environmentPart(frame: DayFrame): Promise<SectionPart> {
-  // The travel period only; the day's weather row is a value the client
-  // reads from `/api/environment`. No place name leaves here: the label is
+  // The travel period only; the day's weather row is `weather` on the day
+  // (`readDayEnvironment`, read in `loadDay`). No place name leaves here: the label is
   // sealed with the coordinates, and a trip is "away" without it.
   const trips = await prisma.environmentTravelLocation.findMany({
     where: {

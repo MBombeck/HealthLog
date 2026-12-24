@@ -45,7 +45,12 @@ function code(file: string): string {
 
 const families = Object.entries(EXTERNAL_ID_TOMBSTONE_FAMILIES);
 const withTombstone = families.flatMap(([route, family]) =>
-  family.rule === "no-person-delete" ? [] : [[route, family] as const],
+  family.rule === "refuse" || family.rule === "revive-empty"
+    ? [[route, family] as const]
+    : [],
+);
+const withLedger = families.flatMap(([route, family]) =>
+  family.rule === "ledger" ? [[route, family] as const] : [],
 );
 const withoutTombstone = families.flatMap(([route, family]) =>
   family.rule === "no-person-delete" ? [[route, family] as const] : [],
@@ -91,6 +96,25 @@ describe("by-external-ids tombstone families", () => {
     expect(write).toMatch(/\brevived\s*\?\s*null\s*:/);
     expect(code(family.ingest[1])).toMatch(/refuseDeletedInHealthLog:\s*true/);
   });
+
+  it("finds the ledger families", () => {
+    expect(withLedger.length).toBeGreaterThan(0);
+  });
+
+  it.each(withLedger)(
+    "%s: only the person's delete remembers the key, and every ingest drops it",
+    (_route, family) => {
+      expect(code(family.personDelete)).toMatch(/\brememberDeletedWorkout\(/);
+      // The source's deletion writes no tombstone, so the sample may return.
+      expect(code(family.delete)).not.toMatch(/\bworkoutTombstone\b/);
+      expect(code(family.delete)).not.toMatch(/\brememberDeletedWorkout\(/);
+      for (const file of family.ingest) {
+        const source = code(file);
+        expect(source, file).toMatch(/\bwithoutDeletedWorkouts\(/);
+        expect(source, file).toMatch(/\bWORKOUT_DELETED_IN_HEALTHLOG_REASON\b/);
+      }
+    },
+  );
 
   it.each(withoutTombstone)(
     "%s: the person cannot delete an Apple Health row",

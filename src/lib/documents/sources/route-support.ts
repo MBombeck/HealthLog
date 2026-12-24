@@ -5,12 +5,14 @@
  * The admission rule, with {@link admitDocumentSourceCaller} as its second
  * half:
  *
- *   - the route's own `requireAuth()` with no scope: a session, or a `["*"]` token; a narrow
- *     token is refused, and so is any request acting on somebody else's record
- *     (403 `sharing.not_permitted`). A delegate, whatever their grant, and a
- *     guardian acting for a managed record never reach a connection: it is the
- *     owner's credential to a system outside HealthLog, and driving it would
- *     read the owner's whole archive there, which no grant covers;
+ *   - the route's own `requireSelfAuth()` with no scope: a session, or a
+ *     `["*"]` token; a narrow token is refused, and so is any request acting
+ *     on somebody else's record (403 `sharing.not_permitted`). A delegate,
+ *     whatever their grant, and a guardian acting for a managed record never
+ *     reach a connection: it is one person's credential to a system outside
+ *     HealthLog, and driving it would read that person's whole archive there,
+ *     which no grant covers. `requireAuth()` would not do: it admits a managed
+ *     profile's guardian with the owner's rights (#1615);
  *   - then the transport must be the cookie. A `["*"]` Bearer (the native
  *     client, a script holding a login token) is refused: the picker is a
  *     browser surface, and a credential for another system is managed only
@@ -34,11 +36,12 @@ import {
 } from "./types";
 
 /**
- * Admit a caller the route has already resolved with a bare `requireAuth()`.
+ * Admit a caller the route has already resolved with a bare
+ * `requireSelfAuth()`.
  *
- * Each route calls `requireAuth()` itself, in its own module, so the sharing
- * guard's scan sees every one of them as a bare, owner-only route rather than
- * a helper it cannot follow. This adds the rest: a cookie transport, the
+ * Each route calls `requireSelfAuth()` itself, in its own module, so the
+ * sharing guards' scans see every one of them as a self-only route rather
+ * than a helper they cannot follow. This adds the rest: a cookie transport, the
  * documents module and the operator's list. The status read and the delete
  * pass `needsList: false, needsModule: false`: they touch only the person's
  * own row and never the network.

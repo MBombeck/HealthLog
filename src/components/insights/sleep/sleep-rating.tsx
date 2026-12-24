@@ -1,0 +1,168 @@
+"use client";
+
+/**
+ * The person's own rating of a night: five faces, best on the left, the
+ * mood sheet's faces in the same order, except the lowest level, which is
+ * tired rather than angry. One tap saves
+ * (`PUT /api/sleep/rating`); tapping the chosen face again keeps it. No
+ * question, no words on the faces: each face carries its level as its
+ * accessible name and tooltip, and the chosen one is the value.
+ *
+ * Two places use it, both from the same server fields: the night card of
+ * the sleep page (`SleepNightCard`, any night stepped to) and the sheet the
+ * start page's `sleep_rating` ask opens (`TodayAsks`).
+ */
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+
+import {
+  Annoyed,
+  Frown,
+  Laugh,
+  Meh,
+  Smile,
+  type LucideIcon,
+} from "lucide-react";
+import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
+import { useRovingRadioGroup } from "@/hooks/use-roving-radio-group";
+import { apiPut } from "@/lib/api/api-fetch";
+import { useTranslations } from "@/lib/i18n/context";
+import { queryKeys } from "@/lib/query-keys";
+import {
+  SLEEP_RATING_LEVELS,
+  sleepRatingLabelKey,
+} from "@/lib/sleep/rating-levels";
+import { cn } from "@/lib/utils";
+
+/** The face each level wears, 5 (very good) to 1 (very poor). */
+const FACE_BY_LEVEL: Record<number, LucideIcon> = {
+  5: Laugh,
+  4: Smile,
+  3: Meh,
+  2: Frown,
+  // A bad night leaves one worn out, not angry: the mood scale's lowest face
+  // (Angry) does not fit.
+  1: Annoyed,
+};
+
+/** Saves a night's rating and refreshes what shows it or asks for it. */
+export function useSaveSleepRating(onSaved?: () => void) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: { date: string; rating: number }) =>
+      apiPut("/api/sleep/rating", vars),
+    onSuccess: (_data, vars) => {
+      // The night stepped to and the opening night (which may be the same).
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.sleepNight(vars.date),
+      });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.sleepNight() });
+      // The sleep page holds no digest: the start page's ask must go even
+      // while its query is inactive.
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.dailyDigest(),
+        refetchType: "all",
+      });
+      onSaved?.();
+    },
+  });
+}
+
+export function SleepRatingFaces({
+  value,
+  onSelect,
+  disabled,
+  labelledBy,
+  label,
+}: {
+  value: number | null;
+  onSelect: (rating: number) => void;
+  disabled?: boolean;
+  /** The id of the visible text naming the night, when there is one. */
+  labelledBy?: string;
+  /** The group's accessible name when nothing visible names it. */
+  label?: string;
+}) {
+  const { t } = useTranslations();
+  const selectedIndex = SLEEP_RATING_LEVELS.findIndex((l) => l === value);
+  const { getRadioProps } = useRovingRadioGroup({
+    count: SLEEP_RATING_LEVELS.length,
+    selectedIndex,
+    onSelect: (index) => onSelect(SLEEP_RATING_LEVELS[index]!),
+  });
+  return (
+    <div
+      role="radiogroup"
+      aria-labelledby={labelledBy}
+      aria-label={labelledBy ? undefined : label}
+      data-slot="sleep-rating"
+      data-rating={value ?? undefined}
+      className="grid grid-cols-5 gap-1.5 sm:gap-2"
+    >
+      {SLEEP_RATING_LEVELS.map((level, index) => {
+        const selected = value === level;
+        const Face = FACE_BY_LEVEL[level]!;
+        const name = t(sleepRatingLabelKey(level));
+        return (
+          <button
+            key={level}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            aria-label={name}
+            title={name}
+            disabled={disabled}
+            data-slot="sleep-rating-face"
+            data-level={level}
+            onClick={() => onSelect(level)}
+            {...getRadioProps(index)}
+            className={cn(
+              "flex h-11 items-center justify-center rounded-xl border transition-colors disabled:opacity-60",
+              selected
+                ? "border-primary bg-primary/15 text-primary"
+                : "border-border text-muted-foreground hover:bg-accent hover:text-foreground",
+            )}
+          >
+            <Face className="size-6" aria-hidden="true" />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * The rating row of the night card: under a hairline across the card, the
+ * five faces of the night shown. A tap shows at once and saves; a failed
+ * save falls back to the stored rating. Absent where the reader may not
+ * write the record's measurements.
+ */
+export function SleepNightRating({
+  night,
+  rating,
+}: {
+  night: string;
+  rating: number | null;
+}) {
+  const { t } = useTranslations();
+  const { canWriteDomain } = useRecordCapabilities();
+  const save = useSaveSleepRating();
+  if (!canWriteDomain("measurements")) return null;
+  const shown =
+    save.isPending && save.variables?.date === night
+      ? save.variables.rating
+      : rating;
+  return (
+    <div
+      data-slot="sleep-night-rating"
+      className="border-border/70 -mx-4 mt-4 border-t px-4 pt-4 md:-mx-6 md:px-6"
+    >
+      <SleepRatingFaces
+        value={shown}
+        label={t("insights.sleep.rating.label")}
+        onSelect={(value) => {
+          if (value !== shown) save.mutate({ date: night, rating: value });
+        }}
+      />
+    </div>
+  );
+}

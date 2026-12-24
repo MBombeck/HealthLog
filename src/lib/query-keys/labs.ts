@@ -8,6 +8,11 @@
 export const labKeys = {
   labResults: () => ["lab-results"] as const,
 
+  // #1437: the newest readings the health card page offers to pick from
+  // (`GET /api/labs?limit=500&sortDir=desc`). Under the `lab-results` prefix,
+  // so every result mutation's invalidation reaches it.
+  labResultsForHealthCard: () => ["lab-results", "health-card"] as const,
+
   labResultsList: (params: {
     biomarkerId?: string | undefined;
     analyte: string | undefined;

@@ -14,6 +14,7 @@ import {
   Loader2,
   Map,
   MemoryStick,
+  MessageCircle,
   Users,
 } from "lucide-react";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
@@ -21,6 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { translateCode } from "@/lib/i18n/translate-code";
 import {
   geoLookupState,
   type AdminGeoStatus,
@@ -126,7 +128,7 @@ export function FailingJobsCard({
 }
 
 export function SystemStatusSection() {
-  const { t } = useTranslations();
+  const { t, tCount } = useTranslations();
   const fmt = useFormatters();
   const { data: status, isError, error, refetch } = useSystemStatus();
 
@@ -142,7 +144,7 @@ export function SystemStatusSection() {
             // branches below it are a load error and a spinner, so the
             // marker cannot stand for a section still waiting on the read.
             data-slot="system-status-grid"
-            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
           >
             <StatusItem
               icon={Database}
@@ -253,6 +255,22 @@ export function SystemStatusSection() {
                 label={t("admin.integrationWebPush")}
                 value={t("admin.configured")}
                 tone="success"
+              />
+            )}
+            {status.integrations.telegram && (
+              <StatusItem
+                icon={MessageCircle}
+                label={tCount(
+                  "admin.telegramSendOnly",
+                  status.integrations.telegram.sendOnly,
+                )}
+                value={translateCode(
+                  t,
+                  "apiErrors",
+                  status.integrations.telegram.reason,
+                  "apiErrors.telegram.webhook.registrationFailed",
+                )}
+                tone="warning"
               />
             )}
             {/* v1.4.27 — offline GeoLite2 availability, read from the
