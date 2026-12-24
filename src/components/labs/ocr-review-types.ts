@@ -5,10 +5,20 @@
  * extract DTO seeds it; the review screen mutates it; only confirmed rows are
  * mapped back to the commit payload.
  */
+import { foldForMatch } from "@/lib/i18n/fold-for-match";
+import {
+  BIOMARKER_SUGGESTION_LIMIT,
+  resolveByOwnNames,
+  similarMarkers,
+  type IndexedMarker,
+  type MarkerIndex,
+  type MarkerMatch,
+} from "@/lib/labs/marker-name-match";
 import type { MarkerUnitFactor } from "@/lib/labs/unit-conversion/convert";
 import type { OcrExtractedRowDto } from "@/lib/validations/labs-ocr";
 
 import { readingUnitBlocked } from "./ocr-review-validation";
+import type { BiomarkerDto } from "./types";
 
 export interface OcrReviewRow {
   /** Stable client key for the list (the analyte+index at seed time). */
@@ -50,6 +60,14 @@ export interface OcrReviewRow {
   suggestions: OcrExtractedRowDto["suggestions"];
   /** The suggestion the person picked; null keeps the automatic outcome. */
   chosenBiomarkerId: string | null;
+  /**
+   * What the scan found for the printed name, kept by the first rename and
+   * restored when the printed name is typed back.
+   */
+  scanned?: Pick<
+    OcrReviewRow,
+    "analyte" | "biomarkerId" | "matchKind" | "suggestions"
+  >;
   /** Whether the row is selected for saving. Defaults false for duplicates. */
   confirmed: boolean;
 }
@@ -108,10 +126,9 @@ export function seedReviewRows(
 export function chooseMarker(
   row: OcrReviewRow,
   choice: { biomarkerId: string; unit: string } | null,
-  markerOf: (biomarkerId: string) => {
-    analyteKey: string | null;
-    units: readonly MarkerUnitFactor[];
-  } | null,
+  markerOf: (
+    biomarkerId: string,
+  ) => Pick<IndexedMarker, "analyteKey" | "units"> | null,
 ): OcrReviewRow {
   if (choice === null) {
     return {
@@ -131,4 +148,110 @@ export function chooseMarker(
     markerAnalyteKey: markerOf(choice.biomarkerId)?.analyteKey ?? null,
     markerUnits: markerOf(choice.biomarkerId)?.units ?? [],
   };
+}
+
+/**
+ * The account's markers as the resolution reads them, from `GET
+ * /api/biomarkers`: oldest first, as the server's index is ordered, so a tie
+ * breaks the same way on both ends.
+ */
+export function markerIndexFromList(
+  biomarkers: readonly BiomarkerDto[],
+): MarkerIndex {
+  const markers = biomarkers
+    .map((m) => ({
+      id: m.id,
+      name: m.name,
+      unit: m.unit,
+      lowerBound: m.lowerBound,
+      upperBound: m.upperBound,
+      panel: m.panel,
+      analyteKey: m.analyteKey,
+      hidden: m.hidden,
+      createdAt: new Date(m.createdAt),
+      units: m.units ?? [],
+    }))
+    .sort(
+      (a, b) =>
+        a.createdAt.getTime() - b.createdAt.getTime() ||
+        (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+    );
+  const aliases = biomarkers.flatMap((m) =>
+    (m.aliases ?? []).map((name) => ({
+      biomarkerId: m.id,
+      name,
+      nameFolded: foldForMatch(name.trim()),
+    })),
+  );
+  return { markers, aliases };
+}
+
+/**
+ * The person retyped a row's name. The marker it goes to follows the new
+ * name by the account's own names and aliases, the steps the commit applies
+ * first, and the suggestions are the account's markers alike to it; the
+ * printed name brings back what the scan found. A choice made for the old name
+ * no longer applies. Without the account's markers only the text changes.
+ */
+export function renameReviewRow(
+  row: OcrReviewRow,
+  analyte: string,
+  index: MarkerIndex | null,
+): OcrReviewRow {
+  if (index === null) return { ...row, analyte };
+  // A choice leaves these four as the scan set them, so they are the scan's
+  // even when the first rename comes after one.
+  const scanned = row.scanned ?? {
+    analyte: row.analyte,
+    biomarkerId: row.biomarkerId,
+    matchKind: row.matchKind,
+    suggestions: row.suggestions,
+  };
+  const printed =
+    foldForMatch(analyte.trim()) === foldForMatch(scanned.analyte.trim());
+  const match = printed
+    ? scannedMatch(index, scanned)
+    : resolveByOwnNames(index, analyte);
+  const base = { ...row, scanned, analyte, chosenBiomarkerId: null };
+  if (match) {
+    return {
+      ...base,
+      biomarkerMatch: "existing",
+      markerUnit: match.marker.unit,
+      markerAnalyteKey: match.marker.analyteKey,
+      markerUnits: match.marker.units ?? [],
+      biomarkerId: match.marker.id,
+      matchKind: match.matchKind,
+      suggestions: [],
+    };
+  }
+  return {
+    ...base,
+    biomarkerMatch: "new",
+    markerUnit: null,
+    markerAnalyteKey: null,
+    markerUnits: [],
+    biomarkerId: null,
+    matchKind: null,
+    suggestions: printed
+      ? scanned.suggestions
+      : similarMarkers(index, analyte)
+          .slice(0, BIOMARKER_SUGGESTION_LIMIT)
+          .map((m) => ({
+            biomarkerId: m.id,
+            name: m.name,
+            unit: m.unit,
+            matchKind: "similar" as const,
+          })),
+  };
+}
+
+/** The scan's own match, looked up again in the account's markers. */
+function scannedMatch(
+  index: MarkerIndex,
+  scanned: { biomarkerId: string | null; matchKind: OcrReviewRow["matchKind"] },
+): MarkerMatch | null {
+  if (scanned.biomarkerId === null || scanned.matchKind === null) return null;
+  const marker = index.markers.find((m) => m.id === scanned.biomarkerId);
+  return marker ? { marker, matchKind: scanned.matchKind } : null;
 }

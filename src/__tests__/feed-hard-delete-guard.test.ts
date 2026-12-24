@@ -50,6 +50,14 @@ const RAW_DELETE = new RegExp(
   "i",
 );
 const RESET = /\bstampSyncReset\s*\(/;
+/**
+ * The folds delete their samples through `fold-sample-writes.ts` (#2224), so
+ * a call of its delete is a hard delete of a feed row in the caller, and the
+ * caller is the site that must name its reason. The helper file is the
+ * delete's definition, not a site of its own.
+ */
+const SAMPLE_DELETE = /\bdeleteSamples\s*\(/;
+const SAMPLE_DELETE_DEFINITION = "lib/measurements/fold-sample-writes.ts";
 
 type Why =
   | { kind: "reset"; reason: string }
@@ -125,8 +133,13 @@ function code(rel: string): string {
 describe("hard deletes of sync-feed rows", () => {
   const files = sourceFiles();
   const found = files.filter((rel) => {
+    if (rel === SAMPLE_DELETE_DEFINITION) return false;
     const text = code(rel);
-    return HARD_DELETE.test(text) || RAW_DELETE.test(text);
+    return (
+      HARD_DELETE.test(text) ||
+      RAW_DELETE.test(text) ||
+      SAMPLE_DELETE.test(text)
+    );
   });
 
   it("the matcher finds the known sites", () => {
@@ -165,5 +178,6 @@ describe("hard deletes of sync-feed rows", () => {
     );
     expect(HARD_DELETE.test("tx.cycleDayLog.updateMany({")).toBe(false);
     expect(RAW_DELETE.test('DELETE FROM "measurements" WHERE')).toBe(true);
+    expect(SAMPLE_DELETE.test("await deleteSamples(\n  tx,")).toBe(true);
   });
 });

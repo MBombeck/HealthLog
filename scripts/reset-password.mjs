@@ -13,6 +13,11 @@
  * Usage (inside the container — operator only):
  *   docker compose exec app node scripts/reset-password.mjs <username-or-email> [new-password]
  *
+ * It ends every credential the account holds, the same list the in-app
+ * password change runs (`src/lib/auth/credential-revocation-statements.mjs`).
+ * Devices left without a sign-in stop receiving pushes at the nightly sweep,
+ * and withdrawn Wallet passes reach their devices on the void-push cron.
+ *
  * If the password is omitted it is read from stdin without echoing. The
  * password is never printed back. Exits non-zero with a clear message when the
  * identifier matches zero or more than one user.
@@ -27,6 +32,7 @@ import { createInterface } from "node:readline";
 import { hash } from "@node-rs/argon2";
 import pg from "pg";
 import { ARGON2_HASH_OPTIONS } from "../src/lib/auth/argon2-params.mjs";
+import { credentialRevocationQueries } from "../src/lib/auth/credential-revocation-statements.mjs";
 import {
   SecretFileError,
   applySecretFiles,
@@ -89,6 +95,9 @@ async function main() {
   try {
     await client.query("BEGIN");
     try {
+      // The app writes UTC into `timestamp` columns; `now()` must too, whatever
+      // time zone the database or the connection string defaults to.
+      await client.query("SET LOCAL TIME ZONE 'UTC'");
       // Case-insensitive match on username OR email, mirroring the login
       // lookup. Lock every match until commit so identity resolution and the
       // credential-family revocation are one serialized account operation.
@@ -117,33 +126,20 @@ async function main() {
          WHERE id = $2`,
         [passwordHash, user.id],
       );
-      const elevations = await client.query(
-        `DELETE FROM step_up_elevations WHERE user_id = $1`,
-        [user.id],
-      );
-      const apiTokens = await client.query(
-        `UPDATE api_tokens SET revoked = true WHERE user_id = $1`,
-        [user.id],
-      );
-      const refreshTokens = await client.query(
-        `UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1`,
-        [user.id],
-      );
-      const trustedDevices = await client.query(
-        `DELETE FROM trusted_devices WHERE user_id = $1`,
-        [user.id],
-      );
-      const sessions = await client.query(
-        `DELETE FROM sessions WHERE user_id = $1`,
-        [user.id],
-      );
+      // The app's own credential rule, in table form: every door the in-app
+      // password change and admin reset close, closed here in the same order.
+      const revoked = [];
+      for (const query of credentialRevocationQueries(user.id)) {
+        const result = await client.query(query.text, query.values);
+        revoked.push(`${result.rowCount} ${query.table}`);
+      }
 
       await client.query("COMMIT");
 
       // Never echo the password or credential material. Counts are safe
       // operator confirmation that every credential family was addressed.
       console.log(
-        `reset-password: password updated for "${user.username}"; revoked ${sessions.rowCount} sessions, ${apiTokens.rowCount} API tokens, ${refreshTokens.rowCount} refresh tokens, ${trustedDevices.rowCount} trusted devices, and ${elevations.rowCount} step-up elevations`,
+        `reset-password: password updated for "${user.username}"; revoked ${revoked.join(", ")}`,
       );
     } catch (error) {
       await client.query("ROLLBACK").catch(() => {});

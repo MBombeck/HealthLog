@@ -26,7 +26,8 @@
  * aggregate over the same span. SD / slope / r² are intentionally NOT part of
  * the delta — they do not compose, matching the rest of the WMY reader tier.
  *
- * Two kinds of metric are not averaged per reading:
+ * Two kinds of metric are not averaged per reading (`period-values.ts`
+ * holds the rule and the reads):
  *   - step-like totals (steps, energy, distance, flights, …) compare the
  *     average DAILY total: a day's readings are pieces of one total, and the
  *     last day and a half still arrives as many small samples before the
@@ -38,21 +39,23 @@
  */
 import type { MeasurementType } from "@/generated/prisma/client";
 
-import { prisma } from "@/lib/db";
-import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
 import {
   windowWeighting,
   type WindowWeighting,
 } from "@/lib/measurements/day-statistic";
-import { reconstructSleepNights } from "@/lib/analytics/sleep-night";
-import { readRollupBuckets } from "@/lib/rollups/measurement-rollup-reads";
-import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
+import {
+  aggregatePerPeriod,
+  dailyTotalsEndKey,
+  periodKindOf,
+  readDailyTotals,
+  readNightlySleep,
+} from "@/lib/analytics/period-values";
 import {
   aggregateWmyBuckets,
   readBestGranularityRollups,
   type RollupBucketRow,
 } from "@/lib/rollups/measurement-read-wmy";
-import { shiftDateKey, userDayKey } from "@/lib/tz/format";
+import { shiftDateKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import {
   ANALYTICS_RANGES,
@@ -62,7 +65,6 @@ import {
   type RangeDeltaResult,
   type WindowAggregate,
 } from "@/lib/analytics/range-shared";
-import { dayKeyAsUtcMidnight, dateOnlyKey } from "@/lib/tz/date-only";
 
 // The range constants + result shapes live in the client-safe
 // `range-shared` module so the insights client bundle never pulls the
@@ -111,25 +113,6 @@ export function sliceWindowDelta(
   };
 }
 
-/**
- * Aggregate one value per day or night (a daily total, a night's time
- * asleep): `count` is the number of days or nights, `mean` their average.
- */
-export function aggregatePerPeriod(values: readonly number[]): WindowAggregate {
-  if (values.length === 0) {
-    return { count: 0, min: null, max: null, mean: null, sum: null };
-  }
-  let sum = 0;
-  let min = Infinity;
-  let max = -Infinity;
-  for (const v of values) {
-    sum += v;
-    if (v < min) min = v;
-    if (v > max) max = v;
-  }
-  return { count: values.length, min, max, mean: sum / values.length, sum };
-}
-
 /** Split `(at, value)` points into the current and previous halves. */
 function splitPerPeriod(
   points: ReadonlyArray<{ at: Date; value: number }>,
@@ -149,23 +132,6 @@ function splitPerPeriod(
     current: aggregatePerPeriod(current),
     previous: aggregatePerPeriod(previous),
   };
-}
-
-/**
- * The last day a daily total may count for: yesterday on the user's
- * calendar, and never a UTC day bucket that has not ended yet. The DAY
- * rollups are UTC buckets; east of UTC the bucket keyed "yesterday" is still
- * filling until UTC midnight, so the earlier of the two keys wins. Counting
- * today's still-growing total made every delta read "down" in the morning.
- */
-export function dailyTotalsEndKey(now: number, timezone: string): string {
-  const localYesterday = shiftDateKey(userDayKey(new Date(now), timezone), -1);
-  const utcYesterday = shiftDateKey(
-    // eslint-disable-next-line healthlog/no-utc-day-key -- UTC by design: the DAY rollups are UTC buckets, so the earlier of the local and the UTC yesterday wins (see the doc comment)
-    new Date(now).toISOString().slice(0, 10),
-    -1,
-  );
-  return localYesterday < utcYesterday ? localYesterday : utcYesterday;
 }
 
 /**
@@ -190,63 +156,6 @@ export function splitDailyTotals(
     current: aggregatePerPeriod(current),
     previous: aggregatePerPeriod(previous),
   };
-}
-
-/** The canonical daily totals of a step-like metric, one point per day. */
-async function readDailyTotals(
-  userId: string,
-  type: MeasurementType,
-  windowDays: number,
-  endKey: string,
-): Promise<Array<{ day: string; value: number }>> {
-  const from = dayKeyAsUtcMidnight(shiftDateKey(endKey, -(2 * windowDays - 1)));
-  const to = dayKeyAsUtcMidnight(shiftDateKey(endKey, 1));
-  const rows = await readRollupBuckets(userId, type, "DAY", from, to);
-  return rows.map((r) => ({
-    day: dateOnlyKey(r.bucketStart),
-    value: r.mean * r.count,
-  }));
-}
-
-/** Time asleep per reconstructed night, one point per night. */
-async function readNightlySleep(
-  userId: string,
-  windowDays: number,
-  now: number,
-  known: { timezone?: string; priorityJson?: unknown },
-): Promise<Array<{ at: Date; value: number }>> {
-  // A night's rows start the evening before its wake day: read one day more.
-  const rows = await prisma.measurement.findMany({
-    where: {
-      userId,
-      type: "SLEEP_DURATION",
-      deletedAt: null,
-      measuredAt: {
-        gte: new Date(now - (2 * windowDays + 1) * DAY_MS),
-        lt: new Date(now),
-      },
-    },
-    orderBy: { measuredAt: "asc" },
-    select: {
-      value: true,
-      measuredAt: true,
-      sleepStage: true,
-      externalId: true,
-      source: true,
-      deviceType: true,
-      ingestTokenId: true,
-    },
-  });
-  if (rows.length === 0) return [];
-  const [tz, priorityJson] = await Promise.all([
-    known.timezone ?? resolveUserTimezone(userId),
-    known.priorityJson !== undefined
-      ? known.priorityJson
-      : loadUserSourcePriority(userId),
-  ]);
-  return reconstructSleepNights(rows, tz, priorityJson)
-    .filter((n) => n.asleepMinutes > 0)
-    .map((n) => ({ at: n.measuredAt, value: n.asleepMinutes }));
 }
 
 /**
@@ -288,8 +197,14 @@ export async function computeRangeDelta(
 ): Promise<RangeDeltaResult> {
   const windowDays = rangeWindowDays(range);
 
-  if (type === "SLEEP_DURATION") {
-    const points = await readNightlySleep(userId, windowDays, now, known);
+  const kind = periodKindOf(type);
+  if (kind === "night") {
+    const points = await readNightlySleep(
+      userId,
+      now - 2 * windowDays * DAY_MS,
+      now,
+      known,
+    );
     const { current, previous } = splitPerPeriod(points, windowDays, now);
     const { delta, deltaPct } = composeDelta(current, previous);
     return {
@@ -304,12 +219,16 @@ export async function computeRangeDelta(
     };
   }
 
-  if (CUMULATIVE_HK_TYPES.has(type)) {
-    const endKey = dailyTotalsEndKey(
-      now,
-      known.timezone ?? (await resolveUserTimezone(userId)),
+  if (kind === "day") {
+    const timezone = known.timezone ?? (await resolveUserTimezone(userId));
+    const endKey = dailyTotalsEndKey(now, timezone);
+    const points = await readDailyTotals(
+      userId,
+      type,
+      shiftDateKey(endKey, -(2 * windowDays - 1)),
+      endKey,
+      { ...known, timezone },
     );
-    const points = await readDailyTotals(userId, type, windowDays, endKey);
     const { current, previous } = splitDailyTotals(points, windowDays, endKey);
     const { delta, deltaPct } = composeDelta(current, previous);
     return {

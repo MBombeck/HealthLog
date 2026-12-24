@@ -1,3 +1,4 @@
+import { expireHostCookie, readHostCookie } from "@/lib/auth/host-cookie";
 import { prisma } from "@/lib/db";
 import {
   ALREADY_LINKED_REASON,
@@ -50,7 +51,10 @@ export const GET = apiHandler(async (request: NextRequest) => {
   annotate({ action: { name: "polar.callback" } });
 
   const state = new URL(request.url).searchParams.get("state");
-  const cookieState = request.cookies.get(oauthStateCookieName("polar"))?.value;
+  const cookieState = readHostCookie(
+    request.cookies,
+    oauthStateCookieName("polar"),
+  );
 
   // CSRF double-submit: the URL state must equal the cookie (constant-time).
   if (!stateMatchesCookie(state, cookieState)) {
@@ -171,7 +175,7 @@ async function completeCallback(
         process.env.NEXT_PUBLIC_APP_URL!,
       ),
     );
-    response.cookies.delete(oauthStateCookieName("polar"));
+    expireHostCookie(response.cookies, oauthStateCookieName("polar"));
     return response;
   } catch (err) {
     getEvent()?.setError(err);
