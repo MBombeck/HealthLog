@@ -6504,6 +6504,19 @@ paths:
         is not that.
       parameters:
         - *a6
+        - name: Content-Encoding
+          in: header
+          required: false
+          description: "`gzip` to send the body compressed, once `GET /api/version` lists `measurements.batch-gzip` in `features`;
+            the decompressed body is held to the same 4 MiB as a plain one. `Content-Type` stays `application/json`.
+            Absent or `identity` for a plain body; any other value is refused 415
+            `measurement.batch.encoding_unsupported`. The `Idempotency-Key` names the batch as before and the comparison
+            runs over the bytes as sent, so a retry resends the same compressed bytes."
+          schema:
+            type: string
+            enum:
+              - gzip
+              - identity
       requestBody:
         required: true
         content:
@@ -6517,9 +6530,30 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/BatchMeasurementsResponse"
+        "400":
+          description: "`measurement.batch.gzip_invalid`: a `gzip` body that is not gzip, cut short or corrupt; send the batch
+            uncompressed. Without a code: a body that is not JSON."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
         "401": *a1
         "403": *a9
         "409": *a7
+        "413":
+          description: "`measurement.batch.payload_too_large`: the body exceeds 4 MiB, or a `gzip` body inflates past it (refused
+            as soon as it passes the cap). Split the batch and send each part under a new `Idempotency-Key`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "415":
+          description: "`measurement.batch.encoding_unsupported`: a `Content-Encoding` other than `gzip`. Without a code: a
+            `Content-Type` other than JSON."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
         "422":
           description: "The batch exceeded the 500-entry limit (`measurement.batch.too_large`), failed validation
             (`measurement.batch.invalid`, with every issue under `details.issues`), or
@@ -6946,11 +6980,17 @@ paths:
         attached and the entry reports `enriched` (repeatable: a workout that already has a series is a no-op). The same
         holds for a `route` while the account keeps tracks (`storeWorkoutRoutes`): a stored workout without a track gets
         the one the entry carries, sealed like any other, and the entry reports `enriched`; a workout that already has a
-        track keeps it. An entry that attaches both reports one `enriched`. An entry whose `samples` array fails
-        validation is refused on its own with `reason: "invalid_samples"`, and one whose workout the person deleted in
-        HealthLog with `reason: "deleted_in_healthlog"` — the rest of the batch still lands. The request body ceiling is
-        5 MB enforced at the HTTP layer — clients above the ceiling receive a 413 with
-        `workout.batch.payload_too_large`.
+        track keeps it. An entry that attaches both reports one `enriched`. Since v1.51.0 (feature
+        `workout.heart-rate-zones`) an `APPLE_HEALTH` entry may carry `heartRateZones`, the zones Apple recorded with
+        the workout: 3 to 9 of them, numbered from 1 without a gap, bounds rising and never overlapping, an absent bound
+        open (a first zone from 0 is read as open too). They are attached to a stored workout that has none the same way
+        (`enriched`), the first ones stand, and they are ignored on an entry of any other source. Never send them under
+        `metadata.zoneDurations`, which is read as WHOOP data. Zones that fail validation cost only themselves: the
+        workout is stored without them, answers `inserted`, `enriched` or `duplicate` as usual, and carries `reason:
+        "invalid_heart_rate_zones"`. An entry whose `samples` array fails validation is refused on its own with `reason:
+        "invalid_samples"`, and one whose workout the person deleted in HealthLog with `reason: "deleted_in_healthlog"`
+        — the rest of the batch still lands. The request body ceiling is 5 MB enforced at the HTTP layer — clients above
+        the ceiling receive a 413 with `workout.batch.payload_too_large`.
 
 
         **Narrow token.** Also reachable with a `workouts:write` Bearer (minted at `POST /api/tokens/workouts`), the
@@ -6962,6 +7002,19 @@ paths:
         the phone's. Every other narrow token, `measurements:write` included, is refused 403.
       parameters:
         - *a6
+        - name: Content-Encoding
+          in: header
+          required: false
+          description: "`gzip` to send the body compressed, once `GET /api/version` lists `measurements.batch-gzip` in `features`;
+            the decompressed body is held to the same 5 MiB as a plain one. `Content-Type` stays `application/json`.
+            Absent or `identity` for a plain body; any other value is refused 415 `workout.batch.encoding_unsupported`.
+            The `Idempotency-Key` names the batch as before and the comparison runs over the bytes as sent, so a retry
+            resends the same compressed bytes."
+          schema:
+            type: string
+            enum:
+              - gzip
+              - identity
       requestBody:
         required: true
         content:
@@ -6976,7 +7029,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/BatchWorkoutsResponse"
         "400":
-          description: Batch validation failed (over-cap, schema reject, or oversized route).
+          description: "Batch validation failed (over-cap, schema reject, or oversized route), or `workout.batch.gzip_invalid`: a
+            `gzip` body that is not gzip, cut short or corrupt; send the batch uncompressed."
           content:
             application/json:
               schema:
@@ -6985,7 +7039,15 @@ paths:
         "403": *a9
         "409": *a7
         "413":
-          description: Request body exceeds the 5 MB ceiling.
+          description: "`workout.batch.payload_too_large`: the body exceeds 5 MiB, or a `gzip` body inflates past it (refused as
+            soon as it passes the cap). Split the batch and send each part under a new `Idempotency-Key`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "415":
+          description: "`workout.batch.encoding_unsupported`: a `Content-Encoding` other than `gzip`. Without a code: a
+            `Content-Type` other than JSON."
           content:
             application/json:
               schema:
@@ -20826,7 +20888,8 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "409": *a7
         "413":
-          description: The body exceeds 4 MiB, or a `gzip` body inflates past 4 MiB (refused as soon as it passes the cap).
+          description: "`health-connect.batch.payload_too_large` (the code since v1.51.0, on a compressed body): the body exceeds
+            4 MiB, or a `gzip` body inflates past 4 MiB (refused as soon as it passes the cap)."
           content:
             application/json:
               schema:
@@ -36326,6 +36389,51 @@ components:
           type: string
           minLength: 1
           maxLength: 64
+        sourceBundleId:
+          description: "Since v1.51.0 (feature `apple-health.record-origin`, as the next three fields). These four and
+            `glucoseMealTime` describe the sample: a value the server cannot read (empty, over 120 characters, an
+            unknown word) is dropped and the reading stored without it, never refused; control characters are removed.
+            Bundle id of the app that wrote the sample (`HKSource.bundleIdentifier`); there is no field for the source's
+            name, which often carries a person's. Of Apple's own `com.apple.health.<UUID>` only `com.apple.health` is
+            stored. Stored with the device in `externalSourceVersion` as `<app>|<device>`, the shape a Health Connect
+            row has: the device is `deviceManufacturer` and `deviceModel`, or the product type sent as
+            `externalSourceVersion` for an Apple device or without one, so keep sending that. A re-sent sample answers
+            `duplicate` as before and completes a stored row that names no app, or only a phone; a part already known is
+            never replaced, and a row deleted in HealthLog is left alone. Ignored on `stats:` entries, on `source:
+            MANUAL`, and under a `measurements:write` token. When the app belongs to a directly connected integration
+            that already delivered the same reading, the entry answers `duplicate` with reason
+            `same_reading_other_source`."
+          type: string
+          minLength: 1
+          maxLength: 120
+        deviceManufacturer:
+          description: "`HKDevice.manufacturer`, see `sourceBundleId`."
+          type: string
+          minLength: 1
+          maxLength: 120
+        deviceModel:
+          description: "`HKDevice.model`, see `sourceBundleId`."
+          type: string
+          minLength: 1
+          maxLength: 120
+        recordingMethod:
+          description: "How the sample came about: `MANUAL` when `HKMetadataKeyWasUserEntered` is true, else `AUTOMATIC`. Fills a
+            stored row that never said, never replaces one. Ignored where `sourceBundleId` is."
+          type: string
+          enum:
+            - ACTIVE
+            - AUTOMATIC
+            - MANUAL
+        glucoseMealTime:
+          description: "Since v1.51.0 (feature `apple-health.glucose-meal-time`). `HKMetadataKeyBloodGlucoseMealTime`, only for
+            `HKQuantityTypeIdentifierBloodGlucose`, ignored elsewhere. `postprandial` is stored as `glucoseContext:
+            POSTPRANDIAL`. `preprandial` is accepted and stored without a context: just before a meal is not the fasting
+            state `FASTING` stands for. Leave it out when unknown. A re-sent sample fills the context of a stored row
+            that has none and was not edited since; it still answers `duplicate`, and the row's `syncVersion` rises."
+          type: string
+          enum:
+            - preprandial
+            - postprandial
       required:
         - hkIdentifier
         - value
@@ -36727,6 +36835,44 @@ components:
                       maximum: 400
                   required:
                     - t
+              heartRateZones:
+                type: object
+                properties:
+                  source:
+                    type: string
+                    enum:
+                      - system
+                      - user
+                      - app
+                  zones:
+                    minItems: 3
+                    maxItems: 9
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        zone:
+                          type: integer
+                          minimum: 1
+                          maximum: 9
+                        lowBpm:
+                          type: number
+                          minimum: 0
+                          maximum: 300
+                        highBpm:
+                          type: number
+                          minimum: 0
+                          maximum: 300
+                        seconds:
+                          type: number
+                          minimum: 0
+                          maximum: 604800
+                      required:
+                        - zone
+                        - seconds
+                required:
+                  - source
+                  - zones
             required:
               - sportType
               - startedAt
@@ -51149,21 +51295,21 @@ components:
                 health-card.item-not-found, health-card.name-missing, health-card.rate-limited; health-connect —
                 health-connect.batch.encoding_unsupported, health-connect.batch.gzip_invalid,
                 health-connect.batch.idempotency_key_required, health-connect.batch.invalid,
-                health-connect.batch.too_large, health-connect.device_token_required, health-connect.device_unpaired,
-                health-connect.pair.api_disabled, health-connect.pair.code_invalid, health-connect.pair.install_taken,
-                health-connect.pair.invalid; http — http.bad_gateway, http.bad_request, http.client_error,
-                http.conflict, http.forbidden, http.gateway_timeout, http.gone, http.internal, http.invalid,
-                http.method_not_allowed, http.not_found, http.payload_too_large, http.rate_limited, http.server_error,
-                http.unauthenticated, http.unavailable, http.unsupported_media_type; illness — illness.day-log.invalid,
-                illness.disabled, illness.episode.chronic-no-resolve, illness.episode.invalid,
-                illness.episode.invalid-window, illness.episode.parent-not-found, illness.insights.invalid; imaging —
-                imaging.invalid, imaging.notFound; screen_time — screen_time.list.invalid; nutrition —
-                nutrition.meals.after.invalid, nutrition.meals.batch.invalid, nutrition.meals.batch.too_large,
-                nutrition.meals.list.invalid, nutrition.meals.notFound; import — import.apple_health.busy,
-                import.csv.content_type, import.csv.empty, import.csv.too_large, import.file.too_large,
-                import.health_connect.remote.https_required, import.health_connect.remote.invalid_url,
-                import.health_connect.remote.not_configured, import.health_connect.remote.origin_config_invalid,
-                import.health_connect.remote.password_required,
+                health-connect.batch.payload_too_large, health-connect.batch.too_large,
+                health-connect.device_token_required, health-connect.device_unpaired, health-connect.pair.api_disabled,
+                health-connect.pair.code_invalid, health-connect.pair.install_taken, health-connect.pair.invalid; http —
+                http.bad_gateway, http.bad_request, http.client_error, http.conflict, http.forbidden,
+                http.gateway_timeout, http.gone, http.internal, http.invalid, http.method_not_allowed, http.not_found,
+                http.payload_too_large, http.rate_limited, http.server_error, http.unauthenticated, http.unavailable,
+                http.unsupported_media_type; illness — illness.day-log.invalid, illness.disabled,
+                illness.episode.chronic-no-resolve, illness.episode.invalid, illness.episode.invalid-window,
+                illness.episode.parent-not-found, illness.insights.invalid; imaging — imaging.invalid, imaging.notFound;
+                screen_time — screen_time.list.invalid; nutrition — nutrition.meals.after.invalid,
+                nutrition.meals.batch.invalid, nutrition.meals.batch.too_large, nutrition.meals.list.invalid,
+                nutrition.meals.notFound; import — import.apple_health.busy, import.csv.content_type, import.csv.empty,
+                import.csv.too_large, import.file.too_large, import.health_connect.remote.https_required,
+                import.health_connect.remote.invalid_url, import.health_connect.remote.not_configured,
+                import.health_connect.remote.origin_config_invalid, import.health_connect.remote.password_required,
                 import.health_connect.remote.private_origin_not_approved, import.mood_tags.too_many,
                 import.rate_limited, import.rows.too_many, import.write_failed; ingest — ingest.idempotencyKey.reused,
                 ingest.medication.notFound, ingest.rate_limited; integrations — integrations.sync-exclusions.invalid,
@@ -51184,7 +51330,8 @@ components:
                 managed_profile.guardian.managed_invitee, managed_profile.guardian.required,
                 managed_profile.handover.no_pending, managed_profile.handover.unknown_guardian,
                 managed_profile.not_found; maintenance — maintenance.pulseDayMean.busy,
-                maintenance.pulseDayMean.dryRunRequired; measurement — measurement.batch.invalid,
+                maintenance.pulseDayMean.dryRunRequired; measurement — measurement.batch.encoding_unsupported,
+                measurement.batch.gzip_invalid, measurement.batch.invalid, measurement.batch.payload_too_large,
                 measurement.batch.source_not_permitted, measurement.batch.too_large, measurement.bulk-delete.invalid,
                 measurement.create.invalid, measurement.create.source_not_permitted,
                 measurement.delete-matching.count_changed, measurement.delete-matching.invalid,
@@ -51252,14 +51399,15 @@ components:
                 vaccination.custom.invalid, vaccination.custom.name-taken, vaccination.custom.not-found,
                 vaccination.encounter-not-found, vaccination.identity-required, vaccination.invalid,
                 vaccination.link.invalid, vaccination.not-found, vaccination.practitioner-not-found; workout —
-                workout.batch.invalid, workout.batch.payload_too_large, workout.batch.source_not_permitted,
-                workout.batch.too_large, workout.no_garmin_file; (unprefixed) — about_me_conflict,
-                ai_response_truncated, coach_prefs_conflict, dashboard_layout_conflict, empty_file,
-                health_score_config_conflict, insights_layout_conflict, invalid_base_updated_at,
-                json_carries_no_intake_time, json_not_an_array, medication_layout_conflict, missing_required_columns,
-                modules_conflict, mood_tag_layout_conflict, not_configured, notification_prefs_conflict, oidc_only,
-                private_origin_not_approved, private_origin_not_grantable, rate_limited_self, sync_in_progress,
-                too_many_rows, unreadable_json, upstream_invalid_json, vapid_not_configured"
+                workout.batch.encoding_unsupported, workout.batch.gzip_invalid, workout.batch.invalid,
+                workout.batch.payload_too_large, workout.batch.source_not_permitted, workout.batch.too_large,
+                workout.no_garmin_file; (unprefixed) — about_me_conflict, ai_response_truncated, coach_prefs_conflict,
+                dashboard_layout_conflict, empty_file, health_score_config_conflict, insights_layout_conflict,
+                invalid_base_updated_at, json_carries_no_intake_time, json_not_an_array, medication_layout_conflict,
+                missing_required_columns, modules_conflict, mood_tag_layout_conflict, not_configured,
+                notification_prefs_conflict, oidc_only, private_origin_not_approved, private_origin_not_grantable,
+                rate_limited_self, sync_in_progress, too_many_rows, unreadable_json, upstream_invalid_json,
+                vapid_not_configured"
               type: string
             capability:
               description: "On an AI refusal: the capability that is unavailable, one of the keys of `AiCapabilities` (`coach`,
@@ -54682,6 +54830,11 @@ components:
               - care.treatment-series-conditions
               - practitioners.suggestions
               - sleep.night-rating
+              - measurements.batch-gzip
+              - apple-health.record-origin
+              - apple-health.glucose-meal-time
+              - apple-health.skip-bundles
+              - workout.heart-rate-zones
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -55018,7 +55171,28 @@ components:
             sheet, the app its own) and Later (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It
             follows the ask-only category sleep_rating in enabledHeroItemKinds (on for every account, stored layouts
             included, unless every category is off), which a Bearer save keeps unless named in
-            X-HealthLog-Hero-Item-Kinds."
+            X-HealthLog-Hero-Item-Kinds. `measurements.batch-gzip`: POST /api/measurements/batch and POST
+            /api/workouts/batch take a body with Content-Encoding: gzip; the byte limit (4 MiB, 5 MiB) holds for the
+            decompressed body too. 413 <surface>.payload_too_large, 400 <surface>.gzip_invalid, 415
+            <surface>.encoding_unsupported with surface measurement.batch or workout.batch. The Idempotency-Key is
+            compared over the bytes as sent. `apple-health.record-origin`: POST /api/measurements/batch entries take
+            sourceBundleId, deviceManufacturer, deviceModel (each at most 120 characters) and recordingMethod
+            (AUTOMATIC, MANUAL, ACTIVE). The app and device are stored in externalSourceVersion as <app>|<device>; a
+            duplicate completes a stored row that lacks them and never replaces a known part. An entry whose app belongs
+            to a direct integration that already delivered the same reading answers duplicate with reason
+            same_reading_other_source; when the sample came first, the integration's write retires it. A value the
+            server cannot read is dropped, never refused. `apple-health.glucose-meal-time`: POST /api/measurements/batch
+            blood glucose entries take glucoseMealTime: postprandial is stored as glucoseContext POSTPRANDIAL,
+            preprandial is accepted and stored without a context (just before a meal is not FASTING). A duplicate fills
+            a stored context that is empty and unedited. `apple-health.skip-bundles`: GET /api/integrations/healthkit
+            carries skipBundles, always a list: { bundleId, types, since, until? } per app and span a direct integration
+            delivered without a gap of two weeks, both halves of a blood pressure in one entry. Leave out a sample only
+            inside an entry's span; when an entry gains until, read that app's samples of those types from until on
+            again and send them. since and until never move. `workout.heart-rate-zones`: POST /api/workouts/batch
+            APPLE_HEALTH entries take heartRateZones { source: system | user | app, zones: [{ zone, lowBpm?, highBpm?,
+            seconds }] } with 3 to 9 zones, and GET /api/workouts/{id} returns them in the same shape, null without. A
+            re-post attaches them to a stored workout that has none (enriched); invalid ones are left out, the workout
+            is stored and its entry carries reason invalid_heart_rate_zones. Show them in place of zones when present."
       required:
         - version
         - buildSha
@@ -59439,6 +59613,8 @@ components:
                   - type: "null"
               metadata:
                 $ref: "#/components/schemas/__schema0"
+              heartRateZones:
+                $ref: "#/components/schemas/__schema1"
               createdAt:
                 type: string
                 minLength: 1
@@ -59699,9 +59875,9 @@ components:
                 type: string
                 minLength: 1
               data:
-                $ref: "#/components/schemas/__schema1"
-              provenance:
                 $ref: "#/components/schemas/__schema2"
+              provenance:
+                $ref: "#/components/schemas/__schema3"
               createdAt:
                 type: string
                 minLength: 1
@@ -65525,6 +65701,10 @@ components:
             - string
             - "null"
         externalSourceVersion:
+          description: Where a relayed reading came from. `<app>|<device>` on `HEALTH_CONNECT` rows and, since v1.51.0, on
+            `APPLE_HEALTH` rows whose sample named its origin (`com.withings.wiScaleNG|Withings Body+`, either side may
+            be empty); a bare product type (`Watch7,1`) or app version on other `APPLE_HEALTH` rows; a source's own
+            marker elsewhere.
           type:
             - string
             - "null"
@@ -66569,6 +66749,10 @@ components:
             - string
             - "null"
         externalSourceVersion:
+          description: Where a relayed reading came from. `<app>|<device>` on `HEALTH_CONNECT` rows and, since v1.51.0, on
+            `APPLE_HEALTH` rows whose sample named its origin (`com.withings.wiScaleNG|Withings Body+`, either side may
+            be empty); a bare product type (`Watch7,1`) or app version on other `APPLE_HEALTH` rows; a source's own
+            marker elsewhere.
           type:
             - string
             - "null"
@@ -66839,6 +67023,10 @@ components:
             - string
             - "null"
         externalSourceVersion:
+          description: Where a relayed reading came from. `<app>|<device>` on `HEALTH_CONNECT` rows and, since v1.51.0, on
+            `APPLE_HEALTH` rows whose sample named its origin (`com.withings.wiScaleNG|Withings Body+`, either side may
+            be empty); a bare product type (`Watch7,1`) or app version on other `APPLE_HEALTH` rows; a source's own
+            marker elsewhere.
           type:
             - string
             - "null"
@@ -67159,9 +67347,13 @@ components:
             stays. Final: drop the entry. `superseded_in_batch`: a later entry of the same batch carries the same
             `stats:` id. `folded_window` (since v1.42): a raw sample of a dense or mean type whose local day lies before
             the fold boundary and whose hour or day a live `stats:` row of the same source already covers. Nothing to
-            retry; treat it like any duplicate. `hour_bucket_misaligned`, `hour_bucket_unsupported_type`,
-            `hour_bucket_too_old` (since v1.43): an hourly `stats:<HK>:<YYYY-MM-DD>T<HH>` row the server refused, see
-            `externalId`; permanent for the row as sent."
+            retry; treat it like any duplicate. `same_reading_other_source` (since v1.51.0, on a `duplicate`): the
+            entry's `sourceBundleId` names the app of a directly connected integration, and that integration already
+            delivered the same reading (same type, the same value at the precision it is shown in, within two seconds; a
+            blood pressure only when both halves agree). Nothing to retry. When the sample came first instead, the
+            integration's own write retires it, so one row stays in either order. `hour_bucket_misaligned`,
+            `hour_bucket_unsupported_type`, `hour_bucket_too_old` (since v1.43): an hourly
+            `stats:<HK>:<YYYY-MM-DD>T<HH>` row the server refused, see `externalId`; permanent for the row as sent."
           type: string
         convertedValue:
           description: "Only on a `value_out_of_range` skip (since v1.39.1): the entry's value after conversion into the stored
@@ -68554,6 +68746,13 @@ components:
           anyOf:
             - $ref: "#/components/schemas/WorkoutZones"
             - type: "null"
+        heartRateZones:
+          description: "Since v1.51.0 (feature `workout.heart-rate-zones`): Apple's own zones of this workout, or of the canonical
+            row of its session; null without any. Show them in place of `zones` when present and compute nothing;
+            `zones` stays as it was."
+          anyOf:
+            - $ref: "#/components/schemas/WorkoutRecordedZones"
+            - type: "null"
         splits:
           anyOf:
             - type: array
@@ -68814,6 +69013,45 @@ components:
         - hrMax
         - zones
       additionalProperties: false
+    WorkoutRecordedZones:
+      type: object
+      properties:
+        source:
+          type: string
+          enum:
+            - system
+            - user
+            - app
+          description: "Who set the zones: iOS by itself, the person in Apple's settings, or the app that recorded the workout."
+        zones:
+          minItems: 3
+          maxItems: 9
+          type: array
+          items:
+            type: object
+            properties:
+              zone:
+                type: integer
+                minimum: 1
+                maximum: 9
+              lowBpm:
+                type: number
+              highBpm:
+                type: number
+              seconds:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+            required:
+              - zone
+              - seconds
+            additionalProperties: false
+      required:
+        - source
+        - zones
+      additionalProperties: false
+      description: The heart-rate zones Apple recorded with a workout. Bounds are beats per minute to one decimal; an absent
+        bound is open.
     WorkoutSplit:
       type: object
       properties:
@@ -69028,16 +69266,18 @@ components:
             /api/workouts/by-external-ids`; since v1.49.0 such a re-post is written again (`inserted`): one the phone
             posts again is back in Apple Health. A workout the person deleted in HealthLog is the other case: since
             v1.51.0 its re-post answers `skipped` with `reason: "deleted_in_healthlog"`. `enriched`: the workout was
-            already stored and the heart-rate series or GPS track this entry carried (or both) was attached because the
-            stored workout had none; no workout row was inserted, and the entry also counts towards the top-level
-            `duplicates`. A track is attached only while the account keeps tracks (`storeWorkoutRoutes`), and when the
-            stored workout had no elevation, the climb derived from the attached track fills `elevationM`; no other
-            column of the workout row is written. `updated` (since v1.40.0): a workout entered by hand (`source:
-            MANUAL`, `externalId` starting `manual:`) was sent again with different values and the stored row now
-            carries them; no row was inserted, so it also counts towards `duplicates`. `skipped`: the server refused the
-            entry, see `reason`.'
+            already stored and the heart-rate series, GPS track or (since v1.51.0) `heartRateZones` this entry carried,
+            one or several, were attached because the stored workout had none; no workout row was inserted, and the
+            entry also counts towards the top-level `duplicates`. A track is attached only while the account keeps
+            tracks (`storeWorkoutRoutes`), and when the stored workout had no elevation, the climb derived from the
+            attached track fills `elevationM`; no other column of the workout row is written. `updated` (since v1.40.0):
+            a workout entered by hand (`source: MANUAL`, `externalId` starting `manual:`) was sent again with different
+            values and the stored row now carries them; no row was inserted, so it also counts towards `duplicates`.
+            `skipped`: the server refused the entry, see `reason`.'
         reason:
-          description: "Why a `skipped` entry was refused: `unstable_external_id` for an id that does not survive a client
+          description: "Beside any other status, `invalid_heart_rate_zones` (since v1.51.0): the entry's `heartRateZones` could
+            not be read and were left out; the workout itself is settled as the status says, nothing to retry. On a
+            `skipped` entry, why it was refused: `unstable_external_id` for an id that does not survive a client
             restart, `invalid_samples` for a heart-rate series that failed validation, `deleted_in_healthlog` for a
             workout the person deleted in HealthLog (a resend of it is dropped for good)."
           type: string
@@ -107907,6 +108147,19 @@ components:
           type: array
           items:
             type: string
+        skipBundles:
+          description: "Since v1.51.0 (feature `apple-health.skip-bundles`), always a list on the GET read. The apps whose samples
+            to leave out because a direct integration delivered them, one entry per app and span; the same `bundleId`
+            and type may appear in several. Leave a sample out only when one entry matches: same `bundleId`, its type in
+            `types`, `since <= endDate` and, with `until`, `endDate <= until`. Send everything else, all of it before
+            `since` included. When a known entry gains `until`, read that app's samples of those types from `until` on
+            again, however far back, and send them; a new entry after an ended one leaves out from its own `since`, and
+            what lies between stays to be sent. An entry disappears only when the person deleted all data. If this read
+            fails, keep the last list: it answers an error rather than a list that is wrongly empty. Omitted from the
+            PATCH echo."
+          type: array
+          items:
+            $ref: "#/components/schemas/HealthKitSkipBundle"
       required:
         - entries
         - lastSyncedAt
@@ -108277,6 +108530,38 @@ components:
         verdict, plan and permission gaps, provider reauth flags and the integration watchdog's silence flag into four
         states. Clients render it and never recompute it. The older health-shaped fields beside it stay for one release
         after the clients read `health`, then go.
+    HealthKitSkipBundle:
+      type: object
+      properties:
+        bundleId:
+          type: string
+          description: Compared exactly with `sourceRevision.source.bundleIdentifier`.
+        types:
+          minItems: 1
+          type: array
+          items:
+            type: string
+          description: "HealthKit identifiers as `POST /api/measurements/batch` takes them, sorted. Never a day total, heart rate
+            or a workout: those are sent over every app at once, and the source ranking picks one per day. Systolic and
+            diastolic always stand together in one entry."
+        since:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          description: The first reading of the unbroken run the integration delivered itself; an older run behind a gap of two
+            weeks or more is not covered, since only Apple Health may hold what lies between. Set once, never moves.
+        until:
+          description: The last one, once the integration stopped delivering (disconnected, a new sign-in needed, provider errors
+            for a day, silent, the metric switched off or quiet for two weeks). Absent while it delivers. Set once,
+            never moves.
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+      required:
+        - bundleId
+        - types
+        - since
+      additionalProperties: false
     HealthKitConfigPatchEnvelope:
       type: object
       properties:
@@ -123212,6 +123497,20 @@ components:
             type: string
           additionalProperties:
             $ref: "#/components/schemas/__schema2"
+    __schema3:
+      anyOf:
+        - type: string
+        - type: number
+        - type: boolean
+        - type: "null"
+        - type: array
+          items:
+            $ref: "#/components/schemas/__schema3"
+        - type: object
+          propertyNames:
+            type: string
+          additionalProperties:
+            $ref: "#/components/schemas/__schema3"
     MoodContextOutput:
       type: object
       properties:

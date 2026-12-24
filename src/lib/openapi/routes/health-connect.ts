@@ -170,7 +170,7 @@ export const healthConnectPaths: ZodOpenApiObject["paths"] = {
         },
         "413": {
           description:
-            "The body exceeds 4 MiB, or a `gzip` body inflates past 4 MiB (refused as soon as it passes the cap).",
+            "`health-connect.batch.payload_too_large` (the code since v1.51.0, on a compressed body): the body exceeds 4 MiB, or a `gzip` body inflates past 4 MiB (refused as soon as it passes the cap).",
           content: { "application/json": { schema: errorEnvelope } },
         },
         "415": {

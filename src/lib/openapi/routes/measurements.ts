@@ -23,6 +23,8 @@ import {
   createMeasurementSchema,
   dataEnvelope,
   errorEnvelope,
+  gzipBodyParameter,
+  gzipBodyResponses,
   idempotencyKeyParameter,
   idempotentWrite,
   listMeasurementsSchema,
@@ -145,6 +147,38 @@ const batchEntrySchema = z
       .describe(
         "IANA time zone the sample was taken in (`HKMetadataKeyTimeZone`, e.g. `America/New_York`). The local day and wall clock of the reading are read in this zone: a night slept abroad files under that zone's wake day, the day view and the daily charts count the reading on that zone's day. Omit it to keep the profile zone (`timezone` on `/api/auth/me`), which is also what every row stored without one means. A name the server cannot read (not a valid IANA name, or one its database does not know) is stored as null and the entry is still written. Not part of any dedup key; a `stats:` re-post updates it. Rollup buckets are UTC days and do not read it.",
       ),
+    sourceBundleId: z
+      .string()
+      .min(1)
+      .max(120)
+      .optional()
+      .describe(
+        "Since v1.51.0 (feature `apple-health.record-origin`, as the next three fields). These four and `glucoseMealTime` describe the sample: a value the server cannot read (empty, over 120 characters, an unknown word) is dropped and the reading stored without it, never refused; control characters are removed. Bundle id of the app that wrote the sample (`HKSource.bundleIdentifier`); there is no field for the source's name, which often carries a person's. Of Apple's own `com.apple.health.<UUID>` only `com.apple.health` is stored. Stored with the device in `externalSourceVersion` as `<app>|<device>`, the shape a Health Connect row has: the device is `deviceManufacturer` and `deviceModel`, or the product type sent as `externalSourceVersion` for an Apple device or without one, so keep sending that. A re-sent sample answers `duplicate` as before and completes a stored row that names no app, or only a phone; a part already known is never replaced, and a row deleted in HealthLog is left alone. Ignored on `stats:` entries, on `source: MANUAL`, and under a `measurements:write` token. When the app belongs to a directly connected integration that already delivered the same reading, the entry answers `duplicate` with reason `same_reading_other_source`.",
+      ),
+    deviceManufacturer: z
+      .string()
+      .min(1)
+      .max(120)
+      .optional()
+      .describe("`HKDevice.manufacturer`, see `sourceBundleId`."),
+    deviceModel: z
+      .string()
+      .min(1)
+      .max(120)
+      .optional()
+      .describe("`HKDevice.model`, see `sourceBundleId`."),
+    recordingMethod: z
+      .enum(["ACTIVE", "AUTOMATIC", "MANUAL"])
+      .optional()
+      .describe(
+        "How the sample came about: `MANUAL` when `HKMetadataKeyWasUserEntered` is true, else `AUTOMATIC`. Fills a stored row that never said, never replaces one. Ignored where `sourceBundleId` is.",
+      ),
+    glucoseMealTime: z
+      .enum(["preprandial", "postprandial"])
+      .optional()
+      .describe(
+        "Since v1.51.0 (feature `apple-health.glucose-meal-time`). `HKMetadataKeyBloodGlucoseMealTime`, only for `HKQuantityTypeIdentifierBloodGlucose`, ignored elsewhere. `postprandial` is stored as `glucoseContext: POSTPRANDIAL`. `preprandial` is accepted and stored without a context: just before a meal is not the fasting state `FASTING` stands for. Leave it out when unknown. A re-sent sample fills the context of a stored row that has none and was not edited since; it still answers `duplicate`, and the row's `syncVersion` rises.",
+      ),
   })
   .meta({ id: "AppleHealthBatchEntry" });
 
@@ -182,7 +216,7 @@ const batchEntryResult = z
       .string()
       .optional()
       .describe(
-        "Why a row was `skipped` or a `duplicate`. On a `skipped`: `deleted_in_healthlog` (since v1.49.0), an immutable sample whose `(type, source, externalId)` names a row the person deleted in HealthLog (web, app or MCP); it stays deleted and nothing is written. Final: drop the entry. A sample the phone reported deleted through `DELETE /api/measurements/by-external-ids` is the other case: posted again, it is back in Apple Health, and the deleted row is written again in place (`updated`). A `stats:` aggregate is a day's total, not a sample, and a re-post writes it again unless the person deleted it. `excluded` (since v1.51.0, on a `skipped`): the person keeps this metric, or this date range of it, out of the source's sync (`/api/integrations/sync-exclusions`). Final: drop the entry. `stale` (since v1.49.0, on a `skipped`): a `stats:` entry whose `computedAt` is earlier than the one the stored row was written with; the newer total stays. Final: drop the entry. `superseded_in_batch`: a later entry of the same batch carries the same `stats:` id. `folded_window` (since v1.42): a raw sample of a dense or mean type whose local day lies before the fold boundary and whose hour or day a live `stats:` row of the same source already covers. Nothing to retry; treat it like any duplicate. `hour_bucket_misaligned`, `hour_bucket_unsupported_type`, `hour_bucket_too_old` (since v1.43): an hourly `stats:<HK>:<YYYY-MM-DD>T<HH>` row the server refused, see `externalId`; permanent for the row as sent.",
+        "Why a row was `skipped` or a `duplicate`. On a `skipped`: `deleted_in_healthlog` (since v1.49.0), an immutable sample whose `(type, source, externalId)` names a row the person deleted in HealthLog (web, app or MCP); it stays deleted and nothing is written. Final: drop the entry. A sample the phone reported deleted through `DELETE /api/measurements/by-external-ids` is the other case: posted again, it is back in Apple Health, and the deleted row is written again in place (`updated`). A `stats:` aggregate is a day's total, not a sample, and a re-post writes it again unless the person deleted it. `excluded` (since v1.51.0, on a `skipped`): the person keeps this metric, or this date range of it, out of the source's sync (`/api/integrations/sync-exclusions`). Final: drop the entry. `stale` (since v1.49.0, on a `skipped`): a `stats:` entry whose `computedAt` is earlier than the one the stored row was written with; the newer total stays. Final: drop the entry. `superseded_in_batch`: a later entry of the same batch carries the same `stats:` id. `folded_window` (since v1.42): a raw sample of a dense or mean type whose local day lies before the fold boundary and whose hour or day a live `stats:` row of the same source already covers. Nothing to retry; treat it like any duplicate. `same_reading_other_source` (since v1.51.0, on a `duplicate`): the entry's `sourceBundleId` names the app of a directly connected integration, and that integration already delivered the same reading (same type, the same value at the precision it is shown in, within two seconds; a blood pressure only when both halves agree). Nothing to retry. When the sample came first instead, the integration's own write retires it, so one row stays in either order. `hour_bucket_misaligned`, `hour_bucket_unsupported_type`, `hour_bucket_too_old` (since v1.43): an hourly `stats:<HK>:<YYYY-MM-DD>T<HH>` row the server refused, see `externalId`; permanent for the row as sent.",
       ),
     convertedValue: z
       .number()
@@ -350,7 +384,13 @@ export const measurementResource = z
       .nullable()
       .optional()
       .describe("External-system dedup key; null for manual entries."),
-    externalSourceVersion: z.string().nullable().optional(),
+    externalSourceVersion: z
+      .string()
+      .nullable()
+      .optional()
+      .describe(
+        "Where a relayed reading came from. `<app>|<device>` on `HEALTH_CONNECT` rows and, since v1.51.0, on `APPLE_HEALTH` rows whose sample named its origin (`com.withings.wiScaleNG|Withings Body+`, either side may be empty); a bare product type (`Watch7,1`) or app version on other `APPLE_HEALTH` rows; a source's own marker elsewhere.",
+      ),
     aggregationProvenance: z
       .string()
       .nullable()
@@ -1442,7 +1482,10 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   },
   "/api/measurements/batch": {
     post: {
-      parameters: [idempotencyKeyParameter],
+      parameters: [
+        idempotencyKeyParameter,
+        gzipBodyParameter("measurement.batch", "4 MiB"),
+      ],
       tags: ["Measurements"],
       summary: "Apple Health batch ingest",
       description:
@@ -1465,6 +1508,7 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         // After the spread: `stdResponses` carries a generic 422 that would
         // otherwise overwrite this one.
         ...stdResponses,
+        ...gzipBodyResponses("measurement.batch", "4 MiB"),
         "422": {
           description:
             'The batch exceeded the 500-entry limit (`measurement.batch.too_large`), failed validation (`measurement.batch.invalid`, with every issue under `details.issues`), or (`measurement.batch.source_not_permitted`) carried an entry naming a source, any source, under a narrow `measurements:write` credential. Nothing was written in any of the three cases, and all three are permanent for the batch as sent: resending it unchanged is refused the same way. Which issues belong to an entry: every issue caused by one entry has a `path` that starts `entries.<n>` (the entry\'s index in the request, then the field, e.g. `entries.3.startDate`, or just `entries.4` when the entry is not an object). Those are the only per-entry issues, so a client may drop the named entries and resend the rest. An issue whose `path` is `""` (the body is not an object), `entries` (missing, not an array, or empty) or `syncTrigger` is about the batch itself, and no split recovers it.',
