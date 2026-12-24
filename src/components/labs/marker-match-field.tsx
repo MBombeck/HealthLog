@@ -14,7 +14,9 @@
  *
  * The match and the suggestions come from the review DTO; only the search is
  * done here. A match under the printed name says nothing (the field above
- * shows it).
+ * shows it), unless another marker carries that name with something added: a
+ * report that prints "pH" does not say whether it is the blood's or the
+ * urine's.
  */
 import { useId, useMemo, useState } from "react";
 
@@ -22,12 +24,13 @@ import { Label } from "@/components/ui/label";
 import { SearchSelect } from "@/components/ui/search-select";
 import { useTranslations } from "@/lib/i18n/context";
 import { labUnitLabel } from "@/lib/labs/dimensionless";
-import type { MarkerIndex } from "@/lib/labs/marker-name-match";
 
 import {
   markerChoiceById,
   markerChoices,
+  namesakeSuggestions,
   type MarkerChoice,
+  type MarkerIndexRead,
   type MarkerSuggestionDto,
 } from "./marker-index";
 
@@ -40,8 +43,8 @@ function sameName(a: string, b: string): boolean {
 export function MarkerMatchField({
   matched,
   analyte,
-  suggestions,
-  index,
+  suggestions: offered,
+  markers: { index, failed },
   chosenId,
   onChoose,
   slot,
@@ -51,8 +54,7 @@ export function MarkerMatchField({
   /** The name as the report prints it, shown in the field above. */
   analyte: string;
   suggestions: readonly MarkerSuggestionDto[];
-  /** The account's markers; null while they load. */
-  index: MarkerIndex | null;
+  markers: MarkerIndexRead;
   /** The marker the person picked, or null for the automatic outcome. */
   chosenId: string | null;
   onChoose: (choice: MarkerChoice | null) => void;
@@ -62,13 +64,23 @@ export function MarkerMatchField({
   const { t } = useTranslations();
   const fieldId = useId();
   const [term, setTerm] = useState("");
+  // The analyte field already shows the name of a marker it matched, so such a
+  // match asks only when the name fits another marker as well.
+  const shownAbove =
+    matched !== null && sameName(matched.name, analyte) ? matched.id : null;
+  const suggestions = useMemo(
+    () =>
+      shownAbove === null
+        ? offered
+        : namesakeSuggestions(index, analyte, shownAbove),
+    [shownAbove, index, analyte, offered],
+  );
   const { suggested, own } = useMemo(
     () => markerChoices(index, suggestions, term),
     [index, suggestions, term],
   );
 
-  // The analyte field already shows the name of a marker it matched.
-  if (matched && chosenId === null && sameName(matched.name, analyte)) {
+  if (shownAbove !== null && chosenId === null && suggestions.length === 0) {
     return null;
   }
 
@@ -112,7 +124,11 @@ export function MarkerMatchField({
         onTermChange={setTerm}
         onOpenChange={() => setTerm("")}
         searchLabel={t("labs.filter.searchLabel")}
-        emptyLabel={t("labs.filter.noMatchesTitle")}
+        // Nothing was searched yet, or nothing could be.
+        pending={index === null && !failed && suggested.length === 0}
+        emptyLabel={t(
+          failed ? "labs.biomarker.loadError" : "labs.filter.noMatchesTitle",
+        )}
         groups={[
           {
             heading: t("labs.match.suggestionsTitle"),

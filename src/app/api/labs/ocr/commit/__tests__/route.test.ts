@@ -74,6 +74,7 @@ vi.mock("next/headers", () => ({
 
 import { POST } from "../route";
 import { prisma } from "@/lib/db";
+import { resolveInIndex } from "@/lib/labs/biomarker-resolve";
 import { getSession } from "@/lib/auth/session";
 import { resolveOrMintBiomarker } from "@/lib/labs/biomarker-store";
 import { enqueueReminderSatisfy } from "@/lib/jobs/reminder-satisfy";
@@ -112,9 +113,9 @@ beforeEach(() => {
   vi.mocked(prisma.auditLog.create).mockResolvedValue({} as never);
   // No live reading collides at commit time — the in-batch path is what's
   // under test, so the DB-visibility check returns empty for every row.
-  vi.mocked(prisma.labResult.findMany).mockResolvedValue([] as never);
-  vi.mocked(prisma.biomarker.findMany).mockResolvedValue([] as never);
-  vi.mocked(prisma.biomarkerAlias.findMany).mockResolvedValue([] as never);
+  vi.mocked(prisma.labResult.findMany).mockResolvedValue([]);
+  vi.mocked(prisma.biomarker.findMany).mockResolvedValue([]);
+  vi.mocked(prisma.biomarkerAlias.findMany).mockResolvedValue([]);
   let nextId = 0;
   vi.mocked(prisma.labResult.create).mockImplementation((() =>
     Promise.resolve({ id: `lr-${++nextId}` })) as never);
@@ -129,6 +130,53 @@ beforeEach(() => {
 });
 
 describe("POST /api/labs/ocr/commit dedup", () => {
+  it.each([
+    ["another marker", "bm-blood", 1],
+    ["the picked marker", "bm-urine", 0],
+    ["no marker", null, 0],
+  ])(
+    "compares a picked marker's value with a reading of %s",
+    async (_, filedUnder, inserted) => {
+      const marker = {
+        id: "bm-urine",
+        name: "pH (urine)",
+        unit: "1",
+        lowerBound: null,
+        upperBound: null,
+        panel: null,
+        analyteKey: null,
+        hidden: false,
+        createdAt: new Date(TAKEN_AT),
+        units: [],
+      };
+      vi.mocked(prisma.biomarker.findMany).mockResolvedValue([marker] as never);
+      vi.mocked(prisma.labResult.findMany).mockResolvedValue([
+        {
+          value: 7,
+          valueText: null,
+          sourceValue: null,
+          sourceUnit: null,
+          takenAt: new Date(TAKEN_AT),
+          biomarkerId: filedUnder,
+        },
+      ] as never);
+      const res = await POST(
+        postReq({
+          rows: [
+            {
+              analyte: "pH",
+              value: 7,
+              unit: "1",
+              takenAt: TAKEN_AT,
+              biomarkerId: "bm-urine",
+            },
+          ],
+        }),
+      );
+      expect((await res.json()).data.inserted).toHaveLength(inserted);
+    },
+  );
+
   it("collapses identical in-document rows to a single write", async () => {
     const res = await POST(postReq({ rows: [numericRow(95), numericRow(95)] }));
     expect(res.status).toBe(200);
@@ -320,6 +368,50 @@ describe("POST /api/labs/ocr/commit remembers the printed name", () => {
 
   it("not when the printed name is another marker's own", async () => {
     expect(await commit(row({ printedName: "Potenz" }))).toEqual([]);
+  });
+
+  // A misread put right teaches nothing: "Natrium" would answer for potassium
+  // on the next report, in the same unit.
+  it.each([
+    ["with a sodium marker", ["Sodium", "Potassium"]],
+    ["without one", ["Potassium"]],
+  ])("not when a misread analyte is corrected, %s", async (_, names) => {
+    const markers = names.map((name) => ({
+      ...marker(`bm-${name}`, name),
+      unit: "mmol/L",
+    }));
+    vi.mocked(prisma.biomarker.findMany).mockResolvedValue(markers);
+    vi.mocked(resolveOrMintBiomarker).mockResolvedValue(markers.at(-1)!);
+    const reading = { value: 4.1, unit: "mmol/L", takenAt: TAKEN_AT };
+    expect(
+      await commit(
+        { ...reading, analyte: "Potassium", printedName: "Natrium" },
+        {
+          ...reading,
+          value: 4.2,
+          analyte: "Natrium",
+          biomarkerId: "bm-Potassium",
+        },
+      ),
+    ).toEqual([]);
+    expect(
+      resolveInIndex({ markers, aliases: [] }, "Natrium", "mmol/L")?.marker.id,
+    ).toBe(names.length === 2 ? "bm-Sodium" : undefined);
+  });
+
+  it("not when the typed-over name already answers to a marker", async () => {
+    vi.mocked(prisma.biomarkerAlias.findMany).mockResolvedValue([
+      {
+        biomarkerId: "bm-urine",
+        name: "Combur 3",
+        nameFolded: "combur 3",
+      },
+    ] as never);
+    expect(await commit(row({ printedName: "Combur 3" }))).toEqual([]);
+    // Picking the marker is the person's word on the name, and moves it.
+    expect(
+      await commit(row({ analyte: "Combur 3", biomarkerId: "bm-rdw" })),
+    ).toEqual([["Combur 3", "bm-rdw"]]);
   });
 
   it("not when one printed name goes to two markers", async () => {

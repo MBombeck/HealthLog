@@ -38,9 +38,11 @@ import {
 } from "@/lib/validations/labs-ocr";
 
 import { LabUnitInput } from "./lab-unit-input";
+import { MARKERS_LOADING, type MarkerIndexRead } from "./marker-index";
 import { MarkerMatchField } from "./marker-match-field";
 import {
   chooseMarker,
+  duplicateStands,
   renameReviewRow,
   type OcrReviewRow,
 } from "./ocr-review-types";
@@ -129,14 +131,14 @@ export function OcrRowEditor({
   row,
   onChange,
   errors,
-  markerIndex = null,
+  markers = MARKERS_LOADING,
   factor = null,
   onFactor = () => {},
 }: {
   row: OcrReviewRow;
   onChange: (next: OcrReviewRow) => void;
-  /** The account's markers, for names, analytes and a retyped name; null: loading. */
-  markerIndex?: MarkerIndex | null;
+  /** The account's markers, for names, analytes and a retyped name. */
+  markers?: MarkerIndexRead;
   /** The blocking fields of this row, once a save has been attempted. */
   errors?: OcrRowErrors;
   /** The factor typed for the row's unit under its marker, as typed. */
@@ -213,7 +215,7 @@ export function OcrRowEditor({
             <Input
               value={row.analyte}
               onChange={(e) =>
-                onChange(renameReviewRow(row, e.target.value, markerIndex))
+                onChange(renameReviewRow(row, e.target.value, markers.index))
               }
               aria-label={t("labs.ocr.analyteLabel")}
               {...invalidProps(
@@ -225,24 +227,24 @@ export function OcrRowEditor({
             {fieldError("analyteTooLong", "labs.ocr.errorTooLong", {
               max: String(OCR_ANALYTE_MAX),
             })}
-            {/* v1.43 — the marker this value goes to: the server's match, a
-                suggestion, any other marker, or a new one. */}
             <MarkerMatchField
-              matched={matchedMarker(markerIndex, row)}
+              matched={matchedMarker(markers.index, row)}
               analyte={row.analyte}
               suggestions={row.suggestions}
-              index={markerIndex}
+              markers={markers}
               chosenId={row.chosenBiomarkerId}
               onChoose={(choice) =>
                 onChange(
-                  chooseMarker(row, choice, (id) => markerOf(markerIndex, id)),
+                  chooseMarker(row, choice, (id) =>
+                    markerOf(markers.index, id),
+                  ),
                 )
               }
               slot="ocr-row-marker"
             />
             <RowUnitLines row={row} factor={factor} onFactor={onFactor} />
             <div className="flex flex-wrap items-center gap-1.5">
-              {row.duplicateOf ? (
+              {duplicateStands(row) ? (
                 <Badge variant="secondary">
                   <TriangleAlert aria-hidden />
                   {t("labs.ocr.duplicateWarning")}

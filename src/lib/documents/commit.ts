@@ -164,7 +164,7 @@ export async function factsWithSharedNames(
  * The marker a reading goes to. The one the person chose wins; otherwise the
  * label resolves through the account's names, aliases and the catalog, or a
  * marker is minted. A marker the person named, by picking it or by typing its
- * name over the printed one, remembers the printed name.
+ * name over a printed one nothing answered to, remembers the printed name.
  */
 async function observationMarker(
   userId: string,
@@ -202,6 +202,13 @@ async function observationMarker(
     ? await loadMarkerIndex(prisma, userId)
     : undefined;
   const known = new Set(index?.markers.map((m) => m.id));
+  const printedResolves =
+    index !== undefined &&
+    resolveInIndex(
+      index,
+      printedNameOf(data),
+      typeof data.value === "number" ? data.unit : null,
+    ) !== null;
   const marker = await resolveOrMintBiomarker(
     userId,
     {
@@ -215,7 +222,12 @@ async function observationMarker(
     },
     { index },
   );
-  if (data.printedLabel && remembers && known.has(marker.id)) {
+  if (
+    data.printedLabel &&
+    remembers &&
+    !printedResolves &&
+    known.has(marker.id)
+  ) {
     await rememberImportAlias(prisma, userId, marker, data.printedLabel);
   }
   return marker;

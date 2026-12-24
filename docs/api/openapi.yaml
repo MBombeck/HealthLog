@@ -44134,8 +44134,9 @@ components:
                 maxLength: 64
               printedName:
                 description: The name as the report prints it, when `analyte` was retyped on the review screen. The marker the row goes
-                  to (the chosen `biomarkerId`, or an existing marker `analyte` names) remembers it as another spelling.
-                  Leave it out when the name was not changed.
+                  to (the chosen `biomarkerId`, or an existing marker `analyte` names) remembers it as another spelling,
+                  unless the printed name already answers to a marker or the catalog knows it as another analyte (a
+                  corrected misread). Leave it out when the name was not changed.
                 type: string
                 minLength: 1
                 maxLength: 120
@@ -104897,7 +104898,8 @@ components:
             type: string
           additionalProperties: {}
           description: The staged values. v1.51 — an OBSERVATION whose `label` was retyped on review also carries `printedLabel`,
-            the name the document prints; read-only, the confirm remembers it as another spelling of the marker.
+            the name the document prints; read-only, the confirm remembers it as another spelling of the marker, unless
+            it already answers to a marker or the catalog knows it as another analyte.
         provenance:
           type: object
           properties:

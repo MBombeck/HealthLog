@@ -47,7 +47,10 @@ export interface OcrReviewRow {
    * person set into `markerUnit` (#1785). A row in one of them converts by it.
    */
   markerUnits: readonly MarkerUnitFactor[];
-  /** Non-null when the server flagged a likely duplicate of a live reading. */
+  /**
+   * Non-null when the server flagged a likely duplicate of a live reading,
+   * under the marker the scan matched (see `duplicateStands`).
+   */
   duplicateOf: string | null;
   /**
    * v1.43 — the marker the server matched the name to (its name, an
@@ -117,6 +120,30 @@ export function seedReviewRows(
 }
 
 /**
+ * Whether the row still repeats the reading the scan flagged. The scan looked
+ * under the marker it matched, so a value moved to another one is a reading of
+ * its own; the save checks it there. A name nothing matched was compared by
+ * its spelling alone, which a choice does not change.
+ */
+export function duplicateStands(row: OcrReviewRow): boolean {
+  if (row.duplicateOf === null) return false;
+  const scannedId = row.scanned ? row.scanned.biomarkerId : row.biomarkerId;
+  return (
+    row.chosenBiomarkerId === null ||
+    scannedId === null ||
+    row.chosenBiomarkerId === scannedId
+  );
+}
+
+/** A moved row starts ticked or not as a scanned one does. */
+function reticked(before: OcrReviewRow, after: OcrReviewRow): OcrReviewRow {
+  const stands = duplicateStands(after);
+  return duplicateStands(before) === stands
+    ? after
+    : { ...after, confirmed: !stands && !readingUnitBlocked(after) };
+}
+
+/**
  * Point a row at a suggestion the person picked, or back at a new marker. The
  * marker's unit, analyte and further units come with the choice, so the unit
  * check and the conversion badge judge the row against the marker it will be
@@ -130,23 +157,23 @@ export function chooseMarker(
   ) => Pick<IndexedMarker, "analyteKey" | "units"> | null,
 ): OcrReviewRow {
   if (choice === null) {
-    return {
+    return reticked(row, {
       ...row,
       chosenBiomarkerId: null,
       biomarkerMatch: "new",
       markerUnit: null,
       markerAnalyteKey: null,
       markerUnits: [],
-    };
+    });
   }
-  return {
+  return reticked(row, {
     ...row,
     chosenBiomarkerId: choice.biomarkerId,
     biomarkerMatch: "existing",
     markerUnit: choice.unit,
     markerAnalyteKey: markerOf(choice.biomarkerId)?.analyteKey ?? null,
     markerUnits: markerOf(choice.biomarkerId)?.units ?? [],
-  };
+  });
 }
 
 /**

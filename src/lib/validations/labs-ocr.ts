@@ -313,14 +313,16 @@ export const ocrCommitRowSchema = (timeZone: string) =>
         .max(OCR_ANALYTE_MAX)
         .optional()
         .describe(
-          "The name as the report prints it, when `analyte` was retyped on the review screen. The marker the row goes to (the chosen `biomarkerId`, or an existing marker `analyte` names) remembers it as another spelling. Leave it out when the name was not changed.",
+          "The name as the report prints it, when `analyte` was retyped on the review screen. The marker the row goes to (the chosen `biomarkerId`, or an existing marker `analyte` names) remembers it as another spelling, unless the printed name already answers to a marker or the catalog knows it as another analyte (a corrected misread). Leave it out when the name was not changed.",
         ),
       /**
        * Remember the printed name (`printedName`, else the `analyte` a
        * `biomarkerId` was chosen for) as another spelling of the marker, so
        * the next report with the same name matches on its own. Default true.
-       * Not remembered: the marker's own name, another marker's own name, and
-       * a name the same commit files under more than one marker.
+       * Not remembered: the marker's own name, another marker's own name, a
+       * name the catalog knows for another analyte than the marker's, a
+       * `printedName` that answered to a marker before, and a name the same
+       * commit files under more than one marker.
        */
       rememberAlias: z.boolean().optional(),
     })

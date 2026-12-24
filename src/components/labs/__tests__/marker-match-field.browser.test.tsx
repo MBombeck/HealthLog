@@ -2,12 +2,14 @@ import { afterEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { useState } from "react";
 
+import type { MarkerIndex } from "@/lib/labs/marker-name-match";
 import type { OcrExtractedRowDto } from "@/lib/validations/labs-ocr";
 
 import { markerIndexFromList } from "../marker-index";
 import { renderWithApp } from "../../../../tests/browser/render";
 import { seedReviewRows, type OcrReviewRow } from "../ocr-review-types";
 import { toCommitRow } from "../ocr-review-validation";
+import { MarkerMatchField } from "../marker-match-field";
 import { OcrRowEditor } from "../ocr-row-editor";
 import type { BiomarkerDto } from "../types";
 
@@ -59,7 +61,13 @@ const scanned: OcrExtractedRowDto = {
 
 let row: OcrReviewRow;
 
-function Row({ dto }: { dto: OcrExtractedRowDto }) {
+function Row({
+  dto,
+  markers = index,
+}: {
+  dto: OcrExtractedRowDto;
+  markers?: MarkerIndex;
+}) {
   const [state, setState] = useState(() => seedReviewRows([dto], null)[0]);
   return (
     <OcrRowEditor
@@ -68,7 +76,7 @@ function Row({ dto }: { dto: OcrExtractedRowDto }) {
         row = next;
         setState(next);
       }}
-      markerIndex={index}
+      markers={{ index: markers, failed: false }}
     />
   );
 }
@@ -129,6 +137,60 @@ describe("choosing the marker of a scanned value (#2231)", () => {
         .elements()
         .map((option) => option.textContent),
     ).toEqual(["pH (Blut)", "RDW-CV (%)", "Zink (µmol/L)"]);
+  });
+
+  it("moves a value whose printed name fits two markers", async () => {
+    const [blood, urine] = ["pH", "pH (urine)"].map((name) => ({
+      ...index.markers[1],
+      id: name,
+      name,
+    }));
+    const { screen } = await renderWithApp(
+      <Row
+        dto={{
+          ...scanned,
+          analyte: "pH",
+          biomarkerId: blood.id,
+          matchKind: "name",
+          biomarkerMatch: "existing",
+          markerUnit: "",
+        }}
+        markers={{ markers: [blood, urine], aliases: [] }}
+      />,
+    );
+    await screen.getByRole("combobox", { name: "Belongs to" }).click();
+    await page
+      .getByRole("group", { name: "Suggestions" })
+      .getByRole("button", { name: "pH (urine)" })
+      .click();
+    expect(row.chosenBiomarkerId).toBe(urine.id);
+  });
+
+  it("tells markers still loading and markers not read from no match", async () => {
+    const field = (failed: boolean) => (
+      <MarkerMatchField
+        matched={null}
+        analyte="Zn"
+        suggestions={[]}
+        markers={{ index: null, failed }}
+        chosenId={null}
+        onChoose={() => {}}
+        slot="field"
+      />
+    );
+    const loading = await renderWithApp(field(false));
+    await loading.screen.getByRole("combobox", { name: "Belongs to" }).click();
+    await expect
+      .element(page.getByPlaceholder("Search biomarkers"))
+      .toBeVisible();
+    expect(page.getByText("No matching biomarkers").elements()).toHaveLength(0);
+    await loading.screen.unmount();
+
+    const failed = await renderWithApp(field(true));
+    await failed.screen.getByRole("combobox", { name: "Belongs to" }).click();
+    await expect
+      .element(page.getByText("Could not load biomarkers"))
+      .toBeVisible();
   });
 
   it("moves a value the scan matched to the wrong marker", async () => {

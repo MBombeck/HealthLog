@@ -226,7 +226,7 @@ const extractedFact = z
     data: z
       .record(z.string(), z.unknown())
       .describe(
-        "The staged values. v1.51 — an OBSERVATION whose `label` was retyped on review also carries `printedLabel`, the name the document prints; read-only, the confirm remembers it as another spelling of the marker.",
+        "The staged values. v1.51 — an OBSERVATION whose `label` was retyped on review also carries `printedLabel`, the name the document prints; read-only, the confirm remembers it as another spelling of the marker, unless it already answers to a marker or the catalog knows it as another analyte.",
       ),
     provenance: factProvenance,
     committedRecordId: z.string().nullable(),

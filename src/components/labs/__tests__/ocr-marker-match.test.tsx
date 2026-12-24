@@ -7,6 +7,7 @@ import type { OcrExtractedRowDto } from "@/lib/validations/labs-ocr";
 import { markerChoices, markerIndexFromList } from "../marker-index";
 import {
   chooseMarker,
+  duplicateStands,
   seedReviewRows,
   type OcrReviewRow,
 } from "../ocr-review-types";
@@ -74,7 +75,11 @@ function render(
 ) {
   return renderToStaticMarkup(
     <I18nProvider initialLocale={locale}>
-      <OcrRowEditor row={row} onChange={() => {}} markerIndex={index} />
+      <OcrRowEditor
+        row={row}
+        onChange={() => {}}
+        markers={{ index, failed: false }}
+      />
     </I18nProvider>,
   );
 }
@@ -188,6 +193,102 @@ describe("the scan review's marker choice (D1223)", () => {
       null,
     );
     expect(render(row)).not.toContain('data-slot="ocr-row-marker-choice"');
+  });
+
+  it("offers the choice when another marker carries the printed name with more", () => {
+    const marker = markerIndex.markers[0];
+    const blood = { ...marker, id: "blood", name: "pH", unit: "" };
+    const urine = { ...marker, id: "urine", name: "pH (urine)", unit: "" };
+    const ferritin = { ...marker, id: "ferritin", name: "Ferritin", unit: "" };
+    const alike = { ...marker, id: "alike", name: "Transferrin", unit: "" };
+    const shown = (
+      name: string,
+      id: string,
+      markers: (typeof marker)[],
+      aliases: { biomarkerId: string; name: string; nameFolded: string }[] = [],
+    ) => {
+      const [row] = seedReviewRows(
+        [
+          {
+            ...dto,
+            analyte: name,
+            unit: null,
+            biomarkerId: id,
+            matchKind: "name",
+            suggestions: [],
+            biomarkerMatch: "existing",
+          },
+        ],
+        null,
+      );
+      return render(row, "en", { markers, aliases }).includes(
+        'data-slot="ocr-row-marker-choice"',
+      );
+    };
+    const all = [blood, urine, ferritin, alike];
+    expect(shown("pH", "blood", all)).toBe(true);
+    expect(shown("pH", "blood", [blood, { ...urine, hidden: true }])).toBe(
+      false,
+    );
+    expect(shown("pH", "blood", [blood, ferritin])).toBe(false);
+    // The longer name says which one it is, and a likeness is no doubt.
+    expect(shown("pH (urine)", "urine", all)).toBe(false);
+    expect(shown("Ferritin", "ferritin", all)).toBe(false);
+    expect(
+      shown(
+        "pH",
+        "blood",
+        [blood, { ...urine, name: "Acidity" }],
+        [{ biomarkerId: "urine", name: "pH Urin", nameFolded: "ph urin" }],
+      ),
+    ).toBe(true);
+  });
+
+  it("drops the duplicate warning when the value moves to another marker", () => {
+    const [row] = seedReviewRows(
+      [
+        {
+          ...dto,
+          analyte: "pH",
+          value: 7,
+          unit: "U/L",
+          biomarkerId: "bm-alp",
+          matchKind: "name",
+          suggestions: [],
+          biomarkerMatch: "existing",
+          markerUnit: "U/L",
+          duplicateOf: "reading-1",
+        },
+      ],
+      null,
+    );
+    expect(duplicateStands(row)).toBe(true);
+    expect(row.confirmed).toBe(false);
+    const warning = "A matching reading already exists";
+    expect(render(row)).toContain(warning);
+
+    const moved = chooseMarker(
+      row,
+      { biomarkerId: "other", unit: "U/L" },
+      () => null,
+    );
+    expect(moved.confirmed).toBe(true);
+    expect(render(moved)).not.toContain(warning);
+
+    const back = chooseMarker(
+      moved,
+      { biomarkerId: "bm-alp", unit: "U/L" },
+      () => null,
+    );
+    expect(back.confirmed).toBe(false);
+    expect(render(back)).toContain(warning);
+  });
+
+  it("keeps the warning for a name nothing matched, compared by its spelling", () => {
+    const [row] = seedReviewRows([{ ...dto, duplicateOf: "reading-1" }], null);
+    const chosen = chooseMarker(row, dto.suggestions[0], lookup);
+    expect(duplicateStands(chosen)).toBe(true);
+    expect(chosen.confirmed).toBe(false);
   });
 
   it("files a chosen row under the marker, judged in its unit", () => {

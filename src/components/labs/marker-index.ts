@@ -1,5 +1,9 @@
 import { foldForMatch } from "@/lib/i18n/fold-for-match";
-import type { MarkerIndex } from "@/lib/labs/marker-name-match";
+import {
+  BIOMARKER_SUGGESTION_LIMIT,
+  qualifiedNamesakes,
+  type MarkerIndex,
+} from "@/lib/labs/marker-name-match";
 
 import type { BiomarkerDto } from "./types";
 
@@ -15,6 +19,14 @@ export type MarkerChoice = Pick<
   MarkerSuggestionDto,
   "biomarkerId" | "name" | "unit"
 >;
+
+/** The account's markers for a review: null while they load, or not read. */
+export interface MarkerIndexRead {
+  index: MarkerIndex | null;
+  failed: boolean;
+}
+
+export const MARKERS_LOADING: MarkerIndexRead = { index: null, failed: false };
 
 /**
  * The account's markers as the resolution reads them, from `GET
@@ -82,6 +94,23 @@ export function markerChoices(
       .map((m) => ({ biomarkerId: m.id, name: m.name, unit: m.unit }))
       .sort((a, b) => a.name.localeCompare(b.name)),
   };
+}
+
+/** Other markers a printed name may mean as well, offered like the server's. */
+export function namesakeSuggestions(
+  index: MarkerIndex | null,
+  name: string,
+  matchedId: string,
+): MarkerSuggestionDto[] {
+  if (!index) return [];
+  return qualifiedNamesakes(index, name, matchedId)
+    .slice(0, BIOMARKER_SUGGESTION_LIMIT)
+    .map((m) => ({
+      biomarkerId: m.id,
+      name: m.name,
+      unit: m.unit,
+      matchKind: "similar",
+    }));
 }
 
 /** The marker an entry of the list stands for. */

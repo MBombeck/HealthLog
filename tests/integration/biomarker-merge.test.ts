@@ -817,8 +817,14 @@ describe("a spelling resolves on its own once chosen", () => {
     expect(again).toMatchObject({ biomarkerId: alp.id, matchKind: "alias" });
   });
 
-  it("remembers the printed label a marker's name was typed over in a document", async () => {
-    const rdw = await seedMarker("RDW-CV", "%", 0);
+  /** Type a marker's name over the printed label of a staged fact and confirm it. */
+  async function confirmRetyped(
+    printed: string,
+    typed: string,
+    markerId: string,
+    value: number,
+    unit: string,
+  ) {
     const prisma = getPrismaClient();
     const { encryptFactData, encryptFactProvenance } =
       await import("@/lib/documents/store");
@@ -832,14 +838,13 @@ describe("a spelling resolves on its own once chosen", () => {
         contentEncrypted: new Uint8Array([1, 2, 3]),
       },
     });
-    const printed = "Red cell distribution width (RDW)";
     const data = {
       label: printed,
       code: null,
       codeSystem: null,
-      value: 13.1,
+      value,
       valueText: null,
-      unit: "%",
+      unit,
       referenceLow: null,
       referenceHigh: null,
       referenceText: null,
@@ -868,7 +873,7 @@ describe("a spelling resolves on its own once chosen", () => {
       await import("@/app/api/documents/inbound/[id]/facts/[factId]/route");
     const edited = await PATCH(
       json(
-        { factType: "OBSERVATION", ...data, label: "RDW-CV" },
+        { factType: "OBSERVATION", ...data, label: typed },
         `http://localhost/api/documents/inbound/${document.id}/facts/${fact.id}`,
         "PATCH",
       ),
@@ -876,8 +881,8 @@ describe("a spelling resolves on its own once chosen", () => {
     );
     expect(edited.status).toBe(200);
     expect((await edited.json()).data).toMatchObject({
-      biomarkerId: rdw.id,
-      data: { label: "RDW-CV", printedLabel: printed },
+      biomarkerId: markerId,
+      data: { label: typed, printedLabel: printed },
     });
 
     const { POST: confirm } =
@@ -890,10 +895,35 @@ describe("a spelling resolves on its own once chosen", () => {
       { params: Promise.resolve({ id: document.id }) },
     );
     expect((await confirmed.json()).data.approved).toHaveLength(1);
+    return prisma.biomarkerAlias.findMany({
+      select: { name: true, biomarkerId: true },
+    });
+  }
+
+  it("remembers the printed label a marker's name was typed over in a document", async () => {
+    const rdw = await seedMarker("RDW-CV", "%", 0);
+    const printed = "Red cell distribution width (RDW)";
+    expect(await confirmRetyped(printed, "RDW-CV", rdw.id, 13.1, "%")).toEqual([
+      { name: printed, biomarkerId: rdw.id },
+    ]);
+  });
+
+  it("learns nothing from a misread analyte corrected in a document", async () => {
+    const potassium = await seedMarker("Potassium", "mmol/L", 0);
+    const correct = () =>
+      confirmRetyped("Natrium", "Potassium", potassium.id, 4.1, "mmol/L");
+    expect(await correct()).toEqual([]);
+
+    const sodium = await seedMarker("Sodium", "mmol/L", 0);
+    expect(await correct()).toEqual([]);
+    const { loadMarkerIndex, resolveInIndex } =
+      await import("@/lib/labs/biomarker-resolve");
     expect(
-      await prisma.biomarkerAlias.findMany({
-        select: { name: true, biomarkerId: true },
-      }),
-    ).toEqual([{ name: printed, biomarkerId: rdw.id }]);
+      resolveInIndex(
+        await loadMarkerIndex(getPrismaClient(), USER_ID),
+        "Natrium",
+        "mmol/L",
+      )?.marker.id,
+    ).toBe(sodium.id);
   });
 });

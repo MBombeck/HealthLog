@@ -39,10 +39,10 @@ import { DateField } from "@/components/ui/date-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LabUnitInput } from "@/components/labs/lab-unit-input";
+import type { MarkerIndexRead } from "@/components/labs/marker-index";
 import { MarkerMatchField } from "@/components/labs/marker-match-field";
 import { useMarkerIndex } from "@/components/labs/use-marker-index";
 import { withLabUnit } from "@/lib/labs/dimensionless";
-import type { MarkerIndex } from "@/lib/labs/marker-name-match";
 import { useTranslations } from "@/lib/i18n/context";
 import type {
   ConditionFactData,
@@ -206,12 +206,12 @@ function draftFor(fact: ExtractedFactDto): VerifyDraft {
 /** The marker a lab value goes to; nothing for the other kinds of fact. */
 function FactMarker({
   fact,
-  index,
+  markers,
   chosenId,
   onChoose,
 }: {
   fact: ExtractedFactDto;
-  index: MarkerIndex | null;
+  markers: MarkerIndexRead;
   chosenId: string | null;
   onChoose: (biomarkerId: string | null) => void;
 }) {
@@ -224,12 +224,16 @@ function FactMarker({
     <MarkerMatchField
       matched={
         id
-          ? { id, name: index?.markers.find((m) => m.id === id)?.name ?? label }
+          ? {
+              id,
+              name:
+                markers.index?.markers.find((m) => m.id === id)?.name ?? label,
+            }
           : null
       }
       analyte={label}
       suggestions={fact.suggestions ?? []}
-      index={index}
+      markers={markers}
       chosenId={chosenId}
       onChoose={(choice) => onChoose(choice?.biomarkerId ?? null)}
       slot="document-fact-marker"
@@ -246,7 +250,7 @@ export function FactRow({
   failure,
   chosenBiomarkerId,
   onChooseBiomarker,
-  markerIndex,
+  markers,
 }: {
   documentId: string;
   fact: ExtractedFactDto;
@@ -257,8 +261,7 @@ export function FactRow({
   /** The marker the person picked for a lab value, or null. */
   chosenBiomarkerId: string | null;
   onChooseBiomarker: (biomarkerId: string | null) => void;
-  /** The account's markers; null while they load. */
-  markerIndex: MarkerIndex | null;
+  markers: MarkerIndexRead;
 }) {
   const { t } = useTranslations();
   const calendarDate = useCalendarDate();
@@ -319,7 +322,7 @@ export function FactRow({
           </p>
           <FactMarker
             fact={fact}
-            index={markerIndex}
+            markers={markers}
             chosenId={chosenBiomarkerId}
             onChoose={onChooseBiomarker}
           />
@@ -554,7 +557,7 @@ export function DocumentFactsSection({
   const hasObservations = doc.facts.some(
     (fact) => fact.factType === "OBSERVATION" && fact.status === "PENDING",
   );
-  const markerIndex = useMarkerIndex(canManage && hasObservations && open);
+  const markers = useMarkerIndex(canManage && hasObservations && open);
 
   const pending = doc.facts.filter((fact) => fact.status === "PENDING");
   const approvedCount = doc.facts.filter(
@@ -680,7 +683,7 @@ export function DocumentFactsSection({
                     onChooseBiomarker={(id) =>
                       setChosen((prev) => ({ ...prev, [fact.id]: id }))
                     }
-                    markerIndex={markerIndex}
+                    markers={markers}
                   />
                 ))}
               </ul>

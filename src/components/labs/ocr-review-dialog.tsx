@@ -238,7 +238,7 @@ export function OcrReviewDialog({
   );
   // Only once rows are on screen; the review works without it (names fall
   // back to the printed analyte).
-  const markerIndex = useMarkerIndex(rows.length > 0);
+  const markers = useMarkerIndex(rows.length > 0);
   // Text mode never accepts PDFs (tesseract.js can't read them).
   const allowPdf = mode === "vision" && pdfSupported;
 
@@ -478,7 +478,7 @@ export function OcrReviewDialog({
             <OcrRowEditor
               key={row.key}
               row={row}
-              markerIndex={markerIndex}
+              markers={markers}
               errors={showErrors ? rowErrors.get(row.key) : undefined}
               factor={draftFor(markerUnits.drafts, row)?.raw ?? null}
               onFactor={(raw) => {

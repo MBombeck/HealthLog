@@ -156,6 +156,31 @@ export function nameSimilarity(a: string, b: string): number {
   return Math.max(words, diceSimilarity(x, y));
 }
 
+/**
+ * The other visible markers that carry a printed name with something added:
+ * "pH (urine)" for "pH". The report does not say which of them it means, so a
+ * match on the shorter name is worth a choice; an unambiguous one is not.
+ */
+export function qualifiedNamesakes(
+  index: MarkerIndex,
+  rawName: string,
+  matchedId: string,
+): IndexedMarker[] {
+  const name = loose(rawName);
+  if (!name) return [];
+  const adds = (other: string) => {
+    const candidate = loose(other);
+    return candidate !== name && wordsWithin(name, candidate, true);
+  };
+  return index.markers.filter(
+    (marker) =>
+      marker.id !== matchedId &&
+      !marker.hidden &&
+      (adds(marker.name) ||
+        index.aliases.some((a) => a.biomarkerId === marker.id && adds(a.name))),
+  );
+}
+
 /** Most suggestions a review row offers. */
 export const BIOMARKER_SUGGESTION_LIMIT = 3;
 

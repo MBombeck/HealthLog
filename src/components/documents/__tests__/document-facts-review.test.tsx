@@ -245,7 +245,7 @@ describe("<FactRow>", () => {
     onCheckedChange: () => {},
     chosenBiomarkerId: null,
     onChooseBiomarker: () => {},
-    markerIndex: null,
+    markers: { index: null, failed: false },
   };
 
   it("offers the edit control on a confident row whose save was refused", () => {
@@ -269,6 +269,41 @@ describe("<FactRow>", () => {
       />,
     );
     expect(html).toContain("Enter a value.");
+  });
+
+  it("lets a value move when its name fits another biomarker as well", () => {
+    const marker = (name: string) => ({
+      id: name,
+      name,
+      unit: "",
+      lowerBound: null,
+      upperBound: null,
+      panel: null,
+      analyteKey: null,
+      hidden: false,
+      createdAt: new Date("2026-01-01T00:00:00.000Z"),
+    });
+    const html = (...names: string[]) =>
+      render(
+        <FactRow
+          {...rowProps}
+          markers={{
+            index: { markers: names.map(marker), aliases: [] },
+            failed: false,
+          }}
+          fact={{
+            ...unitless,
+            data: { ...unitless.data, label: "pH" },
+            biomarkerId: "pH",
+            matchKind: "name",
+            suggestions: [],
+          }}
+          failure={null}
+        />,
+      );
+    const choice = 'data-slot="document-fact-marker-choice"';
+    expect(html("pH", "pH (urine)")).toContain(choice);
+    expect(html("pH", "Phosphate")).not.toContain(choice);
   });
 
   it("leaves a confident row without a refusal free of the edit control", () => {
