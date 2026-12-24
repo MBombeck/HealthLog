@@ -8682,9 +8682,10 @@ paths:
       tags:
         - Medications
       summary: List a medication's side-effect log
-      description: The record's side-effect entries for this medication, newest first, optionally bounded by a window. `from`
-        is inclusive and `to` is EXCLUSIVE. Notes are decrypted on read and the ciphertext column never leaves the
-        server. Delegable at READ level over the `medications` section. Cookie or Bearer auth.
+      description: The record's side-effect entries for this medication, newest first, optionally bounded by a window, and in
+        `taxonomy` the entries the medication offers, also while the log is empty. `from` is inclusive and `to` is
+        EXCLUSIVE. Notes are decrypted on read and the ciphertext column never leaves the server. Delegable at READ
+        level over the `medications` section. Cookie or Bearer auth.
       parameters:
         - in: path
           name: id
@@ -8732,11 +8733,13 @@ paths:
       tags:
         - Medications
       summary: Log a side effect
-      description: "Records one entry against the medication. The category is derived server-side from `entry`, so a client
-        cannot stamp a row with one that contradicts it. The note is encrypted at rest. Rate-limited 30/min keyed on the
-        ACTOR, which is the condition this verb was admitted for delegation on: a delegate burns their own allowance
-        rather than locking the owner out of their own log, and cannot collect a fresh one by switching records.
-        Delegable at WRITE level over the `medications` section. Body capped at 64 KiB. Cookie or Bearer auth."
+      description: "Records one entry against the medication. Every entry is taken for every medication, offered in its
+        `taxonomy` or not. `OTHER` needs a note: without one the answer is 422 with `meta.errorCode`
+        `medication.sideEffect.noteRequired`, and nothing is stored. The category is derived server-side from `entry`,
+        so a client cannot stamp a row with one that contradicts it. The note is encrypted at rest. Rate-limited 30/min
+        keyed on the ACTOR, which is the condition this verb was admitted for delegation on: a delegate burns their own
+        allowance rather than locking the owner out of their own log, and cannot collect a fresh one by switching
+        records. Delegable at WRITE level over the `medications` section. Body capped at 64 KiB. Cookie or Bearer auth."
       parameters:
         - in: path
           name: id
@@ -34971,7 +34974,7 @@ components:
               type: number
               const: 2
             leaves:
-              maxItems: 146
+              maxItems: 147
               type: array
               items:
                 type: string
@@ -35034,7 +35037,7 @@ components:
               type: number
               const: 2
             leaves:
-              maxItems: 146
+              maxItems: 147
               type: array
               items:
                 type: string
@@ -37245,6 +37248,8 @@ components:
             - DYSGEUSIA
             - GALLBLADDER_DISCOMFORT
             - HEADACHE
+            - SKIN_REACTION
+            - OTHER
         severity:
           type: integer
           minimum: 1
@@ -39070,7 +39075,7 @@ components:
           type: number
           const: 2
         leaves:
-          maxItems: 146
+          maxItems: 147
           type: array
           items:
             type: string
@@ -51191,16 +51196,17 @@ components:
                 measurement.delete.too_large, measurement.deleted_in_healthlog, measurement.duplicate_timestamp,
                 measurement.excluded, measurement.restore.invalid, measurement.update.glucose_context_not_glucose,
                 measurement.update.night_rating, measurement.update.server_owned_source; medication —
-                medication.intake.import.invalid_format, medication.intake.notTracked, medication.link.invalid;
-                medications — medications.category.invalid, medications.category.limitReached,
-                medications.category.unknown, medications.course.currentOpen, medications.course.invalid,
-                medications.course.invalidRange, medications.course.notFound, medications.course.notRunning,
-                medications.course.oneShot, medications.course.overlap, medications.course.windowRequired,
-                medications.ingredients.extract.budgetExceeded, medications.ingredients.extract.failed,
-                medications.ingredients.extract.fileTooLarge, medications.ingredients.extract.fileType,
-                medications.ingredients.extract.rateLimited, medications.ingredients.invalid,
-                medications.ingredients.unitMismatch, medications.intake.bulk.apple_health_not_mirrored,
-                medications.intake.bulk.invalid, medications.intake.bulk.too_large, medications.intake.changedSinceSeen,
+                medication.intake.import.invalid_format, medication.intake.notTracked, medication.link.invalid,
+                medication.sideEffect.noteRequired; medications — medications.category.invalid,
+                medications.category.limitReached, medications.category.unknown, medications.course.currentOpen,
+                medications.course.invalid, medications.course.invalidRange, medications.course.notFound,
+                medications.course.notRunning, medications.course.oneShot, medications.course.overlap,
+                medications.course.windowRequired, medications.ingredients.extract.budgetExceeded,
+                medications.ingredients.extract.failed, medications.ingredients.extract.fileTooLarge,
+                medications.ingredients.extract.fileType, medications.ingredients.extract.rateLimited,
+                medications.ingredients.invalid, medications.ingredients.unitMismatch,
+                medications.intake.bulk.apple_health_not_mirrored, medications.intake.bulk.invalid,
+                medications.intake.bulk.too_large, medications.intake.changedSinceSeen,
                 medications.intake.invalidPrecondition, medications.intake.force_slot.invalid,
                 medications.intake.force_slot.occupied, medications.intake.injection_site.disallowed,
                 medications.intake.taken_at.before_start, medications.mirror.limit_exceeded, medications.notFound;
@@ -54643,6 +54649,7 @@ components:
               - devices.ignored-fields
               - insights.briefing-glucose
               - medication.side-effect-headache
+              - medication.side-effect-taxonomy
               - medication.low-stock-trigger
               - medication.intake-backfill
               - insights.score-origin
@@ -54813,10 +54820,15 @@ components:
             glucose (blood glucose), its figures and delta in the reader's glucose unit; before it the server dropped
             every such row. `medication.side-effect-headache`: Medication side effects take entry HEADACHE (category
             COGNITIVE) on POST /api/medications/{id}/side-effects, and the list and the backup carry it.
-            `medication.low-stock-trigger`: GET /api/medications and GET /api/medications/{id} (and the create and edit
-            answers) carry lowStockTriggerDays: max(lowStockRunwayDays, reorderLeadDays + one dose-interval) with the
-            medication's own lead over the account default, null when the alert is off or nothing is consumed on a
-            cadence; a row is low on stock when runwayDays <= lowStockTriggerDays. `medication.intake-backfill`: GET
+            `medication.side-effect-taxonomy`: GET /api/medications/{id}/side-effects carries data.taxonomy, the side
+            effects this medication offers with their labels (set general or glp1), and entryLabel on every row; POST
+            takes the entries SKIN_REACTION and OTHER (category GENERAL), OTHER only with a note (422
+            medication.sideEffect.noteRequired); the report leaf MEDICATION_SIDE_EFFECTS brings the entries per
+            medication into the PDF, the shared view and the FHIR document. `medication.low-stock-trigger`: GET
+            /api/medications and GET /api/medications/{id} (and the create and edit answers) carry lowStockTriggerDays:
+            max(lowStockRunwayDays, reorderLeadDays + one dose-interval) with the medication's own lead over the account
+            default, null when the alert is off or nothing is consumed on a cadence; a row is low on stock when
+            runwayDays <= lowStockTriggerDays. `medication.intake-backfill`: GET
             /api/medications/{id}/intake/backfill?from=&to= (local days YYYY-MM-DD, at most 90, ending by today) lists
             the open scheduled doses of the range, resolved on the server (count, stockUnits, slots[] with slotInstant
             and dayKey); POST with { from, to } records each as taken at its slot time, stock used once per dose,
@@ -56412,6 +56424,7 @@ components:
                         - INJECTION_SITE
                         - COGNITIVE
                         - GLP1_SPECIFIC
+                        - GENERAL
                     entry:
                       type: string
                       enum:
@@ -56437,6 +56450,8 @@ components:
                         - DYSGEUSIA
                         - GALLBLADDER_DISCOMFORT
                         - HEADACHE
+                        - SKIN_REACTION
+                        - OTHER
                     severity:
                       type: integer
                       minimum: 1
@@ -73017,9 +73032,12 @@ components:
               required:
                 - total
               additionalProperties: false
+            taxonomy:
+              $ref: "#/components/schemas/MedicationSideEffectTaxonomy"
           required:
             - items
             - meta
+            - taxonomy
           additionalProperties: false
         error:
           type: "null"
@@ -73046,11 +73064,19 @@ components:
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
         category:
           type: string
-          description: Derived SERVER-side from `entry` through the authoritative taxonomy. Never accepted from a client — a
-            category sent on the wire is dropped, so a row cannot be stamped with one that contradicts its entry.
+          description: Where the entry is filed (`GI`, `METABOLIC`, `INJECTION_SITE`, `COGNITIVE`, `GLP1_SPECIFIC`, `GENERAL`); an
+            open string. Derived SERVER-side from `entry` through the authoritative taxonomy. Never accepted from a
+            client — a category sent on the wire is dropped, so a row cannot be stamped with one that contradicts its
+            entry.
         entry:
           type: string
-          description: The catalogue entry. Closed Prisma enum.
+          description: "The entry's code. Read it as an open string: the server adds codes, and `entryLabel` names one a client
+            does not know yet."
+        entryLabel:
+          type: string
+          minLength: 1
+          description: "The entry in words, in the reader's language: an app's `Accept-Language`, else the account's language.
+            Announced by the `medication.side-effect-taxonomy` feature key."
         severity:
           type: integer
           minimum: 1
@@ -73072,12 +73098,96 @@ components:
         - occurredAt
         - category
         - entry
+        - entryLabel
         - severity
         - notes
         - createdAt
       additionalProperties: false
       description: One logged side effect. Not a clinical record — the account owns it, and it stays deletable at any time
         rather than locking after a retraction window.
+    MedicationSideEffectTaxonomy:
+      type: object
+      properties:
+        set:
+          type: string
+          enum:
+            - general
+            - glp1
+          description: "`glp1` exactly when the medication's `treatmentClass` is `GLP1`, tablet or injection."
+        groups:
+          minItems: 1
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+                description: "A stable id for the UI, an open string. NOT the category of its entries: `NAUSEA` sits in `COMMON` and is
+                  stored as `GI`."
+              label:
+                description: "Null: draw no group header."
+                type:
+                  - string
+                  - "null"
+              entries:
+                minItems: 1
+                type: array
+                items:
+                  type: object
+                  properties:
+                    entry:
+                      type: string
+                      description: Send it back as it is, also when the client does not know it.
+                    label:
+                      type: string
+                      minLength: 1
+                    noteRequired:
+                      type: boolean
+                      description: "True: the POST refuses the entry without a note (`medication.sideEffect.noteRequired`)."
+                  required:
+                    - entry
+                    - label
+                    - noteRequired
+                  additionalProperties: false
+            required:
+              - key
+              - label
+              - entries
+            additionalProperties: false
+          description: In display order; no entry appears twice.
+        severity:
+          minItems: 5
+          maxItems: 5
+          type: array
+          items:
+            type: object
+            properties:
+              value:
+                type: integer
+                minimum: 1
+                maximum: 5
+              label:
+                type: string
+                minLength: 1
+            required:
+              - value
+              - label
+            additionalProperties: false
+          description: The five steps in ascending order.
+        noteMaxLength:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+          description: The longest note the POST takes, in UTF-16 code units.
+      required:
+        - set
+        - groups
+        - severity
+        - noteMaxLength
+      additionalProperties: false
+      description: "The side effects one medication offers, with their words in the reader's language. The general list has
+        six entries, plus the injection-site group for an injection; a GLP-1 medication offers its own 22 in five
+        groups. It names what a picker shows, not what the POST accepts: every entry is taken for every medication."
     CreateMedicationSideEffectEnvelope:
       type: object
       properties:

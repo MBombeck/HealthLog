@@ -32,6 +32,10 @@ const GLP1_TABLET = { treatmentClass: "GLP1", deliveryForm: "ORAL" };
 
 const COMMON = [
   "NAUSEA",
+  "VOMITING",
+  "DIARRHEA",
+  "CONSTIPATION",
+  "ABDOMINAL_PAIN",
   "DIZZINESS",
   "LOW_ENERGY",
   "HEADACHE",
@@ -44,12 +48,16 @@ const shape = (taxonomy: Taxonomy) =>
   taxonomy.groups.map((g) => [g.key, g.label, g.entries.map((e) => e.entry)]);
 
 describe("the list a medication offers", () => {
-  it("offers six common entries, without a group header, for a tablet", () => {
+  it("offers ten common entries, without a group header, for a tablet", () => {
     const taxonomy = resolveSideEffectTaxonomy(TABLET, en());
     expect(taxonomy.set).toBe("general");
     expect(shape(taxonomy)).toEqual([["COMMON", null, COMMON]]);
     expect(taxonomy.groups[0]!.entries.map((e) => e.label)).toEqual([
       "Nausea",
+      "Vomiting",
+      "Diarrhea",
+      "Constipation",
+      "Abdominal pain",
       "Dizziness",
       "Low energy",
       "Headache",
@@ -76,20 +84,22 @@ describe("the list a medication offers", () => {
     ]);
   });
 
-  it("keeps the 22 GLP-1 entries in their five groups, tablet or injection", () => {
-    const expected = SIDE_EFFECT_CATEGORY_ORDER.filter(
-      (c) => c !== "GENERAL",
-    ).map((c) => [c, SIDE_EFFECT_ENTRIES_BY_CATEGORY[c]]);
+  it("keeps the 22 GLP-1 entries in their five groups and puts skin reaction and Other last, tablet or injection", () => {
+    const expected = SIDE_EFFECT_CATEGORY_ORDER.map((c) => [
+      c,
+      SIDE_EFFECT_ENTRIES_BY_CATEGORY[c],
+    ]);
     for (const medication of [GLP1_INJECTION, GLP1_TABLET]) {
       const taxonomy = resolveSideEffectTaxonomy(medication, en());
       expect(taxonomy.set).toBe("glp1");
       expect(
         taxonomy.groups.map((g) => [g.key, g.entries.map((e) => e.entry)]),
       ).toEqual(expected);
-      const entries = taxonomy.groups.flatMap((g) => g.entries);
-      expect(entries).toHaveLength(22);
-      expect(entries.map((e) => e.entry)).not.toContain("OTHER");
-      expect(entries.map((e) => e.entry)).not.toContain("SKIN_REACTION");
+      expect(taxonomy.groups.flatMap((g) => g.entries)).toHaveLength(24);
+      expect(taxonomy.groups.at(-1)).toMatchObject({
+        key: "GENERAL",
+        entries: [{ entry: "SKIN_REACTION" }, { entry: "OTHER" }],
+      });
       expect(taxonomy.groups.every((g) => g.label !== null)).toBe(true);
     }
   });

@@ -4,22 +4,29 @@
  *
  * Pinned here:
  *   - the list names what the medication offers (`data.taxonomy`), also while
- *     the log is empty: six entries for a tablet, the injection-site group
- *     beside them for an injection, the unchanged 22 for a GLP-1 medication;
+ *     the log is empty: ten entries for a tablet, the injection-site group
+ *     beside them for an injection, and for a GLP-1 medication its 22 with
+ *     skin reaction and Other behind them;
  *   - every word of it, and `entryLabel` on every row, is in the reader's
  *     language: an app's `Accept-Language`, else the account's language;
  *   - `OTHER` without a note is refused with an error code a client can branch
  *     on, and nothing is stored; every entry is taken for every medication;
+ *   - a note that cannot be opened costs its own row the text and nothing
+ *     else: the row stays, marked, and so do the list and the taxonomy;
+ *   - nothing that can fail runs after an entry is stored, so an app's retry
+ *     never files it twice;
  *   - an entry travels the whole way: logged over the route, listed, backed
  *     up, wiped, restored, listed again the same, and in the exported report.
  */
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET, POST } from "@/app/api/medications/[id]/side-effects/route";
 import { POST as EXPORT } from "@/app/api/export/health-record/route";
 import { encrypt } from "@/lib/crypto";
 import { encryptNote } from "@/lib/crypto/note-cipher";
+import * as audit from "@/lib/auth/audit";
 import { collectDoctorReportData } from "@/lib/doctor-report-data";
+import * as serverLocale from "@/lib/i18n/server-locale";
 import { buildFullBackupPayload } from "@/lib/export/full-backup-payload";
 import { selectionFromLeaves } from "@/lib/report-selection/selection";
 import { parseBackupPayload } from "@/lib/validations/backup";
@@ -35,6 +42,20 @@ import {
 import { POST as RESTORE } from "../restore-job-driver";
 import { getPrismaClient, truncateAllTables } from "../setup";
 
+// The real functions, each able to fail once.
+vi.mock("@/lib/i18n/server-locale", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/i18n/server-locale")>();
+  return {
+    ...actual,
+    resolveServerLocale: vi.fn(actual.resolveServerLocale),
+  };
+});
+vi.mock("@/lib/auth/audit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/auth/audit")>();
+  return { ...actual, auditLog: vi.fn(actual.auditLog) };
+});
+
 const prisma = getPrismaClient();
 const ROUTE = "/api/medications/{id}/side-effects";
 
@@ -46,6 +67,7 @@ interface Row {
   severity: number;
   occurredAt: string;
   notes: string | null;
+  notesUnreadable: boolean;
 }
 
 interface List {
@@ -116,11 +138,11 @@ describe("what a medication offers", () => {
         a.data.taxonomy.groups.map((g) => [g.key, g.entries.length]),
       ]),
     ).toEqual([
-      ["general", [["COMMON", 6]]],
+      ["general", [["COMMON", 10]]],
       [
         "general",
         [
-          ["COMMON", 6],
+          ["COMMON", 10],
           ["INJECTION_SITE", 4],
         ],
       ],
@@ -132,6 +154,7 @@ describe("what a medication offers", () => {
           ["INJECTION_SITE", 4],
           ["COGNITIVE", 5],
           ["GLP1_SPECIFIC", 4],
+          ["GENERAL", 2],
         ],
       ],
     ]);
@@ -159,6 +182,69 @@ describe("what a medication offers", () => {
 
     const stored = await list(med.id, auth);
     expect(stored.data.items[0]!.entryLabel).toBe("Skin reaction");
+  });
+});
+
+describe("a note that cannot be opened", () => {
+  it("keeps its row, marked, and the rest of the answer", async () => {
+    const owner = await makeUser();
+    const med = await makeMedication(owner);
+    const row = {
+      userId: owner.id,
+      medicationId: med.id,
+      category: "GENERAL" as const,
+      entry: "OTHER" as const,
+      severity: 2,
+    };
+    await prisma.medicationSideEffect.createMany({
+      data: [
+        {
+          ...row,
+          occurredAt: new Date("2026-05-14T08:00:00.000Z"),
+          notesEncrypted: new Uint8Array([1, 2, 3]),
+        },
+        {
+          ...row,
+          occurredAt: new Date("2026-05-12T08:00:00.000Z"),
+          notesEncrypted: encryptNote("Dry mouth"),
+        },
+      ],
+    });
+
+    const res = await list(med.id, await makeSession(owner));
+
+    expect(res.status).toBe(200);
+    expect(res.data.items.map((i) => [i.notes, i.notesUnreadable])).toEqual([
+      [null, true],
+      ["Dry mouth", false],
+    ]);
+    expect(res.data.taxonomy.groups).toHaveLength(1);
+  });
+});
+
+describe("a write that fails", () => {
+  it.each([
+    [
+      "the reader's language",
+      () => vi.mocked(serverLocale.resolveServerLocale),
+    ],
+    ["the audit row", () => vi.mocked(audit.auditLog)],
+  ])("stores nothing when %s cannot be settled", async (_what, dependency) => {
+    const owner = await makeUser();
+    const med = await makeMedication(owner);
+    const auth = await makeToken(owner);
+    (dependency() as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+      new Error("not now"),
+    );
+
+    const failed = await log(med.id, auth, { entry: "NAUSEA", severity: 1 });
+    expect(failed.status).toBe(500);
+    expect(await prisma.medicationSideEffect.count()).toBe(0);
+
+    // The retry an app's outbox sends files the entry once.
+    const retried = await log(med.id, auth, { entry: "NAUSEA", severity: 1 });
+    expect(retried.status).toBe(201);
+    expect(await prisma.medicationSideEffect.count()).toBe(1);
   });
 });
 
@@ -192,23 +278,20 @@ describe("what a medication takes", () => {
     expect(await prisma.medicationSideEffect.count()).toBe(0);
   });
 
-  it("takes an entry the medication does not offer", async () => {
+  it("takes any entry, also one the medication does not offer", async () => {
     const owner = await makeUser();
     const auth = await makeSession(owner);
     const tablet = await makeMedication(owner);
     const glp1 = await makeMedication(owner, { treatmentClass: "GLP1" });
 
-    const vomiting = await log(tablet.id, auth, {
-      entry: "VOMITING",
-      severity: 3,
-    });
+    const fog = await log(tablet.id, auth, { entry: "BRAIN_FOG", severity: 3 });
     const skin = await log(glp1.id, auth, {
       entry: "SKIN_REACTION",
       severity: 1,
     });
 
-    expect([vomiting.status, skin.status]).toEqual([201, 201]);
-    expect(vomiting.data).toMatchObject({ category: "GI" });
+    expect([fog.status, skin.status]).toEqual([201, 201]);
+    expect(fog.data).toMatchObject({ category: "COGNITIVE" });
     expect(skin.data).toMatchObject({ category: "GENERAL" });
   });
 });

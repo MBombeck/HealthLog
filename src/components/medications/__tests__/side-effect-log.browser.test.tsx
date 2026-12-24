@@ -2,11 +2,11 @@
  * Logging a side effect in a real browser: the picker is the list the server
  * sent, for every medication.
  *
- *   - A tablet's six entries show at once, without a category to pick first,
+ *   - A tablet's ten entries show at once, without a category to pick first,
  *     and Save posts the entry, the severity and the note.
  *   - Other needs its text: Save without one says so and sends nothing.
  *   - An injection's site group stands under its own name beside them.
- *   - GLP-1 keeps its five groups behind the category menu.
+ *   - GLP-1 keeps its groups behind the category menu, General last.
  *   - An entry this page has never heard of is offered and sent as it came.
  *
  * All data invented.
@@ -65,10 +65,14 @@ const symptoms = () =>
 const save = () => userEvent.click(page.getByRole("button", { name: "Save" }));
 
 describe("logging a side effect", () => {
-  it("offers a tablet's six entries at once and posts the picked one", async () => {
+  it("offers a tablet's ten entries at once and posts the picked one", async () => {
     await openSheet(taxonomyOf("GENERIC", "ORAL"));
     expect(symptoms()).toEqual([
       "Nausea",
+      "Vomiting",
+      "Diarrhea",
+      "Constipation",
+      "Abdominal pain",
       "Dizziness",
       "Low energy",
       "Headache",
@@ -117,7 +121,7 @@ describe("logging a side effect", () => {
 
   it("names the injection-site group beside the common entries", async () => {
     await openSheet(taxonomyOf("GENERIC", "INJECTION"));
-    expect(symptoms()).toHaveLength(10);
+    expect(symptoms()).toHaveLength(14);
     await expect
       .element(page.getByText("Injection site", { exact: true }))
       .toBeVisible();
@@ -133,7 +137,7 @@ describe("logging a side effect", () => {
       "Abdominal pain",
     ]);
     await userEvent.click(page.getByRole("combobox", { name: "Category" }));
-    await expect.poll(() => page.getByRole("option").elements().length).toBe(5);
+    await expect.poll(() => page.getByRole("option").elements().length).toBe(6);
     await userEvent.click(page.getByRole("option", { name: "Cognitive" }));
     await expect.poll(symptoms).toContain("Brain fog");
   });

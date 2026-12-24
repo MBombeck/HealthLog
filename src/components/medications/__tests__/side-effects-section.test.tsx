@@ -113,6 +113,7 @@ function seedSideEffects(
             row.entry,
             getServerTranslator(locale).t,
           ),
+          notesUnreadable: row.id === "se-unreadable",
         })),
         taxonomy: served(locale),
         from: "2026-01-01T00:00:00.000Z",
@@ -361,6 +362,23 @@ describe("<SideEffectsSection> — timeline rows", () => {
     expect(html).toContain("GLP-1 specific");
     expect(html).toContain("Severe");
     expect(html).toContain("felt full after two bites");
+  });
+
+  it("says that a note cannot be read, instead of showing none", () => {
+    const client = makeClient();
+    seedSideEffects(client, "med-1", [
+      {
+        id: "se-unreadable",
+        category: "GENERAL",
+        entry: "OTHER",
+        severity: 2,
+        occurredAt: "2026-05-13T08:00:00.000Z",
+        notes: null,
+      },
+    ]);
+    const html = render(<SideEffectsSection medicationId="med-1" />, client);
+    expect(html).toContain("Other");
+    expect(html).toContain("Stored value could not be read");
   });
 
   it("shows the recent-30-days label when items are present", () => {
