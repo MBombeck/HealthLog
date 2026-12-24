@@ -150,9 +150,12 @@ vi.mock("@/lib/db", () => {
   return { prisma };
 });
 
+vi.mock("@/lib/export/restore-lock", () => ({
+  lockMeasurementUser: async () => undefined,
+}));
+
 vi.mock("@/lib/measurements/reconcile-external-measurement", async () =>
   (await import("./reconcile-mock")).withSetReconciler({
-    lockMeasurementUser: async () => undefined,
     reconcileExternalMeasurement: async (
       _tx: unknown,
       desired: {

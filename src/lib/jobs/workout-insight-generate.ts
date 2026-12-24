@@ -60,7 +60,6 @@ import { trackAiJob } from "@/lib/ai/job-failure/report";
 import { aiCapabilityForJob } from "@/lib/ai/capabilities/gate";
 import { userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
-import { buildWorkoutHrSeries } from "@/lib/workouts/hr-series";
 import {
   buildWorkoutInsightEvidence,
   OWN_HISTORY_LOOKBACK_DAYS,
@@ -72,10 +71,8 @@ import {
   workoutInsightInputHash,
 } from "@/lib/workouts/insight-gates";
 import { ageInYears } from "@/lib/tz/date-only";
+import { workoutHrEvidence } from "@/lib/workouts/model-hr-evidence";
 import { computeZones, parseWhoopZoneDurations } from "@/lib/workouts/zones";
-import { userHrMax } from "@/lib/workouts/measured-hr-max";
-import { isExcludedFromModels } from "@/lib/ai/model-exclusions";
-import { readModelExclusions } from "@/lib/ai/coach/history-reach-read";
 
 import {
   WORKOUT_INSIGHT_GENERATE_CONCURRENCY,
@@ -254,43 +251,6 @@ const HISTORY_SELECT = {
 export type WorkoutInsightOutcome =
   | { status: "skipped"; reason: string }
   | { status: "generated"; providerType: string; length: number };
-
-/**
- * The session's heart rate for the evidence. With pulse kept from models
- * (`model-exclusions.ts`) there is no pulse-window curve and no HRmax; the
- * session's own stored series stays, it is part of the workout. The age
- * behind a predicted HRmax follows `anthropometrics`.
- */
-async function workoutHrEvidence(
-  userId: string,
-  row: {
-    startedAt: Date;
-    endedAt: Date;
-    durationSec: number;
-    samples: { samples: unknown } | null;
-  },
-  now: Date,
-  age: () => number | null,
-) {
-  const exclusions = await readModelExclusions(userId);
-  const pulseKept = !isExcludedFromModels("pulse", exclusions);
-  const hrSeries = await buildWorkoutHrSeries({
-    userId,
-    startedAt: row.startedAt,
-    endedAt: row.endedAt,
-    durationSec: row.durationSec,
-    storedSamples: row.samples?.samples ?? null,
-    now,
-    pulseWindow: pulseKept,
-  });
-  const hrMax = pulseKept
-    ? await userHrMax(
-        userId,
-        exclusions.tokens.has("anthropometrics") ? null : age(),
-      )
-    : null;
-  return { hrSeries, hrMax };
-}
 
 /**
  * Generate one workout's paragraph. Owner-scoped throughout: `userId` comes
