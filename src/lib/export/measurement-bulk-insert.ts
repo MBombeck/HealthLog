@@ -10,8 +10,7 @@
  * `INSERT … SELECT FROM unnest(…)` with an array per column is one small
  * statement shape whatever the number of rows, and about four times faster.
  *
- * The Apple Health export import { CLOCK_AHEAD_MS } from "@/lib/measurements/computed-at";
-import writes its spot rows through the same
+ * The Apple Health export import writes its spot rows through the same
  * statement (`insertNewMeasurementRows`), for the same reason. There the cost
  * was per call rather than per shape: every `createManyAndReturn` of a
  * 650-row flush left about 5 MB behind until roughly two dozen calls had
@@ -38,6 +37,7 @@ import writes its spot rows through the same
  * builds its rows as `MeasurementInsertRow`, so a field it starts writing has
  * to be added to the row first.
  */
+import { CLOCK_AHEAD_MS } from "@/lib/measurements/computed-at";
 import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
 import { randomInt } from "node:crypto";
 import { hostname } from "node:os";
