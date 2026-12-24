@@ -700,14 +700,18 @@ describe("runCycleReminderTick — windowing query", () => {
         }>;
         user: {
           cycleProfile: {
-            cycleTrackingEnabled: boolean;
+            OR: Array<{ cycleTrackingEnabled: boolean | null }>;
             NOT: { predictionEnabled: boolean };
           };
         };
       };
     };
     // Tracking + prediction gate is in the query, not JS.
-    expect(arg.where.user.cycleProfile.cycleTrackingEnabled).toBe(true);
+    // An unset switch stays in: the module gate resolves it from the sex.
+    expect(arg.where.user.cycleProfile.OR).toEqual([
+      { cycleTrackingEnabled: null },
+      { cycleTrackingEnabled: true },
+    ]);
     expect(arg.where.user.cycleProfile.NOT.predictionEnabled).toBe(false);
     // The query ORs a period-start window with a fertile-window window
     // (the fertile window sits ~2 weeks ahead of the period start, so it

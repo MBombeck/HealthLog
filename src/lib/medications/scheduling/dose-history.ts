@@ -149,7 +149,7 @@ export interface DoseHistoryRow {
 const PLACEHOLDER_REACH_MS = 24 * 60 * 60 * 1000;
 
 /** Sub-minute slop for binding an anchored (skip/pending) row to its slot. */
-const ANCHOR_EPSILON_MS = 60_000;
+export const ANCHOR_EPSILON_MS = 60_000;
 
 /**
  * Reconstruct the dose-history ledger for the slots described by `bands` and

@@ -3925,8 +3925,8 @@ enum IntakeSource {
 /// an attribution the user fixed by hand (widened in v1.16.0): either a
 /// deliberate "diesem Slot zuordnen" pin onto a named slot, or its released
 /// ("Zuordnung lösen") counterpart that stays a standalone ad-hoc take
-/// (`scheduledFor === takenAt`). The nightly slot dedup never folds a
-/// USER_PIN row into a snap cluster, so neither decision is reverted.
+/// (`scheduledFor === takenAt`). The nightly slot dedup never reads a
+/// USER_PIN row as the answer to an open slot, so a released slot stays open.
 /// Where a take was recorded: the web app, a Bearer client (the iOS app),
 /// the ingest hook (a pill box, home automation), a Telegram button, the
 /// Apple Health medication sync, a file import, or the server's auto-take.

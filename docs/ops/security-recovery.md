@@ -2,8 +2,9 @@
 
 A password reset is an account-recovery event, not just a password-hash
 change. The operator reset CLI revokes every access path for the target
-account so a stolen session, native refresh token, long-lived API token,
-trusted device, or temporary step-up proof cannot survive the new password.
+account so nothing the old password let someone set up survives the new one:
+not a session, a native sign-in, an API token, a connected assistant, or a
+link that opens the record without signing in.
 
 Use the operator procedure in [Password reset](password-reset.md) and prefer
 its hidden stdin prompt:
@@ -17,23 +18,34 @@ Do not put the new password in shell history, a ticket, chat, or logs.
 ## What a successful operator reset revokes
 
 The CLI performs one serialized database transaction for exactly one matched
-user. It:
+user. It locks the account, writes the new password hash, and runs the same
+list of revocations as the in-app password change and admin reset
+(`src/lib/auth/credential-revocation-statements.mjs`, held equal to the app's
+`credentialRevocations` by a test):
 
-1. locks the target account and writes the new password hash;
-2. deletes every web session;
-3. revokes every API access token;
-4. revokes every native refresh token;
-5. deletes every trusted device; and
-6. deletes every live step-up elevation.
+1. deletes every web session;
+2. revokes every API access token;
+3. revokes every native refresh token;
+4. deletes every trusted device;
+5. revokes every connected assistant (MCP), so it cannot refresh its access;
+6. revokes every clinician share link;
+7. revokes every cycle and care calendar feed, on the account's own record and
+   on records it manages;
+8. withdraws every Apple Wallet pass of the emergency card;
+9. revokes every emergency-card link, so a printed card's QR code stops
+   working; and
+10. deletes every live step-up elevation.
+
+Devices left without a sign-in stop receiving pushes at the next nightly
+sweep, and a withdrawn Wallet pass reaches its devices on the five-minute
+void-push run; the in-app paths do both at once.
 
 The safe completion message reports only the username and affected row counts.
 It never prints the password, password hash, tokens, cookies, or health data.
 Unrelated users are not changed.
 
-The in-app administrative reset follows the same target-user revocation
-policy for sessions, API tokens, native refresh tokens, and trusted device
-records. Operators should still use the CLI recovery path when rollback-safe
-direct recovery is required.
+The in-app administrative reset runs the same list. Operators should still use
+the CLI recovery path when rollback-safe direct recovery is required.
 
 ## Rollback guarantee
 
@@ -52,7 +64,10 @@ the SQL statements.
 - Have the user sign in with the new password and enroll replacement trusted
   devices intentionally.
 - Expect every browser and native client to require a fresh login.
-- Reissue only the minimum API or MCP scopes each integration needs.
+- Reissue only the minimum API or MCP scopes each integration needs; a
+  connected assistant asks for consent again.
+- Make fresh share links, calendar feeds and emergency-card links for the
+  people who should keep them, and print the emergency card again.
 - Review security activity without copying credential material into the
   incident record.
 - If compromise is suspected beyond one account, rotate the affected

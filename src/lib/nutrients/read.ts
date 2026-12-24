@@ -11,6 +11,7 @@
  * of its own.
  */
 import { prisma } from "@/lib/db";
+import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
 import type { BinaryReferenceSex } from "@/lib/profile/sex";
 import {
   NUTRIENT_CATALOG,
@@ -40,7 +41,10 @@ import { NUTRIENT_SOURCE } from "@/lib/nutrients/sources";
 import { readNutrientTargets } from "@/lib/nutrients/targets";
 import { describeReadingOrigin } from "@/lib/measurements/reading-origin";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
-import type { NutrientTarget } from "@/lib/validations/nutrient-targets";
+import {
+  parseNutrientTargets,
+  type NutrientTarget,
+} from "@/lib/validations/nutrient-targets";
 
 export type { NutrientAmountBySource };
 
@@ -80,6 +84,28 @@ async function readFirstNutrientDay(userId: string): Promise<string | null> {
     select: { day: true },
   });
   return first?.day ?? null;
+}
+
+/**
+ * The person's own targets and the weight they are scaled by: the weight
+ * tile's headline, of the latest day the ladder's source. One account read
+ * serves both.
+ */
+async function readTargetsAndWeight(userId: string) {
+  const person = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { nutrientTargetsJson: true, sourcePriorityJson: true },
+  });
+  const [latest] = await readLatestCanonical(
+    userId,
+    person?.sourcePriorityJson ?? null,
+    null,
+    ["WEIGHT"],
+  );
+  return {
+    targets: parseNutrientTargets(person?.nutrientTargetsJson ?? null),
+    weightKg: latest?.value ?? null,
+  };
 }
 
 /** Days with energy logged: the nutrition days coverage counts against. */
@@ -126,7 +152,7 @@ export async function readNutrientOverview(
 }> {
   const since = nutrientWindowStart(timezone, days);
   const today = userDayKey(new Date(), timezone);
-  const [rows, targets, firstDay, weight] = await Promise.all([
+  const [rows, { targets, weightKg }, firstDay] = await Promise.all([
     prisma.nutrientIntakeDay.findMany({
       where: { userId, day: { gte: since } },
       orderBy: [{ nutrient: "asc" }, { day: "desc" }],
@@ -138,13 +164,8 @@ export async function readNutrientOverview(
         source: true,
       },
     }) as Promise<StoredRow[]>,
-    readNutrientTargets(userId),
+    readTargetsAndWeight(userId),
     readFirstNutrientDay(userId),
-    prisma.measurement.findFirst({
-      where: { userId, type: "WEIGHT", deletedAt: null },
-      orderBy: { measuredAt: "desc" },
-      select: { value: true },
-    }),
   ]);
 
   const byCode = new Map<string, { unit: string; rows: StoredRow[] }>();
@@ -216,7 +237,7 @@ export async function readNutrientOverview(
     carbohydrates: loggedAmounts.get("carbohydrates") ?? empty,
     fat: loggedAmounts.get("fat") ?? empty,
     alcohol: loggedAmounts.get("alcohol") ?? empty,
-    weightKg: weight?.value ?? null,
+    weightKg,
   });
 
   return { nutrients, rowCount: rows.length, energyShares, firstDay };

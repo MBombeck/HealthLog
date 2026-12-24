@@ -1,13 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/modules/gate", () => ({ isModuleEnabled: vi.fn() }));
-const { nutrientIntakeDay, user, measurement } = vi.hoisted(() => ({
+const { nutrientIntakeDay, user } = vi.hoisted(() => ({
   nutrientIntakeDay: { findMany: vi.fn(), findFirst: vi.fn() },
   user: { findUnique: vi.fn() },
-  measurement: { findFirst: vi.fn() },
 }));
 vi.mock("@/lib/db", () => ({
-  prisma: { nutrientIntakeDay, user, measurement },
+  prisma: { nutrientIntakeDay, user },
+}));
+vi.mock("@/lib/measurements/latest-canonical", () => ({
+  readLatestCanonical: vi.fn(async () => []),
 }));
 
 import {
@@ -47,7 +49,6 @@ beforeEach(() => {
   });
   vi.mocked(nutrientIntakeDay.findMany).mockResolvedValue([]);
   vi.mocked(nutrientIntakeDay.findFirst).mockResolvedValue(null);
-  vi.mocked(measurement.findFirst).mockResolvedValue(null);
 });
 
 describe("resolveNutrientCode", () => {
