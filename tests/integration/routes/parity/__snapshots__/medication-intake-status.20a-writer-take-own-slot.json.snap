@@ -453,8 +453,8 @@
         "userId": "<id:2>",
         "medicationId": "<id:7>",
         "scheduledFor": "2026-10-12T08:00:00.000Z",
-        "takenAt": null,
-        "skipped": true,
+        "takenAt": "2026-10-12T08:10:00.000Z",
+        "skipped": false,
         "autoMissed": false,
         "autoRecorded": false,
         "attributionSource": "AUTO",
@@ -768,16 +768,6 @@
         "details": {
           "intakeId": "<id:1>",
           "status": "taken"
-        },
-        "ipAddress": null
-      },
-      {
-        "action": "medications.intake.update",
-        "userId": "<id:2>",
-        "actorUserId": null,
-        "details": {
-          "intakeId": "<id:18>",
-          "status": "skipped"
         },
         "ipAddress": null
       },

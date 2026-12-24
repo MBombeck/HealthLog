@@ -401,43 +401,48 @@ async function postAppTap(medicationId: string, slot: Date, takenAt: Date) {
 }
 
 describe("the same dose recorded twice is one dose", () => {
-  // Health sends it as the slot's scheduled dose, or as an unscheduled one:
-  // either way it is the tapped dose.
+  // Health sends it as the slot's scheduled dose, however late, or as an
+  // unscheduled one, which is the tapped dose only right beside it. Further
+  // off it is a dose of its own: one swallowed is worse than one shown twice.
   it.each([
-    ["scheduled", true],
-    ["unscheduled", false],
+    ["scheduled dose in Health at 08:20", true, 20, 1],
+    ["scheduled dose in Health at 11:00", true, 180, 1],
+    ["unscheduled dose in Health at 08:05", false, 5, 1],
+    ["unscheduled dose in Health at 08:20", false, 20, 2],
   ])(
-    "(d) a tap in HealthLog at 08:00 and the %s dose in Health at 08:20 the same day",
-    async (_name, scheduled) => {
+    "(d) a tap in HealthLog at 08:00 and the %s the same day",
+    async (_name, scheduled, minutes, doses) => {
       const userId = await signedInUser();
       const medicationId = await seedMedication(userId, {
         timesOfDay: ["08:00"],
         daysOfWeek: null,
       });
       await stock(userId, medicationId);
-      const day = pastLocalDay(4);
-      const slot = localHmAsUtc(day, TZ, 8, 0);
-      const tapAt = slot;
-      const appleAt = new Date(slot.getTime() + 20 * MIN);
+      const slot = localHmAsUtc(pastLocalDay(4), TZ, 8, 0);
+      const appleAt = new Date(slot.getTime() + minutes * MIN);
 
-      await postAppTap(medicationId, slot, tapAt);
+      await postAppTap(medicationId, slot, slot);
       expect(await unitsRemaining(medicationId)).toBe(99);
       const results = await postBulk([
         appleDose(medicationId, appleAt, "hk-d-1", scheduled ? slot : appleAt),
       ]);
-      expect(results.map((r) => r.status)).toEqual(["updated"]);
+      expect(results.map((r) => r.status)).toEqual([
+        doses === 1 ? "updated" : "inserted",
+      ]);
 
       const rows = await rowsOf(medicationId);
-      expect(rows).toHaveLength(1);
+      expect(rows).toHaveLength(doses);
       expect(rows[0]!.scheduledFor.getTime()).toBe(slot.getTime());
-      // One dose, one unit off the bottle.
-      expect(await unitsRemaining(medicationId)).toBe(99);
+      expect(await unitsRemaining(medicationId)).toBe(100 - doses);
       const ledger = await readLedger(
         medicationId,
         new Date(slot.getTime() - 6 * 3_600_000),
         new Date(slot.getTime() + 6 * 3_600_000),
       );
-      expect(ledger.filter((row) => row.kind === "ad_hoc")).toHaveLength(0);
+      // The second one stands in the history as a dose of its own.
+      expect(ledger.filter((row) => row.kind === "ad_hoc")).toHaveLength(
+        doses - 1,
+      );
     },
   );
 

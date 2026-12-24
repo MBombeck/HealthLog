@@ -6,8 +6,8 @@
       "userId": "<id:2>",
       "medicationId": "<id:3>",
       "scheduledFor": "2026-10-12T08:00:00.000Z",
-      "takenAt": null,
-      "skipped": true,
+      "takenAt": "2026-10-12T08:10:00.000Z",
+      "skipped": false,
       "autoMissed": false,
       "autoRecorded": false,
       "attributionSource": "AUTO",
@@ -23,7 +23,7 @@
       "syncVersion": "<syncVersion>",
       "deletedAt": null,
       "appleHealthDeletedAt": null,
-      "alreadyTaken": false,
+      "alreadyTaken": true,
       "slotInstant": "2026-10-12T08:00:00.000Z"
     },
     "error": null
@@ -32,46 +32,17 @@
     {
       "status": 200,
       "action": {
-        "name": "medications.intake.update"
+        "name": "medication.intake.already_taken"
       },
       "meta": {
-        "intakeId": "<id:1>",
-        "status": "skipped"
+        "medication_id": "<id:3>",
+        "event_id": "<id:1>"
       },
       "warnings": null,
       "error": null
     }
   ],
-  "effects": [
-    {
-      "effect": "queueMedicationIntakeSync",
-      "args": [
-        {
-          "userId": "<id:2>",
-          "originDeviceToken": null,
-          "recorded": {
-            "medicationId": "<id:3>",
-            "intakeId": "<id:1>",
-            "slotInstant": "2026-10-12T08:00:00.000Z",
-            "outcome": "skipped",
-            "takenAt": null,
-            "takenVia": null
-          }
-        }
-      ]
-    },
-    {
-      "effect": "notifyDelegatedIntake",
-      "args": [
-        {
-          "ownerId": "<id:2>",
-          "actorId": "<id:2>",
-          "medicationId": "<id:3>",
-          "status": "skipped"
-        }
-      ]
-    }
-  ],
+  "effects": [],
   "stored": {
     "medications": [
       {
@@ -448,8 +419,8 @@
         "userId": "<id:2>",
         "medicationId": "<id:3>",
         "scheduledFor": "2026-10-12T08:00:00.000Z",
-        "takenAt": null,
-        "skipped": true,
+        "takenAt": "2026-10-12T08:10:00.000Z",
+        "skipped": false,
         "autoMissed": false,
         "autoRecorded": false,
         "attributionSource": "AUTO",
@@ -756,16 +727,6 @@
     "categories": [],
     "ingredients": [],
     "audit": [
-      {
-        "action": "medications.intake.update",
-        "userId": "<id:2>",
-        "actorUserId": null,
-        "details": {
-          "intakeId": "<id:1>",
-          "status": "skipped"
-        },
-        "ipAddress": null
-      },
       {
         "action": "medications.intake.update",
         "userId": "<id:2>",

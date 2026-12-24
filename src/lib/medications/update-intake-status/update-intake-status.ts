@@ -324,22 +324,17 @@ export async function updateIntakeStatus(
             expectedSyncVersion: data.expectedSyncVersion,
             mayEdit: ctx.actorId === user.id,
           });
-    if (written.kind === "edit") {
-      return refuseDelegatedEdit(refusal, "resolved_event");
+    if (written.kind === "refused") return written;
+    const { kind, row } = written;
+    if (kind === "edit") return refuseDelegatedEdit(refusal, "resolved_event");
+    if (kind === "alreadyTaken") {
+      annotate({
+        action: { name: "medication.intake.already_taken" },
+        meta: { medication_id: existing.medicationId, event_id: row.id },
+      });
     }
-    if (written.kind !== "updated") {
-      if (written.kind === "alreadyTaken") {
-        annotate({
-          action: { name: "medication.intake.already_taken" },
-          meta: {
-            medication_id: existing.medicationId,
-            event_id: written.row.id,
-          },
-        });
-      }
-      return written;
-    }
-    updated = written.row;
+    if (kind !== "updated") return { kind, row };
+    updated = row;
   }
 
   await recordAfterUpdate(ctx, data, updated, userTzForHook);
