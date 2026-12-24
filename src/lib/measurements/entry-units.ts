@@ -75,11 +75,6 @@ const WHOLE_NUMBER_TYPES: ReadonlySet<string> = new Set([
   "FLIGHTS_CLIMBED",
 ]);
 
-/** Whether an entry field of this type takes whole numbers only. */
-export function isWholeNumberEntry(type: string): boolean {
-  return WHOLE_NUMBER_TYPES.has(type);
-}
-
 /**
  * Read a number out of an entry field, in the reader's own notation.
  *
@@ -99,17 +94,29 @@ export function parseDecimalEntry(
   { whole = false }: { whole?: boolean } = {},
 ): number | null {
   // A separator still waiting for its decimals ("5,") is the number before it.
-  const text = raw.trim().replace(/(\d)[.,]$/, "$1");
-  const group = /^([+-]?\d{1,3})(?:([.,\s])\d{3})(?:\2\d{3})*$/.exec(text);
-  if (group && (whole || /\s/.test(group[2]))) {
-    return Number(text.replace(/[.,\s]/g, ""));
+  let text = raw.trim().replace(/(\d)[.,]$/, "$1");
+  // A space only ever groups; anywhere else it is a typo.
+  if (/^[+-]?\d{1,3}(?:\s\d{3})+(?:[.,]\d+)?$/.test(text)) {
+    text = text.replace(/\s/g, "");
+  }
+  if (/\s/.test(text)) return null;
+  if (whole && /^[+-]?\d{1,3}([.,])\d{3}(?:\1\d{3})*$/.test(text)) {
+    return Number(text.replace(/[.,]/g, ""));
   }
   // A leading zero never opens a group, so this is a decimal in every language.
   if (/^[+-]?0?[.,]\d+$/.test(text)) return Number(text.replace(",", "."));
-  // Any other space is a typo, not a separator.
-  if (/\s/.test(text)) return null;
   const read = parseLocaleNumber(text, decimalMark(locale));
   return read.ok ? read.value : null;
+}
+
+/** `parseDecimalEntry` for a measurement type: a count reads as whole. */
+export function parseEntryOfType(
+  type: string,
+  raw: string,
+  locale: Locale,
+): number | null {
+  const whole = WHOLE_NUMBER_TYPES.has(type);
+  return parseDecimalEntry(raw, locale, { whole });
 }
 
 /**
@@ -127,12 +134,30 @@ export function readOptionalDecimal(
 }
 
 /**
- * The text an entry field opens a stored number with: the reader's decimal
- * mark, no grouping, every stored digit. `parseDecimalEntry` reads it back
- * unchanged.
+ * The two ends of a typed range, either of them optional, or what is wrong
+ * with them: `unreadable` text, or the ends the wrong way round.
  */
-export function formatDecimalEntry(value: number, locale: Locale): string {
-  return formatDecimal(value, locale, 20);
+export function readRangeEntry(
+  lower: string,
+  upper: string,
+  locale: Locale,
+): { low: number | null; high: number | null } | "unreadable" | "order" {
+  const low = readOptionalDecimal(lower, locale);
+  const high = readOptionalDecimal(upper, locale);
+  if (low === undefined || high === undefined) return "unreadable";
+  return low !== null && high !== null && low > high ? "order" : { low, high };
+}
+
+/**
+ * The text an entry field opens a stored number with: the reader's decimal
+ * mark, no grouping, every stored digit, and nothing for no number.
+ * `parseDecimalEntry` reads it back unchanged.
+ */
+export function formatDecimalEntry(
+  value: number | null | undefined,
+  locale: Locale,
+): string {
+  return value == null ? "" : formatDecimal(value, locale, 20);
 }
 
 function decimalMark(locale: Locale): DecimalMark {

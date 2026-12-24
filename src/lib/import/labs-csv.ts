@@ -299,8 +299,7 @@ export async function importLabsCsv(args: {
       );
       let marker: IndexedMarker | null = hit?.marker ?? null;
       if (hit) {
-        // Listed once per spelling, so the person sees which of the file's
-        // names landed on which of their markers.
+        // Once per spelling: which name landed on which marker.
         const key = row.analyte.toLowerCase();
         if (!matched.has(key) && matched.size < MAX_LISTED_MARKERS) {
           matched.set(key, {
@@ -333,11 +332,10 @@ export async function importLabsCsv(args: {
         // and the conversion the import then runs cannot disagree.
         !unitFitsMarker(
           {
-            unit: marker.unit,
+            ...marker,
             analyteKey:
               matchAnalyteKey({ name: marker.name, unit: marker.unit }) ??
               marker.analyteKey,
-            units: marker.units,
           },
           row.unit,
           null,

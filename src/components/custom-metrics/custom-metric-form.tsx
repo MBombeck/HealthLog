@@ -18,12 +18,17 @@ import type { Locale } from "@/lib/i18n/config";
 import { useTranslations } from "@/lib/i18n/context";
 import {
   formatDecimalEntry,
-  readOptionalDecimal,
+  readRangeEntry,
 } from "@/lib/measurements/entry-units";
 
 import type { CustomMetricDto } from "./types";
 
 const DESCRIPTION_MAX_LENGTH = 2000;
+
+const RANGE_ERROR_KEYS = {
+  unreadable: "measurements.invalidValue",
+  order: "customMetrics.form.rangeOrderError",
+} as const;
 
 /** Parse a free-text decimal that may use a comma separator. */
 /** Parse a free-text non-negative integer (display decimals). */
@@ -63,8 +68,7 @@ interface CustomMetricFormProps {
 
 /** What the form opens with: the edited metric, or an empty definition. */
 function metricFields(existing: CustomMetricDto | undefined, locale: Locale) {
-  const text = (n: number | null | undefined) =>
-    n != null ? formatDecimalEntry(n, locale) : "";
+  const text = (n: number | null | undefined) => formatDecimalEntry(n, locale);
   return {
     name: existing?.name ?? "",
     unit: existing?.unit ?? "",
@@ -133,14 +137,9 @@ export function CustomMetricForm({
       return;
     }
 
-    const lowVal = readOptionalDecimal(low, locale);
-    const highVal = readOptionalDecimal(high, locale);
-    if (lowVal === undefined || highVal === undefined) {
-      setError(t("measurements.invalidValue"));
-      return;
-    }
-    if (lowVal !== null && highVal !== null && lowVal > highVal) {
-      setError(t("customMetrics.form.rangeOrderError"));
+    const range = readRangeEntry(low, high, locale);
+    if (typeof range === "string") {
+      setError(t(RANGE_ERROR_KEYS[range]));
       return;
     }
     const decimalsVal = parseInteger(decimals);
@@ -148,8 +147,8 @@ export function CustomMetricForm({
     const body = {
       name: name.trim(),
       unit: unit.trim(),
-      ...(lowVal !== null ? { targetLow: lowVal } : {}),
-      ...(highVal !== null ? { targetHigh: highVal } : {}),
+      ...(range.low !== null ? { targetLow: range.low } : {}),
+      ...(range.high !== null ? { targetHigh: range.high } : {}),
       ...(decimalsVal !== null ? { decimals: decimalsVal } : {}),
       ...(description.trim() ? { description: description.trim() } : {}),
       correlationEnabled,

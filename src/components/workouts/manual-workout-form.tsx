@@ -221,8 +221,7 @@ export function ManualWorkoutForm({
     setSaving(true);
     try {
       const outcome = await saveManualWorkout(built.entry, queryClient);
-      // A duplicate wrote nothing new: the same form already landed this
-      // session. That is reported as such, not as a fresh save.
+      // A duplicate wrote nothing new and is reported as such.
       if (outcome === "duplicate") {
         toastWrittenOutcome(
           "empty",

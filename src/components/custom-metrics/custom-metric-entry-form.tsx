@@ -18,7 +18,7 @@ import { useTranslations } from "@/lib/i18n/context";
 import { parseDecimalEntry } from "@/lib/measurements/entry-units";
 import { queryKeys } from "@/lib/query-keys";
 
-import type { CustomMetricEntryDto } from "./types";
+import type { CustomMetricDto, CustomMetricEntryDto } from "./types";
 
 const NOTE_MAX_LENGTH = 2000;
 
@@ -31,9 +31,8 @@ function nowLocal(): string {
 
 interface CustomMetricEntryFormProps {
   customMetricId: string;
-  unit: string;
-  /** The metric's display decimals; 0 makes it a count. */
-  decimals: number | null;
+  /** The metric's unit, and its display decimals: 0 makes it a count. */
+  metric: Pick<CustomMetricDto, "unit" | "decimals">;
   onSuccess?: () => void;
   onCancel?: () => void;
   footerSlot?: HTMLElement | null;
@@ -45,8 +44,7 @@ interface CustomMetricEntryFormProps {
  */
 export function CustomMetricEntryForm({
   customMetricId,
-  unit,
-  decimals,
+  metric: { unit, decimals },
   onSuccess,
   onCancel,
   footerSlot,

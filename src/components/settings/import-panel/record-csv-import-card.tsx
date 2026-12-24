@@ -150,6 +150,15 @@ function ImportNotes({ kind }: { kind: RecordImportKind }) {
   );
 }
 
+function importErrorKey(err: unknown): string {
+  const status = err instanceof ApiError ? err.status : 0;
+  if (status === 429) return "recordImport.error.rateLimited";
+  if (status === 413) return "recordImport.error.tooLarge";
+  return status === 422
+    ? "recordImport.error.invalid"
+    : "recordImport.error.failed";
+}
+
 function RecordCsvImportSheet({
   kind,
   onOpenChange,
@@ -244,16 +253,7 @@ function RecordCsvImportSheet({
       if (dryRun) setCheck(result);
       else setDone(result);
     } catch (err) {
-      const status = err instanceof ApiError ? err.status : 0;
-      setError(
-        status === 429
-          ? t("recordImport.error.rateLimited")
-          : status === 413
-            ? t("recordImport.error.tooLarge")
-            : status === 422
-              ? t("recordImport.error.invalid")
-              : t("recordImport.error.failed"),
-      );
+      setError(t(importErrorKey(err)));
     } finally {
       // A lost answer can still have written rows.
       if (!dryRun) void invalidateAfterBulkWrite(queryClient);

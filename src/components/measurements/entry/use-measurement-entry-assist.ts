@@ -6,8 +6,8 @@ import { useTranslations } from "@/lib/i18n/context";
 import { CUMULATIVE_DAY_SUM_TYPES } from "@/lib/measurements/cumulative-day-sum";
 import {
   entryValueToCanonical,
-  isWholeNumberEntry,
   parseDecimalEntry,
+  parseEntryOfType,
 } from "@/lib/measurements/entry-units";
 import { transformRescales } from "@/lib/measurements/display-transform";
 import { deviatesFromLast } from "@/lib/measurements/last-value-deviation";
@@ -93,9 +93,7 @@ export function useMeasurementEntryAssist({
       (s !== null && deviatesFromLast("BLOOD_PRESSURE_SYS", s, last?.value)) ||
       (d !== null && deviatesFromLast("BLOOD_PRESSURE_DIA", d, lastDia?.value));
   } else {
-    const typed = parseDecimalEntry(value, locale, {
-      whole: isWholeNumberEntry(type),
-    });
+    const typed = parseEntryOfType(type, value, locale);
     deviates =
       typed !== null &&
       last !== null &&

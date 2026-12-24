@@ -28,6 +28,8 @@ import { queryKeys } from "@/lib/query-keys";
 
 type AuditC = LifeCircumstancesDto["auditC"];
 
+const NO_ANSWERS: Array<number | null> = [null, null, null];
+
 export function AuditCPanel({
   data,
   onChanged,
@@ -38,11 +40,7 @@ export function AuditCPanel({
   const { t, locale } = useTranslations();
   const fmt = useFormatters();
   const [open, setOpen] = useState(false);
-  const [answers, setAnswers] = useState<Array<number | null>>([
-    null,
-    null,
-    null,
-  ]);
+  const [answers, setAnswers] = useState(NO_ANSWERS);
   const { instrument, latest } = data;
 
   const post = useIdempotentPost();
@@ -59,7 +57,7 @@ export function AuditCPanel({
     onSuccess: () => {
       toastWrittenOutcome("success", t("records.life.auditC.savedToast"));
       setOpen(false);
-      setAnswers([null, null, null]);
+      setAnswers(NO_ANSWERS);
       onChanged();
     },
     onError: (error) =>

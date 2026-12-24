@@ -39,14 +39,8 @@ describe("GoogleHealthCard manual-sync terminal contract", () => {
   });
 
   it("invalidates every affected client query after a committed workout outcome", () => {
-    expect(source).toContain(
-      "queryClient.invalidateQueries({ queryKey: queryKeys.workouts() })",
-    );
-    expect(source).toContain(
-      "queryClient.invalidateQueries({ queryKey: queryKeys.dashboardSnapshot() })",
-    );
-    expect(source).toContain(
-      "queryClient.invalidateQueries({ queryKey: queryKeys.analytics() })",
+    expect(source.split("invalidateAfterBulkWrite(queryClient)")).toHaveLength(
+      3,
     );
     expect(source).toContain(
       "queryClient.invalidateQueries({ queryKey: queryKeys.googleHealth() })",

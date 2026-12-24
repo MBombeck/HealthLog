@@ -79,9 +79,7 @@ export function SeizureTypeSheet({
     type?.rescueMedicationId ?? "",
   );
   const [doseAmount, setDoseAmount] = useState(
-    type?.rescueDoseAmount == null
-      ? ""
-      : formatDecimalEntry(type.rescueDoseAmount, locale),
+    formatDecimalEntry(type?.rescueDoseAmount, locale),
   );
   const [doseUnit, setDoseUnit] = useState(type?.rescueDoseUnit ?? "");
   const [route, setRoute] = useState<string>(type?.rescueRoute ?? "");
@@ -100,14 +98,14 @@ export function SeizureTypeSheet({
     const sec = usualSec.trim() === "" ? null : Number(usualSec);
     const usualDurationSec =
       min === null && sec === null ? null : (min ?? 0) * 60 + (sec ?? 0);
-    // The dose only has a field while a medication is chosen.
-    const amount = medicationId
-      ? readOptionalDecimal(doseAmount, locale)
-      : null;
-    if (amount === undefined || (amount !== null && amount <= 0)) {
+    const typed = readOptionalDecimal(doseAmount, locale);
+    const readable = typed === null || (typed !== undefined && typed > 0);
+    // Without a medication the dose has no field to correct; it stays stored.
+    if (!readable && medicationId) {
       setError(t("measurements.invalidValue"));
       return;
     }
+    const amount = readable ? typed : (type?.rescueDoseAmount ?? null);
     const body: SeizureTypeBody = {
       label: label.trim(),
       ilaeType,

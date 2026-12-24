@@ -215,22 +215,16 @@ export function TrendCard({
   // at the top of the file. All three tile elements (arrow, 7-day
   // delta value, comparison-overlay caption) route through the same
   // function so colour reads as "same signal" across the tile.
-  const arrowSentiment = getTrendSentiment(
-    primarySignal,
-    directionSentiment,
-    fractionDigits,
-  );
+  const sentimentOf = (change: number | null | undefined) =>
+    getTrendSentiment(change, directionSentiment, fractionDigits);
+  const arrowSentiment = sentimentOf(primarySignal);
   const trendColor = sentimentColorClass(arrowSentiment);
 
   const formatValue = (value: number) => fmt.number(value, fractionDigits);
 
   // v1.4.15 — the 7-day delta now shares the arrow's colour so
   // both elements communicate the same sentiment for the same signal.
-  const deltaSentiment = getTrendSentiment(
-    trend7Delta,
-    directionSentiment,
-    fractionDigits,
-  );
+  const deltaSentiment = sentimentOf(trend7Delta);
   const deltaColor = sentimentColorClass(deltaSentiment);
 
   /**
@@ -238,11 +232,7 @@ export function TrendCard({
    * metric-aware sentiment rules used everywhere else on the tile.
    * Tiny deltas read as stable and stay muted.
    */
-  const comparisonSentiment = getTrendSentiment(
-    compareDelta,
-    directionSentiment,
-    fractionDigits,
-  );
+  const comparisonSentiment = sentimentOf(compareDelta);
   const comparisonDeltaColor = sentimentColorClass(comparisonSentiment);
 
   const formatDelta = (value: number): string => {

@@ -13,7 +13,11 @@
  * what happens to a GPS track sit behind the (i).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { Activity, AlertCircle, Check, Loader2 } from "lucide-react";
 
 import { ListGroup, ListItem } from "@/components/ui/list-row";
@@ -28,7 +32,7 @@ import {
   ImportSource,
   useFinishedJobMeta,
 } from "./import-card-shell";
-import { useRefreshAfterImport } from "./use-refresh-after-import";
+import { useImportJob } from "./use-refresh-after-import";
 import {
   FIT_BATCH_MAX_FILES,
   runFitBatch,
@@ -165,6 +169,12 @@ function useFitLabels() {
   return { rows, failures, phases, fileStatus, fileFailures };
 }
 
+/** The batch's own status and, since its files are stored, the record. */
+function refreshAfterBatch(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({ queryKey: queryKeys.fitImportStatus() });
+  void invalidateAfterBulkWrite(queryClient);
+}
+
 export function FitImportSource() {
   const { t } = useTranslations();
   const labels = useFitLabels();
@@ -237,21 +247,13 @@ export function FitImportSource() {
         );
       } finally {
         if (!unmounted.current) setBatchRunning(false);
-        void queryClient.invalidateQueries({
-          queryKey: queryKeys.fitImportStatus(),
-        });
-        void invalidateAfterBulkWrite(queryClient);
+        refreshAfterBatch(queryClient);
       }
     },
     [queryClient],
   );
 
-  const job = statusQuery.data?.job ?? null;
-  useRefreshAfterImport(
-    statusQuery.data
-      ? job && { id: job.jobId, ended: TERMINAL_STATES.includes(job.status) }
-      : undefined,
-  );
+  const job = useImportJob(statusQuery.data, TERMINAL_STATES);
   const isRunning = job !== null && !TERMINAL_STATES.includes(job.status);
   const isDone = job?.status === "done";
   const isFailed = job?.status === "failed";

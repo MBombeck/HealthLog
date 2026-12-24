@@ -90,9 +90,7 @@ export function RemindersSection() {
                 value={
                   reminderLateDraft ?? settings?.reminderLateMinutes ?? 120
                 }
-                onValue={(n) => {
-                  if (n !== null) setReminderLateDraft(n);
-                }}
+                onValue={(n) => n !== null && setReminderLateDraft(n)}
                 autoComplete="off"
                 data-lpignore="true"
                 data-1p-ignore="true"
@@ -113,9 +111,7 @@ export function RemindersSection() {
                 value={
                   reminderMissedDraft ?? settings?.reminderMissedMinutes ?? 240
                 }
-                onValue={(n) => {
-                  if (n !== null) setReminderMissedDraft(n);
-                }}
+                onValue={(n) => n !== null && setReminderMissedDraft(n)}
                 autoComplete="off"
                 data-lpignore="true"
                 data-1p-ignore="true"

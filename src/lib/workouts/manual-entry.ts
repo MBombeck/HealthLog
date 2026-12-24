@@ -224,10 +224,7 @@ export function manualWorkoutOriginalFromRow(
       hours: String(Math.floor(totalMinutes / 60)),
       minutes: String(totalMinutes % 60),
       distance,
-      energyKcal:
-        row.activeEnergyKcal === null
-          ? ""
-          : formatDecimalEntry(row.activeEnergyKcal, opts.locale),
+      energyKcal: formatDecimalEntry(row.activeEnergyKcal, opts.locale),
     },
     startedAt: new Date(row.startedAt).toISOString(),
     endedAt: new Date(row.endedAt).toISOString(),

@@ -22,7 +22,7 @@ import {
 } from "@/lib/import/file-import/kinds";
 import { queryKeys } from "@/lib/query-keys";
 import { ListGroup, ListItem } from "@/components/ui/list-row";
-import { useRefreshAfterImport } from "./use-refresh-after-import";
+import { useImportJob } from "./use-refresh-after-import";
 import {
   ImportDetails,
   ImportPickerRow,
@@ -150,12 +150,7 @@ export function RecordFileImportSource({ kind }: { kind: CardKind }) {
     [copy, kind, queryClient, statusKey],
   );
 
-  const job = statusQuery.data?.job ?? null;
-  useRefreshAfterImport(
-    statusQuery.data
-      ? job && { id: job.jobId, ended: TERMINAL_STATES.includes(job.status) }
-      : undefined,
-  );
+  const job = useImportJob(statusQuery.data, TERMINAL_STATES);
   const running = job !== null && !TERMINAL_STATES.includes(job.status);
   const busy = uploading || running;
   const result = job?.result ?? null;

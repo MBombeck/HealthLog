@@ -522,17 +522,7 @@ export async function runMeasurementReminderTick(
       // Dispatch succeeded. Record the delivery; a reminder that stays due
       // keeps its due date (it is still open, and `lastNotifiedAt` holds the
       // repeat), a short calendar rule rolls on past this slot.
-      if (holdsOpenAfterReminder(reminder, timezone, now)) {
-        await prisma.measurementReminder.update({
-          where: { id: reminder.id },
-          data: { lastNotifiedAt: now },
-        });
-      } else {
-        await rollOn(prisma, reminder, {
-          nextDueAt: nextSlotAfterReminder(reminder, timezone, now),
-          lastNotifiedAt: now,
-        });
-      }
+      await recordDelivery(prisma, reminder, timezone, now);
       summary.dispatched += 1;
     } catch (err: unknown) {
       summary.failed += 1;
@@ -645,6 +635,26 @@ function nextSlotAfterReminder(
     endsOn: reminder.endsOn,
   };
   return computeReminderNextDueAt(scheduleInput, timezone, now);
+}
+
+/** Stamp the send, and roll a reminder on that does not stay open after it. */
+async function recordDelivery(
+  prisma: PrismaClient,
+  reminder: Parameters<typeof holdsOpenAfterReminder>[0] & RollableReminder,
+  timezone: string,
+  now: Date,
+): Promise<void> {
+  if (holdsOpenAfterReminder(reminder, timezone, now)) {
+    await prisma.measurementReminder.update({
+      where: { id: reminder.id },
+      data: { lastNotifiedAt: now },
+    });
+    return;
+  }
+  await rollOn(prisma, reminder, {
+    nextDueAt: nextSlotAfterReminder(reminder, timezone, now),
+    lastNotifiedAt: now,
+  });
 }
 
 /**

@@ -30,7 +30,7 @@ import {
 import { useTranslations } from "@/lib/i18n/context";
 import {
   formatDecimalEntry,
-  readOptionalDecimal,
+  readRangeEntry,
 } from "@/lib/measurements/entry-units";
 
 import { buildBiomarkerBody, formUnit, unitLocks } from "./biomarker-form-body";
@@ -39,6 +39,11 @@ import { LabUnitInput } from "./lab-unit-input";
 import type { BiomarkerDto } from "./types";
 
 const CONTEXT_MAX_LENGTH = 2000;
+
+const RANGE_ERROR_KEYS = {
+  unreadable: "measurements.invalidValue",
+  order: "labs.biomarker.form.rangeOrderError",
+} as const;
 
 /**
  * How many numbers would take the unit, when the server asks before giving a
@@ -157,14 +162,10 @@ export function BiomarkerForm({
   const [name, setName] = useState(existing?.name ?? "");
   const [unit, setUnit] = useState(existing ? formUnit(existing.unit) : "");
   const [lower, setLower] = useState(
-    existing?.lowerBound != null
-      ? formatDecimalEntry(existing.lowerBound, locale)
-      : "",
+    formatDecimalEntry(existing?.lowerBound, locale),
   );
   const [upper, setUpper] = useState(
-    existing?.upperBound != null
-      ? formatDecimalEntry(existing.upperBound, locale)
-      : "",
+    formatDecimalEntry(existing?.upperBound, locale),
   );
   const [panel, setPanel] = useState(existing?.panel ?? "");
   const [context, setContext] = useState(existing?.context ?? "");
@@ -178,16 +179,8 @@ export function BiomarkerForm({
     if (!seed) return;
     setName(t(`labs.catalog.${seed.slug}`).replace(/\u00a0/g, " "));
     setUnit(seed.unit);
-    setLower(
-      seed.lowerBound != null
-        ? formatDecimalEntry(seed.lowerBound, locale)
-        : "",
-    );
-    setUpper(
-      seed.upperBound != null
-        ? formatDecimalEntry(seed.upperBound, locale)
-        : "",
-    );
+    setLower(formatDecimalEntry(seed.lowerBound, locale));
+    setUpper(formatDecimalEntry(seed.upperBound, locale));
     setPanel(t(`labs.catalog.panel.${seed.panel}`));
     setError(null);
   }
@@ -201,20 +194,15 @@ export function BiomarkerForm({
       return;
     }
 
-    const low = readOptionalDecimal(lower, locale);
-    const high = readOptionalDecimal(upper, locale);
-    if (low === undefined || high === undefined) {
-      setError(t("measurements.invalidValue"));
-      return;
-    }
-    if (low !== null && high !== null && low > high) {
-      setError(t("labs.biomarker.form.rangeOrderError"));
+    const range = readRangeEntry(lower, upper, locale);
+    if (typeof range === "string") {
+      setError(t(RANGE_ERROR_KEYS[range]));
       return;
     }
 
     await save(
       buildBiomarkerBody(
-        { name, unit, lower: low, upper: high, panel, context },
+        { name, unit, lower: range.low, upper: range.high, panel, context },
         existing ?? null,
       ),
     );

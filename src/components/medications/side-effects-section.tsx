@@ -202,10 +202,8 @@ export function SideEffectsSection({ medicationId }: SideEffectsSectionProps) {
       severity: number;
       notes: string | null;
     }) => {
-      // v1.4.25 (code-M6) — drop client-side `category`
-      // from the wire payload. The server derives it from the entry
-      // via `categoryForEntry`. Backwards-compatible with older
-      // clients during the cut window (route accepts both shapes).
+      // No `category`: the server derives it from the entry
+      // (`categoryForEntry`).
       return post<SideEffectRow>(
         `/api/medications/${medicationId}/side-effects`,
         payload,

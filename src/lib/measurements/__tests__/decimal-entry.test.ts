@@ -36,6 +36,7 @@ describe("parseDecimalEntry", () => {
     expect(parseDecimalEntry("1.234,5", "de")).toBe(1234.5);
     expect(parseDecimalEntry("1,234.5", "en")).toBe(1234.5);
     expect(parseDecimalEntry("250 000", "fr")).toBe(250_000);
+    expect(parseDecimalEntry("1 234,5", "fr")).toBe(1234.5);
   });
 
   it("reads a group in a field that counts whole things", () => {

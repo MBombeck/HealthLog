@@ -2,8 +2,7 @@
 
 import {
   formatDecimalEntry,
-  isWholeNumberEntry,
-  parseDecimalEntry,
+  parseEntryOfType,
 } from "@/lib/measurements/entry-units";
 import { useId, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -317,9 +316,7 @@ export function useMeasurementEdit({
     setEditError(null);
     setEditValueError(null);
     // The field takes a decimal comma like the add form's.
-    const parsedValue = parseDecimalEntry(editValue, locale, {
-      whole: isWholeNumberEntry(editing.type),
-    });
+    const parsedValue = parseEntryOfType(editing.type, editValue, locale);
     if (parsedValue === null) {
       setEditValueError(t("measurements.invalidValue"));
       return;

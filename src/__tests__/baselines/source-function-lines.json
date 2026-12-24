@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
-  "count": 290,
-  "total": 88882,
+  "count": 289,
+  "total": 88653,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 275,
     "app/api/admin/notifications/reminder-check/route.ts :: apiHandler(arg)": 207,
@@ -65,7 +65,6 @@
     "components/command-palette/command-palette.tsx :: PaletteBody": 333,
     "components/custom-metrics/custom-metric-chart.tsx :: CustomMetricChart": 228,
     "components/custom-metrics/custom-metric-detail.tsx :: CustomMetricDetail": 279,
-    "components/custom-metrics/custom-metric-form.tsx :: CustomMetricForm": 201,
     "components/custom-metrics/custom-metric-history-list.tsx :: CustomMetricHistoryList": 298,
     "components/cycle/bbt-chart.tsx :: BbtChart": 244,
     "components/cycle/cycle-calendar.tsx :: CycleCalendar": 292,
@@ -113,7 +112,7 @@
     "components/labs/lab-form.tsx :: LabForm": 472,
     "components/labs/lab-history-list.tsx :: LabHistoryList": 533,
     "components/labs/ocr-review-dialog.tsx :: OcrReviewDialog": 344,
-    "components/labs/ocr-row-editor.tsx :: OcrRowEditor": 348,
+    "components/labs/ocr-row-editor.tsx :: OcrRowEditor": 320,
     "components/layout/auth-shell.tsx :: AuthShell": 460,
     "components/layout/sidebar-nav.tsx :: SidebarNav": 305,
     "components/links/entity-link-picker.tsx :: EntityLinkPicker": 384,

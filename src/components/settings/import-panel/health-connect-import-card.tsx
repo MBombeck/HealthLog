@@ -23,7 +23,7 @@ import { MEASUREMENT_TYPE_LABEL_KEYS } from "@/lib/measurements/type-label-keys"
 import { queryKeys } from "@/lib/query-keys";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { ListGroup, ListItem } from "@/components/ui/list-row";
-import { useRefreshAfterImport } from "./use-refresh-after-import";
+import { useImportJob } from "./use-refresh-after-import";
 import {
   ImportDetails,
   ImportPickerRow,
@@ -183,12 +183,7 @@ export function HealthConnectImportSource() {
     [t, queryClient],
   );
 
-  const job = statusQuery.data?.job ?? null;
-  useRefreshAfterImport(
-    statusQuery.data
-      ? job && { id: job.jobId, ended: TERMINAL_STATES.includes(job.status) }
-      : undefined,
-  );
+  const job = useImportJob(statusQuery.data, TERMINAL_STATES);
   const isRunning = job !== null && !TERMINAL_STATES.includes(job.status);
   const isDone = job?.status === "done";
   const isFailed = job?.status === "failed";

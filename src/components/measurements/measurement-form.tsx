@@ -25,8 +25,7 @@ import { resolveGlucoseUnit } from "@/lib/glucose";
 import {
   durationEntryUnit,
   entryValueToCanonical,
-  isWholeNumberEntry,
-  parseDecimalEntry,
+  parseEntryOfType,
 } from "@/lib/measurements/entry-units";
 import { defaultGlucoseContext } from "@/lib/measurements/glucose-context-default";
 import {
@@ -266,7 +265,6 @@ export function MeasurementForm({
 
         created = await post<SavedRows>("/api/measurements", batch);
       } else if (isKetoneMode) {
-        // One fingerstick, posted as one transaction (`ketone-fingerstick.ts`).
         const batch = ketoneFingerstickBatch({
           ketones: value,
           glucose: pairedGlucose,
@@ -300,9 +298,7 @@ export function MeasurementForm({
           }
           typed = durationRead.value;
         } else {
-          typed = parseDecimalEntry(value, locale, {
-            whole: isWholeNumberEntry(type),
-          });
+          typed = parseEntryOfType(type, value, locale);
         }
         if (typed === null) {
           setError(t("measurements.saveError"));

@@ -142,8 +142,7 @@ export function AddInventoryDialog({
         printedExpiry: expiry
           ? new Date(`${expiry}T00:00:00`).toISOString()
           : null,
-        // Trimmed to null so a field the user opened and left blank stores
-        // absence rather than an empty string.
+        // A field left blank stores absence, not an empty string.
         manufacturer: manufacturer.trim() || null,
         doseStrength:
           containerType === "PEN" ? doseStrength.trim() || null : null,
