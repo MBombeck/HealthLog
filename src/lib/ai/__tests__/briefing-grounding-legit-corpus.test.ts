@@ -11,11 +11,13 @@ import {
   refusedProseNumbers,
   tokenizeMagnitudes,
 } from "@/lib/ai/prose-numbers";
+import { getStrictInsightsSystemPrompt } from "@/lib/ai/prompts/insight-generator";
 import {
   GUIDELINE_SOURCE_YEARS,
   GUIDELINE_TARGET_VALUES,
   GUIDELINE_TARGETS_SECTION,
 } from "@/lib/ai/prompts/guideline-targets";
+import { BP_TARGET_BANDS } from "@/lib/analytics/bp-targets";
 import type { Locale } from "@/lib/i18n/config";
 import type { AggregatedFeatures, SignalOfDay } from "@/lib/insights/features";
 
@@ -61,6 +63,11 @@ const LEGIT: Array<[Locale, string]> = [
   ["en", "Your blood pressure stays below the 140/90 target."],
   ["en", "You are above the 8 000 steps reference."],
   ["de", "Du liegst über dem Richtwert von 8 000 Schritten."],
+  ["en", "Your 126/84 sits just above the 120-129/70-79 target band."],
+  [
+    "de",
+    "Dein Wert von 126/84 mmHg liegt nahe am Zielband 120-129/70-79 mmHg.",
+  ],
   ["en", "Your pulse sits inside the 60-100 bpm window."],
   ["en", "A BMI band of 18.5-24.9 is the broad reference."],
   ["en", "The broad BMI reference ends at 25."],
@@ -170,6 +177,7 @@ const INVENTED: Array<[Locale, string, string]> = [
   ["en", "An HbA1c of 8.5 may be worth a look.", "8.5"],
   ["en", "A drop of 12 may be worth a look.", "12"],
   ["en", "In May 8.5 hours was your average.", "8.5"],
+  ["en", "In May 5:12 hours was your average.", "5:12"],
   ["de", "Im Mai 12 kg abgenommen.", "12"],
   // The other language's decimal separator does not split a figure into two
   // small integers that count as structure.
@@ -199,6 +207,8 @@ const INVENTED: Array<[Locale, string, string]> = [
   ["ru", "Вы спали 5 ч 12 мин.", "5 ч 12 мин"],
   // A guideline figure stated as the person's own reading.
   ["en", "Your resting pulse averaged 100 bpm.", "100"],
+  // 70 is the lower edge of the diastolic target, never a pulse.
+  ["en", "Your pulse of 70 bpm is on target.", "70"],
   ["en", "Your weight is 100 kg.", "100"],
   ["en", "Your weight is 100 kg, outside your target range.", "100"],
   ["en", "You walked 8,000 steps yesterday.", "8,000"],
@@ -297,6 +307,8 @@ describe("a space between a count and a value", () => {
 
 describe("the guideline section of the prompt", () => {
   const admitted = new Set<number>([
+    // The age groups of the blood-pressure bands.
+    ...BP_TARGET_BANDS.flatMap(({ fromAge }) => [fromAge, fromAge - 1]),
     ...GUIDELINE_TARGET_VALUES.map((t) => t.value),
     ...GUIDELINE_SOURCE_YEARS,
   ]);
@@ -314,10 +326,15 @@ describe("the guideline section of the prompt", () => {
 
   it("names every target it holds", () => {
     const stated = new Set<number>();
-    refusedProseNumbers(GUIDELINE_TARGETS_SECTION.en, "en", ({ value }) => {
-      stated.add(value);
-      return true;
-    });
+    // The whole prompt: the hypertension threshold stands in its schema.
+    refusedProseNumbers(
+      getStrictInsightsSystemPrompt("en"),
+      "en",
+      ({ value }) => {
+        stated.add(value);
+        return true;
+      },
+    );
     for (const { value } of GUIDELINE_TARGET_VALUES) {
       expect(stated.has(value)).toBe(true);
     }

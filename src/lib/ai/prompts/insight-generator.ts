@@ -48,6 +48,7 @@ import {
   formattingContract,
 } from "./shared-contracts";
 import { userDayKey } from "@/lib/tz/format";
+import * as bp from "./bp-anchors";
 import { GUIDELINE_TARGETS_SECTION } from "./guideline-targets";
 import { INSIGHTS_LOCALE_REPLY_FOOTER_FALLBACK } from "./insights-reply-footers";
 
@@ -684,7 +685,7 @@ Du MUSST JSON exakt nach diesem Schema liefern:`,
       },
       "rationale": {
         "dataWindow": "last7days | last30days | last90days | allTime",
-        "comparedTo": "what the deviation is measured against — user baseline (e.g. 'your 90-day median (73 bpm)') OR a guideline ceiling (e.g. 'ESH ceiling 140/90')",
+        "comparedTo": "what the deviation is measured against — user baseline (e.g. 'your 90-day median (73 bpm)') OR a guideline threshold (e.g. '${bp.BP_SCHEME} hypertension threshold ${bp.BP_HYPERTENSION_TEXT}')",
         "deviation": "size + direction of the deviation — e.g. '+5 bpm above baseline over 7 of 7 days'"
       }
     }
@@ -759,7 +760,7 @@ Du MUSST JSON exakt nach diesem Schema liefern:`,
       },
       "rationale": {
         "dataWindow": "last7days | last30days | last90days | allTime",
-        "comparedTo": "wogegen die Abweichung verglichen wird — Baseline des Nutzers (z.B. 'dein 90-Tage-Median (73 bpm)') ODER ein Leitlinien-Schwellwert (z.B. 'ESH-Ziel 140/90')",
+        "comparedTo": "wogegen die Abweichung verglichen wird — Baseline des Nutzers (z.B. 'dein 90-Tage-Median (73 bpm)') ODER ein Leitlinien-Schwellwert (z.B. '${bp.BP_SCHEME} Hypertonie-Schwelle ${bp.BP_HYPERTENSION_TEXT}')",
         "deviation": "Größe + Richtung der Abweichung — z.B. '+5 bpm über Baseline an 7 von 7 Tagen'"
       }
     }
@@ -1026,7 +1027,7 @@ ${sourcesBlock}
 
 GROUND RULE — REFERENCE CITATION
 When making a target-range claim or normative comparison ("target
-< 140/90", "BMI 18.5-24.9", "≥ 7h sleep"), cite the matching
+${bp.BP_EXAMPLE_BAND}", "BMI 18.5-24.9", "≥ 7h sleep"), cite the matching
 reference id from the SOURCES list above by setting
 "recommendation.referenceId" to that id (lowercase, exact match).
 Use null / omit the field when the recommendation is observational
@@ -1047,7 +1048,7 @@ ${sourcesBlock}
 
 GROUNDREGEL — REFERENZ-ZITAT
 Bei einer Zielwert-Aussage oder einem normativen Vergleich ("Ziel
-< 140/90", "BMI 18,5-24,9", "≥ 7 h Schlaf") zitiere die passende
+${bp.BP_EXAMPLE_BAND}", "BMI 18,5-24,9", "≥ 7 h Schlaf") zitiere die passende
 Referenz-ID aus der obigen SOURCES-Liste, indem du
 "recommendation.referenceId" auf diese ID setzt (Kleinbuchstaben,
 exakter Treffer). Lass das Feld weg oder setze null, wenn die

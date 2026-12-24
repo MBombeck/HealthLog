@@ -16354,8 +16354,8 @@ paths:
 
 
         Both shapes are served through a stale-while-revalidate cache. A cached body can be up to a minute old, and the
-        default slice's cache key includes the reader's locale because the correlation `interpretation` sentences are
-        narrated per reader. `Cache-Control: private, no-store` on both, like every API answer.
+        default slice's cache key includes the reader's locale and unit system because the correlation `interpretation`
+        sentences are narrated per reader. `Cache-Control: private, no-store` on both, like every API answer.
 
 
         This GET is not free of side effects, and a caller polling it should know: it records a Health Score row for the
@@ -89858,8 +89858,9 @@ components:
               additionalProperties: false
             interpretation:
               type: string
-              description: One conservative sentence, localised to the reader. Never claims causation. This is why the response cache
-                is keyed per locale.
+              description: One conservative sentence, localised to the reader, with any figure in the reader's unit system (the weight
+                × weekday points and difference follow it too). Never claims causation. This is why the response cache
+                is keyed per locale and unit system.
             points:
               type: array
               items:

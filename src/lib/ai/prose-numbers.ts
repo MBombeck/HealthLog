@@ -385,18 +385,19 @@ export function parseLocaleNumber(raw: string, locale: Locale): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-/**
- * Tokenize the prose into gradeable magnitudes. Everything that is positively
- * typed as benign — an ISO or written date, a clock time, a bare year, an
- * English ordinal, or a numbered-list marker — is skipped, so it is never
- * graded and never stripped. Range pairs decompose into two endpoint
- * magnitudes.
- */
-export function tokenizeMagnitudes(
-  prose: string,
-  locale: Locale,
-): ProseMagnitude[] {
-  const out: ProseMagnitude[] = [];
+/** One reading of a text, with what is already typed taken out of it. */
+interface ProseScan {
+  prose: string;
+  locale: Locale;
+  out: ProseMagnitude[];
+  /** Take a span; false when part of it is taken already. */
+  claim: (start: number, end: number) => boolean;
+  runPass: (re: RegExp, handle: (m: RegExpExecArray) => void) => void;
+  /** Handler for a pass whose whole match is no reading: take it, grade nothing. */
+  benign: (m: RegExpExecArray) => void;
+}
+
+function scanOf(prose: string, locale: Locale): ProseScan {
   // Every character index already consumed by a benign / structural token, so
   // a later pass does not re-read its digits as a bare magnitude.
   const consumed = new Array<boolean>(prose.length).fill(false);
@@ -405,25 +406,6 @@ export function tokenizeMagnitudes(
     for (let i = start; i < end; i += 1) consumed[i] = true;
     return true;
   };
-
-  // A space (plain, no-break or narrow no-break) groups thousands in every
-  // language: "8 000 steps" is how the guideline section itself writes it.
-  // Not when a letter is glued on ("3 100er days") or a unit follows whose
-  // values stay small ("4 120 mmHg readings"): then the space separates a
-  // count from a value.
-  const spaced = String.raw`[+-]?\d{1,3}(?:[ \u00A0\u202F]\d{3})+(?!\d|[^\W\d_]|\s*(?:${SMALL_VALUE_UNIT_ALTERNATION})(?![a-z]))`;
-  const decimalPoint = DECIMAL_POINT_LOCALES.has(locale);
-  // Each reading also takes the other language's decimal point, one or two
-  // digits long, as part of the number. Split at it, "3.2" is a 3 and a 2,
-  // which both count as structure, and an invented figure passes.
-  const numFrag = decimalPoint
-    ? String.raw`[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?|${spaced}(?:\.\d+)?|[+-]?\d+(?:\.\d+|,\d{1,2}(?!\d))?`
-    : locale === "ru"
-      ? // ru groups thousands with a space (usually a no-break one) and
-        // writes the decimal point as a comma: "1 200,5".
-        String.raw`[+-]?\d{1,3}(?:[\s\u00A0]\d{3})+(?:,\d+)?|[+-]?\d+(?:,\d+|\.\d{1,2}(?!\d))?`
-      : String.raw`[+-]?\d{1,3}(?:\.\d{3})+(?:,\d+)?|${spaced}(?:,\d+)?|[+-]?\d+(?:,\d+|\.\d{1,2}(?!\d))?`;
-
   const runPass = (re: RegExp, handle: (m: RegExpExecArray) => void): void => {
     re.lastIndex = 0;
     let m: RegExpExecArray | null;
@@ -435,37 +417,65 @@ export function tokenizeMagnitudes(
       handle(m);
     }
   };
-
-  // (1) ISO dates — the whole span is benign.
-  runPass(/\b\d{4}-\d{2}-\d{2}\b/g, (m) => {
+  const benign = (m: RegExpExecArray): void => {
     claim(m.index, m.index + m[0].length);
-  });
+  };
+  return { prose, locale, out: [], claim, runPass, benign };
+}
+
+/** Dates in every spelling. Benign. */
+function takeDates({ prose, locale, claim, runPass, benign }: ProseScan): void {
+  // (1) ISO dates — the whole span is benign.
+  runPass(/\b\d{4}-\d{2}-\d{2}\b/g, benign);
 
   // (1b) Numeric day-month dates — "3.5.2026", "am 21.12." — where "." is not
   //      the decimal point. A pair without a year reads as a date only after a
   //      word that introduces one: "6.1." closing a sentence is a decimal
   //      written the English way ("Dein HbA1c lag bei 6.1.").
-  if (!decimalPoint) {
+  if (!DECIMAL_POINT_LOCALES.has(locale)) {
     const dayMonth = String.raw`(?:0?[1-9]|[12]\d|3[01])\.(?:0?[1-9]|1[0-2])\.`;
     runPass(
       new RegExp(
         String.raw`(?<![\d.,])${dayMonth}(?:19|20)?\d{2}(?!\d|,\d)|(?<=(?<![\w\u00C0-\u024F])(?:am|vom|zum|bis|seit|ab|dem|den|le|du|au|el|al|il|dal|op|sinds|tot|em|do|od|dnia)\s+)${dayMonth}(?!\d|,\d)`,
         "gi",
       ),
-      (m) => {
-        claim(m.index, m.index + m[0].length);
-      },
+      benign,
     );
   }
 
   // (1c) Korean and Chinese dates: "12월 21일", "12月21日", a month alone.
   runPass(
     /(?<![\d.,])(?:0?[1-9]|1[0-2])[월月](?:\s*(?:[12]\d|3[01]|0?[1-9])[일日号])?/gu,
-    (m) => {
-      claim(m.index, m.index + m[0].length);
-    },
+    benign,
   );
 
+  // (1d) Written dates — "July 21st", "21. Juli", "6 May", "Mai 6",
+  //     "21 juillet", "21 de julio", "21 lipca". Spanish and Italian put a
+  //     particle between the day and the month; without it the day fell
+  //     through to the plain-magnitude pass and got stripped out of a
+  //     perfectly correct sentence. A day is 1 to 31 and no part of a decimal,
+  //     and a number after the month that a unit follows is a value ("In May
+  //     12 kg"). The English "may" and "march" are verbs unless capitalised or
+  //     followed by a year: "a pulse of 20 may reflect stress".
+  const day = String.raw`(?:0?[1-9]|[12]\d|3[01])`;
+  runPass(
+    new RegExp(
+      // Cyrillic-safe edges: `\b` is ASCII-only, so «21 июля» has no
+      // boundary after the month name.
+      String.raw`(?<![\w\u0400-\u04FF]|\d[.,])(?:(?:${MONTHS})\s+${day}(?:st|nd|rd|th)?(?!\d|[.,:]\d|\s*${UNIT})|${day}\.?\s+(?:de|di|del|dell'|d')?\s*(?:${MONTHS}))(?![\w\u0400-\u04FF])`,
+      "giu",
+    ),
+    (m) => {
+      const end = m.index + m[0].length;
+      const verb = /(?<![\p{L}])(?:may|march)(?!\p{L})/u.test(m[0]);
+      if (verb && !/^,?\s*(?:19|20)\d{2}(?!\d)/.test(prose.slice(end))) return;
+      claim(m.index, end);
+    },
+  );
+}
+
+/** Clock times, benign, and the durations that share their shape. */
+function takeTimes({ out, claim, runPass, benign }: ProseScan): void {
   // (2) Clock times a unit follows or a word names: "um 22:45 h", "a las
   //     22:45 horas", "7.45 Uhr", "7시 45분", "7点45分". Before the durations,
   //     which share the shape.
@@ -474,9 +484,7 @@ export function tokenizeMagnitudes(
       String.raw`(?<=(?<![\p{L}\p{N}_])(?:las|às|alle|ore|om|vers|в)\s+)\d{1,2}:\d{2}(?!\d)|(?<=(?<![\p{L}\p{N}_])(?:um|gegen|ab)\s+)\d{1,2}:\d{2}(?=\s*h(?![\p{L}\p{N}_]))|(?<![\d.,:])\d{1,2}[.:]\d{2}(?=\s*Uhr(?!\p{L}))|(?<![\d.,])(?:[01]?\d|2[0-4])(?:시(?!간)(?:\s*[0-5]?\d분)?|点(?:[0-5]?\d分)?)`,
       "giu",
     ),
-    (m) => {
-      claim(m.index, m.index + m[0].length);
-    },
+    benign,
   );
 
   // (2a) Durations in two figures: "7 h 47 min", "7 hours and 47 minutes",
@@ -524,55 +532,56 @@ export function tokenizeMagnitudes(
   );
 
   // (2b) Every other clock time: "22:45", "7:30:00".
-  runPass(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, (m) => {
-    claim(m.index, m.index + m[0].length);
-  });
+  runPass(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, benign);
+}
 
-  // (3) Written dates — "July 21st", "21. Juli", "6 May", "Mai 6",
-  //     "21 juillet", "21 de julio", "21 lipca". Spanish and Italian put a
-  //     particle between the day and the month; without it the day fell
-  //     through to the plain-magnitude pass and got stripped out of a
-  //     perfectly correct sentence. A day is 1 to 31 and no part of a decimal,
-  //     and a number after the month that a unit follows is a value ("In May
-  //     12 kg"). The English "may" and "march" are verbs unless capitalised or
-  //     followed by a year: "a pulse of 20 may reflect stress".
-  const day = String.raw`(?:0?[1-9]|[12]\d|3[01])`;
-  runPass(
-    new RegExp(
-      // Cyrillic-safe edges: `\b` is ASCII-only, so «21 июля» has no
-      // boundary after the month name.
-      String.raw`(?<![\w\u0400-\u04FF]|\d[.,])(?:(?:${MONTHS})\s+${day}(?:st|nd|rd|th)?(?!\d|[.,]\d|\s*${UNIT})|${day}\.?\s+(?:de|di|del|dell'|d')?\s*(?:${MONTHS}))(?![\w\u0400-\u04FF])`,
-      "giu",
-    ),
-    (m) => {
-      const end = m.index + m[0].length;
-      const verb = /(?<![\p{L}])(?:may|march)(?!\p{L})/u.test(m[0]);
-      if (verb && !/^,?\s*(?:19|20)\d{2}(?!\d)/.test(prose.slice(end))) return;
-      claim(m.index, end);
-    },
-  );
+/**
+ * Tokenize the prose into gradeable magnitudes. Everything that is positively
+ * typed as benign — an ISO or written date, a clock time, a bare year, an
+ * English ordinal, or a numbered-list marker — is skipped, so it is never
+ * graded and never stripped. Range pairs decompose into two endpoint
+ * magnitudes.
+ */
+export function tokenizeMagnitudes(
+  prose: string,
+  locale: Locale,
+): ProseMagnitude[] {
+  const scan = scanOf(prose, locale);
+  const { out, claim, runPass, benign } = scan;
+  takeDates(scan);
+  takeTimes(scan);
+
+  // A space (plain, no-break or narrow no-break) groups thousands in every
+  // language: "8 000 steps" is how the guideline section itself writes it.
+  // Not when a letter is glued on ("3 100er days") or a unit follows whose
+  // values stay small ("4 120 mmHg readings"): then the space separates a
+  // count from a value.
+  const spaced = String.raw`[+-]?\d{1,3}(?:[ \u00A0\u202F]\d{3})+(?!\d|[^\W\d_]|\s*(?:${SMALL_VALUE_UNIT_ALTERNATION})(?![a-z]))`;
+  const decimalPoint = DECIMAL_POINT_LOCALES.has(locale);
+  // Each reading also takes the other language's decimal point, one or two
+  // digits long, as part of the number. Split at it, "3.2" is a 3 and a 2,
+  // which both count as structure, and an invented figure passes.
+  const numFrag = decimalPoint
+    ? String.raw`[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?|${spaced}(?:\.\d+)?|[+-]?\d+(?:\.\d+|,\d{1,2}(?!\d))?`
+    : locale === "ru"
+      ? // ru groups thousands with a space (usually a no-break one) and
+        // writes the decimal point as a comma: "1 200,5".
+        String.raw`[+-]?\d{1,3}(?:[\s\u00A0]\d{3})+(?:,\d+)?|[+-]?\d+(?:,\d+|\.\d{1,2}(?!\d))?`
+      : String.raw`[+-]?\d{1,3}(?:\.\d{3})+(?:,\d+)?|${spaced}(?:,\d+)?|[+-]?\d+(?:,\d+|\.\d{1,2}(?!\d))?`;
 
   // (4) English ordinals — "21st", "3rd" (a day-of-month or a rank).
-  runPass(/\b\d{1,3}(?:st|nd|rd|th)\b/gi, (m) => {
-    claim(m.index, m.index + m[0].length);
-  });
+  runPass(/\b\d{1,3}(?:st|nd|rd|th)\b/gi, benign);
 
   // (5) Numbered-list markers at line start — "1. Cut back on sodium".
-  runPass(/(?:^|\n)[ \t]*\d{1,3}\.[ \t]/g, (m) => {
-    claim(m.index, m.index + m[0].length);
-  });
+  runPass(/(?:^|\n)[ \t]*\d{1,3}\.[ \t]/g, benign);
 
   // (5b) Hyphenated time-span adjectives — "10-year", "7-day", "12-week". The
   //      number is a window length, never a health magnitude. Hours / minutes
   //      are deliberately excluded so a real duration ("7.4 hours") is graded.
-  runPass(/\b\d{1,3}-(?:year|yr|month|week|day)s?\b/gi, (m) => {
-    claim(m.index, m.index + m[0].length);
-  });
+  runPass(/\b\d{1,3}-(?:year|yr|month|week|day)s?\b/gi, benign);
 
   // (6) Bare years.
-  runPass(BARE_YEAR, (m) => {
-    claim(m.index, m.index + m[0].length);
-  });
+  runPass(BARE_YEAR, benign);
 
   // (7) Range pairs — "60-100", "between 120 and 135", "from 120 to 135". Both
   //     endpoints are decomposed into magnitudes graded independently. The unit

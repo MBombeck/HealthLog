@@ -3,6 +3,7 @@
 import { Footprints } from "lucide-react";
 import { useTranslations, useFormatters } from "@/lib/i18n/context";
 import { useUnitDisplay } from "@/hooks/use-unit-display";
+import { transformRescales } from "@/lib/measurements/display-transform";
 import { MEASUREMENT_TYPE_ICONS } from "@/components/measurements/measurement-list-meta";
 import { metricName } from "@/lib/measurements/type-label-keys";
 import { LearnMoreLink } from "@/components/ui/learn-more-link";
@@ -113,9 +114,9 @@ export function SameTimeBaselineTile({
   const v = data.value!;
   const unit = unitDisplay.unitFor(type);
   const toShown = (raw: number) => unitDisplay.toDisplay(type, raw);
-  // A transformed distance reads in kilometres and wants a decimal; a step,
-  // flight or kilocalorie count is a whole number and a decimal on it is noise.
-  const precision = unitDisplay.isTransformed(type) ? 1 : 0;
+  // A rescaled distance (km, mi) wants a decimal; a step, flight or
+  // kilocalorie count, or a distance in its stored metres, is whole.
+  const precision = transformRescales(unitDisplay.transformFor(type)) ? 1 : 0;
 
   // The source reports the day as one total: today's running total against
   // the usual full day, drawn as a track. No hour, no curve, no arrow,

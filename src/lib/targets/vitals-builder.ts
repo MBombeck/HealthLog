@@ -9,7 +9,7 @@ import {
   heightSquaredM2,
 } from "@/lib/analytics/classifications";
 import { isBpReadingInTarget } from "@/lib/analytics/bp-in-target";
-import { bpTargetsForAge } from "@/lib/analytics/bp-targets";
+import { BP_SCHEME, bpTargetsForAge } from "@/lib/analytics/bp-targets";
 import { pairByTimestamp } from "@/lib/analytics/correlations";
 import {
   classifyPulseByTarget,
@@ -259,12 +259,12 @@ export function buildVitalTargets({
   const bpPairsByDay = buildBpPairsByDay(recentMeasurements, bpRange, timezone);
   let bpClassification: TargetItem["classification"] = null;
   if (
-    latestByType.BLOOD_PRESSURE_SYS != null &&
-    latestByType.BLOOD_PRESSURE_DIA != null
+    average30ByType.BLOOD_PRESSURE_SYS != null &&
+    average30ByType.BLOOD_PRESSURE_DIA != null
   ) {
     const classification = classifyBP(
-      latestByType.BLOOD_PRESSURE_SYS,
-      latestByType.BLOOD_PRESSURE_DIA,
+      average30ByType.BLOOD_PRESSURE_SYS,
+      average30ByType.BLOOD_PRESSURE_DIA,
     );
     bpClassification = {
       category: classification.category,
@@ -280,7 +280,7 @@ export function buildVitalTargets({
     unit: "mmHg",
     range: bpRange ? { min: bpRange.sysLow, max: bpRange.sysHigh } : null,
     classification: bpClassification,
-    source: bpTargetOverride ? "Custom" : "ESH 2023",
+    source: bpTargetOverride ? "Custom" : BP_SCHEME,
     ...rollupFromDayMap({
       dayBandByKey: bpPairsByDay,
       ...consistencyClock,
@@ -328,7 +328,7 @@ export function buildVitalTargets({
               ? { category: "Moderate", color: "var(--dracula-yellow)" }
               : { category: "Low", color: "var(--destructive)" }
           : null,
-      source: "ESH 2023",
+      source: BP_SCHEME,
       ...rollupFromDayMap({
         dayBandByKey: bpPairsByDay,
         ...consistencyClock,

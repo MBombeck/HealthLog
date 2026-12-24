@@ -54,8 +54,8 @@
             "max": 129
           },
           "classification": {
-            "category": "Normal",
-            "color": "var(--info)"
+            "category": "High-normal",
+            "color": "var(--dracula-yellow)"
           },
           "source": "ESH 2023",
           "daysInRange7d": 1,

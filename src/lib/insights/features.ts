@@ -690,7 +690,8 @@ export interface AggregatedFeatures {
   }>;
   context: {
     heightCm: number | null;
-    hasBpTargets: boolean;
+    /** The effective band (own first, else the age default), as numbers. */
+    bpTargets: ReturnType<typeof resolveEffectiveBpTargets>;
     /** Readings the blocks were built from (capped per type). */
     totalMeasurements: number;
     /** First to last reading of any type inside the window. */
@@ -701,10 +702,9 @@ export interface AggregatedFeatures {
     gender: string | null;
   };
   /**
-   * v1.18.7 — "Signals of the day": the present-focused read the daily
-   * briefing leads with. Each entry compares the freshest reading against
-   * the user's own trailing-7d / 30d windows, flags an emerging slope, and
-   * surfaces a recent anomaly — ranked by clinical priority, ≤3 entries.
+   * "Signals of the day": the present-focused read the daily briefing leads
+   * with. Each entry compares the freshest reading against the trailing 7d and
+   * 30d windows, or flags a slope or an anomaly; by clinical priority, ≤3.
    *
    * Recomputed every day: the freshest reading, the 7/30d windows, and the
    * recency move daily, so a flat 30/90d mean no longer pins the briefing.
@@ -1190,7 +1190,7 @@ export async function extractFeatures(
   const features: AggregatedFeatures = {
     context: {
       heightCm: user?.heightCm ?? null,
-      hasBpTargets: !!bpTargets,
+      bpTargets: bpTargets || null,
       totalMeasurements: measurements.length,
       dataSpanDays: overallSpanDays,
       oldestMeasurementDaysAgo: oldestMeasurement

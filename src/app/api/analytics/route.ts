@@ -15,6 +15,7 @@ import { resolveModuleMap } from "@/lib/modules/gate";
 import { gateSummariesByModules } from "@/lib/dashboard/widget-modules";
 import { readPrimaryHrvMeasure } from "@/lib/measurements/hrv-measure-read";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
+import { resolveUnitPreference } from "@/lib/measurements/display-transform";
 import {
   buildAnalyticsResponse,
   type AnalyticsBody,
@@ -125,11 +126,14 @@ export const GET = apiHandler(async (request?: Request) => {
   // localised per reader, so the cache key MUST include the locale; otherwise a
   // language switch would serve another locale's cached interpretation for up to
   // the TTL. Every other block is locale-independent, so per-locale entries only
-  // cost a little duplication (most users have one locale).
+  // cost a little duplication (most users have one locale). The weight ×
+  // weekday sentence states its figure in the reader's mass unit, so the unit
+  // system is part of the key too.
   const locale = await resolveServerLocale({ userLocale: user.locale ?? null });
+  const units = resolveUnitPreference(user.unitPreference);
   const cachedBody = await cachedSwr(
     caches.analytics as ServerCache<AnalyticsBody>,
-    dayCellKey(`${user.id}|default|${locale}`, user.timezone),
+    dayCellKey(`${user.id}|default|${locale}|${units}`, user.timezone),
     () => buildAnalyticsResponse(user, locale),
     annotate,
   );

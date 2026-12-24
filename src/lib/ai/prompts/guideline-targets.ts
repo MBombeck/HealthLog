@@ -1,16 +1,17 @@
 /**
  * The generic guideline targets the insight prompt hands the model, as values
- * rather than prose. The prompt section is built from them, and the briefing's
+ * rather than prose. Blood pressure comes from `bp-anchors.ts`, the one scheme
+ * every surface reads. The prompt section is built from them, and the briefing's
  * number check admits them (`briefing-grounding.ts`): the prompt asks for a
  * normative comparison ("below the 140/90 target"), so a figure the prompt
  * itself states is never an invented one.
  */
 import type { NumKind } from "@/lib/ai/prose-numbers";
+import { BP_TARGET_BANDS } from "@/lib/analytics/bp-targets";
+import { BP_HYPERTENSION_FROM } from "@/lib/analytics/classifications";
+import * as bp from "./bp-anchors";
 
 export const GUIDELINE_TARGETS = {
-  /** ESH/ESC 2024 generic adult resting blood pressure ceiling, mmHg. */
-  bpSystolicMax: 140,
-  bpDiastolicMax: 90,
   /** Broad adult resting pulse reference window, bpm. */
   pulseMin: 60,
   pulseMax: 100,
@@ -27,15 +28,19 @@ export const GUIDELINE_TARGETS = {
 } as const;
 
 /**
- * Every value the guideline section states, with the kind of figure it is a
- * target for: 100 is a pulse, never a weight. BMI has no unit, so no kind.
+ * Every target the prompt states, with the kind of figure it is a target for:
+ * 100 is a pulse, never a weight. BMI has no unit, so no kind. The age groups
+ * of the blood-pressure bands (65, 80) are no targets and stay out.
  */
 export const GUIDELINE_TARGET_VALUES: readonly {
   value: number;
   kind: NumKind | null;
 }[] = [
-  { value: GUIDELINE_TARGETS.bpSystolicMax, kind: "pressure" },
-  { value: GUIDELINE_TARGETS.bpDiastolicMax, kind: "pressure" },
+  ...[
+    ...BP_TARGET_BANDS.flatMap(({ targets }) => Object.values(targets)),
+    // The hypertension threshold the prompt's schema example names.
+    ...Object.values(BP_HYPERTENSION_FROM),
+  ].map((value) => ({ value, kind: "pressure" as const })),
   { value: GUIDELINE_TARGETS.pulseMin, kind: "pulse" },
   { value: GUIDELINE_TARGETS.pulseMax, kind: "pulse" },
   { value: GUIDELINE_TARGETS.bmiMin, kind: null },
@@ -47,7 +52,7 @@ export const GUIDELINE_TARGET_VALUES: readonly {
 ];
 
 /** The years the section cites its sources by; not targets. */
-export const GUIDELINE_SOURCE_YEARS: readonly number[] = [2020, 2024];
+export const GUIDELINE_SOURCE_YEARS: readonly number[] = [2020, 2023];
 
 const g = GUIDELINE_TARGETS;
 /** "8 000": the prompt groups thousands with a space in both languages. */
@@ -57,9 +62,8 @@ const deDecimal = (n: number) => String(n).replace(".", ",");
 export const GUIDELINE_TARGETS_SECTION = {
   id: "guidelineTargets",
   en: `GUIDELINE TARGETS — generic, do NOT compute precise risk scores
-- Adult resting blood pressure (ESH/ESC 2024 generic): aim < ${g.bpSystolicMax}/${g.bpDiastolicMax}
-  mmHg. Use the user's stored target band when present in the
-  snapshot ("hasBpTargets": true).
+- Adult blood pressure (${bp.BP_SCHEME}), default target band by age: ${bp.bpTargetBandsText("en")} mmHg.
+  When the snapshot carries context.bpTargets, that is the person's band: use it instead.
 - Adult resting pulse: ${g.pulseMin}-${g.pulseMax} bpm is the broad reference window.
 - BMI ${g.bmiMin}-${g.bmiMax} is the WHO adult-overweight cutoff. Do not classify
   individuals further than the broad WHO bands; clinical
@@ -69,9 +73,8 @@ export const GUIDELINE_TARGETS_SECTION = {
   activity-time guideline (${g.activityMinutesWeekMin}-${g.activityMinutesWeekMax} min/week moderate) is NOT a step
   count — do not cite WHO as the source for a step number.`,
   de: `LEITLINIEN-ZIELWERTE — generisch, KEINE genauen Risiko-Scores berechnen
-- Erwachsenen-Ruheblutdruck (ESH/ESC 2024 generisch): Ziel < ${g.bpSystolicMax}/${g.bpDiastolicMax}
-  mmHg. Nutze das im Snapshot gespeicherte Zielband, wenn vorhanden
-  ("hasBpTargets": true).
+- Erwachsenen-Blutdruck (${bp.BP_SCHEME}), Vorgabe-Zielband nach Alter: ${bp.bpTargetBandsText("de")} mmHg.
+  Trägt der Snapshot context.bpTargets, ist das das Band der Person: nutze es stattdessen.
 - Erwachsenen-Ruhepuls: ${g.pulseMin}-${g.pulseMax} bpm als grobes Referenzfenster.
 - BMI ${deDecimal(g.bmiMin)}-${deDecimal(g.bmiMax)} ist die WHO-Adipositas-Grenze. Klassifiziere
   einzelne Personen nicht über die groben WHO-Bänder hinaus —

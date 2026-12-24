@@ -11,7 +11,7 @@
  * Mutation check: add `unit="kg"` back to any swept page and this goes red.
  */
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 
 import { stripComments, walkSourceFiles } from "./helpers/source-files";
 
@@ -23,6 +23,15 @@ import {
 } from "@/lib/measurements/display-transform";
 
 const SRC = join(process.cwd(), "src");
+
+/**
+ * Pages whose metric stays in its unit by convention (pulse wave velocity in
+ * m/s), each with the one unit it may name. The exemption is per page, not per
+ * unit: m/s is also the metric branch of the converted speeds.
+ */
+const UNITS_KEPT_SI: Readonly<Record<string, string>> = {
+  "app/insights/pulse-wave-velocity/page.tsx": "m/s",
+};
 
 /** The set of display-unit strings a transformed type can render. */
 const TRANSFORMED_UNITS: ReadonlySet<string> = new Set(
@@ -99,11 +108,23 @@ describe("unit-preference display guard", () => {
     expect(sweptFiles().length).toBeGreaterThan(10);
   });
 
+  it("every kept-SI page is swept and still names its unit", () => {
+    const swept = new Set(sweptFiles().map((file) => relative(SRC, file)));
+    const stale = Object.entries(UNITS_KEPT_SI).filter(
+      ([rel, unit]) =>
+        !swept.has(rel) ||
+        !readFileSync(join(SRC, rel), "utf8").includes(`unit="${unit}"`),
+    );
+    expect(stale).toEqual([]);
+  });
+
   it("no swept surface hardcodes a transformed type's display unit", () => {
     const offenders: string[] = [];
     for (const file of sweptFiles()) {
       const src = readFileSync(file, "utf8");
+      const keptSi = UNITS_KEPT_SI[relative(SRC, file)];
       for (const unit of TRANSFORMED_UNITS) {
+        if (unit === keptSi) continue;
         // Match `unit="kg"` / `yAxisUnit="°C"` exactly (closing quote pinned so
         // `unit="kg/m²"` — the excluded BMI unit — never trips it).
         for (const prop of ["unit", "yAxisUnit"]) {
@@ -270,6 +291,8 @@ const UNIT_LITERAL_PATTERNS: readonly RegExp[] = [
   /\bkg\/(?!m²)/,
   // A unit spelled out after a number or an interpolation: "5 metres".
   /(?:\d|\})\s?(?:metres?|kilograms?)\b/,
+  // A unit fixed into an axis or column label: "Weight (kg)".
+  /\((?:kg|km|°C)\)/,
 ];
 
 /**
@@ -517,6 +540,8 @@ const READER_UNIT_PRODUCERS = [
   // The medication Effect tab: series, means, band and segmented estimates
   // in the account's unit (#1406).
   "lib/medications/efficacy/account-units.ts",
+  // The weight × weekday hypothesis: points, difference and sentence.
+  "lib/insights/correlations.ts",
 ];
 
 /**
@@ -648,6 +673,83 @@ describe("unit-preference display guard — locale strings", () => {
     const byKey = new Map(en);
     const stale = Object.keys(GLUCOSE_UNIT_LITERAL_ALLOWLIST).filter(
       (key) => !GLUCOSE_UNIT_LITERAL.test(byKey.get(key) ?? ""),
+    );
+    expect(stale).toEqual([]);
+  });
+});
+
+/**
+ * A metric page's description and chart title are handed the reader's unit as
+ * `{unit}` or name none; one that names the canonical unit instead read "in
+ * kilograms" or "(m)" over a chart in pounds or feet. The pages are found
+ * from the source (`measurementType` beside `i18nPrefix`), so a new page joins
+ * the check by existing.
+ */
+const SPELLED_UNIT =
+  /kilogra|kilomet|kilógra|kilóme|chilogr|chilom|quilogr|quilôm|килогр|киломе|千克|公里|摄氏|섭씨|celsius|celsjusz|цельси|centimet|centímet|centymet|zentimet|厘米|km\/h|km\/u|км\/ч|\bkg\b|°C|\bcm\b|\bmeters?\b|\bmetres?\b|\bmetern\b|\bmetros\b|mètres|\bmetri\b|\bmetrach\b|метрах|单位为米|m\/s|м\/с|[(（]\s*(?:m|cm|kg|km|°C|м|см|кг|км)\s*[)）]/i;
+
+/** Descriptions that still quote a canonical figure, each with its reason. */
+const DESCRIPTION_UNIT_ALLOWLIST: Record<string, string> = {
+  "insights.waist.description":
+    "quotes the WHO cut-offs in cm; the page would have to hand converted figures",
+};
+
+describe("unit-preference display guard — metric page descriptions", () => {
+  const PAGES = join(SRC, "app/insights");
+  const prefixes = readdirSync(PAGES, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .flatMap((entry) => {
+      let text: string;
+      try {
+        text = readFileSync(join(PAGES, entry.name, "page.tsx"), "utf8");
+      } catch {
+        return [];
+      }
+      const type = /measurementType="([A-Z_]+)"/.exec(text)?.[1];
+      const prefix = /i18nPrefix="([\w.]+)"/.exec(text)?.[1];
+      return type && prefix && TRANSFORMED_TYPES.has(type) ? [prefix] : [];
+    });
+
+  it("finds the converted metric pages (a sweep that matches nothing proves nothing)", () => {
+    expect(prefixes.length).toBeGreaterThanOrEqual(10);
+  });
+
+  it("no converted page's description or chart title names a unit outside {unit}", () => {
+    const offenders: string[] = [];
+    for (const file of readdirSync(join(process.cwd(), "messages"))) {
+      if (!file.endsWith(".json")) continue;
+      const entries: Array<[string, string]> = [];
+      flattenStrings(
+        JSON.parse(readFileSync(join(process.cwd(), "messages", file), "utf8")),
+        "",
+        entries,
+      );
+      const byKey = new Map(entries);
+      for (const prefix of prefixes) {
+        for (const key of [`${prefix}.description`, `${prefix}.chartTitle`]) {
+          if (key in DESCRIPTION_UNIT_ALLOWLIST) continue;
+          if (SPELLED_UNIT.test(byKey.get(key) ?? "")) {
+            offenders.push(`${file}: ${key}`);
+          }
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("every allowlisted description is a converted page that still names a unit", () => {
+    const en = new Map<string, string>();
+    const entries: Array<[string, string]> = [];
+    flattenStrings(
+      JSON.parse(readFileSync(join(process.cwd(), "messages/en.json"), "utf8")),
+      "",
+      entries,
+    );
+    for (const [key, value] of entries) en.set(key, value);
+    const stale = Object.keys(DESCRIPTION_UNIT_ALLOWLIST).filter(
+      (key) =>
+        !prefixes.includes(key.replace(/\.description$/, "")) ||
+        !SPELLED_UNIT.test(en.get(key) ?? ""),
     );
     expect(stale).toEqual([]);
   });

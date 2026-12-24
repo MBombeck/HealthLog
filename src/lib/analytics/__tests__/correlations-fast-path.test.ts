@@ -111,6 +111,7 @@ describe("computeCorrelationHypothesesFastPath", () => {
       const result = await computeCorrelationHypothesesFastPath({
         userId: "user-rollup",
         userTz: "Europe/Berlin",
+        unitSystem: "metric",
         now: new Date("2026-05-17T12:00:00.000Z"),
         coverage,
       });
@@ -146,6 +147,7 @@ describe("computeCorrelationHypothesesFastPath", () => {
       await computeCorrelationHypothesesFastPath({
         userId: "user-rollup",
         userTz: "Europe/Berlin",
+        unitSystem: "metric",
         now: new Date("2026-05-17T12:00:00.000Z"),
         coverage,
       });
@@ -174,6 +176,7 @@ describe("computeCorrelationHypothesesFastPath", () => {
       const result = await computeCorrelationHypothesesFastPath({
         userId: "user-partial",
         userTz: "Europe/Berlin",
+        unitSystem: "metric",
         now: new Date("2026-05-17T12:00:00.000Z"),
         coverage,
       });
@@ -197,6 +200,7 @@ describe("computeCorrelationHypothesesFastPath", () => {
       await computeCorrelationHypothesesFastPath({
         userId: "user-partial",
         userTz: "Europe/Berlin",
+        unitSystem: "metric",
         now: new Date("2026-05-17T12:00:00.000Z"),
         coverage,
       });
@@ -218,6 +222,7 @@ describe("computeCorrelationHypothesesFastPath", () => {
       await computeCorrelationHypothesesFastPath({
         userId: "user-fresh",
         userTz: "Europe/Berlin",
+        unitSystem: "metric",
         now: new Date("2026-05-17T12:00:00.000Z"),
       });
 
@@ -239,6 +244,7 @@ describe("computeCorrelationHypothesesFastPath", () => {
       const result = await computeCorrelationHypothesesFastPath({
         userId: "user-berlin",
         userTz: "Europe/Berlin",
+        unitSystem: "metric",
         now: new Date("2026-05-17T12:00:00.000Z"),
         coverage,
       });
@@ -270,6 +276,7 @@ describe("computeCorrelationHypothesesFastPath", () => {
       const result = await computeCorrelationHypothesesFastPath({
         userId: "user-honolulu",
         userTz: "Pacific/Honolulu",
+        unitSystem: "metric",
         now: new Date("2026-05-17T12:00:00.000Z"),
         coverage,
       });
@@ -301,6 +308,7 @@ describe("computeCorrelationHypothesesFastPath", () => {
       const result = await computeCorrelationHypothesesFastPath({
         userId: "user-tokyo",
         userTz: "Asia/Tokyo",
+        unitSystem: "metric",
         now: new Date("2026-05-17T12:00:00.000Z"),
         coverage,
       });
@@ -336,6 +344,7 @@ describe("computeCorrelationHypothesesFastPath", () => {
       const result = await computeCorrelationHypothesesFastPath({
         userId: "user-resting",
         userTz: "Europe/Berlin",
+        unitSystem: "metric",
         now: new Date("2026-05-17T12:00:00.000Z"),
         coverage,
       });
