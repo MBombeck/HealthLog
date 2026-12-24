@@ -633,7 +633,7 @@ export async function loadDailyDigest(
         // it is sent (`holdsOpenAfterReminder`) keeps its due date, so the
         // overdue ones stay here until they are satisfied, skipped or snoozed.
         where: {
-          ...(await checkupsWhere(user.id)),
+          ...(await checkupsWhere(user.id, await gated.modulesRead)),
           enabled: true,
           nextDueAt: { not: null, lt: todayEndExclusive },
         },

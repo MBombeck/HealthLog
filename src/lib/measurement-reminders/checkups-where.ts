@@ -18,8 +18,10 @@ import { measurementTypeEnum } from "@/lib/validations/measurement";
 
 export async function checkupsWhere(
   userId: string,
+  /** The record's module map, from a caller that has already resolved it. */
+  resolved?: Awaited<ReturnType<typeof resolveModuleMap>>,
 ): Promise<Prisma.MeasurementReminderWhereInput> {
-  const modules = await resolveModuleMap(userId);
+  const modules = resolved ?? (await resolveModuleMap(userId));
   const hidden = (measurementTypeEnum.options as MeasurementType[]).filter(
     (type) => {
       const owner = moduleForMeasurementType(type);
