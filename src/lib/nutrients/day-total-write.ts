@@ -34,13 +34,21 @@ export interface ValidNutrientEntry {
   amount: number;
   unit: string;
   externalSourceVersion: string | null;
+  /** When the client computed the total; an earlier one never replaces it. */
+  computedAt?: Date | null;
 }
 
 export interface NutrientWriteOutcome {
   inserted: number;
   updated: number;
-  /** Per entry: `inserted`, `updated`, or a failed write. */
-  statuses: Array<{ index: number; status: "inserted" | "updated" | "failed" }>;
+  /**
+   * Per entry: `inserted`, `updated`, `stale` (the stored total was computed
+   * later) or a failed write.
+   */
+  statuses: Array<{
+    index: number;
+    status: "inserted" | "updated" | "stale" | "failed";
+  }>;
 }
 
 /**
@@ -73,7 +81,10 @@ export async function writeNutrientDayTotals(
   const toInsert: ValidNutrientEntry[] = [];
   const toUpdate: ValidNutrientEntry[] = [];
   for (const e of entries) {
-    (existingKeys.has(`${e.day}::${e.nutrient}`) ? toUpdate : toInsert).push(e);
+    const key = `${e.day}::${e.nutrient}`;
+    (existingKeys.has(key) ? toUpdate : toInsert).push(e);
+    // The same day again in this batch meets the row the first one wrote.
+    existingKeys.add(key);
   }
 
   if (toInsert.length > 0) {
@@ -87,6 +98,7 @@ export async function writeNutrientDayTotals(
           unit: e.unit,
           source,
           externalSourceVersion: e.externalSourceVersion,
+          computedAt: e.computedAt ?? null,
         })),
         skipDuplicates: true,
       });
@@ -116,34 +128,58 @@ export async function writeNutrientDayTotals(
   if (toUpdate.length > 0) {
     try {
       const update = (client: typeof db, e: ValidNutrientEntry) =>
-        client.nutrientIntakeDay.update({
+        client.nutrientIntakeDay.updateMany({
           where: {
-            userId_day_nutrient_source: {
-              userId,
-              day: e.day,
-              nutrient: e.nutrient,
-              source,
-            },
+            userId,
+            day: e.day,
+            nutrient: e.nutrient,
+            source,
+            ...(e.computedAt && {
+              OR: [{ computedAt: null }, { computedAt: { lte: e.computedAt } }],
+            }),
           },
           data: {
-            // Last-writer-wins on the day total: a client re-posts the
-            // current and previous local day on every sync as the totals
-            // grow, and a bridge posts 0 to correct a day.
+            // The later total stands: a client re-posts the current and
+            // previous local day on every sync as the totals grow, and a
+            // bridge posts 0 to correct a day. Without `computedAt` the last
+            // write wins, and leaves no time to compare the next one with.
             amount: e.amount,
             unit: e.unit,
             externalSourceVersion: e.externalSourceVersion,
+            computedAt: e.computedAt ?? null,
           },
         });
+      const written: Array<{ count: number }> = [];
       if ("$transaction" in db) {
-        await db.$transaction(toUpdate.map((e) => update(db, e)));
+        written.push(
+          ...(await db.$transaction(toUpdate.map((e) => update(db, e)))),
+        );
       } else {
         // Already inside the caller's transaction.
-        for (const e of toUpdate) await update(db, e);
+        for (const e of toUpdate) written.push(await update(db, e));
       }
-      outcome.updated += toUpdate.length;
-      for (const e of toUpdate) {
-        outcome.statuses.push({ index: e.index, status: "updated" });
-      }
+      const unwritten = new Set(
+        outcome.statuses
+          .filter((s) => s.status === "failed")
+          .map((s) => s.index),
+      );
+      const missing = new Set(
+        toInsert
+          .filter((e) => unwritten.has(e.index))
+          .map((e) => `${e.day}::${e.nutrient}`),
+      );
+      toUpdate.forEach((e, i) => {
+        // Nothing matched: a later total is stored, unless there is no row at
+        // all because its insert failed or it was removed meanwhile.
+        const status =
+          written[i]!.count > 0
+            ? "updated"
+            : e.computedAt && !missing.has(`${e.day}::${e.nutrient}`)
+              ? "stale"
+              : "failed";
+        if (status === "updated") outcome.updated += 1;
+        outcome.statuses.push({ index: e.index, status });
+      });
     } catch (err: unknown) {
       // Logged server-side only; the client sees the closed `upsert_failed`
       // reason, never raw exception text.

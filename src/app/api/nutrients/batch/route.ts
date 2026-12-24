@@ -15,8 +15,10 @@
  * can backfill its history.
  *
  * Upsert key = the composite PK (userId, day, nutrient, source). Re-post
- * replaces amount / unit / externalSourceVersion — last-writer-wins, the
- * day-total contract; a bridge corrects a day by posting 0. Per-entry status
+ * replaces amount / unit / externalSourceVersion, unless it was computed
+ * earlier than the stored total (`computedAt` on both): then it is skipped
+ * `stale`. Without `computedAt` the last writer wins; a bridge corrects a day
+ * by posting 0. Per-entry status
  * is `updated` then, never `duplicate`. Validation failures (`unit_mismatch` |
  * `value_out_of_range` | `day_invalid`) are always isolated per entry. The
  * write (`writeNutrientDayTotals`) runs as two batched groups; a write failure
@@ -167,6 +169,10 @@ async function postBatch(request: NextRequest): Promise<Response> {
 
   const results: EntryResult[] = new Array(entries.length);
   const skipped: Array<{ index: number; reason: string }> = [];
+  const skip = (index: number, reason: string) => {
+    skipped.push({ index, reason });
+    results[index] = { index, status: "skipped", reason };
+  };
   let inserted = 0;
   let updated = 0;
 
@@ -180,24 +186,17 @@ async function postBatch(request: NextRequest): Promise<Response> {
     // silent 1000× corruption; anything but the catalog's canonical
     // unit skips the entry rather than converting.
     if (entry.unit !== definition.unit) {
-      skipped.push({ index: i, reason: "unit_mismatch" });
-      results[i] = { index: i, status: "skipped", reason: "unit_mismatch" };
+      skip(i, "unit_mismatch");
       continue;
     }
 
     if (entry.amount > definition.plausibleDailyMax) {
-      skipped.push({ index: i, reason: "value_out_of_range" });
-      results[i] = {
-        index: i,
-        status: "skipped",
-        reason: "value_out_of_range",
-      };
+      skip(i, "value_out_of_range");
       continue;
     }
 
     if (!isRealCalendarDay(entry.day) || entry.day > dayCeiling) {
-      skipped.push({ index: i, reason: "day_invalid" });
-      results[i] = { index: i, status: "skipped", reason: "day_invalid" };
+      skip(i, "day_invalid");
       continue;
     }
 
@@ -208,6 +207,7 @@ async function postBatch(request: NextRequest): Promise<Response> {
       amount: entry.amount,
       unit: definition.unit,
       externalSourceVersion: entry.externalSourceVersion ?? null,
+      computedAt: entry.computedAt ? new Date(entry.computedAt) : null,
     });
   }
 
@@ -218,9 +218,8 @@ async function postBatch(request: NextRequest): Promise<Response> {
   inserted += written.inserted;
   updated += written.updated;
   for (const { index, status } of written.statuses) {
-    if (status === "failed") {
-      skipped.push({ index, reason: "upsert_failed" });
-      results[index] = { index, status: "skipped", reason: "upsert_failed" };
+    if (status === "failed" || status === "stale") {
+      skip(index, status === "failed" ? "upsert_failed" : status);
     } else {
       results[index] = { index, status };
     }

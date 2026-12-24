@@ -9,7 +9,7 @@
  * v1.29 — the probe-then-upsert-per-entry pattern (up to 1000
  * sequential round trips) was replaced by one indexed `findMany` existence
  * read + a bulk `createMany` for new pairs + a `$transaction` of per-row
- * `update` calls for existing pairs. `$transaction` is mocked to actually
+ * `updateMany` calls for existing pairs. `$transaction` is mocked to actually
  * run the array of promises it's handed so the update path executes for
  * real in these tests.
  */
@@ -21,7 +21,7 @@ vi.mock("@/lib/db", () => ({
     nutrientIntakeDay: {
       findMany: vi.fn(),
       createMany: vi.fn(),
-      update: vi.fn(),
+      updateMany: vi.fn(),
     },
     $transaction: vi.fn(),
   },
@@ -123,7 +123,9 @@ beforeEach(() => {
       count: args.data.length,
     })) as never,
   );
-  vi.mocked(prisma.nutrientIntakeDay.update).mockResolvedValue({} as never);
+  vi.mocked(prisma.nutrientIntakeDay.updateMany).mockResolvedValue({
+    count: 1,
+  } as never);
   // Real Prisma resolves every promise in the `$transaction([...])` array;
   // the mock does the same so the update path actually runs in these tests.
   vi.mocked(prisma.$transaction).mockImplementation((async (ops: unknown[]) =>
@@ -321,11 +323,12 @@ describe("POST /api/nutrients/batch — write semantics", () => {
           unit: "ug",
           source: "APPLE_HEALTH",
           externalSourceVersion: "yazio-9.9",
+          computedAt: null,
         },
       ],
       skipDuplicates: true,
     });
-    expect(prisma.nutrientIntakeDay.update).not.toHaveBeenCalled();
+    expect(prisma.nutrientIntakeDay.updateMany).not.toHaveBeenCalled();
   });
 
   // v1.30.3 — a landed row must evict the record's analytics cells so
@@ -384,16 +387,19 @@ describe("POST /api/nutrients/batch — write semantics", () => {
 
     expect(prisma.nutrientIntakeDay.createMany).not.toHaveBeenCalled();
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
-    expect(prisma.nutrientIntakeDay.update).toHaveBeenCalledWith({
+    expect(prisma.nutrientIntakeDay.updateMany).toHaveBeenCalledWith({
       where: {
-        userId_day_nutrient_source: {
-          userId: "user-1",
-          day,
-          nutrient: "caffeine",
-          source: "APPLE_HEALTH",
-        },
+        userId: "user-1",
+        day,
+        nutrient: "caffeine",
+        source: "APPLE_HEALTH",
       },
-      data: { amount: 310, unit: "mg", externalSourceVersion: null },
+      data: {
+        amount: 310,
+        unit: "mg",
+        externalSourceVersion: null,
+        computedAt: null,
+      },
     });
   });
 

@@ -953,6 +953,7 @@ export async function seedEveryTwoEndedModel(
       amount: 2100,
       unit: "ml",
       source: "MANUAL",
+      computedAt: AT("2026-07-01T20:00:00.000Z"),
     },
   });
   // A workout the person deleted (#1815): a restore that dropped it would
@@ -1014,6 +1015,7 @@ export async function seedEveryTwoEndedModel(
       externalId: "hc:0d9e8f7a-1111-2222-3333-444455556666",
       nutrients: { energy: 610 },
       deletedAt: AT("2026-07-02T08:00:00.000Z"),
+      sourceDeletedAt: AT("2026-07-02T08:00:00.000Z"),
     },
   });
   // Screen time: one day with a sealed app level, one without, so a restore

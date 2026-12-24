@@ -195,16 +195,18 @@ export async function foreignTokenRow<
 
 /**
  * The stored `stats:` total was computed after the incoming one, so the
- * incoming write is an out-of-order replay. Only a live row and an entry that
- * both carry `statsComputedAt` are compared.
+ * incoming write is an out-of-order replay. Compared only when both carry
+ * `statsComputedAt`. A tombstone counts like a live row: it holds when its day
+ * was found empty (`computedAt` on the by-external-ids delete, an emptied
+ * Health Connect day), or when its last total was computed, and a total from
+ * before that does not bring it back.
  */
 export function isStaleStatsWrite(
-  stored: Pick<Measurement, "deletedAt" | "statsComputedAt">,
+  stored: Pick<Measurement, "statsComputedAt">,
   desired: ExternalMeasurementWrite,
 ): boolean {
   const incoming = desired.statsComputedAt;
   return (
-    stored.deletedAt == null &&
     stored.statsComputedAt != null &&
     incoming instanceof Date &&
     stored.statsComputedAt.getTime() > incoming.getTime()

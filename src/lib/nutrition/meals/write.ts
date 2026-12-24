@@ -8,8 +8,12 @@
  *     plausibility cap as a ceiling) and the clock; a failure skips the entry;
  *   - matched on `(userId, source, externalId)`: new → `inserted`; a live row
  *     with any field different → `updated` (the entry replaces it whole);
- *     everything equal → `unchanged`; a tombstone → `skipped deleted`, so a
- *     meal deleted in HealthLog or at the source does not come back.
+ *     everything equal → `unchanged`;
+ *   - a tombstone the source itself reported (`deletes`) → `updated`: the
+ *     source sending the meal again means it is there again, so its row is
+ *     live once more ({@link deletedAtSource}, the measurements' rule in
+ *     `@/lib/sync/tombstone-repost`);
+ *   - a meal deleted in HealthLog → `skipped deleted`, for good.
  *
  * Nothing here writes a day total. Apple Health and bridges send their own;
  * for Health Connect, which sends none, the callers derive them from the
@@ -169,9 +173,28 @@ export function storedNutrients(
   return out;
 }
 
+/**
+ * The source reported this deletion, so the source may bring the meal back.
+ * False for a live row, one the person deleted, and a tombstone from before
+ * the origin was kept that migration 0727 could not prove.
+ */
+export function deletedAtSource(row: {
+  deletedAt: Date | null;
+  sourceDeletedAt: Date | null;
+}): boolean {
+  return (
+    row.deletedAt !== null &&
+    row.sourceDeletedAt?.getTime() === row.deletedAt.getTime()
+  );
+}
+
 interface Slot {
   id: string | null;
+  /** Deleted by the person: no re-post brings it back. */
   deleted: boolean;
+  /** The source's own deletion, which this batch lifts when it sends the meal. */
+  tombstone: Date | null;
+  revive: Date | null;
   value: Normal;
   /** Whether the row is new in this batch, or changed and owed an update. */
   pending: "insert" | "update" | null;
@@ -212,7 +235,9 @@ export async function writeMeals(
   for (const row of stored) {
     slots.set(row.externalId, {
       id: row.id,
-      deleted: row.deletedAt !== null,
+      deleted: row.deletedAt !== null && !deletedAtSource(row),
+      tombstone: deletedAtSource(row) ? row.deletedAt : null,
+      revive: null,
       value: {
         occurredAt: row.occurredAt,
         endedAt: row.endedAt,
@@ -234,6 +259,8 @@ export async function writeMeals(
       slots.set(externalId, {
         id: null,
         deleted: false,
+        tombstone: null,
+        revive: null,
         value,
         pending: "insert",
         waiting: [index],
@@ -245,7 +272,14 @@ export async function writeMeals(
       results[index] = { status: "skipped", reason: "deleted" };
       continue;
     }
-    const status = same(slot.value, value) ? "unchanged" : "updated";
+    const status =
+      slot.tombstone === null && same(slot.value, value)
+        ? "unchanged"
+        : "updated";
+    if (slot.tombstone) {
+      slot.revive = slot.tombstone;
+      slot.tombstone = null;
+    }
     const previousOccurredAt = slot.value.occurredAt;
     if (status === "updated") {
       slot.value = value;
@@ -315,8 +349,11 @@ export async function writeMeals(
       await db.$transaction(
         updates.map((s) =>
           db.mealEntry.update({
-            where: { id: s.id },
+            // A meal the person deletes in between stays deleted: the
+            // revival names the tombstone it lifts.
+            where: { id: s.id, ...(s.revive && { deletedAt: s.revive }) },
             data: {
+              ...(s.revive && { deletedAt: null, sourceDeletedAt: null }),
               occurredAt: s.value.occurredAt,
               endedAt: s.value.endedAt,
               nameEncrypted: sealMealName(s.value.name),
@@ -340,9 +377,9 @@ export async function writeMeals(
 }
 
 /**
- * Tombstone the meals a source deleted. Answers, by external id, when each
- * live meal of that source it removed was eaten; an unknown or already
- * deleted id is not in it.
+ * Tombstone the meals a source deleted, as its own deletion, which it may lift
+ * again. Answers, by external id, when each live meal of that source it
+ * removed was eaten; an unknown or already deleted id is not in it.
  */
 export async function deleteMealsByExternalId(
   db: Pick<PrismaClient, "mealEntry">,
@@ -364,7 +401,10 @@ export async function deleteMealsByExternalId(
     select: { externalId: true, occurredAt: true },
   });
   if (rows.length > 0) {
-    await db.mealEntry.updateMany({ where, data: { deletedAt: now } });
+    await db.mealEntry.updateMany({
+      where,
+      data: { deletedAt: now, sourceDeletedAt: now },
+    });
   }
   return new Map(rows.map((r) => [r.externalId, r.occurredAt]));
 }
