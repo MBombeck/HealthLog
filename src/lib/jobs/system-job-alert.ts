@@ -356,6 +356,7 @@ export async function notifySystemJobFailures(
     if (!delivered && undelivered) {
       // No admin heard it: the row goes back to what it was, so the next
       // hour decides the same notice again.
+      // account-deletion: the one queue row claimed above; no account in it.
       await prisma.systemJobAlertNotice.updateMany({
         where: { queue, ...decision.next },
         data: {

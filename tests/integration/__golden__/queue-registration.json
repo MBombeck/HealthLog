@@ -2834,6 +2834,7 @@
       "name": "measurement-maintenance",
       "options": {
         "expireInSeconds": 21600,
+        "heartbeatSeconds": 300,
         "retryLimit": 0,
         "singletonKey": "measurement-maintenance",
         "tz": "Europe/Berlin"

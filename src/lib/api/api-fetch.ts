@@ -232,12 +232,11 @@ export async function apiFetchRaw(
   //
   // The echo is validated from headers only — the body is never touched, so an
   // SSE stream and a blob download reach their reader intact.
-  const saves = /^(?:PUT|PATCH|DELETE)$/i.test(init?.method ?? "GET");
+  if (/^(?:PUT|PATCH|DELETE)$/i.test(init?.method ?? "GET")) {
+    init = withDefaultTimeout(init);
+  }
   return validateResponseContext(
-    await fetch(
-      path,
-      withRecordFenceHeaders(saves ? withDefaultTimeout(init) : init),
-    ),
+    await fetch(path, withRecordFenceHeaders(init)),
   );
 }
 

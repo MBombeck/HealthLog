@@ -30,6 +30,10 @@ import { preferenceCellEnabled } from "../event-default-rule";
 const findUnique = vi.mocked(prisma.user.findUnique);
 const findDevice = vi.mocked(prisma.device.findFirst);
 
+type UserRow = Awaited<ReturnType<typeof prisma.user.findUnique>>;
+type DeviceRow = Awaited<ReturnType<typeof prisma.device.findFirst>>;
+const account = (row: object) => row as UserRow;
+
 const ON = { moodReminderEnabled: true, phoneRemindsItself: true };
 const OFF = { moodReminderEnabled: false, phoneRemindsItself: false };
 
@@ -86,8 +90,8 @@ describe("the account reads", () => {
   ])(
     "shows the confirmation of a dose recorded elsewhere as on through %s",
     async (_, notificationPrefs, device) => {
-      findUnique.mockResolvedValue({ notificationPrefs } as never);
-      findDevice.mockResolvedValue(device as never);
+      findUnique.mockResolvedValue(account({ notificationPrefs }));
+      findDevice.mockResolvedValue(device as DeviceRow);
       const map = await resolveEventDefaults("u1");
       expect(map.MEDICATION_INTAKE_RECORDED).toBe(true);
     },

@@ -233,7 +233,7 @@ describe("dispatchNotification — client-managed APNs suppression", () => {
     async (eventType) => {
       vi.mocked(prisma.user.findUnique).mockResolvedValue({
         notificationPrefs: { cycle: { clientManaged: true } },
-      } as never);
+      } as Partial<UserRow> as UserRow);
       vi.mocked(prisma.notificationChannel.findMany).mockResolvedValue(
         ["APNS", "TELEGRAM"].map((type) => ({
           id: type,
@@ -243,7 +243,7 @@ describe("dispatchNotification — client-managed APNs suppression", () => {
           config: "{}",
           nextRetryAt: null,
           preferences: [{ eventType, enabled: true }],
-        })) as never,
+        })) as unknown as ChannelRows,
       );
 
       await dispatchNotification({
@@ -291,6 +291,9 @@ describe("dispatchNotification — client-managed APNs suppression", () => {
 /** The columns the dispatcher selects off these rows. */
 type DeviceRows = Awaited<ReturnType<typeof prisma.device.findMany>>;
 type UserRow = Awaited<ReturnType<typeof prisma.user.findUnique>>;
+type ChannelRows = Awaited<
+  ReturnType<typeof prisma.notificationChannel.findMany>
+>;
 
 describe("deviceDeliversLocally — #179", () => {
   const now = new Date("2026-06-15T08:00:00Z");

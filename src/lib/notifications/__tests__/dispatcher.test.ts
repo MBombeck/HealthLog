@@ -96,6 +96,13 @@ function makeChannel(over: Partial<MockChannel> = {}): MockChannel {
   };
 }
 
+/** The channel rows as the dispatcher's query returns them. */
+function channelRows(...rows: Array<MockChannel & Record<string, unknown>>) {
+  return rows as unknown as Awaited<
+    ReturnType<typeof prisma.notificationChannel.findMany>
+  >;
+}
+
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(prisma.user.findUnique).mockResolvedValue({
@@ -626,11 +633,13 @@ describe("dispatchNotification — MOOD_REMINDER single source of truth (v1.7.0)
 
 describe("dispatchNotification — an event only the iPhone can take", () => {
   it("goes to APNs and to no other channel", async () => {
-    vi.mocked(prisma.notificationChannel.findMany).mockResolvedValueOnce([
-      makeChannel({ id: "apns", type: "APNS" }),
-      makeChannel({ id: "ntfy", type: "NTFY" }),
-      makeChannel({ id: "web", type: "WEB_PUSH" }),
-    ] as never);
+    vi.mocked(prisma.notificationChannel.findMany).mockResolvedValueOnce(
+      channelRows(
+        makeChannel({ id: "apns", type: "APNS" }),
+        makeChannel({ id: "ntfy", type: "NTFY" }),
+        makeChannel({ id: "web", type: "WEB_PUSH" }),
+      ),
+    );
     sendViaApnsMock.mockResolvedValueOnce({ ok: true });
     const outcome = await dispatchNotification({
       eventType: "EMERGENCY_CARD_WALLET_READY",
@@ -649,15 +658,15 @@ describe("dispatchNotification — a resting channel", () => {
     ["after a failure, as a delivery still owed", "ntfy_503", 1],
     ["for want of a recipient, as nobody to tell", "apns_no_devices", 0],
   ])("is counted %s", async (_, lastFailureReason, channelsResting) => {
-    vi.mocked(prisma.notificationChannel.findMany).mockResolvedValueOnce([
-      {
+    vi.mocked(prisma.notificationChannel.findMany).mockResolvedValueOnce(
+      channelRows({
         ...makeChannel({
           type: "NTFY",
           nextRetryAt: new Date(Date.now() + 60_000),
         }),
         lastFailureReason,
-      },
-    ] as never);
+      }),
+    );
     const outcome = await dispatchNotification({
       eventType: "SYSTEM_ALERT",
       userId: "u-1",
