@@ -78,8 +78,6 @@ export type AchievementsResult = Awaited<
   ReturnType<typeof buildAchievementsResult>
 >;
 
-const ROLLING_WINDOW_DAYS = 30;
-
 // The weekly measurement-consistency badge: 4 consecutive weeks with at least
 // 5 distinct active vitals days each, the `measurement-weeks-4` target.
 const MEASUREMENT_CONSISTENCY_MIN_DAYS_PER_WEEK = 5;

@@ -292,10 +292,11 @@ function RangeLabels({
     const after = shown[index];
     const basis = Math.max(0.01, (after?.at ?? 100) - (before?.at ?? 0));
     const give = (before?.text.length ?? 0) + (after?.text.length ?? 0);
+    const shrink = (give * 100) / basis;
     return (
       <span
         className={before && after ? "min-w-2" : "min-w-0"}
-        style={{ flex: `0 ${(give * 100) / basis} ${basis}%` }}
+        style={{ flex: `0 ${shrink} ${basis}%` }}
       />
     );
   };
