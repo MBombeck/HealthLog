@@ -27,6 +27,7 @@ import {
   recordRefusal,
   stdResponses,
   listEnvelope,
+  notFoundResponse,
 } from "./shared";
 
 // Zod 4's `.meta()` returns a NEW instance carrying the id rather than
@@ -254,6 +255,7 @@ export const mentalHealthPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         ...stdResponses,
+        ...notFoundResponse("Assessment"),
       },
     },
   },
