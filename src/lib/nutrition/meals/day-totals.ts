@@ -40,6 +40,7 @@ import { NUTRIENT_SOURCE } from "@/lib/nutrients/sources";
 import { importValue } from "@/lib/integrations/import-value";
 import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
 import { storedNutrients } from "@/lib/nutrition/meals/write";
+import { underMeasurementLock } from "@/lib/export/restore-lock";
 import { ownRecord } from "@/lib/own-key";
 import { userDayKey } from "@/lib/tz/format";
 import { localDayWindow } from "@/lib/tz/local-day";
@@ -121,6 +122,11 @@ const REFRESH_CHUNK_DAYS = 30;
  * written: the caller's request fails and its retry (or the caller's
  * transaction rollback) puts the total right, rather than a stale total
  * standing behind a success.
+ *
+ * Meals are read and their sum written under the account's write lock, the one
+ * `writeMeals` holds: of two refreshes the later one reads every meal the
+ * earlier one saw. A caller that passes its own transaction takes the lock
+ * itself, before it touches a meal (`lockMeasurementUser`).
  */
 export async function refreshHealthConnectDayTotals(
   db: PrismaClient | Prisma.TransactionClient,
@@ -132,19 +138,18 @@ export async function refreshHealthConnectDayTotals(
   const dayList = [...days].sort();
   let written = 0;
   for (let i = 0; i < dayList.length; i += REFRESH_CHUNK_DAYS) {
-    written += await refreshChunk(
-      db,
-      userId,
-      timezone,
-      dayList.slice(i, i + REFRESH_CHUNK_DAYS),
-      options.appRank,
-    );
+    const chunk = dayList.slice(i, i + REFRESH_CHUNK_DAYS);
+    const refresh = (tx: Prisma.TransactionClient) =>
+      refreshChunk(tx, userId, timezone, chunk, options.appRank);
+    written += await ("$transaction" in db
+      ? underMeasurementLock(db, userId, refresh)
+      : refresh(db));
   }
   return written;
 }
 
 async function refreshChunk(
-  db: PrismaClient | Prisma.TransactionClient,
+  db: Prisma.TransactionClient,
   userId: string,
   timezone: string,
   dayList: readonly string[],

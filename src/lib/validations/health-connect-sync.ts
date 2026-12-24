@@ -15,6 +15,7 @@
 import { z } from "zod/v4";
 
 import { isoDateTime } from "@/lib/validations/datetime";
+import { plainText } from "@/lib/validations/plain-text";
 import { hcScreenTimeDaySchema } from "@/lib/validations/screen-time-sync";
 import { dayTotalReplacesSchema } from "@/lib/validations/day-total-replaces";
 import { mealReplacesSchema } from "@/lib/validations/nutrition-meals";
@@ -128,8 +129,7 @@ export const HC_DAILY_METRICS = [
 
 const recordBase = {
   id: hcRecordId,
-  package: z
-    .string()
+  package: plainText()
     .min(1)
     .max(255)
     .optional()
@@ -139,8 +139,8 @@ const recordBase = {
   }),
   device: z
     .object({
-      manufacturer: z.string().max(64).optional(),
-      model: z.string().max(64).optional(),
+      manufacturer: plainText().max(64).optional(),
+      model: plainText().max(64).optional(),
     })
     .strict()
     .optional()
@@ -656,6 +656,7 @@ export const HC_SKIP_REASONS = [
   "value_out_of_range",
   "time_invalid",
   "empty",
+  "unwritable",
   // The write failed on the server.
   "write_failed",
   "upsert_failed",

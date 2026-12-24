@@ -73,7 +73,14 @@ state; otherwise it answers `skipped`, reason `would_lose_nutrients`, without a
 `state`, and nothing of it is stored. An entry whose amounts are equal or
 higher is always taken. Without the field an entry replaces the meal whole
 (`nutrition.meal-replaces`). Keep the states on the device that got them, out
-of its backups.
+of its backups. When an answer got lost, send the same content again before any
+other: it answers `unchanged` with the state, or `would_lose_nutrients` when
+another device has added to the meal meanwhile. Name a known state only for
+nutrients the source reported gone; a device that may no longer read a nutrient
+holds the meal back instead.
+
+`upsert_failed` is transient, the same entry may be sent again. `unwritable` is
+not: the database refused what this one meal holds, and the others are stored.
 
 A body over 2 MB is refused 413, a
 malformed one or more than 500 items 422, and nothing of a refused batch is

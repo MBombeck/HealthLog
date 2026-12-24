@@ -18,6 +18,7 @@ import { DELETE as deleteMeal } from "@/app/api/nutrition/meals/[id]/route";
 import { POST as postMeals } from "@/app/api/nutrition/meals/batch/route";
 
 import { lockMeasurementUser } from "@/lib/export/restore-lock";
+import { refreshHealthConnectDayTotals } from "@/lib/nutrition/meals/day-totals";
 
 import { anonymous, callRoute, type RouteAuth } from "../kit/call-route";
 import { makeSession, makeUser } from "../kit/factories";
@@ -91,6 +92,37 @@ const one = async (auth: RouteAuth, entry: unknown) =>
 
 const stored = async (userId: string) =>
   (await prisma.mealEntry.findFirstOrThrow({ where: { userId } })).nutrients;
+
+/**
+ * Run `work` while the database refuses to write a meal of 13 g protein, on
+ * its own word (a constraint) or for the moment (a serialization failure). It
+ * stands behind every check of the app, so what is isolated here is isolated
+ * whatever the reason.
+ */
+async function withRefusedMeals<T>(
+  sqlstate: "23514" | "40001",
+  work: () => Promise<T>,
+): Promise<T> {
+  await prisma.$executeRawUnsafe(`
+    CREATE FUNCTION test_refuse_meals() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      IF (NEW.nutrients->>'protein')::float8 = 13 THEN
+        RAISE EXCEPTION 'refused' USING ERRCODE = '${sqlstate}';
+      END IF;
+      RETURN NEW;
+    END $$`);
+  await prisma.$executeRawUnsafe(`
+    CREATE TRIGGER test_refuse_meals BEFORE INSERT OR UPDATE ON meal_entries
+    FOR EACH ROW EXECUTE FUNCTION test_refuse_meals()`);
+  try {
+    return await work();
+  } finally {
+    await prisma.$executeRawUnsafe(
+      "DROP TRIGGER test_refuse_meals ON meal_entries",
+    );
+    await prisma.$executeRawUnsafe("DROP FUNCTION test_refuse_meals()");
+  }
+}
 
 describe("replaces on a meal", () => {
   it("an app that does not send the field replaces the meal whole, a part included", async () => {
@@ -191,6 +223,34 @@ describe("replaces on a meal", () => {
     expect(await stored(user.id)).toEqual(PART);
   });
 
+  it("the same content sent again answers the state, unless another device added to it", async () => {
+    const { user, session } = await person();
+    const s1 = await one(session, meal(FULL, null));
+    // Device A takes a nutrient out; its answer is lost, so it sends the same
+    // again and gets the state it missed.
+    const missed = await one(session, meal(PART, s1.state));
+    const again = await one(session, meal(PART, s1.state));
+    expect(again).toMatchObject({ status: "unchanged", state: missed.state });
+    expect(
+      (await one(session, meal({ energy: 520 }, again.state))).status,
+    ).toBe("updated");
+
+    // Device B adds to the meal while A waits: A's content is a part now, and
+    // the state from before B does not let it through.
+    await prisma.mealEntry.deleteMany({ where: { userId: user.id } });
+    const known = await one(session, meal(FULL, null));
+    const lost = await one(session, meal(PART, known.state));
+    await one(session, meal({ ...PART, fat: 9 }, null));
+    for (const named of [known.state, lost.state, null]) {
+      expect(await one(session, meal(PART, named))).toEqual({
+        index: 0,
+        status: "skipped",
+        reason: REFUSED,
+      });
+    }
+    expect(await stored(user.id)).toEqual({ ...PART, fat: 9 });
+  });
+
   it("takes a short list, for a device whose last answer got lost", async () => {
     const { session } = await person();
     const first = await one(session, meal(PART, null));
@@ -288,6 +348,113 @@ describe("replaces on a meal", () => {
   });
 });
 
+describe("a meal that cannot be written", () => {
+  const batch = () => [
+    meal({ energy: 100 }, null, { externalId: "before" }),
+    meal({ protein: 13 }, null, { externalId: "impossible" }),
+    meal({ energy: 300 }, null, { externalId: "after" }),
+    meal({ energy: 410 }, null, { externalId: "stored" }),
+    meal({ energy: 50, protein: 13 }, null, { externalId: "worsened" }),
+  ];
+
+  it("is left out alone, and its neighbours land with their state", async () => {
+    const { user, session } = await person();
+    await send(
+      session,
+      meal({ energy: 400 }, null, { externalId: "stored" }),
+      meal({ energy: 50 }, null, { externalId: "worsened" }),
+    );
+    const answers = await withRefusedMeals("23514", () =>
+      send(session, ...batch()),
+    );
+    const state = expect.any(String);
+    const id = expect.any(String);
+    expect(answers).toEqual([
+      { index: 0, status: "inserted", id, state },
+      { index: 1, status: "skipped", reason: "unwritable" },
+      { index: 2, status: "inserted", id, state },
+      { index: 3, status: "updated", id, state },
+      { index: 4, status: "skipped", reason: "unwritable" },
+    ]);
+    const rows = await prisma.mealEntry.findMany({
+      where: { userId: user.id },
+      orderBy: { externalId: "asc" },
+      select: { externalId: true, nutrients: true },
+    });
+    expect(rows).toEqual([
+      { externalId: "after", nutrients: { energy: 300 } },
+      { externalId: "before", nutrients: { energy: 100 } },
+      { externalId: "stored", nutrients: { energy: 410 } },
+      // What it held before the refused write.
+      { externalId: "worsened", nutrients: { energy: 50 } },
+    ]);
+    // The states answered are the stored ones.
+    const lower = await one(
+      session,
+      meal({ energy: 1 }, answers[3]!.state, { externalId: "stored" }),
+    );
+    expect(lower.status).toBe("updated");
+  });
+
+  it("holds the account's lock to the end of the batch", async () => {
+    const { user, session } = await person();
+    const other = prisma.$transaction(
+      async (tx) => {
+        await lockMeasurementUser(tx, user.id);
+        const sent = withRefusedMeals("23514", () => send(session, ...batch()));
+        // The batch waits here, savepoint or not.
+        await new Promise((r) => setTimeout(r, 1500));
+        const before = await tx.mealEntry.count({ where: { userId: user.id } });
+        return { sent, before };
+      },
+      { timeout: 20_000 },
+    );
+    const { sent, before } = await other;
+    expect(before).toBe(0);
+    expect((await sent).map((r) => r.reason ?? r.status)).toEqual([
+      "inserted",
+      "unwritable",
+      "inserted",
+      "inserted",
+      "unwritable",
+    ]);
+  });
+
+  it("fails the whole batch when the next try may store it, and lands then", async () => {
+    const { user, session } = await person();
+    const failed = await withRefusedMeals("40001", () =>
+      send(session, ...batch()),
+    );
+    expect(new Set(failed.map((r) => r.reason))).toEqual(
+      new Set(["upsert_failed"]),
+    );
+    expect(await prisma.mealEntry.count({ where: { userId: user.id } })).toBe(
+      0,
+    );
+    const again = await send(session, ...batch());
+    expect(new Set(again.map((r) => r.status))).toEqual(new Set(["inserted"]));
+  });
+
+  it("is refused before the write when no try could store it", async () => {
+    const { user, session } = await person();
+    for (const body of [
+      { meals: [meal(FULL, undefined, { externalId: "a\u0000b" })] },
+      { deletes: ["a\u0000b"] },
+    ]) {
+      const res = await callRoute(postMeals, {
+        method: "POST",
+        route: "/api/nutrition/meals/batch",
+        auth: session,
+        body,
+      });
+      expect(res.status).toBe(422);
+    }
+    expect(await prisma.mealEntry.count({ where: { userId: user.id } })).toBe(
+      0,
+    );
+  });
+});
+
 describe("replaces on a Health Connect meal", () => {
   async function phone() {
     const p = await person();
@@ -335,14 +502,18 @@ describe("replaces on a Health Connect meal", () => {
     ...(replaces === undefined ? {} : { replaces }),
   });
 
-  async function sendRecord(auth: RouteAuth, raw: unknown) {
-    const res = await callRoute<{ results: MealResult[] }>(postHealthConnect, {
+  const sendRecords = (auth: RouteAuth, key: string, records: unknown[]) =>
+    callRoute<{ results: MealResult[] }>(postHealthConnect, {
       method: "POST",
       route: "/api/health-connect/batch",
       auth,
-      headers: { "Idempotency-Key": `meal-replaces-${++seq}-${Date.now()}` },
-      body: { phase: "live", records: [raw] },
+      headers: { "Idempotency-Key": key },
+      body: { phase: "live", records },
     });
+
+  async function sendRecord(auth: RouteAuth, raw: unknown) {
+    const key = `meal-replaces-${++seq}-${Date.now()}`;
+    const res = await sendRecords(auth, key, [raw]);
     expect(res.status).toBe(200);
     return res.data.results[0]!;
   }
@@ -390,6 +561,96 @@ describe("replaces on a Health Connect meal", () => {
       (await sendRecord(auth, record({ energy: 350_000 }, first.state))).status,
     ).toBe("updated");
     expect(await total(user.id)).toEqual([["energy", 350]]);
+  });
+
+  const other = "6b1f0000-0000-4000-8000-0000000000aa";
+  const twoRecords = () => [
+    record({ energy: 350_000 }),
+    record({ protein: 13 }, undefined, other),
+  ];
+
+  it("a failed write fails the batch, so the phone sends it again", async () => {
+    const { user, auth } = await phone();
+    // The app takes any answer in a 200 as final and would lose the meal.
+    const failed = await withRefusedMeals("40001", () =>
+      sendRecords(auth, "the-same-key", twoRecords()),
+    );
+    expect(failed.status).toBe(500);
+    const retried = await sendRecords(auth, "the-same-key", twoRecords());
+    expect(retried.status).toBe(200);
+    expect(retried.data.results.map((r) => r.status)).toEqual([
+      "inserted",
+      "inserted",
+    ]);
+    expect(await total(user.id)).toEqual([
+      ["energy", 350],
+      ["protein", 13],
+    ]);
+  });
+
+  it("a record the database refuses is rejected alone, and never blocks the rest", async () => {
+    const { user, auth } = await phone();
+    const res = await withRefusedMeals("23514", () =>
+      sendRecords(auth, `refused-${Date.now()}`, twoRecords()),
+    );
+    expect(res.status).toBe(200);
+    expect(res.data.results).toEqual([
+      { kind: "record", index: 0, status: "inserted" },
+      { kind: "record", index: 1, status: "rejected", reason: "unwritable" },
+    ]);
+    expect(await total(user.id)).toEqual([["energy", 350]]);
+  });
+
+  it("a record no try could store is malformed by itself, and its neighbour lands", async () => {
+    const { auth } = await phone();
+    const broken = record({ energy: 100 });
+    const res = await sendRecords(auth, `broken-${Date.now()}`, [
+      { ...broken, package: "com.\u0000example" },
+      { ...broken, device: { model: "Pixel\u00008" } },
+      { ...broken, device: { manufacturer: "\u0000" } },
+      record(
+        { energy: 350_000 },
+        undefined,
+        "6b1f0000-0000-4000-8000-0000000000aa",
+      ),
+    ]);
+    expect(res.status).toBe(200);
+    expect(res.data.results.map((r) => r.reason ?? r.status)).toEqual([
+      "malformed",
+      "malformed",
+      "malformed",
+      "inserted",
+    ]);
+  });
+
+  it("the day total counts a meal that lands while it is added up", async () => {
+    const { user } = await phone();
+    const entry = (externalId: string, protein: number) => ({
+      userId: user.id,
+      source: "HEALTH_CONNECT",
+      sourceApp: "com.example.tracker",
+      externalId,
+      occurredAt: new Date("2026-12-19T12:30:00.000Z"),
+      nutrients: { protein },
+    });
+    await prisma.mealEntry.create({ data: entry("first", 10) });
+    const { refreshed } = await prisma.$transaction(
+      async (tx) => {
+        await lockMeasurementUser(tx, user.id);
+        await tx.mealEntry.create({ data: entry("second", 20) });
+        const refreshed = refreshHealthConnectDayTotals(
+          prisma,
+          user.id,
+          "UTC",
+          new Set(["2026-12-19"]),
+        );
+        await new Promise((r) => setTimeout(r, 1500));
+        return { refreshed };
+      },
+      { timeout: 20_000 },
+    );
+    await refreshed;
+    expect(await total(user.id)).toEqual([["protein", 30]]);
   });
 
   it("an app without the field gets the answer it always got", async () => {

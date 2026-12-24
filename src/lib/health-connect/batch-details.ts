@@ -46,6 +46,9 @@ export async function writeMealRecords(
     run.input.userId,
     MEAL_SOURCE.HEALTH_CONNECT,
     meals.map((m) => m.meal),
+    // The app keeps nothing of a batch it got an answer to: a failed write
+    // fails the request, as the day totals do, and the phone sends it again.
+    { onFailure: "throw" },
   );
   meals.forEach(({ index }, i) => {
     const o = outcomes[i]!;
@@ -53,7 +56,7 @@ export async function writeMealRecords(
       run.results.push({
         kind: "record",
         index,
-        status: o.reason === "upsert_failed" ? "rejected" : "skipped",
+        status: o.reason === "unwritable" ? "rejected" : "skipped",
         reason: o.reason,
       });
       return;

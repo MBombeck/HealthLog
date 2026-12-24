@@ -19,6 +19,7 @@ import {
   WOULD_LOSE_NUTRIENTS,
 } from "@/lib/nutrition/meals/shared";
 import { isoDateTime } from "@/lib/validations/datetime";
+import { plainText } from "@/lib/validations/plain-text";
 
 /** Items per batch, over `meals` and `deletes` together. */
 export const MAX_MEAL_ITEMS_PER_BATCH = 500;
@@ -27,7 +28,7 @@ export const MEAL_BATCH_MAX_BYTES = 2 * 1024 * 1024;
 /** Widest window `GET /api/nutrition/meals` answers, in days. */
 export const MEAL_LIST_MAX_DAYS = 93;
 
-const externalId = z.string().trim().min(1).max(200);
+const externalId = plainText().trim().min(1).max(200);
 
 const namedState = z.string().min(1).max(64);
 
@@ -128,6 +129,7 @@ export const MEAL_SKIP_REASONS = [
   "empty",
   "deleted",
   WOULD_LOSE_NUTRIENTS,
+  "unwritable",
   "upsert_failed",
 ] as const;
 
@@ -162,7 +164,7 @@ export const mealBatchResponseSchema = z
   .meta({
     id: "MealBatchResponse",
     description:
-      "One result per meal and per delete, index-aligned with the request. `skipped` never fails the request. Reasons: unit_mismatch, unknown_nutrient, value_out_of_range, time_invalid, empty (no nutrient and no name), deleted (deleted in HealthLog; do not retry), would_lose_nutrients (the entry carries `replaces` and would take nutrients out of a stored meal whose state it does not name; do not retry and do not remember it as sent), upsert_failed (transient; send again, the answer is not cached under the Idempotency-Key).",
+      "One result per meal and per delete, index-aligned with the request. `skipped` never fails the request. Reasons: unit_mismatch, unknown_nutrient, value_out_of_range, time_invalid, empty (no nutrient and no name), deleted (deleted in HealthLog; do not retry), would_lose_nutrients (the entry carries `replaces` and would take nutrients out of a stored meal whose state it does not name; do not retry and do not remember it as sent), unwritable (the database cannot hold what the meal carries; do not retry, its neighbours are stored), upsert_failed (transient; send again, the answer is not cached under the Idempotency-Key).",
   });
 
 export const mealEntrySchema = z

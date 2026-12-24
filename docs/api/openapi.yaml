@@ -99447,7 +99447,7 @@ components:
                   `excluded`, `deleted`, `type_not_wanted`, `cycle_module_off`, `nutrients_module_off`,
                   `skipped_package`, `out_of_range`, `malformed`, `no_value`, `unknown_stage`, `out_of_bed`,
                   `unmapped_stage`, `meal_record`, `unit_mismatch`, `unknown_nutrient`, `value_out_of_range`,
-                  `time_invalid`, `empty`, `write_failed`, `upsert_failed`."
+                  `time_invalid`, `empty`, `unwritable`, `write_failed`, `upsert_failed`."
                 type: string
               state:
                 description: "On a stored `NutritionRecord` that carried `replaces`: names what the meal holds now, for `replaces` of
@@ -108751,6 +108751,7 @@ components:
                   - empty
                   - deleted
                   - would_lose_nutrients
+                  - unwritable
                   - upsert_failed
               state:
                 description: "Names what the meal holds after this batch, for `replaces` of the next entry. Opaque: keep it as given,
@@ -108791,6 +108792,7 @@ components:
         Reasons: unit_mismatch, unknown_nutrient, value_out_of_range, time_invalid, empty (no nutrient and no name),
         deleted (deleted in HealthLog; do not retry), would_lose_nutrients (the entry carries `replaces` and would take
         nutrients out of a stored meal whose state it does not name; do not retry and do not remember it as sent),
+        unwritable (the database cannot hold what the meal carries; do not retry, its neighbours are stored),
         upsert_failed (transient; send again, the answer is not cached under the Idempotency-Key)."
     MealListEnvelope:
       type: object
