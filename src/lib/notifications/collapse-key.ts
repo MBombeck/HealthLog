@@ -45,8 +45,8 @@ const digest = (parts: readonly unknown[]): string =>
 export function collapseKey(
   payload: Pick<
     NotificationPayload,
-    "eventType" | "metadata" | "discreet" | "message"
-  > & { recordUserId?: string },
+    "metadata" | "discreet" | "message" | "recordUserId"
+  > & { eventType: string },
 ): string {
   if (payload.discreet) return "REMINDER";
   const { eventType, metadata = {} } = payload;

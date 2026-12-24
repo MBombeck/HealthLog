@@ -138,7 +138,7 @@ describe("the matrix cell on a payload without eventDefaults", () => {
     // off until the next refetch.
     const cached = { preferences: [] };
     const onByDefault = EVENT_TYPES.filter(
-      (type) => eventDefaultFor(type, { moodReminderEnabled: false }) === true,
+      (type) => eventDefaultFor(type, OFF) === true,
     );
     expect(onByDefault.length).toBeGreaterThan(0);
     for (const type of onByDefault) {

@@ -21,9 +21,8 @@ export function PasskeyUpgradeNudge() {
   const queryClient = useQueryClient();
 
   const dismiss = useMutation({
-    meta: TOASTS_ERROR,
     // Confirms in place: the prompt goes once the status refetches.
-    meta: CONFIRMS_INLINE,
+    meta: { ...CONFIRMS_INLINE, ...TOASTS_ERROR },
     mutationFn: async () => {
       await apiPost("/api/auth/me/passkey-nudge/dismiss");
     },
