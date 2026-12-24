@@ -38,7 +38,8 @@ function filesWith(pattern: RegExp): string[] {
     fileFloor: 20,
     matchFloor: 1,
     stripComments: true,
-    include: (rel) => rel.endsWith("route.ts"),
+    // Under `me/` the caller is signed in, so the session cookie stuck.
+    include: (rel) => rel.endsWith("route.ts") && !rel.startsWith("me/"),
   });
   return [...new Set(hits.map((hit) => hit.file))].sort();
 }

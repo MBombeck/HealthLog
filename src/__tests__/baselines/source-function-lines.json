@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 285,
-  "total": 87244,
+  "total": 87218,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 275,
     "app/api/admin/notifications/reminder-check/route.ts :: apiHandler(arg)": 207,
@@ -287,6 +287,6 @@
     "lib/withings/sync-activity.ts :: syncUserActivity": 331,
     "lib/withings/sync-sleep.ts :: syncUserSleep": 374,
     "lib/withings/sync.ts :: syncUserMeasurements": 307,
-    "proxy.ts :: proxy": 405
+    "proxy.ts :: proxy": 379
   }
 }
