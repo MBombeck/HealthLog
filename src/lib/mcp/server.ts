@@ -28,7 +28,7 @@ import { MCP_RESOURCES, MCP_RESOURCE_TEMPLATES } from "./resources";
 import { MCP_PROMPTS } from "./prompts";
 import { resolveBaseOrigin } from "./oauth/config";
 import { advertiseToolSchemasAs2020 } from "./schema-dialect";
-import { toolFailure } from "./tool-failure";
+import { guarded, toolFailure } from "./tool-failure";
 import { annotate } from "@/lib/logging/context";
 import { withoutModelBoundExclusions } from "@/lib/ai/model-bound-data";
 
@@ -213,7 +213,9 @@ export function createMcpServer(ctx: McpAuthContext): McpServer {
         // into the conversation (ADR-004). Read-only, like every Phase-4
         // surface — a prompt never mutates. Returned as a fresh literal so it
         // conforms to the SDK's `GetPromptResult` (index-signatured) shape.
-        const result = await prompt.run(ctx, args ?? {});
+        const result = await guarded("prompt", prompt.name, () =>
+          prompt.run(ctx, args ?? {}),
+        );
         return {
           messages: result.messages,
           ...(result.description ? { description: result.description } : {}),
@@ -237,7 +239,7 @@ export function createMcpServer(ctx: McpAuthContext): McpServer {
       async (uri: URL) => {
         const data = forExternalTool(
           resource.name,
-          await resource.read(ctx),
+          await guarded("resource", resource.name, () => resource.read(ctx)),
         ).value;
         return {
           contents: [
@@ -262,7 +264,8 @@ export function createMcpServer(ctx: McpAuthContext): McpServer {
       ? Object.fromEntries(
           Object.entries(template.complete).map(([variable, fn]) => [
             variable,
-            (value: string) => fn(ctx, value),
+            (value: string) =>
+              guarded("resource", template.name, () => fn(ctx, value), []),
           ]),
         )
       : undefined;
@@ -272,7 +275,14 @@ export function createMcpServer(ctx: McpAuthContext): McpServer {
       // decision; we enumerate the user's own items where the read is cheap.
       list: template.list
         ? async () => ({
-            resources: (await template.list!(ctx)).map((entry) => ({
+            resources: (
+              await guarded(
+                "resource",
+                template.name,
+                () => template.list!(ctx),
+                [],
+              )
+            ).map((entry) => ({
               uri: entry.uri,
               name: entry.name,
               title: entry.title,
@@ -295,7 +305,9 @@ export function createMcpServer(ctx: McpAuthContext): McpServer {
       async (uri: URL, variables) => {
         const data = forExternalTool(
           template.name,
-          await template.read(ctx, variables),
+          await guarded("resource", template.name, () =>
+            template.read(ctx, variables),
+          ),
         ).value;
         return {
           contents: [
