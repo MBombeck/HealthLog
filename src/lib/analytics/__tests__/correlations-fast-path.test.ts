@@ -17,6 +17,7 @@ vi.mock("@/lib/db", () => ({
     user: { findUnique: vi.fn() },
     moodEntry: { findMany: vi.fn() },
     medicationIntakeEvent: { findMany: vi.fn() },
+    medication: { findMany: vi.fn() },
   },
 }));
 
@@ -60,6 +61,8 @@ const MOOD_FIND_MANY = prisma.moodEntry.findMany as unknown as ReturnType<
 >;
 const INTAKE_FIND_MANY = prisma.medicationIntakeEvent
   .findMany as unknown as ReturnType<typeof vi.fn>;
+const MEDICATION_FIND_MANY = prisma.medication
+  .findMany as unknown as ReturnType<typeof vi.fn>;
 const PROBE = probeRollupCoverage as unknown as ReturnType<typeof vi.fn>;
 const FULLY_COVERED = isFullyCovered as unknown as ReturnType<typeof vi.fn>;
 const ANNOTATE = annotate as unknown as ReturnType<typeof vi.fn>;
@@ -76,12 +79,14 @@ beforeEach(() => {
   ROLLUP_FIND_MANY.mockReset();
   MOOD_FIND_MANY.mockReset();
   INTAKE_FIND_MANY.mockReset();
+  MEDICATION_FIND_MANY.mockReset();
   PROBE.mockReset();
   FULLY_COVERED.mockReset();
   ANNOTATE.mockReset();
 
   MOOD_FIND_MANY.mockResolvedValue([]);
   INTAKE_FIND_MANY.mockResolvedValue([]);
+  MEDICATION_FIND_MANY.mockResolvedValue([]);
   ROLLUP_FIND_MANY.mockResolvedValue([]);
   MEASUREMENT_FIND_MANY.mockResolvedValue([]);
 });
@@ -205,6 +210,80 @@ describe("computeCorrelationHypothesesFastPath", () => {
       const corrCall = calls.find((c) => c?.meta?.correlations !== undefined);
       expect(corrCall).toBeDefined();
       expect(corrCall.meta.correlations.path).toBe("live");
+    });
+  });
+
+  describe("BP × compliance from the compliance ledger", () => {
+    it("keeps a skip out, counts a due dose with no row as 0 %", async () => {
+      const now = new Date("2026-05-17T12:00:00.000Z");
+      const day = (n: number, h: number) => {
+        const d = new Date(now.getTime() - n * 86_400_000);
+        d.setUTCHours(h, 0, 0, 0);
+        return d;
+      };
+      PROBE.mockResolvedValue(new Map([["BLOOD_PRESSURE_SYS", false]]));
+      // One systolic reading on each of days 1 to 4.
+      MEASUREMENT_FIND_MANY.mockImplementation(
+        async (args: { where: { type: string } }) =>
+          args.where.type === "BLOOD_PRESSURE_SYS"
+            ? [1, 2, 3, 4].map((n) => ({
+                id: `m${n}`,
+                measuredAt: day(n, 18),
+                value: 120 + n,
+              }))
+            : [],
+      );
+      MEDICATION_FIND_MANY.mockResolvedValue([
+        {
+          id: "med-1",
+          createdAt: day(60, 0),
+          startsOn: null,
+          endsOn: null,
+          endedAt: null,
+          oneShot: false,
+          schedules: [
+            {
+              windowStart: "08:00",
+              windowEnd: "09:00",
+              daysOfWeek: null,
+              timesOfDay: ["08:00"],
+            },
+          ],
+          scheduleRevisions: [],
+          pauseEras: [],
+          courses: [],
+        },
+      ]);
+      // Day 1 taken, day 2 skipped, day 3 nothing recorded, day 4 taken.
+      INTAKE_FIND_MANY.mockResolvedValue(
+        [
+          { n: 1, skipped: false },
+          { n: 2, skipped: true },
+          { n: 4, skipped: false },
+        ].map(({ n, skipped }) => ({
+          medicationId: "med-1",
+          scheduledFor: day(n, 8),
+          takenAt: skipped ? null : day(n, 8),
+          skipped,
+          autoMissed: false,
+          attributionSource: "AUTO",
+        })),
+      );
+
+      const result = await computeCorrelationHypothesesFastPath({
+        userId: "user-bp",
+        userTz: "UTC",
+        now,
+      });
+
+      // Day 2 (skip) has no point; day 3 (due, unrecorded) reads 0 %.
+      expect(result.bpCompliance.points?.map((p) => [p.y, p.x]).sort()).toEqual(
+        [
+          [121, 100],
+          [123, 0],
+          [124, 100],
+        ],
+      );
     });
   });
 

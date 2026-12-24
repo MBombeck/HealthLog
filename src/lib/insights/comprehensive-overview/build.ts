@@ -200,7 +200,14 @@ export async function buildComprehensiveResponse(user: OverviewRecord) {
       timezone: user.timezone || DEFAULT_TIMEZONE,
     });
   const { bpMedicationCorrelation, bpMedicationScatterData } =
-    bpMedicationContinuity({ bpMedications, bpMedicationEvents, sysDaily });
+    bpMedicationContinuity({
+      bpMedications,
+      bpMedicationEvents,
+      sysDaily,
+      since: ninetyDaysAgo,
+      now: new Date(),
+      timezone: user.timezone || DEFAULT_TIMEZONE,
+    });
 
   // Which alerts fire, not their wording: the body is cached per record and
   // the route words them in the reader's language (`localiseAlerts`).

@@ -67,6 +67,9 @@ import { wallClockInTz } from "@/lib/tz/wall-clock";
 import { defaultLocale, type Locale } from "@/lib/i18n/config";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { TRACKED_INTAKE_EVENT_WHERE } from "@/lib/medications/intake-tracking";
+import { COMPLIANCE_EVENT_SELECT } from "@/lib/medications/compliance-payload";
+import { bpContinuityByDay } from "@/lib/insights/bp-continuity";
+import { readScheduledMedications } from "@/lib/insights/comprehensive-overview/medication-compliance";
 import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 
 /**
@@ -87,12 +90,6 @@ interface ChunkedRow {
 interface MoodRow {
   score: number;
   moodLoggedAt: Date;
-}
-
-interface IntakeRow {
-  scheduledFor: Date;
-  takenAt: Date | null;
-  skipped: boolean;
 }
 
 export interface CorrelationHypothesesResult {
@@ -270,7 +267,7 @@ export async function computeCorrelationHypothesesFastPath(
 
   // Mood + intake — always live. Both reads are small (28-day window,
   // narrow projections) and neither has a rollup equivalent today.
-  const [moodRows, intakeRows] = await Promise.all([
+  const [moodRows, intakeRows, scheduledMedications] = await Promise.all([
     prisma.moodEntry.findMany({
       // v1.7.0 sync — exclude tombstoned rows.
       where: { userId, deletedAt: null, moodLoggedAt: { gte: since } },
@@ -285,22 +282,22 @@ export async function computeCorrelationHypothesesFastPath(
         // v1.39.1 (#1033) — compliance counts tracked medications only.
         ...TRACKED_INTAKE_EVENT_WHERE,
       },
-      select: { scheduledFor: true, takenAt: true, skipped: true },
-    }) as Promise<IntakeRow[]>,
+      select: COMPLIANCE_EVENT_SELECT,
+    }),
+    readScheduledMedications(userId),
   ]);
 
   // ── Hypothesis 1: BP × medication compliance ────────────────
-  const dailyCompliance = new Map<
-    string,
-    { expected: number; taken: number }
-  >();
-  for (const event of intakeRows) {
-    const key = userDayKey(event.scheduledFor, userTz);
-    const slot = dailyCompliance.get(key) ?? { expected: 0, taken: 0 };
-    slot.expected += 1;
-    if (event.takenAt && !event.skipped) slot.taken += 1;
-    dailyCompliance.set(key, slot);
-  }
+  // Each day's doses from the card's ledger: a skip counts for neither
+  // side, a due dose with no row is missed, nothing due is no point.
+  const dailyCompliance = bpContinuityByDay({
+    medications: scheduledMedications,
+    events: intakeRows,
+    from: since,
+    now,
+    timeZone: userTz,
+    dayZone: userTz,
+  });
 
   const bpCompliancePairs: Array<{
     date: Date;
@@ -308,9 +305,9 @@ export async function computeCorrelationHypothesesFastPath(
     compliancePct: number;
   }> = [];
   for (const [key, meanSys] of dailySysMean.entries()) {
-    const slot = dailyCompliance.get(key);
-    if (!slot || slot.expected === 0) continue;
-    const compliancePct = (slot.taken / slot.expected) * 100;
+    const continuity = dailyCompliance.get(key);
+    if (continuity === undefined) continue;
+    const compliancePct = continuity * 100;
     bpCompliancePairs.push({
       date: dateFromDayKey(key),
       systolic: meanSys,
