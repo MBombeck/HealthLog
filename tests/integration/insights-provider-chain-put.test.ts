@@ -131,4 +131,55 @@ describe("PUT /api/insights/provider-chain — integration", () => {
     // column should still be JSON null.
     expect(stored.aiProviderChain).toBeNull();
   });
+
+  it("stops asking the picked gateway once the person removes it", async () => {
+    const { userId } = await seedUser();
+    await getPrismaClient().user.update({
+      where: { id: userId },
+      data: {
+        aiProvider: "OPENAI_COMPATIBLE",
+        aiCompatBaseUrl: "https://gateway.example/v1",
+        aiCompatModel: "llama-3",
+      },
+    });
+    const { GET, PUT } =
+      await import("@/app/api/insights/provider-chain/route");
+    const { resolveProviderChain } = await import("@/lib/ai/provider");
+    const read = async () => {
+      const res = await (GET as (req: Request) => Promise<Response>)(
+        new Request("http://localhost/api/insights/provider-chain"),
+      );
+      return (await res.json()).data as {
+        activeProvider: string | null;
+        configuredChain: { providerType: string; enabled: boolean }[];
+      };
+    };
+    const serving = async () =>
+      (await resolveProviderChain(userId, null)).map((e) => e.providerType);
+
+    const before = await read();
+    expect(before.activeProvider).toBe("openai-compatible");
+    expect(await serving()).toEqual(["openai-compatible"]);
+
+    const res = await (PUT as (req: Request) => Promise<Response>)(
+      new Request("http://localhost/api/insights/provider-chain", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          chain: before.configuredChain
+            .filter((e) => e.providerType !== "openai-compatible")
+            .map(({ providerType, enabled }) => ({ providerType, enabled })),
+        }),
+      }),
+    );
+    expect(res.status).toBe(200);
+
+    const after = await read();
+    expect(after.activeProvider).toBeNull();
+    expect(after.configuredChain.at(-1)).toMatchObject({
+      providerType: "openai-compatible",
+      enabled: false,
+    });
+    expect(await serving()).toEqual([]);
+  });
 });
