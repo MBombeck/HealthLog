@@ -145,7 +145,7 @@ describe("the one medication active rule", () => {
       "src/lib/day/day-index.ts",
       "src/lib/day/visit-preparation.ts",
       "src/lib/timeline/lanes.ts",
-      "src/lib/doctor-report/collect.ts",
+      "src/lib/doctor-report/collect-medications.ts",
     ];
     const CLAMP = /\bpauseEras?(?:Span|InCourse)\s*\(/;
     // Every day or timeline file that reads pause eras is in the list.

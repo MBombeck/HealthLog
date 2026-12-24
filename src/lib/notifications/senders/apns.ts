@@ -753,9 +753,7 @@ export async function sendViaApns(
           // ignores categories it doesn't know about, so adding the key
           // here is safe for event-types that don't have an actionable
           // category registered yet — they fall back to a plain alert.
-          // A suppressed-action dispatch drops the category for the same
-          // reason a managed delivery does: the category IS the action row,
-          // and an appointment nudge has no action the server would accept.
+          // `apnsCategoryFor` says when there is none.
           category: apnsCategoryFor(payload, managedDelivery),
           // Future-proof for an iOS Notification Service Extension. iOS
           // ignores the flag when no extension is registered, so it's a

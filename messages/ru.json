@@ -5400,10 +5400,10 @@
         "open": "открыто",
         "one": "1 из 2",
         "complete": "готово",
-        "missed": "пропущено"
+        "missed": "не измерено"
       },
       "reference": "Значение для сравнения при домашних измерениях: {value} ({source})",
-      "readingsOf": "{count} из {planned} измерений",
+      "readingsOf": "Измерения: {count} из {planned}",
       "medicationTaken": "{name}, принято {taken}",
       "medicationTakenOf": "{name}, принято {taken} из {planned}",
       "pushTitleMorning": "АД утром",

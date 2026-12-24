@@ -5400,10 +5400,10 @@
         "open": "otwarte",
         "one": "1 z 2",
         "complete": "gotowe",
-        "missed": "pominięte"
+        "missed": "nie zmierzono"
       },
       "reference": "Wartość porównawcza dla pomiarów w domu: {value} ({source})",
-      "readingsOf": "{count} z {planned} pomiarów",
+      "readingsOf": "Pomiary: {count} z {planned}",
       "medicationTaken": "{name}, przyjęto {taken}",
       "medicationTakenOf": "{name}, przyjęto {taken} z {planned}",
       "pushTitleMorning": "Ciśnienie krwi rano",

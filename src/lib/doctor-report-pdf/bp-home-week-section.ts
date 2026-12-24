@@ -6,7 +6,7 @@
  * when no week touches the period.
  */
 import type { jsPDF } from "jspdf";
-import autoTable from "jspdf-autotable";
+import autoTable, { type RowInput } from "jspdf-autotable";
 
 import {
   bpWeekCountCell,
@@ -34,7 +34,6 @@ export function drawBpHomeWeeks(
   doc.text(t("insights.bpHomeWeek.title"), margin, y);
   y += 5;
 
-  const withMedicines = weeks.some((week) => week.medications.length > 0);
   autoTable(doc, {
     startY: y,
     head: [
@@ -44,19 +43,31 @@ export function drawBpHomeWeeks(
         t("insights.bpTimeOfDay.part.evening"),
         t("insights.bpHomeWeek.overall"),
         t("charts.dataTable.columnReadings"),
-        ...(withMedicines ? [t("nav.medications")] : []),
       ],
     ],
-    body: weeks.map((week) => [
-      bpWeekPeriodCell(t, week, context.fmtCalendarDate),
-      bpWeekMeanCell(week.summary.morning),
-      bpWeekMeanCell(week.summary.evening),
-      bpWeekMeanCell(week.summary.overall),
-      bpWeekCountCell(t, week),
-      ...(withMedicines
-        ? [bpWeekMedicationLines(t, week).join("\n") || "—"]
-        : []),
-    ]),
+    body: weeks.flatMap((week): RowInput[] => {
+      const medicines = bpWeekMedicationLines(t, week);
+      return [
+        [
+          bpWeekPeriodCell(t, week, context.fmtCalendarDate),
+          bpWeekMeanCell(week.summary.morning),
+          bpWeekMeanCell(week.summary.evening),
+          bpWeekMeanCell(week.summary.overall),
+          bpWeekCountCell(t, week),
+        ],
+        // The medicines of those days, across the week's own row.
+        ...(medicines.length > 0
+          ? [
+              [
+                {
+                  content: `${t("nav.medications")}: ${medicines.join("; ")}`,
+                  colSpan: 5,
+                },
+              ],
+            ]
+          : []),
+      ];
+    }),
     theme: "grid",
     styles: {
       fontSize: 9,

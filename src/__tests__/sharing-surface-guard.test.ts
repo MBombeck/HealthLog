@@ -2760,7 +2760,7 @@ const ACTOR_ROUTES: Record<string, string> = {
  * page a read grant opens depends on, so they declare read level (leg (k)).
  * 372 -> 370.
  */
-const FROZEN_ENTRY_COUNT = 372;
+const FROZEN_ENTRY_COUNT = 374;
 
 /**
  * The two surfaces that authenticate a Bearer token outside `requireAuth` —
@@ -3539,7 +3539,7 @@ describe("(g) the MANAGE route set is frozen", () => {
 
   it("keeps the admitted mutation inventory complete and discoverable", () => {
     expect(ADMITTED_MUTATING_HANDLERS.length).toBeGreaterThan(0);
-    expect(ADMITTED_MUTATING_HANDLERS.length).toBe(114);
+    expect(ADMITTED_MUTATING_HANDLERS.length).toBe(116);
 
     const expected = ADMITTED_MUTATING_HANDLERS.map(
       ({ handlerModule, action, level }) =>

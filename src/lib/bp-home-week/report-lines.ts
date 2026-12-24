@@ -3,6 +3,7 @@
  * the clinician view, in the report's language.
  */
 import type { DoctorReportData } from "@/lib/doctor-report-types";
+import { NBSP } from "@/lib/format/unit-join";
 import { CITATIONS } from "@/lib/medical-citations";
 
 import type { BpWeekMean } from "./rule";
@@ -28,7 +29,7 @@ export function bpWeekPeriodCell(
 export function bpWeekMeanCell(mean: BpWeekMean): string {
   return mean.systolic === undefined || mean.diastolic === undefined
     ? "—"
-    : `${mean.systolic}/${mean.diastolic} mmHg`;
+    : `${mean.systolic}/${mean.diastolic}${NBSP}mmHg`;
 }
 
 /** "12 of 24". */
@@ -62,7 +63,7 @@ export function bpWeekReferenceLine(
   const { reference } = summary;
   return reference
     ? t("insights.bpHomeWeek.reference", {
-        value: `${reference.systolic}/${reference.diastolic} mmHg`,
+        value: `${reference.systolic}/${reference.diastolic}${NBSP}mmHg`,
         source: CITATIONS.ESH_2021_HBPM.name,
       })
     : null;

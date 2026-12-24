@@ -5400,10 +5400,10 @@
         "open": "open",
         "one": "1 van 2",
         "complete": "klaar",
-        "missed": "gemist"
+        "missed": "niet gemeten"
       },
       "reference": "Vergelijkingswaarde voor thuismetingen: {value} ({source})",
-      "readingsOf": "{count} van {planned} metingen",
+      "readingsOf": "Metingen: {count} van {planned}",
       "medicationTaken": "{name}, {taken} ingenomen",
       "medicationTakenOf": "{name}, {taken} van {planned} ingenomen",
       "pushTitleMorning": "Bloeddruk in de ochtend",

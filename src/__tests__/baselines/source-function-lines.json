@@ -222,7 +222,7 @@
     "lib/doctor-report-pdf/clinical-records-notes-section.ts :: buildClinicalRecordsNotesSection": 592,
     "lib/doctor-report-pdf/measurements-charts-section.ts :: buildMeasurementsChartsSection": 390,
     "lib/doctor-report-pdf/medication-mood-wellness-section.ts :: buildMedicationMoodWellnessSection": 502,
-    "lib/doctor-report/collect.ts :: collectDoctorReportData": 548,
+    "lib/doctor-report/collect.ts :: collectDoctorReportData": 531,
     "lib/documents/fenced-chat.ts :: streamFencedReply": 299,
     "lib/documents/ingest.ts :: ingestDocument": 269,
     "lib/export/backup-json-scan.ts :: scanBackupJson": 225,

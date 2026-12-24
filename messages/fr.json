@@ -5400,10 +5400,10 @@
         "open": "ouvert",
         "one": "1 sur 2",
         "complete": "terminé",
-        "missed": "manqué"
+        "missed": "non mesuré"
       },
       "reference": "Repère pour les mesures à domicile : {value} ({source})",
-      "readingsOf": "{count} mesures sur {planned}",
+      "readingsOf": "Mesures : {count} sur {planned}",
       "medicationTaken": "{name}, {taken} prises",
       "medicationTakenOf": "{name}, {taken} prises sur {planned}",
       "pushTitleMorning": "Tension du matin",

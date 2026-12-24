@@ -132,7 +132,8 @@
         "mealEntries": 0,
         "syncExclusions": 0,
         "screenTimeDays": 0,
-        "documentFolderSources": 0
+        "documentFolderSources": 0,
+        "bpHomeWeeks": 0
       }
     }
   },
@@ -359,7 +360,8 @@
           "mealEntries": 0,
           "syncExclusions": 0,
           "screenTimeDays": 0,
-          "documentFolderSources": 0
+          "documentFolderSources": 0,
+          "bpHomeWeeks": 0
         },
         "accountSettingsApplied": 0,
         "skipped": {
@@ -960,6 +962,7 @@
       }
     ],
     "MealEntry": [],
+    "BpHomeWeek": [],
     "SyncExclusion": [],
     "DocumentFolderSource": [],
     "ScreenTimeDay": [],
@@ -1990,6 +1993,7 @@
     ],
     "syncExclusions": [],
     "documentFolderSources": [],
-    "screenTimeDays": []
+    "screenTimeDays": [],
+    "bpHomeWeeks": []
   }
 }

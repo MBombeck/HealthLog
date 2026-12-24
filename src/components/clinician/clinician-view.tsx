@@ -71,8 +71,8 @@ import {
   GlucoseSection,
   MeasurementGroups,
   MedicationsSection,
+  BmiSection,
   Section,
-  StatRow,
   WellnessSection,
   makeLeafScope,
 } from "./report-sections";
@@ -230,19 +230,7 @@ export function ClinicianView({
               scope={scope}
               fmtCalendarDate={calendarDateIn(dateFormat, locale)}
             />
-            {report.bmi !== null &&
-            report.bmi !== undefined &&
-            scope.admits("BODY_MASS_INDEX") ? (
-              <Section
-                title={t("clinicianView.bmiSection")}
-                leaves={["BODY_MASS_INDEX"]}
-              >
-                <StatRow
-                  label={t("clinicianView.bmi")}
-                  value={fmtNum(report.bmi)}
-                />
-              </Section>
-            ) : null}
+            <BmiSection t={t} report={report} scope={scope} fmtNum={fmtNum} />
 
             <WorkoutsSection
               t={t}

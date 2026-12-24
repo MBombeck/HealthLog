@@ -69,21 +69,25 @@ const BP: ReportLeafId[] = ["BLOOD_PRESSURE_SYS", "BLOOD_PRESSURE_DIA"];
 
 describe("the week in the doctor report", () => {
   it("words the cells once for every format", () => {
-    expect(bpWeekMeanCell(FULL.summary.overall)).toBe("125/80 mmHg");
+    expect(bpWeekMeanCell(FULL.summary.overall)).toBe("125/80\u00a0mmHg");
     expect(bpWeekMeanCell(FEW.summary.overall)).toBe("—");
     expect(bpWeekMedicationLines(t, FULL)).toEqual([
       "Examplopril 5 mg, 12 of 14 taken",
       "Demotol, 2 taken",
     ]);
     expect(bpWeekReferenceLine(t, FULL.summary)).toBe(
-      "Comparison for home readings: 135/85 mmHg (ESH 2021)",
+      "Comparison for home readings: 135/85\u00a0mmHg (ESH 2021)",
     );
     expect(bpWeekReferenceLine(t, FEW.summary)).toBeNull();
   });
 
   it("shows the means, the count and the medicines on the shared page", () => {
     const page = html([FULL], [...BP, "MEDICATION_LIST"]);
-    for (const text of ["128/82 mmHg", "123/78 mmHg", "125/80 mmHg"]) {
+    for (const text of [
+      "128/82\u00a0mmHg",
+      "123/78\u00a0mmHg",
+      "125/80\u00a0mmHg",
+    ]) {
       expect(page).toContain(text);
     }
     expect(page).toContain("12 of 24");

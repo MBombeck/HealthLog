@@ -3,9 +3,9 @@
 import { useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { ListGroup, ListItem } from "@/components/ui/list-row";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { RowValueSelect } from "@/components/ui/row-value";
+import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
@@ -59,8 +59,9 @@ export function BpHomeWeekSheet({
     label: string,
     hours: readonly number[],
   ) => (
-    <ListItem
-      title={<label htmlFor={`${ids}-${key}`}>{label}</label>}
+    <SettingRow
+      label={label}
+      labelFor={`${ids}-${key}`}
       trailing={
         <RowValueSelect
           id={`${ids}-${key}`}
@@ -95,14 +96,15 @@ export function BpHomeWeekSheet({
         </Button>
       }
     >
-      <div className="space-y-4" data-slot="bp-home-week-sheet">
-        <ListGroup>
-          <ListItem
-            title={
-              <label htmlFor={`${ids}-start`}>
-                {t("treatmentSeries.form.startsOn")}
-              </label>
-            }
+      <div
+        className="space-y-4"
+        data-slot="bp-home-week-sheet"
+        data-surface="sheet"
+      >
+        <SettingRows>
+          <SettingRow
+            label={t("treatmentSeries.form.startsOn")}
+            labelFor={`${ids}-start`}
             trailing={
               <RowValueSelect
                 id={`${ids}-start`}
@@ -119,26 +121,26 @@ export function BpHomeWeekSheet({
               </RowValueSelect>
             }
           />
-        </ListGroup>
-        <SwitchRow
-          label={t("pageCustomize.group.reminders")}
-          checked={draft.reminders}
-          onCheckedChange={(reminders) => patch({ reminders })}
-        />
-        {draft.reminders ? (
-          <ListGroup>
-            {hourRow(
-              "morningHour",
-              t("insights.bpTimeOfDay.part.morning"),
-              MORNING_HOURS,
-            )}
-            {hourRow(
-              "eveningHour",
-              t("insights.bpTimeOfDay.part.evening"),
-              EVENING_HOURS,
-            )}
-          </ListGroup>
-        ) : null}
+          <SwitchRow
+            label={t("pageCustomize.group.reminders")}
+            checked={draft.reminders}
+            onCheckedChange={(reminders) => patch({ reminders })}
+          />
+          {draft.reminders ? (
+            <>
+              {hourRow(
+                "morningHour",
+                t("insights.bpTimeOfDay.part.morning"),
+                MORNING_HOURS,
+              )}
+              {hourRow(
+                "eveningHour",
+                t("insights.bpTimeOfDay.part.evening"),
+                EVENING_HOURS,
+              )}
+            </>
+          ) : null}
+        </SettingRows>
         {error ? (
           <p role="alert" className="text-destructive text-sm">
             {error}

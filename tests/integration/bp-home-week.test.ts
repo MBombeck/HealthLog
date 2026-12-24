@@ -87,7 +87,7 @@ const post = (url: string, body: unknown, key?: string) =>
 async function getWeek(): Promise<BpHomeWeekView | null> {
   const { GET } =
     await import("@/app/api/measurements/blood-pressure/home-week/route");
-  const res = await GET(new NextRequest(PATH));
+  const res = await GET();
   expect(res.status).toBe(200);
   return (await res.json()).data.week;
 }
@@ -364,7 +364,7 @@ describe("the readings", () => {
 });
 
 describe("backup and restore", () => {
-  it.each(["disaster-recovery", "portable"] as const)(
+  it.each(["disaster-recovery", "portable-export"] as const)(
     "a %s file brings the week back as it stood",
     async (purpose) => {
       await startedAWeekAgo();
@@ -529,7 +529,7 @@ describe("the doctor report", () => {
       summary: MEANS,
     });
     expect(week.medications).toEqual([
-      { name: "Examplopril", dose: "5 mg", taken: 5, planned: 7 },
+      { name: "Examplopril", dose: "5\u00a0mg", taken: 5, planned: 7 },
     ]);
 
     const means = observationsFromReportData(data).filter(
@@ -547,7 +547,7 @@ describe("the doctor report", () => {
       end: week.endDay,
     });
     expect(means[0].note?.[1].text).toBe(
-      "Medication in this period: Examplopril 5 mg, taken 5 of 7",
+      "Medication in this period: Examplopril 5\u00a0mg, taken 5 of 7",
     );
     expect(summariseForVisit(data)).toMatchObject({
       homeBloodPressureWeeks: [{ countedReadings: 12, overall: MEANS.overall }],
@@ -562,7 +562,7 @@ describe("the doctor report", () => {
     ).toEqual([]);
     expect(
       (await report([...BP, "MEDICATION_LIST"])).bpHomeWeeks?.[0].medications,
-    ).toEqual([{ name: "Examplopril", dose: "5 mg" }]);
+    ).toEqual([{ name: "Examplopril", dose: "5\u00a0mg" }]);
   });
 
   it("needs both halves of the reading and leaves a cancelled week out", async () => {

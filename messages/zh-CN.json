@@ -5389,8 +5389,8 @@
     },
     "bpHomeWeek": {
       "title": "血压测量周",
-      "startMeta": "7 天，早晚各测两次",
-      "dayOf": "第 {day} 天，共 {days} 天",
+      "startMeta": "7天，早晚各测两次",
+      "dayOf": "第 {day}天，共 {days}天",
       "startsOn": "{date} 开始",
       "overall": "总体",
       "notEnough": "测量次数不足，无法计算平均值",
@@ -5398,14 +5398,14 @@
       "slot": {
         "upcoming": "稍后",
         "open": "待测",
-        "one": "已测 1 次",
+        "one": "已测 1次",
         "complete": "已完成",
-        "missed": "已错过"
+        "missed": "未测"
       },
       "reference": "家庭测量参考值：{value}（{source}）",
-      "readingsOf": "{planned} 次中的 {count} 次测量",
-      "medicationTaken": "{name}，已服 {taken} 次",
-      "medicationTakenOf": "{name}，{planned} 次中已服 {taken} 次",
+      "readingsOf": "测量：{planned}次中的 {count}次",
+      "medicationTaken": "{name}，已服 {taken}次",
+      "medicationTakenOf": "{name}，{planned}次中已服 {taken}次",
       "pushTitleMorning": "早晨血压",
       "pushTitleEvening": "晚间血压",
       "pushBody": "请测量两次，间隔一分钟",
@@ -13441,7 +13441,7 @@
       "walletMeta": "添加到 Wallet",
       "sleepTitle": "昨晚",
       "bpWeekTitle": "血压",
-      "bpWeekMeta": "测量 7 天"
+      "bpWeekMeta": "测量 7天"
     },
     "today": {
       "deltaShort": "对比基线 {delta}",

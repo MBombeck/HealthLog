@@ -272,6 +272,28 @@ function drawScreenerTranslationNotes(
   return y + 4;
 }
 
+/** The period's average pressure and its class, two lines under a heading. */
+function drawBpClassification(
+  context: DoctorReportPdfRenderContext,
+  start: number,
+  sys: number,
+  dia: number,
+): number {
+  const { doc, t, num, margin, ensureSpace } = context;
+  const y = ensureSpace(start, 5 + 8);
+  doc.setFontSize(12);
+  doc.setFont(PDF_FONT_FAMILY, "bold");
+  doc.text(t("doctorReport.bpClassificationTitle"), margin, y);
+  doc.setFontSize(9);
+  doc.setFont(PDF_FONT_FAMILY, "normal");
+  doc.text(
+    `${t("doctorReport.avgBp")}: ${num(sys, 0)}/${num(dia, 0)} mmHg, ${t("doctorReport.classification")}: ${t(getBpClassificationKey(sys, dia))}`,
+    margin,
+    y + 5,
+  );
+  return y + 13;
+}
+
 /** The vitals heading, kept with the start of what it heads. */
 function drawVitalsHeading(
   context: DoctorReportPdfRenderContext,
@@ -591,21 +613,7 @@ export function buildMeasurementsChartsSection(
   const diaStat = data.stats.BLOOD_PRESSURE_DIA;
   if (sysStat && diaStat) {
     heading();
-    y = ensureSpace(y, 5 + 8);
-    doc.setFontSize(12);
-    doc.setFont(PDF_FONT_FAMILY, "bold");
-    doc.text(t("doctorReport.bpClassificationTitle"), margin, y);
-    y += 5;
-
-    doc.setFontSize(9);
-    doc.setFont(PDF_FONT_FAMILY, "normal");
-    const bpClass = t(getBpClassificationKey(sysStat.avg, diaStat.avg));
-    doc.text(
-      `${t("doctorReport.avgBp")}: ${num(sysStat.avg, 0)}/${num(diaStat.avg, 0)} mmHg, ${t("doctorReport.classification")}: ${bpClass}`,
-      margin,
-      y,
-    );
-    y += 8;
+    y = drawBpClassification(context, y, sysStat.avg, diaStat.avg);
   }
 
   if (data.bpHomeWeeks && data.bpHomeWeeks.length > 0) {

@@ -5400,10 +5400,10 @@
         "open": "대기 중",
         "one": "2회 중 1회",
         "complete": "완료",
-        "missed": "놓침"
+        "missed": "측정 안 함"
       },
       "reference": "가정 측정 비교값: {value} ({source})",
-      "readingsOf": "{planned}회 중 {count}회 측정",
+      "readingsOf": "측정: {planned}회 중 {count}회",
       "medicationTaken": "{name}, {taken}회 복용",
       "medicationTakenOf": "{name}, {planned}회 중 {taken}회 복용",
       "pushTitleMorning": "아침 혈압",

@@ -5400,10 +5400,10 @@
         "open": "em aberto",
         "one": "1 de 2",
         "complete": "feito",
-        "missed": "perdido"
+        "missed": "não medido"
       },
       "reference": "Referência para medições em casa: {value} ({source})",
-      "readingsOf": "{count} de {planned} medições",
+      "readingsOf": "Medições: {count} de {planned}",
       "medicationTaken": "{name}, {taken} tomadas",
       "medicationTakenOf": "{name}, {taken} de {planned} tomadas",
       "pushTitleMorning": "Pressão arterial da manhã",

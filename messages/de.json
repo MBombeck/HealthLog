@@ -5389,7 +5389,7 @@
     },
     "bpHomeWeek": {
       "title": "Blutdruck-Woche",
-      "startMeta": "7 Tage, je zwei Messungen morgens und abends",
+      "startMeta": "7 Tage, zweimal morgens und abends",
       "dayOf": "Tag {day} von {days}",
       "startsOn": "Beginnt am {date}",
       "overall": "Gesamt",
@@ -5400,10 +5400,10 @@
         "open": "offen",
         "one": "1 von 2",
         "complete": "fertig",
-        "missed": "verpasst"
+        "missed": "fehlt"
       },
       "reference": "Vergleichswert für Messungen zu Hause: {value} ({source})",
-      "readingsOf": "{count} von {planned} Messungen",
+      "readingsOf": "Messungen: {count} von {planned}",
       "medicationTaken": "{name}, {taken} genommen",
       "medicationTakenOf": "{name}, {taken} von {planned} genommen",
       "pushTitleMorning": "Blutdruck am Morgen",

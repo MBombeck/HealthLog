@@ -5400,10 +5400,10 @@
         "open": "in attesa",
         "one": "1 di 2",
         "complete": "fatto",
-        "missed": "saltato"
+        "missed": "non misurato"
       },
       "reference": "Riferimento per le misurazioni a casa: {value} ({source})",
-      "readingsOf": "{count} di {planned} misurazioni",
+      "readingsOf": "Misurazioni: {count} di {planned}",
       "medicationTaken": "{name}, {taken} assunte",
       "medicationTakenOf": "{name}, {taken} di {planned} assunte",
       "pushTitleMorning": "Pressione del mattino",

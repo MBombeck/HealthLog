@@ -17,6 +17,7 @@ import {
 import { categoryConcept, patientRef } from "@/lib/fhir/resources/common";
 import type { FhirObservation } from "@/lib/fhir/types";
 import { ucumQuantity } from "@/lib/fhir/ucum";
+import { ownValue } from "@/lib/own-key";
 
 type Week = NonNullable<DoctorReportData["bpHomeWeeks"]>[number];
 
@@ -26,7 +27,7 @@ const WORDS: Record<string, string> = {
 };
 /** FHIR text is English whatever language the report is in. */
 const english = (key: string, params: Record<string, string | number> = {}) =>
-  (WORDS[key] ?? key).replace(/\{(\w+)\}/g, (_, name) =>
+  (ownValue(WORDS, key) ?? key).replace(/\{(\w+)\}/g, (_, name) =>
     String(params[name] ?? ""),
   );
 

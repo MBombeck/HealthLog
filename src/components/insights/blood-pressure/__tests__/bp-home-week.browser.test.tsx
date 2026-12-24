@@ -78,12 +78,12 @@ describe("BpHomeWeekCard", () => {
   it("starts a week with the chosen day and hours", async () => {
     const { screen, net } = await mount(null);
     net.on("POST", PATH, { status: 201, data: { week: RUNNING } });
-    await userEvent.click(
-      screen.getByRole("button", { name: "Blood pressure week" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Start" }));
     await userEvent.selectOptions(screen.getByLabelText("Start"), "tomorrow");
     await userEvent.selectOptions(screen.getByLabelText("Morning"), "6");
-    await userEvent.click(screen.getByRole("button", { name: "Start" }));
+    await userEvent.click(
+      screen.getByRole("dialog").getByRole("button", { name: "Start" }),
+    );
     await expect
       .poll(() => net.requests.find((r) => r.method === "POST")?.body)
       .toEqual({
@@ -97,7 +97,7 @@ describe("BpHomeWeekCard", () => {
   it("shows the day, the count and today's windows, and no average yet", async () => {
     const { screen } = await mount(RUNNING);
     await expect.element(screen.getByText("Day 2 of 7")).toBeVisible();
-    await expect.element(screen.getByText("2 of 24 readings")).toBeVisible();
+    await expect.element(screen.getByText("Readings: 2 of 24")).toBeVisible();
     await expect
       .element(screen.getByText("Today: morning done, evening open"))
       .toBeVisible();
@@ -116,7 +116,7 @@ describe("BpHomeWeekCard", () => {
     await expect
       .element(
         screen.getByText(
-          "Comparison for home readings: 135/85 mmHg (ESH 2021)",
+          /Comparison for home readings: 135\/85.mmHg \(ESH 2021\)/,
         ),
       )
       .toBeVisible();
@@ -140,7 +140,7 @@ describe("BpHomeWeekCard", () => {
 
   it("offers a reader without the right neither a start nor an end", async () => {
     const { screen } = await mount(RUNNING, false);
-    await expect.element(screen.getByText("2 of 24 readings")).toBeVisible();
+    await expect.element(screen.getByText("Readings: 2 of 24")).toBeVisible();
     expect(slot("bp-home-week-more")).toBeNull();
   });
 });

@@ -15,6 +15,7 @@ import {
   reportCompliance,
 } from "@/lib/doctor-report/collect-medications";
 import type { DoctorReportData } from "@/lib/doctor-report-types";
+import { NBSP } from "@/lib/format/unit-join";
 import type { ReportLeafId } from "@/lib/report-selection/catalogue";
 import { dateOnlyKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import { shiftDateKey } from "@/lib/tz/format";
@@ -65,7 +66,7 @@ async function medicinesOf(
         : null;
     return {
       name: m.name,
-      dose: change ? `${change.doseValue} ${change.doseUnit}` : m.dose,
+      dose: change ? `${change.doseValue}${NBSP}${change.doseUnit}` : m.dose,
       ...(tally
         ? {
             taken: tally.taken,

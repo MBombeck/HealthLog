@@ -6,10 +6,10 @@ import { CalendarDays, CalendarX, RotateCcw } from "lucide-react";
 import { TileHeader } from "@/components/insights/tile-header";
 import { ValueRow, type ValueRowItem } from "@/components/insights/value-row";
 import { ActionMenu } from "@/components/ui/action-menu";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { ListGroup, ListItem } from "@/components/ui/list-row";
 import { Progress } from "@/components/ui/progress";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
@@ -74,14 +74,28 @@ export function BpHomeWeekCard() {
           canCancel={canManage}
         />
       ) : (
-        <ListGroup data-slot="bp-home-week-offer">
-          <ListItem
-            icon={<CalendarDays className="size-5" aria-hidden />}
-            title={t("insights.bpHomeWeek.title")}
-            meta={t("insights.bpHomeWeek.startMeta")}
-            onSelect={() => setStarting(true)}
-          />
-        </ListGroup>
+        <Card data-slot="bp-home-week-offer" density="compact">
+          <CardHeader>
+            <TileHeader
+              icon={CalendarDays}
+              title={t("insights.bpHomeWeek.title")}
+              titleAs="h2"
+              right={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setStarting(true)}
+                >
+                  {t("daily.action.start")}
+                </Button>
+              }
+            />
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm">{t("insights.bpHomeWeek.startMeta")}</p>
+          </CardContent>
+        </Card>
       )}
       {/* Mounted per opening, so a sheet never opens on the last answers. */}
       {starting ? <BpHomeWeekSheet open onOpenChange={setStarting} /> : null}
@@ -106,18 +120,16 @@ function WeekCard({
   const { countedReadings: count, plannedReadings: planned } = week.progress;
   const { summary } = week;
 
-  const day = (key: string) => fmt.date(`${key}T12:00:00.000Z`);
   const when = !active
-    ? t("treatmentSeries.period", {
-        from: day(week.startDay),
-        to: day(week.endDay),
-      })
+    ? fmt.dateRangeShortSmartCalendar(week.startDay, week.endDay)
     : week.dayIndexToday
       ? t("insights.bpHomeWeek.dayOf", {
           day: week.dayIndexToday,
           days: week.plannedDays,
         })
-      : t("insights.bpHomeWeek.startsOn", { date: day(week.startDay) });
+      : t("insights.bpHomeWeek.startsOn", {
+          date: fmt.dateShortSmartCalendar(week.startDay),
+        });
 
   const items = (
     [
@@ -144,6 +156,21 @@ function WeekCard({
   const reference = bpWeekReferenceLine(t, summary);
   const enough = summary.overall.systolic !== undefined;
 
+  const menu =
+    active && canCancel
+      ? {
+          icon: CalendarX,
+          label: t("insights.bpHomeWeek.end"),
+          onClick: () => setEnding(true),
+        }
+      : !active && onStartAgain
+        ? {
+            icon: RotateCcw,
+            label: t("insights.bpHomeWeek.again"),
+            onClick: onStartAgain,
+          }
+        : null;
+
   const end = () =>
     cancel.mutate(week.id, {
       onError: (err) =>
@@ -164,20 +191,17 @@ function WeekCard({
               <span className="text-muted-foreground text-xs tabular-nums">
                 {when}
               </span>
-              {active && canCancel ? (
-                <ActionMenu quiet slot="bp-home-week-more">
-                  <DropdownMenuItem onClick={() => setEnding(true)}>
-                    <CalendarX className="mr-2 size-4" aria-hidden />
-                    {t("insights.bpHomeWeek.end")}
-                  </DropdownMenuItem>
-                </ActionMenu>
-              ) : !active && onStartAgain ? (
-                <ActionMenu quiet slot="bp-home-week-more">
-                  <DropdownMenuItem onClick={onStartAgain}>
-                    <RotateCcw className="mr-2 size-4" aria-hidden />
-                    {t("insights.bpHomeWeek.again")}
-                  </DropdownMenuItem>
-                </ActionMenu>
+              {menu ? (
+                // The touch target reaches past the title row instead of
+                // stretching it, and the glyph ends on the card's text edge.
+                <span className="-my-3 -mr-3.5 sm:-mr-2.5">
+                  <ActionMenu quiet slot="bp-home-week-more">
+                    <DropdownMenuItem onClick={menu.onClick}>
+                      <menu.icon className="mr-2 size-4" aria-hidden />
+                      {menu.label}
+                    </DropdownMenuItem>
+                  </ActionMenu>
+                </span>
               ) : null}
             </span>
           }

@@ -5389,7 +5389,7 @@
     },
     "bpHomeWeek": {
       "title": "Blood pressure week",
-      "startMeta": "7 days, two readings each morning and evening",
+      "startMeta": "7 days, two readings morning and evening",
       "dayOf": "Day {day} of {days}",
       "startsOn": "Starts {date}",
       "overall": "Overall",
@@ -5400,10 +5400,10 @@
         "open": "open",
         "one": "1 of 2",
         "complete": "done",
-        "missed": "missed"
+        "missed": "missing"
       },
       "reference": "Comparison for home readings: {value} ({source})",
-      "readingsOf": "{count} of {planned} readings",
+      "readingsOf": "Readings: {count} of {planned}",
       "medicationTaken": "{name}, {taken} taken",
       "medicationTakenOf": "{name}, {taken} of {planned} taken",
       "pushTitleMorning": "Morning blood pressure",
