@@ -19,6 +19,7 @@ import {
   stdResponses,
   withScopeRefusal,
 } from "../routes/shared";
+import { readsSessionOnly } from "../routes/transport";
 
 const METHODS = ["get", "put", "post", "patch", "delete"] as const;
 
@@ -27,8 +28,14 @@ interface Op {
   responses?: Record<string, { description?: string } | undefined>;
 }
 
-function operations(): Array<{ path: string; method: string; op: Op }> {
-  const out: Array<{ path: string; method: string; op: Op }> = [];
+interface Published {
+  path: string;
+  method: (typeof METHODS)[number];
+  op: Op;
+}
+
+function operations(): Published[] {
+  const out: Published[] = [];
   for (const [path, item] of Object.entries(openApiPaths)) {
     for (const method of METHODS) {
       const op = (item as Record<string, Op | undefined>)[method];
@@ -47,9 +54,10 @@ const URL_CREDENTIAL_OR_OWN_GATE = new Set([
 describe("the gate's 403 in the published contract", () => {
   it("is declared, naming its code, on every operation behind the gate", () => {
     const behind = operations().filter(
-      ({ path, op }) =>
+      ({ path, method, op }) =>
         op.responses?.["401"] &&
         !(Array.isArray(op.security) && op.security.length === 0) &&
+        !readsSessionOnly(path, method) &&
         !URL_CREDENTIAL_OR_OWN_GATE.has(path),
     );
     expect(behind.length).toBeGreaterThan(500);
@@ -69,6 +77,17 @@ describe("the gate's 403 in the published contract", () => {
     );
     expect(open.length).toBeGreaterThan(0);
     const claimed = open.filter(({ op }) =>
+      op.responses?.["403"]?.description?.includes("auth.scope.insufficient"),
+    );
+    expect(claimed.map(({ path, method }) => `${method} ${path}`)).toEqual([]);
+  });
+
+  it("is not declared where only the session is read", () => {
+    const sessionOnly = operations().filter(({ path, method }) =>
+      readsSessionOnly(path, method),
+    );
+    expect(sessionOnly.length).toBeGreaterThanOrEqual(27);
+    const claimed = sessionOnly.filter(({ op }) =>
       op.responses?.["403"]?.description?.includes("auth.scope.insufficient"),
     );
     expect(claimed.map(({ path, method }) => `${method} ${path}`)).toEqual([]);
