@@ -10,6 +10,7 @@
  */
 import type { MeasurementType, PrismaClient } from "@/generated/prisma/client";
 import { prisma as defaultPrisma } from "@/lib/db";
+import { underMeasurementLock } from "@/lib/export/restore-lock";
 import {
   HealthConnectSink,
   HC_SOURCE,
@@ -726,10 +727,12 @@ async function deleteRecords(
   });
   const hit = new Set<string>();
   if (rows.length > 0) {
-    await prisma.measurement.updateMany({
-      where: { userId, id: { in: rows.map((r) => r.id) }, deletedAt: null },
-      data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
-    });
+    await underMeasurementLock(prisma, userId, (tx) =>
+      tx.measurement.updateMany({
+        where: { userId, id: { in: rows.map((r) => r.id) }, deletedAt: null },
+        data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
+      }),
+    );
     invalidateUserMeasurements(userId);
     for (const r of rows) {
       touched.push({ type: r.type, measuredAt: r.measuredAt });

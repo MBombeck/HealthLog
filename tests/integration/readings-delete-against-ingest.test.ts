@@ -13,10 +13,18 @@
  * delete walks the readings from the oldest on, and a row trigger holds the
  * page right after its first row lock until somebody waits for a lock. What
  * must hold for each of the three: the page lands, the delete goes through
- * after it, and neither is a deadlock victim.
+ * after it, and neither is a deadlock victim. The Android page has a write
+ * path of its own (`HealthConnectSink`), so it gets the same case, once for
+ * each statement that changes stored rows.
+ *
+ * The other statements of the two phones that write many readings at once are
+ * held to the rule itself: each waits for the account's measurement lock
+ * before it writes a row.
  *
  * Mutation check: remove `lockMeasurementUser` from `lockAccountReadings`
- * (`restore-lock.ts`) and all three cases fail.
+ * (`restore-lock.ts`) and every deadlock case fails; remove it from
+ * `underMeasurementLock` and both Health Connect cases and the whole second
+ * block fail.
  */
 import {
   afterAll,
@@ -29,9 +37,13 @@ import {
 } from "vitest";
 
 import { DELETE as wipeEveryAccount } from "@/app/api/admin/data/route";
+import { DELETE as deleteByExternalIds } from "@/app/api/measurements/by-external-ids/route";
 import { DELETE as wipeAccount } from "@/app/api/settings/data/route";
 import { streamFullBackupJson } from "@/lib/export/full-backup-stream";
+import { lockMeasurementUser } from "@/lib/export/restore-lock";
 import { storeBackupBlob } from "@/lib/export/store-backup-blob";
+import { ingestHealthConnectBatch } from "@/lib/health-connect/batch";
+import { HealthConnectSink } from "@/lib/import/health-connect/sink";
 import { readBackupRestoreJob } from "@/lib/jobs/backup-restore-view";
 import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-in-chunks";
 
@@ -64,6 +76,7 @@ const prisma = getPrismaClient();
 const OWNER = "readings-delete-owner";
 const BYSTANDER = "readings-delete-bystander";
 const DAYS = 40;
+const PIXEL = "com.example.scale|Pixel";
 
 const noon = (day: number) => new Date(Date.UTC(2026, 0, 1 + day, 12));
 const externalId = (day: number) =>
@@ -115,6 +128,42 @@ function sendPage() {
     })),
     { exactExternalMatch: "update" },
     { onChunkFailure: "fail" },
+  );
+}
+
+const recordUuid = (day: number) =>
+  `00000000-0000-4000-8000-${String(day).padStart(12, "0")}`;
+
+/** Replace the days with Health Connect weights, in the same order. */
+async function storeHealthConnectWeights() {
+  await prisma.measurement.deleteMany({ where: { userId: OWNER } });
+  await prisma.measurement.createMany({
+    data: Array.from({ length: DAYS }, (_, day) => ({
+      id: `day-${day}`,
+      userId: OWNER,
+      type: "WEIGHT" as const,
+      value: 70,
+      unit: "kg",
+      source: "HEALTH_CONNECT" as const,
+      measuredAt: noon(day),
+      externalId: `hc:${recordUuid(day)}`,
+    })),
+  });
+}
+
+/** Send every Health Connect weight again, newest day first. */
+function sendHealthConnectPage(value: number, origin: string | null = null) {
+  return new HealthConnectSink(prisma, OWNER).writeRows(
+    Array.from({ length: DAYS }, (_, i) => DAYS - 1 - i).map((day) => ({
+      type: "WEIGHT" as const,
+      value,
+      measuredAt: noon(day),
+      externalId: `hc:${recordUuid(day)}`,
+      sleepStage: null,
+      deviceType: null,
+      origin,
+    })),
+    { sameReadingCheck: true, hourlyPulse: false },
   );
 }
 
@@ -179,10 +228,13 @@ afterAll(async () => {
   await truncateAllTables(prisma);
 });
 
-async function expectThePageLanded(page: ReturnType<typeof sendPage>) {
+async function expectThePageLanded(
+  page: Promise<ReadonlyArray<{ status: string }>>,
+  status = "updated",
+) {
   const verdicts = await page;
   expect(verdicts.map((v) => v.status)).toEqual(
-    Array.from({ length: DAYS }, () => "updated"),
+    Array.from({ length: DAYS }, () => status),
   );
 }
 
@@ -246,4 +298,122 @@ describe("deleting an account's readings while a page writes them", () => {
     await expectThePageLanded(page);
     expect(await prisma.measurement.count()).toBe(0);
   }, 60_000);
+
+  it.each([
+    ["with changed values", "updated", () => sendHealthConnectPage(71)],
+    ["naming the origin", "unchanged", () => sendHealthConnectPage(70, PIXEL)],
+  ])(
+    "the wipe of one account waits for a Health Connect page %s",
+    async (_name, status, send) => {
+      await storeHealthConnectWeights();
+      await holdThePage();
+      const page = send();
+      await untilThePageHolds();
+      // The page has stopped at its first row: it must hold the lock by now,
+      // whatever order the database walks the rest in.
+      const locks = await prisma.$queryRaw<Array<{ pid: number }>>`
+        SELECT l.pid FROM pg_locks l JOIN pg_stat_activity a USING (pid)
+         WHERE l.locktype = 'advisory' AND l.granted
+           AND a.wait_event = 'PgSleep' AND a.datname = current_database()
+      `;
+      const response = await wipeAccount(
+        wipeRequest("/api/settings/data", "DELETE"),
+      );
+
+      expect(locks).toHaveLength(1);
+      expect(response.status).toBe(200);
+      await expectThePageLanded(page, status);
+      expect(await prisma.measurement.count({ where: { userId: OWNER } })).toBe(
+        0,
+      );
+    },
+    60_000,
+  );
+});
+
+describe("a phone writing many readings in one statement", () => {
+  const written = {
+    value: { value: 71 },
+    deleted: { deletedAt: { not: null } },
+  };
+
+  it.each<
+    [string, "stored" | "none" | "iphone", object, () => Promise<unknown>]
+  >([
+    [
+      "a Health Connect page of new readings",
+      "none",
+      written.value,
+      () => sendHealthConnectPage(71),
+    ],
+    [
+      "a Health Connect page with deletes",
+      "stored",
+      written.deleted,
+      () =>
+        ingestHealthConnectBatch({
+          userId: OWNER,
+          timezone: "UTC",
+          records: [],
+          aggregates: [],
+          deletes: Array.from({ length: DAYS }, (_, day) => recordUuid(day)),
+          skipPackages: new Set(),
+        }),
+    ],
+    [
+      "the iPhone's delete by external id",
+      "iphone",
+      written.deleted,
+      () =>
+        deleteByExternalIds(
+          new Request("http://localhost/api/measurements/by-external-ids", {
+            method: "DELETE",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              externalIds: Array.from({ length: DAYS }, (_, day) =>
+                externalId(day),
+              ),
+            }),
+          }) as unknown as Parameters<typeof deleteByExternalIds>[0],
+        ),
+    ],
+  ])(
+    "%s waits for the account's lock",
+    async (_name, before, landed, write) => {
+      if (before === "stored") await storeHealthConnectWeights();
+      if (before === "none") {
+        await prisma.measurement.deleteMany({ where: { userId: OWNER } });
+      }
+      const countLanded = () =>
+        prisma.measurement.count({ where: { userId: OWNER, ...landed } });
+
+      let writing: Promise<unknown> | undefined;
+      let settled = false;
+      await prisma.$transaction(
+        async (tx) => {
+          await lockMeasurementUser(tx, OWNER);
+          writing = write().finally(() => {
+            settled = true;
+          });
+          writing.catch(() => {});
+          let waits = false;
+          for (let i = 0; i < 200 && !waits && !settled; i++) {
+            const [row] = await prisma.$queryRaw<Array<{ n: bigint }>>`
+              SELECT count(*) AS n FROM pg_stat_activity
+               WHERE wait_event_type = 'Lock' AND wait_event = 'advisory'
+                 AND datname = current_database()
+            `;
+            waits = Number(row?.n ?? 0) > 0;
+            if (!waits) await new Promise((r) => setTimeout(r, 25));
+          }
+          expect(waits, "the write did not wait for the lock").toBe(true);
+          expect(await countLanded()).toBe(0);
+        },
+        { timeout: 30_000 },
+      );
+      await writing;
+      expect(await countLanded()).toBe(DAYS);
+    },
+    60_000,
+  );
 });

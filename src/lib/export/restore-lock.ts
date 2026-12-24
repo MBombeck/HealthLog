@@ -29,7 +29,7 @@
  * The other writer of whole sets of readings is the ingest. It is ordered by
  * its own lock, which {@link lockAccountReadings} takes beside this one.
  */
-import { Prisma } from "@/generated/prisma/client";
+import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 
 type LockClient = Pick<Prisma.TransactionClient, "$queryRaw">;
 
@@ -57,9 +57,10 @@ export async function takeRestoreLock(
 
 /**
  * The per-account advisory lock every cooperative measurement writer takes
- * first: the reconciler, and the batch route's set-based insert around its
+ * first: the reconciler, the batch route's set-based insert around its
  * `INSERT … ON CONFLICT DO NOTHING`, so it serialises with the reconciler
- * exactly as a second reconciler would.
+ * exactly as a second reconciler would, and what the phones write outside
+ * both ({@link underMeasurementLock}).
  */
 export async function lockMeasurementUser(
   tx: LockClient,
@@ -77,16 +78,37 @@ export async function lockMeasurementUser(
 }
 
 /**
+ * Run one statement that writes many readings of the account in a
+ * transaction that takes the account's measurement lock first. An update
+ * holds one row while it needs the next, so a restore or a wipe that walks
+ * the same rows in another order would deadlock with it. An insert that skips
+ * duplicates can as well, against a restore: it waits for a row the restore
+ * has deleted or put back, while the restore waits to put back one it holds.
+ */
+export function underMeasurementLock<T>(
+  db: Pick<PrismaClient, "$transaction">,
+  userId: string,
+  write: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  return db.$transaction(async (tx) => {
+    await lockMeasurementUser(tx, userId);
+    return write(tx);
+  }, FOLD_TRANSACTION_OPTIONS);
+}
+
+/**
  * Order a transaction that deletes every reading of the account (a restore,
  * either "delete all data") against everything that writes them, for the rest
  * of that transaction. Call it before the transaction locks a row.
  *
  * Two locks, because the writers come in two families. The background passes
  * hold the restore lock shared and are refused while it is taken. The ingest
- * (the phone's pages, provider syncs, imports) takes the account's
- * measurement lock and waits: a page settles up to 200 stored readings in one
- * transaction, so without it the page and the delete each held rows the other
- * needed, and Postgres cancelled one of them.
+ * (both phones' pages, and everything that goes through the reconciler)
+ * takes the account's measurement lock and waits: a page changes hundreds of
+ * stored readings in one transaction, so without it the page and the delete
+ * each held rows the other needed, and Postgres cancelled one of them. The
+ * set inserts of the file imports, the CSV import's updates and the sweeps in
+ * which a provider sync retires rows it no longer reports do not take it.
  */
 export async function lockAccountReadings(
   tx: LockClient,
@@ -125,8 +147,8 @@ export async function holdAccountAgainstRestore(
 
 /**
  * Transaction options for a day transaction that takes
- * {@link holdAccountFoldLock}. The wait for the lock runs inside the
- * transaction, so it counts against the interactive timeout, and Prisma's
+ * {@link holdAccountFoldLock}, and for {@link underMeasurementLock}. The wait
+ * for the lock runs inside the transaction, so it counts against the interactive timeout, and Prisma's
  * default of five seconds would abort a day whenever the other pass holds the
  * lock a little longer (P2028). The other side holds it for one day's
  * transaction, itself bounded by this timeout, and every statement (the lock

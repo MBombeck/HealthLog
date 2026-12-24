@@ -17,6 +17,7 @@ import type {
   SleepStage,
 } from "@/generated/prisma/client";
 import { insertNewMeasurementRows } from "@/lib/export/measurement-bulk-insert";
+import { underMeasurementLock } from "@/lib/export/restore-lock";
 import {
   measuredAtMatch,
   MEASURED_AT_TOLERANCE_MS,
@@ -150,26 +151,28 @@ export class HealthConnectSink {
     }
     if (batch.length === 0) return outcomes;
 
-    const inserted = await insertNewMeasurementRows(
+    const fresh = batch.map((i) => {
+      const row = rows[i]!;
+      return {
+        userId: this.userId,
+        type: row.type,
+        value: row.value,
+        valueMin: row.valueMin ?? null,
+        valueMax: row.valueMax ?? null,
+        unit: hcUnit(row.type),
+        source: HC_SOURCE,
+        measuredAt: row.measuredAt,
+        externalId: row.externalId,
+        externalSourceVersion: row.origin ?? null,
+        glucoseContext: row.glucoseContext ?? null,
+        sleepStage: row.sleepStage,
+        deviceType: row.deviceType,
+      };
+    });
+    const inserted = await underMeasurementLock(
       this.prisma,
-      batch.map((i) => {
-        const row = rows[i]!;
-        return {
-          userId: this.userId,
-          type: row.type,
-          value: row.value,
-          valueMin: row.valueMin ?? null,
-          valueMax: row.valueMax ?? null,
-          unit: hcUnit(row.type),
-          source: HC_SOURCE,
-          measuredAt: row.measuredAt,
-          externalId: row.externalId,
-          externalSourceVersion: row.origin ?? null,
-          glucoseContext: row.glucoseContext ?? null,
-          sleepStage: row.sleepStage,
-          deviceType: row.deviceType,
-        };
-      }),
+      this.userId,
+      (tx) => insertNewMeasurementRows(tx, fresh),
     );
     const landed = new Set(inserted.map((r) => `${r.type}|${r.externalId}`));
     const rest: number[] = [];
@@ -253,16 +256,18 @@ export class HealthConnectSink {
     }
     await updateValues(this.prisma, this.userId, [...changes.values()]);
     for (const [origin, { ids, from }] of completions) {
-      await this.prisma.measurement.updateMany({
-        where: {
-          id: { in: ids },
-          OR: [
-            { externalSourceVersion: null },
-            { externalSourceVersion: { in: from } },
-          ],
-        },
-        data: { externalSourceVersion: origin },
-      });
+      await underMeasurementLock(this.prisma, this.userId, (tx) =>
+        tx.measurement.updateMany({
+          where: {
+            id: { in: ids },
+            OR: [
+              { externalSourceVersion: null },
+              { externalSourceVersion: { in: from } },
+            ],
+          },
+          data: { externalSourceVersion: origin },
+        }),
+      );
     }
   }
 
@@ -597,7 +602,8 @@ const VALUE_UPDATE_ROWS = 500;
  * `sync_version` moves by one, and `updated_at` is stamped from the client
  * clock as Prisma's `@updatedAt` stamps it (raw SQL bypasses it), since the
  * phone's delta feed pages on both. Every value travels as a bound parameter;
- * the statement text is fixed.
+ * the statement text is fixed. Each statement runs under the account's
+ * measurement lock.
  */
 async function updateValues(
   prisma: PrismaClient,
@@ -608,23 +614,25 @@ async function updateValues(
   const now = new Date().toISOString();
   for (let at = 0; at < changes.length; at += VALUE_UPDATE_ROWS) {
     const chunk = changes.slice(at, at + VALUE_UPDATE_ROWS);
-    await prisma.$executeRawUnsafe(
-      `UPDATE measurements AS m
-          SET value = u.value,
-              value_min = u.value_min,
-              value_max = u.value_max,
-              sync_version = m.sync_version + 1,
-              updated_at = $6::timestamp(3)
-         FROM unnest($2::text[], $3::float8[], $4::float8[], $5::float8[])
-              AS u(id, value, value_min, value_max)
-        WHERE m.id = u.id
-          AND m.user_id = $1`,
-      userId,
-      chunk.map((c) => c.id),
-      chunk.map((c) => c.value),
-      chunk.map((c) => c.valueMin),
-      chunk.map((c) => c.valueMax),
-      now,
+    await underMeasurementLock(prisma, userId, (tx) =>
+      tx.$executeRawUnsafe(
+        `UPDATE measurements AS m
+            SET value = u.value,
+                value_min = u.value_min,
+                value_max = u.value_max,
+                sync_version = m.sync_version + 1,
+                updated_at = $6::timestamp(3)
+           FROM unnest($2::text[], $3::float8[], $4::float8[], $5::float8[])
+                AS u(id, value, value_min, value_max)
+          WHERE m.id = u.id
+            AND m.user_id = $1`,
+        userId,
+        chunk.map((c) => c.id),
+        chunk.map((c) => c.value),
+        chunk.map((c) => c.valueMin),
+        chunk.map((c) => c.valueMax),
+        now,
+      ),
     );
   }
 }
