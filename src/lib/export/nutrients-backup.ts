@@ -195,4 +195,38 @@ export async function restoreMealEntries(ctx: RestoreContext): Promise<void> {
     skipDuplicates: true,
   });
   recordUnknownKeys(skips, "mealCiphertext", unopened, unopened);
+  if (
+    payload.mealEntries.some(
+      (m) => m.deletedAt && !m.sourceDeletedAt && !m.deletedByPersonAt,
+    )
+  ) {
+    await stampPersonDeletions(tx, ownerId);
+  }
+}
+
+/**
+ * A file written before 1.51 does not say who deleted a meal. On the instance
+ * it was deleted on, the audit log does: every deletion the person makes names
+ * its meal there, and the restore leaves the log alone. The rule of migration
+ * 0728. Elsewhere the tombstone stays unplaced: it refuses the source's
+ * re-post for as long as it stands and is then forgotten.
+ */
+async function stampPersonDeletions(
+  tx: Prisma.TransactionClient,
+  userId: string,
+): Promise<void> {
+  await tx.$executeRaw`
+    UPDATE "meal_entries" m SET "deleted_by_person_at" = m."deleted_at"
+      FROM (
+        SELECT DISTINCT
+               substring(a."details" from '"mealId":"([^"]+)"') AS "meal_id"
+          FROM "audit_logs" a
+         WHERE a."user_id" = ${userId}
+           AND a."action" = 'nutrition.meals.delete'
+      ) d
+     WHERE m."id" = d."meal_id"
+       AND m."user_id" = ${userId}
+       AND m."deleted_at" IS NOT NULL
+       AND m."source_deleted_at" IS NULL
+       AND m."deleted_by_person_at" IS NULL`;
 }

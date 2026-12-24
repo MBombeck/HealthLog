@@ -18,6 +18,7 @@
  * `replaces` is compared as the row stores a total, so a caller converts and
  * rounds it exactly like the total itself ({@link storedReplaces}).
  */
+import { computedLater } from "@/lib/measurements/computed-at";
 import { valuesMatch } from "@/lib/measurements/cross-source-merge";
 
 /** `undefined`: the client did not send the field. */
@@ -64,13 +65,7 @@ export function dayTotalRefusal(
   stored: { total: number; computedAt: Date | null },
   sent: { total: number; computedAt?: Date | null; replaces?: ReplacedTotal },
 ): DayTotalRefusal | null {
-  if (
-    stored.computedAt &&
-    sent.computedAt &&
-    stored.computedAt > sent.computedAt
-  ) {
-    return "stale";
-  }
+  if (computedLater(stored.computedAt, sent.computedAt)) return "stale";
   return isLowerThanStored(stored.total, sent.total, sent.replaces)
     ? LOWER_THAN_STORED_REASON
     : null;

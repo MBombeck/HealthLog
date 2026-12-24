@@ -1,10 +1,12 @@
--- Two columns, and who deleted the meals that are tombstones already.
+-- Two columns, a table, and who deleted the meals that are tombstones already.
 --
 -- `meal_entries.source_deleted_at` holds the instant of `deleted_at` when the
 -- source reported the deletion. Such a meal may come back when its source
 -- sends it again; one deleted in HealthLog may not.
 -- `nutrient_intake_days.computed_at` holds when the client computed a day
 -- total, so an earlier one delivered late never replaces it.
+-- `nutrient_day_removals` holds the same for a day that was taken back and has
+-- no row left to hold it.
 --
 -- Until now a meal's tombstone did not say who deleted it, and every re-post
 -- was refused. That is the safe side for a deletion the person made and the
@@ -28,10 +30,10 @@
 -- Health Connect sync, which writes no audit row. Between a meal missing and
 -- a meal the person deleted coming back, the missing one is the smaller harm.
 --
--- Nothing but the new column is written; `updated_at` stays. A rerun stamps
+-- Of the existing rows only the new column is written; `updated_at` stays. A rerun stamps
 -- nothing new.
 --
--- Reversibility: dropping both columns restores the previous schema, with
+-- Reversibility: dropping the columns and the table restores the previous schema, with
 -- every tombstone refused again.
 --
 -- @retry-on-lock-timeout
@@ -46,6 +48,17 @@ BEGIN
         ADD COLUMN IF NOT EXISTS "source_deleted_at" TIMESTAMP(3);
     ALTER TABLE "nutrient_intake_days"
         ADD COLUMN IF NOT EXISTS "computed_at" TIMESTAMPTZ(3);
+    CREATE TABLE IF NOT EXISTS "nutrient_day_removals" (
+        "user_id" TEXT NOT NULL,
+        "day" TEXT NOT NULL,
+        "nutrient" TEXT NOT NULL,
+        "source" TEXT NOT NULL,
+        "computed_at" TIMESTAMPTZ(3) NOT NULL,
+        CONSTRAINT "nutrient_day_removals_pkey"
+            PRIMARY KEY ("user_id", "day", "nutrient", "source"),
+        CONSTRAINT "nutrient_day_removals_user_id_fkey" FOREIGN KEY ("user_id")
+            REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE
+    );
 
     CREATE TEMP TABLE "meal_open_tombstones" ON COMMIT DROP AS
     SELECT m."id", m."user_id", m."source", m."deleted_at"

@@ -22,6 +22,7 @@ import type {
 } from "@/generated/prisma/client";
 import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import type { HealthConnectSink } from "@/lib/import/health-connect/sink";
+import { computedLater, sentComputedAt } from "@/lib/measurements/computed-at";
 import { canonicalDailyTimestamp } from "@/lib/measurements/consolidation-tz";
 import {
   SYNC_EXCLUDED_REASON,
@@ -166,7 +167,10 @@ export async function writeScreenTimeDays(
         status: "skipped",
         reason: "out_of_range",
       });
-    } else if (prior && prior.computedAt > new Date(d.day.computedAt)) {
+    } else if (
+      prior &&
+      computedLater(prior.computedAt, sentComputedAt(d.day.computedAt))
+    ) {
       results.push({ index: d.index, status: "skipped", reason: "stale" });
     } else {
       fresh.push(d);
@@ -189,7 +193,7 @@ export async function writeScreenTimeDays(
       fresh.map((d) => ({
         dayKey: d.day.day,
         value: pick(d.day),
-        computedAt: new Date(d.day.computedAt),
+        computedAt: sentComputedAt(d.day.computedAt),
       })),
       input.timezone,
     );
@@ -224,7 +228,7 @@ export async function writeScreenTimeDays(
     const prior = existing.get(d.day.day);
     const data = {
       partial: d.day.partial,
-      computedAt: new Date(d.day.computedAt),
+      computedAt: sentComputedAt(d.day.computedAt),
       categories: categoryMinutes(d.day.categories) as Prisma.InputJsonValue,
       appsEncrypted: appsAllowed && d.day.appLevel ? sealApps(d.day) : null,
     };
