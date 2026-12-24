@@ -12679,7 +12679,6 @@
       "procedureGroup": "시술 및 수술",
       "yearGroup": "연도",
       "clear": "필터 해제",
-      "typeAll": "모든 종류",
       "typeCount": "{count, plural, other {#개}} 종류",
       "conditionAll": "모든 질환",
       "procedureAll": "모든 시술",

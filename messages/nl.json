@@ -12679,7 +12679,6 @@
       "procedureGroup": "Ingrepen en operaties",
       "yearGroup": "Jaar",
       "clear": "Filters wissen",
-      "typeAll": "Alle typen",
       "typeCount": "{count, plural, one {# type} other {# typen}}",
       "conditionAll": "Alle aandoeningen",
       "procedureAll": "Alle ingrepen",

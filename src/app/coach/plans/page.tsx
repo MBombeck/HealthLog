@@ -16,6 +16,7 @@ import { ConfirmButton } from "@/components/ui/confirm-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ListHeading } from "@/components/ui/list-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   useCoachPlans,
@@ -263,11 +264,9 @@ function CoachPlansBody({ readOnly }: { readOnly: boolean }) {
               key={group.id}
               data-slot="coach-plans-group"
               data-group={group.id}
-              className="flex flex-col gap-1.5"
+              className="flex flex-col gap-3"
             >
-              <h2 className="text-muted-foreground px-1 text-xs font-medium">
-                {t(group.labelKey)}
-              </h2>
+              <ListHeading title={t(group.labelKey)} className="px-1" />
               <ul className="flex flex-col gap-2">{group.plans.map(row)}</ul>
             </section>
           ))

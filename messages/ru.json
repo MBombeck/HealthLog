@@ -12679,7 +12679,6 @@
       "procedureGroup": "Процедуры и операции",
       "yearGroup": "Год",
       "clear": "Очистить фильтры",
-      "typeAll": "Все типы",
       "typeCount": "{count, plural, one {# тип} few {# типа} many {# типов} other {# типа}}",
       "conditionAll": "Все заболевания",
       "procedureAll": "Все процедуры",

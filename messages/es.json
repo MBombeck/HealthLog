@@ -12679,7 +12679,6 @@
       "procedureGroup": "Procedimientos y cirugías",
       "yearGroup": "Año",
       "clear": "Borrar filtros",
-      "typeAll": "Todos los tipos",
       "typeCount": "{count, plural, one {# tipo} other {# tipos}}",
       "conditionAll": "Todas las afecciones",
       "procedureAll": "Todos los procedimientos",

@@ -12679,7 +12679,6 @@
       "procedureGroup": "手术与操作",
       "yearGroup": "年份",
       "clear": "清除筛选",
-      "typeAll": "全部类型",
       "typeCount": "{count, plural, other {# 种类型}}",
       "conditionAll": "全部疾病",
       "procedureAll": "全部手术",

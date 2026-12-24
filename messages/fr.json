@@ -12679,7 +12679,6 @@
       "procedureGroup": "Interventions et chirurgies",
       "yearGroup": "Année",
       "clear": "Effacer les filtres",
-      "typeAll": "Tous les types",
       "typeCount": "{count, plural, one {# type} other {# types}}",
       "conditionAll": "Toutes les affections",
       "procedureAll": "Toutes les interventions",

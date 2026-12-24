@@ -14,6 +14,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { FilterBarSearch } from "@/components/ui/filter-bar";
+import { ListHeading } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { ConversationRename } from "@/components/insights/coach-panel/conversation-rename";
@@ -194,11 +195,9 @@ function CoachConversationsBody({ readOnly }: { readOnly: boolean }) {
               key={group.id}
               data-slot="coach-conversations-group"
               data-group={group.id}
-              className="flex flex-col gap-1.5"
+              className="flex flex-col gap-3"
             >
-              <h2 className="text-muted-foreground px-1 text-xs font-medium">
-                {t(group.labelKey)}
-              </h2>
+              <ListHeading title={t(group.labelKey)} className="px-1" />
               <ul className="flex flex-col gap-1">
                 {group.conversations.map((c) => {
                   return (

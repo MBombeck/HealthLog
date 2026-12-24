@@ -10,11 +10,10 @@
  * visits section, which this block asks to open for a new or an existing
  * session.
  */
-import { Repeat } from "lucide-react";
 import { useState } from "react";
 
 import { usePageAdd } from "@/components/layout/page-add";
-import { SectionHeading } from "@/components/ui/section-heading";
+import { ListHeading } from "@/components/ui/list-row";
 import { useDeepLinkedRecord } from "@/hooks/use-deep-linked-record";
 import type { Encounter } from "@/hooks/use-encounters";
 import {
@@ -73,7 +72,11 @@ export function TreatmentSeriesSection({
     <>
       {series.length > 0 ? (
         <div className="space-y-2" data-slot="treatment-series-list">
-          <SectionHeading icon={Repeat} title={t("treatmentSeries.heading")} />
+          <ListHeading
+            title={t("treatmentSeries.heading")}
+            count={series.length}
+            className="mb-1"
+          />
           {series.map((row) => (
             <TreatmentSeriesCard
               key={row.id}

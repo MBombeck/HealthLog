@@ -285,7 +285,10 @@ function ListHeading({
   count?: React.ReactNode;
   /** The one filter control (`MenuSelect`, or a "Filter" button). */
   action?: React.ReactNode;
-  /** Non-interactive content after the count (a status, a badge). */
+  /**
+   * Content after the count (a status, a badge, an info button). Inside a
+   * `toggle` it sits in the button, so there it must not be interactive.
+   */
   trailing?: React.ReactNode;
   toggle?: {
     open: boolean;
@@ -314,7 +317,15 @@ function ListHeading({
     ) : null;
   const label = (
     <>
-      <span className="min-w-0 truncate">{title}</span>
+      {/* Beside a trailing status the name wraps rather than losing its end. */}
+      <span
+        className={cn(
+          "min-w-0",
+          trailing ? "[overflow-wrap:anywhere]" : "truncate",
+        )}
+      >
+        {title}
+      </span>
       {countNode}
     </>
   );
@@ -370,6 +381,8 @@ function ListHeading({
         className={cn(
           "flex min-w-0 items-center gap-2 text-base font-semibold",
           toggle && "flex-1",
+          // Without a toggle the badges move under a long name.
+          !toggle && trailing && "flex-wrap",
         )}
       >
         {body}

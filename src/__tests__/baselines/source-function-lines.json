@@ -142,7 +142,6 @@
     "components/mood/mood-list.tsx :: MoodList": 912,
     "components/mood/mood-tag-picker.tsx :: MoodTagPicker": 257,
     "components/onboarding/tour.tsx :: OnboardingTour": 519,
-    "components/practitioners/practitioner-list.tsx :: PractitionerList": 208,
     "components/records/allergy-form.tsx :: AllergyForm": 223,
     "components/records/audit-c-panel.tsx :: AuditCPanel": 284,
     "components/records/life-circumstances-manager.tsx :: SectionBody": 467,
