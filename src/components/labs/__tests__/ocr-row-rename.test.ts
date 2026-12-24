@@ -39,6 +39,7 @@ const scanned: OcrExtractedRowDto = {
   biomarkerMatch: "new",
   markerUnit: null,
   markerAnalyteKey: null,
+  markerUnits: [],
   duplicateOf: null,
   biomarkerId: null,
   matchKind: null,
@@ -53,6 +54,14 @@ const index = markerIndexFromList([
 
 describe("a renamed scan row follows its new name (#2231)", () => {
   const [row] = seedReviewRows([scanned], null);
+
+  it("takes the further units of the marker it goes to, and none for a new one", () => {
+    const units = [{ unit: "ratio", factor: 100 }];
+    const withUnits = markerIndexFromList([dto("RDW-CV", "bm-rdw", { units })]);
+    const next = renameReviewRow(row, "RDW-CV", withUnits);
+    expect(next.markerUnits).toEqual(units);
+    expect(renameReviewRow(next, "Zink", withUnits).markerUnits).toEqual([]);
+  });
 
   it("links an account marker typed by its name, spelling aside", () => {
     const next = renameReviewRow(row, "rdw cv", index);

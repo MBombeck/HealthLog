@@ -104,7 +104,7 @@ describe("readSnapshotMeasurementRows", () => {
 
   it("leaves out the oldest day of a type the row cap cut", async () => {
     // Newest first up to the cap: the first day kept only its evening.
-    const step = (at: string, value: number) => ({
+    const step = (at: string, value: number): NewestPerTypeRow => ({
       ...base,
       type: "ACTIVITY_STEPS",
       value,
