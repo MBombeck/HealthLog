@@ -99,7 +99,6 @@ const BASELINE_CALLBACK = [
   "lib/garmin/sync.ts",
   "lib/insights/comprehensive-overview/resting-pulse-daily.ts",
   "lib/insights/pulse-status.ts",
-  "lib/insights/signals-of-day.ts",
   "lib/personal-records/pr-detection-worker.ts",
   "lib/targets/vitals-builder.ts",
 ];
