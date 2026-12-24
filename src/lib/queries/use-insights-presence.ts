@@ -39,6 +39,7 @@ export interface InsightsPresence {
     | "illness"
     | "seizures"
     | "visits"
+    | "visitQuestions"
     | "surgeries"
     | "immunizations"
     | "familyHistory"

@@ -262,7 +262,6 @@ export function HealthRecordExportPanel() {
       />
 
       <div className="space-y-4">
-        {/* Format + range share a row on desktop; on mobile they stack. */}
         <div className="grid gap-4 sm:grid-cols-2">
           <fieldset className="space-y-1.5">
             <legend className="text-sm leading-none font-medium">
@@ -322,13 +321,15 @@ export function HealthRecordExportPanel() {
           </div>
         </div>
 
-        {/* Never auto-applies: pressing it is what opens the custom window and
-            sets both its dates, which stay editable. */}
+        {/* Never auto-applies: a press sets what stays editable below. */}
         <ReportVisitOffer
-          onUseVisitWindow={({ from, to }) => {
+          onUseVisitWindow={({ from, to, openQuestions }) => {
             setCustomRange(true);
             if (from) setStartDate(from);
             setEndDate(to);
+            if (!openQuestions) return;
+            setSelected((prev) => new Set(prev).add("VISIT_QUESTIONS"));
+            setPickerOpen(true);
           }}
         />
 
@@ -359,7 +360,6 @@ export function HealthRecordExportPanel() {
           </div>
         ) : null}
 
-        {/* Practice name — PDF only */}
         {isPdfLike && (
           <div className="space-y-1.5">
             <Label htmlFor="hr-practice" optional>
@@ -424,10 +424,8 @@ export function HealthRecordExportPanel() {
           </p>
         )}
 
-        {/* An empty scope cannot be generated: there is no document to make.
-            The scope line above the button carries the reason and the way
-            out of it, and describes the button so the disabled state is not
-            silent for a screen reader. */}
+        {/* An empty scope makes no document. The scope line above says why
+            and describes the button, so a screen reader hears it too. */}
         <SettingsCardActions>
           <Button
             type="button"

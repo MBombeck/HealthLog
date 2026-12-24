@@ -19,7 +19,9 @@
  * (`EncounterDTO.preparation`: the last visit with the same practitioner, else
  * the same specialty, else the same kind, else the last 90 days). The offer
  * says which, so the start date explains itself, and both dates stay editable.
- * Nothing about the stored selection changes.
+ * With an open question for that visit it also ticks the questions leaf in the
+ * scope below, where it can be unticked. Nothing about the stored selection
+ * changes.
  */
 import { CalendarClock, X } from "lucide-react";
 import { useState } from "react";
@@ -50,6 +52,8 @@ export interface VisitReportWindow {
   from: string | null;
   /** The appointment's own day. */
   to: string;
+  /** An open question is written down for it, so the report can open with it. */
+  openQuestions: boolean;
 }
 
 /**
@@ -68,6 +72,7 @@ export function visitReportWindow(
     from: visit.preparation?.from ?? null,
     to:
       visit.preparation?.to ?? userDayKey(new Date(visit.occurredAt), timeZone),
+    openQuestions: visit.questions?.some((q) => !q.done) ?? false,
   };
 }
 

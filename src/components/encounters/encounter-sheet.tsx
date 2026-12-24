@@ -62,6 +62,7 @@ import {
   type EncounterDraft,
 } from "./encounter-form";
 import { EncounterRelatedLinks } from "./encounter-related-links";
+import { VisitQuestionsCard } from "./visit-questions-card";
 import { instantFromField, nowFieldValue } from "@/lib/tz/instant-field";
 
 export function EncounterSheet({
@@ -175,6 +176,7 @@ export function EncounterSheet({
       }
     >
       <div className="space-y-4">
+        {isEdit ? <VisitQuestionsCard encounter={encounter} /> : null}
         <EncounterForm draft={draft} onChange={setDraft} isEdit={isEdit} />
         {isEdit ? (
           <EncounterRelatedLinks

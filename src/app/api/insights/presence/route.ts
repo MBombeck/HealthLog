@@ -60,6 +60,7 @@ async function readRecordPresence(userId: string) {
     illness,
     seizures,
     visits,
+    visitQuestions,
     surgeries,
     immunizations,
     familyHistory,
@@ -73,6 +74,15 @@ async function readRecordPresence(userId: string) {
     prisma.illnessEpisode.findFirst({ where: live, ...one }),
     prisma.seizureEvent.findFirst({ where: { userId }, ...one }),
     prisma.encounter.findFirst({ where: live, ...one }),
+    // An open question for a visit still ahead: only those are ever printed.
+    prisma.encounterQuestion.findFirst({
+      where: {
+        userId,
+        done: false,
+        encounter: { deletedAt: null, status: "PLANNED" },
+      },
+      ...one,
+    }),
     prisma.encounter.findFirst({
       where: { ...live, kind: "PROCEDURE", status: "DONE" },
       ...one,
@@ -91,6 +101,7 @@ async function readRecordPresence(userId: string) {
     illness: illness !== null,
     seizures: seizures !== null,
     visits: visits !== null,
+    visitQuestions: visitQuestions !== null,
     surgeries: surgeries !== null,
     immunizations: immunizations !== null,
     familyHistory: familyHistory !== null,

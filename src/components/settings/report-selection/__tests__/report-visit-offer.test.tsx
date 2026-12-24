@@ -222,6 +222,7 @@ describe("<ReportVisitOffer>", () => {
     expect(visitReportWindow(early, "America/New_York")).toEqual({
       from: "2026-08-12",
       to: "2026-11-12",
+      openQuestions: false,
     });
     // Without a preparation the zone handed in decides.
     const plain = visit({
@@ -229,5 +230,19 @@ describe("<ReportVisitOffer>", () => {
       occurredAt: "2026-11-12T03:30:00.000Z",
     });
     expect(visitReportWindow(plain, "America/New_York").to).toBe("2026-11-11");
+  });
+
+  it("says whether a question for the visit is still open", () => {
+    const asked = (...done: boolean[]) =>
+      visitReportWindow(
+        visit({
+          id: "asked",
+          questions: done.map((d, i) => ({ id: `q${i}`, text: "?", done: d })),
+        }),
+        "Europe/Berlin",
+      ).openQuestions;
+    expect(asked(true, false)).toBe(true);
+    expect(asked(true, true)).toBe(false);
+    expect(asked()).toBe(false);
   });
 });

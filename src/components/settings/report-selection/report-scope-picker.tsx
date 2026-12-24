@@ -82,6 +82,7 @@ const LEAF_SECTION: Partial<
   ILLNESS_EPISODES: "illness",
   SEIZURES: "seizures",
   VISITS: "visits",
+  VISIT_QUESTIONS: "visitQuestions",
   SURGICAL_HISTORY: "surgeries",
   IMMUNIZATIONS: "immunizations",
   FAMILY_HISTORY: "familyHistory",
