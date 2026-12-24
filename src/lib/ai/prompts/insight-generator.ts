@@ -63,8 +63,10 @@ import { INSIGHTS_LOCALE_REPLY_FOOTER_FALLBACK } from "./insights-reply-footers"
  * verdict-first opening is pinned to the same canonical wording the per-metric
  * cards now carry, foreclosing the number-first/verdict-first drift between
  * surfaces. Clause order only — grounding untouched.
+ * 5.2.0: the French, Spanish, Italian and Polish prompts carry the English
+ * rules their matrices lack, and the German ones use the app's own words.
  */
-export const PROMPT_VERSION = "5.1.0" as const;
+export const PROMPT_VERSION = "5.2.0" as const;
 
 /**
  * v1.22 — the daily-briefing personalization SYSTEM CONTEXT block.
@@ -976,16 +978,11 @@ const SYSTEM_PROMPT_EN = composeInsightPrompt("en");
 const SYSTEM_PROMPT_DE = composeInsightPrompt("de");
 
 /**
- * v1.4.25 — native locale-specific Insights system prompts. For FR / ES /
- * IT / PL the body is assembled from the safety-contract matrix in the
- * user's language plus the English rules it lacks; enum values stay in
- * lowercase EN per the matrix's contract_enums pin. DE keeps the
- * hand-curated body (two-year calibration reference). On any matrix-load failure the dispatcher falls back to
- * the W9e EN-body-plus-footer path so the surface stays functional. The
- * footers live in `insights-reply-footers.ts`.
- *
- * Returns the active scope-hardened system prompt for a given locale.
- * Consumed by the comprehensive generation path.
+ * The active scope-hardened system prompt for a locale. For FR / ES / IT / PL
+ * the body is the safety-contract matrix in the user's language plus the
+ * English rules it lacks; enum values stay lowercase EN per the matrix's
+ * contract_enums pin. If the matrix does not load, the English body with a
+ * reply footer (`insights-reply-footers.ts`) keeps the surface working.
  */
 export function getStrictInsightsSystemPrompt(locale: Locale): string {
   if (locale === "de") return SYSTEM_PROMPT_DE;
@@ -1001,8 +998,10 @@ export function getStrictInsightsSystemPrompt(locale: Locale): string {
   ) {
     return SYSTEM_PROMPT_EN + INSIGHTS_LOCALE_REPLY_FOOTER_FALLBACK[locale];
   }
+  // Outside the try: a passage that is gone must not pass for the fallback.
+  const furtherRules = insightRulesBeyondTheMatrix(SYSTEM_PROMPT_EN);
   try {
-    return `${buildNativeInsightsPrompt(locale, PROMPT_VERSION)}\n\n${insightRulesBeyondTheMatrix(SYSTEM_PROMPT_EN)}`;
+    return buildNativeInsightsPrompt(locale, PROMPT_VERSION, furtherRules);
   } catch {
     return SYSTEM_PROMPT_EN + INSIGHTS_LOCALE_REPLY_FOOTER_FALLBACK[locale];
   }

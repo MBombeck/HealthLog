@@ -1662,7 +1662,7 @@
     "lib/ai/prompts/bmi.ts": 2,
     "lib/ai/prompts/compact-sections.ts": 1,
     "lib/ai/prompts/general-status.ts": 3,
-    "lib/ai/prompts/insight-generator.ts": 10,
+    "lib/ai/prompts/insight-generator.ts": 9,
     "lib/ai/prompts/insight-system-prompt.ts": 2,
     "lib/ai/prompts/interpretation-block.ts": 1,
     "lib/ai/prompts/medication-compliance.ts": 2,

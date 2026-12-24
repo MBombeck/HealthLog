@@ -54,7 +54,7 @@ describe("resolved Coach system prompt — grounding + GLP-1 per locale", () => 
 const COACH_MARKERS = [
   /contracept|Verhütung/i,
   /"seizures"/,
-  /"trajectory"/,
+  /["`]trajectory["`]/,
   /"labs"/,
   /rangeStatus/,
   /energyBalance/,
@@ -74,6 +74,46 @@ describe("every locale's prompt carries the rules the English one does", () => {
   it.each(locales)("%s: the briefing", (locale) => {
     const prompt = getStrictInsightsSystemPrompt(locale);
     for (const marker of BRIEFING_MARKERS) expect(prompt).toMatch(marker);
+  });
+
+  // The markers above are met by the English fallback too, so the native body
+  // has to be asserted by its own language.
+  const NATIVE = [
+    ["fr", "RÈGLES FONDAMENTALES"],
+    ["es", "REGLAS BÁSICAS"],
+    ["it", "REGOLE FONDAMENTALI"],
+    ["pl", "ZASADY PODSTAWOWE"],
+  ] as const;
+
+  it.each(NATIVE)("%s: on the native body, each rule once", (locale, head) => {
+    for (const prompt of [
+      getCoachSystemPrompt(locale),
+      getStrictInsightsSystemPrompt(locale),
+    ]) {
+      expect(prompt).toContain(head);
+      // The body up to its reply language; the shared blocks count for
+      // themselves.
+      const body = prompt.slice(
+        0,
+        prompt.indexOf(loadSafetyContracts(locale).reply_language_directive),
+      );
+      const numbers = body.match(/^\d+(?=\. )/gm) ?? [];
+      expect(numbers.length).toBeGreaterThan(10);
+      expect(new Set(numbers).size).toBe(numbers.length);
+    }
+  });
+
+  it.each(NATIVE)("%s: the reply language has the last word", (locale) => {
+    const directive = loadSafetyContracts(locale).reply_language_directive;
+    for (const prompt of [
+      getCoachSystemPrompt(locale),
+      getStrictInsightsSystemPrompt(locale),
+    ]) {
+      expect(prompt.indexOf("FURTHER RULES")).toBeGreaterThan(0);
+      expect(prompt.lastIndexOf(directive)).toBeGreaterThan(
+        prompt.indexOf("FURTHER RULES"),
+      );
+    }
   });
 });
 

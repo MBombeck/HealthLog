@@ -1411,8 +1411,10 @@ export function getCoachSystemPrompt(
     // not a NativeCoachLocale.
     base = COACH_PROMPT_EN + LOCALE_REPLY_FOOTER_FALLBACK[locale];
   } else {
+    // Outside the try: a passage that is gone must not pass for the fallback.
+    const furtherRules = coachRulesBeyondTheMatrix();
     try {
-      base = `${buildNativeCoachPrompt(locale, PROMPT_VERSION)}\n\n${coachRulesBeyondTheMatrix()}`;
+      base = buildNativeCoachPrompt(locale, PROMPT_VERSION, furtherRules);
     } catch {
       // Matrix load failure — fall back to the W9e EN-body-plus-footer
       // path. Logged via the route's existing error handling; this
@@ -1453,8 +1455,8 @@ export function getCoachSystemPrompt(
 
 /**
  * What the English body says and the French, Spanish, Italian and Polish
- * matrices do not: the rules on cycle, seizure and trajectory data and those
- * after them, how to read the snapshot blocks that joined later, and the
+ * matrices do not: the rules on cycle and seizure data and those after them,
+ * how to read the snapshot blocks that joined later, and the
  * measurement-cadence block. They ride along in English, like the shared
  * contracts below; the reply-language directive still sets the answer's
  * language. Cut from the English body, so a rule added there reaches them.
@@ -1464,7 +1466,7 @@ function coachRulesBeyondTheMatrix(): string {
     "FURTHER RULES — these bind like the ground rules above",
     promptExcerpt(
       COACH_PROMPT_EN,
-      '11. Narrate a trajectory ONLY when a "trajectory" block',
+      "12. Cycle data is DESCRIPTIVE ONLY.",
       "DAY-LEVEL READINGS — USE THE TIMELINE",
     ),
     promptExcerpt(

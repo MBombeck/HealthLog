@@ -276,10 +276,13 @@ function renderGroundRules(
  * Build the native Coach system prompt for a single locale. Pulls all
  * ground rules from the matrix; persona / day-level / evidence /
  * examples / output-format come from the locale-specific tables above.
+ * `furtherRules` are the English rules the matrix lacks; they stand before the
+ * reply-language directive, which has the last word on purpose.
  */
 export function buildNativeCoachPrompt(
   locale: NativeCoachLocale,
   promptVersion: string,
+  furtherRules: string,
 ): string {
   const headers = SECTION_HEADERS[locale];
   const matrix = loadSafetyContracts(locale);
@@ -317,6 +320,8 @@ export function buildNativeCoachPrompt(
     headers.examples,
     "",
     examples,
+    "",
+    furtherRules,
     "",
     headers.language,
     "",
@@ -460,6 +465,7 @@ const OUTPUT_SCHEMA_TEMPLATE = `{
 export function buildNativeInsightsPrompt(
   locale: NativeCoachLocale,
   promptVersion: string,
+  furtherRules: string,
 ): string {
   const matrix = loadSafetyContracts(locale);
   const versionLabel: Record<NativeCoachLocale, string> = {
@@ -501,6 +507,8 @@ export function buildNativeInsightsPrompt(
     INSIGHTS_OUTPUT_HEADER[locale],
     "",
     OUTPUT_SCHEMA_TEMPLATE,
+    "",
+    furtherRules,
     "",
     matrix.reply_language_directive,
   ].join("\n");
