@@ -17,6 +17,8 @@ vi.mock("@/lib/db", () => ({
       // v1.15.18 — the band resolver + the canonical slot upsert read these.
       findMany: vi.fn(),
       create: vi.fn(),
+      // The in-place edit answers the row as stored.
+      findUniqueOrThrow: vi.fn(),
     },
     medication: {
       findUnique: vi.fn(),
@@ -83,6 +85,15 @@ function putReq(body: unknown): NextRequest {
 const ROUTE_CTX = {
   params: Promise.resolve({ id: "m1", eventId: "e1" }),
 };
+
+/** The edited row: found by the route, read again under the slot lock, and no
+ *  live dose left for the one-shot probe that follows. */
+function stubEditedRow(row: Record<string, unknown>) {
+  vi.mocked(prisma.medicationIntakeEvent.findFirst)
+    .mockResolvedValueOnce(row as never)
+    .mockResolvedValueOnce(row as never)
+    .mockResolvedValue(null);
+}
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -263,21 +274,19 @@ describe("PUT /api/medications/[id]/intake/[eventId] — one-shot reconcile on s
       oneShot: true,
       active: false,
     } as never);
-    // v1.7.0 sync — first `findFirst` is the PUT event lookup (returns
-    // the live event); the second is the lifecycle `liveIntake` probe
-    // (returns null → the dose is no longer logged → reactivate).
-    vi.mocked(prisma.medicationIntakeEvent.findFirst)
-      .mockResolvedValueOnce({
-        id: "e1",
-        userId: "user-1",
-        medicationId: "m1",
-        scheduledFor: new Date(),
-      } as never)
-      .mockResolvedValueOnce(null as never);
+    // The lifecycle probe finds no live dose left: reactivate.
+    stubEditedRow({
+      id: "e1",
+      userId: "user-1",
+      medicationId: "m1",
+      scheduledFor: new Date(),
+    });
     vi.mocked(prisma.medication.updateMany).mockResolvedValueOnce({
       count: 1,
     } as never);
-    vi.mocked(prisma.medicationIntakeEvent.update).mockResolvedValueOnce({
+    vi.mocked(
+      prisma.medicationIntakeEvent.findUniqueOrThrow,
+    ).mockResolvedValueOnce({
       id: "e1",
       userId: "user-1",
       medicationId: "m1",
@@ -357,18 +366,15 @@ describe("PUT — v1.15.18 band re-attribution", () => {
     // The row currently sits on the 07:00 slot; the edit moves takenAt to
     // 19:05 (on-time for the 19:00 slot). The route tombstones the row + routes
     // the dose through the canonical slot upsert onto the 19:00 anchor.
-    vi.mocked(prisma.medicationIntakeEvent.findFirst)
-      // PUT lookup of the edited event
-      .mockResolvedValueOnce({
-        id: "e1",
-        userId: "user-1",
-        medicationId: "m1",
-        scheduledFor: at(7, 0),
-        takenAt: at(7, 5),
-        skipped: false,
-      } as never)
-      // lifecycle liveIntake probe
-      .mockResolvedValue(null as never);
+    // PUT lookup of the edited event
+    stubEditedRow({
+      id: "e1",
+      userId: "user-1",
+      medicationId: "m1",
+      scheduledFor: at(7, 0),
+      takenAt: at(7, 5),
+      skipped: false,
+    });
     // applyCanonicalSlotWrite: no existing row at the 19:00 slot → create.
     vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue(
       [] as never,
@@ -408,18 +414,15 @@ describe("PUT — v1.15.18 band re-attribution", () => {
     // miss → the row re-anchors on its own takenAt — and the release is
     // itself a user-fixed decision, so the row must keep USER_PIN (the
     // nightly dedup keys its standalone guarantee on that marker).
-    vi.mocked(prisma.medicationIntakeEvent.findFirst)
-      // PUT lookup of the edited event
-      .mockResolvedValueOnce({
-        id: "e1",
-        userId: "user-1",
-        medicationId: "m1",
-        scheduledFor: at(7, 0),
-        takenAt: at(12, 0),
-        skipped: false,
-      } as never)
-      // lifecycle liveIntake probe
-      .mockResolvedValue(null as never);
+    // PUT lookup of the edited event
+    stubEditedRow({
+      id: "e1",
+      userId: "user-1",
+      medicationId: "m1",
+      scheduledFor: at(7, 0),
+      takenAt: at(12, 0),
+      skipped: false,
+    });
     // applyCanonicalSlotWrite: no existing row at the 12:00 instant → create.
     vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue(
       [] as never,
@@ -511,16 +514,14 @@ describe("PUT — v1.15.18 band re-attribution", () => {
           },
         ],
       } as never);
-      vi.mocked(prisma.medicationIntakeEvent.findFirst)
-        .mockResolvedValueOnce({
-          id: "e1",
-          userId: "user-1",
-          medicationId: "m1",
-          scheduledFor: at(7, 0),
-          takenAt: at(7, 5),
-          skipped: false,
-        } as never)
-        .mockResolvedValue(null as never);
+      stubEditedRow({
+        id: "e1",
+        userId: "user-1",
+        medicationId: "m1",
+        scheduledFor: at(7, 0),
+        takenAt: at(7, 5),
+        skipped: false,
+      });
       vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue(
         [] as never,
       );
@@ -628,24 +629,23 @@ describe("PUT / DELETE — v1.16.10 inventory consumption", () => {
   it("an edit into taken consumes on the row (no slot move)", async () => {
     const { consumeForIntake, restoreForIntake } =
       await import("@/lib/medications/inventory/consumption");
-    vi.mocked(prisma.medicationIntakeEvent.findFirst)
-      // PUT lookup — pending row anchored on the 07:00 slot.
-      .mockResolvedValueOnce({
-        id: "e1",
-        userId: "user-1",
-        medicationId: "m1",
-        scheduledFor: at(7, 0),
-        takenAt: null,
-        skipped: false,
-      } as never)
-      // lifecycle liveIntake probe
-      .mockResolvedValue(null as never);
-    vi.mocked(prisma.medicationIntakeEvent.update).mockResolvedValue({
+    // PUT lookup — pending row anchored on the 07:00 slot.
+    stubEditedRow({
       id: "e1",
+      userId: "user-1",
+      medicationId: "m1",
       scheduledFor: at(7, 0),
-      takenAt: at(7, 5),
+      takenAt: null,
       skipped: false,
-    } as never);
+    });
+    vi.mocked(prisma.medicationIntakeEvent.findUniqueOrThrow).mockResolvedValue(
+      {
+        id: "e1",
+        scheduledFor: at(7, 0),
+        takenAt: at(7, 5),
+        skipped: false,
+      } as never,
+    );
 
     const res = await PUT(
       putReq({ takenAt: at(7, 5).toISOString() }),
@@ -666,26 +666,26 @@ describe("PUT / DELETE — v1.16.10 inventory consumption", () => {
   it("an in-place time correction on an already-taken row never consumes (pre-stamp legacy rows must not retro-charge)", async () => {
     const { consumeForIntake, restoreForIntake } =
       await import("@/lib/medications/inventory/consumption");
-    vi.mocked(prisma.medicationIntakeEvent.findFirst)
-      // PUT lookup — a row already taken BEFORE the edit, stamp NULL
-      // (pre-v1.16.10: its stock moved through the legacy hook at take
-      // time). The edit only corrects the takenAt minute.
-      .mockResolvedValueOnce({
-        id: "e1",
-        userId: "user-1",
-        medicationId: "m1",
-        scheduledFor: at(7, 0),
-        takenAt: at(7, 5),
-        skipped: false,
-        inventoryConsumption: null,
-      } as never)
-      .mockResolvedValue(null as never);
-    vi.mocked(prisma.medicationIntakeEvent.update).mockResolvedValue({
+    // PUT lookup — a row already taken BEFORE the edit, stamp NULL
+    // (pre-v1.16.10: its stock moved through the legacy hook at take
+    // time). The edit only corrects the takenAt minute.
+    stubEditedRow({
       id: "e1",
+      userId: "user-1",
+      medicationId: "m1",
       scheduledFor: at(7, 0),
-      takenAt: at(7, 10),
+      takenAt: at(7, 5),
       skipped: false,
-    } as never);
+      inventoryConsumption: null,
+    });
+    vi.mocked(prisma.medicationIntakeEvent.findUniqueOrThrow).mockResolvedValue(
+      {
+        id: "e1",
+        scheduledFor: at(7, 0),
+        takenAt: at(7, 10),
+        skipped: false,
+      } as never,
+    );
 
     const res = await PUT(
       putReq({ takenAt: at(7, 10).toISOString() }),
@@ -699,22 +699,22 @@ describe("PUT / DELETE — v1.16.10 inventory consumption", () => {
   it("a taken → skipped edit restores the row's stamp and never consumes", async () => {
     const { consumeForIntake, restoreForIntake } =
       await import("@/lib/medications/inventory/consumption");
-    vi.mocked(prisma.medicationIntakeEvent.findFirst)
-      .mockResolvedValueOnce({
-        id: "e1",
-        userId: "user-1",
-        medicationId: "m1",
-        scheduledFor: at(7, 0),
-        takenAt: at(7, 5),
-        skipped: false,
-      } as never)
-      .mockResolvedValue(null as never);
-    vi.mocked(prisma.medicationIntakeEvent.update).mockResolvedValue({
+    stubEditedRow({
       id: "e1",
+      userId: "user-1",
+      medicationId: "m1",
       scheduledFor: at(7, 0),
-      takenAt: null,
-      skipped: true,
-    } as never);
+      takenAt: at(7, 5),
+      skipped: false,
+    });
+    vi.mocked(prisma.medicationIntakeEvent.findUniqueOrThrow).mockResolvedValue(
+      {
+        id: "e1",
+        scheduledFor: at(7, 0),
+        takenAt: null,
+        skipped: true,
+      } as never,
+    );
 
     const res = await PUT(putReq({ skipped: true, takenAt: null }), ROUTE_CTX);
     expect(res.status).toBe(200);
@@ -728,16 +728,14 @@ describe("PUT / DELETE — v1.16.10 inventory consumption", () => {
   it("a slot-moving taken edit tombstones and refunds the old row and consumes the converged row — net one", async () => {
     const { consumeForIntake, restoreForIntake } =
       await import("@/lib/medications/inventory/consumption");
-    vi.mocked(prisma.medicationIntakeEvent.findFirst)
-      .mockResolvedValueOnce({
-        id: "e1",
-        userId: "user-1",
-        medicationId: "m1",
-        scheduledFor: at(7, 0),
-        takenAt: at(7, 5),
-        skipped: false,
-      } as never)
-      .mockResolvedValue(null as never);
+    stubEditedRow({
+      id: "e1",
+      userId: "user-1",
+      medicationId: "m1",
+      scheduledFor: at(7, 0),
+      takenAt: at(7, 5),
+      skipped: false,
+    });
     vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue(
       [] as never,
     );
