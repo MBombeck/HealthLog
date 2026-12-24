@@ -10,7 +10,7 @@
  *     expiry, or a user-revoked grant) surfaces `invalid_grant`/401 →
  *     `reauth_required`, which parks the connection at `error_reauth` so the
  *     card prompts a reconnect.
- *   - `recordGoogleHealthSyncFailure` / `classificationToFailureKind` map a
+ *   - `recordGoogleHealthSyncFailure` maps a
  *     classified API error onto the shared integration-status ledger.
  *   - `syncUserGoogleHealth` drives the hourly poll, the manual trigger, and the
  *     boot-time backfill across every resource.
@@ -40,7 +40,7 @@ import { dropImplausibleMeasurements } from "@/lib/measurements/plausibility-gat
 import { withoutFoldedSamples } from "@/lib/measurements/folded-window";
 import { probeKey, probeStoredRows } from "./row-probe";
 import { emitInsertedMeasurementArrivals } from "@/lib/arrivals/measurement-emit";
-import { recordSyncFailure, type FailureKind } from "@/lib/integrations/status";
+import { recordSyncFailure, toFailureKind } from "@/lib/integrations/status";
 import { noteBackfillFailure } from "@/lib/integrations/page-walk";
 import { collapseToTypeDayKeys } from "@/lib/rollups/measurement-rollups";
 import { afterProviderWrite } from "@/lib/integrations/sync-kit/after-write";
@@ -64,7 +64,6 @@ import {
   GoogleHealthApiError,
   classifyGoogleHealthError,
   isGoogleHealthReauthRequired,
-  type GoogleHealthClassification,
 } from "./response-classifier";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
@@ -1566,28 +1565,11 @@ export async function recordGoogleHealthSyncFailure(
   await recordSyncFailure({
     userId,
     integration: GOOGLE_HEALTH_INTEGRATION_KEY,
-    kind: classificationToFailureKind(classifyGoogleHealthError(err)),
+    kind: toFailureKind(classifyGoogleHealthError(err)),
     message,
     errorCode:
       err instanceof GoogleHealthApiError
         ? err.httpStatus?.toString()
         : undefined,
   });
-}
-
-export function classificationToFailureKind(
-  classification: GoogleHealthClassification,
-): FailureKind {
-  switch (classification) {
-    case "reauth_required":
-      return "reauth_required";
-    case "persistent":
-      return "persistent";
-    case "transient":
-      return "transient";
-    case "success":
-      // A caller asking for the FailureKind of a success is a contract bug;
-      // surface it as transient so the audit log still records the anomaly.
-      return "transient";
-  }
 }

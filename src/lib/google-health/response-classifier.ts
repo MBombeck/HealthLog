@@ -28,7 +28,7 @@
  * prompt a reconnect; the `client.ts` token path lifts an `invalid_grant` onto
  * `reauth_required` before constructing the error, and a 401 already classifies
  * that way. Downstream, `reauth_required` maps through
- * `classificationToFailureKind` → `FailureKind "reauth_required"` →
+ * `toFailureKind` → `FailureKind "reauth_required"` →
  * `IntegrationState "error_reauth"`, which the status card renders as a
  * "reconnect" CTA. Use `isGoogleHealthReauthRequired()` to read that signal off
  * any caught error.
