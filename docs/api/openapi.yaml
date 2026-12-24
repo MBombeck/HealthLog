@@ -66350,12 +66350,14 @@ components:
             additionalProperties: false
         dayTotals:
           description: "`kind=steps` only, always there for it (possibly empty): the authoritative total per local day, oldest
-            first, over exactly `days` local days with today included and still running. One source per day, the first
-            in the person's order, never a sum of two; the per-day chart shows the same number. `source` is where the
-            day's total comes from; tolerate a value you do not know. A day without a reading is absent, not zero. Use
-            it instead of adding up `points`, which start in the middle of the first day. `change` is formed from its
-            finished days, today left out, and is null under two of them. A source whose day adds up to 0 gives way to
-            one that counted something. Feature key `measurements.series-day-totals`."
+            first, over exactly `days` local days with today included and still running. Today is the profile's, or the
+            later day the newest reading was taken on when its zone is ahead of the profile's, so the last `day` can be
+            the profile's tomorrow. One source per day, the first in the person's order, never a sum of two; the per-day
+            chart shows the same number. `source` is where the day's total comes from; tolerate a value you do not know.
+            A day without a reading is absent, not zero. Use it instead of adding up `points`, which start in the middle
+            of the first day. `change` is formed from its finished days and is null under two of them; today stays out,
+            and so does a day that is not over where its readings were taken. A source whose day adds up to 0 gives way
+            to one that counted something. Feature key `measurements.series-day-totals`."
           type: array
           items:
             type: object
@@ -69935,6 +69937,8 @@ components:
                 - HEALTH_CONNECT
                 - GARMIN
             - type: "null"
+          description: "The source the day is read from: the first of `sources`. It can stand below another on the ladder when
+            that one's summed day is 0. Null on a day without readings and for a metric without a ladder."
         pickReason:
           anyOf:
             - type: string
@@ -69943,9 +69947,11 @@ components:
                 - highest_on_ladder
                 - name_tiebreak
                 - not_ranked
-              description: "`only_source`: one source that day. `highest_on_ladder`: it stands highest on the ladder among the day's
-                sources. `name_tiebreak`: none of them is on the ladder, the source name decided. `not_ranked`: this
-                metric has no ladder, every source counts."
+              description: "Why `picked` was picked, among the day's sources that counted something: on a summed metric (steps,
+                energy, distance) a source whose day adds up to 0 stands behind every source above 0 and takes no part.
+                `only_source`: one source counted that day; `sources` may still list others whose day is 0.
+                `highest_on_ladder`: it stands highest on the ladder among them. `name_tiebreak`: none of them is on the
+                ladder, the source name decided. `not_ranked`: this metric has no ladder, every source counts."
             - type: "null"
         sources:
           type: array
@@ -70017,7 +70023,9 @@ components:
                       - not_on_ladder
                       - name_tiebreak
                   - type: "null"
-                description: Why this source was not the one picked; null for the picked one.
+                description: Why this source was not the one picked. Null for the picked one, for a source passed over because its
+                  summed day is 0 while another counted something, and for every source of a metric without a ladder.
+                  Read the picked source off `picked`, never off a null here.
             required:
               - source
               - rank

@@ -248,6 +248,9 @@
     },
     "medications": {
       "notFound": "이 약은 더 이상 없어요.",
+      "scheduleRevision": {
+        "timesNotEditable": "이 구간의 복용 시각은 바꿀 수 없어요."
+      },
       "ingredients": {
         "invalid": "성분을 확인한 뒤 다시 시도하세요.",
         "unitMismatch": "이 영양소에는 이 단위를 쓸 수 없어요.",
@@ -2513,6 +2516,7 @@
           "editAria": "구간 편집",
           "editEraTitle": "구간 편집",
           "editEraDescription": "이 구간의 복용 시각과 기간을 조정해요.",
+          "editEraDatesDescription": "이 구간의 기간을 조정해요. 복용 시각은 그대로예요.",
           "archivedEditHint": "이 구간은 자동으로 기록됐어요. 수정하면 기록된 이력이 바로잡히고, 원본은 내부에 기록으로 남아요.",
           "updatedToast": "구간을 수정했어요",
           "updateError": "구간을 수정하지 못했어요. 다른 구간과 겹치지 않고, 현재 일정보다 먼저 끝나야 해요.",
@@ -15126,7 +15130,8 @@
     "pass": {
       "lower_on_ladder": "소스 우선순위에서 더 아래에 있습니다.",
       "not_on_ladder": "이 항목의 소스 우선순위에 없습니다.",
-      "name_tiebreak": "사용한 소스와 순위가 같아 이름으로 정했습니다."
+      "name_tiebreak": "사용한 소스와 순위가 같아 이름으로 정했습니다.",
+      "counted_nothing": "이 날 집계한 값이 없습니다."
     },
     "used": "사용됨",
     "readings": "측정 {count, plural, other {#회}}, 기기: {devices}",

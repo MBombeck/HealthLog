@@ -248,6 +248,9 @@
     },
     "medications": {
       "notFound": "Questo farmaco non è più disponibile.",
+      "scheduleRevision": {
+        "timesNotEditable": "Gli orari di assunzione di questo periodo non si possono modificare."
+      },
       "ingredients": {
         "invalid": "Controlla la composizione e riprova.",
         "unitMismatch": "Questa unità non è prevista per il nutriente.",
@@ -2513,6 +2516,7 @@
           "editAria": "Modifica periodo",
           "editEraTitle": "Modifica periodo",
           "editEraDescription": "Modifica gli orari di assunzione e l'intervallo di date di questo periodo.",
+          "editEraDatesDescription": "Modifica l'intervallo di date di questo periodo. Gli orari di assunzione restano.",
           "archivedEditHint": "Questo periodo è stato registrato automaticamente: la modifica corregge la cronologia registrata; l'originale viene conservato internamente come traccia.",
           "updatedToast": "Periodo aggiornato",
           "updateError": "Impossibile aggiornare il periodo. Non deve sovrapporsi ad altri periodi e deve terminare prima del piano attuale.",
@@ -15126,7 +15130,8 @@
     "pass": {
       "lower_on_ladder": "Più in basso nella tua priorità delle fonti.",
       "not_on_ladder": "Non è nella tua priorità delle fonti per questa misura.",
-      "name_tiebreak": "Stesso rango della fonte usata; ha deciso il nome."
+      "name_tiebreak": "Stesso rango della fonte usata; ha deciso il nome.",
+      "counted_nothing": "Quel giorno non ha contato nulla."
     },
     "used": "Usata",
     "readings": "{count, plural, one {# misurazione} other {# misurazioni}}, dispositivi: {devices}",

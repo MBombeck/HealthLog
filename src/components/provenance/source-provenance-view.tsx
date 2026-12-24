@@ -31,6 +31,7 @@ import {
   type ProvenanceType,
 } from "@/lib/provenance/ranked-types";
 import { shiftDateKey } from "@/lib/tz/format";
+import type { DayProvenanceResponse } from "@/lib/validations/source-provenance";
 
 type RangeDays = "30" | "90" | "365";
 
@@ -48,6 +49,28 @@ const WIDER: Record<RangeDays, RangeDays | null> = {
 function utcToday(): string {
   // eslint-disable-next-line healthlog/no-utc-day-key -- UTC by design: the ladder pick is per UTC day, and this page explains that pick
   return new Date().toISOString().slice(0, 10);
+}
+
+/**
+ * Why a source was not the day's one. Without a ladder reason of its own a
+ * source of a day with a pick is one whose summed day is 0 (`explainPick`).
+ */
+function PassReasonLine({
+  day,
+  row,
+}: {
+  day: DayProvenanceResponse;
+  row: DayProvenanceResponse["sources"][number];
+}) {
+  const { t } = useTranslations();
+  if (day.picked === null || row.source === day.picked) return null;
+  return (
+    <p className="text-muted-foreground text-xs" data-slot="provenance-pass">
+      {row.pass
+        ? t(`sourceProvenance.pass.${row.pass}`)
+        : t("sourceProvenance.pass.counted_nothing")}
+    </p>
+  );
 }
 
 /**
@@ -208,11 +231,7 @@ export function SourceProvenanceView({
                           devices: row.devices.join(", "),
                         })}
                       </p>
-                      {row.pass ? (
-                        <p className="text-muted-foreground text-xs">
-                          {t(`sourceProvenance.pass.${row.pass}`)}
-                        </p>
-                      ) : null}
+                      <PassReasonLine day={day.data} row={row} />
                     </div>
                     <p className="shrink-0 text-sm tabular-nums">
                       {formatValue(row.value, day.data?.aggregation ?? "mean")}{" "}

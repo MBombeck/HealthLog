@@ -155,6 +155,40 @@ describe("SourceProvenanceView", () => {
     expect(html).toContain('href="/settings/sources"');
   });
 
+  it("says why the first source of the order stands unused on a day it counted 0", () => {
+    const [first, second] = DAY.sources;
+    state.day = {
+      ...DAY,
+      type: "ACTIVITY_STEPS",
+      metricKey: "steps",
+      ladder: ["APPLE_HEALTH", "GARMIN"],
+      picked: "GARMIN",
+      pickReason: "only_source",
+      sources: [
+        { ...first, source: "GARMIN", rank: 1, value: 8000, unit: "steps" },
+        {
+          ...second,
+          source: "APPLE_HEALTH",
+          rank: 0,
+          value: 0,
+          unit: "steps",
+          pass: null,
+        },
+      ],
+    };
+    state.compare = COMPARE;
+    const html = render(
+      <SourceProvenanceView
+        initialType="ACTIVITY_STEPS"
+        initialDate="2026-10-01"
+      />,
+    );
+    expect(html.match(/data-slot="provenance-pass"/g)).toHaveLength(1);
+    expect(html).toMatch(
+      /data-source="APPLE_HEALTH" data-picked="false"[\s\S]*Counted nothing that day\./,
+    );
+  });
+
   it("lines up two sources and marks the used value", () => {
     state.day = DAY;
     state.compare = COMPARE;

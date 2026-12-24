@@ -24,10 +24,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nProvider } from "@/lib/i18n/context";
 import {
   ScheduleHistoryTimeline,
-  editableTimesMax,
+  eraDialogDescriptionKey,
+  eraSaveErrorKey,
   eraTimes,
   type ScheduleRevisionRow,
 } from "@/components/medications/scheduling/schedule-history-timeline";
+import { ApiError } from "@/lib/api/api-fetch";
+import { REVISION_TIMES_NOT_EDITABLE } from "@/lib/medications/scheduling/revision-times";
 import { queryKeys } from "@/lib/query-keys";
 import { primeLocales } from "@/__tests__/helpers/prime-locales";
 
@@ -236,18 +239,31 @@ describe("eraTimes", () => {
   });
 });
 
-describe("editableTimesMax", () => {
-  const row = { scheduleType: "SCHEDULED", rollingIntervalDays: null };
+describe("the era dialog's words", () => {
+  const HISTORY = "medications.detail.zeitplan.history";
 
-  it("offers the times where one row can take them", () => {
-    expect(editableTimesMax(undefined)).toBe(8);
-    expect(editableTimesMax([])).toBe(8);
-    expect(editableTimesMax([row])).toBe(8);
-    expect(editableTimesMax([{ ...row, rollingIntervalDays: 7 }])).toBe(1);
+  it("names the refused times, not the overlap rule", () => {
+    const refusal = (errorCode?: string) =>
+      new ApiError("refused", 422, errorCode ? { errorCode } : undefined);
+    expect(eraSaveErrorKey(refusal(REVISION_TIMES_NOT_EDITABLE), true)).toBe(
+      `apiErrors.${REVISION_TIMES_NOT_EDITABLE}`,
+    );
+    expect(eraSaveErrorKey(refusal(), true)).toBe(`${HISTORY}.updateError`);
+    expect(eraSaveErrorKey(new Error("offline"), true)).toBe(
+      `${HISTORY}.updateError`,
+    );
+    expect(eraSaveErrorKey(refusal(), false)).toBe(`${HISTORY}.createError`);
   });
 
-  it("leaves the times of several rows and of an as-needed plan alone", () => {
-    expect(editableTimesMax([row, row])).toBe(0);
-    expect(editableTimesMax([{ ...row, scheduleType: "PRN" }])).toBe(0);
+  it("speaks of the times only where the dialog offers them", () => {
+    expect(eraDialogDescriptionKey(true, 1)).toBe(
+      `${HISTORY}.editEraDescription`,
+    );
+    expect(eraDialogDescriptionKey(true, 0)).toBe(
+      `${HISTORY}.editEraDatesDescription`,
+    );
+    expect(eraDialogDescriptionKey(false, 8)).toBe(
+      `${HISTORY}.addEraDescription`,
+    );
   });
 });

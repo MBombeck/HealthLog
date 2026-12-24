@@ -38,10 +38,8 @@ import { parseJsonBody } from "@/lib/api/body";
 import { assertMedicationOwnership } from "@/lib/medications/route-guards";
 import { scheduleRevisionUpdateSchema } from "@/lib/validations/schedule-revision";
 import { summariseRevisionEntries } from "@/lib/medications/scheduling/revision-entries";
-import {
-  correctedRevisionPayload,
-  REVISION_TIMES_NOT_EDITABLE,
-} from "@/lib/medications/scheduling/revision-correction";
+import { correctedRevisionPayload } from "@/lib/medications/scheduling/revision-correction";
+import { REVISION_TIMES_NOT_EDITABLE } from "@/lib/medications/scheduling/revision-times";
 import type { ScheduleRevisionEntry } from "@/lib/medications/scheduling/schedule-eras";
 import { afterMedicationChange } from "@/lib/medications/after-dose-change";
 import type { Prisma } from "@/generated/prisma/client";

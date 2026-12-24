@@ -11,10 +11,7 @@ import {
   type ScheduleRevisionEntry,
 } from "@/lib/medications/scheduling/schedule-eras";
 import { summariseRevisionEntries } from "@/lib/medications/scheduling/revision-entries";
-
-/** The times cannot be changed on this phase, only its period. */
-export const REVISION_TIMES_NOT_EDITABLE =
-  "medications.scheduleRevision.timesNotEditable";
+import { editableTimesMax } from "@/lib/medications/scheduling/revision-times";
 
 /** One daily row at `times` (sorted, unique), window pulled to their min/max. */
 export function dailyRevisionEntry(times: string[]): ScheduleRevisionEntry {
@@ -36,10 +33,8 @@ export function dailyRevisionEntry(times: string[]): ScheduleRevisionEntry {
 }
 
 /**
- * The corrected payload, or null when `times` cannot be applied: a phase of
- * several rows (which row a time belongs to is not said), an as-needed row
- * (it has no times), and more than one time on a rolling or one-time plan.
- * `times` left out, or equal to the times the phase shows, changes no row.
+ * The corrected payload, or null when `times` cannot be applied: more of them
+ * than the phase takes (`editableTimesMax`). `times` left out, or equal to the times the phase shows, changes no row.
  */
 export function correctedRevisionPayload(
   payload: unknown,
@@ -53,14 +48,7 @@ export function correctedRevisionPayload(
   const current = [...new Set(shown.flatMap((e) => e.timesOfDay))].sort();
   if (current.join() === times.join()) return rows;
 
-  const [row] = shown;
-  const oneTimeOnly = row.rollingIntervalDays !== null || options?.oneShot;
-  if (
-    rows.length > 1 ||
-    row.scheduleType === "PRN" ||
-    (oneTimeOnly && times.length > 1)
-  )
-    return null;
+  if (times.length > editableTimesMax(shown, options)) return null;
   const archived = (rows[0] ?? {}) as Partial<ScheduleRevisionEntry>;
   const windows = Array.isArray(archived.doseWindows)
     ? archived.doseWindows.filter((w: { timeOfDay?: unknown } | null) =>

@@ -180,24 +180,32 @@ describe("explainPick on a summed day", () => {
     const out = explainPick(
       true,
       [row("GARMIN", 1, 8000), row("FITBIT", 90, 500), row("PHONE", 0, 0)],
-      "sum",
+      true,
     );
     expect(out.picked).toBe("GARMIN");
     expect(out.pickReason).toBe("highest_on_ladder");
     expect(out.passes).toEqual([null, "not_on_ladder", null]);
     expect(
-      explainPick(true, [row("GARMIN", 1, 8000), row("PHONE", 0, 0)], "sum")
+      explainPick(true, [row("GARMIN", 1, 8000), row("PHONE", 0, 0)], true)
         .pickReason,
     ).toBe("only_source");
   });
 
   it("explains a day of nothing but zeros by the ladder", () => {
     const zeros = [row("PHONE", 0, 0), row("GARMIN", 1, 0)];
-    expect(explainPick(true, zeros, "sum")).toEqual({
+    expect(explainPick(true, zeros, true)).toEqual({
       picked: "PHONE",
       pickReason: "highest_on_ladder",
       passes: [null, "lower_on_ladder"],
     });
+  });
+
+  it("keeps the ladder's reason for a type that is not summed", () => {
+    // Sleep: a source that only knows the time in bed has 0 asleep, and the
+    // ladder still decides.
+    const out = explainPick(true, [row("WHOOP", 0, 420), row("PHONE", 1, 0)]);
+    expect(out.pickReason).toBe("highest_on_ladder");
+    expect(out.passes).toEqual([null, "lower_on_ladder"]);
   });
 });
 

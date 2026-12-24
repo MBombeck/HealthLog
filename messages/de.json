@@ -248,6 +248,9 @@
     },
     "medications": {
       "notFound": "Dieses Medikament ist nicht mehr vorhanden.",
+      "scheduleRevision": {
+        "timesNotEditable": "Die Einnahmezeiten dieser Ära lassen sich nicht ändern."
+      },
       "ingredients": {
         "invalid": "Prüf die Zusammensetzung und versuch es noch einmal.",
         "unitMismatch": "Diese Einheit gibt es für den Nährstoff nicht.",
@@ -2513,6 +2516,7 @@
           "editAria": "Ära bearbeiten",
           "editEraTitle": "Ära bearbeiten",
           "editEraDescription": "Passe die Einnahmezeiten und den Zeitraum dieser Ära an.",
+          "editEraDatesDescription": "Passe den Zeitraum dieser Ära an. Die Einnahmezeiten bleiben.",
           "archivedEditHint": "Diese Ära wurde automatisch aufgezeichnet. Deine Änderung korrigiert die aufgezeichnete Historie; das Original bleibt intern als Beleg erhalten.",
           "updatedToast": "Ära aktualisiert",
           "updateError": "Die Ära konnte nicht aktualisiert werden. Sie darf sich nicht mit anderen Ären überschneiden und muss vor dem aktuellen Plan enden.",
@@ -15126,7 +15130,8 @@
     "pass": {
       "lower_on_ladder": "Steht in deiner Quellen-Priorität weiter unten.",
       "not_on_ladder": "Steht für diesen Wert nicht in deiner Quellen-Priorität.",
-      "name_tiebreak": "Gleicher Rang wie die verwendete Quelle; der Name hat entschieden."
+      "name_tiebreak": "Gleicher Rang wie die verwendete Quelle; der Name hat entschieden.",
+      "counted_nothing": "Hat an diesem Tag nichts gezählt."
     },
     "used": "Verwendet",
     "readings": "{count, plural, one {# Messung} other {# Messungen}}, Geräte: {devices}",

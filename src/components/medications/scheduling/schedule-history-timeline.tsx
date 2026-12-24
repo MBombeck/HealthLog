@@ -56,9 +56,19 @@ import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { DateField } from "@/components/ui/date-field";
 import { Label } from "@/components/ui/label";
 import { TimesOfDayChips } from "@/components/medications/scheduling/times-of-day-chips";
-import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api-fetch";
+import {
+  ApiError,
+  apiDelete,
+  apiGet,
+  apiPatch,
+  apiPost,
+} from "@/lib/api/api-fetch";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import type { RevisionEntrySummary } from "@/lib/medications/scheduling/revision-entries";
+import {
+  editableTimesMax,
+  REVISION_TIMES_NOT_EDITABLE,
+} from "@/lib/medications/scheduling/revision-times";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
@@ -94,33 +104,39 @@ export function eraTimes(entries: RevisionEntrySummary[]): string[] {
   return [...new Set(all)].sort((a, b) => a.localeCompare(b));
 }
 
-/**
- * How many dose times the dialog may set on an era; 0 leaves them alone and
- * edits the period only. Times belong to one row, so an era of several rows
- * keeps its own, as does an as-needed one; a rolling plan has a single time.
- * The server refuses the same (`correctedRevisionPayload`).
- */
-export function editableTimesMax(
-  entries:
-    | Pick<RevisionEntrySummary, "scheduleType" | "rollingIntervalDays">[]
-    | undefined,
-): number {
-  if (!entries || entries.length === 0) return 8;
-  if (entries.length > 1 || entries[0].scheduleType === "PRN") return 0;
-  return entries[0].rollingIntervalDays != null ? 1 : 8;
+/** The refusal's own sentence where it has one, else what an era must keep to. */
+export function eraSaveErrorKey(failure: unknown, editing: boolean) {
+  if (!editing) return "medications.detail.zeitplan.history.createError";
+  return failure instanceof ApiError &&
+    failure.meta?.errorCode === REVISION_TIMES_NOT_EDITABLE
+    ? "apiErrors.medications.scheduleRevision.timesNotEditable"
+    : "medications.detail.zeitplan.history.updateError";
+}
+
+/** What the dialog says it adjusts: the times only where they can be set. */
+export function eraDialogDescriptionKey(editing: boolean, timesMax: number) {
+  if (!editing) return "medications.detail.zeitplan.history.addEraDescription";
+  return timesMax === 0
+    ? "medications.detail.zeitplan.history.editEraDatesDescription"
+    : "medications.detail.zeitplan.history.editEraDescription";
+}
+
+interface ScheduleHistoryTimelineProps {
+  medicationId: string;
+  /** Live-plan dose times the parent already holds (deduped here). */
+  currentTimes: string[];
+  /** A one-time medication: its eras hold a single time. */
+  oneShot?: boolean;
+  /** Start with the predecessor eras unfolded (default collapsed). */
+  defaultExpanded?: boolean;
 }
 
 export function ScheduleHistoryTimeline({
   medicationId,
   currentTimes,
+  oneShot = false,
   defaultExpanded = false,
-}: {
-  medicationId: string;
-  /** Live-plan dose times the parent already holds (deduped here). */
-  currentTimes: string[];
-  /** Start with the predecessor eras unfolded (default collapsed). */
-  defaultExpanded?: boolean;
-}) {
+}: ScheduleHistoryTimelineProps) {
   const { t } = useTranslations();
   const fmt = useFormatters();
   const queryClient = useQueryClient();
@@ -321,6 +337,7 @@ export function ScheduleHistoryTimeline({
         key={editTarget?.id ?? "add"}
         medicationId={medicationId}
         target={editTarget}
+        oneShot={oneShot}
         open={addOpen || editTarget !== null}
         onOpenChange={(next) => {
           if (!next) {
@@ -445,6 +462,7 @@ function toLocalDateInput(iso: string): string {
 function EraDialog({
   medicationId,
   target,
+  oneShot,
   open,
   onOpenChange,
   onSaved,
@@ -452,6 +470,7 @@ function EraDialog({
   medicationId: string;
   /** Era being edited; null = the add flow. */
   target: ScheduleRevisionRow | null;
+  oneShot: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSaved: () => void;
@@ -464,7 +483,7 @@ function EraDialog({
   // native `form` attribute rather than nesting inside `<form>` — the same
   // pattern `log-intake-dialog.tsx` uses.
   const formId = useId();
-  const timesMax = editableTimesMax(target?.entries);
+  const timesMax = editableTimesMax(target?.entries, { oneShot });
   const [times, setTimes] = useState<string[]>(() =>
     target ? eraTimes(target.entries) : [],
   );
@@ -514,12 +533,9 @@ function EraDialog({
       onSaved();
     },
     onError: (failure) => {
-      showErrorToast(
-        target
-          ? t("medications.detail.zeitplan.history.updateError")
-          : t("medications.detail.zeitplan.history.createError"),
-        { cause: failure },
-      );
+      showErrorToast(t(eraSaveErrorKey(failure, target !== null)), {
+        cause: failure,
+      });
     },
   });
 
@@ -560,11 +576,7 @@ function EraDialog({
           ? t("medications.detail.zeitplan.history.editEraTitle")
           : t("medications.detail.zeitplan.history.addEraTitle")
       }
-      description={
-        target
-          ? t("medications.detail.zeitplan.history.editEraDescription")
-          : t("medications.detail.zeitplan.history.addEraDescription")
-      }
+      description={t(eraDialogDescriptionKey(target !== null, timesMax))}
       footer={
         <>
           <Button

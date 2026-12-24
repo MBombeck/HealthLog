@@ -235,11 +235,13 @@ function toSourceRow(type: MeasurementType, row: RawSourceRow): SourceRow {
  * On a summed type a source whose day is 0 stands last while another counted
  * something (`canonicalSourceOrderSql`), whatever its place on the ladder. The
  * reasons are then about the sources that counted; the empty one carries none.
+ * Sleep is a sum here too, but its source is the ladder's whatever it holds, so
+ * `emptyLast` follows the type and not the aggregation.
  */
 export function explainPick(
   ranked: boolean,
   rows: readonly SourceRow[],
-  aggregation: "sum" | "mean" = "mean",
+  emptyLast = false,
 ): {
   picked: string | null;
   pickReason: PickReason | null;
@@ -257,7 +259,7 @@ export function explainPick(
   }
   const winner = rows[0];
   const passedOver = (row: SourceRow) =>
-    aggregation === "sum" && row.value === 0 && winner.value !== 0;
+    emptyLast && row.value === 0 && winner.value !== 0;
   const pickReason: PickReason =
     rows.filter((row) => !passedOver(row)).length === 1
       ? "only_source"
@@ -286,7 +288,7 @@ export async function readDayProvenance(args: {
   const { picked, pickReason, passes } = explainPick(
     ladder.ranked,
     rows,
-    dayAggregation(type),
+    CUMULATIVE_HK_TYPES.has(type),
   );
   return {
     type,
