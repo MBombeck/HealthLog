@@ -28,7 +28,7 @@ import { encryptNote } from "@/lib/crypto/note-cipher";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { emitInsertedMeasurementArrivals } from "@/lib/arrivals/measurement-emit";
 import { maybeEnqueueMorningRefresh } from "@/lib/daily/morning-refresh-trigger";
-import { enqueueReminderSatisfy } from "@/lib/jobs/reminder-satisfy";
+import { satisfyAfterEntry } from "@/lib/measurement-reminders/satisfy-due";
 import { runSafetyFloorCheck } from "@/lib/illness/safety-floor-check";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
 import type {
@@ -333,11 +333,9 @@ async function afterReadingsCreated(
   // readers don't serve the pre-write body back to the user.
   invalidateUserMeasurements(user.id);
 
-  // Eventful Vorsorge satisfaction. Resolve the user's reminders against the
-  // just-landed readings now. Fire-and-forget.
-  fireAndForget(() => enqueueReminderSatisfy(user.id), {
-    action: "reminder.satisfy.enqueue",
-  });
+  // The reading may answer a check-up: resolved before the answer goes out,
+  // so the due counts the page refetches are already right.
+  await satisfyAfterEntry(user.id);
 
   // Feed the shared arrival seams only the rows the create returned. Both
   // callbacks are best-effort: arrival or morning-refresh infrastructure can

@@ -16,7 +16,7 @@ import { auditLog } from "@/lib/auth/audit";
 import { prisma } from "@/lib/db";
 import { invalidateUserHealthScore } from "@/lib/cache/invalidate";
 import { withIdempotency } from "@/lib/idempotency";
-import { enqueueReminderSatisfy } from "@/lib/jobs/reminder-satisfy";
+import { satisfyAfterEntry } from "@/lib/measurement-reminders/satisfy-due";
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
 import { resolveOrMintBiomarker } from "@/lib/labs/biomarker-store";
 import { isDimensionlessUnit } from "@/lib/labs/dimensionless";
@@ -380,9 +380,7 @@ async function postLabResult(request: NextRequest) {
   });
 
   // A lab panel landed: resolve "annual blood panel" reminders now.
-  fireAndForget(() => enqueueReminderSatisfy(user.id), {
-    action: "reminder.satisfy.enqueue",
-  });
+  await satisfyAfterEntry(user.id);
 
   // The labs arm of the data-arrival spine. The day-scoped singleton key is
   // the panel grouping: twelve markers from one draw make one arrival.

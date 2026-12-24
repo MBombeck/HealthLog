@@ -88,7 +88,23 @@ async function drive(tz: string, untilDay: number, endsOn: Date | null) {
         Object.assign(row, data);
         return row;
       }),
-      updateMany: vi.fn(async (_args: { where: unknown }) => ({ count: 0 })),
+      updateMany: vi.fn(
+        async ({
+          where,
+          data,
+        }: {
+          where: { id?: string; nextDueAt?: Date | null };
+          data: Record<string, unknown>;
+        }) => {
+          // The roll-forward names the row and the slot it was read with; the
+          // expired-course sweep names no row.
+          if (where.id === undefined || where.nextDueAt !== row.nextDueAt) {
+            return { count: 0 };
+          }
+          Object.assign(row, data);
+          return { count: 1 };
+        },
+      ),
     },
     measurement: { findFirst: vi.fn(async () => null) },
     labResult: { findFirst: vi.fn(async () => null) },
