@@ -30,6 +30,7 @@ import {
   OFFHOST_BACKUP_QUEUE,
   OFFHOST_BACKUP_SEND_OPTIONS,
 } from "@/lib/jobs/offhost-backup-queue";
+import { localHmAsUtc } from "@/lib/tz/local-day";
 import { jobOf } from "../registry/__tests__/registry-helpers";
 
 const read = (file: string) => readFileSync(join(process.cwd(), file), "utf8");
@@ -64,8 +65,27 @@ describe("data-backup — pg-boss send policy", () => {
     expect(weekly.cron).toBe("0 3 * * 0");
     expect(weekly.scheduleOptions).toBe(DATA_BACKUP_SEND_OPTIONS);
     const nightly = jobOf(OFFHOST_BACKUP_QUEUE);
-    expect(nightly.cron).toBe("50 1 * * *");
+    expect(nightly.cron).toBe("10 3 * * *");
     expect(nightly.scheduleOptions).toBe(OFFHOST_BACKUP_SEND_OPTIONS);
+  });
+
+  it("starts the off-host copy on one UTC day per night, all year", () => {
+    // The object key is the run's UTC date. A run before 02:00 Berlin is the
+    // day before in summer: two nights share a key when the clocks go
+    // forward, and a wipe's purge takes the first copy made after it.
+    const [minute, hour] = jobOf(OFFHOST_BACKUP_QUEUE).cron!.split(" ");
+    for (let day = 0; day < 365; day++) {
+      const night = new Date(Date.UTC(2027, 0, 1 + day, 12));
+      const run = localHmAsUtc(
+        night,
+        "Europe/Berlin",
+        Number(hour),
+        Number(minute),
+      );
+      expect(run.toISOString().slice(0, 10)).toBe(
+        night.toISOString().slice(0, 10),
+      );
+    }
   });
 
   it("the admin run-now route sends with the same policy", () => {

@@ -15,7 +15,7 @@ and the encryption keys. That procedure is in
 | Weekly account rollback | this database             | Sundays 03:00, or **Backup now** in Admin > Backups            | one per account, replaced in place each week                                  |
 | Copy before a data wipe | this database             | right before "Delete all data" deletes anything                | until `ACCOUNT_DELETION_GRACE_DAYS` has passed, then the purge job deletes it |
 | Uploaded copy           | this database             | when an admin uploads a file in Admin > Backups                | until deleted                                                                 |
-| Off-host copy           | your S3-compatible bucket | nightly at 01:50 Europe/Berlin, one object per account per day | as long as the bucket's lifecycle rule keeps it                               |
+| Off-host copy           | your S3-compatible bucket | nightly at 03:10 Europe/Berlin, one object per account per day | as long as the bucket's lifecycle rule keeps it                               |
 | Personal export         | the person's device       | Settings > Export, "Full backup"                               | wherever they keep it                                                         |
 
 The weekly, pre-wipe and off-host copies carry the whole record, document
