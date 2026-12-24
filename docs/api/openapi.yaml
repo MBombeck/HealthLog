@@ -7205,11 +7205,13 @@ paths:
         attached and the entry reports `enriched` (repeatable: a workout that already has a series is a no-op). The same
         holds for a `route` while the account keeps tracks (`storeWorkoutRoutes`): a stored workout without a track gets
         the one the entry carries, sealed like any other, and the entry reports `enriched`; a workout that already has a
-        track keeps it. An entry that attaches both reports one `enriched`. An entry whose `samples` array fails
-        validation is refused on its own with `reason: "invalid_samples"`, and one whose workout the person deleted in
-        HealthLog with `reason: "deleted_in_healthlog"` — the rest of the batch still lands. The request body ceiling is
-        5 MB enforced at the HTTP layer — clients above the ceiling receive a 413 with
-        `workout.batch.payload_too_large`.
+        track keeps it. An entry that attaches both reports one `enriched`. Since v1.51.0 a `samples` array or a `route`
+        that fails validation costs only itself: the workout is stored without that part, answers `inserted`, `enriched`
+        or `duplicate` as usual, and carries `omitted` and `reason` (`invalid_samples`, `invalid_route`). The part is
+        left out whole, not thinned to its valid points, and can be sent again. An entry whose workout the person
+        deleted in HealthLog is refused on its own with `reason: "deleted_in_healthlog"` — the rest of the batch still
+        lands. The request body ceiling is 5 MB enforced at the HTTP layer — clients above the ceiling receive a 413
+        with `workout.batch.payload_too_large`.
 
 
         **Narrow token.** Also reachable with a `workouts:write` Bearer (minted at `POST /api/tokens/workouts`), the
@@ -7235,7 +7237,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/BatchWorkoutsResponse"
         "400":
-          description: Batch validation failed (over-cap, schema reject, or oversized route).
+          description: Batch validation failed (over-cap or schema reject).
           content:
             application/json:
               schema:
@@ -55958,6 +55960,15 @@ components:
               - care.treatment-series-conditions
               - practitioners.suggestions
               - sleep.night-rating
+              - day.weather
+              - vaccinations.lot-expiry
+              - workouts.delete-any-source
+              - workouts.healthkit-activity-type
+              - apple-health.wheelchair
+              - profile.week-start
+              - settings.vaccinations-group-by
+              - labs.marker-units
+              - nutrients.codes-2026-12
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -56294,7 +56305,34 @@ components:
             sheet, the app its own) and Later (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It
             follows the ask-only category sleep_rating in enabledHeroItemKinds (on for every account, stored layouts
             included, unless every category is off), which a Bearer save keeps unless named in
-            X-HealthLog-Hero-Item-Kinds."
+            X-HealthLog-Hero-Item-Kinds. `day.weather`: GET /api/day/{date} carries weather (DayWeather) for the
+            record's owner while the environment module is on and the day has a stored row: temperature { unit, min, max
+            }, precipitation { unit, total }, pressureSwingHpa and flags { hotNight, veryPoorAir, highPollen }, in the
+            account's units. Absent otherwise; hide a null figure, never show it as zero. `vaccinations.lot-expiry`: The
+            vaccination routes take and return lotExpiresOn, the expiry date of the batch as printed beside the lot
+            number (YYYY-MM-DD, null clears it; an expired batch is accepted). A server without the key refuses the
+            request with 422. `workouts.delete-any-source`: DELETE /api/workouts/{id} removes a workout of any source
+            and HealthLog remembers it: a later sync or batch of the same workout answers skipped with reason
+            deleted_in_healthlog. A server without the key refuses a synced workout with 409
+            workout.delete.synced_source. `workouts.healthkit-activity-type`: POST /api/workouts/batch entries take
+            healthKitActivityType (HKWorkoutActivityType.rawValue); the server derives the sport from it, and sportType
+            counts only for a type it does not know. A stored Apple Health workout sent earlier without it learns its
+            activity when it is sent again. A server without the key ignores the field. `apple-health.wheelchair`: POST
+            /api/measurements/batch takes HKQuantityTypeIdentifierPushCount (count) and
+            HKQuantityTypeIdentifierDistanceWheelchair (m) as stats: day totals, stored as WHEELCHAIR_PUSHES (up to
+            100000 a day) and WHEELCHAIR_DISTANCE (up to 300000 m a day). `profile.week-start`: PATCH /api/user/profile
+            takes weekStart (AUTO | MONDAY | SATURDAY | SUNDAY) and GET /api/auth/me carries it with weekStartDay, the
+            ISO weekday (1 = Monday, 7 = Sunday) the server's weekly figures start on. Fold week buckets on
+            weekStartDay; under AUTO a calendar may follow the device region. `settings.vaccinations-group-by`: GET and
+            PUT /api/settings/module-list-layout know the vaccinations list with groupBy: category (by vaccine, the
+            default) or none (every dose by date, newest first). A server without the key refuses the list, so send it
+            only when the key is listed. `labs.marker-units`: A lab marker takes readings in further units: PUT
+            /api/biomarkers/{id} takes units [{ unit, factor }] (at most 10, replaces the whole set; factor is how much
+            of the marker's own unit one of it is), and the marker reads and the scan's rows (markerUnits) carry them. A
+            reading in such a unit is stored converted. A server without the key drops units without an error.
+            `nutrients.codes-2026-12`: POST /api/nutrients/batch takes the codes chloride (mg), folic_acid (ug),
+            trans_fat (g), unsaturated_fat (g) and energy_from_fat (kcal). A server without the key refuses the whole
+            batch for one of them."
       required:
         - version
         - buildSha
@@ -70313,10 +70351,23 @@ components:
             carries them; no row was inserted, so it also counts towards `duplicates`. `skipped`: the server refused the
             entry, see `reason`.'
         reason:
-          description: "Why a `skipped` entry was refused: `unstable_external_id` for an id that does not survive a client
-            restart, `invalid_samples` for a heart-rate series that failed validation, `deleted_in_healthlog` for a
-            workout the person deleted in HealthLog (a resend of it is dropped for good)."
+          description: "On a `skipped` entry, why it was refused: `unstable_external_id` for an id that does not survive a client
+            restart, `deleted_in_healthlog` for a workout the person deleted in HealthLog (a resend of it is dropped for
+            good). Beside any other status (since v1.51.0), why a part of the workout was left out: `invalid_samples`
+            for the heart-rate series, `invalid_route` for the GPS track; the workout itself is settled as the status
+            says, and with several parts left out this is the first of `omitted`. Up to v1.50.x an entry with an invalid
+            series was `skipped` with `invalid_samples`, and one with an invalid track failed the whole batch."
           type: string
+        omitted:
+          description: "Since v1.51.0: the parts of this entry that failed validation and were left out, each as a whole; absent
+            when none were. What is stored of them stays. Sent again with a part that can be read, a workout that has
+            none takes it (`enriched`)."
+          type: array
+          items:
+            type: string
+            enum:
+              - samples
+              - route
       required:
         - index
         - status
@@ -99289,9 +99340,23 @@ components:
                   `profile_height_set`, `hour_already_raw`, `folded_window`, `stale`, `day_logged_elsewhere`,
                   `heavier_flow_same_day`, `deleted_in_healthlog`, `excluded`, `deleted`, `type_not_wanted`,
                   `cycle_module_off`, `nutrients_module_off`, `skipped_package`, `out_of_range`, `malformed`,
-                  `no_value`, `unknown_stage`, `out_of_bed`, `unmapped_stage`, `meal_record`, `unit_mismatch`,
-                  `unknown_nutrient`, `value_out_of_range`, `time_invalid`, `empty`, `write_failed`, `upsert_failed`."
+                  `invalid_samples`, `invalid_route`, `invalid_totals`, `no_value`, `unknown_stage`, `out_of_bed`,
+                  `unmapped_stage`, `meal_record`, `unit_mismatch`, `unknown_nutrient`, `value_out_of_range`,
+                  `time_invalid`, `empty`, `write_failed`, `upsert_failed`. `invalid_samples`, `invalid_route` and
+                  `invalid_totals` (v1.51) stand beside `inserted`, `updated` or `unchanged`: the exercise session is
+                  stored without the part named in `omitted`."
                 type: string
+              omitted:
+                description: "v1.51: the parts of an exercise session that failed validation and were left out whole; what is stored of
+                  them stays. The session itself is settled as `status` says. Sent again with a part that can be read,
+                  the session takes it."
+                type: array
+                items:
+                  type: string
+                  enum:
+                    - samples
+                    - route
+                    - totals
             required:
               - kind
               - index
