@@ -24,6 +24,7 @@ export const GET = apiHandler(async () => {
   annotate({ action: { name: "health_connect.state" } });
   const state = await buildHealthConnectState(prisma, {
     userId: auth.user.id,
+    pairedAt: auth.pairedAt,
     tokenExpiresAt: auth.tokenExpiresAt,
   });
   await prisma.device.updateMany({

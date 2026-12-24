@@ -12,6 +12,7 @@ import { foldBoundary } from "@/lib/measurements/consolidation-tz";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 import { SCREEN_TIME_DAY_METRIC } from "@/lib/screen-time/categories";
+import { PHONE_FOLDED_HOURLY } from "@/lib/import/health-connect/records";
 import { loadFoldTimezone } from "@/lib/measurements/folded-window";
 import { loadRawSampleWindowMs } from "@/lib/measurements/dense-intraday-fold-setting";
 import {
@@ -25,8 +26,10 @@ import {
   HC_SYNC_MAX_ITEMS,
   HC_SYNC_MAX_SAMPLES,
   HC_SYNC_RECORD_TYPES,
-  type HcSyncRecordType,
 } from "@/lib/validations/health-connect-sync";
+
+import { RECORD_MEASUREMENT_TYPES } from "./record-types";
+import { readRereads } from "./rereads";
 
 /**
  * Request fields added after the first contract. The batch parses strictly,
@@ -42,36 +45,6 @@ export const HC_SYNC_CAPABILITIES = [
 
 /** Batches per account per minute, the bucket the batch route enforces. */
 export const HC_BATCHES_PER_MINUTE = 60;
-
-/** The measurement type a record type's newest reading is read from. */
-const NEWEST_TYPE: Record<
-  Exclude<
-    HcSyncRecordType,
-    | "ExerciseSessionRecord"
-    | "NutritionRecord"
-    | "HeightRecord"
-    | (typeof HC_CYCLE_RECORD_TYPES)[number]
-  >,
-  MeasurementType
-> = {
-  WeightRecord: "WEIGHT",
-  BodyFatRecord: "BODY_FAT",
-  LeanBodyMassRecord: "LEAN_BODY_MASS",
-  BloodPressureRecord: "BLOOD_PRESSURE_SYS",
-  RestingHeartRateRecord: "RESTING_HEART_RATE",
-  HeartRateVariabilityRmssdRecord: "HRV_RMSSD",
-  OxygenSaturationRecord: "OXYGEN_SATURATION",
-  RespiratoryRateRecord: "RESPIRATORY_RATE",
-  BloodGlucoseRecord: "BLOOD_GLUCOSE",
-  BodyTemperatureRecord: "BODY_TEMPERATURE",
-  Vo2MaxRecord: "VO2_MAX",
-  HeartRateRecord: "PULSE",
-  SleepSessionRecord: "SLEEP_DURATION",
-  BodyWaterMassRecord: "TOTAL_BODY_WATER",
-  BoneMassRecord: "BONE_MASS",
-  MindfulnessSessionRecord: "MINDFUL_MINUTES",
-  SkinTemperatureRecord: "BODY_TEMPERATURE_DEVIATION",
-};
 
 /**
  * The record types and day totals the batch takes right now. Meals and water
@@ -103,20 +76,27 @@ async function wantedNow(userId: string) {
       ),
       "HEART_RATE_BPM",
       SCREEN_TIME_DAY_METRIC,
-      // Hourly SpO2 before `rawDenseFrom`, for as long as SpO2 is asked for.
-      ...(types.includes("OxygenSaturationRecord")
-        ? ["OXYGEN_SATURATION_PCT"]
-        : []),
+      // Hourly means before `rawDenseFrom`, for as long as their record type
+      // is asked for.
+      ...Object.entries(PHONE_FOLDED_HOURLY)
+        .filter(([, { record }]) => types.includes(record))
+        .map(([metric]) => metric),
     ],
   };
 }
 
 export async function buildHealthConnectState(
   prisma: PrismaClient,
-  input: { userId: string; tokenExpiresAt: Date | null; now?: Date },
+  input: {
+    userId: string;
+    /** When the asking phone was paired. */
+    pairedAt: Date;
+    tokenExpiresAt: Date | null;
+    now?: Date;
+  },
 ) {
   const now = input.now ?? new Date();
-  const types = Object.values(NEWEST_TYPE);
+  const types = Object.values(RECORD_MEASUREMENT_TYPES).map(([lead]) => lead);
   const [
     wanted,
     integrations,
@@ -187,7 +167,9 @@ export async function buildHealthConnectState(
             : cycleTypes.has(recordType)
               ? cycleAt
               : (byType.get(
-                  NEWEST_TYPE[recordType as keyof typeof NEWEST_TYPE],
+                  RECORD_MEASUREMENT_TYPES[
+                    recordType as keyof typeof RECORD_MEASUREMENT_TYPES
+                  ][0],
                 ) ?? null);
     typesOut[recordType] = { newestAt: at ? at.toISOString() : null };
   }
@@ -199,9 +181,9 @@ export async function buildHealthConnectState(
     wantedAggregates: wanted.aggregates,
     skipPackages: [...packagesToSkip(integrations)].sort(),
     rawHeartRateDays: Math.round(rawWindowMs / 86_400_000),
-    // The instant the export import and the nightly fold split heart rate
-    // and SpO2 at: day-aligned in the account's zone, so a day is never half
-    // raw. The fold takes both at the same age, the operator's window
+    // The instant the export import and the nightly fold split the dense
+    // types at: day-aligned in the account's zone, so a day is never half
+    // raw. The fold takes them all at the same age, the operator's window
     // (`loadRawSampleWindowMs`), a century while the fold is off.
     rawHeartRateFrom: rawFrom,
     rawDenseFrom: rawFrom,
@@ -211,6 +193,10 @@ export async function buildHealthConnectState(
     storesRoutes: account?.storeWorkoutRoutes === true,
     capabilities: [...HC_SYNC_CAPABILITIES],
     types: typesOut,
+    rereads: await readRereads(prisma, input.userId, input.pairedAt, [
+      ...wanted.types,
+      ...wanted.aggregates,
+    ]),
     limits: {
       maxItems: HC_SYNC_MAX_ITEMS,
       maxSamples: HC_SYNC_MAX_SAMPLES,
