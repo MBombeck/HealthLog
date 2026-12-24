@@ -8,6 +8,7 @@ import { pregnancyContextActive } from "@/lib/cycle/pregnancy-context";
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import { summarize, type DataPoint } from "@/lib/analytics/trends";
+import { userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { resolveGlucoseUnit } from "@/lib/glucose";
 import {
@@ -23,6 +24,7 @@ import { resolveSeriesReferenceLines } from "@/lib/measurements/series-reference
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import type { Locale } from "@/lib/i18n/config";
 
+import { isCumulativeDaySumType } from "@/lib/measurements/cumulative-day-sum";
 import { countLiveReadingsPerType } from "@/lib/measurements/newest-per-type";
 
 import {
@@ -38,6 +40,7 @@ import {
 } from "./kinds";
 import { readBloodPressureSeries } from "./read-blood-pressure";
 import { readBucketedSeries, takesBucketedRead } from "./read-bucketed";
+import { readSeriesDayTotals } from "./read-day-totals";
 import { readGlucoseKetoneIndexSeries } from "./read-glucose-ketone-index";
 import { readRawSeries } from "./read-raw";
 import { readSleepSeries } from "./read-sleep";
@@ -132,7 +135,8 @@ export async function readSeriesBatch(args: {
     glucoseUnit: record?.glucoseUnit ?? null,
   };
 
-  const [reads, pregnancy] = await Promise.all([
+  const today = userDayKey(new Date(), seriesTz);
+  const [reads, pregnancy, totals] = await Promise.all([
     Promise.all(
       kinds.map((kind) =>
         readPoints(userId, kind, days, since, shared, counted),
@@ -142,6 +146,13 @@ export async function readSeriesBatch(args: {
     kinds.some((kind) => verdictReadsPregnancy(KIND_TO_TYPE[kind]))
       ? pregnancyContextActive(prisma, userId, seriesTz)
       : false,
+    Promise.all(
+      kinds.map((kind) =>
+        isCumulativeDaySumType(KIND_TO_TYPE[kind])
+          ? readSeriesDayTotals(userId, kind, days, today, shared)
+          : undefined,
+      ),
+    ),
   ]);
   const translator = getServerTranslator(locale);
   const rangeProfile = {
@@ -168,7 +179,12 @@ export async function readSeriesBatch(args: {
     const values = dataPoints.map((p) => p.value);
 
     const verdictType = KIND_TO_TYPE[kind];
-    const dayValues = seriesDayValues(verdictType, points, seriesTz);
+    const dayTotals = totals[i];
+    // A summed type is compared over its finished days: today's total still
+    // grows, and set against a whole day it reads as a drop until the evening.
+    const dayValues =
+      dayTotals?.filter((d) => d.day < today) ??
+      seriesDayValues(verdictType, points, seriesTz);
     const reference = seriesReferenceValue(dayValues);
     const direction = resolveTrendVerdict(verdictType, {
       pregnancy: verdictReadsPregnancy(verdictType) && pregnancy,
@@ -190,6 +206,7 @@ export async function readSeriesBatch(args: {
       kind,
       unit,
       points,
+      ...(dayTotals && { dayTotals }),
       direction,
       change: computeSeriesChange(dayValues, direction),
       referenceLines,

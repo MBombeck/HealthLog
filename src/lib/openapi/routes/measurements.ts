@@ -960,6 +960,26 @@ const seriesResponse = z
         "Resolved unit token for `value`. `glucose` follows the user's mg/dL|mmol/L preference; `sleep` is `h` (per-night time-asleep in hours); `ketones` is `mmol/L`; `glucoseKetoneIndex` is `ratio`.",
       ),
     points: z.array(seriesPointSchema),
+    dayTotals: z
+      .array(
+        z.object({
+          day: z
+            .string()
+            .describe(
+              "Local day, `YYYY-MM-DD`, in the zone of the reading when it carries one, else the profile's.",
+            ),
+          value: z
+            .number()
+            .int()
+            .nonnegative()
+            .describe("The day's total, rounded on the server."),
+          source: measurementSourceEnum,
+        }),
+      )
+      .optional()
+      .describe(
+        "`kind=steps` only, always there for it (possibly empty): the authoritative total per local day, oldest first, over exactly `days` local days with today included and still running. One source per day, the first in the person's order, never a sum of two; the per-day chart shows the same number. `source` is where the day's total comes from; tolerate a value you do not know. A day without a reading is absent, not zero. Use it instead of adding up `points`, which start in the middle of the first day. `change` is formed from its finished days, today left out, and is null under two of them. A source whose day adds up to 0 gives way to one that counted something. Feature key `measurements.series-day-totals`.",
+      ),
     stats: z
       .object({
         mean: z.number(),

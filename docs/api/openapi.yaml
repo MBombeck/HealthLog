@@ -10637,11 +10637,14 @@ paths:
       tags:
         - Medications
       summary: Correct a recorded schedule era
-      description: "Replaces an era's bounds and daily times. A `MANUAL` era updates in place; an `ARCHIVED` era stays as the
-        immutable audit record and the correction is minted as a superseding `MANUAL` revision that takes its place in
-        every historical surface (the response carries the correction's id). Validation mirrors the sibling POST: the
-        era must end at or before the start of the live plan and must not overlap another active era; violations return
-        422. An era that has already been corrected refuses with 409. Audits as `medication.schedule_revision.updated`."
+      description: "Corrects an era's bounds and, when sent, its dose times. The era keeps its rhythm, dose and label. New
+        times are refused with 422 and `meta.errorCode: medications.scheduleRevision.timesNotEditable` on an era of
+        several entries or an as-needed one, and more than one time on a rolling or one-time plan; leave `timesOfDay`
+        out to correct the period alone. A `MANUAL` era updates in place; an `ARCHIVED` era stays as the immutable audit
+        record and the correction is minted as a superseding `MANUAL` revision that takes its place in every historical
+        surface (the response carries the correction's id). Validation mirrors the sibling POST: the era must end at or
+        before the start of the live plan and must not overlap another active era; violations return 422. An era that
+        has already been corrected refuses with 409. Audits as `medication.schedule_revision.updated`."
       parameters:
         - in: path
           name: id
@@ -17311,7 +17314,9 @@ paths:
       summary: GLP-1 weight-plateau detection
       description: "Deterministic (non-LLM) weight-plateau read for users on an active GLP-1 medication: flags a stable dose
         held for at least the trailing window with no weight loss beyond the threshold. `plateau` is null whenever the
-        condition does not hold, so clients hide the note cleanly. Association only — no verdict, no dose advice.
+        condition does not hold, so clients hide the note cleanly. At most one finding: of several GLP-1 medications
+        being taken, the one whose dose changed last is judged (the smaller id on a tie), and `plateau.medicationId`
+        names it; a medication whose course is over is left out. Association only — no verdict, no dose advice.
         Delegable at read level over the whole record. Auth via cookie or Bearer."
       responses:
         "200":
@@ -38538,8 +38543,33 @@ components:
         - timesOfDay
       description: "Manual schedule-era payload: era bounds plus the daily dose times that were live during the era."
     UpdateScheduleRevisionRequest:
-      description: "Corrected schedule-era payload: replacement era bounds plus the daily dose times that were live during the era."
-      $ref: "#/components/schemas/CreateScheduleRevisionRequest"
+      type: object
+      properties:
+        validFrom:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          description: Inclusive start instant of the manual era (ISO 8601).
+        validUntil:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          description: Exclusive end instant of the manual era (ISO 8601). Must precede the current plan.
+        timesOfDay:
+          description: New dose times (HH:mm, user local), 1 to 8, duplicates collapsed. Left out, the times stay. Refused with
+            `medications.scheduleRevision.timesNotEditable` when they differ from the era's on an era of several entries
+            or an as-needed one, and when more than one is sent for a rolling or one-time plan.
+          minItems: 1
+          maxItems: 8
+          type: array
+          items:
+            type: string
+            pattern: ^([01]\d|2[0-3]):([0-5]\d)$
+      required:
+        - validFrom
+        - validUntil
+      description: "Corrected schedule-era payload: the era's bounds and, when they change, its dose times. The era keeps its
+        rhythm, dose and label."
     AiTestRequest:
       type: object
       properties:
@@ -54682,6 +54712,9 @@ components:
               - care.treatment-series-conditions
               - practitioners.suggestions
               - sleep.night-rating
+              - insights.glp1-plateau-medication
+              - medication.schedule-revision-rhythm
+              - measurements.series-day-totals
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -55018,7 +55051,20 @@ components:
             sheet, the app its own) and Later (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It
             follows the ask-only category sleep_rating in enabledHeroItemKinds (on for every account, stored layouts
             included, unless every category is off), which a Bearer save keeps unless named in
-            X-HealthLog-Hero-Item-Kinds."
+            X-HealthLog-Hero-Item-Kinds. `insights.glp1-plateau-medication`: GET /api/insights/glp1-plateau names the
+            medication the finding is about as plateau.medicationId (never null while plateau is not): show it on that
+            medication's page only. At most one finding, for the GLP-1 medication whose dose changed last; a medication
+            whose course is over has none. `medication.schedule-revision-rhythm`: Every entries[] element of GET and
+            POST /api/medications/{id}/schedule-revisions and PATCH .../{revisionId} carries the phase's rhythm beside
+            its times: rrule, rollingIntervalDays, daysOfWeek, cyclicOnWeeks and cyclicOffWeeks, each present and null
+            when not set, in the names and encoding of the medication's schedules, and rhythmUnreadable: every field
+            null means every day only while it is false; when true say the rhythm cannot be read. PATCH keeps the
+            phase's rhythm, dose and label and takes the period alone when timesOfDay is left out; POST adds a daily
+            phase. `measurements.series-day-totals`: GET /api/measurements/series with kind steps (or steps among kinds)
+            carries dayTotals: { day, value, source } per local day, oldest first, exactly days local days with today
+            included, one source per day by the person's source order, a day without a reading absent, a source whose
+            day adds up to 0 giving way to one that counted something. Build day values from it, never by adding up
+            points. change compares the first and the last finished day, today left out."
       required:
         - version
         - buildSha
@@ -66299,6 +66345,33 @@ components:
               - value
               - secondary
             additionalProperties: false
+        dayTotals:
+          description: "`kind=steps` only, always there for it (possibly empty): the authoritative total per local day, oldest
+            first, over exactly `days` local days with today included and still running. One source per day, the first
+            in the person's order, never a sum of two; the per-day chart shows the same number. `source` is where the
+            day's total comes from; tolerate a value you do not know. A day without a reading is absent, not zero. Use
+            it instead of adding up `points`, which start in the middle of the first day. `change` is formed from its
+            finished days, today left out, and is null under two of them. A source whose day adds up to 0 gives way to
+            one that counted something. Feature key `measurements.series-day-totals`."
+          type: array
+          items:
+            type: object
+            properties:
+              day:
+                type: string
+                description: Local day, `YYYY-MM-DD`, in the zone of the reading when it carries one, else the profile's.
+              value:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+                description: The day's total, rounded on the server.
+              source:
+                $ref: "#/components/schemas/MeasurementSource"
+            required:
+              - day
+              - value
+              - source
+            additionalProperties: false
         stats:
           type: object
           properties:
@@ -77361,7 +77434,8 @@ components:
           type: array
           items:
             type: string
-          description: Daily dose times (HH:mm, user local) the era ran at.
+          description: Dose times (HH:mm, user local) the era ran at. An old row that names none carries its window start, the
+            time its doses were expected at.
         label:
           type:
             - string
@@ -77373,14 +77447,60 @@ components:
         scheduleType:
           type: string
           description: Schedule-type discriminator of the archived row (SCHEDULED / PRN / CYCLIC).
+        rrule:
+          description: Calendar rule (RFC 5545) as stored, e.g. `FREQ=WEEKLY;INTERVAL=2;BYDAY=WE`; an old row may carry a part the
+            schedule form does not write (`WKST`, `BYDAY=1MO`). Null when not set.
+          type:
+            - string
+            - "null"
+        rollingIntervalDays:
+          anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            - type: "null"
+          description: Days after the last intake. Null when not set.
+        daysOfWeek:
+          description: "Weekdays in the encoding of `MedicationSchedule.daysOfWeek`: `1,3,5`, or `i2;1,3,5` for every second week
+            (0 = Sunday). It may stand beside `rrule`, which wins."
+          type:
+            - string
+            - "null"
+        cyclicOnWeeks:
+          anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            - type: "null"
+          description: Weeks on; only with `scheduleType` CYCLIC, else null.
+        cyclicOffWeeks:
+          anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            - type: "null"
+          description: Weeks off; only with `scheduleType` CYCLIC, else null.
+        rhythmUnreadable:
+          type: boolean
+          description: True when the archive holds a rhythm that cannot be read. Say so then and show no rhythm; every field null
+            means `every day` only while this is false.
       required:
         - timesOfDay
         - label
         - dose
         - scheduleType
+        - rrule
+        - rollingIntervalDays
+        - daysOfWeek
+        - cyclicOnWeeks
+        - cyclicOffWeeks
+        - rhythmUnreadable
       additionalProperties: false
-      description: Display summary of one archived schedule row inside an era. The full snapshot (windows, rrule, doseWindows,
-        …) stays server-side; this projection carries what the timeline renders.
+      description: "Summary of one archived schedule row inside an era: its times and its rhythm, in the names and encoding of
+        the medication's own schedule. Read the rhythm in this order: PRN and a one-shot medication have none;
+        `rollingIntervalDays`; `rrule`; `daysOfWeek`; all null means every day, but only while `rhythmUnreadable` is
+        false. CYCLIC adds the weeks on and off. The rows of one era may differ. Do not derive dose dates from it: the
+        day the count starts from is not part of the answer. The dose windows stay server-side."
     CreateScheduleRevisionResponse:
       type: object
       properties:
@@ -91907,6 +92027,9 @@ components:
           anyOf:
             - type: object
               properties:
+                medicationId:
+                  type: string
+                  description: Id of the medication the finding is about. Show it on that medication's page only; `drug` is not unique.
                 drug:
                   type: string
                   description: Display drug name ("Mounjaro").
@@ -91933,6 +92056,7 @@ components:
                   maximum: 9007199254740991
                   description: Number of weight readings considered.
               required:
+                - medicationId
                 - drug
                 - doseValue
                 - doseUnit

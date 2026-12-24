@@ -90,6 +90,9 @@ export const SERVER_FEATURES = [
   "care.treatment-series-conditions",
   "practitioners.suggestions",
   "sleep.night-rating",
+  "insights.glp1-plateau-medication",
+  "medication.schedule-revision-rhythm",
+  "measurements.series-day-totals",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -262,4 +265,10 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "GET /api/dashboard/snapshot tiles.order is every switched-on tile in the layout's saved order (widgets[].order), nothing else: no tile moves up for tiles.attention, and widgets[].pinned is gone (never stored or served; a PUT that still sends it has it dropped, and it switches nothing). The chart row follows the same saved order. Show the tiles in tiles.order.",
   "care.treatment-series-conditions":
     "A treatment series links any number of conditions: POST and PATCH /api/treatment-series take episodeIds (replace semantics, up to 100, every id a live condition of the caller or a 404), and every series read carries conditions[] in link order. The single episodeId on writes and condition on reads remain for one minor, deprecated, and go in 1.52.",
+  "insights.glp1-plateau-medication":
+    "GET /api/insights/glp1-plateau names the medication the finding is about as plateau.medicationId (never null while plateau is not): show it on that medication's page only. At most one finding, for the GLP-1 medication whose dose changed last; a medication whose course is over has none.",
+  "medication.schedule-revision-rhythm":
+    "Every entries[] element of GET and POST /api/medications/{id}/schedule-revisions and PATCH .../{revisionId} carries the phase's rhythm beside its times: rrule, rollingIntervalDays, daysOfWeek, cyclicOnWeeks and cyclicOffWeeks, each present and null when not set, in the names and encoding of the medication's schedules, and rhythmUnreadable: every field null means every day only while it is false; when true say the rhythm cannot be read. PATCH keeps the phase's rhythm, dose and label and takes the period alone when timesOfDay is left out; POST adds a daily phase.",
+  "measurements.series-day-totals":
+    "GET /api/measurements/series with kind steps (or steps among kinds) carries dayTotals: { day, value, source } per local day, oldest first, exactly days local days with today included, one source per day by the person's source order, a day without a reading absent, a source whose day adds up to 0 giving way to one that counted something. Build day values from it, never by adding up points. change compares the first and the last finished day, today left out.",
 };

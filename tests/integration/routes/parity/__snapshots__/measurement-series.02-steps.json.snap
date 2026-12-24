@@ -78,6 +78,68 @@
           "secondary": null
         }
       ],
+      "dayTotals": [
+        {
+          "day": "day-13",
+          "value": 7300,
+          "source": "APPLE_HEALTH"
+        },
+        {
+          "day": "day-12",
+          "value": 7200,
+          "source": "APPLE_HEALTH"
+        },
+        {
+          "day": "day-11",
+          "value": 7100,
+          "source": "APPLE_HEALTH"
+        },
+        {
+          "day": "day-10",
+          "value": 7000,
+          "source": "APPLE_HEALTH"
+        },
+        {
+          "day": "day-9",
+          "value": 6900,
+          "source": "APPLE_HEALTH"
+        },
+        {
+          "day": "day-8",
+          "value": 6800,
+          "source": "APPLE_HEALTH"
+        },
+        {
+          "day": "day-6",
+          "value": 6600,
+          "source": "APPLE_HEALTH"
+        },
+        {
+          "day": "day-5",
+          "value": 6500,
+          "source": "APPLE_HEALTH"
+        },
+        {
+          "day": "day-4",
+          "value": 6400,
+          "source": "APPLE_HEALTH"
+        },
+        {
+          "day": "day-3",
+          "value": 6300,
+          "source": "APPLE_HEALTH"
+        },
+        {
+          "day": "day-2",
+          "value": 6200,
+          "source": "APPLE_HEALTH"
+        },
+        {
+          "day": "day-1",
+          "value": 6100,
+          "source": "APPLE_HEALTH"
+        }
+      ],
       "direction": {
         "direction": "up-good",
         "targetPosition": null,
