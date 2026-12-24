@@ -272,13 +272,7 @@ async function fingerprintRequest(
   );
 }
 
-/**
- * The key a request names, null without a well-formed one. Exported for the
- * dose writes that also keep it on the row they write.
- */
-export function getIdempotencyKey(
-  request: Request | NextRequest,
-): string | null {
+export function getIdempotencyKey(request: Request): string | null {
   const raw = request.headers.get("idempotency-key");
   if (!raw) return null;
   const trimmed = raw.trim();
