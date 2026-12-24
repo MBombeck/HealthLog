@@ -10,7 +10,11 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { readSourceText, walkSourceFiles } from "./helpers/source-files";
+import {
+  readSource,
+  readSourceText,
+  walkSourceFiles,
+} from "./helpers/source-files";
 
 const SRC = join(process.cwd(), "src");
 
@@ -32,7 +36,11 @@ describe("create forms keep one key until an answer arrives", () => {
     .map((file) => ({ file, source: readSourceText(join(SRC, file)) }));
 
   it.each(CREATES)("%s", (path, route) => {
-    expect(readSourceText(join(SRC, "app/api", route, "route.ts"))).toMatch(/withIdempotency[<(]/);
+    const answers = readSource(
+      `src/app/api/${route}/route.ts`,
+      "withIdempotency",
+    );
+    expect(answers).toMatch(/withIdempotency[<(]/);
     const call = new RegExp(
       `\\b(\\w+)(?:<[^()]*>)?\\(\\s*(?:"[^"]*"|\`[^\`]*\`)`,
       "g",

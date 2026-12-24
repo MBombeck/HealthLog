@@ -7,10 +7,9 @@
  * The list is the sites that were found missing, not a proof that no other
  * is; `measurement-write-tail-guard.test.ts` covers the measurement writes.
  */
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { readSourceText } from "./helpers/source-files";
+import { readSource } from "./helpers/source-files";
 
 const SITES: Array<[file: string, helper: string, calls: number]> = [
   ["app/api/auth/me/diabetes/route.ts", "invalidateUserProfile", 1],
@@ -38,7 +37,9 @@ const SITES: Array<[file: string, helper: string, calls: number]> = [
 
 describe("writes that feed a cached cell clear it", () => {
   it.each(SITES)("%s calls %s", (file, helper, calls) => {
-    const source = readSourceText(join(process.cwd(), "src", file));
-    expect(source.split(`${helper}(`).length - 1).toBe(calls);
+    const source = readSource(`src/${file}`, helper);
+    const found = source.split(`${helper}(`).length - 1;
+    expect(found).toBeGreaterThan(0);
+    expect(found).toBe(calls);
   });
 });

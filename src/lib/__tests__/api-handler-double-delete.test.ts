@@ -18,7 +18,7 @@ const gone = Object.assign(new Error("No record was found for a delete."), {
 });
 
 async function answer(method: string, error: unknown) {
-  const route = apiHandler(async (_request: NextRequest) => {
+  const route = apiHandler(async (_request: NextRequest): Promise<Response> => {
     throw error;
   });
   return (await route(new NextRequest("http://localhost/api/x", { method })))

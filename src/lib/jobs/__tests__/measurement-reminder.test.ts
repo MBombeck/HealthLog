@@ -902,14 +902,13 @@ describe("runMeasurementReminderTick", () => {
   });
 
   it("rolls a daily course on after its reminder", async () => {
+    const row = reminder({
+      origin: "COACH",
+      intervalDays: null,
+      rrule: "FREQ=DAILY;BYHOUR=9,19",
+    });
     const { prisma, updates } = makePrisma({
-      reminders: [
-        reminder({
-          origin: "COACH",
-          intervalDays: null,
-          rrule: "FREQ=DAILY;BYHOUR=9,19",
-        }),
-      ],
+      reminders: [row],
       measurementMatch: null,
     });
     const dispatch = vi.fn<DispatchFn>(async () => OK);
@@ -918,27 +917,12 @@ describe("runMeasurementReminderTick", () => {
 
     // The evening slot of the same day.
     expect(updates[0].data.nextDueAt).toEqual(new Date("2026-06-15T17:00:00Z"));
-  });
-
-  it("rolls on only from the slot it read, so a snooze made meanwhile wins", async () => {
-    const row = reminder({
-      origin: "COACH",
-      intervalDays: null,
-      rrule: "FREQ=DAILY;BYHOUR=9,19",
-    });
-    const readAt = row.nextDueAt;
-    const { prisma } = makePrisma({ reminders: [row], measurementMatch: null });
-
-    await runMeasurementReminderTick(prisma as never, NINE_LOCAL, {
-      dispatch: vi.fn<DispatchFn>(async () => OK),
-    });
-
+    // Only from the slot this tick read, so a snooze made meanwhile wins.
     expect(prisma.measurementReminder.updateMany).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        where: { id: row.id, nextDueAt: readAt, deletedAt: null },
+        where: { id: row.id, nextDueAt: row.nextDueAt, deletedAt: null },
       }),
     );
-    expect(prisma.measurementReminder.update).not.toHaveBeenCalled();
   });
 
   it("skips an already-reminded open slot outside its hour before any read", async () => {

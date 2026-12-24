@@ -37,10 +37,10 @@ const DAY_MS = 86_400_000;
 let userId: string;
 
 beforeEach(async () => {
-  await truncateAllTables();
+  const prisma = getPrismaClient();
+  await truncateAllTables(prisma);
   cookieJar.clear();
   headerJar.clear();
-  const prisma = getPrismaClient();
   const user = await prisma.user.create({
     data: {
       username: "checkup-entry",
