@@ -57,6 +57,8 @@ export interface BackupSummary {
   familyHistory: number;
   /** Workout summary records in the backup. */
   workouts: number;
+  /** Workouts the person deleted, kept so no sync writes them back. */
+  workoutTombstones: number;
   /** Document records (ciphertext included in canonical DR payloads). */
   documents: number;
   /** Which documents were filed against which condition. */
@@ -123,6 +125,10 @@ export interface BackupSummary {
   environmentTravelLocations: number;
   /** Local days of Dawarich movement values. */
   dawarichDays: number;
+  /** Saved homes. */
+  environmentHomes: number;
+  /** UTC days a home was activated on. */
+  environmentHomeDays: number;
   /** ECG strips, with their rhythm verdict and their trace. */
   ecgRecordings: number;
 }
@@ -163,6 +169,7 @@ export function summarizeBackup(payload: BackupPayload): BackupSummary {
     allergies: payload.allergies.length,
     familyHistory: payload.familyHistory.length,
     workouts: payload.workouts.length,
+    workoutTombstones: payload.workoutTombstones.length,
     documents: payload.documents.length,
     // Counted from the release that carries them, so the admin's "what did I
     // just restore" answer never under-counts a filed vault the way it once
@@ -191,7 +198,8 @@ export function summarizeBackup(payload: BackupPayload): BackupSummary {
     encounterLinks:
       payload.encounterDocumentLinks.length +
       payload.encounterLabLinks.length +
-      payload.encounterConditionLinks.length,
+      payload.encounterConditionLinks.length +
+      payload.treatmentSeriesConditionLinks.length,
     vaccinations: payload.vaccinations.length,
     vaccinationLinks: payload.vaccinationDocumentLinks.length,
     relationLinks:
@@ -224,6 +232,8 @@ export function summarizeBackup(payload: BackupPayload): BackupSummary {
     environmentContexts: payload.environmentContexts.length,
     environmentTravelLocations: payload.environmentTravelLocations.length,
     dawarichDays: payload.dawarichDays.length,
+    environmentHomes: payload.environmentHomes.length,
+    environmentHomeDays: payload.environmentHomeDays.length,
     ecgRecordings: payload.ecgRecordings.length,
   };
 }

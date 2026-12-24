@@ -93,6 +93,8 @@ export interface SleepNightPayload {
    * does not send it.
    */
   overlays?: SleepNightOverlays | null;
+  /** The person's own rating of the night, 1 to 5; null when unrated. */
+  rating?: number | null;
 }
 
 export interface UseSleepNightResult {

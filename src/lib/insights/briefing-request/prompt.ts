@@ -16,6 +16,7 @@ import {
   buildBriefingShortFormBlock,
 } from "@/lib/insights/briefing-short-form";
 import { buildComparisonSnapshotForUser } from "@/lib/insights/comprehensive-generate";
+import { briefingBlocksWithoutExcluded } from "@/lib/insights/exclude-filter";
 import {
   buildDerivedBriefingPrompt,
   detectDerivedBriefingSignals,
@@ -47,13 +48,32 @@ export async function buildBriefingPrompt(
   // snapshot built from the `features` summaries that already include
   // `avg30LastMonth` / `avg30LastYear`. The narrative is default-on whenever
   // the toggle is on — the pulldown is the single affordance.
-  const comparisonSnapshot = await buildComparisonSnapshotForUser(userId);
+  const excludeList = dbUser?.insightsExcludeMetrics ?? [];
+  const derivedSex = toProfileSex(dbUser?.gender);
+  // The comparison, the plateau and the derived signals pass the same
+  // exclusion rule as the features (`exclude-filter.ts`).
+  const blocks = briefingBlocksWithoutExcluded(
+    {
+      comparison: await buildComparisonSnapshotForUser(userId),
+      plateau: await detectGlp1Plateau(userId),
+      derived: await detectDerivedBriefingSignals(userId, {
+        ageYears: ageInYears(
+          dbUser?.dateOfBirth,
+          dbUser?.timezone ?? DEFAULT_TIMEZONE,
+        ),
+        sex: derivedSex,
+        heightCm: dbUser?.heightCm ?? null,
+      }),
+    },
+    excludeList,
+  );
+  const comparisonSnapshot = blocks.comparison;
   // GLP-1 plateau detector: a SYSTEM CONTEXT block when the active GLP-1
   // medication has been on a stable dose for ≥21 days with the weight delta
   // within ±0.5 kg, asking for an observational glp1_plateau keyFinding (no
   // dose recommendation per GROUND RULE 13). Null — the common case — costs
   // no tokens.
-  const plateauContext = await detectGlp1Plateau(userId);
+  const plateauContext = blocks.plateau;
   let userPrompt = buildUserPrompt(
     featuresJson,
     dbUser?.insightsPrivacyMode ?? "aggregated",
@@ -73,15 +93,7 @@ export async function buildBriefingPrompt(
   // A notable derived wellness signal (readiness / recovery shift,
   // confidence-gated), read from the one derived contract; null (the common
   // case) costs nothing.
-  const derivedSex = toProfileSex(dbUser?.gender);
-  const derivedBriefing = await detectDerivedBriefingSignals(userId, {
-    ageYears: ageInYears(
-      dbUser?.dateOfBirth,
-      dbUser?.timezone ?? DEFAULT_TIMEZONE,
-    ),
-    sex: derivedSex,
-    heightCm: dbUser?.heightCm ?? null,
-  });
+  const derivedBriefing = blocks.derived;
   if (derivedBriefing) {
     userPrompt += buildDerivedBriefingPrompt(derivedBriefing, locale);
   }

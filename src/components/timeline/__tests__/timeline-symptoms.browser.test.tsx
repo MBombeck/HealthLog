@@ -58,6 +58,7 @@ function timeline(values: readonly string[]): TimelineResponse {
     zoom: "all",
     range: { from: "2024-01-01", to: "2026-06-30", dataFrom: "2024-01-01" },
     bucket: "quarter",
+    weekStart: 1,
     lanes: [
       {
         key: "illness",

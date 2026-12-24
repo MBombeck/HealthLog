@@ -73,8 +73,9 @@ describe("MoodForm — note character counter (v1.11.5)", () => {
     expect(formSrc).toContain("const NOTE_MAX_LENGTH = 500");
     expect(formSrc).toContain("maxLength={NOTE_MAX_LENGTH}");
     // The counter reads off `note.length` against the same constant.
-    expect(formSrc).toContain('t("mood.noteCharCount"');
-    expect(formSrc).toMatch(/note\.length >= NOTE_MAX_LENGTH/);
+    expect(formSrc).toMatch(
+      /<CharCount[\s\S]*used=\{note\.length\}[\s\S]*max=\{NOTE_MAX_LENGTH\}/,
+    );
   });
 });
 

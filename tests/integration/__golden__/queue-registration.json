@@ -1,5 +1,5 @@
 {
-  "registeredQueueCount": 139,
+  "registeredQueueCount": 141,
   "registeredQueues": [
     "account-deletion-purge",
     "achievement-unlock-sweep",
@@ -31,6 +31,7 @@
     "document-ai-run",
     "document-ai-run-reaper",
     "document-content-index-backfill",
+    "document-folder-read",
     "document-index",
     "document-summary",
     "document-summary-catchup",
@@ -53,6 +54,7 @@
     "google-health-oauth-state-cleanup",
     "google-health-sleep-repair",
     "google-health-sync",
+    "health-connect-exercise-type-repair",
     "health-connect-import",
     "health-connect-remote-fetch",
     "healthkit-catch-up",
@@ -597,6 +599,21 @@
       "deletion_seconds": 604800,
       "expire_seconds": 900,
       "heartbeat_seconds": null,
+      "name": "document-folder-read",
+      "notify": true,
+      "partition": false,
+      "policy": "standard",
+      "retention_seconds": 1209600,
+      "retry_backoff": false,
+      "retry_delay": 0,
+      "retry_delay_max": null,
+      "retry_limit": 2
+    },
+    {
+      "dead_letter": null,
+      "deletion_seconds": 604800,
+      "expire_seconds": 900,
+      "heartbeat_seconds": null,
       "name": "document-index",
       "notify": true,
       "partition": false,
@@ -916,6 +933,21 @@
       "notify": true,
       "partition": false,
       "policy": "standard",
+      "retention_seconds": 1209600,
+      "retry_backoff": false,
+      "retry_delay": 0,
+      "retry_delay_max": null,
+      "retry_limit": 2
+    },
+    {
+      "dead_letter": null,
+      "deletion_seconds": 604800,
+      "expire_seconds": 900,
+      "heartbeat_seconds": null,
+      "name": "health-connect-exercise-type-repair",
+      "notify": true,
+      "partition": false,
+      "policy": "short",
       "retention_seconds": 1209600,
       "retry_backoff": false,
       "retry_delay": 0,
@@ -2460,6 +2492,17 @@
       "timezone": "Europe/Berlin"
     },
     {
+      "cron": "41 * * * *",
+      "data": {},
+      "key": "",
+      "kind": "cron",
+      "name": "document-folder-read",
+      "options": {
+        "tz": "Europe/Berlin"
+      },
+      "timezone": "Europe/Berlin"
+    },
+    {
       "cron": "50 * * * *",
       "data": {},
       "key": "",
@@ -3499,6 +3542,12 @@
       }
     },
     {
+      "queue": "document-folder-read",
+      "options": {
+        "localConcurrency": 1
+      }
+    },
+    {
       "queue": "document-index",
       "options": {
         "localConcurrency": 1
@@ -3634,6 +3683,12 @@
       "options": {
         "localConcurrency": 1,
         "pollingIntervalSeconds": 30
+      }
+    },
+    {
+      "queue": "health-connect-exercise-type-repair",
+      "options": {
+        "localConcurrency": 1
       }
     },
     {

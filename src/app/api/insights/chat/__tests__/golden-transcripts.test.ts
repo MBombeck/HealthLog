@@ -61,6 +61,11 @@ vi.mock("@/lib/auth/audit", () => ({ auditLog: h.m.auditLog }));
 vi.mock("@/lib/db", () => ({
   prisma: {
     user: { findUnique: h.m.userFindUnique, update: h.m.userUpdate },
+    $transaction: (fn: (tx: unknown) => unknown) =>
+      fn({
+        $queryRaw: async () => [],
+        user: { findUnique: h.m.userFindUnique, update: h.m.userUpdate },
+      }),
     coachConversation: { findFirst: h.m.conversationFindFirst },
     coachMessage: { findMany: h.m.coachMessageFindMany },
     // v1.41 — the operator's reasoning controls; an untouched instance.

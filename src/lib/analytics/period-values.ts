@@ -27,7 +27,7 @@ import type {
 import { prisma } from "@/lib/db";
 import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
 import { reconstructSleepNights } from "@/lib/analytics/sleep-night";
-import { readRollupBuckets } from "@/lib/rollups/measurement-rollups";
+import { readRollupBuckets } from "@/lib/rollups/measurement-rollup-reads";
 import { windowWeighting } from "@/lib/measurements/day-statistic";
 import {
   aggregateWmyBuckets,
@@ -39,9 +39,10 @@ import {
   readCanonicalRollupBuckets,
 } from "@/lib/rollups/measurement-read";
 import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
-import { weekStartOf } from "@/lib/activity/calendar-math";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
+import { loadUserWeekStart } from "@/lib/user-format-preferences";
+import { type IsoWeekday, weekStartOfDateKey } from "@/lib/week-start";
 import { dayKeyAsUtcMidnight, dateOnlyKey } from "@/lib/tz/date-only";
 import type { WindowAggregate } from "@/lib/analytics/range-shared";
 
@@ -277,11 +278,15 @@ export async function readWindowSeries(
 }
 
 /**
- * The bucket a day of a long range is folded into for its points: Monday of
- * the week, or the month.
+ * The bucket a day of a long range is folded into for its points: the first
+ * day of its week, from the account's week start, or the month.
  */
-function foldKeyOf(dayKey: string, granularity: RollupGranularity): string {
-  if (granularity === "WEEK") return weekStartOf(dayKey);
+function foldKeyOf(
+  dayKey: string,
+  granularity: RollupGranularity,
+  weekStart: IsoWeekday,
+): string {
+  if (granularity === "WEEK") return weekStartOfDateKey(dayKey, weekStart);
   return granularity === "MONTH" ? dayKey.slice(0, 7) : dayKey;
 }
 
@@ -346,9 +351,10 @@ export async function readDayRange(
   const granularity = pickRollupGranularityForWindow(
     Math.round((to.getTime() - from.getTime()) / DAY_MS),
   );
+  const weekStart = await loadUserWeekStart(userId);
   const buckets = new Map<string, typeof days>();
   for (const day of days) {
-    const key = foldKeyOf(dateOnlyKey(day.bucketStart), granularity);
+    const key = foldKeyOf(dateOnlyKey(day.bucketStart), granularity, weekStart);
     const bucket = buckets.get(key);
     if (bucket) bucket.push(day);
     else buckets.set(key, [day]);

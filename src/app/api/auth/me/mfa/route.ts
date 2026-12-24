@@ -23,21 +23,33 @@ import { annotate } from "@/lib/logging/context";
 import { prisma } from "@/lib/db";
 import { countRemainingRecoveryCodes } from "@/lib/auth/mfa/recovery-codes";
 import { recentProofMethods } from "@/lib/auth/second-factor";
+import {
+  SSO_CHOICE_USER_SELECT,
+  ssoFactorChoiceAvailable,
+} from "@/lib/auth/sso-second-factor";
 
 export const dynamic = "force-dynamic";
 
 export const GET = apiHandler(async () => {
   const { user, authMethod } = await requireSelfAuth();
 
-  const [recoveryCodesRemaining, webauthn, proofMethods] = await Promise.all([
-    countRemainingRecoveryCodes(user.id),
-    prisma.webauthnMfaCredential.findMany({
-      where: { userId: user.id },
-      select: { id: true, name: true, createdAt: true, lastUsedAt: true },
-      orderBy: { createdAt: "desc" },
-    }),
-    recentProofMethods(user),
-  ]);
+  const [recoveryCodesRemaining, webauthn, proofMethods, ssoUser] =
+    await Promise.all([
+      countRemainingRecoveryCodes(user.id),
+      prisma.webauthnMfaCredential.findMany({
+        where: { userId: user.id },
+        select: { id: true, name: true, createdAt: true, lastUsedAt: true },
+        orderBy: { createdAt: "desc" },
+      }),
+      recentProofMethods(user),
+      prisma.user.findUnique({
+        where: { id: user.id },
+        select: SSO_CHOICE_USER_SELECT,
+      }),
+    ]);
+  const ssoChoosable = ssoUser
+    ? await ssoFactorChoiceAvailable(ssoUser)
+    : false;
 
   annotate({ action: { name: "auth.mfa.status" } });
 
@@ -57,5 +69,13 @@ export const GET = apiHandler(async () => {
       authMethod === "cookie"
         ? proofMethods
         : proofMethods.filter((method) => method !== "oidc"),
+    // Whether an SSO sign-in still asks for the own factor. `choosable` is
+    // false when the choice is not open to the account (no SSO, no linked
+    // identity, no factor SSO asks for, an MFA policy); `askAtSsoSignIn` is
+    // then what applies, which under a policy is always true.
+    ssoSecondFactor: {
+      choosable: ssoChoosable,
+      askAtSsoSignIn: !ssoChoosable || ssoUser?.ssoSecondFactor !== "PROVIDER",
+    },
   });
 });

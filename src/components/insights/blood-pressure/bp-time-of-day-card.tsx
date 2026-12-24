@@ -1,9 +1,9 @@
 "use client";
 
+import { useEffect } from "react";
 import { Clock } from "lucide-react";
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { Segmented } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -41,9 +41,9 @@ function hourRange(part: BpPartSummary): { start: string; end: string } {
  * chart and this card read the same one; the chosen part's value carries the
  * selected emphasis, the whole day emphasises none. Each part's hours are its
  * button's tooltip and accessible description. Every number is the server's
- * (`/api/measurements/blood-pressure/time-of-day`); a part below the reading
- * floor shows a dash, the reason as its hover and accessible text, rather
- * than a mean one reading can swing.
+ * (`/api/measurements/blood-pressure/time-of-day`). A part below the reading
+ * floor has no value, so it is neither a cell nor a choice; without any part
+ * the card does not render (`src/lib/data/shown.ts`).
  */
 export function BpTimeOfDayCard({
   days,
@@ -67,24 +67,30 @@ export function BpTimeOfDayCard({
       : undefined;
   };
 
-  const items: ValueRowItem[] = (data?.parts ?? []).map((part) => {
-    const enough = part.systolic !== null && part.diastolic !== null;
-    return {
-      key: part.part,
-      label: t(PART_KEYS[part.part]),
-      value: enough ? (
-        `${fmt.integer(part.systolic!)}/${fmt.integer(part.diastolic!)}`
-      ) : (
-        <>
-          <span aria-hidden="true">{"\u2014"}</span>
-          <span className="sr-only">{t("insights.bpTimeOfDay.notEnough")}</span>
-        </>
-      ),
-      unit: enough ? "mmHg" : undefined,
-      title: enough ? undefined : t("insights.bpTimeOfDay.notEnough"),
-      selected: chartPart === part.part,
-    };
+  // Only the parts with a mean: a part below the reading floor is left out
+  // of the values and the choice alike.
+  const shownParts = (data?.parts ?? []).filter(
+    (part) => part.systolic !== null && part.diastolic !== null,
+  );
+  const items: ValueRowItem[] = shownParts.map((part) => ({
+    key: part.part,
+    label: t(PART_KEYS[part.part]),
+    value: `${fmt.integer(part.systolic!)}/${fmt.integer(part.diastolic!)}`,
+    unit: "mmHg",
+    selected: chartPart === part.part,
+  }));
+  const offered = new Set<BpChartPart>(shownParts.map((part) => part.part));
+
+  // A chosen part the window no longer offers falls back to the whole day,
+  // so the chart above never stays narrowed to a part with no value.
+  const settled = data != null && !query.isPlaceholderData;
+  useEffect(() => {
+    if (settled && chartPart !== "all" && !offered.has(chartPart)) {
+      onChartPartChange("all");
+    }
   });
+
+  if (settled && shownParts.length === 0) return null;
 
   return (
     <Card
@@ -102,21 +108,26 @@ export function BpTimeOfDayCard({
             titleAs="h2"
             id="bp-time-of-day-title"
           />
-          <Segmented<BpChartPart>
-            label={t("insights.bpTimeOfDay.filterLabel")}
-            slot="bp-time-of-day-filter"
-            size="sm"
-            value={chartPart}
-            onChange={onChartPartChange}
-            options={[
-              { value: "all", label: t("insights.bpTimeOfDay.filterAll") },
-              ...BP_PARTS_OF_DAY.map((part) => ({
-                value: part,
-                label: t(PART_KEYS[part]),
-                title: hours(part),
-              })),
-            ]}
-          />
+          {/* One part is the whole day: no choice to offer. */}
+          {data && offered.size < 2 ? null : (
+            <Segmented<BpChartPart>
+              label={t("insights.bpTimeOfDay.filterLabel")}
+              slot="bp-time-of-day-filter"
+              size="sm"
+              value={chartPart}
+              onChange={onChartPartChange}
+              options={[
+                { value: "all", label: t("insights.bpTimeOfDay.filterAll") },
+                ...BP_PARTS_OF_DAY.filter(
+                  (part) => !data || offered.has(part),
+                ).map((part) => ({
+                  value: part,
+                  label: t(PART_KEYS[part]),
+                  title: hours(part),
+                })),
+              ]}
+            />
+          )}
         </div>
       </CardHeader>
       <CardContent>
@@ -135,11 +146,6 @@ export function BpTimeOfDayCard({
             error={query.error}
             message={t("insights.bpTimeOfDay.error")}
             onRetry={() => void query.refetch()}
-          />
-        ) : data && data.readingCount === 0 ? (
-          <EmptyState
-            variant="plain"
-            title={t("insights.bpTimeOfDay.emptyTitle")}
           />
         ) : data ? (
           <ValueRow

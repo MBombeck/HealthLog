@@ -75,12 +75,6 @@ export function AiUsageCard() {
   const editable = provider.canConfigure && !save.isPending;
   const tokens = (value: number) => new Intl.NumberFormat(locale).format(value);
   const levelName = (level: AiUsageLevel) => t(LEVEL_KEYS[level].label);
-  // Whether the history suffices for an estimate is the server's call: it
-  // publishes the per-level estimates only once it does. The card reads that
-  // decision instead of repeating its day threshold.
-  const estimatesReady = usage.options.some(
-    (option) => option.estimatedTokensPerDay !== null,
-  );
   const allowedLevels = usage.options
     .filter((option) => option.allowed)
     .map((option) => option.level);
@@ -189,18 +183,6 @@ export function AiUsageCard() {
           );
         })}
       </SettingRows>
-
-      {usage.measuredTokensPerDay !== null && estimatesReady ? (
-        <p
-          data-slot="ai-usage-measured"
-          className="text-muted-foreground text-xs"
-        >
-          {t("settings.ai.usage.measured", {
-            tokens: tokens(usage.measuredTokensPerDay),
-            days: usage.measuredDays,
-          })}
-        </p>
-      ) : null}
 
       {usage.source === "admin_cap" && usage.preference ? (
         <p data-slot="ai-usage-capped" className="text-sm">

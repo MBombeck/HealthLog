@@ -22,6 +22,7 @@ const LAZY = "src/components/dashboard/quick-entry-forms.lazy.tsx";
  * themselves only reached on demand.
  */
 const ON_DEMAND: Record<string, readonly string[]> = {
+  "@/components/measurements/list/delete-matching-dialog": [],
   "@/components/vaccinations/vaccination-sheet": [],
   "@/components/vaccinations/booster-mint-prompt": [],
   // The dose form opens it from inside the dose sheet, itself on demand.

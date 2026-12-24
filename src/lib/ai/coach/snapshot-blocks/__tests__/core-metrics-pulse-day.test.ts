@@ -45,6 +45,7 @@ describe("Coach pulse block", () => {
       moodRows: null,
       recentCutoff: new Date(first),
       userTz: "UTC",
+      weekStart: 1,
       coarseTails: {},
       snapshot,
       windows: new Set(),

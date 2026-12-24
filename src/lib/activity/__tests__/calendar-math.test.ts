@@ -99,16 +99,27 @@ describe("active minutes never double-count a workout", () => {
 describe("period bounds", () => {
   it("weeks run Monday to Sunday", () => {
     // 2026-10-21 is a Wednesday.
-    expect(weekStartOf("2026-10-21")).toBe("2026-10-19");
-    expect(weekStartOf("2026-10-19")).toBe("2026-10-19");
-    expect(weekStartOf("2026-10-25")).toBe("2026-10-19");
-    const b = periodBounds("week", "2026-10-21");
+    expect(weekStartOf("2026-10-21", 1)).toBe("2026-10-19");
+    expect(weekStartOf("2026-10-19", 1)).toBe("2026-10-19");
+    expect(weekStartOf("2026-10-25", 1)).toBe("2026-10-19");
+    const b = periodBounds("week", "2026-10-21", 1);
     expect([b.start, b.end]).toEqual(["2026-10-19", "2026-10-25"]);
     expect(b.readStart).toBe(shiftDateKey("2026-10-19", -BASELINE_DAYS));
   });
 
+  it("weeks start on the account's first day of the week", () => {
+    // Wednesday 21 October 2026: a Sunday week starts on the 18th, a
+    // Saturday week on the 17th.
+    expect(periodBounds("week", "2026-10-21", 7).start).toBe("2026-10-18");
+    expect(periodBounds("week", "2026-10-21", 6).start).toBe("2026-10-17");
+    // The month grid starts on the first day on or before the 1st.
+    const m = periodBounds("month", "2026-10-21", 7);
+    expect(m.gridStart).toBe("2026-09-27");
+    expect(m.gridEnd).toBe("2026-10-31");
+  });
+
   it("a month grid covers whole weeks and reads six months back", () => {
-    const b = periodBounds("month", "2026-02-14");
+    const b = periodBounds("month", "2026-02-14", 1);
     expect([b.start, b.end]).toEqual(["2026-02-01", "2026-02-28"]);
     expect(b.gridStart).toBe("2026-01-26");
     expect(b.gridEnd).toBe("2026-03-01");
@@ -127,7 +138,7 @@ describe("period against the usual period", () => {
   it("compares a finished week with the median of the twelve before", () => {
     const values = new Map<string, number>();
     // Twelve earlier weeks at 7 000 a day, this week at 10 000 a day.
-    const bounds = periodBounds("week", "2026-10-05");
+    const bounds = periodBounds("week", "2026-10-05", 1);
     for (let i = 1; i <= 84; i++)
       values.set(shiftDateKey(bounds.start, -i), 7000);
     for (let i = 0; i < 7; i++)
@@ -147,7 +158,7 @@ describe("period against the usual period", () => {
   });
 
   it("compares a running period over its completed days, never today's partial day", () => {
-    const bounds = periodBounds("week", "2026-10-21");
+    const bounds = periodBounds("week", "2026-10-21", 1);
     const values = new Map<string, number>();
     for (let i = 1; i <= 84; i++)
       values.set(shiftDateKey(bounds.start, -i), 1000);
@@ -168,7 +179,7 @@ describe("period against the usual period", () => {
   });
 
   it("has nothing to compare on the first day of a period", () => {
-    const bounds = periodBounds("week", "2026-10-19");
+    const bounds = periodBounds("week", "2026-10-19", 1);
     const result = comparePeriod({
       bounds,
       today: "2026-10-19", // Monday
@@ -184,7 +195,7 @@ describe("period against the usual period", () => {
   });
 
   it("compares months per day, so February meets March fairly", () => {
-    const bounds = periodBounds("month", "2026-02-10");
+    const bounds = periodBounds("month", "2026-02-10", 1);
     const result = comparePeriod({
       bounds,
       today: "2026-10-21",
@@ -197,7 +208,7 @@ describe("period against the usual period", () => {
   });
 
   it("gives no usual with fewer than three earlier periods of data", () => {
-    const bounds = periodBounds("week", "2026-10-05");
+    const bounds = periodBounds("week", "2026-10-05", 1);
     const result = comparePeriod({
       bounds,
       today: "2026-10-21",
@@ -230,7 +241,7 @@ describe("goals", () => {
 
 describe("the assembled calendar", () => {
   const today = "2026-10-21";
-  const bounds = periodBounds("month", today);
+  const bounds = periodBounds("month", today, 1);
   // 84 baseline days of 5 000–9 000 steps, a run every Monday.
   const input: ActivityDayInput[] = [];
   for (let i = 1; i <= 200; i++) {

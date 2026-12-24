@@ -32,6 +32,7 @@ import {
 } from "@/lib/analytics/score/model-bound";
 import { SCORE_PILLAR_IDS } from "@/lib/analytics/score/types";
 import { isModelVisibleSection } from "@/lib/day/model-projection";
+import { NO_MODEL_EXCLUSIONS } from "@/lib/ai/model-exclusions";
 import { buildEvidence } from "@/lib/jobs/reaction-line-evidence";
 import {
   INSTRUMENT_MEASUREMENT_TYPE,
@@ -88,7 +89,7 @@ const PROMISES: Record<string, () => void> = {
     // Changing the sentence means re-reading what it promises against the
     // classification below.
     expect(en.mentalHealth.privacyNote).toMatch(
-      /Answers and scores never reach the AI Coach, any other AI feature or an AI assistant you connected\./,
+      /^Stored encrypted\. Goes to no AI\.$/,
     );
     expect(isModelVisibleSection("assessments")).toBe(false);
     expect(MODEL_EXCLUDED_SECTIONS.has("assessments")).toBe(true);
@@ -258,11 +259,15 @@ describe("the health score that reaches a model", () => {
 
   it("leaves the arrival line without a score the questionnaires count in", () => {
     const evidence = (composition?: string[]) =>
-      buildEvidence("- A weight of 80 kg arrived.", {
-        score: { value: 61, band: "yellow", delta: 2, composition },
-        topSignal: null,
-        briefingLead: null,
-      });
+      buildEvidence(
+        "- A weight of 80 kg arrived.",
+        {
+          score: { value: 61, band: "yellow", delta: 2, composition },
+          topSignal: null,
+          briefingLead: null,
+        },
+        NO_MODEL_EXCLUSIONS,
+      );
     expect(evidence(["SLEEP", "ACTIVITY"])).toContain("Health score: 61");
     expect(evidence(["SLEEP", "WELLBEING"])).not.toContain("Health score");
     expect(evidence(undefined)).not.toContain("Health score");

@@ -36,6 +36,11 @@ vi.mock("@/lib/db", () => ({
 
 vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }));
 vi.mock("@/lib/logging/transports", () => ({ emitIfSampled: vi.fn() }));
+// The resting day behind the pulse badges is read elsewhere; none here.
+vi.mock("@/lib/analytics/resting-pulse-read", () => ({
+  readRestingRows: vi.fn(async () => []),
+  readRestingPulseProxy: vi.fn(async () => []),
+}));
 vi.mock("next/headers", () => ({
   headers: vi.fn(async () => ({ get: () => null })),
   cookies: vi.fn(async () => ({

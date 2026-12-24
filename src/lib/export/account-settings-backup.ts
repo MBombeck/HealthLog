@@ -46,6 +46,7 @@ import {
   DateFormatPreference,
   InjectionSite,
   TimeFormatPreference,
+  WeekStartPreference,
 } from "@/generated/prisma/enums";
 import { isLocalAiHostAllowed } from "@/lib/ai/local-host-allowlist";
 import {
@@ -607,6 +608,8 @@ const ACCOUNT_SETTING_CODECS = {
   showNavCounts: plain("showNavCounts"),
   timeFormat: oneOf("timeFormat", Object.values(TimeFormatPreference), false),
   dateFormat: oneOf("dateFormat", Object.values(DateFormatPreference), false),
+  // #1809 — the first day of the week.
+  weekStart: oneOf("weekStart", Object.values(WeekStartPreference), false),
   // What is switched on, what is shown where, and what counts as in range.
   modulePreferencesJson: json("modulePreferencesJson"),
   thresholdsJson: thresholds,

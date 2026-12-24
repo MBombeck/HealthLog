@@ -67,10 +67,17 @@ export interface GroundingMetricInput {
    * Current representative value in the metric's reference unit (e.g. the
    * 30-day mean systolic in mmHg, the fasting-glucose mean in mg/dL). Null
    * when the snapshot has the metric block but no usable scalar — the line
-   * still cites the band, with an `insufficient` placement.
+   * still cites the band, with an `insufficient` placement. For glucose, null
+   * means no reading was tagged fasting.
    */
   readonly value: number | null;
 }
+
+/** The representative values the snapshot blocks collect, one per metric. */
+export type GroundingValues = Map<
+  ReferenceMetric,
+  GroundingMetricInput["value"]
+>;
 
 export interface ReferenceGroundingInput {
   readonly metrics: readonly GroundingMetricInput[];
@@ -213,28 +220,35 @@ function glucoseLine(
   units: UnitPreferences,
 ): string {
   const label = METRIC_LABEL.BLOOD_GLUCOSE;
+  const placed = value != null && Number.isFinite(value) ? value : null;
+  // Both bands are fasting bands. Readings without that context (a sensor's,
+  // a random one) are not placed against them.
+  // The caller reads the newest rows up to a cap, so a dense sensor can push an
+  // older fasting reading out: the line speaks of what was read, not of the
+  // record.
+  const noFasting =
+    "No fasting reading among the readings used here, so nothing to place.";
   if (hasDiabetes) {
     const { edge, unit } = bandEdges("BLOOD_GLUCOSE", units);
     const { low, high } = ADA_DIABETIC_FASTING_GOAL;
     // Placement against the diabetic GOAL band, framed as a target the
     // user's clinician individualises — never a diagnostic call.
-    let where: string;
-    if (value == null || !Number.isFinite(value)) {
-      where = "no usable value this window";
-    } else if (value >= low && value <= high) {
-      where = "is inside the typical diabetes management goal";
-    } else {
-      where = "is outside the typical diabetes management goal";
-    }
+    const where =
+      placed === null
+        ? noFasting
+        : `Yours is ${placed >= low && placed <= high ? "inside" : "outside"} the typical diabetes management goal.`;
     return `- ${label}: a common diabetes management goal is ${edge(low)}–${edge(high)} ${unit} fasting (${referenceLabel(
       "BLOOD_GLUCOSE",
-    )} — clinician-set goal, individualised, not a screening line). Yours ${where}.`;
+    )} — clinician-set goal, individualised, not a screening line). ${where}`;
   }
   const band = headlineBandText("BLOOD_GLUCOSE", units);
-  const placement = classifyReference("BLOOD_GLUCOSE", value);
+  const where =
+    placed === null
+      ? noFasting
+      : `Yours ${placementPhrase(classifyReference("BLOOD_GLUCOSE", placed))}.`;
   return `- ${label}: general non-diabetic normal is ${band} (${referenceLabel(
     "BLOOD_GLUCOSE",
-  )}). Yours ${placementPhrase(placement)}.`;
+  )}). ${where}`;
 }
 
 /**

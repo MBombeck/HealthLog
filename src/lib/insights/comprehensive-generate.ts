@@ -18,7 +18,6 @@
  * NO synchronous request lifecycle: the cron path runs entirely on
  * pg-boss, never inside an HTTP handler.
  */
-import pLimit from "p-limit";
 import { prisma } from "@/lib/db";
 import {
   extractFeatures,
@@ -32,7 +31,11 @@ import {
   USER_TEXT_FENCE_START,
   fenceBlock,
 } from "@/lib/ai/coach/data-fence";
-import { applyInsightsExcludeFilter } from "@/lib/insights/exclude-filter";
+import {
+  applyInsightsExcludeFilter,
+  briefingBlocksWithoutExcluded,
+  withoutBlocksForSize,
+} from "@/lib/insights/exclude-filter";
 import { getCachedFeatures } from "@/lib/insights/feature-cache";
 import {
   buildBriefingIllnessCycleContext,
@@ -40,20 +43,12 @@ import {
 } from "@/lib/insights/illness-cycle-briefing";
 import { compactSections } from "@/lib/ai/prompts/compact-sections";
 import { featuresInReaderUnits } from "@/lib/insights/features-units";
-import {
-  applyDisplayTransform,
-  applyDisplayTransformDelta,
-  getReadingTransform,
-  resolveUnitPreferences,
-} from "@/lib/measurements/display-transform";
+import { resolveUnitPreferences } from "@/lib/measurements/display-transform";
 import {
   detectGlp1Plateau,
   buildGlp1PlateauPrompt,
 } from "@/lib/insights/glp1-plateau";
-import {
-  buildUserPrompt,
-  type ComparisonSnapshot,
-} from "@/lib/ai/prompts/insight-system-prompt";
+import { buildUserPrompt } from "@/lib/ai/prompts/insight-system-prompt";
 import {
   buildSystemPromptWithReferences,
   buildBriefingPersonalisationBlock,
@@ -63,17 +58,9 @@ import {
   getSelfContextTextForUser,
 } from "@/lib/ai/coach/about-me";
 import { metricsFromPresentSections } from "@/lib/ai/medical-references";
-import { summarize, type DataPoint } from "@/lib/analytics/trends";
-import { roundStable2 } from "@/lib/stats/central";
-import { reconstructSleepNights } from "@/lib/analytics/sleep-night";
-import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { resolveDashboardLayout } from "@/lib/dashboard-layout";
 import { type ComparisonBaseline } from "@/lib/dashboard/chart-overlay-prefs";
-import type { MeasurementType } from "@/generated/prisma/client";
-import { Prisma as PrismaSql } from "@/generated/prisma/client";
-import { dayWeightedRowsSql, windowMeanSql } from "@/lib/measurements/day-mean";
-import { usesHourlyMeanDay } from "@/lib/measurements/day-statistic";
 import { resolveProviderChain } from "@/lib/ai/provider";
 import { type ChainFailureFacts } from "@/lib/insights/chain-failure-facts";
 import { aiCapabilityForRecord } from "@/lib/ai/capabilities/gate";
@@ -107,23 +94,17 @@ import {
   screenAndRepairOutbound,
   tryUnchangedSnapshot,
 } from "@/lib/insights/comprehensive-steps";
-import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
 
 // Scope invalidation + refill moved to a sibling module; re-exported so
 // every existing call site keeps importing from here.
 export * from "@/lib/insights/status-invalidation";
+export {
+  buildComparisonSnapshotForUser,
+  hourlyMeanWindowAverage,
+} from "@/lib/insights/comparison-snapshot";
+import { buildComparisonSnapshotForUser } from "@/lib/insights/comparison-snapshot";
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
-
-const MAX_DOWNGRADE_TOKENS: ReadonlyArray<string> = [
-  "anthropometrics",
-  "medications",
-  "compliance",
-  "sleep",
-  "steps",
-  "hrv",
-  "resting_hr",
-];
 
 export type GenerateOutcome =
   | { status: "cached" }
@@ -166,236 +147,6 @@ export type GenerateOutcome =
         | "profile-scope-changed";
     }
   | ({ status: "failed"; reason: string } & ChainFailureFacts);
-
-/**
- * The window average of an hourly-mean type (pulse, see `day-mean.ts`) for
- * the comparison snapshot: the mean of the user's local days in the window,
- * each the mean of its local hours' means, so the current-vs-baseline delta
- * compares the statistic the dashboard tile shows rather than a reading mean
- * a workout tips.
- */
-export async function hourlyMeanWindowAverage(
-  userId: string,
-  type: MeasurementType,
-  measuredAt: { gt: Date; lte?: Date },
-): Promise<number | null> {
-  const tz = await resolveUserTimezone(userId);
-  const upper =
-    measuredAt.lte === undefined
-      ? PrismaSql.empty
-      : PrismaSql.sql`AND m."measured_at" <= ${measuredAt.lte}`;
-  const [row] = await prisma.$queryRaw<Array<{ mean: number | null }>>`
-    WITH src AS (
-      SELECT *
-      FROM measurements m
-      WHERE m."user_id" = ${userId}
-        AND m."type" = ${type}::measurement_type
-        AND m."deleted_at" IS NULL
-        AND m."measured_at" > ${measuredAt.gt}
-        ${upper}
-    )
-    SELECT ${PrismaSql.raw(
-      windowMeanSql({
-        typeColumn: 'm."type"',
-        value: 'm."value"',
-        weight: "m.day_weight",
-      }),
-    )}::double precision AS mean
-    FROM ${dayWeightedRowsSql("src", tz)} m
-    GROUP BY m."type"
-  `;
-  return row?.mean === null || row?.mean === undefined
-    ? null
-    : Number(row.mean);
-}
-
-/**
- * Comparison-snapshot builder — shared with the on-demand route. Returns
- * null when the user's comparison toggle is off (most users), so the
- * prompt builder skips the context block entirely.
- */
-export async function buildComparisonSnapshotForUser(
-  userId: string,
-): Promise<ComparisonSnapshot | null> {
-  const row = await prisma.user.findUnique({
-    where: { id: userId },
-    select: {
-      dashboardWidgetsJson: true,
-      unitPreference: true,
-      glucoseUnit: true,
-    },
-  });
-  const layout = resolveDashboardLayout(row?.dashboardWidgetsJson);
-  const baseline: ComparisonBaseline = layout.comparisonBaseline ?? "none";
-  if (baseline === "none") return null;
-
-  const typeToSnapshotKey: Record<string, string> = {
-    WEIGHT: "weight",
-    BLOOD_PRESSURE_SYS: "bloodPressureSys",
-    BLOOD_PRESSURE_DIA: "bloodPressureDia",
-    PULSE: "pulse",
-    BODY_FAT: "bodyFat",
-    SLEEP_DURATION: "sleep",
-    ACTIVITY_STEPS: "steps",
-  };
-  // Weight is converted into the reader's mass unit below; the rest read the
-  // same for everyone. Sleep comes off the night reconstruction in minutes.
-  const typeUnits: Record<string, string> = {
-    BLOOD_PRESSURE_SYS: "mmHg",
-    BLOOD_PRESSURE_DIA: "mmHg",
-    PULSE: "bpm",
-    BODY_FAT: "%",
-    SLEEP_DURATION: "min",
-    ACTIVITY_STEPS: "",
-  };
-  const mass = getReadingTransform(
-    "WEIGHT",
-    resolveUnitPreferences({
-      unitPreference: row?.unitPreference,
-      glucoseUnit: row?.glucoseUnit,
-    }),
-  );
-  const types = Object.keys(typeToSnapshotKey) as MeasurementType[];
-
-  // The snapshot only ever reads two of summarize()'s means per call: avg30
-  // (the "current" 30-day mean) and exactly ONE baseline mean — avg30LastMonth
-  // (window [30, 60) days ago) or avg30LastYear (window [365, 395) days ago),
-  // chosen by `baseline`. Rather than pull every raw row across a 400-day
-  // window into JS and average there (tens of thousands of rows per dense type
-  // on the page-blocking generate path AND the nightly pregenerate cron),
-  // compute each mean as a DB-side AVG over the exact window the JS reducer
-  // covered, on summarize()'s half-open bounds and its roundStable2 (Postgres
-  // sums in its own order), so the metrics match the raw-scan implementation.
-  //
-  // SLEEP_DURATION stays on the raw path: it is stored ONE ROW PER STAGE per
-  // night, so a bare SQL AVG would blend per-stage rows and double-count a
-  // bare ASLEEP aggregate against its granular twin. Only the per-night dedup
-  // reconstruction yields a meaningful nightly TIME-ASLEEP total.
-  //
-  // Anchor every window on ONE clock read so the aggregate reads and the sleep
-  // reconstruction share an identical "now" (summarize() reads the clock once
-  // too). Bounds mirror summarize(): avg30 keeps `now - measuredAt < 30d`
-  // (measuredAt > now-30d, no upper bound); meanOfWindow(a,b) keeps
-  // `a*DAY <= age < b*DAY` (measuredAt > now-b AND measuredAt <= now-a).
-  const nowMs = Date.now();
-  const DAY = 86_400_000;
-  const currentWhere: { gt: Date } = { gt: new Date(nowMs - 30 * DAY) };
-  const baselineWhere: { gt: Date; lte: Date } =
-    baseline === "lastMonth"
-      ? { gt: new Date(nowMs - 60 * DAY), lte: new Date(nowMs - 30 * DAY) }
-      : { gt: new Date(nowMs - 395 * DAY), lte: new Date(nowMs - 365 * DAY) };
-
-  // Rounded (2 dp) DB-side mean of `value` over one measured-at window, or null
-  // when the window holds no live rows — matching summarize()'s avg30 /
-  // meanOfWindow exactly (both round with roundStable2 and return
-  // null on an empty slice).
-  const avgOverWindow = async (
-    type: MeasurementType,
-    measuredAt: { gt: Date; lte?: Date },
-  ): Promise<number | null> => {
-    const avg = usesHourlyMeanDay(type)
-      ? await hourlyMeanWindowAverage(userId, type, measuredAt)
-      : (
-          await prisma.measurement.aggregate({
-            where: { userId, type, deletedAt: null, measuredAt },
-            _avg: { value: true },
-          })
-        )._avg.value;
-    return roundStable2(avg);
-  };
-
-  // Sleep still needs the raw 400-day window for the per-night reconstruction;
-  // the widest baseline mean reaches into [365, 395) days, so a 5-day floor
-  // over that boundary is the smallest safe bound.
-  const sleepSinceMeasuredAt = new Date(nowMs - 400 * DAY);
-
-  // Cap the type fan-out so a multi-metric account cannot open one DB
-  // connection per type at once (mirrors the pLimit(4) discipline in
-  // series-batch/route.ts).
-  const limit = pLimit(4);
-
-  const rows = await Promise.all(
-    types.map((type) =>
-      limit(async () => {
-        let currentAvg: number | null;
-        let baselineAvg: number | null;
-        if (type === "SLEEP_DURATION") {
-          const [sleepRows, sleepTz, sleepPriority] = await Promise.all([
-            prisma.measurement.findMany({
-              where: {
-                userId,
-                type,
-                deletedAt: null,
-                measuredAt: { gte: sleepSinceMeasuredAt },
-              },
-              orderBy: { measuredAt: "asc" },
-              select: SLEEP_STAGE_ROW_SELECT,
-            }),
-            resolveUserTimezone(userId),
-            loadUserSourcePriority(userId),
-          ]);
-          const dataPoints: DataPoint[] = reconstructSleepNights(
-            sleepRows,
-            sleepTz,
-            sleepPriority,
-          )
-            .filter((n) => n.asleepMinutes > 0)
-            .map((n) => ({ date: n.measuredAt, value: n.asleepMinutes }));
-          const summary = summarize(dataPoints);
-          currentAvg = summary.avg30 ?? null;
-          baselineAvg =
-            baseline === "lastMonth"
-              ? (summary.avg30LastMonth ?? null)
-              : (summary.avg30LastYear ?? null);
-        } else {
-          [currentAvg, baselineAvg] = await Promise.all([
-            avgOverWindow(type, currentWhere),
-            avgOverWindow(type, baselineWhere),
-          ]);
-        }
-        const delta =
-          currentAvg !== null && baselineAvg !== null
-            ? Math.round((currentAvg - baselineAvg) * 100) / 100
-            : null;
-        const deltaPercent =
-          delta !== null && baselineAvg !== null && baselineAvg !== 0
-            ? Math.round((delta / Math.abs(baselineAvg)) * 100 * 10) / 10
-            : null;
-        if (type === "WEIGHT") {
-          return {
-            type: typeToSnapshotKey[type],
-            currentAvg:
-              currentAvg === null
-                ? null
-                : applyDisplayTransform(currentAvg, mass),
-            baselineAvg:
-              baselineAvg === null
-                ? null
-                : applyDisplayTransform(baselineAvg, mass),
-            delta:
-              delta === null ? null : applyDisplayTransformDelta(delta, mass),
-            deltaPercent,
-            unit: mass.displayUnit,
-          };
-        }
-        return {
-          type: typeToSnapshotKey[type] ?? type,
-          currentAvg,
-          baselineAvg,
-          delta,
-          deltaPercent,
-          unit: typeUnits[type] ?? "",
-        };
-      }),
-    ),
-  );
-
-  const metrics = rows.filter(
-    (row) => row.currentAvg !== null || row.baselineAvg !== null,
-  );
-
-  return { baseline, metrics };
-}
 
 interface GenerateOptions {
   /** Resolved UI locale for the prompt + cache row. */
@@ -678,10 +429,7 @@ async function extractBriefingFeatures(
               sinceDays: featureWindow.sinceDays,
               compute: () => extractFeatures(userId, false, featureWindow),
             });
-            features = applyInsightsExcludeFilter(
-              aggregated,
-              MAX_DOWNGRADE_TOKENS,
-            );
+            features = withoutBlocksForSize(aggregated);
           } catch (finalErr) {
             return {
               stop: failBeforeProvider(
@@ -824,7 +572,17 @@ async function buildGenerationPrompt(
     medication: (features.medications?.length ?? 0) > 0,
   });
 
-  const comparisonSnapshot = await buildComparisonSnapshotForUser(userId);
+  // The comparison and the plateau pass the same exclusion rule as the
+  // features, so the grounding gate below admits only what the prompt shows.
+  const blocks = briefingBlocksWithoutExcluded(
+    {
+      comparison: await buildComparisonSnapshotForUser(userId),
+      plateau: await detectGlp1Plateau(userId),
+      derived: null,
+    },
+    excludeList,
+  );
+  const comparisonSnapshot = blocks.comparison;
   // What the grounding gate may admit beyond the features: the comparison
   // snapshot, plus the figures the plan lines state. Exactly the snapshot when
   // there is no plan line, so the gate is unchanged for every other account.
@@ -835,7 +593,7 @@ async function buildGenerationPrompt(
     planProgressNumbers.length > 0
       ? { comparison: comparisonSnapshot, planProgress: planProgressNumbers }
       : comparisonSnapshot;
-  const plateauContext = await detectGlp1Plateau(userId);
+  const plateauContext = blocks.plateau;
   let userPrompt = buildUserPrompt(
     featuresJson,
     dbUser?.insightsPrivacyMode ?? "aggregated",

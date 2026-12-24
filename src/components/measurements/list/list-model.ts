@@ -34,6 +34,11 @@ export interface Measurement {
    * carries that writer's origin, as do its stage rows.
    */
   externalSourceVersion?: string | null;
+  /**
+   * How the reading came about, as its writer said (`ACTIVE`, `AUTOMATIC`,
+   * `MANUAL`); absent or null when it did not say.
+   */
+  recordingMethod?: string | null;
   measuredAt: string;
   notes: string | null;
   /** The meal context of a blood glucose reading; null when none was given. */
@@ -88,13 +93,6 @@ export const PAGE_SIZE = 25;
 // lines with the shared way to the rest (`ClampedText`).
 export const MAX_COMMENT_LENGTH = MEASUREMENT_NOTES_MAX_LENGTH;
 
-export function toDateTimeLocalValue(isoString: string): string {
-  const date = new Date(isoString);
-  const offset = date.getTimezoneOffset();
-  const local = new Date(date.getTime() - offset * 60 * 1000);
-  return local.toISOString().slice(0, 16);
-}
-
 /**
  * The `MeasurementSource` enum through the `measurements.source*` keys, so
  * the SCREAMING_SNAKE enum never reaches a cell or the filter. The catalogue
@@ -129,8 +127,31 @@ export function measurementSourceWithOrigin(
   m: Measurement,
   t: Translate,
 ): string | null {
-  const origin = measurementOrigin(m);
-  return origin ? `${formatMeasurementSource(m.source, t)}, ${origin}` : null;
+  const detail = measurementOriginDetail(m, t);
+  return detail ? `${formatMeasurementSource(m.source, t)}, ${detail}` : null;
+}
+
+/** The recording methods a row may name, each with its phrase. */
+const RECORDING_METHOD_LABEL_KEYS: Readonly<Record<string, string>> = {
+  ACTIVE: "measurements.recordingMethodActive",
+  AUTOMATIC: "measurements.recordingMethodAutomatic",
+  MANUAL: "measurements.recordingMethodManual",
+};
+
+/**
+ * What a row says about where it came from beyond its source: the app and
+ * device, and how the reading came about ("typed in by hand"). Null when it
+ * says neither.
+ */
+export function measurementOriginDetail(
+  m: Measurement,
+  t: Translate,
+): string | null {
+  const key = m.recordingMethod
+    ? RECORDING_METHOD_LABEL_KEYS[m.recordingMethod]
+    : undefined;
+  const parts = [measurementOrigin(m), key ? t(key) : null].filter(Boolean);
+  return parts.length > 0 ? parts.join(", ") : null;
 }
 
 /** The sources the filter offers, from the shared Zod enum. */

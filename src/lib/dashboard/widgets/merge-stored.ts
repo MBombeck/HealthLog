@@ -1,8 +1,10 @@
 /**
  * The layout a dashboard-layout save stores: what the client sent, with
  * every omitted client-owned field carried forward from the stored layout
- * instead of clamped to a default, a widget's pin included, and its tile
- * flags settled against the default set (`settleTileChoice`).
+ * instead of clamped to a default, and its tile flags settled against the
+ * default set (`settleTileChoice`). A save that carries the ring order is
+ * a choice under the 1.51 ring rules and is marked as one
+ * (`HERO_RINGS_VERSION`); any other save keeps the stored marker.
  *
  * The disposition map is exhaustive over `DashboardLayout`, so adding a
  * field requires an explicit merge decision. One stored-layout read covers
@@ -21,36 +23,8 @@ import {
 import { CHART_OVERLAY_KEYS } from "@/lib/dashboard/chart-overlay-prefs";
 import { settleTileChoice } from "@/lib/dashboard/default-tiles";
 import { deliveredDefaultTiles } from "@/lib/dashboard/served-tiles";
-import {
-  ASK_ONLY_CATEGORIES,
-  HERO_ITEM_KINDS,
-  type HeroItemKind,
-} from "@/lib/daily/priority-item";
-
-/**
- * The request header a native client names the ask-only categories it knows
- * in (`feature_offer`, comma-separated).
- */
-export const HERO_ITEM_KINDS_HEADER = "x-healthlog-hero-item-kinds";
-
-/**
- * The `enabledHeroItemKinds` entries a save may not change: on a Bearer
- * write, every ask-only category the client did not name in
- * {@link HERO_ITEM_KINDS_HEADER}. App builds before 1.1 write back only the
- * rail kinds they know, so a list without `feature_offer` from them says
- * nothing about the switch; its stored state stays. The web (cookie) always
- * knows every kind, and a client that declares the category owns it.
- */
-export function heldHeroItemKinds(
-  authMethod: "cookie" | "bearer",
-  declared: string | null,
-): HeroItemKind[] {
-  if (authMethod === "cookie") return [];
-  const named = new Set(
-    (declared ?? "").split(",").map((entry) => entry.trim()),
-  );
-  return ASK_ONLY_CATEGORIES.filter((kind) => !named.has(kind));
-}
+import { HERO_RINGS_VERSION } from "@/lib/dashboard/hero-rings";
+import { HERO_ITEM_KINDS, type HeroItemKind } from "@/lib/daily/priority-item";
 
 /**
  * The per-chart fields a client may leave out of a chart's slot without
@@ -64,7 +38,11 @@ export async function layoutToStore(
   incoming: Partial<DashboardLayout>,
   held: readonly HeroItemKind[] = [],
 ): Promise<DashboardLayout> {
-  let toSerialize = incoming;
+  const { heroRingsVersion: _sent, ...rest } = incoming;
+  let toSerialize: Partial<DashboardLayout> =
+    rest.heroRingOrder !== undefined
+      ? { ...rest, heroRingsVersion: HERO_RINGS_VERSION }
+      : rest;
   const needsHeldKindRead =
     held.length > 0 && toSerialize.enabledHeroItemKinds !== undefined;
   const incomingChartOverlayPrefs = toSerialize.chartOverlayPrefs;
@@ -77,10 +55,6 @@ export async function layoutToStore(
         PRESERVED_CHART_FIELDS.some((field) => prefs[field] === undefined)
       );
     });
-  // A widget that arrives without `pinned` comes from a client that does not
-  // know the field (every app build before it); its stored pin stays.
-  const needsPinPreserve =
-    toSerialize.widgets?.some((w) => w.pinned === undefined) ?? false;
   // Tile flags are settled against the stored layout unless the save marks
   // its tiles as chosen.
   const needsTileSettle =
@@ -88,7 +62,6 @@ export async function layoutToStore(
   const needsPreserveRead =
     layoutNeedsPreserveRead(toSerialize) ||
     needsChartFieldPreserve ||
-    needsPinPreserve ||
     needsTileSettle ||
     needsHeldKindRead;
   if (needsPreserveRead) {
@@ -104,20 +77,6 @@ export async function layoutToStore(
       mergePreservedLayoutFields(toSerialize, existingLayout),
       () => deliveredDefaultTiles(userId, existingLayout),
     );
-
-    if (needsPinPreserve && toSerialize.widgets) {
-      const pinned = new Set(
-        existingLayout.widgets.filter((w) => w.pinned).map((w) => w.id),
-      );
-      toSerialize = {
-        ...toSerialize,
-        widgets: toSerialize.widgets.map((w) =>
-          w.pinned === undefined && pinned.has(w.id)
-            ? { ...w, pinned: true }
-            : w,
-        ),
-      };
-    }
 
     if (needsHeldKindRead && toSerialize.enabledHeroItemKinds) {
       const stored = new Set(existingLayout.enabledHeroItemKinds);

@@ -51,6 +51,8 @@
 // never considered. `pulse`, `bmi` and `workouts` were flat by historical
 // accident only — they now collapse into their correct group (`heart`,
 // `body`, `activity`) like every sibling metric.
+import { HRV_MEASURES } from "@/lib/measurements/hrv-measure";
+
 const SUB_PAGE_METRIC = {
   // ── vitals ──
   "blood-pressure": ["BLOOD_PRESSURE_SYS", "BLOOD_PRESSURE_DIA", "PULSE"],
@@ -72,6 +74,10 @@ const SUB_PAGE_METRIC = {
   "body-fat": ["BODY_FAT"],
   // v1.7.0 — Withings / Apple body-composition tail.
   "body-water": ["TOTAL_BODY_WATER"],
+  // The Withings Body Scan's body-water split and its feet nerve reading.
+  "extracellular-water": ["EXTRACELLULAR_WATER"],
+  "intracellular-water": ["INTRACELLULAR_WATER"],
+  "nerve-response": ["NERVE_RESPONSE_SCORE"],
   "bone-mass": ["BONE_MASS"],
   "fat-free-mass": ["FAT_FREE_MASS"],
   "fat-mass": ["FAT_MASS"],
@@ -124,7 +130,7 @@ const SUB_PAGE_METRIC = {
   // Google Health). A
   // ring / strap user stores only RMSSD; listing both keeps the tab,
   // pill, and dashboard tile lit whichever source the user has.
-  hrv: ["HEART_RATE_VARIABILITY", "HRV_RMSSD"],
+  hrv: HRV_MEASURES,
   // v1.7.0 — Withings cardiovascular risk markers.
   "pulse-wave-velocity": ["PULSE_WAVE_VELOCITY"],
   "vascular-age": ["VASCULAR_AGE"],
@@ -137,6 +143,7 @@ const SUB_PAGE_METRIC = {
   "audio-events": ["AUDIO_EXPOSURE_EVENT"],
   // ── environment (v1.7.0) ──
   daylight: ["TIME_IN_DAYLIGHT"],
+  "screen-time": ["SCREEN_TIME", "SCREEN_TIME_EVENING", "PHONE_UNLOCKS"],
   // ── metabolic (v1.7.0) ──
   "blood-glucose": ["BLOOD_GLUCOSE"],
   // #1367 — blood ketones, with the glucose-ketone index beneath the chart.
@@ -208,6 +215,9 @@ export const SUB_PAGE_GROUP: Partial<Record<SubPageSlug, SubPageGroup>> = {
   bmi: "body",
   "body-fat": "body",
   "body-water": "body",
+  "extracellular-water": "body",
+  "intracellular-water": "body",
+  "nerve-response": "body",
   "bone-mass": "body",
   "fat-free-mass": "body",
   "fat-mass": "body",
@@ -243,6 +253,7 @@ export const SUB_PAGE_GROUP: Partial<Record<SubPageSlug, SubPageGroup>> = {
   "audio-events": "hearing",
   // environment (v1.7.0)
   daylight: "environment",
+  "screen-time": "activity",
   // metabolic (v1.7.0)
   "blood-glucose": "metabolic",
   ketones: "metabolic",

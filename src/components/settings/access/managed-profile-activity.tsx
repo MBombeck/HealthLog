@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
 import { ListCapNotice } from "@/components/ui/list-cap-notice";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { useAuth } from "@/hooks/use-auth";
@@ -69,11 +68,6 @@ function ManagedProfileActivityList({ profileId }: { profileId: string }) {
   const entries = data?.entries ?? [];
   return (
     <div className="space-y-3">
-      {data && (
-        <p className="text-muted-foreground text-xs">
-          {t("recordSharing.activity.retention", { days: data.retentionDays })}
-        </p>
-      )}
       <ListCapNotice cap={data?.cap} />
       {isLoading && (
         <Loader2
@@ -86,12 +80,6 @@ function ManagedProfileActivityList({ profileId }: { profileId: string }) {
           error={error}
           title={t("recordSharing.activity.loadError")}
           onRetry={() => void refetch()}
-        />
-      )}
-      {!isLoading && !isError && entries.length === 0 && (
-        <EmptyState
-          variant="plain"
-          title={t("recordSharing.managedActivity.emptyTitle")}
         />
       )}
       {entries.length > 0 && (

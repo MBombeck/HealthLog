@@ -187,6 +187,31 @@ export function parseCsvDate(
   return { ok: true, instant, dateKey, dateOnly: false };
 }
 
+/**
+ * The order a file writes its day-month dates in, read from the whole date
+ * column: a cell whose first number is over 12 can only be day first, one
+ * whose second is over 12 only month first. The order is the file's, not the
+ * row's: `7/1/2025` in a file that also holds `7/15/2025` is the 1st of July.
+ * `null` when no cell decides, `"conflict"` when cells decide both ways (the
+ * column mixes orders and none of it can be trusted). ISO cells take no part.
+ * Every CSV import reads its order from here: the mapping screen's
+ * suggestion (`guessFormat`) and the openScale import, which has no screen.
+ */
+export function dateOrderSignal(
+  cells: Iterable<string>,
+): "dmy" | "mdy" | "conflict" | null {
+  let dmy = false;
+  let mdy = false;
+  for (const cell of cells) {
+    const m = /^(\d{1,2})[./-](\d{1,2})[./-]\d{2,4}/.exec(cell.trim());
+    if (!m) continue;
+    if (Number(m[1]) > 12) dmy = true;
+    else if (Number(m[2]) > 12) mdy = true;
+    if (dmy && mdy) return "conflict";
+  }
+  return dmy ? "dmy" : mdy ? "mdy" : null;
+}
+
 /** A yes/no cell in the languages HealthLog speaks; anything else is null. */
 export function parseYesNo(raw: string): boolean | null {
   const v = raw.trim().toLowerCase();

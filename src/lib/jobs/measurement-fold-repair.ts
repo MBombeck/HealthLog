@@ -120,7 +120,7 @@ import {
   deriveDailyRestingFromPulse,
   hourlyStatsExternalId,
 } from "@/lib/measurements/dense-intraday-retention";
-import { DENSE_INTRADAY_RETENTION_TYPES } from "@/lib/measurements/dense-intraday-sources";
+import { HEALTH_STORE_DENSE_TYPES } from "@/lib/measurements/dense-intraday-sources";
 import {
   absorbIntoFold,
   foldConstituentHorizon,
@@ -171,7 +171,7 @@ export const FOLD_REPAIR_STEPS: readonly RepairStep[] = [
     foldedAfterMs: CONSOLIDATION_GRACE_CUTOFF_HOURS * HOUR_MS,
   })),
   ...REPAIRED_DENSE_SOURCES.flatMap((source) =>
-    [...DENSE_INTRADAY_RETENTION_TYPES].map((type): RepairStep => ({
+    [...HEALTH_STORE_DENSE_TYPES].map((type): RepairStep => ({
       type,
       source,
       grain: "hour",

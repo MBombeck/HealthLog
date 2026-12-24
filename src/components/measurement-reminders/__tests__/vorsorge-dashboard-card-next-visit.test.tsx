@@ -66,7 +66,7 @@ describe("<VorsorgeDashboardCard> — the next appointment", () => {
     expect(linkHref(html, "vorsorge-dashboard-next-visit")).toBe(
       "/care?visit=visit-42",
     );
-    // The empty state names the checkups and still opens them.
-    expect(html).toContain('href="/care"');
+    // No checkup due: no empty line, the visit is the card's content.
+    expect(html).not.toContain('href="/care"');
   });
 });

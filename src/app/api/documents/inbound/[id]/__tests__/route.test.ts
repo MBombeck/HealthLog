@@ -40,6 +40,9 @@ vi.mock("@/lib/db", () => ({
     vaccinationRecord: {
       findMany: vi.fn(),
     },
+    imagingExamDocumentLink: {
+      findMany: vi.fn(async () => []),
+    },
     documentContentIndex: {
       findUnique: vi.fn(),
     },

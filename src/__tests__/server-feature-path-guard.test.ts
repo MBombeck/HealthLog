@@ -27,6 +27,9 @@ import { SERVER_FEATURES, type ServerFeature } from "@/lib/server-features";
 
 /** Paths added since v1.49.0, by the key that tells a client they exist. */
 const FEATURE_KEY_PATHS: Record<string, ServerFeature> = {
+  "/api/measurements/delete-matching": "measurements.delete-matching",
+  "/api/integrations/sync-exclusions": "integrations.sync-exclusions",
+  "/api/integrations/sync-exclusions/{id}": "integrations.sync-exclusions",
   "/api/daily/morning": "daily.morning",
   "/api/integrations/overview": "integrations.overview",
   "/api/setup": "setup.resolved-state",
@@ -34,12 +37,15 @@ const FEATURE_KEY_PATHS: Record<string, ServerFeature> = {
   "/api/health-connect/pair": "health-connect.sync",
   "/api/health-connect/state": "health-connect.sync",
   "/api/health-connect/batch": "health-connect.sync",
+  "/api/screen-time": "health-connect.screen-time",
   "/api/auth/me/dismissed-hints": "account.dismissed-hints",
   "/api/insights/context": "insights.chart-context",
+  "/api/insights/intraday": "insights.vital-intraday",
   "/api/documents/inbound/{id}/lab-values": "documents.lab-values-extract",
   "/api/medications/{id}/intake/backfill": "medication.intake-backfill",
   "/api/imaging": "records.imaging",
   "/api/nutrition/meals": "nutrition.meals",
+  "/api/sleep/rating": "sleep.night-rating",
   "/api/nutrition/meals/batch": "nutrition.meals",
   "/api/nutrition/meals/{id}": "nutrition.meals",
   "/api/nutrition/meals/{id}/after": "nutrition.meals",
@@ -48,18 +54,38 @@ const FEATURE_KEY_PATHS: Record<string, ServerFeature> = {
   "/api/treatment-series/{id}": "care.treatment-series",
   "/api/treatment-series/{id}/restore": "care.treatment-series",
   "/api/emergency-card/wallet/apple": "profile.emergency-card-apple-wallet",
+  "/api/environment/homes": "environment.homes",
+  "/api/environment/homes/active": "environment.homes",
+  "/api/environment/homes/{id}": "environment.homes",
+  "/api/tokens/environment-home": "environment.homes",
   "/api/emergency-card/wallet/apple/relay-hint":
     "profile.emergency-card-apple-wallet-state",
   "/api/emergency-card/wallet/apple/ready-push/dismiss":
     "profile.emergency-card-wallet-ready-push",
   "/api/emergency-card/wallet/apple/pass":
     "profile.emergency-card-apple-wallet",
+  "/api/health-cards": "records.smart-health-card",
+  "/api/practitioners/suggestions": "practitioners.suggestions",
 };
 
 /** Paths added since v1.49.0 that no client gates on, each with its reason. */
 const NO_FEATURE_KEY: Record<string, string> = {
+  "/api/auth/me/sso-second-factor":
+    "The web's sign-in question and Security switch, which ship with the server they call; the apps follow the stored choice at sign-in and do not set it.",
+  "/api/import/daylio-csv":
+    "The web's Daylio import sheet, which ships with the server it calls; the native apps offer no file import.",
+  "/api/import/openscale-csv":
+    "The web's openScale import sheet, which ships with the server it calls; the native apps offer no file import.",
+  "/api/export/workouts/{id}/fit":
+    "A download link on the web's workout page, which ships with the server it calls; the native apps offer no FIT download.",
   "/api/auth/password-strength":
     "Advisory only: the web forms' strength meter. A client facing an older server shows no meter and loses nothing, because the password is scored again on submit.",
+  "/api/documents/folders":
+    "Browser-only settings card for the folders documents are read from; cookie session only, and the native apps do not manage them.",
+  "/api/documents/folders/{kind}":
+    "Browser-only settings card for the folders documents are read from; cookie session only, and the native apps do not manage them.",
+  "/api/documents/folders/{kind}/read":
+    "Browser-only settings card for the folders documents are read from; cookie session only, and the native apps do not manage them.",
   "/api/auth/register/setup":
     "Browser-only first-run claim: it sets a cookie for the browser that creates an empty instance's first account; a native client signs in to an instance that already has one.",
   "/api/wallet/apple/v1/devices/{deviceId}/registrations/{passTypeId}/{serial}":

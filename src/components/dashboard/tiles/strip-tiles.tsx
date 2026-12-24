@@ -40,6 +40,7 @@ import {
 import type { TrendDirectionSentiment } from "@/lib/insights/trend-sentiment";
 
 import type { DashboardTileContext } from "./tile-context";
+import { pulseTileMeasure } from "@/lib/dashboard/pulse-tile";
 
 /** One card in the tile strip, positioned by `order`. */
 export interface StripEntry {
@@ -71,20 +72,13 @@ interface StripTile {
 const countOf = (summary: { count?: number } | null | undefined) =>
   summary?.count ?? 0;
 
-/**
- * The pulse tile shows ONE of two statistics, and its name says which. With
- * resting rows it is the resting heart rate (one figure a day, judged against
- * the resting band); without them it is the pulse, whose latest value is the
- * latest day's mean of its hours' means, and no resting band colours it (it
- * would mark workout heart rate as "outside target").
- */
+/** The pulse tile's statistic, by the rule the native summary shares. */
 function pulseSource(ctx: DashboardTileContext) {
-  const rhr = ctx.summaries?.RESTING_HEART_RATE;
-  const hasRestingHr = countOf(rhr) > 0;
+  const type = pulseTileMeasure(countOf(ctx.summaries?.RESTING_HEART_RATE));
   return {
-    hasRestingHr,
-    summary: hasRestingHr ? rhr : ctx.summaries?.PULSE,
-    type: hasRestingHr ? "RESTING_HEART_RATE" : "PULSE",
+    hasRestingHr: type === "RESTING_HEART_RATE",
+    summary: ctx.summaries?.[type],
+    type,
   };
 }
 
@@ -176,9 +170,6 @@ function metricCard(
         props.staleType === undefined ? props.type : props.staleType,
       )}
       valueAdornment={props.valueAdornment}
-      deviationLine={
-        props.range === undefined ? null : ctx.tileComparison?.[id]?.line
-      }
     />
   );
 }
@@ -289,7 +280,6 @@ export const STRIP_TILES: readonly StripTile[] = [
               compareBaseline={ctx.compareBaseline}
               compareDelta={ctx.tileCompareDelta(sys)}
               staleDays={ctx.tileStaleDays("BLOOD_PRESSURE_SYS")}
-              deviationLine={tone?.line}
             />
           ),
         },

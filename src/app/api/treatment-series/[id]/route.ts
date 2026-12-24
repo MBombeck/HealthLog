@@ -27,12 +27,17 @@ import {
   resolveOwnerNotificationContext,
 } from "@/lib/encounters/service";
 import { actingDomainVisibility } from "@/lib/sharing/acting-domains";
-import { treatmentSeriesUpdateSchema } from "@/lib/validations/treatment-series";
+import {
+  requestedEpisodeIds,
+  treatmentSeriesUpdateSchema,
+} from "@/lib/validations/treatment-series";
 import {
   TREATMENT_SERIES_INCLUDE,
   dayToDate,
+  legacyEpisodeIds,
   loadEncounterSeriesRefs,
-  resolveOwnedEpisode,
+  ownsLiveEpisodes,
+  replaceSeriesConditions,
   toTreatmentSeriesDTOs,
 } from "@/lib/treatment-series/service";
 import { dateOnlyKey } from "@/lib/tz/date-only";
@@ -113,6 +118,13 @@ export const PATCH = apiHandler(
     });
     if (!parsed.ok) return parsed.error;
     const entry = parsed.data;
+    // The deprecated single field names the first condition; the set is
+    // written again in its order so that the condition it named is the first.
+    const legacy =
+      entry.episodeIds === undefined && entry.episodeId !== undefined;
+    const episodeIds = legacy
+      ? await legacyEpisodeIds(prisma, user.id, id, entry.episodeId ?? null)
+      : requestedEpisodeIds(entry);
 
     // The window is judged as it will be after the edit, so moving only the
     // start past an existing end is refused like a create that did so.
@@ -166,24 +178,25 @@ export const PATCH = apiHandler(
         if (!resolved) return "unknown-practitioner" as const;
         data[relation] = { connect: { id: resolved.id } };
       }
-      if (entry.episodeId !== undefined) {
-        if (entry.episodeId === null) {
-          data.episode = { disconnect: true };
-        } else {
-          const episode = await resolveOwnedEpisode(
-            tx,
-            user.id,
-            entry.episodeId,
-          );
-          if (!episode) return "unknown-episode" as const;
-          data.episode = { connect: { id: episode.id } };
-        }
+      if (
+        episodeIds !== undefined &&
+        !(await ownsLiveEpisodes(tx, user.id, episodeIds))
+      ) {
+        return "unknown-episode" as const;
       }
-      return tx.treatmentSeries.update({
+      // A changed condition set is an edit of the series, so its stamp moves
+      // even when no column of its own did.
+      if (episodeIds !== undefined) data.updatedAt = new Date();
+      const row = await tx.treatmentSeries.update({
         where: { id },
         data,
         include: TREATMENT_SERIES_INCLUDE,
       });
+      if (episodeIds !== undefined) {
+        if (legacy) await replaceSeriesConditions(tx, user.id, id, []);
+        await replaceSeriesConditions(tx, user.id, id, episodeIds);
+      }
+      return row;
     });
 
     if (outcome === "unknown-practitioner") {
@@ -219,6 +232,7 @@ export const PATCH = apiHandler(
             kind: outcome.kind,
           },
         }),
+        ...(episodeIds !== undefined ? { conditions: episodeIds.length } : {}),
       },
     });
     invalidateUserHealthContext(user.id);

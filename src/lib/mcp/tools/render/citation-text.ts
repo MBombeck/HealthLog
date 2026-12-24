@@ -7,7 +7,7 @@ import { fenceUserText } from "@/lib/ai/coach/data-fence";
 import type { CoachLabReading } from "@/lib/ai/coach/labs-snapshot";
 import type { NutrientsDailyResult } from "@/lib/mcp/nutrients-read";
 import type { NutrientUpperLimit } from "@/lib/nutrients/catalog";
-import { labUnitText } from "@/lib/labs/dimensionless";
+import { labUnitDisplay } from "@/lib/labs/dimensionless";
 import { labReadingDay } from "@/lib/labs/reading-day";
 
 /** One decimal, as every citation sentence rounds. */
@@ -29,7 +29,7 @@ export function plainLabText(
   const { rangeStatus } = reading;
   const value = reading.value ?? reading.valueText ?? "—";
   // A value without a unit (a ratio, INR) is stored as "1"; it reads as none.
-  const unit = labUnitText(reading.unit);
+  const unit = labUnitDisplay(reading.unit);
   // `analyte`, `unit` and a qualitative `valueText` are free text the server
   // did not author — a lab analyte name is transcribed by a model out of an
   // UPLOADED PDF, so a hostile document chooses it. Fence the sentence so the

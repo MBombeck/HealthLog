@@ -4,7 +4,11 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { mapHealthConnectSportType } from "../exercise-types";
+import {
+  decisiveHealthConnectCodes,
+  decisiveHealthConnectScheme,
+  mapHealthConnectSportType,
+} from "../exercise-types";
 
 describe("Jetpack ExerciseSessionRecord.EXERCISE_TYPE_* (the sync)", () => {
   it("maps the codes a synced walk, swim, run and hike arrive with", () => {
@@ -114,5 +118,57 @@ describe("platform ExerciseSessionType (the export database)", () => {
         exportTable[code] ?? "other",
       );
     }
+  });
+});
+
+describe("the numbering a stored code decides on its own", () => {
+  // Every `const val EXERCISE_TYPE_*` in androidx-main
+  // `connect-client/.../records/ExerciseSessionRecord.kt`.
+  const JETPACK = [
+    0, 2, 4, 5, 8, 9, 10, 11, 13, 14, 16, 25, 26, 27, 28, 29, 31, 32, 33, 34,
+    35, 36, 37, 38, 39, 44, 46, 47, 48, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59,
+    60, 61, 62, 63, 64, 65, 66, 68, 69, 70, 71, 72, 73, 74, 75, 76, 78, 79, 80,
+    81, 82, 83,
+  ];
+  // AOSP `ExerciseSessionType.EXERCISE_SESSION_TYPE_*`: 0 to 61, no gaps.
+  const PLATFORM = Array.from({ length: 62 }, (_, i) => i);
+
+  it("decides exactly the codes one numbering defines and the other does not", () => {
+    for (let code = -1; code <= 120; code++) {
+      const jetpack = JETPACK.includes(code);
+      const platform = PLATFORM.includes(code);
+      const expected =
+        jetpack && !platform
+          ? "androidx"
+          : platform && !jetpack
+            ? "platform"
+            : null;
+      expect(decisiveHealthConnectScheme(code), String(code)).toBe(expected);
+    }
+  });
+
+  it("decides the reported walk and swim but not the run and hike", () => {
+    expect(decisiveHealthConnectScheme(79)).toBe("androidx");
+    expect(decisiveHealthConnectScheme(74)).toBe("androidx");
+    // Platform 56 is wheelchair and 37 skating: both numberings define them.
+    expect(decisiveHealthConnectScheme(56)).toBeNull();
+    expect(decisiveHealthConnectScheme(37)).toBeNull();
+  });
+
+  it("lists every decided code once, ascending", () => {
+    const codes = decisiveHealthConnectCodes();
+    expect(codes).toEqual([...new Set(codes)].sort((a, b) => a - b));
+    expect(
+      codes.filter((c) => decisiveHealthConnectScheme(c) === "androidx"),
+    ).toEqual([
+      62, 63, 64, 65, 66, 68, 69, 70, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81,
+      82, 83,
+    ]);
+    expect(
+      codes.filter((c) => decisiveHealthConnectScheme(c) === "platform"),
+    ).toEqual([
+      1, 3, 6, 7, 12, 15, 17, 18, 19, 20, 21, 22, 23, 24, 30, 40, 41, 42, 43,
+      45, 49,
+    ]);
   });
 });

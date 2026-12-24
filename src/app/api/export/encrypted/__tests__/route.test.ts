@@ -20,6 +20,9 @@ vi.mock("@/lib/db", () => ({
     moodTag: { findMany: vi.fn().mockResolvedValue([]) },
     nutrientIntakeDay: { findMany: vi.fn().mockResolvedValue([]) },
     mealEntry: { findMany: vi.fn().mockResolvedValue([]) },
+    syncExclusion: { findMany: async () => [] },
+    documentFolderSource: { findMany: async () => [] },
+    screenTimeDay: { findMany: vi.fn().mockResolvedValue([]) },
     // Durable self-context + user-defined metrics, read by
     // `buildProfileBackupSection`.
     userHealthProfile: { findUnique: vi.fn().mockResolvedValue(null) },
@@ -39,6 +42,7 @@ vi.mock("@/lib/db", () => ({
     // still answer for.
     practitioner: { findMany: vi.fn().mockResolvedValue([]) },
     treatmentSeries: { findMany: vi.fn().mockResolvedValue([]) },
+    treatmentSeriesConditionLink: { findMany: vi.fn().mockResolvedValue([]) },
     encounter: { findMany: vi.fn().mockResolvedValue([]) },
     encounterDocumentLink: { findMany: vi.fn().mockResolvedValue([]) },
     encounterLabLink: { findMany: vi.fn().mockResolvedValue([]) },
@@ -57,6 +61,8 @@ vi.mock("@/lib/db", () => ({
     environmentContext: { findMany: vi.fn().mockResolvedValue([]) },
     environmentTravelLocation: { findMany: vi.fn().mockResolvedValue([]) },
     dawarichDay: { findMany: vi.fn().mockResolvedValue([]) },
+    environmentHome: { findMany: vi.fn().mockResolvedValue([]) },
+    environmentHomeDay: { findMany: vi.fn().mockResolvedValue([]) },
     coachConversation: { findMany: vi.fn().mockResolvedValue([]) },
     moodTagCategory: { findMany: vi.fn().mockResolvedValue([]) },
     moodTagHidden: { findMany: vi.fn().mockResolvedValue([]) },
@@ -92,6 +98,7 @@ vi.mock("@/lib/db", () => ({
     labResult: { findMany: vi.fn().mockResolvedValue([]) },
     biomarker: { findMany: vi.fn().mockResolvedValue([]) },
     biomarkerAlias: { findMany: vi.fn().mockResolvedValue([]) },
+    biomarkerUnit: { findMany: vi.fn(async () => []) },
     biomarkerMerge: { findMany: vi.fn().mockResolvedValue([]) },
     labResultImportKey: { findMany: vi.fn().mockResolvedValue([]) },
     fhirImportedResource: { findMany: vi.fn().mockResolvedValue([]) },
@@ -99,6 +106,7 @@ vi.mock("@/lib/db", () => ({
     allergy: { findMany: vi.fn().mockResolvedValue([]) },
     familyHistoryEntry: { findMany: vi.fn().mockResolvedValue([]) },
     workout: { findMany: vi.fn().mockResolvedValue([]) },
+    workoutTombstone: { findMany: vi.fn().mockResolvedValue([]) },
     inboundDocument: { findMany: vi.fn().mockResolvedValue([]) },
     session: { findUnique: vi.fn() },
     webauthnMfaCredential: { count: vi.fn() },

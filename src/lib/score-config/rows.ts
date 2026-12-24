@@ -162,18 +162,3 @@ export function buildScoreConfigRows(
 
   return { groups, omitted };
 }
-
-/**
- * Whether a row earns the "selected, waiting for data" line.
- *
- * Narrow on purpose, and the narrowing is the decision: the line belongs
- * to a pillar the person counts, whose module is on (which is what makes
- * the row visible at all), and which the server reported as having
- * nothing to score yet. A pillar whose module is off never reaches here
- * because it has no row; a pillar the draft excludes is not waiting for
- * anything on the person's behalf; and an `unknown` verdict is not
- * evidence of absence.
- */
-export function showsWaitingForData(row: ScoreConfigRow): boolean {
-  return row.counts && row.eligibility === "waiting";
-}

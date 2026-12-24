@@ -7,6 +7,7 @@
  * comes back, and `backup-parity.test.ts`, which pins the whole file and the
  * restored account against a golden copy.
  */
+import { hcDailyStatsExternalId } from "@/lib/import/health-connect/mapper";
 import { createHash } from "node:crypto";
 
 import type { PrismaClient } from "@/generated/prisma/client";
@@ -17,6 +18,7 @@ import { sealLocation } from "@/lib/environment/location-cipher";
 import { encryptFactData, encryptFactProvenance } from "@/lib/documents/store";
 import { encryptWaveformToBytes } from "@/lib/withings/ecg-waveform-codec";
 import { encryptContextToBytes } from "@/lib/labs/biomarker-store";
+import { normaliseLabUnit } from "@/lib/labs/unit-normalise";
 import type { AuditColumn, AuditModel } from "./backup-column-audit";
 import { cookieJar } from "./mock-next-headers";
 
@@ -145,6 +147,9 @@ export async function seedEveryTwoEndedModel(
       timeZone: "America/New_York",
       syncVersion: 4,
       deletedAt: AT(TOMBSTONE_DELETED_AT),
+      // Deleted by the person (#1815): a restore that dropped the stamp
+      // would let a provider's re-read write the reading back.
+      deletedByPersonAt: AT(TOMBSTONE_DELETED_AT),
     },
   });
   // The EVENT row an ECG strip is filed against, and the strip itself. The
@@ -539,6 +544,16 @@ export async function seedEveryTwoEndedModel(
       source: "IMPORT_CHOICE",
     },
   });
+  // A further unit the marker takes, with the factor the person set.
+  await prisma.biomarkerUnit.create({
+    data: {
+      userId: OWNER_ID,
+      biomarkerId: biomarker.id,
+      unit: "µg/L",
+      unitNormalised: normaliseLabUnit("µg/L"),
+      factor: 1,
+    },
+  });
   await prisma.biomarkerMerge.create({
     data: {
       userId: OWNER_ID,
@@ -921,7 +936,7 @@ export async function seedEveryTwoEndedModel(
     },
   });
 
-  await prisma.workout.create({
+  const runWorkout = await prisma.workout.create({
     data: {
       userId: OWNER_ID,
       sportType: "RUNNING",
@@ -938,6 +953,43 @@ export async function seedEveryTwoEndedModel(
       amount: 2100,
       unit: "ml",
       source: "MANUAL",
+    },
+  });
+  // A workout the person deleted (#1815): a restore that dropped it would
+  // let the next sync write the workout back.
+  await prisma.workoutTombstone.create({
+    data: {
+      userId: OWNER_ID,
+      source: "APPLE_HEALTH",
+      externalId: "8a7b6c5d-4e3f-4a1b-9c8d-7e6f5a4b3c2d",
+      sessionKey: `APPLE_HEALTH:running:${AT("2026-07-03T06:00:00.000Z").getTime()}:2400`,
+      createdAt: AT("2026-07-04T09:00:00.000Z"),
+    },
+  });
+  // What an integration keeps out (#1814): a metric switched off and an
+  // ignored range. A restore that dropped them would let the next sync
+  // write those readings again.
+  await prisma.syncExclusion.create({
+    data: { userId: OWNER_ID, source: "GARMIN", type: "VO2_MAX" },
+  });
+  await prisma.syncExclusion.create({
+    data: {
+      userId: OWNER_ID,
+      source: "GARMIN",
+      type: "SLEEP_DURATION",
+      fromAt: AT("2026-06-10T00:00:00.000Z"),
+      toAt: AT("2026-06-12T23:59:59.999Z"),
+    },
+  });
+  // A Drive folder documents are read from (#1617). Its key never travels,
+  // so the restore must bring the folder back without one.
+  await prisma.documentFolderSource.create({
+    data: {
+      userId: OWNER_ID,
+      kind: "GOOGLE_DRIVE",
+      folderRef: "1AbCdEfGhIjKlMnOpQrStUv",
+      serviceAccountEmail: "reader@example-project.iam.gserviceaccount.com",
+      enabled: true,
     },
   });
   // Meal entries (#1116): one live meal and one tombstone, so a restore that
@@ -964,6 +1016,54 @@ export async function seedEveryTwoEndedModel(
       deletedAt: AT("2026-07-02T08:00:00.000Z"),
     },
   });
+  // Screen time: one day with a sealed app level, one without, so a restore
+  // that dropped the apps or invented them on the second day shows.
+  await prisma.screenTimeDay.create({
+    data: {
+      userId: OWNER_ID,
+      day: AT("2026-07-01T00:00:00.000Z"),
+      partial: false,
+      computedAt: AT("2026-07-02T06:00:00.000Z"),
+      categories: { social: 42, video: 30, other: 8 },
+      appsEncrypted: encryptToBytes(
+        JSON.stringify([
+          {
+            package: "org.example.chat",
+            label: "Chat",
+            category: "social",
+            minutes: 42,
+          },
+        ]),
+      ),
+    },
+  });
+  await prisma.screenTimeDay.create({
+    data: {
+      userId: OWNER_ID,
+      day: AT("2026-07-02T00:00:00.000Z"),
+      partial: true,
+      computedAt: AT("2026-07-02T18:00:00.000Z"),
+      categories: { productivity: 15 },
+    },
+  });
+  // The day figures the two days hang off, as the phone's sync writes them.
+  // A day travels only beside a live figure.
+  for (const [day, minutes] of [
+    ["2026-07-01", 80],
+    ["2026-07-02", 15],
+  ] as const) {
+    await prisma.measurement.create({
+      data: {
+        userId: OWNER_ID,
+        type: "SCREEN_TIME",
+        value: minutes,
+        unit: "min",
+        measuredAt: AT(`${day}T12:00:00.000Z`),
+        source: "HEALTH_CONNECT",
+        externalId: hcDailyStatsExternalId("SCREEN_TIME", day),
+      },
+    });
+  }
 
   const documentBytes = encryptBytes(Buffer.from("round-trip document bytes"));
   const contentEncrypted = new Uint8Array(
@@ -1065,6 +1165,9 @@ export async function seedEveryTwoEndedModel(
       userId: OWNER_ID,
       title: "How is my blood pressure trending?",
       documentScoped: false,
+      // Opened from the run above: the restore must point it at the run it
+      // writes, under whatever id that run gets.
+      workoutId: runWorkout.id,
       summaryEncrypted: encryptToBytes(COACH_SUMMARY),
       summaryUpdatedAt: AT("2026-07-20T10:00:00.000Z"),
       summaryTurnCount: 4,
@@ -1220,9 +1323,10 @@ export async function seedEveryTwoEndedModel(
     },
   });
 
-  // A treatment series with every column set, naming the practice
-  // twice (ordered by, given by) and the condition, so the restore has to
-  // remap all three; the encounter below is one of its sessions.
+  // A treatment series with every live column set, naming the practice
+  // twice (ordered by, given by) and linking the condition, so the restore has
+  // to remap all three; the encounter below is one of its sessions. The
+  // read-only `episodeId` stays null: the link row is what a 1.51 file carries.
   const series = await prisma.treatmentSeries.create({
     data: {
       userId: OWNER_ID,
@@ -1234,9 +1338,11 @@ export async function seedEveryTwoEndedModel(
       endedOn: new Date("2026-07-30T00:00:00.000Z"),
       prescriberId: practitioner.id,
       performerId: practitioner.id,
-      episodeId: episode.id,
       noteEncrypted: encryptToBytes("bring a towel"),
     },
+  });
+  await prisma.treatmentSeriesConditionLink.create({
+    data: { userId: OWNER_ID, seriesId: series.id, episodeId: episode.id },
   });
 
   const encounter = await prisma.encounter.create({
@@ -1308,6 +1414,7 @@ export async function seedEveryTwoEndedModel(
       doseNumber: 3,
       seriesDoses: 3,
       lotNumber: "RT-4471",
+      lotExpiresOn: new Date("2027-03-31T00:00:00.000Z"),
       site: "LEFT_ARM",
       practitionerId: practitioner.id,
       encounterId: encounter.id,
@@ -1490,6 +1597,50 @@ export async function seedEveryTwoEndedModel(
       }),
     },
   });
+  // Two saved homes, Berlin active since a switch in June, Hamburg before
+  // it. The day rows carry their own sealed copy of the place.
+  const berlin = sealLocation({ lat: 52.5, lon: 13.4, label: "Berlin" });
+  const hamburg = sealLocation({ lat: 53.6, lon: 10, label: "Hamburg" });
+  const berlinHome = await prisma.environmentHome.create({
+    data: {
+      userId: OWNER_ID,
+      locationEncrypted: berlin,
+      timezone: "Europe/Berlin",
+      createdAt: AT("2026-03-01T09:00:00.000Z"),
+    },
+  });
+  const hamburgHome = await prisma.environmentHome.create({
+    data: {
+      userId: OWNER_ID,
+      locationEncrypted: hamburg,
+      timezone: "Europe/Berlin",
+      createdAt: AT("2026-01-01T09:00:00.000Z"),
+    },
+  });
+  await prisma.environmentHomeDay.createMany({
+    data: [
+      {
+        userId: OWNER_ID,
+        date: "2026-01-01",
+        homeId: hamburgHome.id,
+        locationEncrypted: hamburg,
+        timezone: "Europe/Berlin",
+        activatedAt: AT("2026-01-01T09:00:00.000Z"),
+      },
+      {
+        userId: OWNER_ID,
+        date: "2026-06-21",
+        homeId: berlinHome.id,
+        locationEncrypted: berlin,
+        timezone: "Europe/Berlin",
+        activatedAt: AT("2026-06-21T18:30:00.000Z"),
+      },
+    ],
+  });
+  await prisma.user.update({
+    where: { id: OWNER_ID },
+    data: { environmentActiveHomeId: berlinHome.id },
+  });
   await prisma.environmentContext.createMany({
     data: [
       {
@@ -1577,6 +1728,20 @@ export const COLUMN_EXCLUSIONS: Readonly<Record<string, string>> = {
     "the about-me lock token (migration 0554): a restore creates the row afresh and the token starts there, so no client holds a token nobody read",
   "MeasurementReminder.lastNotifiedAt":
     "operational repeat cursor, documented on the column as not in the backup: a restored reminder re-reminds at most once, on its next notify hour",
+  "DocumentFolderSource.serviceAccountKeyEncrypted":
+    "a credential; a backup file is not a credential store, so a folder restored elsewhere asks for the key again (a stored key for the same folder stays)",
+  "DocumentFolderSource.nextAttemptAt":
+    "this host's read bookkeeping (schedule, last outcome, counts, checksum), which starts fresh after a restore",
+  "DocumentFolderSource.lastAttemptAt":
+    "this host's read bookkeeping (schedule, last outcome, counts, checksum), which starts fresh after a restore",
+  "DocumentFolderSource.lastOutcome":
+    "this host's read bookkeeping (schedule, last outcome, counts, checksum), which starts fresh after a restore",
+  "DocumentFolderSource.lastImportedCount":
+    "this host's read bookkeeping (schedule, last outcome, counts, checksum), which starts fresh after a restore",
+  "DocumentFolderSource.lastExportChecksum":
+    "this host's read bookkeeping (schedule, last outcome, counts, checksum), which starts fresh after a restore",
+  "DocumentFolderSource.consecutiveFailures":
+    "this host's read bookkeeping (schedule, last outcome, counts, checksum), which starts fresh after a restore",
 };
 
 /**

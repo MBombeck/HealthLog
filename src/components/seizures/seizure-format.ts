@@ -37,14 +37,3 @@ export function ilaeLine(type: SeizureIlaeType, t: T): string {
     ? current
     : t("seizures.ilaeWith2017", { current, legacy: old });
 }
-
-/** A local wall-clock value for `DateTimeField` from an ISO instant. */
-export function toLocalValue(iso: string): string {
-  const at = new Date(iso);
-  const local = new Date(at.getTime() - at.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 16);
-}
-
-export function nowLocalValue(): string {
-  return toLocalValue(new Date().toISOString());
-}

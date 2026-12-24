@@ -14,7 +14,7 @@
  *   - an edit drops the paragraph written about the old values, lets go of
  *     its generation claim without freeing the day's slot, and raises the
  *     workout's arrival again so the paragraph is written from the new ones;
- *   - delete removes a hand-entered workout and refuses a synced one.
+ *   - delete removes a hand-entered workout, and a synced one with a tombstone.
  */
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -347,7 +347,7 @@ describe("a workout entered by hand", () => {
     expect(data.workouts).toHaveLength(0);
   });
 
-  it("refuses to delete a synced workout and leaves it in place", async () => {
+  it("deletes a synced workout and keeps the next sync of it out", async () => {
     const synced = await getPrismaClient().workout.create({
       data: {
         userId: TEST_USER_ID,
@@ -362,9 +362,14 @@ describe("a workout entered by hand", () => {
 
     const res = await del(synced.id);
 
-    expect(res.status).toBe(409);
+    expect(res.status).toBe(200);
     expect(
       await getPrismaClient().workout.count({ where: { id: synced.id } }),
+    ).toBe(0);
+    expect(
+      await getPrismaClient().workoutTombstone.count({
+        where: { userId: TEST_USER_ID, externalId: "hk-sync-1" },
+      }),
     ).toBe(1);
   });
 });

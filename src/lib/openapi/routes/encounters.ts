@@ -128,6 +128,23 @@ export const practitioner = z
       "One entry in the caller's address book. `note` is the decrypted free text, or null on a key-rotation gap — fail-soft, never a 500.",
   });
 
+const practitionerSuggestions = z
+  .object({
+    practices: z.array(
+      z.object({
+        practice: z.string(),
+        location: z.string().nullable(),
+        phone: z.string().nullable(),
+      }),
+    ),
+    specialties: z.array(z.string()),
+  })
+  .meta({
+    id: "PractitionerSuggestions",
+    description:
+      "The practices and specialties the caller's address book already holds, newest first, at most 50 of each. A practice is listed once however it was cased or spaced, with the address and phone of the newest entry that has them, decrypted. An entry saved under its name alone counts as a practice when it has an address. On the caller's own record, the caller's entries come first, then those of the address books shared with the caller for reading (a live grant of at least READ covering the `profile` section, on a record not pending deletion). A delegate inside another record gets that record's entries alone.",
+  });
+
 export const linkedTarget = z
   .object({
     id: z.string(),
@@ -725,6 +742,29 @@ export const encounterPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           content: {
             "application/json": {
               schema: dataEnvelope(practitioner, "CreatePractitionerEnvelope"),
+            },
+          },
+        },
+        ...stdResponses,
+      },
+    },
+  },
+  "/api/practitioners/suggestions": {
+    get: {
+      tags: ["Records"],
+      summary: "List practice and specialty suggestions",
+      description:
+        "What a form adding a practitioner offers back: the distinct practices, each with its address and phone, and the distinct specialties of the caller's address book. The address and phone are encrypted at rest, so the fold runs server-side after the decrypt, over at most 500 own and 500 shared entries. Read at the same section and level as the address book; the shared address books are read by the same rule a switched read of them would pass, and nothing is copied.",
+      responses: {
+        ...recordRefusal(),
+        "200": {
+          description: "The suggestions.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                practitionerSuggestions,
+                "PractitionerSuggestionsEnvelope",
+              ),
             },
           },
         },

@@ -70,6 +70,8 @@ export function recordActivityVerbLine(
   if (cycle !== null) return cycle;
   const document = documentVerb(t, action, name) ?? visitVerb(t, action, name);
   if (document !== null) return document;
+  const reminder = measurementReminderVerb(t, action, name);
+  if (reminder !== null) return reminder;
   switch (action) {
     case "measurement.create":
       return t("recordSharing.activityVerb.measurementCreate", { name });
@@ -148,40 +150,12 @@ export function recordActivityVerbLine(
     // missing while the feed reported a tidy-up.
     case "measurement.delete.bulk":
       return t("recordSharing.activityVerb.measurementDeleteBulk", { name });
+    case "measurement.delete.matching":
+      return t("recordSharing.activityVerb.measurementDeleteMatching", {
+        name,
+      });
     case "measurement.restore":
       return t("recordSharing.activityVerb.measurementRestore", { name });
-    case "measurementReminder.create":
-      return t("recordSharing.activityVerb.measurementReminderCreate", {
-        name,
-      });
-    case "measurementReminder.update":
-      return t("recordSharing.activityVerb.measurementReminderUpdate", {
-        name,
-      });
-    case "measurementReminder.delete":
-      return t("recordSharing.activityVerb.measurementReminderDelete", {
-        name,
-      });
-    case "measurementReminder.complete":
-      return t("recordSharing.activityVerb.measurementReminderComplete", {
-        name,
-      });
-    case "measurementReminder.satisfy":
-      return t("recordSharing.activityVerb.measurementReminderSatisfy", {
-        name,
-      });
-    // v1.37.20 (#223) — the honest skip and the snooze read differently in
-    // the feed on purpose: one says a cycle was let go, the other that a due
-    // date moved. Neither reads as "done".
-    case "measurementReminder.skip":
-      return t("recordSharing.activityVerb.measurementReminderSkip", {
-        name,
-      });
-    case "measurementReminder.snooze":
-      return t("recordSharing.activityVerb.measurementReminderSnooze", {
-        name,
-      });
-
     case "labResult.update":
       return t("recordSharing.activityVerb.labResultUpdate", { name });
     case "labResult.delete":
@@ -623,6 +597,8 @@ function seizureVerb(
   const line = (key: string) =>
     t(`recordSharing.activityVerb.${key}`, { name });
   switch (action) {
+    case "sleep.rating.save":
+      return line("sleepRatingSave");
     case "seizures.event.create":
       return line("seizureEventCreate");
     case "seizures.rescue.create":
@@ -661,6 +637,49 @@ function imagingVerb(
       return t("recordSharing.activityVerb.imagingExamUpdate", { name });
     case "imaging.exam.delete":
       return t("recordSharing.activityVerb.imagingExamDelete", { name });
+    default:
+      return null;
+  }
+}
+
+/** The measurement reminders, or null when `action` is not one of theirs. */
+function measurementReminderVerb(
+  t: Translator,
+  action: string,
+  name: string,
+): string | null {
+  switch (action) {
+    case "measurementReminder.create":
+      return t("recordSharing.activityVerb.measurementReminderCreate", {
+        name,
+      });
+    case "measurementReminder.update":
+      return t("recordSharing.activityVerb.measurementReminderUpdate", {
+        name,
+      });
+    case "measurementReminder.delete":
+      return t("recordSharing.activityVerb.measurementReminderDelete", {
+        name,
+      });
+    case "measurementReminder.complete":
+      return t("recordSharing.activityVerb.measurementReminderComplete", {
+        name,
+      });
+    case "measurementReminder.satisfy":
+      return t("recordSharing.activityVerb.measurementReminderSatisfy", {
+        name,
+      });
+    // v1.37.20 (#223) — the honest skip and the snooze read differently in
+    // the feed on purpose: one says a cycle was let go, the other that a due
+    // date moved. Neither reads as "done".
+    case "measurementReminder.skip":
+      return t("recordSharing.activityVerb.measurementReminderSkip", {
+        name,
+      });
+    case "measurementReminder.snooze":
+      return t("recordSharing.activityVerb.measurementReminderSnooze", {
+        name,
+      });
     default:
       return null;
   }
