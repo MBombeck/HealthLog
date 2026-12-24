@@ -186,6 +186,10 @@ export const walletWebServicePaths: NonNullable<ZodOpenApiObject["paths"]> = {
         "200": { description: "Received." },
         "413": { description: "The body is larger than 16 KiB." },
         "429": throttled,
+        "400": {
+          description:
+            "The body is not parseable JSON or not a `logs` array of strings.",
+        },
       },
     },
   },

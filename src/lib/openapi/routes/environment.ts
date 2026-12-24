@@ -34,6 +34,7 @@ import {
   dataEnvelope,
   errorEnvelope,
   moduleDisabledResponse,
+  notFoundResponse,
   stdResponses,
 } from "./shared";
 import { isoDateTime } from "@/lib/validations/datetime";
@@ -420,6 +421,7 @@ export const environmentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         ...moduleDisabledResponse,
+        ...notFoundResponse("Home", "environment.home.not_found"),
         "409": {
           description: `The place is new and the account already holds ${MAX_SAVED_HOMES} saved homes. \`meta.errorCode\` = \`environment.home.limit_reached\`.`,
           content: { "application/json": { schema: errorEnvelope } },
