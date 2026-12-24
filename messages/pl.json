@@ -1119,7 +1119,6 @@
     "actions": "Akcje",
     "deleteConfirmTitle": "Usunąć pomiar?",
     "deleteConfirmDescription": "Ten pomiar zostanie usunięty. Zaraz po usunięciu możesz to przez chwilę cofnąć.",
-    "deleteConfirmDescriptionSynced": "Ten pomiar zostanie usunięty. Pochodzi z połączonej usługi, więc następna synchronizacja go przywróci, jeśli nie zostanie usunięty również tam. Przez krótką chwilę możesz to cofnąć.",
     "dailyTotalCaption": "({count, plural, one {# pomiar} few {# pomiary} many {# pomiarów} other {# pomiaru}})",
     "openMetricInsights": "Otwórz analizę {type}",
     "sleepNapCaption": "w tym {count, plural, one {# drzemka} few {# drzemki} many {# drzemek} other {# drzemki}}",

@@ -1119,7 +1119,6 @@
     "actions": "操作",
     "deleteConfirmTitle": "删除这条测量？",
     "deleteConfirmDescription": "这条测量将被删除。之后短暂时间内可以撤销。",
-    "deleteConfirmDescriptionSynced": "这条测量将被删除。它来自已连接的服务，除非在那里也删除，否则下次同步会把它带回来。之后短暂时间内可以撤销。",
     "dailyTotalCaption": "（{count, plural, other {#个采样}}）",
     "openMetricInsights": "打开{type}洞察",
     "sleepNapCaption": "含 {count, plural, other {#次小睡}}",

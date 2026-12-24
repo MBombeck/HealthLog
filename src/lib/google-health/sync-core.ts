@@ -1094,10 +1094,10 @@ export async function replaceStaleGoogleHealthSleep(
  * `skipDuplicates` then hit the tombstoned row's key and dropped the insert
  * SILENTLY — once a Google row was soft-deleted, that key could never import
  * again (live: a self-hoster's step days were stuck this way). The probe now
- * matches tombstoned rows as well and the update branch clears `deletedAt`:
- * Google remains the source of truth for its own rows, so a re-import
- * deliberately revives a deleted one. An operator who wants Google data gone
- * permanently disconnects the integration rather than deleting rows.
+ * matches tombstoned rows as well and the update branch clears `deletedAt`,
+ * so a row the sync itself retired (a re-scored night) comes back when Google
+ * sends it again. A row the person deleted does not: it stays deleted
+ * (`deletedByPerson`).
  *
  * OVERWRITE CONTRACT preserved: a re-fetched daily summary (`stats:`-keyed and
  * every other stable per-point anchor) maps to the SAME live `externalId`, so

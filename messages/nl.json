@@ -1119,7 +1119,6 @@
     "actions": "Acties",
     "deleteConfirmTitle": "Meting verwijderen?",
     "deleteConfirmDescription": "Deze meting wordt verwijderd. Je kunt dit daarna nog even ongedaan maken.",
-    "deleteConfirmDescriptionSynced": "Deze meting wordt verwijderd. Ze komt van een gekoppelde dienst, dus de volgende synchronisatie haalt haar terug tenzij ze daar ook wordt verwijderd. Je kunt dit daarna nog even ongedaan maken.",
     "dailyTotalCaption": "({count, plural, one {# meting} other {# metingen}})",
     "openMetricInsights": "Inzichten voor {type} openen",
     "sleepNapCaption": "incl. {count, plural, one {# dutje} other {# dutjes}}",

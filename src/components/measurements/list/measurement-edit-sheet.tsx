@@ -28,7 +28,6 @@ import {
   toDateTimeLocalValue,
 } from "./list-model";
 import { MeasurementEntryFields } from "../entry/measurement-entry-fields";
-import { deleteConfirmDescription } from "./row-actions";
 import type { MeasurementEdit } from "./use-measurement-edit";
 import type { MeasurementRowDisplay } from "./use-measurement-row-display";
 
@@ -151,7 +150,7 @@ export function MeasurementEditSheet({
                     {t("measurements.deleteConfirmTitle")}
                   </AlertDialogTitle>
                   <AlertDialogDescription>
-                    {deleteConfirmDescription(editing, t)}
+                    {t("measurements.deleteConfirmDescription")}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
