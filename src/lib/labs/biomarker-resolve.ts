@@ -53,8 +53,8 @@ export interface IndexedMarker {
   analyteKey: string | null;
   hidden: boolean;
   createdAt: Date;
-  /** The units the person added to the marker; absent on one minted mid-request. */
-  units?: readonly MarkerUnitFactor[];
+  /** The units the person added to the marker. */
+  units: readonly MarkerUnitFactor[];
 }
 
 export interface IndexedAlias {

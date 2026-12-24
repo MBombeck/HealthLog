@@ -168,13 +168,8 @@ export function normaliseLabRow(
   }
   const rawRange = cell(f, query.referenceRange);
   if (rawRange) {
-    // A comma-decimal file writes ranges as "4,0 - 5,6"; the range reader
-    // speaks the dot, so the marks are swapped first for such a file.
-    const forReader =
-      query.decimal === "comma"
-        ? rawRange.replace(/(\d),(\d)/g, "$1.$2")
-        : rawRange;
-    const printed = parseReferenceRange(forReader, unit);
+    // Read with the file's own decimal mark, like the value beside it.
+    const printed = parseReferenceRange(rawRange, unit, query.decimal);
     if (printed) {
       low ??= printed.low;
       high ??= printed.high;
@@ -325,6 +320,7 @@ export async function importLabsCsv(args: {
           analyteKey: matchAnalyteKey({ name: row.analyte, unit }),
           hidden: false,
           createdAt: new Date(),
+          units: [],
         };
         addToIndex(working, marker);
         if (created.size < MAX_LISTED_MARKERS) created.add(row.analyte);
@@ -341,6 +337,7 @@ export async function importLabsCsv(args: {
             analyteKey:
               matchAnalyteKey({ name: marker.name, unit: marker.unit }) ??
               marker.analyteKey,
+            units: marker.units,
           },
           row.unit,
           null,

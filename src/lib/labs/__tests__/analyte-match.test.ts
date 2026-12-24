@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { foldForMatch } from "@/lib/i18n/fold-for-match";
+import { localisedValues } from "@/lib/i18n/shared-resolve";
 
-import { matchAnalyteKey, analyteNameIndex } from "../analyte-match";
+import {
+  catalogKeyForName,
+  catalogNameIndex,
+  matchAnalyteKey,
+} from "../analyte-match";
 import { ANALYTE_ALIASES, BIOMARKER_CATALOG } from "../biomarker-catalog";
 import { analyteAcceptsUnit } from "../unit-conversion/convert";
 import {
@@ -137,11 +142,11 @@ describe("the alias list, as a guard", () => {
   });
 
   it("has no name that two analytes claim", () => {
-    expect(analyteNameIndex().ambiguous).toEqual([]);
+    expect(catalogNameIndex().ambiguous).toEqual([]);
   });
 
   it("gives every registry entry at least one name to be found by", () => {
-    const { index } = analyteNameIndex();
+    const { index } = catalogNameIndex();
     const reached = new Set(index.values());
     for (const entry of allAnalyteConversions()) {
       expect(reached.has(entry.key), entry.key).toBe(true);
@@ -149,7 +154,7 @@ describe("the alias list, as a guard", () => {
   });
 
   it("covers every catalog seed the registry knows, in all seven languages", () => {
-    const { index } = analyteNameIndex();
+    const { index } = catalogNameIndex();
     const seeds = BIOMARKER_CATALOG.filter((seed) =>
       analyteConversionFor(seed.slug),
     );
@@ -159,6 +164,23 @@ describe("the alias list, as a guard", () => {
       const names = [...index.entries()].filter(([, k]) => k === key);
       expect(names.length, seed.slug).toBeGreaterThan(0);
     }
+  });
+
+  it("converts under every name the marker matching recognises", () => {
+    // "Creatinine" was filed under a marker called "Kreatinin (Serum)" and its
+    // unit then refused, because the write read the name more narrowly.
+    for (const seed of BIOMARKER_CATALOG) {
+      if (!analyteConversionFor(seed.slug)) continue;
+      for (const name of localisedValues(`labs.catalog.${seed.slug}`)) {
+        for (const written of [name, `${name} (Serum)`, `${name} (total)`]) {
+          const recognised = catalogKeyForName(written);
+          if (!recognised) continue;
+          expect(match(written, seed.unit), written).toBe(recognised);
+        }
+      }
+    }
+    expect(match("Kreatinin (Serum)", "mg/dL")).toBe("creatinine");
+    expect(match("Calcium (ionisiert)", "mg/dL")).toBeNull();
   });
 
   it("links each seed at its own catalog unit", () => {

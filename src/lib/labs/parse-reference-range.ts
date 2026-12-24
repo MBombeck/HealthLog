@@ -52,6 +52,8 @@
  * parser deciding what the report meant.
  */
 import { type Locale } from "@/lib/i18n/config";
+import type { DecimalMark } from "@/lib/import/csv-values";
+import { looseLabUnit } from "@/lib/labs/unit-normalise";
 import {
   foldFullWidthToAscii,
   normaliseApostrophes,
@@ -456,11 +458,17 @@ const LEADING_FILLER_RE = new RegExp(
  *      reading that as 150 would flag every normal platelet count as wildly
  *      high. Any other 3-digit group ("1.234" — 1234 or 1.234?) is refused.
  *
+ * Rule 4 is for a string on its own. A caller that knows the decimal mark of
+ * the document passes it as `decimal`, and the group is read by it, as the
+ * value beside the range is: "2.900" next to "3.000 - 20.000" is one row in
+ * one notation. A leading zero never groups, so "0.450" needs no mark.
+ *
  * The limit of rule 4 is real: a report that prints "5.000" meaning five with
- * three decimal places is read as five thousand. The verbatim text is stored
- * either way, so the printed window is never lost — only the derived bound is.
+ * three decimal places, read without its mark, is five thousand. The verbatim
+ * text is stored either way, so the printed window is never lost — only the
+ * derived bound is.
  */
-function readNumber(token: string): number | null {
+function readNumber(token: string, decimal: DecimalMark | null): number | null {
   const sign = token.startsWith("-") ? -1 : 1;
   const body = token.replace(/^[+-]/u, "");
 
@@ -480,10 +488,14 @@ function readNumber(token: string): number | null {
   } else {
     const idx = body.search(/[.,]/u);
     const group = body.slice(idx + 1);
-    if (group.length !== 3) {
-      normalised = `${body.slice(0, idx)}.${group}`;
+    const whole = body.slice(0, idx);
+    const isDecimal = body[idx] === (decimal === "comma" ? "," : ".");
+    if (group.length !== 3 || /^0?$/u.test(whole)) {
+      normalised = `${whole}.${group}`;
+    } else if (decimal !== null) {
+      normalised = isDecimal ? `${whole}.${group}` : whole + group;
     } else if (group === "000") {
-      normalised = body.slice(0, idx) + group;
+      normalised = whole + group;
     } else {
       return null;
     }
@@ -494,12 +506,11 @@ function readNumber(token: string): number | null {
   return value;
 }
 
-/** Compare a printed unit against the reading's unit, ignoring case + spaces. */
+/** Compare a printed unit against the reading's unit, whatever its spelling. */
 function unitsAgree(printed: string | undefined, reading: string | undefined) {
   if (!printed) return true;
   if (!reading || !reading.trim()) return true;
-  const norm = (u: string) => u.replace(/\s+/gu, "").toLowerCase();
-  return norm(printed) === norm(reading);
+  return looseLabUnit(printed) === looseLabUnit(reading);
 }
 
 /**
@@ -512,14 +523,15 @@ function matchNotation(
   candidate: string,
   text: string,
   unit: string | null | undefined,
+  decimal: DecimalMark | null,
 ): ParsedReferenceRange | null {
   const noBounds: ParsedReferenceRange = { low: null, high: null, text };
 
   const two = TWO_SIDED_RE.exec(candidate);
   if (two) {
     if (!unitsAgree(two[3], unit ?? undefined)) return noBounds;
-    const low = readNumber(two[1]);
-    const high = readNumber(two[2]);
+    const low = readNumber(two[1], decimal);
+    const high = readNumber(two[2], decimal);
     if (low === null || high === null) return noBounds;
     // A transposed window is a transcription error, and swapping it would be a
     // guess about which digit the lab meant. Refuse the bounds, keep the text.
@@ -530,14 +542,14 @@ function matchNotation(
   const upper = UPPER_RE.exec(candidate);
   if (upper) {
     if (!unitsAgree(upper[2], unit ?? undefined)) return noBounds;
-    const high = readNumber(upper[1]);
+    const high = readNumber(upper[1], decimal);
     return high === null ? noBounds : { low: null, high, text };
   }
 
   const lower = LOWER_RE.exec(candidate);
   if (lower) {
     if (!unitsAgree(lower[2], unit ?? undefined)) return noBounds;
-    const low = readNumber(lower[1]);
+    const low = readNumber(lower[1], decimal);
     return low === null ? noBounds : { low, high: null, text };
   }
 
@@ -550,6 +562,8 @@ function matchNotation(
  * @param raw   the printed string, exactly as transcribed.
  * @param unit  the reading's own unit, when known. A printed window in a
  *              different unit yields text-only — never a converted bound.
+ * @param decimal the decimal mark of the document or file the string comes
+ *              from, when known.
  * @returns null when there was nothing printed at all. A non-null result with
  *          both bounds null means the report DID print something the parser
  *          could not read — see `isUnreadableRange`, which is the difference
@@ -558,6 +572,7 @@ function matchNotation(
 export function parseReferenceRange(
   raw: string | null | undefined,
   unit?: string | null,
+  decimal: DecimalMark | null = null,
 ): ParsedReferenceRange | null {
   if (raw === null || raw === undefined) return null;
   const text = raw
@@ -581,12 +596,12 @@ export function parseReferenceRange(
   // Untrimmed first. Several introducing words are also a bound prefix in
   // their own language — Italian "da", Polish "od", French "de" — so stripping
   // before matching would read "da 3,5" as a bare number with no floor.
-  const direct = matchNotation(candidate, text, unit);
+  const direct = matchNotation(candidate, text, unit, decimal);
   if (direct) return direct;
 
   const trimmed = candidate.replace(LEADING_FILLER_RE, "").trim();
   if (trimmed !== candidate) {
-    const viaFiller = matchNotation(trimmed, text, unit);
+    const viaFiller = matchNotation(trimmed, text, unit, decimal);
     if (viaFiller) return viaFiller;
   }
 

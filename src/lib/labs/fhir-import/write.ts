@@ -189,6 +189,7 @@ export async function writeFhirLabReadings(args: {
                 name: hit.marker.name,
                 unit: hit.marker.unit,
               }) ?? hit.marker.analyteKey,
+            units: hit.marker.units,
           },
           reading.unit,
           reading.catalogKey,
