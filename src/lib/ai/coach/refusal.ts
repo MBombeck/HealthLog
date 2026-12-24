@@ -315,6 +315,7 @@ const GENERIC_LABEL_WORDS: ReadonlySet<string> = new Set([
   "doble",
   "doppio",
   "libre",
+  "libera",
   "free",
   "scale",
   "need",

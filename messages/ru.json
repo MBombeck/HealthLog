@@ -7103,7 +7103,7 @@
             "sleepRespiratoryRate": "ночная частота дыхания",
             "sleepSpo2": "ночной SpO2",
             "bodyTemperature": "температура тела",
-            "bodyFat": "жировая масса",
+            "bodyFat": "процент жировой массы",
             "fatMass": "масса жира",
             "fatFreeMass": "безжировая масса",
             "muscleMass": "мышечная масса",
