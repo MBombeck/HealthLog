@@ -95,6 +95,7 @@ export async function retireRelayedCopies(
         },
         select: COPY_COLUMNS,
         orderBy: { measuredAt: "asc" },
+        // dense-take: a page, not a cap; the loop reads on from its last instant.
         take: COPY_PAGE,
       });
       // A full page may end between the two halves of a blood pressure, so
