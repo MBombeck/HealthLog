@@ -64,12 +64,120 @@ In **Admin > Backups**, every stored copy has **Restore**. The dialog first
 shows what the copy holds, then asks you to type `RESTORE`. The restore runs
 in the background and replaces the account's data tables: every row the copy
 holds comes back under its original id, and every row the account gained
-after the copy was taken is deleted. If the current state is worth keeping,
-press **Backup now** first.
+after the copy was taken is deleted. **Backup now** and the Sunday run write
+over the account's weekly copy, so download the copy you mean to restore before
+you press it to keep the current state; the downloaded file uploads again.
 
 _Also restore instance settings_ writes the registration, MFA, locale, module,
 notification and AI settings from the copy back for the whole server. Leave it
 clear unless those settings themselves need to go back.
+
+### Getting back a deleted medication
+
+Deleting a medication takes its schedule and every recorded dose with it, and
+the server keeps no trash. The iPhone app up to 1.7.3 deleted a medication when
+it was asked to archive it; from 1.50.3 on the server archives it instead. What
+was deleted before comes back only from a copy made earlier. This lists what was
+deleted, when, and under which id:
+
+```bash
+docker compose exec -T db psql -U healthlog -d healthlog -c \
+  "SELECT created_at, user_id, details FROM audit_logs WHERE action = 'medication.delete' ORDER BY created_at"
+```
+
+Act soon: the weekly copy is overwritten on Sunday at 03:00, and nightly dumps
+are kept for seven days unless you changed `DB_BACKUP_KEEP`.
+
+| Copy                                                  | Brings it back                | What else changes                                                                    |
+| ----------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------ |
+| Database dump from before the deletion                | yes, on its own               | nothing, with the steps below                                                        |
+| Weekly or off-host account copy (**Restore**)         | yes                           | the whole account goes back to the day of the copy; everything entered since is gone |
+| The person's "Full backup" file, uploaded by an admin | yes, if it lists no documents | the same: the whole account goes back to that file                                   |
+| JSON import in Settings > Export & import             | no                            | it only adds measurements and mood entries                                           |
+
+To take one medication out of a dump, restore the dump into a second database
+beside the live one and copy that medication's rows across. The commands are for
+the bundled compose file. Take a fresh dump first, as with any change made by
+hand:
+
+```bash
+docker compose exec -T db pg_dump -U healthlog -Fc healthlog > healthlog-current.dump
+docker compose exec app ls /var/lib/healthlog/backups
+docker compose exec db createdb -U healthlog healthlog_old
+docker compose exec -T app cat /var/lib/healthlog/backups/healthlog-<time>-daily.dump |
+  docker compose exec -T db pg_restore -U healthlog -d healthlog_old --no-owner --no-privileges
+```
+
+Then run this with the medication's id from the list above. It is one
+transaction: it copies the medication and everything that belongs to it, or
+changes nothing.
+
+```bash
+docker compose exec -T db psql -U healthlog -d healthlog -v ON_ERROR_STOP=1 -v med=<medication id> <<'SQL'
+BEGIN;
+CREATE EXTENSION postgres_fdw;
+CREATE SERVER hl_old FOREIGN DATA WRAPPER postgres_fdw
+  OPTIONS (host '/var/run/postgresql', dbname 'healthlog_old');
+CREATE USER MAPPING FOR CURRENT_USER SERVER hl_old
+  OPTIONS (user 'healthlog', password_required 'false');
+CREATE SCHEMA hl_old;
+IMPORT FOREIGN SCHEMA public FROM SERVER hl_old INTO hl_old;
+SELECT set_config('hl.med', :'med', true);
+DO $$
+DECLARE t record; cols text; n bigint;
+BEGIN
+  FOR t IN
+    SELECT 'medications' AS tab, 'id' AS col, 0 AS step
+    UNION ALL
+    SELECT c.relname, a.attname, 1
+    FROM pg_constraint k
+    JOIN pg_class c ON c.oid = k.conrelid
+    JOIN pg_attribute a ON a.attrelid = k.conrelid AND a.attnum = k.conkey[1]
+    WHERE k.confrelid = 'public.medications'::regclass AND k.confdeltype = 'c'
+      AND c.relname NOT IN ('telegram_reminder_messages', 'medication_intake_import_jobs')
+    ORDER BY step, tab
+  LOOP
+    SELECT string_agg(quote_ident(o.column_name), ', ') INTO cols
+    FROM information_schema.columns o
+    JOIN information_schema.columns l USING (table_name, column_name)
+    WHERE o.table_schema = 'hl_old' AND l.table_schema = 'public' AND table_name = t.tab;
+    CONTINUE WHEN cols IS NULL;
+    BEGIN
+      EXECUTE format('INSERT INTO public.%1$I (%2$s) SELECT %2$s FROM hl_old.%1$I WHERE %3$I = $1',
+        t.tab, cols, t.col) USING current_setting('hl.med');
+      GET DIAGNOSTICS n = ROW_COUNT;
+      IF t.step = 0 AND n = 0 THEN RAISE EXCEPTION 'no such medication in the dump'; END IF;
+      IF n > 0 THEN RAISE NOTICE '%: % rows', t.tab, n; END IF;
+    EXCEPTION WHEN foreign_key_violation THEN
+      IF t.step = 0 THEN RAISE; END IF;
+      RAISE NOTICE '%: left out, it points at something deleted since', t.tab;
+    END;
+  END LOOP;
+END $$;
+UPDATE medications SET updated_at = now() WHERE id = :'med';
+UPDATE medication_intake_events SET updated_at = now() WHERE medication_id = :'med';
+SET LOCAL client_min_messages = warning;
+DROP SCHEMA hl_old CASCADE;
+DROP EXTENSION postgres_fdw CASCADE;
+COMMIT;
+SQL
+```
+
+It prints how many rows of each table came back. Then:
+
+```bash
+docker compose restart app
+docker compose exec db dropdb -U healthlog healthlog_old
+```
+
+The medication is as it was in the dump, so usually active, with its reminders
+running: pause it in the web if it should stay archived. Three things do not
+come back this way: its API tokens stay revoked, a seizure type that named it as
+its rescue medication has to be given it again, and when a visit, condition or
+document it was linked to has been deleted since, the links of that kind are left
+out (the output says so).
+
+### From an off-host object
 
 To restore from an **off-host object**, fetch and decrypt it from a source
 checkout with the backup variables of the server that wrote it:
