@@ -445,8 +445,7 @@ export async function runMedicationLowStockTick(
           name: true,
           asNeeded: true,
           unitsPerDose: true,
-          // v1.17.0 — per-medication reorder lead override (null =
-          // inherit the user-level default).
+          // v1.17.0 — reorder lead override; null = the user-level default.
           reorderLeadDays: true,
           lowStockNotifiedAt: true,
           lowStockNotifiedThresholdDays: true,
@@ -463,8 +462,7 @@ export async function runMedicationLowStockTick(
               rollingIntervalDays: true,
               // v1.37.19 — per-slot units feed the slot-aware burn rate.
               unitsPerDose: true,
-              // A PRN schedule consumes nothing on a cadence, a CYCLIC one
-              // only in its "on" weeks.
+              // PRN consumes nothing on a cadence, CYCLIC in its "on" weeks.
               scheduleType: true,
               cyclicOnWeeks: true,
               cyclicOffWeeks: true,

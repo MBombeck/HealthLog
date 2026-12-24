@@ -28,7 +28,11 @@
 -- Reversibility: a cleared stamp is not restored. An older server reads it
 -- for display alone.
 --
+-- One transaction (the DO block); the statement timeout bounds the backfill.
+--
 -- @retry-on-lock-timeout
+
+SET LOCAL statement_timeout = '10min';
 
 DO $migration$
 BEGIN
