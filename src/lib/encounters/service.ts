@@ -288,11 +288,12 @@ export async function syncAppointmentReminder(
       input.existingReminderId,
       input,
       timezone,
+      now,
     );
     return input.existingReminderId;
   }
 
-  return mintAppointmentReminder(tx, input, timezone);
+  return mintAppointmentReminder(tx, input, timezone, now);
 }
 
 /**

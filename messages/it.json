@@ -10824,6 +10824,7 @@
       "firstDue": "Prima scadenza"
     },
     "pushTitle": "Promemoria di controllo",
+    "appointmentPushTitle": "Visita medica",
     "pushBody": "È ora di: {label}",
     "pushLocation": "(presso {location})",
     "edit": "Modifica",

@@ -10824,6 +10824,7 @@
       "firstDue": "Primeiro vencimento"
     },
     "pushTitle": "Lembrete de check-up",
+    "appointmentPushTitle": "Consulta",
     "pushBody": "Hora de: {label}",
     "pushLocation": "(em {location})",
     "edit": "Editar",

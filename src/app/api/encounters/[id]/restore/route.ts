@@ -74,6 +74,7 @@ export const POST = apiHandler(
                 kindLabel: encounterKindLabel(existing.kind, locale),
               },
               timezone,
+              now,
             );
           }
         }

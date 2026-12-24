@@ -10824,6 +10824,7 @@
       "firstDue": "Primer vencimiento"
     },
     "pushTitle": "Recordatorio de revisión",
+    "appointmentPushTitle": "Cita",
     "pushBody": "Toca: {label}",
     "pushLocation": "(en {location})",
     "edit": "Editar",

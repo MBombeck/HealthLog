@@ -10824,6 +10824,7 @@
       "firstDue": "First due"
     },
     "pushTitle": "Check-up reminder",
+    "appointmentPushTitle": "Appointment",
     "pushBody": "Time for: {label}",
     "pushLocation": "(at {location})",
     "edit": "Edit",

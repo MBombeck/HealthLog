@@ -10824,6 +10824,7 @@
       "firstDue": "Première échéance"
     },
     "pushTitle": "Rappel d’examen",
+    "appointmentPushTitle": "Rendez-vous",
     "pushBody": "C'est l'heure : {label}",
     "pushLocation": "(chez {location})",
     "edit": "Modifier",

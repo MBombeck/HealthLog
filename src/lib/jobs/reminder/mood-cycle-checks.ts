@@ -15,6 +15,7 @@ import {
   runReminderSatisfyForUser,
 } from "@/lib/jobs/measurement-reminder";
 import type { ReminderSatisfyPayload } from "@/lib/jobs/reminder-satisfy";
+import { leadOldAppointmentReminders } from "@/lib/encounters/appointment-reminder";
 import { runTreatmentSeriesExpiryTick } from "@/lib/treatment-series/expiry-reminder";
 import { getWorkerPrisma } from "./shared";
 
@@ -123,6 +124,7 @@ export async function handleMeasurementReminderCheck(
     const prisma = getWorkerPrisma();
     try {
       const now = new Date();
+      await leadOldAppointmentReminders(prisma, now);
       const summary = await runMeasurementReminderTick(prisma, now);
       // A treatment series about to run out rides the same tick and channels.
       const series = await runTreatmentSeriesExpiryTick(prisma, now);

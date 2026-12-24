@@ -10824,6 +10824,7 @@
       "firstDue": "Первый срок"
     },
     "pushTitle": "Напоминание об обследовании",
+    "appointmentPushTitle": "Визит",
     "pushBody": "Пора: {label}",
     "pushLocation": "(в {location})",
     "edit": "Изменить",

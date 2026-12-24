@@ -10824,6 +10824,7 @@
       "firstDue": "Eerste datum"
     },
     "pushTitle": "Controleherinnering",
+    "appointmentPushTitle": "Afspraak",
     "pushBody": "Tijd voor: {label}",
     "pushLocation": "(bij {location})",
     "edit": "Bewerken",

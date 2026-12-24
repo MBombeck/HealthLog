@@ -66,6 +66,11 @@ import { calendarDaysUntil } from "@/lib/measurement-reminders/due-day";
 import { holdsOpenAfterReminder } from "@/lib/measurement-reminders/holds-open";
 import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 import {
+  makeFormatters,
+  type DateFormatPreference,
+  type TimeFormatPreference,
+} from "@/lib/format-locale";
+import {
   APPOINTMENT_REMINDER_ADDRESS_INCLUDE,
   appointmentReminderAddress,
   appointmentReminderVisitPath,
@@ -244,13 +249,74 @@ export function buildMeasurementReminderPayload(
   locale: string | null | undefined,
   label: string,
   location: string | null,
+  /** An appointment's day and time in the reader's words; none on a checkup. */
+  appointmentAt?: (locale: Locale) => string,
 ): { title: string; body: string } {
-  const t = getServerTranslator(coerceLocale(locale)).t;
-  const base = t("measurementReminders.pushBody", { label });
+  const reader = coerceLocale(locale);
+  const t = getServerTranslator(reader).t;
+  const base = appointmentAt
+    ? `${label}, ${appointmentAt(reader)}`
+    : t("measurementReminders.pushBody", { label });
   const body = location
     ? `${base} ${t("measurementReminders.pushLocation", { location })}`
     : base;
-  return { title: t("measurementReminders.pushTitle"), body };
+  return {
+    title: t(
+      appointmentAt
+        ? "measurementReminders.appointmentPushTitle"
+        : "measurementReminders.pushTitle",
+    ),
+    body,
+  };
+}
+
+/** The day and time of a visit, as its owner's settings spell them. */
+function appointmentTime(
+  reminder: { origin: string; anchorDate: Date | null },
+  timezone: string,
+  person: {
+    timeFormat: TimeFormatPreference;
+    dateFormat: DateFormatPreference;
+  },
+): ((locale: Locale) => string) | undefined {
+  const { origin, anchorDate } = reminder;
+  if (origin !== "ENCOUNTER" || anchorDate === null) return undefined;
+  return (locale) => {
+    const f = makeFormatters(
+      locale,
+      timezone,
+      person.timeFormat,
+      person.dateFormat,
+    );
+    return `${f.dateWithWeekday(anchorDate)}, ${f.time(anchorDate)}`;
+  };
+}
+
+/**
+ * What a send is claimed under. A checkup goes out once a local day, a
+ * multi-hour rule once for each slot hour, an appointment once for each time
+ * it is booked for: moved after its nudge, it gets one for the new time.
+ */
+function sendClaimKey(
+  reminder: {
+    id: string;
+    origin: string;
+    anchorDate: Date | null;
+    nextDueAt: Date | null;
+    notifyHour: number;
+    rrule: string | null;
+  },
+  timezone: string,
+  now: Date,
+): string {
+  if (reminder.origin === "ENCOUNTER" && reminder.anchorDate !== null) {
+    return `measurement:${reminder.id}:${reminder.anchorDate.toISOString()}`;
+  }
+  const slotSuffix =
+    reminderFireHours(reminder).length > 1
+      ? `T${String(reminderSlotHour(reminder, timezone)).padStart(2, "0")}`
+      : "";
+  return `measurement:${reminder.id}:${userDayKey(now, timezone)}${slotSuffix}`;
 }
 
 /**
@@ -317,6 +383,8 @@ export async function runMeasurementReminderTick(
           id: true,
           timezone: true,
           locale: true,
+          timeFormat: true,
+          dateFormat: true,
         },
       },
       ...APPOINTMENT_REMINDER_ADDRESS_INCLUDE,
@@ -327,6 +395,13 @@ export async function runMeasurementReminderTick(
     summary.candidatesScanned += 1;
     try {
       const timezone = reminder.user.timezone || DEFAULT_TIMEZONE;
+      const appointment = reminder.origin === "ENCOUNTER";
+      // The visit has begun: a nudge would come too late.
+      if (appointment && reminder.anchorDate && now >= reminder.anchorDate) {
+        await rollOn(prisma, reminder, { nextDueAt: null });
+        summary.skippedOutsideWindow += 1;
+        continue;
+      }
 
       // v1.39.2 — a reminder already sent for its current slot stays in
       // this scan every tick until it is satisfied. Outside its notify hour
@@ -391,7 +466,8 @@ export async function runMeasurementReminderTick(
         summary.skippedNotDue += 1;
         continue;
       }
-      if (!decision.inHourWindow) {
+      // An appointment is due at its own lead, whatever hour that is.
+      if (!decision.inHourWindow && !appointment) {
         summary.skippedOutsideWindow += 1;
         continue;
       }
@@ -399,10 +475,7 @@ export async function runMeasurementReminderTick(
       // v1.39.2 — an open check-up stays due after its nudge, so without
       // this it would qualify again at every notify hour. Its interval, at
       // most a week, is the repeat; the per-day claim is not enough alone.
-      if (
-        reminder.origin !== "ENCOUNTER" &&
-        isCheckupRepeatHeld(reminder, timezone, now)
-      ) {
+      if (!appointment && isCheckupRepeatHeld(reminder, timezone, now)) {
         summary.skippedRepeatHeld += 1;
         continue;
       }
@@ -450,17 +523,10 @@ export async function runMeasurementReminderTick(
       // same one the medication tick accepts: a crash mid-dispatch burns
       // the slot for this local day rather than risking a repeat, and the
       // next local day starts clean.
-      const localDate = userDayKey(new Date(now), timezone);
-      // A multi-hour rule sends more than once a day, so its claim is per
-      // slot hour; a single-hour reminder keeps the per-day key.
-      const slotSuffix =
-        reminderFireHours(reminder).length > 1
-          ? `T${String(reminderSlotHour(reminder, timezone)).padStart(2, "0")}`
-          : "";
       const claimed = await claimNotificationEvent(prisma, {
         recordUserId: reminder.user.id,
         eventType: "MEASUREMENT_REMINDER",
-        dedupKey: `measurement:${reminder.id}:${localDate}${slotSuffix}`,
+        dedupKey: sendClaimKey(reminder, timezone, now),
         since: new Date(now.getTime() - REMINDER_DEDUP_LOOKBACK_MS),
       });
       if (!claimed) {
@@ -472,18 +538,15 @@ export async function runMeasurementReminderTick(
       // resolved here; a checkup's is its own free-text column.
       const address = appointmentReminderAddress(reminder);
       const visitUrl = appointmentReminderVisitPath(reminder);
-      const { title, body } = buildMeasurementReminderPayload(
-        await resolveJobLocale(reminder.user.locale),
-        reminder.label,
-        address,
-      );
+      const appointmentAt = appointmentTime(reminder, timezone, reminder.user);
       const renderForRecipient = (locale: Locale) => {
-        const rendered = buildMeasurementReminderPayload(
+        const { title, body } = buildMeasurementReminderPayload(
           locale,
           reminder.label,
           address,
+          appointmentAt,
         );
-        return { title: rendered.title, message: rendered.body };
+        return { title, message: body };
       };
 
       // An appointment nudge is dispatched without its Done / Later
@@ -496,10 +559,9 @@ export async function runMeasurementReminderTick(
       const outcome = await dispatchImpl({
         eventType: "MEASUREMENT_REMINDER",
         userId: reminder.user.id,
-        title,
-        message: body,
+        ...renderForRecipient(await resolveJobLocale(reminder.user.locale)),
         renderForRecipient,
-        ...(reminder.origin === "ENCOUNTER" ? { suppressActions: true } : {}),
+        ...(appointment ? { suppressActions: true } : {}),
         metadata: {
           scheduledAt: now.toISOString(),
           reminderId: reminder.id,
