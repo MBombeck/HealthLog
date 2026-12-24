@@ -8400,7 +8400,6 @@
     "authLogin": "Login",
     "authLoginPasskey": "Passkey login",
     "authLoginPassword": "Password login",
-    "authLoginFailed": "Failed",
     "authLogout": "Logout",
     "authPasskeyRegister": "Passkey added",
     "authPasskeyDelete": "Passkey deleted",

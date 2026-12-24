@@ -8400,7 +8400,6 @@
     "authLogin": "Zaloguj",
     "authLoginPasskey": "Logowanie kluczem passkey",
     "authLoginPassword": "Logowanie hasłem",
-    "authLoginFailed": "Nieudane",
     "authLogout": "Wyloguj",
     "authPasskeyRegister": "Dodano klucz passkey",
     "authPasskeyDelete": "Usunięto klucz passkey",

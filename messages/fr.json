@@ -8400,7 +8400,6 @@
     "authLogin": "Connexion",
     "authLoginPasskey": "Connexion par passkey",
     "authLoginPassword": "Connexion par mot de passe",
-    "authLoginFailed": "Échec",
     "authLogout": "Déconnexion",
     "authPasskeyRegister": "Passkey ajoutée",
     "authPasskeyDelete": "Passkey supprimée",

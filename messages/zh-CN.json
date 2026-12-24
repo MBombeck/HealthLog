@@ -8400,7 +8400,6 @@
     "authLogin": "登录",
     "authLoginPasskey": "通行密钥登录",
     "authLoginPassword": "密码登录",
-    "authLoginFailed": "失败",
     "authLogout": "登出",
     "authPasskeyRegister": "已添加通行密钥",
     "authPasskeyDelete": "已删除通行密钥",

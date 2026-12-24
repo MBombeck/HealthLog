@@ -8375,7 +8375,6 @@
     "authLogin": "로그인",
     "authLoginPasskey": "패스키 로그인",
     "authLoginPassword": "비밀번호 로그인",
-    "authLoginFailed": "실패",
     "authLogout": "로그아웃",
     "authPasskeyRegister": "패스키 추가됨",
     "authPasskeyDelete": "패스키 삭제됨",

@@ -8400,7 +8400,6 @@
     "authLogin": "Inloggen",
     "authLoginPasskey": "Inloggen met passkey",
     "authLoginPassword": "Inloggen met wachtwoord",
-    "authLoginFailed": "Mislukt",
     "authLogout": "Uitloggen",
     "authPasskeyRegister": "Passkey toegevoegd",
     "authPasskeyDelete": "Passkey verwijderd",

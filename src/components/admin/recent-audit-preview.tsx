@@ -29,10 +29,9 @@ import {
   type AdminAuditEntry,
   AuditActedBy,
   isFailedAuthAction,
-  useAuthActionLabels,
 } from "./_shared";
 import { apiGet } from "@/lib/api/api-fetch";
-import { auditActionLabelKey } from "@/lib/auth/audit-action-label";
+import { auditActionText } from "@/lib/auth/audit-action-label";
 import { InlineAction } from "@/components/ui/inline-action";
 
 const PREVIEW_LIMIT = 10;
@@ -57,8 +56,6 @@ export function RecentAuditPreview() {
     // type of page admins keep open and re-render frequently.
     staleTime: 30_000,
   });
-
-  const AUTH_ACTION_LABELS = useAuthActionLabels();
 
   const entries = data?.entries ?? [];
 
@@ -140,8 +137,7 @@ export function RecentAuditPreview() {
                     <span
                       className={`hidden truncate sm:inline ${isFailed ? "text-destructive" : "text-muted-foreground"}`}
                     >
-                      {AUTH_ACTION_LABELS[entry.action] ??
-                        t(auditActionLabelKey(entry.action))}
+                      {auditActionText(entry.action, t)}
                     </span>
                     {entry.ipAddress && (
                       <span className="text-muted-foreground hidden shrink-0 font-mono text-xs sm:inline">

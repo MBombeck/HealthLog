@@ -36,12 +36,11 @@ import {
   auditLogCsvHeaderLabels,
   buildAuditLogCsvRecords,
   providerForAction,
-  useAuthActionLabels,
   useAuthProviderLabels,
 } from "./_shared";
 import { LogDetailSheet, parseAuditDetails } from "./log-detail-sheet";
 import { LoginOverviewRow } from "./login-overview-row";
-import { auditActionLabelKey } from "@/lib/auth/audit-action-label";
+import { auditActionText } from "@/lib/auth/audit-action-label";
 import { apiGet } from "@/lib/api/api-fetch";
 
 type DateRangePreset = "all" | "24h" | "7d" | "30d";
@@ -483,7 +482,6 @@ function LoginOverviewTable({
   onCopyIp: (id: string, ip: string) => void;
 }) {
   const [{ t }, instant] = [useTranslations(), useInstant()];
-  const AUTH_ACTION_LABELS = useAuthActionLabels();
   const AUTH_PROVIDER_LABELS = useAuthProviderLabels();
   const [selected, setSelected] = useState<AdminAuditEntry | null>(null);
   return (
@@ -543,9 +541,7 @@ function LoginOverviewTable({
         </thead>
         <tbody className="divide-border divide-y">
           {entries.map((entry, i) => {
-            const actionLabel =
-              AUTH_ACTION_LABELS[entry.action] ??
-              t(auditActionLabelKey(entry.action));
+            const actionLabel = auditActionText(entry.action, t);
             const timestamp = instant(entry.createdAt);
             return (
               <LoginOverviewRow
@@ -582,10 +578,7 @@ function LoginOverviewTable({
         onClose={() => setSelected(null)}
         title={
           <span className="font-mono text-sm">
-            {selected
-              ? (AUTH_ACTION_LABELS[selected.action] ??
-                t(auditActionLabelKey(selected.action)))
-              : null}
+            {selected ? auditActionText(selected.action, t) : null}
           </span>
         }
       />
@@ -607,7 +600,6 @@ function AuditActionSelect({
   onChange: (value: string) => void;
 }) {
   const { t } = useTranslations();
-  const AUTH_ACTION_LABELS = useAuthActionLabels();
   return (
     <Select
       value={value || "__all__"}
@@ -633,7 +625,7 @@ function AuditActionSelect({
             </SelectItem>
             {group.actions.map((a) => (
               <SelectItem key={a} value={a}>
-                {AUTH_ACTION_LABELS[a] ?? t(auditActionLabelKey(a))}
+                {auditActionText(a, t)}
               </SelectItem>
             ))}
           </SelectGroup>

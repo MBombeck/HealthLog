@@ -8400,7 +8400,6 @@
     "authLogin": "Iniciar sesión",
     "authLoginPasskey": "Inicio de sesión con passkey",
     "authLoginPassword": "Inicio de sesión con contraseña",
-    "authLoginFailed": "Fallido",
     "authLogout": "Cerrar sesión",
     "authPasskeyRegister": "Passkey añadida",
     "authPasskeyDelete": "Passkey eliminada",

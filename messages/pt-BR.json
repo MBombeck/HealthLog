@@ -8400,7 +8400,6 @@
     "authLogin": "Login",
     "authLoginPasskey": "Login com chave de acesso",
     "authLoginPassword": "Login com senha",
-    "authLoginFailed": "Falha",
     "authLogout": "Logout",
     "authPasskeyRegister": "Chave de acesso adicionada",
     "authPasskeyDelete": "Chave de acesso excluída",

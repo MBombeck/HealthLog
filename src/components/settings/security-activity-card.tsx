@@ -24,7 +24,7 @@ import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { apiGetList } from "@/lib/api/api-fetch";
-import { auditActionLabelKey } from "@/lib/auth/audit-action-label";
+import { securityEventLabelKey } from "@/lib/auth/audit-action-label";
 import { ListCapNotice } from "@/components/ui/list-cap-notice";
 
 interface ActivityRow {
@@ -116,7 +116,7 @@ export function SecurityActivityCard({
               >
                 <div className="min-w-0 space-y-0.5">
                   <p className="truncate text-sm font-medium">
-                    {t(auditActionLabelKey(e.action))}
+                    {t(securityEventLabelKey(e.action))}
                   </p>
                   <p className="text-muted-foreground truncate text-xs">
                     {[

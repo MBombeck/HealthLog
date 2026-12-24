@@ -8400,7 +8400,6 @@
     "authLogin": "Вход",
     "authLoginPasskey": "Вход по ключу доступа",
     "authLoginPassword": "Вход по паролю",
-    "authLoginFailed": "Неудача",
     "authLogout": "Выход",
     "authPasskeyRegister": "Ключ доступа добавлен",
     "authPasskeyDelete": "Ключ доступа удалён",
