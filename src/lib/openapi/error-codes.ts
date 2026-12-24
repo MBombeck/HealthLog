@@ -78,6 +78,8 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
     ],
     ai: [
       "ai.budget.exceeded",
+      "ai.failure.provider_empty",
+      "ai.failure.provider_timeout",
       "ai.provider.none",
       "ai.record.notPermitted",
       "ai.unavailable",

@@ -241,6 +241,7 @@ function makeWorkingProvider() {
 interface ApiErrorEnvelope {
   data: null;
   error: string;
+  meta?: { errorCode?: string };
 }
 
 function jsonRequest(body: unknown = {}): Request {
@@ -408,10 +409,10 @@ describe("POST /api/insights/generate — provider error mapping", () => {
   });
 
   it.each([
-    [{ httpStatus: 0, kind: "empty_response" }, /without a text/],
-    [{ httpStatus: 0, kind: "reasoning_only" }, /without a text/],
-    [{ name: "TimeoutError" }, /in time/],
-  ])("names %o instead of a failed connection", async (thrown, said) => {
+    [{ httpStatus: 0, kind: "empty_response" }, /without a text/, "empty"],
+    [{ httpStatus: 0, kind: "reasoning_only" }, /without a text/, "empty"],
+    [{ name: "TimeoutError" }, /in time/, "timeout"],
+  ])("names %o instead of a failed connection", async (thrown, said, code) => {
     makeProviderThatThrows(Object.assign(new Error("no answer"), thrown));
 
     const res = await POST(new NextRequest(jsonRequest()));
@@ -419,6 +420,7 @@ describe("POST /api/insights/generate — provider error mapping", () => {
     const body = (await res.json()) as ApiErrorEnvelope;
     expect(body.error).toMatch(said);
     expect(body.error).not.toMatch(/connection failed/);
+    expect(body.meta?.errorCode).toBe(`ai.failure.provider_${code}`);
   });
 
   it("maps an unknown error (no httpStatus) to 422 with a generic message", async () => {

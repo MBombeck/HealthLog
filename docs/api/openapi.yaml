@@ -16501,10 +16501,13 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "415": *a5
         "422":
-          description: No AI provider can serve the `briefing` capability (`meta.errorCode` = `ai.provider.none`, `meta.reason` =
+          description: "No AI provider can serve the `briefing` capability (`meta.errorCode` = `ai.provider.none`, `meta.reason` =
             `no_provider`), or the provider answered something that was not valid JSON (`meta.errorCode` =
             `ai_response_truncated` when the answer was cut off mid-stream rather than malformed), or the finished prose
-            was withheld by the outbound safety screen (`insights.generate.outboundScreened`).
+            was withheld by the outbound safety screen (`insights.generate.outboundScreened`), or the provider gave
+            nothing usable: `ai.failure.provider_empty` (it answered without a text) or `ai.failure.provider_timeout`
+            (no answer in time). With any other code, a 422 from a provider is the credential refused or the provider
+            not reachable."
           content:
             application/json:
               schema:
@@ -16526,10 +16529,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "503":
-          description: "Every provider in the chain failed for a reason that is not a rate limit — auth, timeout or an upstream
-            5xx. A dated failure marker is written, so the read GET reports the briefing as held rather than fresh.
-            Also: the `briefing` capability could not be resolved (`meta.errorCode` = `ai.unavailable`, `meta.reason` =
-            `check_failed`); nothing was generated."
+          description: "Every provider in the chain failed for a reason that is not a rate limit, a refused credential, an empty
+            reply, a timeout or an unreachable host: typically an upstream 5xx. A dated failure marker is written, so
+            the read GET reports the briefing as held rather than fresh. Also: the `briefing` capability could not be
+            resolved (`meta.errorCode` = `ai.unavailable`, `meta.reason` = `check_failed`); nothing was generated."
           content:
             application/json:
               schema:
@@ -52340,20 +52343,20 @@ components:
                 admin.pushRelay.decisionNotOpen, admin.pushRelay.noSenderKey, admin.pushRelay.notRegistered,
                 admin.pushRelay.rateLimited, admin.pushRelay.unavailable, admin.serverSetup.invalid,
                 admin.serverSetup.notOffered, admin.serverSetup.rateLimited, admin.users.delete.managed_profile,
-                admin.users.delete.self, admin.users.managed_profile; ai — ai.budget.exceeded, ai.provider.none,
-                ai.record.notPermitted, ai.unavailable, ai.usage.aboveCeiling, ai.usage.defaultAboveCeiling,
-                ai.usage.invalid, ai.usage.levelTooLow, ai.usage.rateLimited; ai_provider — ai_provider.invalid,
-                ai_provider.no_fields, ai_provider.private_host; aiRuns — aiRuns.failed, aiRuns.notFound,
-                aiRuns.readerBusy, aiRuns.timedOut, aiRuns.workerUnavailable; allergy — allergy.invalid; analytics —
-                analytics.invalid_query; anamnesis — anamnesis.auditC.deleted_in_healthlog, anamnesis.auditC.invalid,
-                anamnesis.auditC.notFound, anamnesis.auditC.rateLimited, anamnesis.fact.conflict,
-                anamnesis.fact.currentExists, anamnesis.fact.invalidValue, anamnesis.lifeConfirm.invalid,
-                anamnesis.lifeSections.invalid; auth — auth.account.deletion_pending, auth.admin.required,
-                auth.already_authenticated, auth.mfa.already_active, auth.mfa.code_invalid,
-                auth.mfa.enrollment_required, auth.missing, auth.passkey.last_method, auth.refresh.invalid,
-                auth.refresh.reuse, auth.refresh.revoked, auth.refresh.superseded, auth.register.invite_invalid,
-                auth.register.setup_required, auth.register.taken, auth.reproof.failed, auth.reproof.required,
-                auth.reproof.too_weak, auth.scope.insufficient, auth.session.insecure_transport,
+                admin.users.delete.self, admin.users.managed_profile; ai — ai.budget.exceeded,
+                ai.failure.provider_empty, ai.failure.provider_timeout, ai.provider.none, ai.record.notPermitted,
+                ai.unavailable, ai.usage.aboveCeiling, ai.usage.defaultAboveCeiling, ai.usage.invalid,
+                ai.usage.levelTooLow, ai.usage.rateLimited; ai_provider — ai_provider.invalid, ai_provider.no_fields,
+                ai_provider.private_host; aiRuns — aiRuns.failed, aiRuns.notFound, aiRuns.readerBusy, aiRuns.timedOut,
+                aiRuns.workerUnavailable; allergy — allergy.invalid; analytics — analytics.invalid_query; anamnesis —
+                anamnesis.auditC.deleted_in_healthlog, anamnesis.auditC.invalid, anamnesis.auditC.notFound,
+                anamnesis.auditC.rateLimited, anamnesis.fact.conflict, anamnesis.fact.currentExists,
+                anamnesis.fact.invalidValue, anamnesis.lifeConfirm.invalid, anamnesis.lifeSections.invalid; auth —
+                auth.account.deletion_pending, auth.admin.required, auth.already_authenticated, auth.mfa.already_active,
+                auth.mfa.code_invalid, auth.mfa.enrollment_required, auth.missing, auth.passkey.last_method,
+                auth.refresh.invalid, auth.refresh.reuse, auth.refresh.revoked, auth.refresh.superseded,
+                auth.register.invite_invalid, auth.register.setup_required, auth.register.taken, auth.reproof.failed,
+                auth.reproof.required, auth.reproof.too_weak, auth.scope.insufficient, auth.session.insecure_transport,
                 auth.session.unavailable, auth.sso_factor.unavailable, auth.setup.already_claimed,
                 auth.setup.token_invalid, auth.stepup.required, auth.token.expired, auth.token.invalid; backup —
                 backup.foreign_reference, backup.key.missing, backup.owner.exists, backup.owner.missing,
