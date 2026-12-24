@@ -42,7 +42,8 @@ describe("<OfflineBanner>", () => {
     const html = render(<OfflineBanner />);
     expect(html).toContain('role="status"');
     expect(html).not.toContain('data-slot="offline-banner"');
-    expect(html.replace(/<[^>]*>/g, "")).toBe("");
+    // One element with nothing in it.
+    expect(html).toMatch(/^<(\w+)[^<>]*><\/\1>$/);
   });
 
   it("ships the EN copy for `offlineBanner.message`", () => {
