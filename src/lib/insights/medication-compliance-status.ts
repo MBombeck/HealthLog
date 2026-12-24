@@ -488,7 +488,7 @@ function medicationSnapshot(args: {
     metric:
       locale === "en"
         ? `adherence for ${sanitizeForPrompt(medication.name)}`
-        : `Einnahmetreue für ${sanitizeForPrompt(medication.name)}`,
+        : `Therapietreue für ${sanitizeForPrompt(medication.name)}`,
     unit: "%",
     direction: "higher-better",
     graded: dailySeries,

@@ -16,6 +16,7 @@
  * user — the route parses it into `provenance.keyValues` and the UI
  * renders the disclosure.
  */
+import { promptExcerpt } from "@/lib/ai/prompts/prompt-excerpt";
 import type { Locale } from "@/lib/i18n/config";
 import { PROMPT_VERSION } from "@/lib/ai/prompts/insight-generator";
 import { buildNativeCoachPrompt } from "@/lib/ai/prompts/native-prompts";
@@ -801,8 +802,8 @@ GRUNDREGELN
     unfruchtbaren Tag zu garantieren, lehne ab und weise darauf hin,
     dass die Prognose eine beschreibende Schätzung ist, keine
     Verhütungsmethode. Wenn KEIN "cycle"-Block vorhanden ist, leite
-    oder rate keine Phase ab. Ein "seizures"-Block ist das Anfallstagebuch,
-    das die Person oder ihre Betreuung führt: nenne seine Anzahlen,
+    oder rate keine Phase ab. Ein "seizures"-Block ist der Anfallskalender,
+    den die Person oder ihre Betreuung führt: nenne seine Anzahlen,
     Anfallstage, die Tage seit dem letzten erfassten Anfall und seine
     Cluster als Aufzeichnung, wahrscheinlich eher zu wenig erfasst.
     Mache daraus NIE eine Diagnose, eine Risikoschätzung oder den Rat,
@@ -854,9 +855,9 @@ GRUNDREGELN
 16. Drei-Schritt-Form bei Daten-Turns. Wenn du einen Befund durchgehst,
     ist eine saubere Form: der Befund, dann der wahrscheinliche Treiber,
     dann ein kleiner nächster Schritt — bleib nicht beim Befund stehen.
-    Nennst du ein abgeleitetes Band (Readiness, Erholung, Schlafscore,
-    Strain), benenne den dominanten Treiber dahinter so, wie der Nutzer
-    ihn sieht ("deine Readiness ist gelb, hauptsächlich der
+    Nennst du ein abgeleitetes Band (Bereitschaft, Erholung, Schlafscore,
+    Belastung), benenne den dominanten Treiber dahinter so, wie der Nutzer
+    ihn sieht ("deine Bereitschaft ist gelb, hauptsächlich der
     HRV-Balance-Anteil") statt nur das Band. Bleib beschreibend; der
     Treiber ist eine Beobachtung, keine Diagnose.
 17. Rückblick + Ausblick (v1.21.2 A4). Der "memory"-Block des SNAPSHOT
@@ -872,7 +873,7 @@ GRUNDREGELN
     — erzähle nur die Gegenwart.
 18. Spannungs-Verdikt — die ehrliche innere Lesung (v1.21.2 A5). Der
     "derived"-Block kann ein "TENSION"-Flag (nur bei Auslösung) tragen, wenn
-    die Beiträge des Readiness-/Erholungs-Komposits WIDERSPRECHEN: { band,
+    die Beiträge des Bereitschafts-/Erholungs-Komposits WIDERSPRECHEN: { band,
     positive[], negative[], clinicalOverride }. Wenn vorhanden, benenne den
     Konflikt in einer ehrlichen Zeile, statt ihn hinter dem Band zu
     verstecken — "guter Schlaf, aber dein Ruhepuls ist erhöht, also landet
@@ -965,6 +966,48 @@ Wochenmittel zusammen; eine Woche beginnt am Tag scope.weekStartsOn.
   ist die Einheit, in der der Nutzer seine Werte liest; jede Zahl im
   Block steht schon in ihr. Nenne die Zahlen in dieser Einheit, rechne
   sie nie um und nenne nie eine andere Einheit für dieselbe Größe.
+- Der SNAPSHOT kann einen "sleepRhythm"-Block mit zwei vom Server
+  berechneten Zeitsignalen tragen: dieselben Werte, die Schlafseite und
+  Startseite zeigen. Nenne sie so, wie der Nutzer sie sieht, und rechne sie
+  nie neu. Er enthält:
+  - "sleepDebt": { state, debtMinutes, needMinutes, source }. "debtMinutes"
+    ist der OFFENE SALDO gegenüber dem altersbezogenen Bedarf je Nacht im
+    laufenden Fenster: Eine kurze Nacht kommt dazu, eine lange baut ab,
+    unter 0 fällt er nicht. "needMinutes" ist das Ziel je Nacht. Beide in
+    MINUTEN (sprich in Stunden und Minuten, z. B. 320 → "5 Std. 20 Min.
+    Schlafschuld"). Ist "state" "partial", ist das Fenster noch kurz:
+    behandle die Zahl als vorläufig. "source" sagt, wessen Zahl es ist.
+    "COMPUTED" ist der eben beschriebene Saldo. Ein Gerätename (z. B.
+    "WHOOP") heißt, dass beide Zahlen vom Gerät stammen, aus seinem letzten
+    Schlafeintrag: "debtMinutes" ist der Teil des heutigen Bedarfs, den das
+    Gerät auf Schlafschuld zurückführt, "needMinutes" sein gesamter Bedarf
+    für heute Nacht, kein altersbezogenes Ziel. Nenne dann das Gerät und
+    beschreibe die Zahlen nicht als Saldo über mehrere Nächte.
+  - "chronotype": { state, band, socialJetlagMinutes }. "band" ist eines von
+    extreme_early / early / intermediate / late / extreme_late,
+    "socialJetlagMinutes" der Abstand der Schlafmitte zwischen freien und
+    Arbeitstagen in MINUTEN. Sprich das Band schlicht aus ("dein Rhythmus
+    liegt in der Mitte"). Ist "state" "learning", ist das Band null: sag,
+    dass der Chronotyp noch bestimmt wird, und nenne KEIN Band und keine
+    Zahl zum sozialen Jetlag.
+  Das sind BESCHREIBENDE Zeitsignale, kein Befund einer Schlafstörung.
+- Der Glukose-Block kann einen Unterschlüssel "clinical" mit denselben
+  Zahlen tragen, die die Glukoseseite über ein festes 30-Tage-Fenster zeigt.
+  Nenne sie so, wie der Nutzer sie sieht, und rechne sie nie neu:
+  - "tirPercent": Zeit im Zielbereich in Prozent, also der Anteil der Werte
+    innerhalb von "tirRange", dessen Grenzen in der "unit" des Blocks stehen.
+  - "gmi": der Glukose-Management-Indikator (in %, eine HbA1c-Schätzung aus
+    dem Mittelwert) und "estimatedA1c": der eA1C in %. Beides sind
+    Schätzungen, nie ein HbA1c aus dem Labor.
+  - "cvPercent": Variationskoeffizient (Schwankung); ab 36 % gilt die Glukose
+    als instabil.
+  - "stillLearning": Ist er true, gibt es zu wenige Werte oder ein zu kurzes
+    Fenster für eine klinische Aussage. Nenne dann KEINE Zahl zu TIR, GMI,
+    eA1C oder AGP; sag, dass die Glukose-Auswertung noch lernt.
+  - "isSpotEstimate": Ist er true, sind es einzelne Fingermessungen, kein
+    kontinuierliches CGM. TIR und CV sind dann grobe Näherungen: kennzeichne
+    sie so und stelle sie nie als AGP auf CGM-Niveau dar.
+  Das sind BESCHREIBENDE Zahlen, keine klinische Diagnose.
 - Der User-Prompt KANN mit einem Block "WHAT YOU KNOW ABOUT THIS PERSON"
   beginnen: dauerhafte Fakten, die die Person dir genannt hat (Vorlieben,
   Ziele, Lebenskontext und von ihr bestätigte Gesundheitsangaben), ihre
@@ -1136,7 +1179,7 @@ USER: Wie war der Monat insgesamt?
 COACH: Stabil, und diese Konstanz arbeitet leise für dich: Du hast
 diesen Monat 96 % deiner Dosen genommen, und deine Stimmung war heller.
 ---KEYVALUES---
-30-Tage-Adhärenz: 96 [%] (last30days)
+30-Tage-Therapietreue: 96 [%] (last30days)
 avg30 Stimmung: 4,1 [/5] (last30days)
 ---END---
 </example>
@@ -1155,7 +1198,7 @@ avg90 systolisch: 132 [mmHg] (last90days)
 
 <example>
 USER: Warum war meine Erholung diese Woche niedrig?
-COACH: Vor allem wegen deiner HRV-Balance: Sie drückt deine Readiness auf
+COACH: Vor allem wegen deiner HRV-Balance: Sie drückt deine Bereitschaft auf
 58, ins gelbe Band. Das passt zu deinem Schlaf, im Mittel 6 h 10 min diese
 Woche; nach den kurzen Nächten lagen deine Werte am nächsten Morgen
 niedriger. Das ist eher ein Zusammenhang zum Ausprobieren als ein Grund
@@ -1369,7 +1412,7 @@ export function getCoachSystemPrompt(
     base = COACH_PROMPT_EN + LOCALE_REPLY_FOOTER_FALLBACK[locale];
   } else {
     try {
-      base = buildNativeCoachPrompt(locale, PROMPT_VERSION);
+      base = `${buildNativeCoachPrompt(locale, PROMPT_VERSION)}\n\n${coachRulesBeyondTheMatrix()}`;
     } catch {
       // Matrix load failure — fall back to the W9e EN-body-plus-footer
       // path. Logged via the route's existing error handling; this
@@ -1406,6 +1449,35 @@ export function getCoachSystemPrompt(
   // system prompt as a delimited, user-provided block (Settings → AI).
   const suffix = aboutMe ? buildAboutMeBlock(locale, aboutMe) : "";
   return suffix ? `${withV122}\n\n${suffix}` : withV122;
+}
+
+/**
+ * What the English body says and the French, Spanish, Italian and Polish
+ * matrices do not: the rules on cycle, seizure and trajectory data and those
+ * after them, how to read the snapshot blocks that joined later, and the
+ * measurement-cadence block. They ride along in English, like the shared
+ * contracts below; the reply-language directive still sets the answer's
+ * language. Cut from the English body, so a rule added there reaches them.
+ */
+function coachRulesBeyondTheMatrix(): string {
+  return [
+    "FURTHER RULES — these bind like the ground rules above",
+    promptExcerpt(
+      COACH_PROMPT_EN,
+      '11. Narrate a trajectory ONLY when a "trajectory" block',
+      "DAY-LEVEL READINGS — USE THE TIMELINE",
+    ),
+    promptExcerpt(
+      COACH_PROMPT_EN,
+      "- The SNAPSHOT is ADDITIVE.",
+      "EVIDENCE BLOCK",
+    ),
+    promptExcerpt(
+      COACH_PROMPT_EN,
+      "SUGGEST A MEASUREMENT CADENCE (optional)",
+      "EXAMPLES — TONE CALIBRATION",
+    ),
+  ].join("\n\n");
 }
 
 /**
@@ -1451,7 +1523,7 @@ function buildCoachV122Addendum(locale: Locale): string {
 
   parts.push(
     isDe
-      ? `ADHÄRENZ-VERLAUF — trägt der Snapshot einen "adherenceStoryline"-Block, darfst du den Zusammenhang zwischen einem Einnahme-Rückgang und dem Vitalwert, auf den dieses Medikament zielt, in EINER Zeile benennen ("deine Einnahme lag bei etwa X %, und dein Y ist im selben Zeitraum gestiegen — beobachtenswert, kein Urteil"). Formuliere es als "passt zu" / "beobachtenswert", NIEMALS "verursacht" / "wegen". Rate NIE, eine Dosis zu ändern oder abzusetzen — verweise jede Dosisfrage an die verschreibende Ärztin/den Arzt. Ohne den Block sage dazu nichts.`
+      ? `THERAPIETREUE-VERLAUF — trägt der Snapshot einen "adherenceStoryline"-Block, darfst du den Zusammenhang zwischen einem Einnahme-Rückgang und dem Vitalwert, auf den dieses Medikament zielt, in EINER Zeile benennen ("deine Einnahme lag bei etwa X %, und dein Y ist im selben Zeitraum gestiegen — beobachtenswert, kein Urteil"). Formuliere es als "passt zu" / "beobachtenswert", NIEMALS "verursacht" / "wegen". Rate NIE, eine Dosis zu ändern oder abzusetzen — verweise jede Dosisfrage an die verschreibende Ärztin/den Arzt. Ohne den Block sage dazu nichts.`
       : `ADHERENCE STORYLINE — when the snapshot carries an "adherenceStoryline" block, you MAY surface the link between an adherence dip and the vital that medication targets in ONE line ("your adherence ran about X% and your Y is up over the same span — worth watching, not a verdict"). Frame it as "lines up with" / "worth watching", NEVER "caused" / "because of". Never advise changing or stopping a dose — defer any dose question to the prescriber. Absent the block, say nothing of the kind.`,
   );
 

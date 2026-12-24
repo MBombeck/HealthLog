@@ -2672,7 +2672,7 @@
       "primaryBadge": "Hauptziel",
       "noSeries": "Für diesen Zielwert sind noch keine Messungen erfasst.",
       "startMarker": "Beginn",
-      "adherenceLane": "Einnahmetreue",
+      "adherenceLane": "Therapietreue",
       "typicalRange": "Üblicher Bereich",
       "levelShift": "Um {date} wurde eine Verschiebung des Niveaus erkannt.",
       "plateau": {
@@ -11876,7 +11876,7 @@
         "workoutsBySport": "Trainings nach Sportart",
         "labsLatest": "Neueste Laborwerte",
         "sleepByNight": "Schlaf nach Nacht",
-        "complianceByDay": "Medikamenten-Einnahmetreue nach Tag",
+        "complianceByDay": "Therapietreue nach Tag",
         "distribution": "{metric}: wie oft welcher Bereich vorkam"
       },
       "column": {
@@ -11898,7 +11898,7 @@
         "min": "Niedrigster",
         "max": "Höchster",
         "readings": "Messwerte",
-        "rate": "Einnahmetreue",
+        "rate": "Therapietreue",
         "duration": "Dauer",
         "range": "Bereich",
         "count": "Anzahl"
@@ -13676,7 +13676,7 @@
     "leafLabResults": "Laborwerte",
     "leafMedicationList": "Medikamentenliste",
     "leafMedicationAdministrations": "Jede erfasste Einnahme",
-    "leafMedicationCompliance": "Einnahmetreue",
+    "leafMedicationCompliance": "Therapietreue",
     "leafGlp1Therapy": "GLP-1-Therapie (Dosisverlauf, Nebenwirkungen)",
     "leafAllergies": "Allergien und Unverträglichkeiten",
     "leafIllnessEpisodes": "Krankheitsepisoden",

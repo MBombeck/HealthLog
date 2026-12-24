@@ -411,6 +411,15 @@ const OUTPUT_SCHEMA_TEMPLATE = `{
   ],
   "dailyBriefing": {
     "paragraph": "80-200 word narrative grounded in this snapshot's numbers",
+    "signalsOfDay": [
+      {
+        "sourceMetric": "bp | weight | pulse | mood | compliance | hrv | sleep | resting_hr | steps | active_energy | flights | distance | vo2_max | body_temp | glucose",
+        "tone": "good | watch | info",
+        "headline": "present-tense ≤60 char headline of what is happening now",
+        "nudge": "one concrete, doable action tied to the signal",
+        "delta": "optional delta string or null"
+      }
+    ],
     "keyFindings": [
       {
         "tone": "good | watch | info",

@@ -12869,7 +12869,7 @@
       "errorConsent": "Reading documents with AI needs your consent first.",
       "errorUnavailable": "Reading documents with AI is not available here right now.",
       "unavailableLocalOcrAction": "Open lab settings",
-      "summaryWithheld": "I can't summarise this document safely: my description drifted into advice or a clinical figure, which this view is not allowed to give. You can open the document itself, or read the extracted text."
+      "summaryWithheld": "I can't summarize this document safely: my description drifted into advice or a clinical figure, which this view is not allowed to give. You can open the document itself, or read the extracted text."
     },
     "summary": {
       "summarise": "Summarize",

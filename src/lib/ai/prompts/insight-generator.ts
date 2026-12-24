@@ -20,6 +20,7 @@
  *     attribute response quality to a specific prompt revision.
  */
 
+import { promptExcerpt } from "./prompt-excerpt";
 import type { Locale } from "@/lib/i18n/config";
 import {
   openerArchetypeHint,
@@ -975,6 +976,27 @@ const SYSTEM_PROMPT_EN = composeInsightPrompt("en");
 const SYSTEM_PROMPT_DE = composeInsightPrompt("de");
 
 /**
+ * The English rules the French, Spanish, Italian and Polish matrices lack:
+ * what the signals of the day are, and that an ECG is quoted, never read.
+ * They ride along in English like the shared contracts in the native body.
+ */
+function insightRulesBeyondTheMatrix(): string {
+  return [
+    "FURTHER RULES — these bind like the ground rules above",
+    promptExcerpt(
+      SYSTEM_PROMPT_EN,
+      "- signalsOfDay: 0-3 present-focused signals",
+      "- keyFindings:",
+    ),
+    promptExcerpt(
+      SYSTEM_PROMPT_EN,
+      "14. ECG recordings are DEVICE-VERDICT ONLY.",
+      "GUIDELINE TARGETS",
+    ),
+  ].join("\n\n");
+}
+
+/**
  * v1.4.25 — native locale-specific Insights system prompts.
  *
  * Replaces the W9e REPLY-LANGUAGE-footer plumbing. For FR / ES / IT /
@@ -1004,7 +1026,7 @@ export function getStrictInsightsSystemPrompt(locale: Locale): string {
     return SYSTEM_PROMPT_EN + INSIGHTS_LOCALE_REPLY_FOOTER_FALLBACK[locale];
   }
   try {
-    return buildNativeInsightsPrompt(locale, PROMPT_VERSION);
+    return `${buildNativeInsightsPrompt(locale, PROMPT_VERSION)}\n\n${insightRulesBeyondTheMatrix()}`;
   } catch {
     return SYSTEM_PROMPT_EN + INSIGHTS_LOCALE_REPLY_FOOTER_FALLBACK[locale];
   }

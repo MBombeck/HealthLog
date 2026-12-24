@@ -10055,6 +10055,66 @@
       }
     },
     {
+      "id": "adherence",
+      "description": "How much of the planned medication was taken, as a rate.",
+      "decision": "German said Einnahmetreue in four places and Therapietreue in some forty; the prompts taught the Coach the rarer word and Adhärenz beside it.",
+      "terms": {
+        "de": {
+          "name": "Therapietreue"
+        },
+        "en": {
+          "name": "Adherence"
+        },
+        "fr": {
+          "name": "Observance"
+        },
+        "es": {
+          "name": "Cumplimiento"
+        },
+        "it": {
+          "name": "Aderenza"
+        },
+        "pl": {
+          "name": "Przestrzeganie zaleceń"
+        },
+        "ko": {
+          "name": "복약 순응도"
+        },
+        "nl": {
+          "name": "Therapietrouw"
+        },
+        "pt-BR": {
+          "name": "Adesão"
+        },
+        "ru": {
+          "name": "Приверженность"
+        },
+        "zh-CN": {
+          "name": "依从性"
+        }
+      },
+      "anchors": [
+        {
+          "key": "medications.compliance",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": ["Einnahmetreue", "Adhärenz"],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
       "id": "metric.fatFreeMass",
       "description": "The Fat-free mass metric (FAT_FREE_MASS).",
       "decision": "Обезжиренная is skimmed, as of milk; the body-composition term is безжировая масса, now on every fat-free mass surface.",
