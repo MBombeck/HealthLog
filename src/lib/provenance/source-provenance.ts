@@ -4,7 +4,7 @@
  * why, and two sources side by side over a range.
  *
  * Read-only and computed by the SAME SQL the canonical readers use. The pick
- * is made in the order of `canonicalSourceOrderSql` over one UTC day of one type,
+ * is made in the order of `canonicalSourceOrderSql` over one day of one type,
  * with the rank CASE from `buildSourceRankCase`: exactly the ordering inside
  * `canonicalMeasurementsCte`'s `DISTINCT ON`, which the charts, the rollups
  * and the summaries read through. The explanation is derived from the rank
@@ -13,7 +13,9 @@
  * TypeScript ladder reading to the CASE the SQL runs.
  *
  * Two facts the page states plainly because they follow from that rule:
- *  - the pick is per UTC day, the unit every ladder read works in;
+ *  - the pick is per UTC day for a type measured in readings, and per local day
+ *    for a summed one (steps, energy, distance): the day its total is named by
+ *    on every chart and tile (`cumulative-day-totals.ts`);
  *  - a type without a ladder (glucose, body water, ...) is not collapsed at
  *    all: every source's readings count, so no source is "picked".
  */
@@ -30,6 +32,10 @@ import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import { shiftDateKey } from "@/lib/tz/format";
+import { startOfLocalDayKey } from "@/lib/tz/local-day";
+import { READING_ZONE_SLACK_MS } from "@/lib/tz/reading-zone";
+import { readingWallText } from "@/lib/tz/reading-zone-sql";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 import {
   getSourceLadder,
   parseSourcePriority,
@@ -113,7 +119,7 @@ export interface SourceRow {
 
 export interface DayProvenance {
   type: MeasurementType;
-  /** The UTC day the pick is made for. */
+  /** The day the pick is made for: local for a summed type, else UTC. */
   date: string;
   aggregation: "sum" | "mean";
   ranked: boolean;
@@ -140,35 +146,59 @@ interface RawSourceRow {
   devices: string[] | null;
 }
 
-/** UTC midnight to UTC midnight: the day the ladder pick is made for. */
-function utcDayBounds(date: string): { from: Date; to: Date } {
+/**
+ * How the days of `type` are cut: the SQL that names a reading's day, and the
+ * instants that hold every reading of the days `from` to `to`.
+ */
+async function dayCut(
+  userId: string,
+  type: MeasurementType,
+  from: string,
+  to: string,
+): Promise<{ day: string; start: Date; end: Date }> {
+  if (!CUMULATIVE_HK_TYPES.has(type)) {
+    return {
+      day: `to_char(m."measured_at", 'YYYY-MM-DD')`,
+      start: dayKeyAsUtcMidnight(from),
+      end: dayKeyAsUtcMidnight(shiftDateKey(to, 1)),
+    };
+  }
+  const timeZone = await resolveUserTimezone(userId);
+  // A reading taken in another zone may lie outside the profile's day.
   return {
-    from: dayKeyAsUtcMidnight(date),
-    to: dayKeyAsUtcMidnight(shiftDateKey(date, 1)),
+    day: `to_char(${readingWallText("m", timeZone)}, 'YYYY-MM-DD')`,
+    start: new Date(
+      startOfLocalDayKey(from, timeZone).getTime() - READING_ZONE_SLACK_MS,
+    ),
+    end: new Date(
+      startOfLocalDayKey(shiftDateKey(to, 1), timeZone).getTime() +
+        READING_ZONE_SLACK_MS,
+    ),
   };
 }
 
 /**
- * Per (UTC day, source) aggregates for one type over `[from, to)`, ordered the
- * way the canonical pick orders them. The rank CASE and the tiebreak are
- * spliced from the same builder and in the same order as
+ * Per (day, source) aggregates for one type over the days `from` to `to`, both
+ * included, ordered the way the canonical pick orders them. The rank CASE and
+ * the tiebreak are spliced from the same builder and in the same order as
  * `canonicalMeasurementsCte`; every request value is a bound parameter.
  */
 async function readSourceDays(
   userId: string,
   priorityJson: unknown,
   type: MeasurementType,
-  from: Date,
-  to: Date,
+  from: string,
+  to: string,
 ): Promise<Array<RawSourceRow & { day: string }>> {
   if (!ENUM_RE.test(type)) {
     throw new Error(`unsafe enum literal for SQL splice: ${type}`);
   }
   const rank = buildSourceRankCase(priorityJson, '"type"', '"source"');
+  const { day, start, end } = await dayCut(userId, type, from, to);
   return prisma.$queryRawUnsafe<Array<RawSourceRow & { day: string }>>(
     `
     SELECT
-      to_char(date_trunc('day', "measured_at"), 'YYYY-MM-DD') AS day,
+      ${day}                                                AS day,
       "source"::text                                        AS source,
       (${rank})::int                                        AS rank,
       COUNT(*)::int                                         AS readings,
@@ -190,19 +220,22 @@ async function readSourceDays(
       AND "deleted_at" IS NULL
       AND "measured_at" >= $2
       AND "measured_at" < $3
+      AND ${day} BETWEEN $4 AND $5
       AND ${oneExternalWriterPerHourText({
         alias: "m",
         scope: `m."user_id" = $1 AND m."type" = '${type}'::"measurement_type" AND m."measured_at" >= $2 AND m."measured_at" < $3`,
         types: [type],
       })}
-    GROUP BY date_trunc('day', "measured_at"), "type", "source"
-    ORDER BY date_trunc('day', "measured_at"), ${canonicalSourceOrderSql({
+    GROUP BY 1, "type", "source"
+    ORDER BY 1, ${canonicalSourceOrderSql({
       rank,
       value: 'SUM("value")',
       onlyType: type,
     })}
     `,
     userId,
+    start,
+    end,
     from,
     to,
   );
@@ -282,8 +315,7 @@ export async function readDayProvenance(args: {
   const { userId, type, date } = args;
   const priorityJson = await loadUserSourcePriority(userId);
   const ladder = ladderFor(priorityJson, type);
-  const { from, to } = utcDayBounds(date);
-  const raw = await readSourceDays(userId, priorityJson, type, from, to);
+  const raw = await readSourceDays(userId, priorityJson, type, date, date);
   const rows = raw.map((r) => toSourceRow(type, r));
   const { picked, pickReason, passes } = explainPick(
     ladder.ranked,
@@ -409,7 +441,7 @@ export function buildComparison(args: {
 export async function readSourceComparison(args: {
   userId: string;
   type: MeasurementType;
-  /** Inclusive UTC days. */
+  /** Inclusive days, cut as `readDayProvenance` cuts them. */
   from: string;
   to: string;
   a?: string | null;
@@ -418,13 +450,7 @@ export async function readSourceComparison(args: {
   const { userId, type, from, to } = args;
   const priorityJson = await loadUserSourcePriority(userId);
   const ladder = ladderFor(priorityJson, type);
-  const raw = await readSourceDays(
-    userId,
-    priorityJson,
-    type,
-    utcDayBounds(from).from,
-    utcDayBounds(to).to,
-  );
+  const raw = await readSourceDays(userId, priorityJson, type, from, to);
   return buildComparison({
     type,
     from,

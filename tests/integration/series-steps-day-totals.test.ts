@@ -2,9 +2,9 @@
  * `dayTotals` on `GET /api/measurements/series?kind=steps`: the day's steps as
  * the server decides them, against Postgres.
  *
- * A client that adds the rows of `points` per day gets another number: the
- * points start in the middle of the first day, and they pick a day's source on
- * the UTC day. `dayTotals` is the rule the "per day" chart follows: whole local
+ * A client that adds the rows of `points` per day can get another number: the
+ * points start in the middle of the first day, and the client files them by its
+ * own clock. `dayTotals` is the rule the "per day" chart follows: whole local
  * days, one source per day in the person's order, a reading's own zone first.
  *
  * The clock stands on the Monday after the 25-hour Sunday in Berlin, so a day

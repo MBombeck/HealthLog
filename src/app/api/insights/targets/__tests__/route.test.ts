@@ -356,7 +356,11 @@ describe("GET /api/insights/targets — mood-rollup tier swap", () => {
       rawCalls.some(
         (c) =>
           Array.isArray(c[0]) &&
-          (c[0] as string[]).join("?").includes("CROSS JOIN LATERAL"),
+          (c[0] as string[]).join("?").includes("CROSS JOIN LATERAL") &&
+          // The day totals of steps are found from their newest reading down.
+          !(c[0] as string[])
+            .join("?")
+            .includes("measurements AS MATERIALIZED"),
       ),
     ).toBe(false);
   });

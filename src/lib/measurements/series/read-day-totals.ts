@@ -2,9 +2,10 @@
  * The authoritative day totals of a summed series (steps): whole local days,
  * one source per day in the person's order, today included and still running.
  *
- * A client must not add up `points` for this. They start in the middle of the
- * first day and pick a day's source on the UTC day, so the sum differs from
- * the number the per-day chart shows.
+ * A client reads these and does not add up `points`: those start in the middle
+ * of the first day, and a client files them by its own clock, not by the zone a
+ * reading was taken in. The points of a whole day do add up to its total here,
+ * for the apps that still sum them.
  */
 import {
   readCanonicalCumulativeDayTotals,

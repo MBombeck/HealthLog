@@ -68,14 +68,10 @@ describe("dashboard summary reads — latest reading per type", () => {
 describe("dashboard summary reads — sparkline rollup buckets", () => {
   it("keeps one bucket per day, the source the person's order puts first", () => {
     const sql = code(READS);
-    const spark = sql.slice(sql.indexOf("export function readSparkBuckets"));
-    // The one order a day's source is picked in, over the bucket's own value,
-    // so a source whose summed day is 0 stands last here too.
+    const spark = sql.slice(sql.indexOf("function readSparkRollups"));
+    expect(spark).toMatch(/buildSourceRankCase\(\s*priorityJson,/);
     expect(spark).toMatch(
-      /pickOrder\s*=\s*Prisma\.raw\(\s*canonicalSourceOrderSql\(\{\s*priorityJson,\s*alias:\s*"r",\s*value:\s*'r\."mean"',?\s*\}\)/,
-    );
-    expect(spark).toMatch(
-      /PARTITION\s+BY\s+r\."type",\s*r\."bucket_start"\s+ORDER\s+BY\s+\$\{pickOrder\}/,
+      /PARTITION\s+BY\s+r\."type",\s*r\."bucket_start"\s+ORDER\s+BY\s+\(\$\{rank\}\)/,
     );
     expect(spark).toMatch(/WHERE\s+day\.source_rn\s*=\s*1/);
   });
@@ -103,8 +99,8 @@ describe("dashboard summary reads — sparkline rollup buckets", () => {
     // defeat statement reuse.
     const sql = code(READS);
     const casts = sql.match(/\}::"measurement_type"\[\]/g) ?? [];
-    // The latest read, its canonical arm, the sparkline and the counts.
-    expect(casts.length).toBe(4);
+    // The latest read, the sparkline and the counts.
+    expect(casts.length).toBe(3);
     expect(sql).not.toMatch(/\$queryRawUnsafe/);
   });
 });

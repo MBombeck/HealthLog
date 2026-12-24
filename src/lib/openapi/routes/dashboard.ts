@@ -227,7 +227,7 @@ const dashboardMetricCard = z
       .number()
       .nullable()
       .describe(
-        "Most recent reading regardless of age, systolic for `bloodPressure`, the statistic `pulseMeasure` names for `pulse`, last night's time asleep in HOURS for `sleep`, the latest daily mean for `mood`, and the derived figure for `bmi`. Null when the card is alive on history alone.",
+        "Most recent reading regardless of age, the total of the newest local day for `steps` (the last entry of `dayTotals` on the steps series, today's still running), systolic for `bloodPressure`, the statistic `pulseMeasure` names for `pulse`, last night's time asleep in HOURS for `sleep`, the latest daily mean for `mood`, and the derived figure for `bmi`. Null when the card is alive on history alone.",
       ),
     secondaryValue: z
       .number()
@@ -280,7 +280,7 @@ const dashboardMetricCard = z
     sparkline: z
       .array(z.number())
       .describe(
-        "Up to seven points: the last seven DAY rollup buckets for a measured metric regardless of age (daily sum for cumulative metrics such as steps, daily mean otherwise), the trailing nights' asleep hours for `sleep`, the last seven daily means for `mood`, and the trailing derived series for `bmi`. May be empty.",
+        "Up to seven points: the daily means of the last seven days with a reading for a measured metric regardless of age, the last seven local days' totals for `steps` (it ends on `latestValue`), the trailing nights' asleep hours for `sleep`, the last seven daily means for `mood`, and the trailing derived series for `bmi`. May be empty.",
       ),
     updatedAt: isoDateTime()
       .nullable()

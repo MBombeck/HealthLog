@@ -673,10 +673,10 @@ describe("canonicalDayActiveEnergy — one source per day", () => {
     ).toBe(300);
   });
 
-  it("keeps the larger total when no source is on the ladder", () => {
+  it("keeps one source by name when none is on the ladder, as the charts do", () => {
     expect(
       canonicalDayActiveEnergy([e("WHOOP", 200), e("IMPORT", 150)], null),
-    ).toBe(200);
+    ).toBe(150);
   });
 
   it("drives the active-energy fallback score", async () => {

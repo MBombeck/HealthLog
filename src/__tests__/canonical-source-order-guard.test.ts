@@ -14,6 +14,10 @@ import { readSourceFolder } from "./helpers/source-files";
  * The files below pick a source for types that are never summed.
  */
 const NOT_SUMMED: Record<string, string> = {
+  "lib/dashboard/summary-reads.ts":
+    "the sparkline of types measured in readings; summed ones are day totals",
+  "lib/measurements/latest-canonical.ts":
+    "the headline of types measured in readings; summed ones are day totals",
   "lib/analytics/resting-pulse-read.ts": "resting pulse",
   "lib/jobs/pulse-day-mean.ts": "pulse",
   "lib/measurements/dense-series-read.ts":
@@ -64,6 +68,6 @@ describe("the order a day's source is picked in", () => {
     const asking = files.filter(([, src]) =>
       /\bcanonicalSourceOrderSql\s*\(/.test(src),
     );
-    expect(asking.length).toBeGreaterThanOrEqual(12);
+    expect(asking.length).toBeGreaterThanOrEqual(11);
   });
 });

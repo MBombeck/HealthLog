@@ -19,6 +19,9 @@ const state: {
   metrics: { SLEEP_DURATION: { count: 30 } },
 };
 
+/** The metric and day each render asked the server about. */
+const asked: Array<[string, string]> = [];
+
 vi.mock("next/link", () => ({
   default: ({
     href,
@@ -34,12 +37,15 @@ vi.mock("next/link", () => ({
   ),
 }));
 vi.mock("@/hooks/use-source-provenance", () => ({
-  useDayProvenance: () => ({
-    data: state.day,
-    isError: false,
-    error: null,
-    refetch: vi.fn(),
-  }),
+  useDayProvenance: (type: string, date: string) => {
+    asked.push([type, date]);
+    return {
+      data: state.day,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    };
+  },
   useSourceComparison: () => ({
     data: state.compare,
     isError: false,
@@ -258,6 +264,23 @@ describe("SourceProvenanceView", () => {
           `data-slot="provenance-range-${days}"[^>]*title="${days} days"[^>]*>${days}d<|title="${days} days"[^>]*data-slot="provenance-range-${days}"[^>]*>${days}d<`,
         ),
       );
+    }
+  });
+
+  it("opens on the person's day for steps and on the UTC day for a reading", () => {
+    // 00:30 on the 24th in Berlin, the zone of an account that names none.
+    vi.useFakeTimers({ now: new Date("2026-12-23T23:30:00.000Z") });
+    try {
+      asked.length = 0;
+      for (const type of ["ACTIVITY_STEPS", "WEIGHT"] as const) {
+        render(<SourceProvenanceView initialType={type} initialDate={null} />);
+      }
+      expect(asked).toEqual([
+        ["ACTIVITY_STEPS", "2026-12-24"],
+        ["WEIGHT", "2026-12-23"],
+      ]);
+    } finally {
+      vi.useRealTimers();
     }
   });
 });

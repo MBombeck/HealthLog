@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
   "count": 2739,
-  "total": 8320,
+  "total": 8316,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -213,7 +213,7 @@
     "app/api/dashboard/chart-overlay-prefs/route.ts": 2,
     "app/api/dashboard/snapshot/__tests__/route.test.ts": 2,
     "app/api/dashboard/snapshot/route.ts": 1,
-    "app/api/dashboard/summary/__tests__/route.test.ts": 16,
+    "app/api/dashboard/summary/__tests__/route.test.ts": 15,
     "app/api/dashboard/summary/route.ts": 5,
     "app/api/dashboard/widgets/__tests__/route.test.ts": 4,
     "app/api/dashboard/widgets/route.ts": 12,
@@ -1844,7 +1844,7 @@
     "lib/dashboard/score-rings.ts": 2,
     "lib/dashboard/snapshot-read.ts": 1,
     "lib/dashboard/snapshot.ts": 44,
-    "lib/dashboard/summary-reads.ts": 5,
+    "lib/dashboard/summary-reads.ts": 3,
     "lib/dashboard/widget-modules.ts": 1,
     "lib/data-wipe/wipe-plan.ts": 11,
     "lib/day/sections.ts": 1,

@@ -7579,11 +7579,12 @@ paths:
       tags:
         - Measurements
       summary: Which source a metric's day value comes from
-      description: "For one metric and one UTC day: every source with readings, its day value (the total for a cumulative
-        metric, sleep counting asleep stages only, the mean otherwise), its rank on the person's source-priority ladder,
-        and which source the canonical readers use, with the reason. Computed by the same rank SQL the charts, rollups
-        and summaries pick with, so the answer is what they show. A metric without a ladder reports `ranked: false` and
-        no pick: every source counts there. Read-only."
+      description: "For one metric and one day (a UTC day, or for a summed metric such as steps the local day its totals are
+        named by): every source with readings, its day value (the total for a cumulative metric, sleep counting asleep
+        stages only, the mean otherwise), its rank on the person's source-priority ladder, and which source the
+        canonical readers use, with the reason. Computed by the same rank SQL the charts, rollups and summaries pick
+        with, so the answer is what they show. A metric without a ladder reports `ranked: false` and no pick: every
+        source counts there. Read-only."
       parameters:
         - in: query
           name: type
@@ -7723,11 +7724,13 @@ paths:
             type: string
             format: date
             pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
-            description: The UTC day (`YYYY-MM-DD`). The source ladder picks one source per UTC day, so this is the day the pick is
-              explained for.
+            description: "The day (`YYYY-MM-DD`) the pick is explained for. A summed metric (steps, energy, distance) is picked per
+              local day, the day its totals are named by: the day of the zone a reading was taken in, else of the
+              profile. Every other metric is picked per UTC day."
           required: true
-          description: The UTC day (`YYYY-MM-DD`). The source ladder picks one source per UTC day, so this is the day the pick is
-            explained for.
+          description: "The day (`YYYY-MM-DD`) the pick is explained for. A summed metric (steps, energy, distance) is picked per
+            local day, the day its totals are named by: the day of the zone a reading was taken in, else of the profile.
+            Every other metric is picked per UTC day."
       responses:
         "200":
           description: The day's sources and the pick.
@@ -7744,9 +7747,10 @@ paths:
       tags:
         - Measurements
       summary: Two sources of one metric side by side
-      description: "Per UTC day over up to 366 days: the day value from source `a` and from source `b`, and which source the
-        ladder picked that day among all of the day's sources. The summary averages only the days both sources cover.
-        Without `a` / `b` the two sources covering the most days are compared. Read-only."
+      description: "Per day (cut as in `GET /api/measurements/provenance`) over up to 366 days: the day value from source `a`
+        and from source `b`, and which source the ladder picked that day among all of the day's sources. The summary
+        averages only the days both sources cover. Without `a` / `b` the two sources covering the most days are
+        compared. Read-only."
       parameters:
         - in: query
           name: type
@@ -7886,18 +7890,18 @@ paths:
             type: string
             format: date
             pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
-            description: First UTC day, inclusive.
+            description: First day, inclusive, cut as in `GET /api/measurements/provenance`.
           required: true
-          description: First UTC day, inclusive.
+          description: First day, inclusive, cut as in `GET /api/measurements/provenance`.
         - in: query
           name: to
           schema:
             type: string
             format: date
             pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
-            description: Last UTC day, inclusive.
+            description: Last day, inclusive.
           required: true
-          description: Last UTC day, inclusive.
+          description: Last day, inclusive.
         - in: query
           name: a
           schema:
@@ -89817,6 +89821,9 @@ components:
           minimum: -9007199254740991
           maximum: 9007199254740991
         latest:
+          description: "The headline value: of the newest day, the reading of the source the person's order puts first. For a
+            summed type (steps, energy, distance) the total of the newest local day, today's still running, the last
+            entry of `dayTotals` on the series."
           type:
             - number
             - "null"
@@ -89839,6 +89846,8 @@ components:
             - number
             - "null"
         avg7:
+          description: Mean of the trailing seven days. A summed type is averaged per day, over the local days that have ended; so
+            are `avg30`, `avg30LastMonth` and `avg30LastYear`.
           type:
             - number
             - "null"
@@ -113428,9 +113437,10 @@ components:
           description: i18n key for the metric's title (e.g. `dashboard.metric.title.weight`). The wire is language-neutral —
             resolve the key against your own bundle.
         latestValue:
-          description: Most recent reading regardless of age, systolic for `bloodPressure`, the statistic `pulseMeasure` names for
-            `pulse`, last night's time asleep in HOURS for `sleep`, the latest daily mean for `mood`, and the derived
-            figure for `bmi`. Null when the card is alive on history alone.
+          description: Most recent reading regardless of age, the total of the newest local day for `steps` (the last entry of
+            `dayTotals` on the steps series, today's still running), systolic for `bloodPressure`, the statistic
+            `pulseMeasure` names for `pulse`, last night's time asleep in HOURS for `sleep`, the latest daily mean for
+            `mood`, and the derived figure for `bmi`. Null when the card is alive on history alone.
           type:
             - number
             - "null"
@@ -113518,9 +113528,10 @@ components:
           type: array
           items:
             type: number
-          description: "Up to seven points: the last seven DAY rollup buckets for a measured metric regardless of age (daily sum
-            for cumulative metrics such as steps, daily mean otherwise), the trailing nights' asleep hours for `sleep`,
-            the last seven daily means for `mood`, and the trailing derived series for `bmi`. May be empty."
+          description: "Up to seven points: the daily means of the last seven days with a reading for a measured metric regardless
+            of age, the last seven local days' totals for `steps` (it ends on `latestValue`), the trailing nights'
+            asleep hours for `sleep`, the last seven daily means for `mood`, and the trailing derived series for `bmi`.
+            May be empty."
         updatedAt:
           anyOf:
             - type: string

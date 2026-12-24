@@ -91,7 +91,7 @@ describe("a point value reads the headline rule", () => {
 
   it("ends the summary's sparkline on one point per day, the ladder's source", async () => {
     const spark = await readSparkBuckets(prisma, USER, ["WEIGHT"], 7, PRIORITY);
-    expect(spark.map((r) => Number(r.mean))).toEqual([80]);
+    expect(spark.map((r) => r.value)).toEqual([80]);
   });
 });
 
@@ -128,7 +128,7 @@ describe("a day one source counted nothing on", () => {
     return {
       tile: Number(tile.value),
       card: Number(card.value),
-      spark: Number(spark.sum_value),
+      spark: spark.value,
     };
   }
 
@@ -147,7 +147,7 @@ describe("a day one source counted nothing on", () => {
 
   it("goes by the source's whole day, not by one reading of 0", async () => {
     // The preferred source counted in the morning: it keeps the day, and the
-    // headline stays its newest reading.
+    // headline is its total, not the evening's reading of 0.
     expect(
       await headlines(
         [
@@ -157,7 +157,7 @@ describe("a day one source counted nothing on", () => {
         ],
         "ACTIVITY_STEPS",
       ),
-    ).toEqual({ tile: 0, card: 0, spark: 300 });
+    ).toEqual({ tile: 300, card: 300, spark: 300 });
   });
 
   it("is from the chart's source where no ladder tells two apart", async () => {

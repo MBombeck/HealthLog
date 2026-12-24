@@ -208,10 +208,11 @@ export function pickCanonicalSourceRows<T extends SourcePickerRow>(
         break;
       }
     }
-    // Fallback: if NONE of the priority-listed sources are present
-    // (e.g. a legacy IMPORT row that's not in the priority list),
-    // keep every row in the bucket so legacy ingest paths don't go
-    // dark when the priority list doesn't enumerate IMPORT.
+    // None of the sources in play is on the ladder. A summed day still has one
+    // source, or two of them would be added up: the first by name, as in SQL.
+    if (!picked && summed) picked = [...inPlay].sort()[0];
+    // Any other metric keeps every row in the bucket, so legacy ingest paths
+    // (an IMPORT row the priority list does not enumerate) don't go dark.
     if (!picked) {
       canonicalRows.push(...slot.rows);
       continue;

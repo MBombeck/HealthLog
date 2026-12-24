@@ -18,8 +18,15 @@
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { ROLLUP_FOLD_WINDOW_MS } from "@/lib/rollups/measurement-rollups";
+import {
+  readNewestDayTotals,
+  summedTypesOf,
+} from "@/lib/measurements/cumulative-day-totals";
+import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
 import { liveTypeDescent } from "@/lib/measurements/live-type-descent";
-import { canonicalSourceOrderSql } from "@/lib/analytics/source-rank-sql";
+import { buildSourceRankCase } from "@/lib/analytics/source-rank-sql";
+import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 
 /** v1.4.38 — the single most recent reading per measurement
  *  type, irrespective of age. One row per metric the user has ever
@@ -40,29 +47,15 @@ export interface LatestEverRow {
   measured_at: Date;
 }
 
-/** v1.4.38 — per-day measurement_rollup bucket feeding the dashboard
- *  sparkline. At most `sparkDays` buckets per metric × N metrics —
- *  bounded by `sparkDays * |measurementTypes|` rather than the raw row
- *  count.
- *
- *  v1.4.39 — `sum_value` rides along so the cumulative tile
- *  (ACTIVITY_STEPS) renders the daily SUM rather than the per-bucket
- *  MEAN. Spot metrics ignore the column; cumulative tiles fall back to
- *  `mean * count` when the legacy NULL hits (boot-backfill convergence
- *  window).
- *
- *  REG-11 (v1.4.44): switched from a calendar-window filter
- *  (`bucket_start >= sevenDaysAgo`) to a `ROW_NUMBER() OVER (PARTITION
- *  BY type ORDER BY bucket_start DESC)` window so the sparkline takes
- *  the last `sparkDays` daily buckets per type regardless of age. An
- *  account whose last BP reading is 60 days old now still gets the
- *  trailing 7 days of historical buckets feeding the tile chart. */
+/** One point of a card's sparkline: a day and its value. At most `sparkDays`
+ *  points per type, the last ones regardless of age: an account whose last
+ *  blood-pressure reading is 60 days old still gets its last seven days. */
 export interface SparklineRow {
   type: MeasurementType;
+  /** The day as a UTC midnight. */
   bucket_start: Date;
-  mean: number;
-  count: number;
-  sum_value: number | null;
+  /** The day's mean, or a summed type's total. */
+  value: number;
 }
 
 /**
@@ -93,6 +86,10 @@ export interface SparklineRow {
  * The driving relation is aliased `mt`, not `t`: a one-letter `t` alias
  * makes `t("type")` in the SQL text look exactly like a `t()` translation
  * call to the i18n call-site scanner, which then reports a missing key.
+ *
+ * With `canonical`, each type is read as a tile's headline instead
+ * (`readLatestCanonical`): the dashboard summary's cards show the figures the
+ * web tiles show, because they are the same read.
  */
 export function readLatestEver(
   db: PrismaClient,
@@ -102,13 +99,12 @@ export function readLatestEver(
   canonical: { priorityJson: unknown } | null = null,
 ): Promise<LatestEverRow[]> {
   if (canonical)
-    return readLatestWithCanonical(
-      db,
+    return readLatestCanonical(
       userId,
-      measurementTypes,
+      canonical.priorityJson,
       since,
-      canonical,
-    );
+      measurementTypes,
+    ) as Promise<LatestEverRow[]>;
   return db.$queryRaw<LatestEverRow[]>`
     SELECT
       mt."type"                                  AS type,
@@ -123,74 +119,6 @@ export function readLatestEver(
       ${liveTypeDescent(userId, Prisma.sql`mt."type"`, "newest", since)}
       LIMIT 1
     ) l
-    ORDER BY mt."type"
-  `;
-}
-
-/**
- * `readLatestEver` in the same one statement, every type read as a tile's
- * headline (`readLatestCanonical`): of the day of the type's newest
- * reading (its UTC day), the reading of the source the person's ladder puts
- * first (one whose summed day is 0 last), then the latest. The dashboard
- * summary's cards read their values so, the figures the web tiles show,
- * without a second statement.
- *
- * The order is spliced: `canonicalSourceOrderSql` builds it from closed enum
- * literals, each checked against an enum-shaped pattern before it is written,
- * and binds no input. Every value stays a bound parameter.
- */
-function readLatestWithCanonical(
-  db: PrismaClient,
-  userId: string,
-  measurementTypes: readonly MeasurementType[],
-  since: Date | null,
-  canonical: { priorityJson: unknown },
-): Promise<LatestEverRow[]> {
-  const pickOrder = Prisma.raw(
-    canonicalSourceOrderSql({
-      priorityJson: canonical.priorityJson,
-      alias: "day_rows",
-      // 0 exactly when the source's whole day is: no reading is negative.
-      value: 'MAX(day_rows."value") OVER (PARTITION BY day_rows."source")',
-      oneReading: true,
-    }),
-  );
-  return db.$queryRaw<LatestEverRow[]>`
-    SELECT
-      mt."type"                                  AS type,
-      COALESCE(c."value", l."value")            AS value,
-      COALESCE(c."measured_at", l."measured_at") AS measured_at
-    FROM unnest(${[...measurementTypes]}::"measurement_type"[]) AS mt("type")
-    CROSS JOIN LATERAL (
-      SELECT
-        m."value"::double precision             AS value,
-        m."measured_at"                         AS measured_at
-      FROM measurements m
-      ${liveTypeDescent(userId, Prisma.sql`mt."type"`, "newest", since)}
-      LIMIT 1
-    ) l
-    LEFT JOIN LATERAL (
-      SELECT day_rows."value", day_rows."measured_at"
-      FROM (
-        SELECT
-          m."value"::double precision           AS value,
-          m."measured_at"                       AS measured_at,
-          m."id"                                AS id,
-          m."type"                              AS type,
-          m."source"                            AS source
-        FROM measurements m
-        WHERE m."user_id" = (SELECT ${userId}::text)
-          AND m."type" >= mt."type"
-          AND m."type" <= mt."type"
-          AND m."deleted_at" IS NULL
-          AND m."measured_at" >= date_trunc('day', l."measured_at")
-          ${since === null ? Prisma.empty : Prisma.sql`AND m."measured_at" >= ${since}`}
-          AND m."measured_at" < date_trunc('day', l."measured_at") + INTERVAL '1 day'
-        ORDER BY m."type" ASC, m."measured_at" DESC
-      ) day_rows
-      ORDER BY ${pickOrder}, day_rows."measured_at" DESC, day_rows."id" DESC
-      LIMIT 1
-    ) c ON true
     ORDER BY mt."type"
   `;
 }
@@ -214,26 +142,25 @@ function readLatestWithCanonical(
  * and a new measurement type stays included by construction.
  *
  * A day two sources reported is one point: the bucket of the source the
- * person's order puts first (`canonicalSourceOrderSql`, as
+ * person's order puts first (`buildSourceRankCase`, ties by source name, as
  * `collapseRollupRowsBySource` picks), so a sparkline ends on its card's
  * headline source instead of alternating between devices.
+ *
+ * The summed types are not read here: a rollup bucket is a UTC day, and their
+ * points are the day totals the chart shows (`readSparkBuckets`).
  */
-export function readSparkBuckets(
+function readSparkRollups(
   db: PrismaClient,
   userId: string,
   measurementTypes: readonly MeasurementType[],
   sparkDays: number,
   priorityJson: unknown,
 ): Promise<SparklineRow[]> {
-  const pickOrder = Prisma.raw(
-    canonicalSourceOrderSql({
-      priorityJson,
-      alias: "r",
-      value: 'r."mean"',
-    }),
+  const rank = Prisma.raw(
+    buildSourceRankCase(priorityJson, 'r."type"', 'r."source"'),
   );
   return db.$queryRaw<SparklineRow[]>`
-    SELECT type, bucket_start, mean, count, sum_value
+    SELECT type, bucket_start, value
     FROM (
       SELECT day.*,
         ROW_NUMBER() OVER (
@@ -244,12 +171,10 @@ export function readSparkBuckets(
         SELECT
           r."type"                                AS type,
           r."bucket_start"                        AS bucket_start,
-          r."mean"::double precision              AS mean,
-          r."count"::int                          AS count,
-          r."sum_value"::double precision         AS sum_value,
+          r."mean"::double precision              AS value,
           ROW_NUMBER() OVER (
             PARTITION BY r."type", r."bucket_start"
-            ORDER BY ${pickOrder}
+            ORDER BY (${rank}), r."source"::text
           ) AS source_rn
         FROM measurement_rollups r
         WHERE r."user_id" = ${userId}
@@ -261,6 +186,47 @@ export function readSparkBuckets(
     WHERE rn <= ${sparkDays}
     ORDER BY type, bucket_start ASC
   `;
+}
+
+/**
+ * The sparkline points of the summary's cards, at most `sparkDays` a type and
+ * oldest first: the DAY rollups for a type measured in readings, the newest
+ * local days' totals for a summed one, so a card's last point is its headline.
+ */
+export async function readSparkBuckets(
+  db: PrismaClient,
+  userId: string,
+  measurementTypes: readonly MeasurementType[],
+  sparkDays: number,
+  priorityJson: unknown,
+): Promise<SparklineRow[]> {
+  const summed = summedTypesOf(measurementTypes);
+  const read = measurementTypes.filter((type) => !summed.includes(type));
+  const [buckets, totals] = await Promise.all([
+    read.length === 0
+      ? []
+      : readSparkRollups(db, userId, read, sparkDays, priorityJson),
+    summed.length === 0
+      ? []
+      : resolveUserTimezone(userId).then((timeZone) =>
+          readNewestDayTotals({
+            userId,
+            types: summed,
+            timeZone,
+            priorityJson,
+            days: sparkDays,
+            db,
+          }),
+        ),
+  ]);
+  return [
+    ...buckets,
+    ...totals.map((day) => ({
+      type: day.type,
+      bucket_start: dayKeyAsUtcMidnight(day.dateKey),
+      value: day.total,
+    })),
+  ];
 }
 
 /** One metric's all-time reading count, for a type that has any. */

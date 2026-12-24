@@ -26,6 +26,7 @@ import type {
 import { assertInstantSql } from "@/lib/analytics/request-clock-sql";
 import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
 import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
+import { readingWallText } from "@/lib/tz/reading-zone-sql";
 import {
   getSourceLadder,
   parseSourcePriority,
@@ -126,7 +127,7 @@ export function buildSourceRankCase(
  * as ever, and the day is 0.
  *
  * Every SQL reader of a summed type picks through here, so the per-day chart,
- * the day totals, the tiles and the rollup tier name the same source;
+ * the day totals, the tiles and the rollup tier pick by one rule;
  * `pickCanonicalSourceRows` and `collapseRollupRowsBySource` are the
  * in-memory twins. `value` is the caller's own SQL for what the row counted:
  * the day's total, the mean of a rollup day, or a single reading. Day sums are
@@ -136,10 +137,11 @@ export function buildSourceRankCase(
  * The ladder comes as the person's `priorityJson`, or as a `rank` CASE already
  * built over the columns of `alias`.
  *
- * `oneReading` is for a tile's headline, which shows one reading of the day
- * and not its total: sources the ladder does not tell apart then tie, and the
- * caller's own order (the newest reading) decides. A summed type keeps the
- * name even there, so its headline is from the source its chart shows.
+ * The day itself is the caller's to cut. A reader that names one day of a
+ * summed type cuts it on the reading's own clock (`cumulative-day-totals.ts`):
+ * over a UTC day the empty-day step would pass a phone's 0 for today over for
+ * the watch's total of yesterday. The DAY rollup tier picks over UTC days, so
+ * no surface that shows one day's total of a summed type reads it there.
  */
 export function canonicalSourceOrderSql(
   opts: ({ rank: string } | { priorityJson: unknown }) & {
@@ -148,11 +150,9 @@ export function canonicalSourceOrderSql(
     value: string;
     /** Set when every row is of this type; the check on `type` then goes. */
     onlyType?: MeasurementType;
-    /** The pick is of one reading, not of a day's rows. */
-    oneReading?: boolean;
   },
 ): string {
-  const { alias, onlyType, oneReading } = opts;
+  const { alias, onlyType } = opts;
   if (alias !== undefined && !ALIAS.test(alias)) {
     throw new Error(`invalid alias: ${alias}`);
   }
@@ -161,16 +161,14 @@ export function canonicalSourceOrderSql(
     "rank" in opts
       ? opts.rank
       : buildSourceRankCase(opts.priorityJson, col("type"), col("source"));
-  const name = `${col("source")}::text`;
-  const isSummed = `${col("type")} IN (${SUMMED_TYPE_LIST})`;
-  if (oneReading) {
-    return `(CASE WHEN ${isSummed} AND ${opts.value} = 0 THEN 1 ELSE 0 END), (${rank}), (CASE WHEN ${isSummed} THEN ${name} END)`;
-  }
-  const ladder = `(${rank}), ${name}`;
+  const ladder = `(${rank}), ${col("source")}::text`;
   if (onlyType !== undefined && !CUMULATIVE_HK_TYPES.has(onlyType)) {
     return ladder;
   }
-  const summed = onlyType === undefined ? `${isSummed} AND ` : "";
+  const summed =
+    onlyType === undefined
+      ? `${col("type")} IN (${SUMMED_TYPE_LIST}) AND `
+      : "";
   return `(CASE WHEN ${summed}${opts.value} = 0 THEN 1 ELSE 0 END), ${ladder}`;
 }
 
@@ -252,6 +250,13 @@ export interface CanonicalWindow {
  * clock and never on the database's. `onlyType`, when given, scopes the scan
  * to that one metric.
  *
+ * The day is the UTC day, the grain of the DAY rollup tier this set stands in
+ * for. A read of one summed type is cut into local days instead, the days its
+ * totals are named by: each reading's own zone first, then `timeZone`, the
+ * account's. A client adds those readings up per local day, and a phone
+ * stamping midnight beside a watch stamping noon would otherwise put both
+ * sources on one day.
+ *
  * The pick is the first source of the day in `canonicalSourceOrderSql`'s order
  * (rank, then source name, an empty summed day last), the same order the
  * `DISTINCT ON` readers use, over the same rows, so every (type, day) keeps
@@ -272,6 +277,7 @@ export function canonicalMeasurementsCte(
   rankUnqualified: string,
   window?: CanonicalWindow,
   onlyType?: MeasurementType,
+  timeZone?: string,
 ): string {
   const bound = !window
     ? null
@@ -279,6 +285,10 @@ export function canonicalMeasurementsCte(
       ? assertInstantSql(window.from)
       : `${assertInstantSql(window.from)} - INTERVAL '${assertInterval(window.interval)}'`;
   const since = bound ? `AND mm."measured_at" >= ${bound}` : "";
+  const day =
+    onlyType !== undefined && CUMULATIVE_HK_TYPES.has(onlyType)
+      ? `date_trunc('day', ${readingWallText("mm", timeZone)})`
+      : `date_trunc('day', mm."measured_at")`;
   // A single-type reader (a series for one metric) scopes the scan to that
   // type, so the pick reads one metric's rows instead of every row the user
   // has in the window.
@@ -290,7 +300,7 @@ export function canonicalMeasurementsCte(
         FROM (
           SELECT mm.*,
             FIRST_VALUE(mm."source") OVER (
-              PARTITION BY mm."type", date_trunc('day', mm."measured_at")
+              PARTITION BY mm."type", ${day}
               ORDER BY ${canonicalSourceOrderSql({
                 rank: rankUnqualified,
                 alias: "mm",
@@ -320,15 +330,16 @@ export function canonicalMeasurementsCte(
  * blends two devices — the same collapse the rollup readers apply, kept in
  * lockstep for live/rollup parity.
  *
- * The user id is bound as `$1`; `rankUnqualified`, `window` and `onlyType` are
- * those of `canonicalMeasurementsCte`.
+ * The user id is bound as `$1`; `rankUnqualified`, `window`, `onlyType` and
+ * `timeZone` are those of `canonicalMeasurementsCte`.
  */
 export function canonicalMeasurementsFrom(
   rankUnqualified: string,
   window?: CanonicalWindow,
   onlyType?: MeasurementType,
+  timeZone?: string,
 ): string {
-  return `(${canonicalMeasurementsCte(rankUnqualified, window, onlyType)}
+  return `(${canonicalMeasurementsCte(rankUnqualified, window, onlyType, timeZone)}
       ) m`;
 }
 

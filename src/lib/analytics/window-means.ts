@@ -4,13 +4,13 @@
  */
 import { readCanonicalWindow } from "@/lib/analytics/canonical-window";
 import { buildSourceRankCase } from "@/lib/analytics/source-rank-sql";
-import {
-  summariesSliceCacheKey,
-  type SummariesSlice,
-} from "@/lib/analytics/summaries-slice";
+import type { SummariesSlice } from "@/lib/analytics/summaries-slice";
+import { summariesSliceCacheKey } from "@/lib/analytics/summaries-slice-passes";
 import { caches, type ServerCache } from "@/lib/cache/server-cache";
+import { averageFinishedDays } from "@/lib/measurements/cumulative-day-totals";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { roundStable2 } from "@/lib/stats/central";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 
 export interface WindowMeans {
   avg7: number | null;
@@ -35,8 +35,9 @@ export interface WindowMeans {
 export async function readWindowMeans(
   userId: string,
 ): Promise<Record<string, WindowMeans>> {
+  const timeZone = await resolveUserTimezone(userId);
   const slice = (caches.analytics as ServerCache<SummariesSlice>).get(
-    summariesSliceCacheKey(userId),
+    summariesSliceCacheKey(userId, timeZone),
   );
   if (slice) {
     const out: Record<string, WindowMeans> = {};
@@ -52,9 +53,10 @@ export async function readWindowMeans(
     '"type"',
     '"source"',
   );
+  const now = new Date();
   const rows = await readCanonicalWindow(
     userId,
-    new Date(),
+    now,
     priorityJson,
     rankUnqualified,
   );
@@ -69,5 +71,8 @@ export async function readWindowMeans(
       avg30: roundStable2(row.avg30),
     };
   }
+  // A step-like total is averaged over the days that have ended, as in the
+  // slice.
+  await averageFinishedDays(userId, out, now);
   return out;
 }

@@ -108,13 +108,17 @@ describe("the provenance query orders like the canonical pick", () => {
       type: "SLEEP_DURATION",
       date: "2026-10-01",
     });
-    const [sql, userId, from, to] = mocks.queryRawUnsafe.mock.calls[0];
+    const [sql, userId, from, to, first, last] =
+      mocks.queryRawUnsafe.mock.calls[0];
     const rank = buildSourceRankCase(priority, '"type"', '"source"');
     const squash = (s: string) => s.replace(/\s+/g, " ");
     expect(squash(sql)).toContain(
       squash(
-        `ORDER BY date_trunc('day', "measured_at"), (${rank}), "source"::text`,
+        `GROUP BY 1, "type", "source" ORDER BY 1, (${rank}), "source"::text`,
       ),
+    );
+    expect(squash(sql)).toContain(
+      `SELECT to_char(m."measured_at", 'YYYY-MM-DD') AS day`,
     );
     // The shared pick partitions by type and UTC day and orders each day's
     // rows by the same keys.
@@ -127,6 +131,7 @@ describe("the provenance query orders like the canonical pick", () => {
     expect(userId).toBe("u1");
     expect((from as Date).toISOString()).toBe("2026-10-01T00:00:00.000Z");
     expect((to as Date).toISOString()).toBe("2026-10-02T00:00:00.000Z");
+    expect([first, last]).toEqual(["2026-10-01", "2026-10-01"]);
     expect(sql).not.toContain("u1");
   });
 });

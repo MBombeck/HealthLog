@@ -15,15 +15,19 @@ export const dayProvenanceQuerySchema = z.object({
   date: z.iso
     .date()
     .describe(
-      "The UTC day (`YYYY-MM-DD`). The source ladder picks one source per UTC day, so this is the day the pick is explained for.",
+      "The day (`YYYY-MM-DD`) the pick is explained for. A summed metric (steps, energy, distance) is picked per local day, the day its totals are named by: the day of the zone a reading was taken in, else of the profile. Every other metric is picked per UTC day.",
     ),
 });
 
 export const sourceComparisonQuerySchema = z
   .object({
     type: measurementTypeEnum.describe("The metric."),
-    from: z.iso.date().describe("First UTC day, inclusive."),
-    to: z.iso.date().describe("Last UTC day, inclusive."),
+    from: z.iso
+      .date()
+      .describe(
+        "First day, inclusive, cut as in `GET /api/measurements/provenance`.",
+      ),
+    to: z.iso.date().describe("Last day, inclusive."),
     a: measurementSourceEnum
       .optional()
       .describe("First source. Defaults to the source covering the most days."),
