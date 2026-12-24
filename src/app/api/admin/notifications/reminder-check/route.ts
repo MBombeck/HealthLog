@@ -46,6 +46,23 @@ interface ScheduleStatus {
   notificationSent: boolean;
 }
 
+/** What the panel colours a dose by; a dose taken or skipped needs nothing. */
+const CHECK_STATUS = {
+  pending: "open",
+  due: "open",
+  overdue: "threshold",
+  missed: "missed",
+  logged: "skipped",
+} as const;
+
+const STATE_LABEL_KEY = {
+  pending: "medications.dose.state.pending",
+  due: "medications.dose.state.due",
+  overdue: "medications.dose.state.overdue",
+  missed: "medications.dose.state.missed",
+  logged: "nutrients.detail.logged",
+} as const;
+
 interface MedicationResult {
   name: string;
   dose: string;
@@ -203,7 +220,9 @@ export const POST = apiHandler(async (request: NextRequest) => {
       }
 
       for (const dose of doses) {
-        const state = openDoseStateAt(dose, now);
+        const state = answered.has(reminderSlotKey(dose))
+          ? "logged"
+          : openDoseStateAt(dose, now);
         const minutesPastEnd = Math.floor(
           (now.getTime() - dose.overdueSince.getTime()) / 60_000,
         );
@@ -213,11 +232,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
 
         // A medication whose doses are recorded automatically is never
         // reminded, here or in the worker.
-        if (
-          past &&
-          !answered.has(reminderSlotKey(dose)) &&
-          sendsMedicationReminders(med, { now, timeZone: userTz })
-        ) {
+        if (past && sendsMedicationReminders(med, { now, timeZone: userTz })) {
           try {
             await sendDoseReminder({
               medication: { ...med, dose: schedule.dose ?? med.dose },
@@ -239,14 +254,11 @@ export const POST = apiHandler(async (request: NextRequest) => {
         scheduleStatuses.push({
           window: dose.timeOfDay,
           days,
-          status: missed ? "missed" : past ? "threshold" : "open",
-          label: missed
-            ? t("medications.dose.state.missed")
-            : past
-              ? `${t("medications.dose.state.overdue")}, ${spanLabel(minutesPastEnd, locale)}`
-              : state === "due"
-                ? t("medications.dose.state.due")
-                : t("medications.dose.state.pending"),
+          status: CHECK_STATUS[state],
+          label:
+            state === "overdue"
+              ? `${t(STATE_LABEL_KEY.overdue)}, ${spanLabel(minutesPastEnd, locale)}`
+              : t(STATE_LABEL_KEY[state]),
           minutesPastEnd: past ? minutesPastEnd : null,
           notificationSent,
         });

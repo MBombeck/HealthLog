@@ -224,7 +224,11 @@ describe("the sweep reads a dose's own state", () => {
         },
       ]),
     );
-    expect((await sweepAt("2026-06-17T15:00:00Z")).sent).toEqual([]);
+    // Answered: neither reminded nor listed as overdue.
+    expect(await sweepAt("2026-06-17T15:00:00Z")).toEqual({
+      status: ["skipped"],
+      sent: [],
+    });
   });
 });
 
