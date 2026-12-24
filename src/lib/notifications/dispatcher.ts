@@ -71,6 +71,12 @@ const NO_RECIPIENT_REASONS: ReadonlySet<string> = new Set([
   "email_not_configured",
 ]);
 
+/** What the channel state writers need of a channel and its event. */
+const channelRef = (
+  { id, userId, type }: { id: string; userId: string; type: string },
+  eventType: string,
+) => ({ id, userId, type: type as ChannelType, eventType });
+
 /**
  * Sender outcomes that mean the event was none for this channel: nothing was
  * due there, by design. The sender writes a `skipped` ledger row. Unlike a
@@ -425,11 +431,7 @@ export async function dispatchNotification(
         continue;
       }
 
-      const ref = {
-        id: channel.id,
-        userId: channel.userId,
-        type: channel.type as ChannelType,
-      };
+      const ref = channelRef(channel, recipientPayload.eventType);
       try {
         const prepared = prepareChannelSend(
           ref.type,

@@ -22,7 +22,16 @@ interface ChannelRef {
   id: string;
   userId: string;
   type: ChannelType;
+  /** The event a dispatch sends; absent where no event is behind the write. */
+  eventType?: string;
 }
+
+/**
+ * The job and backup alerts to admins: their producers try again every hour
+ * until a channel took them.
+ */
+const isToldAgain = (eventType: string | undefined): boolean =>
+  eventType === "SYSTEM_ALERT" || eventType === "BACKUP_HEALTH";
 
 /**
  * What a channel that works again, or is switched on again, forgets. Every
@@ -105,12 +114,16 @@ export async function recordChannelTransientFailure(
   // push within its deadline, and five relay outages in a row must not turn
   // a person's iPhone notifications off. The reason is kept for the status
   // screen; the counter, the backoff and the auto-disable stay untouched.
-  if (outcome.relayTransport) {
+  // The same goes for a notice that is told again every hour: its repeats
+  // alone would turn one night's outage into a channel switched off for good.
+  if (outcome.relayTransport || isToldAgain(channel.eventType)) {
     await prisma.notificationChannel.update({
       where: { id: channel.id },
       data: {
         lastFailureAt: now,
-        lastFailureReason: outcome.reason ?? "relay_transport",
+        lastFailureReason:
+          outcome.reason ??
+          (outcome.relayTransport ? "relay_transport" : "transient_failure"),
       },
     });
     return { autoDisabled: false, nextRetryAt: null };

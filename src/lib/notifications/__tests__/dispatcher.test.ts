@@ -190,7 +190,7 @@ describe("dispatchNotification — soft reject (web-push 429)", () => {
       .mockResolvedValue({});
 
     await dispatchNotification({
-      eventType: "SYSTEM_ALERT",
+      eventType: "MEDICATION_REMINDER",
       userId: "u-1",
       title: "t",
       message: "m",
@@ -313,25 +313,29 @@ describe("dispatchNotification — bounded APNs fallback", () => {
   });
 });
 
+/** An ntfy channel after four failures in a row, whose next send fails too. */
+function fifthFailureAhead(): void {
+  vi.mocked(prisma.notificationChannel.findMany).mockResolvedValueOnce([
+    makeChannel({ type: "NTFY", consecutiveFailures: 4 }),
+  ] as never);
+  sendViaNtfyMock.mockResolvedValueOnce({
+    ok: false,
+    hardReject: false,
+    statusCode: 503,
+    reason: "ntfy_503",
+  });
+}
+
 describe("dispatchNotification — give-up after 5 transient failures", () => {
   it("auto-disables on the 5th in-a-row failure", async () => {
-    const channel = makeChannel({ type: "NTFY", consecutiveFailures: 4 });
-    vi.mocked(prisma.notificationChannel.findMany).mockResolvedValueOnce([
-      channel,
-    ] as never);
-    sendViaNtfyMock.mockResolvedValueOnce({
-      ok: false,
-      hardReject: false,
-      statusCode: 503,
-      reason: "ntfy_503",
-    });
+    fifthFailureAhead();
     // Counter post-increment is 5 → trips MAX_CONSECUTIVE_FAILURES.
     (prisma.notificationChannel.update as unknown as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce({ consecutiveFailures: 5 })
       .mockResolvedValue({});
 
     await dispatchNotification({
-      eventType: "SYSTEM_ALERT",
+      eventType: "MEDICATION_REMINDER",
       userId: "u-1",
       title: "t",
       message: "m",
@@ -363,6 +367,33 @@ describe("dispatchNotification — give-up after 5 transient failures", () => {
       }),
     );
   });
+});
+
+describe("dispatchNotification — a notice told again until it arrives", () => {
+  it.each(["SYSTEM_ALERT", "BACKUP_HEALTH"] as const)(
+    "keeps a failed %s out of the count that switches the channel off",
+    async (eventType) => {
+      fifthFailureAhead();
+
+      const result = await dispatchNotification({
+        eventType,
+        userId: "u-1",
+        title: "t",
+        message: "m",
+      });
+
+      expect(result).toMatchObject({
+        channelsAttempted: 1,
+        channelsSucceeded: 0,
+      });
+      const writes = vi
+        .mocked(prisma.notificationChannel.update)
+        .mock.calls.map(([args]) => args.data);
+      expect(writes).toEqual([
+        { lastFailureAt: expect.any(Date), lastFailureReason: "ntfy_503" },
+      ]);
+    },
+  );
 });
 
 describe("dispatchNotification — cooldown skip", () => {
@@ -784,7 +815,7 @@ describe("dispatchNotification — config parse/decrypt failure is a hard reject
       .mockResolvedValue({});
 
     await dispatchNotification({
-      eventType: "SYSTEM_ALERT",
+      eventType: "MEDICATION_REMINDER",
       userId: "u-1",
       title: "t",
       message: "m",
