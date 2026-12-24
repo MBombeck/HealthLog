@@ -37,7 +37,12 @@ import { Label } from "@/components/ui/label";
 import { SheetSection, SheetSectionCount } from "@/components/ui/sheet-section";
 import { SliderField } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
-import { useTranslations } from "@/lib/i18n/context";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { formatDurationMinutes } from "@/lib/i18n/duration";
+import type { Formatters } from "@/lib/format-locale";
+import { withUnit } from "@/lib/format/unit-join";
+import { rawDisplayFractionDigits } from "@/lib/measurements/display-transform";
+import { measurementUnitLabel } from "@/lib/measurements/unit-label";
 import {
   CONTACT_CIRCLE_KEYS,
   CONTACT_EXTENT_KEYS,
@@ -56,6 +61,7 @@ import {
 } from "@/lib/mood/context-vocabulary";
 import type { LinkedDayContext, LinkedFigure } from "@/lib/mood/linked-context";
 import { InlineAction } from "@/components/ui/inline-action";
+import { instantFieldValue, instantFromField } from "@/lib/tz/instant-field";
 
 const CONTEXT_NOTE_MAX_LENGTH = 500;
 
@@ -161,6 +167,8 @@ export function contextIsEmpty(state: MoodContextState): boolean {
  */
 export function moodContextPayload(
   state: MoodContextState,
+  /** The event time the edited entry was opened with. */
+  storedEventAt?: string | null,
 ): Record<string, unknown> | null {
   if (contextIsEmpty(state)) return null;
   return {
@@ -180,7 +188,7 @@ export function moodContextPayload(
     leisureRecovery: state.leisureRecovery,
     eventType: state.eventType,
     eventValence: state.eventValence,
-    eventAt: state.eventAt ? new Date(state.eventAt).toISOString() : null,
+    eventAt: instantFromField(state.eventAt, storedEventAt),
     note: state.note.trim() === "" ? null : state.note.trim(),
   };
 }
@@ -202,15 +210,9 @@ export function moodContextFromEntry(
     contactCircles: context.contactCircles ?? [],
     leisureCategories: context.leisureCategories ?? [],
     // The wire carries an ISO instant; the control wants a local wall clock.
-    eventAt: context.eventAt ? toLocalInputValue(context.eventAt) : "",
+    eventAt: context.eventAt ? instantFieldValue(context.eventAt) : "",
     note: context.note ?? "",
   };
-}
-
-function toLocalInputValue(iso: string): string {
-  const at = new Date(iso);
-  const local = new Date(at.getTime() - at.getTimezoneOffset() * 60 * 1000);
-  return local.toISOString().slice(0, 16);
 }
 
 /** A selectable chip. Tapping the selected one again takes the answer back. */
@@ -579,12 +581,26 @@ export function MoodContextSections({
   );
 }
 
-function formatFigure(
+/**
+ * A linked figure the way the measurement list shows a reading of `type`: a
+ * night as a duration, a day count as a grouped whole number, every other
+ * value in the locale's digits with the unit label beside it.
+ */
+export function formatLinkedFigure(
   figure: LinkedFigure | undefined,
+  type: string,
   notRecorded: string,
+  t: (key: string, params?: Record<string, string | number>) => string,
+  fmt: Pick<Formatters, "number" | "integer">,
 ): string {
   if (!figure || !figure.present) return notRecorded;
-  return `${figure.value} ${figure.unit}`;
+  if (type === "SLEEP_DURATION") return formatDurationMinutes(figure.value, t);
+  const digits = rawDisplayFractionDigits(type);
+  const value =
+    digits === 0
+      ? fmt.integer(Math.round(figure.value))
+      : fmt.number(figure.value, digits);
+  return withUnit(value, measurementUnitLabel(type, figure.unit, t));
 }
 
 /**
@@ -601,49 +617,61 @@ export function MoodLinkedDaySection({
   linked: LinkedDayContext | null;
 }) {
   const { t } = useTranslations();
+  const fmt = useFormatters();
   const notRecorded = t("mood.dayContext.notRecorded");
 
   const rows = useMemo(() => {
     if (!linked) return [];
+    const formatFigure = (figure: LinkedFigure | undefined, type: string) =>
+      formatLinkedFigure(figure, type, notRecorded, t, fmt);
     const out: Array<{ label: string; value: string; href: string }> = [];
     if (linked.sleep.available) {
       out.push({
         label: t("mood.dayContext.linkedSleep"),
-        value: formatFigure(linked.sleep.asleep, notRecorded),
+        value: formatFigure(linked.sleep.asleep, "SLEEP_DURATION"),
         href: "/insights/sleep",
       });
       out.push({
         label: t("mood.dayContext.linkedInBed"),
-        value: formatFigure(linked.sleep.inBed, notRecorded),
+        value: formatFigure(linked.sleep.inBed, "SLEEP_DURATION"),
         href: "/insights/sleep",
       });
     }
     if (linked.activity.available) {
       out.push({
         label: t("mood.dayContext.linkedSteps"),
-        value: formatFigure(linked.activity.steps, notRecorded),
+        value: formatFigure(linked.activity.steps, "ACTIVITY_STEPS"),
         href: "/insights/steps",
       });
       out.push({
         label: t("mood.dayContext.linkedActiveEnergy"),
-        value: formatFigure(linked.activity.activeEnergy, notRecorded),
+        value: formatFigure(
+          linked.activity.activeEnergy,
+          "ACTIVE_ENERGY_BURNED",
+        ),
         href: "/insights/steps",
       });
     }
     if (linked.vitals.available) {
       out.push({
         label: t("mood.dayContext.linkedRestingHeartRate"),
-        value: formatFigure(linked.vitals.restingHeartRate, notRecorded),
+        value: formatFigure(
+          linked.vitals.restingHeartRate,
+          "RESTING_HEART_RATE",
+        ),
         href: "/measurements",
       });
       out.push({
         label: t("mood.dayContext.linkedHrv"),
-        value: formatFigure(linked.vitals.heartRateVariability, notRecorded),
+        value: formatFigure(
+          linked.vitals.heartRateVariability,
+          "HEART_RATE_VARIABILITY",
+        ),
         href: "/measurements",
       });
     }
     return out;
-  }, [linked, notRecorded, t]);
+  }, [linked, notRecorded, t, fmt]);
 
   if (!linked) return null;
 

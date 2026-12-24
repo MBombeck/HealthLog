@@ -262,6 +262,7 @@ export function buildMockSnapshot(
       summaries,
       lastSeenByType,
       mood: { summary: null, entries: [] },
+      hrvMeasure: null,
     },
     extras: null,
     medsToday: {

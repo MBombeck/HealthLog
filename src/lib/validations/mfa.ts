@@ -120,3 +120,22 @@ export const mfaWebauthnLoginVerifySchema = z
     description:
       "Complete a second-factor login challenge with a WebAuthn security key and receive the same token bundle the password path issues.",
   });
+
+/**
+ * The account's choice for its own second factor at SSO sign-in. `APP`: ask
+ * for it after SSO, as by default. `PROVIDER`: rely on the identity
+ * provider's second step at SSO sign-in only.
+ */
+export const ssoSecondFactorSchema = z
+  .object({
+    choice: z.enum(["APP", "PROVIDER"]),
+    source: z
+      .enum(["sign_in", "settings"])
+      .describe("Where the choice was made; recorded in the audit row."),
+  })
+  .strict()
+  .meta({
+    id: "SsoSecondFactorRequest",
+    description:
+      "Whether a single sign-on sign-in asks for this account's own second factor. Requires a second factor proved within the last five minutes.",
+  });

@@ -24,6 +24,19 @@ import { locales } from "@/lib/i18n/config";
 import { normalizeLocale } from "@/lib/insights/status-shared";
 import { statusCacheAction } from "@/lib/insights/status-cache";
 
+// Nothing is kept from models on this record (`model-exclusions.ts`); the
+// exclusion rule has its own guard.
+vi.mock("@/lib/ai/coach/history-reach-read", async (importOriginal) => {
+  const { NO_MODEL_EXCLUSIONS } = await import("@/lib/ai/model-exclusions");
+  return {
+    ...(await importOriginal<
+      typeof import("@/lib/ai/coach/history-reach-read")
+    >()),
+    readCoachExclusions: async () => new Set(),
+    readModelExclusions: async () => NO_MODEL_EXCLUSIONS,
+  };
+});
+
 describe("normalizeLocale", () => {
   it("passes every shipped UI locale through unchanged", () => {
     for (const locale of locales) {

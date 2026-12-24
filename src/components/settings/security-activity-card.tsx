@@ -48,6 +48,10 @@ function actionLabelKey(action: string): string {
     return "settings.security.action.login";
   if (action.startsWith("auth.password"))
     return "settings.security.action.passwordChange";
+  if (action === "auth.mfa.sso_choice.provider")
+    return "settings.security.action.ssoFactorOff";
+  if (action === "auth.mfa.sso_choice.app")
+    return "settings.security.action.ssoFactorOn";
   if (action.startsWith("auth.mfa")) return "settings.security.action.mfa";
   if (action.startsWith("auth.session"))
     return "settings.security.action.sessionRevoke";

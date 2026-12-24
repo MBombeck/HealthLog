@@ -202,12 +202,15 @@
         }
       },
       "selectedScoreRings": [
-        "MED_COMPLIANCE"
+        "MED_COMPLIANCE",
+        "SLEEP_SCORE"
       ],
       "heroRingOrder": [
         "HEALTH_SCORE",
-        "MED_COMPLIANCE"
+        "MED_COMPLIANCE",
+        "SLEEP_SCORE"
       ],
+      "heroRingsVersion": 2,
       "enabledHeroItemKinds": [
         "coach_checkin",
         "dose_window",
@@ -218,7 +221,8 @@
         "tension_window",
         "same_time_baseline",
         "upcoming_visit",
-        "feature_offer"
+        "feature_offer",
+        "sleep_rating"
       ],
       "hero": "reminders",
       "todayCardVisible": true,
@@ -425,8 +429,10 @@
     ],
     "heroRingOrder": [
       "HEALTH_SCORE",
-      "MED_COMPLIANCE"
+      "MED_COMPLIANCE",
+      "SLEEP_SCORE"
     ],
+    "heroRingsVersion": 2,
     "chartOverlayPrefs": {
       "bp": {
         "showTrendArrow": true,
@@ -444,7 +450,8 @@
     },
     "comparisonBaseline": "lastMonth",
     "selectedScoreRings": [
-      "MED_COMPLIANCE"
+      "MED_COMPLIANCE",
+      "SLEEP_SCORE"
     ]
   }
 }

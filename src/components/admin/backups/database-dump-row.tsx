@@ -59,13 +59,13 @@ export function DatabaseDumpRow({
           dir: health.directory,
         });
   } else if (!health.localPersistent) {
+    // Without a bucket the recovery-readiness card on the same page already
+    // names this as its reason; the row does not say it twice.
     setupProblem = health.offhostConfigured
       ? t("admin.section.backups.database.noDirectoryOffhost", {
           dir: health.directory,
         })
-      : t("admin.section.backups.database.noDirectory", {
-          dir: health.directory,
-        });
+      : null;
   }
 
   const retention = [

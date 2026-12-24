@@ -11,13 +11,15 @@
  * what is due. The one status shown is the booster the person planned, on the
  * antigen's heading (see `vaccination-list.tsx`).
  */
-import { useState } from "react";
 import dynamic from "next/dynamic";
+import { useState } from "react";
 import { Plus, Syringe } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useContextLinks } from "@/components/layout/context-links";
+import { PageFoot } from "@/components/layout/page-foot";
+import { healthCardHref } from "@/lib/links/pages";
 import { ListItem } from "@/components/ui/list-row";
 import {
   PageCustomizeButton,
@@ -35,21 +37,22 @@ import { useTranslations } from "@/lib/i18n/context";
 import { VaccinationList } from "./vaccination-list";
 import { boosterOfferFor } from "./booster-offer";
 import { CustomVaccineList } from "./custom-vaccine-list";
+import { VaccinationViewToggle } from "./vaccination-view-toggle";
+
+// The add and edit sheet (form, catalogue picker, document and practitioner
+// pickers) is the heaviest part of the page and is needed only on a tap: its
+// chunk loads the first time the sheet opens and stays mounted afterwards.
+const VaccinationSheet = dynamic(
+  () => import("./vaccination-sheet").then((m) => m.VaccinationSheet),
+  { ssr: false },
+);
 import {
   useCustomVaccines,
   useVaccinations,
   type Vaccination,
 } from "./use-vaccinations";
 
-// The dose sheet and the booster offer open on demand; their forms, pickers
-// and link blocks load with them, not with the list.
-const VaccinationSheet = dynamic(
-  () =>
-    import("./vaccination-sheet").then((m) => ({
-      default: m.VaccinationSheet,
-    })),
-  { ssr: false },
-);
+// The booster offer appears only after a dose is saved; it loads then.
 const BoosterMintPrompt = dynamic(
   () =>
     import("./booster-mint-prompt").then((m) => ({
@@ -60,7 +63,8 @@ const BoosterMintPrompt = dynamic(
 
 export function VaccinationsView() {
   const { t } = useTranslations();
-  const { canWriteDomain, canManageDomain } = useRecordCapabilities();
+  const { canWriteDomain, canManageDomain, inSharedRecord } =
+    useRecordCapabilities();
   // `POST /api/vaccinations` answers at WRITE; the edit, the delete and the
   // restore behind it are all MANAGE. The page is presentable to every
   // `profile`-scoped grant, so without this a READ delegate was shown add,
@@ -113,14 +117,17 @@ export function VaccinationsView() {
     open: canManageProfile ? openEdit : undefined,
   });
 
+  // Icon-only under `sm`: beside the view switch and the wrench, the label
+  // left the title a column narrower than its own word.
   const addButton = canAddDose ? (
     <Button
-      className="min-h-11 sm:min-h-9"
+      className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-0"
       data-slot="vaccination-add"
+      aria-label={t("common.add")}
       onClick={openCreate}
     >
       <Plus className="size-4" />
-      {t("common.add")}
+      <span className="hidden sm:inline">{t("common.add")}</span>
     </Button>
   ) : null;
 
@@ -136,6 +143,7 @@ export function VaccinationsView() {
         // empty; the header offers it once there is a list to add to.
         actions={
           <>
+            {records.length > 0 ? <VaccinationViewToggle /> : null}
             {feedLinks.length > 0 ? (
               <PageCustomizeButton onClick={() => setCustomizeOpen(true)} />
             ) : null}
@@ -158,19 +166,24 @@ export function VaccinationsView() {
         </PageCustomizeGroup>
       </PageCustomizeSheet>
 
-      <VaccinationSheet
-        key={session}
-        open={sheetOpen}
-        onOpenChange={setSheetOpen}
-        vaccination={editing}
-        onCreated={(created) => {
-          // Offer the booster only when the catalogue entry carries an
-          // interval and its antigen has none planned yet; a free-text or
-          // one-off dose never prompts.
-          if (canPlanBooster && boosterOfferFor(created, data?.renewals ?? []))
-            setBoosterFor(created);
-        }}
-      />
+      {session > 0 ? (
+        <VaccinationSheet
+          key={session}
+          open={sheetOpen}
+          onOpenChange={setSheetOpen}
+          vaccination={editing}
+          onCreated={(created) => {
+            // Offer the booster only when the catalogue entry carries an
+            // interval and its antigen has none planned yet; a free-text or
+            // one-off dose never prompts.
+            if (
+              canPlanBooster &&
+              boosterOfferFor(created, data?.renewals ?? [])
+            )
+              setBoosterFor(created);
+          }}
+        />
+      ) : null}
 
       {boosterFor ? (
         <BoosterMintPrompt
@@ -223,6 +236,19 @@ export function VaccinationsView() {
         canAdd={canAddDose}
         canManage={canManageProfile}
       />
+
+      {/* #1437: a card for Apple Health, issued by the owner only. */}
+      {!inSharedRecord && records.length > 0 ? (
+        <PageFoot
+          links={[
+            {
+              href: healthCardHref("vaccinations"),
+              label: t("healthCard.footLink"),
+              slot: "vaccinations-health-card-link",
+            },
+          ]}
+        />
+      ) : null}
     </div>
   );
 }

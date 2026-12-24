@@ -171,8 +171,10 @@ describe("readEnvironmentForTool", () => {
       awayDays: 1,
       airQualityDays: 2,
     });
+    // The 21 °C night has no place (the mocked rows carry no sealed
+    // location) and so no reference: not a hot night (#2138).
     expect(result.data.summary).toEqual({
-      hotNights: 1,
+      hotNights: 0,
       veryPoorAirDays: 1,
       highPollenDays: 1,
       pollenPeak: 120,
@@ -198,7 +200,7 @@ describe("readEnvironmentForTool", () => {
     const keys = keysDeep(result.data.daily);
     expect(keys.has("airQuality")).toBe(false);
     expect(keys.has("pm25Mean")).toBe(false);
-    expect(result.data.summary).toEqual({ hotNights: 1 });
+    expect(result.data.summary).toEqual({ hotNights: 0 });
     expect(result.data.coverage.airQualityDays).toBeUndefined();
     expect(result.data.airQuality).toBe("off_account");
     expect(result.data.attributions).toHaveLength(1);

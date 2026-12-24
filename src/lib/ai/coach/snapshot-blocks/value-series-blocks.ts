@@ -2,7 +2,9 @@ import {
   getReadingTransform,
   type UnitPreferences,
 } from "@/lib/measurements/display-transform";
+import type { IsoWeekday } from "@/lib/week-start";
 import type { ReferenceMetric } from "@/lib/reference-ranges";
+import type { GroundingValues } from "../reference-grounding";
 import { HRV_MEASURES } from "@/lib/measurements/hrv-measure";
 import {
   bucketWeekly,
@@ -11,11 +13,8 @@ import {
   timelineInUnit,
 } from "../snapshot-series";
 import type { RegisterBlock } from "../series-condense";
-import type {
-  CoachProvenance,
-  CoachProvenanceMetric,
-  CoachScopeSource,
-} from "../types";
+import type { CoachProvenance, CoachScopeSource } from "../types";
+import type { CoachProvenanceMetric } from "../provenance-metric";
 
 type ValueMetric = Exclude<
   CoachProvenanceMetric,
@@ -129,6 +128,24 @@ const VALUE_BLOCKS: readonly ValueBlock[] = [
     type: "TOTAL_BODY_WATER",
   },
   {
+    metric: "extracellular_water",
+    source: "extracellular_water",
+    snapshotKey: "extracellularWater",
+    type: "EXTRACELLULAR_WATER",
+  },
+  {
+    metric: "intracellular_water",
+    source: "intracellular_water",
+    snapshotKey: "intracellularWater",
+    type: "INTRACELLULAR_WATER",
+  },
+  {
+    metric: "nerve_response_score",
+    source: "nerve_response_score",
+    snapshotKey: "nerveResponseScore",
+    type: "NERVE_RESPONSE_SCORE",
+  },
+  {
     metric: "bmi",
     source: "bmi",
     snapshotKey: "bodyMassIndex",
@@ -225,6 +242,18 @@ const VALUE_BLOCKS: readonly ValueBlock[] = [
     type: "TIME_IN_DAYLIGHT",
   },
   {
+    metric: "screen_time",
+    source: "screen_time",
+    snapshotKey: "screenTime",
+    type: "SCREEN_TIME",
+  },
+  {
+    metric: "screen_time_evening",
+    source: "screen_time_evening",
+    snapshotKey: "screenTimeEvening",
+    type: "SCREEN_TIME_EVENING",
+  },
+  {
     metric: "skin_temp",
     source: "skin_temp",
     snapshotKey: "skinTemperature",
@@ -264,11 +293,13 @@ interface ValueSeriesBlocksContext {
   additiveCutoff: (source: CoachScopeSource) => Date;
   recentCutoff: Date;
   userTz: string;
+  /** First day of the week (`loadUserWeekStart`). */
+  weekStart: IsoWeekday;
   snapshot: Record<string, unknown>;
   metrics: Set<CoachProvenanceMetric>;
   counts: NonNullable<CoachProvenance["counts"]>;
   registerBlock: RegisterBlock;
-  groundingValues: Map<ReferenceMetric, number>;
+  groundingValues: GroundingValues;
   /** The reader's units; every block is stated and labelled in them. */
   units: UnitPreferences;
 }
@@ -329,6 +360,7 @@ function valueTimeline(
       weekly: bucketWeekly(
         rows.filter((row) => row.measuredAt < ctx.recentCutoff),
         ctx.userTz,
+        ctx.weekStart,
       ),
     },
     transform,
@@ -391,6 +423,7 @@ function writeValueSection(
         weekly: bucketWeekly(
           rows.filter((row) => row.measuredAt < ctx.recentCutoff),
           ctx.userTz,
+          ctx.weekStart,
         ),
       },
       transform,

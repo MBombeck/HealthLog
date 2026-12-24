@@ -60,8 +60,9 @@ the table, device and instant for a single reading. Importing the same file
 again writes nothing new. A later export of the same phone raises a day's
 step total (it has seen more of that day), and an older export uploaded
 afterwards does not lower it. An hour's mean pulse is replaced when the
-export holds a different value. A reading you deleted in HealthLog stays
-deleted.
+export holds a different value. A reading you deleted in HealthLog comes
+back when a file you import holds it, as with every file import; a sync
+never brings it back.
 
 ## 5. Limits and safety
 

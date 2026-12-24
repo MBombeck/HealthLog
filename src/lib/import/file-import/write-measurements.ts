@@ -8,14 +8,21 @@
  *     when a later export of the same source has a different value for the
  *     same bucket, since a newer export holds more of that day. A total that
  *     only grows (`overwrite: "larger"`) is overwritten only by a larger one,
- *     so an older export uploaded after a newer one does not lower it. A row
- *     the person deleted stays deleted.
+ *     so an older export uploaded after a newer one does not lower it.
+ *   - A row the person deleted comes back with the file's value: the file is
+ *     theirs, imported on purpose (`importRevives`), as on every other import
+ *     path that writes measurements.
  *
  * Values outside the plausible range are refused per row and counted.
  */
 import type { MeasurementType, SleepStage } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { insertNewMeasurementRows } from "@/lib/export/measurement-bulk-insert";
+import {
+  importRevives,
+  revivalColumns,
+  type RecordWriteOrigin,
+} from "@/lib/sync/tombstone-repost";
 import { validateMeasurementRange } from "@/lib/measurements/value-ranges";
 import { isStableExternalId } from "@/lib/validations/external-id";
 import { getUnitForType } from "@/lib/validations/measurement";
@@ -23,6 +30,15 @@ import { getUnitForType } from "@/lib/validations/measurement";
 import type { RecordFileImportTally } from "./tally";
 
 export const IMPORT_SOURCE = "IMPORT";
+
+/** A record file the person uploads (`personDeletionHolds`). */
+const ORIGIN: RecordWriteOrigin = "file-import";
+
+/** What the writer reports into: a record-file run, or a spreadsheet import. */
+export type MeasurementWriteTally = Pick<
+  RecordFileImportTally,
+  "skip" | "imported" | "duplicate" | "widen"
+>;
 
 export interface ImportedMeasurement {
   type: MeasurementType;
@@ -37,7 +53,7 @@ const CHUNK = 100;
 export async function writeImportedMeasurements(
   userId: string,
   rows: readonly ImportedMeasurement[],
-  tally: RecordFileImportTally,
+  tally: MeasurementWriteTally,
   options: { overwrite?: boolean | "larger"; skipKey?: string } = {},
 ): Promise<void> {
   const valid: ImportedMeasurement[] = [];
@@ -65,7 +81,7 @@ export async function writeImportedMeasurements(
 async function writeChunk(
   userId: string,
   chunk: readonly ImportedMeasurement[],
-  tally: RecordFileImportTally,
+  tally: MeasurementWriteTally,
   options: { overwrite?: boolean | "larger" },
 ): Promise<void> {
   const inserted = await insertNewMeasurementRows(
@@ -94,10 +110,6 @@ async function writeChunk(
     }
   }
   if (rest.length === 0) return;
-  if (!options.overwrite) {
-    for (const row of rest) tally.duplicate(row.type);
-    return;
-  }
   const existing = await prisma.measurement.findMany({
     where: {
       userId,
@@ -115,11 +127,14 @@ async function writeChunk(
   const byKey = new Map(existing.map((e) => [`${e.type}|${e.externalId}`, e]));
   for (const row of rest) {
     const found = byKey.get(`${row.type}|${row.externalId}`);
+    const revives = found !== undefined && importRevives(found, ORIGIN);
     if (
       !found ||
-      found.deletedAt !== null ||
-      found.value === row.value ||
-      (options.overwrite === "larger" && row.value < found.value)
+      (!revives &&
+        (!options.overwrite ||
+          found.deletedAt !== null ||
+          found.value === row.value ||
+          (options.overwrite === "larger" && row.value < found.value)))
     ) {
       tally.duplicate(row.type);
       continue;
@@ -129,6 +144,7 @@ async function writeChunk(
       data: {
         value: row.value,
         measuredAt: row.measuredAt,
+        ...revivalColumns(ORIGIN),
         syncVersion: { increment: 1 },
       },
     });

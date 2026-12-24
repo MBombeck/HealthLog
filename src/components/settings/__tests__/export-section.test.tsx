@@ -72,6 +72,7 @@ describe("<ExportSection> — SSR smoke", () => {
       "import-card-dose-history",
       "import-card-labs-csv",
       "import-card-medications-csv",
+      "import-card-daylio-csv",
     ];
     for (const id of ids) expect(html).toContain(`data-testid="${id}"`);
     // Nothing runs and nothing failed: every row offers Choose.

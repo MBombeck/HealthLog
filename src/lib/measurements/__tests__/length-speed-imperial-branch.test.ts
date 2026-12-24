@@ -47,6 +47,7 @@ describe("length and speed types convert for an imperial reader", () => {
       expect(imperial.displayUnit).not.toBe(metric.displayUnit);
       if (
         type === "WALKING_RUNNING_DISTANCE" ||
+        type === "WHEELCHAIR_DISTANCE" ||
         type === "WALKING_SPEED" ||
         type === "WAIST_CIRCUMFERENCE"
       )

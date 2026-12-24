@@ -229,6 +229,9 @@ async function patchCoachSettings(
       select: { disableCoach: true, coachPrefsJson: true },
     });
   });
+  // The Coach snapshot is cached per process for a minute; a changed
+  // selection must reach the next turn (`model-exclusions.ts`).
+  invalidateUserProfile(recordId);
   const preferences = parseCoachPrefs(record.coachPrefsJson);
   return {
     settings: {

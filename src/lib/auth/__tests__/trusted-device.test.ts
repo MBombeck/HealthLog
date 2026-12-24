@@ -24,7 +24,8 @@ vi.mock("@/lib/auth/secure-cookie", () => ({
 let cookieValue: string | undefined;
 const cookieStore = {
   get: vi.fn((name: string) =>
-    name === "hl_trusted_device" && cookieValue !== undefined
+    // Secure install: the cookie lives under its `__Host-` name only.
+    name === "__Host-hl_trusted_device" && cookieValue !== undefined
       ? { value: cookieValue }
       : undefined,
   ),
@@ -64,9 +65,9 @@ describe("mintTrustedDevice", () => {
     expect(createArg.data.tokenHash).not.toBe(createArg.data.label);
 
     expect(cookieStore.set).toHaveBeenCalledWith(
-      "hl_trusted_device",
+      "__Host-hl_trusted_device",
       expect.any(String),
-      expect.objectContaining({ httpOnly: true, secure: true }),
+      expect.objectContaining({ httpOnly: true, secure: true, path: "/" }),
     );
   });
 });
@@ -114,7 +115,11 @@ describe("consumeTrustedDevice", () => {
     } as never);
     expect(await consumeTrustedDevice("u1")).toBe(false);
     expect(prisma.trustedDevice.deleteMany).toHaveBeenCalled();
-    expect(cookieStore.delete).toHaveBeenCalledWith("hl_trusted_device");
+    expect(cookieStore.set).toHaveBeenCalledWith(
+      "__Host-hl_trusted_device",
+      "",
+      expect.objectContaining({ maxAge: 0, secure: true, path: "/" }),
+    );
   });
 });
 

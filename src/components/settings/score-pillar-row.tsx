@@ -17,15 +17,14 @@
 import { SwitchRow } from "@/components/ui/switch-row";
 import { useTranslations } from "@/lib/i18n/context";
 import { SCORE_PILLAR_LABEL_KEYS } from "@/lib/score-config/labels";
-import {
-  showsWaitingForData,
-  type ScoreConfigRow,
-} from "@/lib/score-config/rows";
+import type { ScoreConfigRow } from "@/lib/score-config/rows";
 
 /**
  * The eligibility values that earn a line of their own, and their copy. A
  * pillar that counts says nothing: its switch is on, and "counts toward your
- * score" under every switch said what the switch already shows.
+ * score" under every switch said what the switch already shows. A pillar
+ * without data says nothing either: the choice is a setting, the data comes
+ * later, and "waiting for data" was a zero in words (`src/lib/data/shown.ts`).
  */
 const ELIGIBILITY_LINE_KEYS: Partial<
   Record<ScoreConfigRow["eligibility"], string>
@@ -48,11 +47,7 @@ export function ScorePillarRow({
 }: ScorePillarRowProps) {
   const { t } = useTranslations();
   const inputId = `score-pillar-${row.id}`;
-  // "Selected, waiting for data" is checked first because it is the one
-  // line that depends on the draft as well as on the server's verdict.
-  const stateKey = showsWaitingForData(row)
-    ? "settings.sections.score.state.waiting"
-    : ELIGIBILITY_LINE_KEYS[row.eligibility];
+  const stateKey = ELIGIBILITY_LINE_KEYS[row.eligibility];
 
   return (
     <div
@@ -68,12 +63,7 @@ export function ScorePillarRow({
         label={t(SCORE_PILLAR_LABEL_KEYS[row.id])}
         description={
           stateKey ? (
-            <span
-              data-slot="score-pillar-state"
-              data-state={
-                showsWaitingForData(row) ? "waiting" : row.eligibility
-              }
-            >
+            <span data-slot="score-pillar-state" data-state={row.eligibility}>
               {t(stateKey)}
             </span>
           ) : undefined

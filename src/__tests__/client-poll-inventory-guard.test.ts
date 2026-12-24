@@ -127,6 +127,12 @@ const INVENTORY: Readonly<Record<string, Poll>> = {
     shape: "until-done",
     cadence: "10 s until the run reports done",
   },
+  "components/admin/use-push-relay.ts": {
+    sites: 1,
+    shape: "until-done",
+    cadence:
+      "10 s until every test push the relay took is reported opened, at most 30 minutes after the send (receiptPollInterval)",
+  },
   "components/insights/period-narrative-card.tsx": {
     sites: 1,
     shape: "until-done",

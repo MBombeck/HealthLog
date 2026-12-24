@@ -46,6 +46,12 @@
 import { annotate } from "@/lib/logging/context";
 import { emitOutcome, emitSignal } from "@/lib/logging/signal";
 import { withoutModelBoundExclusions } from "@/lib/ai/model-bound-data";
+import {
+  modelExclusionsFor,
+  withoutExcludedData,
+  type ModelExclusions,
+} from "@/lib/ai/model-exclusions";
+import { readCoachExclusions } from "@/lib/ai/coach/history-reach-read";
 import type { CoachScope, CoachScopeWindow } from "@/lib/ai/coach/types";
 import {
   isCoachToolName,
@@ -169,7 +175,11 @@ export async function executeCoachTool(args: {
         durationMs: Date.now() - startedAt,
       });
     }
-    return forModel(name, result);
+    return forModel(
+      name,
+      result,
+      modelExclusionsFor(await readCoachExclusions(userId)),
+    );
   } catch (err) {
     // A read failure must degrade to a grounded "no data" rather than break
     // the loop — the model then says it could not retrieve the metric.
@@ -196,18 +206,28 @@ export async function executeCoachTool(args: {
 
 /**
  * The last step before a tool result reaches the model: the data kinds no
- * model receives (`model-bound-data.ts`) are taken out, whatever the reader
- * did. The readers leave them out already; a drop here is a reader that did
- * not, and the wide event names the tool.
+ * model receives (`model-bound-data.ts`) and what the person keeps from
+ * models (`model-exclusions.ts`) are taken out, whatever the reader did. A
+ * reader that reads across sources (correlations, illness recovery, a
+ * derived score) does not know the selection; this exit does. The wide
+ * event names the tool.
  */
-function forModel(name: string, result: CoachToolResult): CoachToolResult {
-  const { value, dropped } = withoutModelBoundExclusions(result);
+function forModel(
+  name: string,
+  result: CoachToolResult,
+  exclusions: ModelExclusions,
+): CoachToolResult {
+  const fenced = withoutModelBoundExclusions(result);
+  const personal = fenced.value
+    ? withoutExcludedData(fenced.value, exclusions)
+    : { value: undefined, dropped: 0 };
+  const dropped = fenced.dropped + personal.dropped;
   if (dropped === 0) return result;
   annotate({
     action: { name: "coach.excluded_data.dropped" },
     meta: { tool: name, dropped },
   });
-  return value ?? { present: false, reason: "not_available" };
+  return personal.value ?? { present: false, reason: "not_available" };
 }
 
 async function dispatch(

@@ -36,8 +36,26 @@ vi.mock("@/lib/db", () => ({
     user: { findUnique: vi.fn().mockResolvedValue(null) },
   },
 }));
+// Every vital readiness reads has live readings and no rollup buckets: the
+// live read path, which the fixtures below answer.
 vi.mock("@/lib/rollups/measurement-coverage", () => ({
-  probeRollupCoverage: vi.fn().mockResolvedValue(new Map()),
+  probeRollupCoverage: vi
+    .fn()
+    .mockResolvedValue(
+      new Map(
+        [
+          "RESTING_HEART_RATE",
+          "HEART_RATE_VARIABILITY",
+          "HRV_RMSSD",
+          "RESPIRATORY_RATE",
+          "PULSE",
+          "OXYGEN_SATURATION",
+          "WRIST_TEMPERATURE",
+          "SKIN_TEMPERATURE",
+          "BODY_TEMPERATURE_DEVIATION",
+        ].map((type) => [type, false]),
+      ),
+    ),
 }));
 vi.mock("@/lib/rollups/measurement-read-wmy", () => ({
   readBestGranularityRollups: vi.fn().mockResolvedValue(null),
@@ -52,7 +70,7 @@ import {
   blendReadinessComponents,
   scoreDeviation,
   READINESS_MIN_COMPONENTS,
-  type ReadinessComponentKey,
+  type ReadinessBlendKey,
 } from "../readiness";
 import { computeMoodStability } from "@/lib/insights/mood-patterns";
 
@@ -94,12 +112,14 @@ describe("scoreDeviation", () => {
 
 describe("blendReadinessComponents reweighting", () => {
   it("renormalises over present components and drops missing ones", () => {
-    const raw: Record<ReadinessComponentKey, number | null> = {
+    const raw: Record<ReadinessBlendKey, number | null> = {
       rhr: 80,
       hrv: 70,
       sleep: null,
       respiratory: null,
       mood: 60,
+      load: null,
+      sleepDebt: null,
     };
     const { score, components } = blendReadinessComponents(raw);
     const sleep = components.find((c) => c.key === "sleep")!;
@@ -155,9 +175,9 @@ describe("computeReadiness gating", () => {
   });
 
   it("leaves an implausible day value out of a part (plausibility bounds)", async () => {
-    // A typo of 400 bpm beside today's 58: the resting heart rate part reads
-    // today's plausible value, as the baseline does, and does not lose its
-    // points to the typo.
+    // A typo of 400 bpm beside today's 58, on a day without night data: the
+    // resting heart rate part reads today's plausible value, as the night
+    // path and the baseline do, and does not lose its points to the typo.
     const days = (type: string, base: number) =>
       Array.from({ length: 10 }, (_, i) => ({
         value: base,
@@ -188,16 +208,15 @@ describe("computeReadiness gating", () => {
     if (result.status !== "ok") return;
     const rhr = result.value.components.find((c) => c.key === "rhr");
     expect(rhr?.value).toBe(100);
+    expect(rhr?.observed?.value).toBe(58);
   });
 
-  it("bounds the stored blend by local days around a clock change", async () => {
+  it("reads local days, not 24-hour steps, around a clock change", async () => {
     // Berlin moved to summer time on 2026-03-29: that local day is 23 hours.
+    const now = new Date("2026-03-30T08:00:00Z");
     const findFirst = prisma.measurement.findFirst as ReturnType<typeof vi.fn>;
     findFirst.mockResolvedValue(null);
-    await computeReadiness("u1", PROFILE, {
-      now: new Date("2026-03-30T08:00:00Z"),
-      tz: "Europe/Berlin",
-    });
+    await computeReadiness("u1", PROFILE, { now, tz: "Europe/Berlin" });
     // The stored blend is read up to the start of yesterday (local), the
     // last instant whose wake day is before today.
     const stored = findFirst.mock.calls.map(
@@ -209,6 +228,11 @@ describe("computeReadiness gating", () => {
         "2026-03-28T23:00:00.000Z",
       );
     }
+    // Mood entries newest first, so the cap never drops today's.
+    const mood = moodFindMany.mock.calls.map(
+      ([args]) => (args as { orderBy: unknown }).orderBy,
+    );
+    expect(mood).toEqual([{ moodLoggedAt: "desc" }]);
   });
 
   it("reads mood stability by local days around a clock change", async () => {
@@ -286,8 +310,7 @@ describe("computeReadiness gating", () => {
     expect(result.status).toBe("ok");
     if (result.status !== "ok") return;
     const hrv = result.value.components.find((c) => c.key === "hrv");
-    expect(hrv?.value).not.toBeNull();
-    expect(hrv?.weight).toBeGreaterThan(0);
+    expect(hrv).toMatchObject({ value: 100, measure: "HRV_RMSSD" });
     const present = result.value.components.filter((c) => c.value !== null);
     expect(present.map((c) => c.key).sort()).toEqual([
       "hrv",

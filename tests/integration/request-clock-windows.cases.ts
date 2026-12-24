@@ -20,7 +20,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { readSevenDayMeans } from "@/lib/analytics/seven-day-means";
+import { readWindowMeans } from "@/lib/analytics/window-means";
 import { computeSummariesSlice } from "@/lib/analytics/summaries-slice";
 import { readActivityDayKeys } from "@/lib/dashboard/summary-reads";
 import { buildComprehensiveAggregate } from "@/lib/insights/comprehensive-aggregator";
@@ -138,7 +138,9 @@ export function defineRequestClockCases(expectedZone: string): void {
       expect(summary?.avg30LastMonth).toBe(EXPECTED.avg30LastMonth);
       expect(aggregate.weightRawRows).toHaveLength(EXPECTED.inNinetyDays);
 
-      expect((await readSevenDayMeans(userId)).WEIGHT).toBe(EXPECTED.avg7);
+      const means = (await readWindowMeans(userId)).WEIGHT;
+      expect(means.avg7).toBe(EXPECTED.avg7);
+      expect(means.avg30).toBe(EXPECTED.avg30);
     }
 
     it("keys the streak's local days on the request's clock", async () => {
@@ -163,8 +165,8 @@ export function defineRequestClockCases(expectedZone: string): void {
 
     it("cuts every window of the rollup path on the request's clock", async () => {
       const rollups = await vi.importActual<
-        typeof import("@/lib/rollups/measurement-rollups")
-      >("@/lib/rollups/measurement-rollups");
+        typeof import("@/lib/rollups/measurement-rollup-reads")
+      >("@/lib/rollups/measurement-rollup-reads");
       await rollups.ensureUserRollupsFresh(userId);
       await settleBackgroundTasks();
       await expectWindows("rollup");

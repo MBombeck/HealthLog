@@ -198,7 +198,7 @@ describe("<VorsorgeSection> loading + empty", () => {
 
   it("renders a 'Done' action for a free-text / self-planned reminder", () => {
     // v1.18.2 — a free-text reminder keeps the silent satisfy, surfaced as
-    // a "Done" button + the "Self-planned" category badge.
+    // a "Done" button; the old "Self-planned" chip is gone.
     const reminder: MeasurementReminder = {
       id: "planned",
       label: "Annual physical",
@@ -219,7 +219,7 @@ describe("<VorsorgeSection> loading + empty", () => {
     remindersMock.mockReturnValue({ data: [reminder], isLoading: false });
     const html = render(<VorsorgeSection />);
     expect(html).toContain("Done");
-    expect(html).toContain("Self-planned");
+    expect(html).not.toContain("Self-planned");
     expect(html).not.toContain("Log value");
   });
 

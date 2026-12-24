@@ -48,7 +48,7 @@
  */
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
-import { readRollupBuckets } from "@/lib/rollups/measurement-rollups";
+import { readRollupBuckets } from "@/lib/rollups/measurement-rollup-reads";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import {
   probeRollupCoverage,

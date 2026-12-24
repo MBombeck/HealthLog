@@ -1,6 +1,6 @@
 import type { FormEvent } from "react";
 
-import { SUB_PAGE_TABS } from "@/components/insights/insights-tab-strip";
+import { SUB_PAGE_TABS } from "@/lib/insights/sub-page-tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useTranslations } from "@/lib/i18n/context";

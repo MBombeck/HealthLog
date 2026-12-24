@@ -1,6 +1,6 @@
 /**
- * GET / PUT the list presentation for the labs, illness, checkups and
- * workouts pages.
+ * GET / PUT the list presentation for the labs, illness, checkups,
+ * workouts and vaccinations pages.
  *
  * GET returns every list resolved, defaults filled in, with `saved` per list
  * so a client can tell a stored choice from a default. PUT changes one list

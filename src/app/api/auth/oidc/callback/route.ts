@@ -19,9 +19,9 @@ import {
   OIDC_MFA_COOKIE_PATH,
   OIDC_MFA_TTL_MS,
   OIDC_STATE_COOKIE,
-  OIDC_STATE_COOKIE_PATH,
 } from "@/lib/auth/oidc-cookie";
 import { shouldEmitSecureCookie } from "@/lib/auth/secure-cookie";
+import { expireHostCookie, readHostCookie } from "@/lib/auth/host-cookie";
 import {
   buildNativeCallbackUrl,
   type NativeOidcReturn,
@@ -157,17 +157,14 @@ function reproofRedirect(next: string, reason: string | null): NextResponse {
   return response;
 }
 
-/**
- * The state cookie is set with `path: "/api/auth/oidc"`; the delete must
- * repeat that path (RFC 6265 keys cookies by name+domain+path — a bare
- * delete would target `/` and never match, leaving the single-use blob
- * alive for the rest of its TTL).
- */
+/** The sealed state blob this browser carries. */
+function stateCookieOf(req: NextRequest): string | undefined {
+  return readHostCookie(req.cookies, OIDC_STATE_COOKIE);
+}
+
+/** Expire the single-use state cookie under the attributes it was set with. */
 function deleteStateCookie(response: NextResponse): void {
-  response.cookies.delete({
-    name: OIDC_STATE_COOKIE,
-    path: OIDC_STATE_COOKIE_PATH,
-  });
+  expireHostCookie(response.cookies, OIDC_STATE_COOKIE);
 }
 
 /**
@@ -190,7 +187,7 @@ export const GET = apiHandler(async (req: NextRequest) => {
   // the web login page — the app parses `?error=<reason>` and never lands on a
   // dead web page. A missing/undecryptable blob leaves `stored` null (isNative
   // false) and those branches fall back to the web redirect by construction.
-  const stored = readStoredOidcState(req.cookies.get(OIDC_STATE_COOKIE)?.value);
+  const stored = readStoredOidcState(stateCookieOf(req));
   const isNative = stored?.native === true;
   const isClaim = stored?.intent === "claim";
   // #1296 — a re-proof returns to the page it left (`reproofRedirect`).
@@ -281,7 +278,7 @@ export const GET = apiHandler(async (req: NextRequest) => {
   // is still usable. All of it before the code is redeemed, so a refused claim
   // spends nothing at the provider.
   const pendingClaim = isClaim
-    ? readClaimCookie(req.cookies.get(CLAIM_COOKIE)?.value)
+    ? readClaimCookie(readHostCookie(req.cookies, CLAIM_COOKIE))
     : null;
   if (isClaim) {
     const liveSession = await validateSessionFromCookieValue(
@@ -390,7 +387,7 @@ export const GET = apiHandler(async (req: NextRequest) => {
     }
 
     const secondFactor = await startOidcSecondFactor(user, ip, isNative);
-    if (secondFactor) {
+    if (secondFactor.kind === "challenge") {
       // Native: hand the app the SAME single-use ticket via the custom scheme.
       // No `OIDC_MFA_COOKIE` (it exists only to ferry the ticket to the web
       // login page's script) and no session — the app completes at the
@@ -421,7 +418,7 @@ export const GET = apiHandler(async (req: NextRequest) => {
       return nativeRedirect(stored, { code: handoffCode });
     }
 
-    await openOidcSession(user, ip, ua);
+    await openOidcSession(user, ip, ua, secondFactor.kind);
 
     const response = NextResponse.redirect(oidcAppUrl(stored.next));
     deleteStateCookie(response);
@@ -471,6 +468,7 @@ async function finishReproof(
     const outcome = await recordOidcReproof({
       userId: stored.reproofUserId as string,
       sessionId: stored.reproofSessionId as string,
+      startedAtMs: stored.reproofStartedAt as number,
       issuer: metadata.issuer,
       identity,
       ipAddress: ip,

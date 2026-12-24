@@ -84,6 +84,7 @@ import { localDayWindow } from "@/lib/tz/local-day";
 import {
   DENSE_INTRADAY_FOLD_SOURCES,
   DENSE_INTRADAY_FOLD_TYPES_BY_SOURCE,
+  denseSampleScope,
   type DenseIntradayFoldSource,
 } from "./dense-intraday-sources";
 import { foldRemovalFor, removeFoldedSamples } from "./dense-fold-removal";
@@ -415,6 +416,8 @@ export interface DenseIntradayRetentionSummary {
    * first day this one did not reach.
    */
   stoppedEarly: boolean;
+  /** Why the first failed day failed (`failedDayCode`), when one did. */
+  firstFailureCode?: string | null;
   totals: {
     usersScanned: number;
     daysConsolidated: number;
@@ -545,6 +548,7 @@ export async function runDenseIntradayRetention(
   // consolidation passes by their `await runConsolidation`.
   const walkSource = async (source: DenseIntradayFoldSource) =>
     await runConsolidation<MeasurementType>({
+      pass: `dense_intraday_retention_${source.toLowerCase()}`,
       prismaClient,
       options: { ...options, cutoffHours },
       types: DENSE_INTRADAY_FOLD_TYPES_BY_SOURCE[source],
@@ -556,16 +560,15 @@ export async function runDenseIntradayRetention(
       // the two surfaces can never drift), and the day-level value only
       // feeds the summary/dry-run reporting.
       reduce: meanBucketValue,
-      // Live per-sample rows for the type, scoped to the one source this walk
-      // folds so manual + Withings spot rows survive and two sources never
-      // share a mean. The minted hourly stats rows are
-      // excluded by the NOT-startsWith predicate so they are never re-folded;
-      // soft-deleted rows are excluded so a re-run converges. `cutoffAt` is
-      // the retention boundary — rows newer than it (inside the window) are
-      // NOT scanned, so the dense intra-day shape is preserved.
+      // Live per-sample rows for the type, scoped to the samples of the one
+      // source this walk folds (`denseSampleScope`), so manual + Withings spot
+      // rows and Garmin's nightly values survive and two sources never share
+      // a mean. The minted hourly stats rows are excluded by the NOT-startsWith
+      // predicate; soft-deleted rows so a re-run converges. Rows newer than
+      // `cutoffAt` (inside the window) are not scanned: the shape stays.
       buildScanWhere: ({ userId, type, cutoffAt, statsPrefix }) => ({
         userId,
-        source,
+        ...denseSampleScope(source),
         type,
         deletedAt: null,
         NOT: { externalId: { startsWith: statsPrefix } },
@@ -812,14 +815,10 @@ export async function runDenseIntradayRetention(
               retiredDaily = true;
             }
 
-            // Delete the out-of-window per-sample rows of the hours folded
-            // here in the same transaction. EXCLUDE the adopted canonical
-            // rows: a per-sample row that happened to fall on an hourly
-            // anchor is the row just adopted as that hour's mean, so removing
-            // it would erase the fold.
-            //
-            // How, and whether the change feed hears of it, depends on the
-            // source and the day's age: `dense-fold-removal.ts`.
+            // Remove the folded samples in the same transaction, never an
+            // adopted hourly row (a sample on an hourly anchor became that
+            // hour's mean); how depends on source and age, see
+            // `dense-fold-removal.ts`.
             const dropped = await removeFoldedSamples(tx, {
               userId,
               removal: foldRemovalFor(source, dayStart, retentionDays),
@@ -998,6 +997,7 @@ export async function runDenseIntradayRetention(
   for (const source of DENSE_INTRADAY_FOLD_SOURCES) {
     const walk = await walkSource(source);
     summary.totals.daysFailed += walk.daysFailed;
+    summary.firstFailureCode ??= walk.firstFailureCode;
     summary.totals.usersScanned = Math.max(
       summary.totals.usersScanned,
       walk.usersScanned,

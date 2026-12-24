@@ -187,10 +187,11 @@ describe("history rendering", () => {
 describe("WHO-5 / SCI on the same infrastructure (v1.27.9)", () => {
   it("renders all four instrument cards on the landing", () => {
     const html = withProviders(<MentalWellbeing />);
-    expect(html).toContain(mh.topic.phq9);
-    expect(html).toContain(mh.topic.gad7);
-    expect(html).toContain(mh.topic.who5);
-    expect(html).toContain(mh.topic.sci);
+    for (const code of ["PHQ-9", "GAD-7", "WHO-5", "SCI"]) {
+      expect(html).toContain(code);
+    }
+    // No topic chip repeating the card's title.
+    expect(html).not.toContain(">Worry<");
     // The landing stays lean: no rhythm-hint paragraph between the header
     // and the cards (removed on maintainer review of v1.27.10).
     expect(html).not.toContain("Rhythmus");
@@ -331,28 +332,27 @@ describe("instrument card (no result before the check-in)", () => {
     );
   }
 
-  it("names the questionnaire and its topic, and says it was not filled in yet", () => {
+  it("names the questionnaire, with no topic chip and nothing about an absent history", () => {
     const html = card("PHQ9");
     expect(html).toContain('data-slot="instrument-card"');
     expect(html).toContain("PHQ-9");
-    expect(html).toContain(mh.topic.phq9);
-    expect(html).toContain(mh.card.neverTaken);
+    expect(html).not.toContain(">Mood<");
+    expect(html).not.toContain('data-slot="instrument-card-last"');
     expect(html).toContain('data-slot="instrument-card-start"');
-    // Nothing to look back on: History is there but cannot open.
-    expect(html).toMatch(/data-slot="instrument-card-history"[^>]*disabled/);
+    // Nothing to look back on: no History button.
+    expect(html).not.toContain('data-slot="instrument-card-history"');
   });
 
   it("says when it was last filled in, never the score or its range", () => {
     const html = card("PHQ9", lastRow);
     expect(html).toContain('data-slot="instrument-card-last"');
-    expect(html).not.toContain(mh.card.neverTaken);
     expect(html).not.toContain(mh.band.PHQ9.modSevere);
     expect(html).not.toContain(">17<");
     expect(html).not.toContain(mh.lastScore);
   });
 
   it("offers no start inside somebody else's record", () => {
-    const html = card("GAD7", undefined, false);
+    const html = card("GAD7", lastRow, false);
     expect(html).not.toContain('data-slot="instrument-card-start"');
     expect(html).toContain('data-slot="instrument-card-history"');
   });

@@ -48,7 +48,6 @@ import {
 import { compactSections } from "@/lib/ai/prompts/compact-sections";
 import { memoizePerRequest } from "@/lib/request-cache";
 import type { MeasurementType } from "@/generated/prisma/client";
-import type { ReferenceMetric } from "@/lib/reference-ranges";
 import { COACH_SOURCE_MEASUREMENT_TYPES } from "./source-measurement-types";
 import { sourceCluster } from "./clusters";
 import { COACH_SOURCE_SNAPSHOT_KEY } from "./tools/source-keys";
@@ -56,6 +55,7 @@ import { buildCoachSnapshot, type CoachSnapshotResult } from "./snapshot";
 import {
   DAILY_TIMELINE_DAYS,
   MAX_SNAPSHOT_CHARS,
+  readSleepRatingRows,
   readSleepStageRows,
   readSnapshotMeasurementRows,
   readSnapshotMoodRows,
@@ -63,7 +63,10 @@ import {
   resolveSnapshotPrelude,
 } from "./snapshot-prelude";
 import { annotateSnapshotFreshness } from "./snapshot-freshness";
-import { buildReferenceGroundingBlock } from "./reference-grounding";
+import {
+  buildReferenceGroundingBlock,
+  type GroundingValues,
+} from "./reference-grounding";
 import { buildCoarseTimelineTail } from "./snapshot-series";
 import { buildCoreMetricsBlocks } from "./snapshot-blocks/core-metrics-block";
 import {
@@ -139,7 +142,7 @@ export async function buildCoachSourceSnapshot(
   }
 
   const prelude = await resolveSnapshotPrelude(userId, scope);
-  const { prefsRow, userTz, units, sources } = prelude;
+  const { prefsRow, userTz, weekStart, units, sources } = prelude;
   const now = new Date();
   const { windowDays, cutoff, recentCutoff, additiveCutoff } =
     resolveSnapshotCutoffs(sources, prelude.window, now);
@@ -174,7 +177,10 @@ export async function buildCoachSourceSnapshot(
           prefsRow?.sourcePriorityJson ?? null,
         )
       : undefined,
-    readSnapshotMeasurementRows(userId, wantedTypes, cutoff),
+    readSnapshotMeasurementRows(userId, wantedTypes, cutoff, {
+      priorityJson: prefsRow?.sourcePriorityJson ?? null,
+      timeZone: userTz,
+    }),
   ]);
   const moodRows =
     source === "mood" && admitted && features?.mood
@@ -188,7 +194,7 @@ export async function buildCoachSourceSnapshot(
   const metrics = new Set<CoachProvenance["metrics"][number]>();
   const counts: NonNullable<CoachProvenance["counts"]> = {};
   const registerBlock = () => {};
-  const groundingValues = new Map<ReferenceMetric, number>();
+  const groundingValues: GroundingValues = new Map();
 
   buildCoreMetricsBlocks({
     sources,
@@ -197,6 +203,7 @@ export async function buildCoachSourceSnapshot(
     moodRows,
     recentCutoff,
     userTz,
+    weekStart,
     coarseTails: coarseType ? { [source]: coarseTail } : {},
     snapshot,
     windows,
@@ -212,6 +219,7 @@ export async function buildCoachSourceSnapshot(
     additiveCutoff,
     recentCutoff,
     userTz,
+    weekStart,
     snapshot,
     metrics,
     counts,
@@ -220,11 +228,16 @@ export async function buildCoachSourceSnapshot(
     units,
   });
   if (admitted && source === "sleep") {
-    const sleepRows = await readSleepStageRows(userId, additiveCutoff("sleep"));
+    const [sleepRows, ratingRows] = await Promise.all([
+      readSleepStageRows(userId, additiveCutoff("sleep")),
+      readSleepRatingRows(userId, additiveCutoff("sleep")),
+    ]);
     buildSleepTimelineBlock({
       sleepRows: sleepRows,
+      ratingRows,
       sourcePriorityJson: prefsRow?.sourcePriorityJson ?? null,
       userTz,
+      weekStart,
       recentCutoff,
       snapshot,
       metrics,

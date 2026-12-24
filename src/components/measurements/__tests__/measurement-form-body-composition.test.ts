@@ -31,6 +31,12 @@ import en from "../../../../messages/en.json";
  * reason to be in the form, not out of it.
  */
 const NOT_HAND_ENTERED: Readonly<Record<string, string>> = {
+  EXTRACELLULAR_WATER:
+    "A Withings Body Scan impedance reading, part of total body water. Nobody reads it off anything but the scale that measured it.",
+  INTRACELLULAR_WATER:
+    "A Withings Body Scan impedance reading, part of total body water. Nobody reads it off anything but the scale that measured it.",
+  NERVE_RESPONSE_SCORE:
+    "The score the Body Scan's foot electrodes compute on the device; there is no other instrument to read it from.",
   BODY_MASS_INDEX:
     "Derived from weight and height. A typed copy would be a second number that can disagree with the weight it came from.",
   MENOPAUSAL_STATE:

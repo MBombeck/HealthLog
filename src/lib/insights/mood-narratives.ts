@@ -14,6 +14,7 @@
  * "no correlation" filler.
  */
 
+import { isoWeekdayOf } from "@/lib/i18n/weekdays";
 import { dayOffsetToDayKey } from "@/lib/insights/bucket-series";
 import { round } from "@/lib/insights/status-shared";
 import { MS_PER_DAY } from "@/lib/time-constants";
@@ -118,7 +119,7 @@ function weekdayOfOffset(
 ): number {
   const dayKey = dayOffsetToDayKey(now, dayOffset, tz);
   const d = new Date(dayKey + "T00:00:00Z");
-  return (d.getUTCDay() + 6) % 7;
+  return isoWeekdayOf(d.getUTCDay()) - 1;
 }
 
 // --- Individual takeaway builders ---

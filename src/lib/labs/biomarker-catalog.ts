@@ -29,6 +29,13 @@ export interface BiomarkerSeed {
   lowerBound: number | null;
   /** Suggested upper bound (editable default), or null when open-ended. */
   upperBound: number | null;
+  /**
+   * The values a reading of this marker can take at all, both ends included.
+   * Not a healthy window (that is `lowerBound`/`upperBound`): a value outside
+   * it is a typing error, and a reading entered by hand is refused
+   * (`seedValueRange`). Absent for a marker with no such limit.
+   */
+  valueRange?: { min: number; max: number };
 }
 
 export const BIOMARKER_CATALOG: readonly BiomarkerSeed[] = [
@@ -322,6 +329,74 @@ export const BIOMARKER_CATALOG: readonly BiomarkerSeed[] = [
     unit: "dpt",
     lowerBound: null,
     upperBound: null,
+  },
+  // Axis, ADD and PD (#1786), as a spectacle prescription writes them. None
+  // has a healthy window; each has the range a prescription value can take,
+  // which a reading entered by hand must fall in:
+  //   - Axis of the cylinder, 0 to 180 degrees (standard TABO notation, where
+  //     0 and 180 name the same meridian).
+  //   - Near addition, +0.25 to +4.00 dpt. Prescribed additions run from
+  //     about +0.75 to +3.50 (BCLA CLEAR Presbyopia, Contact Lens & Anterior
+  //     Eye 2024, doi:10.1016/j.clae.2024.102158); the range leaves a step
+  //     either side.
+  //   - Pupillary distance, 40 to 80 mm for both eyes and 20 to 40 mm for one
+  //     (adults cluster at 50 to 75 mm around a mean of about 63, Dodgson,
+  //     Proc. SPIE 5291, 2004; children sit lower).
+  {
+    slug: "axis-right",
+    panel: "vision",
+    unit: "°",
+    lowerBound: null,
+    upperBound: null,
+    valueRange: { min: 0, max: 180 },
+  },
+  {
+    slug: "axis-left",
+    panel: "vision",
+    unit: "°",
+    lowerBound: null,
+    upperBound: null,
+    valueRange: { min: 0, max: 180 },
+  },
+  {
+    slug: "add-right",
+    panel: "vision",
+    unit: "dpt",
+    lowerBound: null,
+    upperBound: null,
+    valueRange: { min: 0.25, max: 4 },
+  },
+  {
+    slug: "add-left",
+    panel: "vision",
+    unit: "dpt",
+    lowerBound: null,
+    upperBound: null,
+    valueRange: { min: 0.25, max: 4 },
+  },
+  {
+    slug: "pd",
+    panel: "vision",
+    unit: "mm",
+    lowerBound: null,
+    upperBound: null,
+    valueRange: { min: 40, max: 80 },
+  },
+  {
+    slug: "pd-right",
+    panel: "vision",
+    unit: "mm",
+    lowerBound: null,
+    upperBound: null,
+    valueRange: { min: 20, max: 40 },
+  },
+  {
+    slug: "pd-left",
+    panel: "vision",
+    unit: "mm",
+    lowerBound: null,
+    upperBound: null,
+    valueRange: { min: 20, max: 40 },
   },
   // Hearing test (#1786): the pure-tone threshold at each audiogram octave,
   // per ear, in dB HL. Lower is better. The suggested upper bound is the WHO

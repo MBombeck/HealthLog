@@ -1,7 +1,7 @@
 {
   "$comment": "tests that read a source file by path, per test file under src/. Maintained by src/__tests__/test-realism-ratchet.test.ts.",
-  "count": 322,
-  "total": 322,
+  "count": 321,
+  "total": 321,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 1,
     "__tests__/admin-data-wipe-completeness.test.ts": 1,
@@ -220,7 +220,6 @@
     "components/settings/__tests__/destructive-controls-confirm.test.tsx": 1,
     "components/settings/__tests__/glucose-unit-select.test.tsx": 1,
     "components/settings/__tests__/kept-grant-revoke-confirm.test.ts": 1,
-    "components/settings/__tests__/module-description-length.test.ts": 1,
     "components/settings/__tests__/mood-reminder-card.test.tsx": 1,
     "components/settings/__tests__/oauth-return-outcome.test.ts": 1,
     "components/settings/__tests__/one-piece-anatomy.test.tsx": 1,

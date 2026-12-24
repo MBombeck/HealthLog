@@ -1,15 +1,18 @@
 /**
  * Nutrient catalog — the closed code set for nutrient intake.
  *
- * 39 syncable codes: the HealthKit `Dietary*` vitamin and mineral quantity
+ * 44 syncable codes: the HealthKit `Dietary*` vitamin and mineral quantity
  * types (sodium and potassium among them), water and caffeine, dietary energy
  * and the macronutrients (protein, carbohydrates, fat with its saturated,
- * monounsaturated and polyunsaturated parts, sugar, fiber, cholesterol), and
- * alcohol. Energy and the macros came in by maintainer decision on #1402, once
- * users asked to bring the day totals a food tracker already computes. "Syncable"
- * means the batch accepts the code; whether HealthKit carries it is a separate
- * question, answered by `hkIdentifier !== null`. Alcohol is the one syncable
- * code HealthKit has no dietary type for: only a bridge token posts it. Two
+ * monounsaturated and polyunsaturated parts, sugar, fiber, cholesterol),
+ * alcohol, and the rest of what a Health Connect meal carries (chloride, folic
+ * acid, trans and unsaturated fat, energy from fat). Energy and the macros
+ * came in by maintainer decision on #1402, once users asked to bring the day
+ * totals a food tracker already computes. "Syncable" means the batch accepts
+ * the code; whether HealthKit carries it is a separate question, answered by
+ * `hkIdentifier !== null`. Alcohol, folic acid, trans and unsaturated fat and
+ * the energy from fat have no HealthKit dietary type: a bridge token or a
+ * Health Connect meal brings them. Two
  * further codes (`dha`, `epa`) come only from a supplement's composition; they
  * appear in responses and never in the batch.
  *
@@ -102,6 +105,13 @@ export const SYNCABLE_NUTRIENT_CODES = [
   "cholesterol",
   // no HealthKit dietary type; a bridge token posts it
   "alcohol",
+  // The rest of what a Health Connect meal can carry. Chloride has a
+  // HealthKit type; the other four come from Health Connect or a token.
+  "chloride",
+  "folic_acid",
+  "trans_fat",
+  "unsaturated_fat",
+  "energy_from_fat",
 ] as const;
 
 /**
@@ -431,7 +441,7 @@ function def(
 
 /**
  * A code the batch accepts that no HealthKit dietary type carries, so only a
- * bridge token posts it. It names no reference.
+ * bridge token or a Health Connect meal brings it. It names no reference.
  */
 function tokenOnly(
   code: NutrientCode,
@@ -781,6 +791,30 @@ export const NUTRIENT_CATALOG: Readonly<
   // Grams of ethanol. HealthKit has no dietary type for it (its alcohol
   // quantity is the number of drinks), so only a bridge token posts it.
   alcohol: tokenOnly("alcohol", "alcohol", "g", 1000),
+  // ── The rest of a Health Connect meal ─────────────────────────────
+  // Chloride travels with sodium in table salt; EFSA set the same kind of
+  // safe and adequate intake for it.
+  chloride: def("chloride", "mineral", "Chloride", "mg", 50000, {
+    authority: "EFSA",
+    kind: "safeLevel",
+    direction: "upperGuidance",
+    adult: 3100,
+    source: "EFSA DRV 2019 (chloride, safe and adequate intake, adults)",
+  }),
+  // Synthetic folic acid, which Health Connect keeps apart from food
+  // folate. No HealthKit type; Health Connect meals and tokens post it.
+  // A supplement names folic acid as the form of folate (`folate`, form
+  // `folic_acid`), so this code is no composition ingredient of its own.
+  folic_acid: {
+    ...tokenOnly("folic_acid", "vitamin", "ug", 5000),
+    ingredient: false,
+  },
+  // EFSA asks for trans fat "as low as possible" and gives no number;
+  // unsaturated fat and the energy from fat are shares of a diet, not
+  // amounts to reach. None has a reference.
+  trans_fat: tokenOnly("trans_fat", "energy_macro", "g", 200),
+  unsaturated_fat: tokenOnly("unsaturated_fat", "energy_macro", "g", 1000),
+  energy_from_fat: tokenOnly("energy_from_fat", "energy_macro", "kcal", 10000),
   // ── Supplement-only (v1.43) ──────────────────────────────────────
   // Omega-3 fatty acids from fish or algae oil capsules. The cap sits well
   // above the 5 g a day EFSA reviewed, so only a unit slip trips it.

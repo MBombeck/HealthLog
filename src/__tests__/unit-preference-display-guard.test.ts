@@ -691,8 +691,6 @@ const SPELLED_UNIT =
 const DESCRIPTION_UNIT_ALLOWLIST: Record<string, string> = {
   "insights.waist.description":
     "quotes the WHO cut-offs in cm; the page would have to hand converted figures",
-  "insights.gripStrength.description":
-    "quotes the sarcopenia cut-offs in kg; the page would have to hand converted figures",
 };
 
 describe("unit-preference display guard — metric page descriptions", () => {

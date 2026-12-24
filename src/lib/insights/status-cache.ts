@@ -14,7 +14,7 @@ import {
   discoveryMeasurementTypes,
   DISCOVERY_BEHAVIOURS,
   DISCOVERY_OUTCOMES,
-} from "@/lib/insights/correlation-discovery";
+} from "@/lib/insights/correlation-channels";
 import { MAX_CUSTOM_CORRELATION_CHANNELS } from "@/lib/insights/correlation-channel-series";
 import { annotate } from "@/lib/logging/context";
 import { delegatedGenerationSuppressed } from "@/lib/sharing/delegated-generation";
