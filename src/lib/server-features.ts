@@ -273,5 +273,5 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
   "nutrients.computed-at":
     "POST /api/nutrients/batch accepts an optional computedAt (ISO 8601) per entry; a day total computed earlier than the stored one answers skipped with reason stale, and without computedAt the last write wins.",
   "nutrients.replaces":
-    "POST /api/nutrients/batch accepts an optional replaces per entry: the total this device last sent for the day, or null when it never sent one. An entry lower than the stored total answers skipped with reason lower_than_stored unless replaces equals the stored one; settled for the device, which neither sends it again nor remembers it as sent. Without the field the last write wins and the reason never comes.",
+    "POST /api/nutrients/batch accepts an optional replaces per entry: the total this device last sent for the day, a list of up to four when an answer got lost and either may be stored, or null when it never sent one. An entry lower than the stored total answers skipped with reason lower_than_stored unless the stored one equals one of them; settled for the device, which neither sends it again nor remembers it as sent. Without the field the last write wins and the reason never comes.",
 };

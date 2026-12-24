@@ -15,6 +15,7 @@ import {
   SYNCABLE_NUTRIENT_CODES,
 } from "@/lib/nutrients/catalog";
 import { isoDateTime } from "@/lib/validations/datetime";
+import { dayTotalReplacesSchema } from "@/lib/validations/day-total-replaces";
 
 export const MAX_NUTRIENT_ENTRIES_PER_BATCH = 500;
 
@@ -54,10 +55,8 @@ export const nutrientEntrySchema = z
       description:
         "When the client computed the total. An entry computed earlier than the stored total is answered `skipped`, reason `stale`, and the later total stays; without it the last write wins. Server feature `nutrients.computed-at`; an older server ignores the field.",
     }),
-    replaces: z.number().finite().min(0).nullable().optional().meta({
-      description:
-        "The total this device last sent for the day, in the same unit, or null when it never sent one. An entry lower than the stored total, 0 included, is taken only when this equals the stored one; otherwise it is answered `skipped`, reason `lower_than_stored`: the server knows more of the day than this device does, so the device neither sends the entry again nor remembers it as sent. Without the field the last write wins, and the reason never comes. Server feature `nutrients.replaces`; an older server ignores the field.",
-    }),
+    // Server feature `nutrients.replaces`; an older server ignores the field.
+    replaces: dayTotalReplacesSchema.optional(),
   })
   .meta({
     id: "NutrientIntakeEntry",

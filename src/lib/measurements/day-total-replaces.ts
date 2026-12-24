@@ -7,19 +7,24 @@
  * half filled sends a small figure for a day the old phone counted whole, and
  * a day it cannot read may look like 0. So a total that lowers the stored one
  * has to name it: `replaces` is the total this device last sent for the day,
- * null when it never sent one. A total at least as high needs no proof.
+ * null when it never sent one. A device that sent a total whose answer never
+ * came cannot know which of the two is stored, so it may name a few
+ * ({@link MAX_REPLACED_TOTALS}). A total at least as high needs no proof.
  *
  * An app that does not know the field leaves it out and keeps the last word,
  * as before. It must never get the refusal, which it would answer by sending
  * the same total again forever.
  *
  * `replaces` is compared as the row stores a total, so a caller converts and
- * rounds it exactly like the total itself.
+ * rounds it exactly like the total itself ({@link storedReplaces}).
  */
 import { valuesMatch } from "@/lib/measurements/cross-source-merge";
 
 /** `undefined`: the client did not send the field. */
-export type ReplacedTotal = number | null | undefined;
+export type ReplacedTotal = number | readonly number[] | null | undefined;
+
+/** Totals one entry may name. */
+export const MAX_REPLACED_TOTALS = 4;
 
 export const LOWER_THAN_STORED_REASON = "lower_than_stored" as const;
 
@@ -34,7 +39,20 @@ export function isLowerThanStored(
 ): boolean {
   if (replaces === undefined) return false;
   if (total >= stored || valuesMatch(total, stored)) return false;
-  return replaces === null || !valuesMatch(stored, replaces);
+  return !namedTotals(replaces).some((named) => valuesMatch(stored, named));
+}
+
+function namedTotals(replaces: ReplacedTotal): readonly number[] {
+  if (replaces == null) return [];
+  return typeof replaces === "number" ? [replaces] : replaces;
+}
+
+/** `replaces` as sent, with every total turned into what a row stores. */
+export function storedReplaces(
+  replaces: ReplacedTotal,
+  stored: (total: number) => number,
+): ReplacedTotal {
+  return replaces == null ? replaces : namedTotals(replaces).map(stored);
 }
 
 /**

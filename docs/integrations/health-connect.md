@@ -153,7 +153,7 @@ Every row is keyed by the record's Health Connect ID (`hc:<uuid>`),
 day totals and hourly means by their `stats:` ID. Importing the same
 export again writes nothing; a newer export that overlaps an older one
 adds only what is new. A value that changed on the phone is updated.
-A value or workout you deleted in HealthLog comes back with an export
+A value, workout or meal you deleted in HealthLog comes back with an export
 that holds it, since you chose to import that file; the sync from the
 phone leaves it deleted.
 
@@ -581,7 +581,9 @@ for a day without a record. When `state` lists `day-total-replaces` under
 ```
 
 `replaces` is the total this phone last sent for the day, or `null` when it
-never sent one. A total at least as high as the stored one is taken as before.
+never sent one. When the answer to a total never came, the phone sends both
+that one and the last confirmed one as a list, at most four, and either may
+match. A total at least as high as the stored one is taken as before.
 A lower one is taken only when `replaces` equals the stored total, in the unit
 and rounding it is stored in; otherwise it is answered `skipped`, reason
 `lower_than_stored`, and the phone neither sends it again nor remembers it as

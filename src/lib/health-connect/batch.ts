@@ -23,7 +23,10 @@ import {
   mapLiveRecord,
 } from "@/lib/import/health-connect/records";
 import { importValue } from "@/lib/integrations/import-value";
-import type { ReplacedTotal } from "@/lib/measurements/day-total-replaces";
+import {
+  storedReplaces,
+  type ReplacedTotal,
+} from "@/lib/measurements/day-total-replaces";
 import {
   hcExternalId,
   hcHydrationMl,
@@ -132,12 +135,12 @@ type SentWaterDay = {
 } & SentTotal;
 
 function sentTotal(
-  agg: { computedAt?: string; replaces?: number | null },
+  agg: { computedAt?: string; replaces?: ReplacedTotal },
   stored: (total: number) => number,
 ): SentTotal {
   return {
     ...(agg.computedAt && { computedAt: new Date(agg.computedAt) }),
-    replaces: agg.replaces == null ? agg.replaces : stored(agg.replaces),
+    replaces: storedReplaces(agg.replaces, stored),
   };
 }
 
