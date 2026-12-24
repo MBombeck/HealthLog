@@ -322,9 +322,10 @@ async function captureEcgWaveform(params: {
 }
 
 /**
- * How long after its first sync a recording without a stored curve is asked
- * for again: a strip Withings has not finished yet, or a fetch that failed.
- * After that it has none to give.
+ * How long a recording without a stored curve is asked for again, counted
+ * from its first sync or from the connection, whichever is newer: a strip
+ * Withings has not finished yet, or a fetch that failed. After that it has
+ * none to give, until Withings is disconnected and connected again.
  */
 const WAVEFORM_RETRY_MS = 2 * 24 * 60 * 60 * 1000;
 
@@ -387,6 +388,7 @@ async function writeEcgEntries(
   accessToken: string,
   entries: WithingsHeartEntry[],
   now: Date,
+  connectedAt: Date | undefined,
 ) {
   const stored = await readStoredEcg(userId, entries);
   let waveformsCaptured = 0;
@@ -468,7 +470,9 @@ async function writeEcgEntries(
         }
       } else if (
         !prior ||
-        now.getTime() - prior.createdAt.getTime() < WAVEFORM_RETRY_MS
+        now.getTime() -
+          Math.max(prior.createdAt.getTime(), connectedAt?.getTime() ?? 0) <
+          WAVEFORM_RETRY_MS
       ) {
         const captured = await captureEcgWaveform({
           userId,
@@ -530,7 +534,7 @@ export async function syncUserEcg(
   // is remembered, and the leg stays quiet until the weekly re-probe asks again.
   const planRow = await prisma.withingsConnection.findUnique({
     where: { userId },
-    select: { apiPlanState: true },
+    select: { apiPlanState: true, createdAt: true },
   });
   const ecgPlan = parseWithingsApiPlanState(planRow?.apiPlanState).ecg;
   const ecgRefused = (ecgPlan?.unavailable.length ?? 0) > 0;
@@ -590,7 +594,13 @@ export async function syncUserEcg(
     }),
   );
   const { touched, waveformsCaptured, sourceWriteError } =
-    await writeEcgEntries(userId, tokenInfo.accessToken, allowed, now);
+    await writeEcgEntries(
+      userId,
+      tokenInfo.accessToken,
+      allowed,
+      now,
+      planRow?.createdAt,
+    );
   const imported = touched.length;
 
   annotate({

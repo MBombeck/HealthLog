@@ -432,6 +432,15 @@ describe("syncUserEcg", () => {
       store([event], []);
       expect(await run()).toEqual({ imported: 0, curves: 0 });
     });
+
+    it("asks again for a missing curve after Withings was connected anew", async () => {
+      vi.mocked(prisma.withingsConnection.findUnique).mockResolvedValue({
+        id: "conn-1",
+        createdAt: new Date(),
+      } as Awaited<ReturnType<typeof prisma.withingsConnection.findUnique>>);
+      store([event], []);
+      expect(await run()).toEqual({ imported: 0, curves: 1 });
+    });
   });
 
   it("retries token acquisition failures while the owned connection still exists", async () => {
