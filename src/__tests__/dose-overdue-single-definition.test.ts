@@ -36,10 +36,7 @@ const SRC = join(process.cwd(), "src");
 const HOME = "lib/medications/dose-state/resolve.ts";
 
 /** Files that grade a recorded take against the on-time end, not a dose. */
-const TAKE_GRADERS = new Set([
-  "lib/medications/scheduling/dose-history.ts",
-  "lib/analytics/compliance/parsing.ts",
-]);
+const TAKE_GRADERS = new Set(["lib/medications/scheduling/dose-history.ts"]);
 
 /** Where a dose's overdue flag is computed or published. */
 const DOSE_SURFACES = [
@@ -119,14 +116,16 @@ describe("one meaning of overdue for a dose", () => {
     expect(RETURNS_OVERDUE.test(home)).toBe(true);
   });
 
-  it("the medication read's display slot asks the predicate", () => {
-    const nextDue = stripComments(
-      readSource(
-        "src/lib/medications/scheduling/next-due.ts",
-        "export function computeDisplayDue",
-      ),
-    );
-    expect(nextDue).toMatch(/isDoseOverdue\(/);
+  it("the list, the detail page, the dashboard and the MCP tool read one next dose", () => {
+    for (const reader of [
+      "src/lib/medications/list-read.ts",
+      "src/lib/medications/read-medication.ts",
+      "src/lib/dashboard/meds-today.ts",
+      "src/lib/mcp/tools/get-medication-schedule.ts",
+    ]) {
+      const source = stripComments(readSource(reader, "loadNextDoses("));
+      expect(source, reader).not.toMatch(/computeNextDue(At)?\(/);
+    }
   });
 
   it("no other file returns the overdue state or compares a clock with the on-time end", () => {

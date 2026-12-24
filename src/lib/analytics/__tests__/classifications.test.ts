@@ -11,7 +11,8 @@ import {
   type BpCategory,
 } from "../classifications";
 import {
-  generateAlerts as generateAlertsIn,
+  generateAlertSpecs,
+  localiseAlerts,
   type AlertInput,
 } from "../health-alerts";
 import {
@@ -110,7 +111,8 @@ describe("classifyBP", () => {
 });
 
 /** The English wording, the one these assertions read. */
-const generateAlerts = (input: AlertInput) => generateAlertsIn(input, "en");
+const generateAlerts = (input: AlertInput) =>
+  localiseAlerts(generateAlertSpecs(input), "en");
 
 describe("generateAlerts", () => {
   it("returns empty for empty input", () => {

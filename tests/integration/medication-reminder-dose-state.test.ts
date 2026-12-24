@@ -22,7 +22,10 @@ const { handleReminderCheck } =
   await import("@/lib/jobs/reminder/medication-reminder-check");
 const { runIntakeAutoSkipPass } = await import("@/lib/jobs/intake-auto-skip");
 const { doseStateOfPhase } = await import("@/lib/jobs/reminder-phases");
-const { resolveDosesAt } = await import("@/lib/medications/dose-state/today");
+const { DOSE_LEDGER_MEDICATION_INCLUDE, loadDoseLedger } =
+  await import("@/lib/medications/dose-state/ledger");
+const { resolveLedgerSlot } =
+  await import("@/lib/medications/dose-state/resolve");
 const { markMedicationTaken } = await import("@/lib/telegram-dose-writes");
 const { snoozeData } = await import("@/lib/medications/snooze-scope");
 
@@ -79,6 +82,26 @@ async function seed(
   return med.id;
 }
 
+/** The state the dose ledger gives the slot, as every card reads it. */
+async function stateOnCard(medicationId: string, slot: Date, now: Date) {
+  const medication = await getPrismaClient().medication.findUniqueOrThrow({
+    where: { id: medicationId },
+    include: DOSE_LEDGER_MEDICATION_INCLUDE,
+  });
+  const ledger = await loadDoseLedger({
+    medication,
+    userId: USER_ID,
+    userTz: TZ,
+    from: new Date(Math.min(slot.getTime(), now.getTime()) - 6 * 86_400_000),
+    to: slot > now ? slot : now,
+    now,
+  });
+  const row = ledger.rows.find(
+    (r) => r.kind === "slot" && r.at.getTime() === slot.getTime(),
+  );
+  return row ? resolveLedgerSlot(row, now)?.state : undefined;
+}
+
 /** Tick every quarter hour; what was said, and what the dose ledger says. */
 async function walk(medicationId: string, from: string, to: string) {
   const said: string[] = [];
@@ -93,14 +116,8 @@ async function walk(medicationId: string, from: string, to: string) {
     await handleReminderCheck([]);
     for (const [payload] of vi.mocked(dispatchNotification).mock.calls) {
       const meta = payload.metadata as { phase: Phase; scheduledAt: string };
-      const card = await resolveDosesAt({
-        userId: USER_ID,
-        userTz: TZ,
-        at: new Map([[medicationId, new Date(meta.scheduledAt)]]),
-        now,
-      });
       expect(
-        card.get(medicationId)?.state,
+        await stateOnCard(medicationId, new Date(meta.scheduledAt), now),
         `${now.toISOString()} ${meta.phase}`,
       ).toBe(doseStateOfPhase(meta.phase));
       said.push(`${new Date(t).toISOString().slice(8, 16)} ${meta.phase}`);
@@ -270,15 +287,8 @@ describe("the take on a missed reminder counts for the dose it names", () => {
     });
     expect(take.ok).toBe(true);
 
-    const stateAt = async (slot: string, at: Date) =>
-      (
-        await resolveDosesAt({
-          userId: USER_ID,
-          userTz: TZ,
-          at: new Map([[id, new Date(slot)]]),
-          now: at,
-        })
-      ).get(id)?.state;
+    const stateAt = (slot: string, at: Date) =>
+      stateOnCard(id, new Date(slot), at);
     expect(await stateAt(missed, now)).toBe("taken_late");
     // The next dose is still open, and reminded.
     expect(await stateAt(next, new Date(next))).toBe("due");

@@ -60,7 +60,7 @@ import {
 
 import type { User } from "@/generated/prisma/client";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
-import { COMPLIANCE_EVENT_SELECT } from "@/lib/medications/compliance-payload";
+import { COMPLIANCE_EVENT_SELECT } from "@/lib/analytics/compliance/types";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**

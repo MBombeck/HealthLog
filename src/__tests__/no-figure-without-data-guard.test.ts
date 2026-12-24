@@ -12,7 +12,7 @@
  *     `shownAdherence` / `scoredRate`, null when the window's denominator is
  *     zero (`src/lib/medications/shown-adherence.ts`);
  *   - streaks: a run starts on a day with an answered dose
- *     (`streaksFromTimeline`); the achievement day streaks already require a
+ *     (`streaksFromLedger`); the achievement day streaks already require a
  *     resolved slot (`src/lib/gamification/care-metrics.ts`);
  *   - seizure figures count from the diary's start (`figuresFrom`), and the
  *     report names that start;
@@ -33,12 +33,12 @@ vi.mock("@/lib/db", () => ({ prisma: {} }));
 
 import { readSourceFolder } from "@/__tests__/helpers/source-files";
 import {
-  buildComplianceDisplay,
   buildComplianceMedicationContext,
   type ComplianceSchedule,
 } from "@/lib/analytics/compliance";
-import { streaksFromTimeline } from "@/lib/medications/scheduling/compliance";
-import type { PairedDose } from "@/lib/medications/scheduling/cadence";
+import { displayOf } from "@/lib/analytics/compliance/__tests__/ledger-questions";
+import { streaksFromLedger } from "@/lib/analytics/compliance/streaks";
+import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
 import { scoredRate, shownAdherence } from "@/lib/medications/shown-adherence";
 import { buildSeizureReportSection } from "@/lib/seizures/report";
 import { figuresFrom, type EventRow } from "@/lib/seizures/server";
@@ -72,7 +72,7 @@ describe("adherence without a dose to score", () => {
       null,
       "UTC",
     );
-    const display = buildComplianceDisplay([], [evening], ctx, { now });
+    const display = displayOf([], [evening], ctx, { now });
     expect(display.short.expected).toBe(0);
     expect(display.short.streak).toBe(0);
     const shown = shownAdherence({ complianceDisplay: display });
@@ -90,30 +90,26 @@ describe("adherence without a dose to score", () => {
 });
 
 describe("streaks start on a day with an answered dose", () => {
-  const dose = (day: string, status: PairedDose["status"]): PairedDose => ({
-    day: new Date(`${day}T00:00:00.000Z`),
-    windowStart: new Date(`${day}T08:00:00.000Z`),
-    windowEnd: new Date(`${day}T08:00:00.000Z`),
-    scheduleIndex: 0,
-    match: null,
-    status,
-  });
+  const dose = (day: string, status: DoseHistoryRow["status"]) =>
+    ({
+      kind: "slot",
+      at: new Date(`${day}T08:00:00.000Z`),
+      status,
+    }) as DoseHistoryRow;
   const asOf = new Date("2026-11-21T12:00:00.000Z");
 
   it("counts nothing before the first answered dose", () => {
     expect(
-      streaksFromTimeline([dose("2026-11-21", "upcoming")], asOf, 30, "UTC")
-        .current,
+      streaksFromLedger([dose("2026-11-21", "upcoming")], asOf, "UTC").current,
     ).toBe(0);
-    expect(streaksFromTimeline([], asOf, 30, "UTC").current).toBe(0);
+    expect(streaksFromLedger([], asOf, "UTC").current).toBe(0);
   });
 
   it("carries a run over days without a dose once it has started", () => {
     // A weekly dose taken on the 16th: the days after it carry the run on.
-    const { current } = streaksFromTimeline(
-      [dose("2026-11-16", "taken")],
+    const { current } = streaksFromLedger(
+      [dose("2026-11-16", "taken_on_time")],
       asOf,
-      30,
       "UTC",
     );
     expect(current).toBe(6);

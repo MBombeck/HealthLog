@@ -13,10 +13,19 @@
 import { prisma } from "@/lib/db";
 import { pregnancyContextActive } from "@/lib/cycle/pregnancy-context";
 import { probeProviderPresence } from "@/lib/ai/provider";
-import type { DataSummary } from "@/lib/analytics/trends";
-import { summarize } from "@/lib/analytics/trends";
+import {
+  detectAnomalies,
+  summarize,
+  type DataSummary,
+} from "@/lib/analytics/trends";
 import { resolveEffectiveBpTargets } from "@/lib/analytics/effective-range";
-import { computeBpInTargetPct } from "@/lib/analytics/bp-in-target";
+import {
+  computeBpInTargetPct,
+  settledBpShare,
+} from "@/lib/analytics/bp-in-target";
+import { readDayMeanSeries } from "@/lib/insights/derived/baseline";
+import { probeRollupCoverage } from "@/lib/rollups/measurement-coverage";
+import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import {
   bmiOf,
   classifyBMI,
@@ -86,6 +95,24 @@ function classifyProfile(
     );
   }
   return { bmi, bmiClassification, bpClassification, bpTargets };
+}
+
+/**
+ * How many days of the window stand out by their mean pulse. Days, not
+ * readings: a watch sends one a minute, and every walk upstairs is an outlier
+ * among them, so the alert would never go away.
+ */
+async function countPulseOutlierDays(userId: string): Promise<number> {
+  const { points } = await readDayMeanSeries(
+    userId,
+    "PULSE",
+    90,
+    new Date(),
+    await probeRollupCoverage(userId),
+  );
+  return detectAnomalies(
+    points.map((p) => ({ date: dayKeyAsUtcMidnight(p.day), value: p.mean })),
+  ).length;
 }
 
 /** No 90-day window holds this many nights; the read is uncapped in practice. */
@@ -162,23 +189,13 @@ export async function buildComprehensiveResponse(user: OverviewRecord) {
       await pregnancyContextActive(prisma, userId, userTz),
     );
 
-  // BP target adherence over the trailing 90 days, through the canonical
-  // `computeBpInTargetPct` so this figure shares ONE definition with the
-  // dashboard tile, the insight cards, the AI snapshot and the targets
-  // endpoint. The helper pairs sys+dia on the 5-minute window with the
-  // same-local-day fallback (keyed on the user's OWN tz) and keeps the
-  // ESH-2023 band + 90/50 hypotension floor. Window is the aggregator's
-  // 90-day raw pull — a "recent control" figure, not the all-time headline.
-  let bpPctInTarget: number | null = null;
-  if (bpTargets) {
-    bpPctInTarget =
-      computeBpInTargetPct(
-        aggregate.bpRawRows.sys,
-        aggregate.bpRawRows.dia,
-        bpTargets,
-        userTz,
-      )?.pct ?? null;
-  }
+  // The share of the last 90 days' readings in target, by the shared pairing
+  // (`bp-in-target.ts`), and null while too few pairs stand behind it.
+  const { sys, dia } = aggregate.bpRawRows;
+  const bpPctInTarget = bpTargets
+    ? settledBpShare(computeBpInTargetPct(sys, dia, bpTargets, userTz))
+    : null;
+  const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
 
   const restingPulseDaily = await readRestingPulseDaily(
     userId,
@@ -196,7 +213,6 @@ export async function buildComprehensiveResponse(user: OverviewRecord) {
   const { medications, medCompliance, bpMedications, bpMedicationEvents } =
     await readMedicationCompliance({
       userId,
-      since: ninetyDaysAgo,
       timezone: user.timezone || DEFAULT_TIMEZONE,
     });
   const { bpMedicationCorrelation, bpMedicationScatterData } =
@@ -215,10 +231,12 @@ export async function buildComprehensiveResponse(user: OverviewRecord) {
     bmi,
     bpAvgSys: summaries.BLOOD_PRESSURE_SYS?.avg30 ?? null,
     bpAvgDia: summaries.BLOOD_PRESSURE_DIA?.avg30 ?? null,
+    bpReadings30: sys.filter((r) => r.measuredAt.getTime() >= thirtyDaysAgo)
+      .length,
     bpPctInTarget,
     weightSlope30: summaries.WEIGHT?.slope30?.slope ?? null,
     pulseAvg30: summaries.PULSE?.avg30 ?? null,
-    pulseAnomalyCount: summaries.PULSE?.anomalyCount ?? 0,
+    pulseAnomalyCount: await countPulseOutlierDays(userId),
     // A medication with no dose to score yet gets no adherence alert: "100 %
     // over the last 7 days, keep it up" for a dose never due is a claim
     // without data.

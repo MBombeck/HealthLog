@@ -67,9 +67,9 @@ import { wallClockInTz } from "@/lib/tz/wall-clock";
 import { defaultLocale, type Locale } from "@/lib/i18n/config";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { TRACKED_INTAKE_EVENT_WHERE } from "@/lib/medications/intake-tracking";
-import { COMPLIANCE_EVENT_SELECT } from "@/lib/medications/compliance-payload";
+import { COMPLIANCE_EVENT_SELECT } from "@/lib/analytics/compliance/types";
 import { bpContinuityByDay } from "@/lib/insights/bp-continuity";
-import { readScheduledMedications } from "@/lib/insights/comprehensive-overview/medication-compliance";
+import { readDosedMedications } from "@/lib/medications/adherence";
 import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 
 /**
@@ -284,7 +284,7 @@ export async function computeCorrelationHypothesesFastPath(
       },
       select: COMPLIANCE_EVENT_SELECT,
     }),
-    readScheduledMedications(userId),
+    readDosedMedications(userId),
   ]);
 
   // ── Hypothesis 1: BP × medication compliance ────────────────

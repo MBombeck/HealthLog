@@ -115,6 +115,7 @@ describe("an account with only as-needed intakes", () => {
           scheduledFor: daysAgo(1),
           takenAt: null,
           skipped: false,
+          attributionSource: "AUTO" as const,
           autoMissed: false,
         },
         // Read by its slot, taken before the window opened.

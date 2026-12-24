@@ -15,14 +15,13 @@ import {
   buildComplianceMedicationContext,
   buildComplianceLedgerRows,
   buildMedicationComplianceBundle,
-  buildComplianceDisplay,
-  calculateCompliance,
   dailyComplianceRatesFromLedger,
   lastNonSkippedTakenAt,
   tallyComplianceFromLedger,
   tallyLedgerRows,
   type ComplianceSchedule,
 } from "@/lib/analytics/compliance";
+import { complianceOver } from "./ledger-questions";
 import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
 import { zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 
@@ -99,16 +98,22 @@ function dailyFixtureEvents(): FixtureEvent[] {
     {
       takenAt: slotAt(1, "08:05"),
       skipped: false,
+      autoMissed: false,
+      attributionSource: "AUTO" as const,
       scheduledFor: slotAt(1, "08:00"),
     },
     {
       takenAt: slotAt(2, "08:10"),
       skipped: false,
+      autoMissed: false,
+      attributionSource: "AUTO" as const,
       scheduledFor: slotAt(2, "08:00"),
     },
     {
       takenAt: slotAt(4, "07:55"),
       skipped: false,
+      autoMissed: false,
+      attributionSource: "AUTO" as const,
       scheduledFor: slotAt(4, "08:00"),
     },
     // A deliberate skip (excluded from the denominator).
@@ -117,6 +122,8 @@ function dailyFixtureEvents(): FixtureEvent[] {
     {
       takenAt: slotAt(5, "10:30"),
       skipped: false,
+      autoMissed: false,
+      attributionSource: "AUTO" as const,
       scheduledFor: slotAt(5, "08:00"),
     },
     // Day 6 has no event → the unfilled slot reads missed.
@@ -124,14 +131,15 @@ function dailyFixtureEvents(): FixtureEvent[] {
     {
       takenAt: null,
       skipped: false,
+      attributionSource: "AUTO" as const,
       scheduledFor: slotAt(8, "08:00"),
       autoMissed: true,
     },
   ];
 }
 
-describe("buildMedicationComplianceBundle — parity with the per-window composition", () => {
-  it("daily medication: every block equals the legacy multi-pass output", () => {
+describe("buildMedicationComplianceBundle — one ledger for every window", () => {
+  it("daily medication: every window equals the one asked for alone", () => {
     const createdAt = new Date(NOW.getTime() - 40 * DAY_MS);
     const schedules = [dailySchedule()];
     const events = dailyFixtureEvents();
@@ -150,19 +158,16 @@ describe("buildMedicationComplianceBundle — parity with the per-window composi
     const bundle = buildMedicationComplianceBundle(events, schedules, ctx, NOW);
 
     expect(bundle.compliance7).toEqual(
-      calculateCompliance(events, schedules, 7, createdAt, {
+      complianceOver(events, schedules, 7, createdAt, {
         now: NOW,
         medicationContext: ctx,
       }),
     );
     expect(bundle.compliance30).toEqual(
-      calculateCompliance(events, schedules, 30, createdAt, {
+      complianceOver(events, schedules, 30, createdAt, {
         now: NOW,
         medicationContext: ctx,
       }),
-    );
-    expect(bundle.complianceDisplay).toEqual(
-      buildComplianceDisplay(events, schedules, ctx, { now: NOW }),
     );
 
     // The ledger mints over the whole 365-day period (#1028); the slots
@@ -178,18 +183,22 @@ describe("buildMedicationComplianceBundle — parity with the per-window composi
     expect(slotRows.length).toBeLessThanOrEqual(41);
   });
 
-  it("rolling 35-day medication: display windows + rates match the legacy path", () => {
+  it("rolling 35-day medication: the display windows widen with the cadence", () => {
     const createdAt = new Date(NOW.getTime() - 400 * DAY_MS);
     const schedules = [rollingSchedule(35)];
     const events: FixtureEvent[] = [
       {
         takenAt: new Date(NOW.getTime() - 25 * DAY_MS),
         skipped: false,
+        autoMissed: false,
+        attributionSource: "AUTO" as const,
         scheduledFor: new Date(NOW.getTime() - 25 * DAY_MS),
       },
       {
         takenAt: new Date(NOW.getTime() - 60 * DAY_MS),
         skipped: false,
+        autoMissed: false,
+        attributionSource: "AUTO" as const,
         scheduledFor: new Date(NOW.getTime() - 60 * DAY_MS),
       },
     ];
@@ -208,19 +217,16 @@ describe("buildMedicationComplianceBundle — parity with the per-window composi
     const bundle = buildMedicationComplianceBundle(events, schedules, ctx, NOW);
 
     expect(bundle.compliance7).toEqual(
-      calculateCompliance(events, schedules, 7, createdAt, {
+      complianceOver(events, schedules, 7, createdAt, {
         now: NOW,
         medicationContext: ctx,
       }),
     );
     expect(bundle.compliance30).toEqual(
-      calculateCompliance(events, schedules, 30, createdAt, {
+      complianceOver(events, schedules, 30, createdAt, {
         now: NOW,
         medicationContext: ctx,
       }),
-    );
-    expect(bundle.complianceDisplay).toEqual(
-      buildComplianceDisplay(events, schedules, ctx, { now: NOW }),
     );
     // A 35-day cadence cannot clear the stability floor on [7, 30].
     expect(bundle.complianceDisplay.shortDays).toBeGreaterThan(7);
@@ -244,13 +250,10 @@ describe("buildMedicationComplianceBundle — parity with the per-window composi
     const bundle = buildMedicationComplianceBundle([], [], ctx, NOW);
 
     expect(bundle.compliance7).toEqual(
-      calculateCompliance([], [], 7, createdAt, {
+      complianceOver([], [], 7, createdAt, {
         now: NOW,
         medicationContext: ctx,
       }),
-    );
-    expect(bundle.complianceDisplay).toEqual(
-      buildComplianceDisplay([], [], ctx, { now: NOW }),
     );
     expect(bundle.ledgerRows).toEqual([]);
   });
@@ -280,6 +283,8 @@ describe("dailyComplianceRatesFromLedger — cadence-aware per-day series", () =
       events.push({
         takenAt: slotAt(daysAgo, "08:05"),
         skipped: false,
+        autoMissed: false,
+        attributionSource: "AUTO" as const,
         scheduledFor: slotAt(daysAgo, "08:00"),
       });
     }
@@ -338,6 +343,8 @@ describe("dailyComplianceRatesFromLedger — cadence-aware per-day series", () =
       events.push({
         takenAt: slotAt(daysAgo, "08:05"),
         skipped: false,
+        autoMissed: false,
+        attributionSource: "AUTO" as const,
         scheduledFor: slotAt(daysAgo, "08:00"),
       });
     }

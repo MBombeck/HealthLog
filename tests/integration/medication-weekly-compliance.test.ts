@@ -28,12 +28,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getPrismaClient, truncateAllTables } from "./setup";
 
 import {
-  buildComplianceDisplay,
   buildComplianceMedicationContext,
-  calculateCompliance,
   lastNonSkippedTakenAt,
   type ComplianceSchedule,
 } from "@/lib/analytics/compliance";
+import {
+  complianceOver,
+  displayOf,
+} from "@/lib/analytics/compliance/__tests__/ledger-questions";
 
 const TEST_USER_ID = "user-weekly-compliance";
 const USER_TZ = "Europe/Berlin";
@@ -122,6 +124,8 @@ async function logWeeklyIntakes(
         scheduledFor: at,
         takenAt: at,
         skipped: false,
+        autoMissed: false,
+        attributionSource: "AUTO" as const,
       },
     });
   }
@@ -144,6 +148,8 @@ async function readCompliance(medicationId: string) {
   const mapped = events.map((e) => ({
     takenAt: e.takenAt,
     skipped: e.skipped,
+    autoMissed: false,
+    attributionSource: "AUTO" as const,
     scheduledFor: e.scheduledFor,
   }));
   const lastIntakeAt = lastNonSkippedTakenAt(mapped);
@@ -154,34 +160,16 @@ async function readCompliance(medicationId: string) {
   );
   const schedules = medication.schedules as ComplianceSchedule[];
   return {
-    compliance7: calculateCompliance(
-      mapped,
-      schedules,
-      7,
-      medication.createdAt,
-      {
-        medicationContext: ctx,
-      },
-    ),
-    compliance30: calculateCompliance(
-      mapped,
-      schedules,
-      30,
-      medication.createdAt,
-      {
-        medicationContext: ctx,
-      },
-    ),
-    compliance90: calculateCompliance(
-      mapped,
-      schedules,
-      90,
-      medication.createdAt,
-      {
-        medicationContext: ctx,
-      },
-    ),
-    display: buildComplianceDisplay(mapped, schedules, ctx),
+    compliance7: complianceOver(mapped, schedules, 7, medication.createdAt, {
+      medicationContext: ctx,
+    }),
+    compliance30: complianceOver(mapped, schedules, 30, medication.createdAt, {
+      medicationContext: ctx,
+    }),
+    compliance90: complianceOver(mapped, schedules, 90, medication.createdAt, {
+      medicationContext: ctx,
+    }),
+    display: displayOf(mapped, schedules, ctx),
   };
 }
 

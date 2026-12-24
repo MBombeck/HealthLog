@@ -9,9 +9,9 @@ import { describe, expect, it } from "vitest";
 import { readSource } from "@/__tests__/helpers/source-files";
 import {
   buildComplianceMedicationContext,
-  calculateCompliance,
   lastNonSkippedTakenAt,
 } from "@/lib/analytics/compliance";
+import { complianceOver } from "@/lib/analytics/compliance/__tests__/ledger-questions";
 import { buildMedicationTarget } from "../medication-builder";
 import type { TargetIntakeEvent, TargetMedication } from "../types";
 
@@ -50,6 +50,8 @@ function event(n: number, kind: "taken" | "skipped"): TargetIntakeEvent {
     scheduledFor: slot(n),
     takenAt: kind === "taken" ? slot(n) : null,
     skipped: kind === "skipped",
+    autoMissed: false,
+    attributionSource: "AUTO" as const,
   };
 }
 
@@ -79,16 +81,10 @@ describe("medication goal from the compliance ledger", () => {
       TZ,
     );
     const card = (days: number) =>
-      calculateCompliance(
-        events,
-        medication.schedules,
-        days,
-        medication.createdAt,
-        {
-          now: NOW,
-          medicationContext: ctx,
-        },
-      ).rate;
+      complianceOver(events, medication.schedules, days, medication.createdAt, {
+        now: NOW,
+        medicationContext: ctx,
+      }).rate;
     expect(target?.current).toBe(card(7));
     expect(target?.average30).toBe(card(30));
     expect(target?.current).toBe(100);
@@ -127,7 +123,7 @@ describe("medication goal from the compliance ledger", () => {
       timezone: TZ,
       now: NOW,
     });
-    const card = calculateCompliance(
+    const card = complianceOver(
       withPinAndMiss,
       medication.schedules,
       30,

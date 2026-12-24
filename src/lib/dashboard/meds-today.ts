@@ -13,12 +13,10 @@
  *      `scheduledToday` / `takenToday` / `skippedToday` with the exact
  *      semantics the summary route's compliance tile always had
  *      (taken = `takenAt !== null && !skipped`; tombstones excluded).
- *   3. **Next due** — every active medication's dose ledger, read in one
- *      batch (`dose-state/ledger.ts`), and its next dose by the dose
- *      resolver (`dose-state/resolve.ts`): the earliest open slot (`due` or
- *      `overdue`), else the earliest `pending` one. The same answer the
- *      today list and the card's current dose give. The block surfaces the
- *      earliest candidate, an overdue one first.
+ *   3. **Next due** — every active medication's next dose
+ *      (`dose-state/next-dose.ts`), the answer the list, the detail page and
+ *      the assistant tools give. The block surfaces the earliest candidate,
+ *      an overdue one first.
  *
  * Consumer contract (snapshot caching): `nextDueAt` / `nextDueOverdue`
  * are computed at build time and may be served from a cache. A
@@ -29,35 +27,13 @@
 import { isMedicationActiveAt } from "@/lib/medications/medication-active";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { projectTodayIntakesAndRecompute } from "@/lib/medications/scheduling/project-today-intakes";
-import {
-  computeNextDueAt,
-  OVERDUE_LOOKBACK_MS,
-  toResolvedSlotMark,
-} from "@/lib/medications/scheduling/next-due";
-import { liveEraStart } from "@/lib/medications/scheduling/live-era";
-import {
-  DOSE_LEDGER_MEDICATION_INCLUDE,
-  loadDoseLedgers,
-  type DoseLedger,
-  type DoseLedgerMedication,
-} from "@/lib/medications/dose-state/ledger";
-import {
-  resolveDoseState,
-  resolveLedgerSlot,
-  type ResolvedDose,
-} from "@/lib/medications/dose-state/resolve";
-import {
-  defaultDoseBand,
-  doseCadenceFamily,
-} from "@/lib/analytics/compliance/dose-status";
-import { medicationWindow } from "@/lib/medications/course-window";
-import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
+import { DOSE_LEDGER_MEDICATION_INCLUDE } from "@/lib/medications/dose-state/ledger";
+import { loadNextDoses } from "@/lib/medications/dose-state/next-dose";
 import { buildCanonicalSchedule } from "@/lib/medications/scheduling/worker-helpers";
 import type { WorkerScheduleRow } from "@/lib/medications/scheduling/worker-helpers";
 import { formatInUserTz } from "@/lib/tz/format";
 import { getUserTodayBounds, localHmAsUtc } from "@/lib/tz/local-day";
 import {
-  dueSchedules,
   TRACKED_INTAKE_EVENT_WHERE,
   TRACKED_INTAKE_WHERE,
 } from "@/lib/medications/intake-tracking";
@@ -172,12 +148,6 @@ export async function buildMedsTodayBlock(
     todayEnd: todayEndExclusive,
   });
 
-  // The ledger window: back as far as the widest band tail (so a
-  // long-resolved past slot cannot resurface as open), forward two days for
-  // the lookahead.
-  const ledgerFrom = new Date(todayStart.getTime() - OVERDUE_LOOKBACK_MS);
-  const ledgerTo = new Date(todayEnd.getTime() + 2 * 24 * 60 * 60 * 1000);
-
   const [medications, todayEvents] = await Promise.all([
     // v1.39.1 (#1033) — a medication with intake tracking off has no
     // place on the doses card: not counted, never the next due dose.
@@ -218,28 +188,11 @@ export async function buildMedsTodayBlock(
   ).length;
   const skippedToday = slotEvents.filter((e) => e.skipped).length;
 
-  // The next dose of each medication, from its dose ledger and the dose
-  // resolver: the one answer the today list, the card's current dose and
-  // every device read. The tile used to run a due computation of its own
-  // (a radius match over resolved slots), which could call a dose pinned or
-  // recorded early "overdue" while the list said "taken".
-  const ledgers = await loadDoseLedgers({
-    userId,
-    userTz,
-    now,
-    ledgers: medications.map((medication) => ({
-      medication,
-      from: ledgerFrom,
-      to: ledgerTo,
-    })),
-  });
+  const nextDoses = await loadNextDoses({ userId, userTz, now, medications });
 
   const dueCandidates: MedsTodayDueCandidate[] = [];
   for (const m of medications) {
-    const ledger = ledgers.get(m.id);
-    const dose =
-      nextDoseOf(ledger?.rows ?? [], now) ??
-      unmintedNextDose(m, ledger, userTz, now);
+    const dose = nextDoses.get(m.id);
     if (!dose) continue;
     dueCandidates.push({
       medicationId: m.id,
@@ -307,71 +260,4 @@ function doseWindowOpening(
     return opens.getTime() < at.getTime() ? opens : at;
   }
   return at;
-}
-
-/**
- * The next dose of a medication whose ledger holds no open or pending slot:
- * a rolling cadence's next occurrence, which the retrospective ledger does
- * not mint until it is taken. Resolved on the default band for its cadence,
- * the rule `complianceDisplay.currentDose` applies to the same dose.
- */
-function unmintedNextDose(
-  m: DoseLedgerMedication,
-  ledger: DoseLedger | undefined,
-  userTz: string,
-  now: Date,
-): (ResolvedDose & { timeOfDay: string | null }) | null {
-  const schedules = dueSchedules(m).filter((s) => s.scheduleType !== "PRN");
-  if (schedules.length === 0) return null;
-  const at = computeNextDueAt({
-    medication: {
-      id: m.id,
-      ...medicationWindow(m),
-      oneShot: m.oneShot,
-      createdAt: m.createdAt,
-    },
-    schedules,
-    now,
-    userTz,
-    lastIntakeAt: ledger?.lastIntakeAt ?? null,
-    // An occurrence already answered (taken, skipped or closed by the
-    // auto-miss pass) is nobody's next dose: the search walks past it.
-    resolvedSlots: (ledger?.intakes ?? [])
-      .filter((i) => i.takenAt !== null || i.skipped || i.autoMissed)
-      .map(toResolvedSlotMark),
-    eraStart: liveEraStart(m.scheduleRevisions),
-  });
-  if (!at) return null;
-  const resolved = resolveDoseState(
-    defaultDoseBand(at, doseCadenceFamily(schedules[0])),
-    null,
-    now,
-  );
-  if (!["pending", "due", "overdue"].includes(resolved.state)) return null;
-  return { ...resolved, timeOfDay: null };
-}
-
-/**
- * A medication's next dose by the resolver: its earliest open slot (`due`
- * or `overdue`), else its earliest slot still `pending`. A slot already
- * answered, or past its miss cutoff, is nobody's next dose.
- */
-function nextDoseOf(
-  rows: readonly DoseHistoryRow[],
-  now: Date,
-): (ResolvedDose & { timeOfDay: string | null }) | null {
-  let open: (ResolvedDose & { timeOfDay: string | null }) | null = null;
-  let pending: (ResolvedDose & { timeOfDay: string | null }) | null = null;
-  for (const row of rows) {
-    const resolved = resolveLedgerSlot(row, now);
-    if (!resolved) continue;
-    const dose = { ...resolved, timeOfDay: row.timeOfDay };
-    const t = resolved.slotInstant.getTime();
-    if (resolved.state === "due" || resolved.state === "overdue") {
-      if (!open || t < open.slotInstant.getTime()) open = dose;
-    } else if (resolved.state === "pending") {
-      if (!pending || t < pending.slotInstant.getTime()) pending = dose;
-    }
-  }
-  return open ?? pending;
 }

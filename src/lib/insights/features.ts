@@ -682,9 +682,9 @@ export interface AggregatedFeatures {
     name: string;
     dose: string;
     category: string;
-    compliance7: number;
-    compliance30: number;
-    compliance90: number;
+    compliance7: number | null; // null while nothing was due
+    compliance30: number | null;
+    compliance90: number | null;
     streak: number;
     missedLast7: number;
   }>;

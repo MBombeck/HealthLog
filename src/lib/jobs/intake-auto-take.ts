@@ -63,10 +63,10 @@ import {
   autoTakeRollingAnchor,
   autoTakeRowWindow,
   decideSlot,
-  isInPauseEra,
   type SlotDecision,
   type SlotRow,
 } from "@/lib/medications/auto-take";
+import { isInPauseEra } from "@/lib/medications/scheduling/pause-eras";
 import { consumeForIntake } from "@/lib/medications/inventory/consumption";
 import { reconcileOneShotState } from "@/lib/medications/lifecycle";
 import {
@@ -95,7 +95,6 @@ export {
   autoTakeFloor,
   decideSlot,
   INTAKE_AUTO_TAKE_LOOKBACK_MS,
-  isInPauseEra,
   type SlotDecision,
 } from "@/lib/medications/auto-take";
 

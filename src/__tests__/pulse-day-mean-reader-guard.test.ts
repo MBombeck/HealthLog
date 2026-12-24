@@ -159,11 +159,9 @@ const TS_READERS: Record<string, Entry> = {
     exempt:
       "trend halves over the other vitals and the resting proxy's day points",
   },
-  "app/api/insights/cards/route.ts": {
-    exempt: "pulse is summarised from day means (readDayMeanSeries)",
-  },
   "lib/insights/comprehensive-overview/build.ts": {
-    exempt: "summarises the mood series only",
+    exempt:
+      "summarises the mood series; the pulse alert counts day means (readDayMeanSeries)",
   },
 };
 
@@ -231,7 +229,7 @@ describe("pulse day-mean reader guard", () => {
   });
 
   it("finds the in-memory pulse means it is meant to find", () => {
-    expect(ts.size).toBeGreaterThanOrEqual(20);
+    expect(ts.size).toBeGreaterThanOrEqual(19);
   });
 
   it("every SQL mean over values is listed, and every listed pulse reader uses the helper", () => {

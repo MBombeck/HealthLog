@@ -66,7 +66,7 @@ import { OWNED_BY_ACTIVE_ACCOUNT } from "@/lib/account-deletion/active-account";
 import type { PrismaClient } from "@/generated/prisma/client";
 
 import { DOSE_WINDOW_DEFAULTS } from "@/lib/medications/scheduling/dose-window-defaults";
-import { fieldShapeFamily } from "@/lib/medications/scheduling/band-minter";
+import { fieldShapeFamily } from "@/lib/medications/scheduling/cadence-family";
 import { normaliseDoseWindows } from "@/lib/medications/scheduling/worker-helpers";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import {

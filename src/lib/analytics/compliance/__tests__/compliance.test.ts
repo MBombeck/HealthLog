@@ -30,21 +30,19 @@ import {
 import {
   DOSE_WINDOW_DEFAULTS,
   MIN_STABLE_DOSES,
-  buildComplianceDisplay,
   buildComplianceMedicationContext,
-  calculateCompliance,
-  classifyIntakeTiming,
   defaultDoseBand,
-  doseCadenceFamily,
-  expectedSlotCountForDay,
-  expectedSlotsBetween,
   lastNonSkippedTakenAt,
   tallyComplianceFromLedger,
   type ComplianceMedicationContext,
   type ComplianceSchedule,
 } from "@/lib/analytics/compliance";
-import type { IntakeTimingClass } from "@/lib/analytics/compliance";
-import { buildCadenceTimeline } from "@/lib/medications/scheduling/cadence";
+import {
+  complianceOver,
+  displayOf,
+  slotsBetween,
+} from "@/lib/analytics/compliance/__tests__/ledger-questions";
+import { fieldShapeFamily } from "@/lib/medications/scheduling/cadence-family";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
 import { userDayKey } from "@/lib/tz/format";
 
@@ -73,13 +71,14 @@ describe("calculateCompliance — cadence-aware adapter", () => {
   });
 
   it("returns the empty result when no schedules are configured", () => {
-    const result = calculateCompliance([], [], 7);
+    const result = complianceOver([], [], 7);
     expect(result).toEqual({
       totalExpected: 0,
       taken: 0,
       skipped: 0,
       missed: 0,
       rate: 100,
+      scored: false,
       streak: 0,
     });
   });
@@ -103,7 +102,7 @@ describe("calculateCompliance — cadence-aware adapter", () => {
       at.setUTCHours(8, 30, 0, 0);
       return eventAt(at, true);
     });
-    const result = calculateCompliance(events, schedules, 7);
+    const result = complianceOver(events, schedules, 7);
     expect(result.rate).toBe(100);
     expect(result.taken).toBe(7);
     expect(result.missed).toBe(0);
@@ -113,7 +112,7 @@ describe("calculateCompliance — cadence-aware adapter", () => {
     const schedules: ComplianceSchedule[] = [
       { windowStart: "08:00", windowEnd: "09:00", daysOfWeek: null },
     ];
-    const result = calculateCompliance([], schedules, 7);
+    const result = complianceOver([], schedules, 7);
     expect(result.rate).toBe(0);
     expect(result.taken).toBe(0);
     expect(result.missed).toBeGreaterThan(0);
@@ -127,20 +126,22 @@ describe("calculateCompliance — cadence-aware adapter", () => {
       { windowStart: "13:00", windowEnd: "14:00", daysOfWeek: null },
       { windowStart: "20:00", windowEnd: "21:00", daysOfWeek: null },
     ];
-    // Generate 21 events (3/day × 7 days) and drop 3 so 18 are taken.
-    const events = [];
-    for (let d = 1; d <= 7; d++) {
+    // The window opens on the 8th at noon and closes on the 15th at noon, so
+    // it holds 21 slots. Three of them go unanswered.
+    const slots = [];
+    for (let day = 8; day <= 15; day++) {
       for (const hour of [8, 13, 20]) {
-        // Drop dose #4, #11, #18 to land on 18/21 → 86%.
-        const idx = (d - 1) * 3 + [8, 13, 20].indexOf(hour);
-        const taken = ![3, 10, 17].includes(idx);
-        const scheduledFor = new Date(
-          NOW.getTime() - d * DAY_MS + hour * 3600_000,
-        );
-        events.push(eventAt(scheduledFor, taken));
+        const slot = new Date(Date.UTC(2025, 0, day, hour));
+        if (slot > new Date(NOW.getTime() - 7 * DAY_MS) && slot <= NOW) {
+          slots.push(slot);
+        }
       }
     }
-    const result = calculateCompliance(events, schedules, 7);
+    expect(slots).toHaveLength(21);
+    const events = slots.map((slot, i) =>
+      eventAt(slot, ![3, 10, 17].includes(i)),
+    );
+    const result = complianceOver(events, schedules, 7);
     expect(result.rate).toBe(86);
     expect(result.taken).toBe(18);
     expect(result.missed).toBe(3);
@@ -176,7 +177,7 @@ describe("calculateCompliance — cadence-aware adapter", () => {
       if (d > 0) events.push(eventAt(evening, true));
     }
 
-    const result = calculateCompliance(events, schedules, 7);
+    const result = complianceOver(events, schedules, 7);
     expect(result.rate).toBe(100);
     expect(result.missed).toBe(0);
     // The window covers ~7 days × 2 doses, so the denominator is well
@@ -209,7 +210,7 @@ describe("calculateCompliance — cadence-aware adapter", () => {
     const morning = new Date("2025-01-15T07:05:00Z");
     const eveningReAdded = new Date("2025-01-15T19:10:00Z");
     const events = [eventAt(morning, true), eventAt(eveningReAdded, true)];
-    const result = calculateCompliance(events, schedules, 1, undefined, {
+    const result = complianceOver(events, schedules, 1, undefined, {
       now: lateNow,
     });
     expect(result.taken).toBe(2);
@@ -235,7 +236,7 @@ describe("calculateCompliance — cadence-aware adapter", () => {
       new Date("2024-12-16T08:30:00Z"),
     ];
     const events = mondays.map((m) => eventAt(m, true));
-    const result = calculateCompliance(events, schedules, 30);
+    const result = complianceOver(events, schedules, 30);
     expect(result.rate).toBe(100);
     expect(result.taken).toBeGreaterThanOrEqual(4);
     expect(result.missed).toBe(0);
@@ -252,7 +253,7 @@ describe("calculateCompliance — cadence-aware adapter", () => {
       eventAt(new Date("2024-12-30T08:30:00Z"), true),
       eventAt(new Date("2024-12-23T08:30:00Z"), true),
     ];
-    const result = calculateCompliance(events, schedules, 30);
+    const result = complianceOver(events, schedules, 30);
     expect(result.rate).toBeGreaterThanOrEqual(60);
     expect(result.rate).toBeLessThan(100);
     expect(result.missed).toBeGreaterThanOrEqual(1);
@@ -273,7 +274,7 @@ describe("calculateCompliance — cadence-aware adapter", () => {
       eventAt(new Date("2024-12-30T08:30:00Z"), true),
       eventAt(new Date("2024-12-16T08:30:00Z"), true),
     ];
-    const result = calculateCompliance(events, schedules, 30, createdAt);
+    const result = complianceOver(events, schedules, 30, createdAt);
     expect(result.rate).toBe(100);
     expect(result.missed).toBe(0);
   });
@@ -304,7 +305,7 @@ describe("calculateCompliance — cadence-aware adapter", () => {
         events.push(eventAt(at, true));
       }
     }
-    const result = calculateCompliance(events, schedules, 30);
+    const result = complianceOver(events, schedules, 30);
     expect(result.rate).toBe(100);
     expect(result.missed).toBe(0);
   });
@@ -318,20 +319,20 @@ describe("calculateCompliance — cadence-aware adapter", () => {
     const events = [
       eventAt(new Date("2025-01-14T08:30:00Z"), true),
       {
-        scheduledFor: new Date("2025-01-13T08:30:00Z"),
+        scheduledFor: new Date("2025-01-13T08:00:00Z"),
         takenAt: null,
         skipped: true,
       },
       eventAt(new Date("2025-01-12T08:30:00Z"), true),
     ];
-    const result = calculateCompliance(events, schedules, 7);
+    const result = complianceOver(events, schedules, 7);
     expect(result.skipped).toBe(1);
     expect(result.taken).toBe(2);
     // The skipped day is excluded from the rate denominator.
-    // Slots: Jan-9..Jan-15 = 7 (Jan-8 windowEnd 09:00 falls below the
-    // window start of 12:00). Taken = 2, skipped = 1, missed = 4
-    // (Jan-9, 10, 11, 15). Rate = 2 taken / (2 + 4 missed) = 33%.
-    expect(result.rate).toBe(33);
+    // Slots: Jan-9..Jan-15 = 7. Taken = 2, skipped = 1, missed = 3 (Jan-9,
+    // 10, 11); today's 08:00 can still be taken until noon and counts for
+    // neither side. Rate = 2 / (2 + 3).
+    expect(result.rate).toBe(40);
   });
 
   it("excludes days before medicationCreatedAt from the denominator", () => {
@@ -351,7 +352,7 @@ describe("calculateCompliance — cadence-aware adapter", () => {
       at.setUTCHours(8, 30, 0, 0);
       return eventAt(at, true);
     });
-    const result = calculateCompliance(events, schedules, 7, createdAt);
+    const result = complianceOver(events, schedules, 7, createdAt);
     expect(result.rate).toBe(100);
     expect(result.taken).toBe(3);
     expect(result.missed).toBe(0);
@@ -365,7 +366,7 @@ describe("calculateCompliance — cadence-aware adapter", () => {
       eventAt(new Date("2025-01-14T08:30:00Z"), true),
       eventAt(new Date("2024-12-01T08:30:00Z"), true),
     ];
-    const result = calculateCompliance(events, schedules, 7);
+    const result = complianceOver(events, schedules, 7);
     expect(result.taken).toBe(1);
   });
 
@@ -380,7 +381,7 @@ describe("calculateCompliance — cadence-aware adapter", () => {
       takenAt: new Date(`2025-01-14T08:${String(i).padStart(2, "0")}:00Z`),
       skipped: false,
     }));
-    const result = calculateCompliance(events, schedules, 7);
+    const result = complianceOver(events, schedules, 7);
     expect(result.rate).toBeLessThanOrEqual(100);
   });
 });
@@ -456,7 +457,7 @@ describe("calculateCompliance — engine-routed (medicationContext)", () => {
       day.setUTCHours(8, 0, 0, 0);
       return onTime(day);
     });
-    const withCtx = calculateCompliance(events, schedules, 7, undefined, {
+    const withCtx = complianceOver(events, schedules, 7, undefined, {
       medicationContext: ctx(),
     });
     // The window floors at NOW − 7d (Jan-8 12:00), so Jan-8's 08:00 dose falls
@@ -494,7 +495,7 @@ describe("calculateCompliance — engine-routed (medicationContext)", () => {
         skipped: false,
       };
     });
-    const withCtx = calculateCompliance(events, schedules, 7, undefined, {
+    const withCtx = complianceOver(events, schedules, 7, undefined, {
       medicationContext: ctx(),
     });
     // Every off-time take is ad-hoc → its slot is missed → 0% taken.
@@ -526,7 +527,7 @@ describe("calculateCompliance — engine-routed (medicationContext)", () => {
       takenAt: new Date(s),
       skipped: false,
     }));
-    const result = calculateCompliance(mondays, schedules, 30, undefined, {
+    const result = complianceOver(mondays, schedules, 30, undefined, {
       medicationContext: ctx(),
     });
     expect(result.rate).toBe(100);
@@ -545,7 +546,7 @@ describe("calculateCompliance — engine-routed (medicationContext)", () => {
         timesOfDay: ["08:00"],
       },
     ];
-    const result = calculateCompliance([], schedules, 30, undefined, {
+    const result = complianceOver([], schedules, 30, undefined, {
       medicationContext: ctx({ startsOn: new Date("2024-12-04T00:00:00Z") }),
     });
     // Over ~30 days a bi-weekly Wednesday emits roughly 2 slots, never
@@ -571,7 +572,7 @@ describe("calculateCompliance — engine-routed (medicationContext)", () => {
     // intakes in the window and no past-due slot the window is empty →
     // empty-window contract → 100 / totalExpected 0. (A faithful history now
     // reads its true rate — see the dedicated 12-shot test below.)
-    const result = calculateCompliance([], schedules, 30, undefined, {
+    const result = complianceOver([], schedules, 30, undefined, {
       medicationContext: ctx({
         lastIntakeAt: new Date(NOW.getTime() - 5 * DAY_MS),
       }),
@@ -613,7 +614,7 @@ describe("calculateCompliance — engine-routed (medicationContext)", () => {
     });
     const lastIntakeAt = intakes[0].takenAt;
     for (const days of [30, 90]) {
-      const result = calculateCompliance(intakes, schedules, days, undefined, {
+      const result = complianceOver(intakes, schedules, days, undefined, {
         medicationContext: ctx({ lastIntakeAt, startsOn: intakes[11].takenAt }),
       });
       // Each logged shot is a satisfied expected slot → taken tracks the
@@ -643,7 +644,7 @@ describe("calculateCompliance — engine-routed (medicationContext)", () => {
       { scheduledFor: second, takenAt: second, skipped: false },
       { scheduledFor: first, takenAt: first, skipped: false },
     ];
-    const result = calculateCompliance(intakes, schedules, 30, undefined, {
+    const result = complianceOver(intakes, schedules, 30, undefined, {
       medicationContext: ctx({ lastIntakeAt: second, startsOn: first }),
     });
     expect(result.taken).toBe(2);
@@ -668,7 +669,7 @@ describe("calculateCompliance — engine-routed (medicationContext)", () => {
       { scheduledFor: b, takenAt: b, skipped: false },
       { scheduledFor: a, takenAt: a, skipped: false },
     ];
-    const result = calculateCompliance(intakes, schedules, 30, undefined, {
+    const result = complianceOver(intakes, schedules, 30, undefined, {
       medicationContext: ctx({ lastIntakeAt: b, startsOn: a }),
     });
     // 2 taken (A, B) + ~2 synthesized missed cycles in the gap → ~50%.
@@ -691,7 +692,7 @@ describe("calculateCompliance — engine-routed (medicationContext)", () => {
     const intakes = [
       { scheduledFor: lastShot, takenAt: lastShot, skipped: false },
     ];
-    const result = calculateCompliance(intakes, schedules, 30, undefined, {
+    const result = complianceOver(intakes, schedules, 30, undefined, {
       medicationContext: ctx({ lastIntakeAt: lastShot, startsOn: lastShot }),
     });
     // The one closed cycle (the logged shot) is taken; the open forward
@@ -732,7 +733,7 @@ describe("calculateCompliance — engine-routed (medicationContext)", () => {
     });
     const lastIntakeAt = intakes[0].takenAt;
     for (const days of [7, 30, 90]) {
-      const result = calculateCompliance(intakes, schedules, days, undefined, {
+      const result = complianceOver(intakes, schedules, days, undefined, {
         medicationContext: ctx({ lastIntakeAt }),
       });
       expect(result.rate).toBe(100);
@@ -756,7 +757,7 @@ describe("calculateCompliance — engine-routed (medicationContext)", () => {
     // schedule-derived radius floor that `buildCadenceTimeline` supplies.
     const monday = new Date("2025-01-13T20:00:00Z"); // 12.5h after 07:30
     const intakes = [{ scheduledFor: monday, takenAt: monday, skipped: false }];
-    const result = calculateCompliance(intakes, schedules, 7, undefined, {
+    const result = complianceOver(intakes, schedules, 7, undefined, {
       medicationContext: ctx({ lastIntakeAt: monday }),
     });
     expect(result.totalExpected).toBe(1);
@@ -780,7 +781,7 @@ describe("calculateCompliance — engine-routed (medicationContext)", () => {
     });
     const lastIntakeAt = intakes[0].takenAt;
     for (const days of [7, 30, 90]) {
-      const result = calculateCompliance(intakes, schedules, days, undefined, {
+      const result = complianceOver(intakes, schedules, days, undefined, {
         medicationContext: ctx({ lastIntakeAt }),
       });
       expect(result.rate).toBe(100);
@@ -811,7 +812,7 @@ describe("calculateCompliance — engine-routed (medicationContext)", () => {
     // same-day slot is within 12h. A single intake → at most one taken.
     const at = new Date("2025-01-13T02:00:00Z");
     const intakes = [{ scheduledFor: at, takenAt: at, skipped: false }];
-    const result = calculateCompliance(intakes, schedules, 3, undefined, {
+    const result = complianceOver(intakes, schedules, 3, undefined, {
       medicationContext: ctx({ lastIntakeAt: at }),
     });
     expect(result.taken).toBeLessThanOrEqual(1);
@@ -828,7 +829,7 @@ describe("calculateCompliance — engine-routed (medicationContext)", () => {
         timesOfDay: ["08:00"],
       },
     ];
-    const result = calculateCompliance([], schedules, 30, undefined, {
+    const result = complianceOver([], schedules, 30, undefined, {
       medicationContext: ctx({ oneShot: true, startsOn, endsOn: startsOn }),
     });
     // One-shot anchored on Jan 10 → exactly one expected slot in the
@@ -848,7 +849,7 @@ describe("calculateCompliance — engine-routed (medicationContext)", () => {
         timesOfDay: ["08:00"],
       },
     ];
-    const result = calculateCompliance([], schedules, 30, undefined, {
+    const result = complianceOver([], schedules, 30, undefined, {
       medicationContext: ctx(),
     });
     expect(result.totalExpected).toBe(0);
@@ -868,7 +869,7 @@ describe("calculateCompliance — engine-routed (medicationContext)", () => {
         timesOfDay: ["08:00"],
       },
     ];
-    const cyclicResult = calculateCompliance([], schedules, 30, undefined, {
+    const cyclicResult = complianceOver([], schedules, 30, undefined, {
       medicationContext: ctx({ startsOn: new Date("2024-12-01T00:00:00Z") }),
     });
     const dailySchedules: ComplianceSchedule[] = [
@@ -880,7 +881,7 @@ describe("calculateCompliance — engine-routed (medicationContext)", () => {
         timesOfDay: ["08:00"],
       },
     ];
-    const dailyResult = calculateCompliance([], dailySchedules, 30, undefined, {
+    const dailyResult = complianceOver([], dailySchedules, 30, undefined, {
       medicationContext: ctx({ startsOn: new Date("2024-12-01T00:00:00Z") }),
     });
     // Cyclic drops the off-weeks → strictly fewer expected slots than a
@@ -914,7 +915,7 @@ describe("calculateCompliance — engine-routed (medicationContext)", () => {
       sched.setUTCHours(6, 30, 0, 0); // ~08:00 Berlin (CET/CEST)
       return { scheduledFor: sched, takenAt: sched, skipped: false };
     });
-    const result = calculateCompliance(events, schedules, 7, undefined, {
+    const result = complianceOver(events, schedules, 7, undefined, {
       medicationContext: ctx({ timeZone: "Europe/Berlin" }),
     });
     // Daily cadence across the DST boundary stays fully compliant — no
@@ -947,7 +948,7 @@ describe("calculateCompliance — engine-routed (medicationContext)", () => {
       eventAt(new Date("2025-06-09T08:00:00Z"), true),
       eventAt(new Date("2025-06-09T19:00:00Z"), true),
     ];
-    const result = calculateCompliance(events, schedules, 1, undefined, {
+    const result = complianceOver(events, schedules, 1, undefined, {
       medicationContext: ctx({ startsOn: new Date("2025-05-01T00:00:00Z") }),
     });
     // Both daily slots expand and both pair with a taken intake → 2/2.
@@ -982,7 +983,7 @@ describe("calculateCompliance — engine-routed (medicationContext)", () => {
       );
       return { scheduledFor: sched, takenAt: sched, skipped: false };
     });
-    const result = calculateCompliance(events, schedules, 7, undefined, {
+    const result = complianceOver(events, schedules, 7, undefined, {
       medicationContext: ctx({
         timeZone: tz,
         createdAt: new Date("2025-05-01T00:00:00Z"),
@@ -999,7 +1000,7 @@ describe("calculateCompliance — engine-routed (medicationContext)", () => {
 // v1.7.0 — per-day due / expectedCount helpers
 // ────────────────────────────────────────────────────────────────────
 
-describe("expectedSlotCountForDay + lastNonSkippedTakenAt", () => {
+describe("the slots a day expects, and the latest take", () => {
   function ctx(
     overrides: Partial<ComplianceMedicationContext> = {},
   ): ComplianceMedicationContext {
@@ -1027,18 +1028,18 @@ describe("expectedSlotCountForDay + lastNonSkippedTakenAt", () => {
       },
     ];
     // 2025-01-13 is a Monday; 2025-01-14 a Tuesday.
-    const monday = expectedSlotCountForDay(
+    const monday = slotsBetween(
       schedules,
       new Date("2025-01-13T00:00:00Z"),
       new Date("2025-01-14T00:00:00Z"),
       ctx(),
-    );
-    const tuesday = expectedSlotCountForDay(
+    ).length;
+    const tuesday = slotsBetween(
       schedules,
       new Date("2025-01-14T00:00:00Z"),
       new Date("2025-01-15T00:00:00Z"),
       ctx(),
-    );
+    ).length;
     expect(monday).toBe(1);
     expect(tuesday).toBe(0);
   });
@@ -1054,12 +1055,12 @@ describe("expectedSlotCountForDay + lastNonSkippedTakenAt", () => {
         timesOfDay: ["08:00"],
       },
     ];
-    const count = expectedSlotCountForDay(
+    const count = slotsBetween(
       schedules,
       new Date("2025-01-13T00:00:00Z"),
       new Date("2025-01-14T00:00:00Z"),
       ctx(),
-    );
+    ).length;
     expect(count).toBe(0);
   });
 
@@ -1073,70 +1074,13 @@ describe("expectedSlotCountForDay + lastNonSkippedTakenAt", () => {
         timesOfDay: ["08:00", "20:00"],
       },
     ];
-    const count = expectedSlotCountForDay(
+    const count = slotsBetween(
       schedules,
       new Date("2025-01-13T00:00:00Z"),
       new Date("2025-01-14T00:00:00Z"),
       ctx(),
-    );
-    expect(count).toBe(2);
-  });
-
-  it("B15 invariant: legacy multi-time row — denominator and numerator expand identically", () => {
-    // The B15 bug lived in the numerator's expander, not here — this
-    // helper always ran the engine. Pin the convergence directly: for a
-    // plain `daysOfWeek` row carrying two `timesOfDay` (no rrule), the
-    // per-day denominator and the cadence numerator
-    // (`buildCadenceTimeline`) must report the same slot count.
-    const dayStart = new Date("2025-06-09T00:00:00Z");
-    const dayEnd = new Date("2025-06-10T00:00:00Z");
-    const schedules: ComplianceSchedule[] = [
-      {
-        windowStart: "08:00",
-        windowEnd: "19:30",
-        daysOfWeek: null,
-        timesOfDay: ["08:00", "19:00"],
-      },
-    ];
-    const medCtx = ctx({
-      startsOn: new Date("2025-05-01T00:00:00Z"),
-      timeZone: "Europe/Berlin",
-    });
-
-    const denominator = expectedSlotCountForDay(
-      schedules,
-      dayStart,
-      dayEnd,
-      medCtx,
-    );
-
-    const numerator = buildCadenceTimeline(
-      [
-        {
-          windowStart: "08:00",
-          windowEnd: "19:30",
-          daysOfWeek: null,
-          timesOfDay: ["08:00", "19:00"],
-        },
-      ],
-      [],
-      new Date("2025-06-09T23:59:00Z"),
-      1,
-      dayStart,
-      medCtx.timeZone,
-      {
-        startsOn: medCtx.startsOn,
-        endsOn: medCtx.endsOn,
-        endedAt: null,
-        oneShot: medCtx.oneShot,
-        createdAt: medCtx.createdAt,
-        lastIntakeAt: medCtx.lastIntakeAt,
-        timeZone: medCtx.timeZone,
-      },
     ).length;
-
-    expect(numerator).toBe(denominator);
-    expect(numerator).toBe(2);
+    expect(count).toBe(2);
   });
 
   it("lastNonSkippedTakenAt picks the newest non-skipped takenAt", () => {
@@ -1180,12 +1124,12 @@ describe("expectedSlotCountForDay + lastNonSkippedTakenAt", () => {
     // the 14th is 19:00 UTC on the 13th — a UTC slice would mislabel it.
     expect(userDayKey(start, tz)).toBe("2025-01-14");
 
-    const count = expectedSlotCountForDay(
+    const count = slotsBetween(
       schedules,
       start,
       dayEnd,
       ctx({ timeZone: tz }),
-    );
+    ).length;
     expect(count).toBe(1);
   });
 
@@ -1206,242 +1150,23 @@ describe("expectedSlotCountForDay + lastNonSkippedTakenAt", () => {
     const day14 = getUserTodayBounds(new Date("2025-01-14T12:00:00+13:00"), tz);
     const day13 = getUserTodayBounds(new Date("2025-01-13T12:00:00+13:00"), tz);
 
-    const count14 = expectedSlotCountForDay(
+    const count14 = slotsBetween(
       schedules,
       day14.start,
       new Date(day14.end.getTime() + 1),
       ctx({ timeZone: tz }),
-    );
-    const count13 = expectedSlotCountForDay(
+    ).length;
+    const count13 = slotsBetween(
       schedules,
       day13.start,
       new Date(day13.end.getTime() + 1),
       ctx({ timeZone: tz }),
-    );
+    ).length;
 
     expect(count14).toBe(1);
     expect(count13).toBe(1);
     expect(userDayKey(day14.start, tz)).toBe("2025-01-14");
     expect(userDayKey(day13.start, tz)).toBe("2025-01-13");
-  });
-});
-
-describe("classifyIntakeTiming", () => {
-  // v1.4.34 — the classifier now widens the pre-window grace to
-  // 3h and introduces an `early` bucket so a proactive logger (10 min
-  // before the window) is no longer flushed to `very_late`. Doses up
-  // to 3h past `windowEnd` stay `on_time`; `late` spans the next 2h
-  // tail; anything beyond is `very_late`. Overnight windows are
-  // exercised in parallel by the parameterised matrix below.
-  const scheduledDate = new Date("2025-01-15T00:00:00Z");
-
-  it('returns "missed" when takenAt is null', () => {
-    expect(
-      classifyIntakeTiming(null, "08:00", "09:00", scheduledDate, {
-        tz: "UTC",
-      }),
-    ).toBe("missed");
-  });
-
-  // A degenerate POINT window (`windowStart === windowEnd`) is a real shape on
-  // legacy rows. It used to take the overnight branch and inflate into a ~30h
-  // on-time band, so a dose taken many hours late still counted `on_time` and
-  // fed a perfect-compliance streak. It now widens symmetrically by the default
-  // on-time half-width, matching `resolveLegacyWindowBounds`.
-  describe("degenerate point window", () => {
-    it('keeps a dose at the point itself "on_time"', () => {
-      const takenAt = new Date("2025-01-15T07:00:00Z");
-      expect(
-        classifyIntakeTiming(takenAt, "07:00", "07:00", scheduledDate, {
-          tz: "UTC",
-        }),
-      ).toBe("on_time");
-    });
-
-    it('does not classify a dose ~16h late as "on_time"', () => {
-      const takenAt = new Date("2025-01-15T23:00:00Z");
-      expect(
-        classifyIntakeTiming(takenAt, "07:00", "07:00", scheduledDate, {
-          tz: "UTC",
-        }),
-      ).toBe("very_late");
-    });
-
-    it("does not swallow the whole day into the on-time band", () => {
-      // 13:00 is 6h past the point — outside the widened band + graces.
-      const takenAt = new Date("2025-01-15T13:00:00Z");
-      expect(
-        classifyIntakeTiming(takenAt, "07:00", "07:00", scheduledDate, {
-          tz: "UTC",
-        }),
-      ).not.toBe("on_time");
-    });
-
-    it("still wraps a genuine overnight window", () => {
-      // 00:30 the next day sits inside a 23:00 -> 01:00 window.
-      const takenAt = new Date("2025-01-16T00:30:00Z");
-      expect(
-        classifyIntakeTiming(takenAt, "23:00", "01:00", scheduledDate, {
-          tz: "UTC",
-        }),
-      ).toBe("on_time");
-    });
-  });
-
-  it('returns "on_time" when taken within the window', () => {
-    const takenAt = new Date("2025-01-15T08:30:00Z");
-    expect(
-      classifyIntakeTiming(takenAt, "08:00", "09:00", scheduledDate, {
-        tz: "UTC",
-      }),
-    ).toBe("on_time");
-  });
-
-  it('returns "on_time" when taken exactly at windowStart', () => {
-    const takenAt = new Date("2025-01-15T08:00:00Z");
-    expect(
-      classifyIntakeTiming(takenAt, "08:00", "09:00", scheduledDate, {
-        tz: "UTC",
-      }),
-    ).toBe("on_time");
-  });
-
-  it('returns "on_time" when taken exactly at windowEnd', () => {
-    const takenAt = new Date("2025-01-15T09:00:00Z");
-    expect(
-      classifyIntakeTiming(takenAt, "08:00", "09:00", scheduledDate, {
-        tz: "UTC",
-      }),
-    ).toBe("on_time");
-  });
-
-  // Parameterised offset matrix relative to a `08:00 → 09:00` window.
-  // Negative offsets are minutes before `windowStart` (08:00); positive
-  // offsets are minutes after `windowEnd` (09:00). The reference
-  // boundaries are: `early` from -180 to -1 min before start; `on_time`
-  // from start through windowEnd + 180 min; `late` for the next 120
-  // min; `very_late` past that or beyond the 3h pre-window grace.
-  it.each<[label: string, offsetMin: number, expected: IntakeTimingClass]>([
-    ["3.5h before window → very_late", -210, "very_late"],
-    ["exactly 3h before window → early", -180, "early"],
-    ["1h before window → early", -60, "early"],
-    ["10 min before window → early", -10, "early"],
-    ["exactly at windowStart → on_time", 0, "on_time"],
-    ["10 min into the window → on_time", 10, "on_time"],
-    ["20 min past windowEnd → on_time", 80, "on_time"],
-    ["1h past windowEnd → on_time", 120, "on_time"],
-    ["exactly 3h past windowEnd → on_time", 240, "on_time"],
-    ["3.5h past windowEnd → late", 270, "late"],
-    ["5h past windowEnd → late (tail boundary)", 360, "late"],
-    ["5h 1min past windowEnd → very_late", 361, "very_late"],
-  ])("offset case: %s", (_label, offsetMin, expected) => {
-    // The matrix expresses offsets relative to windowStart (negative)
-    // or relative to windowEnd (positive). 0 sits at windowStart, +60
-    // sits at windowEnd, then positive offsets accumulate past
-    // windowEnd. With windowStart=08:00 and windowEnd=09:00, the
-    // base instant is 08:00Z; positive offsets walk forward from there.
-    const baseMs = new Date("2025-01-15T08:00:00Z").getTime();
-    const takenAt = new Date(baseMs + offsetMin * 60 * 1000);
-    expect(
-      classifyIntakeTiming(takenAt, "08:00", "09:00", scheduledDate, {
-        tz: "UTC",
-      }),
-    ).toBe(expected);
-  });
-
-  it('returns "very_late" when taken way before the grace period', () => {
-    const takenAt = new Date("2025-01-15T03:00:00Z"); // 5h before 08:00
-    expect(
-      classifyIntakeTiming(takenAt, "08:00", "09:00", scheduledDate, {
-        tz: "UTC",
-      }),
-    ).toBe("very_late");
-  });
-
-  it("respects the configurable `lateMinutes` tail", () => {
-    // With lateMinutes=30 the late tail collapses to 30 min after the
-    // 3h on-time grace. windowEnd is 09:00 so `on_time` extends to
-    // 12:00 and `late` extends to 12:30. A dose at 12:15 falls in
-    // `late`; one at 12:45 falls in `very_late`.
-    const takenLate = new Date("2025-01-15T12:15:00Z");
-    expect(
-      classifyIntakeTiming(takenLate, "08:00", "09:00", scheduledDate, {
-        tz: "UTC",
-        lateMinutes: 30,
-      }),
-    ).toBe("late");
-
-    const takenVeryLate = new Date("2025-01-15T12:45:00Z");
-    expect(
-      classifyIntakeTiming(takenVeryLate, "08:00", "09:00", scheduledDate, {
-        tz: "UTC",
-        lateMinutes: 30,
-      }),
-    ).toBe("very_late");
-  });
-
-  it("handles overnight windows (windowEnd < windowStart)", () => {
-    // Schedule: 23:00 - 01:00 (overnight)
-    const takenAt = new Date("2025-01-15T23:30:00Z");
-    expect(
-      classifyIntakeTiming(takenAt, "23:00", "01:00", scheduledDate, {
-        tz: "UTC",
-      }),
-    ).toBe("on_time");
-  });
-
-  it("handles overnight window early intake", () => {
-    // Schedule: 23:00 - 01:00, taken at 22:30 (30 min before windowStart)
-    const takenAt = new Date("2025-01-15T22:30:00Z");
-    expect(
-      classifyIntakeTiming(takenAt, "23:00", "01:00", scheduledDate, {
-        tz: "UTC",
-      }),
-    ).toBe("early");
-  });
-
-  it("handles overnight window late intake", () => {
-    // Schedule: 23:00 - 01:00, taken at 04:30 (3.5h past 01:00)
-    const takenAt = new Date("2025-01-16T04:30:00Z");
-    expect(
-      classifyIntakeTiming(takenAt, "23:00", "01:00", scheduledDate, {
-        tz: "UTC",
-      }),
-    ).toBe("late");
-  });
-
-  it("handles overnight window very late intake", () => {
-    // Schedule: 23:00 - 01:00, taken at 07:00 (6h past 01:00)
-    const takenAt = new Date("2025-01-16T07:00:00Z");
-    expect(
-      classifyIntakeTiming(takenAt, "23:00", "01:00", scheduledDate, {
-        tz: "UTC",
-      }),
-    ).toBe("very_late");
-  });
-
-  it("interprets the window HH:mm in the supplied tz (non-UTC user)", () => {
-    // America/Los_Angeles is UTC-7 in summer. An "08:00" slot means 08:00
-    // LOCAL = 15:00 UTC on 2026-06-15; a dose taken 15 min into the window
-    // is 15:15 UTC. The slot's canonical instant is the anchor date.
-    const slotInstant = new Date("2026-06-15T15:00:00Z"); // 08:00 LA
-    const takenAt = new Date("2026-06-15T15:15:00Z"); // 08:15 LA
-
-    // With the user's zone the dose is on time.
-    expect(
-      classifyIntakeTiming(takenAt, "08:00", "09:00", slotInstant, {
-        tz: "America/Los_Angeles",
-      }),
-    ).toBe("on_time");
-
-    // Without a tz the window HH:mm is read as UTC (08:00 UTC), so the very
-    // same on-time dose reads as 7h15m off — very_late. This is the defect
-    // the achievements perfect-day check hit for users far from UTC.
-    expect(
-      classifyIntakeTiming(takenAt, "08:00", "09:00", slotInstant, {
-        tz: "UTC",
-      }),
-    ).toBe("very_late");
   });
 });
 
@@ -1484,7 +1209,7 @@ describe("buildComplianceDisplay — two rows, cadence-scaled windows", () => {
   }
 
   it("echoes the density floor so a client can re-derive the rung", () => {
-    const display = buildComplianceDisplay(
+    const display = displayOf(
       [],
       [
         {
@@ -1511,7 +1236,7 @@ describe("buildComplianceDisplay — two rows, cadence-scaled windows", () => {
         timesOfDay: ["08:00"],
       },
     ];
-    const display = buildComplianceDisplay([], schedules, ctx(), { now: NOW });
+    const display = displayOf([], schedules, ctx(), { now: NOW });
     expect(display.shortDays).toBe(7);
     expect(display.longDays).toBe(30);
     // Both windows hold ≥ 4 expected doses.
@@ -1533,7 +1258,7 @@ describe("buildComplianceDisplay — two rows, cadence-scaled windows", () => {
         timesOfDay: ["08:00"],
       },
     ];
-    const display = buildComplianceDisplay([], schedules, ctx(), { now: NOW });
+    const display = displayOf([], schedules, ctx(), { now: NOW });
     expect(display.shortDays).toBe(30);
     expect(display.longDays).toBe(90);
     expect(display.expectedShort).toBeGreaterThanOrEqual(MIN_STABLE_DOSES);
@@ -1552,7 +1277,7 @@ describe("buildComplianceDisplay — two rows, cadence-scaled windows", () => {
         timesOfDay: ["10:00"],
       },
     ];
-    const display = buildComplianceDisplay(
+    const display = displayOf(
       [],
       schedules,
       ctx({
@@ -1577,7 +1302,7 @@ describe("buildComplianceDisplay — two rows, cadence-scaled windows", () => {
         timesOfDay: ["08:00"],
       },
     ];
-    const display = buildComplianceDisplay(
+    const display = displayOf(
       [],
       schedules,
       ctx({ startsOn: new Date("2025-06-13T00:00:00Z") }),
@@ -1606,17 +1331,17 @@ describe("buildComplianceDisplay — two rows, cadence-scaled windows", () => {
       events.push({ scheduledFor: at, takenAt: at, skipped: false });
     }
     const context = ctx();
-    const display = buildComplianceDisplay(events, schedules, context, {
+    const display = displayOf(events, schedules, context, {
       now: NOW,
     });
-    const short = calculateCompliance(
+    const short = complianceOver(
       events,
       schedules,
       display.shortDays,
       context.createdAt,
       { now: NOW, medicationContext: context },
     );
-    const long = calculateCompliance(
+    const long = complianceOver(
       events,
       schedules,
       display.longDays,
@@ -1638,7 +1363,7 @@ describe("buildComplianceDisplay — two rows, cadence-scaled windows", () => {
         timesOfDay: ["08:00"],
       },
     ];
-    const display = buildComplianceDisplay([], schedules, ctx(), { now: NOW });
+    const display = displayOf([], schedules, ctx(), { now: NOW });
     expect(display).not.toHaveProperty("mode");
     expect(display).not.toHaveProperty("doseTimeline");
     expect(display.short).toBeDefined();
@@ -1667,7 +1392,7 @@ describe("buildComplianceDisplay — two rows, cadence-scaled windows", () => {
       at.setUTCHours(20, 0, 0, 0);
       return { scheduledFor: at, takenAt: at, skipped: false };
     });
-    const display = buildComplianceDisplay(
+    const display = displayOf(
       events,
       schedules,
       ctx({
@@ -1699,7 +1424,7 @@ describe("buildComplianceDisplay — two rows, cadence-scaled windows", () => {
     const events = [
       { scheduledFor: lastShot, takenAt: lastShot, skipped: false },
     ];
-    const display = buildComplianceDisplay(
+    const display = displayOf(
       events,
       schedules,
       ctx({ startsOn: lastShot, lastIntakeAt: lastShot }),
@@ -1729,7 +1454,7 @@ describe("buildComplianceDisplay — two rows, cadence-scaled windows", () => {
     const slot = new Date("2025-06-15T17:49:00Z");
     const takenAt = new Date("2025-06-15T17:49:12Z");
     const events = [{ scheduledFor: slot, takenAt, skipped: false }];
-    const display = buildComplianceDisplay(
+    const display = displayOf(
       events,
       schedules,
       ctx({ lastIntakeAt: takenAt, timeZone: "Europe/Berlin" }),
@@ -1764,7 +1489,7 @@ describe("buildComplianceDisplay — two rows, cadence-scaled windows", () => {
     const slot = new Date("2025-06-15T06:00:00Z");
     const takenAt = new Date("2025-06-15T06:03:00Z");
     const events = [{ scheduledFor: slot, takenAt, skipped: false }];
-    const display = buildComplianceDisplay(
+    const display = displayOf(
       events,
       schedules,
       ctx({ lastIntakeAt: takenAt, timeZone: "Europe/Berlin" }),
@@ -1793,7 +1518,7 @@ describe("buildComplianceDisplay — two rows, cadence-scaled windows", () => {
     const events = [
       { scheduledFor: lastShot, takenAt: lastShot, skipped: false },
     ];
-    const display = buildComplianceDisplay(
+    const display = displayOf(
       events,
       schedules,
       ctx({ startsOn: lastShot, lastIntakeAt: lastShot }),
@@ -1823,7 +1548,7 @@ describe("buildComplianceDisplay — two rows, cadence-scaled windows", () => {
     const events = [
       { scheduledFor: lastShot, takenAt: lastShot, skipped: false },
     ];
-    const display = buildComplianceDisplay(
+    const display = displayOf(
       events,
       schedules,
       ctx({ startsOn: lastShot, lastIntakeAt: lastShot }),
@@ -1849,7 +1574,7 @@ describe("buildComplianceDisplay — two rows, cadence-scaled windows", () => {
     // Last shot exactly 7 days ago → next due ~now → inside the ±1-day
     // on-time window → green.
     const dueNow = new Date(NOW.getTime() - 7 * DAY_MS);
-    const dueNowDisplay = buildComplianceDisplay(
+    const dueNowDisplay = displayOf(
       [{ scheduledFor: dueNow, takenAt: dueNow, skipped: false }],
       schedules,
       ctx({ startsOn: dueNow, lastIntakeAt: dueNow }),
@@ -1860,7 +1585,7 @@ describe("buildComplianceDisplay — two rows, cadence-scaled windows", () => {
     // Last shot 14 days ago → due ~7 days ago → past the 4-day overdue tail
     // → missed (the card escalates to "Stark überfällig").
     const longAgo = new Date(NOW.getTime() - 14 * DAY_MS);
-    const missedDisplay = buildComplianceDisplay(
+    const missedDisplay = displayOf(
       [{ scheduledFor: longAgo, takenAt: longAgo, skipped: false }],
       schedules,
       ctx({ startsOn: longAgo, lastIntakeAt: longAgo }),
@@ -1899,7 +1624,7 @@ describe("buildComplianceDisplay — two rows, cadence-scaled windows", () => {
         skipped: false,
       },
     ];
-    const display = buildComplianceDisplay(events, schedules, ctx(), {
+    const display = displayOf(events, schedules, ctx(), {
       now: NOW,
     });
     expect(display.currentCycle.nextDueAt).not.toBeNull();
@@ -1926,7 +1651,7 @@ describe("buildComplianceDisplay — two rows, cadence-scaled windows", () => {
         skipped: false,
       },
     ];
-    const display = buildComplianceDisplay(events, schedules, ctx(), {
+    const display = displayOf(events, schedules, ctx(), {
       now: NOW,
     });
     expect(display.currentCycle.nextDueAt).not.toBeNull();
@@ -1949,7 +1674,7 @@ describe("buildComplianceDisplay — two rows, cadence-scaled windows", () => {
         timesOfDay: ["08:00"],
       },
     ];
-    const display = buildComplianceDisplay(
+    const display = displayOf(
       [],
       schedules,
       ctx({
@@ -1977,7 +1702,7 @@ describe("buildComplianceDisplay — two rows, cadence-scaled windows", () => {
       },
     ];
     const createdAt = new Date(NOW.getTime() - 2 * DAY_MS);
-    const display = buildComplianceDisplay([], schedules, ctx({ createdAt }), {
+    const display = displayOf([], schedules, ctx({ createdAt }), {
       now: NOW,
     });
     // ~2 days of daily doses — nowhere near the 7 a 7-day window or the 30
@@ -2011,7 +1736,7 @@ describe("buildComplianceDisplay — two rows, cadence-scaled windows", () => {
       at.setUTCHours(8, 10, 0, 0);
       events.push({ scheduledFor: at, takenAt: at, skipped: false });
     }
-    const display = buildComplianceDisplay(events, schedules, ctx(), {
+    const display = displayOf(events, schedules, ctx(), {
       now: NOW,
     });
     // Both rows ~100% — but the COUNTS differ (7-day window has fewer taken
@@ -2048,7 +1773,7 @@ describe("buildComplianceDisplay — two rows, cadence-scaled windows", () => {
       at.setUTCHours(8, 10, 0, 0);
       events.push({ scheduledFor: at, takenAt: at, skipped: false });
     }
-    const display = buildComplianceDisplay(events, schedules, ctx(), {
+    const display = displayOf(events, schedules, ctx(), {
       now: NOW,
     });
     // Daily med stays on the 7 / 30-day rung.
@@ -2087,7 +1812,7 @@ describe("buildComplianceDisplay — two rows, cadence-scaled windows", () => {
         at.setUTCHours(20, 0, 0, 0);
         return { scheduledFor: at, takenAt: at, skipped: false };
       });
-    const display = buildComplianceDisplay(
+    const display = displayOf(
       events,
       schedules,
       ctx({
@@ -2102,7 +1827,7 @@ describe("buildComplianceDisplay — two rows, cadence-scaled windows", () => {
   });
 });
 
-describe("expectedSlotsBetween", () => {
+describe("the slots a window holds", () => {
   function ctx(
     overrides: Partial<ComplianceMedicationContext> = {},
   ): ComplianceMedicationContext {
@@ -2129,7 +1854,7 @@ describe("expectedSlotsBetween", () => {
         timesOfDay: ["08:00", "20:00"],
       },
     ];
-    const slots = expectedSlotsBetween(
+    const slots = slotsBetween(
       schedules,
       new Date("2025-06-09T00:00:00Z"),
       new Date("2025-06-10T23:59:59Z"),
@@ -2138,9 +1863,7 @@ describe("expectedSlotsBetween", () => {
     // Two days × two times = four slots, ascending.
     expect(slots.length).toBe(4);
     for (let i = 1; i < slots.length; i++) {
-      expect(slots[i].at.getTime()).toBeGreaterThanOrEqual(
-        slots[i - 1].at.getTime(),
-      );
+      expect(slots[i].getTime()).toBeGreaterThanOrEqual(slots[i - 1].getTime());
     }
   });
 
@@ -2155,7 +1878,7 @@ describe("expectedSlotsBetween", () => {
         timesOfDay: ["08:00"],
       },
     ];
-    const slots = expectedSlotsBetween(
+    const slots = slotsBetween(
       schedules,
       new Date("2025-06-09T00:00:00Z"),
       new Date("2025-06-12T00:00:00Z"),
@@ -2182,14 +1905,14 @@ describe("expectedSlotsBetween", () => {
         timesOfDay: ["08:00"],
       },
     ];
-    const slots = expectedSlotsBetween(schedules, from, to, ctx({ createdAt }));
+    const slots = slotsBetween(schedules, from, to, ctx({ createdAt }));
     // Daily cadence over ~2 days → at most 3 slots, never the ~30 a full
     // 30-day window would otherwise emit.
     expect(slots.length).toBeLessThanOrEqual(3);
     expect(slots.length).toBeGreaterThanOrEqual(1);
     // Every emitted slot lands at or after the creation instant.
     for (const s of slots) {
-      expect(s.at.getTime()).toBeGreaterThanOrEqual(createdAt.getTime());
+      expect(s.getTime()).toBeGreaterThanOrEqual(createdAt.getTime());
     }
   });
 
@@ -2207,7 +1930,7 @@ describe("expectedSlotsBetween", () => {
         timesOfDay: ["08:00"],
       },
     ];
-    const slots = expectedSlotsBetween(
+    const slots = slotsBetween(
       schedules,
       from,
       to,
@@ -2255,7 +1978,7 @@ describe("calculateCompliance — autoMissed forgotten doses (BUG #2 / #3)", () 
       },
       eventAt(new Date("2025-01-12T08:30:00Z"), true),
     ];
-    const result = calculateCompliance(events, daily, 7);
+    const result = complianceOver(events, daily, 7);
     expect(result.taken).toBe(2);
     expect(result.skipped).toBe(0);
     expect(result.missed).toBeGreaterThanOrEqual(1);
@@ -2270,7 +1993,7 @@ describe("calculateCompliance — autoMissed forgotten doses (BUG #2 / #3)", () 
     const events = [
       eventAt(new Date("2025-01-14T08:30:00Z"), true),
       {
-        scheduledFor: new Date("2025-01-13T08:30:00Z"),
+        scheduledFor: new Date("2025-01-13T08:00:00Z"),
         takenAt: null,
         skipped: true, // deliberate pause
         autoMissed: false,
@@ -2282,7 +2005,7 @@ describe("calculateCompliance — autoMissed forgotten doses (BUG #2 / #3)", () 
         autoMissed: true, // forgotten
       },
     ];
-    const result = calculateCompliance(events, daily, 7);
+    const result = complianceOver(events, daily, 7);
     expect(result.skipped).toBe(1);
     expect(result.taken).toBe(1);
     // Denominator = taken + missed (the user-skip is out). At least the
@@ -2295,7 +2018,7 @@ describe("calculateCompliance — autoMissed forgotten doses (BUG #2 / #3)", () 
     // 12:00, so the window holds Jan 9..15). Take all but one user-skip.
     const skipOnlyEvents = [];
     for (let day = 9; day <= 15; day++) {
-      const at = new Date(`2025-01-${String(day).padStart(2, "0")}T08:30:00Z`);
+      const at = new Date(`2025-01-${String(day).padStart(2, "0")}T08:00:00Z`);
       if (day === 13) {
         skipOnlyEvents.push({
           scheduledFor: at,
@@ -2307,7 +2030,7 @@ describe("calculateCompliance — autoMissed forgotten doses (BUG #2 / #3)", () 
         skipOnlyEvents.push(eventAt(at, true));
       }
     }
-    const skipOnly = calculateCompliance(skipOnlyEvents, daily, 7);
+    const skipOnly = complianceOver(skipOnlyEvents, daily, 7);
     // Every non-skipped day taken → the deliberate skip never lowers the rate.
     expect(skipOnly.rate).toBe(100);
   });
@@ -2333,7 +2056,7 @@ describe("calculateCompliance — autoMissed forgotten doses (BUG #2 / #3)", () 
       lastNonSkippedTakenAt(events),
       "UTC",
     );
-    const display = buildComplianceDisplay(events, daily, ctxVal, { now: NOW });
+    const display = displayOf(events, daily, ctxVal, { now: NOW });
     // `expected` is the rate denominator (taken + missed), `missed` counts the
     // forgotten doses, `taken` the numerator — the "taken / expected" triple.
     expect(display.short.expected).toBe(
@@ -2425,7 +2148,7 @@ describe("calculateCompliance — irregular twice-daily taker (BUG 3 verify)", (
       onTime(slot(14, "19:00")),
       onTime(slot(15, "07:00")),
     ];
-    const result = calculateCompliance(events, twiceDaily, 3, undefined, {
+    const result = complianceOver(events, twiceDaily, 3, undefined, {
       now: NOW,
       medicationContext: ctxVal,
     });
@@ -2518,7 +2241,7 @@ describe("calculateCompliance — irregular twice-daily taker (BUG 3 verify)", (
       extra(new Date("2025-01-12T03:00:00Z")),
     ];
 
-    const result = calculateCompliance(events, twiceDaily, 7, undefined, {
+    const result = complianceOver(events, twiceDaily, 7, undefined, {
       now: NOW,
       medicationContext: ctxVal,
     });
@@ -2676,10 +2399,10 @@ describe("deriveDoseStatus — weekly GLP-1 (4-day rule)", () => {
   });
 });
 
-describe("doseCadenceFamily", () => {
+describe("fieldShapeFamily", () => {
   it("rolling ≥ 2 days → weekly", () => {
     expect(
-      doseCadenceFamily({
+      fieldShapeFamily({
         windowStart: "08:00",
         windowEnd: "09:00",
         rollingIntervalDays: 7,
@@ -2688,7 +2411,7 @@ describe("doseCadenceFamily", () => {
   });
   it("WEEKLY rrule → weekly", () => {
     expect(
-      doseCadenceFamily({
+      fieldShapeFamily({
         windowStart: "08:00",
         windowEnd: "09:00",
         rrule: "FREQ=WEEKLY;BYDAY=MO",
@@ -2697,7 +2420,7 @@ describe("doseCadenceFamily", () => {
   });
   it("daily rrule → daily", () => {
     expect(
-      doseCadenceFamily({
+      fieldShapeFamily({
         windowStart: "08:00",
         windowEnd: "09:00",
         rrule: "FREQ=DAILY",
@@ -2706,7 +2429,7 @@ describe("doseCadenceFamily", () => {
   });
   it("plain legacy daily → daily", () => {
     expect(
-      doseCadenceFamily({
+      fieldShapeFamily({
         windowStart: "08:00",
         windowEnd: "09:00",
         daysOfWeek: null,

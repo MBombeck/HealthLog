@@ -70,7 +70,14 @@ const compliance: OverviewCompliance = {
     expectedShort: 14,
     expectedLong: 60,
     minStableDoses: 6,
-    short: { rate: 100, taken: 14, expected: 14, missed: 0, streak: 7 },
+    short: {
+      rate: 100,
+      taken: 14,
+      expected: 14,
+      missed: 0,
+      scored: true,
+      streak: 7,
+    },
     long: { rate: 98, taken: 59, expected: 60, missed: 1 },
     currentCycle: {
       state: "on_track",

@@ -768,8 +768,8 @@ describe("GET /api/insights/targets — mood-rollup tier swap", () => {
               medications: [
                 {
                   name: "Vitamin D",
-                  compliance7: 100,
-                  compliance30: 100,
+                  compliance7: null,
+                  compliance30: null,
                 },
               ],
             },

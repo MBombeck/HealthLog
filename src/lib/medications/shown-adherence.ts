@@ -28,8 +28,8 @@ interface ComplianceLike {
     short: DisplayRow & { streak: number };
     long: DisplayRow;
   } | null;
-  compliance7?: { rate: number; streak?: number } | null;
-  compliance30?: { rate: number } | null;
+  compliance7?: { rate: number; scored?: boolean; streak?: number } | null;
+  compliance30?: { rate: number; scored?: boolean } | null;
 }
 
 export interface ShownAdherence {
@@ -53,6 +53,15 @@ export function scoredRate(
   return expected === 0 ? null : rate;
 }
 
+/** The shown rate of one ledger window: null while nothing was decided. */
+export function shownRate(window: {
+  rate: number;
+  taken: number;
+  missed: number;
+}): number | null {
+  return scoredRate(window.rate, window.taken + window.missed);
+}
+
 function scored(row: DisplayRow): number | null {
   return scoredRate(row.rate, row.expected);
 }
@@ -70,13 +79,14 @@ export function shownAdherence(
       streak: display.short.expected === 0 ? 0 : display.short.streak,
     };
   }
-  // The legacy fields carry no denominator; a payload without the display
-  // block is an old cached one, and its rates are shown as they were.
+  const legacy = (
+    window: { rate: number; scored?: boolean } | null | undefined,
+  ) => (window && window.scored !== false ? window.rate : null);
   return {
     shortDays: 7,
     longDays: 30,
-    rate7: compliance?.compliance7?.rate ?? null,
-    rate30: compliance?.compliance30?.rate ?? null,
+    rate7: legacy(compliance?.compliance7),
+    rate30: legacy(compliance?.compliance30),
     streak: compliance?.compliance7?.streak ?? 0,
   };
 }

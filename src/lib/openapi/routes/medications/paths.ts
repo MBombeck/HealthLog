@@ -1954,8 +1954,9 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
     get: {
       tags: ["Medications"],
       summary: "Cadence + compliance read for a medication",
+      deprecated: true,
       description:
-        "Returns the expected-vs-actual dose timeline for the requested window plus the four compliance chip values that drive the detail-page section. Pure computation — no writes. Day boundaries are resolved in the user's IANA timezone so a Tokyo user and a Berlin user see the same chips for the same medication. The `days` query parameter caps at 180.",
+        "Deprecated in v1.51, removed in v1.52: no client reads it. The dose history (`/dose-history`) carries the timeline and `/compliance` the figures. Returns the expected-vs-actual dose timeline for the requested window plus the four compliance chip values that drive the detail-page section. Pure computation — no writes. Day boundaries are resolved in the user's IANA timezone so a Tokyo user and a Berlin user see the same chips for the same medication. The `days` query parameter caps at 180.",
       requestParams: {
         path: z.object({ id: z.string() }),
         query: z.object({

@@ -15,14 +15,11 @@ import {
   significantPearsonCorrelation,
   type PairedPoint,
 } from "@/lib/analytics/correlations";
+import { shownRate } from "@/lib/medications/shown-adherence";
 import {
-  buildComplianceMedicationContext,
-  COURSES_COMPLIANCE_SELECT,
-  calculateCompliance,
-  expectsDoses,
-  lastNonSkippedTakenAt,
-  SCHEDULE_COMPLIANCE_SELECT,
-} from "@/lib/analytics/compliance";
+  readAdherence,
+  readDosedMedications,
+} from "@/lib/medications/adherence";
 import { getMedicationCategories } from "@/lib/medication-category";
 import { sanitizeForPrompt } from "@/lib/insights/sanitize";
 import { getNoKeyBloodPressureStatusText } from "@/lib/insights/no-key-fallbacks";
@@ -52,7 +49,6 @@ import {
   type StatusTextResult,
 } from "@/lib/insights/status-pipeline";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
-import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import { estimateDailyDoseCount } from "@/lib/medications/supply-runway";
 import { bpContinuityByDay } from "@/lib/insights/bp-continuity";
 import { canonicalDailyTimestamp } from "@/lib/measurements/consolidation-tz";
@@ -484,28 +480,7 @@ async function readBpMedicationContext(
   userTz: string,
   sysDaily: DailyBucket[],
 ) {
-  const activeMedicationRows = await prisma.medication.findMany({
-    // v1.16.11 — as-needed (PRN) medications never feed the BP-status
-    // compliance gate (no expected doses, no rate).
-    where: { userId, active: true, asNeeded: false, ...TRACKED_INTAKE_WHERE },
-    // v1.15.20 — schedules through the shared compliance select so the
-    // configured per-dose windows reach this surface like every other.
-    include: {
-      schedules: { select: SCHEDULE_COMPLIANCE_SELECT },
-      // v1.16.3 — archived schedule eras for era-aware compliance.
-      scheduleRevisions: { orderBy: [{ validFrom: "asc" }, { id: "asc" }] },
-      // v1.25 — pause eras so paused days drop out of the denominator.
-      pauseEras: { select: { pausedAt: true, resumedAt: true } },
-      // v1.40 (#1024) — the courses, so a gap between two expects nothing.
-      courses: COURSES_COMPLIANCE_SELECT,
-    },
-  });
-
-  // A medication with no schedule expects no dose, and `calculateCompliance`
-  // answers 100 % for that case. The `asNeeded: false` filter above catches
-  // only the PRN arm; the empty schedule is reachable on a scheduled
-  // medication and would otherwise report perfect adherence.
-  const activeMedications = activeMedicationRows.filter(expectsDoses);
+  const activeMedications = await readDosedMedications(userId);
 
   const categoryMap = await getMedicationCategories(
     activeMedications.map((medication) => medication.id),
@@ -516,65 +491,16 @@ async function readBpMedicationContext(
       (categoryMap[medication.id] ?? "OTHER") === "BLOOD_PRESSURE",
   );
 
-  const bpMedicationEvents =
-    bpMedications.length === 0
-      ? []
-      : await prisma.medicationIntakeEvent.findMany({
-          where: {
-            userId,
-            // v1.7.0 sync — exclude tombstoned rows.
-            deletedAt: null,
-            // v1.12.7 — bound to the ~365-day window the continuity series
-            // and the 7/30-day compliance gate consume; this read was
-            // otherwise unbounded over all intake history.
-            scheduledFor: {
-              gte: new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000),
-            },
-            medicationId: {
-              in: bpMedications.map((medication) => medication.id),
-            },
-          },
-          orderBy: [{ scheduledFor: "asc" }, { id: "asc" }],
-          select: {
-            medicationId: true,
-            scheduledFor: true,
-            takenAt: true,
-            skipped: true,
-            autoMissed: true,
-            attributionSource: true,
-          },
-        });
+  const adherence = await readAdherence({
+    userId,
+    userTz,
+    now,
+    medications: bpMedications,
+  });
+  const bpMedicationEvents = [...adherence.values()].flatMap((a) => a.events);
 
   const medicationCompliance = bpMedications.map((medication) => {
-    const eventsForMedication = bpMedicationEvents
-      .filter((event) => event.medicationId === medication.id)
-      .map((event) => ({
-        scheduledFor: event.scheduledFor,
-        takenAt: event.takenAt,
-        skipped: event.skipped,
-        autoMissed: event.autoMissed,
-        attributionSource: event.attributionSource,
-      }));
-
-    const medicationContext = buildComplianceMedicationContext(
-      medication,
-      lastNonSkippedTakenAt(eventsForMedication),
-      userTz,
-    );
-    const compliance7 = calculateCompliance(
-      eventsForMedication,
-      medication.schedules,
-      7,
-      medication.createdAt,
-      { medicationContext },
-    );
-    const compliance30 = calculateCompliance(
-      eventsForMedication,
-      medication.schedules,
-      30,
-      medication.createdAt,
-      { medicationContext },
-    );
+    const { compliance7, compliance30 } = adherence.get(medication.id)!;
 
     return {
       name: sanitizeForPrompt(medication.name),
@@ -582,8 +508,8 @@ async function readBpMedicationContext(
       // Doses a day under the cadence (0.71 for Monday to Friday, 2 for
       // two times a day), not the number of schedule rows.
       schedulesPerDay: round(estimateDailyDoseCount(medication.schedules), 2),
-      compliance7: compliance7.rate,
-      compliance30: compliance30.rate,
+      compliance7: shownRate(compliance7),
+      compliance30: shownRate(compliance30),
     };
   });
 

@@ -14,6 +14,8 @@
  *
  * Server only: the translator reads the message catalogs from disk.
  */
+import { isWindowSufficient } from "@/lib/analytics/window-confidence";
+import { adherenceGrade } from "@/lib/medications/adherence-grade";
 import { classifyBP } from "@/lib/analytics/classifications";
 import type { Locale } from "@/lib/i18n/config";
 import { resolveIntlLocale } from "@/lib/format-locale";
@@ -59,6 +61,8 @@ export interface AlertInput {
   bmi?: number | null;
   bpAvgSys?: number | null;
   bpAvgDia?: number | null;
+  /** Readings behind the two averages. */
+  bpReadings30?: number;
   bpPctInTarget?: number | null;
   weightSlope30?: number | null;
   pulseAvg30?: number | null;
@@ -93,6 +97,8 @@ export function generateAlertSpecs(input: AlertInput): HealthAlertSpec[] {
   }
 
   if (input.bpAvgSys != null && input.bpAvgDia != null) {
+    // A dangerous average is said from the first reading on; a mild one only
+    // once enough readings make it an average.
     const bpClass = classifyBP(input.bpAvgSys, input.bpAvgDia);
     const params = { sys: input.bpAvgSys, dia: input.bpAvgDia };
     const keyParams = { category: bpCategoryKey(bpClass.category) };
@@ -103,7 +109,10 @@ export function generateAlertSpecs(input: AlertInput): HealthAlertSpec[] {
         params,
         keyParams,
       });
-    } else if (bpClass.severity === "warning") {
+    } else if (
+      bpClass.severity === "warning" &&
+      isWindowSufficient(input.bpReadings30 ?? 0)
+    ) {
       alerts.push({
         level: "warning",
         key: "bpSlightlyElevated",
@@ -157,9 +166,10 @@ export function generateAlertSpecs(input: AlertInput): HealthAlertSpec[] {
 
   for (const med of input.medications ?? []) {
     const params = { name: med.name, percent: med.compliance7 };
-    if (med.compliance7 < 80) {
+    const grade = adherenceGrade(med.compliance7);
+    if (grade === "low") {
       alerts.push({ level: "warning", key: "complianceLow", params });
-    } else if (med.compliance7 >= 95) {
+    } else if (grade === "very-good") {
       alerts.push({ level: "success", key: "complianceExcellent", params });
     }
   }
@@ -195,12 +205,4 @@ export function localiseAlerts(
       message: t(`serverText.alerts.${spec.key}.message`, params),
     };
   });
-}
-
-/** The alerts for `input`, worded in `locale`. */
-export function generateAlerts(
-  input: AlertInput,
-  locale: Locale,
-): HealthAlert[] {
-  return localiseAlerts(generateAlertSpecs(input), locale);
 }

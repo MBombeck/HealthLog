@@ -59,6 +59,7 @@ for (const tz of ["Asia/Kolkata", "America/New_York"]) {
       scheduledFor: slot,
       takenAt,
       skipped: false,
+      attributionSource: "AUTO" as const,
       autoMissed: false,
     });
     const events: IntakeEvent[] = [

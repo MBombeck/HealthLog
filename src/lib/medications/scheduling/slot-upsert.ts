@@ -16,7 +16,6 @@ import {
   slotLockKey,
   withSlotLock,
 } from "@/lib/medications/scheduling/slot-lock";
-import { resolveCanonicalSlotInstant } from "@/lib/medications/scheduling/resolve-slot-instant";
 import {
   attributeTakenToSlot,
   resolveForcedSlotBand,
@@ -516,93 +515,10 @@ const MEDICATION_SELECT = {
   },
 } as const;
 
-export interface ResolveSlotForWriteInput {
-  userId: string;
-  medicationId: string;
-  userTz: string;
-  /**
-   * The write's `scheduledFor`, or `takenAt` as the fallback when the
-   * client omitted `scheduledFor`.
-   */
-  incoming: Date;
-  /**
-   * Whether the client sent an explicit `scheduledFor`. `false` means
-   * `incoming` is a defaulted `now` / `takenAt` — the resolver then only
-   * snaps inside the tight dose-grace window and otherwise returns `null`
-   * (PRN), so a slot-less midday "taken now" cannot back-fill a far slot.
-   * Defaults to `true` to keep the legacy snap for callers that omit it.
-   */
-  instantIsExplicit?: boolean;
-  /**
-   * Whether this write records a TAKEN dose. When `true`, the snap never
-   * targets a future slot (dose-safety: a taken dose can't be attributed to
-   * a slot the user hasn't reached). Defaults to `false`.
-   */
-  isTakenWrite?: boolean;
-  /** Reference "now" for the taken future-slot guard; defaults to current time. */
-  now?: Date;
-  /** Inject a Prisma client/tx in tests; defaults to the app client. */
-  client?: PrismaLike;
-}
-
-/**
- * Resolve the canonical scheduled-slot instant for an intake write, or
- * `null` when the dose is unscheduled (PRN / off-slot / no schedules).
- *
- * Loads the medication's schedule rows (and, when any schedule is
- * rolling, the latest non-tombstoned `takenAt` to anchor the next-due
- * computation byte-identically to the projector + worker).
- */
-export async function resolveSlotInstantForWrite(
-  input: ResolveSlotForWriteInput,
-): Promise<Date | null> {
-  const client = input.client ?? defaultPrisma;
-
-  const medication = await client.medication.findFirst({
-    where: { id: input.medicationId, userId: input.userId },
-    select: MEDICATION_SELECT,
-  });
-  if (!medication || medication.schedules.length === 0) return null;
-
-  // Rolling cadence anchors off the last logged intake — fetch it only
-  // when a schedule actually needs it (mirrors the projector's gate).
-  let lastIntakeAt: Date | null = null;
-  if (medication.schedules.some((s) => s.rollingIntervalDays !== null)) {
-    const lastIntake = await client.medicationIntakeEvent.findFirst({
-      where: {
-        userId: input.userId,
-        medicationId: input.medicationId,
-        deletedAt: null,
-        takenAt: { not: null },
-      },
-      orderBy: [{ takenAt: "desc" }, { id: "desc" }],
-      select: { takenAt: true },
-    });
-    lastIntakeAt = lastIntake?.takenAt ?? null;
-  }
-
-  return resolveCanonicalSlotInstant({
-    medication: {
-      id: medication.id,
-      ...medicationWindow(medication),
-      oneShot: medication.oneShot,
-      createdAt: medication.createdAt,
-      schedules: medication.schedules as WorkerScheduleRow[],
-    },
-    userTz: input.userTz,
-    incoming: input.incoming,
-    lastIntakeAt,
-    instantIsExplicit: input.instantIsExplicit ?? true,
-    isTakenWrite: input.isTakenWrite ?? false,
-    now: input.now,
-  });
-}
-
 /**
  * v1.15.18 — load a medication's schedules + rolling anchors and adapt them to
- * the shared band attributor's projection. Mirrors `resolveSlotInstantForWrite`
- * but returns the full medication so the caller can run band attribution AND
- * the force-attribute guard from one load.
+ * the shared band attributor's projection, so a caller can run the band
+ * attribution and the named-slot check from one load.
  */
 async function loadAttributeMedication(input: {
   userId: string;
@@ -759,6 +675,27 @@ export async function resolveForcedSlotBandForWrite(
     ),
     now: input.now,
   });
+}
+
+/**
+ * The slot a skip, or a row without an outcome, belongs to when the client
+ * names an instant: the slot at that instant, else the one whose band holds
+ * it. Read against the plan that was live then, as a take is, so skipping
+ * yesterday's dose after moving its time answers yesterday's dose.
+ */
+export async function resolveNamedSlotForWrite(input: {
+  userId: string;
+  medicationId: string;
+  userTz: string;
+  instant: Date;
+  now?: Date;
+  client?: PrismaLike;
+}): Promise<Date | null> {
+  const { instant, ...rest } = input;
+  return (
+    (await resolveForcedSlotForWrite({ ...rest, slotInstant: instant })) ??
+    (await resolveSlotForWriteByBand({ ...rest, takenAt: instant })).slotInstant
+  );
 }
 
 /**

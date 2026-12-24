@@ -11,11 +11,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  buildComplianceDisplay,
   buildComplianceMedicationContext,
   buildMedicationComplianceBundle,
   type ComplianceSchedule,
 } from "@/lib/analytics/compliance";
+import { displayOf } from "@/lib/analytics/compliance/__tests__/ledger-questions";
 import { zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 
 const TZ = "Europe/Berlin";
@@ -62,9 +62,9 @@ function dose(time: string, now: Date) {
   const schedules = [daily(time)];
   const bundle = buildMedicationComplianceBundle([], schedules, ctx, now);
   // The single-call display and the bundle agree.
-  expect(
-    buildComplianceDisplay([], schedules, ctx, { now }).currentDose,
-  ).toEqual(bundle.complianceDisplay.currentDose);
+  expect(displayOf([], schedules, ctx, { now }).currentDose).toEqual(
+    bundle.complianceDisplay.currentDose,
+  );
   return bundle.complianceDisplay.currentDose;
 }
 

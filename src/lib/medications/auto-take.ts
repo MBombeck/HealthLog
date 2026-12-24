@@ -23,6 +23,7 @@ import {
   rollingIntakeAnchorFor,
   type Occurrence,
 } from "@/lib/medications/scheduling/recurrence";
+import { isInPauseEra } from "@/lib/medications/scheduling/pause-eras";
 import type { SlotBand } from "@/lib/medications/scheduling/attribution";
 import {
   buildCanonicalSchedule,
@@ -55,19 +56,6 @@ export function autoTakeFloor(input: {
       input.createdAt.getTime(),
       input.now.getTime() - INTAKE_AUTO_TAKE_LOOKBACK_MS,
     ),
-  );
-}
-
-/** True when `at` falls inside a `[pausedAt, resumedAt ?? now)` pause era. */
-export function isInPauseEra(
-  at: Date,
-  eras: readonly { pausedAt: Date; resumedAt: Date | null }[],
-  now: Date,
-): boolean {
-  const t = at.getTime();
-  return eras.some(
-    (era) =>
-      t >= era.pausedAt.getTime() && t < (era.resumedAt ?? now).getTime(),
   );
 }
 

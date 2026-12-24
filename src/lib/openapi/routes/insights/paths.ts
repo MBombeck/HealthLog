@@ -167,7 +167,7 @@ export const insightsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Insights"],
       summary: "Insight cards (iOS adapter)",
       description:
-        'v1.4.31 — the native-client adapter over the same alert rule engine the web comprehensive surface consumes: measurements, BP-in-target, weight trend, pulse, and cadence-aware medication compliance are fed through `generateAlerts()` and each resulting `HealthAlert` is re-shaped to the iOS Insight card model. Deterministic — no LLM call on this path, so no AI switch, opt-out or module refuses it. Every card is a rule alert: `provider` is `"rules"` and `summary` is never null. Auth via cookie or Bearer.',
+        'The alerts of `/api/insights/comprehensive`, from the same computed body, each re-shaped to the native apps\' insight card. Deterministic: no LLM call on this path, so no AI switch or opt-out refuses it; an alert about medication is left out while the Medications module is off. Every card is a rule alert: `provider` is `"rules"` and `summary` is never null. Shares the analytics read budget (429). Auth via cookie or Bearer.',
       responses: {
         "200": {
           description: "The list of insight cards (possibly empty).",
