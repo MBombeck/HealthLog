@@ -81,4 +81,35 @@ describe("reaction-line evidence: what the person keeps from models", () => {
     expect(evidence).not.toContain("Health score");
     expect(evidence).not.toContain("81.4");
   });
+
+  const digest = {
+    score: {
+      value: 79,
+      band: "green",
+      delta: null,
+      composition: ["ACTIVITY", "SLEEP"],
+    },
+    topSignal: null,
+    briefingLead: "Your weight is down 1.2 kg this month.",
+  };
+
+  it("drops the standing read once a measure is deselected: it may predate that", () => {
+    const evidence = buildEvidence(
+      "- New: a walk.",
+      digest,
+      modelExclusionsFor(["weight"]),
+    );
+    expect(evidence).toBe("- New: a walk.");
+  });
+
+  it("keeps the score and the standing read while only a module is off", () => {
+    // Environment, glucose and workouts are no measure of the selection.
+    const evidence = buildEvidence(
+      "- New: a walk.",
+      digest,
+      modelExclusionsFor(["skin_temp", "daylight", "glucose", "workouts"]),
+    );
+    expect(evidence).toContain("Health score: 79 (green)");
+    expect(evidence).toContain("1.2 kg");
+  });
 });

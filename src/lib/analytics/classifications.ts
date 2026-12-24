@@ -351,20 +351,3 @@ export function getWeightRange(heightCm: number): { min: number; max: number } {
 export function getSleepDurationRange(): { min: number; max: number } {
   return { min: 7, max: 9 };
 }
-
-/**
- * BP target ranges based on ESH 2023 guidelines (numerically
- * unchanged from the joint ESC/ESH 2018 document; the 2023 update
- * is ESH-only since ESC withdrew from joint authoring).
- */
-export function getBpTargetsByAge(
-  age: number,
-  gender?: "MALE" | "FEMALE" | null,
-): { sysLow: number; sysHigh: number; diaLow: number; diaHigh: number } {
-  void gender;
-  if (age < 65) {
-    return { sysLow: 120, sysHigh: 129, diaLow: 70, diaHigh: 79 };
-  }
-  // 65+ (80 and over keeps the 130–139 arm ESH 2023 accepts when tolerated)
-  return { sysLow: 130, sysHigh: 139, diaLow: 70, diaHigh: 79 };
-}

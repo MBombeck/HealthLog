@@ -1,4 +1,12 @@
-import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeEach,
+  onTestFinished,
+  type Mock,
+} from "vitest";
 
 vi.mock("@/lib/modules/gate", () => ({
   isModuleEnabled: vi.fn(async () => true),
@@ -10,6 +18,7 @@ vi.mock("@/lib/doctor-report-data", () => ({
 vi.mock("@/lib/db", () => ({
   prisma: {
     labResult: { findMany: vi.fn() },
+    biomarkerUnit: { findMany: vi.fn(async () => []) },
     user: { findUnique: vi.fn() },
   },
 }));
@@ -516,6 +525,68 @@ describe("lab_trend_brief", () => {
     expect(ldl.history[0].value).toBe(145);
     expect(ldl.history[0].status).toBe("above");
     expect(ldl.history[1].status).toBe("in_range");
+  });
+
+  it("shows an older reading in another unit on its marker's scale, like get_labs", async () => {
+    const marker = {
+      id: "bm_glu",
+      name: "Fasting glucose",
+      unit: "mg/dL",
+      lowerBound: 70,
+      upperBound: 99,
+      panel: "Metabolic",
+      analyteKey: "fasting-glucose",
+    };
+    const stored = {
+      analyte: "Glucose",
+      panel: null,
+      valueText: null,
+      referenceLow: null,
+      referenceHigh: null,
+      sourceReferenceLow: null,
+      sourceReferenceHigh: null,
+      sourceReferenceText: null,
+      sourceValue: null,
+      sourceUnit: null,
+      biomarkerId: marker.id,
+      biomarker: marker,
+    };
+    // The rows as the shared lab select returns them, marker joined.
+    const findLabs = prisma.labResult.findMany as unknown as Mock<
+      () => Promise<Array<typeof stored & Record<string, unknown>>>
+    >;
+    findLabs.mockResolvedValue([
+      {
+        ...stored,
+        value: 92,
+        unit: "mg/dL",
+        takenAt: new Date("2026-06-01T00:00:00.000Z"),
+      },
+      {
+        ...stored,
+        value: 5,
+        unit: "mmol/L",
+        takenAt: new Date("2026-01-01T00:00:00.000Z"),
+      },
+    ]);
+
+    const data = parseData(
+      (await prompt("lab_trend_brief").run(CTX, { analyte: "Glucose" }))
+        .messages[0].content.text,
+    );
+    const [glucose] = (
+      data.labs as {
+        analytes: Array<{
+          unit: string;
+          history: Array<{ value: number; unit: string; status: string }>;
+        }>;
+      }
+    ).analytes;
+    expect(glucose.unit).toBe("mg/dL");
+    expect(glucose.history[1].unit).toBe("mg/dL");
+    expect(glucose.history[1].value).toBeCloseTo(90.09, 2);
+    // 5 against 70 to 99 would read as "below".
+    expect(glucose.history[1].status).toBe("in_range");
   });
 
   it("surfaces { present: false } when the analyte has no readings", async () => {
