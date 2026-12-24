@@ -267,18 +267,17 @@ export interface CrossMetricMeasurement {
   sleepStage?: SleepStage | null;
   /** Readings this row stands for (one when absent); a day row's sum is `value`. */
   count?: number;
+  /** The local day of a pre-aggregated row; a raw one is filed by `timeZone`. */
+  day?: string;
+  /** The reading's own zone, when it has one (`reading-zone.ts`). */
+  timeZone?: string | null;
 }
 
 /**
  * v1.12.1 — cap on the cross-metric measurement read in
- * `fetchMoodAggregates`. Sized to keep a full data-rich 365-day window
- * intact rather than the old flat 5,000 which silently dropped the
- * oldest months (the read is `measuredAt desc`) once a multi-source,
- * high-frequency user (per-stage sleep + per-sample pulse/HRV across
- * Apple + Fitbit + WHOOP) blew past it. The crosstab/correlation only
- * need per-day values, but the read stays raw because the DAY rollup
- * buckets on UTC midnight while these aggregates key on the user's
- * Berlin calendar day — see the read comment. Shared fairly across the
+ * `fetchMoodAggregates`. Sized to keep a full 365-day window of a dense,
+ * multi-source account. The read stays raw because the DAY rollup buckets on
+ * UTC midnight and these aggregates on local days. Shared fairly across the
  * channels (#1398). Exported so the read's cap and the truncation
  * annotation share one constant.
  */
