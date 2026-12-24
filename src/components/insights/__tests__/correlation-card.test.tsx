@@ -16,9 +16,15 @@ import type { CorrelationResult } from "@/lib/insights/correlations";
 
 vi.mock("next/dynamic", () => ({
   default: () => {
-    const Stub = ({ yAxis }: { yAxis?: { unit?: string } }) => (
+    const Stub = ({
+      xAxis,
+      yAxis,
+    }: {
+      xAxis?: { ticks?: number[]; tickFormatter?: (v: number) => string };
+      yAxis?: { unit?: string };
+    }) => (
       <div data-slot="scatter-stub" data-y-unit={yAxis?.unit}>
-        scatter
+        {xAxis?.ticks?.map((v) => xAxis.tickFormatter?.(v)).join(" ")}
       </div>
     );
     Stub.displayName = "ScatterStub";
@@ -107,6 +113,17 @@ describe("<CorrelationCard>", () => {
     );
     expect(render(<CorrelationCard result={okResult} />)).toContain(
       'data-y-unit="mmHg"',
+    );
+  });
+
+  it("names the weekdays on the weekday axis", () => {
+    const weight: CorrelationResult = {
+      ...okResult,
+      kind: "weight-weekday",
+      points: [{ x: 0, y: 80 }],
+    };
+    expect(render(<CorrelationCard result={weight} />)).toContain(
+      "Mon Tue Wed Thu Fri Sat Sun",
     );
   });
 
