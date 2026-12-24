@@ -7298,6 +7298,7 @@
       "reselectAction": "Ersatz anlegen",
       "createDetail": "Token wird nur einmal angezeigt.",
       "revokedToast": "Link widerrufen.",
+      "accessCount": "Aufrufe",
       "revokeFailed": "Der Link konnte nicht widerrufen werden."
     },
     "genderOther": "Divers",

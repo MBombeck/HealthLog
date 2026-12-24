@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 /**
  * The admin token overview is the owner's token list with whose token it is
- * in front (`AccessTable`): one table at every width, the access as one chip,
+ * in front (`AccessTable`): one table at every width, the access in chips,
  * the state as the server resolved it, closed tokens behind the toggle.
  */
 
@@ -72,7 +72,9 @@ describe("ApiTokenOverviewSection — the shared token list", () => {
     query = { data: sampleTokens, isLoading: false, isError: false };
     const html = render();
     expect(html).toContain(">Full access<");
+    // Everything a token may do, not the first scope that has a word.
     expect(html).toContain(">MCP, write<");
+    expect(html).toContain(">MCP, read<");
     expect(html).not.toContain("health:read");
   });
 
