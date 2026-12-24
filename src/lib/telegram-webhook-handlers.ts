@@ -1,8 +1,6 @@
 import { textEquals } from "@/lib/db-like";
-import { activeAccount } from "@/lib/account-deletion/active-account";
 import { prisma } from "@/lib/db";
 import { isP2025 } from "@/lib/prisma-errors";
-import { decrypt } from "@/lib/crypto";
 import {
   answerTelegramCallbackQuery,
   deleteMessage,
@@ -33,6 +31,7 @@ import {
   listTelegramDoseMedications,
 } from "@/lib/telegram-dose-medications";
 import { answerDoseSnooze } from "@/lib/telegram-dose-snooze";
+import { linkedAccount } from "@/lib/telegram-linked-account";
 import { unlinkedChatReply } from "@/lib/telegram-unlinked-chat";
 import { GREETING_WORDS, HELP_WORDS } from "@/lib/telegram-bare-words";
 import {
@@ -46,7 +45,7 @@ import {
  * shell: rate limit, shared-secret check, JSON parse, dispatch. The
  * callback (button-tap) and free-text paths plus their medication /
  * mood / measurement helpers live here. The userId is always resolved
- * from the linked chat via `findTelegramUser` — never from the payload.
+ * from the linked chat via `linkedAccount` — never from the payload.
  */
 
 /**
@@ -92,20 +91,6 @@ function escapeHtml(input: string): string {
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
-}
-
-/**
- * Whether the tapped message came from this bot, whose id opens its token.
- * Every bot of the server delivers under one secret, so a person with a bot of
- * their own could send somebody a button whose hidden action records in that
- * person's account. A message Telegram no longer holds names no sender.
- */
-function sentByBot(
-  message: NonNullable<TelegramUpdate["callback_query"]>["message"],
-  botToken: string,
-): boolean {
-  const sender = message?.from?.id;
-  return sender === undefined || String(sender) === botToken.split(":")[0];
 }
 
 /**
@@ -173,24 +158,6 @@ async function scheduleAutoDelete(
   await scheduleTelegramAutoDelete(userId, chatId, messageIds);
 }
 
-async function findTelegramUser(chatId: string) {
-  return prisma.user.findFirst({
-    where: activeAccount({
-      telegramEnabled: true,
-      telegramChatId: chatId,
-      telegramBotToken: { not: null },
-    }),
-    select: {
-      id: true,
-      telegramBotToken: true,
-      locale: true,
-      // Pulled into the select so the post-write dose-day refresh can
-      // anchor the user's local day.
-      timezone: true,
-    },
-  });
-}
-
 export async function handleCallback(update: TelegramUpdate) {
   const callback = update.callback_query;
   if (!callback) return;
@@ -199,13 +166,9 @@ export async function handleCallback(update: TelegramUpdate) {
     toChatId(callback.message?.chat?.id) ?? toChatId(callback.from?.id);
   if (!chatId) return;
 
-  const user = await findTelegramUser(chatId);
-  if (!user?.telegramBotToken) return unlinkedChatReply(callback);
-  const botToken = decrypt(user.telegramBotToken);
-  // The other bot's tap can only be answered in the response, not with this one.
-  if (!sentByBot(callback.message, botToken)) {
-    return unlinkedChatReply(callback);
-  }
+  const linked = await linkedAccount(chatId, callback.message?.from?.id);
+  if (!linked) return unlinkedChatReply(callback);
+  const { user, botToken } = linked;
   const locale = resolveBotLocale(user.locale);
   const { t } = getServerTranslator(locale);
 
@@ -645,9 +608,9 @@ export async function handleTextMessage(update: TelegramUpdate) {
   const chatId = toChatId(message?.chat?.id);
   if (!text || !chatId) return;
 
-  const user = await findTelegramUser(chatId);
-  if (!user?.telegramBotToken) return;
-  const botToken = decrypt(user.telegramBotToken);
+  const linked = await linkedAccount(chatId);
+  if (!linked) return;
+  const { user, botToken } = linked;
   const locale = resolveBotLocale(user.locale);
   const { t } = getServerTranslator(locale);
 
