@@ -30,9 +30,23 @@
  * the statement keeps the planner on that path). The driving relation is
  * aliased `mt` so the i18n call-site scanner does not read the SQL as a
  * translation call.
+ *
+ * A reader that forms a value from the rows (a latest reading, a mean, a day
+ * series) passes `ladder`: each local day of a type with a source ladder keeps
+ * only the rows of the source the person's order puts first
+ * (`narrowToSourceLadder`). The headline (`readLatestCanonical`) cuts UTC
+ * days, so a reading near local midnight can fall on another day here.
  */
 import { prisma } from "@/lib/db";
 import { liveTypeDescent } from "@/lib/measurements/live-type-descent";
+import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
+import { isSourceRankedType } from "@/lib/analytics/source-rank-sql";
+import {
+  isCumulativeDaySumType,
+  keepOneExternalWriterPerHour,
+  metricKeyForType,
+} from "@/lib/measurements/cumulative-day-sum";
+import { userDayKey } from "@/lib/tz/resolver";
 import {
   Prisma,
   type GlucoseContext,
@@ -70,7 +84,13 @@ export interface NewestPerTypeRead {
 export async function readNewestRowsPerType(
   userId: string,
   types: readonly MeasurementType[],
-  options: { perTypeCap: number; totalCap?: number; since?: Date | null },
+  options: {
+    perTypeCap: number;
+    totalCap?: number;
+    since?: Date | null;
+    /** The person's source order and the zone their days are cut in. */
+    ladder?: SourceLadder;
+  },
 ): Promise<NewestPerTypeRead> {
   const distinct = [...new Set(types)];
   if (distinct.length === 0) return { rows: [], cappedTypes: [] };
@@ -164,7 +184,94 @@ export async function readNewestRowsPerType(
     const n = kept.get(t) ?? 0;
     return n >= perTypeCap || n < (read.get(t) ?? 0);
   });
-  return { rows, cappedTypes };
+  const { ladder } = options;
+  return {
+    rows: ladder
+      ? narrowToSourceLadder(
+          rows,
+          ladder.priorityJson,
+          ladder.timeZone,
+          new Set(cappedTypes),
+        )
+      : rows,
+    cappedTypes,
+  };
+}
+
+export interface SourceLadder {
+  priorityJson: unknown;
+  timeZone: string;
+}
+
+/**
+ * `rows` narrowed, for every type with a source ladder, to each local day's
+ * ladder-winning source (`pickCanonicalSourceRows`). A type without a ladder
+ * keeps every source, a summed one only one `EXTERNAL` token an hour (#1940),
+ * and the input order is kept. Two devices reporting the same day are two
+ * estimates of one value: without this a mean blends them and the newest row
+ * is whichever synced last. A point value is picked by source alone, as the
+ * tile's headline and window means are, so one source with two devices reads
+ * the same here; a step-like day also drops its lower-ranked devices, whose
+ * pieces would add up. Sleep stage rows pass untouched, since the night
+ * reconstruction resolves their source itself.
+ *
+ * A `capped` type's oldest day is cut by the row cap, not by the day, so the
+ * winner's earlier rows may be missing while the loser's later ones are not;
+ * that day is dropped before the pick, unless it is the only day read.
+ */
+export function narrowToSourceLadder<
+  T extends {
+    type: string;
+    measuredAt: Date;
+    source: MeasurementSource;
+    deviceType?: string | null;
+    /** The writer columns the one-token-an-hour pick reads (#1940). */
+    ingestTokenId: string | null;
+    externalId: string | null;
+  },
+>(
+  rows: readonly T[],
+  priorityJson: unknown,
+  timeZone: string,
+  capped: ReadonlySet<string> = new Set(),
+): T[] {
+  const byType = new Map<string, T[]>();
+  for (const row of rows) {
+    const list = byType.get(row.type);
+    if (list) list.push(row);
+    else byType.set(row.type, [row]);
+  }
+  const kept = new Set<T>();
+  const dayKey = (d: Date) => userDayKey(d, timeZone);
+  for (const [type, list] of byType) {
+    const metricKey =
+      type === "SLEEP_DURATION"
+        ? null
+        : metricKeyForType(type as MeasurementType);
+    if (!metricKey || !isSourceRankedType(type as MeasurementType)) {
+      const typed = list as ReadonlyArray<T & { type: MeasurementType }>;
+      for (const row of keepOneExternalWriterPerHour(typed, dayKey)) {
+        kept.add(row);
+      }
+      continue;
+    }
+    const days = list.map((row) => dayKey(row.measuredAt));
+    const oldest = days.reduce((a, b) => (b < a ? b : a));
+    const whole =
+      capped.has(type) && days.some((d) => d !== oldest)
+        ? list.filter((_, i) => days[i] !== oldest)
+        : list;
+    // The picker returns a subset of the very rows it is given.
+    const { canonicalRows } = pickCanonicalSourceRows(
+      whole as ReadonlyArray<T & { type: MeasurementType }>,
+      metricKey,
+      priorityJson,
+      dayKey,
+      { sourceOnly: !isCumulativeDaySumType(type) },
+    );
+    for (const row of canonicalRows) kept.add(row);
+  }
+  return rows.filter((row) => kept.has(row));
 }
 
 /**

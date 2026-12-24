@@ -28,6 +28,10 @@ import {
   BIOMARKER_PANELS,
 } from "@/lib/labs/biomarker-catalog";
 import { useTranslations } from "@/lib/i18n/context";
+import {
+  isUnreadableEntry,
+  parseDecimalEntry,
+} from "@/lib/measurements/entry-units";
 
 import { buildBiomarkerBody, formUnit, unitLocks } from "./biomarker-form-body";
 import { BiomarkerPanelField } from "./biomarker-panel-field";
@@ -36,12 +40,19 @@ import type { BiomarkerDto } from "./types";
 
 const CONTEXT_MAX_LENGTH = 2000;
 
-/** Parse a free-text decimal that may use a comma separator. */
-function parseDecimal(raw: string): number | null {
-  const trimmed = raw.trim().replace(",", ".");
-  if (trimmed === "") return null;
-  const n = Number(trimmed);
-  return Number.isFinite(n) ? n : null;
+/**
+ * The typed range, or the key of what is wrong with it. Text that does not
+ * read is refused: taken as empty it would clear the stored bound.
+ */
+function readRange(low: string, high: string) {
+  const lower = parseDecimalEntry(low);
+  const upper = parseDecimalEntry(high);
+  if (isUnreadableEntry(low) || isUnreadableEntry(high)) {
+    return "customMetrics.entry.valueError";
+  }
+  return lower !== null && upper !== null && lower > upper
+    ? "labs.biomarker.form.rangeOrderError"
+    : { lower, upper };
 }
 
 /**
@@ -193,16 +204,15 @@ export function BiomarkerForm({
       return;
     }
 
-    const low = parseDecimal(lower);
-    const high = parseDecimal(upper);
-    if (low !== null && high !== null && low > high) {
-      setError(t("labs.biomarker.form.rangeOrderError"));
+    const range = readRange(lower, upper);
+    if (typeof range === "string") {
+      setError(t(range));
       return;
     }
 
     await save(
       buildBiomarkerBody(
-        { name, unit, lower: low, upper: high, panel, context },
+        { name, unit, ...range, panel, context },
         existing ?? null,
       ),
     );

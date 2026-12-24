@@ -9,6 +9,10 @@ vi.mock("@/lib/db", () => ({
 vi.mock("@/lib/day/daily-stats", () => ({
   readLocalDailyStats: vi.fn(async () => new Map()),
 }));
+const readLatestCanonical = vi.fn(async (..._a: unknown[]) => [] as unknown[]);
+vi.mock("@/lib/measurements/latest-canonical", () => ({
+  readLatestCanonical: (...a: unknown[]) => readLatestCanonical(...a),
+}));
 
 import {
   ageOn,
@@ -194,6 +198,24 @@ describe("readEnergyBalance", () => {
         true,
       ]);
       expect(out.days.at(-1)?.intakeKcal).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("seeds the weight from the tile's headline as it stood before the window", async () => {
+    vi.useFakeTimers({ now: new Date("2026-11-21T12:00:00.000Z") });
+    try {
+      readLatestCanonical.mockClear();
+      await read();
+      expect(readLatestCanonical).toHaveBeenCalledWith(
+        "u",
+        null,
+        null,
+        ["WEIGHT"],
+        // The window's first day, 2026-11-15, starts at 23:00 UTC in Berlin.
+        new Date("2026-11-14T23:00:00.000Z"),
+      );
     } finally {
       vi.useRealTimers();
     }

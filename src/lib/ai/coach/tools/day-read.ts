@@ -85,21 +85,23 @@ export const DAY_EXCLUSIONS_BY_TOKEN: Readonly<
  * built from the excluded data, so its number would carry what the person
  * kept from the Coach. The readiness blend (and a device's recovery, built
  * on the same night) reads resting pulse, HRV, sleep and mood; the sleep
- * score reads sleep; strain reads the heart rate. The health score is a
- * composite over the whole record, so every token takes it out. Typed as a
- * full record, so a new token does not compile without an entry.
+ * score reads sleep; strain reads the heart rate against the resting one, and
+ * readiness reads the training load, which is the strain of the last weeks. The
+ * health score is a composite over the whole record, so every token takes it
+ * out. Typed as a full record, so a new token does not compile without an
+ * entry.
  */
 export const DAY_SCORE_EXCLUSIONS_BY_TOKEN: Readonly<
   Record<CoachExcludeMetric, readonly DayScoreKey[]>
 > = {
   bp: ["healthScore"],
   weight: ["healthScore"],
-  pulse: ["healthScore", "strain"],
+  pulse: ["healthScore", "readiness", "strain"],
   mood: ["healthScore", "readiness", "recovery"],
   compliance: ["healthScore"],
   hrv: ["healthScore", "readiness", "recovery"],
   sleep: ["healthScore", "readiness", "recovery", "sleepScore"],
-  resting_hr: ["healthScore", "readiness", "recovery"],
+  resting_hr: ["healthScore", "readiness", "recovery", "strain"],
   steps: ["healthScore"],
   medications: ["healthScore"],
   anthropometrics: ["healthScore"],

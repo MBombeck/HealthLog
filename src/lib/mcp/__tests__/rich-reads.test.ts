@@ -1,10 +1,13 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // --- Engine mocks hoisted before importing the module under test. ---
 vi.mock("@/lib/modules/gate", () => ({
   isModuleEnabled: vi.fn(async () => true),
 }));
-vi.mock("@/lib/logging/context", () => ({ annotate: vi.fn() }));
+vi.mock("@/lib/logging/context", () => ({
+  annotate: vi.fn(),
+  getEvent: vi.fn(() => undefined),
+}));
 vi.mock("@/lib/ai/coach/tools/correlations-read", () => ({
   readCoachCorrelations: vi.fn(),
 }));
@@ -22,7 +25,12 @@ const { labResult, measurement, user } = vi.hoisted(() => ({
   labResult: { findMany: vi.fn() },
   // `withHrvFallback`'s presence probe (`count`) + the discovery presence
   // query (`groupBy`). Unused by metrics that don't exercise them.
-  measurement: { count: vi.fn(), groupBy: vi.fn(async () => []) },
+  measurement: {
+    count: vi.fn(),
+    groupBy: vi.fn(async () => []),
+    // The sleep night read: answered from `sleepRows` by its bounds.
+    findMany: vi.fn(),
+  },
   // The rich reads resolve the account's language before asking for a
   // narrated sentence, which reads the stored preference.
   user: { findUnique: vi.fn(async () => ({ locale: "de" })) },
@@ -80,6 +88,9 @@ vi.mock("@/lib/rollups/live-counts", async () => {
   };
 });
 vi.mock("@/lib/db", () => ({ prisma: { labResult, measurement, user } }));
+vi.mock("@/lib/measurements/cumulative-day-totals", () => ({
+  readCanonicalCumulativeDayTotals: vi.fn(),
+}));
 
 import {
   getCorrelation,
@@ -98,6 +109,8 @@ import { MEASUREMENT_TYPE_LABEL_KEYS } from "@/lib/measurements/type-label-keys"
 import { readCoachCorrelations } from "@/lib/ai/coach/tools/correlations-read";
 import { buildCoachReadStrip } from "@/lib/insights/derived/coach-read";
 import { readBestGranularityRollups } from "@/lib/rollups/measurement-read-wmy";
+import { readCanonicalCumulativeDayTotals } from "@/lib/measurements/cumulative-day-totals";
+import { DEFAULT_TIMEZONE, shiftDateKey, userDayKey } from "@/lib/tz/format";
 
 const USER = "user-1";
 
@@ -797,6 +810,167 @@ describe("detect_changepoints", () => {
     const res = await detectChangepoints(USER, { metric: "bananas" });
     expect(res.present).toBe(false);
     expect(res.reason).toBe("unknown_metric");
+  });
+});
+
+// ── nights and day totals ────────────────────────────────────────────
+describe("sleep and step-like totals are read per night and per day", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  // A fixed midday: today's night, which wakes at 07:00 UTC, is over.
+  const now = new Date("2026-05-20T12:00:00Z");
+  const todayUtc = Math.floor(now.getTime() / DAY) * DAY;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /**
+   * One WHOOP night waking at 07:00 UTC `daysAgo` days back: 240 min core,
+   * 120 deep, 120 rem (480 asleep) and a 510 min in-bed envelope. A mean
+   * over those rows is about 248 min; the night is 480.
+   */
+  function night(daysAgo: number, asleep = 480) {
+    const wake = todayUtc - daysAgo * DAY + 7 * 60 * 60 * 1000;
+    const h = 60 * 60 * 1000;
+    const stage = (
+      sleepStage: string,
+      value: number,
+      endsBeforeWakeMs: number,
+    ) => ({
+      value,
+      measuredAt: new Date(wake - endsBeforeWakeMs),
+      sleepStage,
+      externalId: null,
+      source: "WHOOP",
+      deviceType: null,
+      ingestTokenId: null,
+    });
+    const core = asleep / 2;
+    return [
+      stage("CORE", core, 4 * h),
+      stage("DEEP", asleep / 4, 2 * h),
+      stage("REM", asleep / 4, 0),
+      stage("IN_BED", core + asleep / 2 + 30, 0),
+    ];
+  }
+
+  function serveSleep(rows: ReturnType<typeof night>) {
+    measurement.findMany.mockImplementation(
+      async (args: { where: { measuredAt: { gte: Date; lt: Date } } }) => {
+        const { gte, lt } = args.where.measuredAt;
+        return rows
+          .filter((r) => r.measuredAt >= gte && r.measuredAt < lt)
+          .sort((a, b) => a.measuredAt.getTime() - b.measuredAt.getTime());
+      },
+    );
+  }
+
+  it("compare_metric reads sleep as nights asleep, not a mean of stage rows", async () => {
+    // More nights than the longer window holds, so its count is the window's
+    // at any time of day: before 07:00 UTC today's night has not ended yet.
+    serveSleep(Array.from({ length: 40 }, (_, i) => night(i)).flat());
+    const res = await compareMetric(USER, {
+      metric: "sleep",
+      window: "last7days",
+      windowB: "last30days",
+    });
+    expect(res.present).toBe(true);
+    expect(res.a?.mean).toBe(480);
+    expect(res.b?.mean).toBe(480);
+    expect(res.a?.count).toBe(7);
+    expect(res.b?.count).toBe(30);
+    expect(res.a?.granularity).toBe("night");
+    expect(res.delta?.mean).toBe(0);
+    expect(readBestGranularityRollups).not.toHaveBeenCalled();
+  });
+
+  it("compare_metric reads a step-like metric as completed daily totals", async () => {
+    // 30 complete days of 8,000 steps, and today still running at 2,000:
+    // today never counts, and a day is its total.
+    const today = userDayKey(new Date(), DEFAULT_TIMEZONE);
+    vi.mocked(readCanonicalCumulativeDayTotals).mockImplementation(
+      async ({ fromDateKey, toDateKey }) =>
+        Array.from({ length: 31 }, (_, i) => ({
+          dateKey: shiftDateKey(today, -i),
+          total: i === 0 ? 2000 : 8000,
+          source: "APPLE_HEALTH" as const,
+          lastUpdatedAt: new Date(),
+        })).filter((d) => d.dateKey >= fromDateKey && d.dateKey <= toDateKey),
+    );
+    const res = await compareMetric(USER, {
+      metric: "ACTIVITY_STEPS",
+      window: "last7days",
+      windowB: "last30days",
+    });
+    expect(res.present).toBe(true);
+    expect(res.a?.mean).toBe(8000);
+    expect(res.b?.mean).toBe(8000);
+    expect([res.a?.count, res.b?.count]).toEqual([7, 30]);
+    expect(res.a?.granularity).toBe("DAY");
+    expect(readBestGranularityRollups).not.toHaveBeenCalled();
+  });
+
+  it("compare_metric never counts the part of a night before a range's end", async () => {
+    serveSleep(Array.from({ length: 10 }, (_, i) => night(i)).flat());
+    // The range ends at 04:00, mid-way through the night that wakes two
+    // days back at 07:00: its first stage lies inside, the rest after.
+    const to = new Date(todayUtc - 2 * DAY + 4 * 60 * 60 * 1000);
+    const res = await compareMetric(USER, {
+      metric: "sleep",
+      range: {
+        from: new Date(todayUtc - 10 * DAY).toISOString(),
+        to: to.toISOString(),
+      },
+      rangeB: {
+        from: new Date(todayUtc - 10 * DAY).toISOString(),
+        to: to.toISOString(),
+      },
+    });
+    expect(res.present).toBe(true);
+    expect(res.a?.count).toBe(7);
+    expect(res.a?.mean).toBe(480);
+    expect(res.a?.min).toBe(480);
+  });
+
+  it("compare_metric reads sleep over at most a year of a longer range", async () => {
+    serveSleep(Array.from({ length: 10 }, (_, i) => night(i)).flat());
+    const to = new Date(todayUtc);
+    const range = {
+      from: new Date(todayUtc - 3 * 365 * DAY).toISOString(),
+      to: to.toISOString(),
+    };
+    const res = await compareMetric(USER, {
+      metric: "sleep",
+      range,
+      rangeB: range,
+    });
+    const gte = measurement.findMany.mock.calls
+      .map((c) => (c[0] as { where: { measuredAt: { gte: Date } } }).where)
+      .map((w) => w.measuredAt.gte.getTime());
+    expect(Math.min(...gte)).toBeGreaterThanOrEqual(todayUtc - 367 * DAY);
+    expect(res.a?.windowDays).toBe(365);
+    expect(res.a?.from).toBe(new Date(todayUtc - 365 * DAY + 1).toISOString());
+    expect(res.a?.count).toBe(9);
+  });
+
+  it("detect_changepoints scans sleep night by night", async () => {
+    serveSleep(
+      Array.from({ length: 40 }, (_, i) =>
+        night(40 - i, i < 20 ? 480 : 360),
+      ).flat(),
+    );
+    const res = await detectChangepoints(USER, {
+      metric: "sleep",
+      window: "last90days",
+    });
+    expect(res.present).toBe(true);
+    expect(res.granularity).toBe("night");
+    expect(res.bucketsAnalysed).toBe(40);
+    expect(res.changepoints?.[0].beforeMean).toBe(480);
+    expect(res.changepoints?.[0].afterMean).toBe(360);
+    expect(readBestGranularityRollups).not.toHaveBeenCalled();
   });
 });
 

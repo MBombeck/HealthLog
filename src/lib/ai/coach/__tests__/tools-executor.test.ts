@@ -7,6 +7,23 @@
 import { DEFAULT_UNIT_PREFERENCES } from "@/lib/measurements/display-transform";
 import { describe, expect, it, vi, beforeEach, onTestFinished } from "vitest";
 
+// Nothing is kept from models on this record (`model-exclusions.ts`); the
+// exclusion rule has its own guard.
+// What the person keeps from models; nothing unless a test deselects.
+const { excluded } = vi.hoisted(() => ({
+  excluded: { tokens: [] as string[] },
+}));
+vi.mock("@/lib/ai/coach/history-reach-read", async (importOriginal) => {
+  const { NO_MODEL_EXCLUSIONS } = await import("@/lib/ai/model-exclusions");
+  return {
+    ...(await importOriginal<
+      typeof import("@/lib/ai/coach/history-reach-read")
+    >()),
+    readCoachExclusions: async () => new Set(excluded.tokens),
+    readModelExclusions: async () => NO_MODEL_EXCLUSIONS,
+  };
+});
+
 // The labs module is on unless a test switches it off.
 const { labsModule } = vi.hoisted(() => ({ labsModule: { on: true } }));
 vi.mock("@/lib/ai/coach/tools/measurement-sample", () => ({
@@ -502,6 +519,67 @@ describe("executeCoachTool", () => {
     // The account's language reached the reader — the notes are finished
     // sentences, and an MCP client shows some of them as they stand.
     expect(readCoachCorrelations).toHaveBeenCalledWith("u1", "de");
+  });
+
+  it("answers a miss with its reason when every pattern was about a deselected measure", async () => {
+    const pair = (outcome: string) => ({
+      behaviour: "activity steps",
+      outcome,
+      direction: "lower",
+      lagDays: 1,
+      n: 42,
+      r: -0.33,
+      note: `Steps go with ${outcome}.`,
+    });
+    const read = async (over: Record<string, unknown>) => {
+      readCoachCorrelations.mockResolvedValue({
+        present: true,
+        drivers: [pair("weight")],
+        pairsTested: 40,
+        windowDays: 180,
+        ...over,
+      });
+      return executeCoachTool({
+        userId: "u1",
+        name: "get_correlations",
+        rawArguments: "{}",
+      });
+    };
+    const flag = (fired: boolean, metric: string) => ({
+      coincident: {
+        fired,
+        contributing: fired
+          ? [
+              { metric: "resting heart rate", direction: "above" },
+              { metric, direction: "above" },
+            ]
+          : [],
+        day: "2026-06-02",
+        illnessExplained: false,
+      },
+    });
+    const miss = { present: false, reason: "unavailable_in_scope" };
+    excluded.tokens = ["weight"];
+    try {
+      expect(await read({})).toEqual(miss);
+      expect(await read(flag(false, ""))).toEqual(miss);
+      // The flag another vital than the deselected one set off is still said.
+      const fired = await read(flag(true, "body temperature"));
+      expect(fired).toMatchObject({
+        present: true,
+        data: { coincident: { fired: true } },
+      });
+      expect(fired.data).not.toHaveProperty("drivers");
+      // One the deselected measure set off is not.
+      expect(await read(flag(true, "weight"))).toEqual(miss);
+      const left = await read({ drivers: [pair("weight"), pair("sleep")] });
+      expect(left).toMatchObject({
+        present: true,
+        data: { drivers: [{ outcome: "sleep" }], pairsTested: 40 },
+      });
+    } finally {
+      excluded.tokens = [];
+    }
   });
 
   it("returns a clean { present: false } for get_correlations on no pattern", async () => {

@@ -2,8 +2,9 @@
  * The document picker's client gates (#1038), pinned via static renders:
  *
  *   - the import button exists only for a person in their own record with a
- *     usable connection; a delegate, an unset operator list, no connection, or
- *     a connection whose origin was removed leave no button;
+ *     usable connection; a delegate, a managed profile's guardian, an unset
+ *     operator list, no connection, or a connection whose origin was removed
+ *     leave no button;
  *   - its label names the one connected system, or stays generic for two;
  *   - the settings card renders nothing unless the operator enabled the
  *     picker, lists the allowed origins, and never puts a token in the markup;
@@ -24,14 +25,22 @@ vi.mock("@/hooks/use-auth", () => ({
 }));
 
 let shared = false;
+/** A managed profile's guardian: in a shared record with the owner's rights. */
+let guardian = false;
 vi.mock("@/hooks/use-record-capabilities", async (importOriginal) => ({
   holdsOwnerRights: (
     await importOriginal<typeof import("@/hooks/use-record-capabilities")>()
   ).holdsOwnerRights,
-  useRecordCapabilities: () => ({
-    inSharedRecord: shared,
-    canManageDomain: () => !shared,
-  }),
+  useRecordCapabilities: () =>
+    guardian
+      ? {
+          inSharedRecord: true,
+          recordKind: "managed",
+          level: "manage",
+          sections: null,
+          canManageDomain: () => true,
+        }
+      : { inSharedRecord: shared, canManageDomain: () => !shared },
 }));
 
 vi.mock("@/lib/api/api-fetch", async () => {
@@ -127,6 +136,15 @@ describe("<ImportFromSourceButton>", () => {
     }
   });
 
+  it("renders nothing for a managed profile's guardian", () => {
+    guardian = true;
+    try {
+      expect(render(<ImportFromSourceButton />, on([PAPERLESS]))).toBe("");
+    } finally {
+      guardian = false;
+    }
+  });
+
   it("renders nothing with the documents module off", () => {
     modules = { inboundDocuments: false };
     try {
@@ -155,6 +173,15 @@ describe("<DocumentSourcesCard>", () => {
       expect(render(<DocumentSourcesCard />, on([PAPERLESS]))).toBe("");
     } finally {
       shared = false;
+    }
+  });
+
+  it("renders nothing for a managed profile's guardian", () => {
+    guardian = true;
+    try {
+      expect(render(<DocumentSourcesCard />, on([PAPERLESS]))).toBe("");
+    } finally {
+      guardian = false;
     }
   });
 

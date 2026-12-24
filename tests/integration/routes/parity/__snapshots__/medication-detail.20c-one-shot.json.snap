@@ -1028,9 +1028,11 @@
         "details": {
           "medicationId": "<id:1>",
           "fields": [
-            "endsOn"
+            "endsOn",
+            "startsOn"
           ],
           "previous": {
+            "startsOn": null,
             "endsOn": null
           },
           "replacedCadence": "09:00 FREQ=DAILY",
