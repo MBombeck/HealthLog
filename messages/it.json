@@ -7522,8 +7522,7 @@
         "saveNow": "Salva subito questi codici di recupero",
         "saveNowHint": "Ogni codice funziona una sola volta. Vengono mostrati solo questa volta: conservali in un luogo sicuro. Se perdi l'autenticatore, un codice di recupero è l'unico modo per rientrare.",
         "download": "Scarica",
-        "remainingOne": "{count} codice di recupero rimanente.",
-        "remainingOther": "{count} codici di recupero rimanenti.",
+        "remaining": "{count, plural, one {# codice di recupero rimanente} other {# codici di recupero rimanenti}}.",
         "regenerate": "Rigenera i codici",
         "regenFailed": "Impossibile rigenerare i codici di recupero.",
         "savedIt": "Li ho salvati",
@@ -8390,8 +8389,7 @@
       "colRedeemedBy": "Riscattato da",
       "colActions": "Azioni",
       "byCreator": "da {by}",
-      "expiresInDaysOne": "tra 1 giorno",
-      "expiresInDaysOther": "tra {count} giorni",
+      "expiresInDays": "tra {count, plural, one {# giorno} other {# giorni}}",
       "statusActive": "Attivo",
       "statusExpired": "Scaduto",
       "statusExhausted": "Esaurito",
@@ -11681,8 +11679,7 @@
     },
     "insights": {
       "title": "La tua storia di malattie",
-      "countOne": "Hai registrato 1 episodio in questo periodo.",
-      "countOther": "Hai registrato {count} episodi in questo periodo.",
+      "count": "Hai registrato {count, plural, one {# episodio in questo periodo} other {# episodi in questo periodo}}.",
       "typicalGap": "Divario di recupero tipico: {days, plural, one {# giorno} other {# giorni}} tra il sentirti meglio e la stabilizzazione dei valori.",
       "typicalGapWithDriver": "Divario di recupero tipico: {days, plural, one {# giorno} other {# giorni}}: di solito ti senti meglio prima che {vital} si stabilizzi.",
       "typicalGapLearning": "Ancora qualche episodio risolto e qui apparirà un divario di recupero tipico.",
@@ -11694,8 +11691,7 @@
       "resolved": "Risolti"
     },
     "flares": {
-      "countOne": "1 riacutizzazione",
-      "countOther": "{count} riacutizzazioni"
+      "count": "{count, plural, one {# riacutizzazione} other {# riacutizzazioni}}"
     },
     "timeline": {
       "title": "Cronologia del giorno",

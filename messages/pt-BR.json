@@ -7522,8 +7522,7 @@
         "saveNow": "Salve estes códigos de recuperação agora",
         "saveNowHint": "Cada código funciona uma vez. Eles são exibidos apenas desta vez. Guarde-os em um lugar seguro. Se você perder seu autenticador, um código de recuperação é a única forma de voltar.",
         "download": "Baixar",
-        "remainingOne": "{count} código de recuperação restante.",
-        "remainingOther": "{count} códigos de recuperação restantes.",
+        "remaining": "{count, plural, one {# código de recuperação restante} other {# códigos de recuperação restantes}}.",
         "regenerate": "Gerar códigos novamente",
         "regenFailed": "Não foi possível gerar os códigos de recuperação novamente.",
         "savedIt": "Eu os salvei",
@@ -8390,8 +8389,7 @@
       "colRedeemedBy": "Resgatado por",
       "colActions": "Ações",
       "byCreator": "por {by}",
-      "expiresInDaysOne": "em {count} dia",
-      "expiresInDaysOther": "em {count} dias",
+      "expiresInDays": "em {count, plural, one {# dia} other {# dias}}",
       "statusActive": "Ativo",
       "statusExpired": "Expirado",
       "statusExhausted": "Esgotado",
@@ -11681,8 +11679,7 @@
     },
     "insights": {
       "title": "Seu histórico de doenças",
-      "countOne": "Você registrou {count} episódio neste período.",
-      "countOther": "Você registrou {count} episódios neste período.",
+      "count": "Você registrou {count, plural, one {# episódio neste período} other {# episódios neste período}}.",
       "typicalGap": "Lacuna típica de recuperação: {days, plural, one {# dia} other {# dias}} entre se sentir melhor e seus números se estabilizarem.",
       "typicalGapWithDriver": "Lacuna típica de recuperação: {days, plural, one {# dia} other {# dias}}; você tende a se sentir melhor antes de seu {vital} se estabilizar.",
       "typicalGapLearning": "Mais alguns episódios resolvidos e uma lacuna típica de recuperação aparecerá aqui.",
@@ -11694,8 +11691,7 @@
       "resolved": "Resolvidos"
     },
     "flares": {
-      "countOne": "{count} surto",
-      "countOther": "{count} surtos"
+      "count": "{count, plural, one {# surto} other {# surtos}}"
     },
     "timeline": {
       "title": "Linha do tempo diária",

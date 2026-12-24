@@ -7522,8 +7522,7 @@
         "saveNow": "现在保存这些恢复码",
         "saveNowHint": "每个恢复码只能用一次，且只在此时显示。请存放在安全处。如果丢失验证器，恢复码是唯一的回归途径。",
         "download": "下载",
-        "remainingOne": "还剩 {count}个恢复码。",
-        "remainingOther": "还剩 {count}个恢复码。",
+        "remaining": "{count, plural, other {还剩 #个恢复码。}}",
         "regenerate": "重新生成恢复码",
         "regenFailed": "无法重新生成恢复码。",
         "savedIt": "我已保存",
@@ -8390,8 +8389,7 @@
       "colRedeemedBy": "使用者",
       "colActions": "操作",
       "byCreator": "由 {by}",
-      "expiresInDaysOne": "1天后",
-      "expiresInDaysOther": "{count}天后",
+      "expiresInDays": "{count, plural, other {#天后}}",
       "statusActive": "有效",
       "statusExpired": "已过期",
       "statusExhausted": "已用尽",
@@ -11681,8 +11679,7 @@
     },
     "insights": {
       "title": "你的疾病史",
-      "countOne": "此期间你记录了 1次发作。",
-      "countOther": "此期间你记录了 {count}次发作。",
+      "count": "{count, plural, other {此期间你记录了 #次发作。}}",
       "typicalGap": "典型恢复滞后：从感觉好转到数值回稳之间为 {days, plural, other {#天}}。",
       "typicalGapWithDriver": "典型恢复滞后为 {days, plural, other {#天}}；你往往在 {vital} 回稳之前就感觉好转了。",
       "typicalGapLearning": "再多几次已康复的发作记录，这里就会显示典型的恢复滞后。",
@@ -11694,8 +11691,7 @@
       "resolved": "已结束"
     },
     "flares": {
-      "countOne": "1次复发",
-      "countOther": "{count}次复发"
+      "count": "{count, plural, other {#次复发}}"
     },
     "timeline": {
       "title": "每日时间线",

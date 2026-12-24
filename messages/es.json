@@ -7522,8 +7522,7 @@
         "saveNow": "Guarda ahora estos códigos de recuperación",
         "saveNowHint": "Cada código funciona una sola vez. Solo se muestran esta vez: guárdalos en un lugar seguro. Si pierdes tu autenticador, un código de recuperación es la única forma de volver a entrar.",
         "download": "Descargar",
-        "remainingOne": "Queda {count} código de recuperación.",
-        "remainingOther": "Quedan {count} códigos de recuperación.",
+        "remaining": "{count, plural, one {Queda # código de recuperación} other {Quedan # códigos de recuperación}}.",
         "regenerate": "Regenerar códigos",
         "regenFailed": "No se pudieron regenerar los códigos de recuperación.",
         "savedIt": "Los he guardado",
@@ -8390,8 +8389,7 @@
       "colRedeemedBy": "Canjeada por",
       "colActions": "Acciones",
       "byCreator": "por {by}",
-      "expiresInDaysOne": "en 1 día",
-      "expiresInDaysOther": "en {count} días",
+      "expiresInDays": "en {count, plural, one {# día} other {# días}}",
       "statusActive": "Activa",
       "statusExpired": "Caducada",
       "statusExhausted": "Agotada",
@@ -11681,8 +11679,7 @@
     },
     "insights": {
       "title": "Tu historial de enfermedades",
-      "countOne": "Registraste 1 episodio en este período.",
-      "countOther": "Registraste {count} episodios en este período.",
+      "count": "Registraste {count, plural, one {# episodio en este período} other {# episodios en este período}}.",
       "typicalGap": "Brecha de recuperación típica: {days, plural, one {# día} other {# días}} entre sentirte mejor y la estabilización de tus valores.",
       "typicalGapWithDriver": "Brecha de recuperación típica: {days, plural, one {# día} other {# días}}: sueles sentirte mejor antes de que {vital} se estabilice.",
       "typicalGapLearning": "Con unos pocos episodios resueltos más aparecerá aquí una brecha de recuperación típica.",
@@ -11694,8 +11691,7 @@
       "resolved": "Resueltos"
     },
     "flares": {
-      "countOne": "1 brote",
-      "countOther": "{count} brotes"
+      "count": "{count, plural, one {# brote} other {# brotes}}"
     },
     "timeline": {
       "title": "Cronología del día",

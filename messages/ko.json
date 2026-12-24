@@ -7522,8 +7522,7 @@
         "saveNow": "지금 복구 코드를 저장하세요",
         "saveNowHint": "코드는 각각 한 번만 쓸 수 있어요. 이번에만 보여주니 안전한 곳에 보관하세요. 인증 앱을 잃어버리면 복구 코드만이 다시 들어올 유일한 방법이에요.",
         "download": "다운로드",
-        "remainingOne": "복구 코드가 {count}개 남았어요.",
-        "remainingOther": "복구 코드가 {count}개 남았어요.",
+        "remaining": "{count, plural, other {복구 코드가 #개 남았어요.}}",
         "regenerate": "코드 재발급",
         "regenFailed": "복구 코드를 재발급하지 못했어요.",
         "savedIt": "저장했어요",
@@ -8365,8 +8364,7 @@
       "colRedeemedBy": "사용자",
       "colActions": "동작",
       "byCreator": "생성: {by}",
-      "expiresInDaysOne": "1일 후",
-      "expiresInDaysOther": "{count}일 후",
+      "expiresInDays": "{count, plural, other {#일 후}}",
       "statusActive": "활성",
       "statusExpired": "만료됨",
       "statusExhausted": "모두 사용",
@@ -11681,8 +11679,7 @@
     },
     "insights": {
       "title": "지난 아픈 날 기록",
-      "countOne": "선택한 범위에서 아픈 기간을 1번 기록했어요.",
-      "countOther": "선택한 범위에서 아픈 기간을 {count}번 기록했어요.",
+      "count": "{count, plural, other {선택한 범위에서 아픈 기간을 #번 기록했어요.}}",
       "typicalGap": "평균 회복 시차: 몸이 나아지고 수치가 안정되기까지 {days, plural, other {#일}}.",
       "typicalGapWithDriver": "평균 회복 시차: {days, plural, other {#일}}, {vital} 안정보다 몸이 먼저 나아지는 편이에요.",
       "typicalGapLearning": "끝난 아픈 기간이 몇 번 더 쌓이면 평균 회복 시차가 나와요.",
@@ -11694,8 +11691,7 @@
       "resolved": "종료"
     },
     "flares": {
-      "countOne": "악화 1회",
-      "countOther": "악화 {count}회"
+      "count": "{count, plural, other {악화 #회}}"
     },
     "timeline": {
       "title": "일별 타임라인",

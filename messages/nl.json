@@ -7522,8 +7522,7 @@
         "saveNow": "Sla deze herstelcodes nu op",
         "saveNowHint": "Elke code werkt één keer. Ze worden alleen nu getoond. Bewaar ze op een veilige plek. Als je je authenticator kwijtraakt, is een herstelcode de enige manier om weer binnen te komen.",
         "download": "Downloaden",
-        "remainingOne": "Nog {count} herstelcode over.",
-        "remainingOther": "Nog {count} herstelcodes over.",
+        "remaining": "Nog {count, plural, one {# herstelcode over} other {# herstelcodes over}}.",
         "regenerate": "Codes opnieuw genereren",
         "regenFailed": "De herstelcodes konden niet opnieuw worden gegenereerd.",
         "savedIt": "Ik heb ze opgeslagen",
@@ -8390,8 +8389,7 @@
       "colRedeemedBy": "Gebruikt door",
       "colActions": "Acties",
       "byCreator": "door {by}",
-      "expiresInDaysOne": "over 1 dag",
-      "expiresInDaysOther": "over {count} dagen",
+      "expiresInDays": "over {count, plural, one {# dag} other {# dagen}}",
       "statusActive": "Actief",
       "statusExpired": "Verlopen",
       "statusExhausted": "Opgebruikt",
@@ -11681,8 +11679,7 @@
     },
     "insights": {
       "title": "Je ziektegeschiedenis",
-      "countOne": "Je hebt in deze periode 1 episode vastgelegd.",
-      "countOther": "Je hebt in deze periode {count} episodes vastgelegd.",
+      "count": "Je hebt in deze periode {count, plural, one {# episode vastgelegd} other {# episodes vastgelegd}}.",
       "typicalGap": "Gebruikelijke herstelkloof: {days, plural, one {# dag} other {# dagen}} tussen je beter voelen en het stabiliseren van je waarden.",
       "typicalGapWithDriver": "Gebruikelijke herstelkloof: {days, plural, one {# dag} other {# dagen}}; je voelt je meestal beter voordat je {vital} stabiliseert.",
       "typicalGapLearning": "Na nog een paar afgesloten episodes verschijnt hier een gebruikelijke herstelkloof.",
@@ -11694,8 +11691,7 @@
       "resolved": "Afgesloten"
     },
     "flares": {
-      "countOne": "1 opflakkering",
-      "countOther": "{count} opflakkeringen"
+      "count": "{count, plural, one {# opflakkering} other {# opflakkeringen}}"
     },
     "timeline": {
       "title": "Dagtijdlijn",

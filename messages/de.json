@@ -7522,8 +7522,7 @@
         "saveNow": "Speichere diese Wiederherstellungscodes jetzt",
         "saveNowHint": "Jeder Code funktioniert einmal. Sie werden nur dieses eine Mal angezeigt, bewahre sie sicher auf. Wenn du deine Authenticator-App verlierst, ist ein Wiederherstellungscode der einzige Weg zurück.",
         "download": "Herunterladen",
-        "remainingOne": "{count} Wiederherstellungscode übrig.",
-        "remainingOther": "{count} Wiederherstellungscodes übrig.",
+        "remaining": "{count, plural, one {# Wiederherstellungscode übrig} other {# Wiederherstellungscodes übrig}}.",
         "regenerate": "Codes neu erzeugen",
         "regenFailed": "Wiederherstellungscodes konnten nicht neu erzeugt werden.",
         "savedIt": "Ich habe sie gespeichert",
@@ -8390,8 +8389,7 @@
       "colRedeemedBy": "Eingelöst von",
       "colActions": "Aktionen",
       "byCreator": "von {by}",
-      "expiresInDaysOne": "in 1 Tag",
-      "expiresInDaysOther": "in {count} Tagen",
+      "expiresInDays": "in {count, plural, one {# Tag} other {# Tagen}}",
       "statusActive": "Aktiv",
       "statusExpired": "Abgelaufen",
       "statusExhausted": "Aufgebraucht",
@@ -11681,8 +11679,7 @@
     },
     "insights": {
       "title": "Dein Krankheitsverlauf",
-      "countOne": "Du hast in diesem Zeitraum 1 Episode erfasst.",
-      "countOther": "Du hast in diesem Zeitraum {count} Episoden erfasst.",
+      "count": "Du hast in diesem Zeitraum {count, plural, one {# Episode erfasst} other {# Episoden erfasst}}.",
       "typicalGap": "Typische Erholungslücke: {days, plural, one {# Tag} other {# Tage}} zwischen Besserung und normalisierten Werten.",
       "typicalGapWithDriver": "Typische Erholungslücke: {days, plural, one {# Tag} other {# Tage}}. Du fühlst dich meist besser, bevor sich {vital} normalisiert.",
       "typicalGapLearning": "Noch ein paar abgeschlossene Episoden und hier erscheint eine typische Erholungslücke.",
@@ -11694,8 +11691,7 @@
       "resolved": "Abgeschlossen"
     },
     "flares": {
-      "countOne": "1 Schub",
-      "countOther": "{count} Schübe"
+      "count": "{count, plural, one {# Schub} other {# Schübe}}"
     },
     "timeline": {
       "title": "Tagesverlauf",

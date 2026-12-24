@@ -7522,8 +7522,7 @@
         "saveNow": "Save these recovery codes now",
         "saveNowHint": "Each code works once. They are shown only this time. Store them somewhere safe. If you lose your authenticator, a recovery code is the only way back in.",
         "download": "Download",
-        "remainingOne": "{count} recovery code remaining.",
-        "remainingOther": "{count} recovery codes remaining.",
+        "remaining": "{count, plural, one {# recovery code remaining} other {# recovery codes remaining}}.",
         "regenerate": "Regenerate codes",
         "regenFailed": "Could not regenerate recovery codes.",
         "savedIt": "I've saved them",
@@ -8390,8 +8389,7 @@
       "colRedeemedBy": "Redeemed by",
       "colActions": "Actions",
       "byCreator": "by {by}",
-      "expiresInDaysOne": "in 1 day",
-      "expiresInDaysOther": "in {count} days",
+      "expiresInDays": "in {count, plural, one {# day} other {# days}}",
       "statusActive": "Active",
       "statusExpired": "Expired",
       "statusExhausted": "Used up",
@@ -11681,8 +11679,7 @@
     },
     "insights": {
       "title": "Your illness history",
-      "countOne": "You logged 1 episode in this period.",
-      "countOther": "You logged {count} episodes in this period.",
+      "count": "You logged {count, plural, one {# episode in this period} other {# episodes in this period}}.",
       "typicalGap": "Typical recovery gap: {days, plural, one {# day} other {# days}} between feeling better and your numbers settling.",
       "typicalGapWithDriver": "Typical recovery gap: {days, plural, one {# day} other {# days}}; you tend to feel better before your {vital} settles.",
       "typicalGapLearning": "A few more resolved episodes and a typical recovery gap will appear here.",
@@ -11694,8 +11691,7 @@
       "resolved": "Resolved"
     },
     "flares": {
-      "countOne": "1 flare",
-      "countOther": "{count} flares"
+      "count": "{count, plural, one {# flare} other {# flares}}"
     },
     "timeline": {
       "title": "Day timeline",
