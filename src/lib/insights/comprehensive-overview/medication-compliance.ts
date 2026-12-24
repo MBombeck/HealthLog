@@ -3,18 +3,12 @@
  * days, and the blood-pressure medication continuity × systolic correlation
  * that pairs the BP medications' intake days with the daily systolic means.
  */
-import { prisma } from "@/lib/db";
-import {
-  buildComplianceMedicationContext,
-  COURSES_COMPLIANCE_SELECT,
-  calculateCompliance,
-  expectsDoses,
-  lastNonSkippedTakenAt,
-  SCHEDULE_COMPLIANCE_SELECT,
-} from "@/lib/analytics/compliance";
 import { significantPearsonCorrelation } from "@/lib/analytics/correlations";
 import { resolveMedicationCategories } from "@/lib/medication-category";
-import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
+import {
+  readAdherence,
+  readDosedMedications,
+} from "@/lib/medications/adherence";
 import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import {
   bpContinuityByDay,
@@ -24,42 +18,16 @@ import {
 
 import type { DailyValue } from "./daily-series";
 
-/** Read the tracked scheduled medications with what compliance needs. */
-export async function readScheduledMedications(userId: string) {
-  const medicationRows = await prisma.medication.findMany({
-    // As-needed (PRN) medications never surface a compliance rate (no
-    // expected doses).
-    where: { userId, active: true, asNeeded: false, ...TRACKED_INTAKE_WHERE },
-    include: {
-      // Schedules through the shared compliance select so the configured
-      // per-dose windows reach this surface like every other.
-      schedules: { select: SCHEDULE_COMPLIANCE_SELECT },
-      // Archived schedule eras for era-aware compliance.
-      scheduleRevisions: { orderBy: [{ validFrom: "asc" }, { id: "asc" }] },
-      // Pause eras so paused days drop out of the denominator.
-      pauseEras: { select: { pausedAt: true, resumedAt: true } },
-      // The courses, so a gap between two expects nothing (#1024).
-      courses: COURSES_COMPLIANCE_SELECT,
-    },
-  });
-  // A medication with no schedule expects no dose, and `calculateCompliance`
-  // answers 100 % for that case. The `asNeeded: false` filter above catches
-  // only the PRN arm; the empty schedule is reachable on a scheduled
-  // medication and would otherwise report perfect adherence.
-  return medicationRows.filter(expectsDoses);
-}
-
 /**
  * Per-medication compliance, plus the intake events of the blood-pressure
  * medications for the continuity correlation.
  */
 export async function readMedicationCompliance(args: {
   userId: string;
-  since: Date;
   timezone: string;
 }) {
-  const { userId, since, timezone } = args;
-  const medications = await readScheduledMedications(userId);
+  const { userId, timezone } = args;
+  const medications = await readDosedMedications(userId);
 
   const resolvedCategories = await resolveMedicationCategories(
     medications.map((m) => m.id),
@@ -73,51 +41,19 @@ export async function readMedicationCompliance(args: {
   const bpMedications = medications.filter(
     (med) => (categoryMap[med.id] ?? "OTHER") === "BLOOD_PRESSURE",
   );
-  // Single round-trip for all medications instead of N+1: one query keyed
-  // on `medicationId IN (...)`, then group in memory.
-  const allEvents = medications.length
-    ? await prisma.medicationIntakeEvent.findMany({
-        where: {
-          medicationId: { in: medications.map((m) => m.id) },
-          userId,
-          // Tombstoned rows are excluded.
-          deletedAt: null,
-          scheduledFor: { gte: since },
-        },
-        orderBy: [{ scheduledFor: "desc" }, { id: "desc" }],
-      })
-    : [];
-
-  const eventsByMed = new Map<string, typeof allEvents>();
-  for (const ev of allEvents) {
-    const list = eventsByMed.get(ev.medicationId);
-    if (list) list.push(ev);
-    else eventsByMed.set(ev.medicationId, [ev]);
-  }
+  const adherence = await readAdherence({
+    userId,
+    userTz: timezone,
+    now: new Date(),
+    medications,
+  });
 
   for (const med of medications) {
-    const events = eventsByMed.get(med.id) ?? [];
-    // The fields the ledger reads, as on the medication detail page: an
-    // auto-missed row and a take pinned to its slot count the same here.
-    const mapped = events.map((e) => ({
-      takenAt: e.takenAt,
-      skipped: e.skipped,
-      scheduledFor: e.scheduledFor,
-      autoMissed: e.autoMissed,
-      attributionSource: e.attributionSource,
-    }));
-    // Engine-routed denominator.
-    const medicationContext = buildComplianceMedicationContext(
-      med,
-      lastNonSkippedTakenAt(mapped),
-      timezone,
-    );
-    const c7 = calculateCompliance(mapped, med.schedules, 7, med.createdAt, {
-      medicationContext,
-    });
-    const c30 = calculateCompliance(mapped, med.schedules, 30, med.createdAt, {
-      medicationContext,
-    });
+    const {
+      compliance7: c7,
+      compliance30: c30,
+      events,
+    } = adherence.get(med.id)!;
 
     medCompliance.push({
       id: med.id,
@@ -139,9 +75,7 @@ export async function readMedicationCompliance(args: {
     });
 
     if ((categoryMap[med.id] ?? "OTHER") === "BLOOD_PRESSURE") {
-      bpMedicationEvents.push(
-        ...mapped.map((e) => ({ ...e, medicationId: med.id })),
-      );
+      bpMedicationEvents.push(...events);
     }
   }
 
@@ -155,7 +89,8 @@ export async function readMedicationCompliance(args: {
  * round-trip. Continuity per day is `bpContinuityByDay`, the one rule the
  * blood-pressure status text reads too: the doses due that day under each
  * medication's cadence, taken over taken plus missed. A day with nothing due
- * has no point; a due dose nobody recorded is missed, as on the card.
+ * has no point, nor has a stretch nobody recorded; a due dose left out between
+ * two records is missed, as on the card.
  */
 export function bpMedicationContinuity(args: {
   bpMedications: ContinuityMedication[];

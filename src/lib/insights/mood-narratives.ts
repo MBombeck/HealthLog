@@ -25,6 +25,7 @@ import type {
   TimeOfDayPattern,
   WeekdayRow,
 } from "@/lib/insights/mood-aggregates";
+import { WEEKDAY_MIN_SAMPLES } from "@/lib/insights/mood-patterns";
 import { mean } from "@/lib/stats/central";
 
 // --- Named thresholds (the anti-platitude contract) ---
@@ -33,8 +34,6 @@ import { mean } from "@/lib/stats/central";
 export const MOOD_NARRATIVE_MIN_DAYS = 7;
 /** Minimum score-point magnitude (1..5 scale) for an effect to count. */
 export const MOOD_NARRATIVE_MIN_EFFECT = 0.3;
-/** Minimum daily samples behind a weekday before its dip/peak is trusted. */
-export const MOOD_NARRATIVE_MIN_WEEKDAY_SAMPLES = 3;
 /** Minimum tagged occurrences before a tag→mood delta is surfaced. */
 export const MOOD_NARRATIVE_MIN_TAG_COUNT = 3;
 /** Days per slice when comparing the recent window against the prior one. */
@@ -132,7 +131,7 @@ function weekdayOfOffset(
 function weekdayNarratives(input: MoodNarrativeInput): MoodNarrative[] {
   const populated = input.weekday.filter(
     (row): row is WeekdayRow & { avgScore: number } =>
-      row.avgScore != null && row.count >= MOOD_NARRATIVE_MIN_WEEKDAY_SAMPLES,
+      row.avgScore != null && row.count >= WEEKDAY_MIN_SAMPLES,
   );
   if (populated.length < 2) return [];
 

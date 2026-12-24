@@ -65,6 +65,7 @@ const LEGACY_EMPTY_COMPLIANCE = {
   skipped: 0,
   missed: 0,
   rate: 0,
+  scored: false,
   streak: 0,
 };
 

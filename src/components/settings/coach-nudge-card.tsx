@@ -71,10 +71,16 @@ const GROUP_I18N: Record<GroupField, { label: string }> = {
   nudgeRoutine: { label: "notifications.coachNudge.groupRoutine" },
 };
 
+/** The groups shown. Of doses the Coach speaks only with the module on. */
+const groupsFor = (medicationsOn: boolean) =>
+  GROUP_FIELDS.filter((field) => field !== "nudgeMedication" || medicationsOn);
+
 export function CoachNudgeCard({
   isAuthenticated,
+  medicationsOn,
 }: {
   isAuthenticated: boolean;
+  medicationsOn: boolean;
 }) {
   const { t } = useTranslations();
   const queryClient = useQueryClient();
@@ -119,13 +125,11 @@ export function CoachNudgeCard({
     ...optimistic,
   };
   const enabled = resolved.nudgesEnabled;
-  // With one channel this switch is the kind's only one on the page.
   const delivery = useSingleChannelDelivery("COACH_NUDGE", isAuthenticated);
 
   /**
-   * One PATCH path for every knob on the card. `toast` carries the
-   * success line for the master toggle; the sub-prefs pass null and
-   * stay silent on success — the control itself shows the new state.
+   * One PATCH path for every knob on the card. `toast` is the success line of
+   * the master toggle; the sub-prefs pass null, their control shows it.
    */
   async function patchCoach(
     partial: Partial<CoachPrefsShape>,
@@ -226,7 +230,7 @@ export function CoachNudgeCard({
       />
       {enabled && !delivery.silent && (
         <SettingRows>
-          {GROUP_FIELDS.map((field) => (
+          {groupsFor(medicationsOn).map((field) => (
             <SwitchRow
               key={field}
               label={t(GROUP_I18N[field].label)}

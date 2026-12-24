@@ -1,3 +1,4 @@
+import { isWindowSufficient } from "@/lib/analytics/window-confidence";
 import { prisma } from "@/lib/db";
 import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import { readRecentMoodScores } from "@/lib/mood/recent-scores";
@@ -112,16 +113,11 @@ async function buildGeneralSnapshot(
       )
     : [];
 
-  // v1.2.5 — every day-bucketing pass below keys on the user's own
-  // calendar (a near-midnight reading lands on the user's day for
-  // non-Berlin self-hosters). `userTz` was already resolved above for the
-  // cache day-key.
+  // Every day-bucketing pass below keys on the user's own calendar.
 
-  // `dailyByType` keeps the `applyPayloadBudget` daily buckets for the
-  // downstream BP in-target pairing; the prompt embeds the compact
-  // graded series instead of the full daily array. Skip types with no
-  // data so a many-metric account can't balloon the snapshot with empty
-  // series objects.
+  // `dailyByType` keeps the daily buckets for the BP in-target pairing; the
+  // prompt embeds the compact graded series. A type without data is skipped,
+  // so an account of many metrics carries no empty series.
   const dailyByType = new Map<
     (typeof MEASUREMENT_TYPES)[number],
     ReturnType<typeof applyPayloadBudget>
@@ -172,8 +168,7 @@ async function buildGeneralSnapshot(
     userTz,
   );
 
-  // Fetch mood context (optional — for enrichment only). v1.4.28
-  // Cap at 90 entries.
+  // Mood context, for enrichment only: the newest 90 entries.
   const moodEntries = await readRecentMoodScores(userId, 90);
 
   const moodRecords = moodEntries.map((entry) => ({
@@ -249,6 +244,12 @@ async function buildGeneralSnapshot(
 
   return {
     snapshot,
+    hasData: [
+      measurements,
+      sleepNights,
+      adherenceSeries.daily,
+      moodEntries,
+    ].some((rows) => rows.length > 0),
     finish: () => ({
       // The overview spans many metrics with no single graded mean to band,
       // so the steady-run signal is left to the previous-context comparison
@@ -384,7 +385,7 @@ function bpInTargetLast30DailyPoints(
     // paired daily buckets (dayOffset 0..29).
     .filter((point) => point.dayOffset < 30);
 
-  if (paired.length === 0) return null;
+  if (!isWindowSufficient(paired.length)) return null;
   const inTargetCount = paired.filter((point) =>
     // v1.4.16 — one-sided ceiling semantics with hypotension
     // floor. See lib/analytics/bp-in-target.ts.

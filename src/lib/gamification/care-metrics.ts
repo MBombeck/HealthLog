@@ -2,21 +2,11 @@
  * v1.16.1 — care-routine metrics for the achievement route.
  *
  * Pure helpers over typed rows (no prisma import) so the unit tests can
- * drive synthetic data, mirroring `expansion-metrics.ts`. Two metrics
- * live here:
+ * drive synthetic data, mirroring `expansion-metrics.ts`:
  *
- *   - `missFreeDayStreak` — consecutive Berlin-local days on which every
- *     resolved dose landed without an auto-miss. A day qualifies when it
- *     carries at least one RESOLVED slot (taken or deliberately skipped)
- *     and zero `autoMissed` rows; a day whose slots are all still
- *     pending is not counted yet (today, typically) but simply stays out
- *     of the series — the historical streak up to yesterday is what the
- *     badge measures. Deliberate skips do not break the run: the
- *     compliance engine treats them as a planned break, and "no missed
- *     dose" is about forgetting, not pausing. Calendar-gap semantics
- *     match the existing day-streak badges (a weekly-only cadence will
- *     not build this streak — same trade-off `onTimePerfectDayStreak`
- *     makes).
+ *   - the dose days, read from the ledger the medication card reads: days
+ *     on which every dose was taken on time, days without a missed dose, and
+ *     days that close a 30-day window of good adherence.
  *
  *   - `measurementConsistencyWeeks` — longest run of consecutive
  *     ISO-style (Monday-anchored) weeks each carrying at least
@@ -37,51 +27,9 @@ import {
   type IntakeEvent,
 } from "@/lib/analytics/compliance";
 import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
-import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
+import { GOOD_ADHERENCE } from "@/lib/medications/adherence-grade";
+import { userDayKey } from "@/lib/tz/format";
 import { dayKeyToSerial, serialToDayKey } from "./achievement-day-series";
-
-export interface CareIntakeEventRecord {
-  scheduledFor: Date;
-  takenAt: Date | null;
-  skipped: boolean;
-  autoMissed: boolean;
-}
-
-/**
- * Qualifying day keys for the miss-free streak, sorted ascending.
- * Feed the result to `calculateLongestStreak` /
- * `findStreakCompletionDate` like every other day series.
- *
- * `tz` defaults to `DEFAULT_TIMEZONE` ("Europe/Berlin") so every existing
- * caller/fixture that never set one keeps its prior behaviour byte-for-
- * byte (DATAINT M4) — the achievements builder now threads the badge
- * owner's real `User.timezone` in.
- */
-export function getMissFreeDayKeys(
-  events: CareIntakeEventRecord[],
-  tz: string = DEFAULT_TIMEZONE,
-): string[] {
-  const byDay = new Map<string, { resolved: number; missed: number }>();
-  for (const event of events) {
-    const dayKey = userDayKey(event.scheduledFor, tz);
-    const bucket = byDay.get(dayKey) ?? { resolved: 0, missed: 0 };
-    // A recorded outcome answers the dose even if the auto-miss stamp is
-    // still on the row; only an unanswered auto-missed dose is a miss.
-    if (event.takenAt !== null || event.skipped) {
-      bucket.resolved += 1;
-    } else if (event.autoMissed) {
-      bucket.missed += 1;
-    }
-    byDay.set(dayKey, bucket);
-  }
-  const qualifying: string[] = [];
-  for (const [dayKey, bucket] of byDay) {
-    if (bucket.missed === 0 && bucket.resolved > 0) {
-      qualifying.push(dayKey);
-    }
-  }
-  return qualifying.sort();
-}
 
 export interface WeeklyConsistencyResult {
   /** Longest run of consecutive qualifying weeks. */
@@ -164,76 +112,114 @@ export function isSelfContextComplete(
   );
 }
 
-/** A medication as the 30-day adherence badge reads it. */
-export type ComplianceBadgeMedication = Parameters<
+/** A medication as the dose badges read it. */
+export type BadgeMedication = Parameters<
   typeof buildComplianceMedicationContext
 >[0] & { id: string; schedules: ComplianceSchedule[] };
 
+export interface DoseDays {
+  /** Every dose of the day was taken inside its on-time window. */
+  onTime: string[];
+  /**
+   * A dose was answered and none was missed. A deliberate skip does not
+   * break it: the day is about forgetting, not about pausing.
+   */
+  missFree: string[];
+  /** The trailing 30 days reach good adherence. */
+  goodAdherence: string[];
+}
+
+const ADHERENCE_WINDOW_DAYS = 30;
+
 /**
- * Day keys on which the trailing 30-day adherence reaches 80 %, sorted
- * ascending. The rate is the card's: each medication's compliance ledger,
- * taken over taken plus missed, so a dose that was due and never recorded
- * counts against it and a deliberate skip counts for neither side. Only a
- * day with a full 30-day window inside `[startDate, endDate]` and at least
- * one countable dose in it qualifies.
+ * The dose days behind the badges, each list ascending, from one ledger per
+ * medication. A dose that was due and never recorded is a missed one, and a
+ * dose is on time when it was taken in its own window: the words the card
+ * and the history use.
+ *
+ * An imported dose earns nothing but still answers its slot, so the first
+ * two lists need a dose of the day recorded by the person.
  */
-export function getCompliance80DayKeys(
-  medications: ComplianceBadgeMedication[],
-  events: Array<IntakeEvent & { medicationId: string }>,
-  startDate: Date,
-  endDate: Date,
-  tz: string,
-  windowDays = 30,
-): string[] {
-  const rows: DoseHistoryRow[] = [];
-  for (const medication of medications) {
-    if (medication.schedules.length === 0) continue;
-    const own = events.filter((e) => e.medicationId === medication.id);
-    const ctx = buildComplianceMedicationContext(
-      medication,
-      lastNonSkippedTakenAt(own),
-      tz,
-    );
-    rows.push(
-      ...buildComplianceLedgerRows(
-        own,
-        medication.schedules,
-        ctx,
-        startDate,
-        endDate,
-        endDate,
+export function getDoseDays(input: {
+  medications: readonly BadgeMedication[];
+  events: ReadonlyArray<
+    IntakeEvent & { medicationId: string; source?: string }
+  >;
+  from: Date;
+  now: Date;
+  tz: string;
+}): DoseDays {
+  const { medications, events, from, now, tz } = input;
+  const byMedication = Map.groupBy(events, (e) => e.medicationId);
+  const rows: DoseHistoryRow[] = medications.flatMap((medication) => {
+    const own = byMedication.get(medication.id) ?? [];
+    return buildComplianceLedgerRows(
+      own,
+      medication.schedules,
+      buildComplianceMedicationContext(
+        medication,
+        lastNonSkippedTakenAt(own),
+        tz,
       ),
+      from,
+      now,
+      now,
     );
-  }
+  });
 
-  const perDay = new Map<number, { taken: number; missed: number }>();
-  for (const day of dailyComplianceRatesFromLedger(rows, tz)) {
-    perDay.set(dayKeyToSerial(userDayKey(day.date, tz)), {
-      taken: day.taken,
-      missed: day.missed,
-    });
-  }
+  const recordedDays = new Set(
+    events
+      .filter((e) => e.source !== "IMPORT" && (e.takenAt || e.skipped))
+      .map((e) => userDayKey(e.scheduledFor, tz)),
+  );
+  const slotsByDay = Map.groupBy(
+    rows.filter((row) => row.kind === "slot"),
+    (row) => userDayKey(row.at, tz),
+  );
+  const daysWhere = (qualifies: (statuses: string[]) => boolean) =>
+    [...slotsByDay]
+      .filter(
+        ([day, slots]) =>
+          recordedDays.has(day) && qualifies(slots.map((s) => s.status)),
+      )
+      .map(([day]) => day)
+      .sort();
 
-  const startSerial = dayKeyToSerial(userDayKey(startDate, tz));
-  const endSerial = dayKeyToSerial(userDayKey(endDate, tz));
+  return {
+    onTime: daysWhere((s) => s.every((status) => status === "taken_on_time")),
+    missFree: daysWhere(
+      (s) => !s.includes("missed") && s.some((status) => status !== "upcoming"),
+    ),
+    goodAdherence: goodAdherenceDays(rows, from, now, tz),
+  };
+}
+
+/** Only a day with a full window behind it and a decided dose qualifies. */
+function goodAdherenceDays(
+  rows: readonly DoseHistoryRow[],
+  from: Date,
+  now: Date,
+  tz: string,
+): string[] {
+  const perDay = new Map(
+    dailyComplianceRatesFromLedger(rows, tz).map((day) => [
+      dayKeyToSerial(userDayKey(day.date, tz)),
+      day,
+    ]),
+  );
+  const first = dayKeyToSerial(userDayKey(from, tz));
+  const last = dayKeyToSerial(userDayKey(now, tz));
   let taken = 0;
   let missed = 0;
   const qualifying: string[] = [];
-  for (let serial = startSerial; serial <= endSerial; serial++) {
+  for (let serial = first; serial <= last; serial++) {
     const add = perDay.get(serial);
-    if (add) {
-      taken += add.taken;
-      missed += add.missed;
-    }
-    const drop = perDay.get(serial - windowDays);
-    if (drop) {
-      taken -= drop.taken;
-      missed -= drop.missed;
-    }
-    if (serial < startSerial + windowDays - 1) continue;
+    const drop = perDay.get(serial - ADHERENCE_WINDOW_DAYS);
+    taken += (add?.taken ?? 0) - (drop?.taken ?? 0);
+    missed += (add?.missed ?? 0) - (drop?.missed ?? 0);
     const due = taken + missed;
-    if (due <= 0) continue;
-    if (Math.round((taken / due) * 100) >= 80) {
+    if (serial < first + ADHERENCE_WINDOW_DAYS - 1 || due <= 0) continue;
+    if (Math.round((taken / due) * 100) >= GOOD_ADHERENCE) {
       qualifying.push(serialToDayKey(serial));
     }
   }

@@ -46,8 +46,8 @@ const MAY_TOUCH_WINDOWS: Record<string, string> = {
     "the ledger: attributes takes to bands, which the resolver reads",
   "lib/medications/scheduling/dose-window-defaults.ts":
     "the default window constants",
-  "lib/medications/scheduling/worker-helpers.ts":
-    "reminder phase windows of the worker",
+  "lib/medications/reminder-phase-config.ts":
+    "the default delay of the missed reminder, the daily tail itself",
   "lib/analytics/compliance/dose-status.ts":
     "the default band of a dose the ledger has not minted, resolved by the resolver",
   // Write and job paths: they decide what to record, not what to show.
@@ -58,9 +58,10 @@ const MAY_TOUCH_WINDOWS: Record<string, string> = {
     "which slot is the next due one (the resolver then states it)",
   // Settings: the configured thresholds themselves.
   "lib/app-settings.ts": "stores the configured thresholds",
-  "lib/analytics/compliance/parsing.ts": "parses the configured thresholds",
   "app/api/admin/notifications/reminder-check/route.ts":
-    "admin diagnostic of the reminder worker",
+    "reports the configured threshold back",
+  "app/api/medications/[id]/cadence/route.ts":
+    "publishes the on-time window of each slot, read off its band",
   "lib/openapi/routes/settings.ts": "documents the thresholds",
   "lib/openapi/routes/medications/schemas.ts": "documents the windows",
   "components/medications/scheduling/dose-window.ts":

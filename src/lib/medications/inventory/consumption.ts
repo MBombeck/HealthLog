@@ -301,73 +301,11 @@ export async function consumeForIntake(input: {
       });
       if (claimed.count === 0) return;
 
-      const medication = await tx.medication.findFirst({
-        where: { id: medicationId, userId },
-        select: {
-          unitsPerDose: true,
-          user: { select: { timezone: true } },
-          // v1.37.10 (#219) — the per-slot units resolver needs each
-          // schedule's own units + its slot times to bind the taken
-          // intake to the right dose size.
-          schedules: {
-            select: {
-              timesOfDay: true,
-              windowStart: true,
-              unitsPerDose: true,
-            },
-          },
-        },
-      });
-      if (!medication) return;
-      // v1.37.10 (#219) — the event carries no schedule FK; bind it to its
-      // slot by wall-clock time and read that schedule's `unitsPerDose`,
-      // inheriting the medication-level column on NULL / no match.
-      const event = await tx.medicationIntakeEvent.findFirst({
-        where: { id: eventId, userId },
-        select: { scheduledFor: true },
-      });
-      if (!event) return;
-      // v1.16.12 — Decimal column; a dose may consume a FRACTION of a
-      // unit (½ / ¼ tablet for a split pill). Convert to a JS number for
-      // the arithmetic below (unit counts stay well within double
-      // precision) and gate at > 0, NOT at ≥ 1 — the old `Math.max(1, …)`
-      // clamp would silently turn a half-tablet dose back into a whole one.
-      const unitsPerDose = resolveUnitsPerDose({
-        scheduledFor: event.scheduledFor,
-        timeZone: medication.user.timezone,
-        medicationUnitsPerDose: medication.unitsPerDose,
-        schedules: medication.schedules,
-      });
-      if (!(unitsPerDose > 0)) return;
-
-      // Loaded inside the transaction so the updates apply to the rows just
-      // read.
-      const items = await loadOpenStock(tx, userId, medicationId);
-      const { stamp, opened } = drawDose(items, {
-        takenAt: intakeAt,
-        units: unitsPerDose,
-        timeZone: medication.user.timezone,
-        nowMs: Date.now(),
-      });
-      const itemIds = await writeDrawnPacks(tx, items, [stamp]);
-
-      // Stamp the event even when nothing (or only part) could be
-      // consumed: the stamp is the exactly-once gate, and a dose taken
-      // with no tracked stock must not retro-consume containers
-      // registered later when a sync replay revisits the row.
-      await tx.medicationIntakeEvent.update({
-        where: { id: eventId },
-        data: { inventoryConsumption: toJson(stamp) },
-      });
-
-      annotate({
-        action: { name: "medication.inventory.consumed" },
-        meta: {
-          medication_id: medicationId,
-          units: unitsOf(stamp),
-          item_ids: itemIds,
-          auto_opened: opened,
-        },
+      await consumeClaimedEvents(tx, {
+        userId,
+        medicationId,
+        events: [{ eventId, intakeAt }],
+        strict: false,
       });
     });
   } catch (err) {
@@ -380,6 +318,106 @@ export async function consumeForIntake(input: {
       },
     });
   }
+}
+
+/**
+ * Take the units of the claimed events from stock and stamp each event with
+ * what it took: the one implementation behind a single dose and an import
+ * chunk. The containers are read once, in consumption order (see
+ * {@link consumeForIntake}), and each one touched is written once.
+ *
+ * State derives at the WALL clock, not the intake instant: a backdated take
+ * that opens a container starts its in-use window at the past `intakeAt`, so
+ * the container can land straight in EXPIRED when that window has lapsed.
+ *
+ * An event is stamped even when nothing, or only part, could be taken: the
+ * stamp is the exactly-once gate, and a dose taken without tracked stock must
+ * not draw on containers registered later.
+ */
+async function consumeClaimedEvents(
+  tx: ConsumptionClient,
+  input: {
+    userId: string;
+    medicationId: string;
+    events: readonly ImportedIntakeConsumption[];
+    /** An import refuses a medication whose dose size is not above zero. */
+    strict: boolean;
+  },
+): Promise<void> {
+  const { userId, medicationId, events, strict } = input;
+  const medication = await tx.medication.findFirst({
+    where: { id: medicationId, userId },
+    select: {
+      unitsPerDose: true,
+      user: { select: { timezone: true } },
+      schedules: {
+        select: {
+          timesOfDay: true,
+          windowStart: true,
+          unitsPerDose: true,
+        },
+      },
+    },
+  });
+  if (!medication) {
+    throw new Error("The medication of a recorded dose no longer exists");
+  }
+  if (strict && !(Number(medication.unitsPerDose) > 0)) {
+    throw new Error("Imported intake medication has an invalid dose size");
+  }
+  // v1.37.10 (#219) — each dose binds to its slot by
+  // `scheduledFor`, so a per-slot `unitsPerDose` decrements the right
+  // unit count on both paths. Load the anchors once.
+  const scheduledForById = new Map<string, Date>(
+    (
+      await tx.medicationIntakeEvent.findMany({
+        where: { id: { in: events.map(({ eventId }) => eventId) }, userId },
+        select: { id: true, scheduledFor: true },
+      })
+    ).map((row) => [row.id, row.scheduledFor]),
+  );
+
+  const items = await loadOpenStock(tx, userId, medicationId);
+  const stamps = new Map<string, InventoryConsumptionEntry[]>();
+  const nowMs = Date.now();
+  let autoOpened = 0;
+  for (const event of events) {
+    const scheduledFor = scheduledForById.get(event.eventId);
+    const { stamp, opened } = drawDose(items, {
+      takenAt: event.intakeAt,
+      units: scheduledFor
+        ? resolveUnitsPerDose({
+            scheduledFor,
+            timeZone: medication.user.timezone,
+            medicationUnitsPerDose: medication.unitsPerDose,
+            schedules: medication.schedules,
+          })
+        : Number(medication.unitsPerDose),
+      timeZone: medication.user.timezone,
+      nowMs,
+    });
+    stamps.set(event.eventId, stamp);
+    autoOpened += opened;
+  }
+
+  const itemIds = await writeDrawnPacks(tx, items, [...stamps.values()]);
+  for (const [eventId, stamp] of stamps) {
+    await tx.medicationIntakeEvent.update({
+      where: { id: eventId },
+      data: { inventoryConsumption: toJson(stamp) },
+    });
+  }
+
+  annotate({
+    action: { name: "medication.inventory.consumed" },
+    meta: {
+      medication_id: medicationId,
+      units: unitsOf([...stamps.values()].flat()),
+      item_ids: itemIds,
+      auto_opened: autoOpened,
+      event_count: events.length,
+    },
+  });
 }
 
 export interface ImportedIntakeConsumption {
@@ -428,78 +466,11 @@ export async function consumeImportedIntakesBatch(input: {
       throw new Error("Imported intake inventory claim was not exclusive");
     }
 
-    const medication = await tx.medication.findFirst({
-      where: { id: medicationId, userId },
-      select: {
-        unitsPerDose: true,
-        user: { select: { timezone: true } },
-        schedules: {
-          select: {
-            timesOfDay: true,
-            windowStart: true,
-            unitsPerDose: true,
-          },
-        },
-      },
-    });
-    if (!medication) {
-      throw new Error("Imported intake medication no longer exists");
-    }
-    if (!(Number(medication.unitsPerDose) > 0)) {
-      throw new Error("Imported intake medication has an invalid dose size");
-    }
-    // v1.37.10 (#219) — each imported dose binds to its slot by
-    // `scheduledFor`, so a per-slot `unitsPerDose` decrements the right
-    // unit count even on the batch-import path. Load the anchors once.
-    const scheduledForById = new Map<string, Date>(
-      (
-        await tx.medicationIntakeEvent.findMany({
-          where: { id: { in: events.map(({ eventId }) => eventId) }, userId },
-          select: { id: true, scheduledFor: true },
-        })
-      ).map((row) => [row.id, row.scheduledFor]),
-    );
-
-    const items = await loadOpenStock(tx, userId, medicationId);
-    const stamps = new Map<string, InventoryConsumptionEntry[]>();
-    const nowMs = Date.now();
-    let autoOpened = 0;
-    for (const event of events) {
-      const scheduledFor = scheduledForById.get(event.eventId);
-      const { stamp, opened } = drawDose(items, {
-        takenAt: event.intakeAt,
-        units: scheduledFor
-          ? resolveUnitsPerDose({
-              scheduledFor,
-              timeZone: medication.user.timezone,
-              medicationUnitsPerDose: medication.unitsPerDose,
-              schedules: medication.schedules,
-            })
-          : Number(medication.unitsPerDose),
-        timeZone: medication.user.timezone,
-        nowMs,
-      });
-      stamps.set(event.eventId, stamp);
-      autoOpened += opened;
-    }
-
-    const itemIds = await writeDrawnPacks(tx, items, [...stamps.values()]);
-    for (const [eventId, stamp] of stamps) {
-      await tx.medicationIntakeEvent.update({
-        where: { id: eventId },
-        data: { inventoryConsumption: toJson(stamp) },
-      });
-    }
-
-    annotate({
-      action: { name: "medication.inventory.consumed" },
-      meta: {
-        medication_id: medicationId,
-        units: unitsOf([...stamps.values()].flat()),
-        item_ids: itemIds,
-        auto_opened: autoOpened,
-        event_count: events.length,
-      },
+    await consumeClaimedEvents(tx, {
+      userId,
+      medicationId,
+      events,
+      strict: true,
     });
   });
 }

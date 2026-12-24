@@ -505,192 +505,12 @@
       "bpMedicationCorrelation": null,
       "bpMedicationScatterData": [
         {
-          "continuityPct": 0,
-          "sysBP": 131
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 124
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 132
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 125
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 133
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 126
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 134
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 127
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 135
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 128
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 136
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 129
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 137
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 130
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 123
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 131
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 124
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 132
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 125
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 133
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 126
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 134
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 127
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 135
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 128
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 136
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 129
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 137
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 130
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 131
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 124
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 132
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 125
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 133
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 126
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 134
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 127
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 135
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 128
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 136
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 129
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 137
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 130
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 123
-        },
-        {
           "continuityPct": 100,
           "sysBP": 131
         },
         {
           "continuityPct": 100,
           "sysBP": 124
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 132
         },
         {
           "continuityPct": 100,
@@ -715,10 +535,6 @@
         {
           "continuityPct": 0,
           "sysBP": 135
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 128
         },
         {
           "continuityPct": 100,
@@ -742,10 +558,6 @@
         },
         {
           "continuityPct": 0,
-          "sysBP": 124
-        },
-        {
-          "continuityPct": 0,
           "sysBP": 132
         },
         {
@@ -767,10 +579,6 @@
         {
           "continuityPct": 100,
           "sysBP": 127
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 135
         },
         {
           "continuityPct": 100,
@@ -795,10 +603,6 @@
         {
           "continuityPct": 100,
           "sysBP": 123
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 131
         },
         {
           "continuityPct": 100,
@@ -1384,13 +1188,13 @@
           "dose": "5mg",
           "category": "BLOOD_PRESSURE",
           "categoryLabel": null,
-          "compliance7": 100,
-          "compliance30": 76,
+          "compliance7": 86,
+          "compliance30": 85,
           "streak": 0,
           "taken7": 6,
           "skipped7": 0,
-          "missed7": 0,
-          "expected30": 29
+          "missed7": 1,
+          "expected30": 26
         },
         {
           "id": "<id:2>",
@@ -1417,11 +1221,6 @@
           "level": "warning",
           "title": "Blood pressure often outside target range",
           "message": "Only 11% of your readings are within the target range."
-        },
-        {
-          "level": "success",
-          "title": "Excellent compliance: Ramipril",
-          "message": "100% compliance over the last 7 days. Keep it up!"
         },
         {
           "level": "warning",

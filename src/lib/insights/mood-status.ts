@@ -291,6 +291,7 @@ async function buildMoodSnapshot(
   // and the variety / data-strength / repetition signals carry the rotation.
   return {
     snapshot,
+    hasData: entries.length > 0,
     finish: () => ({
       context: {
         repeatCount: computeSteadyRun(moodGraded.weekly, moodGraded.monthly),

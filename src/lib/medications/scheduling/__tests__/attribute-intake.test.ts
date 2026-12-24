@@ -18,7 +18,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   attributeTakenToSlot,
-  resolveForcedSlotInstant,
   type AttributeIntakeMedication,
 } from "../attribute-intake";
 import type { WorkerScheduleRow } from "../worker-helpers";
@@ -206,48 +205,5 @@ describe("attributeTakenToSlot — DST correctness", () => {
     const out = attributeTakenToSlot({ medication: m, userTz: TZ, takenAt });
     expect(out.slotInstant?.getTime()).toBe(at(winterDay, 19, 0).getTime());
     expect(out.status).toBe("on_time");
-  });
-});
-
-describe("resolveForcedSlotInstant — the late-take nudge guard", () => {
-  const m = med([schedule({ timesOfDay: ["07:00", "19:00"] })]);
-
-  it("resolves a real slot anchor the client pins onto", () => {
-    const slot = at(DAY, 7, 0);
-    const out = resolveForcedSlotInstant({
-      medication: m,
-      userTz: TZ,
-      slotInstant: slot,
-    });
-    expect(out?.getTime()).toBe(slot.getTime());
-  });
-
-  it("tolerates sub-minute client drift on the pinned anchor", () => {
-    const slot = new Date(at(DAY, 19, 0).getTime() + 30_000);
-    const out = resolveForcedSlotInstant({
-      medication: m,
-      userTz: TZ,
-      slotInstant: slot,
-    });
-    expect(out?.getTime()).toBe(at(DAY, 19, 0).getTime());
-  });
-
-  it("refuses an arbitrary off-slot instant (cannot pin a non-slot)", () => {
-    const out = resolveForcedSlotInstant({
-      medication: m,
-      userTz: TZ,
-      slotInstant: at(DAY, 11, 29),
-    });
-    expect(out).toBeNull();
-  });
-
-  it("refuses any pin for a PRN medication (no slots)", () => {
-    const prn = med([schedule({ scheduleType: "PRN", timesOfDay: [] })]);
-    const out = resolveForcedSlotInstant({
-      medication: prn,
-      userTz: TZ,
-      slotInstant: at(DAY, 7, 0),
-    });
-    expect(out).toBeNull();
   });
 });

@@ -45,6 +45,8 @@ const taken = (iso: string): ContinuityIntakeEvent => ({
   scheduledFor: new Date(iso),
   takenAt: new Date(iso),
   skipped: false,
+  autoMissed: false,
+  attributionSource: "AUTO" as const,
 });
 
 describe("bpContinuityByDay", () => {
@@ -82,16 +84,55 @@ describe("bpContinuityByDay", () => {
     expect(byDay.get("2026-07-20")).toBe(0.5);
   });
 
-  it("counts a due dose nobody recorded as missed", () => {
-    const byDay = bpContinuityByDay({
+  /** Doses taken on these days of July, continuity over the 14 days before. */
+  function daily(...julyDays: number[]) {
+    return bpContinuityByDay({
       medications: [medication({})],
-      events: [],
+      events: julyDays.map((d) =>
+        taken(`2026-07-${String(d).padStart(2, "0")}T08:00:00.000Z`),
+      ),
       from: FROM,
       now: NOW,
       timeZone: "UTC",
       dayZone: "UTC",
     });
-    expect(byDay.get("2026-07-20")).toBe(0);
+  }
+
+  it("counts a due dose nobody recorded between two recorded days as missed", () => {
+    const byDay = daily(17, 18, 20, 21);
+    expect(byDay.get("2026-07-19")).toBe(0);
+    expect(byDay.get("2026-07-20")).toBe(1);
+  });
+
+  it("does not read a time without any records as a time off the medication", () => {
+    // Nothing recorded at all.
+    expect(daily().size).toBe(0);
+    // Recorded for three days, then no more.
+    expect([...daily(14, 15, 16)]).toEqual([
+      ["2026-07-14", 1],
+      ["2026-07-15", 1],
+      ["2026-07-16", 1],
+    ]);
+    // A week away between two records is left out, six days are missed doses.
+    expect([...daily(10, 18).values()]).toEqual([1, 1]);
+    expect([...daily(10, 17).values()]).toEqual([1, 0, 0, 0, 0, 0, 0, 1]);
+  });
+
+  it("takes a skipped dose as a record of that day", () => {
+    const byDay = bpContinuityByDay({
+      medications: [medication({})],
+      events: [
+        taken("2026-07-10T08:00:00.000Z"),
+        { ...taken("2026-07-14T08:00:00.000Z"), takenAt: null, skipped: true },
+        taken("2026-07-18T08:00:00.000Z"),
+      ],
+      from: FROM,
+      now: NOW,
+      timeZone: "UTC",
+      dayZone: "UTC",
+    });
+    expect(byDay.has("2026-07-14")).toBe(false);
+    expect([...byDay.values()]).toEqual([1, 0, 0, 0, 0, 0, 0, 1]);
   });
 });
 

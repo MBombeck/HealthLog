@@ -66,6 +66,8 @@ const EXEMPT: Record<string, string> = {
     "mints pending slots inside the very read the client is making",
   "lib/jobs/reminder/medication-reminder-check.ts":
     "mints a pending row for a slot the reminder fires for, and clears snoozes that already ran out: the devices read the same instants",
+  "lib/jobs/removed-record-repair.ts":
+    "puts back doses of past days once, at boot; the devices read them with their next sync",
   "lib/medications/course-end-placeholders.ts":
     "runs inside a course write of courses.ts, which calls the seam",
   "lib/medications/update-medication/write.ts":

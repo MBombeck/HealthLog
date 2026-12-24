@@ -63,10 +63,10 @@ import {
   autoTakeRollingAnchor,
   autoTakeRowWindow,
   decideSlot,
-  isInPauseEra,
   type SlotDecision,
   type SlotRow,
 } from "@/lib/medications/auto-take";
+import { isInPauseEra } from "@/lib/medications/scheduling/pause-eras";
 import { consumeForIntake } from "@/lib/medications/inventory/consumption";
 import { reconcileOneShotState } from "@/lib/medications/lifecycle";
 import {
@@ -95,7 +95,6 @@ export {
   autoTakeFloor,
   decideSlot,
   INTAKE_AUTO_TAKE_LOOKBACK_MS,
-  isInPauseEra,
   type SlotDecision,
 } from "@/lib/medications/auto-take";
 
@@ -294,6 +293,9 @@ export async function runIntakeAutoTakePass(
   let failedCount = 0;
   const touchedUsers = new Set<string>();
 
+  // Not gated on the Medications module: automatic recording is a standing
+  // order, and a dose left out here would read as missed, and leave the stock
+  // uncounted, once the module is back on.
   for (const medication of medications) {
     if (!medication.autoMarkTakenSince || medication.schedules.length === 0) {
       continue;

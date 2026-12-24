@@ -9,29 +9,20 @@
  * resolved per-slot state lives in `./resolve.ts`.
  */
 import {
-  complianceMintWindow,
+  buildComplianceMedicationContext,
   COURSES_COMPLIANCE_SELECT,
-  slotInsideCourses,
   lastNonSkippedTakenAt,
-} from "@/lib/analytics/compliance";
+} from "@/lib/analytics/compliance/types";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
 import type { SlotBand } from "@/lib/medications/scheduling/attribution";
+import type { BandFamily } from "@/lib/medications/scheduling/band-minter";
+import { buildExpectedLedger } from "@/lib/medications/scheduling/expected-ledger";
 import {
-  type BandFamily,
-  type BandMinterMedication,
-} from "@/lib/medications/scheduling/band-minter";
-import { buildBandsForSchedulesWithEras } from "@/lib/medications/scheduling/schedule-eras";
-import {
-  reconstructDoseHistory,
+  nearestAnchorBand,
   type DoseHistoryRow,
   type HistoryIntake,
 } from "@/lib/medications/scheduling/dose-history";
-import {
-  buildCanonicalSchedule,
-  buildRecurrenceContext,
-  type WorkerScheduleRow,
-} from "@/lib/medications/scheduling/worker-helpers";
 import { dueSchedules } from "@/lib/medications/intake-tracking";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
 
@@ -44,6 +35,8 @@ export const DOSE_LEDGER_MEDICATION_INCLUDE = {
   scheduleRevisions: { orderBy: { validFrom: "asc" } },
   // Every course's slots, the same ones the compliance rate counts.
   courses: COURSES_COMPLIANCE_SELECT,
+  // While paused, nothing was expected.
+  pauseEras: { select: { pausedAt: true, resumedAt: true } },
 } satisfies Prisma.MedicationInclude;
 
 export type DoseLedgerMedication = Prisma.MedicationGetPayload<{
@@ -53,6 +46,12 @@ export type DoseLedgerMedication = Prisma.MedicationGetPayload<{
 export interface DoseLedger {
   rows: DoseHistoryRow[];
   bands: SlotBand[];
+  /**
+   * The open dose of a rolling cadence, while it is on no row: the ledger
+   * lists it only once it is taken or half a cycle late, so a reader asking
+   * which doses are open finds it here.
+   */
+  openRollingBands: SlotBand[];
   family: BandFamily;
   /** The read horizon: `to`, or later for a dose recorded ahead of its slot. */
   horizon: Date;
@@ -345,74 +344,6 @@ function composeDoseLedger(input: {
     }, to.getTime()),
   );
 
-  // Mint over the span of every course and keep only the
-  // slots on a course day, the rule the compliance ledger applies, so the
-  // history lists exactly the misses the rate counts.
-  const courseCtx = {
-    startsOn: medication.startsOn,
-    endsOn: medication.endsOn,
-    timeZone: userTz,
-    courses: medication.courses,
-  };
-  const mintWindow = complianceMintWindow(courseCtx);
-  const bandMedication: BandMinterMedication = {
-    id: medication.id,
-    startsOn: mintWindow.startsOn,
-    endsOn: mintWindow.endsOn,
-    oneShot: medication.oneShot,
-    createdAt: medication.createdAt,
-  };
-  const ctx = buildRecurrenceContext({
-    medication: { ...bandMedication, endedAt: medication.endedAt },
-    userTz,
-    lastIntakeAt,
-  });
-  // A legacy daily schedule carrying only `windowStart` surfaces it as the
-  // single time-of-day so the minter mints its daily band (mirrors the
-  // compliance route + the ledger tally).
-  // With intake tracking off the live era expects
-  // nothing: the ledger shows the doses that were recorded and the slots
-  // of archived eras, never a missed slot minted from the record.
-  const canonicalSchedules = dueSchedules(medication).map((s) => {
-    const canonical = buildCanonicalSchedule(s as WorkerScheduleRow);
-    if (
-      canonical.timesOfDay.length === 0 &&
-      canonical.rrule === null &&
-      canonical.rollingIntervalDays === null &&
-      canonical.scheduleType !== "PRN" &&
-      !medication.oneShot
-    ) {
-      return { ...canonical, timesOfDay: [canonical.windowStart] };
-    }
-    return canonical;
-  });
-
-  // Rolling cadences anchor their retrospective grid AT each logged intake.
-  const intakeInstants = mapped
-    .filter((e) => !e.skipped && e.takenAt !== null && e.takenAt <= to)
-    .map((e) => e.takenAt as Date)
-    .concat(anchorBefore ? [anchorBefore] : [])
-    .sort((a, b) => a.getTime() - b.getTime());
-
-  const groups = buildBandsForSchedulesWithEras({
-    medication: bandMedication,
-    schedules: canonicalSchedules,
-    revisions: medication.scheduleRevisions ?? [],
-    ctx,
-    userTz,
-    range: { from, to: horizon },
-    now,
-    intakeInstants,
-  });
-  const bands: SlotBand[] = [];
-  let family: BandFamily = "none";
-  for (const g of groups) {
-    if (g.hasExpectedSlots) {
-      bands.push(...g.bands.filter((b) => slotInsideCourses(courseCtx, b.at)));
-      if (family === "none") family = g.family;
-    }
-  }
-
   // Intakes whose slot anchor falls in the window. An ad-hoc take buckets on
   // its real time, but the ledger reads `scheduledFor` for the membership
   // partition, so filter on the stored anchor (a take snapped to an
@@ -431,17 +362,42 @@ function composeDoseLedger(input: {
       autoRecorded: e.autoRecorded,
     }));
 
-  const rows = reconstructDoseHistory(
-    bands,
-    historyIntakes,
+  const ledger = buildExpectedLedger({
+    medicationId: medication.id,
+    plan: buildComplianceMedicationContext(medication, lastIntakeAt, userTz),
+    // With intake tracking off the live era expects nothing: the ledger shows
+    // the doses that were recorded and the slots of archived eras, never a
+    // missed slot minted from the record.
+    schedules: dueSchedules(medication),
+    from,
+    to: horizon,
     now,
-    medication.createdAt,
-  );
+    // Rolling cadences anchor their retrospective grid at each logged intake.
+    intakeInstants: mapped
+      .filter((e) => !e.skipped && e.takenAt !== null && e.takenAt <= to)
+      .map((e) => e.takenAt as Date)
+      .concat(anchorBefore ? [anchorBefore] : [])
+      .sort((a, b) => a.getTime() - b.getTime()),
+    intakes: historyIntakes,
+  });
+
+  // A skip on the open rolling dose, or a recorded miss, answers it.
+  const answeredAt = mapped
+    .filter((e) => e.skipped || e.autoMissed)
+    .map((e) => e.scheduledFor);
+  const openRollingBands = ledger
+    .openRollingBands()
+    .filter(
+      (b) =>
+        nearestAnchorBand(b.at, ledger.bands) === null &&
+        !answeredAt.some((at) => nearestAnchorBand(at, [b]) !== null),
+    );
 
   return {
-    rows,
-    bands,
-    family,
+    rows: ledger.rows,
+    bands: ledger.bands,
+    openRollingBands,
+    family: ledger.family,
     horizon,
     lastIntakeAt,
     intakes: historyIntakes,

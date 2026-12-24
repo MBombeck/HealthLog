@@ -76,7 +76,7 @@ const notificationPreferencesResponse = z
     eventTypes: z
       .array(z.string())
       .describe(
-        "The event categories this account is shown a switch for, in declaration order: the list a client renders rows for. A category nothing sends is not listed, and `preferences` carries no stored row for it.",
+        "The event categories this account is shown a switch for, in declaration order: the list a client renders rows for. A category nothing sends is not listed. Since v1.51 neither is one of a module the account switched off, unless the module is on for a managed profile the account is guardian of (its reminders reach the guardian). `preferences` carries no stored row for it.",
       ),
     eventDefaults: z
       .record(eventTypeEnum, z.boolean())
@@ -175,6 +175,7 @@ export const notificationChannelPaths: NonNullable<ZodOpenApiObject["paths"]> =
     "/api/notifications/action/{token}": {
       post: {
         tags: ["Notifications"],
+        security: [],
         summary: "Log a quick answer tapped inside a notification",
         description:
           "Called by a notification app (ntfy `http` action), never by a signed-in client: the signed path token is the only credential. The token is bound to one user and one answer, expires six hours after the reminder was sent, and is single-use across all answers offered on that reminder. Rate-limited per client address before the token is read. Writes a mood entry with source `NOTIFICATION`; refused with 403 when the mood module is off.",

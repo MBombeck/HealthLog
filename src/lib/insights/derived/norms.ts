@@ -71,7 +71,7 @@ interface NormRow {
   range: NormRange;
   /**
    * Age-INDEPENDENT clinical cut-off band (the EWGSOP2 grip floor / the WHO
-   * waist threshold). It is excluded from the age-interpolation set and used
+   * waist threshold). It is excluded from the age rows and used
    * only as the no-age fallback for a sex-specific table — so a profile with
    * a known sex but no date of birth still gets the sex cut-off rather than
    * the coarse sex-flat registry anchor. The age-stratified rows already bake
@@ -100,8 +100,8 @@ const VO2_MAX_NORMS: NormRow[] = [
 ];
 
 /**
- * Resting-HR normal bands by age (bpm). Sex-agnostic — the adult band is
- * the AHA 60–100 anchor; younger ages run higher (Fleming et al. 2011
+ * Resting-HR normal bands by age (bpm). Sex-agnostic. The adult row
+ * sits ten below the AHA 60–100 anchor at both ends; younger ages run higher (Fleming et al. 2011
  * normal-range centiles). Direction is `lower-better` within the band.
  */
 const RESTING_HEART_RATE_NORMS: NormRow[] = [
@@ -114,7 +114,7 @@ const RESTING_HEART_RATE_NORMS: NormRow[] = [
 
 /**
  * Respiratory-rate normal bands by age (breaths/min). Sex-agnostic —
- * clinical reference (WHO/PALS): adult 12–20, paediatric ranges run
+ * clinical reference (WHO/PALS): adult 12–18, paediatric ranges run
  * higher.
  */
 const RESPIRATORY_RATE_NORMS: NormRow[] = [
@@ -222,26 +222,21 @@ const NORM_TABLES: Partial<Record<MetricStatusMetricId, NormRow[]>> = {
   WAIST_CIRCUMFERENCE: WAIST_CIRCUMFERENCE_NORMS,
 };
 
-/** The age a bracket row is anchored at for interpolation — its centre. */
-function bracketCentre(row: NormRow): number {
-  return (row.minAge + row.maxAge) / 2;
-}
-
 /**
  * Resolve the candidate rows for a profile sex: the sex-specific rows when
  * an exact match exists, else the sex-agnostic rows, else none. Returns the
- * rows ordered by bracket centre so the caller can interpolate across them.
+ * rows from the youngest band to the oldest.
  * `null` (rather than an empty array) signals "no honest band for this sex"
  * — a sex-specific-only table with no profile sex.
  */
 function resolveSexRows(rows: NormRow[], sex: NormSex): NormRow[] | null {
   const exact = sex ? rows.filter((row) => row.sex === sex) : [];
   if (exact.length > 0) {
-    return [...exact].sort((a, b) => bracketCentre(a) - bracketCentre(b));
+    return [...exact].sort((a, b) => a.minAge - b.minAge);
   }
   const agnostic = rows.filter((row) => row.sex === null);
   if (agnostic.length > 0) {
-    return [...agnostic].sort((a, b) => bracketCentre(a) - bracketCentre(b));
+    return [...agnostic].sort((a, b) => a.minAge - b.minAge);
   }
   return null;
 }
@@ -258,20 +253,16 @@ function resolveSexRows(rows: NormRow[], sex: NormSex): NormRow[] | null {
  *
  * Clinical-floor fallback: a table may carry an `ageIndependent` cut-off row
  * per sex (the EWGSOP2 grip floor / the WHO waist threshold). It is excluded
- * from age interpolation and returned only when no usable age is present, so a
+ * from the age rows and returned only when no usable age is present, so a
  * grip / waist read still classifies against the sex cut-off for a profile
  * with a known sex but no date of birth. A table with no such row (VO₂max, …)
  * returns `null` without an age, keeping the flat registry anchor.
  *
- * Age handling: the bracket tables are coarse (decade / paediatric bands),
- * so a fractional age that lands near a bracket edge would otherwise read a
- * hard step at the boundary (e.g. 39.9 → 30s band, 40.0 → 40s band). Instead
- * each band is anchored at its bracket CENTRE and a fractional age is linearly
- * interpolated between the two adjacent centres — the band moves smoothly with
- * age. Below the youngest centre / above the oldest centre the nearest band is
- * held flat (clamp, never extrapolate), so the interpolated band always lies
- * within the span of the two cited bracket bands and the standard's provenance
- * stays accurate.
+ * Age handling: the band is the cited row the age falls in, unchanged. A blend
+ * between neighbouring rows was smoother on a birthday and matched no source:
+ * the open last row reaches to 120, so its centre pulled a 40-year-old's
+ * resting pulse towards the teenage band. Below the youngest row the youngest
+ * applies.
  */
 export function lookupNormalRange(
   metricId: MetricStatusMetricId,
@@ -285,8 +276,8 @@ export function lookupNormalRange(
   if (!rows || rows.length === 0) return null;
 
   // Split the age-independent clinical cut-off (the EWGSOP2 grip floor / the
-  // WHO waist threshold) from the age-stratified bands. The cut-off is never
-  // interpolated — it is the no-age fallback for a sex-specific table.
+  // WHO waist threshold) from the age-stratified bands. The cut-off is the
+  // no-age fallback for a sex-specific table.
   const ageRows = rows.filter((row) => !row.ageIndependent);
   const floorBand = rows.find((row) => row.ageIndependent)?.range ?? null;
 
@@ -301,41 +292,8 @@ export function lookupNormalRange(
   // No age-stratified rows (a cut-off-only table) — return the cut-off band.
   if (ageRows.length === 0) return floorBand ? { ...floorBand } : null;
 
-  // Single band — no neighbour to interpolate against.
-  if (ageRows.length === 1) return { ...ageRows[0].range };
-
-  // Clamp below the youngest centre / above the oldest centre: hold the
-  // nearest cited band flat rather than extrapolate past the table.
-  const first = ageRows[0];
-  const last = ageRows[ageRows.length - 1];
-  if (ageYears <= bracketCentre(first)) return { ...first.range };
-  if (ageYears >= bracketCentre(last)) return { ...last.range };
-
-  // Find the two adjacent brackets whose centres bracket the age, then blend
-  // their ranges by the fractional position between the centres.
-  for (let i = 0; i < ageRows.length - 1; i++) {
-    const lo = ageRows[i];
-    const hi = ageRows[i + 1];
-    const loCentre = bracketCentre(lo);
-    const hiCentre = bracketCentre(hi);
-    if (ageYears >= loCentre && ageYears <= hiCentre) {
-      const span = hiCentre - loCentre;
-      const fraction = span > 0 ? (ageYears - loCentre) / span : 0;
-      // Round to one decimal: the cited brackets are integer-valued and the
-      // interpolated band reads tidily in the prompt + tile without losing the
-      // smoothing across the boundary.
-      const round1 = (n: number) => Math.round(n * 10) / 10;
-      return {
-        low: round1(lo.range.low + (hi.range.low - lo.range.low) * fraction),
-        high: round1(
-          lo.range.high + (hi.range.high - lo.range.high) * fraction,
-        ),
-      };
-    }
-  }
-
-  // Defensive — the clamp + loop above cover every finite age in range.
-  return { ...last.range };
+  const row = ageRows.findLast((r) => r.minAge <= ageYears) ?? ageRows[0];
+  return { ...row.range };
 }
 
 /**

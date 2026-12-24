@@ -77,6 +77,9 @@ export function coachExclusions(
       }
     }
   }
+  // Medications own no measurement type, so the table above does not name
+  // them; switched off, they are the "medications" the person can deselect.
+  if (moduleMap.medications === false) excluded.add("medications");
   return excluded;
 }
 

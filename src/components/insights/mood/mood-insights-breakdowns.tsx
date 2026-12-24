@@ -215,7 +215,10 @@ export function MoodInsightsBreakdowns({
           title={t("insights.mood.weekdayTitle")}
           icon={CalendarRange}
         >
-          <MoodWeekdayChart weekday={data.weekday} />
+          <MoodWeekdayChart
+            weekday={data.weekday}
+            extremes={data.weekdayExtremes ?? null}
+          />
         </SectionCard>
       </div>
 

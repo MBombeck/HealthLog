@@ -470,7 +470,8 @@ async function loadMissedDoseOverlay(
     where: {
       userId,
       deletedAt: null,
-      OR: [{ autoMissed: true }, { skipped: true }],
+      // A dose taken after the miss was stamped is a taken one.
+      OR: [{ autoMissed: true, takenAt: null }, { skipped: true }],
       // A record-only medication counts no dose, so it misses none either.
       medication: { ...TRACKED_INTAKE_EVENT_WHERE.medication, asNeeded: false },
       scheduledFor: {
@@ -602,6 +603,8 @@ export interface SeizureOverlayAdmission {
   cycle: boolean;
   sleep: boolean;
   illness: boolean;
+  /** Names and dose changes of medications beside the curve. */
+  medicationMarkers: boolean;
 }
 
 const ALL_OVERLAYS: SeizureOverlayAdmission = {
@@ -609,6 +612,7 @@ const ALL_OVERLAYS: SeizureOverlayAdmission = {
   cycle: true,
   sleep: true,
   illness: true,
+  medicationMarkers: true,
 };
 
 /**
@@ -663,7 +667,7 @@ export async function loadSeizureReport(
   const confirmed = rows.filter((r) => r.certainty === "CONFIRMED");
   const dayKeys = new Set(seizuresPerDay(confirmed, tz).keys());
   const [markers, missedDose, sleep, illness, cycle] = await Promise.all([
-    loadMarkers(userId, start, end, tz),
+    admit.medicationMarkers ? loadMarkers(userId, start, end, tz) : [],
     admit.missedDose ? loadMissedDoseOverlay(userId, confirmed) : null,
     admit.sleep ? loadSleepOverlay(userId, start, end, tz, dayKeys) : null,
     admit.illness ? loadIllnessOverlay(userId, start, end, confirmed) : null,

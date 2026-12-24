@@ -31,7 +31,6 @@
 import {
   buildBandsForSchedules,
   type BandMinterMedication,
-  type DoseWindowConfig,
   type ScheduleBandGroup,
 } from "@/lib/medications/scheduling/band-minter";
 import {
@@ -90,6 +89,8 @@ export interface ScheduleEra {
   from: Date;
   to: Date;
   schedules: CanonicalSchedule[];
+  /** The last instant an archived era was in force; absent on the live one. */
+  planEnd?: Date;
   /** True for the era backed by the live `medication_schedules` rows. */
   live: boolean;
 }
@@ -135,20 +136,25 @@ export function canonicalSchedulesFromRevision(
         typeof e.cyclicOffWeeks === "number" ? e.cyclicOffWeeks : null,
       doseWindows: normaliseDoseWindows(e.doseWindows),
     };
-    // A legacy daily row carrying only `windowStart` surfaces it as the
-    // single time-of-day so the minter mints its daily band — the same
-    // normalisation every band-building consumer applies to live rows.
-    if (
-      base.timesOfDay.length === 0 &&
-      base.rrule === null &&
-      base.rollingIntervalDays === null &&
-      base.scheduleType !== "PRN" &&
-      options?.oneShot !== true
-    ) {
-      return { ...base, timesOfDay: [base.windowStart] };
-    }
-    return base;
+    return withStartAsTimeOfDay(base, options?.oneShot === true);
   });
+}
+
+/**
+ * A legacy row carrying only `windowStart` surfaces it as the single time of
+ * day, so the minter mints its daily band. Live and archived rows alike.
+ */
+export function withStartAsTimeOfDay(
+  schedule: CanonicalSchedule,
+  oneShot: boolean,
+): CanonicalSchedule {
+  return schedule.timesOfDay.length === 0 &&
+    schedule.rrule === null &&
+    schedule.rollingIntervalDays === null &&
+    schedule.scheduleType !== "PRN" &&
+    !oneShot
+    ? { ...schedule, timesOfDay: [schedule.windowStart] }
+    : schedule;
 }
 
 /**
@@ -189,14 +195,14 @@ export function segmentRangeIntoEras(
     // Inclusive sub-range capped 1 ms short of `validUntil` — the anchor
     // boundary rule: a slot exactly at the boundary belongs to the era
     // that begins there, never to the one ending there.
-    const to = new Date(
-      Math.min(revision.validUntil.getTime() - 1, range.to.getTime()),
-    );
+    const planEnd = new Date(revision.validUntil.getTime() - 1);
+    const to = new Date(Math.min(planEnd.getTime(), range.to.getTime()));
     if (from.getTime() > to.getTime()) continue;
     eras.push({
       from,
       to,
       schedules: canonicalSchedulesFromRevision(revision, options),
+      planEnd,
       live: false,
     });
   }
@@ -236,7 +242,6 @@ export function buildBandsForSchedulesWithEras(input: {
   userTz: string;
   range: { from: Date; to: Date };
   now: Date;
-  windowConfig?: DoseWindowConfig;
   intakeInstants?: Date[];
 }): ScheduleBandGroup[] {
   if (input.revisions.length === 0) {
@@ -260,8 +265,8 @@ export function buildBandsForSchedulesWithEras(input: {
         userTz: input.userTz,
         range: { from: era.from, to: era.to },
         now: input.now,
-        windowConfig: input.windowConfig,
         intakeInstants: input.intakeInstants,
+        planEnd: era.planEnd,
       }),
     );
   }
@@ -269,12 +274,9 @@ export function buildBandsForSchedulesWithEras(input: {
 }
 
 /**
- * Era-aware occurrence expansion for the count-shaped consumers
- * (`expectedSlotCountForDay` / `expectedSlotsBetween`): expands each era's
- * schedules over the era's sub-range via the supplied expander and returns
- * the chronological union. The expander signature matches the per-schedule
- * loop those callers already run, so the era split slots in without
- * duplicating their retro-rolling plumbing.
+ * Era-aware occurrence expansion for the auto-take pass, which writes slots
+ * instead of judging them: expands each era's schedules over the era's
+ * sub-range via the supplied expander and returns the chronological union.
  */
 export function occurrencesAcrossEras(
   range: { from: Date; to: Date },

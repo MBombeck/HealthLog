@@ -37,8 +37,8 @@ describe("defaultDoseBand is a fallback, not a source", () => {
         "src/lib/analytics/compliance/dose-status.ts",
         // `currentDoseOf`: after the trailing ledger and the forward slot.
         "src/lib/analytics/compliance/current-dose.ts",
-        // `unmintedNextDose`: the rolling occurrence the ledger has not minted.
-        "src/lib/dashboard/meds-today.ts",
+        // The next dose past the two days the ledger looks ahead.
+        "src/lib/medications/dose-state/next-dose.ts",
       ].sort(),
     );
   });

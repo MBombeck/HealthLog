@@ -59,6 +59,7 @@ import {
   dayKeyAgeInDays,
   isFromToday,
 } from "@/lib/insights/measurement-freshness";
+import { usesHourlyMeanDay } from "@/lib/measurements/day-statistic";
 import { userDayKey } from "@/lib/tz/format";
 import {
   readCoachCorrelations,
@@ -147,8 +148,9 @@ async function readDrivers(
 const BAND_WINDOW_DAYS = 30;
 
 /**
- * Placement for a type whose day mean depends on how much of the day has
- * passed (`SAME_HOURS_TYPES`, glucose). The band is built from whole-day
+ * Placement for a type whose value is a day's mean: one whose mean depends on
+ * how much of the day has passed (`SAME_HOURS_TYPES`, glucose) and one sent
+ * all day long (`usesHourlyMeanDay`, pulse). The band is built from whole-day
  * means, so the value placed against it has to be a day mean as well, never
  * one reading: a fasting reading against whole days reads as low every
  * morning. The latest day is placed by its mean. When that day is the
@@ -292,7 +294,9 @@ export async function buildCoachReadStrip(
   let baseline: CoachReadBaseline | null = null;
   let learning = false;
 
-  const byDayMean = SAME_HOURS_TYPES.has(type);
+  // A watch sends pulse all day, so one reading is a moment and the band is
+  // days: the day's value is placed, the one the dashboard tile shows.
+  const byDayMean = SAME_HOURS_TYPES.has(type) || usesHourlyMeanDay(type);
   if (byPeriod) {
     if (periodPlaced) baseline = periodPlaced;
     else learning = true;

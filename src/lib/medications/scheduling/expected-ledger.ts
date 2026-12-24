@@ -1,0 +1,148 @@
+/**
+ * What was due, and what came of it: the one place that turns a medication's
+ * plan and its intake rows into the slots that were expected and their state.
+ *
+ * Every figure and every list reads the rows built here. The compliance
+ * ledger (`analytics/compliance/ledger.ts`) and the dose ledger
+ * (`dose-state/ledger.ts`) used to mint the slots each on their own, and only
+ * the first left a pause out: the card said 100 % while the history listed
+ * the paused days as missed.
+ *
+ * A slot is expected when the plan in force then has it, it lies on a course
+ * day, and the medication was not paused at that instant. A dose taken where
+ * nothing was expected stays in the ledger as an off-schedule take.
+ *
+ * Pure: no database access.
+ */
+import {
+  complianceMintWindow,
+  slotInsideCourses,
+  type ComplianceMedicationContext,
+} from "@/lib/analytics/compliance/types";
+import type { SlotBand } from "@/lib/medications/scheduling/attribution";
+import {
+  buildBandsForSchedules,
+  type BandFamily,
+  type BandMinterMedication,
+  type ScheduleBandGroup,
+} from "@/lib/medications/scheduling/band-minter";
+import {
+  reconstructDoseHistory,
+  type DoseHistoryRow,
+  type HistoryIntake,
+} from "@/lib/medications/scheduling/dose-history";
+import { isInPauseEra } from "@/lib/medications/scheduling/pause-eras";
+import {
+  buildBandsForSchedulesWithEras,
+  withStartAsTimeOfDay,
+} from "@/lib/medications/scheduling/schedule-eras";
+import {
+  buildCanonicalSchedule,
+  buildRecurrenceContext,
+  type WorkerScheduleRow,
+} from "@/lib/medications/scheduling/worker-helpers";
+
+export interface ExpectedLedgerInput {
+  medicationId: string;
+  /** The course window, eras, pauses and courses of the medication. */
+  plan: ComplianceMedicationContext;
+  /** The live schedule rows; archived ones come from the plan's revisions. */
+  schedules: readonly WorkerScheduleRow[];
+  /** Slots are minted over `[from, to]`, both ends included. */
+  from: Date;
+  to: Date;
+  now: Date;
+  /** Non-skipped takes a rolling grid anchors on, ascending. */
+  intakeInstants: Date[];
+  /** The rows to place on the slots. */
+  intakes: HistoryIntake[];
+}
+
+export interface ExpectedLedger {
+  rows: DoseHistoryRow[];
+  /** The expected slots of the range. */
+  bands: SlotBand[];
+  family: BandFamily;
+  /** The open dose of a rolling cadence, while it is on no row. */
+  openRollingBands: () => SlotBand[];
+}
+
+export function buildExpectedLedger(
+  input: ExpectedLedgerInput,
+): ExpectedLedger {
+  const { plan, from, to, now, intakeInstants, intakes } = input;
+  // Expand over the span of every course; the slots between two courses are
+  // dropped below.
+  const window = complianceMintWindow(plan);
+  const medication: BandMinterMedication = {
+    id: input.medicationId,
+    startsOn: window.startsOn,
+    endsOn: window.endsOn,
+    oneShot: plan.oneShot,
+    createdAt: plan.createdAt,
+  };
+  const ctx = buildRecurrenceContext({
+    medication: { ...medication, endedAt: plan.endedAt },
+    userTz: plan.timeZone,
+    lastIntakeAt: plan.lastIntakeAt,
+  });
+  const schedules = input.schedules.map((s) =>
+    withStartAsTimeOfDay(buildCanonicalSchedule(s), plan.oneShot),
+  );
+
+  const pauseEras = plan.pauseEras ?? [];
+  const paused = (at: Date) => isInPauseEra(at, pauseEras, now);
+  const expected = (band: SlotBand) =>
+    slotInsideCourses(plan, band.at) && !paused(band.at);
+
+  const expectedBands = (all: ScheduleBandGroup[]): SlotBand[] =>
+    all.flatMap((g) =>
+      g.bands
+        .filter(expected)
+        .map((band) => ({ ...band, scheduleId: g.scheduleId })),
+    );
+
+  const groups = buildBandsForSchedulesWithEras({
+    medication,
+    schedules,
+    revisions: plan.scheduleRevisions ?? [],
+    ctx,
+    userTz: plan.timeZone,
+    range: { from, to },
+    now,
+    intakeInstants,
+  }).filter((g) => g.hasExpectedSlots);
+  const bands = expectedBands(groups);
+
+  const rows = reconstructDoseHistory(
+    bands,
+    // A placeholder or an automatic miss on a paused slot records nothing;
+    // without its slot it would come back as an off-schedule row.
+    intakes.filter(
+      (i) => i.takenAt !== null || i.skipped || !paused(i.scheduledFor),
+    ),
+    now,
+    plan.createdAt,
+  );
+
+  return {
+    rows,
+    bands,
+    family: groups[0]?.family ?? "none",
+    openRollingBands: () =>
+      expectedBands(
+        buildBandsForSchedules({
+          medication,
+          schedules: schedules.filter((s) => s.rollingIntervalDays !== null),
+          ctx,
+          userTz: plan.timeZone,
+          range: { from, to },
+          now,
+          // With no intake instants the minter answers the one occurrence
+          // that follows the last take.
+          intakeInstants: [],
+          includeOpenRollingOccurrence: true,
+        }),
+      ),
+  };
+}

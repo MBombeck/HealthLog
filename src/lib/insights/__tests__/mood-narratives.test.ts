@@ -1,9 +1,9 @@
+import { WEEKDAY_MIN_SAMPLES } from "../mood-patterns";
 import { describe, expect, it } from "vitest";
 
 import {
   MOOD_NARRATIVE_MIN_DAYS,
   MOOD_NARRATIVE_MIN_EFFECT,
-  MOOD_NARRATIVE_MIN_WEEKDAY_SAMPLES,
   MOOD_NARRATIVE_MIN_TAG_COUNT,
   MOOD_NARRATIVE_TREND_WINDOW,
   MOOD_NARRATIVE_MIN_STREAK,
@@ -79,12 +79,12 @@ describe("computeMoodNarratives — anti-platitude thresholds", () => {
         {
           weekday: 0,
           avgScore: 2.5,
-          count: MOOD_NARRATIVE_MIN_WEEKDAY_SAMPLES - 1,
+          count: WEEKDAY_MIN_SAMPLES - 1,
         },
         {
           weekday: 1,
           avgScore: 4.5,
-          count: MOOD_NARRATIVE_MIN_WEEKDAY_SAMPLES - 1,
+          count: WEEKDAY_MIN_SAMPLES - 1,
         },
       ],
     };

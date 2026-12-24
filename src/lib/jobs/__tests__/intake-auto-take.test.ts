@@ -35,6 +35,7 @@ vi.mock("@/lib/medications/lifecycle", () => ({
   reconcileOneShotState: vi.fn(async () => "noop"),
 }));
 
+import { isInPauseEra } from "@/lib/medications/scheduling/pause-eras";
 import { consumeForIntake } from "@/lib/medications/inventory/consumption";
 import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
 import { queueMedicationIntakeSync } from "@/lib/notifications/medication-intake-sync";
@@ -43,7 +44,6 @@ import {
   autoTakeFloor,
   decideSlot,
   dueAutoTakeSlots,
-  isInPauseEra,
   runIntakeAutoTakePass,
 } from "../intake-auto-take";
 import {
@@ -52,7 +52,7 @@ import {
 } from "../intake-auto-take-queue";
 import { autoTakeOwnedFrom } from "../intake-auto-skip";
 import { autoTakeRollingAnchor } from "@/lib/medications/auto-take";
-import { computeDisplayDue } from "@/lib/medications/scheduling/next-due";
+import { computeNextDueAt } from "@/lib/medications/scheduling/next-due";
 
 const TZ = "Europe/Berlin";
 
@@ -879,7 +879,7 @@ describe("runIntakeAutoTakePass — rolling cadence keeps moving", () => {
       lastIntakeAt: null,
       rows: [],
     });
-    const display = computeDisplayDue({
+    const nextDue = computeNextDueAt({
       medication: med,
       schedules: med.schedules,
       now,
@@ -887,13 +887,13 @@ describe("runIntakeAutoTakePass — rolling cadence keeps moving", () => {
       lastIntakeAt: anchor,
       resolvedSlots: [],
     });
-    expect(display?.at.toISOString()).toBe("2026-06-17T07:00:00.000Z");
+    expect(nextDue?.toISOString()).toBe("2026-06-17T07:00:00.000Z");
 
     const rows: FakeRow[] = [];
     await runIntakeAutoTakePass(fakeClient([med], rows), {
       nowMs: Date.parse("2026-06-17T07:20:00Z"),
     });
-    expect(autoRecordedSlots(rows)).toEqual([display!.at.toISOString()]);
+    expect(autoRecordedSlots(rows)).toEqual([nextDue!.toISOString()]);
   });
 });
 

@@ -107,7 +107,7 @@ function dayBoundsForOffset(offset: number) {
 }
 
 // Build a UTC instant for a given "HH:mm" anchored on the day-start date,
-// mirroring how `classifyIntakeTiming` interprets the window via
+// mirroring how the band minter reads the window via
 // `setUTCHours` on the scheduled date. Keeps the fixture's takenAt aligned
 // with the classifier's reference frame regardless of host timezone.
 function atSlotUTC(dayStart: Date, hhmm: string): Date {
@@ -181,6 +181,7 @@ describe("GET /api/medications/[id]/compliance - applicability", () => {
         skipped: 0,
         missed: 0,
         rate: 0,
+        scored: false,
         streak: 0,
       },
       compliance30: {
@@ -189,6 +190,7 @@ describe("GET /api/medications/[id]/compliance - applicability", () => {
         skipped: 0,
         missed: 0,
         rate: 0,
+        scored: false,
         streak: 0,
       },
       dailyCompliance: {},

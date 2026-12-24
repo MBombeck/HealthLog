@@ -46,6 +46,11 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
+vi.mock("@/lib/modules/gate", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/modules/gate")>()),
+  isModuleEnabled: vi.fn(async () => true),
+}));
+
 vi.mock("@/lib/jobs/boss-instance", () => ({
   getGlobalBoss: () => null,
 }));
@@ -781,7 +786,7 @@ describe("v1.15.9 — schedule-anchored compliance buckets (BUG #1)", () => {
       twiceDaily,
     ] as never);
 
-    // Yesterday: the morning dose taken, the evening dose deliberately
+    // Yesterday (08:00 and 20:00 in Berlin): the morning dose taken, the evening dose deliberately
     // skipped. The skipped slot must drop out of `scheduled` entirely, so the
     // day reads 1 of 1 (100%) — the figure the medication card, the dose
     // history and the doctor report already showed. Counting it as
@@ -789,14 +794,14 @@ describe("v1.15.9 — schedule-anchored compliance buckets (BUG #1)", () => {
     vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue([
       {
         medicationId: "m1",
-        scheduledFor: new Date("2026-06-09T08:00:00.000Z"),
-        takenAt: new Date("2026-06-09T08:05:00.000Z"),
+        scheduledFor: new Date("2026-06-09T06:00:00.000Z"),
+        takenAt: new Date("2026-06-09T06:05:00.000Z"),
         skipped: false,
         autoMissed: false,
       },
       {
         medicationId: "m1",
-        scheduledFor: new Date("2026-06-09T20:00:00.000Z"),
+        scheduledFor: new Date("2026-06-09T18:00:00.000Z"),
         takenAt: null,
         skipped: true,
         autoMissed: false,

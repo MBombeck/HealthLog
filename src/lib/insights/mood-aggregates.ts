@@ -74,6 +74,7 @@ import {
   computeMoodStability,
   computeTimeOfDayAverages,
   computeWeekdayAverages,
+  weekdayExtremes,
   type DistributionRow,
   type MoodStability,
   type TimeOfDayPattern,
@@ -493,17 +494,15 @@ export interface MoodAggregates {
   };
   distribution: DistributionRow[];
   /**
-   * v1.37 — one summary per level-A dimension: 7 / 30 / 90-day means, the
-   * newest value with its age, and the daily series behind them. A dimension
-   * nobody answered reports `present: false` and an empty series; the surface
-   * says so rather than drawing a line through the middle of the scale.
+   * One summary per level-A dimension: 7 / 30 / 90-day means, the newest
+   * value with its age, and the daily series. An unanswered one is absent.
    */
   dimensions: MoodDimensionSummary[];
   weekday: WeekdayRow[];
+  weekdayExtremes: ReturnType<typeof weekdayExtremes>;
   /**
-   * v1.9.0 — average mood per part of day, bucketed in each entry's own
-   * timezone. `reliable` gates the chart + takeaway against the once-a-day
-   * logger (everything in one bucket).
+   * Average mood per part of day in each entry's own timezone; `reliable` is
+   * false for a once-a-day logger (everything in one bucket).
    */
   timeOfDay: TimeOfDayPattern;
   /**
@@ -737,6 +736,7 @@ export function computeMoodAggregates(args: {
       dayOffsetToDayKey(now, 0, tz),
     ),
     weekday,
+    weekdayExtremes: weekdayExtremes(weekday),
     timeOfDay,
     stability,
     stabilityByWindow,

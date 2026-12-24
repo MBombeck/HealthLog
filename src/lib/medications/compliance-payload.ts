@@ -10,12 +10,13 @@
  * the cadence-scaled display rows AND the 90-day heatmap.
  */
 import { prisma } from "@/lib/db";
-import type { Prisma } from "@/generated/prisma/client";
+import type { ComplianceEvent } from "@/lib/medications/adherence";
 import {
   buildComplianceMedicationContext,
   buildMedicationComplianceBundle,
   expectsDoses,
   lastNonSkippedTakenAt,
+  COMPLIANCE_EVENT_SELECT,
   COMPLIANCE_REPORT_DAYS,
   type ComplianceDisplay,
   type ComplianceReportDays,
@@ -78,6 +79,7 @@ const NOT_APPLICABLE_LEGACY_COMPLIANCE: ComplianceResult = {
   skipped: 0,
   missed: 0,
   rate: 0,
+  scored: false,
   streak: 0,
 };
 
@@ -196,27 +198,6 @@ function bucketLedgerRow(
       break;
   }
 }
-
-/**
- * What the compliance ledger reads of each intake row. Every reader whose
- * figure sits beside the card selects this, or a pinned take reads ad hoc.
- */
-export const COMPLIANCE_EVENT_SELECT = {
-  medicationId: true,
-  takenAt: true,
-  skipped: true,
-  scheduledFor: true,
-  // v1.15.9 — a forgotten dose the auto-miss cron flipped counts as a
-  // miss, not a neutral skip.
-  autoMissed: true,
-  // v1.15.20 — pinned takes bind by anchor in the unified ledger so the
-  // % agrees with the history view on a "zugeordnet" dose (taken-late).
-  attributionSource: true,
-} satisfies Prisma.MedicationIntakeEventSelect;
-
-type ComplianceEvent = Prisma.MedicationIntakeEventGetPayload<{
-  select: typeof COMPLIANCE_EVENT_SELECT;
-}>;
 
 /** Reads one medication's intake rows anchored at or after `from`. */
 export type ComplianceEventReader = (
@@ -423,15 +404,14 @@ export async function buildCompliancePayload(
  * `ComplianceResult` shape, weighted by expected doses: the counts are summed
  * across every applicable medication and the rate is recomputed from the sums
  * with the same rule a single medication's tally uses
- * (`round(100 · taken / (taken + missed))`, capped at 100, 100 when nothing
- * was expected). Averaging the per-medication rates instead would let a
+ * (`round(100 · taken / (taken + missed))`, capped at 100; `scored` is false
+ * while nothing was due). Averaging the per-medication rates instead would let a
  * weekly injection weigh as much as a three-times-daily tablet.
  *
  * `streak` is the shortest per-medication streak: a day only extends the
  * account's streak when every medication's doses were taken that day.
  *
- * `null` when no medication contributes, so a client shows nothing rather
- * than a vacuous 100 %.
+ * `null` when no medication contributes.
  */
 export function aggregateCompliance(
   results: readonly ComplianceResult[],
@@ -457,6 +437,7 @@ export function aggregateCompliance(
       denominator > 0
         ? Math.min(100, Math.round((taken / denominator) * 100))
         : 100,
+    scored: denominator > 0,
     streak,
   };
 }

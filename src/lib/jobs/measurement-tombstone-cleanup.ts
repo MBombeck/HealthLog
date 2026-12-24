@@ -38,12 +38,12 @@ const DAY_MS = 86_400_000;
  * than the feed's horizon, and never without end.
  *
  * Until 1.50.2 the nightly duplicate cleanup could delete one of two real
- * doses (`intake-slot-dedup.ts`). Those rows are all that is left of them,
- * and nothing puts them back yet, so on the feed's horizon every night took
- * another day of them for good. They cannot be told apart from a dose the
- * person deleted, which therefore stays hidden for the same longer time; that
- * is why this is a longer horizon and not an exemption. Goes back to
- * `TOMBSTONE_RETENTION_DAYS` once a repair has shipped.
+ * doses (`intake-slot-dedup.ts`). Those rows are all that is left of them.
+ * `removed-record-repair.ts` brings back the ones the data proves, on the
+ * first start after the update to 1.51.0; a server that skips a few releases
+ * must still hold them by then. The doubtful ones cannot be told apart from a
+ * dose the person deleted, which therefore stays hidden for the same longer
+ * time; that is why this is a longer horizon and not an exemption.
  */
 export const LOGGED_DOSE_TOMBSTONE_DAYS = 180;
 
