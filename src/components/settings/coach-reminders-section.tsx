@@ -52,7 +52,7 @@ export function CoachRemindersSection({
   /** Render nothing while there are no stored reminders (the Coach-off mount). */
   hideWhenEmpty?: boolean;
 }) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const fmt = useFormatters();
   // Unavailable (including the loading frame) means read-only: the lifecycle
   // controls appear only once the account says the Coach can be used.
@@ -91,7 +91,7 @@ export function CoachRemindersSection({
           {r.dueAt && (
             <span>
               {t("settings.ai.coachReminders.duePrefix", {
-                when: formatDateOrRelative(r.dueAt, t, fmt),
+                when: formatDateOrRelative(r.dueAt, t, fmt, locale),
               })}
             </span>
           )}

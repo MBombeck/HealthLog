@@ -395,12 +395,12 @@
     "avgBp": "Tensión arterial media",
     "classification": "Clasificación",
     "bmiTitle": "Índice de masa corporal (IMC)",
-    "bmiRow": "IMC:{bmi} kg/m², Classification: {class} (WHO)",
+    "bmiRow": "IMC: {bmi} kg/m², clasificación: {class} (OMS)",
     "complianceTitle": "Cumplimiento de medicación",
     "glp1Title": "Terapia GLP-1",
     "glp1WeightSummary": "Peso en el periodo del informe: de {start} kg a {end} kg ({delta} kg)",
-    "glp1CurrentDose": "Dosis actual:{value} {unit} (since {since})",
-    "glp1Compliance": "Cumplimiento:{taken} / {total} ({rate} %)",
+    "glp1CurrentDose": "Dosis actual: {value} {unit} (desde el {since})",
+    "glp1Compliance": "Cumplimiento: {taken} / {total} ({rate} %)",
     "glp1SideEffectsTitle": "Efectos secundarios registrados",
     "colGlp1Date": "Fecha",
     "colGlp1Dose": "Dosis",
@@ -866,7 +866,38 @@
       "invalid": "No ha funcionado. Revisa el código de configuración y vuelve a intentarlo.",
       "proven": "Código de configuración aceptado. La primera cuenta que crees aquí será la administradora.",
       "createFirstAccount": "Crear la primera cuenta"
-    }
+    },
+    "passwordFeedback": {
+      "straightRows": "Las filas de teclas seguidas son fáciles de adivinar",
+      "shortPatterns": "Los patrones cortos de teclado son fáciles de adivinar",
+      "repeatsOne": "Las repeticiones como «aaa» son fáciles de adivinar",
+      "repeatsGroup": "Las repeticiones como «abcabcabc» apenas son más difíciles de adivinar que «abc»",
+      "sequences": "Las secuencias como abc o 6543 son fáciles de adivinar",
+      "recentYears": "Los años recientes son fáciles de adivinar",
+      "dates": "Las fechas suelen ser fáciles de adivinar",
+      "top10": "Es una de las 10 contraseñas más comunes",
+      "top100": "Es una de las 100 contraseñas más comunes",
+      "veryCommon": "Es una contraseña muy común",
+      "similarToCommon": "Se parece a una contraseña muy usada",
+      "singleWord": "Una sola palabra es fácil de adivinar",
+      "namesAlone": "Los nombres y apellidos por sí solos son fáciles de adivinar",
+      "commonNames": "Los nombres y apellidos comunes son fáciles de adivinar",
+      "fewWords": "Usa varias palabras y evita las frases comunes",
+      "noSymbolsNeeded": "No hacen falta símbolos, números ni mayúsculas",
+      "anotherWord": "Añade una o dos palabras más. Mejor si son poco comunes.",
+      "longerPattern": "Usa un patrón de teclado más largo y con más cambios de dirección",
+      "avoidRepeats": "Evita repetir palabras y caracteres",
+      "avoidSequences": "Evita las secuencias",
+      "avoidRecentYears": "Evita los años recientes",
+      "avoidYourYears": "Evita los años relacionados contigo",
+      "avoidYourDates": "Evita las fechas y los años relacionados contigo",
+      "capitalization": "Las mayúsculas no ayudan mucho",
+      "allUppercase": "Todo en mayúsculas es casi tan fácil de adivinar como todo en minúsculas",
+      "reversed": "Las palabras al revés no son mucho más difíciles de adivinar",
+      "substitutions": "Las sustituciones previsibles, como «@» en lugar de «a», no ayudan mucho"
+    },
+    "passwordUnchanged": "Elige una contraseña distinta de la actual.",
+    "usernameFormat": "Un nombre de usuario tiene de 3 a 30 caracteres: letras sin acentos, números, _ o -."
   },
   "dashboard": {
     "title": "Panel",
@@ -3128,7 +3159,6 @@
         "RESTING_HEART_RATE": "la frecuencia cardíaca en reposo",
         "TIME_IN_DAYLIGHT": "el tiempo con luz natural",
         "MOOD": "el estado de ánimo",
-        "PULSE": "el pulso en reposo",
         "MEDICATION_COMPLIANCE": "la adherencia a la medicación",
         "SYMPTOM_SEVERITY": "la intensidad de los síntomas",
         "ENV_TEMP_MEAN": "la temperatura diaria",
@@ -3283,7 +3313,7 @@
       "caption": {
         "bp": "Valores sistólicos y diastólicos de los últimos 30 días.",
         "weight": "Evolución del peso corporal de los últimos 30 días.",
-        "pulse": "Pulso en reposo de los últimos 30 días.",
+        "pulse": "Pulso de los últimos 30 días.",
         "mood": "Puntuación diaria del estado de ánimo de los últimos 30 días.",
         "sleep": "Duración del sueño nocturno de los últimos 30 días.",
         "steps": "Recuento diario de pasos de los últimos 30 días.",
@@ -4427,7 +4457,7 @@
         "title": "Aún no hay datos"
       }
     },
-    "navFatFreeMass": "Masa magra",
+    "navFatFreeMass": "Masa libre de grasa",
     "fatMass": {
       "title": "Masa grasa",
       "description": "Tu masa grasa en el tiempo, en kilogramos.",
@@ -4925,17 +4955,12 @@
         "historyWindow": "{days, plural, =1 {Último día} other {Últimos # días}}"
       },
       "coincident": {
-        "label": "Varias constantes fuera de la base",
-        "summary": "Hoy, {count} de tus constantes quedaron fuera de su rango personal.",
         "vitals": "Fuera de rango: {list}",
         "cardTitle": "Señales del día",
-        "allClear": "Hoy todas tus constantes están dentro de su rango personal.",
-        "allClearMeta": "Se revisaron {count} de tus constantes frente a tu propio rango habitual.",
         "watch": "Hoy una constante está fuera de su rango habitual.",
         "watchVital": "Fuera de rango: {vital}. A menudo es algo puntual; conviene vigilarlo los próximos días.",
         "firedHeadline": "Hoy, {count} de tus constantes están fuera de su rango personal.",
         "factors": "Posibles factores, nunca una causa: un entrenamiento intenso, dormir mal, alcohol, altitud, estrés o una enfermedad.",
-        "building": "Construyendo tus bases personales: registra unos días más y esto aparecerá.",
         "illnessExplained": "Es probable que estas variaciones reflejen la afección que registraste."
       },
       "trajectory": {
@@ -7279,7 +7304,7 @@
       "rangeCustom": "Periodo personalizado",
       "rangeCustomStart": "Desde",
       "rangeCustomEnd": "Hasta",
-      "errorGeneric": "No se pudo generar la exportación. Inténtelo de nuevo.",
+      "errorGeneric": "No se pudo generar la exportación. Inténtalo de nuevo.",
       "errorRateLimit": "Ha alcanzado el límite de exportaciones de esta hora.",
       "errorModuleDisabled": "La exportación del expediente está desactivada para esta cuenta.",
       "visitOffer": "El {when} hay una cita: {what}.",
@@ -7308,7 +7333,7 @@
       "statusRevoked": "Revocado",
       "statusExpired": "Caducado",
       "inactiveTitle": "Revocados y caducados ({count})",
-      "shownOnce": "Se muestra una sola vez. Guarde ahora el código QR y la frase de acceso: no se pueden recuperar después.",
+      "shownOnce": "Se muestra una sola vez. Guarda ahora el código QR y la frase de acceso: no se pueden recuperar después.",
       "qrAlt": "Código QR con el enlace para compartir y la frase de acceso",
       "linkLabel": "Enlace",
       "passphraseLabel": "Frase de acceso",
@@ -7492,8 +7517,7 @@
         "saveNow": "Guarda ahora estos códigos de recuperación",
         "saveNowHint": "Cada código funciona una sola vez. Solo se muestran esta vez: guárdalos en un lugar seguro. Si pierdes tu autenticador, un código de recuperación es la única forma de volver a entrar.",
         "download": "Descargar",
-        "remainingOne": "Queda {count} código de recuperación.",
-        "remainingOther": "Quedan {count} códigos de recuperación.",
+        "remaining": "{count, plural, one {Queda # código de recuperación} other {Quedan # códigos de recuperación}}.",
         "regenerate": "Regenerar códigos",
         "regenFailed": "No se pudieron regenerar los códigos de recuperación.",
         "savedIt": "Los he guardado",
@@ -8360,8 +8384,7 @@
       "colRedeemedBy": "Canjeada por",
       "colActions": "Acciones",
       "byCreator": "por {by}",
-      "expiresInDaysOne": "en 1 día",
-      "expiresInDaysOther": "en {count} días",
+      "expiresInDays": "en {count, plural, one {# día} other {# días}}",
       "statusActive": "Activa",
       "statusExpired": "Caducada",
       "statusExhausted": "Agotada",
@@ -11651,8 +11674,7 @@
     },
     "insights": {
       "title": "Tu historial de enfermedades",
-      "countOne": "Registraste 1 episodio en este período.",
-      "countOther": "Registraste {count} episodios en este período.",
+      "count": "Registraste {count, plural, one {# episodio en este período} other {# episodios en este período}}.",
       "typicalGap": "Brecha de recuperación típica: {days, plural, one {# día} other {# días}} entre sentirte mejor y la estabilización de tus valores.",
       "typicalGapWithDriver": "Brecha de recuperación típica: {days, plural, one {# día} other {# días}}: sueles sentirte mejor antes de que {vital} se estabilice.",
       "typicalGapLearning": "Con unos pocos episodios resueltos más aparecerá aquí una brecha de recuperación típica.",
@@ -11664,8 +11686,7 @@
       "resolved": "Resueltos"
     },
     "flares": {
-      "countOne": "1 brote",
-      "countOther": "{count} brotes"
+      "count": "{count, plural, one {# brote} other {# brotes}}"
     },
     "timeline": {
       "title": "Cronología del día",
@@ -11963,6 +11984,10 @@
     },
     "reuse": {
       "caption": "Aquí están las mismas cifras de mi última respuesta, sin cambios."
+    },
+    "outbound": {
+      "dose": "No puedo sugerir una dosis concreta de un medicamento ni un cambio de dosis. Esas decisiones corresponden al médico que te lo receta. Sí puedo ayudarte a leer lo que muestran tus propios datos sobre tu medicación; pregúntame por ello y me ceñiré a tus cifras.",
+      "risk": "No puedo poner una cifra a un riesgo clínico así. Tus datos no permiten calcularlo, y un número inventado sería engañoso. En cambio, puedo explicarte cómo evolucionan tus propias mediciones; pregúntame por una métrica concreta."
     }
   },
   "safety": {
@@ -12834,7 +12859,8 @@
       "errorTextImageOnly": "El OCR local solo lee imágenes, no este archivo.",
       "errorConsent": "Leer documentos con IA necesita primero tu consentimiento.",
       "errorUnavailable": "Leer documentos con IA no está disponible aquí ahora mismo.",
-      "unavailableLocalOcrAction": "Abrir ajustes de laboratorio"
+      "unavailableLocalOcrAction": "Abrir ajustes de laboratorio",
+      "summaryWithheld": "No puedo resumir este documento de forma segura: mi descripción derivó en un consejo o una cifra clínica, algo que esta vista no puede dar. Puedes abrir el documento o leer el texto extraído."
     },
     "summary": {
       "summarise": "Resumir",
@@ -16078,6 +16104,72 @@
       "needAfter": "Aún faltan valores desde el inicio para comparar.",
       "needStart": "Añade una fecha de inicio para comparar antes y después.",
       "needData": "Aún faltan valores para comparar."
+    },
+    "medicationNotYetRated": "{name}: todavía no hay suficientes datos detallados y constantes para una valoración breve fiable.",
+    "scoreAssessment": {
+      "lead": "{name}: hoy {score} de 100, {standing}.",
+      "standing": {
+        "green": "en un buen nivel",
+        "yellow": "en un nivel medio",
+        "red": "en un nivel bajo"
+      },
+      "load": {
+        "green": "nivel bajo",
+        "yellow": "nivel moderado",
+        "red": "nivel alto"
+      },
+      "carriedBy": "Lo sostiene sobre todo: {part}.",
+      "heldBackBy": "Lo frena sobre todo: {parts}.",
+      "higher": "{points, plural, one {Es # punto} other {Son # puntos}} más que tu media reciente.",
+      "lower": "{points, plural, one {Es # punto} other {Son # puntos}} menos que tu media reciente.",
+      "usual": "Es tu nivel habitual.",
+      "step": {
+        "sleep": "Acostarte un poco antes es lo que más ayudaría.",
+        "sufficiency": "Dormir un poco más es aquí lo más eficaz.",
+        "consistency": "Lo que más ayuda son horarios de sueño más regulares durante la semana.",
+        "timing": "Un ritmo de sueño más estable es lo que más puede subirlo.",
+        "mood": "Un pequeño momento para algo que te haga bien puede ayudar de forma notable."
+      },
+      "today": {
+        "READINESS": {
+          "green": "Hoy parece un buen día para hacer un poco más.",
+          "yellow": "Un día intermedio, bueno para lo habitual sin excederte.",
+          "red": "Te vendría bien un día más ligero; tómalo como una señal de recuperación."
+        },
+        "RECOVERY_SCORE": {
+          "green": "Tu cuerpo parece recuperado, con margen para dar un poco más hoy.",
+          "yellow": "Recuperación parcial. Encaja un día normal, nada demasiado duro.",
+          "red": "Aún sin recuperar. Hoy conviene aflojar más que exigir."
+        },
+        "SLEEP_SCORE": {
+          "green": "Una noche que debería llevarte bien durante el día.",
+          "yellow": "Una noche irregular. Administra hoy tu energía con un poco de cuidado.",
+          "red": "Una noche corta. Reserva hoy a propósito un rato para recuperarte."
+        },
+        "STRAIN_SCORE": {
+          "green": "Tu carga está en un nivel cómodo y sostenible.",
+          "yellow": "Una carga notable. Cuida hoy la recuperación.",
+          "red": "Una carga alta. Hoy importa más recuperarte que hacer más."
+        },
+        "STRESS_SCORE": {
+          "green": "Tu estrés está bajo, una buena base para el día.",
+          "yellow": "Estrés algo elevado. Un momento de calma puede ayudar hoy.",
+          "red": "Estrés elevado. Te vendría bien un día más tranquilo a propósito."
+        }
+      }
+    },
+    "periodNarrative": {
+      "weekMoving": "Una semana de cambios claros.",
+      "monthMoving": "Un mes de cambios claros.",
+      "weekCalm": "Una semana tranquila.",
+      "monthCalm": "Un mes tranquilo.",
+      "weekChanges": "Los cambios más claros de la última semana, comparada con la anterior: {list}.",
+      "monthChanges": "Los cambios más claros del último mes, comparado con el anterior: {list}.",
+      "weekSteady": "En la última semana, tus valores registrados se mantuvieron en general estables.",
+      "monthSteady": "En el último mes, tus valores registrados se mantuvieron en general estables.",
+      "above": "Por encima de tu rango habitual: {list}.",
+      "below": "Por debajo de tu rango habitual: {list}.",
+      "associations": "También se {count, plural, one {observó # asociación estadística} other {observaron # asociaciones estadísticas}}, solo descriptivas, no causales."
     }
   },
   "setup": {

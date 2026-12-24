@@ -222,7 +222,7 @@ export function GuidedSummaryBubble({
             : t("insights.coach.guided.summaryAdoptedNone")}
         </p>
         <Link
-          href="/settings/ai"
+          href="/settings/anamnesis"
           data-slot="coach-guided-summary-link"
           className={cn(
             "text-primary mt-2 inline-flex min-h-8 items-center gap-1 text-xs font-medium",

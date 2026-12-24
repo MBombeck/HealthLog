@@ -333,7 +333,7 @@
     },
     "oidc_only": "Dieser Server erlaubt nur Single Sign-on. Fahre stattdessen mit deinem Identitätsanbieter fort.",
     "seizures": {
-      "disabled": "Der Anfallskalender ist für diesen Datensatz ausgeschaltet.",
+      "disabled": "Der Anfallskalender ist für diese Akte ausgeschaltet.",
       "event": {
         "notFound": "Diesen Anfall gibt es nicht mehr."
       },
@@ -866,7 +866,38 @@
       "invalid": "Das hat nicht geklappt. Prüfe den Einrichtungscode und versuche es noch einmal.",
       "proven": "Einrichtungscode angenommen. Das erste Konto, das du hier anlegst, wird der Admin.",
       "createFirstAccount": "Erstes Konto anlegen"
-    }
+    },
+    "passwordFeedback": {
+      "straightRows": "Gerade Tastenreihen sind leicht zu erraten",
+      "shortPatterns": "Kurze Tastaturmuster sind leicht zu erraten",
+      "repeatsOne": "Wiederholungen wie „aaa“ sind leicht zu erraten",
+      "repeatsGroup": "Wiederholungen wie „abcabcabc“ sind kaum schwerer zu erraten als „abc“",
+      "sequences": "Sequenzen wie abc oder 6543 sind leicht zu erraten",
+      "recentYears": "Aktuelle Jahreszahlen sind leicht zu erraten",
+      "dates": "Datumsangaben sind oft leicht zu erraten",
+      "top10": "Dies gehört zu den 10 häufigsten Passwörtern",
+      "top100": "Dies gehört zu den 100 häufigsten Passwörtern",
+      "veryCommon": "Dies ist ein sehr häufiges Passwort",
+      "similarToCommon": "Dies ähnelt einem häufig verwendeten Passwort",
+      "singleWord": "Ein einzelnes Wort ist leicht zu erraten",
+      "namesAlone": "Einzelne Namen sind leicht zu erraten",
+      "commonNames": "Häufige Namen sind leicht zu erraten",
+      "fewWords": "Verwende mehrere Wörter, vermeide gängige Phrasen",
+      "noSymbolsNeeded": "Symbole, Ziffern oder Großbuchstaben sind nicht nötig",
+      "anotherWord": "Füge ein oder zwei weitere Wörter hinzu. Ungewöhnliche Wörter sind besser.",
+      "longerPattern": "Verwende ein längeres Tastaturmuster mit mehr Richtungswechseln",
+      "avoidRepeats": "Vermeide wiederholte Wörter und Zeichen",
+      "avoidSequences": "Vermeide Sequenzen",
+      "avoidRecentYears": "Vermeide aktuelle Jahreszahlen",
+      "avoidYourYears": "Vermeide Jahreszahlen, die mit dir in Verbindung stehen",
+      "avoidYourDates": "Vermeide Datumsangaben und Jahreszahlen, die mit dir in Verbindung stehen",
+      "capitalization": "Großschreibung hilft nicht wesentlich",
+      "allUppercase": "Nur Großbuchstaben sind fast so leicht zu erraten wie nur Kleinbuchstaben",
+      "reversed": "Umgekehrte Wörter sind kaum schwerer zu erraten",
+      "substitutions": "Vorhersehbare Ersetzungen wie „@“ statt „a“ helfen nicht wesentlich"
+    },
+    "passwordUnchanged": "Wähle ein Passwort, das sich vom aktuellen unterscheidet.",
+    "usernameFormat": "Ein Benutzername hat 3 bis 30 Zeichen: Buchstaben ohne Umlaute, Ziffern, _ oder -."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -2640,7 +2671,7 @@
       "primaryBadge": "Hauptziel",
       "noSeries": "Für diesen Zielwert sind noch keine Messungen erfasst.",
       "startMarker": "Beginn",
-      "adherenceLane": "Einnahmetreue",
+      "adherenceLane": "Therapietreue",
       "typicalRange": "Üblicher Bereich",
       "levelShift": "Um {date} wurde eine Verschiebung des Niveaus erkannt.",
       "plateau": {
@@ -3128,7 +3159,6 @@
         "RESTING_HEART_RATE": "der Ruhepuls",
         "TIME_IN_DAYLIGHT": "die Zeit im Tageslicht",
         "MOOD": "die Stimmung",
-        "PULSE": "der Ruhepuls",
         "MEDICATION_COMPLIANCE": "die Medikamententreue",
         "SYMPTOM_SEVERITY": "die Symptomstärke",
         "ENV_TEMP_MEAN": "die Tagestemperatur",
@@ -3283,7 +3313,7 @@
       "caption": {
         "bp": "Systolische und diastolische Werte der letzten 30 Tage.",
         "weight": "Gewichtsverlauf der letzten 30 Tage.",
-        "pulse": "Ruhepuls der letzten 30 Tage.",
+        "pulse": "Puls der letzten 30 Tage.",
         "mood": "Täglicher Stimmungswert der letzten 30 Tage.",
         "sleep": "Nächtliche Schlafdauer der letzten 30 Tage.",
         "steps": "Tägliche Schrittzahl der letzten 30 Tage.",
@@ -4186,7 +4216,7 @@
         "elliptical": "Crosstrainer",
         "stairClimber": "Stepper",
         "yoga": "Yoga",
-        "mindAndBody": "Mind and Body",
+        "mindAndBody": "Körper und Geist",
         "strength": "Kraft",
         "hiit": "HIIT",
         "dance": "Tanz",
@@ -4859,7 +4889,7 @@
           }
         },
         "VITALS_BASELINE": {
-          "method": "Dein persönlicher Normalbereich ist der Median deiner Tageswerte über den Zeitraum, ± eine robuste Streuung (skalierte mittlere absolute Abweichung). Er folgt DEINEN Werten, keiner Bevölkerungsnorm. Ein Wert im Band ist also typisch für dich."
+          "method": "Dein persönlicher Normalbereich ist der Median deiner Tageswerte über den Zeitraum, ± eine robuste Streuung (skalierter Median der absoluten Abweichungen). Er folgt DEINEN Werten, keiner Bevölkerungsnorm. Ein Wert im Band ist also typisch für dich."
         },
         "HRV_BALANCE": {
           "method": "Dein jüngster HRV-(SDNN-)Durchschnitt im Vergleich zu deiner eigenen gleitenden Baseline (Median ± robuste Streuung). Ausgeglichen heißt: er liegt in deinem persönlichen Bereich; das Band stammt aus deinen Daten, nie aus einem Bevölkerungswert."
@@ -4894,13 +4924,13 @@
           "deviceSource": "Bis HealthLog nachts einen eigenen Wert berechnet hat, zeigt die Karte die Tagesbelastung deines Geräts, umgerechnet auf 0–100."
         },
         "WRIST_TEMPERATURE_BASELINE": {
-          "method": "Deine typische nächtliche Handgelenkstemperatur ist der Median deiner nächtlichen Messwerte im Zeitraum, ± einer robusten Streuung (skalierte mittlere absolute Abweichung). Sie folgt DEINEN Werten: Letzte Nacht wird als Abweichung von deiner eigenen Baseline gezeigt, nicht von einer Bevölkerungsnorm."
+          "method": "Deine typische nächtliche Handgelenkstemperatur ist der Median deiner nächtlichen Messwerte im Zeitraum, ± einer robusten Streuung (skalierter Median der absoluten Abweichungen). Sie folgt DEINEN Werten: Letzte Nacht wird als Abweichung von deiner eigenen Baseline gezeigt, nicht von einer Bevölkerungsnorm."
         },
         "STAIR_ASCENT_SPEED_BASELINE": {
-          "method": "Dein typisches Treppensteig-Tempo ist der Median deiner Tageswerte im Zeitraum, ± einer robusten Streuung (skalierte mittlere absolute Abweichung). Das Band wird aus deinen Daten gebildet. Es gibt keinen Bevölkerungs-Grenzwert für Treppentempo, da es von Treppengeometrie und Beinlänge abhängt."
+          "method": "Dein typisches Treppensteig-Tempo ist der Median deiner Tageswerte im Zeitraum, ± einer robusten Streuung (skalierter Median der absoluten Abweichungen). Das Band wird aus deinen Daten gebildet. Es gibt keinen Bevölkerungs-Grenzwert für Treppentempo, da es von Treppengeometrie und Beinlänge abhängt."
         },
         "STAIR_DESCENT_SPEED_BASELINE": {
-          "method": "Dein typisches Treppen-Abstiegstempo ist der Median deiner Tageswerte im Zeitraum, ± einer robusten Streuung (skalierte mittlere absolute Abweichung). Das Band wird aus deinen Daten gebildet. Es gibt keinen Bevölkerungs-Grenzwert für Treppentempo, da es von Treppengeometrie und Beinlänge abhängt."
+          "method": "Dein typisches Treppen-Abstiegstempo ist der Median deiner Tageswerte im Zeitraum, ± einer robusten Streuung (skalierter Median der absoluten Abweichungen). Das Band wird aus deinen Daten gebildet. Es gibt keinen Bevölkerungs-Grenzwert für Treppentempo, da es von Treppengeometrie und Beinlänge abhängt."
         },
         "SIX_MINUTE_WALK_BAND": {
           "method": "Die von deinem Gerät GESCHÄTZTE 6-Minuten-Gehstrecke, eingeordnet gegen die Referenz von Enright & Sherrill für Alter, Größe, Gewicht und Geschlecht, als Prozent des Vorhersagewerts. Die Strecke ist die Schätzung des Geräts, hier nie neu berechnet. Ohne Alter, Größe, Gewicht und Geschlecht wird der Prozentwert ausgeblendet und nur Strecke und Trend gezeigt."
@@ -4925,17 +4955,12 @@
         "historyWindow": "{days, plural, =1 {Letzter Tag} other {Letzte # Tage}}"
       },
       "coincident": {
-        "label": "Mehrere Vitalwerte außerhalb der Baseline",
-        "summary": "{count} deiner Vitalwerte lagen heute außerhalb ihres persönlichen Bereichs.",
         "vitals": "Außerhalb des Bereichs: {list}",
         "cardTitle": "Signale des Tages",
-        "allClear": "Alle deine Vitalwerte liegen heute in ihrem persönlichen Bereich.",
-        "allClearMeta": "{count} deiner Vitalwerte gegen deinen eigenen typischen Bereich geprüft.",
         "watch": "Ein Vitalwert liegt heute außerhalb seines üblichen Bereichs.",
         "watchVital": "Außerhalb des Bereichs: {vital}. Oft nur einmalig. Behalte es in den nächsten Tagen im Blick.",
         "firedHeadline": "{count} deiner Vitalwerte liegen heute außerhalb ihres persönlichen Bereichs.",
         "factors": "Mögliche Faktoren (nie eine Ursache): ein hartes Training, schlechter Schlaf, Alkohol, Höhe, Stress oder Krankheit.",
-        "building": "Deine persönlichen Baselines entstehen. Erfasse ein paar Tage mehr, dann erscheint dies.",
         "illnessExplained": "Diese Abweichungen hängen wahrscheinlich mit der erfassten Erkrankung zusammen."
       },
       "trajectory": {
@@ -5662,8 +5687,8 @@
           "unusable": "Die gewählte Kette kann gerade nicht bedienen: Die betreuende Person, die sie gewählt hat, verwaltet das Profil nicht mehr, oder die Kette wurde gelöscht. Bis jemand neu wählt, hat das Profil keine KI."
         }
       },
-      "unavailableTitle": "In diesem geteilten Datensatz nicht verfügbar",
-      "unavailableDescription": "Dieser Einstellungsbereich ist beim Anzeigen des Datensatzes einer anderen Person bewusst nicht verfügbar.",
+      "unavailableTitle": "In dieser geteilten Akte nicht verfügbar",
+      "unavailableDescription": "Dieser Einstellungsbereich ist beim Anzeigen der Akte einer anderen Person bewusst nicht verfügbar.",
       "integrationStatusDetail": "Dienste, die du hier verbindest, schicken ihre Daten in das Profil von {name}, nicht in deins. Ohne eigene Anbieter-App nutzt das Profil deine.",
       "integrationStatusDocs": "So funktioniert das Teilen",
       "integrationConnectsFor": "Verbindet für {name}",
@@ -7492,8 +7517,7 @@
         "saveNow": "Speichere diese Wiederherstellungscodes jetzt",
         "saveNowHint": "Jeder Code funktioniert einmal. Sie werden nur dieses eine Mal angezeigt, bewahre sie sicher auf. Wenn du deine Authenticator-App verlierst, ist ein Wiederherstellungscode der einzige Weg zurück.",
         "download": "Herunterladen",
-        "remainingOne": "{count} Wiederherstellungscode übrig.",
-        "remainingOther": "{count} Wiederherstellungscodes übrig.",
+        "remaining": "{count, plural, one {# Wiederherstellungscode übrig} other {# Wiederherstellungscodes übrig}}.",
         "regenerate": "Codes neu erzeugen",
         "regenFailed": "Wiederherstellungscodes konnten nicht neu erzeugt werden.",
         "savedIt": "Ich habe sie gespeichert",
@@ -8360,8 +8384,7 @@
       "colRedeemedBy": "Eingelöst von",
       "colActions": "Aktionen",
       "byCreator": "von {by}",
-      "expiresInDaysOne": "in 1 Tag",
-      "expiresInDaysOther": "in {count} Tagen",
+      "expiresInDays": "in {count, plural, one {# Tag} other {# Tagen}}",
       "statusActive": "Aktiv",
       "statusExpired": "Abgelaufen",
       "statusExhausted": "Aufgebraucht",
@@ -8873,7 +8896,7 @@
         "rotationState": "Status",
         "lastRun": "Letzter Lauf: {scanned} geprüft, {rotated} rotiert, {errors} Fehler.",
         "rotateNow": "Jetzt rotieren",
-        "rotateConfirmTitle": "Den gesamten Datensatz neu verschlüsseln?",
+        "rotateConfirmTitle": "Alle Daten neu verschlüsseln?",
         "rotateConfirmDescription": "Verschlüsselt jede verschlüsselte Spalte auf den aktiven Schlüssel neu. Es wird nie ein Schlüssel hinzugefügt oder entfernt, und ein erneuter Lauf ist sicher. Bei großen Konten kann das eine Weile dauern.",
         "cancel": "Abbrechen",
         "rotateConfirm": "Rotation starten",
@@ -11651,8 +11674,7 @@
     },
     "insights": {
       "title": "Dein Krankheitsverlauf",
-      "countOne": "Du hast in diesem Zeitraum 1 Episode erfasst.",
-      "countOther": "Du hast in diesem Zeitraum {count} Episoden erfasst.",
+      "count": "Du hast in diesem Zeitraum {count, plural, one {# Episode erfasst} other {# Episoden erfasst}}.",
       "typicalGap": "Typische Erholungslücke: {days, plural, one {# Tag} other {# Tage}} zwischen Besserung und normalisierten Werten.",
       "typicalGapWithDriver": "Typische Erholungslücke: {days, plural, one {# Tag} other {# Tage}}. Du fühlst dich meist besser, bevor sich {vital} normalisiert.",
       "typicalGapLearning": "Noch ein paar abgeschlossene Episoden und hier erscheint eine typische Erholungslücke.",
@@ -11664,8 +11686,7 @@
       "resolved": "Abgeschlossen"
     },
     "flares": {
-      "countOne": "1 Schub",
-      "countOther": "{count} Schübe"
+      "count": "{count, plural, one {# Schub} other {# Schübe}}"
     },
     "timeline": {
       "title": "Tagesverlauf",
@@ -11846,7 +11867,7 @@
         "workoutsBySport": "Trainings nach Sportart",
         "labsLatest": "Neueste Laborwerte",
         "sleepByNight": "Schlaf nach Nacht",
-        "complianceByDay": "Medikamenten-Einnahmetreue nach Tag",
+        "complianceByDay": "Therapietreue nach Tag",
         "distribution": "{metric}: wie oft welcher Bereich vorkam"
       },
       "column": {
@@ -11868,7 +11889,7 @@
         "min": "Niedrigster",
         "max": "Höchster",
         "readings": "Messwerte",
-        "rate": "Einnahmetreue",
+        "rate": "Therapietreue",
         "duration": "Dauer",
         "range": "Bereich",
         "count": "Anzahl"
@@ -11963,6 +11984,10 @@
     },
     "reuse": {
       "caption": "Hier sind dieselben Werte aus meiner letzten Antwort, unverändert."
+    },
+    "outbound": {
+      "dose": "Eine konkrete Medikamenten-Dosis oder eine Dosisänderung kann ich nicht vorschlagen. Solche Entscheidungen gehören zu deiner behandelnden Ärztin oder deinem Arzt. Gerne helfe ich dir, das zu lesen, was deine eigenen Daten rund um deine Medikation zeigen; frag mich danach, dann bleibe ich bei deinen Zahlen.",
+      "risk": "Eine solche klinische Risikozahl kann ich nicht angeben. Deine erfassten Daten lassen das nicht berechnen, und ein erfundener Wert wäre irreführend. Stattdessen kann ich dir zeigen, was deine eigenen Messwerte machen; frag mich nach einem bestimmten Messwert."
     }
   },
   "safety": {
@@ -12834,7 +12859,8 @@
       "errorTextImageOnly": "Lokale Texterkennung liest nur Bilder, nicht diese Datei.",
       "errorConsent": "Für das Lesen von Dokumenten mit KI brauchst du zuerst deine Einwilligung.",
       "errorUnavailable": "Das Lesen von Dokumenten mit KI ist hier gerade nicht verfügbar.",
-      "unavailableLocalOcrAction": "Labor-Einstellungen öffnen"
+      "unavailableLocalOcrAction": "Labor-Einstellungen öffnen",
+      "summaryWithheld": "Diese Zusammenfassung kann ich nicht sicher ausgeben: Sie ist in Beratung oder eine klinische Kennzahl abgeglitten, was diese Ansicht nicht darf. Du kannst das Dokument selbst öffnen oder den extrahierten Text lesen."
     },
     "summary": {
       "summarise": "Zusammenfassen",
@@ -13641,7 +13667,7 @@
     "leafLabResults": "Laborwerte",
     "leafMedicationList": "Medikamentenliste",
     "leafMedicationAdministrations": "Jede erfasste Einnahme",
-    "leafMedicationCompliance": "Einnahmetreue",
+    "leafMedicationCompliance": "Therapietreue",
     "leafGlp1Therapy": "GLP-1-Therapie (Dosisverlauf, Nebenwirkungen)",
     "leafAllergies": "Allergien und Unverträglichkeiten",
     "leafIllnessEpisodes": "Krankheitsepisoden",
@@ -14454,7 +14480,7 @@
       "notePlaceholder": "Was war sonst noch?",
       "reset": "Formular zurücksetzen",
       "emptyHint": "Leg dein erstes Symptom an, zum Beispiel Aura oder Kopfschmerz.",
-      "emptyHintNoManage": "Für diesen Datensatz sind noch keine Symptome angelegt.",
+      "emptyHintNoManage": "Für diese Akte sind noch keine Symptome angelegt.",
       "limitHint": "Bis zu {limit, plural, one {# Symptom} other {# Symptome}}. Blende auf der Krankheitsseite eins aus, um ein neues anzulegen.",
       "intensityFor": "Stärke: {symptom}",
       "partlySaved": "{saved} von {total} gespeichert, der Rest ist noch ausgewählt.",
@@ -14500,7 +14526,7 @@
       "APPETITE_CHANGES": "Appetitveränderungen",
       "BLADDER_INCONTINENCE": "Blasenschwäche",
       "BLOATING": "Blähungen",
-      "BREAST_PAIN": "Brustschmerzen",
+      "BREAST_PAIN": "Schmerzen in den Brüsten",
       "CHEST_TIGHTNESS_OR_PAIN": "Engegefühl oder Schmerz in der Brust",
       "CHILLS": "Schüttelfrost",
       "CONSTIPATION": "Verstopfung",
@@ -16078,6 +16104,72 @@
       "needAfter": "Für einen Vergleich fehlen noch Werte seit dem Start.",
       "needStart": "Hinterlege ein Startdatum, um vorher und nachher zu vergleichen.",
       "needData": "Für einen Vergleich fehlen noch Werte."
+    },
+    "medicationNotYetRated": "{name}: Es liegen noch nicht genügend konsistente Detaildaten für eine belastbare Kurzbewertung vor.",
+    "scoreAssessment": {
+      "lead": "{name}: heute {score} von 100, {standing}.",
+      "standing": {
+        "green": "im guten Bereich",
+        "yellow": "im mittleren Bereich",
+        "red": "im niedrigen Bereich"
+      },
+      "load": {
+        "green": "niedrig",
+        "yellow": "mittel",
+        "red": "hoch"
+      },
+      "carriedBy": "Getragen vor allem von: {part}.",
+      "heldBackBy": "Am stärksten gedämpft durch: {parts}.",
+      "higher": "Das {points, plural, one {ist # Punkt} other {sind # Punkte}} höher als zuletzt.",
+      "lower": "Das {points, plural, one {ist # Punkt} other {sind # Punkte}} niedriger als zuletzt.",
+      "usual": "Das entspricht deinem üblichen Niveau.",
+      "step": {
+        "sleep": "Eine etwas frühere Nacht würde das am ehesten anheben.",
+        "sufficiency": "Etwas mehr Schlafzeit ist hier der wirksamste Hebel.",
+        "consistency": "Gleichmäßigere Schlafzeiten über die Woche helfen am meisten.",
+        "timing": "Ein gleichmäßigerer Rhythmus zieht das am ehesten nach oben.",
+        "mood": "Ein kurzer Moment für etwas, das dir guttut, kann hier spürbar helfen."
+      },
+      "today": {
+        "READINESS": {
+          "green": "Heute ist ein guter Tag, um etwas mehr zu wagen.",
+          "yellow": "Ein mittlerer Tag, gut für Gewohntes, ohne zu überziehen.",
+          "red": "Ein ruhigerer Tag würde dir guttun; nimm es als Erholungshinweis."
+        },
+        "RECOVERY_SCORE": {
+          "green": "Dein Körper wirkt erholt, mit Raum, heute etwas mehr zu geben.",
+          "yellow": "Teilweise erholt. Ein gewohnter Tag passt, nichts allzu Hartes.",
+          "red": "Noch nicht erholt. Heute eher schonen als fordern."
+        },
+        "SLEEP_SCORE": {
+          "green": "Eine Nacht, die dich gut durch den Tag tragen sollte.",
+          "yellow": "Eine durchwachsene Nacht. Geh heute etwas bewusster mit deiner Energie um.",
+          "red": "Eine kurze Nacht. Plane heute bewusst Erholung ein."
+        },
+        "STRAIN_SCORE": {
+          "green": "Deine Belastung liegt in einem gut tragbaren Bereich.",
+          "yellow": "Eine spürbare Belastung. Achte heute auf genug Erholung.",
+          "red": "Eine hohe Belastung. Heute zählt Erholung mehr als noch mehr."
+        },
+        "STRESS_SCORE": {
+          "green": "Dein Stress liegt niedrig, eine gute Basis für den Tag.",
+          "yellow": "Etwas erhöhter Stress. Ein ruhiger Moment kann heute helfen.",
+          "red": "Erhöhter Stress. Ein bewusst ruhigerer Tag würde dir guttun."
+        }
+      }
+    },
+    "periodNarrative": {
+      "weekMoving": "Eine Woche mit deutlichen Veränderungen.",
+      "monthMoving": "Ein Monat mit deutlichen Veränderungen.",
+      "weekCalm": "Eine ruhige Woche.",
+      "monthCalm": "Ein ruhiger Monat.",
+      "weekChanges": "Am deutlichsten verändert in der letzten Woche, verglichen mit der Woche davor: {list}.",
+      "monthChanges": "Am deutlichsten verändert im letzten Monat, verglichen mit dem Monat davor: {list}.",
+      "weekSteady": "In der letzten Woche sind deine erfassten Werte weitgehend stabil geblieben.",
+      "monthSteady": "Im letzten Monat sind deine erfassten Werte weitgehend stabil geblieben.",
+      "above": "Über deinem üblichen Bereich: {list}.",
+      "below": "Unter deinem üblichen Bereich: {list}.",
+      "associations": "Außerdem {count, plural, one {wurde # statistischer Zusammenhang} other {wurden # statistische Zusammenhänge}} festgestellt, rein beschreibend, nicht ursächlich."
     }
   },
   "setup": {

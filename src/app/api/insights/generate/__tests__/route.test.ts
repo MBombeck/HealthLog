@@ -407,6 +407,20 @@ describe("POST /api/insights/generate — provider error mapping", () => {
     expect(res.status).toBe(429);
   });
 
+  it.each([
+    [{ httpStatus: 0, kind: "empty_response" }, /without a text/],
+    [{ httpStatus: 0, kind: "reasoning_only" }, /without a text/],
+    [{ name: "TimeoutError" }, /in time/],
+  ])("names %o instead of a failed connection", async (thrown, said) => {
+    makeProviderThatThrows(Object.assign(new Error("no answer"), thrown));
+
+    const res = await POST(new NextRequest(jsonRequest()));
+    expect(res.status).toBe(422);
+    const body = (await res.json()) as ApiErrorEnvelope;
+    expect(body.error).toMatch(said);
+    expect(body.error).not.toMatch(/connection failed/);
+  });
+
   it("maps an unknown error (no httpStatus) to 422 with a generic message", async () => {
     makeProviderThatThrows(new Error("network unreachable"));
 

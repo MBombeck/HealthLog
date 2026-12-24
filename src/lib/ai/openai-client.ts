@@ -633,7 +633,15 @@ export class OpenAIClient implements AIProvider {
     if (this.isGateway) {
       return uncontrolledCallThinkingRoom(this.reasoningDialectKey(), params);
     }
-    if (wire.kind === "none" || wire.effort === "none") return 0;
+    if (wire.kind === "none") {
+      // No level could be sent (tools, a refused field): a model that then
+      // thinks at its own default needs the room for it.
+      const family = openAIReasoningFamily(this.config.model);
+      return family && openAIOffEffort(family) !== "none"
+        ? REASONING_THINKING_BUDGET.low
+        : 0;
+    }
+    if (wire.effort === "none") return 0;
     const level = levelOfWireEffort(wire.effort);
     return REASONING_THINKING_BUDGET[level === "off" ? "low" : level];
   }
@@ -701,8 +709,11 @@ export class OpenAIClient implements AIProvider {
   }
 
   /**
-   * The reasoning this request sends. Absent `params.reasoning` → none here
-   * (the #1126 gateway setting is applied separately, unchanged).
+   * The reasoning this request sends. Absent `params.reasoning`, a gateway
+   * gets none here (the #1126 setting is applied separately, unchanged), and
+   * `api.openai.com` the model's lowest level: a reasoning model left to its
+   * own default thinks inside `max_completion_tokens` and can spend a status
+   * note's 250 tokens before it writes a word.
    *
    * `api.openai.com` (operator key, personal key): `reasoning_effort` only for
    * a reasoning model, and only on a round without tools. Chat Completions
@@ -729,9 +740,9 @@ export class OpenAIClient implements AIProvider {
         ? { kind: "openrouter", effort: "none" }
         : { kind: "reasoning_effort", effort: "none" };
     }
-    if (!reasoning) return { kind: "none" };
+    if (!reasoning && this.isGateway) return { kind: "none" };
     if (refusesReasoningField(learned)) return { kind: "none" };
-    const level = reasoning.effort;
+    const level = reasoning?.effort ?? "off";
     if (this.isGateway) {
       const effort = level === "off" ? "none" : level;
       return isOpenRouterEndpoint(this.config.baseUrl)
@@ -746,10 +757,11 @@ export class OpenAIClient implements AIProvider {
     ) {
       return { kind: "none" };
     }
-    return {
-      kind: "reasoning_effort",
-      effort: level === "off" ? openAIOffEffort(family) : level,
-    };
+    const effort = level === "off" ? openAIOffEffort(family) : level;
+    // A model whose own default is not to think is told nothing it was not
+    // asked for.
+    if (!reasoning && effort === "none") return { kind: "none" };
+    return { kind: "reasoning_effort", effort };
   }
 
   /**

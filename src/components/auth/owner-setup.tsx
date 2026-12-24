@@ -16,8 +16,11 @@ import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import { PasswordStrength } from "@/components/ui/password-strength";
 import type { RegistrationStatus } from "@/hooks/use-registration-status";
-import { ApiError, apiGet, apiPost } from "@/lib/api/api-fetch";
-import { localizedApiError } from "@/lib/api/localized-error";
+import { apiGet, apiPost } from "@/lib/api/api-fetch";
+import {
+  localizedAccountRefusal,
+  localizedApiError,
+} from "@/lib/api/localized-error";
 import { currentClientTransport } from "@/lib/auth/client-transport";
 import { serverSetupStepper } from "@/lib/admin/server-setup";
 import { useTranslations } from "@/lib/i18n/context";
@@ -246,11 +249,7 @@ function OwnerAccount() {
       queryClient.clear();
       router.replace("/onboarding/server/account-mfa");
     } catch (err) {
-      setError(
-        err instanceof ApiError && err.status === 422 && err.message
-          ? err.message
-          : localizedApiError(err, t, "auth.registerFailed"),
-      );
+      setError(localizedAccountRefusal(err, t, "auth.registerFailed"));
       setLoading(false);
     }
   }

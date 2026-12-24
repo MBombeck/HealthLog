@@ -1,3 +1,4 @@
+import { instructionLocale } from "@/lib/ai/prompts/output-language";
 import { prisma } from "@/lib/db";
 import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import { readRecentMoodScores } from "@/lib/mood/recent-scores";
@@ -190,7 +191,10 @@ async function buildPulseSnapshot(
   // the raw buckets (the "model computes a number" pattern the mandate bans).
   // Resting pulse reads lower-better; the green band is the coarse anchor.
   const pulseSignal = buildMetricSignal({
-    metric: locale === "en" ? "your resting pulse" : "dein Ruhepuls",
+    metric:
+      instructionLocale(locale) === "en"
+        ? "your resting pulse"
+        : "dein Ruhepuls",
     unit: "bpm",
     direction: "lower-better",
     graded: pulseGraded,

@@ -16203,9 +16203,10 @@ paths:
         asked for. Rows are keyed per locale, so `locale` selects a different stored row rather than translating one. A
         mixed read: a narrative the deterministic composer wrote is data and always served; one a model wrote is served
         only while the `periodNarrative` AI capability is available, otherwise `narrative` is null and `ai` says why.
-        While the capability is unavailable a warm is enqueued only when nothing servable exists (the worker then writes
-        the deterministic narrative). Never refused for an AI reason. Delegable at MANAGE level over the whole record.
-        Cookie or Bearer auth."
+        While the capability is unavailable the worker writes the deterministic narrative, so a warm is enqueued when no
+        row exists and when a deterministic row has aged past the freshness window (`revalidating` is true for both),
+        and never while a hidden model-written row is on file. Never refused for an AI reason. Delegable at MANAGE level
+        over the whole record. Cookie or Bearer auth."
       parameters:
         - in: query
           name: period

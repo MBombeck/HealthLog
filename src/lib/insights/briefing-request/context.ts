@@ -89,6 +89,8 @@ export type BriefingRefusal =
   | "provider-rate-limited"
   | "provider-unavailable"
   | "provider-connection"
+  | "provider-timeout"
+  | "response-empty"
   | "response-truncated"
   | "response-invalid-json"
   | "response-invalid-briefing"

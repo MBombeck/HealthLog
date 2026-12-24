@@ -63,6 +63,50 @@ describe("reference-ranges backbone", () => {
     expect(classifyReference("OXYGEN_SATURATION", 98)).toBe("within");
   });
 
+  it("places a mean between two printed bands, and a fever as a fever", () => {
+    // 129.4 lies between "120–129" and "130–139".
+    expect(classifyReference("BLOOD_PRESSURE", 129.4)).toBe("slightly-outside");
+    expect(classifyReference("BLOOD_GLUCOSE", 125.5)).toBe("slightly-outside");
+    expect(classifyReference("BMI", 24.95)).toBe("slightly-outside");
+    expect(classifyReference("OXYGEN_SATURATION", 94.6)).toBe(
+      "slightly-outside",
+    );
+    expect(classifyReference("RESPIRATORY_RATE", 21)).toBe("slightly-outside");
+    expect(classifyReference("BODY_TEMPERATURE", 37.6)).toBe(
+      "slightly-outside",
+    );
+    expect(classifyReference("BODY_TEMPERATURE", 38.2)).toBe("outside");
+    expect(classifyReference("RESPIRATORY_RATE", 23)).toBe("outside");
+  });
+
+  it("never gets milder further away from normal", () => {
+    const severity = { within: 0, "slightly-outside": 1, outside: 2 };
+    for (const metric of REFERENCE_METRICS) {
+      const bands = REFERENCE_RANGES[metric].bands;
+      if (bands.length === 0) continue;
+      const normal = bands[normalBandIndex(metric)];
+      const edges = bands
+        .flatMap((band) => [band.low, band.high])
+        .filter((edge): edge is number => edge != null);
+      const reach = Math.max(...edges) * 0.25;
+      const place = (value: number) =>
+        severity[classifyReference(metric, value) as keyof typeof severity];
+      for (const [from, step] of [
+        [normal.high, 0.1],
+        [normal.low, -0.1],
+      ] as const) {
+        if (from == null) continue;
+        let last = 0;
+        const end = step > 0 ? Math.max(...edges) + reach : -reach;
+        const stride = step * Math.max(1, Math.round(reach / 50));
+        for (let v = from; step > 0 ? v < end : v > end; v += stride) {
+          expect(place(v), `${metric} at ${v}`).toBeGreaterThanOrEqual(last);
+          last = place(v);
+        }
+      }
+    }
+  });
+
   it("every banded metric marks exactly one normal band", () => {
     for (const metric of REFERENCE_METRICS) {
       const bands = REFERENCE_RANGES[metric].bands;

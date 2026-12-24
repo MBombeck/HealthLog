@@ -108,7 +108,7 @@ function FactRow({
   forgetting: boolean;
   onForget: () => void;
 }) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const fmt = useFormatters();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(fact.text);
@@ -183,7 +183,7 @@ function FactRow({
             <p className="text-sm break-words">{fact.text}</p>
             <p className="text-muted-foreground mt-1 text-xs">
               {t("settings.ai.coachMemory.learnedPrefix", {
-                when: formatDateOrRelative(fact.createdAt, t, fmt),
+                when: formatDateOrRelative(fact.createdAt, t, fmt, locale),
               })}
               {sourceKey ? (
                 <span data-slot="settings-coach-memory-source">

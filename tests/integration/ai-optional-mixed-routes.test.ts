@@ -336,7 +336,7 @@ describe("the Coach half", () => {
 });
 
 describe("the narrative's deterministic text is data", () => {
-  it("serves a deterministic row with the master switch off, and does not re-warm it", async () => {
+  it("serves a deterministic row with the master switch off, and renews it once it has aged", async () => {
     await enterState("S1", async (recordId) => {
       const { encryptToBytes } = await import("@/lib/ai/coach/bytes-codec");
       await getPrismaClient().insightNarrative.create({
@@ -353,8 +353,8 @@ describe("the narrative's deterministic text is data", () => {
     });
     const narrative = await readNarrative();
     expect(narrative.data.narrative?.text).toBe("Your week, in numbers.");
-    expect(narrative.data.revalidating).toBe(false);
-    expect(enqueueNarrativeWarm).not.toHaveBeenCalled();
+    expect(narrative.data.revalidating).toBe(true);
+    expect(enqueueNarrativeWarm).toHaveBeenCalledOnce();
   });
 });
 

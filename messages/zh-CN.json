@@ -866,7 +866,38 @@
       "invalid": "未能完成，请检查设置令牌后重试。",
       "proven": "设置令牌已接受。你在此创建的第一个账户将成为管理员。",
       "createFirstAccount": "创建第一个账户"
-    }
+    },
+    "passwordFeedback": {
+      "straightRows": "键盘上成排的按键很容易被猜到",
+      "shortPatterns": "较短的键盘图案很容易被猜到",
+      "repeatsOne": "像“aaa”这样的重复很容易被猜到",
+      "repeatsGroup": "像“abcabcabc”这样的重复只比“abc”稍微难猜一点",
+      "sequences": "像 abc 或 6543 这样的序列很容易被猜到",
+      "recentYears": "近几年的年份很容易被猜到",
+      "dates": "日期往往很容易被猜到",
+      "top10": "这是最常见的 10个密码之一",
+      "top100": "这是最常见的 100个密码之一",
+      "veryCommon": "这是非常常见的密码",
+      "similarToCommon": "它与常用密码很相似",
+      "singleWord": "单独一个词很容易被猜到",
+      "namesAlone": "单独的姓名很容易被猜到",
+      "commonNames": "常见的姓名很容易被猜到",
+      "fewWords": "使用几个词，避免常见短语",
+      "noSymbolsNeeded": "不需要符号、数字或大写字母",
+      "anotherWord": "再加一两个词。不常见的词更好。",
+      "longerPattern": "使用更长、转折更多的键盘图案",
+      "avoidRepeats": "避免重复的词和字符",
+      "avoidSequences": "避免连续序列",
+      "avoidRecentYears": "避免近几年的年份",
+      "avoidYourYears": "避免与你有关的年份",
+      "avoidYourDates": "避免与你有关的日期和年份",
+      "capitalization": "大写字母帮助不大",
+      "allUppercase": "全部大写几乎和全部小写一样容易被猜到",
+      "reversed": "倒着写的词并不会更难猜",
+      "substitutions": "可预测的替换（例如用“@”代替“a”）帮助不大"
+    },
+    "passwordUnchanged": "请选择与当前不同的密码。",
+    "usernameFormat": "用户名为 3 到 30个字符：英文字母、数字、_ 或 -。"
   },
   "dashboard": {
     "title": "总览",
@@ -3128,7 +3159,6 @@
         "RESTING_HEART_RATE": "静息心率",
         "TIME_IN_DAYLIGHT": "日照时长",
         "MOOD": "心情",
-        "PULSE": "静息脉搏",
         "MEDICATION_COMPLIANCE": "服药依从性",
         "SYMPTOM_SEVERITY": "症状严重程度",
         "ENV_TEMP_MEAN": "日平均气温",
@@ -3283,7 +3313,7 @@
       "caption": {
         "bp": "最近 30天的收缩压与舒张压读数。",
         "weight": "最近 30天的体重趋势。",
-        "pulse": "最近 30天的静息脉搏。",
+        "pulse": "最近 30天的脉搏。",
         "mood": "最近 30天的每日心情评分。",
         "sleep": "最近 30天的夜间睡眠时长。",
         "steps": "最近 30天的每日步数。",
@@ -4925,17 +4955,12 @@
         "historyWindow": "最近 {days, plural, other {#天}}"
       },
       "coincident": {
-        "label": "多项生命体征偏离基线",
-        "summary": "今天你有 {count}项生命体征超出个人范围。",
         "vitals": "超出范围：{list}",
         "cardTitle": "当天的信号",
-        "allClear": "今天你的所有生命体征都在个人范围内。",
-        "allClearMeta": "已对照你自己的典型范围检查了 {count}项生命体征。",
         "watch": "今天有一项生命体征超出其常规范围。",
         "watchVital": "超出范围：{vital}。常常只是一次性的，值得在接下来几天留意。",
         "firedHeadline": "今天你有 {count}项生命体征超出个人范围。",
         "factors": "可能的影响因素（绝非病因）：高强度运动、睡眠不足、饮酒、高原、压力或疾病。",
-        "building": "正在建立你的个人基线。再记录几天，这里就会出现。",
         "illnessExplained": "这些变化很可能反映你记录的疾病。"
       },
       "trajectory": {
@@ -5016,7 +5041,7 @@
     },
     "navStairDescentSpeed": "下楼速度",
     "breathingDisturbances": {
-      "title": "呼吸紊乱",
+      "title": "睡眠呼吸紊乱",
       "description": "你睡眠中呼吸被打断的频率。",
       "chartTitle": "睡眠呼吸紊乱",
       "emptyState": {
@@ -7492,8 +7517,7 @@
         "saveNow": "现在保存这些恢复码",
         "saveNowHint": "每个恢复码只能用一次，且只在此时显示。请存放在安全处。如果丢失验证器，恢复码是唯一的回归途径。",
         "download": "下载",
-        "remainingOne": "还剩 {count}个恢复码。",
-        "remainingOther": "还剩 {count}个恢复码。",
+        "remaining": "{count, plural, other {还剩 #个恢复码。}}",
         "regenerate": "重新生成恢复码",
         "regenFailed": "无法重新生成恢复码。",
         "savedIt": "我已保存",
@@ -8360,8 +8384,7 @@
       "colRedeemedBy": "使用者",
       "colActions": "操作",
       "byCreator": "由 {by}",
-      "expiresInDaysOne": "1天后",
-      "expiresInDaysOther": "{count}天后",
+      "expiresInDays": "{count, plural, other {#天后}}",
       "statusActive": "有效",
       "statusExpired": "已过期",
       "statusExhausted": "已用尽",
@@ -11651,8 +11674,7 @@
     },
     "insights": {
       "title": "你的疾病史",
-      "countOne": "此期间你记录了 1次发作。",
-      "countOther": "此期间你记录了 {count}次发作。",
+      "count": "{count, plural, other {此期间你记录了 #次发作。}}",
       "typicalGap": "典型恢复滞后：从感觉好转到数值回稳之间为 {days, plural, other {#天}}。",
       "typicalGapWithDriver": "典型恢复滞后为 {days, plural, other {#天}}；你往往在 {vital} 回稳之前就感觉好转了。",
       "typicalGapLearning": "再多几次已康复的发作记录，这里就会显示典型的恢复滞后。",
@@ -11664,8 +11686,7 @@
       "resolved": "已结束"
     },
     "flares": {
-      "countOne": "1次复发",
-      "countOther": "{count}次复发"
+      "count": "{count, plural, other {#次复发}}"
     },
     "timeline": {
       "title": "每日时间线",
@@ -11963,6 +11984,10 @@
     },
     "reuse": {
       "caption": "以下是我上次回答中的相同数字，未作改动。"
+    },
+    "outbound": {
+      "dose": "我不能建议具体的用药剂量，也不能建议调整剂量。这类决定应由为你开药的医生作出。我可以帮你解读你自己的数据中与用药有关的内容；你可以就此提问，我会只依据你的数据回答。",
+      "risk": "我无法给出这类临床风险的数值。你记录的数据无法用来计算它，编造的数字只会误导你。不过我可以带你看看你自己的测量值有什么变化；你可以问我某个具体指标。"
     }
   },
   "safety": {
@@ -12834,7 +12859,8 @@
       "errorTextImageOnly": "本地 OCR 只读取图片，不读取这种文件。",
       "errorConsent": "用 AI 读取文档需要你先同意。",
       "errorUnavailable": "此处暂时无法用 AI 读取文档。",
-      "unavailableLocalOcrAction": "打开化验设置"
+      "unavailableLocalOcrAction": "打开化验设置",
+      "summaryWithheld": "我无法安全地概括这份文档：我的描述偏向了建议或临床数值，而此处不允许提供这些内容。你可以打开文档本身，或阅读提取出的文本。"
     },
     "summary": {
       "summarise": "生成摘要",
@@ -16078,6 +16104,72 @@
       "needAfter": "开始后的读数还不足以比较。",
       "needStart": "添加开始日期才能比较前后。",
       "needData": "读数还不足以比较。"
+    },
+    "medicationNotYetRated": "{name}：目前还没有足够一致的详细数据，无法给出可靠的简短评估。",
+    "scoreAssessment": {
+      "lead": "{name}：今天 {score}分（满分 100），{standing}。",
+      "standing": {
+        "green": "处于良好水平",
+        "yellow": "处于中等水平",
+        "red": "处于偏低水平"
+      },
+      "load": {
+        "green": "水平较低",
+        "yellow": "水平中等",
+        "red": "水平较高"
+      },
+      "carriedBy": "主要支撑因素：{part}。",
+      "heldBackBy": "主要拉低因素：{parts}。",
+      "higher": "比你近期的平均值高 {points, plural, other {#分}}。",
+      "lower": "比你近期的平均值低 {points, plural, other {#分}}。",
+      "usual": "与你平时的水平一致。",
+      "step": {
+        "sleep": "早一点睡最能带来提升。",
+        "sufficiency": "多睡一会儿是这里最有效的办法。",
+        "consistency": "一周内保持更规律的作息时间最有帮助。",
+        "timing": "更稳定的睡眠节律最有可能把它拉上来。",
+        "mood": "花一点时间做让自己舒服的事，会有明显帮助。"
+      },
+      "today": {
+        "READINESS": {
+          "green": "今天适合多做一点。",
+          "yellow": "状态一般的一天，适合平常的强度，不必勉强。",
+          "red": "今天轻松一点会更好，把它当作该恢复的信号。"
+        },
+        "RECOVERY_SCORE": {
+          "green": "身体看起来已经恢复，今天可以多做一点。",
+          "yellow": "部分恢复。照常过一天就好，别太用力。",
+          "red": "尚未恢复。今天更适合放缓，而不是加码。"
+        },
+        "SLEEP_SCORE": {
+          "green": "这一晚的睡眠应该足以支撑你的一天。",
+          "yellow": "这一晚睡得一般。今天稍微留意一下精力分配。",
+          "red": "这一晚睡得短。今天特意安排一点恢复时间。"
+        },
+        "STRAIN_SCORE": {
+          "green": "你的负荷处于舒适且可持续的水平。",
+          "yellow": "负荷比较明显。今天注意恢复。",
+          "red": "负荷较高。今天恢复比继续加量更重要。"
+        },
+        "STRESS_SCORE": {
+          "green": "你的压力较低，是一天的良好基础。",
+          "yellow": "压力略高。今天安静一会儿可能会有帮助。",
+          "red": "压力较高。今天刻意放慢一点会更好。"
+        }
+      }
+    },
+    "periodNarrative": {
+      "weekMoving": "变化明显的一周。",
+      "monthMoving": "变化明显的一个月。",
+      "weekCalm": "平稳的一周。",
+      "monthCalm": "平稳的一个月。",
+      "weekChanges": "过去一周与前一周相比，变化最明显的是：{list}。",
+      "monthChanges": "过去一个月与前一个月相比，变化最明显的是：{list}。",
+      "weekSteady": "过去一周，你记录的各项指标大体平稳。",
+      "monthSteady": "过去一个月，你记录的各项指标大体平稳。",
+      "above": "高于你平时的范围：{list}。",
+      "below": "低于你平时的范围：{list}。",
+      "associations": "另外还发现 {count, plural, other {#项}}统计关联，仅作描述，不代表因果。"
     }
   },
   "setup": {

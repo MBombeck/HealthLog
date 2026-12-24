@@ -12,11 +12,17 @@
  * Persisted with `providerType = "deterministic"` so a later AI warm replaces
  * it in place; the read route is unchanged (same envelope, same prose field).
  *
- * Pure + locale-bound (narratives are de/en only). Metric labels come from a
- * self-contained bilingual map — no dependency on message-bundle key coverage
- * — with a prettified-enum fallback for any unmapped type, so a newly added
- * measurement type degrades gracefully instead of leaking an enum constant.
+ * The sentences are in the bundles (`serverText.periodNarrative`) and each
+ * metric carries the name every other surface gives it. The names stand in a
+ * list after a colon, so no language has to inflect them.
  */
+import { resolveIntlLocale } from "@/lib/format-locale";
+import type { Locale } from "@/lib/i18n/config";
+import {
+  getServerTranslator,
+  type ServerTranslator,
+} from "@/lib/i18n/server-translator";
+import { metricName } from "@/lib/measurements/type-label-keys";
 import type { PeriodNarrativeContext, MetricDelta } from "./period-narrative";
 import { NBSP } from "@/lib/format/unit-join";
 import { isWholeNumberType } from "@/lib/measurements/vital-precision";
@@ -24,58 +30,18 @@ import { isWholeNumberType } from "@/lib/measurements/vital-precision";
 /** Marker stored in `InsightNarrative.providerType` for a fallback row. */
 export const DETERMINISTIC_PROVIDER_TYPE = "deterministic" as const;
 
-type Locale = "de" | "en";
+type Translate = ServerTranslator["t"];
 
-/** Bilingual labels for the metric types that surface in a narrative. */
-const METRIC_LABELS: Record<string, { de: string; en: string }> = {
-  WEIGHT: { de: "dein Gewicht", en: "your weight" },
-  BLOOD_PRESSURE_SYS: {
-    de: "dein systolischer Blutdruck",
-    en: "your systolic blood pressure",
-  },
-  BLOOD_PRESSURE_DIA: {
-    de: "dein diastolischer Blutdruck",
-    en: "your diastolic blood pressure",
-  },
-  PULSE: { de: "dein Puls", en: "your pulse" },
-  RESTING_HEART_RATE: { de: "dein Ruhepuls", en: "your resting heart rate" },
-  HEART_RATE_VARIABILITY: {
-    de: "deine Herzfrequenzvariabilität",
-    en: "your heart-rate variability",
-  },
-  RESPIRATORY_RATE: { de: "deine Atemfrequenz", en: "your respiratory rate" },
-  OXYGEN_SATURATION: {
-    de: "deine Sauerstoffsättigung",
-    en: "your oxygen saturation",
-  },
-  BODY_FAT: { de: "dein Körperfettanteil", en: "your body fat" },
-  MUSCLE_MASS: { de: "deine Muskelmasse", en: "your muscle mass" },
-  TOTAL_BODY_WATER: {
-    de: "dein Körperwasser",
-    en: "your total body water",
-  },
-  BONE_MASS: { de: "deine Knochenmasse", en: "your bone mass" },
-  BMI: { de: "dein BMI", en: "your BMI" },
-  SLEEP_DURATION: { de: "deine Schlafdauer", en: "your sleep duration" },
-  ACTIVITY_STEPS: { de: "deine Schritte", en: "your step count" },
-  ACTIVE_ENERGY: { de: "dein Aktivitätsumsatz", en: "your active energy" },
-  BLOOD_GLUCOSE: { de: "dein Blutzucker", en: "your blood glucose" },
-  VO2MAX: { de: "deine VO₂max", en: "your VO₂max" },
-  BODY_TEMPERATURE: {
-    de: "deine Körpertemperatur",
-    en: "your body temperature",
-  },
-  MOOD: { de: "deine Stimmung", en: "your mood" },
+/** The two halves of a blood pressure and mood have no list name of their own. */
+const NAME_KEYS: Readonly<Partial<Record<string, string>>> = {
+  BLOOD_PRESSURE_SYS: "serverText.metricLabels.systolicBloodPressure",
+  BLOOD_PRESSURE_DIA: "serverText.metricLabels.diastolicBloodPressure",
+  MOOD: "serverText.targetLabels.mood",
 };
 
-/** Prettify an unmapped enum constant: RESTING_HEART_RATE → resting heart rate. */
-function prettifyType(type: string, locale: Locale): string {
-  const words = type.toLowerCase().replace(/_/g, " ");
-  return locale === "de" ? `dein Wert „${words}“` : `your ${words}`;
-}
-
-function labelFor(type: string, locale: Locale): string {
-  return METRIC_LABELS[type]?.[locale] ?? prettifyType(type, locale);
+function labelFor(type: string, t: Translate): string {
+  const key = NAME_KEYS[type];
+  return key ? t(key) : metricName(type, t).full;
 }
 
 /**
@@ -92,23 +58,20 @@ function fractionDigitsFor(type: string): number {
  * A signed number in the reader's notation: decimal mark and digit grouping
  * of the locale, a typographic minus, `digits` fraction digits at most.
  */
-function fmtSigned(n: number, locale: Locale, digits: number): string {
+function fmtSigned(
+  n: number,
+  locale: Locale,
+  digits: number,
+  style: "decimal" | "percent" = "decimal",
+): string {
   const factor = 10 ** digits;
   const rounded = Math.round(Math.abs(n) * factor) / factor;
   const sign = rounded === 0 ? "±" : n > 0 ? "+" : "−"; // U+2212 minus
-  const body = new Intl.NumberFormat(locale === "de" ? "de-DE" : "en-US", {
+  const body = new Intl.NumberFormat(resolveIntlLocale(locale), {
+    style,
     maximumFractionDigits: digits,
-  }).format(rounded);
+  }).format(style === "percent" ? rounded / 100 : rounded);
   return `${sign}${body}`;
-}
-
-/** A step count has no unit symbol; the narrative names it. */
-const STEP_WORD: Record<Locale, string> = { de: "Schritte", en: "steps" };
-
-/** A percent sign the way the language sets it: "8,2 %" and "8.2%". */
-function fmtPercent(n: number, locale: Locale): string {
-  const figure = fmtSigned(n, locale, 1);
-  return locale === "de" ? `${figure}${NBSP}%` : `${figure}%`;
 }
 
 /**
@@ -136,124 +99,58 @@ function rankDeltas(deltas: MetricDelta[]): MetricDelta[] {
     });
 }
 
-function deltaPhrase(d: MetricDelta, locale: Locale): string {
-  const label = labelFor(d.type, locale);
-  const unitWord =
-    d.unit === "" && d.type === "ACTIVITY_STEPS" ? STEP_WORD[locale] : d.unit;
-  const unit = unitWord ? `${NBSP}${unitWord}` : "";
+function deltaPhrase(d: MetricDelta, locale: Locale, t: Translate): string {
+  // A step count has no unit symbol; its name says what is counted.
+  const unit = d.unit ? `${NBSP}${d.unit}` : "";
   const amount = `${fmtSigned(d.delta as number, locale, fractionDigitsFor(d.type))}${unit}`;
   // One bracket: the change and its percent side by side, not nested.
   const pct =
     d.deltaPercent !== null && Math.round(d.deltaPercent * 10) !== 0
-      ? `, ${fmtPercent(d.deltaPercent, locale)}`
+      ? `, ${fmtSigned(d.deltaPercent, locale, 1, "percent")}`
       : "";
-  return `${label} (${amount}${pct})`;
+  return `${labelFor(d.type, t)} (${amount}${pct})`;
 }
 
 /**
  * Compose the deterministic narrative prose. Always returns a non-empty,
- * factual paragraph for a ready context: changes lead, then any vitals that
- * moved out of their typical range, then an honest, non-causal mention of how
- * many statistical associations were noted. Returns the "held steady" line
- * when nothing moved.
+ * factual paragraph for a ready context: a one-line read of the period opens
+ * (v1.28.40, no number in it), the changes follow, then any vitals that moved
+ * out of their usual range, then an honest, non-causal mention of how many
+ * statistical associations were noted. Says the period held steady when
+ * nothing moved.
  */
 export function buildDeterministicNarrative(
   context: PeriodNarrativeContext,
   locale: Locale,
 ): string {
-  const periodLabel =
-    context.period === "week"
-      ? locale === "de"
-        ? "der letzten Woche"
-        : "the last week"
-      : locale === "de"
-        ? "dem letzten Monat"
-        : "the last month";
-
-  const sentences: string[] = [];
+  const { t } = getServerTranslator(locale);
+  const say = (key: string, params?: Record<string, string | number>) =>
+    t(`serverText.periodNarrative.${key}`, params);
+  const list = (items: string[]) =>
+    new Intl.ListFormat(resolveIntlLocale(locale)).format(items);
 
   const ranked = rankDeltas(context.metricDeltas).slice(0, 3);
-
-  // v1.28.40 — verdict-first: open on a one-line read of the period before the
-  // delta list, so the deterministic floor leads with meaning like the warm AI
-  // narrative beside it. No number is introduced — the movers and their figures
-  // follow in the next sentence.
-  const periodWordEn = context.period === "week" ? "week" : "month";
-  if (ranked.length > 0) {
-    sentences.push(
-      locale === "de"
-        ? context.period === "week"
-          ? "Eine Woche mit echter Bewegung."
-          : "Ein Monat mit echter Bewegung."
-        : `A ${periodWordEn} of real movement.`,
-    );
-  } else {
-    sentences.push(
-      locale === "de"
-        ? context.period === "week"
-          ? "Eine ruhige Woche."
-          : "Ein ruhiger Monat."
-        : `A calm ${periodWordEn}.`,
-    );
-  }
-
-  if (ranked.length > 0) {
-    const phrases = ranked.map((d) => deltaPhrase(d, locale));
-    const joined =
-      locale === "de" ? joinList(phrases, "und") : joinList(phrases, "and");
-    sentences.push(
-      locale === "de"
-        ? `In ${periodLabel} hat sich am deutlichsten verändert: ${joined}, jeweils im Vergleich zum vorherigen Zeitraum.`
-        : `Over ${periodLabel}, the clearest changes were ${joined}, each compared with the prior period.`,
-    );
-  } else {
-    sentences.push(
-      locale === "de"
-        ? `In ${periodLabel} sind deine erfassten Werte weitgehend stabil geblieben.`
-        : `Over ${periodLabel}, your tracked metrics held largely steady.`,
-    );
-  }
+  const sentences =
+    ranked.length > 0
+      ? [
+          say(`${context.period}Moving`),
+          say(`${context.period}Changes`, {
+            list: list(ranked.map((d) => deltaPhrase(d, locale, t))),
+          }),
+        ]
+      : [say(`${context.period}Calm`), say(`${context.period}Steady`)];
 
   const movedOut = context.bandTransitions.filter((b) => b.movedOut);
-  if (movedOut.length > 0) {
-    const parts = movedOut.map((b) => {
-      const label = labelFor(b.type, locale);
-      const where =
-        b.direction === "above"
-          ? locale === "de"
-            ? "über"
-            : "above"
-          : locale === "de"
-            ? "unter"
-            : "below";
-      return locale === "de"
-        ? `${label} lag ${where} deinem üblichen Bereich`
-        : `${label} sat ${where} your typical range`;
-    });
-    const joined =
-      locale === "de" ? joinList(parts, "und") : joinList(parts, "and");
-    sentences.push(capitaliseFirst(`${joined}.`));
+  for (const direction of ["above", "below"] as const) {
+    const names = movedOut
+      .filter((b) => (b.direction === "above") === (direction === "above"))
+      .map((b) => labelFor(b.type, t));
+    if (names.length > 0) sentences.push(say(direction, { list: list(names) }));
   }
 
   if (context.drivers.length > 0) {
-    const n = context.drivers.length;
-    sentences.push(
-      locale === "de"
-        ? `Außerdem ${n === 1 ? "wurde 1 statistischer Zusammenhang" : `wurden ${n} statistische Zusammenhänge`} festgestellt — rein beschreibend, nicht ursächlich.`
-        : `${n === 1 ? "1 statistical association was" : `${n} statistical associations were`} also noted — descriptive only, not causal.`,
-    );
+    sentences.push(say("associations", { count: context.drivers.length }));
   }
 
   return sentences.join(" ");
-}
-
-/** Join a list with commas and a final conjunction, locale-agnostic glue. */
-function joinList(items: string[], conjunction: string): string {
-  if (items.length === 0) return "";
-  if (items.length === 1) return items[0];
-  return `${items.slice(0, -1).join(", ")} ${conjunction} ${items[items.length - 1]}`;
-}
-
-function capitaliseFirst(s: string): string {
-  return s.length === 0 ? s : s[0].toUpperCase() + s.slice(1);
 }

@@ -9,7 +9,6 @@
 import { describe, expect, it } from "vitest";
 import {
   classifyBandPosition,
-  interpretationBandEdges,
   resolveInterpretation,
 } from "@/lib/ai/insight-interpretation";
 
@@ -124,28 +123,19 @@ describe("classifyBandPosition — edge semantics + proximity", () => {
   });
 });
 
-describe("interpretationBandEdges — grounding allow-set", () => {
-  it("returns exactly the finite band edges for a covered metric", () => {
-    expect(
-      interpretationBandEdges("VISCERAL_FAT").sort((a, b) => a - b),
-    ).toEqual([13]);
-    expect(interpretationBandEdges("BMI").sort((a, b) => a - b)).toEqual([
-      18.5, 25, 30, 35, 40,
-    ]);
+describe("an open band and its one edge", () => {
+  const proximity = (metric: string, value: number) =>
+    classifyBandPosition(value, resolveInterpretation(metric, null)!.bands)
+      .proximity;
+
+  it("does not call a healthy oxygen saturation or a high fever borderline", () => {
+    expect(proximity("OXYGEN_SATURATION", 98)).toBe("central");
+    expect(proximity("OXYGEN_SATURATION", 95.5)).toBe("near-lower-edge");
+    expect(proximity("BODY_TEMPERATURE", 39.5)).toBe("central");
+    expect(proximity("BODY_TEMPERATURE", 34)).toBe("central");
   });
 
-  it("unions both sex band sets when the sex is unknown", () => {
-    expect(
-      interpretationBandEdges("WAIST_CIRCUMFERENCE").sort((a, b) => a - b),
-    ).toEqual([80, 88, 94, 102]);
-    expect(
-      interpretationBandEdges("WAIST_CIRCUMFERENCE", "MALE").sort(
-        (a, b) => a - b,
-      ),
-    ).toEqual([94, 102]);
-  });
-
-  it("returns [] for an uncovered metric", () => {
-    expect(interpretationBandEdges("HEART_RATE_VARIABILITY")).toEqual([]);
+  it("still flags a value just short of the only edge there is", () => {
+    expect(proximity("VISCERAL_FAT", 12)).toBe("near-upper-edge");
   });
 });

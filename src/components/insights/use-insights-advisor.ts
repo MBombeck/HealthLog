@@ -1,5 +1,6 @@
 "use client";
 
+import { AI_PROVIDER_NONE_ERROR_CODE } from "@/lib/ai/capabilities/types";
 import { useCallback, useState } from "react";
 import {
   useMutation,
@@ -478,21 +479,29 @@ export async function fetchAdvisor(
     // API responses are `no-store`, so the browser no longer drains an
     // unread body into its cache: left unread, the request stays open for
     // the life of the page and holds its connection.
-    await res.text().catch(() => "");
+    const body = await res.text().catch(() => "");
     // #1499 — the route itself never answers with these: they come from a
     // proxy that stopped waiting while the server went on generating. On a
     // regenerate that is a timeout, not a verdict.
     if (options.force && PROXY_TIMEOUT_STATUSES.has(res.status)) {
       return { payload: null, outcome: "timeout" };
     }
-    // 422 (no provider configured), 429 (rate-limited), and 503
-    // (provider chain unavailable) are expected surfaces — return null
+    // 422 (no provider configured, or a reply that could not be used), 429
+    // (rate-limited), and 503 (provider chain unavailable) are expected
+    // surfaces — return null
     // so the consuming UI shows the empty / error state without the
     // query slipping into an `isError` retry loop. Each gets its own
     // outcome tag so the regenerate toast can be honest about WHY no
     // fresh payload arrived.
     if (res.status === 422) {
-      return { payload: null, outcome: "no-provider" };
+      // "No provider" keeps the toast silent, because the page then shows how
+      // to connect one. Every other 422 is a run that failed, and says so.
+      return {
+        payload: null,
+        outcome: body.includes(`"${AI_PROVIDER_NONE_ERROR_CODE}"`)
+          ? "no-provider"
+          : "empty",
+      };
     }
     if (res.status === 429) {
       return { payload: null, outcome: "rate-limited" };

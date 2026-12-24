@@ -1,3 +1,7 @@
+import {
+  accountFieldMessage,
+  refuseUnfitPassword,
+} from "@/lib/auth/account-refusal";
 import { prisma } from "@/lib/db";
 import { Prisma } from "@/generated/prisma/client";
 import {
@@ -6,7 +10,7 @@ import {
 } from "@/lib/auth/invite-token";
 import { normaliseAccountEmail, registerSchema } from "@/lib/validations/auth";
 import { accountNameTaken } from "@/lib/auth/account-name-taken";
-import { hashPassword, checkPasswordStrength } from "@/lib/auth/password";
+import { hashPassword } from "@/lib/auth/password";
 import { createSession, getSession } from "@/lib/auth/session";
 import { recordSignInDevice } from "@/lib/auth/login-alert";
 import { auditLog } from "@/lib/auth/audit";
@@ -17,8 +21,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { apiHandler } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
-import { checkPasswordBreachIfEnabled } from "@/lib/password-breach-check";
-import { getServerTranslator } from "@/lib/i18n/server-translator";
 import {
   isValidTimezone,
   resolveServerDefaultTimezone,
@@ -102,8 +104,10 @@ export const POST = apiHandler(async (request: NextRequest) => {
   } catch {
     // Table may not exist yet; allow registration
   }
+  const locale = await resolveServerLocale({ request });
   const parsed = await parseJsonBody(request, registerSchema, {
     maxBytes: 64 * 1024,
+    message: accountFieldMessage(locale),
   });
   if (!parsed.ok) return parsed.error;
   // Before the account is created and an invitation is used up.
@@ -157,25 +161,9 @@ export const POST = apiHandler(async (request: NextRequest) => {
     return apiError("Username or email already taken", 409, TAKEN);
   }
 
-  // Validate password strength (locale-aware feedback)
-  const locale = await resolveServerLocale({ request });
-  const strength = checkPasswordStrength(password, [username, email], locale);
-  if (!strength.isAcceptable) {
-    return apiError(
-      strength.feedback[0] || "Password too weak (score < 3)",
-      422,
-    );
-  }
-
-  // v1.23 — reject a registration password found in a known breach corpus
-  // (HIBP k-anonymity). Fail-open on an unreachable HIBP.
-  const breach = await checkPasswordBreachIfEnabled(password);
-  if (breach?.breached) {
-    return apiError(
-      getServerTranslator(locale).t("auth.passwordBreached"),
-      422,
-    );
-  }
+  // Too easy to guess, or known from a breach (HIBP k-anonymity).
+  const unfit = await refuseUnfitPassword(password, [username, email], locale);
+  if (unfit) return unfit;
 
   const passwordHash = await hashPassword(password);
 

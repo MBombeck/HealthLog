@@ -364,6 +364,7 @@ export async function parseOrRepairReply(
   } = ctx;
   const gate = {
     briefingRequired: briefingRequiredFor(ctx.features.signalsOfDay),
+    locale: ctx.locale,
   };
   let { result, workingProviderType } = first;
   // Anthropic + local have no native JSON mode, so a ```json-fenced or
@@ -515,6 +516,7 @@ export async function applyBriefingGroundingGate(
         // one the card could not render is no better than an ungrounded one.
         const retryParsed = parseInsightReply(retry.result.content, {
           briefingRequired: briefingRequiredFor(signals),
+          locale,
         });
         const retryUngrounded = retryParsed.ok
           ? findUngroundedBriefingNumbers(
@@ -670,6 +672,7 @@ export async function screenAndRepairOutbound(
       // The repaired payload passes the same commit gate as a first pass.
       const retryParsed = parseInsightReply(retry.result.content, {
         briefingRequired: briefingRequiredFor(features.signalsOfDay),
+        locale,
       });
       const retryUngrounded = retryParsed.ok
         ? findUngroundedBriefingNumbers(

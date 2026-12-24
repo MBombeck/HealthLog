@@ -65,7 +65,7 @@ function groupOf(status: string): GroupId {
 }
 
 function CoachPlansBody({ readOnly }: { readOnly: boolean }) {
-  const [{ t }, fmt] = [useTranslations(), useFormatters()];
+  const [{ t, locale }, fmt] = [useTranslations(), useFormatters()];
   const query = useCoachPlans({ filter: { scope: "all" } });
   const { setStatus, remove } = useCoachPlanMutations();
 
@@ -112,11 +112,11 @@ function CoachPlansBody({ readOnly }: { readOnly: boolean }) {
         <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
           <span>{planMetricLabel(plan.metric, t)}</span>
           <span>{t(`coach.plans.status.${plan.status}`)}</span>
-          <span>{formatDateOrRelative(plan.updatedAt, t, fmt)}</span>
+          <span>{formatDateOrRelative(plan.updatedAt, t, fmt, locale)}</span>
           {plan.reviewDate ? (
             <span>
               {t("coach.plans.reviewPrefix", {
-                when: formatDateOrRelative(plan.reviewDate, t, fmt),
+                when: formatDateOrRelative(plan.reviewDate, t, fmt, locale),
               })}
             </span>
           ) : null}

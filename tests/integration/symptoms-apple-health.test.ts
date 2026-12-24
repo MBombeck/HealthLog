@@ -253,6 +253,33 @@ describe("POST /api/symptoms/events/batch", () => {
     expect(listed.every((e) => e.source === "APPLE_HEALTH")).toBe(true);
   });
 
+  it("renames a breast pain once created with the word for chest pain, and only that", async () => {
+    const prisma = getPrismaClient();
+    const label = async () =>
+      decryptFromBytes(
+        (
+          await prisma.symptomDefinition.findFirstOrThrow({
+            where: { userId: OWNER_ID, code: "BREAST_PAIN" },
+          })
+        ).labelEncrypted,
+      );
+    const store = (text: string) =>
+      prisma.symptomDefinition.updateMany({
+        where: { userId: OWNER_ID, code: "BREAST_PAIN" },
+        data: { labelEncrypted: encryptToBytes(text), icon: "Heart" },
+      });
+    const post = (id: string) => ingest([sample(id, { code: "BREAST_PAIN" })]);
+
+    await post("A0000000-0000-4000-8000-000000000012");
+    expect(await label()).toBe("Schmerzen in den Brüsten");
+    await store("Brustschmerzen");
+    await post("A0000000-0000-4000-8000-000000000013");
+    expect(await label()).toBe("Schmerzen in den Brüsten");
+    await store("Ziehen");
+    await post("A0000000-0000-4000-8000-000000000014");
+    expect(await label()).toBe("Ziehen");
+  });
+
   it("lands on a renamed, hidden built-in by code", async () => {
     await ingest([sample("A0000000-0000-4000-8000-000000000010")]);
     const prisma = getPrismaClient();

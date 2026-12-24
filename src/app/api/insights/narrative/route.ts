@@ -16,9 +16,9 @@
  * while the record's `periodNarrative` capability is available (answered from
  * the record's own state, so a delegate reads the owner's narrative exactly
  * when the owner would); otherwise `narrative` is null and `ai` says why. The
- * warm is enqueued only when the capability is available, or when no row
- * exists at all (the worker then writes the deterministic narrative); never
- * for a delegate. The `insights` module is the AI analysis
+ * warm is enqueued only when the capability is available, when no row exists,
+ * or when a deterministic one has aged (the worker then writes the
+ * deterministic narrative); never for a delegate. The `insights` module is the AI analysis
  * opt-out and is folded into the capability, so it no longer refuses the
  * route.
  */
@@ -98,17 +98,18 @@ export const GET = apiHandler(async (request: NextRequest) => {
   const isFresh =
     existing !== null &&
     Date.now() - new Date(existing.updatedAt).getTime() < NARRATIVE_FRESH_MS;
-  // With AI unavailable a warm only helps when no row exists at all: the
-  // worker then writes the deterministic narrative. A hidden model-written
-  // row must not be overwritten by one (turning AI back on brings it back),
-  // and a stale deterministic row is served as it is.
+  // With AI unavailable the worker writes the deterministic narrative, which
+  // is right for a missing row and for a deterministic one that has aged (the
+  // only kind readable now): a week-old text under "this week" is wrong. A
+  // hidden model-written row must not be overwritten (turning AI back on
+  // brings it back).
   const mayWarm =
     ai.available ||
-    (existing === null &&
-      (await prisma.insightNarrative.findUnique({
-        where: { userId_period_locale: { userId: user.id, period, locale } },
-        select: { id: true },
-      })) === null);
+    existing !== null ||
+    (await prisma.insightNarrative.findUnique({
+      where: { userId_period_locale: { userId: user.id, period, locale } },
+      select: { id: true },
+    })) === null;
 
   // Read-only: never block on the provider. Warm out of band whenever the row
   // is stale / missing. The generator produces AI prose when a provider is

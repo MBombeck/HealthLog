@@ -6,7 +6,7 @@ import { clientTransportSchema } from "@/lib/validations/client-transport";
 import { PASSWORD_STRENGTH_MAX_LENGTH } from "@/lib/zxcvbn-i18n";
 
 /** Minimum password length — must match checkPasswordStrength() in @/lib/auth/password.ts */
-const PASSWORD_MIN_LENGTH = 12;
+export const PASSWORD_MIN_LENGTH = 12;
 
 /**
  * The longest new password a form accepts. Far past anything a person or a

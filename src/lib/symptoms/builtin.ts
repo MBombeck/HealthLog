@@ -29,7 +29,7 @@ export const SYMPTOM_BUILTINS = {
   APPETITE_CHANGES: { hkSuffix: "AppetiteChanges", icon: "Cookie" },
   BLADDER_INCONTINENCE: { hkSuffix: "BladderIncontinence", icon: "Droplet" },
   BLOATING: { hkSuffix: "Bloating", icon: "CircleDot" },
-  BREAST_PAIN: { hkSuffix: "BreastPain", icon: "Heart" },
+  BREAST_PAIN: { hkSuffix: "BreastPain", icon: "CircleDot" },
   CHEST_TIGHTNESS_OR_PAIN: { hkSuffix: "ChestTightnessOrPain", icon: "Heart" },
   CHILLS: { hkSuffix: "Chills", icon: "Snowflake" },
   CONSTIPATION: { hkSuffix: "Constipation", icon: "Soup" },
@@ -87,3 +87,16 @@ export function isSymptomBuiltinCode(
 export function symptomBuiltinLabelKey(code: SymptomBuiltinCode): string {
   return `symptoms.builtin.${code}`;
 }
+
+/**
+ * Labels a built-in was once created with that name something else. German
+ * and Dutch called breast pain by the word for chest pain, which the Coach
+ * and the blood-pressure notice treat as a warning sign. A definition that
+ * still carries one is renamed on its next sample; a name the person chose is
+ * never one of these.
+ */
+export const RETIRED_BUILTIN_LABELS: Partial<
+  Record<SymptomBuiltinCode, readonly string[]>
+> = {
+  BREAST_PAIN: ["Brustschmerzen", "Borstpijn"],
+};
