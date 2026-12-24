@@ -51,9 +51,7 @@ function entry(
       source: "APPLE_HEALTH",
       externalId,
       ...(parts.metadata ? { metadata: parts.metadata } : {}),
-      ...(parts.heartRateZones
-        ? { heartRateZones: parts.heartRateZones }
-        : {}),
+      ...(parts.heartRateZones ? { heartRateZones: parts.heartRateZones } : {}),
     },
     route: parts.route ?? null,
     samples: parts.samples ?? null,
