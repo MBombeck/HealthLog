@@ -169,8 +169,9 @@ export function MedicationLogSections(
 
 /**
  * The side effects noted in the window, per medication and newest first: when,
- * what, how strong it felt, and the note. Nothing is counted, and no sentence
- * ties an entry to the medication it was filed under.
+ * what, how strong it felt, and the note on its own line, so every row keeps
+ * the same edges. Nothing is counted, and no sentence ties an entry to the
+ * medication it was filed under.
  */
 function SideEffectLogSection({
   t,
@@ -204,20 +205,30 @@ function SideEffectLogSection({
         {section?.medications.map((medication) => (
           <div key={medication.id}>
             <h3 className="mb-2 text-sm font-semibold">{medication.name}</h3>
-            {medication.entries.map((entry, index) => (
-              <StatRow
-                key={`${entry.occurredAt}-${index}`}
-                label={fmtDateTime(entry.occurredAt)}
-                value={[
-                  `${sideEffectEntryLabel(entry.entry, t)}, ${sideEffectSeverityLabel(entry.severity, t)}`,
-                  entry.noteUnreadable
-                    ? t("doctorReport.anamnesisUnreadable")
-                    : entry.note,
-                ]
-                  .filter(Boolean)
-                  .join("\n")}
-              />
-            ))}
+            {medication.entries.map((entry, index) => {
+              const note = entry.noteUnreadable
+                ? t("doctorReport.anamnesisUnreadable")
+                : entry.note;
+              return (
+                <div
+                  key={`${entry.occurredAt}-${index}`}
+                  className="border-border/40 border-b last:border-0"
+                >
+                  {/* Alone in its box, the row draws no line above the note. */}
+                  <div>
+                    <StatRow
+                      label={fmtDateTime(entry.occurredAt)}
+                      value={`${sideEffectEntryLabel(entry.entry, t)}, ${sideEffectSeverityLabel(entry.severity, t)}`}
+                    />
+                  </div>
+                  {note ? (
+                    <p className="pb-2 text-sm break-words whitespace-pre-wrap">
+                      {note}
+                    </p>
+                  ) : null}
+                </div>
+              );
+            })}
           </div>
         ))}
       </div>

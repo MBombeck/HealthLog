@@ -161,33 +161,33 @@ export function SideEffectsSection({ medicationId }: SideEffectsSectionProps) {
   // Nothing noted, and nobody here who could note something.
   if (!canAddSideEffect && data && items.length === 0) return null;
 
-  const headerExtras = (
-    <>
-      {items.length > 0 && (
-        <span className="text-muted-foreground mr-2 font-normal">
-          ({items.length})
-        </span>
-      )}
-      {/* v1.36.x — noting a side effect is an admitted delegated write.
-          Removing one that is already noted is not. */}
-      {canAddSideEffect && (
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={!taxonomy}
-          onClick={() => setOpen(true)}
-        >
-          <Plus className="h-3.5 w-3.5" />
-          {t("medications.sideEffects.addCta")}
-        </Button>
-      )}
-    </>
+  // Noting a side effect is an admitted delegated write.
+  // Removing one that is already noted is not.
+  const headerExtras = canAddSideEffect && (
+    <Button
+      size="sm"
+      variant="outline"
+      disabled={!taxonomy}
+      onClick={() => setOpen(true)}
+    >
+      <Plus className="h-3.5 w-3.5" />
+      {t("medications.sideEffects.addCta")}
+    </Button>
   );
 
   return (
     <MedicationDetailSection
       titleId="side-effects-heading"
-      title={t("medications.sideEffects.section")}
+      title={
+        <>
+          {t("medications.sideEffects.section")}
+          {items.length > 0 && (
+            <span className="text-muted-foreground ml-2 font-normal">
+              ({items.length})
+            </span>
+          )}
+        </>
+      }
       headerExtras={headerExtras}
       dataSlot="medication-side-effects"
     >
