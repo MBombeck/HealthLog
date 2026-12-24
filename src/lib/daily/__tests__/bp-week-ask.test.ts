@@ -6,8 +6,12 @@ const db = vi.hoisted(() => ({
   bpHomeWeek: { count: vi.fn() },
 }));
 const latest = vi.hoisted(() => vi.fn());
+const held = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/db", () => ({ prisma: db }));
 vi.mock("@/lib/bp-home-week/read", () => ({ readLatestBpHomeWeek: latest }));
+vi.mock("@/lib/rollups/measurement-coverage", () => ({
+  probeRollupCoverage: held,
+}));
 
 import { resolveDailyAsks, type DailyAsk } from "@/lib/daily/asks";
 import { offersBpWeekAsk, readBpWeekOffer } from "@/lib/daily/bp-week-ask";
@@ -27,6 +31,7 @@ beforeEach(() => {
   db.dismissedPriorityItem.count.mockResolvedValue(0);
   db.bpHomeWeek.count.mockResolvedValue(0);
   latest.mockResolvedValue(null);
+  held.mockResolvedValue(new Map([["HYPERTENSION_EVENT", false]]));
 });
 
 describe("when the week is offered", () => {
@@ -38,6 +43,13 @@ describe("when the week is offered", () => {
       deletedAt: null,
       measuredAt: { gte: new Date("2027-01-06T12:00:00.000Z") },
     });
+  });
+
+  it("reads nothing for a record that never held a notification", async () => {
+    held.mockResolvedValue(new Map([["BLOOD_PRESSURE_SYS", true]]));
+    await expect(readBpWeekOffer("u1", NOW)).resolves.toBeNull();
+    expect(db.measurement.findFirst).not.toHaveBeenCalled();
+    expect(db.dismissedPriorityItem.count).not.toHaveBeenCalled();
   });
 
   it("not without one, not after a no, not after or during a week", async () => {

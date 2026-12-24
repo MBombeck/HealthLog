@@ -12,6 +12,7 @@ import { readLatestBpHomeWeek } from "@/lib/bp-home-week/read";
 import { BP_WEEK_OFFER_KEY_PREFIX } from "@/lib/daily/ask-intents";
 import { BP_WEEK_OFFER_KIND } from "@/lib/daily/bp-week-ask-row";
 import { prisma } from "@/lib/db";
+import { probeRollupCoverage } from "@/lib/rollups/measurement-coverage";
 
 /** How long after the notification the offer stands. */
 export const BP_WEEK_OFFER_DAYS = 14;
@@ -44,6 +45,11 @@ export async function readBpWeekOffer(
   userId: string,
   now: Date,
 ): Promise<string | null> {
+  // The digest has asked which types the record holds already, and the answer
+  // is shared within the request: a record that never held a notification,
+  // which is most of them, costs no statement here.
+  const held = await probeRollupCoverage(userId);
+  if (!held.has("HYPERTENSION_EVENT")) return null;
   const event = await prisma.measurement.findFirst({
     where: {
       userId,
