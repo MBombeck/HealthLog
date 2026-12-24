@@ -16,6 +16,7 @@ import type {
 } from "@/lib/integrations/connection-health";
 import { pluralKey } from "@/lib/i18n/plural";
 import { formatInstant } from "@/lib/i18n/relative-time";
+import type { Formatters } from "@/lib/format-locale";
 import type { Locale } from "@/lib/i18n/config";
 import type { StatusChipTone } from "@/components/ui/status-chip";
 
@@ -23,11 +24,6 @@ type Translate = (
   key: string,
   params?: Record<string, string | number>,
 ) => string;
-
-interface InstantFormatters {
-  dateShortSmart: (value: Date) => string;
-  time: (value: Date) => string;
-}
 
 /** The status chip's tone: a limited connection still works, a degraded one does not. */
 export function healthStatusTone(state: ConnectionHealthState): StatusChipTone {
@@ -154,7 +150,7 @@ export interface HealthSentenceOptions {
   /** Apple Health: data only moves when the iPhone app runs. */
   appleHealth?: boolean;
   locale: Locale;
-  fmt: InstantFormatters;
+  fmt: Pick<Formatters, "dateShortSmart" | "time">;
   now?: Date;
 }
 
