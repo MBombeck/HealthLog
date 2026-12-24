@@ -42,6 +42,8 @@
  * Server-only — reads the rollup tier (via the baseline engine) + the
  * sleep score + mood aggregates. The pure blend is exported for tests.
  */
+import type { ModuleKey } from "@/lib/modules/registry";
+import { resolveModuleMap } from "@/lib/modules/gate";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import {
@@ -122,6 +124,35 @@ export const READINESS_WEIGHTS = {
 } as const;
 
 export type ReadinessBlendKey = keyof typeof READINESS_WEIGHTS;
+
+/**
+ * The module whose data a part is. A part of a switched-off module is not in
+ * the blend at all: it is neither scored nor listed as missing, and the
+ * weights of the others spread over it as for an input the account has never
+ * had. The sleep rows still say when the night was, for the pulse and HRV
+ * read in it.
+ */
+const READINESS_PART_MODULE: Record<ReadinessBlendKey, ModuleKey | null> = {
+  rhr: null,
+  hrv: null,
+  sleep: "sleep",
+  respiratory: null,
+  mood: "mood",
+  load: "workouts",
+  sleepDebt: "sleep",
+};
+
+/** The parts the account's modules leave in the blend. */
+export function readinessPartsFor(
+  modules: Partial<Record<ModuleKey, boolean>>,
+): ReadinessBlendKey[] {
+  return (Object.keys(READINESS_WEIGHTS) as ReadinessBlendKey[]).filter(
+    (key) => {
+      const owner = READINESS_PART_MODULE[key];
+      return owner === null || modules[owner] !== false;
+    },
+  );
+}
 
 /** The parts that only ever take points off, outside the weights. */
 export const READINESS_DAMPER_KEYS = ["temperature", "spo2"] as const;
@@ -216,14 +247,16 @@ function clamp100(v: number): number {
  * effective weights for the anatomy view. Pure.
  */
 export function blendReadinessComponents(
-  raw: Record<ReadinessBlendKey, number | null>,
+  raw: Partial<Record<ReadinessBlendKey, number | null>>,
 ): { score: number; components: ReadinessComponent[] } {
-  const keys = Object.keys(READINESS_WEIGHTS) as ReadinessBlendKey[];
+  const keys = (Object.keys(READINESS_WEIGHTS) as ReadinessBlendKey[]).filter(
+    (k) => raw[k] !== undefined,
+  );
   const present = keys.filter((k) => raw[k] !== null);
   const totalBaseWeight = present.reduce((s, k) => s + READINESS_WEIGHTS[k], 0);
   const components: ReadinessComponent[] = keys.map((k) => ({
     key: k,
-    value: raw[k],
+    value: raw[k] ?? null,
     weight:
       raw[k] === null || totalBaseWeight === 0
         ? 0
@@ -338,7 +371,7 @@ export async function computeReadiness(
       },
       sleep: sleep.status === "ok" ? sleep.value : null,
       sleepNight,
-      mood: raw.mood,
+      mood: raw.mood ?? null,
       today: todayKey,
     },
   ).map((c) => {
@@ -455,6 +488,7 @@ async function readReadinessParts(
   ctx: PartsContext,
 ) {
   const { windowDays, now, coverage, tz, untilNow } = ctx;
+  const asked = new Set(readinessPartsFor(await resolveModuleMap(userId)));
   const todayKey = userDayKey(now, tz);
   const hour = hourInTz(now, tz);
   const day =
@@ -508,7 +542,9 @@ async function readReadinessParts(
       rows: sleepRows,
       ...(untilNow ? { until: now } : {}),
     }),
-    readMoodStability(userId, windowDays, now, tz, untilNow),
+    asked.has("mood")
+      ? readMoodStability(userId, windowDays, now, tz, untilNow)
+      : { value: null, historyDays: 0 },
   ]);
   const night = nightRead?.vitals ?? new Map<MeasurementType, NightVital>();
   const load: FactorRead = nightRead
@@ -531,7 +567,7 @@ async function readReadinessParts(
     : await day(hrvMeasure ?? HRV_MEASURES[0], "higher-better")();
   const sleepNight = dropQuietInputs(
     [rhr, hrv, resp, dampers.temperature, dampers.spo2],
-    sleep.status === "ok" ? sleep.value.night : null,
+    asked.has("sleep") && sleep.status === "ok" ? sleep.value.night : null,
     todayKey,
     hour,
   );
@@ -545,7 +581,7 @@ async function readReadinessParts(
     history: read.historyDays ?? 0,
     source: read.source ?? "live",
   });
-  const inputs: PartInput[] = [
+  const blend: PartInput[] = [
     vital("rhr", rhr, "RESTING_HEART_RATE"),
     vital("hrv", hrv, hrvMeasure ?? HRV_MEASURES[0]),
     {
@@ -566,10 +602,9 @@ async function readReadinessParts(
     vital("load", load, "TRAINING_LOAD"),
     vital("sleepDebt", sleepDebt, "SLEEP_DEBT"),
   ];
-  const raw = Object.fromEntries(inputs.map((p) => [p.key, p.value])) as Record<
-    ReadinessBlendKey,
-    number | null
-  >;
+  const inputs = blend.filter((p) => asked.has(p.key));
+  const raw: Partial<Record<ReadinessBlendKey, number | null>> =
+    Object.fromEntries(inputs.map((p) => [p.key, p.value]));
   const measureOf: Partial<Record<ReadinessComponentKey, MeasurementType>> = {
     rhr: rhr.type,
     hrv: hrv.type,

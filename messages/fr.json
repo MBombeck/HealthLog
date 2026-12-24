@@ -10091,6 +10091,7 @@
     "genericConfirmed": "Confirmé.",
     "cancelled": "Annulé.",
     "moodLogged": "Enregistré : {score}/5",
+    "moodOff": "L'humeur est désactivée dans les réglages. Rien n'a été enregistré.",
     "moodNotePrompt": "Ajoutez une note brève (facultatif).",
     "moodNoteSaved": "Note enregistrée.",
     "moodNoteExpired": "Cette invite a expiré.",

@@ -10091,6 +10091,7 @@
     "genericConfirmed": "Potwierdzone.",
     "cancelled": "Anulowane.",
     "moodLogged": "Zapisano: {score}/5",
+    "moodOff": "Nastrój jest wyłączony w ustawieniach. Nic nie zapisano.",
     "moodNotePrompt": "Dodaj krótką notatkę (opcjonalnie).",
     "moodNoteSaved": "Notatka zapisana.",
     "moodNoteExpired": "Ta prośba wygasła.",

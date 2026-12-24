@@ -10091,6 +10091,7 @@
     "genericConfirmed": "Confirmed.",
     "cancelled": "Canceled.",
     "moodLogged": "Logged: {score}/5",
+    "moodOff": "Mood is switched off in the settings. Nothing was logged.",
     "moodNotePrompt": "Add a short note (optional).",
     "moodNoteSaved": "Note saved.",
     "moodNoteExpired": "That prompt has expired.",

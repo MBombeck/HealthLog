@@ -55,6 +55,8 @@
  *
  * The builder lives in `src/lib/dashboard/summary/`.
  */
+import { computeSleepRhythmFromNights } from "@/lib/insights/derived/sleep-rhythm";
+import { sleepNeedMinutes } from "@/lib/insights/derived/sleep-score";
 import type { NextRequest } from "next/server";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { apiSuccess } from "@/lib/api-response";
@@ -149,5 +151,11 @@ export const GET = apiHandler(async (request: NextRequest) => {
       ? { ...body.compliance, scheduledToday: 0, takenToday: 0 }
       : body.compliance;
 
-  return apiSuccess({ ...body, compliance, metrics });
+  // Shape-bound as well: with Sleep off, the answer of a record without nights.
+  const sleepRhythm =
+    modules.sleep === false
+      ? computeSleepRhythmFromNights([], sleepNeedMinutes(null), null)
+      : body.sleepRhythm;
+
+  return apiSuccess({ ...body, compliance, sleepRhythm, metrics });
 });

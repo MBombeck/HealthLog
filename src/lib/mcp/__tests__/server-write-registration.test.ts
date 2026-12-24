@@ -22,6 +22,7 @@ const writeCores = vi.hoisted(() => ({
   checkMcpBloodPressure: vi.fn(() => ({ ok: true })),
 }));
 vi.mock("../writes", () => writeCores);
+vi.mock("@/lib/modules/gate", () => ({ isModuleEnabled: async () => true }));
 vi.mock("@/lib/rate-limit", () => ({
   checkMcpWriteRateLimit: vi.fn(async () => ({ allowed: true })),
 }));

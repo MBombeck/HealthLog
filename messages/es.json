@@ -10091,6 +10091,7 @@
     "genericConfirmed": "Confirmado.",
     "cancelled": "Cancelado.",
     "moodLogged": "Registrado: {score}/5",
+    "moodOff": "El estado de ánimo está desactivado en los ajustes. No se registró nada.",
     "moodNotePrompt": "Añade una nota breve (opcional).",
     "moodNoteSaved": "Nota guardada.",
     "moodNoteExpired": "Esa solicitud ha caducado.",

@@ -10091,6 +10091,7 @@
     "genericConfirmed": "已确认。",
     "cancelled": "已取消。",
     "moodLogged": "已记录：{score}/5",
+    "moodOff": "心情已在设置中关闭，未记录。",
     "moodNotePrompt": "添加一条简短备注（可选）。",
     "moodNoteSaved": "备注已保存。",
     "moodNoteExpired": "该提示已过期。",

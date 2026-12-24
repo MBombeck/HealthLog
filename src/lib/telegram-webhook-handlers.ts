@@ -1,6 +1,7 @@
 import { textEquals } from "@/lib/db-like";
 import { activeAccount } from "@/lib/account-deletion/active-account";
 import { prisma } from "@/lib/db";
+import { isModuleEnabled } from "@/lib/modules/gate";
 import { isP2025 } from "@/lib/prisma-errors";
 import { decrypt } from "@/lib/crypto";
 import {
@@ -384,6 +385,16 @@ export async function handleCallback(update: TelegramUpdate) {
         botToken,
         callback.id,
         t("telegram.errorInvalidAction"),
+      );
+      return;
+    }
+
+    // The prompt may be older than the switch: refuse, as the push does.
+    if (!(await isModuleEnabled(user.id, "mood"))) {
+      await answerTelegramCallbackQuery(
+        botToken,
+        callback.id,
+        t("telegram.moodOff"),
       );
       return;
     }

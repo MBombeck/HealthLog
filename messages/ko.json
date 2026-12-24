@@ -10091,6 +10091,7 @@
     "genericConfirmed": "확인했어요.",
     "cancelled": "취소했어요.",
     "moodLogged": "기록함: {score}/5",
+    "moodOff": "설정에서 기분 기록이 꺼져 있어요. 기록하지 않았어요.",
     "moodNotePrompt": "짧은 메모를 남겨 보세요(선택).",
     "moodNoteSaved": "메모를 저장했어요.",
     "moodNoteExpired": "그 요청은 만료됐어요.",

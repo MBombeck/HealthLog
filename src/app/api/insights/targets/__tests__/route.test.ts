@@ -58,6 +58,11 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
+const modules = vi.hoisted(() => ({ map: {} as Record<string, boolean> }));
+vi.mock("@/lib/modules/gate", () => ({
+  resolveModuleMap: async () => modules.map,
+}));
+
 vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }));
 
 vi.mock("@/lib/auth/audit", () => ({
@@ -547,6 +552,19 @@ describe("GET /api/insights/targets — mood-rollup tier swap", () => {
       const res = await callGet(makeReq());
       expect(res.status).toBe(200);
       const body = await res.json();
+
+      // A switched-off module leaves the goals and the count over them.
+      modules.map = { medications: false, mood: false, glucose: false };
+      const masked = await (await callGet(makeReq())).json();
+      modules.map = {};
+      const types = (answer: { data: { targets: { type: string }[] } }) =>
+        answer.data.targets.map((t) => t.type);
+      expect(types(masked)).toEqual(
+        types(body).filter(
+          (type) => !/^(MEDICATION_|MOOD_|BLOOD_GLUCOSE)/.test(type),
+        ),
+      );
+      expect(types(masked).length).toBeLessThan(types(body).length);
 
       const fourDaysInRange = {
         daysInRange7d: 4,

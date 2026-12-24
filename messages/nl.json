@@ -10091,6 +10091,7 @@
     "genericConfirmed": "Bevestigd.",
     "cancelled": "Geannuleerd.",
     "moodLogged": "Vastgelegd: {score}/5",
+    "moodOff": "Stemming staat uit in de instellingen. Er is niets vastgelegd.",
     "moodNotePrompt": "Voeg een korte notitie toe (optioneel).",
     "moodNoteSaved": "Notitie opgeslagen.",
     "moodNoteExpired": "Dit verzoek is verlopen.",

@@ -10091,6 +10091,7 @@
     "genericConfirmed": "Confirmado.",
     "cancelled": "Cancelado.",
     "moodLogged": "Registrado: {score}/5",
+    "moodOff": "O humor está desativado nas configurações. Nada foi registrado.",
     "moodNotePrompt": "Adicione uma nota curta (opcional).",
     "moodNoteSaved": "Nota salva.",
     "moodNoteExpired": "Esse prompt expirou.",
