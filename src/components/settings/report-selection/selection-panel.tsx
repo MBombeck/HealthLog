@@ -283,7 +283,11 @@ export function HealthRecordExportPanel() {
           </fieldset>
 
           <div className="space-y-1.5">
-            <ReportPeriodSelect period={period} onChange={setPeriod} />
+            <ReportPeriodSelect
+              period={period}
+              onChange={setPeriod}
+              today={today}
+            />
             {/* Entry point into the document vault for the report period
                 (navigation only). Only rendered when the module is enabled. */}
             {user?.modules?.inboundDocuments ? (
@@ -372,11 +376,11 @@ export function HealthRecordExportPanel() {
           </p>
         )}
 
-        {/* An empty scope cannot be generated: there is no document to make,
-            nor can a custom period that lacks a date.
+        {/* An empty scope cannot be generated: there is no document to make.
             The scope line above the button carries the reason and the way
             out of it, and describes the button so the disabled state is not
-            silent for a screen reader. */}
+            silent for a screen reader. A custom period whose date was cleared
+            cannot either; its empty field above is the reason. */}
         <SettingsCardActions>
           <Button
             type="button"

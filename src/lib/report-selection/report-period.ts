@@ -50,7 +50,16 @@ export function customPeriod(
 export function periodFromSavedDays(days: number, today: string): ReportPeriod {
   return (PRESET_RANGES as readonly number[]).includes(days)
     ? { kind: "preset", days }
-    : customPeriod(shiftDateKey(today, 1 - days), today, today);
+    : lastDaysPeriod(days, today);
+}
+
+/**
+ * The last `days` days, today included, as a custom period. Choosing "Custom"
+ * opens on the preset that was selected, so both dates stand from the start
+ * and only the end that is meant to move has to be changed.
+ */
+export function lastDaysPeriod(days: number, today: string): ReportPeriod {
+  return customPeriod(shiftDateKey(today, 1 - days), today, today);
 }
 
 /** The first day a custom period ending on `end` may start on. */

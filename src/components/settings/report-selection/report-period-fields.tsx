@@ -12,6 +12,7 @@ import { useTranslations } from "@/lib/i18n/context";
 import {
   customPeriod,
   earliestStart,
+  lastDaysPeriod,
   PRESET_RANGES,
   type ReportPeriod,
 } from "@/lib/report-selection/report-period";
@@ -19,9 +20,14 @@ import {
 interface PeriodFieldProps {
   period: ReportPeriod;
   onChange: (period: ReportPeriod) => void;
+  today: string;
 }
 
-export function ReportPeriodSelect({ period, onChange }: PeriodFieldProps) {
+export function ReportPeriodSelect({
+  period,
+  onChange,
+  today,
+}: PeriodFieldProps) {
   const { t } = useTranslations();
   return (
     <>
@@ -31,9 +37,11 @@ export function ReportPeriodSelect({ period, onChange }: PeriodFieldProps) {
         value={period.kind === "custom" ? "custom" : String(period.days)}
         onChange={(e) =>
           onChange(
-            e.target.value === "custom"
-              ? { kind: "custom", from: "", to: "" }
-              : { kind: "preset", days: Number(e.target.value) },
+            e.target.value !== "custom"
+              ? { kind: "preset", days: Number(e.target.value) }
+              : period.kind === "preset"
+                ? lastDaysPeriod(period.days, today)
+                : period,
           )
         }
       >
@@ -53,7 +61,7 @@ export function ReportPeriodDates({
   period,
   onChange,
   today,
-}: PeriodFieldProps & { today: string }) {
+}: PeriodFieldProps) {
   const { t } = useTranslations();
   if (period.kind !== "custom") return null;
   const { from, to } = period;

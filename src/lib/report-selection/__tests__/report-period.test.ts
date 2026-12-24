@@ -13,6 +13,7 @@ import { REPORT_MAX_RANGE_DAYS } from "@/lib/doctor-report-range";
 
 import {
   customPeriod,
+  lastDaysPeriod,
   earliestStart,
   periodFromSavedDays,
   periodRequest,
@@ -44,6 +45,17 @@ describe("a saved length", () => {
 });
 
 describe("a custom period", () => {
+  it("opens on the preset that was selected, with both dates set", () => {
+    expect(lastDaysPeriod(30, TODAY)).toEqual({
+      kind: "custom",
+      from: "2026-04-10",
+      to: TODAY,
+    });
+    for (const days of PRESET_RANGES) {
+      expect(periodRequest(lastDaysPeriod(days, TODAY), TZ)).not.toBeNull();
+    }
+  });
+
   it("ends today at the latest, whoever sets it", () => {
     expect(customPeriod("2026-04-01", "2026-05-23", TODAY)).toEqual({
       kind: "custom",
