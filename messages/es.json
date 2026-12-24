@@ -4620,10 +4620,10 @@
       "correlation": {
         "sleepTitle": "Ánimo vs. sueño",
         "stepsTitle": "Ánimo vs. actividad",
-        "pulseTitle": "Ánimo vs. pulso",
+        "pulseTitle": "Ánimo vs. pulso en reposo",
         "sleepAxis": "Sueño (min)",
         "stepsAxis": "Pasos",
-        "pulseAxis": "Pulso (bpm)",
+        "pulseAxis": "Pulso en reposo (bpm)",
         "source": "{n, plural, one {# día emparejado} other {# días emparejados}}, r = {r}",
         "emptyTitle": "Aún no hay suficientes datos emparejados",
         "emptyDescription": "Registra el ánimo y esta métrica los mismos días para ver una correlación.",
@@ -4644,8 +4644,8 @@
         "trendDown": "Tu ánimo va a la baja {days, plural, =1 {en el último día} other {en los últimos # días}} (-{delta} frente al periodo anterior).",
         "weekendUp": "Te sientes mejor los fines de semana (+{delta} frente a entre semana).",
         "weekendDown": "Tu ánimo es más bajo los fines de semana (-{delta} frente a entre semana).",
-        "tagLift": "Los días con la etiqueta «{tag}» promedian {delta} por encima de tu ánimo general.",
-        "tagDrop": "Los días con la etiqueta «{tag}» quedan {delta} por debajo de tu media.",
+        "tagLift": "Los días con la etiqueta «{tag}» promedian {delta} por encima de los días sin ella.",
+        "tagDrop": "Los días con la etiqueta «{tag}» quedan {delta} por debajo de los días sin ella.",
         "inTarget": "Has estado en tu rango de buen ánimo el {pct} % de los últimos 30 días.",
         "streak": "Has registrado tu ánimo {days, plural, one {# día seguido} other {# días seguidos}}: sigue así.",
         "timeOfDay": "Te sientes mejor por la {bucket}, con una media de {value}."
@@ -4863,7 +4863,7 @@
           "method": "Tu rango típico personal es la mediana de tus valores diarios en el periodo, ± una dispersión robusta (desviación absoluta mediana, escalada). Sigue TUS lecturas, no una norma poblacional, así que un valor dentro de la banda es típico para ti."
         },
         "HRV_BALANCE": {
-          "method": "Tu media reciente de VFC (SDNN) frente a tu propia línea base móvil (mediana ± dispersión robusta). Equilibrada significa que está dentro de tu rango personal; la banda se construye con tus datos, nunca con un umbral poblacional."
+          "method": "Tu media reciente de VFC frente a tu propia línea base móvil (mediana ± dispersión robusta). Equilibrada significa que está dentro de tu rango personal; la banda se construye con tus datos, nunca con un umbral poblacional."
         },
         "BMI": {
           "method": "Peso ÷ altura², clasificado según las categorías de la OMS para adultos (bajo peso / normal / sobrepeso / obesidad). Solo es una proporción de cribado: no distingue músculo de grasa."

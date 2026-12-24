@@ -4620,10 +4620,10 @@
       "correlation": {
         "sleepTitle": "Stimmung vs. Schlaf",
         "stepsTitle": "Stimmung vs. Aktivität",
-        "pulseTitle": "Stimmung vs. Puls",
+        "pulseTitle": "Stimmung vs. Ruhepuls",
         "sleepAxis": "Schlaf (Min.)",
         "stepsAxis": "Schritte",
-        "pulseAxis": "Puls (bpm)",
+        "pulseAxis": "Ruhepuls (bpm)",
         "source": "{n, plural, one {# gepaarter Tag} other {# gepaarte Tage}}, r = {r}",
         "emptyTitle": "Noch nicht genug gepaarte Daten",
         "emptyDescription": "Erfasse Stimmung und diesen Wert an denselben Tagen, um einen Zusammenhang zu sehen.",
@@ -4644,8 +4644,8 @@
         "trendDown": "Deine Stimmung sinkt {days, plural, =1 {seit gestern} other {über die letzten # Tage}} (-{delta} gegenüber dem Vorzeitraum).",
         "weekendUp": "Am Wochenende geht es dir besser (+{delta} gegenüber Wochentagen).",
         "weekendDown": "Am Wochenende ist deine Stimmung niedriger (-{delta} gegenüber Wochentagen).",
-        "tagLift": "Tage mit „{tag}“ liegen im Schnitt {delta} über deiner allgemeinen Stimmung.",
-        "tagDrop": "Tage mit „{tag}“ liegen {delta} unter deinem Durchschnitt.",
+        "tagLift": "Tage mit „{tag}“ liegen im Schnitt {delta} über Tagen ohne.",
+        "tagDrop": "Tage mit „{tag}“ liegen {delta} unter Tagen ohne.",
         "inTarget": "Du warst an {pct} % der letzten 30 Tage in deinem guten Stimmungsbereich.",
         "streak": "Du hast deine Stimmung {days, plural, one {# Tag} other {# Tage}} in Folge erfasst. Weiter so.",
         "timeOfDay": "Am {bucket} fühlst du dich am besten, im Schnitt {value}."
@@ -4863,7 +4863,7 @@
           "method": "Dein persönlicher Normalbereich ist der Median deiner Tageswerte über den Zeitraum, ± eine robuste Streuung (skalierte mittlere absolute Abweichung). Er folgt DEINEN Werten, keiner Bevölkerungsnorm. Ein Wert im Band ist also typisch für dich."
         },
         "HRV_BALANCE": {
-          "method": "Dein jüngster HRV-(SDNN-)Durchschnitt im Vergleich zu deiner eigenen gleitenden Baseline (Median ± robuste Streuung). Ausgeglichen heißt: er liegt in deinem persönlichen Bereich; das Band stammt aus deinen Daten, nie aus einem Bevölkerungswert."
+          "method": "Dein jüngster HRV-Durchschnitt im Vergleich zu deiner eigenen gleitenden Baseline (Median ± robuste Streuung). Ausgeglichen heißt: er liegt in deinem persönlichen Bereich; das Band stammt aus deinen Daten, nie aus einem Bevölkerungswert."
         },
         "BMI": {
           "method": "Gewicht ÷ Größe², eingeordnet nach den WHO-Kategorien für Erwachsene (Untergewicht / Normal / Übergewicht / Adipositas). Nur ein Screening-Verhältnis, es unterscheidet nicht Muskel von Fett."

@@ -268,6 +268,30 @@ function mergePriorPeriod(
 }
 
 /**
+ * Min / max / median / mean of the days under the active range tab, for the
+ * stat strip a sub-page lifts the callback into. Read from the daily slice,
+ * not from the drawn points, so the strip does not change meaning with the
+ * grain: on the 90-day tab "Min" is still the lowest day, not the lowest
+ * weekly mean. A type with no reading under the tab is reported with a zero
+ * count, not left out: left out, the strip fell back to the all-time summary
+ * and printed all-time figures over an empty chart.
+ */
+function windowStatsByType(
+  types: string[],
+  slice: VisibleSlice | null,
+): Record<string, MetricWindowStats> {
+  const sliced = slice?.sliced ?? [];
+  return Object.fromEntries(
+    types.map((type) => [
+      type,
+      computeWindowStats(
+        sliced.map((point) => point[type] as number | undefined),
+      ),
+    ]),
+  );
+}
+
+/**
  * What the chart draws from its daily series: the visible window, bucketed
  * to day, week or month, with the moving average, the trend line and the
  * prior-period overlay merged in, and the y domain that fits all of it.
@@ -346,25 +370,13 @@ export function useHealthChartView({
     });
   }, [data, visibleSlice, showMA, showTrend, types, tzFmt, userTimezone]);
 
-  // Min / max / median / mean of the days under the active range tab, for
-  // the stat strip a sub-page lifts the callback into. Read from the daily
-  // slice, not from the drawn points, so the strip does not change meaning
-  // with the grain: on the 90-day tab "Min" is still the lowest day, not the
-  // lowest weekly mean. Mini mode has no stat strip.
-  const visibleStatsByType = useMemo<Record<
-    string,
-    MetricWindowStats
-  > | null>(() => {
-    if (mini || !chartData?.length || !visibleSlice) return null;
-    const out: Record<string, MetricWindowStats> = {};
-    for (const type of types) {
-      const stats = computeWindowStats(
-        visibleSlice.sliced.map((point) => point[type] as number | undefined),
-      );
-      if (stats.count > 0) out[type] = stats;
-    }
-    return Object.keys(out).length > 0 ? out : null;
-  }, [mini, chartData, visibleSlice, types]);
+  // Mini mode has no stat strip. An empty read is an empty window too: the
+  // fetch only asks for the range under the tab, so a range with no reading
+  // arrives as [].
+  const visibleStatsByType = useMemo(
+    () => (mini || !data ? null : windowStatsByType(types, visibleSlice)),
+    [mini, data, visibleSlice, types],
+  );
 
   // An effect, so the parent's state update never runs during this render,
   // and only once the read settled: a report during the first fetch would

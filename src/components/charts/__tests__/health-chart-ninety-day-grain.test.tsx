@@ -246,4 +246,18 @@ describe("useHealthChartView on weekly points", () => {
     expect(visibleStatsByType?.PULSE.min).toBe(60);
     expect(visibleStatsByType?.PULSE.max).toBe(66);
   });
+
+  it("reports a tab with no reading as an empty window, not as no window", async () => {
+    // The fetch asks only for the range under the tab, so a range with no
+    // reading arrives as []. Reported as no window, the strip above fell
+    // back to the all-time summary over an empty chart.
+    const { visibleStatsByType } = await view(30, []);
+    expect(visibleStatsByType?.PULSE).toEqual({
+      count: 0,
+      min: null,
+      max: null,
+      median: null,
+      mean: null,
+    });
+  });
 });

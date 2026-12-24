@@ -4620,10 +4620,10 @@
       "correlation": {
         "sleepTitle": "Umore vs. sonno",
         "stepsTitle": "Umore vs. attività",
-        "pulseTitle": "Umore vs. battito",
+        "pulseTitle": "Umore vs. battito a riposo",
         "sleepAxis": "Sonno (min)",
         "stepsAxis": "Passi",
-        "pulseAxis": "Battito (bpm)",
+        "pulseAxis": "Battito a riposo (bpm)",
         "source": "{n, plural, one {# giorno appaiato} other {# giorni appaiati}}, r = {r}",
         "emptyTitle": "Non ci sono ancora abbastanza dati appaiati",
         "emptyDescription": "Registra umore e questa metrica negli stessi giorni per vedere una correlazione.",
@@ -4644,8 +4644,8 @@
         "trendDown": "Il tuo umore è in calo {days, plural, =1 {nell'ultimo giorno} other {negli ultimi # giorni}} (-{delta} rispetto al periodo precedente).",
         "weekendUp": "Ti senti meglio nel weekend (+{delta} rispetto ai giorni feriali).",
         "weekendDown": "Il tuo umore è più basso nel weekend (-{delta} rispetto ai giorni feriali).",
-        "tagLift": "I giorni con l'etichetta «{tag}» superano in media il tuo umore generale di {delta}.",
-        "tagDrop": "I giorni con l'etichetta «{tag}» restano {delta} sotto la tua media.",
+        "tagLift": "I giorni con l'etichetta «{tag}» superano in media di {delta} i giorni senza.",
+        "tagDrop": "I giorni con l'etichetta «{tag}» restano {delta} sotto i giorni senza.",
         "inTarget": "Sei stato nel tuo intervallo di buon umore il {pct}% degli ultimi 30 giorni.",
         "streak": "Hai registrato il tuo umore per {days, plural, one {# giorno} other {# giorni}} di fila. Continua così.",
         "timeOfDay": "Ti senti meglio di {bucket}, con una media di {value}."
@@ -4863,7 +4863,7 @@
           "method": "Il tuo intervallo tipico personale è la mediana dei tuoi valori giornalieri nel periodo, ± una dispersione robusta (deviazione assoluta mediana, scalata). Segue le TUE letture, non una norma di popolazione: un valore dentro la banda è quindi tipico per te."
         },
         "HRV_BALANCE": {
-          "method": "La tua media recente di VFC (SDNN) confrontata con la tua linea di base mobile (mediana ± dispersione robusta). Equilibrata significa che rientra nel tuo intervallo personale; la banda è costruita sui tuoi dati, mai su una soglia di popolazione."
+          "method": "La tua media recente di VFC confrontata con la tua linea di base mobile (mediana ± dispersione robusta). Equilibrata significa che rientra nel tuo intervallo personale; la banda è costruita sui tuoi dati, mai su una soglia di popolazione."
         },
         "BMI": {
           "method": "Peso ÷ altezza², classificato secondo le categorie OMS per adulti (sottopeso / normale / sovrappeso / obesità). Solo un rapporto di screening: non distingue il muscolo dal grasso."

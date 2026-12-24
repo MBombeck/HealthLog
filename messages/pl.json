@@ -4620,10 +4620,10 @@
       "correlation": {
         "sleepTitle": "Nastrój a sen",
         "stepsTitle": "Nastrój a aktywność",
-        "pulseTitle": "Nastrój a tętno",
+        "pulseTitle": "Nastrój a tętno spoczynkowe",
         "sleepAxis": "Sen (min)",
         "stepsAxis": "Kroki",
-        "pulseAxis": "Tętno (bpm)",
+        "pulseAxis": "Tętno spoczynkowe (bpm)",
         "source": "{n, plural, one {# sparowany dzień} few {# sparowane dni} many {# sparowanych dni} other {# sparowanego dnia}}, r = {r}",
         "emptyTitle": "Za mało sparowanych danych",
         "emptyDescription": "Rejestruj nastrój i ten wskaźnik w te same dni, aby zobaczyć korelację.",
@@ -4644,8 +4644,8 @@
         "trendDown": "Twój nastrój spada w ciągu {days, plural, one {ostatniego # dnia} few {ostatnich # dni} many {ostatnich # dni} other {ostatnich # dnia}} (-{delta} względem poprzedniego okresu).",
         "weekendUp": "W weekendy czujesz się lepiej (+{delta} względem dni roboczych).",
         "weekendDown": "Twój nastrój jest niższy w weekendy (-{delta} względem dni roboczych).",
-        "tagLift": "Dni z tagiem „{tag}” są średnio o {delta} powyżej twojego ogólnego nastroju.",
-        "tagDrop": "Dni z tagiem „{tag}” są o {delta} poniżej twojej średniej.",
+        "tagLift": "Dni z tagiem „{tag}” są średnio o {delta} powyżej dni bez niego.",
+        "tagDrop": "Dni z tagiem „{tag}” są o {delta} poniżej dni bez niego.",
         "inTarget": "Przez {pct}% ostatnich 30 dni byłeś w zakresie dobrego nastroju.",
         "streak": "Rejestrujesz nastrój już {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}} z rzędu. Tak trzymaj.",
         "timeOfDay": "Najlepiej czujesz się {bucket}, średnio {value}."
@@ -4863,7 +4863,7 @@
           "method": "Twój osobisty typowy zakres to mediana Twoich dziennych wartości w danym okresie ± odporne rozproszenie (skalowane medianowe odchylenie bezwzględne). Śledzi TWOJE odczyty, a nie normę populacyjną, więc wartość w obrębie pasma jest typowa dla Ciebie."
         },
         "HRV_BALANCE": {
-          "method": "Twoja niedawna średnia HRV (SDNN) na tle Twojej własnej ruchomej linii bazowej (mediana ± odporne rozproszenie). Zrównoważone oznacza, że mieści się w Twoim osobistym zakresie; pasmo budowane jest z Twoich danych, nigdy z progu populacyjnego."
+          "method": "Twoja niedawna średnia HRV na tle Twojej własnej ruchomej linii bazowej (mediana ± odporne rozproszenie). Zrównoważone oznacza, że mieści się w Twoim osobistym zakresie; pasmo budowane jest z Twoich danych, nigdy z progu populacyjnego."
         },
         "BMI": {
           "method": "Masa ÷ wzrost², sklasyfikowane według kategorii WHO dla dorosłych (niedowaga / norma / nadwaga / otyłość). To tylko wskaźnik przesiewowy, który nie odróżnia mięśni od tłuszczu."

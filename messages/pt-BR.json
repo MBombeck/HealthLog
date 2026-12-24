@@ -4620,10 +4620,10 @@
       "correlation": {
         "sleepTitle": "Humor vs. sono",
         "stepsTitle": "Humor vs. atividade",
-        "pulseTitle": "Humor vs. pulso",
+        "pulseTitle": "Humor vs. pulso em repouso",
         "sleepAxis": "Sono (min)",
         "stepsAxis": "Passos",
-        "pulseAxis": "Pulso (bpm)",
+        "pulseAxis": "Pulso em repouso (bpm)",
         "source": "{n, plural, one {# dia pareado} other {# dias pareados}}, r = {r}",
         "sourceLabel": "Como isto foi calculado",
         "emptyTitle": "Ainda não há dados pareados suficientes",
@@ -4644,8 +4644,8 @@
         "trendDown": "Seu humor está em tendência de baixa {days, plural, one {no último # dia} other {nos últimos # dias}} (-{delta} vs o período anterior).",
         "weekendUp": "Você se sente melhor nos fins de semana (+{delta} vs dias de semana).",
         "weekendDown": "Seu humor fica mais baixo nos fins de semana (-{delta} vs dias de semana).",
-        "tagLift": "Dias marcados com \"{tag}\" ficam {delta} acima do seu humor geral.",
-        "tagDrop": "Dias marcados com \"{tag}\" ficam {delta} abaixo da sua média.",
+        "tagLift": "Dias marcados com \"{tag}\" ficam {delta} acima dos dias sem ela.",
+        "tagDrop": "Dias marcados com \"{tag}\" ficam {delta} abaixo dos dias sem ela.",
         "inTarget": "Você esteve na sua faixa de bom humor {pct}% dos últimos 30 dias.",
         "streak": "Você registrou seu humor {days, plural, one {# dia seguido} other {# dias seguidos}}. Continue assim.",
         "timeOfDay": "Você se sente melhor na {bucket}, com média de {value}."
@@ -4863,7 +4863,7 @@
           "method": "Sua faixa pessoal típica é a mediana dos seus valores diários na janela, ± uma dispersão robusta (desvio absoluto mediano, escalado). Ela acompanha as SUAS leituras, não uma norma populacional, então um valor dentro da faixa é típico para você."
         },
         "HRV_BALANCE": {
-          "method": "Sua média recente de VFC (SDNN) posicionada contra a sua própria base contínua (mediana ± uma dispersão robusta). Equilibrado significa que está dentro da sua faixa pessoal; a faixa é construída a partir dos seus dados, nunca de um corte populacional."
+          "method": "Sua média recente de VFC posicionada contra a sua própria base contínua (mediana ± uma dispersão robusta). Equilibrado significa que está dentro da sua faixa pessoal; a faixa é construída a partir dos seus dados, nunca de um corte populacional."
         },
         "BMI": {
           "method": "Peso ÷ altura², classificado contra as categorias adultas da OMS (abaixo do peso / normal / sobrepeso / obesidade). Apenas uma razão de triagem; não distingue músculo de gordura."

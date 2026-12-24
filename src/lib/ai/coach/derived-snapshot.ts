@@ -23,6 +23,10 @@ import {
 } from "@/lib/insights/derived";
 import { prisma } from "@/lib/db";
 import {
+  HRV_MEASURE_DISPLAY_NAME,
+  isHrvMeasure,
+} from "@/lib/measurements/hrv-measure";
+import {
   isProxyRecovery,
   readCurrentCanonicalRecovery,
 } from "@/lib/insights/derived/recovery-resolve";
@@ -354,6 +358,12 @@ export async function buildDerivedSnapshotBlock(
     };
     const estimate = ESTIMATE_LABEL[metric];
     if (estimate) entry.label = estimate;
+    // RMSSD and SDNN differ in size: name the measure the balance reads.
+    const hrvMeasure =
+      metric === "HRV_BALANCE"
+        ? derived.provenance.inputs.find(isHrvMeasure)
+        : undefined;
+    if (hrvMeasure) entry.label = HRV_MEASURE_DISPLAY_NAME[hrvMeasure];
     if (metric === "READINESS") {
       const v = derived.value as {
         band?: string;

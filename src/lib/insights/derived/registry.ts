@@ -38,7 +38,7 @@ export type DerivedMetricId =
   | "READINESS"
   /** W3: multi-signal coincident-deviation early-strain flag. */
   | "COINCIDENT_DEVIATION"
-  /** W2: HRV (SDNN) personal-trend balance band (reuses the baseline engine). */
+  /** W2: HRV personal-trend balance band on the account's HRV measure (reuses the baseline engine). */
   | "HRV_BALANCE"
   /** W2: BMI from weight + height (fallback when no device BMI). */
   | "BMI"
@@ -274,9 +274,9 @@ const REGISTRY: Record<DerivedMetricId, DerivedMetricMeta> = {
   },
   HRV_BALANCE: {
     id: "HRV_BALANCE",
-    displayName: "HRV (SDNN) balance",
+    displayName: "HRV balance",
     archetype: "any-user-baseline",
-    inputs: ["HEART_RATE_VARIABILITY"],
+    inputs: [...HRV_MEASURES],
     minHistoryDays: 7,
     minInputs: 1,
     implemented: true,

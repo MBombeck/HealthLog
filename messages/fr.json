@@ -4620,10 +4620,10 @@
       "correlation": {
         "sleepTitle": "Humeur vs. sommeil",
         "stepsTitle": "Humeur vs. activité",
-        "pulseTitle": "Humeur vs. pouls",
+        "pulseTitle": "Humeur vs. pouls au repos",
         "sleepAxis": "Sommeil (min)",
         "stepsAxis": "Pas",
-        "pulseAxis": "Pouls (bpm)",
+        "pulseAxis": "Pouls au repos (bpm)",
         "source": "{n, plural, one {# jour apparié} other {# jours appariés}}, r = {r}",
         "emptyTitle": "Pas encore assez de données appariées",
         "emptyDescription": "Enregistrez l'humeur et cette mesure les mêmes jours pour voir une corrélation.",
@@ -4644,8 +4644,8 @@
         "trendDown": "Votre humeur recule {days, plural, =1 {sur le dernier jour} other {sur les # derniers jours}} (-{delta} par rapport à la période précédente).",
         "weekendUp": "Vous vous sentez mieux le week-end (+{delta} par rapport à la semaine).",
         "weekendDown": "Votre humeur est plus basse le week-end (-{delta} par rapport à la semaine).",
-        "tagLift": "Les jours marqués « {tag} » dépassent votre humeur générale de {delta} en moyenne.",
-        "tagDrop": "Les jours marqués « {tag} » sont {delta} sous votre moyenne.",
+        "tagLift": "Les jours marqués « {tag} » dépassent de {delta} en moyenne les jours sans.",
+        "tagDrop": "Les jours marqués « {tag} » sont {delta} sous les jours sans.",
         "inTarget": "Vous avez été dans votre plage de bonne humeur {pct} % des 30 derniers jours.",
         "streak": "Vous avez noté votre humeur {days, plural, one {# jour} other {# jours}} d'affilée. Continuez.",
         "timeOfDay": "Vous vous sentez mieux le {bucket}, en moyenne {value}."
@@ -4863,7 +4863,7 @@
           "method": "Votre plage typique personnelle est la médiane de vos valeurs quotidiennes sur la période, ± une dispersion robuste (écart absolu médian, mis à l’échelle). Elle suit VOS mesures, pas une norme de population : une valeur dans la bande est donc typique pour vous."
         },
         "HRV_BALANCE": {
-          "method": "Votre moyenne récente de VFC (SDNN) comparée à votre propre référence glissante (médiane ± dispersion robuste). Équilibrée signifie qu’elle se situe dans votre plage personnelle ; la bande est construite à partir de vos données, jamais d’un seuil de population."
+          "method": "Votre moyenne récente de VFC comparée à votre propre référence glissante (médiane ± dispersion robuste). Équilibrée signifie qu’elle se situe dans votre plage personnelle ; la bande est construite à partir de vos données, jamais d’un seuil de population."
         },
         "BMI": {
           "method": "Poids ÷ taille², classé selon les catégories adultes de l’OMS (maigreur / normal / surpoids / obésité). Un simple ratio de dépistage : il ne distingue pas le muscle de la graisse."

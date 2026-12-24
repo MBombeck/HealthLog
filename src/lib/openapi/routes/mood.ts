@@ -1207,7 +1207,7 @@ const moodAggregatesResponse = z
         }),
       )
       .describe(
-        "Mood against five health channels, keyed `sleep`, `steps`, `pulse`, `weight`, `bloodPressureSystolic`. Every key is always present; an empty channel carries `result: null` with no points.",
+        "Mood against five health channels, keyed `sleep`, `steps`, `pulse`, `weight`, `bloodPressureSystolic`. `pulse` is the resting pulse (resting heart-rate readings, else a low-percentile daily estimate from the pulse readings), as the pulse page scores mood against it. Every key is always present; an empty channel carries `result: null` with no points.",
       ),
     patterns: z
       .array(moodPattern)

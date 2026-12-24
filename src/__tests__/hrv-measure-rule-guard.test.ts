@@ -79,6 +79,8 @@ const CHOOSERS = [
   "lib/dashboard/score-narrative.ts",
   "lib/sleep/night-overlays.ts",
   "lib/ai/coach/memory/plan-progress.ts",
+  "lib/insights/derived/hrv-balance.ts",
+  "components/insights/derived/vitals-dashboard.tsx",
   "lib/analytics/intraday-vital-io.ts",
   "lib/personal-records/pr-direction.ts",
 ] as const;
@@ -158,14 +160,10 @@ const SDNN_ALLOWED: Readonly<Record<string, string>> = {
   "lib/insights/score-detail/read.ts":
     "links to the HRV page, which chooses the measure itself",
   "lib/openapi/examples.ts": "documentation examples",
-  // HRV (SDNN) balance, named SDNN on every surface that shows it.
-  "lib/insights/derived/hrv-balance.ts": "HRV (SDNN) balance, named so",
   "lib/insights/derived/registry.ts":
-    "the HRV (SDNN) balance and the vitals baseline it rides on",
-  "components/insights/derived/vitals-dashboard.tsx":
-    "the HRV (SDNN) balance tile",
+    "the vitals baseline's supported types; the HRV balance reads both",
   "components/insights/derived/use-dashboard-derived.ts":
-    "the vitals baseline behind the HRV (SDNN) balance tile",
+    "the vitals section's types; the HRV balance tile renders its own measure",
   // Scans that read SDNN as one vital among many and have no RMSSD arm yet.
   // An RMSSD-only account is simply not scanned there; nothing is mixed.
   // This list may only shrink.

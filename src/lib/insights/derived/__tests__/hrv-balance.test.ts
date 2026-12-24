@@ -9,6 +9,10 @@ vi.mock("../baseline", () => ({
 vi.mock("@/lib/rollups/measurement-coverage", () => ({
   probeRollupCoverage: vi.fn().mockResolvedValue(new Map()),
 }));
+const readPrimaryHrvMeasure = vi.fn();
+vi.mock("@/lib/measurements/hrv-measure-read", () => ({
+  readPrimaryHrvMeasure: (...a: unknown[]) => readPrimaryHrvMeasure(...a),
+}));
 
 import {
   computeHrvBalance,
@@ -42,6 +46,7 @@ function recentSeries(means: number[], endsDaysBack = 0) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  readPrimaryHrvMeasure.mockResolvedValue("HEART_RATE_VARIABILITY");
   // Default: the recent trend sits on the band center so unrelated tests stay
   // "balanced" unless they override the series.
   readDayMeanSeries.mockResolvedValue(recentSeries([60, 60, 60]));
@@ -60,6 +65,43 @@ describe("placeHrvBalance", () => {
 });
 
 describe("computeHrvBalance", () => {
+  it("reads the account's HRV measure, RMSSD whenever it has any", async () => {
+    // An RMSSD account: the dashboard tile and the HRV page show RMSSD, so
+    // the balance band and its recent average read RMSSD too, never SDNN.
+    readPrimaryHrvMeasure.mockResolvedValueOnce("HRV_RMSSD");
+    computeVitalsBaseline.mockResolvedValueOnce({
+      status: "ok",
+      value: {
+        type: "HRV_RMSSD",
+        center: 50,
+        low: 40,
+        high: 60,
+        spread: 10,
+        sampleDays: 21,
+        k: 3,
+      },
+      coverage: {
+        requiredInputs: 1,
+        presentInputs: 1,
+        historyDays: 21,
+        missing: [],
+      },
+      confidence: { score: 70, band: "medium" },
+      provenance: {
+        inputs: ["HRV_RMSSD"],
+        source: "DAY",
+        windowDays: 30,
+        computedAt: "x",
+      },
+    });
+    const r = await computeHrvBalance("u1", PROFILE, { now: NOW });
+    expect(computeVitalsBaseline.mock.calls[0][2]).toMatchObject({
+      type: "HRV_RMSSD",
+    });
+    expect(readDayMeanSeries.mock.calls[0][1]).toBe("HRV_RMSSD");
+    expect(r.provenance.inputs).toEqual(["HRV_RMSSD"]);
+  });
+
   it("passes the baseline insufficient through verbatim", async () => {
     computeVitalsBaseline.mockResolvedValueOnce({
       status: "insufficient",

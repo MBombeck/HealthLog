@@ -493,18 +493,28 @@ describe("<VitalsDashboard> headline", () => {
     },
   );
 
+  const hrvBalance = (measure: string): Resp => ({
+    ...ok({
+      recentAvg: 57,
+      baselineCenter: 55.5,
+      baselineLow: 44.4,
+      baselineHigh: 66.6,
+      band: "balanced",
+      sampleDays: 24,
+      series: [56, 59, 55],
+    }),
+    provenance: {
+      inputs: [measure],
+      source: "DAY",
+      windowDays: 30,
+      computedAt: "x",
+    },
+  });
+
   it("HRV prints the dashboard's latest reading, not the trailing-week mean", () => {
     const batch = mockBatch((token) =>
       token.metric === "HRV_BALANCE"
-        ? ok({
-            recentAvg: 57,
-            baselineCenter: 55.5,
-            baselineLow: 44.4,
-            baselineHigh: 66.6,
-            band: "balanced",
-            sampleDays: 24,
-            series: [56, 59, 55],
-          })
+        ? hrvBalance("HEART_RATE_VARIABILITY")
         : insufficient("no_readings_in_window"),
     );
     const html = render(
@@ -519,6 +529,38 @@ describe("<VitalsDashboard> headline", () => {
       />,
     );
     expect(headlineOf(html, "HRV_BALANCE")).toBe("55");
+  });
+
+  it("HRV names and prints the account's measure, as the dashboard does", () => {
+    // An RMSSD account: the dashboard tile reads "HRV (RMSSD) 52". The
+    // overview printed "HRV (SDNN) 62" from the same account's SDNN rows.
+    const batch = mockBatch((token) =>
+      token.metric === "HRV_BALANCE"
+        ? hrvBalance("HRV_RMSSD")
+        : insufficient("no_readings_in_window"),
+    );
+    const html = render(
+      <VitalsDashboard
+        batch={batch}
+        snapshot={{
+          data: {
+            tiles: {
+              summaries: {
+                HRV_RMSSD: { latest: 52 },
+                HEART_RATE_VARIABILITY: { latest: 62 },
+              },
+            },
+          },
+          isLoading: false,
+        }}
+      />,
+    );
+    expect(headlineOf(html, "HRV_BALANCE")).toBe("52");
+    const tile = html.slice(html.indexOf('data-metric="HRV_BALANCE"'));
+    expect(tile).toContain("RMSSD");
+    expect(
+      tile.slice(0, tile.indexOf("sparkline-delta-tile-value")),
+    ).not.toContain("SDNN");
   });
 
   it("the dashboard's metric tiles print their headline through the same helper", () => {

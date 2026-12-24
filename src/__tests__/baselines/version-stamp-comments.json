@@ -2101,7 +2101,7 @@
     "lib/insights/metric-signal.ts": 1,
     "lib/insights/metric-status-registry.ts": 5,
     "lib/insights/metric-status.ts": 8,
-    "lib/insights/mood-aggregates.ts": 34,
+    "lib/insights/mood-aggregates.ts": 33,
     "lib/insights/mood-crosstab.ts": 2,
     "lib/insights/mood-dimension-series.ts": 1,
     "lib/insights/mood-narratives.ts": 3,

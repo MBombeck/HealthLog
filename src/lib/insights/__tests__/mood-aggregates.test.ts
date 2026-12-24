@@ -342,6 +342,35 @@ describe("computeMoodMetricCorrelation", () => {
 });
 
 describe("computeMoodAggregates", () => {
+  it("scores mood against the resting pulse, as the pulse page does", () => {
+    // The resting pulse rises with mood; the pulse readings of the day fall
+    // with it (a workout on the low days). Only the resting series counts.
+    const entries: MoodAggregateEntry[] = [];
+    const measurements: CrossMetricMeasurement[] = [];
+    const restingDaily: Array<{ day: string; value: number }> = [];
+    for (let day = 0; day < 30; day++) {
+      const score = (day % 5) + 1;
+      const at = new Date(NOW.getTime() - day * dayMs);
+      entries.push(entry(day, score, []));
+      restingDaily.push({ day: dayKey(day), value: 50 + score * 2 });
+      measurements.push({
+        type: "PULSE",
+        value: 120 - score * 10,
+        measuredAt: at,
+      });
+    }
+    entries.reverse();
+
+    const agg = computeMoodAggregates({
+      entries,
+      measurements,
+      restingDaily,
+      now: NOW,
+    });
+    expect(agg.correlations.pulse.n).toBe(30);
+    expect(agg.correlations.pulse.result?.r).toBeGreaterThan(0.9);
+  });
+
   it("assembles every dimension and derives the summary headline", () => {
     const entries: MoodAggregateEntry[] = [];
     for (let day = 0; day < 200; day++) {
@@ -350,16 +379,15 @@ describe("computeMoodAggregates", () => {
     // oldest-first ordering (matches the DB read .reverse()).
     entries.reverse();
 
-    const measurements: CrossMetricMeasurement[] = [];
-    for (let day = 0; day < 10; day++) {
-      measurements.push({
-        type: "PULSE",
+    const agg = computeMoodAggregates({
+      entries,
+      measurements: [],
+      restingDaily: Array.from({ length: 10 }, (_, day) => ({
+        day: dayKey(day),
         value: 60 + day,
-        measuredAt: new Date(NOW.getTime() - day * dayMs),
-      });
-    }
-
-    const agg = computeMoodAggregates({ entries, measurements, now: NOW });
+      })),
+      now: NOW,
+    });
 
     // 200 days of history → 365-day heatmap window.
     expect(agg.heatmap.windowDays).toBe(365);

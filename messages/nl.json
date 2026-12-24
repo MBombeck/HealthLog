@@ -4620,10 +4620,10 @@
       "correlation": {
         "sleepTitle": "Stemming vs. slaap",
         "stepsTitle": "Stemming vs. activiteit",
-        "pulseTitle": "Stemming vs. hartslag",
+        "pulseTitle": "Stemming vs. rusthartslag",
         "sleepAxis": "Slaap (min)",
         "stepsAxis": "Stappen",
-        "pulseAxis": "Hartslag (bpm)",
+        "pulseAxis": "Rusthartslag (bpm)",
         "source": "{n, plural, one {# gekoppelde dag} other {# gekoppelde dagen}}, r = {r}",
         "sourceLabel": "Hoe dit is berekend",
         "emptyTitle": "Nog niet genoeg gekoppelde gegevens",
@@ -4644,8 +4644,8 @@
         "trendDown": "Je stemming daalt de afgelopen {days, plural, one {# dag} other {# dagen}} (-{delta} t.o.v. de vorige periode).",
         "weekendUp": "Je voelt je beter in het weekend (+{delta} t.o.v. doordeweekse dagen).",
         "weekendDown": "Je stemming is lager in het weekend (-{delta} t.o.v. doordeweekse dagen).",
-        "tagLift": "Dagen met de tag \"{tag}\" liggen gemiddeld {delta} boven je algemene stemming.",
-        "tagDrop": "Dagen met de tag \"{tag}\" liggen {delta} onder je gemiddelde.",
+        "tagLift": "Dagen met de tag \"{tag}\" liggen gemiddeld {delta} boven dagen zonder.",
+        "tagDrop": "Dagen met de tag \"{tag}\" liggen {delta} onder dagen zonder.",
         "inTarget": "Je zat {pct}% van de afgelopen 30 dagen binnen je bereik voor een goede stemming.",
         "streak": "Je hebt je stemming {days, plural, one {# dag} other {# dagen}} op rij vastgelegd. Ga zo door.",
         "timeOfDay": "Je voelt je het best in de {bucket}, met een gemiddelde van {value}."
@@ -4863,7 +4863,7 @@
           "method": "Je persoonlijke typische bereik is de mediaan van je dagwaarden over de periode, ± een robuuste spreiding (mediane absolute afwijking, geschaald). Het volgt JOUW metingen, geen populatienorm, dus een waarde binnen de band is typisch voor jou."
         },
         "HRV_BALANCE": {
-          "method": "Je recente gemiddelde HRV (SDNN), afgezet tegen je eigen voortschrijdende basislijn (mediaan ± een robuuste spreiding). In balans betekent dat de waarde binnen je persoonlijke bereik valt; de band wordt opgebouwd uit jouw gegevens, nooit uit een grenswaarde voor de bevolking."
+          "method": "Je recente gemiddelde HRV, afgezet tegen je eigen voortschrijdende basislijn (mediaan ± een robuuste spreiding). In balans betekent dat de waarde binnen je persoonlijke bereik valt; de band wordt opgebouwd uit jouw gegevens, nooit uit een grenswaarde voor de bevolking."
         },
         "BMI": {
           "method": "Gewicht ÷ lengte², ingedeeld volgens de WHO-categorieën voor volwassenen (ondergewicht / normaal / overgewicht / obesitas). Alleen een screeningsverhouding; er wordt geen onderscheid gemaakt tussen spieren en vet."

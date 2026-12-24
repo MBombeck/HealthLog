@@ -111,10 +111,6 @@ const TS_READERS: Record<string, Entry> = {
   "lib/doctor-report/collect.ts": HELPER,
   "lib/insights/comparison-snapshot.ts": HELPER,
   "lib/insights/features.ts": HELPER,
-  "lib/insights/mood-status.ts": {
-    via: "lib/insights/bucket-series.ts",
-    passes: /\{\s*now\s*,\s*tz\s*,\s*type\s*\}/,
-  },
   "lib/insights/pulse-status.ts": {
     via: "lib/insights/bucket-series.ts",
     passes:
@@ -147,7 +143,6 @@ const TS_READERS: Record<string, Entry> = {
     exempt: "means of mood day means; pulse is only counted",
   },
   "lib/illness/correlation.ts": { exempt: "mean of episode durations" },
-  "lib/insights/mood-aggregates.ts": { exempt: "the mood series only" },
   "lib/insights/narrative/period-narrative.ts": {
     exempt: "means of day-keyed series, already one value per day",
   },
@@ -230,7 +225,7 @@ describe("pulse day-mean reader guard", () => {
   });
 
   it("finds the in-memory pulse means it is meant to find", () => {
-    expect(ts.size).toBeGreaterThanOrEqual(20);
+    expect(ts.size).toBeGreaterThanOrEqual(18);
   });
 
   it("every SQL mean over values is listed, and every listed pulse reader uses the helper", () => {
