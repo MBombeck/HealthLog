@@ -68,6 +68,7 @@ const PLAIN_KEYS: ReadonlySet<string> = new Set([
   "action",
   "chainProviderType",
   "changed",
+  "client",
   "completed",
   "contentType",
   "created",

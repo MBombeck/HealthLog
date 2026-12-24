@@ -433,11 +433,10 @@ export class ServerCache<T, K extends string = string> {
         // of re-caching it as fresh.
         // Detached (`runDetached`): the caller does not await the rebuild,
         // and the rebuild cannot rename the caller's event. Its rejection is
-        // handled, but never silently: a refresh that keeps failing serves
-        // an ever-older value until the SWR window lapses. It may outlive
-        // the event, so a structured console.error carries it, the key as
-        // its djb2 hash (the cache-outcome meta convention) so the userId
-        // segment never reaches stdout. Registered so the test suite can
+        // never silent: a refresh that keeps failing serves an ever-older
+        // value until the SWR window lapses. It may outlive the event, so a
+        // structured console.error carries it, the key as its djb2 hash so
+        // the userId never reaches stdout. Registered so the test suite can
         // await it: a console write landing while a vitest worker closes
         // its RPC channel fails the whole run. No-op outside test.
         trackBackgroundTask(

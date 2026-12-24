@@ -111,12 +111,9 @@ const WANTED = new Set<string>(HC_SYNC_RECORD_TYPES);
 
 /** The verdict of a record from the verdicts of its rows. */
 function combine(outcomes: readonly RowOutcome[], extraSkips: string[]) {
-  if (outcomes.some((o) => o.status === "inserted"))
-    return { status: "inserted" as const };
-  if (outcomes.some((o) => o.status === "updated"))
-    return { status: "updated" as const };
-  if (outcomes.some((o) => o.status === "unchanged"))
-    return { status: "unchanged" as const };
+  for (const status of ["inserted", "updated", "unchanged"] as const) {
+    if (outcomes.some((o) => o.status === status)) return { status };
+  }
   const reason =
     outcomes.find(
       (o): o is Extract<RowOutcome, { status: "skipped" }> =>

@@ -138,13 +138,11 @@ export const POST = apiHandler(async (request: NextRequest) => {
   // configured server default. The `User.timezone` column has a
   // hard-coded "Europe/Berlin" default at the schema layer, so the
   // worst-case chain still produces a usable string.
-  let timezone: string;
-  const trimmedTimezone = timezoneInput?.trim() ?? "";
-  if (trimmedTimezone && isValidTimezone(trimmedTimezone)) {
-    timezone = trimmedTimezone;
-  } else {
-    timezone = await resolveServerDefaultTimezone();
-  }
+  const browserTimezone = timezoneInput?.trim() ?? "";
+  const timezone =
+    browserTimezone && isValidTimezone(browserTimezone)
+      ? browserTimezone
+      : await resolveServerDefaultTimezone();
 
   // Check if email or username already taken (unified message to prevent enumeration)
   //

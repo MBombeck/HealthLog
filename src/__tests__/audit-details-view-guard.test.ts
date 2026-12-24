@@ -57,6 +57,9 @@ const WITHHELD_KEYS: readonly string[] = [
   "entry",
   "excluded",
   "factType",
+  // Shown elsewhere. A cycle or questionnaire row withholds it: which field
+  // changed already says something about the person (`FIELD_NAMES_WITHHELD`).
+  "fields",
   "finalState",
   "helpful",
   "icon",
