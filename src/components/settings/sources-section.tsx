@@ -249,9 +249,8 @@ export function SourcesSection() {
   const resetMutation = useMutation({
     meta: TOASTS_ERROR,
     mutationFn: async () => {
-      // Sending the empty W8c shape clears every per-user override; the
-      // server's `parseSourcePriority` then returns the constant
-      // defaults verbatim. Keeps the wire payload tiny.
+      // The empty shape clears every per-user override; the server's
+      // `parseSourcePriority` then returns the constant defaults.
       return apiPut<ResolvedPriority>("/api/auth/me/source-priority", {});
     },
     onSuccess: (saved) => {

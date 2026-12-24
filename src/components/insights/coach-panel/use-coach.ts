@@ -607,10 +607,8 @@ export function useRenameCoachConversation() {
 }
 
 /**
- * v1.29.x — attach a stored document to an EXISTING fenced (or about-to-be-
- * fenced) conversation. On success invalidates the conversation detail + rail so
- * the pills + badge refetch from server truth. The server flips the sticky flag
- * true (the one legal, privilege-reducing tool→fenced transition).
+ * Attach a stored document to an existing conversation, then refetch its detail
+ * and the rail. The server flips the sticky fenced flag.
  */
 export function useAttachCoachDocument(conversationId: string) {
   const queryClient = useQueryClient();
@@ -633,10 +631,7 @@ export function useAttachCoachDocument(conversationId: string) {
   });
 }
 
-/**
- * v1.29.x — detach a document from a fenced conversation. The conversation
- * stays fenced (sticky flag). Invalidates the detail + rail on success.
- */
+/** Detach a document. The conversation stays fenced (sticky flag). */
 export function useDetachCoachDocument(conversationId: string) {
   const queryClient = useQueryClient();
   return useMutation({

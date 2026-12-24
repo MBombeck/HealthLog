@@ -88,16 +88,17 @@ export function SecuritySessionsCard({
     enabled: isAuthenticated,
   });
 
+  const refresh = () => {
+    for (const queryKey of [queryKeys.sessions(), queryKeys.securityActivity()])
+      void queryClient.invalidateQueries({ queryKey });
+  };
   const revokeOne = useMutation({
     // Confirms in place: the session leaves the list.
     meta: CONFIRMS_INLINE,
     mutationFn: (id: string) => apiDelete(`/api/auth/me/sessions/${id}`),
     onSuccess: () => {
       setStatus(null);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.sessions() });
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.securityActivity(),
-      });
+      refresh();
     },
     onError: () => setStatus(t("settings.security.revokeError")),
   });
@@ -133,10 +134,7 @@ export function SecuritySessionsCard({
           .join(" "),
       );
       setKeptGrants(res?.grantsKept ?? []);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.sessions() });
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.securityActivity(),
-      });
+      refresh();
     },
     onError: () => setStatus(t("settings.security.revokeError")),
   });

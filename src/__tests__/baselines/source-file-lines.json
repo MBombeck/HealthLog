@@ -1,7 +1,7 @@
 {
   "$comment": "Production files over 800 lines and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 68,
-  "total": 72393,
+  "total": 72362,
   "entries": {
     "components/cycle/log-day-sheet.tsx": 1610,
     "components/insights/coach-panel/coach-conversation.tsx": 1241,
@@ -49,7 +49,7 @@
     "lib/insights/correlations.ts": 1026,
     "lib/insights/features.ts": 1739,
     "lib/insights/mood-aggregates.ts": 1035,
-    "lib/integrations/status.ts": 1445,
+    "lib/integrations/status.ts": 1434,
     "lib/jobs/coach-nudge.ts": 1079,
     "lib/jobs/insight-pregenerate.ts": 1188,
     "lib/jobs/medication-intake-import.ts": 817,
@@ -60,7 +60,7 @@
     "lib/measurements/dense-intraday-retention.ts": 1016,
     "lib/medications/scheduling/cadence.ts": 973,
     "lib/medications/scheduling/recurrence.ts": 1078,
-    "lib/notifications/senders/apns.ts": 989,
+    "lib/notifications/senders/apns.ts": 969,
     "lib/oura/sync.ts": 896,
     "lib/rollups/measurement-rollups.ts": 1093,
     "lib/search/search-records.ts": 1032,

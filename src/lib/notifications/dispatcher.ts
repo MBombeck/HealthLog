@@ -162,6 +162,53 @@ async function renderForRecipient(
   return { ...deliveryPayload, ...render(locale) };
 }
 
+/**
+ * The Telegram channel of an account set up before channel rows existed, made
+ * from the config on the account at its first dispatch; null when there is
+ * none to use. A row that is already there was switched off, by its owner or
+ * after failures: the row is the truth, and the account's own Telegram switch
+ * does not turn it back on.
+ */
+async function legacyTelegramChannel(userId: string, eventType: string) {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        telegramBotToken: true,
+        telegramChatId: true,
+        telegramEnabled: true,
+      },
+    });
+    if (
+      !user?.telegramEnabled ||
+      !user.telegramBotToken ||
+      !user.telegramChatId
+    ) {
+      return null;
+    }
+    const botToken = decrypt(user.telegramBotToken);
+    const channel = await prisma.notificationChannel.upsert({
+      where: { userId_type: { userId, type: "TELEGRAM" } },
+      create: {
+        userId,
+        type: "TELEGRAM",
+        enabled: true,
+        config: encrypt(
+          JSON.stringify({ botToken, chatId: user.telegramChatId }),
+        ),
+      },
+      update: {},
+      include: { preferences: { where: { eventType } } },
+    });
+    if (!channel.enabled) return null;
+    getEvent()?.addMeta("telegram_legacy_migration", userId);
+    return channel;
+  } catch (err) {
+    getEvent()?.addWarning(`Legacy Telegram migration failed: ${err}`);
+    return null;
+  }
+}
+
 export async function dispatchNotification(
   payload: NotificationPayload,
 ): Promise<DispatchOutcome> {
@@ -226,67 +273,12 @@ export async function dispatchNotification(
       },
     });
 
-    // Check for legacy Telegram config on User model if no TELEGRAM channel exists
-    const hasTelegramChannel = channels.some(
-      (ch: { type: string }) => ch.type === "TELEGRAM",
-    );
-    if (!hasTelegramChannel) {
-      try {
-        const user = await prisma.user.findUnique({
-          where: { id: delivery.recipientUserId },
-          select: {
-            telegramBotToken: true,
-            telegramChatId: true,
-            telegramEnabled: true,
-          },
-        });
-
-        if (
-          user?.telegramEnabled &&
-          user.telegramBotToken &&
-          user.telegramChatId
-        ) {
-          const botToken = decrypt(user.telegramBotToken);
-          const channelConfig = encrypt(
-            JSON.stringify({ botToken, chatId: user.telegramChatId }),
-          );
-
-          // Auto-migrate: create NotificationChannel record
-          const created = await prisma.notificationChannel.upsert({
-            where: {
-              userId_type: {
-                userId: delivery.recipientUserId,
-                type: "TELEGRAM",
-              },
-            },
-            create: {
-              userId: delivery.recipientUserId,
-              type: "TELEGRAM",
-              enabled: true,
-              config: channelConfig,
-            },
-            // A row that is already there was switched off, by its owner or
-            // after failures. The row is the truth; the account's own
-            // Telegram switch does not turn it back on.
-            update: {},
-            include: {
-              preferences: {
-                where: { eventType: recipientPayload.eventType },
-              },
-            },
-          });
-
-          if (created.enabled) {
-            channels.push(created);
-            getEvent()?.addMeta(
-              "telegram_legacy_migration",
-              delivery.recipientUserId,
-            );
-          }
-        }
-      } catch (err) {
-        getEvent()?.addWarning(`Legacy Telegram migration failed: ${err}`);
-      }
+    if (!channels.some((ch: { type: string }) => ch.type === "TELEGRAM")) {
+      const legacy = await legacyTelegramChannel(
+        delivery.recipientUserId,
+        recipientPayload.eventType,
+      );
+      if (legacy) channels.push(legacy);
     }
 
     // Cascade order: APNs first (if the user paired an iPhone), then
