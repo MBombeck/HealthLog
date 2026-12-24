@@ -1,7 +1,3 @@
-import {
-  SCORE_TITLE_KEYS,
-  scoreOfSlug,
-} from "@/components/insights/score-page/score-title";
 import { useTranslations } from "@/lib/i18n/context";
 import {
   INSIGHTS_OVERVIEW_PATH,
@@ -10,6 +6,7 @@ import {
 } from "@/lib/insights/sub-page-metric";
 import { SUB_PAGE_TABS } from "@/lib/insights/sub-page-tabs";
 import { useDocumentTitle } from "@/lib/navigation/route-title";
+import { HEALTHLOG_SCORES } from "@/lib/scores/registry";
 
 /**
  * Insights pages that are not a metric of the tab strip but still a page of
@@ -39,7 +36,12 @@ const DETAIL_TITLE_KEYS: Readonly<Record<string, (id: string) => string>> = {
   workouts: () => "palette.records.kind.workout",
   ecg: () => "insights.ecg.sectionTitle",
   nutrients: (code) => `nutrients.names.${code}`,
-  scores: (slug) => SCORE_TITLE_KEYS[scoreOfSlug(slug)],
+  // An unknown slug shows readiness.
+  scores: (slug) =>
+    (
+      Object.values(HEALTHLOG_SCORES).find((score) => score.slug === slug) ??
+      HEALTHLOG_SCORES.READINESS
+    ).titleKey,
   values: () => "insights.scorePage.allValues",
 };
 

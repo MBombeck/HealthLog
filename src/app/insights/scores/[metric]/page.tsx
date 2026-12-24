@@ -8,15 +8,13 @@ import { useTranslations } from "@/lib/i18n/context";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScorePage } from "@/components/insights/score-page/score-page";
 import {
-  SCORE_TITLE_KEYS,
-  scoreOfSlug,
-} from "@/components/insights/score-page/score-title";
-import {
   DEVICE_RECOVERY_LABEL_KEYS,
   deviceSourceOf,
   useScoreRows,
 } from "@/components/insights/recovery/device-score-rows";
+import type { ScoreDetailId } from "@/lib/insights/score-detail/types";
 import { metricHref } from "@/lib/links/metric-hrefs";
+import { HEALTHLOG_SCORES } from "@/lib/scores/registry";
 
 /**
  * `/insights/scores/<metric>` — a score's own page, one page for every
@@ -31,17 +29,25 @@ import { metricHref } from "@/lib/links/metric-hrefs";
  * view tile never dead-ends. An unknown slug falls back to readiness.
  */
 
+const SLUG_TO_METRIC: Record<string, ScoreDetailId> = {
+  sleep: "SLEEP_SCORE",
+  readiness: "READINESS",
+  health: "HEALTH_SCORE",
+  stress: "STRESS_SCORE",
+  strain: "STRAIN_SCORE",
+};
+
 export default function CompositeScorePage() {
   const { t } = useTranslations();
   const params = useParams<{ metric: string }>();
   const slug = typeof params.metric === "string" ? params.metric : "";
   if (slug === "recovery") return <RecoveryRedirect />;
-  const metric = scoreOfSlug(slug);
+  const metric = SLUG_TO_METRIC[slug] ?? "READINESS";
   return (
     <ScorePage
       key={metric}
       metric={metric}
-      title={t(SCORE_TITLE_KEYS[metric])}
+      title={t(HEALTHLOG_SCORES[metric].titleKey)}
     />
   );
 }
