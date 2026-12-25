@@ -24,6 +24,8 @@ const { moodEntryMock, txClient } = vi.hoisted(() => {
     upsert: vi.fn(),
     // v1.37.19 — the P2002-race arm resolves the winning row.
     findFirst: vi.fn(),
+    // No other row holds the entry's instant.
+    findUnique: vi.fn().mockResolvedValue(null),
   };
   return {
     moodEntryMock,
