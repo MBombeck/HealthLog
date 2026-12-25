@@ -19,7 +19,7 @@
  *     Fitness Measured With Cardiopulmonary Exercise Testing", Mayo Clinic
  *     Proceedings 90(11):1515–1523. (The 50th-percentile age×sex band.)
  *   - Resting heart rate by age — standard physiology / population
- *     reference (adult resting-HR narrows with the AHA 60–100 bpm anchor;
+ *     reference (adults the AHA range, `resting-pulse-range.ts`;
  *     children/adolescents run higher — Fleming et al. 2011, Lancet
  *     377(9770):1011–1018, normal-range HR centiles by age).
  *   - Respiratory rate by age — clinical reference (WHO/PALS adult vs
@@ -48,17 +48,16 @@
  *
  * Client-safe — pure data + a pure lookup, no server imports.
  */
+import { ADULT_RESTING_PULSE } from "@/lib/analytics/resting-pulse-range";
+import type { MetricNormalRange } from "@/lib/insights/normal-range";
 import type { MetricStatusMetricId } from "@/lib/insights/metric-status-registry";
 import type { ProfileSex } from "@/lib/profile/sex";
 
 /** Profile sex as a reference-table lookup key; `undefined` = unknown. */
 export type NormSex = ProfileSex | undefined;
 
-/** A reference band — same shape as `MetricNormalRange`. */
-export interface NormRange {
-  low: number;
-  high: number;
-}
+/** A reference band. */
+export type NormRange = MetricNormalRange;
 
 /** One age-bracketed row, optionally sex-specific. */
 interface NormRow {
@@ -101,15 +100,15 @@ const VO2_MAX_NORMS: NormRow[] = [
 
 /**
  * Resting-HR normal bands by age (bpm). Sex-agnostic. The adult row
- * sits ten below the AHA 60–100 anchor at both ends; younger ages run higher (Fleming et al. 2011
- * normal-range centiles). Direction is `lower-better` within the band.
+ * is the AHA range (`resting-pulse-range.ts`); younger ages run higher (Fleming
+ * et al. 2011 normal-range centiles). Direction is `lower-better` within the band.
  */
 const RESTING_HEART_RATE_NORMS: NormRow[] = [
   { minAge: 0, maxAge: 1, sex: null, range: { low: 100, high: 160 } },
   { minAge: 2, maxAge: 5, sex: null, range: { low: 80, high: 120 } },
   { minAge: 6, maxAge: 12, sex: null, range: { low: 70, high: 110 } },
   { minAge: 13, maxAge: 17, sex: null, range: { low: 60, high: 100 } },
-  { minAge: 18, maxAge: 120, sex: null, range: { low: 50, high: 90 } },
+  { minAge: 18, maxAge: 120, sex: null, range: ADULT_RESTING_PULSE },
 ];
 
 /**
@@ -294,6 +293,20 @@ export function lookupNormalRange(
 
   const row = ageRows.findLast((r) => r.minAge <= ageYears) ?? ageRows[0];
   return { ...row.range };
+}
+
+/**
+ * The normal resting pulse for an age: the row of the age table, and the
+ * adult range where the age is unknown. The one resolver behind the goal
+ * card, the dashboard bands and the MCP reads.
+ */
+export function restingPulseRange(
+  ageYears: number | null | undefined,
+): NormRange {
+  return (
+    lookupNormalRange("RESTING_HEART_RATE", ageYears, undefined) ??
+    ADULT_RESTING_PULSE
+  );
 }
 
 /**

@@ -3869,7 +3869,7 @@
       "loadError": "目前无法加载该指标。",
       "blutdruckDescription": "你的收缩压/舒张压趋势，配按年龄个性化的目标区间与文字评估。",
       "gewichtDescription": "你的体重趋势，对照由身高推导的健康区间，并附文字评估。",
-      "pulsDescription": "静息脉搏，对照来自 CDC/NCHS 人群百分位的年龄与性别参考区间，并附文字评估。",
+      "pulsDescription": "静息脉搏，对照你这个年龄的正常范围，并附文字评估。",
       "stimmungDescription": "随时间的每日心情评分，并附文字评估。",
       "medikamenteDescription": "每种药物的依从性日历，并附文字评估。",
       "bmiDescription": "由体重与身高推导的 BMI，并附文字评估。",

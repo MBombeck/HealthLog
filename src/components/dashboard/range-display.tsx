@@ -84,7 +84,8 @@ export function getRangeHint(
         <span className="text-warning font-bold">
           {t("charts.colorOrange")}
         </span>{" "}
-        {format(range.orangeMin)}-{format(range.greenMin)} {t("common.or")}{" "}
+        {format(range.orangeMin)}-
+        {format(range.unremarkableMin ?? range.greenMin)} {t("common.or")}{" "}
         {format(range.greenMax)}-{format(range.orangeMax)} {unit}
       </p>
       <p>

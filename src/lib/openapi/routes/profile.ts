@@ -965,6 +965,12 @@ const trafficRange = z
     greenMax: z.number(),
     orangeMin: z.number(),
     orangeMax: z.number(),
+    unremarkableMin: z
+      .number()
+      .optional()
+      .describe(
+        "v1.51 — on the default resting-pulse range: from here up to `greenMin` a value is unremarkable and carries no warning tone.",
+      ),
   })
   .meta({
     id: "TrafficRange",

@@ -24,6 +24,8 @@ export interface RangeBarProps {
   max: number;
   unit: string;
   orangeMin?: number;
+  /** Below `min` and unremarkable from here on: no warning tone. */
+  unremarkableMin?: number;
   orangeMax?: number;
   compact?: boolean;
   tone?: "target" | "lab";
@@ -56,6 +58,21 @@ function keepTapInside(event: React.MouseEvent) {
   event.stopPropagation();
 }
 
+/**
+ * Where the left amber zone ends: at the band, or short of it where the
+ * stretch below the band is unremarkable.
+ */
+function leftAmberEnd(bar: {
+  greenStart: number;
+  amberStart: number;
+  unremarkable: number | undefined;
+  percentOf: (value: number) => number;
+}): number {
+  return bar.unremarkable === undefined
+    ? bar.greenStart
+    : Math.max(bar.amberStart, bar.percentOf(bar.unremarkable));
+}
+
 export function RangeBar({
   value,
   min,
@@ -63,6 +80,7 @@ export function RangeBar({
   unit,
   orangeMin,
   orangeMax,
+  unremarkableMin,
   compact = false,
   tone = "target",
   minLabel,
@@ -127,12 +145,20 @@ export function RangeBar({
     0,
     ((effectiveOrangeMin - visualMin) / visualSpan) * 100,
   );
+  const yellowLeftEnd = leftAmberEnd({
+    greenStart,
+    amberStart: yellowLeftStart,
+    unremarkable: unremarkableMin,
+    percentOf: (v) => ((v - visualMin) / visualSpan) * 100,
+  });
   const yellowRightEnd = Math.min(
     100,
     ((effectiveOrangeMax - visualMin) / visualSpan) * 100,
   );
 
-  const inGreen = value >= min && value <= max;
+  const unremarkable =
+    unremarkableMin !== undefined && value >= unremarkableMin && value < min;
+  const inGreen = unremarkable || (value >= min && value <= max);
   const inYellow =
     !inGreen && value >= effectiveOrangeMin && value <= effectiveOrangeMax;
 
@@ -148,13 +174,14 @@ export function RangeBar({
         ? "var(--warning)"
         : "var(--destructive)";
 
-  const delta = value < min ? min - value : value > max ? value - max : 0;
-  const deltaText =
-    delta > 0
-      ? value < min
-        ? t("targets.belowTarget", { delta: fmt.number(delta, 1), unit })
-        : t("targets.aboveTarget", { delta: fmt.number(delta, 1), unit })
-      : t("targets.inTarget");
+  const distance = (delta: number) => ({ delta: fmt.number(delta, 1), unit });
+  const deltaText = unremarkable
+    ? t("targets.status.normal")
+    : value < min
+      ? t("targets.belowTarget", distance(min - value))
+      : value > max
+        ? t("targets.aboveTarget", distance(value - max))
+        : t("targets.inTarget");
 
   const valueText = valueLabel
     ? `${valueLabel} ${show(value)}\u00a0${unit}`
@@ -193,7 +220,7 @@ export function RangeBar({
             left: isLab ? "0%" : `${yellowLeftStart}%`,
             width: isLab
               ? `${greenStart}%`
-              : `${greenStart - yellowLeftStart}%`,
+              : `${yellowLeftEnd - yellowLeftStart}%`,
           }}
         />
         <div

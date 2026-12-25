@@ -166,7 +166,7 @@ function hasProfileDefault(
       return profile.dateOfBirth != null;
     case "PULSE": {
       const age = ageInYears(profile.dateOfBirth, profileTimezone(profile));
-      return age != null && age >= 20;
+      return age != null && age >= 18;
     }
     case "BODY_FAT":
       return binaryReferenceSex(profile.gender) !== null;

@@ -99,9 +99,9 @@ describe("resolveTrendVerdict against a profile default", () => {
     });
   });
 
-  it("uses the age- and sex-based resting pulse band for both pulse keys", () => {
+  it("uses the normal resting pulse range for both pulse keys", () => {
     for (const key of ["PULSE", "RESTING_HEART_RATE"]) {
-      expect(verdict(key, 95, null, MAN_41)).toMatchObject({
+      expect(verdict(key, 105, null, MAN_41)).toMatchObject({
         direction: "up-bad",
         targetPosition: "above",
         basis: "profile_default",
@@ -110,7 +110,7 @@ describe("resolveTrendVerdict against a profile default", () => {
   });
 
   it("does not call a band nobody is personalised for a profile default", () => {
-    // No age: the pulse band is the same for everyone.
+    // No age: a child's band would be another one.
     expect(verdict("RESTING_HEART_RATE", 95)).toEqual({
       direction: "up-bad",
       targetPosition: null,

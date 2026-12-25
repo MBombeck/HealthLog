@@ -309,9 +309,10 @@ describe("<MetricTargetSummary>", () => {
           current: 56,
           average30: 58,
           unit: "bpm",
-          range: { min: 61, max: 76 },
-          classification: { category: "Slightly low", color: "#ffb86c" },
-          source: "CDC/NCHS",
+          range: { min: 60, max: 100 },
+          unremarkableMin: 40,
+          classification: { category: "Normal", color: "var(--success)" },
+          source: "AHA 2024",
         },
       ],
       bpDiastolic: { current: null, average30: null, range: null },
@@ -320,8 +321,15 @@ describe("<MetricTargetSummary>", () => {
     it("renders on the resting-pulse page", () => {
       const html = renderWith("resting-pulse", PULSE_DATA);
       expect(html).toContain('data-slot="target-range-bar"');
-      expect(html).toContain("61 bpm");
-      expect(html).toContain("76 bpm");
+      expect(html).toContain("60 bpm");
+      expect(html).toContain("100 bpm");
+    });
+
+    it("draws 56 without a warning tone or a distance below the band", () => {
+      const html = renderWith("resting-pulse", PULSE_DATA);
+      const marker = html.match(/<button[^>]*aria-label="[^"]*56[^"]*"[^>]*>/);
+      expect(marker?.[0]).toContain("var(--success)");
+      expect(marker?.[0]).not.toMatch(/below/i);
     });
 
     it("stays off the raw pulse page, whose readings it does not grade", () => {

@@ -45,8 +45,8 @@ const IntradayPulseChart = dynamic(
  * field used elsewhere in the codebase).
  *
  * v1.32.1 (issue #584) — this page no longer paints the personalized
- * resting-pulse target band (`getPersonalizedPulseTarget()`, CDC/NCHS
- * resting-pulse percentiles) behind the chart: that band is calibrated
+ * resting-pulse band (`resolveRestingPulseTarget`) behind the chart: that
+ * band is calibrated
  * to steady-state resting readings and would misreport an expected
  * workout spike in the raw PULSE series as "out of target". The
  * personal target + its band belong on the dedicated

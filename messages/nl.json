@@ -3869,7 +3869,7 @@
       "loadError": "Deze meetwaarde kan nu niet worden geladen.",
       "blutdruckDescription": "Je systolische en diastolische trend met op je leeftijd afgestemde streefzones en een geschreven beoordeling.",
       "gewichtDescription": "Je gewichtstrend afgezet tegen een gezond bereik op basis van je lengte, plus een geschreven beoordeling.",
-      "pulsDescription": "Je hartslag in rust afgezet tegen een referentieband op basis van leeftijd en geslacht uit populatiepercentielen van CDC/NCHS, plus een geschreven beoordeling.",
+      "pulsDescription": "Je hartslag in rust afgezet tegen het normale bereik voor je leeftijd, plus een geschreven beoordeling.",
       "stimmungDescription": "Dagelijkse stemmingsscores door de tijd met een geschreven beoordeling.",
       "medikamenteDescription": "Therapietrouwkalenders per medicijn en een geschreven beoordeling.",
       "bmiDescription": "BMI berekend uit je gewicht en lengte, met een geschreven beoordeling.",

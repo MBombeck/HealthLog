@@ -25,7 +25,7 @@ import { isBpReadingInTarget } from "@/lib/analytics/bp-in-target";
 import type { BpTargets } from "@/lib/analytics/bp-targets";
 import {
   isRestingPulseInTarget,
-  type PersonalizedPulseTarget,
+  type RestingPulseTarget,
 } from "@/lib/analytics/pulse-targets";
 import {
   mergeRestingWithProxy,
@@ -68,7 +68,10 @@ export interface HealthGreenDayInput {
   /** The resting proxy per day, from every pulse reading of the day. */
   restingProxy: readonly PulseSample[];
   /** The resting band. */
-  pulseTarget: Pick<PersonalizedPulseTarget, "greenMin" | "greenMax">;
+  pulseTarget: Pick<
+    RestingPulseTarget,
+    "greenMin" | "greenMax" | "unremarkableMin"
+  >;
   /** The badge owner's local day of an instant. */
   dayKeyOf: (d: Date) => string;
 }

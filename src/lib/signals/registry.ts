@@ -21,12 +21,13 @@
  * `measurement`/`score` — one Prisma enum member + migration. The derived
  * tables (FHIR, correlation, …) light up with no further per-surface edits.
  */
+import { ADULT_RESTING_PULSE } from "@/lib/analytics/resting-pulse-range";
 import type { MeasurementType } from "@/generated/prisma/client";
 import type {
   MetricArchetype,
   MetricDirection,
-  MetricNormalRange,
 } from "@/lib/insights/metric-status-registry";
+import type { MetricNormalRange } from "@/lib/insights/normal-range";
 import type { FhirObservationCategory } from "@/lib/fhir/loinc-map";
 import { FEVER_BAND_C } from "@/lib/clinical-floors";
 
@@ -169,7 +170,7 @@ export const SIGNALS: Record<string, SignalDefinition> = {
     unit: "bpm",
     direction: "lower-better",
     archetype: "physiological-vital",
-    normalRange: { low: 50, high: 100 },
+    normalRange: ADULT_RESTING_PULSE,
     referenceMetric: "RESTING_HEART_RATE",
     chart: {
       overlayKey: "restingHr",
