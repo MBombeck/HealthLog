@@ -320,9 +320,8 @@ describe("POST /api/insights/generate — consent withdrawn while it runs", () =
   }
 
   afterEach(() => {
-    vi.mocked(prisma.consentReceipt.findFirst).mockResolvedValue({
-      id: "receipt-1",
-    } as never);
+    // Back to the active receipt of the module mock.
+    vi.mocked(prisma.consentReceipt.findFirst).mockReset();
   });
 
   it.each([
@@ -330,11 +329,10 @@ describe("POST /api/insights/generate — consent withdrawn while it runs", () =
     ["a reply that passes", JSON.stringify({ summary: "ok" })],
   ])("asks nothing more and stores nothing after %s", async (_, content) => {
     const generateCompletion = withdrawDuring(content);
-    const res = await POST(jsonRequest({ force: true }) as never);
-    expect(res.status).toBe(403);
-    expect(await res.json()).toMatchObject({
-      meta: { errorCode: "consent.ai.required" },
-    });
+    // `apiHandler`, mocked out here, turns this error into the 403.
+    await expect(
+      POST(new NextRequest(jsonRequest({ force: true }))),
+    ).rejects.toMatchObject({ errorCode: "consent.ai.required" });
     expect(generateCompletion).toHaveBeenCalledTimes(1);
     expect(prisma.user.updateMany).not.toHaveBeenCalled();
   });
