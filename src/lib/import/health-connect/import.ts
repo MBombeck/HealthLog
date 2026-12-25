@@ -96,7 +96,6 @@ import { HcCycleWriter } from "./cycle-days";
 import { ownRecord } from "@/lib/own-key";
 import { importHealthConnectMeals } from "./meals";
 import {
-  refreshHealthConnectDayTotals,
   writeHealthConnectDayTotals,
   type HcDayTotal,
 } from "@/lib/nutrition/meals/day-totals";
@@ -263,28 +262,20 @@ class ImportRun {
     // Every `NutritionRecord` as a meal, and the nutrient day totals derived
     // from them, as the Android sync does (#1116); see `./meals`.
     if (!this.nutrients.moduleOff) {
-      const meals = await importHealthConnectMeals({
-        ...{ hc: this.hc, prisma: this.prisma, userId: this.userId },
-        ...{ admit: (id) => this.admit(id), timezone: this.tz },
-        ...{ batchSize: WRITE_BATCH, progress: () => this.progress() },
-        appPackage: (id) => this.apps.get(id) ?? null,
-        skip: (reason) => this.skip(reason, 1, "MEAL"),
-      });
       const rankOf = new Map(
         [...this.apps].map(([id, pkg]) => [
           pkg,
           this.ranking.rank(HC_CATEGORY.NUTRITION, id),
         ]),
       );
-      this.rowsUpserted +=
-        meals.written +
-        (await refreshHealthConnectDayTotals(
-          this.prisma,
-          this.userId,
-          this.tz,
-          meals.days,
-          { appRank: (pkg) => rankOf.get(pkg) ?? Number.MAX_SAFE_INTEGER },
-        ));
+      this.rowsUpserted += await importHealthConnectMeals({
+        ...{ hc: this.hc, prisma: this.prisma, userId: this.userId },
+        ...{ admit: (id) => this.admit(id), timezone: this.tz },
+        appRank: (pkg) => rankOf.get(pkg) ?? Number.MAX_SAFE_INTEGER,
+        progress: () => this.progress(),
+        appPackage: (id) => this.apps.get(id) ?? null,
+        skip: (reason) => this.skip(reason, 1, "MEAL"),
+      });
     }
     await this.importCycle();
     await this.progress(true);
