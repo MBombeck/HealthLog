@@ -139,6 +139,8 @@ export async function readDayBands(args: {
   types: readonly MeasurementType[];
   priorityJson: unknown;
   floor: Date | null;
+  /** The caller's grant does not open the stored readiness. */
+  withoutReadiness?: boolean;
 }): Promise<Map<MeasurementType, DayValue["band"]>> {
   const out = new Map<MeasurementType, DayValue["band"]>();
   if (args.types.length === 0) return out;
@@ -155,6 +157,7 @@ export async function readDayBands(args: {
     to,
     tz: args.tz,
     priorityJson: args.priorityJson,
+    withoutReadiness: args.withoutReadiness,
   });
   for (const type of args.types) {
     const days = stats.get(type);

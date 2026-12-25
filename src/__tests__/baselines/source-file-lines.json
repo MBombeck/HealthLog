@@ -1,7 +1,7 @@
 {
   "$comment": "Production files over 800 lines and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 64,
-  "total": 68079,
+  "total": 68053,
   "entries": {
     "components/cycle/log-day-sheet.tsx": 1610,
     "components/insights/coach-panel/coach-conversation.tsx": 1241,
@@ -31,7 +31,7 @@
     "lib/daily/digest.ts": 1231,
     "lib/daily/load-digest.ts": 987,
     "lib/dashboard/snapshot.ts": 1387,
-    "lib/day/records.ts": 1089,
+    "lib/day/records.ts": 1063,
     "lib/export/coach-backup.ts": 1020,
     "lib/export/profile-backup.ts": 1019,
     "lib/gamification/achievements.ts": 887,

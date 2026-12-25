@@ -6106,11 +6106,20 @@ paths:
       tags:
         - Measurements
       summary: Batched daily series (dashboard fetch coalescing)
-      description: Returns the rollup-backed daily series for every requested MeasurementType in ONE response, so the
-        dashboard chart row does a single round-trip instead of one self-fetch per chart. Each per-type series is
-        byte-identical with `GET /api/measurements?aggregate=daily&source=rollup` for the same window. SLEEP_DURATION is
-        not served here (it rides the per-night reconstruction at `/api/measurements/series?kind=sleep`). Auth via
-        cookie or Bearer.
+      description: >-
+        Returns the rollup-backed daily series for every requested MeasurementType in ONE response, so the dashboard
+        chart row does a single round-trip instead of one self-fetch per chart. Each per-type series is byte-identical
+        with `GET /api/measurements?aggregate=daily&source=rollup` for the same window. SLEEP_DURATION is not served
+        here (it rides the per-night reconstruction at `/api/measurements/series?kind=sleep`). Auth via cookie or
+        Bearer.
+
+
+        Under a grant over some sections, the kinds of measurement that belong to another section are answered as if the
+        record held none, unless the grant opens that section too: `PHQ9_SCORE`, `GAD7_SCORE`, `WHO5_SCORE`,
+        `SCI_SCORE`, `STATE_OF_MIND_VALENCE` and `MINDFUL_MINUTES` belong to `mind`, `MENOPAUSAL_STATE` and
+        `BLEEDING_AFTER_MENOPAUSE` to `cycle`. HealthLog's own stored readiness (`RECOVERY_SCORE` with the source
+        `COMPUTED`) blends in the mood and is answered the same way unless the grant covers the whole record; a device's
+        `RECOVERY_SCORE` is a reading.
       parameters:
         - in: query
           name: types
@@ -6239,6 +6248,14 @@ paths:
         answers for. On both, `meta.total` counts the days or nights in the filtered window. A day-sum page takes
         `limit` as asked (up to the list's 5000); a sleep page holds at most 1000 nights, and `meta.limit` echoes the
         value applied.
+
+
+        Under a grant over some sections, the kinds of measurement that belong to another section are answered as if the
+        record held none, unless the grant opens that section too: `PHQ9_SCORE`, `GAD7_SCORE`, `WHO5_SCORE`,
+        `SCI_SCORE`, `STATE_OF_MIND_VALENCE` and `MINDFUL_MINUTES` belong to `mind`, `MENOPAUSAL_STATE` and
+        `BLEEDING_AFTER_MENOPAUSE` to `cycle`. HealthLog's own stored readiness (`RECOVERY_SCORE` with the source
+        `COMPUTED`) blends in the mood and is answered the same way unless the grant covers the whole record; a device's
+        `RECOVERY_SCORE` is a reading.
       parameters:
         - in: query
           name: type
@@ -6562,7 +6579,28 @@ paths:
                 $ref: "#/components/schemas/CreateMeasurementResponse"
         "400": *a3
         "401": *a1
-        "403": *a22
+        "403":
+          description: >-
+            `meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
+            generic auth gate answers it before the route's own checks run. Otherwise: Refused: the body holds a kind of
+            measurement that belongs to a section the grant does not open, such as `MINDFUL_MINUTES` under a grant
+            without `mind` (`meta.errorCode` = `sharing.not_permitted`). Nothing of the request is written, the answer
+            is the same whether or not such a value exists, and the grant itself is alive: stay in the record.
+
+
+            Refused: this request named a record the caller may not act on (`meta.errorCode` = `sharing.access.denied`).
+            Byte-identical for an account that does not exist, an account that granted nothing, a grant whose sections
+            do not reach this surface, and a read grant on a request that writes — the response carries no reason, so it
+            is not an account-enumeration oracle. The reason reaches the record owner's activity feed and the operator's
+            audit trail instead. On the cookie transport the same code answers one further case: a session that has
+            entered a shared record and sends a request without its record-context assertion, which is a client older
+            than the fence — leave the record and reload. A request that names no record but the caller's own never
+            reaches this response, so a client that never switches and never sends the per-request account selector will
+            not see it.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
         "409":
           description: A measurement with this data already exists — the `(userId, type, source, externalId)` dedup index rejected
             the write. Never for a named sleep-stage body, which answers a re-post with 200 instead.
@@ -6597,7 +6635,9 @@ paths:
       tags:
         - Measurements
       summary: Measurement detail
-      description: Single stored row, scoped to the caller. A row owned by another user surfaces as 404 (existence channel sealed).
+      description: "Single stored row, scoped to the caller. A row owned by another user surfaces as 404 (existence channel
+        sealed), and so does a row the caller's grant does not open: a kind of another section, or HealthLog's own
+        stored readiness (`RECOVERY_SCORE` from `COMPUTED`) under a grant that does not cover the whole record."
       parameters:
         - in: path
           name: id
@@ -7582,11 +7622,20 @@ paths:
       tags:
         - Measurements
       summary: Which source a metric's day value comes from
-      description: "For one metric and one UTC day: every source with readings, its day value (the total for a cumulative
-        metric, sleep counting asleep stages only, the mean otherwise), its rank on the person's source-priority ladder,
-        and which source the canonical readers use, with the reason. Computed by the same rank SQL the charts, rollups
-        and summaries pick with, so the answer is what they show. A metric without a ladder reports `ranked: false` and
-        no pick: every source counts there. Read-only."
+      description: >-
+        For one metric and one UTC day: every source with readings, its day value (the total for a cumulative metric,
+        sleep counting asleep stages only, the mean otherwise), its rank on the person's source-priority ladder, and
+        which source the canonical readers use, with the reason. Computed by the same rank SQL the charts, rollups and
+        summaries pick with, so the answer is what they show. A metric without a ladder reports `ranked: false` and no
+        pick: every source counts there. Read-only.
+
+
+        Under a grant over some sections, the kinds of measurement that belong to another section are answered as if the
+        record held none, unless the grant opens that section too: `PHQ9_SCORE`, `GAD7_SCORE`, `WHO5_SCORE`,
+        `SCI_SCORE`, `STATE_OF_MIND_VALENCE` and `MINDFUL_MINUTES` belong to `mind`, `MENOPAUSAL_STATE` and
+        `BLEEDING_AFTER_MENOPAUSE` to `cycle`. HealthLog's own stored readiness (`RECOVERY_SCORE` with the source
+        `COMPUTED`) blends in the mood and is answered the same way unless the grant covers the whole record; a device's
+        `RECOVERY_SCORE` is a reading.
       parameters:
         - in: query
           name: type
@@ -7747,9 +7796,18 @@ paths:
       tags:
         - Measurements
       summary: Two sources of one metric side by side
-      description: "Per UTC day over up to 366 days: the day value from source `a` and from source `b`, and which source the
-        ladder picked that day among all of the day's sources. The summary averages only the days both sources cover.
-        Without `a` / `b` the two sources covering the most days are compared. Read-only."
+      description: >-
+        Per UTC day over up to 366 days: the day value from source `a` and from source `b`, and which source the ladder
+        picked that day among all of the day's sources. The summary averages only the days both sources cover. Without
+        `a` / `b` the two sources covering the most days are compared. Read-only.
+
+
+        Under a grant over some sections, the kinds of measurement that belong to another section are answered as if the
+        record held none, unless the grant opens that section too: `PHQ9_SCORE`, `GAD7_SCORE`, `WHO5_SCORE`,
+        `SCI_SCORE`, `STATE_OF_MIND_VALENCE` and `MINDFUL_MINUTES` belong to `mind`, `MENOPAUSAL_STATE` and
+        `BLEEDING_AFTER_MENOPAUSE` to `cycle`. HealthLog's own stored readiness (`RECOVERY_SCORE` with the source
+        `COMPUTED`) blends in the mood and is answered the same way unless the grant covers the whole record; a device's
+        `RECOVERY_SCORE` is a reading.
       parameters:
         - in: query
           name: type
@@ -21606,7 +21664,8 @@ paths:
         measurementType: they stay due, then overdue, until satisfied (a matching reading or lab result, or completed),
         skipped or snoozed. While one stays open the server repeats the reminder every intervalDays local days for a
         rolling reminder, capped at seven, and every seven local days otherwise. An rrule reminder that recurs within
-        seven days rolls on to its next slot after a delivered reminder."
+        seven days rolls on to its next slot after a delivered reminder. A reminder that watches a kind of measurement
+        belonging to a section the caller's grant does not open is left out, and by its id it is a 404."
       responses:
         "200":
           description: The owner's measurement reminders.
@@ -24404,10 +24463,9 @@ paths:
         response carries the locale-aware crisis-resource set.
 
 
-        The projection row is the one write this operation makes outside its declared section: the operation is fenced
-        on `mind`, and the measurement it derives lands in `measurements`. It is deliberate and unconditional — a
-        screener whose own total is missing from the record would be an inconsistency inside the section the grant does
-        open. The consent copy for the mood-and-mind section names it.
+        The projection row is written unconditionally: a screener whose own total is missing from the record would be an
+        inconsistency. It is stored with the measurements and belongs to `mind` like the screener itself, so a grant
+        over `measurements` alone does not read it.
       parameters:
         - *a9
       requestBody:
@@ -31303,6 +31361,14 @@ paths:
 
 
         Delegable on a `measurements` grant.
+
+
+        Under a grant over some sections, the kinds of measurement that belong to another section are answered as if the
+        record held none, unless the grant opens that section too: `PHQ9_SCORE`, `GAD7_SCORE`, `WHO5_SCORE`,
+        `SCI_SCORE`, `STATE_OF_MIND_VALENCE` and `MINDFUL_MINUTES` belong to `mind`, `MENOPAUSAL_STATE` and
+        `BLEEDING_AFTER_MENOPAUSE` to `cycle`. HealthLog's own stored readiness (`RECOVERY_SCORE` with the source
+        `COMPUTED`) blends in the mood and is answered the same way unless the grant covers the whole record; a device's
+        `RECOVERY_SCORE` is a reading.
       parameters:
         - name: metricType
           in: query
@@ -33083,8 +33149,17 @@ paths:
       tags:
         - Records
       summary: Days with entries
-      description: Which local days in a window hold anything, by section, and which carry a notable observation. At most 366
-        days per call. Days are cut in the record's own time zone.
+      description: >-
+        Which local days in a window hold anything, by section, and which carry a notable observation. At most 366 days
+        per call. Days are cut in the record's own time zone.
+
+
+        Under a grant over some sections, the kinds of measurement that belong to another section are answered as if the
+        record held none, unless the grant opens that section too: `PHQ9_SCORE`, `GAD7_SCORE`, `WHO5_SCORE`,
+        `SCI_SCORE`, `STATE_OF_MIND_VALENCE` and `MINDFUL_MINUTES` belong to `mind`, `MENOPAUSAL_STATE` and
+        `BLEEDING_AFTER_MENOPAUSE` to `cycle`. HealthLog's own stored readiness (`RECOVERY_SCORE` with the source
+        `COMPUTED`) blends in the mood and is answered the same way unless the grant covers the whole record; a device's
+        `RECOVERY_SCORE` is a reading.
       parameters:
         - in: query
           name: from
@@ -33116,14 +33191,23 @@ paths:
       tags:
         - Records
       summary: Since the last visit
-      description: "What stood out and what changed in a window, for the preparation of the next visit: deterministic
-        observations (a value highest or lowest for at least three months, a first reading, a regular reading that
-        stopped for two weeks or more) and context changes (dose changes, medication and course starts and ends, pauses,
-        illness onsets and recoveries, vaccinations, procedures, lab days). Without `from` the window is the one the
-        next planned visit prepares (its `preparation.from` on `GET /api/encounters`, `anchor: nextVisit`); with nothing
-        booked it starts at the last completed visit the caller may see (else 90 days back); without `to` it ends today;
-        at most 1096 days. Keys and the record's own names only, no judgement. Days are cut in the record's own time
-        zone. Sections the caller's grant does not cover are left out."
+      description: >-
+        What stood out and what changed in a window, for the preparation of the next visit: deterministic observations
+        (a value highest or lowest for at least three months, a first reading, a regular reading that stopped for two
+        weeks or more) and context changes (dose changes, medication and course starts and ends, pauses, illness onsets
+        and recoveries, vaccinations, procedures, lab days). Without `from` the window is the one the next planned visit
+        prepares (its `preparation.from` on `GET /api/encounters`, `anchor: nextVisit`); with nothing booked it starts
+        at the last completed visit the caller may see (else 90 days back); without `to` it ends today; at most 1096
+        days. Keys and the record's own names only, no judgement. Days are cut in the record's own time zone. Sections
+        the caller's grant does not cover are left out.
+
+
+        Under a grant over some sections, the kinds of measurement that belong to another section are answered as if the
+        record held none, unless the grant opens that section too: `PHQ9_SCORE`, `GAD7_SCORE`, `WHO5_SCORE`,
+        `SCI_SCORE`, `STATE_OF_MIND_VALENCE` and `MINDFUL_MINUTES` belong to `mind`, `MENOPAUSAL_STATE` and
+        `BLEEDING_AFTER_MENOPAUSE` to `cycle`. HealthLog's own stored readiness (`RECOVERY_SCORE` with the source
+        `COMPUTED`) blends in the mood and is answered the same way unless the grant covers the whole record; a device's
+        `RECOVERY_SCORE` is a reading.
       parameters:
         - in: query
           name: from
@@ -33151,12 +33235,21 @@ paths:
       tags:
         - Records
       summary: One day across the record
-      description: "Everything on one local calendar day: what ran through it (medications, an illness, a cycle phase, a
-        trip), the readings in its window with the person's usual range, what happened on it, and deterministic notable
+      description: >-
+        Everything on one local calendar day: what ran through it (medications, an illness, a cycle phase, a trip), the
+        readings in its window with the person's usual range, what happened on it, and deterministic notable
         observations as keys with parameters. Sections of a switched-off module are left out; sections the caller's
         grant does not cover are named in `sections`. Life events and the environment are the owner's only: for a
         delegate at any level they are named `not_shared`. Read live from the record, never from the UTC rollups. A date
-        that is not a real calendar date answers 422."
+        that is not a real calendar date answers 422.
+
+
+        Under a grant over some sections, the kinds of measurement that belong to another section are answered as if the
+        record held none, unless the grant opens that section too: `PHQ9_SCORE`, `GAD7_SCORE`, `WHO5_SCORE`,
+        `SCI_SCORE`, `STATE_OF_MIND_VALENCE` and `MINDFUL_MINUTES` belong to `mind`, `MENOPAUSAL_STATE` and
+        `BLEEDING_AFTER_MENOPAUSE` to `cycle`. HealthLog's own stored readiness (`RECOVERY_SCORE` with the source
+        `COMPUTED`) blends in the mood and is answered the same way unless the grant covers the whole record; a device's
+        `RECOVERY_SCORE` is a reading.
       parameters:
         - in: path
           name: date
