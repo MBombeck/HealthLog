@@ -19,6 +19,7 @@ import {
   UNSTABLE_EXTERNAL_ID_REASON,
 } from "@/lib/validations/external-id";
 import type { InjectionSiteValue } from "@/lib/validations/medication";
+import { isContentRefusal, UNWRITABLE_REASON } from "@/lib/prisma-errors";
 import {
   skipEntry,
   type BatchState,
@@ -288,8 +289,12 @@ async function writeScreenedEntry(
  * advances. The canonical-slot path absorbs its own same-slot race inside
  * `applyCanonicalSlotWrite`, and the ad-hoc insert moves off a held instant
  * (`ad-hoc-intake.ts`). A conflict that names no row of this entry stored
- * nothing, and says so: it is answered like any other failed write, never as
- * a "duplicate" without an id.
+ * nothing: it is a failed write like any other, never a "duplicate" without
+ * an id.
+ *
+ * A dose the database refuses is `skipped`, for good. Any other failure is
+ * thrown and ends the batch (`ingest.ts`): the iPhone drops a skipped dose
+ * without a word and only sends a failed request again.
  */
 async function answerFailedEntry(
   ctx: BatchContext,
@@ -325,9 +330,8 @@ async function answerFailedEntry(
       return;
     }
   }
-  const reason =
-    err instanceof Error ? err.message.slice(0, 120) : "create_failed";
-  skipEntry(state, i, reason);
+  if (!isContentRefusal(err)) throw err;
+  skipEntry(state, i, UNWRITABLE_REASON);
 }
 
 /** Ingest one entry into the batch state. */
