@@ -34,6 +34,7 @@
  */
 import { prisma } from "@/lib/db";
 import type { MeasurementType } from "@/generated/prisma/client";
+import { storedTypesFor } from "@/lib/measurements/bmi-read";
 import { countLiveReadings } from "@/lib/rollups/live-counts";
 import { isModuleEnabled, resolveModuleMap } from "@/lib/modules/gate";
 import { TRACKED_INTAKE_EVENT_WHERE } from "@/lib/medications/intake-tracking";
@@ -72,6 +73,20 @@ function countedTypes(source: CoachScopeSource): readonly MeasurementType[] {
   // of readings, so one side of the pair.
   if (source === "bp") return ["BLOOD_PRESSURE_SYS"];
   return COACH_SOURCE_MEASUREMENT_TYPES[source] ?? [];
+}
+
+/** Readings per type in the window; a computed BMI has one per weight. */
+async function countMeasured(
+  userId: string,
+  asked: readonly MeasurementType[],
+  since: Date,
+  now: Date,
+): Promise<Map<MeasurementType, number>> {
+  const { types, bmi } = await storedTypesFor(userId, asked);
+  const counts = new Map(await countLiveReadings(userId, types, since, now));
+  const weights = bmi ? counts.get(bmi.type) : undefined;
+  if (weights !== undefined) counts.set("BODY_MASS_INDEX", weights);
+  return counts;
 }
 
 /**
@@ -126,7 +141,7 @@ export async function buildMcpDataInventory(
   const windowed = { userId, deletedAt: null };
   const [counts, mood, intakes, workouts, labs, cycle, illness, environment] =
     await Promise.all([
-      countLiveReadings(userId, [...measured], since, now),
+      countMeasured(userId, [...measured], since, now),
       sources.has("mood")
         ? prisma.moodEntry.count({
             where: { ...windowed, moodLoggedAt: { gte: since } },

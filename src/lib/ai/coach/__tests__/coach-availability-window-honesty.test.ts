@@ -106,6 +106,8 @@ vi.mock("@/lib/db", () => ({
         );
       },
     },
+    // No height in the profile: BMI is read as stored.
+    user: { findUnique: () => Promise.resolve({ heightCm: null }) },
     $queryRaw: () => Promise.resolve(pulseDayMeans),
     workout: { aggregate: (a: unknown) => workoutAggregate(a) },
     moodEntry: { aggregate: (a: unknown) => moodAggregate(a) },

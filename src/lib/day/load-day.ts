@@ -34,6 +34,7 @@ import {
 import { DAY_SCORE_MEASUREMENT_TYPES, readDayScores } from "@/lib/day/scores";
 import { measurementTypeVisible, type DayAccess } from "@/lib/day/sections";
 import { withDoseOffsets } from "@/lib/day/dose-offsets";
+import { storedSeriesFor } from "@/lib/measurements/bmi-read";
 import { readDayBands, shapeDayValues } from "@/lib/day/values";
 import { readGlucoseKetoneIndex } from "@/lib/measurements/read-glucose-ketone-index";
 import {
@@ -95,7 +96,16 @@ export async function loadDay(args: LoadDayArgs): Promise<DayResponse> {
   const sleepReadable = access.readable.has("sleep");
   const scoresReadable = access.readable.has("scores");
 
+  // A model reads one BMI. Where it is computed from the weight, the row a
+  // scale stored with a height of its own is not it (`bmi-read.ts`).
+  const storedBmiIsRestated =
+    args.modelBound === true &&
+    valuesReadable &&
+    (await storedSeriesFor(recordId, "BODY_MASS_INDEX")).type !==
+      "BODY_MASS_INDEX";
+
   const typeVisible = (type: MeasurementType): boolean => {
+    if (storedBmiIsRestated && type === "BODY_MASS_INDEX") return false;
     if (!measurementTypeVisible(type, access.modules)) return false;
     // A stored score is shown with the scores, on the day it describes.
     if (scoresReadable && DAY_SCORE_MEASUREMENT_TYPES.has(type)) return false;
