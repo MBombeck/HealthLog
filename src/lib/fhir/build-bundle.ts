@@ -30,6 +30,7 @@ import {
   familyMemberHistoryResources,
 } from "@/lib/fhir/records";
 import { LOINC_SYSTEM } from "@/lib/fhir/loinc-map";
+import { appVersion } from "@/lib/build-info";
 import {
   type FhirBuildOptions,
   type FhirPatientIdentity,
@@ -95,20 +96,6 @@ function escapeXml(value: string): string {
 export interface FhirRecordInputs {
   allergies?: AllergyDTO[];
   familyHistory?: FamilyHistoryEntryDTO[];
-}
-
-/**
- * The running build's version, for the authoring Device. Same resolution order
- * as `/api/version`: the image build arg wins so the exported document names
- * the release that produced it, with the package version as the local-dev
- * fallback.
- */
-function runningVersion(): string {
-  return (
-    process.env.NEXT_PUBLIC_APP_VERSION?.trim() ||
-    process.env.npm_package_version?.trim() ||
-    "unknown"
-  );
 }
 
 /**
@@ -209,7 +196,7 @@ export function buildFhirDocumentBundle(
     id: AUTHOR_DEVICE_ID,
     manufacturer: "HealthLog",
     deviceName: [{ name: "HealthLog", type: "manufacturer-name" }],
-    version: [{ value: runningVersion() }],
+    version: [{ value: appVersion() }],
   };
   push(device);
 
