@@ -14110,7 +14110,7 @@
       },
       "mind": {
         "label": "Mood and mind",
-        "detail": "Mood entries and the history of the mental-health questionnaires. A completed questionnaire also files its total score as a reading."
+        "detail": "Mood entries and the history of the mental-health questionnaires."
       },
       "cycle": {
         "label": "Cycle",
@@ -16231,7 +16231,7 @@
       },
       "data": {
         "title": "How long should every sample stay?",
-        "body": "Pulse, oxygen saturation and HRV older than this become hourly means.",
+        "body": "Pulse, oxygen saturation, HRV and respiratory rate older than this become hourly means.",
         "forever": "Keep every sample"
       },
       "recovery": {

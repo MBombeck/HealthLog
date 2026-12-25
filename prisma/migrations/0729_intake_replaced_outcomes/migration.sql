@@ -8,8 +8,11 @@
 -- is answered with the row as it stands.
 --
 -- `skipped` with `sync_version` says that a take replaced a skip and nothing
--- was written since: the undo of that take may put the skip back. Any other
--- skip leaves a recorded take alone.
+-- was written since: the undo of that take, tapped after `created_at`, may put
+-- the skip back. Any other skip leaves a recorded take alone.
+--
+-- The nightly tombstone cleanup drops the rows after the sync horizon; the key
+-- of an imported dose stays with the dose, since a file can come back any time.
 --
 -- A new, empty table; it goes with the dose row it describes.
 -- Rerunnable: every statement is guarded, and the foreign keys stand in the

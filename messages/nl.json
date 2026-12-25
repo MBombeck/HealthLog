@@ -14110,7 +14110,7 @@
       },
       "mind": {
         "label": "Stemming en mentale gezondheid",
-        "detail": "Stemmingsregistraties en de geschiedenis van de vragenlijsten over mentale gezondheid. Een ingevulde vragenlijst slaat de totaalscore ook op als meting."
+        "detail": "Stemmingsregistraties en de geschiedenis van de vragenlijsten over mentale gezondheid."
       },
       "cycle": {
         "label": "Cyclus",
@@ -16231,7 +16231,7 @@
       },
       "data": {
         "title": "Hoe lang blijft elke meting bewaard?",
-        "body": "Daarna worden hartslag, zuurstofsaturatie en HRV uurgemiddelden.",
+        "body": "Daarna worden hartslag, zuurstofsaturatie, HRV en ademhalingsfrequentie uurgemiddelden.",
         "forever": "Elke meting bewaren"
       },
       "recovery": {

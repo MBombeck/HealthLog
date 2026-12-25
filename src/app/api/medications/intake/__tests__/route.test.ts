@@ -430,6 +430,8 @@ describe("POST /api/medications/intake", () => {
       id: "e1",
       userId: "user-1",
       medicationId: "m1",
+      medication: { trackIntake: true },
+      takenAt: null,
       scheduledFor: new Date("2026-05-18T10:00:00.000Z"),
     } as never);
     vi.mocked(prisma.medicationIntakeEvent.findUniqueOrThrow).mockResolvedValue(
@@ -473,6 +475,8 @@ describe("POST /api/medications/intake", () => {
       id: "e1",
       userId: "user-1",
       medicationId: "m1",
+      medication: { trackIntake: true },
+      takenAt: null,
       scheduledFor: slot,
     } as never);
     vi.mocked(prisma.medicationIntakeEvent.findUniqueOrThrow).mockResolvedValue(

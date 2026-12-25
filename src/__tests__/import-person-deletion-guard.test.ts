@@ -97,7 +97,7 @@ describe("a person's deletion on the import paths", () => {
     expect(blind).toEqual([]);
   });
 
-  it("every Health Connect writer names its origin", () => {
+  it("every Health Connect writer names its origin, and a sync its phone", () => {
     const built = sources([
       ["src/lib", 1000, notATest],
       ["src/app", 500, notATest],
@@ -109,7 +109,12 @@ describe("a person's deletion on the import paths", () => {
     expect(built.length).toBeGreaterThan(0);
     expect(
       built
-        .filter(({ args }) => !/"(?:sync|file-import)"\s*,?\s*$/.test(args))
+        // Without the phone, two of one account overwrite each other's days
+        // (`src/lib/health-connect/phone-figures.ts`).
+        .filter(
+          ({ args }) =>
+            !/"(?:file-import"|sync"\s*,\s*[^\s,][^,]*?)\s*,?\s*$/.test(args),
+        )
         .map((b) => b.file),
     ).toEqual([]);
   });

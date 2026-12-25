@@ -390,6 +390,45 @@ describe("a dose deleted in Apple Health", () => {
     expect(await unitsLeft(med)).toBe(STOCK);
   });
 
+  // A decision made here on a dose Health had recorded is the person's own.
+  it.each([
+    ["on the card", { status: "skipped" }],
+    ["in the history", { takenAt: null, skipped: true }],
+  ])("leaves a skip recorded over it, %s", async (where, body) => {
+    const med = await medication();
+    await sendFromHealth(med, "hk-1", { takenAt: HEALTH_TIME });
+    const { id, syncVersion } =
+      await prisma().medicationIntakeEvent.findFirstOrThrow({
+        where: { medicationId: med, deletedAt: null },
+      });
+    const sent = { ...body, expectedSyncVersion: syncVersion };
+    const res = await (where === "on the card"
+      ? (await import("@/app/api/medications/intake/route")).POST(
+          request("/api/medications/intake", "POST", { intakeId: id, ...sent }),
+        )
+      : (await import("@/app/api/medications/[id]/intake/[eventId]/route")).PUT(
+          request(`/api/medications/${med}/intake/${id}`, "PUT", sent),
+          {
+            params: Promise.resolve({ id: med, eventId: id }),
+          },
+        ));
+    expect(res.status).toBe(200);
+
+    expect(await deleteInHealth(["hk-1"])).toBe(0);
+    expect(await liveRows(med)).toMatchObject([
+      { takenAt: null, skipped: true, externalId: null },
+    ]);
+    expect(await unitsLeft(med)).toBe(STOCK);
+  });
+
+  it("goes when Health recorded the skip", async () => {
+    const med = await medication();
+    await sendFromHealth(med, "hk-1", { takenAt: HEALTH_TIME });
+    await sendFromHealth(med, "hk-2", "skipped");
+    expect(await deleteInHealth(["hk-2"])).toBe(1);
+    expect(await liveRows(med)).toEqual([]);
+  });
+
   // The order the two records arrive in must not decide whether the dose
   // survives: a queued tap can reach the server after the Health record.
   it.each([

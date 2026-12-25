@@ -156,6 +156,9 @@ async function mark(
   };
 }
 
+const skippedAt = (tapped: Date, key?: string) =>
+  mark({ status: "skipped", takenAt: tapped.toISOString() }, key);
+
 const taken = (minutes: number, key?: string) =>
   mark({ status: "taken", takenAt: at(minutes).toISOString() }, key);
 
@@ -425,12 +428,34 @@ describe("what a tap may still change", () => {
   it("the undo of a take puts an earlier skip back", async () => {
     await mark({ status: "skipped" }, "skip-key-1");
     await taken(5, "tap-key-1");
-    expect(await mark({ status: "skipped" }, "undo-key-1")).toMatchObject({
+    expect(await skippedAt(new Date(), "undo-key-1")).toMatchObject({
       status: 200,
       data: { skipped: true },
     });
     expect(await liveRows()).toMatchObject([{ takenAt: null, skipped: true }]);
     expect(await unitsLeft()).toBe(STOCK);
+  });
+
+  // Skipped on the web, skipped once more on a phone without a network, then
+  // taken after all: the phone's skip is older than the take it arrives after.
+  it("an older skip that arrives late is no undo of the take", async () => {
+    await mark({ status: "skipped" }, "web-skip-1");
+    const beforeTheTake = new Date();
+    await takenElsewhere(60);
+    const [recorded] = await liveRows();
+    for (const late of [
+      () => skippedAt(beforeTheTake, "phone-skip-1"),
+      // No time, or one the phone's clock cannot have seen: in doubt it stays.
+      () => mark({ status: "skipped" }, "phone-skip-2"),
+      () => skippedAt(new Date(Date.now() + 10 * MIN), "phone-skip-3"),
+    ]) {
+      expect(await late()).toMatchObject({
+        status: 200,
+        data: { alreadyTaken: true, takenAt: at(60).toISOString() },
+      });
+    }
+    expect(await liveRows()).toEqual([recorded]);
+    expect(await unitsLeft()).toBe(STOCK - 1);
   });
 
   it("the undo of the person's own take opens the dose again", async () => {
@@ -718,21 +743,30 @@ describe("a key whose outcome was replaced since", () => {
 });
 
 describe("a pin onto a slot that is answered", () => {
-  it("is refused on the dose's own slot as well", async () => {
+  it.each([
+    ["another time", { takenAt: at(40).toISOString() }],
+    ["no time", {}],
+  ])("is refused on the dose's own slot as well, with %s", async (_, time) => {
     await takenElsewhere(5);
     const before = await liveRows();
     const answer = await mark(
-      {
-        status: "taken",
-        takenAt: at(40).toISOString(),
-        forceSlotInstant: SLOT.toISOString(),
-      },
+      { status: "taken", ...time, forceSlotInstant: SLOT.toISOString() },
       "pin-key-1",
     );
     expect([answer.status, answer.code]).toEqual([
       422,
       "medications.intake.force_slot.occupied",
     ]);
+    expect(await liveRows()).toEqual(before);
+  });
+
+  it("writes nothing for the time the take already has", async () => {
+    await takenElsewhere(5);
+    const before = await liveRows();
+    const pin = { status: "taken", forceSlotInstant: SLOT.toISOString() };
+    expect(
+      await mark({ ...pin, takenAt: at(5).toISOString() }, "pin-key-1"),
+    ).toMatchObject({ status: 200, data: { alreadyTaken: true } });
     expect(await liveRows()).toEqual(before);
   });
 });

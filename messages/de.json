@@ -14110,7 +14110,7 @@
       },
       "mind": {
         "label": "Stimmung und Psyche",
-        "detail": "Stimmungseinträge und der Verlauf der psychologischen Fragebögen. Ein ausgefüllter Fragebogen legt seinen Summenwert zusätzlich als Messwert ab."
+        "detail": "Stimmungseinträge und der Verlauf der psychologischen Fragebögen."
       },
       "cycle": {
         "label": "Zyklus",
@@ -16231,7 +16231,7 @@
       },
       "data": {
         "title": "Wie lange bleibt jeder Messwert?",
-        "body": "Puls, Sauerstoffsättigung und HRV werden danach zu Stundenmitteln.",
+        "body": "Puls, Sauerstoffsättigung, HRV und Atemfrequenz werden danach zu Stundenmitteln.",
         "forever": "Jeden Messwert behalten"
       },
       "recovery": {

@@ -8,7 +8,11 @@
  *
  * App names are personal data. They are stored only while the phone's app
  * switch is on, sealed through the shared codec, and never logged; a day sent
- * with the switch off clears the app level on every day the account holds.
+ * with the switch off clears the app level on every day but another phone's.
+ *
+ * Of several phones on the account the one with the most screen time that
+ * day has it, all of it: the three figures, the categories and the apps stay
+ * one phone's (`@/lib/health-connect/phone-figures`).
  *
  * The day row follows the day's SCREEN_TIME figure through the person's sync
  * exclusions: a day whose screen time is kept out gets no row, so neither its
@@ -21,6 +25,12 @@ import type {
   PrismaClient,
 } from "@/generated/prisma/client";
 import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
+import {
+  otherPhones,
+  settlePhoneFigures,
+  type SendingPhone,
+} from "@/lib/health-connect/phone-figures";
+import { HC_DEVICE_BUNDLE_ID } from "@/lib/health-connect/pairing";
 import type { HealthConnectSink } from "@/lib/import/health-connect/sink";
 import { canonicalDailyTimestamp } from "@/lib/measurements/consolidation-tz";
 import {
@@ -84,6 +94,52 @@ function newestPerDay(
   return { kept: days.filter((d) => best.get(d.day.day) === d), stale };
 }
 
+/**
+ * Keep the switch as this phone states it, and while it is off take the app
+ * names off its days. An earlier install of the app on the same phone has no
+ * switch of its own any more and takes this one. `User.screenTimeAppLevel`
+ * holds a restore back while any phone of the account has its switch off.
+ */
+async function applyAppSwitch(
+  prisma: PrismaClient,
+  userId: string,
+  phone: SendingPhone,
+  appsAllowed: boolean,
+): Promise<void> {
+  const others = await otherPhones(prisma, userId, phone);
+  await prisma.device.updateMany({
+    where: { userId, bundleId: HC_DEVICE_BUNDLE_ID, id: { notIn: others } },
+    data: { screenTimeAppLevel: appsAllowed },
+  });
+  const off = await prisma.device.count({
+    where: { userId, screenTimeAppLevel: false },
+  });
+  await prisma.user.update({
+    where: { id: userId },
+    data: { screenTimeAppLevel: off === 0 },
+  });
+  if (!appsAllowed) await clearPhoneApps(prisma, userId, others);
+}
+
+/**
+ * Take the app names off every day but those of the phones in `keep`. A day
+ * that names no phone, or one that is gone, loses them too.
+ */
+export function clearPhoneApps(
+  prisma: Pick<PrismaClient, "screenTimeDay">,
+  userId: string,
+  keep: readonly string[],
+) {
+  return prisma.screenTimeDay.updateMany({
+    where: {
+      userId,
+      appsEncrypted: { not: null },
+      OR: [{ deviceId: null }, { deviceId: { notIn: [...keep] } }],
+    },
+    data: { appsEncrypted: null },
+  });
+}
+
 /** The categories with minutes, in a stable order. */
 function categoryMinutes(
   categories: HcScreenTimeDay["categories"],
@@ -112,7 +168,7 @@ function sealApps(day: HcScreenTimeDay): Uint8Array<ArrayBuffer> {
 export async function writeScreenTimeDays(
   prisma: PrismaClient,
   sink: HealthConnectSink,
-  input: { userId: string; timezone: string },
+  input: { userId: string; timezone: string; phone: SendingPhone },
   sent: ReadonlyArray<{ index: number; day: HcScreenTimeDay }>,
 ): Promise<ScreenTimeWriteOutcome> {
   const results: ScreenTimeDayResult[] = [];
@@ -128,17 +184,8 @@ export async function writeScreenTimeDays(
   // app level on every day and seals nothing, so a later day in the same
   // batch cannot bring the names back.
   const appsAllowed = days.every((d) => d.day.appLevel);
-  // The switch as this send states it, for a later restore.
-  await prisma.user.update({
-    where: { id: input.userId },
-    data: { screenTimeAppLevel: appsAllowed },
-  });
-  if (!appsAllowed) {
-    await prisma.screenTimeDay.updateMany({
-      where: { userId: input.userId, appsEncrypted: { not: null } },
-      data: { appsEncrypted: null },
-    });
-  }
+  const { deviceId } = input.phone;
+  await applyAppSwitch(prisma, input.userId, input.phone, appsAllowed);
 
   const existing = new Map(
     (
@@ -147,13 +194,18 @@ export async function writeScreenTimeDays(
           userId: input.userId,
           day: { in: days.map((d) => dayKeyAsUtcMidnight(d.day.day)) },
         },
-        select: { day: true, computedAt: true, partial: true },
+        select: {
+          day: true,
+          computedAt: true,
+          partial: true,
+          deviceId: true,
+        },
       })
     ).map((row) => [dateOnlyKey(row.day), row]),
   );
 
-  // A day computed before the stored one is stale as a whole: none of its
-  // figures overwrite the newer ones.
+  // A day this phone computed before the stored one is stale as a whole:
+  // none of its figures overwrite the newer ones.
   // A computation dated more than a day ahead is a wrong phone clock; taken,
   // it would hold the day against every correct send after it.
   const latest = Date.now() + 86_400_000;
@@ -166,7 +218,11 @@ export async function writeScreenTimeDays(
         status: "skipped",
         reason: "out_of_range",
       });
-    } else if (prior && prior.computedAt > new Date(d.day.computedAt)) {
+    } else if (
+      prior &&
+      (prior.deviceId ?? deviceId) === deviceId &&
+      prior.computedAt > new Date(d.day.computedAt)
+    ) {
       results.push({ index: d.index, status: "skipped", reason: "stale" });
     } else {
       fresh.push(d);
@@ -182,18 +238,54 @@ export async function writeScreenTimeDays(
   }));
   const keptOut = new Set(fresh.filter((_, i) => excluded.has(i)));
 
+  // Whose day it is, by the day's minutes. A day another phone leads keeps
+  // everything it holds. The phone whose day it is corrects it even below the
+  // other's minutes: what those went to is not kept, so the day changes hands
+  // only when the other phone sends it again. A kept-out day has no minutes to weigh; its other figures are
+  // weighed one by one in the sink.
+  const weighed = fresh.filter((d) => !keptOut.has(d));
+  const settled = await settlePhoneFigures(
+    prisma,
+    input.userId,
+    input.phone,
+    LEAD,
+    weighed.map((d) => ({
+      slot: d.day.day,
+      value: d.day.totalMinutes,
+      computedAt: new Date(d.day.computedAt),
+    })),
+  );
+  const newest = new Map<number, Date>();
+  const written = fresh.filter((d) => {
+    const at = weighed.indexOf(d);
+    if (at < 0) return true;
+    const { stale: older, others, computedAt } = settled[at]!;
+    const own = existing.get(d.day.day)?.deviceId === deviceId;
+    if (older) {
+      results.push({ index: d.index, status: "skipped", reason: "stale" });
+      return false;
+    }
+    if (!own && others !== null && others > d.day.totalMinutes) {
+      results.push({ index: d.index, status: "unchanged" });
+      return false;
+    }
+    if (computedAt) newest.set(d.index, computedAt);
+    return true;
+  });
+
   const figureStatus = new Map<number, HcItemStatus[]>();
   for (const [type, pick] of DAY_FIGURES) {
     const { outcomes, measuredAt } = await sink.writeDayTotals(
       type,
-      fresh.map((d) => ({
+      written.map((d) => ({
         dayKey: d.day.day,
         value: pick(d.day),
-        computedAt: new Date(d.day.computedAt),
+        computedAt: newest.get(d.index) ?? new Date(d.day.computedAt),
+        settled: !keptOut.has(d),
       })),
       input.timezone,
     );
-    fresh.forEach((d, i) => {
+    written.forEach((d, i) => {
       const o = outcomes[i]!;
       const list = figureStatus.get(d.index) ?? [];
       list.push(o.status);
@@ -204,7 +296,7 @@ export async function writeScreenTimeDays(
     });
   }
 
-  for (const d of fresh) {
+  for (const d of written) {
     if (keptOut.has(d)) {
       const figures = figureStatus.get(d.index) ?? [];
       results.push(
@@ -227,6 +319,7 @@ export async function writeScreenTimeDays(
       computedAt: new Date(d.day.computedAt),
       categories: categoryMinutes(d.day.categories) as Prisma.InputJsonValue,
       appsEncrypted: appsAllowed && d.day.appLevel ? sealApps(d.day) : null,
+      deviceId,
     };
     await prisma.screenTimeDay.upsert({
       where: { userId_day: { userId: input.userId, day } },

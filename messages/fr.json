@@ -14110,7 +14110,7 @@
       },
       "mind": {
         "label": "Humeur et santé mentale",
-        "detail": "Les entrées d'humeur et l'historique des questionnaires de santé mentale. Un questionnaire rempli enregistre aussi son score total comme une mesure."
+        "detail": "Les entrées d'humeur et l'historique des questionnaires de santé mentale."
       },
       "cycle": {
         "label": "Cycle",
@@ -16231,7 +16231,7 @@
       },
       "data": {
         "title": "Combien de temps garder chaque mesure ?",
-        "body": "Ensuite, le pouls, la saturation en oxygène et la VFC deviennent des moyennes horaires.",
+        "body": "Ensuite, le pouls, la saturation en oxygène, la VFC et la fréquence respiratoire deviennent des moyennes horaires.",
         "forever": "Garder toutes les mesures"
       },
       "recovery": {

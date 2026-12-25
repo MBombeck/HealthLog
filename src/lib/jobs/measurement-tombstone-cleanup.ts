@@ -1,6 +1,7 @@
 /**
  * Daily prune for soft-deleted rows across the sync domains (v1.7.0):
- * `measurements`, `mood_entries`, and `medication_intake_events`.
+ * `measurements`, `mood_entries`, and `medication_intake_events`, and for the
+ * keys of replaced dose outcomes on the same horizon.
  *
  * The user-facing DELETE routes on all three domains soft-delete (set
  * `deletedAt`) so the `/api/sync/changes` delta feed can surface deletions
@@ -25,6 +26,7 @@ import {
   AccountRestoreInProgressError,
   holdAccountAgainstRestore,
 } from "@/lib/export/restore-lock";
+import { IMPORT_KEY_PREFIX } from "@/lib/medications/intake-import-payload";
 import {
   PURGE_BATCH_SIZE,
   PURGE_MAX_BATCHES,
@@ -272,6 +274,43 @@ export async function cleanupExpiredIntakeTombstones(
     deleteIds: async (tx, ids) =>
       (
         await tx.medicationIntakeEvent.deleteMany({
+          where: { id: { in: ids } },
+        })
+      ).count,
+  });
+}
+
+/**
+ * Remove the kept keys of replaced dose outcomes (`replaced-outcome.ts`) past
+ * the sync horizon. They answer a request a phone sends again, and a phone
+ * silent for longer has lost its sign-in and starts over from the server's
+ * rows, like for a tombstone. A file has no such end: it can be imported again
+ * in a year and would undo the correction, so the key of an imported dose
+ * stays as long as the dose.
+ */
+export async function cleanupExpiredReplacedOutcomes(
+  prisma: PrismaClient,
+  now: Date = new Date(),
+): Promise<TombstonePurgeOutcome> {
+  const cutoff = tombstoneCutoff(now);
+  return purgeTombstonesByAccount({
+    prisma,
+    findRows: (take, skipUserIds) =>
+      prisma.medicationIntakeReplacedOutcome.findMany({
+        where: {
+          createdAt: { lt: cutoff },
+          OR: [
+            { idempotencyKey: null },
+            { NOT: { idempotencyKey: { startsWith: IMPORT_KEY_PREFIX } } },
+          ],
+          ...(skipUserIds.length > 0 && { userId: { notIn: skipUserIds } }),
+        },
+        select: { id: true, userId: true },
+        take,
+      }),
+    deleteIds: async (tx, ids) =>
+      (
+        await tx.medicationIntakeReplacedOutcome.deleteMany({
           where: { id: { in: ids } },
         })
       ).count,

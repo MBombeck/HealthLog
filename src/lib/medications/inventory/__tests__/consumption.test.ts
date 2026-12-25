@@ -674,7 +674,7 @@ describe("consumeForIntake", () => {
     expect(state.events[0].inventoryConsumption).toBeNull();
   });
 
-  it("swallows unexpected failures and annotates consume_error", async () => {
+  it("throws a failure, so the dose is not written without its stock", async () => {
     const state: FakeState = {
       unitsPerDose: 1,
       events: [takenEvent()],
@@ -685,13 +685,8 @@ describe("consumeForIntake", () => {
       new Error("connection lost"),
     );
 
-    await expect(
-      consumeForIntake(consumeArgs(client)),
-    ).resolves.toBeUndefined();
-    expect(annotate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        action: { name: "medication.inventory.consume_error" },
-      }),
+    await expect(consumeForIntake(consumeArgs(client))).rejects.toThrow(
+      "connection lost",
     );
   });
 

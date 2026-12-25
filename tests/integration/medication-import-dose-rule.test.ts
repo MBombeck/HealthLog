@@ -15,6 +15,7 @@ import {
   type MedicationImportProgress,
 } from "@/lib/jobs/medication-intake-import";
 import { toJson } from "@/lib/db";
+import { lockSlot, slotLockKey } from "@/lib/medications/scheduling/slot-lock";
 
 import { getPrismaClient, truncateAllTables } from "./setup";
 
@@ -188,6 +189,37 @@ describe("a history file and the doses already there", () => {
       takenAt: at(9, 8, 5),
       takenVia: "APPLE_HEALTH",
     });
+  });
+
+  // A take holds its slot and then waits for the stock. The import gives the
+  // stock of an automatic take back on the way, and must not hold it while it
+  // waits for another slot.
+  it("does not hold the stock while it waits for a slot", async () => {
+    await row(6, {
+      takenAt: at(6),
+      autoRecorded: true,
+      takenVia: "AUTO",
+      inventoryConsumption: [],
+    });
+    await row(5, {});
+    let running: Promise<unknown> = Promise.resolve();
+    const stockIsFree = await prisma().$transaction(
+      async (tx) => {
+        const ref = { userId: USER, medicationId, slot: at(5) };
+        await lockSlot(tx, slotLockKey(ref));
+        running = importFile([
+          { day: 6, takenAt: null },
+          { day: 5, takenAt: at(5, 8, 10) },
+        ]);
+        await new Promise((done) => setTimeout(done, 2_500));
+        const [{ free }] = await tx.$queryRaw<[{ free: boolean }]>`
+          SELECT pg_try_advisory_xact_lock(hashtextextended(${medicationId}, 0)) AS free`;
+        return free;
+      },
+      { timeout: 20_000 },
+    );
+    expect(await running).toMatchObject({ imported: 2 });
+    expect(stockIsFree).toBe(true);
   });
 
   it("lands on a missed dose that still carries an old stock stamp", async () => {

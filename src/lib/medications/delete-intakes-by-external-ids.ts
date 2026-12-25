@@ -5,8 +5,9 @@
  *
  * Only a dose Apple Health recorded goes. One the person recorded in
  * HealthLog, which the Health record merely joined, keeps its row, its time
- * and its stock and loses the dose-event id (`takenInHealthLog`,
- * `scheduling/dose-rule.ts`). So does a take whose origin is not on record.
+ * and its stock and loses the dose-event id (`outlivesHealth`,
+ * `scheduling/dose-rule.ts`). So does a take whose origin is not on record,
+ * and a skip the person recorded over the Health dose.
  *
  * Each deleted event goes the way `DELETE /api/medications/{id}/intake/{eventId}`
  * (`deleteIntakeEvent`) takes one: its inventory stamp is refunded, the row
@@ -31,7 +32,7 @@ import { restoreForIntake } from "@/lib/medications/inventory/consumption";
 import { reconcileOneShotState } from "@/lib/medications/lifecycle";
 import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
-import { takenInHealthLog } from "@/lib/medications/scheduling/dose-rule";
+import { outlivesHealth } from "@/lib/medications/scheduling/dose-rule";
 import {
   slotLockKey,
   withSlotLock,
@@ -81,7 +82,7 @@ export async function deleteAppleHealthIntakes(
         where: { id: event.id, externalId: event.externalId, deletedAt: null },
       });
       if (!row) return false;
-      const stays = takenInHealthLog(row);
+      const stays = outlivesHealth(row);
       if (!stays) {
         await restoreForIntake({
           client: tx,

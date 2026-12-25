@@ -129,6 +129,18 @@ const DENSE_STAT_TYPES = [
  */
 const DENSE_REPORT_RAW_ROW_CAP = 10_000;
 
+/**
+ * The report's measurement columns. Narrow: a full-width read pulled every
+ * column, notes included. The zone lets the source pick file each reading on
+ * its own local day.
+ */
+const REPORT_MEASUREMENT_SELECT = {
+  ...SLEEP_STAGE_ROW_SELECT,
+  type: true,
+  glucoseContext: true,
+  timeZone: true,
+} as const;
+
 /** No medication row is read unless at least one medication leaf is admitted. */
 const MEDICATION_LEAVES = [
   "MEDICATION_LIST",
@@ -254,12 +266,7 @@ export async function collectDoctorReportData(
           ...(rawExcluded.length > 0 ? { type: { notIn: rawExcluded } } : {}),
         },
         orderBy: { measuredAt: "asc" },
-        // Narrow: a full-width read pulled every column, notes included.
-        select: {
-          ...SLEEP_STAGE_ROW_SELECT,
-          type: true,
-          glucoseContext: true,
-        },
+        select: REPORT_MEASUREMENT_SELECT,
       }),
       wantsMedications
         ? findReportMedications(userId, { start, end, firstDay, lastDay })

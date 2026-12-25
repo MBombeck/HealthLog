@@ -1,7 +1,7 @@
 {
   "$comment": "Production files over 800 lines and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
-  "count": 65,
-  "total": 68982,
+  "count": 64,
+  "total": 68053,
   "entries": {
     "components/cycle/log-day-sheet.tsx": 1610,
     "components/insights/coach-panel/coach-conversation.tsx": 1241,
@@ -31,7 +31,7 @@
     "lib/daily/digest.ts": 1231,
     "lib/daily/load-digest.ts": 987,
     "lib/dashboard/snapshot.ts": 1387,
-    "lib/day/records.ts": 1089,
+    "lib/day/records.ts": 1063,
     "lib/export/coach-backup.ts": 1020,
     "lib/export/profile-backup.ts": 1019,
     "lib/gamification/achievements.ts": 887,
@@ -46,11 +46,11 @@
     "lib/insights/correlation-discovery.ts": 1012,
     "lib/insights/correlations.ts": 1026,
     "lib/insights/features.ts": 1733,
-    "lib/insights/mood-aggregates.ts": 1026,
+    "lib/insights/mood-aggregates.ts": 1025,
     "lib/integrations/status.ts": 1445,
     "lib/jobs/coach-nudge.ts": 1068,
     "lib/jobs/insight-pregenerate.ts": 1188,
-    "lib/jobs/medication-intake-import.ts": 817,
+    "lib/jobs/medication-intake-import.ts": 816,
     "lib/jobs/offhost-backup.ts": 1079,
     "lib/managed-profiles/handover.ts": 986,
     "lib/mcp/record-search.ts": 1349,
@@ -62,11 +62,10 @@
     "lib/rollups/measurement-rollups.ts": 1093,
     "lib/search/search-records.ts": 1032,
     "lib/sharing/grants.ts": 806,
-    "lib/support/report.ts": 859,
+    "lib/support/report.ts": 858,
     "lib/telegram-webhook-handlers.ts": 875,
     "lib/validations/inbound-documents.ts": 986,
     "lib/withings/sync-sleep.ts": 879,
-    "lib/withings/sync.ts": 900,
     "proxy.ts": 835
   }
 }

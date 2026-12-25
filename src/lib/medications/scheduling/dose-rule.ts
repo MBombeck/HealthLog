@@ -21,6 +21,7 @@
  * | skipped in HealthLog           | skipped, Apple Health    | stays, no Health id (`keep`) |
  * | taken in HealthLog             | deleted in Apple Health  | stays, only the Health id goes |
  * | taken in Apple Health only     | deleted in Apple Health  | deleted |
+ * | skipped in HealthLog over a Health dose | deleted in Apple Health | stays, only the Health id goes |
  *
  * A dose is never lost in doubt: a take whose origin is not on record counts
  * as recorded in HealthLog, and which of two records of one dose arrives first
@@ -29,7 +30,8 @@
  * (`replaced-outcome.ts`), and only the status route lets a skip replace a take
  * its sender demonstrably knows (`update-intake-status.ts`).
  */
-import { holdsTake } from "./holds-take";
+import type { IntakeTakenVia } from "@/generated/prisma/client";
+import { holdsAnswer, holdsTake } from "./holds-take";
 
 /** The columns of an intake row the rule reads. */
 export interface RecordedDose {
@@ -68,6 +70,31 @@ export function takenInHealthLog(row: RecordedDose): boolean {
   return holdsTake(row) && row.takenVia !== "APPLE_HEALTH";
 }
 
+/**
+ * The origin a skip leaves on the row it replaces an outcome of. Over a dose
+ * with a Health id, the person's own names where it was recorded; one from
+ * Apple Health names none. The id stays under the person's, so the same Health
+ * record sent again does not bring the dose back.
+ */
+export function skipOrigin(
+  held: RecordedDose,
+  skip: { fromAppleHealth: boolean; takenVia: IntakeTakenVia | undefined },
+): { takenVia: IntakeTakenVia | null } | undefined {
+  if (skip.fromAppleHealth) return { takenVia: null };
+  return (held.externalId ?? null) !== null && skip.takenVia !== undefined
+    ? { takenVia: skip.takenVia }
+    : undefined;
+}
+
+/**
+ * Whether the outcome on a row with a Health id is the person's own, so it
+ * outlives the Health record: a take recorded here, or a skip over one.
+ */
+export function outlivesHealth(row: RecordedDose): boolean {
+  const own = (row.takenVia ?? "APPLE_HEALTH") !== "APPLE_HEALTH";
+  return takenInHealthLog(row) || (row.skipped && holdsAnswer(row) && own);
+}
+
 export function decideDose(
   held: RecordedDose,
   incoming: IncomingDose,
@@ -85,6 +112,8 @@ export function decideDose(
     return incoming.outcome === "taken" ? "attach" : "alreadyTaken";
   }
   const ownSkip =
-    held.skipped && !held.autoRecorded && (held.externalId ?? null) === null;
+    held.skipped &&
+    !held.autoRecorded &&
+    ((held.externalId ?? null) === null || outlivesHealth(held));
   return incoming.outcome === "skipped" && ownSkip ? "keep" : "apply";
 }

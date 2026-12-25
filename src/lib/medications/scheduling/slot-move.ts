@@ -19,9 +19,9 @@ import type {
   Prisma,
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import { isP2002 } from "@/lib/prisma-errors";
 import {
-  lockSlot,
+  lockSlots,
+  retryLostRace,
   slotLockKey,
   withSlotLock,
 } from "@/lib/medications/scheduling/slot-lock";
@@ -77,24 +77,16 @@ async function inLockedTx<T>(
   slots: Date[],
   run: (tx: Tx) => Promise<T>,
 ): Promise<T | RowWriteRefusal> {
-  // A fixed order, so two moves in opposite directions cannot deadlock.
-  const keys = [
-    ...new Set(slots.map((slot) => slotLockKey({ ...ref, slot }))),
-  ].sort();
-  const attempt = () =>
-    prisma.$transaction(async (tx) => {
-      for (const key of keys) await lockSlot(tx, key);
-      return run(tx);
-    });
   try {
-    try {
-      return await attempt();
-    } catch (err) {
-      // A row a lock-free writer (the today projector) inserted meanwhile
-      // aborted the transaction; the retry finds it.
-      if (!isP2002(err)) throw err;
-      return await attempt();
-    }
+    return await retryLostRace(() =>
+      prisma.$transaction(async (tx) => {
+        await lockSlots(
+          tx,
+          slots.map((slot) => ({ ...ref, slot })),
+        );
+        return run(tx);
+      }),
+    );
   } catch (err) {
     if (err instanceof Refused) return err.reason;
     throw err;

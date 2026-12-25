@@ -24,8 +24,12 @@ import {
 import type { SlotBand } from "@/lib/medications/scheduling/attribution";
 import type { WorkerScheduleRow } from "@/lib/medications/scheduling/worker-helpers";
 import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
+import {
+  consumeForIntake,
+  restoreForIntake,
+} from "@/lib/medications/inventory/consumption";
 import * as autoTake from "./auto-take-correction";
-import { decideDose } from "./dose-rule";
+import { decideDose, skipOrigin } from "./dose-rule";
 import { keepReplacedOutcome } from "./replaced-outcome";
 import { claimTake } from "./slot-move";
 
@@ -120,6 +124,12 @@ export interface ApplyCanonicalSlotWriteInput {
   externalId?: string | null;
   /** Where a take came from; stamped only on a write that records a take. */
   takenVia?: IntakeTakenVia;
+  /**
+   * The caller settles the stock itself, in its own transaction: a move, which
+   * carries the stamp of the row it leaves, and the import, which draws for a
+   * whole chunk at once. Every other write draws and refunds here.
+   */
+  stockByCaller?: boolean;
   /**
    * Whether this take is another dose than the one the row holds, asked under
    * the slot's lock. The caller then records it as a dose of its own.
@@ -268,9 +278,36 @@ export async function applyCanonicalSlotWrite(
   input: ApplyCanonicalSlotWriteInput,
 ): Promise<ApplyCanonicalSlotWriteResult> {
   const key = slotLockKey({ ...input, slot: input.canonicalSlot });
-  return withSlotLock(input.client, key, (client) =>
-    writeCanonicalSlot({ ...input, client }),
-  );
+  return withSlotLock(input.client, key, async (client) => {
+    const applied = await writeCanonicalSlot({ ...input, client });
+    if (!input.stockByCaller) await settleStock(client, input, applied);
+    return applied;
+  });
+}
+
+/**
+ * The stock the write owes, in its transaction. Only the genuine open to taken
+ * transition draws: a replay of an old take without a stamp must not drain
+ * today's stock. A skip gives back what the row had drawn.
+ */
+async function settleStock(
+  client: PrismaLike,
+  input: ApplyCanonicalSlotWriteInput,
+  applied: ApplyCanonicalSlotWriteResult,
+): Promise<void> {
+  // A unit test's partial client has no stock.
+  if (applied.noDowngradeNoOp || !client.medicationInventoryItem) return;
+  const { userId, medicationId, takenAt } = input;
+  const stock = {
+    client: client as Parameters<typeof consumeForIntake>[0]["client"],
+    userId,
+    eventId: applied.row.id,
+  };
+  if (applied.consumedTransition && input.isExplicitTaken && takenAt) {
+    await consumeForIntake({ ...stock, medicationId, intakeAt: takenAt });
+  } else if (input.isExplicitSkip && !applied.outcomeChangeRefused) {
+    await restoreForIntake(stock);
+  }
 }
 
 async function writeCanonicalSlot(
@@ -483,6 +520,11 @@ async function applyToExisting(
       // never clears a previously-recorded id.
       ...(externalId !== null && { externalId }),
       ...(takenAt !== null && takenVia !== undefined && { takenVia }),
+      ...(isExplicitSkip &&
+        skipOrigin(existing, {
+          fromAppleHealth: externalId !== null,
+          takenVia,
+        })),
     },
   })) as SlotIntakeRow;
 

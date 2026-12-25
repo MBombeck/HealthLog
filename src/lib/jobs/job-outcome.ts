@@ -179,6 +179,7 @@ export const JOB_FACT_ALLOWLIST: ReadonlySet<string> = new Set([
   // and this pass sent.
   "intake_sync_owed_sent",
   "intakes_pruned",
+  "replaced_outcomes_pruned",
   "inventory_expired_count",
   "inventory_items_migrated",
   // A fan-out pass's items: how many it attempted, how many it caught a
