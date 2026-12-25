@@ -1229,16 +1229,23 @@ describe("POST /api/medications/[id]/intake — the slot upsert is not a way rou
       ((await payload(stale)).data as { alreadyTaken?: boolean }).alreadyTaken,
     ).toBe(true);
 
+    // So does one by the row, unless it names the take it means to replace.
     const { POST } = await import("@/app/api/medications/intake/route");
+    const rowOf = () =>
+      getPrismaClient().medicationIntakeEvent.findUniqueOrThrow({
+        where: { id: eventId },
+        select: { skipped: true, syncVersion: true },
+      });
+    const skip = { intakeId: eventId, status: "skipped" };
+    await post(POST as Handler, "/api/medications/intake", skip);
+    const { skipped, syncVersion } = await rowOf();
+    expect(skipped).toBe(false);
     const response = await post(POST as Handler, "/api/medications/intake", {
-      intakeId: eventId,
-      status: "skipped",
+      ...skip,
+      expectedSyncVersion: syncVersion,
     });
     expect(response.status).toBe(200);
-    const row = await getPrismaClient().medicationIntakeEvent.findUniqueOrThrow(
-      { where: { id: eventId }, select: { skipped: true } },
-    );
-    expect(row.skipped).toBe(true);
+    expect((await rowOf()).skipped).toBe(true);
   });
 });
 

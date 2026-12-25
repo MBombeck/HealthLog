@@ -10,11 +10,11 @@
  * `today`, the zone and the language are the RECORD's stored settings, never
  * the request's: a calendar provider fetches from a data centre.
  */
+import { checkupsWhere } from "@/lib/measurement-reminders/checkups-where";
 import { prisma } from "@/lib/db";
 import { feedLocale } from "@/lib/cycle/feed/build";
 import { icsContentHash, type IcsCalendar } from "@/lib/cycle/ics";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
-import { isModuleEnabled } from "@/lib/modules/gate";
 import { moodDateKey } from "@/lib/mood/date-key";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 
@@ -71,11 +71,9 @@ export async function buildCareFeed(
   const tz = subject.timezone ?? DEFAULT_TIMEZONE;
   const from = new Date(now.getTime() - CARE_FEED_PAST_DAYS * DAY_MS);
   const until = new Date(now.getTime() + CARE_FEED_AHEAD_DAYS * DAY_MS);
-  // Boosters follow the vaccinations module: a person who switched it off
-  // does not get its dates in a calendar either.
-  const boostersOn =
-    feed.includeVaccinations &&
-    (await isModuleEnabled(subject.id, "vaccinations"));
+  // A confirmed booster does not follow the vaccinations module: its push
+  // still comes, and so does its date (`checkups-where.ts`).
+  const boostersOn = feed.includeVaccinations;
   const wantReminders = feed.includeCheckups || boostersOn;
 
   const [visitRows, reminderRows] = await Promise.all([
@@ -100,10 +98,8 @@ export async function buildCareFeed(
     wantReminders
       ? prisma.measurementReminder.findMany({
           where: {
-            userId: subject.id,
-            deletedAt: null,
+            ...(await checkupsWhere(subject.id)),
             enabled: true,
-            origin: { not: "ENCOUNTER" },
             nextDueAt: { gte: from, lte: until },
             ...(feed.includeCheckups && boostersOn
               ? {}

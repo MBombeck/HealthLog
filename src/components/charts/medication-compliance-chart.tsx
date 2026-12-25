@@ -32,6 +32,7 @@
  * `findAllByType` reconciliation; the dashboard's `next/dynamic` for
  * the wrapper itself stays intact.
  */
+import { GOOD_ADHERENCE } from "@/lib/medications/adherence-grade";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, useRef } from "react";
 import { queryKeys } from "@/lib/query-keys";
@@ -679,7 +680,7 @@ export function MedicationComplianceChart({
                 {showTargetRange ? (
                   <>
                     <ReferenceLine
-                      y={80}
+                      y={GOOD_ADHERENCE}
                       stroke={COLOR_THRESHOLD}
                       strokeDasharray="3 5"
                       strokeOpacity={0.6}

@@ -19,7 +19,7 @@
 import { wallClockInTz } from "@/lib/tz/wall-clock";
 
 import { openDoseStateAt, type DoseState } from "./resolve";
-import { takeReach, type TakeBinding } from "./take-rule";
+import { pastOrComing, takeReach, type TakeBinding } from "./take-rule";
 import { doseStateFromWire } from "./terms";
 
 type Instant = Date | string | null;
@@ -36,6 +36,8 @@ export interface ResolvedDoseWire {
   dueAt: Instant;
   overdueSince: Instant;
   missedAfter: Instant;
+  /** The most recent past dose still open (`currentDose.pastOpenAt`). */
+  pastOpenAt?: Instant;
 }
 
 export interface DosePill {
@@ -120,10 +122,10 @@ export function cardWindowPill(
 }
 
 /**
- * The slot the card's take and skip buttons record: the resolved dose's slot
+ * The slot the card shows, and the one "take all due" records: the resolved dose's slot
  * while it is due, overdue or missed (a late take still counts for it), else
- * the list's next due slot. Null for a medication with neither (as needed):
- * the POST then names no slot and the server files the take.
+ * the list's next due slot. Null for a medication with neither (as needed).
+ * The card's own buttons may record another dose ({@link cardTakeSlot}).
  */
 export function cardDisplayedSlot(
   dose: ResolvedDoseWire | null | undefined,
@@ -154,29 +156,67 @@ export interface TakeSlot {
    * extra dose, which the control says before the tap.
    */
   binding: TakeBinding;
+  /**
+   * Set when `at` is not the dose the card shows: the control then says its
+   * time before the tap.
+   */
+  named?: true;
+}
+
+/** A take or skip label, with the dose's time when the card shows another. */
+export function slotLabel(
+  label: string,
+  slot: TakeSlot | null | undefined,
+  formatTime: (at: Date) => string,
+): string {
+  return slot?.named ? `${label} (${formatTime(slot.at)})` : label;
 }
 
 /**
- * The take button's slot: {@link cardDisplayedSlot} and what a take now
- * does for it. A dose already due, overdue or missed counts by its named
- * slot; a pending one is measured by the take rule, so a tap at noon on an evening dose never says
- * "Take (07:00 PM)" and files an extra dose. Null without a slot.
+ * The dose the take and skip buttons record, and what a take now does for it.
+ * The most recent past dose still open comes first, its window closed or not;
+ * a coming one wins only when it is at most an hour ahead and nearer
+ * (`pastOrComing`). With none behind it is the dose the card shows. A dose
+ * behind the take, or one whose window is open, counts by its named slot; a
+ * pending one is measured by the take rule, so a tap at noon on an evening
+ * dose never says "Take" and files an extra dose. Null without a slot.
  */
 export function cardTakeSlot(
   dose: ResolvedDoseWire | null | undefined,
   nextDueAt: string | null | undefined,
   now: Date,
 ): TakeSlot | null {
-  const at = cardDisplayedSlot(dose, nextDueAt, now);
-  if (!at) return null;
+  const shown = cardDisplayedSlot(dose, nextDueAt, now);
+  const target = ms(dose?.targetAt);
   const state = liveDoseState(dose, now);
-  const onThisSlot = ms(dose?.targetAt) === at.getTime();
-  const open =
-    onThisSlot &&
-    (state === "due" || state === "overdue" || state === "missed");
+  const openAt =
+    state === "due" || state === "overdue" || state === "missed"
+      ? target
+      : null;
+  const t = now.getTime();
+  const past = [ms(dose?.pastOpenAt), openAt].filter(
+    (at): at is number => at !== null && at <= t,
+  );
+  const coming = [openAt, ms(nextDueAt)].filter(
+    (at): at is number => at !== null && at > t,
+  );
+  let at = shown?.getTime() ?? null;
+  if (past.length > 0) {
+    const last = Math.max(...past);
+    const next = Math.min(...coming);
+    at =
+      coming.length > 0 &&
+      pastOrComing(new Date(last), new Date(next), now) === "coming"
+        ? next
+        : last;
+  }
+  if (at === null) return null;
+  const slot = new Date(at);
   return {
-    at,
-    binding: open ? "slot" : pendingBinding(at, now),
+    at: slot,
+    binding:
+      at === openAt || past.includes(at) ? "slot" : pendingBinding(slot, now),
+    ...(at !== shown?.getTime() && { named: true as const }),
   };
 }
 

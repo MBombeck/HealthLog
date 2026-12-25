@@ -12,6 +12,7 @@
  * module-gated at the build layer) plus the resolved module map the item
  * builders consult.
  */
+import { checkupsWhere } from "@/lib/measurement-reminders/checkups-where";
 import type { SessionUser } from "@/lib/auth/session-user";
 import { firstNameFromDisplayName } from "@/lib/ai/prompts/opener-archetype";
 import { resolveJobLocale } from "@/lib/i18n/job-locale";
@@ -19,6 +20,7 @@ import { resolveJobLocale } from "@/lib/i18n/job-locale";
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import { resolveModuleMap } from "@/lib/modules/gate";
+import { isVitalVisible } from "@/lib/modules/surface";
 import { readDashboardSnapshotCached } from "@/lib/dashboard/snapshot-read";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import type { Locale } from "@/lib/i18n/config";
@@ -159,6 +161,10 @@ async function gatherFreshMilestone(
   timezone: string,
   now: Date,
 ): Promise<Milestone | null> {
+  const modules = await resolveModuleMap(userId);
+  const types = MILESTONE_SALIENT_TYPES.filter((type) =>
+    isVitalVisible(type, modules),
+  );
   // Every day key here is the user's own calendar day: today's key, the
   // streak series (folded on local days) and each record's day. UTC keys
   // named tomorrow "today" through a New York evening.
@@ -168,7 +174,7 @@ async function gatherFreshMilestone(
   const coverage = await probeRollupCoverage(userId).catch(() => null);
   if (coverage) {
     const perMetric = await Promise.all(
-      MILESTONE_SALIENT_TYPES.map(async (type) => {
+      types.map(async (type) => {
         try {
           const { points } = await readDayMeanSeries(
             userId,
@@ -197,7 +203,7 @@ async function gatherFreshMilestone(
     const records = await prisma.personalRecord.findMany({
       where: {
         userId,
-        metricType: { in: [...MILESTONE_SALIENT_TYPES] },
+        metricType: { in: types },
         achievedAt: {
           gte: new Date(now.getTime() - MILESTONE_RECORD_LOOKBACK_MS),
         },
@@ -619,40 +625,32 @@ export async function loadDailyDigest(
     gated.modulesRead
       .then((m) => loadQuietSources(user.id, now, m))
       .catch(() => []),
-    prisma.measurementReminder.findMany({
-      // A booked visit's one-shot reminder rides this same engine with
-      // `origin: ENCOUNTER`. It is not a checkup and must not appear on a
-      // Vorsorge surface, or the list fills with appointments. Four read
-      // sites carry this exclusion; `encounter-reminder-exclusion.test.ts`
-      // proves every one of them, and the DTO mapper refuses such a row
-      // outright so a site that lost its filter fails loudly.
-      //
-      // Read up to the end of the person's local day; the filter below keeps
-      // what is due now, plus what is due later today when it is a reminder
-      // on a long cycle (see `hasLongCycle`). A reminder that stays due after
-      // it is sent (`holdsOpenAfterReminder`) keeps its due date, so the
-      // overdue ones stay here until they are satisfied, skipped or snoozed.
-      where: {
-        userId: user.id,
-        enabled: true,
-        deletedAt: null,
-        origin: { not: "ENCOUNTER" },
-        nextDueAt: { not: null, lt: todayEndExclusive },
-      },
-      select: {
-        label: true,
-        origin: true,
-        intervalDays: true,
-        rrule: true,
-        anchorDate: true,
-        notifyHour: true,
-        lastSatisfiedAt: true,
-        createdAt: true,
-        nextDueAt: true,
-      },
-      orderBy: { nextDueAt: "asc" },
-      take: PREVENTIVE_DUE_READ_LIMIT,
-    }),
+    (async () =>
+      prisma.measurementReminder.findMany({
+        // Read up to the end of the person's local day; the filter below keeps
+        // what is due now, plus what is due later today when it is a reminder
+        // on a long cycle (see `hasLongCycle`). A reminder that stays due after
+        // it is sent (`holdsOpenAfterReminder`) keeps its due date, so the
+        // overdue ones stay here until they are satisfied, skipped or snoozed.
+        where: {
+          ...(await checkupsWhere(user.id, await gated.modulesRead)),
+          enabled: true,
+          nextDueAt: { not: null, lt: todayEndExclusive },
+        },
+        select: {
+          label: true,
+          origin: true,
+          intervalDays: true,
+          rrule: true,
+          anchorDate: true,
+          notifyHour: true,
+          lastSatisfiedAt: true,
+          createdAt: true,
+          nextDueAt: true,
+        },
+        orderBy: { nextDueAt: "asc" },
+        take: PREVENTIVE_DUE_READ_LIMIT,
+      }))(),
     // Standing plans for the (one/day) check-in candidate. The plaintext
     // columns decide due-ness; the encrypted prose is only decrypted below,
     // and only for a coach-enabled account (disabled-module data never

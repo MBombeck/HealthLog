@@ -95,6 +95,8 @@ async function medication(): Promise<string> {
       state: "ACTIVE",
       unitsTotal: STOCK,
       unitsRemaining: STOCK,
+      // On hand before the doses: a pack registered later is not theirs.
+      createdAt: startedAt,
     },
   });
   return med.id;

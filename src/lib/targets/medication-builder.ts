@@ -1,3 +1,5 @@
+import { adherenceGrade } from "@/lib/medications/adherence-grade";
+import { shownRate } from "@/lib/medications/shown-adherence";
 import {
   buildComplianceLedgerRows,
   buildComplianceMedicationContext,
@@ -23,6 +25,12 @@ interface MedicationTargetInput {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+const GRADE_LABEL = {
+  "very-good": { category: "Very good", color: "var(--success)" },
+  good: { category: "Good", color: "var(--dracula-yellow)" },
+  low: { category: "Low", color: "var(--destructive)" },
+} as const;
 
 /**
  * The pooled rate over every medication's ledger counts: taken over taken
@@ -74,8 +82,8 @@ export function buildMedicationTarget({
     const tally30 = tallyLedgerRows(rows);
     return {
       name: medication.name,
-      compliance7: tally7.rate,
-      compliance30: tally30.rate,
+      compliance7: shownRate(tally7),
+      compliance30: shownRate(tally30),
       taken7: tally7.taken,
       missed7: tally7.missed,
       taken30: tally30.taken,
@@ -115,13 +123,9 @@ export function buildMedicationTarget({
     unit: "%",
     range: { min: 90, max: 100 },
     classification:
-      complianceRate7 != null
-        ? complianceRate7 >= 90
-          ? { category: "Very good", color: "var(--success)" }
-          : complianceRate7 >= 70
-            ? { category: "Good", color: "var(--dracula-yellow)" }
-            : { category: "Low", color: "var(--destructive)" }
-        : null,
+      complianceRate7 === null
+        ? null
+        : GRADE_LABEL[adherenceGrade(complianceRate7)],
     source: "7-day",
     details: {
       medications: medicationStats.map((medication) => ({

@@ -27,6 +27,8 @@ import {
 
 const NOW = new Date("2026-06-10T12:00:00.000Z");
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
+/** A pack registered before the back-dated takes, so they may draw on it. */
+const LONG_ON_HAND = new Date(NOW.getTime() - 60 * MS_PER_DAY);
 
 interface FakeEvent {
   id: string;
@@ -480,7 +482,7 @@ describe("consumeForIntake", () => {
     const state: FakeState = {
       unitsPerDose: 1,
       events: [takenEvent({ takenAt: backdated })],
-      items: [item({ id: "sealed" })],
+      items: [item({ id: "sealed", createdAt: LONG_ON_HAND })],
     };
     const client = makeClient(state);
     await consumeForIntake({
@@ -507,7 +509,13 @@ describe("consumeForIntake", () => {
     const state: FakeState = {
       unitsPerDose: 1,
       events: [takenEvent({ takenAt: backdated })],
-      items: [item({ id: "sealed", containerType: "BLISTER" })],
+      items: [
+        item({
+          id: "sealed",
+          containerType: "BLISTER",
+          createdAt: LONG_ON_HAND,
+        }),
+      ],
     };
     const client = makeClient(state);
     await consumeForIntake({
@@ -666,7 +674,7 @@ describe("consumeForIntake", () => {
     expect(state.events[0].inventoryConsumption).toBeNull();
   });
 
-  it("swallows unexpected failures and annotates consume_error", async () => {
+  it("throws a failure, so the dose is not written without its stock", async () => {
     const state: FakeState = {
       unitsPerDose: 1,
       events: [takenEvent()],
@@ -677,13 +685,8 @@ describe("consumeForIntake", () => {
       new Error("connection lost"),
     );
 
-    await expect(
-      consumeForIntake(consumeArgs(client)),
-    ).resolves.toBeUndefined();
-    expect(annotate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        action: { name: "medication.inventory.consume_error" },
-      }),
+    await expect(consumeForIntake(consumeArgs(client))).rejects.toThrow(
+      "connection lost",
     );
   });
 
@@ -719,7 +722,13 @@ describe("consumeImportedIntakesBatch", () => {
     const state: FakeState = {
       unitsPerDose: 1,
       events: [takenEvent({ takenAt: backdated })],
-      items: [item({ id: "sealed", containerType: "BLISTER" })],
+      items: [
+        item({
+          id: "sealed",
+          containerType: "BLISTER",
+          createdAt: LONG_ON_HAND,
+        }),
+      ],
     };
     const client = makeClient(state);
     await consumeImportedIntakesBatch({
@@ -741,7 +750,9 @@ describe("consumeImportedIntakesBatch", () => {
     const state: FakeState = {
       unitsPerDose: 1,
       events: [takenEvent({ takenAt: backdated })],
-      items: [item({ id: "sealed", containerType: "PEN" })],
+      items: [
+        item({ id: "sealed", containerType: "PEN", createdAt: LONG_ON_HAND }),
+      ],
     };
     const client = makeClient(state);
     await consumeImportedIntakesBatch({

@@ -181,10 +181,9 @@ export async function collectDoctorReportData(
 
   const gate = resolveReportGate(selection, moduleMap);
 
-  // Types read BEFORE the output filter because something else is derived from
-  // them. Weight feeds the BMI figure and the GLP-1 weight delta; the raw
-  // glucose series feeds the clinical panel. Each derived block is gated by its
-  // own leaf, so keeping the rows here widens nothing that leaves the function.
+  // Types read BEFORE the output filter because something is derived from them:
+  // weight feeds the BMI and the GLP-1 weight delta, the raw glucose series the
+  // clinical panel. Each derived block is gated by its own leaf.
   const keepForDerived = new Set<MeasurementType>();
   if (gate.admits("BODY_MASS_INDEX") || gate.admits("GLP1_THERAPY")) {
     keepForDerived.add("WEIGHT");
@@ -594,6 +593,7 @@ export async function collectDoctorReportData(
           cycle: gate.admits("CYCLE"),
           sleep: gate.admits("SLEEP_DURATION"),
           illness: gate.admits("ILLNESS_EPISODES"),
+          medicationMarkers: gate.admits("MEDICATION_LIST"),
         })
       : Promise.resolve(null),
     gate.admits("VISITS")

@@ -18,8 +18,8 @@ import type { IsoWeekday } from "@/lib/week-start";
 import {
   buildComplianceLedgerRows,
   buildComplianceMedicationContext,
-  calculateCompliance,
   lastNonSkippedTakenAt,
+  tallyLedgerRows,
   type ComplianceSchedule,
   type IntakeEvent,
 } from "@/lib/analytics/compliance";
@@ -229,22 +229,10 @@ export function buildComplianceBlock(
     registerBlock,
   } = ctx;
   const ledgerRows: DoseHistoryRow[] = [];
-  // v1.17 — the coach's headline adherence figure routes through the
-  // SAME `calculateCompliance(...).rate` ledger authority the medication
-  // card shows (the ledger path, `medicationContext` supplied), so the
-  // coach can never quote a denominator the card doesn't use. Per
-  // medication we take the ledger numerator (on-time + late takes) and
-  // denominator (taken + missed) and pool them across the user's
-  // scheduled medications: for a single medication the headline equals
-  // that med's card rate exactly; for several it is the dose-weighted
-  // overall adherence (the same pooling the cross-med timeline below
-  // already uses), never a per-day / per-week denominator of its own.
+  // The headline pools the doses of every scheduled medication (taken over
+  // taken plus missed), so with one medication it is that card's rate.
   let complianceTaken = 0;
   let complianceDenominator = 0;
-  const windowDaysForRate = Math.max(
-    1,
-    Math.round((now.getTime() - cutoff.getTime()) / (24 * 60 * 60 * 1000)),
-  );
   const scheduled: ScheduledAdherence[] = [];
   for (const med of complianceMeds) {
     if (med.asNeeded || med.schedules.length === 0) continue;
@@ -262,16 +250,8 @@ export function buildComplianceBlock(
       now,
     );
     ledgerRows.push(...medRows);
-    // The card's rate IS `calculateCompliance(...).rate` over the ledger;
-    // aggregate the same taken / (taken + missed) counts here so the
-    // coach's single headline % equals what the card renders.
-    const result = calculateCompliance(
-      med.intakeEvents,
-      med.schedules,
-      windowDaysForRate,
-      med.createdAt,
-      { now, medicationContext: medCtx },
-    );
+    // The card's figure: a tally over the same rows.
+    const result = tallyLedgerRows(medRows);
     complianceTaken += result.taken;
     complianceDenominator += result.taken + result.missed;
     const dueDays = medRows
@@ -359,14 +339,8 @@ export function buildComplianceBlock(
       }))
       .sort((a, b) => a.weekISO.localeCompare(b.weekISO));
     snapshot.compliance = {
-      // v1.17 — headline adherence % from the SAME ledger authority
-      // (`calculateCompliance(...).rate`) the medication card shows: the
-      // dose-weighted pool of taken / (taken + missed) across the user's
-      // scheduled medications, so the coach quotes the card's figure
-      // (single med) or its honest overall adherence (several meds) rather
-      // than a per-day / per-week rate built off a different denominator.
-      // Integer 0-100 to match the card's rounding; null when no scheduled
-      // medication has any countable dose in the window.
+      // Integer 0-100, rounded as the card rounds; null while no scheduled
+      // medication had a decided dose in the window.
       rate:
         complianceDenominator > 0
           ? Math.round((complianceTaken / complianceDenominator) * 100)

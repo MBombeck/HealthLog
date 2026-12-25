@@ -16,6 +16,7 @@ vi.mock("@/hooks/use-record-capabilities", () => ({
 
 import { I18nProvider } from "@/lib/i18n/context";
 import { MedicationIntakeActions } from "@/components/medications/card-parts/medication-intake-actions";
+import { opensIntakeForm } from "@/components/medications/use-card-intake";
 import { cardTakeSlot } from "@/lib/medications/dose-state/pill";
 
 const SLOT = "2026-11-21T08:00:00.000Z";
@@ -146,6 +147,19 @@ describe("the take button counts for the slot it names", () => {
     });
   });
 
+  it.each([
+    ["12:59", true],
+    ["13:00", false],
+    ["18:10", false],
+  ])("at %s a tap opens the form instead: %s", (clock, opens) => {
+    const slot = cardTakeSlot(evening("upcoming"), EVENING, at(clock));
+    expect(opensIntakeForm(slot)).toBe(opens);
+  });
+
+  it("records an as-needed take, which has no slot, directly", () => {
+    expect(opensIntakeForm(null)).toBe(false);
+  });
+
   it("says a take far ahead logs an extra dose, before the tap", () => {
     const now = at("11:59");
     vi.setSystemTime(now);
@@ -155,6 +169,20 @@ describe("the take button counts for the slot it names", () => {
     expect(html).not.toContain('data-slot="medication-intake-extra"');
     expect(html.trimEnd().endsWith("</button></div></div></div>")).toBe(true);
     expect(html).not.toMatch(/Take \(/);
+  });
+
+  it("says the time on both buttons when the card shows another dose", () => {
+    const now = at("12:30");
+    vi.setSystemTime(now);
+    const slot = cardTakeSlot(
+      { ...evening("upcoming"), pastOpenAt: "2026-11-21T08:00:00.000Z" },
+      EVENING,
+      now,
+    );
+    const html = render(slot);
+    // The provider's default zone is Berlin, an hour ahead of the instant.
+    expect(html).toMatch(/>Take \(09:00\sAM\)<\/button>/);
+    expect(html).toMatch(/>Skip \(09:00\sAM\)<\/button>/);
   });
 
   it("keeps the one word when the take is pinned to the slot", () => {

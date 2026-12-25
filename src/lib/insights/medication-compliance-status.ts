@@ -1,19 +1,17 @@
-import { prisma } from "@/lib/db";
 import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import type { IsoWeekday } from "@/lib/week-start";
 import {
   getMedicationComplianceSystemPrompt,
   getMedicationComplianceUserPrompt,
 } from "@/lib/ai/prompts/medication-compliance";
+import { dailyComplianceRatesFromLedger } from "@/lib/analytics/compliance";
+import { shownRate } from "@/lib/medications/shown-adherence";
 import {
-  buildComplianceMedicationContext,
-  COURSES_COMPLIANCE_SELECT,
-  buildMedicationComplianceBundle,
-  dailyComplianceRatesFromLedger,
-  expectsDoses,
-  lastNonSkippedTakenAt,
-  SCHEDULE_COMPLIANCE_SELECT,
-} from "@/lib/analytics/compliance";
+  readAdherence,
+  readDosedMedications,
+  type DosedMedication,
+  type MedicationAdherence,
+} from "@/lib/medications/adherence";
 import { getMedicationCategories } from "@/lib/medication-category";
 import { sanitizeForPrompt } from "@/lib/insights/sanitize";
 import { getNoKeyMedicationComplianceStatusText } from "@/lib/insights/no-key-fallbacks";
@@ -45,7 +43,6 @@ import {
   type StatusCardPlugin,
   type StatusNoteCodec,
 } from "@/lib/insights/status-pipeline";
-import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import { estimateDailyDoseCount } from "@/lib/medications/supply-runway";
 
 // 360 daily days + 24 monthly windows ≈ 1080 days of intake history.
@@ -231,16 +228,6 @@ const medicationComplianceCodec: StatusNoteCodec<
   },
 };
 
-type ComplianceMedication = Awaited<
-  ReturnType<typeof readComplianceMedications>
->[number];
-type ComplianceIntakeEvent = {
-  medicationId: string;
-  scheduledFor: Date;
-  takenAt: Date | null;
-  skipped: boolean;
-};
-
 /**
  * The adherence snapshot: one block per active, scheduled medication with
  * its compliance, streak and per-day series, and the overall averages.
@@ -252,7 +239,7 @@ async function buildMedicationComplianceSnapshot(
   | ServedBuild<MedicationComplianceResult>
 > {
   const { userId, locale, userTz, todayKey } = ctx;
-  const medications = await readComplianceMedications(userId);
+  const medications = await readDosedMedications(userId);
 
   if (medications.length === 0) {
     return {
@@ -281,32 +268,23 @@ async function buildMedicationComplianceSnapshot(
     now.getTime() - COMPLIANCE_HISTORY_DAYS * MS_PER_DAY,
   );
 
-  const medicationEvents = await prisma.medicationIntakeEvent.findMany({
-    where: {
-      userId,
-      // v1.7.0 sync — exclude tombstoned rows from compliance status.
-      deletedAt: null,
-      medicationId: { in: medications.map((medication) => medication.id) },
-      scheduledFor: { gte: rangeStart },
-    },
-    orderBy: [{ scheduledFor: "asc" }, { id: "asc" }],
-    select: {
-      medicationId: true,
-      scheduledFor: true,
-      takenAt: true,
-      skipped: true,
-    },
+  const adherence = await readAdherence({
+    userId,
+    userTz,
+    now,
+    medications,
+    since: rangeStart,
   });
-
-  // v1.7.0 — the compliance-pillar denominators route through
-  // the canonical engine on the user's own tz. `userTz` was already
-  // resolved above for the cache day-key.
+  const eventTimes = [...adherence.values()]
+    .flatMap((a) => a.events)
+    .map((e) => e.scheduledFor.getTime())
+    .sort((a, b) => a - b);
 
   const weekStart = await loadUserWeekStart(userId);
   const medicationSnapshots = medications.map((medication) =>
     medicationSnapshot({
       medication,
-      medicationEvents,
+      adherence: adherence.get(medication.id)!,
       categoryMap,
       now,
       userTz,
@@ -315,22 +293,20 @@ async function buildMedicationComplianceSnapshot(
     }),
   );
 
-  const avgCompliance30 =
-    medicationSnapshots.length > 0
-      ? round(
-          medicationSnapshots.reduce(
-            (sum, medication) => sum + medication.compliance30,
-            0,
-          ) / medicationSnapshots.length,
-          1,
-        )
+  // Over the medications with something to score, so one without a due dose
+  // neither lifts the average nor stands in for it.
+  const average = (rates: ReadonlyArray<number | null>): number | null => {
+    const scored = rates.filter((rate) => rate !== null);
+    return scored.length > 0
+      ? round(scored.reduce((sum, rate) => sum + rate, 0) / scored.length, 1)
       : null;
+  };
 
   const { totalSpanDays, newestDaysAgo: newestMeasurementDaysAgo } =
     coverageSpan(
-      medicationEvents.length > 0 ? medicationEvents[0].scheduledFor : null,
-      medicationEvents.length > 0
-        ? medicationEvents[medicationEvents.length - 1].scheduledFor
+      eventTimes.length > 0 ? new Date(eventTimes[0]) : null,
+      eventTimes.length > 0
+        ? new Date(eventTimes[eventTimes.length - 1])
         : null,
     );
 
@@ -339,19 +315,17 @@ async function buildMedicationComplianceSnapshot(
     generatedForDay: todayKey,
     focus: "medication_compliance",
     dataCoverage: {
-      totalMeasurements: medicationEvents.length,
+      totalMeasurements: eventTimes.length,
       totalSpanDays,
       newestMeasurementDaysAgo,
     },
     overall: {
       medicationCount: medicationSnapshots.length,
-      averageCompliance30: avgCompliance30,
-      averageCompliance7: round(
-        medicationSnapshots.reduce(
-          (sum, medication) => sum + medication.compliance7,
-          0,
-        ) / medicationSnapshots.length,
-        1,
+      averageCompliance30: average(
+        medicationSnapshots.map((m) => m.compliance30),
+      ),
+      averageCompliance7: average(
+        medicationSnapshots.map((m) => m.compliance7),
       ),
     },
     medications: medicationSnapshots,
@@ -359,6 +333,7 @@ async function buildMedicationComplianceSnapshot(
 
   return {
     snapshot,
+    hasData: true,
     finish: () => ({
       // Adherence spans multiple medications with no single card-level graded
       // mean to band, so the steady-run signal is left to the previous-context
@@ -367,7 +342,7 @@ async function buildMedicationComplianceSnapshot(
       // rotation.
       context: {
         repeatCount: 0,
-        points: medicationEvents.length,
+        points: eventTimes.length,
         newestDaysAgo: newestMeasurementDaysAgo,
         relationsFor: null,
       },
@@ -388,77 +363,23 @@ async function buildMedicationComplianceSnapshot(
   };
 }
 
-/** The active, scheduled medications whose adherence the card reports. */
-async function readComplianceMedications(userId: string) {
-  const medicationRows = await prisma.medication.findMany({
-    // v1.16.11 — as-needed (PRN) medications never surface a compliance
-    // rate (no expected doses).
-    where: { userId, active: true, asNeeded: false, ...TRACKED_INTAKE_WHERE },
-    // v1.15.20 — schedules through the shared compliance select so the
-    // configured per-dose windows reach this surface like every other.
-    include: {
-      schedules: { select: SCHEDULE_COMPLIANCE_SELECT },
-      // v1.16.3 — archived schedule eras for era-aware compliance.
-      scheduleRevisions: { orderBy: [{ validFrom: "asc" }, { id: "asc" }] },
-      // v1.25 — pause eras so paused days drop out of the denominator.
-      pauseEras: { select: { pausedAt: true, resumedAt: true } },
-      // v1.40 (#1024) — the courses, so a gap between two expects nothing.
-      courses: COURSES_COMPLIANCE_SELECT,
-    },
-    orderBy: [{ name: "asc" }, { id: "asc" }],
-  });
-
-  // A medication with no schedule expects no dose, and `calculateCompliance`
-  // answers 100 % for that case. The `asNeeded: false` filter above catches
-  // only the PRN arm; the empty schedule is reachable on a scheduled
-  // medication and would otherwise report perfect adherence.
-  return medicationRows.filter(expectsDoses);
-}
-
 /** One medication's block in the adherence snapshot. */
 function medicationSnapshot(args: {
-  medication: ComplianceMedication;
-  medicationEvents: ComplianceIntakeEvent[];
+  medication: DosedMedication;
+  adherence: MedicationAdherence;
   categoryMap: Record<string, string>;
   now: Date;
   userTz: string;
   weekStart: IsoWeekday;
   locale: SupportedLocale;
 }) {
-  const { medication, medicationEvents, categoryMap, now, userTz, locale } =
-    args;
-  const events = medicationEvents.filter(
-    (event) => event.medicationId === medication.id,
-  );
+  const { medication, adherence, categoryMap, now, userTz, locale } = args;
+  const { compliance7, compliance30 } = adherence;
 
-  const medicationContext = buildComplianceMedicationContext(
-    medication,
-    lastNonSkippedTakenAt(events),
-    userTz,
-  );
-  // v1.18.0 — one shared cadence-aware expansion pass yields BOTH the
-  // canonical compliance7 / compliance30 (the values shown in this same
-  // snapshot) AND the unified dose-history ledger the per-day series is
-  // built from, so the series can never disagree with compliance30.
-  const bundle = buildMedicationComplianceBundle(
-    events,
-    medication.schedules,
-    medicationContext,
-    now,
-  );
-  const compliance7 = bundle.compliance7;
-  const compliance30 = bundle.compliance30;
-
-  // v1.18.0 — the per-day series honours the medication's cadence
-  // (daysOfWeek + intervalWeeks + rolling / RRULE / cyclic): only days the
-  // schedule actually expected a dose produce a point, and each day's rate
-  // uses the SAME taken / (taken + missed) tally as compliance30. The old
-  // path divided every event-day by `schedules.length`, treating every
-  // calendar day as fully dose-due — which made a weekly-cadence med's
-  // per-day series contradict its own compliance30. Reusing the canonical
-  // ledger fixes that by construction.
+  // The days the plan expected a dose on, each with the rate of its own
+  // doses: the ledger the two windows above are tallied from.
   const perDayRecords = dailyComplianceRatesFromLedger(
-    bundle.ledgerRows,
+    adherence.ledgerRows,
     userTz,
   ).map((day) => ({
     measuredAt: day.date,
@@ -504,8 +425,8 @@ function medicationSnapshot(args: {
     category: categoryMap[medication.id] ?? "OTHER",
     // Doses a day under the cadence, not the number of schedule rows.
     schedulesPerDay: round(estimateDailyDoseCount(medication.schedules), 2),
-    compliance7: compliance7.rate,
-    compliance30: compliance30.rate,
+    compliance7: shownRate(compliance7),
+    compliance30: shownRate(compliance30),
     streak: compliance7.streak,
     taken7: compliance7.taken,
     skipped7: compliance7.skipped,

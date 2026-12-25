@@ -287,6 +287,7 @@ beforeAll(async () => {
       unitsTotal: 30,
       unitsRemaining: 30,
       purchasedAt: created,
+      createdAt: created,
     },
   });
   await intake(dailyMed.id, { scheduledFor: "2026-10-15T08:00:00.000Z" });

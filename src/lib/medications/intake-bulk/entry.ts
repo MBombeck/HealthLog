@@ -19,12 +19,14 @@ import {
   UNSTABLE_EXTERNAL_ID_REASON,
 } from "@/lib/validations/external-id";
 import type { InjectionSiteValue } from "@/lib/validations/medication";
+import { isContentRefusal, UNWRITABLE_REASON } from "@/lib/prisma-errors";
 import {
   skipEntry,
   type BatchState,
   type BulkIntakeEntry,
 } from "./batch-state";
 import { DELETED_IN_HEALTHLOG_REASON } from "@/lib/sync/tombstone-repost";
+import { findKeyedIntake } from "@/lib/medications/scheduling/replaced-outcome";
 import { attributeEntry } from "./entry-attribution";
 import { writeEntry } from "./entry-write";
 
@@ -55,15 +57,42 @@ export interface BatchContext {
 }
 
 /**
- * The refusals decided before any slot is read. True when the entry is
- * answered (skipped, or a duplicate of a row the batch already knows).
+ * A repeat under a key the ledger knows: `duplicate` with the row as it stands,
+ * whatever became of the dose since (`replaced-outcome.ts`). A key that names
+ * a dose of another medication is refused, or this dose would be swallowed.
  */
-function screenEntry(
+async function answerKnownKey(
   ctx: BatchContext,
   state: BatchState,
   entry: BulkIntakeEntry,
   i: number,
-): boolean {
+): Promise<boolean> {
+  if (entry.idempotencyKey === undefined) return false;
+  const known = await findKeyedIntake(
+    prisma,
+    ctx.user.id,
+    entry.idempotencyKey,
+  );
+  if (!known) return false;
+  if (known.medicationId !== entry.medicationId) {
+    skipEntry(state, i, "idempotency_key_reused");
+  } else {
+    state.duplicates += 1;
+    state.results.push({ index: i, status: "duplicate", id: known.id });
+  }
+  return true;
+}
+
+/**
+ * The refusals decided before any slot is read. True when the entry is
+ * answered (skipped, or a duplicate of a row the batch already knows).
+ */
+async function screenEntry(
+  ctx: BatchContext,
+  state: BatchState,
+  entry: BulkIntakeEntry,
+  i: number,
+): Promise<boolean> {
   if (!ctx.ownedSet.has(entry.medicationId)) {
     skipEntry(state, i, "medication_not_found");
     return true;
@@ -96,6 +125,8 @@ function screenEntry(
     skipEntry(state, i, UNSTABLE_EXTERNAL_ID_REASON);
     return true;
   }
+
+  if (await answerKnownKey(ctx, state, entry, i)) return true;
 
   // Apple dose-event replay: the batch pre-check found a live
   // row already carrying this external UUID (or an earlier entry in
@@ -248,7 +279,6 @@ async function writeScreenedEntry(
     },
     state,
   );
-  if (effectiveScheduledFor === null) return;
   recordLanded(ctx, state, entry, effectiveScheduledFor);
 }
 
@@ -259,8 +289,12 @@ async function writeScreenedEntry(
  * advances. The canonical-slot path absorbs its own same-slot race inside
  * `applyCanonicalSlotWrite`, and the ad-hoc insert moves off a held instant
  * (`ad-hoc-intake.ts`). A conflict that names no row of this entry stored
- * nothing, and says so: it is answered like any other failed write, never as
- * a "duplicate" without an id.
+ * nothing: it is a failed write like any other, never a "duplicate" without
+ * an id.
+ *
+ * A dose the database refuses is `skipped`, for good. Any other failure is
+ * thrown and ends the batch (`ingest.ts`): the iPhone drops a skipped dose
+ * without a word and only sends a failed request again.
  */
 async function answerFailedEntry(
   ctx: BatchContext,
@@ -276,41 +310,28 @@ async function answerFailedEntry(
     "code" in err &&
     (err as { code: string }).code === "P2002"
   ) {
-    const byKey = entry.idempotencyKey
-      ? await prisma.medicationIntakeEvent.findUnique({
+    if (await answerKnownKey(ctx, state, entry, i)) return;
+    // An Apple entry that raced the partial `(user_id, external_id)` unique
+    // (concurrent batches syncing the same dose event) resolves to the
+    // winning live row.
+    const existing = entry.externalId
+      ? await prisma.medicationIntakeEvent.findFirst({
           where: {
-            userId_idempotencyKey: {
-              userId: user.id,
-              idempotencyKey: entry.idempotencyKey,
-            },
+            userId: user.id,
+            externalId: entry.externalId,
+            deletedAt: null,
           },
           select: { id: true },
         })
       : null;
-    // An Apple entry that raced the partial `(user_id, external_id)` unique
-    // (concurrent batches syncing the same dose event) resolves to the
-    // winning live row.
-    const existing =
-      byKey ??
-      (entry.externalId
-        ? await prisma.medicationIntakeEvent.findFirst({
-            where: {
-              userId: user.id,
-              externalId: entry.externalId,
-              deletedAt: null,
-            },
-            select: { id: true },
-          })
-        : null);
     if (existing) {
       state.duplicates += 1;
       state.results.push({ index: i, status: "duplicate", id: existing.id });
       return;
     }
   }
-  const reason =
-    err instanceof Error ? err.message.slice(0, 120) : "create_failed";
-  skipEntry(state, i, reason);
+  if (!isContentRefusal(err)) throw err;
+  skipEntry(state, i, UNWRITABLE_REASON);
 }
 
 /** Ingest one entry into the batch state. */
@@ -320,8 +341,8 @@ export async function ingestEntry(
   entry: BulkIntakeEntry,
   i: number,
 ): Promise<void> {
-  if (screenEntry(ctx, state, entry, i)) return;
   try {
+    if (await screenEntry(ctx, state, entry, i)) return;
     await writeScreenedEntry(ctx, state, entry, i);
   } catch (err: unknown) {
     await answerFailedEntry(ctx, state, entry, i, err);

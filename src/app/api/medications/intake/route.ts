@@ -32,8 +32,14 @@ import { readTodayIntakes } from "@/lib/medications/intake-today";
 import { contentEtag, matchesEtag } from "@/lib/http/etag";
 import { readIntakeCompliance } from "@/lib/medications/intake-compliance";
 import { findIntakeForStatusUpdate } from "@/lib/medications/update-intake-status/admission";
-import { updateIntakeStatus } from "@/lib/medications/update-intake-status/update-intake-status";
+import {
+  findRepeatedStatusUpdate,
+  updateIntakeStatus,
+} from "@/lib/medications/update-intake-status/update-intake-status";
+import { slotOfStoredRow } from "@/lib/medications/ad-hoc-intake";
+import { getIdempotencyKey, withIdempotency } from "@/lib/idempotency";
 import { auditLog } from "@/lib/auth/audit";
+import { isP2002 } from "@/lib/prisma-errors";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /** The instant the today rows were read (`scope=today`, 200 and 304). */
@@ -120,7 +126,9 @@ export const GET = apiHandler(async (request: NextRequest) => {
   );
 });
 
-export const POST = apiHandler(async (request: NextRequest) => {
+export const POST = apiHandler(withIdempotency<[NextRequest]>(postStatus));
+
+async function postStatus(request: NextRequest): Promise<Response> {
   // A delegated write, the canonical slot form. Everything the handler does
   // downstream addresses the RECORD and stays correct; what the owner gets
   // is the notification at the end of the update.
@@ -159,30 +167,50 @@ export const POST = apiHandler(async (request: NextRequest) => {
     return returnAllZodIssues(parsed.error, 422);
   }
 
-  const existing = await findIntakeForStatusUpdate({
-    userId: user.id,
-    intakeId: parsed.data.intakeId,
-  });
-  if (!existing) {
-    return apiError("Intake event not found", 404);
+  // The key lives on the row as well as in the stored answer, so a repeat
+  // that arrives after that answer has expired still writes nothing.
+  const idempotencyKey = getIdempotencyKey(request);
+  const repeated = () =>
+    findRepeatedStatusUpdate(user.id, idempotencyKey, parsed.data);
+  let outcome = await repeated();
+  if (!outcome) {
+    const existing = await findIntakeForStatusUpdate({
+      userId: user.id,
+      intakeId: parsed.data.intakeId,
+    });
+    if (!existing) {
+      return apiError("Intake event not found", 404);
+    }
+    outcome = await updateIntakeStatus(
+      {
+        user,
+        actorId: actor.id,
+        existing,
+        ipAddress: getClientIp(request),
+        originDeviceToken: request.headers.get("x-device-id"),
+        takenVia: authMethod === "bearer" ? "APP" : "WEB",
+        idempotencyKey,
+      },
+      parsed.data,
+    ).catch(async (err: unknown) => {
+      // The same key, written by a request that ran beside this one.
+      const raced = isP2002(err) ? await repeated() : null;
+      if (raced) return raced;
+      throw err;
+    });
   }
-
-  const outcome = await updateIntakeStatus(
-    {
-      user,
-      actorId: actor.id,
-      existing,
-      ipAddress: getClientIp(request),
-      originDeviceToken: request.headers.get("x-device-id"),
-      takenVia: authMethod === "bearer" ? "APP" : "WEB",
-    },
-    parsed.data,
-  );
   if (outcome.kind === "untracked") return refuseUntrackedIntake();
   if (outcome.kind === "refused") {
     return apiError(outcome.message, outcome.status, {
       errorCode: outcome.errorCode,
+      ...outcome.meta,
     });
   }
-  return apiSuccess(outcome.row);
-});
+  if (outcome.row === null) return apiSuccess(null);
+  // The shape `POST /api/medications/{id}/intake` answers.
+  return apiSuccess({
+    ...outcome.row,
+    alreadyTaken: outcome.kind === "alreadyTaken",
+    slotInstant: slotOfStoredRow(outcome.row)?.toISOString() ?? null,
+  });
+}

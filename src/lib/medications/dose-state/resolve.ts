@@ -119,7 +119,9 @@ export function resolveDoseState(
  * Where an unanswered dose stands at `now` on its three instants: the one
  * statement of the ladder (pending, due, overdue, missed). The server's
  * resolver and the web card, which moves a fetched dose along the clock,
- * both call it, so a boundary changes in one place.
+ * both call it, so a boundary changes in one place. Every overdue flag a dose
+ * surface publishes compares this state;
+ * `dose-overdue-single-definition.test.ts` refuses a second computation.
  */
 export function openDoseStateAt(
   instants: { dueAt: Date; overdueSince: Date; missedAfter: Date },
@@ -130,23 +132,6 @@ export function openDoseStateAt(
   if (t < instants.dueAt.getTime()) return "pending";
   if (t <= instants.overdueSince.getTime()) return "due";
   return "overdue";
-}
-
-/**
- * Whether an unanswered dose on these instants is overdue at `now`: past its
- * on-time window, not yet past the miss cutoff. The one definition of
- * "overdue" for a dose. `currentDose.state`, the today rows, the
- * medication read's and the dashboard's `nextDueOverdue`, the MCP schedule
- * tool and the Live Activity answer from it, directly or through
- * {@link resolveDoseState}, so a dose inside its on-time window reads `due`
- * everywhere. `dose-overdue-single-definition.test.ts` refuses a second
- * computation.
- */
-export function isDoseOverdue(
-  instants: { dueAt: Date; overdueSince: Date; missedAfter: Date },
-  now: Date,
-): boolean {
-  return openDoseStateAt(instants, now) === "overdue";
 }
 
 /** A slot band's three dose instants, as the resolver names them. */

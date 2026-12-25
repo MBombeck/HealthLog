@@ -30,7 +30,8 @@ import {
   buildSourceRankCase,
   oneExternalWriterPerHourSql,
 } from "@/lib/analytics/source-rank-sql";
-import { isValidTimezone } from "@/lib/tz/format";
+import { mean } from "@/lib/stats/central";
+import { isValidTimezone, shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { localDayWindow } from "@/lib/tz/local-day";
 import { READING_ZONE_SLACK_MS } from "@/lib/tz/reading-zone";
 import { readingWallSql } from "@/lib/tz/reading-zone-sql";
@@ -53,7 +54,7 @@ export interface CumulativeDayTotal {
  */
 export function canonicalCumulativeDayTotalsSql(opts: {
   userId: string;
-  type: MeasurementType;
+  types: readonly MeasurementType[];
   timeZone: string;
   /** Oldest local day, inclusive. */
   fromDateKey: string;
@@ -61,6 +62,9 @@ export function canonicalCumulativeDayTotalsSql(opts: {
   toDateKey: string;
   priorityJson: unknown;
 }): Prisma.Sql {
+  const ofTypes = Prisma.sql`m."type" IN (${Prisma.join(
+    opts.types.map((type) => Prisma.sql`${type}::measurement_type`),
+  )})`;
   const timeZone = isValidTimezone(opts.timeZone) ? opts.timeZone : "UTC";
   const { dayStart } = localDayWindow(opts.fromDateKey, timeZone);
   const { dayEnd } = localDayWindow(opts.toDateKey, timeZone);
@@ -84,7 +88,7 @@ export function canonicalCumulativeDayTotalsSql(opts: {
         MAX(m."updated_at") AS last_updated_at
       FROM measurements m
       WHERE m."user_id" = ${opts.userId}
-        AND m."type" = ${opts.type}::measurement_type
+        AND ${ofTypes}
         AND m."deleted_at" IS NULL
         AND m."measured_at" >= ${wideStart}
         AND m."measured_at" < ${wideEnd}
@@ -95,21 +99,22 @@ export function canonicalCumulativeDayTotalsSql(opts: {
         AND ${oneExternalWriterPerHourSql({
           alias: "m",
           scope: Prisma.sql`m."user_id" = ${opts.userId}
-            AND m."type" = ${opts.type}::measurement_type
+            AND ${ofTypes}
             AND m."measured_at" >= ${wideStart}
             AND m."measured_at" < ${wideEnd}`,
-          types: [opts.type],
+          types: [...opts.types],
         })}
       GROUP BY m."type", m."source", 3
     )
-    SELECT DISTINCT ON (p.day)
+    SELECT DISTINCT ON (p."type", p.day)
+      p."type"::text AS type,
       p.day,
       p."source"::text AS source,
       p.total,
       p.last_updated_at
     FROM per_source p
     WHERE p.day >= ${opts.fromDateKey} AND p.day <= ${opts.toDateKey}
-    ORDER BY p.day, (${rank}), p."source"::text
+    ORDER BY p."type", p.day, (${rank}), p."source"::text
   `;
 }
 
@@ -133,11 +138,61 @@ export async function readCanonicalCumulativeDayTotals(opts: {
       total: number;
       last_updated_at: Date;
     }>
-  >(canonicalCumulativeDayTotalsSql(opts));
+  >(canonicalCumulativeDayTotalsSql({ ...opts, types: [opts.type] }));
   return rows.map((r) => ({
     dateKey: r.day,
     total: Number(r.total),
     source: r.source as MeasurementSource,
     lastUpdatedAt: new Date(r.last_updated_at),
   }));
+}
+
+export interface CompletedDayMeans {
+  avg7: number | null;
+  avg30: number | null;
+  /** The thirty completed days before those of `avg30`. */
+  avg30LastMonth: number | null;
+}
+
+/**
+ * The seven- and thirty-day means of each type's day totals over the days
+ * that have ended, back from yesterday on the person's calendar. A day still
+ * running is part of a total: averaged in as a whole day it pulled every mean
+ * down each morning. One statement whatever the number of types; a type
+ * without a total in the last 60 days is absent.
+ */
+export async function readCompletedDayMeans(opts: {
+  userId: string;
+  types: readonly MeasurementType[];
+  timeZone: string;
+  priorityJson: unknown;
+  now: Date;
+}): Promise<Map<string, CompletedDayMeans>> {
+  const out = new Map<string, CompletedDayMeans>();
+  if (opts.types.length === 0) return out;
+  const today = userDayKey(opts.now, opts.timeZone);
+  const back = (days: number) => shiftDateKey(today, -days);
+  const rows = await prisma.$queryRaw<
+    Array<{ type: string; day: string; total: number }>
+  >(
+    canonicalCumulativeDayTotalsSql({
+      ...opts,
+      fromDateKey: back(60),
+      toDateKey: back(1),
+    }),
+  );
+  for (const [type, days] of Map.groupBy(rows, (row) => row.type)) {
+    const meanOver = (from: string, to: string) =>
+      mean(
+        days
+          .filter((row) => row.day >= from && row.day <= to)
+          .map((row) => Number(row.total)),
+      );
+    out.set(type, {
+      avg7: meanOver(back(7), back(1)),
+      avg30: meanOver(back(30), back(1)),
+      avg30LastMonth: meanOver(back(60), back(31)),
+    });
+  }
+  return out;
 }

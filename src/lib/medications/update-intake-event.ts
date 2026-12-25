@@ -24,6 +24,7 @@ import { invalidateUserMedications } from "@/lib/cache/invalidate";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
 import { reopenedEventOf } from "@/lib/notifications/medication-intake-recorded";
 import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
+import { skipOrigin } from "@/lib/medications/scheduling/dose-rule";
 import {
   applyCanonicalSlotWrite,
   resolveForcedSlotForWrite,
@@ -34,7 +35,11 @@ import {
   pinConflictWire,
 } from "@/lib/medications/scheduling/pin-conflict";
 import { resolveTakeSlotForExistingRow } from "@/lib/medications/scheduling/existing-row-slot";
-import { moveRowToSlot } from "@/lib/medications/scheduling/slot-move";
+import {
+  CHANGED_SINCE_SEEN,
+  moveRowToSlot,
+  updateLiveRow,
+} from "@/lib/medications/scheduling/slot-move";
 import { dateOnlyKey } from "@/lib/tz/date-only";
 import { resolveInjectionSiteForWrite } from "@/lib/medications/injection-site-write";
 import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
@@ -59,6 +64,8 @@ interface EditContext {
   medicationId: string;
   eventId: string;
   event: MedicationIntakeEvent;
+  /** The transport of the edit: the origin of a dose it turns into a take. */
+  takenVia: "WEB" | "APP";
 }
 
 /**
@@ -313,70 +320,97 @@ async function resolveEditAttribution(
 
 /**
  * The slot is unchanged — a bare in-place update can never collide with a
- * sibling row (it is its own slot).
+ * sibling row (it is its own slot). Under the slot lock like every other write
+ * of the row, and what the row holds there decides what the stock owes.
  */
 async function editIntakeInPlace(
   ctx: EditContext,
   data: IntakeEventEdit,
   edit: {
     attributionSource: AttributionSource | undefined;
-    nextTakenAt: Date | null;
-    nextSkipped: boolean;
-    wasTaken: boolean;
     injectionSite: InjectionSiteKey | null | undefined;
   },
 ) {
   const { user, medicationId: id, eventId } = ctx;
-  const { attributionSource, nextTakenAt, nextSkipped, wasTaken } = edit;
-  const updated = await prisma.medicationIntakeEvent.update({
-    where: { id: eventId },
-    data: {
-      ...(data.takenAt !== undefined && { takenAt: data.takenAt }),
-      ...(data.skipped !== undefined && { skipped: data.skipped }),
-      ...(edit.injectionSite !== undefined && {
-        injectionSite: edit.injectionSite,
-      }),
-      // Binding provenance: pin / unpin / band re-attribution stamps it even
-      // when the anchor itself did not move (e.g. a pin onto the slot the row
-      // already sits on, or an unpin whose band re-attribution lands on the
-      // same anchor).
-      ...(attributionSource !== undefined && { attributionSource }),
-      // An edit of the outcome is the person's own record.
-      ...((data.takenAt !== undefined || data.skipped !== undefined) && {
-        autoRecorded: false,
-      }),
-      // A recorded outcome is no longer an auto-miss.
-      ...((nextSkipped || nextTakenAt !== null) && { autoMissed: false }),
-      // Sync — bump the reconciliation counter on every server-side mutation
-      // so the `/api/sync/changes` feed echoes a monotonic value to paired
-      // clients.
-      syncVersion: { increment: 1 },
-    },
-  });
-  // Inventory follows the post-edit state: an edit that moves the row INTO
-  // taken consumes; a row that stays taken keeps its stamp untouched (the
-  // stamp freezes what the original take pulled, even when `unitsPerDose`
-  // changed since, and a pre-stamp legacy row must not retro-consume); a row
-  // edited out of taken (skip flip, takenAt cleared) refunds its stamp.
-  if (nextTakenAt !== null && !nextSkipped) {
-    if (!wasTaken) {
-      await consumeForIntake({
-        client: prisma,
-        userId: user.id,
-        medicationId: id,
-        eventId,
-        intakeAt: nextTakenAt,
-      });
-    }
-  } else {
-    await restoreForIntake({
-      client: prisma,
+  const { attributionSource } = edit;
+  const nextOf = (row: MedicationIntakeEvent) => {
+    const skipped = data.skipped ?? row.skipped;
+    const takenAt = data.takenAt !== undefined ? data.takenAt : row.takenAt;
+    return { skipped, takenAt: skipped ? null : takenAt };
+  };
+  return updateLiveRow(
+    {
       userId: user.id,
-      eventId,
-    });
-  }
-  return updated;
+      medicationId: id,
+      id: eventId,
+      slot: ctx.event.scheduledFor,
+      seenVersion: data.expectedSyncVersion,
+    },
+    (row) => {
+      const next = nextOf(row);
+      return {
+        ...(data.takenAt !== undefined && { takenAt: data.takenAt }),
+        ...(data.skipped !== undefined && { skipped: data.skipped }),
+        ...(edit.injectionSite !== undefined && {
+          injectionSite: edit.injectionSite,
+        }),
+        // Binding provenance: pin / unpin / band re-attribution stamps it even
+        // when the anchor itself did not move (e.g. a pin onto the slot the row
+        // already sits on, or an unpin whose band re-attribution lands on the
+        // same anchor).
+        ...(attributionSource !== undefined && { attributionSource }),
+        // An edit of the outcome is the person's own record.
+        ...((data.takenAt !== undefined || data.skipped !== undefined) && {
+          autoRecorded: false,
+        }),
+        // A dose that was not taken before is a take the person records here
+        // (`dose-rule.ts` reads its origin); a corrected time keeps the origin.
+        ...(!isTaken(row) &&
+          next.takenAt !== null && { takenVia: ctx.takenVia }),
+        ...(next.skipped &&
+          !row.skipped &&
+          skipOrigin(row, {
+            fromAppleHealth: false,
+            takenVia: ctx.takenVia,
+          })),
+        // The key names the write whose outcome the row holds: another
+        // outcome takes it off (`replaced-outcome.ts`), a corrected time not.
+        ...((next.skipped !== row.skipped ||
+          (next.takenAt === null) !== (row.takenAt === null)) && {
+          idempotencyKey: null,
+        }),
+        // A recorded outcome is no longer an auto-miss.
+        ...((next.skipped || next.takenAt !== null) && { autoMissed: false }),
+        // Sync — bump the reconciliation counter on every server-side mutation
+        // so the `/api/sync/changes` feed echoes a monotonic value to paired
+        // clients.
+        syncVersion: { increment: 1 },
+      };
+    },
+    // Inventory follows the post-edit state: an edit that moves the row INTO
+    // taken consumes; a row that stays taken keeps its stamp untouched (the
+    // stamp freezes what the original take pulled, even when `unitsPerDose`
+    // changed since, and a pre-stamp legacy row must not retro-consume); a row
+    // edited out of taken (skip flip, takenAt cleared) refunds its stamp.
+    async (tx, row) => {
+      const { takenAt } = nextOf(row);
+      if (takenAt === null) {
+        await restoreForIntake({ client: tx, userId: user.id, eventId });
+      } else if (!isTaken(row)) {
+        await consumeForIntake({
+          client: tx,
+          userId: user.id,
+          medicationId: id,
+          eventId,
+          intakeAt: takenAt,
+        });
+      }
+    },
+  );
 }
+
+const isTaken = (row: { takenAt: Date | null; skipped: boolean }) =>
+  row.takenAt !== null && !row.skipped;
 
 /**
  * The edit moved the dose to a different slot. Tombstone the original row
@@ -398,6 +432,7 @@ async function moveIntakeToSlot(
     nextSkipped: boolean;
     wasTaken: boolean;
     injectionSite: InjectionSiteKey | null | undefined;
+    seenVersion: number | undefined;
   },
 ) {
   const { user, medicationId: id, eventId, event } = ctx;
@@ -417,6 +452,7 @@ async function moveIntakeToSlot(
       id: eventId,
       slot: event.scheduledFor,
       target: targetScheduledFor,
+      seenVersion: move.seenVersion,
     },
     (tx) =>
       applyCanonicalSlotWrite({
@@ -440,8 +476,10 @@ async function moveIntakeToSlot(
             ? move.injectionSite
             : (event.injectionSite as InjectionSiteKey | null),
         doseTaken: event.doseTaken,
+        ...(!wasTaken && { takenVia: ctx.takenVia }),
+        stockByCaller: true,
       }),
-    async (tx, applied) => {
+    async (tx, applied, source) => {
       await restoreForIntake({ client: tx, userId: user.id, eventId });
       // The shared slot write only ever sets a site; a clear in the same
       // edit lands here, on the converged row.
@@ -459,7 +497,7 @@ async function moveIntakeToSlot(
       if (
         nextTakenAt !== null &&
         !nextSkipped &&
-        (!wasTaken || event.inventoryConsumption !== null)
+        (!isTaken(source) || source.inventoryConsumption !== null)
       ) {
         await consumeForIntake({
           client: tx,
@@ -482,9 +520,20 @@ export async function updateIntakeEvent(
     originDeviceToken: string | null;
   },
 ) {
-  const { user, medicationId: id, eventId, event, data } = input;
-  const ctx: EditContext = { user, medicationId: id, eventId, event };
+  const { user, medicationId: id, eventId, event, takenVia, data } = input;
+  const ctx: EditContext = {
+    user,
+    medicationId: id,
+    eventId,
+    event,
+    takenVia,
+  };
 
+  // Checked again under the lock; everything between reads this event.
+  const changed = { ok: false as const, ...CHANGED_SINCE_SEEN };
+  if ((data.expectedSyncVersion ?? event.syncVersion) !== event.syncVersion) {
+    return changed;
+  }
   const beforeStart = await refuseTakeBeforeStart(ctx, data);
   if (beforeStart) return beforeStart;
 
@@ -522,14 +571,11 @@ export async function updateIntakeEvent(
   // stamped row would no-op anyway, and a legacy taken row — NULL stamp, stock
   // already moved by the old hook at take time — must never retro-consume on
   // a time correction).
-  const wasTaken = event.takenAt !== null && !event.skipped;
+  const wasTaken = isTaken(event);
 
   const updated = !slotMoved
     ? await editIntakeInPlace(ctx, data, {
         attributionSource,
-        nextTakenAt,
-        nextSkipped,
-        wasTaken,
         injectionSite,
       })
     : await moveIntakeToSlot(ctx, {
@@ -539,7 +585,9 @@ export async function updateIntakeEvent(
         nextSkipped,
         wasTaken,
         injectionSite,
+        seenVersion: data.expectedSyncVersion,
       });
+  if (updated === "changedSinceSeen") return changed;
   if (updated === "gone") {
     return {
       ok: false as const,

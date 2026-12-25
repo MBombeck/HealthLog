@@ -27,8 +27,8 @@
  * dose change; that framing is enforced in the prompt + the B0 eval cases.
  */
 import type { MeasurementType } from "@/generated/prisma/client";
-import { findDrugIdByBrand } from "@/lib/medications/glp1-knowledge";
-import { foldLabel } from "@/lib/i18n/fold-label";
+import { findGlp1Drug, GLP1_DRUGS } from "@/lib/medications/glp1-knowledge";
+import { containsTokens, innTokens } from "@/lib/medications/inn-tokens";
 
 /** The medication classes the storyline can reason about (closed set). */
 export type MedTargetClass = "antihypertensive" | "antidiabetic" | "glp1";
@@ -61,8 +61,8 @@ export function primaryTargetForClass(cls: MedTargetClass): MeasurementType {
  * Whole-token INN needles per class, written ONCE in their English/Latin INN
  * form. Each list is conservative — common generics only — so a name we do not
  * recognise stays unknown (conservative-fail) rather than being mapped to a
- * plausible-but-wrong class. GLP-1 is additionally resolved through the
- * structured brand catalog, not by this list.
+ * plausible-but-wrong class. GLP-1 is resolved through its catalog
+ * (`findGlp1Drug`), not by a list here.
  *
  * These are drug names, not app-owned labels: there is no message bundle to
  * derive them from, and adding a locale to `locales` cannot supply them. What
@@ -119,113 +119,9 @@ const ANTIDIABETIC_NEEDLES: readonly string[] = [
   "repaglinide",
 ];
 
-const GLP1_INN_NEEDLES: readonly string[] = [
-  "semaglutide",
-  "tirzepatide",
-  "liraglutide",
-  "dulaglutide",
-  "exenatide",
-];
-
-/** Lowercase, trim — the verbatim comparison form the brand lookup wants. */
-function normaliseName(name: string): string {
-  return name.trim().toLowerCase();
-}
-
-/**
- * The spelling conventions national INN lists apply to one Latin stem, as a
- * closed rewrite set. Every rule below is an orthographic equivalence, never a
- * similarity heuristic: applied to BOTH the needle and the name, they make the
- * national spellings of ONE molecule converge, and leave two molecules apart.
- *
- *   ch/th/ph  digraphs the Romance and Slavic lists simplify
- *             (chlortalidone / clortalidone, levothyroxine / lewotyroksyna)
- *   x → ks    (doxazosin / doksazosyna)
- *   w → v     (valsartan / walsartan, carvedilol / karwedilol)
- *   y → i     (semaglutide / semaglutyd, ramipril / ramipryl)
- *   z → s     (gliclazide / gliklazyd, lisinopril / lizynopryl)
- *   c → k     (captopril / kaptopril, canagliflozin / kanagliflozyna)
- *   h → ∅     the leftover silent h (hydrochlorothiazide / idroclorotiazide)
- *
- * Order matters: the digraphs resolve before the single letters they contain,
- * and the silent-h drop is last so it cannot eat a digraph's h.
- *
- * A structurally distinct alternative exists and is preferred where the data
- * has it: `Medication.atcCode`. The WHO ATC class prefix is language-free by
- * construction and `resolveMedicationTargets` consults it FIRST. This fold is
- * the fallback for the (common) case of a hand-typed name with no ATC code.
- */
-const INN_ORTHOGRAPHY: ReadonlyArray<readonly [RegExp, string]> = [
-  [/ch/g, "k"],
-  [/th/g, "t"],
-  [/ph/g, "f"],
-  [/x/g, "ks"],
-  [/w/g, "v"],
-  [/y/g, "i"],
-  [/z/g, "s"],
-  [/c/g, "k"],
-  [/h/g, ""],
-];
-
-/**
- * The grammatical endings national lists attach to the Latin stem — `-um` is
- * the Latin nominative, the bare vowels are the Romance and Slavic forms
- * (metformina / metformine / amlodipino). Only ONE is stripped, and only when
- * a substantial stem is left: shortening a five-letter word to four turns a
- * closed drug list into a source of accidents.
- */
-const INN_SUFFIXES: readonly string[] = ["um", "a", "e", "o"];
-const INN_MIN_STEM = 6;
-
-/** One already-folded token reduced to its INN stem. */
-function innStem(token: string): string {
-  let stem = token;
-  for (const [pattern, replacement] of INN_ORTHOGRAPHY) {
-    stem = stem.replace(pattern, replacement);
-  }
-  for (const suffix of INN_SUFFIXES) {
-    if (stem.endsWith(suffix) && stem.length - suffix.length >= INN_MIN_STEM) {
-      return stem.slice(0, -suffix.length);
-    }
-  }
-  return stem;
-}
-
-/** A name or a needle as its sequence of INN stems. */
-function innTokens(text: string): string[] {
-  return foldLabel(text)
-    .split("_")
-    .filter((token) => token !== "")
-    .map(innStem);
-}
-
 /** Pre-fold a needle list once — the lists are module constants. */
 function stemNeedles(needles: readonly string[]): ReadonlyArray<string[]> {
   return needles.map(innTokens);
-}
-
-/**
- * True when `nameTokens` contains `needleTokens` as a contiguous run of WHOLE
- * tokens. A needle that merely appears inside a longer token is not a hit —
- * the conservative-fail rule, unchanged: a German compound such as
- * "Metforminhydrochlorid" stays unknown rather than being guessed at.
- */
-function containsTokens(
-  nameTokens: readonly string[],
-  needleTokens: readonly string[],
-): boolean {
-  if (needleTokens.length === 0) return false;
-  for (let i = 0; i + needleTokens.length <= nameTokens.length; i++) {
-    let matched = true;
-    for (let j = 0; j < needleTokens.length; j++) {
-      if (nameTokens[i + j] !== needleTokens[j]) {
-        matched = false;
-        break;
-      }
-    }
-    if (matched) return true;
-  }
-  return false;
 }
 
 /** True when any needle in the pre-stemmed list matches the name's tokens. */
@@ -238,7 +134,6 @@ function matchesAny(
 
 const ANTIHYPERTENSIVE_STEMS = stemNeedles(ANTIHYPERTENSIVE_NEEDLES);
 const ANTIDIABETIC_STEMS = stemNeedles(ANTIDIABETIC_NEEDLES);
-const GLP1_INN_STEMS = stemNeedles(GLP1_INN_NEEDLES);
 
 /**
  * Infer the target-class of a medication from its structured discriminator,
@@ -257,15 +152,10 @@ export function inferMedTargetClass(
 ): MedTargetClass | null {
   if (treatmentClass === "GLP1") return "glp1";
 
-  const normalised = normaliseName(name);
-  if (!normalised) return null;
-
-  // The structured GLP-1 catalog is authoritative for its brands/INNs. Brands
-  // are trade names, not INNs — matched verbatim, never through the stem fold.
-  if (findDrugIdByBrand(normalised) !== null) return "glp1";
+  // The GLP-1 catalog names its own brands and active ingredients.
+  if (findGlp1Drug(name) !== null) return "glp1";
 
   const tokens = innTokens(name);
-  if (matchesAny(tokens, GLP1_INN_STEMS)) return "glp1";
   if (matchesAny(tokens, ANTIDIABETIC_STEMS)) return "antidiabetic";
   if (matchesAny(tokens, ANTIHYPERTENSIVE_STEMS)) return "antihypertensive";
   return null;
@@ -431,7 +321,7 @@ export const MED_NEEDLE_STEMS: Readonly<
 > = {
   antihypertensive: ANTIHYPERTENSIVE_STEMS.map((t) => t.join("_")),
   antidiabetic: ANTIDIABETIC_STEMS.map((t) => t.join("_")),
-  glp1: GLP1_INN_STEMS.map((t) => t.join("_")),
+  glp1: Object.values(GLP1_DRUGS).map((drug) => innTokens(drug.inn).join("_")),
   statin: STATIN_STEMS.map((t) => t.join("_")),
   thyroid: THYROID_STEMS.map((t) => t.join("_")),
   vitamin_d: VITAMIN_D_STEMS.map((t) => t.join("_")),

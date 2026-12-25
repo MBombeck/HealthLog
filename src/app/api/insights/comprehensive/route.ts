@@ -3,6 +3,8 @@ import { apiError, apiSuccess } from "@/lib/api-response";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { checkAnalyticsReadRateLimit } from "@/lib/rate-limit";
 import { readComprehensiveOverview } from "@/lib/insights/comprehensive-overview/overview";
+import { overviewForModules } from "@/lib/insights/comprehensive-overview/module-mask";
+import { resolveModuleMap } from "@/lib/modules/gate";
 import { localiseAlerts } from "@/lib/analytics/health-alerts";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 
@@ -30,6 +32,7 @@ export const GET = apiHandler(async () => {
   // whether the briefing and status notes that decorate the overview can be
   // shown, resolved per request and never cached with the body.
   const { body, revalidating } = await readComprehensiveOverview(user);
+  const shown = overviewForModules(body, await resolveModuleMap(user.id));
 
   const [briefing, statusText] = await Promise.all([
     aiCapabilityToServe(user.id, "briefing"),
@@ -41,8 +44,8 @@ export const GET = apiHandler(async () => {
   });
 
   return apiSuccess({
-    ...body,
-    alerts: localiseAlerts(body.alerts, locale),
+    ...shown,
+    alerts: localiseAlerts(shown.alerts, locale),
     revalidating,
     ai: { briefing, statusText },
   });

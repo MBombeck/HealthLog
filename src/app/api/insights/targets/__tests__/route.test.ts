@@ -58,6 +58,11 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
+const modules = vi.hoisted(() => ({ map: {} as Record<string, boolean> }));
+vi.mock("@/lib/modules/gate", () => ({
+  resolveModuleMap: async () => modules.map,
+}));
+
 vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }));
 
 vi.mock("@/lib/auth/audit", () => ({
@@ -548,6 +553,19 @@ describe("GET /api/insights/targets — mood-rollup tier swap", () => {
       expect(res.status).toBe(200);
       const body = await res.json();
 
+      // A switched-off module leaves the goals and the count over them.
+      modules.map = { medications: false, mood: false, glucose: false };
+      const masked = await (await callGet(makeReq())).json();
+      modules.map = {};
+      const types = (answer: { data: { targets: { type: string }[] } }) =>
+        answer.data.targets.map((t) => t.type);
+      expect(types(masked)).toEqual(
+        types(body).filter(
+          (type) => !/^(MEDICATION_|MOOD_|BLOOD_GLUCOSE)/.test(type),
+        ),
+      );
+      expect(types(masked).length).toBeLessThan(types(body).length);
+
       const fourDaysInRange = {
         daysInRange7d: 4,
         daysLogged7d: 4,
@@ -614,16 +632,14 @@ describe("GET /api/insights/targets — mood-rollup tier swap", () => {
           },
           {
             type: "BLOOD_PRESSURE_IN_TARGET",
+            // Four readings are no share of anything yet.
             label: "Blood pressure on target",
-            current: 100,
-            average30: 100,
+            current: null,
+            average30: null,
             trend: null,
             unit: "%",
             range: { min: 70, max: 100 },
-            classification: {
-              category: "Good",
-              color: "var(--success)",
-            },
+            classification: null,
             source: "ESH 2023",
             direction: {
               direction: "up-good",
@@ -732,7 +748,8 @@ describe("GET /api/insights/targets — mood-rollup tier swap", () => {
             label: "Steps/day",
             current: 10_000,
             average30: 10_000,
-            trend: "stable",
+            // Three of the four days have ended: too few for a trend.
+            trend: null,
             unit: "steps",
             range: { min: 8_000, max: 15_000 },
             classification: {
@@ -768,8 +785,8 @@ describe("GET /api/insights/targets — mood-rollup tier swap", () => {
               medications: [
                 {
                   name: "Vitamin D",
-                  compliance7: 100,
-                  compliance30: 100,
+                  compliance7: null,
+                  compliance30: null,
                 },
               ],
             },

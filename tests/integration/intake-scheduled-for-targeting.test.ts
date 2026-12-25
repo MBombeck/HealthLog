@@ -5,7 +5,7 @@
  * the displayed dose's canonical slot instant onto the intake POST as
  * `scheduledFor`, so the server records THAT slot rather than snapping
  * "now" to the nearest one. These tests exercise the exact server path the
- * route runs for a supplied `scheduledFor` — `resolveSlotInstantForWrite`
+ * route runs for a supplied `scheduledFor` — `resolveNamedSlotForWrite`
  * (the canonical snap) feeding `applyCanonicalSlotWrite` — on real Postgres,
  * for a twice-daily 07:00 / 19:00 medication.
  *
@@ -22,7 +22,7 @@ import { getPrismaClient, truncateAllTables } from "./setup";
 
 import {
   applyCanonicalSlotWrite,
-  resolveSlotInstantForWrite,
+  resolveNamedSlotForWrite,
 } from "@/lib/medications/scheduling/slot-upsert";
 import { localHmAsUtc } from "@/lib/tz/local-day";
 
@@ -69,11 +69,11 @@ async function createTwiceDailyMed(): Promise<string> {
 /** Mimic the route: snap the supplied `scheduledFor`, then upsert the slot. */
 async function recordViaSchedule(medId: string, scheduledFor: Date) {
   const prisma = getPrismaClient();
-  const canonicalSlot = await resolveSlotInstantForWrite({
+  const canonicalSlot = await resolveNamedSlotForWrite({
     userId: TEST_USER_ID,
     medicationId: medId,
     userTz: "Europe/Berlin",
-    incoming: scheduledFor,
+    instant: scheduledFor,
   });
   expect(canonicalSlot).not.toBeNull();
   const takenAt = new Date(); // "now" — the recording moment, NOT the slot.

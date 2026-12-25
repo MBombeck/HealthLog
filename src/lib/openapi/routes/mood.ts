@@ -927,6 +927,15 @@ const moodAggregatesResponse = z
         }),
       )
       .describe("Per-weekday means; an unlogged weekday carries a null mean."),
+    weekdayExtremes: z
+      .object({
+        best: z.number().int().describe("0 = Monday … 6 = Sunday."),
+        worst: z.number().int().describe("0 = Monday … 6 = Sunday."),
+      })
+      .nullable()
+      .describe(
+        "The weekdays with the highest and the lowest mean, among weekdays with at least three logged days. Null while fewer than two qualify or all read the same: name no best day then.",
+      ),
     timeOfDay: z
       .object({
         buckets: z.array(

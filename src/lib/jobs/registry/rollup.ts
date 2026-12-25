@@ -38,9 +38,9 @@ import {
 import { cronIsTheRetry } from "@/lib/jobs/reminder/registrar-shared";
 import { BOOT_BACKFILL_STAGGER_SECONDS } from "@/lib/jobs/reminder/shared";
 import {
-  STEP_CONSOLIDATION_REPAIR_CONCURRENCY,
-  STEP_CONSOLIDATION_REPAIR_QUEUE,
-} from "@/lib/jobs/step-consolidation-repair";
+  REMOVED_RECORD_REPAIR_CONCURRENCY,
+  REMOVED_RECORD_REPAIR_QUEUE,
+} from "@/lib/jobs/removed-record-repair";
 import {
   SUPPLEMENT_NUTRIENT_RECOMPUTE_CONCURRENCY,
   SUPPLEMENT_NUTRIENT_RECOMPUTE_QUEUE,
@@ -84,6 +84,9 @@ import {
 const RETIRED_ROLLUP_QUEUES = [
   "medication-compliance-full-backfill",
   "step-consolidation",
+  // Brought deleted provider step days back; the pass it cleaned up after
+  // stopped in 1.28.37, so all it could still find were deliberate deletions.
+  "step-consolidation-repair",
 ] as const;
 
 const handlers = () => import("@/lib/jobs/reminder/rollup-handlers");
@@ -135,14 +138,14 @@ const jobs: readonly JobDefinition[] = [
     load: async () => (await handlers()).handleMoodRollupFullBackfill,
   }),
   defineJob({
-    queue: STEP_CONSOLIDATION_REPAIR_QUEUE,
+    queue: REMOVED_RECORD_REPAIR_QUEUE,
     policy: {
       policy: "exclusive",
       reason:
-        "Per-user one-shot repair; discovery drops the user once the affected provider rows are repaired.",
+        "Per-user one-shot repair; discovery drops the user once the removed rows are back.",
     },
-    work: { localConcurrency: STEP_CONSOLIDATION_REPAIR_CONCURRENCY },
-    load: async () => (await handlers()).handleStepConsolidationRepair,
+    work: { localConcurrency: REMOVED_RECORD_REPAIR_CONCURRENCY },
+    load: async () => (await handlers()).handleRemovedRecordRepair,
   }),
   defineJob({
     queue: CUMULATIVE_PR_REDERIVE_QUEUE,
@@ -243,13 +246,11 @@ const discovery: readonly BootDiscovery[] = [
       ).enqueueBootTimeMoodRollupBackfill(BOOT_BACKFILL_STAGGER_SECONDS * 3),
   },
   {
-    name: "step-consolidation-repair",
+    name: "removed-record-repair",
     run: async () =>
       (
-        await import("@/lib/jobs/step-consolidation-repair")
-      ).enqueueBootTimeStepConsolidationRepair(
-        BOOT_BACKFILL_STAGGER_SECONDS * 5,
-      ),
+        await import("@/lib/jobs/removed-record-repair")
+      ).enqueueRemovedRecordRepair(BOOT_BACKFILL_STAGGER_SECONDS * 5),
   },
   {
     name: "cumulative-pr-rederive",

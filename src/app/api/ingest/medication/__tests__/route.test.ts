@@ -10,7 +10,11 @@ vi.mock("@/lib/db", () => ({
       findUnique: vi.fn(),
       update: vi.fn().mockResolvedValue({}),
     },
+    medicationIntakeReplacedOutcome: { findFirst: vi.fn(), create: vi.fn() },
+    medicationInventoryItem: {},
+    $transaction: vi.fn(),
     medicationIntakeEvent: {
+      findUnique: vi.fn(),
       findFirst: vi.fn(),
       findMany: vi.fn(),
       create: vi.fn(),
@@ -86,6 +90,10 @@ function postReq(
 
 beforeEach(() => {
   vi.resetAllMocks();
+  // A callback runs against the same mocked client.
+  vi.mocked(prisma.$transaction).mockImplementation((async (
+    run: (client: typeof prisma) => unknown,
+  ) => run(prisma)) as unknown as typeof prisma.$transaction);
   // The route lists the account's active medications and matches the name
   // itself; answer that list with whatever the by-name lookup answers.
   vi.mocked(prisma.medication.findMany).mockImplementation((async () => {
@@ -372,7 +380,7 @@ describe("POST /api/ingest/medication — slot attribution + convergence (v1.16.
       await import("@/lib/medications/inventory/consumption");
     wireHappyPath();
     // The replay probe finds the original event.
-    vi.mocked(prisma.medicationIntakeEvent.findFirst).mockResolvedValue({
+    vi.mocked(prisma.medicationIntakeEvent.findUnique).mockResolvedValue({
       id: "evt-original",
       medicationId: "med-1",
     } as never);
@@ -416,17 +424,17 @@ describe("POST /api/ingest/medication — slot attribution + convergence (v1.16.
     expect(unknown.status).toBe(404);
     expect((await unknown.json()).error).toBe((await known.json()).error);
     // No replay was looked up for a medication outside the scope.
-    expect(prisma.medicationIntakeEvent.findFirst).not.toHaveBeenCalled();
+    expect(prisma.medicationIntakeEvent.findUnique).not.toHaveBeenCalled();
   });
 
   it("never replays another medication's dose to a scoped token", async () => {
     wireHappyPath();
     narrowToken(["medication:med-1:ingest"]);
-    vi.mocked(prisma.medicationIntakeEvent.findFirst).mockResolvedValue({
+    vi.mocked(prisma.medicationIntakeEvent.findUnique).mockResolvedValue({
       id: "evt-other",
       medicationId: "med-other",
       takenAt: new Date(),
-    } as Awaited<ReturnType<typeof prisma.medicationIntakeEvent.findFirst>>);
+    } as Awaited<ReturnType<typeof prisma.medicationIntakeEvent.findUnique>>);
     const res = await POST(
       postReq({ medicationName: "Metformin", idempotencyKey: "k-spent-1" }),
     );

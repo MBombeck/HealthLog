@@ -98,6 +98,7 @@ describe("supply runway: wire and low-stock reminder agree", () => {
         [{ state: "ACTIVE", unitsTotal: 30, unitsRemaining: c.units }],
         c.unitsPerDose,
         c.schedules,
+        false,
       ).runwayDays;
       expect(wire).toBe(c.expected);
       expect(job).toBe(wire);
