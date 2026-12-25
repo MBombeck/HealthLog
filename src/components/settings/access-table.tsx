@@ -6,11 +6,12 @@
  *
  * The anatomy is the Settings > API & tokens table: name, what it grants as a
  * chip, a date, when it was last used (or why it no longer works), and a
- * "..." menu (`RowMenu`) whose revoke asks through `ConfirmDialog`. Closed entries sit
- * behind one muted toggle. On a phone both date columns are hidden and one
- * line under the name carries the row's `phoneMeta`, or its `meta` when it
- * names none (a share link shows when it ends). There the name wraps instead
- * of being cut: a phone has no hover title to read the rest from.
+ * "..." menu (`RowMenu`) whose revoke asks through `ConfirmDialog`. Closed
+ * entries sit behind one muted toggle. On a phone both date columns are hidden
+ * and the lines under the name carry the row's `phoneMeta`, or its `meta` when
+ * it names none (a token shows both dates, a share link when it ends). There
+ * the name wraps instead of being cut: a phone has no hover title to read the
+ * rest from.
  *
  * Where a token stands comes from the server (`state`, `src/lib/auth/
  * token-state.ts`); no list compares `expiresAt` with the device clock.
@@ -77,6 +78,30 @@ export function accessMeta(
   return lastUsedAt ? instant(lastUsedAt) : t("settings.tokenNeverUsed");
 }
 
+/**
+ * A token's two dates for the table, and the same two for a phone, where the
+ * columns and their headings are hidden and each value names itself.
+ */
+export function tokenDates(
+  token: { state: TokenState; lastUsedAt: string | null; createdAt: string },
+  t: Translate,
+  formatDate: (iso: string) => string,
+  instant: (iso: string) => string,
+): Pick<AccessRow, "date" | "meta" | "phoneMeta"> {
+  const date = formatDate(token.createdAt);
+  const meta = accessMeta(token.state, token.lastUsedAt, t, instant);
+  return {
+    date,
+    meta,
+    phoneMeta: [
+      token.state === "active"
+        ? `${t("settings.tokenTableLastUsed")}: ${meta}`
+        : meta,
+      `${t("settings.tokenTableCreated")}: ${date}`,
+    ],
+  };
+}
+
 export interface AccessRow {
   id: string;
   name: string;
@@ -90,8 +115,8 @@ export interface AccessRow {
   meta: string;
   /** A second line under it (how often a share link was opened). */
   metaDetail?: string;
-  /** The line under the name on a phone; `meta` when absent. */
-  phoneMeta?: string;
+  /** The lines under the name on a phone; `meta` when absent. */
+  phoneMeta?: readonly string[];
   /** Revoked (or, for a share link, ended): dimmed, behind the toggle. */
   closed: boolean;
   menu?: ReactNode;
@@ -231,9 +256,17 @@ export function AccessTable({
                     {row.name}
                   </span>
                   <span className="text-muted-foreground block font-normal break-words md:hidden">
-                    {[row.owner, row.phoneMeta ?? row.meta, row.metaDetail]
+                    {[
+                      row.owner,
+                      ...(row.phoneMeta ?? [row.meta]),
+                      row.metaDetail,
+                    ]
                       .filter(Boolean)
-                      .join(", ")}
+                      .map((line) => (
+                        <span key={line} className="block">
+                          {line}
+                        </span>
+                      ))}
                   </span>
                 </th>
                 <td className="px-2 py-3 whitespace-nowrap">{row.access}</td>

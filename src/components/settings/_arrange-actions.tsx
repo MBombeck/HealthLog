@@ -1,7 +1,13 @@
 "use client";
 
+import { useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2, RotateCcw } from "lucide-react";
 
+import {
+  SeededFormDiscardDialog,
+  useSeededFormDismissal,
+} from "@/components/forms/use-seeded-form-dismissal";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
@@ -21,6 +27,10 @@ import { useTranslations } from "@/lib/i18n/context";
  * the person's arrangement is gone, so the question's answer is the
  * destructive one; a reset without puts the defaults into the draft, which
  * Save then writes or Cancel drops.
+ *
+ * Leaving the page with a draft asks first (`UnsavedArrangement`), as the
+ * account profile does: the lists used to save at every move, so a person
+ * who moves a row and goes on expects it to stay.
  */
 export interface ArrangeReset {
   slot: string;
@@ -58,6 +68,7 @@ export function ArrangeActions({
   if (!reset && !dirty && !open) return null;
   return (
     <SettingsCardActions data-arrange-actions="">
+      {dirty ? <UnsavedArrangement saving={saving} /> : null}
       {reset?.confirm ? (
         <ConfirmButton
           slot={reset.slot}
@@ -115,5 +126,29 @@ export function ArrangeActions({
         </ActionPair>
       ) : null}
     </SettingsCardActions>
+  );
+}
+
+/** Asks before a link, the back button or a closed tab drops the draft. */
+function UnsavedArrangement({ saving }: { saving: boolean }) {
+  const router = useRouter();
+  const navigate = useCallback(
+    (target: string) => router.push(target),
+    [router],
+  );
+  const leaving = useSeededFormDismissal({
+    seed: false,
+    // Mounted only while there is a draft.
+    value: true,
+    blocked: saving,
+    guardNavigation: true,
+    navigate,
+  });
+  return (
+    <SeededFormDiscardDialog
+      open={leaving.discardDialogOpen}
+      onConfirm={leaving.confirmDiscard}
+      onCancel={leaving.cancelDiscard}
+    />
   );
 }

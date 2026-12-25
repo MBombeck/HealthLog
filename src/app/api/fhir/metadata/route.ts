@@ -17,7 +17,7 @@
  */
 import type { NextRequest } from "next/server";
 
-import packageJson from "../../../../../package.json";
+import { appVersion } from "@/lib/build-info";
 import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import {
@@ -32,11 +32,8 @@ export const GET = apiHandler(async (request: NextRequest) => {
   await requireAuth(FHIR_READ_SCOPE);
   annotate({ action: { name: "fhir.metadata.read" } });
 
-  // Same resolution order as `/api/version`: the image build arg wins so a
-  // deployed instance names its release, with the package version as the
-  // local-dev fallback.
-  const version =
-    process.env.NEXT_PUBLIC_APP_VERSION?.trim() || packageJson.version;
+  // The `/api/version` reading, so a deployed instance names its release.
+  const version = appVersion();
 
   const capability = {
     resourceType: "CapabilityStatement",

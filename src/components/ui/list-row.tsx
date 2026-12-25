@@ -321,7 +321,7 @@ function ListHeading({
       <span
         className={cn(
           "min-w-0",
-          trailing ? "[overflow-wrap:anywhere]" : "truncate",
+          trailing ? "[overflow-wrap:anywhere] hyphens-auto" : "truncate",
         )}
       >
         {title}
