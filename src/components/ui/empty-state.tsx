@@ -96,7 +96,7 @@ function EmptyState({
             data-slot="empty-state-action"
             // 44 px under a finger, 36 px under a mouse, whatever the call
             // site's button size.
-            className="flex max-w-full min-w-0 flex-wrap items-center gap-2 [&>a]:h-auto [&>a]:min-h-11 [&>a]:max-w-full [&>a]:whitespace-normal pointer-fine:[&>a]:min-h-9 [&>button]:h-auto [&>button]:min-h-11 [&>button]:max-w-full [&>button]:whitespace-normal pointer-fine:[&>button]:min-h-9"
+            className="flex max-w-full min-w-0 flex-wrap items-center gap-2 [&>a]:h-auto [&>a]:min-h-11 [&>a]:max-w-full [&>a]:text-center [&>a]:whitespace-normal pointer-fine:[&>a]:min-h-9 [&>button]:h-auto [&>button]:min-h-11 [&>button]:max-w-full [&>button]:text-center [&>button]:whitespace-normal pointer-fine:[&>button]:min-h-9"
           >
             {action}
           </div>
