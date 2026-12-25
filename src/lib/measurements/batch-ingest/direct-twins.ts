@@ -11,6 +11,7 @@ import {
   type BundledIntegration,
 } from "@/lib/integrations/direct-integrations";
 import type { StoredSampleIdentity } from "@/lib/measurements/batch-stored-rows";
+import { originApp } from "@/lib/measurements/reading-origin";
 import {
   retireRelayedCopies,
   type RetiredCopy,
@@ -36,8 +37,9 @@ export interface DirectTwin {
 /**
  * The samples an app of a directly connected maker wrote whose reading that
  * integration already delivered (`WITHINGS` beside the Withings app's copy).
- * The entry names its app; one that does not is judged as before. Only what
- * is really stored counts: the app's id alone never keeps a sample out. A
+ * The entry names its app, or the row stored for the sample does (an older app
+ * build sends none); otherwise it is judged as before. Only what is really
+ * stored counts: the app's id alone never keeps a sample out. A
  * direct reading the person deleted counts too, or the phone's copy would
  * bring it back. A night's stages, day totals and heart rate are no spot
  * readings, and the read-time ranking picks one source for them anyway.
@@ -45,10 +47,14 @@ export interface DirectTwin {
 export async function readDirectTwins(
   userId: string,
   prepared: PreparedEntry[],
+  storedSample: (p: PreparedEntry) => StoredSampleIdentity | undefined,
 ): Promise<Map<PreparedEntry, DirectTwin>> {
   const byIntegration = new Map<BundledIntegration, PreparedEntry[]>();
   for (const p of prepared) {
-    const integration = directIntegrationOfBundle(p.entry.sourceBundleId);
+    const integration = directIntegrationOfBundle(
+      p.entry.sourceBundleId ??
+        originApp(storedSample(p)?.externalSourceVersion),
+    );
     if (
       !integration ||
       p.row.source !== "APPLE_HEALTH" ||

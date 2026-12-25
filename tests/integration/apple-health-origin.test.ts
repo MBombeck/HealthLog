@@ -498,11 +498,7 @@ describe("a reading that also came from the direct integration", () => {
     await providerTail("WEIGHT");
     expect(await live()).toEqual(["WITHINGS:WEIGHT"]);
     const copy = await rowOf("w-1");
-    expect(copy).toMatchObject({
-      deletedByPersonAt: null,
-      appleHealthDeletedAt: null,
-      syncVersion: 2,
-    });
+    expect(copy).toMatchObject({ deletedByPersonAt: null, syncVersion: 2 });
     expect(copy.deletedAt).not.toBeNull();
     // The phone sending it again is final and brings nothing back.
     expect(await post(weight("w-1", SCALE))).toEqual([
@@ -688,6 +684,51 @@ describe("a reading that also came from the direct integration", () => {
       data: { deletedByPersonAt: null },
     });
     expect(await post(weight("w-1", SCALE))).toEqual(["inserted"]);
+  });
+
+  /** Copy first, then the direct reading, which retires the copy. */
+  async function retiredCopy() {
+    await post(weight("w-1", SCALE));
+    await direct("WEIGHT", 74.2);
+    await providerTail("WEIGHT");
+    expect(await live()).toEqual(["WITHINGS:WEIGHT"]);
+  }
+
+  it("takes a retired copy again once the server dropped the direct reading", async () => {
+    await retiredCopy();
+    // A provider that takes its record back leaves a tombstone that is not
+    // the person's (`whoop/webhook-handler.ts`, `oura/sync.ts`).
+    await prisma.measurement.updateMany({
+      where: { userId, source: "WITHINGS" },
+      data: { deletedAt: new Date() },
+    });
+    expect(await post(weight("w-1", SCALE))).toEqual(["updated"]);
+    expect(await live()).toEqual(["APPLE_HEALTH:WEIGHT"]);
+  });
+
+  it("keeps a retired copy out once the person deleted the direct reading", async () => {
+    await retiredCopy();
+    await remove("withings:WEIGHT");
+    // An older app build names no app; the stored copy still does.
+    for (const extra of [SCALE, {}]) {
+      expect(await post(weight("w-1", extra))).toEqual([
+        "skipped:deleted_in_healthlog",
+      ]);
+    }
+    expect(await live()).toEqual([]);
+  });
+
+  it("takes the copy again after a restore from before the integration", async () => {
+    // Nothing remembers past the restore what the integration had delivered.
+    await backupAndRestore(async () => {
+      await direct("WEIGHT", 74.2);
+      expect(await post(weight("w-1", SCALE))).toEqual([
+        "duplicate:same_reading_other_source",
+      ]);
+    });
+    expect(await live()).toEqual([]);
+    expect(await post(weight("w-1", SCALE))).toEqual(["inserted"]);
+    expect(await live()).toEqual(["APPLE_HEALTH:WEIGHT"]);
   });
 
   it("answers each half of a blood pressure by its own direct row", async () => {

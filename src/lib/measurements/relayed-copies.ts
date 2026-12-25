@@ -6,12 +6,13 @@
  * the phone was faster the copy is stored first, and the provider's row would
  * stand beside it. So every provider write looks for such a copy: an
  * `APPLE_HEALTH` row whose stored origin names that provider's app, at the
- * same time with the same shown value. One row stays, the direct one, which
- * the skip spans (`healthkit-skip-periods.ts`) and the source ranking read.
+ * same time with the same shown value. One row stays, the direct one.
  *
- * The copy is tombstoned, not marked as the person's deletion
- * (`deletedByPersonAt`), nor as Apple Health's. The phone sending it again is
- * answered `duplicate` while the direct reading stands.
+ * The copy is tombstoned as one that may come back (`appleHealthDeletion`),
+ * never as the person's deletion. The phone sending it again is answered from
+ * the direct reading: `duplicate` while that stands, `deleted_in_healthlog`
+ * when the person deleted it. When the provider took the reading back, the
+ * copy is the only one left and is written again.
  *
  * What the person added to the copy, a note or a meal time, moves to the
  * direct row. Where that row already says something else, both rows stay.
@@ -34,6 +35,7 @@ import {
 } from "@/lib/integrations/direct-integrations";
 import { getEvent } from "@/lib/logging/context";
 import { MEASURED_AT_TOLERANCE_MS } from "@/lib/measurements/cross-source-merge";
+import { appleHealthDeletion } from "@/lib/sync/tombstone-repost";
 import {
   findSameReadings,
   readingKey,
@@ -143,7 +145,7 @@ async function retire(
     }
     await tx.measurement.updateMany({
       where: { id: { in: going.map((c) => c.id) }, deletedAt: null },
-      data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
+      data: { ...appleHealthDeletion(), syncVersion: { increment: 1 } },
     });
   });
   return going;

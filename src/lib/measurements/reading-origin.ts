@@ -113,6 +113,11 @@ function splitHealthConnectOrigin(
   return { pkg: value.slice(0, at).trim(), device: value.slice(at + 1).trim() };
 }
 
+/** The app a stored origin names, or null for another shape. */
+export function originApp(value: string | null | undefined): string | null {
+  return (value && splitHealthConnectOrigin(value)?.pkg) || null;
+}
+
 /**
  * What a stored Health Connect origin becomes when its record arrives again
  * carrying `incoming`, or null to leave the row as it is. An origin is only

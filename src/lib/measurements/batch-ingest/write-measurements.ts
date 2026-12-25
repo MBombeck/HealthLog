@@ -279,7 +279,11 @@ async function readStoredState(
     existingByExternalKey,
     storedStats,
     foldedPrepared,
-    directTwins: await readDirectTwins(userId, prepared),
+    directTwins: await readDirectTwins(userId, prepared, (p) =>
+      existingByExternalKey.get(
+        externalKeyOf(p.row.type, p.row.source, p.row.externalId),
+      ),
+    ),
   };
 }
 

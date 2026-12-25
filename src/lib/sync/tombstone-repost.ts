@@ -30,6 +30,11 @@
  * delete or revive path needs to know the column. A tombstone written before
  * the column existed reads as deleted in HealthLog: the safe side.
  *
+ * One delete of the server's own stamps the same: the Apple Health copy of a
+ * reading a direct integration delivered (`measurements/relayed-copies.ts`).
+ * Its re-post is answered from the direct reading, and may come back once the
+ * provider took that one away.
+ *
  * The memory lasts as long as the tombstone does (the soft-delete retention,
  * `TOMBSTONE_RETENTION_DAYS`).
  *
