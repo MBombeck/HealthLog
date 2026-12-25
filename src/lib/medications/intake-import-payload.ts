@@ -19,6 +19,9 @@ export interface MedicationImportQueueEntry {
   sourceLine: number;
 }
 
+/** What the key of every imported dose begins with. */
+export const IMPORT_KEY_PREFIX = "import-";
+
 /**
  * The replay key for one imported dose: its medication and its slot instant,
  * and nothing else.
@@ -45,7 +48,7 @@ export function medicationImportIdempotencyKey(
   medicationId: string,
   scheduledFor: Date,
 ): string {
-  return `import-${medicationId}-${scheduledFor.getTime()}`;
+  return `${IMPORT_KEY_PREFIX}${medicationId}-${scheduledFor.getTime()}`;
 }
 
 /**

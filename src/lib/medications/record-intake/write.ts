@@ -1,12 +1,14 @@
 /**
  * The row a dose posted to `POST /api/medications/{id}/intake` lands on: the
  * replay and dedup answers, the canonical slot write, the convergence probe
- * onto a row already on the named instant, or the standalone insert.
+ * onto a row already on the named instant, or the standalone insert. Each
+ * settles the stock of the dose with the row.
  */
-import type { MedicationIntakeEvent } from "@/generated/prisma/client";
+import type { MedicationIntakeEvent, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { createAdHocIntake } from "@/lib/medications/ad-hoc-intake";
 import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
+import { retryLostRace } from "@/lib/medications/scheduling/slot-lock";
 import { claimTake } from "@/lib/medications/scheduling/slot-move";
 import {
   applyCanonicalSlotWrite,
@@ -49,7 +51,6 @@ export type IntakeWriteResult =
   | {
       kind: "written";
       event: IntakeRow;
-      consumedTransition: boolean;
       slotInstant: Date | null;
     };
 
@@ -196,7 +197,6 @@ async function writeOntoSlot(
   return {
     kind: "written",
     event: applied.row,
-    consumedTransition: applied.consumedTransition,
     slotInstant,
   };
 }
@@ -218,7 +218,7 @@ async function insertStandalone(write: IntakeWrite): Promise<IntakeRow> {
     resolvedInjectionSite,
     resolvedDoseTaken,
   } = write;
-  return prisma.$transaction(async (tx) => {
+  const insert = async (tx: Prisma.TransactionClient) => {
     const event = await createAdHocIntake(tx, {
       userId,
       medicationId: id,
@@ -252,7 +252,8 @@ async function insertStandalone(write: IntakeWrite): Promise<IntakeRow> {
       });
     }
     return event;
-  });
+  };
+  return retryLostRace(() => prisma.$transaction(insert));
 }
 
 /** Write the dose; the caller already answered a replay. */
@@ -304,12 +305,9 @@ export async function writeIntake(
   if (existingSlotRow) {
     return writeOntoSlot(write, write.incomingScheduledFor);
   }
-  // For the unscheduled/PRN branch a non-skip write always records a fresh
-  // dose, so it consumes when not skipped.
   return {
     kind: "written",
     event: await insertStandalone(write),
-    consumedTransition: !skipped,
     slotInstant: null,
   };
 }

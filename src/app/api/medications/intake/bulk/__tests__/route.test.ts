@@ -15,6 +15,8 @@ vi.mock("@/lib/db", () => ({
       updateMany: vi.fn(),
     },
     medicationIntakeReplacedOutcome: { findFirst: vi.fn(), create: vi.fn() },
+    medicationInventoryItem: {},
+    $transaction: vi.fn(),
     medicationIntakeEvent: {
       create: vi.fn(),
       findUnique: vi.fn(),
@@ -108,6 +110,10 @@ function postReq(body: unknown): NextRequest {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  // A callback runs against the same mocked client.
+  vi.mocked(prisma.$transaction).mockImplementation((async (
+    run: (client: typeof prisma) => unknown,
+  ) => run(prisma)) as unknown as typeof prisma.$transaction);
   vi.mocked(auditLog).mockResolvedValue(undefined);
   vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
   vi.mocked(prisma.auditLog.create).mockResolvedValue({} as never);
@@ -1648,6 +1654,7 @@ describe("POST /api/medications/intake/bulk — sync checkpoint", () => {
     );
     vi.mocked(prisma.medicationIntakeEvent.create).mockResolvedValue({
       id: "row-1",
+      scheduledFor: new Date("2026-06-15T05:02:00.000Z"),
     } as never);
   });
 

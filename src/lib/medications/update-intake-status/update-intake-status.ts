@@ -11,11 +11,11 @@
  * OWNER's day. The owner is told who marked the dose at the end.
  */
 import type { MedicationIntakeEvent } from "@/generated/prisma/client";
-import { decideDose } from "@/lib/medications/scheduling/dose-rule";
+import { decideDose, skipOrigin } from "@/lib/medications/scheduling/dose-rule";
 import {
   findKeyedIntake,
   KEY_REUSED,
-  replacedASkip,
+  undoesTakeOverSkip,
 } from "@/lib/medications/scheduling/replaced-outcome";
 import { snoozeData } from "@/lib/medications/snooze-scope";
 import { prisma } from "@/lib/db";
@@ -81,8 +81,8 @@ async function snoozeMinutesOf(userId: string): Promise<number> {
  * what the row holds there. It leaves a take somebody recorded alone, because
  * whoever sends it may not know that take: a card that had not caught up, a
  * queue that waited for days. Two senders do know it: one that names its
- * version, and the undo of a take, which puts back the skip that take
- * replaced. A skip the person records clears the automatic marker; a row that
+ * version, and the undo of a take, tapped after it, which puts back the skip
+ * that take replaced. A skip the person records clears the automatic marker; a row that
  * stopped being taken gives its stock back in the same transaction.
  */
 async function applySkip(
@@ -111,7 +111,7 @@ async function applySkip(
       } else if (
         taken &&
         data.expectedSyncVersion === undefined &&
-        !(await replacedASkip(tx, held))
+        !(await undoesTakeOverSkip(tx, held, data.takenAt))
       ) {
         verdict = "alreadyTaken";
       }
@@ -122,6 +122,10 @@ async function applySkip(
         autoRecorded: false,
         autoMissed: false,
         idempotencyKey,
+        ...skipOrigin(held, {
+          fromAppleHealth: false,
+          takenVia: ctx.takenVia,
+        }),
         syncVersion: { increment: 1 },
       };
     },

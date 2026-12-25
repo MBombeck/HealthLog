@@ -18,10 +18,6 @@ import type { SessionUser } from "@/lib/auth/session-user";
 import type { intakeSchema } from "@/lib/validations/medication";
 import { resolveInjectionSiteForWrite } from "@/lib/medications/injection-site-write";
 import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
-import {
-  consumeForIntake,
-  restoreForIntake,
-} from "@/lib/medications/inventory/consumption";
 import { reconcileOneShotState } from "@/lib/medications/lifecycle";
 import { invalidateUserMedications } from "@/lib/cache/invalidate";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
@@ -129,39 +125,6 @@ async function resolveInjectionSite(
     resolvedInjectionSite = resolution.site;
   }
   return { kind: "site", site: resolvedInjectionSite };
-}
-
-/**
- * Inventory consumption / restore. A taken write consumes `unitsPerDose`
- * units (the stamp on the event row makes replays and re-posts exactly-once;
- * `consumedTransition` skips the read for the no-op echo cases the slot
- * upsert already classified). An explicit skip can downgrade a
- * previously-taken row (last-write-wins), so it refunds whatever that row's
- * stamp recorded. Both hooks are best-effort and never block the intake
- * write.
- */
-async function settleInventory(
-  ctx: RecordIntakeContext,
-  skipped: boolean,
-  written: WrittenIntake,
-): Promise<void> {
-  const { user, medicationId: id } = ctx;
-  const { event, consumedTransition } = written;
-  if (!skipped && consumedTransition) {
-    await consumeForIntake({
-      client: prisma,
-      userId: user.id,
-      medicationId: id,
-      eventId: event.id,
-      intakeAt: event.takenAt ?? event.scheduledFor,
-    });
-  } else if (skipped) {
-    await restoreForIntake({
-      client: prisma,
-      userId: user.id,
-      eventId: event.id,
-    });
-  }
 }
 
 /** The audit row, the event, the caches, the rollup and the lifecycle. */
@@ -424,7 +387,6 @@ async function recordNewIntake(
   const written = await writeIntake(write);
   if (written.kind !== "written") return written;
 
-  await settleInventory(ctx, skipped, written);
   await recordAfterWrite(ctx, skipped, written.event);
   startTails(ctx, skipped, written.event);
 

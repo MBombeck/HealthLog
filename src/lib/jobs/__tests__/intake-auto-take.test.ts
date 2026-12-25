@@ -570,7 +570,7 @@ function fakeClient(meds: ReturnType<typeof medication>[], rows: FakeRow[]) {
       ),
     },
     medicationInventoryItem: {},
-    $transaction: vi.fn(),
+    $transaction: vi.fn(async (run: (tx: unknown) => unknown) => run(client)),
   };
   return client as unknown as Parameters<typeof runIntakeAutoTakePass>[0];
 }

@@ -1,7 +1,7 @@
 /**
  * The row one bulk intake entry lands on: the canonical slot write, the
  * convergence probe onto a row already on the named
- * instant, or the standalone insert, with the inventory hook each one owes.
+ * instant, or the standalone insert. Each settles its stock with the row.
  */
 import { prisma } from "@/lib/db";
 import {
@@ -15,10 +15,6 @@ import {
   mayConvergeOntoSuppliedSlot,
 } from "@/lib/medications/scheduling/slot-upsert";
 import { anotherDoseThan } from "@/lib/medications/scheduling/extra-dose";
-import {
-  consumeForIntake,
-  restoreForIntake,
-} from "@/lib/medications/inventory/consumption";
 import type { BatchState, BulkIntakeEntry } from "./batch-state";
 import type { EntryAttribution } from "./entry-attribution";
 
@@ -127,30 +123,6 @@ async function writeOntoSlot(
       slotInstant,
     });
   }
-  // Inventory: only the genuine pending→taken
-  // transition consumes (the upsert's `consumedTransition` flag —
-  // the ONLY transition that may move stock). The stamp keeps a
-  // replayed batch exactly-once for stamped rows; the
-  // transition gate additionally protects pre-stamp rows: a full
-  // journal replay re-posting historical taken doses must not
-  // drain today's stock through their NULL stamps. An explicit
-  // skip refunds a previously-taken row's stamp. Pending echoes
-  // carry neither flag and never touch stock.
-  if (applied.consumedTransition && isExplicitTaken) {
-    await consumeForIntake({
-      client: prisma,
-      userId: user.id,
-      medicationId: entry.medicationId,
-      eventId: applied.row.id,
-      intakeAt: entry.takenAt as Date,
-    });
-  } else if (!applied.noDowngradeNoOp && isExplicitSkip) {
-    await restoreForIntake({
-      client: prisma,
-      userId: user.id,
-      eventId: applied.row.id,
-    });
-  }
   return canonicalSlot;
 }
 
@@ -203,18 +175,6 @@ async function insertStandalone(
     id: row.id,
     slotInstant: null,
   });
-  // A fresh standalone taken row consumes inventory
-  // units (a fresh skip / pending row has nothing to consume or
-  // refund).
-  if (write.isExplicitTaken) {
-    await consumeForIntake({
-      client: prisma,
-      userId: user.id,
-      medicationId: entry.medicationId,
-      eventId: row.id,
-      intakeAt: entry.takenAt as Date,
-    });
-  }
   return row.scheduledFor;
 }
 

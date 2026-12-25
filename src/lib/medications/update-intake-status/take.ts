@@ -90,7 +90,10 @@ async function targetSlotOf(
       userId,
       medicationId: existing.medicationId,
       canonicalSlot: forced,
-      incomingTakenAt: resolvedTakenAt,
+      // A pin that names no time repeats no take.
+      incomingTakenAt: holdsTake(existing)
+        ? (input.takenAt ?? null)
+        : resolvedTakenAt,
     });
     if (held) return { ...OCCUPIED, meta: pinConflictWire(held) };
     return { slot: forced, attributionSource: "USER_PIN" };
@@ -176,8 +179,11 @@ async function takeInPlace(
           ? { takenVia, syncVersion: { increment: 1 } }
           : null;
       }
-      if (repeats && held.takenAt?.getTime() !== take.takenAt.getTime()) {
-        verdict = "occupied";
+      // A pin onto the slot the take is on already: refused, or nothing to do
+      // when it names the very time.
+      if (repeats) {
+        const same = held.takenAt?.getTime() === input.takenAt?.getTime();
+        verdict = same ? "alreadyTaken" : "occupied";
         return null;
       }
       if (!input.mayEdit && isAnswered(held)) {
@@ -208,10 +214,6 @@ async function takeInPlace(
     },
     async (tx, held) => {
       if (verdict !== "updated") return;
-      await tx.medication.update({
-        where: { id: existing.medicationId },
-        data: { snoozedUntil: null },
-      });
       // Consume on the genuine pending→taken (or skipped→taken)
       // transition; the stamp keeps a racing replay exactly-once, and a
       // pre-v1.16.10 taken row (no stamp, stock moved by the legacy hook)
@@ -225,6 +227,10 @@ async function takeInPlace(
           intakeAt: take.takenAt,
         });
       }
+      await tx.medication.update({
+        where: { id: existing.medicationId },
+        data: { snoozedUntil: null },
+      });
     },
   );
   if (isRowWriteRefusal(row)) return rowWriteRefused(row);
@@ -284,6 +290,7 @@ async function moveTake(
           resolvedInjectionSite ??
           (existing.injectionSite as InjectionSiteValue | null),
         doseTaken: existing.doseTaken,
+        stockByCaller: true,
       }),
     async (tx, applied) => {
       await restoreForIntake({ client: tx, userId, eventId: intakeId });

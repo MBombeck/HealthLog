@@ -11,6 +11,8 @@ vi.mock("@/lib/db", () => ({
       update: vi.fn().mockResolvedValue({}),
     },
     medicationIntakeReplacedOutcome: { findFirst: vi.fn(), create: vi.fn() },
+    medicationInventoryItem: {},
+    $transaction: vi.fn(),
     medicationIntakeEvent: {
       findUnique: vi.fn(),
       findFirst: vi.fn(),
@@ -88,6 +90,10 @@ function postReq(
 
 beforeEach(() => {
   vi.resetAllMocks();
+  // A callback runs against the same mocked client.
+  vi.mocked(prisma.$transaction).mockImplementation((async (
+    run: (client: typeof prisma) => unknown,
+  ) => run(prisma)) as unknown as typeof prisma.$transaction);
   // The route lists the account's active medications and matches the name
   // itself; answer that list with whatever the by-name lookup answers.
   vi.mocked(prisma.medication.findMany).mockImplementation((async () => {

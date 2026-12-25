@@ -6,6 +6,7 @@
  * cross-device intake sync).
  */
 import { snoozeData } from "@/lib/medications/snooze-scope";
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { createAdHocIntake } from "@/lib/medications/ad-hoc-intake";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
@@ -16,10 +17,9 @@ import {
   resolveForcedSlotForWrite,
   resolveSlotForWriteByBand,
 } from "@/lib/medications/scheduling/slot-upsert";
-import {
-  consumeForIntake,
-  restoreForIntake,
-} from "@/lib/medications/inventory/consumption";
+import { holdsTake } from "@/lib/medications/scheduling/holds-take";
+import { findKeyedIntake } from "@/lib/medications/scheduling/replaced-outcome";
+import { retryLostRace } from "@/lib/medications/scheduling/slot-lock";
 import { getUserTodayBounds, localHmAsUtc } from "@/lib/tz/local-day";
 import { wallClockInTz } from "@/lib/tz/wall-clock";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
@@ -133,10 +133,9 @@ export async function markMedicationTaken(
     return { ok: false, message: t("telegram.errorMedicationInactive") };
   }
 
-  const existing = await prisma.medicationIntakeEvent.findFirst({
-    where: { userId, medicationId: medication.id, idempotencyKey },
-    select: { id: true },
-  });
+  // A message delivered twice, whatever became of the dose since. The key
+  // names the medication as well.
+  const existing = await findKeyedIntake(prisma, userId, idempotencyKey);
 
   let scheduledFor: Date | null = null;
   // The slot already held a take (another device, the pill box): this tap
@@ -169,18 +168,11 @@ export async function markMedicationTaken(
     // recorded dose must never leave the medication snoozed-out of its
     // own reminders, and a snooze reset must never land without the dose
     // (the pre-band shape used a batch transaction here; the slot
-    // convergence dropped it). The canonical slot write accepts the
-    // transaction client; its P2002 race-recovery cannot continue inside
-    // an aborted Postgres transaction, so the rare create race rolls the
-    // whole write back instead of converging in place — Telegram
-    // redelivers the non-200 update and the retry finds the raced row.
-    const written = await prisma.$transaction(async (tx) => {
+    // convergence dropped it). The stock moves in it too. A race with
+    // another writer rolls the whole write back and runs it once more.
+    const record = async (tx: Prisma.TransactionClient) => {
       let slotScheduledFor: Date;
       let eventId: string;
-      // Only a genuine pending→taken transition may consume
-      // inventory units; a redelivered button press converging onto an
-      // already-taken slot row (including a pre-stamp row) must not.
-      let consumedTransition = true;
       let alreadyTaken = false;
       if (canonicalSlot) {
         const applied = await applyCanonicalSlotWrite({
@@ -199,7 +191,6 @@ export async function markMedicationTaken(
         });
         slotScheduledFor = applied.row.scheduledFor;
         eventId = applied.row.id;
-        consumedTransition = applied.consumedTransition;
         alreadyTaken = applied.alreadyTaken === true;
       } else {
         // Ad-hoc / PRN — standalone row under the documented contract
@@ -221,25 +212,11 @@ export async function markMedicationTaken(
         where: { id: medication.id },
         data: { snoozedUntil: null },
       });
-      return { slotScheduledFor, eventId, consumedTransition, alreadyTaken };
-    });
+      return { slotScheduledFor, eventId, alreadyTaken };
+    };
+    const written = await retryLostRace(() => prisma.$transaction(record));
     scheduledFor = written.slotScheduledFor;
     recordedBefore = written.alreadyTaken;
-    // The button confirmed a take; consume inventory units.
-    // Runs after the intake transaction committed (the dose record must
-    // never hinge on the stock write); the stamp keeps a Telegram
-    // redelivery exactly-once and the transition gate keeps a re-press
-    // on an already-taken slot from decrementing through a pre-stamp
-    // row.
-    if (written.consumedTransition) {
-      await consumeForIntake({
-        client: prisma,
-        userId,
-        medicationId: medication.id,
-        eventId: written.eventId,
-        intakeAt: takenAt,
-      });
-    }
     // The confirmation must reflect on the next read (today feed, card
     // pill, compliance) rather than wait out the cache TTL.
     // Wake the owner's iOS devices like a web take does, so a running Live
@@ -301,10 +278,8 @@ export async function markMedicationSkipped(input: {
   const idempotencyKey =
     `telegram:skip:${chatId}:${msgId}:${medicationId}`.slice(0, 128);
 
-  const existing = await prisma.medicationIntakeEvent.findFirst({
-    where: { userId: userId, medicationId: medicationId, idempotencyKey },
-    select: { id: true },
-  });
+  const existing = await findKeyedIntake(prisma, userId, idempotencyKey);
+  if (existing && holdsTake(existing)) return "alreadyTaken";
 
   let skippedScheduledFor: Date | null = null;
   if (!existing) {
@@ -343,10 +318,8 @@ export async function markMedicationSkipped(input: {
 
     // Atomic like the take path: the skip row and the rest-of-day
     // snooze commit together, so a failure can never leave the user
-    // re-reminded for a recorded skip or silenced without one. Same
-    // P2002 trade-off as the take path — the rare create race rolls
-    // back and Telegram's redelivery converges on the raced row.
-    const writtenSkip = await prisma.$transaction(async (tx) => {
+    // re-reminded for a recorded skip or silenced without one.
+    const record = async (tx: Prisma.TransactionClient) => {
       let alreadyTaken = false;
       let slotScheduledFor: Date;
       let eventId: string;
@@ -362,6 +335,7 @@ export async function markMedicationSkipped(input: {
           isExplicitSkip: true,
           idempotencyKey,
           createSource: "REMINDER",
+          takenVia: "TELEGRAM",
         });
         alreadyTaken = applied.alreadyTaken === true;
         slotScheduledFor = applied.row.scheduledFor;
@@ -392,17 +366,10 @@ export async function markMedicationSkipped(input: {
         });
       }
       return { slotScheduledFor, eventId, alreadyTaken };
-    });
+    };
+    const writtenSkip = await retryLostRace(() => prisma.$transaction(record));
     if (writtenSkip.alreadyTaken) return "alreadyTaken";
     skippedScheduledFor = writtenSkip.slotScheduledFor;
-    // An explicit skip can downgrade a previously-taken
-    // slot row (last-write-wins); refund whatever its consumption
-    // stamp recorded. No-op for a never-consumed row.
-    await restoreForIntake({
-      client: prisma,
-      userId: userId,
-      eventId: writtenSkip.eventId,
-    });
     afterDoseChange({
       scope: "intakes",
       userId,

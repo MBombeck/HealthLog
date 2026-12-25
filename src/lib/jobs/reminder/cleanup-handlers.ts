@@ -39,6 +39,7 @@ import {
   cleanupExpiredMeasurementTombstones,
   cleanupExpiredMoodTombstones,
   cleanupExpiredIntakeTombstones,
+  cleanupExpiredReplacedOutcomes,
 } from "@/lib/jobs/measurement-tombstone-cleanup";
 import { CONFIG_NOTICE_EVENT_TYPE } from "@/lib/notifications/reminder-dedup";
 import { purgeInBatches } from "@/lib/jobs/purge-batch";
@@ -269,22 +270,27 @@ export async function handleMeasurementTombstoneCleanup(
         const measurements = await cleanupExpiredMeasurementTombstones(p);
         const mood = await cleanupExpiredMoodTombstones(p);
         const intakes = await cleanupExpiredIntakeTombstones(p);
+        const outcomes = await cleanupExpiredReplacedOutcomes(p);
         evt.addMeta(
           "measurement_tombstone_cleanup_pruned",
           measurements.deleted,
         );
         evt.addMeta("mood_tombstone_cleanup_pruned", mood.deleted);
         evt.addMeta("intake_tombstone_cleanup_pruned", intakes.deleted);
+        evt.addMeta("replaced_outcome_cleanup_pruned", outcomes.deleted);
         // A run that stopped at the batch cap has a backlog left. Without this
         // flag a partial run and a complete one are indistinguishable from
         // outside, which is how a purge that never finished stayed invisible.
-        const drained = measurements.drained && mood.drained && intakes.drained;
+        const drained = [measurements, mood, intakes, outcomes].every(
+          (run) => run.drained,
+        );
         evt.addMeta("tombstone_cleanup_drained", drained);
         // Accounts under restore are left alone and purged the next night.
         const deferredAccounts = Math.max(
           measurements.deferredAccounts,
           mood.deferredAccounts,
           intakes.deferredAccounts,
+          outcomes.deferredAccounts,
         );
         evt.addMeta("tombstone_cleanup_deferred_accounts", deferredAccounts);
         if (!drained) {
@@ -296,6 +302,7 @@ export async function handleMeasurementTombstoneCleanup(
           measurements_pruned: measurements.deleted,
           mood_pruned: mood.deleted,
           intakes_pruned: intakes.deleted,
+          replaced_outcomes_pruned: outcomes.deleted,
           drained,
           deferred_accounts: deferredAccounts,
         });

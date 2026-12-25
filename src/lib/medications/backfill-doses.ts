@@ -14,7 +14,7 @@
  * Recording one is a take named for its slot at the slot's own time, through
  * the same attribution and slot write as `POST /api/medications/{id}/intake`,
  * so the result is exactly what taking each dose by hand would store. Stock
- * moves once per newly taken dose (`consumeForIntake`, exactly once per row
+ * moves once per newly taken dose (in the shared slot write, exactly once per row
  * by its stamp). A slot the run finds already taken writes nothing, which
  * makes a repeated run, or two at once, record each dose once.
  *
@@ -32,7 +32,6 @@ import {
   refreshDoseDay,
 } from "@/lib/medications/dose-day-refresh";
 import {
-  consumeForIntake,
   loadOpenStock,
   resolveUnitsPerDose,
 } from "@/lib/medications/inventory/consumption";
@@ -269,15 +268,6 @@ export async function recordBackfill(
     if (written.kind !== "written") {
       outcome.alreadyTaken += 1;
       continue;
-    }
-    if (written.consumedTransition) {
-      await consumeForIntake({
-        client: prisma,
-        userId: user.id,
-        medicationId: id,
-        eventId: written.event.id,
-        intakeAt: slot,
-      });
     }
     outcome.recorded += 1;
     outcome.slots.push(slot);

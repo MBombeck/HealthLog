@@ -1,7 +1,7 @@
 {
   "$comment": "Production files over 800 lines and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 64,
-  "total": 68080,
+  "total": 68079,
   "entries": {
     "components/cycle/log-day-sheet.tsx": 1610,
     "components/insights/coach-panel/coach-conversation.tsx": 1241,
@@ -50,7 +50,7 @@
     "lib/integrations/status.ts": 1445,
     "lib/jobs/coach-nudge.ts": 1068,
     "lib/jobs/insight-pregenerate.ts": 1188,
-    "lib/jobs/medication-intake-import.ts": 817,
+    "lib/jobs/medication-intake-import.ts": 816,
     "lib/jobs/offhost-backup.ts": 1079,
     "lib/managed-profiles/handover.ts": 986,
     "lib/mcp/record-search.ts": 1349,

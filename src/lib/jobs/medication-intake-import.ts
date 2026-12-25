@@ -8,7 +8,7 @@ import { jobBudget } from "@/lib/jobs/job-budget";
 import { enqueueSupplementNutrientRecompute } from "@/lib/medications/ingredients/recompute-job";
 import {
   answerHeldSlots,
-  notReplaced,
+  claimChunk,
 } from "@/lib/medications/intake-import-converge";
 import { consumeImportedIntakesBatch } from "@/lib/medications/inventory/consumption";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
@@ -589,10 +589,8 @@ async function processNextChunk(
         uniqueByKey.set(entry.idempotencyKey, entry);
       }
       const uniqueEntries = [...uniqueByKey.values()];
-      // An entry names its own medication when the job came from an export file
-      // covering a whole regimen; the per-medication route's jobs name it on the
-      // job row instead. One of the two must be there, and a payload with
-      // neither is a malformed job rather than a row to write against a guess.
+      // An entry of a file covering a whole regimen names its medication; the
+      // per-medication route's jobs name it on the job row.
       const resolveMedicationId = (entry: MedicationImportEntry): string => {
         const medicationId = entry.medicationId ?? row.medicationId;
         if (!medicationId) {
@@ -601,7 +599,11 @@ async function processNextChunk(
         return medicationId;
       };
 
-      const newEntries = await notReplaced(tx, row.recordUserId, uniqueEntries);
+      const newEntries = await claimChunk(tx, {
+        userId: row.recordUserId,
+        entries: uniqueEntries,
+        medicationIdOf: resolveMedicationId,
+      });
       const created = await tx.medicationIntakeEvent.createManyAndReturn({
         data: newEntries.map((entry) => {
           const scheduledFor = new Date(entry.scheduledFor);
@@ -610,11 +612,8 @@ async function processNextChunk(
           return {
             userId: row.recordUserId,
             medicationId: resolveMedicationId(entry),
-            // The scheduled slot and the time taken are two separate facts, and
-            // the export states both. Writing the take into both columns — which
-            // is all the old two-field payload could express — asserts every
-            // dose landed exactly on time, and no later edit recovers what that
-            // overwrote.
+            // Two facts, and the export states both: the take in both columns
+            // would say every dose landed exactly on time.
             scheduledFor,
             takenAt,
             // A null take on an imported row is a deliberate skip: the source

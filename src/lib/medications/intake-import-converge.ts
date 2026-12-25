@@ -14,7 +14,9 @@ import {
   holdsAnswer,
   holdsTake,
 } from "@/lib/medications/scheduling/holds-take";
+import { lockMedicationInventory } from "@/lib/medications/inventory/consumption";
 import { replacedKeys } from "@/lib/medications/scheduling/replaced-outcome";
+import { lockSlots } from "@/lib/medications/scheduling/slot-lock";
 import { applyCanonicalSlotWrite } from "@/lib/medications/scheduling/slot-upsert";
 
 interface LandedDose {
@@ -28,17 +30,35 @@ interface LandedDose {
 const slotOf = (row: { medicationId: string; scheduledFor: Date }) =>
   `${row.medicationId}|${row.scheduledFor.toISOString()}`;
 
-/** Without the doses imported before and corrected since: those stay so. */
-export async function notReplaced(
+/**
+ * The locks of a chunk before its first write, in the order every writer takes
+ * them (`slot-lock.ts`): all slots, then the stock of each medication. Taking
+ * the stock of one dose and waiting for the slot of the next deadlocked with a
+ * take of that slot. Answers the entries to write: without the doses imported
+ * before and corrected since, which stay so.
+ */
+export async function claimChunk(
   tx: Prisma.TransactionClient,
-  userId: string,
-  entries: readonly MedicationImportEntry[],
+  input: {
+    userId: string;
+    entries: readonly MedicationImportEntry[];
+    medicationIdOf: (entry: MedicationImportEntry) => string;
+  },
 ): Promise<MedicationImportEntry[]> {
-  const replaced = await replacedKeys(
+  const { userId, entries, medicationIdOf } = input;
+  await lockSlots(
     tx,
-    userId,
-    entries.map((entry) => entry.idempotencyKey),
+    entries.map((entry) => ({
+      userId,
+      medicationId: medicationIdOf(entry),
+      slot: new Date(entry.scheduledFor),
+    })),
   );
+  for (const id of [...new Set(entries.map(medicationIdOf))].sort()) {
+    await lockMedicationInventory(tx, id);
+  }
+  const keys = entries.map((entry) => entry.idempotencyKey);
+  const replaced = await replacedKeys(tx, userId, keys);
   return entries.filter((entry) => !replaced.has(entry.idempotencyKey));
 }
 
@@ -105,6 +125,7 @@ export async function answerHeldSlots(
       createSource: "IMPORT",
       doseTaken: dose.doseTaken ?? null,
       takenVia: "IMPORT",
+      stockByCaller: true,
     });
     if (applied.noDowngradeNoOp) continue;
     landed.push({

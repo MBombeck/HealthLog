@@ -27,10 +27,11 @@
  * tracked stock runs out (partial stamp — never negative, never an
  * error).
  *
- * Both functions are best-effort and NEVER throw: a failure annotates
- * (`medication.inventory.consume_error` / `.restore_error`) and
- * returns — the intake write is the source of truth, the inventory is
- * an opt-in companion that must never block a dose record.
+ * Both run in the transaction that writes the dose, and a failure ends that
+ * transaction: swallowed, it left a dose without its stock, or stock given
+ * back for a dose that stayed, and nothing ever corrected the count. A
+ * deadlock is tried once more by the writer (`slot-lock.ts`); anything else
+ * fails the request, which the client sends again.
  */
 
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
@@ -273,51 +274,40 @@ export async function consumeForIntake(input: {
   intakeAt: Date;
 }): Promise<void> {
   const { client, userId, medicationId, eventId, intakeAt } = input;
-  try {
-    await runAtomically(client, async (tx) => {
-      await lockMedicationInventory(tx, medicationId);
-      // Atomic claim — gate check and stamp reservation in ONE
-      // conditional UPDATE. A plain read-then-write gate is not safe
-      // under READ COMMITTED: two concurrent consume calls for the same
-      // event (a double tap racing an iOS sync replay) both read the
-      // NULL stamp and both decrement. The claim takes the event's row
-      // lock and re-evaluates the predicate after a blocking peer
-      // commits, so exactly one caller wins; the loser sees count 0 and
-      // returns. The placeholder `[]` is overwritten with the real
-      // stamp below inside the same transaction — and rolls back with
-      // it if the consumption fails, so a failed consume never leaves a
-      // row stamped.
-      const claimed = await tx.medicationIntakeEvent.updateMany({
-        where: {
-          id: eventId,
-          userId,
-          medicationId,
-          deletedAt: null,
-          takenAt: { not: null },
-          skipped: false,
-          inventoryConsumption: { equals: Prisma.AnyNull },
-        },
-        data: { inventoryConsumption: [] },
-      });
-      if (claimed.count === 0) return;
-
-      await consumeClaimedEvents(tx, {
+  await runAtomically(client, async (tx) => {
+    await lockMedicationInventory(tx, medicationId);
+    // Atomic claim — gate check and stamp reservation in ONE
+    // conditional UPDATE. A plain read-then-write gate is not safe
+    // under READ COMMITTED: two concurrent consume calls for the same
+    // event (a double tap racing an iOS sync replay) both read the
+    // NULL stamp and both decrement. The claim takes the event's row
+    // lock and re-evaluates the predicate after a blocking peer
+    // commits, so exactly one caller wins; the loser sees count 0 and
+    // returns. The placeholder `[]` is overwritten with the real
+    // stamp below inside the same transaction — and rolls back with
+    // it if the consumption fails, so a failed consume never leaves a
+    // row stamped.
+    const claimed = await tx.medicationIntakeEvent.updateMany({
+      where: {
+        id: eventId,
         userId,
         medicationId,
-        events: [{ eventId, intakeAt }],
-        strict: false,
-      });
-    });
-  } catch (err) {
-    annotate({
-      action: { name: "medication.inventory.consume_error" },
-      meta: {
-        medication_id: medicationId,
-        event_id: eventId,
-        message: err instanceof Error ? err.message : String(err),
+        deletedAt: null,
+        takenAt: { not: null },
+        skipped: false,
+        inventoryConsumption: { equals: Prisma.AnyNull },
       },
+      data: { inventoryConsumption: [] },
     });
-  }
+    if (claimed.count === 0) return;
+
+    await consumeClaimedEvents(tx, {
+      userId,
+      medicationId,
+      events: [{ eventId, intakeAt }],
+      strict: false,
+    });
+  });
 }
 
 /**
@@ -434,9 +424,8 @@ export interface ImportedIntakeConsumption {
  * feeds the entire chunk, and each touched item is written once. Event stamps
  * keep a retry observable exactly once.
  *
- * Unlike the request-time single-event hook, this strict batch variant throws:
- * the import worker owns the surrounding transaction and must roll the event
- * inserts back when inventory bookkeeping cannot complete.
+ * It throws like the single hook, so the import worker's transaction rolls the
+ * event inserts back when the stock cannot be settled.
  */
 export async function consumeImportedIntakesBatch(input: {
   client: ConsumptionClient;
@@ -492,98 +481,88 @@ export async function restoreForIntake(input: {
   eventId: string;
 }): Promise<void> {
   const { client, userId, eventId } = input;
-  try {
-    await runAtomically(client, async (tx) => {
-      const event = await tx.medicationIntakeEvent.findFirst({
-        where: { id: eventId, userId },
-        select: {
-          id: true,
-          medicationId: true,
-          inventoryConsumption: true,
-        },
-      });
-      if (!event || event.inventoryConsumption === null) return;
-      await lockMedicationInventory(tx, event.medicationId);
-      const stampValue = event.inventoryConsumption;
-
-      // Atomic claim — clear the stamp ONLY while it still holds the
-      // exact value just read (jsonb structural equality). The claim
-      // takes the event's row lock, so two concurrent restores cannot
-      // both refund: the loser blocks, re-evaluates against the
-      // now-NULL stamp, sees count 0 and returns. The refund below then
-      // applies the captured stamp inside the same transaction; a
-      // mid-refund failure rolls the clear back with it.
-      const claimed = await tx.medicationIntakeEvent.updateMany({
-        where: {
-          id: eventId,
-          userId,
-          inventoryConsumption: {
-            equals: stampValue as Prisma.InputJsonValue,
-          },
-        },
-        data: { inventoryConsumption: Prisma.DbNull },
-      });
-      if (claimed.count === 0) return;
-
-      const stamp = parseStamp(stampValue);
-      if (stamp === null || stamp.length === 0) {
-        // Empty / malformed stamp — the claim already cleared it so a
-        // later re-take can consume afresh; nothing to refund.
-        return;
-      }
-
-      const nowMs = Date.now();
-      let refunded = 0;
-      const itemIds: string[] = [];
-      for (const entry of stamp) {
-        const item = await tx.medicationInventoryItem.findFirst({
-          where: { id: entry.itemId, userId },
-        });
-        if (!item) continue; // container deleted since — nothing to refund.
-
-        const nextUnitsRemaining = Math.min(
-          Number(item.unitsTotal),
-          Number(item.unitsRemaining) + entry.units,
-        );
-        const refundedHere = nextUnitsRemaining - Number(item.unitsRemaining);
-        const nextState = computeInventoryState(
-          {
-            state: item.state,
-            containerType: item.containerType,
-            unitsTotal: Number(item.unitsTotal),
-            unitsRemaining: nextUnitsRemaining,
-            firstUseAt: item.firstUseAt,
-            printedExpiry: item.printedExpiry,
-          },
-          nowMs,
-        );
-        await tx.medicationInventoryItem.update({
-          where: { id: item.id },
-          data: {
-            state: nextState,
-            unitsRemaining: nextUnitsRemaining,
-          },
-        });
-        refunded += refundedHere;
-        itemIds.push(item.id);
-      }
-
-      annotate({
-        action: { name: "medication.inventory.restored" },
-        meta: {
-          medication_id: event.medicationId,
-          units: refunded,
-          item_ids: itemIds,
-        },
-      });
-    });
-  } catch (err) {
-    annotate({
-      action: { name: "medication.inventory.restore_error" },
-      meta: {
-        event_id: eventId,
-        message: err instanceof Error ? err.message : String(err),
+  await runAtomically(client, async (tx) => {
+    const event = await tx.medicationIntakeEvent.findFirst({
+      where: { id: eventId, userId },
+      select: {
+        id: true,
+        medicationId: true,
+        inventoryConsumption: true,
       },
     });
-  }
+    if (!event || event.inventoryConsumption === null) return;
+    await lockMedicationInventory(tx, event.medicationId);
+    const stampValue = event.inventoryConsumption;
+
+    // Atomic claim — clear the stamp ONLY while it still holds the
+    // exact value just read (jsonb structural equality). The claim
+    // takes the event's row lock, so two concurrent restores cannot
+    // both refund: the loser blocks, re-evaluates against the
+    // now-NULL stamp, sees count 0 and returns. The refund below then
+    // applies the captured stamp inside the same transaction; a
+    // mid-refund failure rolls the clear back with it.
+    const claimed = await tx.medicationIntakeEvent.updateMany({
+      where: {
+        id: eventId,
+        userId,
+        inventoryConsumption: {
+          equals: stampValue as Prisma.InputJsonValue,
+        },
+      },
+      data: { inventoryConsumption: Prisma.DbNull },
+    });
+    if (claimed.count === 0) return;
+
+    const stamp = parseStamp(stampValue);
+    if (stamp === null || stamp.length === 0) {
+      // Empty / malformed stamp — the claim already cleared it so a
+      // later re-take can consume afresh; nothing to refund.
+      return;
+    }
+
+    const nowMs = Date.now();
+    let refunded = 0;
+    const itemIds: string[] = [];
+    for (const entry of stamp) {
+      const item = await tx.medicationInventoryItem.findFirst({
+        where: { id: entry.itemId, userId },
+      });
+      if (!item) continue; // container deleted since — nothing to refund.
+
+      const nextUnitsRemaining = Math.min(
+        Number(item.unitsTotal),
+        Number(item.unitsRemaining) + entry.units,
+      );
+      const refundedHere = nextUnitsRemaining - Number(item.unitsRemaining);
+      const nextState = computeInventoryState(
+        {
+          state: item.state,
+          containerType: item.containerType,
+          unitsTotal: Number(item.unitsTotal),
+          unitsRemaining: nextUnitsRemaining,
+          firstUseAt: item.firstUseAt,
+          printedExpiry: item.printedExpiry,
+        },
+        nowMs,
+      );
+      await tx.medicationInventoryItem.update({
+        where: { id: item.id },
+        data: {
+          state: nextState,
+          unitsRemaining: nextUnitsRemaining,
+        },
+      });
+      refunded += refundedHere;
+      itemIds.push(item.id);
+    }
+
+    annotate({
+      action: { name: "medication.inventory.restored" },
+      meta: {
+        medication_id: event.medicationId,
+        units: refunded,
+        item_ids: itemIds,
+      },
+    });
+  });
 }

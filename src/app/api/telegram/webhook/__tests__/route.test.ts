@@ -15,7 +15,10 @@ vi.mock("@/lib/db", () => ({
       findMany: vi.fn(),
       update: vi.fn(),
     },
+    medicationIntakeReplacedOutcome: { findFirst: vi.fn(), create: vi.fn() },
+    medicationInventoryItem: {},
     medicationIntakeEvent: {
+      findUnique: vi.fn(),
       create: vi.fn(),
       findFirst: vi.fn(),
       findMany: vi.fn(),
@@ -192,12 +195,15 @@ beforeEach(() => {
   vi.mocked(prisma.telegramScheduledDeletion.createMany).mockResolvedValue({
     count: 0,
   } as never);
-  // Interactive transactions run their callback against the same mock
-  // client (the route converges the intake write + snooze update inside
-  // one transaction); batch arrays resolve like Promise.all.
+  // Interactive transactions run their callback against the same mocks, on
+  // a client that opens no further one (the route writes the intake, its
+  // stock and the snooze inside one); batch arrays resolve like Promise.all.
   vi.mocked(prisma.$transaction).mockImplementation(((arg: unknown) =>
     typeof arg === "function"
-      ? (arg as (tx: unknown) => unknown)(prisma)
+      ? (arg as (tx: unknown) => unknown)({
+          ...prisma,
+          $transaction: undefined,
+        })
       : Promise.all(arg as Promise<unknown>[])) as never);
   vi.mocked(answerTelegramCallbackQuery).mockResolvedValue(undefined as never);
   vi.mocked(deleteMessage).mockResolvedValue(undefined as never);
@@ -358,8 +364,8 @@ describe("Telegram webhook — callback dispatch", () => {
     });
     // Intake write + snooze reset commit atomically.
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
-    // v1.16.10 — the confirmed take consumes inventory units (after the
-    // intake transaction committed, on the created row).
+    // v1.16.10 — the confirmed take consumes inventory units (in the
+    // intake transaction, on the created row).
     const { consumeForIntake } =
       await import("@/lib/medications/inventory/consumption");
     expect(consumeForIntake).toHaveBeenCalledTimes(1);
@@ -377,14 +383,11 @@ describe("Telegram webhook — callback dispatch", () => {
 
   it("'taken:<medId>' is idempotent — replaying the same callback with the same message_id does NOT create a second intake event", async () => {
     // First call: existing-row lookup misses → write happens.
-    vi.mocked(prisma.medicationIntakeEvent.findFirst).mockResolvedValueOnce(
-      null,
-    );
     await POST(tgRequest(callbackUpdate("taken:med-1")));
     expect(prisma.medicationIntakeEvent.create).toHaveBeenCalledTimes(1);
 
     // Second call: existing-row lookup hits → no second write.
-    vi.mocked(prisma.medicationIntakeEvent.findFirst).mockResolvedValueOnce({
+    vi.mocked(prisma.medicationIntakeEvent.findUnique).mockResolvedValueOnce({
       id: "intake-existing",
     } as never);
     const res2 = await POST(tgRequest(callbackUpdate("taken:med-1")));
@@ -452,12 +455,11 @@ describe("Telegram webhook — callback dispatch", () => {
     expect(snoozedUntil.toISOString()).toBe("2026-06-11T21:59:59.999Z");
     // Skip row + rest-of-day snooze commit atomically.
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
-    // v1.16.10 — an explicit skip refunds a previously-consumed stamp
-    // (no-op for a never-consumed row) and never consumes.
+    // A new row on no slot holds no stock to give back.
     const { consumeForIntake, restoreForIntake } =
       await import("@/lib/medications/inventory/consumption");
     expect(consumeForIntake).not.toHaveBeenCalled();
-    expect(restoreForIntake).toHaveBeenCalledTimes(1);
+    expect(restoreForIntake).not.toHaveBeenCalled();
   });
 
   it("'ack:<medId>' answers the callback without creating an intake event", async () => {

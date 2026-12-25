@@ -24,6 +24,7 @@ import { invalidateUserMedications } from "@/lib/cache/invalidate";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
 import { reopenedEventOf } from "@/lib/notifications/medication-intake-recorded";
 import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
+import { skipOrigin } from "@/lib/medications/scheduling/dose-rule";
 import {
   applyCanonicalSlotWrite,
   resolveForcedSlotForWrite,
@@ -366,6 +367,12 @@ async function editIntakeInPlace(
         // (`dose-rule.ts` reads its origin); a corrected time keeps the origin.
         ...(!isTaken(row) &&
           next.takenAt !== null && { takenVia: ctx.takenVia }),
+        ...(next.skipped &&
+          !row.skipped &&
+          skipOrigin(row, {
+            fromAppleHealth: false,
+            takenVia: ctx.takenVia,
+          })),
         // The key names the write whose outcome the row holds: another
         // outcome takes it off (`replaced-outcome.ts`), a corrected time not.
         ...((next.skipped !== row.skipped ||
@@ -470,6 +477,7 @@ async function moveIntakeToSlot(
             : (event.injectionSite as InjectionSiteKey | null),
         doseTaken: event.doseTaken,
         ...(!wasTaken && { takenVia: ctx.takenVia }),
+        stockByCaller: true,
       }),
     async (tx, applied) => {
       await restoreForIntake({ client: tx, userId: user.id, eventId });

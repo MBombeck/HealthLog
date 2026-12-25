@@ -11,7 +11,10 @@
  *
  * The second use is the undo of a take. A skip leaves a recorded take alone,
  * because its sender may not know the take. Putting back the skip that very
- * take replaced is no such case ({@link replacedASkip}).
+ * take replaced is no such case ({@link undoesTakeOverSkip}).
+ *
+ * The nightly tombstone cleanup drops the entries after the sync horizon
+ * (`cleanupExpiredReplacedOutcomes`).
  */
 import type {
   MedicationIntakeEvent,
@@ -88,16 +91,31 @@ export async function replacedKeys(
   return new Set(rows.map((row) => row.idempotencyKey));
 }
 
-/** Whether the take on the row replaced a skip and nothing was written since. */
-export async function replacedASkip(
+/** How far ahead of the server a phone's clock may run and still be believed. */
+const CLOCK_TOLERANCE_MS = 60_000;
+
+/**
+ * Whether a skip tapped at `tappedAt` undoes the take on the row: the take
+ * replaced a skip, nothing was written since, and the tap came after it. A
+ * skip that waited on a phone from before the take is an older decision, not
+ * its undo. The tap is the phone's clock and the replacement the server's, so
+ * whatever they leave in doubt is no undo and the take stays: no time, a time
+ * at or before the replacement, a time the server has not reached.
+ */
+export async function undoesTakeOverSkip(
   client: Pick<Client, "medicationIntakeReplacedOutcome">,
   row: Pick<MedicationIntakeEvent, "id" | "syncVersion">,
+  tappedAt: Date | undefined,
 ): Promise<boolean> {
+  if (!tappedAt || tappedAt.getTime() > Date.now() + CLOCK_TOLERANCE_MS) {
+    return false;
+  }
   const skip = await client.medicationIntakeReplacedOutcome.findFirst({
     where: {
       intakeEventId: row.id,
       syncVersion: row.syncVersion,
       skipped: true,
+      createdAt: { lt: tappedAt },
     },
     select: { id: true },
   });

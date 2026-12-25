@@ -68,6 +68,10 @@ import {
 } from "@/lib/medications/auto-take";
 import { isInPauseEra } from "@/lib/medications/scheduling/pause-eras";
 import { consumeForIntake } from "@/lib/medications/inventory/consumption";
+import {
+  slotLockKey,
+  withSlotLock,
+} from "@/lib/medications/scheduling/slot-lock";
 import { reconcileOneShotState } from "@/lib/medications/lifecycle";
 import {
   buildBandsForSchedulesWithEras,
@@ -368,13 +372,6 @@ async function autoTakeOne(
   // The same follow-ups the intake routes run after a manual take.
   const days = new Set<string>();
   for (const slot of outcome.recorded) {
-    await consumeForIntake({
-      client: prisma,
-      userId: medication.userId,
-      medicationId: medication.id,
-      eventId: slot.eventId,
-      intakeAt: slot.at,
-    });
     const dayKey = dayKeyForScheduledFor(slot.at, userTz);
     if (days.has(dayKey)) continue;
     days.add(dayKey);
@@ -485,7 +482,7 @@ async function autoTakeMedication(
         // them is that slot's dose, never a nearby take of this one.
         expectedSlots,
       );
-      const written = await applyDecision(prisma, {
+      const written = await recordDecision(prisma, {
         decision,
         medication,
         at: slot.at,
@@ -517,8 +514,37 @@ async function autoTakeMedication(
   return { recorded, converted };
 }
 
-async function applyDecision(
+/** The automatic take and its stock, in one transaction on the slot's lock. */
+async function recordDecision(
   prisma: AutoTakeClient,
+  input: Parameters<typeof applyDecision>[1],
+): Promise<{ id: string } | null> {
+  const { userId, id: medicationId } = input.medication;
+  const key = slotLockKey({ userId, medicationId, slot: input.at });
+  try {
+    return await withSlotLock(prisma, key, async (tx) => {
+      const written = await applyDecision(tx, input);
+      if (written) {
+        await consumeForIntake({
+          client: tx,
+          userId,
+          medicationId,
+          eventId: written.id,
+          intakeAt: input.at,
+        });
+      }
+      return written;
+    });
+  } catch (err) {
+    // A placeholder minted for the same slot between the read and this
+    // insert. The next pass converts it.
+    if (isP2002(err)) return null;
+    throw err;
+  }
+}
+
+async function applyDecision(
+  prisma: Pick<AutoTakeClient, "medicationIntakeEvent">,
   input: {
     decision: SlotDecision;
     medication: AutoTakeMedication;
@@ -549,26 +575,19 @@ async function applyDecision(
     return count === 1 ? { id: decision.rowId } : null;
   }
 
-  try {
-    return await prisma.medicationIntakeEvent.create({
-      data: {
-        userId: medication.userId,
-        medicationId: medication.id,
-        scheduledFor: at,
-        takenAt: at,
-        skipped: false,
-        // The server wrote it, as for the projector's and the reminder
-        // worker's slot rows; `autoRecorded` says which server path.
-        source: "REMINDER",
-        autoRecorded: true,
-        takenVia: "AUTO",
-      },
-      select: { id: true },
-    });
-  } catch (err) {
-    // A placeholder minted for the same slot between the read and this
-    // insert. The next pass converts it.
-    if (isP2002(err)) return null;
-    throw err;
-  }
+  return prisma.medicationIntakeEvent.create({
+    data: {
+      userId: medication.userId,
+      medicationId: medication.id,
+      scheduledFor: at,
+      takenAt: at,
+      skipped: false,
+      // The server wrote it, as for the projector's and the reminder
+      // worker's slot rows; `autoRecorded` says which server path.
+      source: "REMINDER",
+      autoRecorded: true,
+      takenVia: "AUTO",
+    },
+    select: { id: true },
+  });
 }
