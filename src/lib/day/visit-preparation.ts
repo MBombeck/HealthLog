@@ -22,7 +22,7 @@ import type {
 import { DAY_NOTABLE_MAX_SPAN_DAYS } from "@/lib/day/contract";
 import { loadNotableRange } from "@/lib/day/notable";
 import { openText } from "@/lib/day/records";
-import { measurementTypeVisible, type DayAccess } from "@/lib/day/sections";
+import { dayReadingVisible, type DayAccess } from "@/lib/day/sections";
 import { prisma } from "@/lib/db";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import {
@@ -458,7 +458,7 @@ export async function loadSinceLastVisit(args: {
             to,
             tz,
             priorityJson,
-            typeVisible: (type) => measurementTypeVisible(type, access.modules),
+            typeVisible: (type) => dayReadingVisible(type, access),
             gaps: true,
           }),
         )
