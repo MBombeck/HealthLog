@@ -1642,8 +1642,7 @@
     "sourceAppleHealth": "Apple Health",
     "tagCatalogLoadError": "De tags konden niet worden geladen.",
     "entrySections": {
-      "title": "Onderdelen van een registratie",
-      "detail": "Wat een registratie al bevat, blijft zichtbaar bij het bewerken."
+      "title": "Onderdelen van een registratie"
     }
   },
   "medications": {

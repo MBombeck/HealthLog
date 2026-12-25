@@ -1642,8 +1642,7 @@
     "sourceAppleHealth": "Apple Health",
     "tagCatalogLoadError": "Impossibile caricare le etichette.",
     "entrySections": {
-      "title": "Sezioni della voce",
-      "detail": "Ciò che una voce contiene già resta visibile quando la modifichi."
+      "title": "Sezioni della voce"
     }
   },
   "medications": {

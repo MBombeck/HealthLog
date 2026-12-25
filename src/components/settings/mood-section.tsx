@@ -51,7 +51,6 @@ export function MoodSection() {
         <SettingsCardHeader
           icon={ListChecks}
           title={t("mood.entrySections.title")}
-          description={t("mood.entrySections.detail")}
         />
         {isLoading || !catalog ? (
           loading

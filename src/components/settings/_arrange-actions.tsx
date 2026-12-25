@@ -3,6 +3,7 @@
 import { Loader2, RotateCcw } from "lucide-react";
 
 import { SettingsCardActions } from "@/components/settings/_card-actions";
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { useTranslations } from "@/lib/i18n/context";
@@ -88,7 +89,7 @@ export function ArrangeActions({
       {dirty || open ? (
         // Cancel and Save wrap as one: on a phone the row breaks after Reset,
         // never between the pair, so Save does not stand alone.
-        <div className="flex items-center gap-2" data-slot="arrange-draft-pair">
+        <ActionPair>
           <Button
             type="button"
             variant="outline"
@@ -111,7 +112,7 @@ export function ArrangeActions({
             )}
             {t("common.save")}
           </Button>
-        </div>
+        </ActionPair>
       ) : null}
     </SettingsCardActions>
   );

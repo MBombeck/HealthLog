@@ -1642,8 +1642,7 @@
     "sourceAppleHealth": "Apple Health",
     "tagCatalogLoadError": "Não foi possível carregar as tags.",
     "entrySections": {
-      "title": "Seções da entrada",
-      "detail": "O que uma entrada já contém continua visível ao editá-la."
+      "title": "Seções da entrada"
     }
   },
   "medications": {

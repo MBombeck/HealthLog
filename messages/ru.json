@@ -1642,8 +1642,7 @@
     "sourceAppleHealth": "Apple Health",
     "tagCatalogLoadError": "Не удалось загрузить теги.",
     "entrySections": {
-      "title": "Разделы записи",
-      "detail": "То, что уже есть в записи, остаётся видимым при её редактировании."
+      "title": "Разделы записи"
     }
   },
   "medications": {
