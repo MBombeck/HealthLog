@@ -1957,9 +1957,11 @@
             "g": "g",
             "tablets": "tablet(s)",
             "capsules": "capsule(s)",
+            "sachets": "sachet(s)",
             "drops": "drops",
             "puffs": "puff",
             "sprays": "spray",
+            "pumps": "pump(s)",
             "pieces": "pieces",
             "other": "other"
           },
@@ -11145,7 +11147,6 @@
       "refLowLabel": "Reference low",
       "refHighLabel": "Reference high",
       "newBiomarker": "New biomarker, will be created",
-      "linksExisting": "Links to existing {name}",
       "duplicateWarning": "A matching reading already exists",
       "lowConfidence": "Please double-check this value",
       "lowConfidenceBadge": "Low confidence",
@@ -11211,6 +11212,7 @@
     },
     "match": {
       "chooseLabel": "Belongs to",
+      "suggestionsTitle": "Suggestions",
       "suggestionOption": "{name} ({unit})",
       "newMarkerOption": "A new biomarker"
     },

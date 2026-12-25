@@ -90,6 +90,7 @@ export const SERVER_FEATURES = [
   "care.treatment-series-conditions",
   "practitioners.suggestions",
   "sleep.night-rating",
+  "labs.ocr-printed-name",
   "nutrients.meal-codes",
 ] as const;
 
@@ -265,4 +266,6 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "GET /api/dashboard/snapshot tiles.order is every switched-on tile in the layout's saved order (widgets[].order), nothing else: no tile moves up for tiles.attention, and widgets[].pinned is gone (never stored or served; a PUT that still sends it has it dropped, and it switches nothing). The chart row follows the same saved order. Show the tiles in tiles.order.",
   "care.treatment-series-conditions":
     "A treatment series links any number of conditions: POST and PATCH /api/treatment-series take episodeIds (replace semantics, up to 100, every id a live condition of the caller or a 404), and every series read carries conditions[] in link order. The single episodeId on writes and condition on reads are deprecated and stay until 1.53 at the earliest.",
+  "labs.ocr-printed-name":
+    "POST /api/labs/ocr/commit rows take printedName, the name the report prints when analyte was retyped; the marker the row goes to (biomarkerId, or an existing marker analyte names) remembers it as another spelling. PATCH /api/documents/inbound/{id}/facts/{factId} keeps the same name of a retyped OBSERVATION as data.printedLabel (read-only), and the confirm remembers it by the same rule. A printed name is never remembered when it says less than the marker's own name (pH for a marker pH (urine), Bilirubin for Bilirubin, direct), is another marker's own name, is another analyte in the catalog or already reaches another marker through it, or goes to two markers in one save, and neither is one that already answered to a marker when no biomarkerId was chosen; rememberAlias false switches it off per row. The answer does not say whether a name was remembered: read aliases on GET /api/biomarkers.",
 };

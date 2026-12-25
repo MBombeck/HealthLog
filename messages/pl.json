@@ -1957,9 +1957,11 @@
             "g": "g",
             "tablets": "tabletka/i",
             "capsules": "kapsułka/i",
+            "sachets": "saszetka/i",
             "drops": "krople",
             "puffs": "wziew",
             "sprays": "rozpylenie",
+            "pumps": "pompka/i",
             "pieces": "sztuki",
             "other": "inne"
           },
@@ -11145,7 +11147,6 @@
       "refLowLabel": "Dolna granica",
       "refHighLabel": "Górna granica",
       "newBiomarker": "Nowy biomarker, zostanie utworzony",
-      "linksExisting": "Łączy z istniejącym {name}",
       "duplicateWarning": "Pasujący wynik już istnieje",
       "lowConfidence": "Sprawdź tę wartość",
       "lowConfidenceBadge": "Niska pewność",
@@ -11211,6 +11212,7 @@
     },
     "match": {
       "chooseLabel": "Należy do",
+      "suggestionsTitle": "Propozycje",
       "suggestionOption": "{name} ({unit})",
       "newMarkerOption": "Nowy biomarker"
     },

@@ -1957,9 +1957,11 @@
             "g": "г",
             "tablets": "таб.",
             "capsules": "капс.",
+            "sachets": "саше",
             "drops": "капли",
             "puffs": "доза",
             "sprays": "впрыск",
+            "pumps": "нажатие",
             "pieces": "шт.",
             "other": "другое"
           },
@@ -11145,7 +11147,6 @@
       "refLowLabel": "Нижняя граница",
       "refHighLabel": "Верхняя граница",
       "newBiomarker": "Новый показатель, будет создан",
-      "linksExisting": "Связать с существующим {name}",
       "duplicateWarning": "Совпадающее измерение уже есть",
       "lowConfidence": "Пожалуйста, перепроверьте это значение",
       "lowConfidenceBadge": "Низкая уверенность",
@@ -11211,6 +11212,7 @@
     },
     "match": {
       "chooseLabel": "Относится к",
+      "suggestionsTitle": "Предложения",
       "suggestionOption": "{name} ({unit})",
       "newMarkerOption": "Новый показатель"
     },

@@ -54,9 +54,11 @@ describe("buildMedicationExtractionSystemPrompt", () => {
       "ml",
       "iu",
       "tablets",
+      "sachets",
       "drops",
       "puffs",
       "sprays",
+      "pumps",
     ]) {
       expect(prompt).toContain(unit);
     }

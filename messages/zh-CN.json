@@ -1957,9 +1957,11 @@
             "g": "g",
             "tablets": "片",
             "capsules": "粒",
+            "sachets": "袋",
             "drops": "滴",
             "puffs": "喷",
             "sprays": "揿",
+            "pumps": "泵",
             "pieces": "支",
             "other": "其他"
           },
@@ -11145,7 +11147,6 @@
       "refLowLabel": "参考下限",
       "refHighLabel": "参考上限",
       "newBiomarker": "新的生物标志物，将被创建",
-      "linksExisting": "关联到已有的 {name}",
       "duplicateWarning": "已存在相符的读数",
       "lowConfidence": "请再核对一次这个数值",
       "lowConfidenceBadge": "信度较低",
@@ -11211,6 +11212,7 @@
     },
     "match": {
       "chooseLabel": "归属于",
+      "suggestionsTitle": "建议",
       "suggestionOption": "{name}（{unit}）",
       "newMarkerOption": "新建一项生物标志物"
     },

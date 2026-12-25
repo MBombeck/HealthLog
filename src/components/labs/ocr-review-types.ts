@@ -18,7 +18,6 @@ import type { MarkerUnitFactor } from "@/lib/labs/unit-conversion/convert";
 import type { OcrExtractedRowDto } from "@/lib/validations/labs-ocr";
 
 import { readingUnitBlocked } from "./ocr-review-validation";
-import type { BiomarkerDto } from "./types";
 
 export interface OcrReviewRow {
   /** Stable client key for the list (the analyte+index at seed time). */
@@ -48,7 +47,10 @@ export interface OcrReviewRow {
    * person set into `markerUnit` (#1785). A row in one of them converts by it.
    */
   markerUnits: readonly MarkerUnitFactor[];
-  /** Non-null when the server flagged a likely duplicate of a live reading. */
+  /**
+   * Non-null when the server flagged a likely duplicate of a live reading,
+   * under the marker the scan matched (see `duplicateStands`).
+   */
   duplicateOf: string | null;
   /**
    * v1.43 — the marker the server matched the name to (its name, an
@@ -118,6 +120,30 @@ export function seedReviewRows(
 }
 
 /**
+ * Whether the row still repeats the reading the scan flagged. The scan looked
+ * under the marker it matched, so a value moved to another one is a reading of
+ * its own; the save checks it there. A name nothing matched was compared by
+ * its spelling alone, which a choice does not change.
+ */
+export function duplicateStands(row: OcrReviewRow): boolean {
+  if (row.duplicateOf === null) return false;
+  const scannedId = row.scanned ? row.scanned.biomarkerId : row.biomarkerId;
+  return (
+    row.chosenBiomarkerId === null ||
+    scannedId === null ||
+    row.chosenBiomarkerId === scannedId
+  );
+}
+
+/** A moved row starts ticked or not as a scanned one does. */
+function reticked(before: OcrReviewRow, after: OcrReviewRow): OcrReviewRow {
+  const stands = duplicateStands(after);
+  return duplicateStands(before) === stands
+    ? after
+    : { ...after, confirmed: !stands && !readingUnitBlocked(after) };
+}
+
+/**
  * Point a row at a suggestion the person picked, or back at a new marker. The
  * marker's unit, analyte and further units come with the choice, so the unit
  * check and the conversion badge judge the row against the marker it will be
@@ -131,59 +157,23 @@ export function chooseMarker(
   ) => Pick<IndexedMarker, "analyteKey" | "units"> | null,
 ): OcrReviewRow {
   if (choice === null) {
-    return {
+    return reticked(row, {
       ...row,
       chosenBiomarkerId: null,
       biomarkerMatch: "new",
       markerUnit: null,
       markerAnalyteKey: null,
       markerUnits: [],
-    };
+    });
   }
-  return {
+  return reticked(row, {
     ...row,
     chosenBiomarkerId: choice.biomarkerId,
     biomarkerMatch: "existing",
     markerUnit: choice.unit,
     markerAnalyteKey: markerOf(choice.biomarkerId)?.analyteKey ?? null,
     markerUnits: markerOf(choice.biomarkerId)?.units ?? [],
-  };
-}
-
-/**
- * The account's markers as the resolution reads them, from `GET
- * /api/biomarkers`: oldest first, as the server's index is ordered, so a tie
- * breaks the same way on both ends.
- */
-export function markerIndexFromList(
-  biomarkers: readonly BiomarkerDto[],
-): MarkerIndex {
-  const markers = biomarkers
-    .map((m) => ({
-      id: m.id,
-      name: m.name,
-      unit: m.unit,
-      lowerBound: m.lowerBound,
-      upperBound: m.upperBound,
-      panel: m.panel,
-      analyteKey: m.analyteKey,
-      hidden: m.hidden,
-      createdAt: new Date(m.createdAt),
-      units: m.units ?? [],
-    }))
-    .sort(
-      (a, b) =>
-        a.createdAt.getTime() - b.createdAt.getTime() ||
-        (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
-    );
-  const aliases = biomarkers.flatMap((m) =>
-    (m.aliases ?? []).map((name) => ({
-      biomarkerId: m.id,
-      name,
-      nameFolded: foldForMatch(name.trim()),
-    })),
-  );
-  return { markers, aliases };
+  });
 }
 
 /**
@@ -191,14 +181,14 @@ export function markerIndexFromList(
  * name by the account's own names and aliases, the steps the commit applies
  * first, and the suggestions are the account's markers alike to it; the
  * printed name brings back what the scan found. A choice made for the old name
- * no longer applies. Without the account's markers only the text changes.
+ * no longer applies. Without the account's markers only the text changes, and
+ * what the scan printed is kept.
  */
 export function renameReviewRow(
   row: OcrReviewRow,
   analyte: string,
   index: MarkerIndex | null,
 ): OcrReviewRow {
-  if (index === null) return { ...row, analyte };
   // A choice leaves these four as the scan set them, so they are the scan's
   // even when the first rename comes after one.
   const scanned = row.scanned ?? {
@@ -207,6 +197,7 @@ export function renameReviewRow(
     matchKind: row.matchKind,
     suggestions: row.suggestions,
   };
+  if (index === null) return { ...row, scanned, analyte };
   const printed =
     foldForMatch(analyte.trim()) === foldForMatch(scanned.analyte.trim());
   const match = printed

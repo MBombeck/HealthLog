@@ -1957,9 +1957,11 @@
             "g": "g",
             "tablets": "comprimé(s)",
             "capsules": "gélule(s)",
+            "sachets": "sachet(s)",
             "drops": "gouttes",
             "puffs": "bouffée",
             "sprays": "pulvérisation",
+            "pumps": "pression(s)",
             "pieces": "pièces",
             "other": "autre"
           },
@@ -11145,7 +11147,6 @@
       "refLowLabel": "Référence basse",
       "refHighLabel": "Référence haute",
       "newBiomarker": "Nouveau biomarqueur, sera créé",
-      "linksExisting": "Lié au {name} existant",
       "duplicateWarning": "Une valeur correspondante existe déjà",
       "lowConfidence": "Veuillez vérifier cette valeur",
       "lowConfidenceBadge": "Confiance faible",
@@ -11211,6 +11212,7 @@
     },
     "match": {
       "chooseLabel": "Correspond à",
+      "suggestionsTitle": "Propositions",
       "suggestionOption": "{name} ({unit})",
       "newMarkerOption": "Un nouveau biomarqueur"
     },

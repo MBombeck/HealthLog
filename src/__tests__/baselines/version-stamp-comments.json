@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
   "count": 2739,
-  "total": 8308,
+  "total": 8307,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -1021,7 +1021,7 @@
     "components/labs/lab-values-list.tsx": 1,
     "components/labs/labs-settings.tsx": 2,
     "components/labs/marker-match-field.tsx": 1,
-    "components/labs/ocr-review-dialog.tsx": 2,
+    "components/labs/ocr-review-dialog.tsx": 1,
     "components/labs/ocr-review-types.ts": 2,
     "components/labs/ocr-row-editor.tsx": 2,
     "components/labs/reference-range-badge.tsx": 2,

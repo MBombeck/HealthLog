@@ -244,7 +244,7 @@ export function VaccinationForm({
       </FieldGroup>
 
       <FieldGroup
-        htmlFor="vaccination-catalog-trigger"
+        htmlFor="vaccination-catalog"
         label={t("vaccinations.form.catalogLabel")}
       >
         <CatalogPicker
@@ -351,7 +351,7 @@ export function VaccinationForm({
       </FieldGroup>
 
       <FieldGroup
-        htmlFor="vaccination-practitioner"
+        htmlFor="encounter-practitioner"
         label={t("vaccinations.form.practitioner")}
       >
         <PractitionerCombobox

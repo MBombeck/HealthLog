@@ -38899,6 +38899,10 @@ components:
           type: string
           minLength: 1
           maxLength: 50
+          description: "Free text, at most 50 characters. HealthLog's own forms write \"{amount} {unit}\" with the unit as a key:
+            mg, ml, iu, mcg, g, tablets, capsules, sachets, drops, puffs, sprays, pumps, pieces, other. The list grows
+            (`sachets` and `pumps` since v1.51), so a client that does not know a unit shows and keeps it as it stands:
+            leave `dose` out of an update that does not change it, or send the stored text back."
         category:
           anyOf:
             - type: string
@@ -39378,6 +39382,10 @@ components:
           minLength: 1
           maxLength: 100
         dose:
+          description: "Free text, at most 50 characters. HealthLog's own forms write \"{amount} {unit}\" with the unit as a key:
+            mg, ml, iu, mcg, g, tablets, capsules, sachets, drops, puffs, sprays, pumps, pieces, other. The list grows
+            (`sachets` and `pumps` since v1.51), so a client that does not know a unit shows and keeps it as it stands:
+            leave `dose` out of an update that does not change it, or send the stored text back."
           type: string
           minLength: 1
           maxLength: 50
@@ -45584,7 +45592,19 @@ components:
                 type: string
                 minLength: 1
                 maxLength: 64
+              printedName:
+                description: The name as the report prints it, when `analyte` was retyped on the review screen. The marker the row goes
+                  to (the chosen `biomarkerId`, or an existing marker `analyte` names) remembers it as another spelling,
+                  unless the printed name already answers to a marker or the catalog knows it as another analyte (a
+                  corrected misread). Leave it out when the name was not changed.
+                type: string
+                minLength: 1
+                maxLength: 120
               rememberAlias:
+                description: Default true; false keeps the printed name from becoming another spelling of the marker. Whatever is sent,
+                  a printed name that says less than the marker's own name is not remembered (`pH` for a marker `pH
+                  (urine)`, while `U-pH` is; `Bilirubin` for `Bilirubin, direct`), nor is one the catalog already brings
+                  to another marker of the record.
                 type: boolean
             required:
               - analyte
@@ -56155,6 +56175,7 @@ components:
               - care.treatment-series-conditions
               - practitioners.suggestions
               - sleep.night-rating
+              - labs.ocr-printed-name
               - nutrients.meal-codes
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
@@ -56500,11 +56521,20 @@ components:
             sheet, the app its own) and Later (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It
             follows the ask-only category sleep_rating in enabledHeroItemKinds (on for every account, stored layouts
             included, unless every category is off), which a Bearer save keeps unless named in
-            X-HealthLog-Hero-Item-Kinds. `nutrients.meal-codes`: The nutrient codes a Health Connect meal or a token can
-            bring since 1.51: chloride (mg), folic_acid (ug), trans_fat (g), unsaturated_fat (g) and energy_from_fat
-            (kcal). Over Bearer GET /api/nutrients sends their rows only when the request names this key in the
-            X-HealthLog-Hero-Item-Kinds header. Every row carries label, the nutrient's name in the response language:
-            show it as given, never the code."
+            X-HealthLog-Hero-Item-Kinds. `labs.ocr-printed-name`: POST /api/labs/ocr/commit rows take printedName, the
+            name the report prints when analyte was retyped; the marker the row goes to (biomarkerId, or an existing
+            marker analyte names) remembers it as another spelling. PATCH /api/documents/inbound/{id}/facts/{factId}
+            keeps the same name of a retyped OBSERVATION as data.printedLabel (read-only), and the confirm remembers it
+            by the same rule. A printed name is never remembered when it says less than the marker's own name (pH for a
+            marker pH (urine), Bilirubin for Bilirubin, direct), is another marker's own name, is another analyte in the
+            catalog or already reaches another marker through it, or goes to two markers in one save, and neither is one
+            that already answered to a marker when no biomarkerId was chosen; rememberAlias false switches it off per
+            row. The answer does not say whether a name was remembered: read aliases on GET /api/biomarkers.
+            `nutrients.meal-codes`: The nutrient codes a Health Connect meal or a token can bring since 1.51: chloride
+            (mg), folic_acid (ug), trans_fat (g), unsaturated_fat (g) and energy_from_fat (kcal). Over Bearer GET
+            /api/nutrients sends their rows only when the request names this key in the X-HealthLog-Hero-Item-Kinds
+            header. Every row carries label, the nutrient's name in the response language: show it as given, never the
+            code."
       required:
         - version
         - buildSha
@@ -74962,6 +74992,10 @@ components:
           type: string
         dose:
           type: string
+          description: "Free text, at most 50 characters. HealthLog's own forms write \"{amount} {unit}\" with the unit as a key:
+            mg, ml, iu, mcg, g, tablets, capsules, sachets, drops, puffs, sprays, pumps, pieces, other. The list grows
+            (`sachets` and `pumps` since v1.51), so a client that does not know a unit shows and keeps it as it stands:
+            leave `dose` out of an update that does not change it, or send the stored text back."
         treatmentClass:
           $ref: "#/components/schemas/MedicationTreatmentClass"
         deliveryForm:
@@ -75530,6 +75564,10 @@ components:
           type: string
         dose:
           type: string
+          description: "Free text, at most 50 characters. HealthLog's own forms write \"{amount} {unit}\" with the unit as a key:
+            mg, ml, iu, mcg, g, tablets, capsules, sachets, drops, puffs, sprays, pumps, pieces, other. The list grows
+            (`sachets` and `pumps` since v1.51), so a client that does not know a unit shows and keeps it as it stands:
+            leave `dose` out of an update that does not change it, or send the stored text back."
         treatmentClass:
           $ref: "#/components/schemas/MedicationTreatmentClass"
         deliveryForm:
@@ -77018,9 +77056,11 @@ components:
             - ml
             - iu
             - tablets
+            - sachets
             - drops
             - puffs
             - sprays
+            - pumps
         cadenceKind:
           type: string
           enum:
@@ -106422,6 +106462,9 @@ components:
           propertyNames:
             type: string
           additionalProperties: {}
+          description: The staged values. v1.51 — an OBSERVATION whose `label` was retyped on review also carries `printedLabel`,
+            the name the document prints; read-only, the confirm remembers it as another spelling of the marker, unless
+            it already answers to a marker or the catalog knows it as another analyte.
         provenance:
           type: object
           properties:
@@ -125175,6 +125218,10 @@ components:
           type: string
         dose:
           type: string
+          description: "Free text, at most 50 characters. HealthLog's own forms write \"{amount} {unit}\" with the unit as a key:
+            mg, ml, iu, mcg, g, tablets, capsules, sachets, drops, puffs, sprays, pumps, pieces, other. The list grows
+            (`sachets` and `pumps` since v1.51), so a client that does not know a unit shows and keeps it as it stands:
+            leave `dose` out of an update that does not change it, or send the stored text back."
         treatmentClass:
           $ref: "#/components/schemas/MedicationTreatmentClass"
         deliveryForm:
