@@ -9,7 +9,7 @@
  * answer replaces the list only when no other write is waiting: the answer to
  * the first of three quick ticks would take the other two back otherwise.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { Encounter } from "@/hooks/use-encounters";
@@ -18,6 +18,7 @@ import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 import type { EncounterQuestionListDTO } from "@/lib/encounters/questions";
 import type { RelatedLink } from "@/lib/links/related";
 import { queryKeys } from "@/lib/query-keys";
+import { randomId } from "@/lib/random-id";
 
 export type EncounterDetail = Encounter & { related?: RelatedLink[] };
 
@@ -94,6 +95,10 @@ export function useQuestionsStored(encounterId: string | undefined) {
 export function useQuestionWrite(encounterId: string) {
   const qc = useQueryClient();
   const post = useIdempotentPost();
+  // The id each unstored question goes out under. A gateway's 502 settles the
+  // Idempotency-Key although the server may have stored the question, and the
+  // second try is told apart from a new question by this id alone.
+  const unstored = useRef(new Map<string, string>());
   const detailKey = queryKeys.encounter(encounterId);
   const mutationKey = queryKeys.encounterQuestions(encounterId);
   const base = `/api/encounters/${encodeURIComponent(encounterId)}/questions`;
@@ -108,9 +113,17 @@ export function useQuestionWrite(encounterId: string) {
   return useMutation({
     mutationKey,
     scope: { id: mutationKey.join(":") },
-    mutationFn: (write: QuestionWrite) => {
+    mutationFn: async (write: QuestionWrite) => {
       if (write.kind === "add") {
-        return post<EncounterQuestionListDTO>(base, { text: write.text });
+        const { text } = write;
+        const externalId = unstored.current.get(text) ?? randomId();
+        unstored.current.set(text, externalId);
+        const list = await post<EncounterQuestionListDTO>(base, {
+          text,
+          externalId,
+        });
+        unstored.current.delete(text);
+        return list;
       }
       const path = `${base}/${encodeURIComponent(write.id)}`;
       if (write.kind === "remove") {

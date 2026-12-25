@@ -135,6 +135,39 @@ describe("<VisitQuestionsCard>", () => {
     await expect.element(field).toHaveValue("One more");
   });
 
+  it("sends a question again under the same id until it is stored", async () => {
+    const net = server(visit());
+    await render(visit());
+    const field = page.getByRole("textbox", { name: "Add a question" });
+    const sent = () =>
+      net
+        .calls("POST", "/api/encounters/v1/questions")
+        .map(({ body }) => body as { text: string; externalId?: string });
+    // A gateway gave up, and nobody knows whether the question was stored.
+    net.on("POST", "/api/encounters/v1/questions", {
+      status: 502,
+      error: "Bad gateway",
+    });
+    await field.fill("Can I travel by plane?");
+    await userEvent.keyboard("{Enter}");
+    await expect.element(field).toHaveValue("Can I travel by plane?");
+    net.on("POST", "/api/encounters/v1/questions", {
+      status: 200,
+      data: { questions: [], questionsRevision: "r1" },
+    });
+    await userEvent.keyboard("{Enter}");
+    await expect.element(field).toHaveValue("");
+    await expect.poll(() => sent().length).toBe(2);
+    // Stored now: the same words typed once more are another question.
+    await field.fill("Can I travel by plane?");
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(() => sent().length).toBe(3);
+    const [first, again, another] = sent().map((body) => body.externalId);
+    expect(first).toEqual(expect.any(String));
+    expect(again).toBe(first);
+    expect(another).not.toBe(first);
+  });
+
   it("stores a typed question when its field is left", async () => {
     const net = server(visit());
     await render(visit());
