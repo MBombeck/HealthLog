@@ -618,7 +618,11 @@ describe("replaces on a Health Connect meal", () => {
         record({ energy: 350_000 }),
         record({ energy: 100_000 }, undefined, other),
       ];
-      await sendRecords(auth, "both", meals);
+      const first = await sendRecords(auth, "both-meals-first", meals);
+      expect(first.data.results.map((r) => r.status)).toEqual([
+        "inserted",
+        "inserted",
+      ]);
       const post = () =>
         callRoute<{ results: MealResult[] }>(postHealthConnect, {
           method: "POST",

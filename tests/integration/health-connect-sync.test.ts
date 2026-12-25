@@ -1081,8 +1081,8 @@ describe("batch", () => {
         })),
       }),
     );
-    // The meal lands, the total does not: the batch fails, not a success
-    // over a missing total.
+    // The total cannot be written: the batch fails and the meal goes with it,
+    // so the retry finds the same change to make.
     const failed = await callRoute(postBatch, {
       method: "POST",
       route: "/api/health-connect/batch",
@@ -1092,13 +1092,12 @@ describe("batch", () => {
       contract: { skip: "an injected server failure, which no route declares" },
     });
     expect(failed.status).toBe(500);
-    expect(await db.mealEntry.count({ where: { userId: p.userId } })).toBe(1);
+    expect(await db.mealEntry.count({ where: { userId: p.userId } })).toBe(0);
     expect(
       await db.nutrientIntakeDay.count({ where: { userId: p.userId } }),
     ).toBe(0);
-    // The retry finds the meal unchanged and still derives its day.
     const retry = await send(p, { phase: "live", records: [meal] });
-    expect(retry.data.results[0]).toMatchObject({ status: "unchanged" });
+    expect(retry.data.results[0]).toMatchObject({ status: "inserted" });
     expect(
       await db.nutrientIntakeDay.findMany({
         where: { userId: p.userId, nutrient: "energy" },
