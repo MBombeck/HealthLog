@@ -80,7 +80,6 @@ it("counts a dose typed at its scheduled time for that dose", async () => {
           dose: "5 mg",
           active: true,
           intakeActionable: true,
-          createdAt: "2026-12-01T00:00:00.000Z",
           schedules: [
             {
               windowStart: "08:00",
@@ -91,7 +90,7 @@ it("counts a dose typed at its scheduled time for that dose", async () => {
               dose: null,
             },
           ],
-        } as never,
+        },
       ]}
     />,
     NEW_YORK,
