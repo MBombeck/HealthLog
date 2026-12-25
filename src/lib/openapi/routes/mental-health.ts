@@ -1,6 +1,7 @@
 /**
  * OpenAPI route table for the opt-in mental-health screeners
- * (`/api/mental-health/assessments`). PHQ-9 / GAD-7 / WHO-5 / SCI.
+ * (`/api/mental-health/assessments`) and their text
+ * (`/api/mental-health/wording`). PHQ-9 / GAD-7 / WHO-5 / SCI.
  *
  * Part of the OpenAPI route table; aggregated in `./index.ts`. The request body
  * reuses the runtime Zod schema from `@/lib/validations/mental-health` so the
@@ -17,7 +18,9 @@ import { z } from "zod/v4";
 import {
   createAssessmentSchema,
   listAssessmentsSchema,
+  questionnaireWordingQuerySchema,
 } from "@/lib/validations/mental-health";
+import { locales } from "@/lib/i18n/config";
 import { ASSESSMENT_WORDINGS } from "@/lib/mental-health/wording/types";
 
 import {
@@ -180,6 +183,68 @@ const detailResponse = z
   .object({ assessment: assessmentDetail })
   .meta({ id: "GetMentalHealthAssessmentResponse" });
 
+const questionnaireWordingQuery = questionnaireWordingQuerySchema.meta({
+  id: "GetQuestionnaireWordingQuery",
+  description: "The app language to read the questionnaires in.",
+});
+
+const answerLabels = z
+  .record(z.string(), z.string())
+  .describe("Answer labels, keyed by the score each one carries.");
+
+const questionnaireWording = z
+  .object({
+    validated: z
+      .boolean()
+      .describe(
+        "True for a published validated version (or the original), reproduced word for word. False for HealthLog's own translation; say so beside it and offer the English original.",
+      ),
+    source: z
+      .string()
+      .optional()
+      .describe(
+        "The published version reproduced, where it was read from and its terms of use. Present exactly when `validated` is true.",
+      ),
+    stems: z
+      .record(z.string(), z.string())
+      .describe(
+        "The text the form prints above its items: `period` for PHQ9, GAD7 and WHO5; `night` (items 1 to 4), `impact` (5 to 7) and `finally` (8) for SCI.",
+      ),
+    items: z
+      .array(z.string())
+      .describe("The scored items, in the order the answers are submitted."),
+    anchors: z
+      .record(z.string(), answerLabels)
+      .describe(
+        "Answer labels per anchor group: `all` for PHQ9, GAD7 and WHO5; for SCI `duration` (items 1 and 2), `nights` (3), `quality` (4), `impact` (5 to 7) and `problemDuration` (8).",
+      ),
+    functional: z
+      .object({ title: z.string(), anchors: answerLabels })
+      .optional()
+      .describe("The unscored follow-up question. PHQ9 only."),
+  })
+  .meta({
+    id: "QuestionnaireWording",
+    description:
+      "The text of one questionnaire in one language. Show it unchanged: a reworded item measures something else.",
+  });
+
+const questionnaireWordingFile = z
+  .object({
+    language: z
+      .enum(locales)
+      .describe(
+        "The language the text is in. It differs from the requested `locale` where HealthLog has no text for that language yet: `zh-CN` answers `en`.",
+      ),
+    instruments: z.object({
+      PHQ9: questionnaireWording,
+      GAD7: questionnaireWording,
+      WHO5: questionnaireWording,
+      SCI: questionnaireWording,
+    }),
+  })
+  .meta({ id: "QuestionnaireWordingFile" });
+
 export const mentalHealthPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   "/api/mental-health/assessments": {
     get: {
@@ -226,6 +291,30 @@ export const mentalHealthPaths: NonNullable<ZodOpenApiObject["paths"]> = {
               schema: dataEnvelope(
                 createResponse,
                 "CreateMentalHealthAssessmentEnvelope",
+              ),
+            },
+          },
+        },
+        ...stdResponses,
+      },
+    },
+  },
+  "/api/mental-health/wording": {
+    get: {
+      tags: ["Mental health"],
+      summary: "Read the questionnaires' text in one language",
+      description:
+        "The stems, items and answers of the PHQ-9, GAD-7, WHO-5 and SCI, the same text the web check-in shows, so a client can offer the check-in without carrying the questionnaires itself. Each entry says whether it is validated and names its source. `locale` is required and must be an app language; anything else is a 422. Access is that of the screener history: the mental-health module of the record, and READ on `mind` for a shared record. The text holds nothing of the record and changes only with the server version.",
+      requestParams: { query: questionnaireWordingQuery },
+      responses: {
+        ...recordRefusal(),
+        "200": {
+          description: "The questionnaires in one language.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                questionnaireWordingFile,
+                "GetQuestionnaireWordingEnvelope",
               ),
             },
           },

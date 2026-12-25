@@ -7,10 +7,20 @@ import { describe, expect, it } from "vitest";
 import { SERVER_FEATURES, SERVER_FEATURE_DOCS } from "../server-features";
 import { GET } from "@/app/api/version/route";
 
+/**
+ * Keys spelled after a module key (`mentalHealth` on `/api/auth/me`) that an
+ * app already reads in that spelling. Every other key is lower case.
+ */
+const MODULE_SPELLED_KEYS: readonly string[] = ["mentalHealth.wording"];
+
 describe("server features", () => {
   it("keys are unique, dotted and lower case", () => {
     expect(new Set(SERVER_FEATURES).size).toBe(SERVER_FEATURES.length);
+    for (const key of MODULE_SPELLED_KEYS) {
+      expect(SERVER_FEATURES).toContain(key);
+    }
     for (const key of SERVER_FEATURES) {
+      if (MODULE_SPELLED_KEYS.includes(key)) continue;
       expect(key).toMatch(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/);
     }
   });

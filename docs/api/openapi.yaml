@@ -24473,6 +24473,45 @@ paths:
         "415": *a5
         "422": *a7
         "429": *a8
+  /api/mental-health/wording:
+    get:
+      tags:
+        - Mental health
+      summary: Read the questionnaires' text in one language
+      description: "The stems, items and answers of the PHQ-9, GAD-7, WHO-5 and SCI, the same text the web check-in shows, so
+        a client can offer the check-in without carrying the questionnaires itself. Each entry says whether it is
+        validated and names its source. `locale` is required and must be an app language; anything else is a 422. Access
+        is that of the screener history: the mental-health module of the record, and READ on `mind` for a shared record.
+        The text holds nothing of the record and changes only with the server version."
+      parameters:
+        - in: query
+          name: locale
+          schema:
+            type: string
+            enum:
+              - de
+              - en
+              - fr
+              - es
+              - it
+              - pl
+              - ko
+              - nl
+              - pt-BR
+              - ru
+              - zh-CN
+          required: true
+      responses:
+        "200":
+          description: The questionnaires in one language.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GetQuestionnaireWordingEnvelope"
+        "401": *a1
+        "403": *a22
+        "422": *a7
+        "429": *a8
   /api/mental-health/assessments/{id}:
     get:
       tags:
@@ -105129,6 +105168,124 @@ components:
         - id
         - contacts
       additionalProperties: false
+    GetQuestionnaireWordingEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/QuestionnaireWordingFile"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    QuestionnaireWordingFile:
+      type: object
+      properties:
+        language:
+          type: string
+          enum:
+            - de
+            - en
+            - fr
+            - es
+            - it
+            - pl
+            - ko
+            - nl
+            - pt-BR
+            - ru
+            - zh-CN
+          description: "The language the text is in. It differs from the requested `locale` where HealthLog has no text for that
+            language yet: `zh-CN` answers `en`."
+        instruments:
+          type: object
+          properties:
+            PHQ9:
+              $ref: "#/components/schemas/QuestionnaireWording"
+            GAD7:
+              $ref: "#/components/schemas/QuestionnaireWording"
+            WHO5:
+              $ref: "#/components/schemas/QuestionnaireWording"
+            SCI:
+              $ref: "#/components/schemas/QuestionnaireWording"
+          required:
+            - PHQ9
+            - GAD7
+            - WHO5
+            - SCI
+          additionalProperties: false
+      required:
+        - language
+        - instruments
+      additionalProperties: false
+    QuestionnaireWording:
+      type: object
+      properties:
+        validated:
+          type: boolean
+          description: True for a published validated version (or the original), reproduced word for word. False for HealthLog's
+            own translation; say so beside it and offer the English original.
+        source:
+          description: The published version reproduced, where it was read from and its terms of use. Present exactly when
+            `validated` is true.
+          type: string
+        stems:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties:
+            type: string
+          description: "The text the form prints above its items: `period` for PHQ9, GAD7 and WHO5; `night` (items 1 to 4),
+            `impact` (5 to 7) and `finally` (8) for SCI."
+        items:
+          type: array
+          items:
+            type: string
+          description: The scored items, in the order the answers are submitted.
+        anchors:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties:
+            type: object
+            propertyNames:
+              type: string
+            additionalProperties:
+              type: string
+            description: Answer labels, keyed by the score each one carries.
+          description: "Answer labels per anchor group: `all` for PHQ9, GAD7 and WHO5; for SCI `duration` (items 1 and 2),
+            `nights` (3), `quality` (4), `impact` (5 to 7) and `problemDuration` (8)."
+        functional:
+          description: The unscored follow-up question. PHQ9 only.
+          type: object
+          properties:
+            title:
+              type: string
+            anchors:
+              type: object
+              propertyNames:
+                type: string
+              additionalProperties:
+                type: string
+              description: Answer labels, keyed by the score each one carries.
+          required:
+            - title
+            - anchors
+          additionalProperties: false
+      required:
+        - validated
+        - stems
+        - items
+        - anchors
+      additionalProperties: false
+      description: "The text of one questionnaire in one language. Show it unchanged: a reworded item measures something else."
     GetMentalHealthAssessmentEnvelope:
       type: object
       properties:

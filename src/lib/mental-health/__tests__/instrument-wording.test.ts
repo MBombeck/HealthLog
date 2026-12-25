@@ -7,7 +7,7 @@ import { INSTRUMENT_ORDER, isSafetyFlagged } from "../instruments";
 import { anchorText, stemText } from "../instrument-wording";
 import { WORDING } from "../wording";
 import { loadLocaleWording } from "../wording/load";
-import { presentedWording, wordingFor } from "../wording/resolve";
+import { presentedWording, wordingFile, wordingFor } from "../wording/resolve";
 
 /**
  * How a surface reads questionnaire text, and which wording an
@@ -57,6 +57,23 @@ describe("one language's chunk, as the client loads it", () => {
       expect(Object.keys(chunk).sort()).toEqual([...INSTRUMENT_ORDER].sort());
     },
   );
+});
+
+describe("one language as the apps read it", () => {
+  it.each(locales)("%s names the language its text is in", (locale) => {
+    const file = wordingFile(locale);
+    for (const id of INSTRUMENT_ORDER) {
+      // The registry's own entry, for the language asked for and for the one
+      // the file names: a text can never travel under another language's name.
+      expect(file.instruments[id], id).toBe(WORDING[id][locale]);
+      expect(file.instruments[id], id).toBe(WORDING[id][file.language]);
+    }
+    expect(Object.keys(file.instruments).sort()).toEqual(
+      [...INSTRUMENT_ORDER].sort(),
+    );
+    // Simplified Chinese has no text of its own yet and reads the English.
+    expect(file.language).toBe(locale === "zh-CN" ? "en" : locale);
+  });
 });
 
 describe("the wording an administration records", () => {
