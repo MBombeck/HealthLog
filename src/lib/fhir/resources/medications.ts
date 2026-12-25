@@ -88,6 +88,9 @@ function doseQuantity(
 const ROUTE_SNOMED: Record<string, { code: string; display: string }> = {
   ORAL: { code: "26643006", display: "Oral route" },
   INJECTION: { code: "34206005", display: "Subcutaneous route" },
+  // On the skin only; its parent 6064005 "Topical route" also covers the eye,
+  // the ear and the mucous membranes. Both are in the FHIR R4 route value set.
+  TOPICAL: { code: "448598008", display: "Cutaneous route" },
 };
 
 function routeConcept(
@@ -98,7 +101,9 @@ function routeConcept(
       ? "Oral"
       : deliveryForm === "INJECTION"
         ? "Injection"
-        : undefined;
+        : deliveryForm === "TOPICAL"
+          ? "On the skin"
+          : undefined;
   if (!text) return undefined;
   const snomed = ownValue(ROUTE_SNOMED, deliveryForm as string);
   return snomed
@@ -196,7 +201,17 @@ export function medicationStatementsFromReportData(
         subject: patientRef,
         ...(span.effectivePeriod && { effectivePeriod: span.effectivePeriod }),
       };
-      if (med.dose) stmt.dosage = [{ text: med.dose }];
+      // The route only for the skin: ORAL is the default nobody had to choose,
+      // so a statement that named it would claim more than the record knows.
+      const route =
+        med.deliveryForm === "TOPICAL"
+          ? routeConcept(med.deliveryForm)
+          : undefined;
+      if (med.dose || route) {
+        stmt.dosage = [
+          { ...(med.dose && { text: med.dose }), ...(route && { route }) },
+        ];
+      }
       statements.push(stmt);
     }
   }

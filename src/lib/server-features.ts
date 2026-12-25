@@ -91,6 +91,7 @@ export const SERVER_FEATURES = [
   "practitioners.suggestions",
   "sleep.night-rating",
   "labs.ocr-printed-name",
+  "medication.topical",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -265,4 +266,6 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "A treatment series links any number of conditions: POST and PATCH /api/treatment-series take episodeIds (replace semantics, up to 100, every id a live condition of the caller or a 404), and every series read carries conditions[] in link order. The single episodeId on writes and condition on reads remain for one minor, deprecated, and go in 1.52.",
   "labs.ocr-printed-name":
     "POST /api/labs/ocr/commit rows take printedName, the name the report prints when analyte was retyped; the marker the row goes to (biomarkerId, or an existing marker analyte names) remembers it as another spelling. PATCH /api/documents/inbound/{id}/facts/{factId} keeps the same name of a retyped OBSERVATION as data.printedLabel (read-only), and the confirm remembers it by the same rule. A printed name is never remembered when it leaves out the specimen the marker's name states (pH for a marker pH (urine)), is another marker's own name, is another analyte in the catalog, or goes to two markers in one save, and neither is one that already answered to a marker when no biomarkerId was chosen; rememberAlias false switches it off per row. The answer does not say whether a name was remembered: read aliases on GET /api/biomarkers.",
+  "medication.topical":
+    "deliveryForm takes and serves TOPICAL, on the skin, in POST and PUT /api/medications and every medication read, and the dose unit applications means an amount nobody weighed: such a medication takes nothing from the supply, stockUnitsRemaining, stockDosesRemaining and runwayDays are null, GET /api/medications/{id}/inventory carries summary null and items with unitsRemaining null until the pack is used up (0; send markAsUsedUp true), unitsTotal is what the pack held when new. Over Bearer all of this comes only when the request names this key in the X-HealthLog-Hero-Item-Kinds header: without it deliveryForm is OTHER, dose and the dose of each schedule are worded in the response language, unitsTotal is null too, and a PUT that sends deliveryForm OTHER back keeps TOPICAL.",
 };

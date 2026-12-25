@@ -50,6 +50,8 @@ import { floorWhole } from "@/lib/medications/units-per-dose";
 import { resolveIntakeActionability } from "@/lib/medications/intake-actionable";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
+import { withShownDeliveryForm } from "@/lib/medications/delivery-form";
+import { isUnmeasuredDose } from "@/lib/medications/dose-units";
 import { withMedicationNote } from "@/lib/medications/medication-note";
 import { withLowStockTriggers } from "@/lib/medications/low-stock-trigger";
 import { offeredInjectionSites } from "@/lib/medications/injection-sites";
@@ -288,11 +290,11 @@ export async function buildMedicationsList(
       display.at.getTime() < todayStartUtc.getTime() &&
       displaySchedule?.rollingIntervalDays !== null &&
       displaySchedule?.rollingIntervalDays !== undefined;
-    // v1.16.10 — dose-derived stock for the table view. NULL when the
-    // medication has no inventory items at all (tracking off); 0 when
-    // tracking is on but every container is used up / expired.
-    const tracksInventory = trackedMedIds.has(m.id);
-    const stockUnitsRemaining = tracksInventory
+    // Dose-derived stock for the table view. NULL with no inventory items at
+    // all (tracking off); 0 when every container is used up / expired.
+    // An application says nothing about what is left: NULL as well.
+    const tracked = trackedMedIds.has(m.id) && !isUnmeasuredDose(m.dose);
+    const stockUnitsRemaining = tracked
       ? (usableUnitsByMedId.get(m.id) ?? 0)
       : null;
     // #219 / iOS #25 — schedules on the wire carry both the raw nullable
@@ -329,7 +331,7 @@ export async function buildMedicationsList(
     return {
       // The row with its sealed note swapped for the decrypted `note`
       // (#1371); the ciphertext column never reaches the wire or the cache.
-      ...withMedicationNote(row),
+      ...withMedicationNote(withShownDeliveryForm(row)),
       // v1.43 — whether a composition per unit is stored; the detail read
       // carries the composition itself.
       hasIngredients: counts.ingredients > 0,

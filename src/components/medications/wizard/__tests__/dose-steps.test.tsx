@@ -77,6 +77,22 @@ describe("Step 3: one dose question", () => {
     expect(html).not.toContain('data-slot="wizard-units-per-dose-block"');
   });
 
+  it("asks nothing about units for an application", () => {
+    const payload = base({ doseAmount: "1", doseUnit: "applications" });
+    const step3 = render(
+      <Step3Dose payload={payload} applyPartial={() => {}} />,
+    );
+    expect(step3).not.toContain('data-slot="wizard-units-per-dose-block"');
+    const step7 = render(
+      <Step7Times
+        payload={{ ...payload, scheduleDose: "2 applications" }}
+        applyPartial={() => {}}
+      />,
+    );
+    expect(step7).toContain('id="wizard-schedule-dose"');
+    expect(step7).not.toContain('data-slot="wizard-schedule-units"');
+  });
+
   it("does not ask it again when the dose counts tablets", () => {
     const html = render(
       <Step3Dose

@@ -53,6 +53,7 @@ import {
 import {
   type MedicationTreatmentClass,
   type MedicationCategoryValue,
+  asMedicationDeliveryForm,
   type MedicationDeliveryForm,
 } from "@/lib/validations/medication";
 import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
@@ -1005,13 +1006,6 @@ export interface MedicationPayload extends ExtrasInitial {
   schedules: ScheduleInput[];
 }
 
-/** Coerce a persisted `deliveryForm` string onto the closed enum. */
-function normaliseDeliveryForm(
-  value: string | undefined,
-): MedicationDeliveryForm {
-  return value === "INJECTION" || value === "OTHER" ? value : "ORAL";
-}
-
 const DOSE_EXPR_RE = /^\s*(\d+(?:[.,]\d+)?)\s*(.*)$/;
 
 /** Try to split "5 mg" into ["5", "mg"]; falls back to ["", input]. */
@@ -1066,7 +1060,7 @@ export function hydrateWizardPayload(
     doseUnit: parsedDose.unit,
     treatmentRow: rowFromTreatment(initial.treatmentClass, initial.category),
     customCategoryKey,
-    deliveryForm: normaliseDeliveryForm(initial.deliveryForm),
+    deliveryForm: asMedicationDeliveryForm(initial.deliveryForm),
     dosesPerUnit:
       typeof initial.dosesPerUnit === "number" && initial.dosesPerUnit >= 1
         ? String(initial.dosesPerUnit)

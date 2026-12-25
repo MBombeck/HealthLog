@@ -113,7 +113,9 @@ function serialiseMedicationRow(
     pausedAt: m.pausedAt?.toISOString() ?? null,
     oneShot: m.oneShot,
     asNeeded: m.asNeeded,
+    // The stored pair, so a server before `appliedToSkin` still reads the file.
     deliveryForm: m.deliveryForm,
+    appliedToSkin: m.appliedToSkin,
     trackInjectionSites: m.trackInjectionSites,
     allowedInjectionSites: m.allowedInjectionSites,
     liveActivityEnabled: m.liveActivityEnabled,

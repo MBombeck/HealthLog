@@ -1960,12 +1960,14 @@
             "sprays": "впрыск",
             "pumps": "нажатие",
             "pieces": "шт.",
+            "applications": "нанесение",
             "other": "другое"
           },
           "deliveryFormLabel": "Путь введения",
           "deliveryForm": {
             "ORAL": "Перорально",
             "INJECTION": "Инъекция",
+            "TOPICAL": "На кожу",
             "OTHER": "Другое"
           },
           "dosesPerUnitLabel": "Размер упаковки",
@@ -2415,8 +2417,10 @@
       "bestand": {
         "title": "Запас",
         "summary": "Осталось {remaining} из {total, plural, one {# дозы} few {# доз} many {# доз} other {# дозы}}",
+        "summaryPacks": "{count, plural, one {# упаковка} few {# упаковки} many {# упаковок} other {# упаковки}}",
         "itemsTitle": "Упаковки и ёмкости",
         "doses": "{remaining} / {total, plural, one {# доза} few {# дозы} many {# доз} other {# дозы}}",
+        "itemSize": "Содержимое: {total, plural, one {# единица} few {# единицы} many {# единиц} other {# единицы}}",
         "unknown": "Неизвестно",
         "state": {
           "ACTIVE": "Не открыто",

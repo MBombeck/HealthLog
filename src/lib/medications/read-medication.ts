@@ -43,6 +43,8 @@ import {
   withCourseActionAuthority,
 } from "@/lib/medications/course-authority";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
+import { withShownDeliveryForm } from "@/lib/medications/delivery-form";
+import { isUnmeasuredDose } from "@/lib/medications/dose-units";
 import { withMedicationNote } from "@/lib/medications/medication-note";
 import {
   buildLeafletSearch,
@@ -171,7 +173,10 @@ async function loadStock(
     medication.unitsPerDose,
   );
   const stockUnitsRemaining =
-    anyItemCount > 0 ? Number(usableStock._sum.unitsRemaining ?? 0) : null;
+    // An application says nothing about what is left in the pack.
+    anyItemCount > 0 && !isUnmeasuredDose(medication.dose)
+      ? Number(usableStock._sum.unitsRemaining ?? 0)
+      : null;
   const stockDosesRemaining =
     stockUnitsRemaining === null
       ? null
@@ -317,7 +322,7 @@ export async function medicationDetail(input: {
   const body = {
     // The row with its sealed note swapped for the decrypted `note` (#1371);
     // the ciphertext column never leaves the server.
-    ...withMedicationNote(medication),
+    ...withMedicationNote(withShownDeliveryForm(medication)),
     unitsPerDose: Number(medication.unitsPerDose),
     // `schedules: []` plus `recordedSchedules` when intake tracking is off
     // (#1033, see `scheduleWireFields`).

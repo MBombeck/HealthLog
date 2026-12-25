@@ -7,6 +7,8 @@
  * what the route answers: a refusal, the existing row of a mirrored concept
  * the record already holds, or the new row.
  */
+import { storedDeliveryForm } from "@/lib/medications/delivery-form";
+import { storedDoseText } from "@/lib/medications/dose-wording";
 import { afterMedicationChange } from "@/lib/medications/after-dose-change";
 import type { z } from "zod/v4";
 
@@ -270,7 +272,7 @@ function scheduleCreateData(s: ScheduleInput, oneShot: boolean | undefined) {
     windowStart: s.windowStart,
     windowEnd: s.windowEnd,
     label: s.label ?? null,
-    dose: s.dose ?? null,
+    dose: s.dose ? storedDoseText(s.dose) : null,
     // #219 — per-schedule inventory units. Field-by-field (no mass
     // assignment); absent leaves the column NULL so the consume hook
     // inherits the medication-level units_per_dose.
@@ -350,7 +352,7 @@ function insertMedication(
     data: {
       userId,
       name,
-      dose,
+      dose: storedDoseText(dose),
       // treatmentClass + dosesPerUnit are optional in the wire schema; Prisma
       // fills the default GENERIC when omitted.
       ...(treatmentClass !== undefined && { treatmentClass }),
@@ -361,7 +363,7 @@ function insertMedication(
       // user-level default in the low-stock alert.
       ...(reorderLeadDays !== undefined && { reorderLeadDays }),
       // Route of administration; Prisma defaults to ORAL when omitted.
-      ...(deliveryForm !== undefined && { deliveryForm }),
+      ...(deliveryForm !== undefined && storedDeliveryForm(deliveryForm)),
       // Injection-site tracking opt-in + per-medication allowed sites; Prisma
       // defaults to false / [] when omitted.
       ...(trackInjectionSites !== undefined && { trackInjectionSites }),

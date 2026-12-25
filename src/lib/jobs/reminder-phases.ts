@@ -4,6 +4,7 @@
  * current time relative to the schedule window end.
  */
 
+import { formatDose } from "@/lib/medications/format-dose";
 import type { DoseState } from "@/lib/medications/dose-state/resolve";
 import { coerceLocale, type Locale } from "@/lib/i18n/config";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
@@ -170,13 +171,14 @@ export function getPhaseMessage(
   minutesToEnd: number,
   locale: Locale | string | null | undefined,
 ): { title: string; message: string } {
-  const t = getServerTranslator(resolveLocale(locale)).t;
+  const resolved = resolveLocale(locale);
+  const t = getServerTranslator(resolved).t;
   const absMinutes = Math.abs(minutesToEnd);
   const minutesPastEnd = Math.max(0, -minutesToEnd);
 
   const params = (extra: Record<string, string | number>) => ({
     medName,
-    doseInfo,
+    doseInfo: formatDose(doseInfo, t, resolved),
     timeWindow,
     ...extra,
   });

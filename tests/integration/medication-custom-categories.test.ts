@@ -104,7 +104,9 @@ describe("custom medication categories", () => {
     expect(createdBody.data.categoryLabel).toBe("Travel kit");
 
     const { GET: list } = await import("@/app/api/medications/route");
-    const listBody = await (await list()).json();
+    const listBody = await (
+      await list(new NextRequest("http://localhost/api/medications"))
+    ).json();
     expect(listBody.data[0]).toMatchObject({
       category: key,
       categoryLabel: "Travel kit",

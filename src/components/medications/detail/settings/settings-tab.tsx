@@ -20,6 +20,7 @@
  * what the delegation's routes answer is offered.
  */
 
+import { isUnmeasuredDose } from "@/lib/medications/dose-units";
 import type { ComponentType, ReactNode } from "react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -379,12 +380,14 @@ function SupplyBody({
         dosesPerUnit={medication.dosesPerUnit}
         unitsPerDose={unitsPerDose}
         deliveryForm={medication.deliveryForm}
+        dose={medication.dose}
       />
       {packagingOpen && (
         <PackagingDialog
           medicationId={medication.id}
           unitsPerDose={unitsPerDose && unitsPerDose > 0 ? unitsPerDose : 1}
           dosesPerUnit={medication.dosesPerUnit ?? null}
+          unmeasured={isUnmeasuredDose(medication.dose)}
           onClose={() => setPackagingOpen(false)}
         />
       )}

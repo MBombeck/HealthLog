@@ -1,3 +1,4 @@
+import { editFromClient, medicationShaper } from "@/lib/medications/for-client";
 import { apiHandler, requireAuth, requireRecordAuth } from "@/lib/api-handler";
 import { apiSuccess, apiError, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
@@ -17,11 +18,9 @@ import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
 type RouteParams = { params: Promise<{ id: string }> };
 
 export const GET = apiHandler(
-  async (_request: NextRequest, { params }: RouteParams) => {
-    const { user, actor, grantId } = await requireRecordAuth(
-      "read",
-      "medications",
-    );
+  async (request: NextRequest, { params }: RouteParams) => {
+    const auth = await requireRecordAuth("read", "medications");
+    const { user, actor, grantId } = auth;
 
     const { id } = await params;
     const body = await readMedication({
@@ -35,7 +34,8 @@ export const GET = apiHandler(
       return apiError("Medication not found", 404);
     }
 
-    return apiSuccess(body);
+    const shape = await medicationShaper(auth, request);
+    return apiSuccess(shape(body));
   },
 );
 
@@ -47,10 +47,8 @@ export const PUT = apiHandler(
     // excludes every actioned row — and the previous cadence is the one
     // genuinely unrecoverable part, which is what C7 puts in the audit row.
     // The DELETE beside it is the owner's and a managed profile's guardian's.
-    const { user, actor, authMethod, grantId } = await requireRecordAuth(
-      "manage",
-      "medications",
-    );
+    const auth = await requireRecordAuth("manage", "medications");
+    const { user, actor, authMethod, grantId } = auth;
 
     const { id } = await params;
     // Route ownership check through the shared helper so the 404 leak shape
@@ -75,7 +73,7 @@ export const PUT = apiHandler(
       authMethod,
       id,
       existing,
-      data: parsed.data,
+      data: editFromClient(parsed.data, existing, auth, request),
       ipAddress: getClientIp(request),
       leafletRegistry: resolveMedicineRegistry(actor),
     });
@@ -84,7 +82,8 @@ export const PUT = apiHandler(
     }
 
     await enqueueWalletRefresh(user.id);
-    return apiSuccess(outcome.body);
+    const shape = await medicationShaper(auth, request);
+    return apiSuccess(shape(outcome.body));
   },
 );
 

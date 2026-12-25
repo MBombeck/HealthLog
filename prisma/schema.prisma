@@ -3309,7 +3309,8 @@ enum MedicationCategory {
 /// only GLP-1) and the one-time-injection shape (`oneShot = true` +
 /// `deliveryForm = INJECTION`). ORAL is the backfilled default for every
 /// pre-v1.6.0 row. OTHER is the catch-all for topical / inhaled / nasal
-/// routes that don't need injection-site tracking.
+/// routes that don't need injection-site tracking; `Medication.appliedToSkin`
+/// says when it is the skin.
 enum MedicationDeliveryForm {
   ORAL
   INJECTION
@@ -3435,6 +3436,11 @@ model Medication {
   /// A one-time injection is `oneShot = true` + `deliveryForm =
   /// INJECTION`. The migration backfills ORAL for every existing row.
   deliveryForm                  MedicationDeliveryForm @default(ORAL) @map("delivery_form")
+  /// #2278 — with `deliveryForm = OTHER`: applied to the skin (cream,
+  /// ointment, gel). The API serves the pair as `TOPICAL`. A column and not a
+  /// value of the enum, because the previous image's client rejects a value
+  /// it was not built with (`lib/medications/delivery-form.ts`).
+  appliedToSkin                 Boolean                @default(false) @map("applied_to_skin")
   /// v1.8.5 — per-medication injection-site tracking opt-in. Only
   /// meaningful (and only offered in the UI) when `deliveryForm ===
   /// INJECTION`. Default false: after marking a dose taken the client

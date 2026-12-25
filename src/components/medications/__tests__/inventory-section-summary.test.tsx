@@ -71,6 +71,31 @@ function seedItems(
 }
 
 describe("<InventorySection> — summary availability", () => {
+  it("counts the packs of a cream and claims nothing about what is left", () => {
+    useQueryMock.mockReturnValue({
+      data: {
+        items: [
+          {
+            id: "tube",
+            state: "IN_USE",
+            containerType: "OTHER",
+            unitsTotal: 30,
+            unitsRemaining: null,
+          },
+        ],
+        summary: null,
+      },
+      isLoading: false,
+    });
+    const html = render(
+      <InventorySection medicationId="med-1" dose="1 applications" />,
+    );
+    expect(html).toContain("1 Packung");
+    expect(html).toContain("Inhalt: 30 Einheiten");
+    expect(html).not.toMatch(/1 Dosis =|Dosen|übrig|Unbekannt/);
+    expect(html).not.toContain('data-slot="inventory-low-stock-link"');
+  });
+
   it("only expired stock ⇒ the headline says so instead of '0 of 0'", () => {
     // "0 von 0 Dosen übrig" beside "+ 4 Einheiten abgelaufen" reads as
     // two contradicting statements: the first says nothing was ever

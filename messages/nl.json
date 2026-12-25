@@ -1960,12 +1960,14 @@
             "sprays": "spray",
             "pumps": "pompje(s)",
             "pieces": "stuks",
+            "applications": "toepassing(en)",
             "other": "overig"
           },
           "deliveryFormLabel": "Toedieningswijze",
           "deliveryForm": {
             "ORAL": "Oraal",
             "INJECTION": "Injectie",
+            "TOPICAL": "Op de huid",
             "OTHER": "Overig"
           },
           "dosesPerUnitLabel": "Verpakkingsgrootte",
@@ -2415,8 +2417,10 @@
       "bestand": {
         "title": "Voorraad",
         "summary": "Nog {remaining} van {total, plural, one {# dosis} other {# doses}} over",
+        "summaryPacks": "{count, plural, one {# verpakking} other {# verpakkingen}}",
         "itemsTitle": "Verpakkingen en houders",
         "doses": "{remaining} / {total, plural, one {# dosis} other {# doses}}",
+        "itemSize": "Inhoud: {total, plural, one {# eenheid} other {# eenheden}}",
         "unknown": "Onbekend",
         "state": {
           "ACTIVE": "Ongeopend",

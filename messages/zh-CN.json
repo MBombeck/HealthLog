@@ -1960,12 +1960,14 @@
             "sprays": "揿",
             "pumps": "泵",
             "pieces": "支",
+            "applications": "次涂抹",
             "other": "其他"
           },
           "deliveryFormLabel": "给药途径",
           "deliveryForm": {
             "ORAL": "口服",
             "INJECTION": "注射",
+            "TOPICAL": "外用于皮肤",
             "OTHER": "其他"
           },
           "dosesPerUnitLabel": "包装规格",
@@ -2415,8 +2417,10 @@
       "bestand": {
         "title": "库存",
         "summary": "剩余 {remaining}，共 {total, plural, other {# 剂}}",
+        "summaryPacks": "{count, plural, other {# 盒}}",
         "itemsTitle": "包装与容器",
         "doses": "{remaining} / {total, plural, other {# 剂}}",
+        "itemSize": "含量：{total, plural, other {# 单位}}",
         "unknown": "未知",
         "state": {
           "ACTIVE": "未开封",

@@ -1960,12 +1960,14 @@
             "sprays": "pulverización",
             "pumps": "pulsación(es)",
             "pieces": "unidades",
+            "applications": "aplicación(es)",
             "other": "otro"
           },
           "deliveryFormLabel": "Vía",
           "deliveryForm": {
             "ORAL": "Oral",
             "INJECTION": "Inyección",
+            "TOPICAL": "Sobre la piel",
             "OTHER": "Otra"
           },
           "dosesPerUnitLabel": "Tamaño del envase",
@@ -2415,8 +2417,10 @@
       "bestand": {
         "title": "Existencias",
         "summary": "{remaining} de {total, plural, one {# dosis} other {# dosis}} restantes",
+        "summaryPacks": "{count, plural, one {# envase} other {# envases}}",
         "itemsTitle": "Envases y recipientes",
         "doses": "{remaining} / {total, plural, one {# dosis} other {# dosis}}",
+        "itemSize": "Contenido: {total, plural, one {# unidad} other {# unidades}}",
         "unknown": "Desconocido",
         "state": {
           "ACTIVE": "Sin abrir",

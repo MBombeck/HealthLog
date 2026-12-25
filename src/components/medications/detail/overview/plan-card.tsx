@@ -10,6 +10,7 @@
  * no adherence to measure (#1865).
  */
 
+import { isUnmeasuredDose } from "@/lib/medications/dose-units";
 import { effectiveGraceMinutes } from "@/lib/medications/scheduling/grace";
 import { useQuery } from "@tanstack/react-query";
 import { Clock } from "lucide-react";
@@ -54,7 +55,7 @@ export function PlanCard({
     queryFn: () =>
       apiGet<{
         items: Array<{ state: string }>;
-        summary?: SupplySummary;
+        summary?: SupplySummary | null;
       } | null>(`/api/medications/${id}/inventory`),
     enabled: canManageDomain("medications"),
     staleTime: 30_000,
@@ -120,6 +121,19 @@ export function PlanCard({
             key: "reminder",
             label: t("medications.detail.uebersicht.reminderLabel"),
             value: reminder,
+          },
+        ]
+      : []),
+    ...(hasSupply && isUnmeasuredDose(medication.dose)
+      ? [
+          {
+            key: "supply",
+            label: t("medications.detail.uebersicht.supplyLabel"),
+            value: t("medications.detail.bestand.summaryPacks", {
+              count: inventory.items.filter(
+                (item) => item.state === "ACTIVE" || item.state === "IN_USE",
+              ).length,
+            }),
           },
         ]
       : []),

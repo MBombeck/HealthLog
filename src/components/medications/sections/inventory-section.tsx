@@ -44,6 +44,7 @@
  * re-exported here so the tab keeps one import surface.
  */
 
+import { isUnmeasuredDose } from "@/lib/medications/dose-units";
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -90,7 +91,8 @@ interface InventoryResponse {
   // figures are computed server-side via the shared `summariseSupply`
   // helper and shipped ready; the client renders them rather than
   // re-deriving in the browser, so web and iOS agree on the Bestand.
-  summary?: SupplySummary;
+  // Null for a dose in applications (#2278): nobody knows what is left.
+  summary?: SupplySummary | null;
   meta?: { total: number };
 }
 
@@ -120,11 +122,84 @@ function InventoryItemTitle({ item }: { item: InventoryItem }) {
   );
 }
 
+/** A pack's counts: what is left of it, or only what it held when new. */
+function InventoryItemCounts({
+  item,
+  perDose,
+  unmeasured,
+}: {
+  item: InventoryItem;
+  perDose: number;
+  unmeasured: boolean;
+}) {
+  const { t } = useTranslations();
+  return (
+    <span>
+      {/* v1.18.3 (iOS#31) — an unknown unit count (null) renders
+          "—" rather than a fabricated 0-dose figure. */}
+      {unmeasured && item.unitsTotal != null
+        ? t("medications.detail.bestand.itemSize", {
+            total: item.unitsTotal,
+          })
+        : item.unitsRemaining == null || item.unitsTotal == null
+          ? t("medications.detail.bestand.unknown")
+          : t("medications.detail.bestand.doses", {
+              remaining: floorWhole(item.unitsRemaining / perDose),
+              total: floorWhole(item.unitsTotal / perDose),
+            })}
+      {!unmeasured &&
+        perDose !== 1 &&
+        item.unitsRemaining != null &&
+        item.unitsTotal != null && (
+          <>
+            {", "}
+            {t("medications.detail.bestand.unitsDetail", {
+              remaining: formatUnitCount(item.unitsRemaining),
+              total: formatUnitCount(item.unitsTotal),
+            })}
+          </>
+        )}
+    </span>
+  );
+}
+
+/** What one dose takes from the supply, and the usual pack size. */
+function PackagingText({
+  perDose,
+  dosesPerUnit,
+  unmeasured,
+}: {
+  perDose: number;
+  dosesPerUnit?: number | null;
+  unmeasured: boolean;
+}) {
+  const { t, locale } = useTranslations();
+  const defaultPack =
+    dosesPerUnit != null
+      ? t("medications.detail.bestand.packagingDefaultPack", {
+          units: dosesPerUnit,
+        })
+      : t("medications.detail.bestand.packagingNoDefaultPack");
+
+  if (unmeasured) return defaultPack;
+  return (
+    <>
+      {t("medications.detail.bestand.packagingUnitsPerDose", {
+        units: formatUnitsPerDose(perDose, locale),
+      })}
+      <span className="text-muted-foreground block text-xs font-normal">
+        {defaultPack}
+      </span>
+    </>
+  );
+}
+
 export function InventorySection({
   medicationId,
   dosesPerUnit,
   unitsPerDose,
   deliveryForm,
+  dose,
 }: {
   medicationId: string;
   /** Prefills the register flow's quantity when the medication tracks it. */
@@ -133,6 +208,8 @@ export function InventorySection({
   unitsPerDose?: number | null;
   /** Defaults the register flow's container type. */
   deliveryForm?: string;
+  /** The stored dose text; an application leaves the counts out. */
+  dose?: string | null;
 }) {
   const { t, locale } = useTranslations();
   const { inSharedRecord } = useRecordCapabilities();
@@ -226,6 +303,12 @@ export function InventorySection({
   // declared unusable. That is a different statement from "no supply
   // recorded" and the headline has to make the difference.
   const allExpired = totalUnits === 0 && expiredUnits > 0;
+  // An application takes no known amount: the packs are counted, never what
+  // is left in them, and no notice can come of it.
+  const unmeasured = isUnmeasuredDose(dose);
+  const usablePacks = items.filter(
+    (item) => item.state === "ACTIVE" || item.state === "IN_USE",
+  ).length;
 
   const dialogs = (
     <>
@@ -242,6 +325,7 @@ export function InventorySection({
         <AdjustInventoryDialog
           medicationId={medicationId}
           item={adjustItem}
+          unmeasured={unmeasured}
           onClose={() => setAdjustItem(null)}
         />
       )}
@@ -250,6 +334,7 @@ export function InventorySection({
           medicationId={medicationId}
           unitsPerDose={perDose}
           dosesPerUnit={dosesPerUnit ?? null}
+          unmeasured={unmeasured}
           onClose={() => setPackagingOpen(false)}
         />
       )}
@@ -291,8 +376,15 @@ export function InventorySection({
               ? t("medications.detail.bestand.summaryAllExpired", {
                   units: expiredUnits,
                 })
-              : t("medications.detail.bestand.summary", { remaining, total })}
-            {perDose !== 1 && !allExpired && (
+              : unmeasured
+                ? t("medications.detail.bestand.summaryPacks", {
+                    count: usablePacks,
+                  })
+                : t("medications.detail.bestand.summary", {
+                    remaining,
+                    total,
+                  })}
+            {perDose !== 1 && !allExpired && !unmeasured && (
               <span className="text-muted-foreground block text-xs font-normal">
                 {t("medications.detail.bestand.unitsDetail", {
                   remaining: formatUnitCount(remainingUnits),
@@ -328,7 +420,7 @@ export function InventorySection({
         {/* `/settings` is not a shared-record destination, so the cross-link
             is withheld under a switch rather than opening onto the "not part
             of what was shared" panel. */}
-        {!inSharedRecord && (
+        {!inSharedRecord && !unmeasured && (
           <div className="py-2">
             <InlineAction asChild tone="muted">
               <Link
@@ -356,16 +448,11 @@ export function InventorySection({
       >
         <div className="flex items-center justify-between gap-3 py-3">
           <p className="text-foreground text-sm font-medium">
-            {t("medications.detail.bestand.packagingUnitsPerDose", {
-              units: formatUnitsPerDose(perDose, locale),
-            })}
-            <span className="text-muted-foreground block text-xs font-normal">
-              {dosesPerUnit != null
-                ? t("medications.detail.bestand.packagingDefaultPack", {
-                    units: dosesPerUnit,
-                  })
-                : t("medications.detail.bestand.packagingNoDefaultPack")}
-            </span>
+            <PackagingText
+              perDose={perDose}
+              dosesPerUnit={dosesPerUnit}
+              unmeasured={unmeasured}
+            />
           </p>
           <Button
             variant="outline"
@@ -394,27 +481,11 @@ export function InventorySection({
               {/* Meta line: per-container figures with the state badge
                   inline at meta-text size — read-only, never a control. */}
               <span className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
-                <span>
-                  {/* v1.18.3 (iOS#31) — an unknown unit count (null) renders
-                      "—" rather than a fabricated 0-dose figure. */}
-                  {item.unitsRemaining == null || item.unitsTotal == null
-                    ? t("medications.detail.bestand.unknown")
-                    : t("medications.detail.bestand.doses", {
-                        remaining: floorWhole(item.unitsRemaining / perDose),
-                        total: floorWhole(item.unitsTotal / perDose),
-                      })}
-                  {perDose !== 1 &&
-                    item.unitsRemaining != null &&
-                    item.unitsTotal != null && (
-                      <>
-                        {", "}
-                        {t("medications.detail.bestand.unitsDetail", {
-                          remaining: formatUnitCount(item.unitsRemaining),
-                          total: formatUnitCount(item.unitsTotal),
-                        })}
-                      </>
-                    )}
-                </span>
+                <InventoryItemCounts
+                  item={item}
+                  perDose={perDose}
+                  unmeasured={unmeasured}
+                />
                 <Badge
                   variant={STATE_BADGE[item.state]}
                   className="px-1.5 py-0 text-xs font-normal"

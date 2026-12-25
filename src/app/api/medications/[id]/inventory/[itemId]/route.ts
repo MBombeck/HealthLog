@@ -35,7 +35,8 @@ import {
   computeExpiresAt,
   computeInventoryState,
 } from "@/lib/medications/inventory/state-machine";
-import { serializeInventoryItem } from "@/lib/medications/inventory/service";
+import { inventoryItemAnswer } from "@/lib/medications/inventory/service";
+import { readsNewerNames } from "@/lib/http/newer-names";
 import { lockMedicationInventory } from "@/lib/medications/inventory/consumption";
 import { invalidateUserMedications } from "@/lib/cache/invalidate";
 import { encryptNote, shapeInventoryItemNotes } from "@/lib/crypto/note-cipher";
@@ -44,8 +45,9 @@ type RouteParams = { params: Promise<{ id: string; itemId: string }> };
 
 export const PATCH = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
-    // v1.37.0 — MANAGE. Correcting a stock item's state or count.
-    const { user } = await requireRecordAuth("manage", "medications");
+    // MANAGE: correcting a stock item's state or count.
+    const auth = await requireRecordAuth("manage", "medications");
+    const { user } = auth;
     const { id, itemId } = await params;
 
     const parsed = await parseJsonBody(request, updateInventoryItemSchema, {
@@ -63,9 +65,8 @@ export const PATCH = apiHandler(
       notes,
     } = parsed.data;
 
-    // Only touch the note columns when the caller supplied a value; an absent
-    // `notes` leaves the existing ciphertext untouched. When present, encrypt
-    // at rest and null the plaintext column.
+    // An absent `notes` leaves the existing ciphertext untouched. When present,
+    // encrypt at rest and null the plaintext column.
     const notesData =
       notes === undefined
         ? {}
@@ -102,13 +103,11 @@ export const PATCH = apiHandler(
         return { notFound: true as const };
       }
 
-      // Compose the next-row shape. Each mutation field is optional and
-      // commutative — applying them in any order produces the same row.
+      // Compose the next row. Each field is optional, and the order is free.
       let nextFirstUseAt = existing.firstUseAt;
       let nextState = existing.state;
-      // v1.16.12 — Decimal column; work in JS numbers locally (the
-      // arithmetic below stays well within double precision) and let
-      // Prisma re-widen on write.
+      // Decimal column; JS numbers are exact enough for the arithmetic below
+      // and Prisma re-widens on write.
       let nextUnitsRemaining: number = Number(existing.unitsRemaining);
       let nextPrintedExpiry = existing.printedExpiry;
 
@@ -245,7 +244,9 @@ export const PATCH = apiHandler(
     // read instead of after the `cachedSwr` stale window.
     invalidateUserMedications(user.id);
 
-    return apiSuccess(serializeInventoryItem(shapeInventoryItemNotes(updated)));
+    const readsTopical = readsNewerNames(auth, request, "medication.topical");
+    const shown = shapeInventoryItemNotes(updated);
+    return apiSuccess(await inventoryItemAnswer(shown, readsTopical));
   },
 );
 

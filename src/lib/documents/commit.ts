@@ -22,6 +22,7 @@
  * was read and then thrown away. It now lands on the row's `sourceReference*`
  * columns and governs that reading's verdict.
  */
+import { storedDoseText } from "@/lib/medications/dose-wording";
 import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import { prisma } from "@/lib/db";
 import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
@@ -433,7 +434,7 @@ async function commitMedication(
       name: data.name,
       // The document may not state a dose; record it as unspecified rather
       // than invent a number. A blank dose is not allowed by the column.
-      dose: data.dose && data.dose.trim() ? data.dose.trim() : "unspecified",
+      dose: storedDoseText(data.dose?.trim() || "unspecified"),
       // A MedicationStatement is a RECORD of what the patient takes, not a
       // prescription action: as-needed (no schedule) with reminders off.
       asNeeded: true,

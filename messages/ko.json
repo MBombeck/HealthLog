@@ -1960,12 +1960,14 @@
             "sprays": "분무",
             "pumps": "펌프",
             "pieces": "개",
+            "applications": "회 도포",
             "other": "기타"
           },
           "deliveryFormLabel": "투여 경로",
           "deliveryForm": {
             "ORAL": "경구",
             "INJECTION": "주사",
+            "TOPICAL": "피부에 바름",
             "OTHER": "기타"
           },
           "dosesPerUnitLabel": "포장 크기",
@@ -2415,8 +2417,10 @@
       "bestand": {
         "title": "재고",
         "summary": "총 {total, plural, other {#회분}} 중 {remaining}회분 남음",
+        "summaryPacks": "{count, plural, other {포장 #개}}",
         "itemsTitle": "포장 및 용기",
         "doses": "{remaining} / {total, plural, other {#회분}}",
+        "itemSize": "내용량: {total, plural, other {#개}}",
         "unknown": "알 수 없음",
         "state": {
           "ACTIVE": "미개봉",

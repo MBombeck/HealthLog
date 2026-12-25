@@ -1960,12 +1960,14 @@
             "sprays": "rozpylenie",
             "pumps": "pompka/i",
             "pieces": "sztuki",
+            "applications": "aplikacja/e",
             "other": "inne"
           },
           "deliveryFormLabel": "Droga podania",
           "deliveryForm": {
             "ORAL": "Doustnie",
             "INJECTION": "Iniekcja",
+            "TOPICAL": "Na skórę",
             "OTHER": "Inna"
           },
           "dosesPerUnitLabel": "Wielkość opakowania",
@@ -2415,8 +2417,10 @@
       "bestand": {
         "title": "Zapas",
         "summary": "Pozostało {remaining} z {total, plural, one {# dawki} few {# dawek} many {# dawek} other {# dawki}}",
+        "summaryPacks": "{count, plural, one {# opakowanie} few {# opakowania} many {# opakowań} other {# opakowania}}",
         "itemsTitle": "Opakowania i pojemniki",
         "doses": "{remaining} / {total, plural, one {# dawka} few {# dawki} many {# dawek} other {# dawki}}",
+        "itemSize": "Zawartość: {total, plural, one {# jednostka} few {# jednostki} many {# jednostek} other {# jednostki}}",
         "unknown": "Nieznane",
         "state": {
           "ACTIVE": "Nieotwarte",

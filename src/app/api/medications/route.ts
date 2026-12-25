@@ -1,3 +1,4 @@
+import { medicationShaper } from "@/lib/medications/for-client";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import {
@@ -24,11 +25,9 @@ import { withIdempotency } from "@/lib/idempotency";
 import { NextRequest } from "next/server";
 import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
 
-export const GET = apiHandler(async () => {
-  const { user, actor, grantId } = await requireRecordAuth(
-    "read",
-    "medications",
-  );
+export const GET = apiHandler(async (request: NextRequest) => {
+  const auth = await requireRecordAuth("read", "medications");
+  const { user, actor, grantId } = auth;
 
   // Cache the list shape on userId. The 60 s fresh TTL bounds the
   // cross-midnight staleness window for `todayEventCount` and the
@@ -46,8 +45,11 @@ export const GET = apiHandler(async () => {
   // So is the registry search, which is the caller's registry (#1430).
   const authority = await courseActionAuthority(grantId);
   const registry = resolveMedicineRegistry(actor);
+  const shape = await medicationShaper(auth, request);
   const result = cached.map((row) =>
-    withLeafletSearch(withCourseActionAuthority(row, authority), registry),
+    shape(
+      withLeafletSearch(withCourseActionAuthority(row, authority), registry),
+    ),
   );
 
   annotate({
@@ -73,10 +75,8 @@ async function postMedication(request: NextRequest): Promise<Response> {
   // it afterwards — `PUT /api/medications/[id]` and the DELETE beside it stay
   // on `requireAuth()` and refuse under a switch. Adding is help; rewriting
   // the owner's cabinet is not.
-  const { user, actor, grantId } = await requireRecordAuth(
-    "write",
-    "medications",
-  );
+  const auth = await requireRecordAuth("write", "medications");
+  const { user, actor, grantId } = auth;
 
   const { data: body, error: jsonError } = await safeJson(request, {
     maxBytes: 64 * 1024,
@@ -106,13 +106,14 @@ async function postMedication(request: NextRequest): Promise<Response> {
     ipAddress: getClientIp(request),
     leafletRegistry: resolveMedicineRegistry(actor),
   });
+  const shape = await medicationShaper(auth, request);
   switch (outcome.kind) {
     case "refused":
       return apiError(outcome.message, outcome.status, outcome.meta);
     case "existing":
-      return apiSuccess(outcome.body);
+      return apiSuccess(shape(outcome.body));
     case "created":
       await enqueueWalletRefresh(user.id);
-      return apiSuccess(outcome.body, 201);
+      return apiSuccess(shape(outcome.body), 201);
   }
 }

@@ -8,6 +8,7 @@
  * `windowStart` when absent, and the window pulled to the dose times when a
  * time falls outside it.
  */
+import { storedDoseText } from "@/lib/medications/dose-wording";
 import type { z } from "zod/v4";
 
 import { serializeScheduleRecurrence } from "@/lib/medication-schedule";
@@ -92,7 +93,7 @@ function normaliseSchedule(s: ScheduleInput, oneShot: boolean | undefined) {
       windowStart: window.windowStart,
       windowEnd: window.windowEnd,
       label: s.label ?? null,
-      dose: s.dose ?? null,
+      dose: s.dose ? storedDoseText(s.dose) : null,
       // #219 — per-schedule inventory units, field-by-field. A schedule
       // replace re-creates the rows, so absent leaves the column NULL
       // and the consume hook inherits the medication-level value.
@@ -140,7 +141,7 @@ function normaliseSchedule(s: ScheduleInput, oneShot: boolean | undefined) {
       cyclicOffWeeks: s.cyclicOffWeeks ?? null,
       doseWindows: s.doseWindows ?? null,
       label: s.label ?? null,
-      dose: s.dose ?? null,
+      dose: s.dose ? storedDoseText(s.dose) : null,
       reminderGraceMinutes: s.reminderGraceMinutes ?? null,
     }),
   };

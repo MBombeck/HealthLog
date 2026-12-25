@@ -12,6 +12,7 @@
  * The text is drawn in embedded Unicode fonts read from disk
  * (`doctor-report-pdf/fonts.ts`), which ties the renderer to Node.
  */
+import { withFormattedDoses } from "@/lib/medications/format-dose";
 import {
   countryHasGroupNumber,
   displayInsuranceNumber,
@@ -137,7 +138,7 @@ export const DOCTOR_REPORT_VITAL_GROUPS = REPORT_GROUPS.map((group) => ({
  * directly.
  */
 export function buildDoctorReportPdfDocument(
-  data: DoctorReportData,
+  report: DoctorReportData,
   options: DoctorReportRenderOptions,
 ): jsPDF {
   const {
@@ -152,6 +153,7 @@ export function buildDoctorReportPdfDocument(
     insuranceGroupNumber = null,
     includeCharts = true,
   } = options;
+  const data = withFormattedDoses(report, t, locale);
   const formatters = makeFormatters(locale, userTz, timeFormat, dateFormat);
   const num = (value: number, decimals = 1) =>
     formatters.number(value, decimals);

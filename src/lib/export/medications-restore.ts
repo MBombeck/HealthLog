@@ -137,6 +137,7 @@ function medicationRowData(
         )
       : null,
     deliveryForm: m.deliveryForm ?? "ORAL",
+    appliedToSkin: m.appliedToSkin ?? false,
     trackInjectionSites: m.trackInjectionSites ?? false,
     allowedInjectionSites: m.allowedInjectionSites ?? [],
     liveActivityEnabled: m.liveActivityEnabled ?? false,

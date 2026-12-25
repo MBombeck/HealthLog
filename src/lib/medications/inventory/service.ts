@@ -11,6 +11,7 @@
  * create-input builder.
  */
 
+import { isUnmeasuredDose } from "@/lib/medications/dose-units";
 import { prisma } from "@/lib/db";
 import type { MedicationContainerType } from "@/generated/prisma/client";
 import { encryptNote } from "@/lib/crypto/note-cipher";
@@ -102,6 +103,42 @@ export function serializeInventoryItem<
     unitsTotal: toFiniteUnit(item.unitsTotal),
     unitsRemaining: toFiniteUnit(item.unitsRemaining),
   };
+}
+
+/**
+ * The counts a serialised pack may claim for a medication dosed in
+ * applications: what is left is not known (NULL) until the pack is used up
+ * (0). `unitsTotal`, what the pack held when new, stays; an app without
+ * `medication.topical` would print it as a number of doses and gets NULL.
+ */
+export function withKnownUnits<
+  T extends { unitsTotal: number | null; unitsRemaining: number | null },
+>(item: T, dose: string | null | undefined, readsTopical: boolean): T {
+  if (!isUnmeasuredDose(dose)) return item;
+  return {
+    ...item,
+    unitsRemaining: item.unitsRemaining === 0 ? 0 : null,
+    unitsTotal: readsTopical ? item.unitsTotal : null,
+  };
+}
+
+/** One stored pack as a write answers it: counts as numbers, none invented. */
+export async function inventoryItemAnswer<
+  T extends {
+    medicationId: string;
+    unitsTotal: unknown;
+    unitsRemaining: unknown;
+  },
+>(item: T, readsTopical: boolean) {
+  const medication = await prisma.medication.findUnique({
+    where: { id: item.medicationId },
+    select: { dose: true },
+  });
+  return withKnownUnits(
+    serializeInventoryItem(item),
+    medication?.dose,
+    readsTopical,
+  );
 }
 
 /**

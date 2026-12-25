@@ -42,6 +42,7 @@ import {
   idempotencyKeyParameter,
   idempotentWrite,
   invalidBaseTokenResponse,
+  newerNamesHeader,
   recordRefusal,
   recordWriteRateLimitResponse,
   stdResponses,
@@ -1169,6 +1170,12 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       summary: "List medications for the calling user",
       description:
         "Returns every medication owned by the caller (active + paused), ordered by `createdAt DESC`. Each row carries its nested `schedules`, the joined clinical `category`, the latest non-skipped `lastTakenAt`, and the count of today's actioned intake events (`todayEventCount`). The response is cached server-side for 60 s per user; writes flush the cache.",
+      requestParams: {
+        header: newerNamesHeader(
+          "medication.topical",
+          "`TOPICAL` (`deliveryForm` is `OTHER`) and the dose unit `applications` (worded in the response language)",
+        ),
+      },
       responses: {
         ...recordRefusal(),
         "200": {
@@ -1599,6 +1606,10 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         "Returns the medication + its schedules + the joined `category`. Cross-user rows surface as 404 (existence channel sealed).",
       requestParams: {
         path: z.object({ id: z.string() }),
+        header: newerNamesHeader(
+          "medication.topical",
+          "`TOPICAL` (`deliveryForm` is `OTHER`) and the dose unit `applications` (worded in the response language)",
+        ),
       },
       responses: {
         ...recordRefusal(),
@@ -1776,9 +1787,13 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Medications"],
       summary: "List a medication's supply containers",
       description:
-        "Returns every inventory item (all states) for the medication, ordered by state, then `expiresAt`, then `createdAt`. Items count UNITS; divide by the medication's `unitsPerDose` for dose-level figures. v1.19.0 (iOS#25) — also returns a server-computed `summary` (the canonical {`unitsRemaining`, `unitsTotal`, `dosesRemaining`, `dosesTotal`, `expiredUnits`}); clients render it directly rather than re-deriving the Bestand headline, so web and iOS agree.",
+        "Returns every inventory item (all states) for the medication, ordered by state, then `expiresAt`, then `createdAt`. Items count UNITS; divide by the medication's `unitsPerDose` for dose-level figures. v1.19.0 (iOS#25) — also returns a server-computed `summary` (the canonical {`unitsRemaining`, `unitsTotal`, `dosesRemaining`, `dosesTotal`, `expiredUnits`}); clients render it directly rather than re-deriving the Bestand headline, so web and iOS agree. Since v1.51 `summary` is null for a medication dosed in `applications`: its packs are listed, what is left in them is not known.",
       requestParams: {
         path: z.object({ id: z.string() }),
+        header: newerNamesHeader(
+          "medication.topical",
+          "`unitsTotal` (null) of a medication dosed in `applications`",
+        ),
       },
       responses: {
         ...recordRefusal(),
@@ -1789,7 +1804,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
               schema: dataEnvelope(
                 z.object({
                   items: z.array(medicationInventoryItemResource),
-                  summary: medicationSupplySummaryResource,
+                  summary: medicationSupplySummaryResource.nullable(),
                   meta: z.object({ total: z.number().int().nonnegative() }),
                 }),
                 "ListMedicationInventoryResponse",

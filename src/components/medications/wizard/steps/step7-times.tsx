@@ -1,5 +1,6 @@
 "use client";
 
+import { isUnmeasuredDose } from "@/lib/medications/dose-units";
 import { useState } from "react";
 import {
   ChevronDown,
@@ -175,25 +176,27 @@ export function Step7Times({ payload, applyPartial }: StepProps) {
                 autoComplete="off"
               />
             </div>
-            <div className="space-y-2">
-              <Label id="wizard-schedule-units-label" className="text-sm">
-                {t("medications.wizard.steps.step7.unitsOverrideLabel")}
-              </Label>
-              <UnitsPerDoseField
-                value={payload.scheduleUnitsPerDose}
-                onChange={(next) =>
-                  applyPartial({ scheduleUnitsPerDose: next })
-                }
-                labelId="wizard-schedule-units-label"
-                inputId="wizard-schedule-units-other"
-                dataSlot="wizard-schedule-units"
-                inherit={{
-                  label: t(
-                    "medications.wizard.steps.step7.unitsOverrideInherit",
-                  ),
-                }}
-              />
-            </div>
+            {!isUnmeasuredDose(payload.doseUnit) && (
+              <div className="space-y-2">
+                <Label id="wizard-schedule-units-label" className="text-sm">
+                  {t("medications.wizard.steps.step7.unitsOverrideLabel")}
+                </Label>
+                <UnitsPerDoseField
+                  value={payload.scheduleUnitsPerDose}
+                  onChange={(next) =>
+                    applyPartial({ scheduleUnitsPerDose: next })
+                  }
+                  labelId="wizard-schedule-units-label"
+                  inputId="wizard-schedule-units-other"
+                  dataSlot="wizard-schedule-units"
+                  inherit={{
+                    label: t(
+                      "medications.wizard.steps.step7.unitsOverrideInherit",
+                    ),
+                  }}
+                />
+              </div>
+            )}
           </div>
         )}
       </div>

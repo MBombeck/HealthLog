@@ -146,7 +146,7 @@ export const createMedicationSchema = z
       .describe(
         "Per-medication reorder lead time in days (0–60). The low-stock alert fires the supply early enough to reorder before the last dose. Omitted = inherit the user-level reorderLeadDays default (10).",
       ),
-    /** v1.6.0 — route of administration (ORAL | INJECTION | OTHER). */
+    /** v1.6.0 — route of administration (ORAL | INJECTION | TOPICAL | OTHER). */
     deliveryForm: z.enum(MEDICATION_DELIVERY_FORM_VALUES).optional(),
     /**
      * v1.8.5 — per-medication injection-site tracking opt-in. Default

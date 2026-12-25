@@ -1960,12 +1960,14 @@
             "sprays": "spray",
             "pumps": "pump(s)",
             "pieces": "pieces",
+            "applications": "application(s)",
             "other": "other"
           },
           "deliveryFormLabel": "Route",
           "deliveryForm": {
             "ORAL": "Oral",
             "INJECTION": "Injection",
+            "TOPICAL": "On the skin",
             "OTHER": "Other"
           },
           "dosesPerUnitLabel": "Pack size",
@@ -2415,8 +2417,10 @@
       "bestand": {
         "title": "Supply",
         "summary": "{remaining} of {total, plural, one {# dose} other {# doses}} remaining",
+        "summaryPacks": "{count, plural, one {# pack} other {# packs}}",
         "itemsTitle": "Packs & containers",
         "doses": "{remaining} / {total, plural, one {# dose} other {# doses}}",
+        "itemSize": "Contents: {total, plural, one {# unit} other {# units}}",
         "unknown": "Unknown",
         "state": {
           "ACTIVE": "Unopened",

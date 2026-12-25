@@ -35,6 +35,9 @@ const EDIT_SELECT = {
   // The pre-image the audit row carries.
   name: true,
   dose: true,
+  // An older app reads TOPICAL as OTHER and sends that back.
+  deliveryForm: true,
+  appliedToSkin: true,
   endsOn: true,
   // Whether a switch-off pauses a running course or lands on an ended one.
   endedAt: true,

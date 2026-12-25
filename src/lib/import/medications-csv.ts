@@ -16,6 +16,7 @@
  * holds under the same name and dose, or an earlier row of the file, is
  * skipped.
  */
+import { storedDoseText } from "@/lib/medications/dose-wording";
 import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
 import { afterMedicationChange } from "@/lib/medications/after-dose-change";
 import { prisma } from "@/lib/db";
@@ -96,9 +97,10 @@ export function normaliseMedicationRow(
   const name = cell(f, query.name);
   if (!name) return fail("missing_value", "name");
   if (name.length > 100) return fail("text_too_long", "name");
-  const dose = cell(f, query.dose);
-  if (!dose) return fail("missing_value", "dose");
-  if (dose.length > 50) return fail("text_too_long", "dose");
+  const written = cell(f, query.dose);
+  if (!written) return fail("missing_value", "dose");
+  if (written.length > 50) return fail("text_too_long", "dose");
+  const dose = storedDoseText(written);
 
   const times = parseTimes(cell(f, query.times));
   if (times === null) return fail("invalid_times", "times");

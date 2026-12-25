@@ -61,3 +61,30 @@ export function formatDose(
   // Custom free-text dose (the wizard never minted this unit) — leave it be.
   return raw;
 }
+
+/**
+ * A report as a reader prints it: every dose text through {@link formatDose}.
+ * The data itself keeps the stored text, which the FHIR export carries.
+ */
+export function withFormattedDoses<
+  T extends {
+    medications?: { dose: string }[];
+    medicationAdministrations?: { doseText: string | null }[];
+  },
+>(report: T, t: (key: string) => string, locale: Locale): T {
+  return {
+    ...report,
+    ...(report.medications && {
+      medications: report.medications.map((m) => ({
+        ...m,
+        dose: formatDose(m.dose, t, locale),
+      })),
+    }),
+    ...(report.medicationAdministrations && {
+      medicationAdministrations: report.medicationAdministrations.map((a) => ({
+        ...a,
+        doseText: formatDose(a.doseText, t, locale) || null,
+      })),
+    }),
+  };
+}
