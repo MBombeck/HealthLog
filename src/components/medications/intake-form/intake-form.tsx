@@ -73,14 +73,16 @@ export type IntakeOutcome = "taken" | "skipped";
 export function useIntakeFormState({
   medication,
   initialTakenAt,
+  initialOutcome = "taken",
 }: {
   medication: IntakeFormMedication | undefined;
   initialTakenAt?: string;
+  initialOutcome?: IntakeOutcome;
 }) {
   const [takenAt, setTakenAt] = useState(
     () => initialTakenAt ?? nowFieldValue(),
   );
-  const [outcome, setOutcome] = useState<IntakeOutcome>("taken");
+  const [outcome, setOutcome] = useState<IntakeOutcome>(initialOutcome);
   const [doseOverride, setDoseOverride] = useState<string | null>(null);
   const [countNear, setCountNear] = useState(true);
   const [injectionSite, setInjectionSite] = useState<InjectionSiteKey | "">("");

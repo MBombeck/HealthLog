@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as listGET } from "@/app/api/medications/route";
 import { GET as complianceGET } from "@/app/api/medications/[id]/compliance/route";
 import { POST as intakePOST } from "@/app/api/medications/[id]/intake/route";
+import { opensIntakeForm } from "@/components/medications/use-card-intake";
 import { cardIntakeBody } from "@/components/medications/use-medication-intake";
 import {
   cardTakeSlot,
@@ -87,11 +88,17 @@ const CASES: [string, string[], string, string][] = [
   [
     "last evening's dose while it can still be taken",
     ["08:00", "23:30"],
-    "10T03:00",
+    "10T03:30",
     "09T23:30",
   ],
   [
     "the next dose once last evening's can no longer be taken",
+    ["08:00", "23:30"],
+    "10T03:31",
+    "10T08:00",
+  ],
+  [
+    "the next dose an hour and a half later still",
     ["08:00", "23:30"],
     "10T05:00",
     "10T08:00",
@@ -134,7 +141,28 @@ async function setup(times: string[], at: string) {
     });
     return rows.map((r) => r.scheduledFor.toISOString());
   };
-  return { now, auth, medication, record };
+  /** What the card's buttons record, from the reads the card makes. */
+  const readControl = async () => {
+    const list = await callRoute<{ nextDueAt: string | null }[]>(listGET, {
+      method: "GET",
+      route: "/api/medications",
+      auth,
+    });
+    const compliance = await callRoute<{
+      complianceDisplay: { currentDose: ResolvedDoseWire };
+    }>(complianceGET, {
+      method: "GET",
+      route: "/api/medications/{id}/compliance",
+      params: { id: medication.id },
+      auth,
+    });
+    return cardTakeSlot(
+      compliance.data.complianceDisplay.currentDose,
+      list.data[0].nextDueAt,
+      now,
+    );
+  };
+  return { now, record, readControl };
 }
 
 describe("a take control names and records the dose that is due", () => {
@@ -146,25 +174,8 @@ describe("a take control names and records the dose that is due", () => {
   )(
     "$name: $times at $at, skipped $skipped",
     async ({ times, at, slot, skipped }) => {
-      const { now, auth, medication, record } = await setup(times, at);
-      const list = await callRoute<{ nextDueAt: string | null }[]>(listGET, {
-        method: "GET",
-        route: "/api/medications",
-        auth,
-      });
-      const compliance = await callRoute<{
-        complianceDisplay: { currentDose: ResolvedDoseWire };
-      }>(complianceGET, {
-        method: "GET",
-        route: "/api/medications/{id}/compliance",
-        params: { id: medication.id },
-        auth,
-      });
-      const named = cardTakeSlot(
-        compliance.data.complianceDisplay.currentDose,
-        list.data[0].nextDueAt,
-        now,
-      );
+      const { readControl, record } = await setup(times, at);
+      const named = await readControl();
       const expected = berlin(`2026-12-${slot}`).toISOString();
       const recorded = await record(cardIntakeBody(skipped, named));
       expect({ named: named?.at.toISOString(), recorded }).toEqual({
@@ -173,6 +184,30 @@ describe("a take control names and records the dose that is due", () => {
       });
     },
   );
+});
+
+describe("with last evening's dose missed and the next beyond six hours", () => {
+  // 23:30 can be taken until 03:30; at 05:00 the noon dose is seven hours off.
+  const TIMES = ["12:00", "23:30"];
+
+  it("the control records nothing and opens the form", async () => {
+    const { now, readControl } = await setup(TIMES, "10T05:00");
+    const slot = await readControl();
+    expect(now < slot!.at).toBe(true);
+    expect(opensIntakeForm(slot)).toBe(true);
+  });
+
+  it("while it can be taken the control records it", async () => {
+    const { readControl } = await setup(TIMES, "10T03:30");
+    const slot = await readControl();
+    expect(slot?.at).toEqual(berlin("2026-12-09T23:30"));
+    expect(opensIntakeForm(slot)).toBe(false);
+  });
+
+  it("a take that names no dose is kept as an extra one", async () => {
+    const { now, record } = await setup(TIMES, "10T05:00");
+    expect(await record({ skipped: false })).toEqual([now.toISOString()]);
+  });
 });
 
 describe("a take that names no dose is filed by the server", () => {

@@ -709,9 +709,7 @@ describe("medication-table — shared mutation/status sources (source guard)", (
   );
 
   it("rides the cards' shared intake hook instead of its own POST", () => {
-    expect(source).toContain(
-      'from "@/components/medications/use-medication-intake"',
-    );
+    expect(source).toContain('from "@/components/medications/use-card-intake"');
     expect(source).not.toContain("/intake");
   });
 

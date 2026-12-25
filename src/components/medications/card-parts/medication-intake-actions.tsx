@@ -24,8 +24,8 @@ interface MedicationIntakeActionsProps {
   onRecordIntake: (skipped: boolean) => void;
   /**
    * The slot the buttons record (`cardTakeSlot`). When a take now would not
-   * count for that dose (`binding: "extra"`), the button says it logs an
-   * extra dose. When it is not the dose the card shows (`named`), take and
+   * count for that dose (`binding: "extra"`), the button says so, and either
+   * button opens the intake form instead of recording (`useCardIntake`). When it is not the dose the card shows (`named`), take and
    * skip both say its time. Otherwise the button reads "Take", early or not:
    * the toast after the tap names the dose the take counted for. Null keeps
    * the plain label.

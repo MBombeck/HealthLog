@@ -245,11 +245,12 @@ async function openSeedingSurface(page: Page): Promise<void> {
  * suite runs.
  *
  * The twin must be on today's calendar as well, because the skip lands on it
- * and the tile reads the latest day: a twin twelve hours on wraps past
- * midnight for every run that starts after noon, the skip then lands on
- * tomorrow's slot, and today reads one taken over two expected (50) where the
- * skip-parity figure is 100. So the twin is twelve hours on before noon and
- * the last minute of the day after it; either way the card offers it next.
+ * and the tile reads the latest day: a twin that wraps past midnight puts the
+ * skip on tomorrow's slot, and today reads one taken over two expected (50)
+ * where the skip-parity figure is 100. It also has to lie within six hours:
+ * further ahead the card's buttons record nothing and open the intake form.
+ * So the twin is five hours on, or the last minute of the day when that comes
+ * first; either way the card offers it next.
  */
 async function clockAnchoredDoseTimes(
   page: Page,
@@ -262,7 +263,7 @@ async function clockAnchoredDoseTimes(
     const nowMinutes = now.getHours() * 60 + now.getMinutes();
     return {
       open: hhmm(nowMinutes),
-      other: hhmm(Math.min(nowMinutes + 12 * 60, 24 * 60 - 1)),
+      other: hhmm(Math.min(nowMinutes + 5 * 60, 24 * 60 - 1)),
     };
   });
 }

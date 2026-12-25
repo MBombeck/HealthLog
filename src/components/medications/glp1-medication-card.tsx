@@ -12,7 +12,7 @@ import { MedicationCardMenu } from "@/components/medications/medication-card-men
 import { MedicationStateBadges } from "@/components/medications/card-parts/medication-state-badges";
 import { MedicationCardBody } from "@/components/medications/card-parts/medication-card-body";
 import { DoseStateLabel } from "@/components/medications/dose-state-label";
-import { useMedicationIntake } from "@/components/medications/use-medication-intake";
+import { useCardIntake } from "@/components/medications/use-card-intake";
 import { useCardDoseSnooze } from "@/components/medications/card-parts/use-dose-snooze";
 import { useWeekdayLabel } from "@/components/medications/card-parts/medication-next-last-slot";
 import { lastTakenLabel } from "@/components/medications/card-parts/last-taken-label";
@@ -29,7 +29,6 @@ import { formatDose } from "@/lib/medications/format-dose";
 import { formatUnitsPerDose } from "@/lib/medications/units-per-dose";
 import { getDayOfWeekInTz } from "@/lib/tz/local-day";
 import { type InjectionSiteKey } from "@/lib/medications/injection-sites";
-import { useInjectionSitePrompt } from "@/components/medications/use-injection-site-prompt";
 import {
   liveDoseState,
   cardTakeSlot,
@@ -233,14 +232,7 @@ export function Glp1MedicationCard({
   const displayTz = useDisplayTimezone();
   const weekdayLabel = useWeekdayLabel();
   const [, forceUpdate] = useReducer((x: number) => x + 1, 0);
-  // Take / skip / Undo and the snooze come from the hooks the generic card
-  // uses; the card keeps its post-success injection-site prompt.
   const snooze = useCardDoseSnooze(medication);
-  const { intakeLoading, recordIntake } = useMedicationIntake({
-    medication,
-    // The prompt reads the rotation history below; the take resolves later.
-    onRecorded: (eventId, skipped) => sitePrompt.onRecorded(eventId, skipped),
-  });
 
   // v1.16.8 — same batched compliance source as the generic card: one
   // `GET /api/medications/compliance` round trip shared by every card on
@@ -336,7 +328,11 @@ export function Glp1MedicationCard({
   // doesn't interest me." Site TRACKING / logging is unchanged everywhere
   // else (the picker, the detail history) — only the card line drops it.
   const recentInjections = details?.recentIntakes ?? [];
-  const sitePrompt = useInjectionSitePrompt(
+  const {
+    intakeLoading,
+    recordIntake,
+    dialog: intakeDialog,
+  } = useCardIntake(
     medication,
     recentInjections
       .map((r) => r.injectionSite)
@@ -465,7 +461,7 @@ export function Glp1MedicationCard({
       snooze={snooze}
     >
       {/* The post-dose injection-site prompt (optional, skippable). */}
-      {sitePrompt.dialog}
+      {intakeDialog}
     </MedicationCardBody>
   );
 }

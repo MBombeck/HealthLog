@@ -24,8 +24,7 @@ import {
 } from "@/components/medications/dose-state-label";
 import { useWeekdayLabel } from "@/components/medications/card-parts/medication-next-last-slot";
 import { estimateRunwayDays } from "@/lib/medications/supply-runway";
-import { useMedicationIntake } from "@/components/medications/use-medication-intake";
-import { useInjectionSitePrompt } from "@/components/medications/use-injection-site-prompt";
+import { useCardIntake } from "@/components/medications/use-card-intake";
 import {
   cardTakeSlot,
   cardWindowPill,
@@ -460,11 +459,11 @@ function MedicationTableRowItem({
 
   // SAME mutation path as the cards — the shared take/skip hook with
   // failure toast + Undo, and the same post-dose injection-site prompt.
-  const sitePrompt = useInjectionSitePrompt(medication);
-  const { intakeLoading, recordIntake } = useMedicationIntake({
-    medication,
-    onRecorded: sitePrompt.onRecorded,
-  });
+  const {
+    intakeLoading,
+    recordIntake,
+    dialog: intakeDialog,
+  } = useCardIntake(medication);
   // v1.36.x — marking a dose is admitted; a read-only delegate sees the row
   // without its action pair.
   const { canWriteDomain } = useRecordCapabilities();
@@ -731,7 +730,7 @@ function MedicationTableRowItem({
         ) : (
           <span className="text-muted-foreground text-sm">–</span>
         )}
-        {sitePrompt.dialog}
+        {intakeDialog}
       </TableCell>
     </TableRow>
   );
