@@ -419,14 +419,13 @@ export function applyCompletedDayMeans(
   >,
   means: ReadonlyMap<string, CompletedDayMeans>,
 ): void {
-  for (const type of summedTypesOf(Object.keys(summaries))) {
+  for (const [type, summary] of Object.entries(summaries)) {
+    if (summedTypesOf([type]).length === 0) continue;
     const days = means.get(type);
-    summaries[type].avg7 = roundStable2(days?.avg7 ?? null);
-    summaries[type].avg30 = roundStable2(days?.avg30 ?? null);
-    if ("avg30LastMonth" in summaries[type]) {
-      summaries[type].avg30LastMonth = roundStable2(
-        days?.avg30LastMonth ?? null,
-      );
+    summary.avg7 = roundStable2(days?.avg7 ?? null);
+    summary.avg30 = roundStable2(days?.avg30 ?? null);
+    if ("avg30LastMonth" in summary) {
+      summary.avg30LastMonth = roundStable2(days?.avg30LastMonth ?? null);
     }
   }
 }
