@@ -3155,7 +3155,11 @@
         "STATE_OF_MIND_VALENCE": "l'état d'esprit noté",
         "INDOOR_CO2": "le CO2 intérieur",
         "INDOOR_TEMPERATURE": "la température intérieure",
-        "INDOOR_HUMIDITY": "l'humidité intérieure"
+        "INDOOR_HUMIDITY": "l'humidité intérieure",
+        "SCREEN_TIME": "le temps d'écran",
+        "SCREEN_TIME_EVENING": "le temps d'écran après 21 h",
+        "MOVEMENT_AWAY": "le temps passé hors de chez soi",
+        "MOVEMENT_DISTANCE": "la distance parcourue"
       },
       "daily": {
         "high": "Quand {behaviour} monte, {outcome} du lendemain tend à {direction} dans vos données. C'est une tendance à surveiller, pas une cause.",

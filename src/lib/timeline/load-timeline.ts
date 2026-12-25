@@ -183,13 +183,15 @@ export function parseSeriesKeys(raw: string | undefined): string[] | null {
  * types with live readings the caller may see, events left out (they are
  * occurrences, not values a mean can be taken of), and the mood score when
  * it is visible and has an entry. Measurement types come in the enum's
- * order, mood last.
+ * order, mood last. `heldTypes` are the types the calling app has no word
+ * for: they are not offered, and still drawn when the request names one.
  */
 export async function loadAvailableSeries(args: {
   recordId: string;
   access: TimelineAccess;
+  heldTypes?: readonly MeasurementType[];
 }): Promise<string[]> {
-  const { recordId, access } = args;
+  const { recordId, access, heldTypes = [] } = args;
   const moodVisible =
     access.modules.mood !== false && access.domainVisible("mind");
   const [types, mood] = await Promise.all([
@@ -208,6 +210,7 @@ export async function loadAvailableSeries(args: {
       (type) =>
         !EVENT_MEASUREMENT_TYPES.has(type) &&
         !STATE_MEASUREMENT_TYPES.has(type) &&
+        !heldTypes.includes(type) &&
         measurementTypeVisible(type, access.modules),
     ),
     ...(mood ? [MOOD_SERIES_KEY] : []),
@@ -252,6 +255,7 @@ export async function loadTimeline(args: {
   recordId: string;
   query: TimelineQuery;
   seriesKeys: readonly string[];
+  heldTypes?: readonly MeasurementType[];
   access: TimelineAccess;
   tz: string;
   now?: Date;
@@ -348,7 +352,7 @@ export async function loadTimeline(args: {
           gaps: false,
         })
       : Promise.resolve([]),
-    loadAvailableSeries({ recordId, access }),
+    loadAvailableSeries({ recordId, access, heldTypes: args.heldTypes }),
     loadLabSeries({ recordId, ids: labIds, from, to, tz, access }),
     loadAvailableLabMarkers({ recordId, access }),
     loadSymptomSeries({

@@ -3155,7 +3155,11 @@
         "STATE_OF_MIND_VALENCE": "el estado emocional registrado",
         "INDOOR_CO2": "el CO2 interior",
         "INDOOR_TEMPERATURE": "la temperatura interior",
-        "INDOOR_HUMIDITY": "la humedad interior"
+        "INDOOR_HUMIDITY": "la humedad interior",
+        "SCREEN_TIME": "el tiempo de pantalla",
+        "SCREEN_TIME_EVENING": "el tiempo de pantalla después de las 21:00",
+        "MOVEMENT_AWAY": "el tiempo fuera de casa",
+        "MOVEMENT_DISTANCE": "la distancia recorrida"
       },
       "daily": {
         "high": "Cuando {behaviour} es mayor, {outcome} del día siguiente tiende a {direction} en tus datos. Es un patrón que conviene observar, no una causa.",

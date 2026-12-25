@@ -3155,7 +3155,11 @@
         "STATE_OF_MIND_VALENCE": "기록한 마음 상태",
         "INDOOR_CO2": "실내 CO2",
         "INDOOR_TEMPERATURE": "실내 온도",
-        "INDOOR_HUMIDITY": "실내 습도"
+        "INDOOR_HUMIDITY": "실내 습도",
+        "SCREEN_TIME": "스크린 타임",
+        "SCREEN_TIME_EVENING": "21시 이후 스크린 타임",
+        "MOVEMENT_AWAY": "집 밖에 있던 시간",
+        "MOVEMENT_DISTANCE": "이동 거리"
       },
       "daily": {
         "high": "{behaviour} 수치가 높은 날에는 다음 날 {outcome} 수치가 {direction} 경향이 있어요. 원인이 아니라 지켜볼 만한 패턴이에요.",

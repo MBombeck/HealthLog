@@ -3155,7 +3155,11 @@
         "STATE_OF_MIND_VALENCE": "lo stato d'animo registrato",
         "INDOOR_CO2": "la CO2 interna",
         "INDOOR_TEMPERATURE": "la temperatura interna",
-        "INDOOR_HUMIDITY": "l'umidità interna"
+        "INDOOR_HUMIDITY": "l'umidità interna",
+        "SCREEN_TIME": "il tempo schermo",
+        "SCREEN_TIME_EVENING": "il tempo schermo dopo le 21:00",
+        "MOVEMENT_AWAY": "il tempo fuori casa",
+        "MOVEMENT_DISTANCE": "la distanza percorsa"
       },
       "daily": {
         "high": "Quando {behaviour} sale, {outcome} del giorno dopo tende a {direction} nei tuoi dati. È un andamento da osservare, non una causa.",

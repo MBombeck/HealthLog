@@ -85,6 +85,8 @@ const CHANNEL_LABEL_KEY: Record<string, string> = {
   EXERCISE_MINUTES: "measurements.typeExerciseMinutes",
   STAND_MINUTES: "measurements.typeStandMinutes",
   MINDFUL_MINUTES: "measurements.typeMindfulMinutes",
+  SCREEN_TIME: "measurements.typeScreenTime",
+  SCREEN_TIME_EVENING: "measurements.typeScreenTimeEvening",
   HYDRATION: "nutrients.names.water",
   CAFFEINE: "nutrients.names.caffeine",
   ENERGY_BALANCE: "nutrients.energyBalance.title",
@@ -152,7 +154,12 @@ export function MoodDiscoveredRelations({
           const dynamicLabel = moodIsOutcome
             ? pair.behaviourLabel
             : pair.outcomeLabel;
-          const factorLabel = dynamicLabel ?? t(channelLabelKey(channelKey));
+          // The page's own name first: the server also names a few fixed
+          // channels, for the apps.
+          const factorLabel =
+            CHANNEL_LABEL_KEY[channelKey] === undefined && dynamicLabel
+              ? dynamicLabel
+              : t(channelLabelKey(channelKey));
           if (
             patternId &&
             dismissal.isDismissed(patternId, pair.dismissed === true)

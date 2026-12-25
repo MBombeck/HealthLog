@@ -3155,7 +3155,11 @@
         "STATE_OF_MIND_VALENCE": "vastgelegde gemoedstoestand",
         "INDOOR_CO2": "CO2 binnen",
         "INDOOR_TEMPERATURE": "binnentemperatuur",
-        "INDOOR_HUMIDITY": "luchtvochtigheid binnen"
+        "INDOOR_HUMIDITY": "luchtvochtigheid binnen",
+        "SCREEN_TIME": "schermtijd",
+        "SCREEN_TIME_EVENING": "schermtijd na 21:00",
+        "MOVEMENT_AWAY": "tijd buitenshuis",
+        "MOVEMENT_DISTANCE": "afgelegde afstand"
       },
       "daily": {
         "high": "Bij hogere waarden voor {behaviour} ligt {outcome} de volgende dag in je gegevens vaak {direction}. Het is een patroon om in de gaten te houden, geen oorzaak.",

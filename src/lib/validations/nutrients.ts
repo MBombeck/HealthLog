@@ -242,9 +242,10 @@ export const nutrientOverviewSchema = z
         nutrient: nutrientCodeEnum,
         label: z
           .string()
+          .nullable()
           .optional()
           .describe(
-            "v1.51 — the nutrient's name in the response language. Show it as given, never the code.",
+            "v1.51 — the nutrient's name in the response language, null for a code without one. Never the code: show your own name then.",
           ),
         unit: z.string(),
         latestDay: z.string(),

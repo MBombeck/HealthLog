@@ -18167,6 +18167,17 @@ paths:
         statistically-defensible pairs surface, each carrying n, r, p, and the BH-adjusted q. Descriptive, never causal.
         Statistics, not model output: no AI switch, opt-out or `insights` module gate refuses them. Auth via cookie or
         Bearer."
+      parameters:
+        - in: header
+          name: x-healthlog-hero-item-kinds
+          schema:
+            description: Bearer only. Comma-separated names the client knows. Without `health-connect.screen-time` among them this
+              route leaves out the pairs with `SCREEN_TIME` or `SCREEN_TIME_EVENING` (`pairsTested` still counts them),
+              which apps released before 1.51 cannot name. The web always gets them.
+            type: string
+          description: Bearer only. Comma-separated names the client knows. Without `health-connect.screen-time` among them this
+            route leaves out the pairs with `SCREEN_TIME` or `SCREEN_TIME_EVENING` (`pairsTested` still counts them),
+            which apps released before 1.51 cannot name. The web always gets them.
       responses:
         "200":
           description: The discovered correlations + the tested-pair count.
@@ -33320,6 +33331,16 @@ paths:
             symptoms are drawn (ids, unlike names, are not a closed set): the first 24 of each are kept and any further
             ones left out without an error. A lab marker or symptom that is not in the record (deleted, or another
             record's) is likewise left out of `labSeries` / `symptomSeries`, so a stored choice never breaks the page."
+        - in: header
+          name: x-healthlog-hero-item-kinds
+          schema:
+            description: Bearer only. Comma-separated names the client knows. Without `health-connect.screen-time` among them this
+              route leaves out `SCREEN_TIME`, `SCREEN_TIME_EVENING` and `PHONE_UNLOCKS` from `availableSeries` (named in
+              `values` they are drawn), which apps released before 1.51 cannot name. The web always gets them.
+            type: string
+          description: Bearer only. Comma-separated names the client knows. Without `health-connect.screen-time` among them this
+            route leaves out `SCREEN_TIME`, `SCREEN_TIME_EVENING` and `PHONE_UNLOCKS` from `availableSeries` (named in
+            `values` they are drawn), which apps released before 1.51 cannot name. The web always gets them.
       responses:
         "200":
           description: The timeline for the requested zoom and window.
@@ -56431,8 +56452,9 @@ components:
             only with appLevel true). The day figures are the measurement types SCREEN_TIME, SCREEN_TIME_EVENING and
             PHONE_UNLOCKS; GET /api/screen-time?days= serves the days with their categories and, to the record's owner
             only, the apps. Over Bearer GET /api/measurements without a type leaves these three types out of its rows,
-            its total and its aggregates, and POST /api/measurements/delete-matching out of what it matches, unless the
-            request names this key in the X-HealthLog-Hero-Item-Kinds header; asked for by type they always come.
+            its total and its aggregates, POST /api/measurements/delete-matching out of what it matches, GET
+            /api/insights/correlations out of its pairs and GET /api/timeline out of availableSeries, unless the request
+            names this key in the X-HealthLog-Hero-Item-Kinds header; asked for by type they always come.
             `insights.vital-intraday`: GET /api/insights/intraday?kind=spo2|hrv&date=YYYY-MM-DD answers one local day of
             SpO2 or HRV readings in ten-minute buckets (hourly outside the dense raw window, resolution says which),
             from one source, the one the account's source order ranks first, with type and source named. HRV is the
@@ -56503,8 +56525,8 @@ components:
             X-HealthLog-Hero-Item-Kinds. `nutrients.meal-codes`: The nutrient codes a Health Connect meal or a token can
             bring since 1.51: chloride (mg), folic_acid (ug), trans_fat (g), unsaturated_fat (g) and energy_from_fat
             (kcal). Over Bearer GET /api/nutrients sends their rows only when the request names this key in the
-            X-HealthLog-Hero-Item-Kinds header. Every row carries label, the nutrient's name in the response language:
-            show it as given, never the code."
+            X-HealthLog-Hero-Item-Kinds header. Every row carries label, the nutrient's name in the response language,
+            or null for a code without one: show it as given, else the app's own name, never the code."
       required:
         - version
         - buildSha
@@ -75949,8 +75971,11 @@ components:
         labelKey:
           type: string
         label:
-          type: string
-          description: The nutrient's name in the account language.
+          description: "The nutrient's name in the response language, null for a code without one. Never the code: show your own
+            name then."
+          type:
+            - string
+            - "null"
       required:
         - nutrient
         - amountPerUnit
@@ -93916,7 +93941,9 @@ components:
           type: string
           description: Outcome channel (lag target), e.g. SLEEP_DURATION, HEART_RATE_VARIABILITY.
         behaviourLabel:
-          description: Display label for a dynamic behaviour channel.
+          description: "The behaviour channel's name: the person's own for a custom metric, translated for `SCREEN_TIME`,
+            `SCREEN_TIME_EVENING`, `MOVEMENT_AWAY` and `MOVEMENT_DISTANCE`. Absent for the channels a client names
+            itself."
           type: string
         outcomeLabel:
           description: Display label for a dynamic outcome channel.
@@ -107995,8 +108022,11 @@ components:
         labelKey:
           type: string
         label:
-          type: string
-          description: The nutrient's name in the account language.
+          description: "The nutrient's name in the response language, null for a code without one. Never the code: show your own
+            name then."
+          type:
+            - string
+            - "null"
         syncable:
           type: boolean
           description: "Whether the nutrient batch accepts this code. `dha` and `epa` are not syncable: they appear in responses
@@ -108189,8 +108219,11 @@ components:
               nutrient:
                 $ref: "#/components/schemas/NutrientCode"
               label:
-                description: v1.51 — the nutrient's name in the response language. Show it as given, never the code.
-                type: string
+                description: "v1.51 — the nutrient's name in the response language, null for a code without one. Never the code: show
+                  your own name then."
+                type:
+                  - string
+                  - "null"
               unit:
                 type: string
               latestDay:

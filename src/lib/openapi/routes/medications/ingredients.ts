@@ -44,7 +44,12 @@ export const medicationIngredient = z
       .nullable()
       .describe("The input unit it was entered in (e.g. `IU`)."),
     labelKey: z.string(),
-    label: z.string().describe("The nutrient's name in the account language."),
+    label: z
+      .string()
+      .nullable()
+      .describe(
+        "The nutrient's name in the response language, null for a code without one. Never the code: show your own name then.",
+      ),
   })
   .meta({
     id: "MedicationIngredient",

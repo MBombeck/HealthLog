@@ -97,6 +97,14 @@ export function IngredientAmount({
   );
 }
 
+/**
+ * The name of a composition line: the server's, else the code as words. The
+ * line is part of what the person takes, so it never goes blank.
+ */
+function nutrientName(label: string | null | undefined, code: string): string {
+  return label ?? code.replace(/_/g, " ");
+}
+
 function rowsFromIngredients(
   ingredients: ReadonlyArray<MedicationIngredientDto>,
 ): EditorRow[] {
@@ -342,7 +350,7 @@ function CompositionEditor({
         <ul className="space-y-4" role="list">
           {rows.map((row) => {
             const entry = byCode.get(row.nutrient);
-            const name = entry?.label ?? row.nutrient;
+            const name = nutrientName(entry?.label, row.nutrient);
             return (
               <li
                 key={row.key}
@@ -373,7 +381,7 @@ function CompositionEditor({
                           chosen.has(option.code)
                         }
                       >
-                        {option.label}
+                        {nutrientName(option.label, option.code)}
                       </option>
                     ))}
                   </NativeSelect>
@@ -530,7 +538,9 @@ export function CompositionSection({
                 className="flex items-baseline justify-between gap-3 py-2"
                 data-slot="medication-composition-ingredient"
               >
-                <span>{ingredient.label}</span>
+                <span>
+                  {nutrientName(ingredient.label, ingredient.nutrient)}
+                </span>
                 <IngredientAmount ingredient={ingredient} />
               </li>
             ))}

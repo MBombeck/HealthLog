@@ -94,6 +94,28 @@ export const EXTENDED_BEHAVIOUR_TYPES = [
   "SCREEN_TIME_EVENING",
 ] as const;
 
+/**
+ * Channels no shipped app has a name for in its own table. A pair carries
+ * their translated name as `behaviourLabel`, so an app shows that instead of
+ * a word made from the key.
+ */
+const SERVER_NAMED_CHANNELS: ReadonlySet<string> = new Set([
+  MOVEMENT_AWAY_CHANNEL_KEY,
+  MOVEMENT_DISTANCE_CHANNEL_KEY,
+  "SCREEN_TIME",
+  "SCREEN_TIME_EVENING",
+]);
+
+/** The name a pair publishes for `key`, or undefined when apps have one. */
+export function publishedChannelName(
+  key: string,
+  t: (key: string) => string,
+): string | undefined {
+  return SERVER_NAMED_CHANNELS.has(key)
+    ? t(`insights.correlation.channel.${key}`)
+    : undefined;
+}
+
 /** Apple Health readings read as outcomes. */
 export const EXTENDED_OUTCOME_TYPES = ["STATE_OF_MIND_VALENCE"] as const;
 

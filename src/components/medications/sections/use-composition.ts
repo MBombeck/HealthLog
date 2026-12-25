@@ -27,7 +27,7 @@ export interface NutrientCatalogEntryDto {
   code: string;
   unit: string;
   labelKey: string;
-  label: string;
+  label: string | null;
   syncable: boolean;
   /** Whether a supplement's composition may name this code. */
   ingredient: boolean;

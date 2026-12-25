@@ -383,13 +383,11 @@ export async function fetchMovementSeries(
     {
       key: MOVEMENT_AWAY_CHANNEL_KEY,
       role: "behaviour",
-      label: "time away from home",
       points: away,
     },
     {
       key: MOVEMENT_DISTANCE_CHANNEL_KEY,
       role: "behaviour",
-      label: "distance travelled",
       points: distance,
     },
   ];
