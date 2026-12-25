@@ -60,7 +60,7 @@ describe("GET /api/measurement-categories", () => {
 
     expect(body.error).toBeNull();
     expect(body.data.version).toBe(1);
-    expect(body.data.categories.length).toBe(8);
+    expect(body.data.categories.length).toBe(9);
     // Stable order — vitals first, metabolic last.
     expect(body.data.categories[0]).toEqual({
       id: "vitals",

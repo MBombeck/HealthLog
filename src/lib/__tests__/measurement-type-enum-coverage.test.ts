@@ -168,6 +168,11 @@ const EXPECTED_TYPES = [
   "EXTRACELLULAR_WATER",
   "INTRACELLULAR_WATER",
   "NERVE_RESPONSE_SCORE",
+  // Sleep apnea therapy, one value a night.
+  "PAP_USAGE",
+  "PAP_AHI",
+  "PAP_LEAK",
+  "PAP_PRESSURE",
   "MODERATE_ACTIVITY_MINUTES",
   "VIGOROUS_ACTIVITY_MINUTES",
 ] as const;

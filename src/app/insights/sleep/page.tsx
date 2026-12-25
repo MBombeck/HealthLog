@@ -17,6 +17,7 @@ import { SleepRhythmSection } from "@/components/insights/sleep/sleep-rhythm-sec
 import { SleepNightCard } from "@/components/insights/sleep/sleep-night-card";
 import { ChronotypeSection } from "@/components/insights/sleep/chronotype-section";
 import { AverageSleepSection } from "@/components/insights/sleep/average-sleep-section";
+import { SleepApneaSection } from "@/components/insights/sleep/sleep-apnea-section";
 import { SleepQualitySection } from "@/components/insights/sleep/sleep-quality-section";
 import { SubPageShell } from "@/components/insights/sub-page-shell";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
@@ -72,6 +73,8 @@ export default function InsightsSchlafPage() {
             </Button>
           }
         />
+        {/* A sleep apnea device needs no sleep tracker beside it. */}
+        <SleepApneaSection />
       </SubPageShell>
     );
   }
@@ -150,6 +153,8 @@ export default function InsightsSchlafPage() {
         single assessment is the SLEEP_DURATION card above.
       */}
       <SleepQualitySection enabled={!isEmpty} />
+
+      <SleepApneaSection />
 
       <MetricTargetSummary slug="sleep" />
       {/* v1.44 (#1204) — where these values come from. */}

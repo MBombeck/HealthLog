@@ -56,6 +56,7 @@ const CATEGORY_ORDER: readonly MeasurementCategory[] = [
   "body",
   "activity",
   "sleep",
+  "sleepApnea",
   "hearing",
   "environment",
   "cardiovascular",

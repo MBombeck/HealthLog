@@ -37,6 +37,7 @@ export type MeasurementCategory =
   | "body"
   | "activity"
   | "sleep"
+  | "sleepApnea"
   | "hearing"
   | "environment"
   | "cardiovascular"
@@ -181,6 +182,11 @@ export const MEASUREMENT_CATEGORIES: ReadonlyMap<
   ["SLEEP_NEED", "sleep"],
   ["SLEEP_QUALITY_SELF", "sleep"],
   ["SLEEP_DEBT", "sleep"],
+  // What a sleep apnea device reports for a night, a cluster of its own.
+  ["PAP_USAGE", "sleepApnea"],
+  ["PAP_AHI", "sleepApnea"],
+  ["PAP_LEAK", "sleepApnea"],
+  ["PAP_PRESSURE", "sleepApnea"],
   // Phone usage is a day behaviour, read beside the activity day.
   ["SCREEN_TIME", "activity"],
   ["SCREEN_TIME_EVENING", "activity"],

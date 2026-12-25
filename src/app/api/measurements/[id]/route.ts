@@ -1,3 +1,5 @@
+import { isPapType, papNightExternalId } from "@/lib/sleep/pap-nights";
+import { resolveStoredTimezone } from "@/lib/tz/resolver";
 import { prisma } from "@/lib/db";
 import { personDeletion } from "@/lib/sync/tombstone-repost";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
@@ -176,6 +178,7 @@ export const PUT = apiHandler(
         data: {
           ...(data.value !== undefined && { value: data.value }),
           ...(data.measuredAt !== undefined && { measuredAt: data.measuredAt }),
+          ...(await papNightKey(existing, data.measuredAt, user.timezone)),
           ...(data.glucoseContext !== undefined && {
             glucoseContext: data.glucoseContext,
           }),
@@ -363,6 +366,23 @@ export const DELETE = apiHandler(
     return apiSuccess({ deleted: true });
   },
 );
+
+/**
+ * A sleep apnea figure moved to another day belongs to that night: its key
+ * moves along, and a night that already has a value answers 409.
+ */
+async function papNightKey(
+  existing: { type: string; timeZone: string | null },
+  measuredAt: Date | undefined,
+  timezone: string | null,
+): Promise<{ externalId?: string }> {
+  if (measuredAt === undefined || !isPapType(existing.type)) return {};
+  const externalId = papNightExternalId(
+    { type: existing.type, measuredAt, timeZone: existing.timeZone },
+    await resolveStoredTimezone(timezone),
+  );
+  return externalId ? { externalId } : {};
+}
 
 /**
  * Whether a changed value may be written over `existing`, as the refusal to

@@ -153,10 +153,12 @@ export const nutrientPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         "Per-nutrient summary of the last `days` days (default 14): latest synced day + total and the days-with-data count, in catalog order. Read-only; feeds the settings card. Behind the opt-in `nutrients` module.",
       requestParams: {
         query: nutrientOverviewQuerySchema,
-        header: newerNamesHeader(
-          "nutrients.meal-codes",
-          "the rows of `chloride`, `folic_acid`, `trans_fat`, `unsaturated_fat` and `energy_from_fat`",
-        ),
+        header: newerNamesHeader([
+          [
+            "nutrients.meal-codes",
+            "the rows of `chloride`, `folic_acid`, `trans_fat`, `unsaturated_fat` and `energy_from_fat`",
+          ],
+        ]),
       },
       responses: {
         "200": {

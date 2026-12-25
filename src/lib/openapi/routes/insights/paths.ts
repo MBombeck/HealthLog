@@ -92,10 +92,12 @@ const insightsFeedbackRequest = recommendationFeedbackRequestSchema.meta({
     "A thumbs-up / thumbs-down on one recommendation. The body carries the rec id AND a snapshot of the text as rendered, because deduplication is on the pair: a regeneration that rewrites the same id with new text is a genuinely different rating, which is the signal the aggregator wants. `providerType` and `promptVersion` are NOT accepted — the server fills both from the account's own attribution, so a client cannot tamper with the slice the quality dashboard reports on.",
 });
 
-const scorePartsHeader = newerNamesHeader(
-  "insights.readiness-night-parts",
-  "the parts `load`, `sleepDebt`, `temperature`, `spo2` and the strain input `effort`",
-);
+const scorePartsHeader = newerNamesHeader([
+  [
+    "insights.readiness-night-parts",
+    "the parts `load`, `sleepDebt`, `temperature`, `spo2` and the strain input `effort`",
+  ],
+]);
 
 export const insightsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   "/api/dashboard/snapshot": {

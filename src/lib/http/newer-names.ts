@@ -1,6 +1,6 @@
 /**
  * Names 1.51 added to lists that shipped apps already draw: readiness parts,
- * nutrient codes, screen-time measurement types. A released app has no word
+ * nutrient codes, screen-time and sleep apnea measurement types. A released app has no word
  * for them and shows the raw id ("sleepDebt", "trans_fat") or "Unknown
  * metric", and no later server release can teach it one.
  *
@@ -19,6 +19,7 @@ export const NEWER_NAME_FEATURES = [
   "insights.readiness-night-parts",
   "nutrients.meal-codes",
   "health-connect.screen-time",
+  "sleep.pap-nights",
 ] as const satisfies readonly ServerFeature[];
 
 export type NewerNameFeature = (typeof NEWER_NAME_FEATURES)[number];

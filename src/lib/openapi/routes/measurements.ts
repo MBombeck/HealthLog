@@ -1249,10 +1249,16 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         "With `groupBy=day` on a cumulative type the rows are one sum per local day, and `limit` / `offset` page over those days; every returned day is complete, which is why `valueMin` / `valueMax` (a filter on single readings) are refused with 422 beside `groupBy=day`. `type=SLEEP_DURATION` returns one row per night, paged the same way over nights; every night of the page has a row, and `value` is the day's time asleep, the main night plus its naps (the same total `/api/measurements/series?kind=sleep` and the sleep score read), with the main night alone in `mainAsleepMinutes` and the naps in `napCount` / `napAsleepMinutes`; a day whose only sleep is daytime naps carries the naps' minutes and `mainAsleepMinutes: null`. Its `dayKey` is the same day `/api/sleep/night?date=` answers for. On both, `meta.total` counts the days or nights in the filtered window. A day-sum page takes `limit` as asked (up to the list's 5000); a sleep page holds at most 1000 nights, and `meta.limit` echoes the value applied.",
       requestParams: {
         query: listMeasurementsSchema,
-        header: newerNamesHeader(
-          "health-connect.screen-time",
-          "the types `SCREEN_TIME`, `SCREEN_TIME_EVENING` and `PHONE_UNLOCKS` when no `type` is given (from the rows and `meta.total`)",
-        ),
+        header: newerNamesHeader([
+          [
+            "health-connect.screen-time",
+            "the types `SCREEN_TIME`, `SCREEN_TIME_EVENING` and `PHONE_UNLOCKS` when no `type` is given (from the rows and `meta.total`)",
+          ],
+          [
+            "sleep.pap-nights",
+            "the types `PAP_USAGE`, `PAP_AHI`, `PAP_LEAK` and `PAP_PRESSURE` when no `type` is given (from the rows and `meta.total`)",
+          ],
+        ]),
       },
       responses: {
         ...recordRefusal(),
@@ -1281,6 +1287,7 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       description:
         "Single ingest. The body may also be a bare ARRAY of the same objects — the mode the iOS client uses for a combined blood-pressure + pulse or dual-value glucose write — in which case `data` is the array of created rows in request order. Use `/api/measurements/batch` for Apple Health upload streams.\n\n" +
         "Sleep stages by name (since v1.39.1): an object with `type: SLEEP_DURATION`, a `sleepStage` of `IN_BED`, `ASLEEP`, `AWAKE`, `CORE`, `DEEP` or `REM`, and the segment as `startDate` + `endDate` or as `measuredAt` (its end) + `value` (minutes). It is stored and deduplicated exactly as the batch route stores a HealthKit sleep sample, so a bridge can send stages without the HealthKit codepoints. A segment whose `externalId` names one the person deleted in HealthLog answers 410 (`measurement.deleted_in_healthlog`) and stays deleted. See `NamedSleepStageEntry`.\n\n" +
+        "Sleep apnea nights (since v1.51): `PAP_USAGE` (minutes), `PAP_AHI` (events/h), `PAP_LEAK` (L/min) and `PAP_PRESSURE` (cmH2O) hold one value per night and source. `measuredAt` is the end of the therapy, and its local day, the day of waking, is the night; the row carries it as `externalId` `pap-night:<YYYY-MM-DD>`. Sending the same night again replaces the value and answers 200, not 409. A night that was never sent is unknown, not a night without the mask; send a usage of 0 only when the device reports it.\n\n" +
         "Also reachable with a narrow `measurements:write` Bearer, which is the supported way to push readings from a scale, a watch bridge or a home-automation rule. That credential is confined to its owner's own record — a request carrying the account selector is refused 403 before any sharing grant is read, however the record is actually shared — and it may not attribute a source at all: rows it writes carry `source: EXTERNAL`, resolved from the credential, so a bridged reading stays distinguishable from a hand-typed one. A body naming ANY source, `MANUAL` included, is refused 422 (`measurement.create.source_not_permitted`). The GET on this same path, and the PUT and DELETE beside it, name no scope and so refuse it — though the rows themselves stay editable by their owner, unlike a connected provider's.",
       parameters: [idempotencyKeyParameter],
       requestBody: {
@@ -1324,11 +1331,15 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
         "200": {
           description:
-            "Named sleep-stage body only: the segment was already stored (`status: duplicate`) or a stored one was corrected in place (`status: updated`). Every other body answers 201 or an error, as before.",
+            "Nothing new was added. For a named sleep-stage body the segment was already stored (`status: duplicate`) or a stored one was corrected in place (`status: updated`). For sleep apnea figures (`PAP_*`) every night in the body was stored before and holds the new value; the answer has the shape of the 201. Every other body answers 201 or an error.",
           content: {
             "application/json": {
               schema: dataEnvelope(
-                namedSleepStageResult,
+                z.union([
+                  namedSleepStageResult,
+                  measurementResource,
+                  z.array(measurementResource),
+                ]),
                 "NamedSleepStageDuplicateResponse",
               ),
             },

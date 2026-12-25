@@ -67,6 +67,12 @@ const MEASUREMENT_TYPES_WITHOUT_HK_COUNTERPART = new Set<MeasurementType>([
   "SLEEP_CONSISTENCY",
   "SLEEP_NEED",
   "SLEEP_DEBT",
+  // What a sleep apnea device reports: typed in, sent by a bridge or read
+  // from a CSV. HealthKit has no identifier for any of the four.
+  "PAP_USAGE",
+  "PAP_AHI",
+  "PAP_LEAK",
+  "PAP_PRESSURE",
   "ENERGY_EXPENDITURE_KJ",
   // v1.12.8 — WHOOP cycle + sleep coverage completion. These ingest
   // server-side from the WHOOP API (source = WHOOP), never from HealthKit:

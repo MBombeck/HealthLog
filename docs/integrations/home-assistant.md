@@ -264,6 +264,14 @@ automation:
 
 One request takes up to five readings, so the room is one call.
 
+## Sleep apnea device
+
+What a CPAP, APAP or bilevel device reports for a night goes in as `PAP_USAGE`
+(minutes), `PAP_AHI`, `PAP_LEAK` (L/min) and `PAP_PRESSURE` (cmH2O), one value
+each per night. The same night sent again replaces its values, so an automation
+may repeat itself. The request and the rules are in
+[Sleep apnea therapy](../using/sleep-apnea-therapy.md#sending-them).
+
 ## Sending several readings at once
 
 A bare array writes up to five readings in one request — the shape to use for

@@ -195,6 +195,11 @@ const TRANSFORMS: Partial<
     metric: { factor: 3.6, displayUnit: "km/h", decimals: 1 },
     imperial: { factor: 2.2369362920544, displayUnit: "mph", decimals: 1 },
   },
+  // Stored in minutes like sleep, read and typed in hours.
+  PAP_USAGE: {
+    metric: { factor: 1 / 60, displayUnit: "h", decimals: 1 },
+    imperial: { factor: 1 / 60, displayUnit: "h", decimals: 1 },
+  },
   // Daily totals — 1 m = 0.001 km = 0.000621371192 mi.
   WALKING_RUNNING_DISTANCE: {
     metric: { factor: 0.001, displayUnit: "km", decimals: 2 },

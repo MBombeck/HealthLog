@@ -38,6 +38,7 @@ vi.mock("@/hooks/use-insights-analytics", () => ({
 }));
 
 import { DeviceScoreTile } from "../device-score-tile";
+import { SleepApneaSection } from "../sleep/sleep-apnea-section";
 import { SleepQualitySection } from "../sleep/sleep-quality-section";
 import { RecoverySection } from "../recovery/recovery-section";
 
@@ -158,6 +159,35 @@ describe("device-score loading skeletons", () => {
     // loading shell reserves a chart skeleton (not the old tile grid).
     expect(html).toContain('data-slot="chart-skeleton"');
     expect(html).not.toContain('data-slot="recovery-empty"');
+  });
+});
+
+describe("<SleepApneaSection>", () => {
+  it("is absent without values, and while they load", () => {
+    analyticsMock.mockReturnValue(
+      analyticsWith({ SLEEP_DURATION: summary({ count: 30 }) }),
+    );
+    expect(render(<SleepApneaSection />)).toBe("");
+    analyticsMock.mockReturnValue(analyticsLoading());
+    expect(render(<SleepApneaSection />)).toBe("");
+  });
+
+  it("shows only what the device reports: use as a duration, the rest with its unit", () => {
+    analyticsMock.mockReturnValue(
+      analyticsWith({
+        PAP_USAGE: summary({ count: 9, latest: 432, mean: 401 }),
+        PAP_AHI: summary({ count: 9, latest: 1.84, mean: 2.2 }),
+        PAP_PRESSURE: summary({ count: 1, latest: 9.8, mean: 9.8 }),
+      }),
+    );
+    const html = render(<SleepApneaSection />);
+    expect(html).toContain("Sleep apnea therapy");
+    expect(html).toContain("7h 12m");
+    expect(html).toContain("6h 41m");
+    expect(html).toContain("/h");
+    expect(html).toContain("1.8");
+    expect(html).toContain("cmH₂O");
+    expect(html).not.toContain('data-metric="PAP_LEAK"');
   });
 });
 

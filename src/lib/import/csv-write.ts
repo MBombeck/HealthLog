@@ -15,6 +15,8 @@ import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
 import { revivalColumns } from "@/lib/sync/tombstone-repost";
 import { encryptNote, readNote } from "@/lib/crypto/note-cipher";
+import { isPapType, papNightExternalId } from "@/lib/sleep/pap-nights";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 import type { CsvRowResult } from "@/lib/import/csv-measurements";
 import type { NormalisedMeasurementRow } from "@/lib/import/csv-measurements";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
@@ -449,7 +451,16 @@ export async function runCsvImport(input: {
   };
 
   if (!dryRun) {
-    await importRows(input.userId, okRows, tally, input.ipAddress);
+    // A sleep apnea figure is keyed on its night, so a night that is in the
+    // file twice, or in the next file again, stays one value.
+    const tz = okRows.some((r) => isPapType(r.row.type))
+      ? await resolveUserTimezone(input.userId)
+      : null;
+    const keyed = okRows.map((r) => {
+      const night = tz === null ? null : papNightExternalId(r.row, tz);
+      return night ? { ...r, row: { ...r.row, externalId: night } } : r;
+    });
+    await importRows(input.userId, keyed, tally, input.ipAddress);
   } else {
     // Dry-run preview: no write ran, so report the projected outcome: every
     // valid parse-`ok` row would insert (an externalId row could land as an

@@ -6369,6 +6369,10 @@ paths:
               - SCREEN_TIME
               - SCREEN_TIME_EVENING
               - PHONE_UNLOCKS
+              - PAP_USAGE
+              - PAP_AHI
+              - PAP_LEAK
+              - PAP_PRESSURE
         - in: query
           name: from
           schema:
@@ -6500,12 +6504,15 @@ paths:
           schema:
             description: Bearer only. Comma-separated names the client knows. Without `health-connect.screen-time` among them the
               answer leaves out the types `SCREEN_TIME`, `SCREEN_TIME_EVENING` and `PHONE_UNLOCKS` when no `type` is
-              given (from the rows and `meta.total`), which apps released before 1.51 cannot name. The web always gets
-              them.
+              given (from the rows and `meta.total`). Without `sleep.pap-nights` among them the answer leaves out the
+              types `PAP_USAGE`, `PAP_AHI`, `PAP_LEAK` and `PAP_PRESSURE` when no `type` is given (from the rows and
+              `meta.total`). Apps released before 1.51 cannot name them. The web always gets them.
             type: string
           description: Bearer only. Comma-separated names the client knows. Without `health-connect.screen-time` among them the
             answer leaves out the types `SCREEN_TIME`, `SCREEN_TIME_EVENING` and `PHONE_UNLOCKS` when no `type` is given
-            (from the rows and `meta.total`), which apps released before 1.51 cannot name. The web always gets them.
+            (from the rows and `meta.total`). Without `sleep.pap-nights` among them the answer leaves out the types
+            `PAP_USAGE`, `PAP_AHI`, `PAP_LEAK` and `PAP_PRESSURE` when no `type` is given (from the rows and
+            `meta.total`). Apps released before 1.51 cannot name them. The web always gets them.
       responses:
         "200":
           description: Measurement page.
@@ -6535,6 +6542,13 @@ paths:
         `NamedSleepStageEntry`.
 
 
+        Sleep apnea nights (since v1.51): `PAP_USAGE` (minutes), `PAP_AHI` (events/h), `PAP_LEAK` (L/min) and
+        `PAP_PRESSURE` (cmH2O) hold one value per night and source. `measuredAt` is the end of the therapy, and its
+        local day, the day of waking, is the night; the row carries it as `externalId` `pap-night:<YYYY-MM-DD>`. Sending
+        the same night again replaces the value and answers 200, not 409. A night that was never sent is unknown, not a
+        night without the mask; send a usage of 0 only when the device reports it.
+
+
         Also reachable with a narrow `measurements:write` Bearer, which is the supported way to push readings from a
         scale, a watch bridge or a home-automation rule. That credential is confined to its owner's own record — a
         request carrying the account selector is refused 403 before any sharing grant is read, however the record is
@@ -6558,8 +6572,10 @@ paths:
                     $ref: "#/components/schemas/CreateMeasurementRequest"
       responses:
         "200":
-          description: "Named sleep-stage body only: the segment was already stored (`status: duplicate`) or a stored one was
-            corrected in place (`status: updated`). Every other body answers 201 or an error, as before."
+          description: "Nothing new was added. For a named sleep-stage body the segment was already stored (`status: duplicate`)
+            or a stored one was corrected in place (`status: updated`). For sleep apnea figures (`PAP_*`) every night in
+            the body was stored before and holds the new value; the answer has the shape of the 201. Every other body
+            answers 201 or an error."
           content:
             application/json:
               schema:
@@ -7725,6 +7741,10 @@ paths:
               - SCREEN_TIME
               - SCREEN_TIME_EVENING
               - PHONE_UNLOCKS
+              - PAP_USAGE
+              - PAP_AHI
+              - PAP_LEAK
+              - PAP_PRESSURE
             description: The metric.
           required: true
           description: The metric.
@@ -7888,6 +7908,10 @@ paths:
               - SCREEN_TIME
               - SCREEN_TIME_EVENING
               - PHONE_UNLOCKS
+              - PAP_USAGE
+              - PAP_AHI
+              - PAP_LEAK
+              - PAP_PRESSURE
             description: The metric.
           required: true
           description: The metric.
@@ -17579,12 +17603,12 @@ paths:
           name: x-healthlog-hero-item-kinds
           schema:
             description: Bearer only. Comma-separated names the client knows. Without `insights.readiness-night-parts` among them
-              the answer leaves out the parts `load`, `sleepDebt`, `temperature`, `spo2` and the strain input `effort`,
-              which apps released before 1.51 cannot name. The web always gets them.
+              the answer leaves out the parts `load`, `sleepDebt`, `temperature`, `spo2` and the strain input `effort`.
+              Apps released before 1.51 cannot name them. The web always gets them.
             type: string
           description: Bearer only. Comma-separated names the client knows. Without `insights.readiness-night-parts` among them
-            the answer leaves out the parts `load`, `sleepDebt`, `temperature`, `spo2` and the strain input `effort`,
-            which apps released before 1.51 cannot name. The web always gets them.
+            the answer leaves out the parts `load`, `sleepDebt`, `temperature`, `spo2` and the strain input `effort`.
+            Apps released before 1.51 cannot name them. The web always gets them.
       responses:
         "200":
           description: The flat derived-metric value (ok or insufficient).
@@ -17840,12 +17864,12 @@ paths:
           name: x-healthlog-hero-item-kinds
           schema:
             description: Bearer only. Comma-separated names the client knows. Without `insights.readiness-night-parts` among them
-              the answer leaves out the parts `load`, `sleepDebt`, `temperature`, `spo2` and the strain input `effort`,
-              which apps released before 1.51 cannot name. The web always gets them.
+              the answer leaves out the parts `load`, `sleepDebt`, `temperature`, `spo2` and the strain input `effort`.
+              Apps released before 1.51 cannot name them. The web always gets them.
             type: string
           description: Bearer only. Comma-separated names the client knows. Without `insights.readiness-night-parts` among them
-            the answer leaves out the parts `load`, `sleepDebt`, `temperature`, `spo2` and the strain input `effort`,
-            which apps released before 1.51 cannot name. The web always gets them.
+            the answer leaves out the parts `load`, `sleepDebt`, `temperature`, `spo2` and the strain input `effort`.
+            Apps released before 1.51 cannot name them. The web always gets them.
       responses:
         "200":
           description: The map of derived-metric values, keyed by token.
@@ -27167,12 +27191,12 @@ paths:
           name: x-healthlog-hero-item-kinds
           schema:
             description: Bearer only. Comma-separated names the client knows. Without `nutrients.meal-codes` among them the answer
-              leaves out the rows of `chloride`, `folic_acid`, `trans_fat`, `unsaturated_fat` and `energy_from_fat`,
-              which apps released before 1.51 cannot name. The web always gets them.
+              leaves out the rows of `chloride`, `folic_acid`, `trans_fat`, `unsaturated_fat` and `energy_from_fat`.
+              Apps released before 1.51 cannot name them. The web always gets them.
             type: string
           description: Bearer only. Comma-separated names the client knows. Without `nutrients.meal-codes` among them the answer
-            leaves out the rows of `chloride`, `folic_acid`, `trans_fat`, `unsaturated_fat` and `energy_from_fat`, which
-            apps released before 1.51 cannot name. The web always gets them.
+            leaves out the rows of `chloride`, `folic_acid`, `trans_fat`, `unsaturated_fat` and `energy_from_fat`. Apps
+            released before 1.51 cannot name them. The web always gets them.
       responses:
         "200":
           description: The window summary.
@@ -36282,7 +36306,7 @@ components:
               type: number
               const: 2
             leaves:
-              maxItems: 146
+              maxItems: 150
               type: array
               items:
                 type: string
@@ -36345,7 +36369,7 @@ components:
               type: number
               const: 2
             leaves:
-              maxItems: 146
+              maxItems: 150
               type: array
               items:
                 type: string
@@ -37350,6 +37374,10 @@ components:
             - SCREEN_TIME
             - SCREEN_TIME_EVENING
             - PHONE_UNLOCKS
+            - PAP_USAGE
+            - PAP_AHI
+            - PAP_LEAK
+            - PAP_PRESSURE
         value:
           type: number
         measuredAt:
@@ -37829,6 +37857,10 @@ components:
         - SCREEN_TIME
         - SCREEN_TIME_EVENING
         - PHONE_UNLOCKS
+        - PAP_USAGE
+        - PAP_AHI
+        - PAP_LEAK
+        - PAP_PRESSURE
       description: DB-stored measurement category. v1.4.23 added 7 Apple Health values (HRV, resting HR, active energy,
         flights, walking/running distance, VO2 max, body temperature).
     MeasurementSource:
@@ -39805,6 +39837,10 @@ components:
             - SCREEN_TIME
             - SCREEN_TIME_EVENING
             - PHONE_UNLOCKS
+            - PAP_USAGE
+            - PAP_AHI
+            - PAP_LEAK
+            - PAP_PRESSURE
         biomarkerId:
           type: string
           minLength: 1
@@ -40387,7 +40423,7 @@ components:
           type: number
           const: 2
         leaves:
-          maxItems: 146
+          maxItems: 150
           type: array
           items:
             type: string
@@ -57370,6 +57406,10 @@ components:
                   - MODERATE_ACTIVITY_MINUTES
                   - VIGOROUS_ACTIVITY_MINUTES
                   - SLEEP_QUALITY_SELF
+                  - PAP_USAGE
+                  - PAP_AHI
+                  - PAP_LEAK
+                  - PAP_PRESSURE
               value:
                 type: number
               valueMin:
@@ -58221,6 +58261,10 @@ components:
                             - MODERATE_ACTIVITY_MINUTES
                             - VIGOROUS_ACTIVITY_MINUTES
                             - SLEEP_QUALITY_SELF
+                            - PAP_USAGE
+                            - PAP_AHI
+                            - PAP_LEAK
+                            - PAP_PRESSURE
                         - type: "null"
                     biomarkerName:
                       anyOf:
@@ -61373,6 +61417,10 @@ components:
                   - MODERATE_ACTIVITY_MINUTES
                   - VIGOROUS_ACTIVITY_MINUTES
                   - SLEEP_QUALITY_SELF
+                  - PAP_USAGE
+                  - PAP_AHI
+                  - PAP_LEAK
+                  - PAP_PRESSURE
               fromAt:
                 anyOf:
                   - type: string
@@ -62053,6 +62101,10 @@ components:
                   - MODERATE_ACTIVITY_MINUTES
                   - VIGOROUS_ACTIVITY_MINUTES
                   - SLEEP_QUALITY_SELF
+                  - PAP_USAGE
+                  - PAP_AHI
+                  - PAP_LEAK
+                  - PAP_PRESSURE
               dateKey:
                 type: string
                 pattern: ^\d{4}-\d{2}-\d{2}$
@@ -63442,6 +63494,10 @@ components:
                       - MODERATE_ACTIVITY_MINUTES
                       - VIGOROUS_ACTIVITY_MINUTES
                       - SLEEP_QUALITY_SELF
+                      - PAP_USAGE
+                      - PAP_AHI
+                      - PAP_LEAK
+                      - PAP_PRESSURE
                   - type: "null"
               intervalDays:
                 anyOf:
@@ -63701,6 +63757,10 @@ components:
                   - MODERATE_ACTIVITY_MINUTES
                   - VIGOROUS_ACTIVITY_MINUTES
                   - SLEEP_QUALITY_SELF
+                  - PAP_USAGE
+                  - PAP_AHI
+                  - PAP_LEAK
+                  - PAP_PRESSURE
               metricSlot:
                 type:
                   - string
@@ -68152,7 +68212,12 @@ components:
       type: object
       properties:
         data:
-          $ref: "#/components/schemas/NamedSleepStageMeasurement"
+          anyOf:
+            - $ref: "#/components/schemas/NamedSleepStageMeasurement"
+            - $ref: "#/components/schemas/MeasurementResource"
+            - type: array
+              items:
+                $ref: "#/components/schemas/MeasurementResource"
         error:
           type: "null"
         meta:
@@ -71167,6 +71232,10 @@ components:
             - SCREEN_TIME
             - SCREEN_TIME_EVENING
             - PHONE_UNLOCKS
+            - PAP_USAGE
+            - PAP_AHI
+            - PAP_LEAK
+            - PAP_PRESSURE
         date:
           type: string
           format: date
@@ -71480,6 +71549,10 @@ components:
             - SCREEN_TIME
             - SCREEN_TIME_EVENING
             - PHONE_UNLOCKS
+            - PAP_USAGE
+            - PAP_AHI
+            - PAP_LEAK
+            - PAP_PRESSURE
         from:
           type: string
           format: date

@@ -188,6 +188,10 @@ const STATIC_SURFACE_MODULE = {
   // (SDNN) is a plain vital and stays unowned.
   "summary:HRV_RMSSD": "recovery",
   "summary:BREATHING_DISTURBANCES": "sleep",
+  "summary:PAP_USAGE": "sleep",
+  "summary:PAP_AHI": "sleep",
+  "summary:PAP_LEAK": "sleep",
+  "summary:PAP_PRESSURE": "sleep",
   // Synthetic keys: derived from `NutrientIntakeDay` and `MoodEntry` rather
   // than a `MeasurementType`, riding the same gate.
   "summary:NUTRIENT_WATER": "nutrients",

@@ -269,6 +269,11 @@ const RECORD_AXIS: Record<MeasurementType, RecordAxis> = {
   // A felt rating, not a performance: no best night to beat.
   SLEEP_QUALITY_SELF: "none",
   SLEEP_DEBT: "none",
+  // Therapy figures: no best night, and no direction to read into them.
+  PAP_USAGE: "none",
+  PAP_AHI: "none",
+  PAP_LEAK: "none",
+  PAP_PRESSURE: "none",
   // Phone usage: neither direction is a personal best.
   SCREEN_TIME: "none",
   SCREEN_TIME_EVENING: "none",

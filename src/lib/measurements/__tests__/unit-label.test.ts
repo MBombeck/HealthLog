@@ -68,6 +68,8 @@ const SHARED_SYMBOLS: ReadonlySet<string> = new Set([
   "°F",
   "dBA",
   "ppm",
+  "/h",
+  "cmH₂O",
   "mL/(kg·min)",
   // Apple physical effort, a MET-like rate. The symbol is the unit.
   "kcal/(hr·kg)",

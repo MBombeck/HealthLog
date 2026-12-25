@@ -26,6 +26,7 @@ import {
 } from "@/lib/measurements/apple-health-mirror";
 import { readsNewerNames } from "@/lib/http/newer-names";
 import { SCREEN_TIME_FIGURES } from "@/lib/screen-time/day-rule";
+import { PAP_TYPES } from "@/lib/sleep/pap-nights";
 import { measurementListResponse } from "@/lib/measurements/list/measurement-list";
 import {
   createReading,
@@ -89,11 +90,14 @@ export const GET = apiHandler(async (request: NextRequest) => {
     return returnAllZodIssues(parsed.error, 422);
   }
 
-  // An app that has no word for the screen-time figures would list them as
-  // "Unknown metric", three rows a day.
-  const heldTypes = readsNewerNames(auth, request, "health-connect.screen-time")
-    ? []
-    : SCREEN_TIME_FIGURES;
+  // An app that has no word for the screen-time and sleep apnea figures would
+  // list them as "Unknown metric", several rows a day.
+  const heldTypes = [
+    ...(readsNewerNames(auth, request, "health-connect.screen-time")
+      ? []
+      : SCREEN_TIME_FIGURES),
+    ...(readsNewerNames(auth, request, "sleep.pap-nights") ? [] : PAP_TYPES),
+  ];
   return measurementListResponse(user, parsed.data, heldTypes);
 });
 
@@ -232,7 +236,10 @@ async function postMeasurement(request: NextRequest) {
     if ("excluded" in created) {
       return apiError(EXCLUDED_MESSAGE, 410, EXCLUDED_META);
     }
-    return apiSuccess(created.rows.map(answerRow), 201);
+    return apiSuccess(
+      created.rows.map(answerRow),
+      created.replaced ? 200 : 201,
+    );
   }
 
   // Single mode (existing behavior)
@@ -272,7 +279,7 @@ async function postMeasurement(request: NextRequest) {
   if ("excluded" in created) {
     return apiError(EXCLUDED_MESSAGE, 410, EXCLUDED_META);
   }
-  return apiSuccess(answerRow(created.row), 201);
+  return apiSuccess(answerRow(created.row), created.replaced ? 200 : 201);
 }
 
 /** A written row as it is answered: the note readable, the write-back resolved. */

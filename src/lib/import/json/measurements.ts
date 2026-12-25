@@ -16,7 +16,9 @@ import { classifyExternalId } from "@/lib/validations/external-id";
 import { encryptNote } from "@/lib/crypto/note-cipher";
 import { isP2002, isP2025 } from "@/lib/prisma-errors";
 import { revivalColumns } from "@/lib/sync/tombstone-repost";
+import { isPapType, papNightExternalId } from "@/lib/sleep/pap-nights";
 import { isStorableTimeZone } from "@/lib/tz/reading-zone";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { zonesKnownToPostgres } from "@/lib/tz/reading-zone-sql";
 
 import type { JsonImportMeasurement } from "./schema";
@@ -81,7 +83,7 @@ async function heldElsewhere(
   const held = new Set<string>();
   const byType = new Map<string, Date[]>();
   for (const m of rows) {
-    if (m.externalId !== undefined) continue;
+    if (m.externalId !== undefined && !isPapType(m.type)) continue;
     const list = byType.get(m.type) ?? [];
     list.push(m.measuredAt);
     byType.set(m.type, list);
@@ -141,8 +143,17 @@ export async function importJsonMeasurements(
     ),
   ]);
   const held = await heldElsewhere(userId, rows);
+  const tz = rows.some((m) => isPapType(m.type))
+    ? await resolveUserTimezone(userId)
+    : null;
   for (const m of rows) {
-    if (m.externalId === undefined && held.has(readingKey(m))) {
+    // A sleep apnea figure is keyed on its night, whatever id the file gives.
+    const papNight = tz === null ? null : papNightExternalId(m, tz);
+    const externalId = papNight ?? m.externalId;
+    if (
+      (externalId === undefined || papNight !== null) &&
+      held.has(readingKey(m))
+    ) {
       tally.stats.skipped++;
       continue;
     }
@@ -151,7 +162,7 @@ export async function importJsonMeasurements(
     // exports re-imports as a fresh row every time. Skipped per entry,
     // like every other rejected row in this importer.
     const unstable =
-      m.externalId === undefined ? null : classifyExternalId(m.externalId);
+      externalId === undefined ? null : classifyExternalId(externalId);
     if (unstable) {
       tally.unstableShapes.push(unstable);
       tally.stats.skipped++;
@@ -161,7 +172,7 @@ export async function importJsonMeasurements(
       // `measuredAt` is already a `Date` (validateEntryInstant transform).
       const measuredAt = m.measuredAt;
       const columns = readingColumns(m, storableZones);
-      if (m.externalId) {
+      if (externalId) {
         // INSERT ... RETURNING is the only insertion proof. A concurrent
         // importer can win this key after any existence probe, so attempt
         // the insert first and update only when the statement returns no row.
@@ -171,7 +182,7 @@ export async function importJsonMeasurements(
               userId,
               type: m.type,
               source: "IMPORT",
-              externalId: m.externalId,
+              externalId,
               ...columns,
             },
           ],
@@ -192,7 +203,7 @@ export async function importJsonMeasurements(
                   userId,
                   type: m.type,
                   source: "IMPORT",
-                  externalId: m.externalId,
+                  externalId,
                 },
               },
               // The person's own file brings a reading they deleted back

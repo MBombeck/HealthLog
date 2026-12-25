@@ -25,6 +25,8 @@ import {
 import { isP2002 } from "@/lib/prisma-errors";
 import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
 import { encryptNote } from "@/lib/crypto/note-cipher";
+import { papNightExternalId } from "@/lib/sleep/pap-nights";
+import { resolveStoredTimezone } from "@/lib/tz/resolver";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { emitInsertedMeasurementArrivals } from "@/lib/arrivals/measurement-emit";
 import { maybeEnqueueMorningRefresh } from "@/lib/daily/morning-refresh-trigger";
@@ -98,6 +100,59 @@ type ReadingData = {
 
 type ReadingClient = Pick<typeof prisma, "measurement">;
 
+/** A stored reading, and the instant it held before when it was replaced. */
+interface WrittenReading {
+  row: MeasurementWithMirrorInput;
+  /** Set when the row was already there live: a night sent again. */
+  replacedAt: Date | null;
+}
+
+/**
+ * One figure of a sleep apnea device for one night (`pap-nights.ts`): one row
+ * per night, type and source, so the night sent again replaces its value
+ * instead of standing beside it. A night the person deleted comes back only
+ * by their own hand; a bridge that sends it again meets the duplicate answer
+ * every deleted reading gives it. Null when that is the case.
+ */
+async function writePapNight(
+  client: ReadingClient,
+  data: ReadingData,
+  externalId: string,
+): Promise<WrittenReading | null> {
+  const key = {
+    userId: data.userId,
+    type: data.type,
+    source: data.source,
+    externalId,
+  };
+  const before = await client.measurement.findUnique({
+    where: { userId_type_source_externalId: key },
+    select: { deletedAt: true, measuredAt: true },
+  });
+  if (before?.deletedAt && data.source !== "MANUAL") return null;
+  const row = await client.measurement.upsert({
+    where: { userId_type_source_externalId: key },
+    update: {
+      value: data.value,
+      unit: data.unit,
+      measuredAt: data.measuredAt,
+      ingestTokenId: data.ingestTokenId,
+      notes: data.notes,
+      notesEncrypted: data.notesEncrypted,
+      deviceType: data.deviceType,
+      deletedAt: null,
+      deletedByPersonAt: null,
+      syncVersion: { increment: 1 },
+    },
+    create: { ...data, externalId },
+    include: APPLE_HEALTH_MIRROR_INCLUDE,
+  });
+  return {
+    row,
+    replacedAt: before && !before.deletedAt ? before.measuredAt : null,
+  };
+}
+
 /**
  * Write one hand-entered reading, reviving the tombstone of a deleted one at
  * the same key instead of failing on it.
@@ -115,7 +170,10 @@ type ReadingClient = Pick<typeof prisma, "measurement">;
 async function writeReading(
   client: ReadingClient,
   data: ReadingData,
-): Promise<MeasurementWithMirrorInput> {
+  tz: string,
+): Promise<WrittenReading | null> {
+  const papNight = papNightExternalId(data, tz);
+  if (papNight) return writePapNight(client, data, papNight);
   if (data.source === "MANUAL") {
     const tombstone = await client.measurement.findFirst({
       where: {
@@ -129,7 +187,7 @@ async function writeReading(
       select: { id: true },
     });
     if (tombstone) {
-      return client.measurement.update({
+      const row = await client.measurement.update({
         where: { id: tombstone.id },
         data: {
           value: data.value,
@@ -144,13 +202,18 @@ async function writeReading(
         },
         include: APPLE_HEALTH_MIRROR_INCLUDE,
       });
+      return { row, replacedAt: null };
     }
   }
-  return client.measurement.create({
+  const row = await client.measurement.create({
     data,
     include: APPLE_HEALTH_MIRROR_INCLUDE,
   });
+  return { row, replacedAt: null };
 }
+
+/** A deleted night inside an array: rolls the whole array back. */
+class DeletedNight extends Error {}
 
 /**
  * The array arm: every reading in one transaction, so a duplicate anywhere
@@ -160,7 +223,7 @@ export async function createReadings(
   writer: ReadingWriter,
   input: z.output<typeof createBatchMeasurementSchema>,
 ): Promise<
-  | { rows: MeasurementWithMirrorInput[] }
+  | { rows: MeasurementWithMirrorInput[]; replaced: boolean }
   | typeof DUPLICATE_READING
   | typeof EXCLUDED_READING
 > {
@@ -198,17 +261,23 @@ export async function createReadings(
   // duplicate escaped as an unhandled error and the batch answered 500,
   // which is indistinguishable from a server fault and is what every client
   // retries against.
-  let results;
+  const tz = await resolveStoredTimezone(user.timezone);
+  let written: WrittenReading[];
   try {
-    results = await prisma.$transaction(async (tx) => {
-      const written: MeasurementWithMirrorInput[] = [];
-      for (const row of kept) written.push(await writeReading(tx, row));
-      return written;
+    written = await prisma.$transaction(async (tx) => {
+      const out: WrittenReading[] = [];
+      for (const row of kept) {
+        const one = await writeReading(tx, row, tz);
+        if (!one) throw new DeletedNight();
+        out.push(one);
+      }
+      return out;
     });
   } catch (err) {
-    if (isP2002(err)) return DUPLICATE_READING;
+    if (isP2002(err) || err instanceof DeletedNight) return DUPLICATE_READING;
     throw err;
   }
+  const results = written.map((w) => w.row);
 
   await auditLog("measurement.create.batch", {
     userId: user.id,
@@ -228,10 +297,13 @@ export async function createReadings(
     },
   });
 
-  await afterReadingsCreated(user, results, {
+  await afterReadingsCreated(user, written, {
     symptomsPresent: input.measurements.some((m) => m.symptomsPresent === true),
   });
-  return { rows: results };
+  return {
+    rows: results,
+    replaced: written.every((w) => w.replacedAt !== null),
+  };
 }
 
 /** The single-reading arm. */
@@ -239,7 +311,7 @@ export async function createReading(
   writer: ReadingWriter,
   input: z.output<typeof createMeasurementSchema>,
 ): Promise<
-  | { row: MeasurementWithMirrorInput }
+  | { row: MeasurementWithMirrorInput; replaced: boolean }
   | typeof DUPLICATE_READING
   | typeof EXCLUDED_READING
 > {
@@ -285,9 +357,13 @@ export async function createReading(
     return EXCLUDED_READING;
   }
 
-  let measurement;
+  let written: WrittenReading | null;
   try {
-    measurement = await writeReading(prisma, data);
+    written = await writeReading(
+      prisma,
+      data,
+      await resolveStoredTimezone(user.timezone),
+    );
   } catch (err) {
     // `isP2002` rather than `instanceof Prisma.PrismaClientKnownRequestError`.
     // The helper's own docblock says why it exists: the structural check
@@ -298,6 +374,8 @@ export async function createReading(
     if (isP2002(err)) return DUPLICATE_READING;
     throw err;
   }
+  if (!written) return DUPLICATE_READING;
+  const measurement = written.row;
 
   await auditLog("measurement.create", {
     userId: user.id,
@@ -313,8 +391,8 @@ export async function createReading(
     },
   });
 
-  await afterReadingsCreated(user, [measurement], { symptomsPresent });
-  return { row: measurement };
+  await afterReadingsCreated(user, [written], { symptomsPresent });
+  return { row: measurement, replaced: written.replacedAt !== null };
 }
 
 /**
@@ -325,9 +403,10 @@ export async function createReading(
  */
 async function afterReadingsCreated(
   user: ReadingWriter["user"],
-  rows: Measurement[],
+  written: readonly WrittenReading[],
   options: { symptomsPresent: boolean | undefined },
 ): Promise<void> {
+  const rows: Measurement[] = written.map((w) => w.row);
   // Flush every cache that reflects this user's measurement set so the next
   // read paints the new rows. An interactive create hard-evicts, so the SWR
   // readers don't serve the pre-write body back to the user.
@@ -343,7 +422,12 @@ async function afterReadingsCreated(
   // callbacks are best-effort: arrival or morning-refresh infrastructure can
   // never turn a committed write into an error response.
   fireAndForget(
-    () => emitInsertedMeasurementArrivals(user.id, rows, "manual"),
+    () =>
+      emitInsertedMeasurementArrivals(
+        user.id,
+        written.filter((w) => w.replacedAt === null).map((w) => w.row),
+        "manual",
+      ),
     { action: "arrival.emit" },
   );
   const sleepMeasuredAts = rows
@@ -386,7 +470,11 @@ async function afterReadingsCreated(
   // without waiting on pg-boss.
   await afterMeasurementMutation(
     user.id,
-    rows.map((r) => ({ type: r.type, measuredAt: r.measuredAt })),
+    written.flatMap(({ row, replacedAt }) => [
+      { type: row.type, measuredAt: row.measuredAt },
+      // A night sent again may sit in another UTC day than before.
+      ...(replacedAt ? [{ type: row.type, measuredAt: replacedAt }] : []),
+    ]),
     { source: "manual" },
   );
 }
