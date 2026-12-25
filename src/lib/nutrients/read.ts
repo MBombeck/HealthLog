@@ -31,6 +31,7 @@ import {
   effectiveNutrientTarget,
   energySharesOf,
   isNutrientDayLogged,
+  loggedEnergyDays,
   summariseNutrientPeriod,
   type EffectiveNutrientTarget,
   type NutrientEnergyShares,
@@ -39,6 +40,7 @@ import {
 } from "@/lib/nutrients/period-summary";
 import { NUTRIENT_SOURCE } from "@/lib/nutrients/sources";
 import { readNutrientTargets } from "@/lib/nutrients/targets";
+import { describeReadingOrigin } from "@/lib/measurements/reading-origin";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import {
   parseNutrientTargets,
@@ -105,15 +107,6 @@ async function readTargetsAndWeight(userId: string) {
     targets: parseNutrientTargets(person?.nutrientTargetsJson ?? null),
     weightKg: latest?.value ?? null,
   };
-}
-
-/** Days with energy logged: the nutrition days coverage counts against. */
-function loggedEnergyDays(folds: ReadonlyMap<string, DayFold>): Set<string> {
-  const days = new Set<string>();
-  for (const [day, fold] of folds) {
-    if (isNutrientDayLogged(fold, false)) days.add(day);
-  }
-  return days;
 }
 
 export interface NutrientOverviewRow {
@@ -246,6 +239,11 @@ export interface NutrientDailyEntry {
   day: string;
   amount: number;
   bySource: NutrientAmountBySource;
+  /**
+   * The app the day's Health Connect total was summed from, by name; null
+   * where another source counted or the total names none.
+   */
+  sourceApp: string | null;
   aboveUpperLimit: boolean | null;
   /** Whether the day holds a recorded amount; false is missing, not zero. */
   logged: boolean;
@@ -281,7 +279,13 @@ export async function readNutrientDaily(
   const [rows, targets, firstDay] = await Promise.all([
     prisma.nutrientIntakeDay.findMany({
       where: { userId, nutrient: { in: codes }, day: { gte: since } },
-      select: { nutrient: true, day: true, amount: true, source: true },
+      select: {
+        nutrient: true,
+        day: true,
+        amount: true,
+        source: true,
+        externalSourceVersion: true,
+      },
     }),
     readNutrientTargets(userId),
     readFirstNutrientDay(userId),
@@ -292,6 +296,17 @@ export async function readNutrientDaily(
       ? rows
       : rows.filter((row) => row.nutrient !== "energy");
   const folds = foldNutrientDays(own, (row) => row.day);
+  const appByDay = new Map(
+    own.flatMap((row): Array<[string, string]> => {
+      const app = describeReadingOrigin(
+        row.source,
+        row.externalSourceVersion,
+      )?.app;
+      return row.source === NUTRIENT_SOURCE.HEALTH_CONNECT && app
+        ? [[row.day, app]]
+        : [];
+    }),
+  );
   const energyDays = loggedEnergyDays(
     nutrient === "energy"
       ? folds
@@ -313,6 +328,11 @@ export async function readNutrientDaily(
       day,
       amount: fold.total,
       bySource: fold.bySource,
+      // Only where the Health Connect total is the one that counted.
+      sourceApp:
+        fold.bySource[NUTRIENT_SOURCE.HEALTH_CONNECT] === undefined
+          ? null
+          : (appByDay.get(day) ?? null),
       aboveUpperLimit: dayAboveLimit(nutrient, fold),
       logged: isNutrientDayLogged(fold, energyDays.has(day)),
       partial: day === today,
