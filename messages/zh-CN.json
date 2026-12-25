@@ -955,6 +955,9 @@
     "staleHintMonthsOne": "上次读数在 1个月前",
     "staleHintMonthsOther": "上次读数在 {count}个月前",
     "staleHintMonthsFew": "上次读数在 {count}个月前",
+    "staleHintYearsOne": "上次读数在 1年前",
+    "staleHintYearsOther": "上次读数在 {count}年前",
+    "staleHintYearsFew": "上次读数在 {count}年前",
     "recentWorkouts": {
       "title": "最近的运动",
       "viewAll": "查看全部"
@@ -3177,7 +3180,7 @@
           "surprising": "在你的数据中，心情较好的日子与更高的静息脉搏相吻合，这有些出乎意料。",
           "none": "在此窗口内，心情与静息脉搏没有明显的同向变动。"
         },
-        "weightWeekday": "{weekday}的体重比其他日子的平均{direction} {delta} kg，值得留意。"
+        "weightWeekday": "{weekday}的体重比其他日子的平均{direction} {delta} {unit}，值得留意。"
       },
       "dailySameDay": {
         "high": "当天与前一天的较高{behaviour}往往伴随{direction}的{outcome}。这是值得留意的规律，不是因果。",
@@ -3839,7 +3842,7 @@
     },
     "bodyTemperature": {
       "title": "体温",
-      "description": "核心体温趋势，单位为摄氏度。Withings 的皮肤温度读数属于另一个独立指标。",
+      "description": "核心体温趋势，单位为 {unit}。Withings 的皮肤温度读数属于另一个独立指标。",
       "chartTitle": "体温",
       "emptyState": {
         "title": "还没有体温",
@@ -4359,7 +4362,7 @@
     },
     "totalBodyWater": {
       "title": "总体水分",
-      "description": "你的总体水分随时间的变化，单位为千克。",
+      "description": "你的总体水分随时间的变化，单位为 {unit}。",
       "chartTitle": "总体水分",
       "emptyState": {
         "title": "还没有体水分数据"
@@ -4367,7 +4370,7 @@
     },
     "extracellularWater": {
       "title": "细胞外水分",
-      "description": "你的细胞外水分随时间的变化，单位为千克。",
+      "description": "你的细胞外水分随时间的变化，单位为 {unit}。",
       "chartTitle": "细胞外水分",
       "emptyState": {
         "title": "还没有细胞外水分数据"
@@ -4375,7 +4378,7 @@
     },
     "intracellularWater": {
       "title": "细胞内水分",
-      "description": "你的细胞内水分随时间的变化，单位为千克。",
+      "description": "你的细胞内水分随时间的变化，单位为 {unit}。",
       "chartTitle": "细胞内水分",
       "emptyState": {
         "title": "还没有细胞内水分数据"
@@ -4395,7 +4398,7 @@
     "navNerveResponseScore": "神经反应评分",
     "boneMass": {
       "title": "骨量",
-      "description": "你的骨量随时间的变化，单位为千克。",
+      "description": "你的骨量随时间的变化，单位为 {unit}。",
       "chartTitle": "骨量",
       "emptyState": {
         "title": "还没有骨量数据"
@@ -4413,7 +4416,7 @@
     "navFlightsClimbed": "爬楼",
     "walkingRunningDistance": {
       "title": "步行与跑步距离",
-      "description": "你每天走过的步行与跑步距离，单位为公里。",
+      "description": "你每天走过的步行与跑步距离，单位为 {unit}。",
       "chartTitle": "每日距离",
       "emptyState": {
         "title": "还没有距离数据"
@@ -4422,7 +4425,7 @@
     "navWalkingRunningDistance": "距离",
     "fatFreeMass": {
       "title": "去脂体重",
-      "description": "你的去脂体重随时间的变化，单位为千克。",
+      "description": "你的去脂体重随时间的变化，单位为 {unit}。",
       "chartTitle": "去脂体重",
       "emptyState": {
         "title": "还没有去脂体重数据"
@@ -4431,7 +4434,7 @@
     "navFatFreeMass": "去脂体重",
     "fatMass": {
       "title": "脂肪量",
-      "description": "你的脂肪量随时间的变化，单位为千克。",
+      "description": "你的脂肪量随时间的变化，单位为 {unit}。",
       "chartTitle": "脂肪量",
       "emptyState": {
         "title": "还没有脂肪量数据"
@@ -4450,7 +4453,7 @@
     "navBodyFat": "体脂",
     "muscleMass": {
       "title": "肌肉量",
-      "description": "你的肌肉量随时间的变化，单位为千克。",
+      "description": "你的肌肉量随时间的变化，单位为 {unit}。",
       "chartTitle": "肌肉量",
       "emptyState": {
         "title": "还没有肌肉量数据"
@@ -4459,7 +4462,7 @@
     "navMuscleMass": "肌肉量",
     "skinTemperature": {
       "title": "皮肤温度",
-      "description": "你的手腕皮肤温度随时间的变化，单位为摄氏度。",
+      "description": "你的手腕皮肤温度随时间的变化，单位为 {unit}。",
       "chartTitle": "皮肤温度",
       "emptyState": {
         "title": "还没有皮肤温度数据"
@@ -4549,7 +4552,7 @@
     "navRespiratoryRate": "呼吸频率",
     "leanBodyMass": {
       "title": "瘦体重",
-      "description": "你的瘦体重随时间的变化，单位为千克。",
+      "description": "你的瘦体重随时间的变化，单位为 {unit}。",
       "chartTitle": "瘦体重",
       "emptyState": {
         "title": "还没有瘦体重数据"
@@ -4585,7 +4588,7 @@
     "navWalkingDoubleSupport": "双支撑时间",
     "walkingStepLength": {
       "title": "步长",
-      "description": "你的平均步长随时间的变化，单位为米。",
+      "description": "你的平均步长随时间的变化，单位为 {unit}。",
       "chartTitle": "步长",
       "emptyState": {
         "title": "还没有步长数据"
@@ -4594,7 +4597,7 @@
     "navWalkingStepLength": "步长",
     "walkingSpeed": {
       "title": "步行速度",
-      "description": "你的平均步行速度随时间的变化，单位为 km/h。",
+      "description": "你的平均步行速度随时间的变化，单位为 {unit}。",
       "chartTitle": "步行速度",
       "emptyState": {
         "title": "还没有步行速度数据"
@@ -4992,7 +4995,7 @@
     "sixMinuteWalk": {
       "title": "六分钟步行",
       "description": "Apple 对你六分钟内能走多远的估算。",
-      "chartTitle": "六分钟步行距离（m）",
+      "chartTitle": "六分钟步行距离",
       "emptyState": {
         "title": "还没有六分钟步行数据"
       }
@@ -5001,7 +5004,7 @@
     "stairAscentSpeed": {
       "title": "上楼速度",
       "description": "你爬楼梯的快慢，由 iPhone 或 Watch 测量。",
-      "chartTitle": "上楼速度（m/s）",
+      "chartTitle": "上楼速度",
       "emptyState": {
         "title": "还没有上楼速度数据"
       }
@@ -5010,7 +5013,7 @@
     "stairDescentSpeed": {
       "title": "下楼速度",
       "description": "你下楼梯的快慢，由 iPhone 或 Watch 测量。",
-      "chartTitle": "下楼速度（m/s）",
+      "chartTitle": "下楼速度",
       "emptyState": {
         "title": "还没有下楼速度数据"
       }
@@ -16063,6 +16066,12 @@
     "metricLabels": {
       "systolicBloodPressure": "收缩压",
       "diastolicBloodPressure": "舒张压"
+    },
+    "bmiStatus": {
+      "noHeight": "个人资料中缺少身高，无法评估 BMI。",
+      "pregnancy": "孕期及之后几周不评估 BMI。",
+      "notAdult": "世界卫生组织的 BMI 评估仅适用于成年人。",
+      "noDateOfBirth": "个人资料中缺少出生日期，无法评估 BMI。"
     },
     "efficacyResult": {
       "lower": "自开始以来，平均值降低了 {amount}。",

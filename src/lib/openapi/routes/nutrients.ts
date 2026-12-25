@@ -34,6 +34,7 @@ import {
   errorEnvelope,
   idempotencyKeyParameter,
   idempotentWrite,
+  newerNamesHeader,
   recordRefusal,
   recordWriteRateLimitResponse,
   stdResponses,
@@ -150,7 +151,13 @@ export const nutrientPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       summary: "Synced-nutrient window summary (v1.28)",
       description:
         "Per-nutrient summary of the last `days` days (default 14): latest synced day + total and the days-with-data count, in catalog order. Read-only; feeds the settings card. Behind the opt-in `nutrients` module.",
-      requestParams: { query: nutrientOverviewQuerySchema },
+      requestParams: {
+        query: nutrientOverviewQuerySchema,
+        header: newerNamesHeader(
+          "nutrients.meal-codes",
+          "the rows of `chloride`, `folic_acid`, `trans_fat`, `unsaturated_fat` and `energy_from_fat`",
+        ),
+      },
       responses: {
         "200": {
           description: "The window summary.",

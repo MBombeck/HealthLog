@@ -25,6 +25,12 @@ import {
 import { useUnitDisplay } from "@/hooks/use-unit-display";
 import { InlineAction } from "@/components/ui/inline-action";
 import { useInsightsPresence } from "@/lib/queries/use-insights-presence";
+import { useAnalyticsQuery } from "@/lib/queries/use-analytics-query";
+import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import {
+  resolveMiniRangePoints,
+  type DataWindow,
+} from "@/components/charts/mini-window";
 
 /**
  * Trends row — a small chart per metric above a one-sentence
@@ -112,6 +118,13 @@ interface TrendsRowProps {
   loading?: boolean;
 }
 
+/**
+ * The days every chart in the row draws. The charts are pinned to it and the
+ * selection asks for a reading inside it, so a slot never holds a chart that
+ * has nothing to draw.
+ */
+const TREND_WINDOW: DataWindow = "last30days";
+
 function MetricChart({
   config,
   title,
@@ -123,7 +136,7 @@ function MetricChart({
   const { transformFor, isTransformed } = useUnitDisplay();
   const userTimezone = user?.timezone;
   if (config.kind === "mood") {
-    return <MoodChart title={title} mini />;
+    return <MoodChart title={title} mini windowOverride={TREND_WINDOW} />;
   }
   // A single transformed series (weight, distance, temperature) plots in
   // the reader's unit: the chart folds scale and offset in at its read
@@ -143,6 +156,7 @@ function MetricChart({
       valueScale={transform?.factor}
       valueOffset={transform?.offset}
       mini
+      windowOverride={TREND_WINDOW}
       userTimezone={userTimezone}
     />
   );
@@ -160,14 +174,27 @@ function useTrendCharts(
   briefing: DailyBriefing | null | undefined,
   hiddenMetrics: TrendsRowProps["hiddenMetrics"],
 ): TrendChartConfig[] | null {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const account = useAccountOnceMounted();
   const presence = useInsightsPresence(isAuthenticated);
-  if (presence.isPending) return null;
+  // The page's own analytics read (one cache cell): the newest reading per
+  // type, so a slot needs data inside the charts' window, not just any.
+  const analytics = useAnalyticsQuery();
+  if (presence.isPending || analytics.isPending) return null;
+  const lastSeenByType = analytics.data?.lastSeenByType;
   return selectTrendCharts(briefing, {
     modules: account?.modules,
     hiddenMetrics,
-    presence: presence.data,
+    presence: presence.data && {
+      ...presence.data,
+      recent: lastSeenByType
+        ? {
+            lastSeenByType,
+            windowDays: resolveMiniRangePoints(TREND_WINDOW),
+            timezone: user?.timezone ?? DEFAULT_TIMEZONE,
+          }
+        : null,
+    },
   });
 }
 

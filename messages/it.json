@@ -955,6 +955,9 @@
     "staleHintMonthsOne": "Ultimo valore 1 mese fa",
     "staleHintMonthsOther": "Ultimo valore {count} mesi fa",
     "staleHintMonthsFew": "Ultimo valore {count} mesi fa",
+    "staleHintYearsOne": "Ultimo valore 1 anno fa",
+    "staleHintYearsOther": "Ultimo valore {count} anni fa",
+    "staleHintYearsFew": "Ultimo valore {count} anni fa",
     "recentWorkouts": {
       "title": "Allenamenti recenti",
       "viewAll": "Vedi tutti"
@@ -3177,7 +3180,7 @@
           "surprising": "I giorni di umore migliore si accompagnano a un polso a riposo più alto nei tuoi dati, il che è sorprendente.",
           "none": "L'umore e il polso a riposo non si muovono insieme in modo marcato in questo periodo."
         },
-        "weightWeekday": "Il peso del {weekday} è {delta} kg {direction} la tua media degli altri giorni, un andamento da osservare."
+        "weightWeekday": "Il peso del {weekday} è {delta} {unit} {direction} la tua media degli altri giorni, un andamento da osservare."
       },
       "dailySameDay": {
         "high": "Più {behaviour} nello stesso giorno e in quello prima tende ad accompagnarsi a {direction} {outcome} nei tuoi dati: uno schema da osservare, non una causa.",
@@ -3839,7 +3842,7 @@
     },
     "bodyTemperature": {
       "title": "Temperatura corporea",
-      "description": "Andamento della temperatura corporea centrale in Celsius. La temperatura cutanea di Withings vive su una metrica separata.",
+      "description": "Andamento della temperatura corporea centrale in {unit}. La temperatura cutanea di Withings vive su una metrica separata.",
       "chartTitle": "Temperatura corporea",
       "emptyState": {
         "title": "Ancora nessuna temperatura corporea",
@@ -4359,7 +4362,7 @@
     },
     "totalBodyWater": {
       "title": "Acqua corporea totale",
-      "description": "La tua acqua corporea totale nel tempo, in chilogrammi.",
+      "description": "La tua acqua corporea totale nel tempo, in {unit}.",
       "chartTitle": "Acqua corporea totale",
       "emptyState": {
         "title": "Nessun dato di acqua corporea"
@@ -4367,7 +4370,7 @@
     },
     "extracellularWater": {
       "title": "Acqua extracellulare",
-      "description": "La tua acqua extracellulare nel tempo, in chilogrammi.",
+      "description": "La tua acqua extracellulare nel tempo, in {unit}.",
       "chartTitle": "Acqua extracellulare",
       "emptyState": {
         "title": "Nessun dato"
@@ -4375,7 +4378,7 @@
     },
     "intracellularWater": {
       "title": "Acqua intracellulare",
-      "description": "La tua acqua intracellulare nel tempo, in chilogrammi.",
+      "description": "La tua acqua intracellulare nel tempo, in {unit}.",
       "chartTitle": "Acqua intracellulare",
       "emptyState": {
         "title": "Nessun dato"
@@ -4395,7 +4398,7 @@
     "navNerveResponseScore": "Punteggio di risposta nervosa",
     "boneMass": {
       "title": "Massa ossea",
-      "description": "La tua massa ossea nel tempo, in chilogrammi.",
+      "description": "La tua massa ossea nel tempo, in {unit}.",
       "chartTitle": "Massa ossea",
       "emptyState": {
         "title": "Nessun dato di massa ossea"
@@ -4413,7 +4416,7 @@
     "navFlightsClimbed": "Piani",
     "walkingRunningDistance": {
       "title": "Distanza camminata + corsa",
-      "description": "Distanza di cammino e corsa percorsa ogni giorno, in chilometri.",
+      "description": "Distanza di cammino e corsa percorsa ogni giorno, in {unit}.",
       "chartTitle": "Distanza al giorno",
       "emptyState": {
         "title": "Nessun dato di distanza"
@@ -4422,7 +4425,7 @@
     "navWalkingRunningDistance": "Distanza",
     "fatFreeMass": {
       "title": "Massa magra",
-      "description": "La tua massa magra nel tempo, in chilogrammi.",
+      "description": "La tua massa magra nel tempo, in {unit}.",
       "chartTitle": "Massa magra",
       "emptyState": {
         "title": "Nessun dato"
@@ -4431,7 +4434,7 @@
     "navFatFreeMass": "Massa magra",
     "fatMass": {
       "title": "Massa grassa",
-      "description": "La tua massa grassa nel tempo, in chilogrammi.",
+      "description": "La tua massa grassa nel tempo, in {unit}.",
       "chartTitle": "Massa grassa",
       "emptyState": {
         "title": "Nessun dato di massa grassa"
@@ -4450,7 +4453,7 @@
     "navBodyFat": "Grasso corporeo",
     "muscleMass": {
       "title": "Massa muscolare",
-      "description": "La tua massa muscolare nel tempo, in chilogrammi.",
+      "description": "La tua massa muscolare nel tempo, in {unit}.",
       "chartTitle": "Massa muscolare",
       "emptyState": {
         "title": "Nessun dato muscolare"
@@ -4459,7 +4462,7 @@
     "navMuscleMass": "Massa muscolare",
     "skinTemperature": {
       "title": "Temperatura cutanea",
-      "description": "La temperatura cutanea del polso nel tempo, in gradi Celsius.",
+      "description": "La temperatura cutanea del polso nel tempo, in {unit}.",
       "chartTitle": "Temperatura cutanea",
       "emptyState": {
         "title": "Nessun dato"
@@ -4549,7 +4552,7 @@
     "navRespiratoryRate": "Frequenza respiratoria",
     "leanBodyMass": {
       "title": "Massa corporea magra",
-      "description": "La tua massa corporea magra nel tempo, in chilogrammi.",
+      "description": "La tua massa corporea magra nel tempo, in {unit}.",
       "chartTitle": "Massa corporea magra",
       "emptyState": {
         "title": "Nessun dato"
@@ -4585,7 +4588,7 @@
     "navWalkingDoubleSupport": "Doppio appoggio",
     "walkingStepLength": {
       "title": "Lunghezza del passo",
-      "description": "La tua lunghezza media del passo nel tempo, in metri.",
+      "description": "La tua lunghezza media del passo nel tempo, in {unit}.",
       "chartTitle": "Lunghezza del passo",
       "emptyState": {
         "title": "Nessun dato"
@@ -4594,7 +4597,7 @@
     "navWalkingStepLength": "Lunghezza del passo",
     "walkingSpeed": {
       "title": "Velocità di cammino",
-      "description": "La tua velocità media di cammino nel tempo, in km/h.",
+      "description": "La tua velocità media di cammino nel tempo, in {unit}.",
       "chartTitle": "Velocità di cammino",
       "emptyState": {
         "title": "Nessun dato"
@@ -4992,7 +4995,7 @@
     "sixMinuteWalk": {
       "title": "Cammino di 6 minuti",
       "description": "La stima di Apple di quanto potresti camminare in sei minuti.",
-      "chartTitle": "Distanza in 6 minuti (m)",
+      "chartTitle": "Distanza in 6 minuti",
       "emptyState": {
         "title": "Nessun dato sul cammino di 6 minuti"
       }
@@ -5001,7 +5004,7 @@
     "stairAscentSpeed": {
       "title": "Velocità in salita scale",
       "description": "Quanto velocemente sali le scale, misurato da iPhone o Watch.",
-      "chartTitle": "Velocità in salita (m/s)",
+      "chartTitle": "Velocità in salita",
       "emptyState": {
         "title": "Nessun dato sulla salita delle scale"
       }
@@ -5010,7 +5013,7 @@
     "stairDescentSpeed": {
       "title": "Velocità in discesa scale",
       "description": "Quanto velocemente scendi le scale, misurato da iPhone o Watch.",
-      "chartTitle": "Velocità in discesa (m/s)",
+      "chartTitle": "Velocità in discesa",
       "emptyState": {
         "title": "Nessun dato sulla discesa delle scale"
       }
@@ -16063,6 +16066,12 @@
     "metricLabels": {
       "systolicBloodPressure": "Pressione arteriosa sistolica",
       "diastolicBloodPressure": "Pressione arteriosa diastolica"
+    },
+    "bmiStatus": {
+      "noHeight": "Nel profilo manca l’altezza per valutare il BMI.",
+      "pregnancy": "Durante la gravidanza e nelle settimane successive non c’è una valutazione del BMI.",
+      "notAdult": "La valutazione del BMI secondo l’OMS vale solo per gli adulti.",
+      "noDateOfBirth": "Nel profilo manca la data di nascita per valutare il BMI."
     },
     "efficacyResult": {
       "lower": "Dall'inizio la media è più bassa di {amount}.",

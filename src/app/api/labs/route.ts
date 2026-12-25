@@ -19,6 +19,7 @@ import { withIdempotency } from "@/lib/idempotency";
 import { enqueueReminderSatisfy } from "@/lib/jobs/reminder-satisfy";
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
 import { resolveOrMintBiomarker } from "@/lib/labs/biomarker-store";
+import { withMarkerUnits } from "@/lib/labs/biomarker-units";
 import { isDimensionlessUnit } from "@/lib/labs/dimensionless";
 import { valueRangeRefusal } from "@/lib/labs/value-range-refusal";
 import {
@@ -73,6 +74,7 @@ function toResolved(
     lowerBound: number | null;
     upperBound: number | null;
     panel: string | null;
+    analyteKey: string | null;
   } | null,
 ): ResolvedBiomarker | null {
   return bm ?? null;
@@ -132,6 +134,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
             lowerBound: true,
             upperBound: true,
             panel: true,
+            analyteKey: true,
           },
         },
       },
@@ -145,7 +148,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
   });
 
   return apiSuccess({
-    results: rows.map((row) =>
+    results: (await withMarkerUnits(prisma, user.id, rows)).map((row) =>
       serialiseLabResult(row, toResolved(row.biomarker)),
     ),
     meta: { total, limit, offset },

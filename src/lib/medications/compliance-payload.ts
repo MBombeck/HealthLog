@@ -197,8 +197,11 @@ function bucketLedgerRow(
   }
 }
 
-/** What the payload reads of each intake row. */
-const COMPLIANCE_EVENT_SELECT = {
+/**
+ * What the compliance ledger reads of each intake row. Every reader whose
+ * figure sits beside the card selects this, or a pinned take reads ad hoc.
+ */
+export const COMPLIANCE_EVENT_SELECT = {
   medicationId: true,
   takenAt: true,
   skipped: true,
