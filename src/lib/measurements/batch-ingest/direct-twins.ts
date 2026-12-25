@@ -10,6 +10,7 @@ import {
   RELAYED_SPOT_TYPES,
   type BundledIntegration,
 } from "@/lib/integrations/direct-integrations";
+import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
 import type { StoredSampleIdentity } from "@/lib/measurements/batch-stored-rows";
 import { originApp } from "@/lib/measurements/reading-origin";
 import {
@@ -39,10 +40,12 @@ export interface DirectTwin {
  * integration already delivered (`WITHINGS` beside the Withings app's copy).
  * The entry names its app, or the row stored for the sample does (an older app
  * build sends none); otherwise it is judged as before. Only what is really
- * stored counts: the app's id alone never keeps a sample out. A
- * direct reading the person deleted counts too, or the phone's copy would
- * bring it back. A night's stages, day totals and heart rate are no spot
- * readings, and the read-time ranking picks one source for them anyway.
+ * stored counts: the app's id alone never keeps a sample out. A direct
+ * reading the person deleted counts too, or the phone's copy would bring it
+ * back; one hidden because the person ignores that range of the source does
+ * not, since the rule says nothing about the phone's readings. A night's
+ * stages, day totals and heart rate are no spot readings, and the read-time
+ * ranking picks one source for them anyway.
  */
 export async function readDirectTwins(
   userId: string,
@@ -80,8 +83,21 @@ export async function readDirectTwins(
       })),
       { sameValue: sameShownValue, deletedByPerson: true },
     );
-    for (const [at, { deletedAt }] of found) {
-      twins.set(entries[at]!, { integration, deleted: deletedAt !== null });
+    const { kept } = await withoutExcludedReadings(
+      prisma,
+      [...found].filter(([, twin]) => twin.deletedAt !== null),
+      ([, { type, measuredAt }]) => ({
+        userId,
+        source: integration.source,
+        type,
+        measuredAt,
+      }),
+    );
+    const deleted = new Set(kept.map(([at]) => at));
+    for (const [at, twin] of found) {
+      if (twin.deletedAt === null || deleted.has(at)) {
+        twins.set(entries[at]!, { integration, deleted: deleted.has(at) });
+      }
     }
   }
   return twins;

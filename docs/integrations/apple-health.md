@@ -222,7 +222,8 @@ copy moves to the direct reading; if that one already has another, both stay.
 A blood pressure counts as one reading: both numbers match, or neither is left
 out. A direct reading you deleted in HealthLog stays deleted: the phone's copy
 is answered `deleted_in_healthlog`. One the provider itself took back is
-stored from the phone again when it sends it. Sleep, day totals, heart rate
+stored from the phone again when it sends it, and so is one in a date range you
+ignore for the direct integration. Sleep, day totals, heart rate
 and workouts are not matched this way; the source priority and the workout
 duplicate check deal with those.
 

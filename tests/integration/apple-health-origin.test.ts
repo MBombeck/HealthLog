@@ -718,6 +718,22 @@ describe("a reading that also came from the direct integration", () => {
     expect(await live()).toEqual([]);
   });
 
+  it("takes the copy when the person ignores the direct source's range", async () => {
+    // Ignoring a range hides what the source stored in it, as the person's
+    // deletion. It speaks about that source, not about the phone's readings.
+    await direct("WEIGHT", 74.2);
+    const { addSyncExclusion } = await import("@/lib/sync-exclusions/service");
+    await addSyncExclusion(userId, {
+      source: "WITHINGS",
+      type: "WEIGHT",
+      fromAt: new Date(Date.parse(AT) - 3_600_000),
+      toAt: new Date(Date.parse(AT) + 3_600_000),
+    });
+    expect(await live()).toEqual([]);
+    expect(await post(weight("w-1", SCALE))).toEqual(["inserted"]);
+    expect(await live()).toEqual(["APPLE_HEALTH:WEIGHT"]);
+  });
+
   it("takes the copy again after a restore from before the integration", async () => {
     // Nothing remembers past the restore what the integration had delivered.
     await backupAndRestore(async () => {
