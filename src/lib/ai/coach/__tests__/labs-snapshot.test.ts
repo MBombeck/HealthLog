@@ -25,6 +25,7 @@ vi.mock("@/lib/db", () => ({
     labResult: { findMany: vi.fn() },
     biomarker: { findMany: vi.fn() },
     biomarkerAlias: { findMany: vi.fn() },
+    biomarkerUnit: { findMany: async () => [] },
   },
 }));
 
@@ -51,7 +52,7 @@ function numericRow(overrides: Record<string, unknown> = {}) {
     panel: "legacy-panel",
     value: 140,
     valueText: null,
-    unit: "legacy-unit",
+    unit: "mg/dL",
     referenceLow: 50,
     referenceHigh: 200,
     takenAt: new Date("2026-06-01T08:00:00.000Z"),
@@ -80,6 +81,7 @@ function panelRow(index: number, out: boolean) {
   return numericRow({
     analyte: name,
     value: out ? 300 : 50,
+    unit: "U/L",
     takenAt: new Date("2026-06-01T06:04:00.000Z"),
     biomarkerId: `bm_${index}`,
     biomarker: {
@@ -325,17 +327,11 @@ describe("buildLabsSnapshotBlock", () => {
   it("leaves a reading stored in another unit out of the history", async () => {
     prismaMock.labResult.findMany.mockResolvedValue([
       numericRow({ value: 120, takenAt: new Date("2026-06-10T08:00:00.000Z") }),
+      // An older reading whose unit the marker cannot convert (no analyte).
       numericRow({
         value: 3.1,
+        unit: "mmol/L",
         takenAt: new Date("2025-06-10T08:00:00.000Z"),
-        biomarker: {
-          id: "bm_ldl",
-          name: "LDL",
-          unit: "mmol/L",
-          lowerBound: 0,
-          upperBound: 3.4,
-          panel: "Lipids",
-        },
       }),
     ]);
     const block = await buildLabsSnapshotBlock("user_1", NOW, UNBOUNDED_REACH, {
@@ -343,6 +339,42 @@ describe("buildLabsSnapshotBlock", () => {
     });
     expect(block!.recent[0].value).toBe(120);
     expect(block!.recent[0].history).toBeUndefined();
+  });
+
+  it("puts an older reading in another unit on the marker's scale", async () => {
+    const marker = {
+      id: "bm_ldl",
+      name: "LDL",
+      unit: "mg/dL",
+      lowerBound: 0,
+      upperBound: 130,
+      panel: "Lipids",
+      analyteKey: "ldl",
+    };
+    prismaMock.labResult.findMany.mockResolvedValue([
+      // Linked by the backfill under another unit than the marker's.
+      numericRow({
+        value: 4,
+        unit: "mmol/L",
+        takenAt: new Date("2026-06-10T08:00:00.000Z"),
+        biomarker: marker,
+      }),
+      numericRow({
+        value: 3,
+        unit: "mmol/L",
+        takenAt: new Date("2025-06-10T08:00:00.000Z"),
+        biomarker: marker,
+      }),
+    ]);
+    const block = await buildLabsSnapshotBlock("user_1", NOW, UNBOUNDED_REACH, {
+      analyte: "LDL",
+    });
+    const latest = block!.recent[0];
+    expect(latest.unit).toBe("mg/dL");
+    expect(latest.value).toBeGreaterThan(150);
+    // 4 against 0 to 130 would read as in range.
+    expect(latest.rangeStatus).toBe("above");
+    expect(latest.history).toBeDefined();
   });
 
   it("collapses two spellings of an unlinked marker by lower-cased analyte", async () => {

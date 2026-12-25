@@ -128,7 +128,7 @@ const BRIEFING_FIXTURE: Record<keyof RawFeatures, unknown> = {
     heightCm: n("anthropometrics"),
     ageYears: n("anthropometrics"),
     gender: "FEMALE",
-    hasBpTargets: true,
+    bpTargets: true,
     totalMeasurements: n(),
     dataSpanDays: n(),
   },

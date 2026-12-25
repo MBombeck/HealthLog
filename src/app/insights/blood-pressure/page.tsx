@@ -130,11 +130,7 @@ export default function InsightsBlutdruckPage() {
       chartContext
       coachLaunch
       coachReadStrip={
-        <CoachReadStrip
-          metricType="BLOOD_PRESSURE_SYS"
-          unit="mmHg"
-          fractionDigits={0}
-        />
+        <CoachReadStrip metricType="BLOOD_PRESSURE_SYS" unit="mmHg" />
       }
       statStrip={
         // Two series in ONE card, systolic and diastolic side by side

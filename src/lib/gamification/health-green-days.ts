@@ -13,7 +13,8 @@
  *     low-percentile proxy, `mergeRestingWithProxy`), in the resting band by
  *     `isRestingPulseInTarget`. The day mean of every pulse reading counted a
  *     workout as a day out of range.
- *   - BMI: the day's mean weight over the profile height, unchanged.
+ *   - BMI: the day's mean weight over the profile height, on the
+ *     days the adult cut-offs apply to.
  *
  * Until 1.51 the first two judged the raw pulse day mean and the systolic and
  * diastolic means against fixed bands. A badge earned under that rule stays
@@ -58,8 +59,8 @@ export type VitalsHourBucket = {
 export interface HealthGreenDayInput {
   buckets: readonly VitalsHourBucket[];
   heightCm: number | null;
-  /** No BMI band in a pregnancy. */
-  inPregnancy: (dayKey: string) => boolean;
+  /** The days the adult BMI cut-offs grade (`whoWeightBandsDayTest`). */
+  bmiGraded: (dayKey: string) => boolean;
   /** The person's effective blood-pressure targets, or null without any. */
   bpTargets: BpTargets | null;
   /** Resting rows recorded by the person (no file import), one per day. */
@@ -102,7 +103,7 @@ export function getHealthGreenDaySeries(input: HealthGreenDayInput) {
   const bmiGreenDays: string[] = [];
   const bpGreenDays: string[] = [];
   for (const [dayKey, slot] of dayStats.entries()) {
-    if (input.heightCm && slot.weight.count > 0 && !input.inPregnancy(dayKey)) {
+    if (input.heightCm && slot.weight.count > 0 && input.bmiGraded(dayKey)) {
       const bmi = bmiOf(slot.weight.sum / slot.weight.count, input.heightCm);
       if (classifyBMI(bmi).severity === "normal") bmiGreenDays.push(dayKey);
     }
