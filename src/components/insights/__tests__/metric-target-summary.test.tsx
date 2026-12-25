@@ -41,6 +41,7 @@ interface TargetFixtureItem {
   average30: number | null;
   unit: string;
   range: { min: number; max: number } | null;
+  unremarkableMin?: number;
   classification: { category: string; color: string } | null;
   source: string;
   daysInRange7d: number;
