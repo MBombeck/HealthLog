@@ -29,6 +29,7 @@ import type {
   RecordingMethod,
 } from "@/generated/prisma/client";
 import { encryptNote } from "@/lib/crypto/note-cipher";
+import { insertNewMeasurementRows } from "@/lib/export/measurement-bulk-insert";
 import {
   FOLD_TRANSACTION_OPTIONS,
   underMeasurementLock,
@@ -56,7 +57,7 @@ import { MeasurementReconciliationError } from "@/lib/measurements/reconcile-con
 import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
 import { refusedAmong } from "@/lib/stored-or-refused";
 import type { SendingPhone } from "@/lib/health-connect/phone-figures";
-import { insertReadings } from "./insert-readings";
+import { newReading } from "./new-reading";
 import { PhoneRows, type DayTotal } from "./phone-rows";
 import { updateValues, type ValueChange } from "./value-updates";
 import { noteRefusedValues } from "./refused-values";
@@ -183,12 +184,20 @@ export class HealthConnectSink {
     }
     if (batch.length === 0) return outcomes;
 
-    const { landed, refused: unwritable } = await insertReadings(
-      this.prisma,
-      this.userId,
-      rows,
-      batch,
+    const landed = new Set<string>();
+    // A row the database refuses is left out by itself, or it would hold its
+    // whole batch back for good.
+    const refused = await underMeasurementLock(this.prisma, this.userId, (tx) =>
+      refusedAmong(tx, batch, async (some) => {
+        const inserted = await insertNewMeasurementRows(
+          tx,
+          some.map((i) => newReading(this.userId, rows[i]!)),
+          { exclusionsApplied: true },
+        );
+        for (const r of inserted) landed.add(`${r.type}|${r.externalId}`);
+      }),
     );
+    const unwritable = new Set(refused);
     for (const i of unwritable) {
       outcomes[i] = { status: "skipped", reason: UNWRITABLE_REASON };
     }
