@@ -180,8 +180,9 @@ export function addsToName(name: string, other: string): boolean {
 
 /**
  * The other visible markers that carry a printed name with something added
- * ({@link addsToName}): "pH (urine)" for "pH". The report does not say which of them it means, so a
- * match on the shorter name is worth a choice; an unambiguous one is not.
+ * ({@link addsToName}): "pH (urine)" for "pH". The report does not say which
+ * of them it means, so a match on the shorter name is worth a choice; an
+ * unambiguous one is not.
  */
 export function qualifiedNamesakes(
   index: MarkerIndex,
