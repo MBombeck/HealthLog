@@ -6512,6 +6512,18 @@ paths:
             17:59, evening 18:00 to 03:59. A day runs from 04:00, so an evening reading after midnight counts on the
             evening before. Only for `BLOOD_PRESSURE_SYS`, `BLOOD_PRESSURE_DIA` or `PULSE` with `aggregate=daily`,
             `source=rollup`, `from` and `to`; anything else is refused with 422."
+        - in: header
+          name: x-healthlog-hero-item-kinds
+          schema:
+            description: Bearer only. Comma-separated names the client knows. Without `health-connect.screen-time` among them this
+              route leaves out the types `SCREEN_TIME`, `SCREEN_TIME_EVENING` and `PHONE_UNLOCKS` when no `type` is
+              given (from the rows, an `aggregate` and `meta.total`), which apps released before 1.51 cannot name. The
+              web always gets them.
+            type: string
+          description: Bearer only. Comma-separated names the client knows. Without `health-connect.screen-time` among them this
+            route leaves out the types `SCREEN_TIME`, `SCREEN_TIME_EVENING` and `PHONE_UNLOCKS` when no `type` is given
+            (from the rows, an `aggregate` and `meta.total`), which apps released before 1.51 cannot name. The web
+            always gets them.
       responses:
         "200":
           description: Measurement page.
@@ -6900,6 +6912,18 @@ paths:
         deletion; a delegate keeps `POST /api/measurements/bulk-delete`. A narrow token is refused. Idempotent via the
         `Idempotency-Key` header; rate-limited `measurements:delete-matching:<actorId>`."
       parameters:
+        - in: header
+          name: x-healthlog-hero-item-kinds
+          schema:
+            description: "Bearer only. Comma-separated names the client knows. Without `health-connect.screen-time` among them this
+              route leaves out readings of `SCREEN_TIME`, `SCREEN_TIME_EVENING` and `PHONE_UNLOCKS` when no `type` is
+              given (never counted, never deleted: the list did not show them), which apps released before 1.51 cannot
+              name. The web always gets them."
+            type: string
+          description: "Bearer only. Comma-separated names the client knows. Without `health-connect.screen-time` among them this
+            route leaves out readings of `SCREEN_TIME`, `SCREEN_TIME_EVENING` and `PHONE_UNLOCKS` when no `type` is
+            given (never counted, never deleted: the list did not show them), which apps released before 1.51 cannot
+            name. The web always gets them."
         - *a9
       requestBody:
         required: true
@@ -17622,6 +17646,16 @@ paths:
               - ru
               - zh-CN
           description: Optional UI-locale override, any language the app ships; defaults to the session locale.
+        - in: header
+          name: x-healthlog-hero-item-kinds
+          schema:
+            description: Bearer only. Comma-separated names the client knows. Without `insights.readiness-night-parts` among them
+              this route leaves out the parts `load`, `sleepDebt`, `temperature`, `spo2` and the strain input `effort`,
+              which apps released before 1.51 cannot name. The web always gets them.
+            type: string
+          description: Bearer only. Comma-separated names the client knows. Without `insights.readiness-night-parts` among them
+            this route leaves out the parts `load`, `sleepDebt`, `temperature`, `spo2` and the strain input `effort`,
+            which apps released before 1.51 cannot name. The web always gets them.
       responses:
         "200":
           description: The flat derived-metric value (ok or insufficient).
@@ -17873,6 +17907,16 @@ paths:
               - ru
               - zh-CN
           description: Optional UI-locale override, any language the app ships; defaults to the session locale.
+        - in: header
+          name: x-healthlog-hero-item-kinds
+          schema:
+            description: Bearer only. Comma-separated names the client knows. Without `insights.readiness-night-parts` among them
+              this route leaves out the parts `load`, `sleepDebt`, `temperature`, `spo2` and the strain input `effort`,
+              which apps released before 1.51 cannot name. The web always gets them.
+            type: string
+          description: Bearer only. Comma-separated names the client knows. Without `insights.readiness-night-parts` among them
+            this route leaves out the parts `load`, `sleepDebt`, `temperature`, `spo2` and the strain input `effort`,
+            which apps released before 1.51 cannot name. The web always gets them.
       responses:
         "200":
           description: The map of derived-metric values, keyed by token.
@@ -27190,6 +27234,16 @@ paths:
             type: integer
             minimum: 1
             maximum: 3650
+        - in: header
+          name: x-healthlog-hero-item-kinds
+          schema:
+            description: Bearer only. Comma-separated names the client knows. Without `nutrients.meal-codes` among them this route
+              leaves out the rows of `chloride`, `folic_acid`, `trans_fat`, `unsaturated_fat` and `energy_from_fat`,
+              which apps released before 1.51 cannot name. The web always gets them.
+            type: string
+          description: Bearer only. Comma-separated names the client knows. Without `nutrients.meal-codes` among them this route
+            leaves out the rows of `chloride`, `folic_acid`, `trans_fat`, `unsaturated_fat` and `energy_from_fat`, which
+            apps released before 1.51 cannot name. The web always gets them.
       responses:
         "200":
           description: The window summary.
@@ -46042,8 +46096,8 @@ components:
             maxLength: 40
         episodeId:
           deprecated: true
-          description: "Deprecated since 1.51, removed in 1.52: one condition, read as `episodeIds` of that one id (null: none).
-            Send `episodeIds`."
+          description: "Deprecated since 1.51, removed in 1.53 at the earliest: one condition, read as `episodeIds` of that one id
+            (null: none). Send `episodeIds`."
           anyOf:
             - type: string
               minLength: 1
@@ -46129,8 +46183,8 @@ components:
             maxLength: 40
         episodeId:
           deprecated: true
-          description: "Deprecated since 1.51, removed in 1.52: one condition, read as `episodeIds` of that one id (null: none).
-            Send `episodeIds`."
+          description: "Deprecated since 1.51, removed in 1.53 at the earliest: one condition, read as `episodeIds` of that one id
+            (null: none). Send `episodeIds`."
           anyOf:
             - type: string
               minLength: 1
@@ -49448,8 +49502,9 @@ components:
                 maximum: 99
               pinned:
                 deprecated: true
-                description: "Deprecated since 1.51, removed in 1.52. Never stored or served: the tiles follow the saved order alone. A
-                  PUT that still sends it is accepted and the field dropped; it switches nothing on or off."
+                description: "Deprecated since 1.51, removed in 1.53 at the earliest. Never stored or served: the tiles follow the saved
+                  order alone. A PUT that still sends it is accepted and the field dropped; it switches nothing on or
+                  off."
                 type: boolean
             required:
               - id
@@ -56100,6 +56155,7 @@ components:
               - care.treatment-series-conditions
               - practitioners.suggestions
               - sleep.night-rating
+              - nutrients.meal-codes
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -56374,31 +56430,39 @@ components:
             per local day (totalMinutes, eveningMinutes, unlocks, categories, partial, computedAt, appLevel, and apps
             only with appLevel true). The day figures are the measurement types SCREEN_TIME, SCREEN_TIME_EVENING and
             PHONE_UNLOCKS; GET /api/screen-time?days= serves the days with their categories and, to the record's owner
-            only, the apps. `insights.vital-intraday`: GET /api/insights/intraday?kind=spo2|hrv&date=YYYY-MM-DD answers
-            one local day of SpO2 or HRV readings in ten-minute buckets (hourly outside the dense raw window, resolution
-            says which), from one source, the one the account's source order ranks first, with type and source named.
-            HRV is the measure with more samples that day, the account's measure on a tie, never both; type names it.
-            Draw the series as given. `environment.homes`: Several saved homes, one active: GET /api/environment carries
-            homes, activeHomeId and firstHomeDay; POST /api/environment/homes saves one, DELETE
-            /api/environment/homes/{id} removes an inactive one, PUT /api/environment/homes/active switches (for the
-            whole UTC day; earlier days keep theirs); POST /api/tokens/environment-home mints a token that can only
-            switch. `records.smart-health-card`: GET /api/health-cards says whether the instance can issue SMART Health
-            Cards (issuer, refusal); POST /api/health-cards issues one over the caller's own lab results and
-            vaccinations (labResultIds, vaccinationIds, 1 to 30) and answers the JWS and its shc:/ QR strings. Owner
-            only; the key set is /.well-known/jwks.json. `insights.score-activity-parts`: The health score's ACTIVITY
-            pillar value (GET /api/analytics healthScore.pillars, GET /api/insights/derived HEALTH_SCORE pillars)
-            carries activityParts: decidedBy (steps | exercise), capped, steps { score, stepsPerDay, plateau } or null,
-            exercise { score, aerobicScore, strengthScore, moderateMinPerWeek, vigorousMinPerWeek, strengthDaysPerWeek }
-            or null. The pillar score is the higher part, exercise held to 50 points above steps; observed and reference
-            are the deciding part's. Show the parts as given, never recompute them. `insights.readiness-night-parts`:
-            READINESS reads resting pulse and HRV from the night (the main sleep session) against the device's own last
-            60 nights when it has seven, HRV the account's one measure (hrvMeasure: RMSSD whenever it has any, SDNN only
-            without), else the day's value as before. components adds load (7-day against 42-day training load),
-            sleepDebt (five-night balance) and the dampers temperature and spo2 (weight 0, they only take points off).
+            only, the apps. Over Bearer GET /api/measurements without a type leaves these three types out of its rows,
+            its total and its aggregates, and POST /api/measurements/delete-matching out of what it matches, unless the
+            request names this key in the X-HealthLog-Hero-Item-Kinds header; asked for by type they always come.
+            `insights.vital-intraday`: GET /api/insights/intraday?kind=spo2|hrv&date=YYYY-MM-DD answers one local day of
+            SpO2 or HRV readings in ten-minute buckets (hourly outside the dense raw window, resolution says which),
+            from one source, the one the account's source order ranks first, with type and source named. HRV is the
+            measure with more samples that day, the account's measure on a tie, never both; type names it. Draw the
+            series as given. `environment.homes`: Several saved homes, one active: GET /api/environment carries homes,
+            activeHomeId and firstHomeDay; POST /api/environment/homes saves one, DELETE /api/environment/homes/{id}
+            removes an inactive one, PUT /api/environment/homes/active switches (for the whole UTC day; earlier days
+            keep theirs); POST /api/tokens/environment-home mints a token that can only switch.
+            `records.smart-health-card`: GET /api/health-cards says whether the instance can issue SMART Health Cards
+            (issuer, refusal); POST /api/health-cards issues one over the caller's own lab results and vaccinations
+            (labResultIds, vaccinationIds, 1 to 30) and answers the JWS and its shc:/ QR strings. Owner only; the key
+            set is /.well-known/jwks.json. `insights.score-activity-parts`: The health score's ACTIVITY pillar value
+            (GET /api/analytics healthScore.pillars, GET /api/insights/derived HEALTH_SCORE pillars) carries
+            activityParts: decidedBy (steps | exercise), capped, steps { score, stepsPerDay, plateau } or null, exercise
+            { score, aerobicScore, strengthScore, moderateMinPerWeek, vigorousMinPerWeek, strengthDaysPerWeek } or null.
+            The pillar score is the higher part, exercise held to 50 points above steps; observed and reference are the
+            deciding part's. Show the parts as given, never recompute them. `insights.readiness-night-parts`: READINESS
+            reads resting pulse and HRV from the night (the main sleep session) against the device's own last 60 nights
+            when it has seven, HRV the account's one measure (hrvMeasure: RMSSD whenever it has any, SDNN only without),
+            else the day's value as before. components adds load (7-day against 42-day training load), sleepDebt
+            (five-night balance) and the dampers temperature and spo2 (weight 0, they only take points off).
             ScoreDetail.method carries references (one row per input with its own study). STRAIN_SCORE counts a workout
-            without a heart-rate series by its rated effort. `dashboard.hero-rings`: The start page's score row holds
-            the rings the person chose, in their order: three by default (HEALTH_SCORE, SLEEP_SCORE, READINESS), any
-            number of rings may be chosen, from one up to every ring (no cap on selectedScoreRings or heroRingOrder,
+            without a heart-rate series by its rated effort. Over Bearer the rows of the new parts (load, sleepDebt,
+            temperature, spo2, and effort in the strain method), in GET /api/insights/derived and /derived/batch for
+            READINESS, STRAIN_SCORE and the components of RECOVERY_SCORE, come only when the request names this key in
+            the X-HealthLog-Hero-Item-Kinds header; without it score, coverage counts, minimum and weights stay the true
+            ones, so the weights listed add up to less than 1. Every part and method input carries label, its name in
+            the response language: show it as given, never the key. `dashboard.hero-rings`: The start page's score row
+            holds the rings the person chose, in their order: three by default (HEALTH_SCORE, SLEEP_SCORE, READINESS),
+            any number of rings may be chosen, from one up to every ring (no cap on selectedScoreRings or heroRingOrder,
             each id once; HEALTH_SCORE is in heroRingOrder only when chosen). A layout last saved with heroRingOrder
             before 1.51 (no heroRingsVersion) that holds HEALTH_SCORE and three rings more shows its first three; a PUT
             carrying heroRingOrder marks the choice as made under these rules. GET /api/daily/morning heroRings carries
@@ -56418,7 +56482,7 @@ components:
             order. Show the tiles in tiles.order. `care.treatment-series-conditions`: A treatment series links any
             number of conditions: POST and PATCH /api/treatment-series take episodeIds (replace semantics, up to 100,
             every id a live condition of the caller or a 404), and every series read carries conditions[] in link order.
-            The single episodeId on writes and condition on reads remain for one minor, deprecated, and go in 1.52.
+            The single episodeId on writes and condition on reads are deprecated and stay until 1.53 at the earliest.
             `practitioners.suggestions`: GET /api/practitioners/suggestions returns the practices (practice, location,
             phone, decrypted) and specialties the caller's own address book holds, newest first, at most 50 each, folded
             across case and spacing. Offer them while a practitioner is added; picking a practice fills its address and
@@ -56436,7 +56500,11 @@ components:
             sheet, the app its own) and Later (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It
             follows the ask-only category sleep_rating in enabledHeroItemKinds (on for every account, stored layouts
             included, unless every category is off), which a Bearer save keeps unless named in
-            X-HealthLog-Hero-Item-Kinds."
+            X-HealthLog-Hero-Item-Kinds. `nutrients.meal-codes`: The nutrient codes a Health Connect meal or a token can
+            bring since 1.51: chloride (mg), folic_acid (ug), trans_fat (g), unsaturated_fat (g) and energy_from_fat
+            (kcal). Over Bearer GET /api/nutrients sends their rows only when the request names this key in the
+            X-HealthLog-Hero-Item-Kinds header. Every row carries label, the nutrient's name in the response language:
+            show it as given, never the code."
       required:
         - version
         - buildSha
@@ -92919,7 +92987,8 @@ components:
             - present
             - required
           additionalProperties: false
-          description: How many parts made the day's score.
+          description: How many parts made the day's score, counted over the whole blend also when parts are held back from an
+            older app.
         comparison:
           type: object
           properties:
@@ -92948,8 +93017,14 @@ components:
             properties:
               key:
                 type: string
-                description: "The part: a readiness contributor (`rhr`, `hrv`, `sleep`, `respiratory`, `mood`), a sleep sub-score, or a
-                  health score pillar id."
+                description: "The part: a readiness contributor (as in `ReadinessValue`), a sleep sub-score, or a health score pillar
+                  id."
+              label:
+                description: 1.51 — the part's name in the response language. Show it as given, never `key`; null only for a part the
+                  server itself has no name for.
+                type:
+                  - string
+                  - "null"
               value:
                 description: The part's own 0–100 that day.
                 type:
@@ -93020,6 +93095,12 @@ components:
                   key:
                     type: string
                     description: The part, as in `components[].key`.
+                  label:
+                    description: 1.51 — the part's name in the response language. Show it as given, never `key`; null only for a part the
+                      server itself has no name for.
+                    type:
+                      - string
+                      - "null"
                   weight:
                     description: Base weight 0–1; null when parts are not weighted.
                     type:
@@ -103163,7 +103244,7 @@ components:
             - $ref: "#/components/schemas/EncounterLinkedTarget"
             - type: "null"
           deprecated: true
-          description: "Deprecated since 1.51, removed in 1.52: the first of `conditions`, or null."
+          description: "Deprecated since 1.51, removed in 1.53 at the earliest: the first of `conditions`, or null."
         note:
           type:
             - string
@@ -108107,6 +108188,9 @@ components:
             properties:
               nutrient:
                 $ref: "#/components/schemas/NutrientCode"
+              label:
+                description: v1.51 — the nutrient's name in the response language. Show it as given, never the code.
+                type: string
               unit:
                 type: string
               latestDay:
@@ -113746,8 +113830,9 @@ components:
                 maximum: 99
               pinned:
                 deprecated: true
-                description: "Deprecated since 1.51, removed in 1.52. Never stored or served: the tiles follow the saved order alone. A
-                  PUT that still sends it is accepted and the field dropped; it switches nothing on or off."
+                description: "Deprecated since 1.51, removed in 1.53 at the earliest. Never stored or served: the tiles follow the saved
+                  order alone. A PUT that still sends it is accepted and the field dropped; it switches nothing on or
+                  off."
                 type: boolean
             required:
               - id
@@ -114070,8 +114155,9 @@ components:
                 maximum: 99
               pinned:
                 deprecated: true
-                description: "Deprecated since 1.51, removed in 1.52. Never stored or served: the tiles follow the saved order alone. A
-                  PUT that still sends it is accepted and the field dropped; it switches nothing on or off."
+                description: "Deprecated since 1.51, removed in 1.53 at the earliest. Never stored or served: the tiles follow the saved
+                  order alone. A PUT that still sends it is accepted and the field dropped; it switches nothing on or
+                  off."
                 type: boolean
             required:
               - id
@@ -125594,7 +125680,14 @@ components:
                 properties:
                   key:
                     type: string
-                    description: Contributor id, e.g. rhr / hrv / sleep.
+                    description: "Contributor id, e.g. rhr / hrv / sleep: the parts of `ReadinessValue`, held back from older apps by the
+                      same rule."
+                  label:
+                    description: 1.51 — the part's name in the response language. Show it as given, never `key`; null only for a part the
+                      server itself has no name for.
+                    type:
+                      - string
+                      - "null"
                   value:
                     description: 0–100 sub-score, null when the input was missing.
                     type:
@@ -125702,6 +125795,12 @@ components:
                   - timing
                   - composition
                 description: Sub-score id.
+              label:
+                description: 1.51 — the part's name in the response language. Show it as given, never `key`; null only for a part the
+                  server itself has no name for.
+                type:
+                  - string
+                  - "null"
               value:
                 description: 0–100 sub-score; null when the data cannot support it (dropped from the blend, never 0).
                 type:
@@ -125806,7 +125905,15 @@ components:
                   - spo2
                 description: Contributor id. 1.51 adds `load` (the 7-day against the 42-day training load), `sleepDebt` (the five-night
                   balance) and the two dampers `temperature` and `spo2`, which carry weight 0 and only take points off
-                  the blend when outside the person's band. A client renders an id it does not know with a plain glyph.
+                  the blend when outside the person's band. Over Bearer these four come only to a client that names
+                  `insights.readiness-night-parts` in `X-HealthLog-Hero-Item-Kinds`; the score and every `weight` stay
+                  the ones of the full blend, so the weights of the others then add up to less than 1.
+              label:
+                description: 1.51 — the part's name in the response language. Show it as given, never `key`; null only for a part the
+                  server itself has no name for.
+                type:
+                  - string
+                  - "null"
               value:
                 description: 0–100 contribution; null when the input is missing (dropped from the blend, never 0).
                 type:
