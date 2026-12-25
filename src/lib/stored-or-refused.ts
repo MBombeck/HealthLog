@@ -28,3 +28,32 @@ export async function storedOrRefused(
   await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
   return true;
 }
+
+/**
+ * Write `rows` together. Where the database refuses one of them, the rows are
+ * halved until it stands alone, so its neighbours land and a page with one bad
+ * row costs a few statements more, not one per row. Answers the refused rows.
+ *
+ * Earlier rows are written first, so of two that name the same record the
+ * first still wins. `write` may note what landed only after its last
+ * statement: a call that throws has written nothing.
+ */
+export async function refusedAmong<T>(
+  tx: Prisma.TransactionClient,
+  rows: readonly T[],
+  write: (some: readonly T[]) => Promise<void>,
+): Promise<T[]> {
+  const refused: T[] = [];
+  const pending = rows.length > 0 ? [rows] : [];
+  for (let some = pending.pop(); some; some = pending.pop()) {
+    const part = some;
+    if (await storedOrRefused(tx, () => write(part))) continue;
+    if (part.length === 1) {
+      refused.push(part[0]!);
+      continue;
+    }
+    const half = Math.ceil(part.length / 2);
+    pending.push(part.slice(half), part.slice(0, half));
+  }
+  return refused;
+}

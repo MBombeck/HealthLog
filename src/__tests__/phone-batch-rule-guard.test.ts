@@ -7,10 +7,20 @@
  * `phone-batch-cases.ts`. This guard holds that list to the routes that
  * exist: a route behind the ingest admission gate, or a `batch` / `bulk`
  * route that writes, without a case there fails here. A route no phone sends
- * to is listed below with its reason.
+ * to is listed below with its reason. A Health Connect batch carries many
+ * kinds of item, each with a write of its own, so there every kind needs one.
  */
 import { describe, expect, it } from "vitest";
 
+import {
+  HC_DAILY_METRICS,
+  HC_SYNC_RECORD_TYPES,
+} from "@/lib/validations/health-connect-sync";
+
+import {
+  HEALTH_CONNECT_CASE_OF,
+  WITHOUT_A_CASE,
+} from "../../tests/integration/health-connect-kinds";
 import { readSourceText, walkSourceFiles } from "./helpers/source-files";
 
 const CASES = "tests/integration/phone-batch-cases.ts";
@@ -63,5 +73,23 @@ describe("a phone's batch route says when to send again", () => {
       expect(phoneRoutes).toContain(route);
       expect(covered.has(route)).toBe(false);
     }
+  });
+
+  it("covers every kind of item a Health Connect batch carries", () => {
+    const kinds = Object.keys(HEALTH_CONNECT_CASE_OF);
+    expect(kinds).toEqual(
+      expect.arrayContaining([...HC_SYNC_RECORD_TYPES, ...HC_DAILY_METRICS]),
+    );
+    const named = new Set(
+      [...cases.matchAll(/healthConnect\(\{\s*name: "([^"]+)"/g)].map(
+        (m) => m[1]!,
+      ),
+    );
+    expect(named.size).toBeGreaterThanOrEqual(9);
+    const wanted = [...new Set<string>(Object.values(HEALTH_CONNECT_CASE_OF))];
+    expect(
+      wanted.filter((name) => !named.has(name)),
+      `add the case to ${CASES}, or take it off WITHOUT_A_CASE once it is there`,
+    ).toEqual(Object.keys(WITHOUT_A_CASE));
   });
 });

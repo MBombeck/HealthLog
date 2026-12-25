@@ -1,8 +1,9 @@
 /**
  * One case per route a phone sends batches to, for
- * `phone-batch-transient-failure.test.ts`. `phone-batch-cases-guard.test.ts`
- * holds this list to the routes that exist, so a new one cannot ship without
- * showing what it answers when the database is busy.
+ * `phone-batch-transient-failure.test.ts`. `phone-batch-rule-guard.test.ts`
+ * holds this list to the routes that exist, and to every kind of item a
+ * Health Connect batch carries (`health-connect-kinds.ts`), so a new one
+ * cannot ship without showing what it answers when the database is busy.
  */
 import { POST as postHealthConnect } from "@/app/api/health-connect/batch/route";
 import { POST as mintPairing } from "@/app/api/health-connect/pairing/route";
@@ -99,24 +100,36 @@ const healthConnect = (part: {
   kind: "record" | "aggregate";
   item: (n: number) => Record<string, unknown>;
   stored: PhoneBatchCase["stored"];
+  /** Entries a request holds; four by default. */
+  entries?: number;
+  /**
+   * Amount, day and app are checked before the write, so no row can be
+   * refused; were one refused after all, the request would fail.
+   */
+  neverRefused?: true;
 }): PhoneBatchCase => ({
   name: `health-connect/batch, ${part.name}`,
   route: "/api/health-connect/batch",
   handler: postHealthConnect,
   table: part.table,
-  entries: 4,
+  entries: part.entries ?? 4,
   auth: pairedPhone,
-  body: () => ({
-    phase: "live",
-    records: part.kind === "record" ? range(4).map(part.item) : [],
-    aggregates: part.kind === "aggregate" ? range(4).map(part.item) : [],
-    deletes: [],
-  }),
+  body: () => {
+    const items = range(part.entries ?? 4).map(part.item);
+    return {
+      phase: "live",
+      records: part.kind === "record" ? items : [],
+      aggregates: part.kind === "aggregate" ? items : [],
+      deletes: [],
+    };
+  },
   isEntryOne: part.isEntryOne,
   answers: (data: { results: EntryAnswer[] }) => data.results,
   stored: part.stored,
   transient: "5xx",
-  refused: { status: "skipped", reason: "unwritable" },
+  ...(!part.neverRefused && {
+    refused: { status: "skipped", reason: "unwritable" },
+  }),
 });
 
 export const PHONE_BATCH_CASES: PhoneBatchCase[] = [
@@ -396,5 +409,97 @@ export const PHONE_BATCH_CASES: PhoneBatchCase[] = [
     }),
     isEntryOne: `NEW.date = '${day(1)}'`,
     stored: (userId) => prisma.cycleDayLog.count({ where: { userId } }),
+  }),
+  healthConnect({
+    name: "readings",
+    kind: "record",
+    table: "measurements",
+    item: (n) => ({
+      id: uuid(n).toLowerCase(),
+      type: "WeightRecord",
+      time: at(n),
+      zoneOffsetSeconds: 0,
+      fields: { weight: 71_000 + 100 * n },
+    }),
+    isEntryOne: `NEW.external_id = 'hc:${uuid(1).toLowerCase()}'`,
+    stored: (userId) => prisma.measurement.count({ where: { userId } }),
+  }),
+  healthConnect({
+    name: "hourly means",
+    kind: "aggregate",
+    table: "measurements",
+    item: (n) => ({
+      metric: "HEART_RATE_BPM",
+      hour: `${day(n)}T08`,
+      zoneOffsetSeconds: 0,
+      avg: 60 + n,
+      min: 50,
+      max: 90,
+    }),
+    isEntryOne: "NEW.value = 61",
+    stored: (userId) => prisma.measurement.count({ where: { userId } }),
+  }),
+  healthConnect({
+    name: "workouts",
+    kind: "record",
+    table: "workouts",
+    item: (n) => ({
+      id: uuid(n).toLowerCase(),
+      type: "ExerciseSessionRecord",
+      start: at(2 * n),
+      end: at(2 * n, 30),
+      exerciseType: 56,
+    }),
+    isEntryOne: `NEW.external_id = 'hc:${uuid(1).toLowerCase()}'`,
+    stored: (userId) => prisma.workout.count({ where: { userId } }),
+  }),
+  healthConnect({
+    name: "water",
+    kind: "aggregate",
+    table: "nutrient_intake_days",
+    item: (n) => ({
+      metric: "HYDRATION_VOLUME_TOTAL",
+      day: day(n),
+      value: 1 + n / 10,
+    }),
+    isEntryOne: `NEW.day = '${day(1)}'`,
+    stored: (userId) => prisma.nutrientIntakeDay.count({ where: { userId } }),
+    neverRefused: true,
+  }),
+  healthConnect({
+    name: "screen time",
+    kind: "aggregate",
+    table: "screen_time_days",
+    item: (n) => ({
+      metric: "SCREEN_TIME_DAY",
+      day: day(n),
+      partial: false,
+      computedAt: `${day(n)}T23:00:00.000Z`,
+      totalMinutes: 100 + n,
+      eveningMinutes: 20,
+      unlocks: 30,
+      categories: { other: 100 + n },
+      appLevel: false,
+    }),
+    isEntryOne: `NEW.day = '${day(1)}'`,
+    stored: (userId) => prisma.screenTimeDay.count({ where: { userId } }),
+    neverRefused: true,
+  }),
+  healthConnect({
+    name: "heights",
+    kind: "record",
+    // The profile holds one height, so one record is the whole batch.
+    entries: 1,
+    table: "users",
+    item: (n) => ({
+      id: uuid(n).toLowerCase(),
+      type: "HeightRecord",
+      time: at(n),
+      height: 1.8,
+    }),
+    isEntryOne: "true",
+    stored: (id) =>
+      prisma.user.count({ where: { id, heightCm: { not: null } } }),
+    neverRefused: true,
   }),
 ];

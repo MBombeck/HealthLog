@@ -29,7 +29,12 @@ import {
 import { moodDateKey } from "@/lib/mood/date-key";
 import { levelAForWrite, type LevelAInput } from "@/lib/mood/level-a";
 import { persistMoodContext } from "@/lib/mood/context";
-import { isContentRefusal, UNWRITABLE_REASON } from "@/lib/prisma-errors";
+import {
+  isContentRefusal,
+  isP2002,
+  UNWRITABLE_REASON,
+} from "@/lib/prisma-errors";
+import { nextFreeMoodInstant, otherMoodAt } from "@/lib/mood/held-instant";
 import { encryptNote } from "@/lib/crypto/note-cipher";
 import { invalidateUserMood } from "@/lib/cache/invalidate";
 import { recomputeMoodBucketsForEntry } from "@/lib/rollups/mood-rollups";
@@ -308,21 +313,49 @@ async function writeEntry(args: {
   });
 }
 
+type EntryWrite = Parameters<typeof writeEntry>[0];
+
 /**
- * P2002 = a concurrent batch raced the same NULL-distinct
- * `(userId, source, externalId)` key and won. That is the plain duplicate the
- * sequential probe would have classified; reporting it as "skipped" with a
- * raw Prisma message told the client its row was dropped when it is in fact
- * stored. Resolve the winning row's id so the caller's cursor advances,
- * exactly like the intake bulk route.
+ * Write the entry, or name the row that already holds it.
+ *
+ * A unique conflict is one of two things. Another row holds the entry's
+ * instant: the same mood is the same entry under another id, any other mood
+ * is a second entry and moves off that instant (`held-instant.ts`). Or a
+ * concurrent batch wrote the same `(userId, source, externalId)` first: the
+ * plain duplicate the pre-read would have found. A conflict that is neither
+ * stored nothing, and is thrown like any other failed write.
  */
-function isRacedDuplicate(err: unknown): boolean {
-  return (
-    typeof err === "object" &&
-    err !== null &&
-    "code" in err &&
-    (err as { code: string }).code === "P2002"
-  );
+async function writeOrFindEntry(
+  args: EntryWrite,
+): Promise<
+  | Awaited<ReturnType<typeof writeEntry>>
+  | { heldBy: { id: string; deleted: boolean } }
+> {
+  const { userId, tz, entry, date } = args;
+  try {
+    return await writeEntry(args);
+  } catch (err: unknown) {
+    if (!isP2002(err) || !entry.externalId) throw err;
+    const own = { userId, source: entry.source, externalId: entry.externalId };
+    const { moodLoggedAt } = entry;
+    const [other, stored] = await Promise.all([
+      otherMoodAt(own, { date, moodLoggedAt }),
+      prisma.moodEntry.findFirst({ where: own, select: { id: true } }),
+    ]);
+    if (other && !stored && other.mood === entry.mood) {
+      return { heldBy: { id: other.id, deleted: deletedInHealthLog(other) } };
+    }
+    if (other) {
+      const free = await nextFreeMoodInstant(own, moodLoggedAt);
+      return writeEntry({
+        ...args,
+        entry: { ...entry, moodLoggedAt: free },
+        date: moodDateKey(free, tz),
+      });
+    }
+    if (stored) return { heldBy: { id: stored.id, deleted: false } };
+    throw err;
+  }
 }
 
 async function ingestEntry(args: {
@@ -424,7 +457,7 @@ async function ingestEntry(args: {
       return;
     }
 
-    const written = await writeEntry({
+    const written = await writeOrFindEntry({
       userId,
       tz,
       entry,
@@ -433,6 +466,21 @@ async function ingestEntry(args: {
       context: parsedContext.data,
       revive: existing?.deletedAt != null,
     });
+    if ("heldBy" in written) {
+      const { id, deleted } = written.heldBy;
+      if (deleted) {
+        tally.skipped.push({ index: i, reason: DELETED_IN_HEALTHLOG_REASON });
+      } else {
+        tally.duplicates += 1;
+      }
+      tally.results.push({
+        index: i,
+        ...(deleted ? DELETED_IN_HEALTHLOG_ENTRY : { status: "duplicate" }),
+        id,
+        ...echoExternalId(entry),
+      });
+      return;
+    }
     tally.droppedTagKeyCount += written.droppedKeys.droppedTagKeys.length;
     tally.droppedFactorKeyCount += written.droppedKeys.droppedFactorKeys.length;
 
@@ -448,26 +496,6 @@ async function ingestEntry(args: {
       ...droppedLinkKeysForWire(written.droppedKeys),
     });
   } catch (err: unknown) {
-    if (isRacedDuplicate(err) && entry.externalId) {
-      const winner = await prisma.moodEntry.findFirst({
-        where: {
-          userId,
-          // Same resolution as the upsert key: the schema defaults `source`
-          // to "MANUAL" at parse time.
-          source: entry.source,
-          externalId: entry.externalId,
-        },
-        select: { id: true },
-      });
-      tally.duplicates += 1;
-      tally.results.push({
-        index: i,
-        status: "duplicate",
-        ...(winner ? { id: winner.id } : {}),
-        externalId: entry.externalId,
-      });
-      return;
-    }
     if (err instanceof RatedFactorOutOfRangeError) {
       skip(tally, i, entry, err.message.slice(0, 120));
       return;

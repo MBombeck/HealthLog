@@ -190,6 +190,9 @@ describe.each(PHONE_BATCH_CASES)("$name", (c) => {
       const answers = c.answers(answer.data as never);
       expect(answers[1]).toMatchObject(c.refused!);
       expect(await c.stored(user.id)).toBe(c.entries - 1);
+      // Sent again, it is refused again, and still holds nobody back.
+      expect((await send()).status).toBe(200);
+      expect(await c.stored(user.id)).toBe(c.entries - 1);
     });
   }
 });
@@ -221,6 +224,124 @@ describe("a Health Connect batch that fails half way", () => {
       expect.arrayContaining([expect.objectContaining({ type: "WEIGHT" })]),
       { source: "sync" },
     );
+  });
+});
+
+describe("a Health Connect item no database could hold", () => {
+  const id = "00000009-aaaa-4bbb-8ccc-000000000009";
+  const weight = {
+    id,
+    type: "WeightRecord",
+    time: "2026-11-09T06:00:00.000Z",
+    fields: { weight: 71_000 },
+  };
+  const hour = { metric: "HEART_RATE_BPM", avg: 60, min: 50, max: 70 };
+  it.each([
+    ["a NUL in the app's name", { ...weight, package: "com.a\u0000b" }],
+    ["a NUL in the device", { ...weight, device: { model: "X\u0000" } }],
+    ["half a surrogate pair", { ...weight, package: "com.a\uD800b" }],
+    ["a reading in the year 1", { ...weight, time: "0001-01-01T00:00:00Z" }],
+    ["a reading in the year 9999", { ...weight, time: "9999-12-31T23:00:00Z" }],
+    [
+      "a day that is not on the calendar",
+      { metric: "STEPS_COUNT_TOTAL", day: "2026-02-30", value: 10 },
+    ],
+    [
+      "an hour that is not on the clock",
+      { ...hour, hour: "2026-11-09T31", zoneOffsetSeconds: 0 },
+    ],
+  ])("is refused by itself: %s", async (_name, item) => {
+    const readings = PHONE_BATCH_CASES.find((c) =>
+      c.name.endsWith("readings"),
+    )!;
+    const kind = "metric" in item ? "aggregate" : "record";
+    const { user, send } = await phone({
+      ...readings,
+      body: async (forUser) => {
+        const body = (await readings.body(forUser)) as { records: unknown[] };
+        return kind === "record"
+          ? { ...body, records: [...body.records, item] }
+          : { ...body, aggregates: [item] };
+      },
+    });
+    const answer = await send();
+    expect(answer.status).toBe(200);
+    expect((answer.data as { results: unknown[] }).results).toContainEqual({
+      kind,
+      index: kind === "record" ? 4 : 0,
+      status: "rejected",
+      reason: "malformed",
+    });
+    expect(await readings.stored(user.id)).toBe(4);
+  });
+});
+
+describe("a mood logged on an instant another one holds", () => {
+  const mood = PHONE_BATCH_CASES.find((c) => c.table === "mood_entries")!;
+  const at = "2026-11-02T06:00:00.000Z";
+  async function sender() {
+    const { user } = await phone(mood);
+    const auth = await makeSession(user);
+    const send = async (externalId: string, label: string, key: string) => {
+      const answer = await callRoute(mood.handler, {
+        method: "POST",
+        route: mood.route,
+        auth,
+        headers: { "Idempotency-Key": key },
+        body: { entries: [{ mood: label, moodLoggedAt: at, externalId }] },
+      });
+      expect(answer.status).toBe(200);
+      return (answer.data as { entries: Array<Record<string, unknown>> })
+        .entries[0]!;
+    };
+    const rows = () =>
+      other.moodEntry.findMany({
+        where: { userId: user.id },
+        orderBy: { moodLoggedAt: "asc" },
+        select: { id: true, mood: true, externalId: true },
+      });
+    return { send, rows };
+  }
+  const [first, second] = [
+    "00000001-AAAA-4BBB-8CCC-000000000001",
+    "00000002-AAAA-4BBB-8CCC-000000000002",
+  ];
+
+  it("is stored beside it, once however often it is sent", async () => {
+    const { send, rows } = await sender();
+    await send(first, "GUT", "mood-key-0001");
+    const answer = await send(second, "SCHLECHT", "mood-key-0002");
+    expect(answer).toMatchObject({ status: "inserted" });
+    const again = await send(second, "SCHLECHT", "mood-key-0003");
+    expect(again).toMatchObject({ status: "duplicate", id: answer.id });
+    expect(await rows()).toMatchObject([
+      { mood: "GUT", externalId: first },
+      { mood: "SCHLECHT", externalId: second, id: answer.id },
+    ]);
+  });
+
+  it("is the same entry when it is the same mood, and names its row", async () => {
+    const { send, rows } = await sender();
+    const { id } = await send(first, "GUT", "mood-key-0001");
+    const answer = await send(second, "GUT", "mood-key-0002");
+    expect(answer).toMatchObject({ status: "duplicate", id });
+    expect(await rows()).toHaveLength(1);
+  });
+
+  it("stays deleted when the person deleted that same mood", async () => {
+    const { send, rows } = await sender();
+    const { id } = await send(first, "GUT", "mood-key-0001");
+    await other.moodEntry.update({
+      where: { id: id as string },
+      data: { deletedAt: new Date() },
+    });
+    const answer = await send(second, "GUT", "mood-key-0002");
+    expect(answer).toMatchObject({
+      status: "skipped",
+      reason: "deleted_in_healthlog",
+      id,
+    });
+    expect(await rows()).toHaveLength(1);
   });
 });
 

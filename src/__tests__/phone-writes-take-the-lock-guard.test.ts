@@ -15,6 +15,7 @@ import { readSourceText, stripComments } from "./helpers/source-files";
 
 const PHONE_WRITERS = [
   "src/lib/import/health-connect/sink.ts",
+  "src/lib/import/health-connect/insert-readings.ts",
   "src/lib/import/health-connect/value-updates.ts",
   "src/lib/health-connect/batch.ts",
   "src/app/api/measurements/by-external-ids/route.ts",
