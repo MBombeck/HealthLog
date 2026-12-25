@@ -126,6 +126,7 @@ function CoachConversationsBody({ readOnly }: { readOnly: boolean }) {
     <div className="mx-auto flex h-full min-h-0 w-full max-w-screen-xl flex-col gap-4 px-4 pt-6 pb-4 md:px-6">
       <header className="flex flex-col gap-3">
         <PageHeader
+          backLink={{ href: "/coach", label: t("coach.backToCoach") }}
           title={
             <span data-slot="coach-conversations-heading">
               {t("insights.coach.historyTitle")}
@@ -133,9 +134,8 @@ function CoachConversationsBody({ readOnly }: { readOnly: boolean }) {
           }
           info={readOnly ? t("insights.coach.historyReadOnlyNote") : undefined}
           actions={
-            // Surface the sibling Plans ledger — otherwise it is reachable
-            // only from the composer's `+` menu. Plans stay readable with the
-            // Coach unavailable, so the link does too.
+            // Otherwise Plans is reachable only from the composer's `+` menu.
+            // It stays readable with the Coach unavailable, as this link does.
             <Button asChild variant="outline" size="sm">
               <Link
                 href="/coach/plans"

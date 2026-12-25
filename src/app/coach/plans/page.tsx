@@ -97,7 +97,6 @@ function CoachPlansBody({ readOnly }: { readOnly: boolean }) {
         data-status={plan.status}
         className="border-border bg-card flex flex-col gap-2 rounded-lg border p-3"
       >
-        {/* Plan prose is the user's own committed intention — content tier. */}
         <p className="text-sm leading-relaxed break-words">
           {t("coach.plans.ifThen", {
             cue: plan.ifCue ?? "",
@@ -214,6 +213,7 @@ function CoachPlansBody({ readOnly }: { readOnly: boolean }) {
   return (
     <div className="mx-auto flex h-full min-h-0 w-full max-w-screen-xl flex-col gap-4 px-4 pt-6 pb-4 md:px-6">
       <PageHeader
+        backLink={{ href: "/coach", label: t("coach.backToCoach") }}
         title={
           <span data-slot="coach-plans-heading">{t("coach.plans.title")}</span>
         }

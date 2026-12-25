@@ -5,7 +5,13 @@ import { useSearchParams } from "next/navigation";
 
 import { SubPageShell } from "@/components/insights/sub-page-shell";
 import { SourceProvenanceView } from "@/components/provenance/source-provenance-view";
+import { BackLink } from "@/components/ui/back-link";
 import { useTranslations } from "@/lib/i18n/context";
+import {
+  INSIGHTS_OVERVIEW,
+  resolveValuesBackHref,
+} from "@/lib/insights/values-back-link";
+import { metricName } from "@/lib/measurements/type-label-keys";
 import { isProvenanceType } from "@/lib/provenance/ranked-types";
 
 /**
@@ -29,10 +35,38 @@ function SourcesPageBody() {
   );
 }
 
+/** Back to the metric page the link was on, or to the overview. */
+function SourcesBackLink() {
+  const { t } = useTranslations();
+  const params = useSearchParams();
+  const href = resolveValuesBackHref(params.get("from"));
+  const type = params.get("type");
+  return (
+    <BackLink
+      href={href}
+      label={
+        href !== INSIGHTS_OVERVIEW && type
+          ? t("insights.subPage.valuesBackToMetric", {
+              metric: metricName(type, t).full,
+            })
+          : t("insights.subPage.valuesBack")
+      }
+      dataSlot="metric-sources-back"
+    />
+  );
+}
+
 export default function InsightsSourcesPage() {
   const { t } = useTranslations();
   return (
-    <SubPageShell title={t("sourceProvenance.title")}>
+    <SubPageShell
+      title={t("sourceProvenance.title")}
+      backLink={
+        <Suspense fallback={null}>
+          <SourcesBackLink />
+        </Suspense>
+      }
+    >
       <Suspense fallback={null}>
         <SourcesPageBody />
       </Suspense>
