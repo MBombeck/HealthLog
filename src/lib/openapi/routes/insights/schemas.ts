@@ -2877,8 +2877,22 @@ export const insightsComprehensiveResponse = z
             .number()
             .int()
             .describe(
-              "Since v1.49.0: the doses the 30-day rate counts (taken plus missed).",
+              "Since v1.49.0: the doses the 30-day rate counts, `taken30` + `missed30`.",
             ),
+          taken30: z
+            .number()
+            .int()
+            .describe("Since v1.51.0: doses taken in the 30-day window."),
+          skipped30: z
+            .number()
+            .int()
+            .describe(
+              "Since v1.51.0: doses skipped in the 30-day window, outside the rate.",
+            ),
+          missed30: z
+            .number()
+            .int()
+            .describe("Since v1.51.0: doses missed in the 30-day window."),
         }),
       )
       .describe("Cadence-aware compliance per active medication."),
