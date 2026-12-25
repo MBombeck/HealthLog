@@ -12,6 +12,7 @@ import { ENTIRE_RECORD, SHARE_DOMAINS } from "@/lib/sharing/scope";
 import {
   DAY_SECTION_SHARE_DOMAIN,
   measurementTypeVisible,
+  dayReadingVisible,
   resolveDayAccessFrom,
 } from "../sections";
 
@@ -29,6 +30,24 @@ describe("day access", () => {
     });
     expect([...access.readable].sort()).toEqual([...DAY_SECTION_KEYS].sort());
     expect(access.notShared).toEqual([]);
+  });
+
+  it("takes a kind of another section out of the values", () => {
+    const readings = resolveDayAccessFrom({
+      modules: ALL_ON,
+      domainVisible: (d) => d === "measurements",
+      owner: false,
+    });
+    expect(readings.readable.has("values")).toBe(true);
+    expect(dayReadingVisible("WEIGHT", readings)).toBe(true);
+    expect(dayReadingVisible("PHQ9_SCORE", readings)).toBe(false);
+    const withMind = resolveDayAccessFrom({
+      modules: ALL_ON,
+      domainVisible: (d) => d === "measurements" || d === "mind",
+      owner: false,
+    });
+    expect(dayReadingVisible("PHQ9_SCORE", withMind)).toBe(true);
+    expect(dayReadingVisible("MENOPAUSAL_STATE", withMind)).toBe(false);
   });
 
   it("leaves a switched-off module's section out without naming it", () => {

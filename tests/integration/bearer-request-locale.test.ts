@@ -123,6 +123,32 @@ describe("worded routes on a Bearer request", () => {
     expect(label(en, "iron")).toBe("Iron");
   });
 
+  it("names the parts of the doctor report in the app's language", async () => {
+    await appAccount();
+    const { GET } = await import("@/app/api/meta/capabilities/route");
+    const shareIn = async (lang: string) => {
+      headerJar.delete("accept-language");
+      const body = await json(
+        await (GET as unknown as (r: Request) => Promise<Response>)(
+          request("/api/meta/capabilities", lang),
+        ),
+      );
+      return body.share as {
+        leaves: string[];
+        labels: Record<string, string>;
+        groups: { id: string; label: string }[];
+      };
+    };
+    const de = await shareIn("de-DE");
+    const en = await shareIn("en-US");
+    expect(de.labels.MEDICATION_LIST).toBe("Medikamentenliste");
+    expect(en.labels.MEDICATION_LIST).toBe("Medication list");
+    expect(de.groups.find((g) => g.id === "sensitive")?.label).toBe(
+      "Sensible Daten",
+    );
+    expect(de.leaves).toEqual(en.leaves);
+  });
+
   it("keeps the stored language when the request names none", async () => {
     await appAccount("de");
     const { GET } = await import("@/app/api/insights/narrative/route");
