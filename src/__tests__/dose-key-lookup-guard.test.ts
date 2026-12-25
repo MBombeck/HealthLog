@@ -58,10 +58,30 @@ interface Fn {
   text: string;
   /** Every name the function uses, its own aside. */
   uses: Set<string>;
+  /** Every name its file imports. */
+  imports: Set<string>;
+}
+
+/** `import { a }` and `const { a } = await import(…)`. */
+function importsOf(sf: ts.SourceFile): Set<string> {
+  const names = new Set<string>();
+  const visit = (node: ts.Node): void => {
+    const loaded =
+      ts.isBindingElement(node) &&
+      ts.isVariableDeclaration(node.parent.parent) &&
+      /\bimport\(/.test(node.parent.parent.initializer?.getText(sf) ?? "");
+    if (ts.isImportSpecifier(node) || loaded) {
+      names.add((node.propertyName ?? node.name).getText(sf));
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return names;
 }
 
 function functionsOf(file: string, text: string): Fn[] {
   const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+  const imports = importsOf(sf);
   const found: Fn[] = [];
   const add = (name: string, node: ts.Node, statement: ts.Statement) => {
     const uses = new Set<string>();
@@ -84,7 +104,15 @@ function functionsOf(file: string, text: string): Fn[] {
         (m) => m.kind === ts.SyntaxKind.ExportKeyword,
       );
     const id = `${file}#${name}`;
-    found.push({ id, file, name, exported, text: node.getText(sf), uses });
+    found.push({
+      id,
+      file,
+      name,
+      exported,
+      text: node.getText(sf),
+      uses,
+      imports,
+    });
   };
   for (const statement of sf.statements) {
     if (ts.isVariableStatement(statement)) {
@@ -130,25 +158,17 @@ const helpers = ASKS_FOR_CALLER.map((id) => {
   return { id, name, fn: functionsNaming(name).find((fn) => fn.id === id) };
 });
 
+/** Whether `user` uses that very function, not one of the same name. */
+const usesFn = (user: Fn, name: string, fn: Fn | undefined) =>
+  user.uses.has(name) &&
+  (user.file === fn?.file || (fn?.exported === true && user.imports.has(name)));
+
 const looksUp = (user: Fn) =>
   LOOKUPS.some((name) => user.uses.has(name)) ||
-  helpers.some(
-    ({ id, name, fn }) =>
-      id !== user.id &&
-      user.uses.has(name) &&
-      (fn?.file === user.file || fn?.exported === true),
-  );
-
-const declares = (file: string, name: string) =>
-  parsed.get(file)?.some((fn) => fn.name === name) === true;
+  helpers.some(({ id, name, fn }) => id !== user.id && usesFn(user, name, fn));
 
 const usersOf = (fn: Fn) =>
-  functionsNaming(fn.name).filter(
-    (user) =>
-      user.uses.has(fn.name) &&
-      // Elsewhere only the exported one, unless the file has its own.
-      (user.file === fn.file || (fn.exported && !declares(user.file, fn.name))),
-  );
+  functionsNaming(fn.name).filter((user) => usesFn(user, fn.name, fn));
 
 /** Follows the writers up to who asks, and to who does not. */
 function trace() {
