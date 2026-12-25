@@ -16,7 +16,7 @@ import { readSourceFolder } from "@/__tests__/helpers/source-files";
 
 const READER =
   /\b(prisma\.measurement\.(?:find|aggregate|group|count)\w*|readDailySeries|readLiveBuckets|readCanonicalRollupBuckets|readNewestRowsPerType|readDayMeanSeries|readWindowSeries|readDayRange|countLiveReadings|readLatestEver|readLatestCanonical|buildCoachReadStrip|resolveDayReadings)\(/;
-const RULE = /\b(storedSeriesFor|storedTypesFor|reportBmi)\(/;
+const RULE = /\b(storedSeriesFor|storedTypesFor|withBmiSeries|reportBmi)\(/;
 const FOLDERS = [
   "lib/ai/",
   "lib/mcp/",

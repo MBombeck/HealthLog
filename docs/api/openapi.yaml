@@ -87689,7 +87689,7 @@ components:
                 - orangeMax
               additionalProperties: false
               description: "Resting-pulse display range: the user's own target where set, else the normal range for the age: 60 to 100
-                bpm for adults (AHA), the age table for children. Always present."
+                for adults (AHA), the age table for children. Always present."
             pulseBands:
               type: array
               items:

@@ -1778,7 +1778,7 @@ export const dashboardSnapshotResponse = z
               ),
           })
           .describe(
-            `Resting-pulse display range: the user's own target where set, else the normal range for the age: ${ADULT_RESTING_PULSE.low} to ${ADULT_RESTING_PULSE.high} bpm for adults (AHA), the age table for children. Always present.`,
+            `Resting-pulse display range: the user's own target where set, else the normal range for the age: ${ADULT_RESTING_PULSE.low} to ${ADULT_RESTING_PULSE.high} for adults (AHA), the age table for children. Always present.`,
           ),
         pulseBands: z
           .array(
