@@ -246,6 +246,7 @@ function Harness({
       <output
         data-write-scheduled-for={write.scheduledFor ?? ""}
         data-write-force-slot={write.forceSlotInstant ?? ""}
+        data-write-dose={write.doseTaken ?? "as configured"}
       />
     </>
   );
@@ -284,6 +285,15 @@ function render(
 }
 
 describe("IntakeFormFields", () => {
+  it("starts the dose in words and reads the untouched words as no change", () => {
+    const html = render({
+      takenAt: "2026-06-01T12:00",
+      medication: { ...MED, dose: "1 applications", schedules: [] },
+    });
+    expect(html).toContain('value="1 application"');
+    expect(html).toContain('data-write-dose="as configured"');
+  });
+
   it("shows the same fields everywhere: outcome, time, dose, where it counts", () => {
     const html = render({ takenAt: "2026-06-01T07:10", picker: true });
     for (const slot of [

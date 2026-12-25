@@ -18,6 +18,8 @@
  *       the before-state so a row can be reconstructed if needed.
  */
 
+import { correctedUnits } from "@/lib/medications/inventory/unknown-contents";
+import { isUnmeasuredDose } from "@/lib/medications/dose-units";
 import { NextRequest } from "next/server";
 
 import { prisma } from "@/lib/db";
@@ -94,6 +96,7 @@ export const PATCH = apiHandler(
 
       const existing = await tx.medicationInventoryItem.findUnique({
         where: { id: itemId },
+        include: { medication: { select: { dose: true } } },
       });
       if (
         !existing ||
@@ -108,7 +111,10 @@ export const PATCH = apiHandler(
       let nextState = existing.state;
       // Decimal column; JS numbers are exact enough for the arithmetic below
       // and Prisma re-widens on write.
-      let nextUnitsRemaining: number = Number(existing.unitsRemaining);
+      let nextUnits = {
+        unitsTotal: Number(existing.unitsTotal),
+        unitsRemaining: Number(existing.unitsRemaining),
+      };
       let nextPrintedExpiry = existing.printedExpiry;
 
       if (markAsFirstUseAt !== undefined) {
@@ -134,14 +140,16 @@ export const PATCH = apiHandler(
         // state-machine re-run below owns every state consequence (0 ⇒
         // USED_UP, a raise out of 0 re-evaluates against the expiry
         // clocks).
-        nextUnitsRemaining = Math.min(
+        nextUnits = correctedUnits(
+          nextUnits,
           unitsRemaining,
-          Number(existing.unitsTotal),
+          isUnmeasuredDose(existing.medication.dose),
         );
+        nextState = unitsRemaining > 0 ? "ACTIVE" : "USED_UP";
       }
 
       if (markAsUsedUp === true) {
-        nextUnitsRemaining = 0;
+        nextUnits = { ...nextUnits, unitsRemaining: 0 };
         nextState = "USED_UP";
       }
 
@@ -165,8 +173,7 @@ export const PATCH = apiHandler(
         {
           state: nextState,
           containerType: existing.containerType,
-          unitsTotal: Number(existing.unitsTotal),
-          unitsRemaining: nextUnitsRemaining,
+          ...nextUnits,
           firstUseAt: nextFirstUseAt,
           printedExpiry: nextPrintedExpiry,
         },
@@ -178,7 +185,7 @@ export const PATCH = apiHandler(
         data: {
           state: nextState,
           firstUseAt: nextFirstUseAt,
-          unitsRemaining: nextUnitsRemaining,
+          ...nextUnits,
           printedExpiry: nextPrintedExpiry,
           expiresAt: nextExpiresAt,
           ...labellingData,

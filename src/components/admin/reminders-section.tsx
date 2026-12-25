@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDose } from "@/lib/medications/format-dose";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Activity, Bell, Loader2 } from "lucide-react";
@@ -77,7 +78,7 @@ function MinutesField({
 }
 
 export function RemindersSection() {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const settingsQuery = useAdminSettings();
   const settings = settingsQuery.data;
   const updateSettings = useUpdateSettings();
@@ -161,7 +162,7 @@ export function RemindersSection() {
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-sm font-medium">
-                          {med.name} ({med.dose})
+                          {med.name} ({formatDose(med.dose, t, locale)})
                         </span>
                         <Badge
                           variant={

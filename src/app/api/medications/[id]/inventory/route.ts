@@ -33,6 +33,7 @@ import {
   serializeInventoryItem,
   withKnownUnits,
 } from "@/lib/medications/inventory/service";
+import { hasUnknownContents } from "@/lib/medications/inventory/unknown-contents";
 import { assertMedicationOwnership } from "@/lib/medications/route-guards";
 import { invalidateUserMedications } from "@/lib/cache/invalidate";
 import { shapeInventoryItemNotes } from "@/lib/crypto/note-cipher";
@@ -78,14 +79,15 @@ export const GET = apiHandler(
     // The detail-page client renders these ready figures instead of
     // re-deriving them in the browser, so web and iOS read identical
     // numbers from the same DTO.
-    // None for a dose in applications: the packs are known, what is left in
-    // them is not.
-    const summary = isUnmeasuredDose(medication?.dose)
-      ? null
-      : buildSupplySummary(
-          serialized,
-          medication?.unitsPerDose ? Number(medication.unitsPerDose) : 1,
-        );
+    // None for a dose in applications or a pack of unknown contents: the
+    // packs are known, what is left in them is not.
+    const summary =
+      isUnmeasuredDose(medication?.dose) || items.some(hasUnknownContents)
+        ? null
+        : buildSupplySummary(
+            serialized,
+            medication?.unitsPerDose ? Number(medication.unitsPerDose) : 1,
+          );
     const readsTopical = readsNewerNames(auth, request, "medication.topical");
 
     annotate({
@@ -112,6 +114,15 @@ export const GET = apiHandler(
 export const POST = apiHandler(
   withIdempotency<[NextRequest, RouteParams]>(postInventoryItem),
 );
+
+/** Only such a medication has packs nobody counts the contents of. */
+async function isDosedInApplications(id: string): Promise<boolean> {
+  const medication = await prisma.medication.findUnique({
+    where: { id },
+    select: { dose: true },
+  });
+  return isUnmeasuredDose(medication?.dose);
+}
 
 async function postInventoryItem(
   request: NextRequest,
@@ -157,6 +168,10 @@ async function postInventoryItem(
     doseStrength,
     notes,
   } = parsed.data;
+
+  if (unitsTotal === undefined && !(await isDosedInApplications(id))) {
+    return apiError("unitsTotal is required for a counted dose", 422);
+  }
 
   const created = await prisma.medicationInventoryItem.create({
     // The wire field `unitsTotal` counts UNITS (tablets / ampoules /

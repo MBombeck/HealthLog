@@ -26,6 +26,7 @@ import { DOSE_UNIT_KEYS, isUnmeasuredDose } from "@/lib/medications/dose-units";
 import { parseUnitsPerDoseInput } from "@/lib/medications/units-per-dose";
 import { useTranslations } from "@/lib/i18n/context";
 
+import { countedUnits, doseChoice } from "../dose-choice";
 import type { StepProps } from "./step1-name";
 import { OptionalMark } from "@/components/ui/optional-mark";
 
@@ -36,33 +37,9 @@ const DELIVERY_FORM_KEYS: readonly MedicationDeliveryForm[] = [
   "OTHER",
 ];
 
-/**
- * Units counted from the supply one by one. With one of these the dose
- * itself says how many units a dose takes ("2 tablets"), so the step does not
- * ask "tablets per dose" a second time; with a strength unit (mg, ml, …) it
- * does, because "5 mg" does not say how many tablets that is.
- */
-const COUNT_UNITS = new Set([
-  "tablets",
-  "capsules",
-  "sachets",
-  "drops",
-  "puffs",
-  "sprays",
-  "pumps",
-  "pieces",
-]);
-
 /** Text after the amount that is none of the offered units. */
 const isOwnUnit = (unit: string): boolean =>
   unit !== "" && !DOSE_UNIT_KEYS.some((key) => key === unit);
-
-/** The units a counted dose takes from the supply, or null when unreadable. */
-function countedUnits(amount: string, unit: string): string | null {
-  if (!COUNT_UNITS.has(unit)) return null;
-  const value = parseUnitsPerDoseInput(amount.trim());
-  return value === null ? null : String(value);
-}
 
 /**
  * Step 3: how much one dose is. One question up front (amount and unit, side
@@ -99,20 +76,8 @@ export function Step3Dose({ payload, applyPartial }: StepProps) {
     });
   }
 
-  // A counted dose sets the units per dose with it, so the supply count
-  // follows "2 tablets" without a second question.
-  function setDose(doseAmount: string, doseUnit: string) {
-    // The field for the units is gone with an application, and what stood in
-    // it must not hold the step.
-    const units = isUnmeasuredDose(doseUnit)
-      ? "1"
-      : countedUnits(doseAmount, doseUnit);
-    applyPartial({
-      doseAmount,
-      doseUnit,
-      ...(units !== null ? { unitsPerDose: units } : {}),
-    });
-  }
+  const setDose = (amount: string, unit: string) =>
+    applyPartial(doseChoice(payload, amount, unit));
 
   return (
     <div className="space-y-6" data-slot="wizard-step3">
@@ -150,7 +115,7 @@ export function Step3Dose({ payload, applyPartial }: StepProps) {
             <SelectContent>
               {DOSE_UNIT_KEYS.map((u) => (
                 <SelectItem key={u} value={u}>
-                  {t(`medications.wizard.steps.step3.unit.${u}`)}
+                  {t(`medications.wizard.steps.step3.unit.${u}`, { count: 1 })}
                 </SelectItem>
               ))}
               {/* A stored dose in its own words shows them as its unit, and
@@ -176,10 +141,13 @@ export function Step3Dose({ payload, applyPartial }: StepProps) {
         onChange={(deliveryForm) => applyPartial({ deliveryForm })}
       />
 
-      <PackSizeField
-        value={payload.dosesPerUnit}
-        onChange={(dosesPerUnit) => applyPartial({ dosesPerUnit })}
-      />
+      {/* Nobody counts what is in a pack taken by the application. */}
+      {!isUnmeasuredDose(payload.doseUnit) && (
+        <PackSizeField
+          value={payload.dosesPerUnit}
+          onChange={(dosesPerUnit) => applyPartial({ dosesPerUnit })}
+        />
+      )}
 
       {/* v1.8.5 — injection-site tracking opt-in + allowed-sites editor.
           Shown only for an INJECTION delivery form. Default off; enabling

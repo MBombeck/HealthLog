@@ -12,6 +12,7 @@
  * write-invalidation semantics (`invalidateUserMedications`) cover both
  * readers. Mirrors `src/lib/dashboard/snapshot-read.ts` for the dashboard.
  */
+import { hasUnknownContents } from "@/lib/medications/inventory/unknown-contents";
 import { sendsMedicationReminders } from "@/lib/medications/auto-mark-taken";
 import { medicationWindow } from "@/lib/medications/course-window";
 import { loadAutoTakeRollingAnchors } from "@/lib/medications/auto-take";
@@ -173,9 +174,9 @@ export async function buildMedicationsList(
     // are all used up / expired reads as stock 0 (tracking is ON, the
     // supply ran out) instead of null (tracking off).
     prisma.medicationInventoryItem.groupBy({
-      by: ["medicationId"],
+      by: ["medicationId", "state"],
       where: { userId },
-      _count: { id: true },
+      _min: { unitsTotal: true },
     }),
     // The account-wide injection-site exclusion, for the resolved
     // `offeredInjectionSites` each row publishes.
@@ -224,6 +225,11 @@ export async function buildMedicationsList(
     );
   }
   const trackedMedIds = new Set(inventoryCounts.map((e) => e.medicationId));
+  for (const { medicationId, state, _min } of inventoryCounts) {
+    if (hasUnknownContents({ state, unitsTotal: _min.unitsTotal })) {
+      trackedMedIds.delete(medicationId);
+    }
+  }
 
   let categoryMap: Record<string, ResolvedMedicationCategory> = {};
   try {
@@ -292,7 +298,7 @@ export async function buildMedicationsList(
       displaySchedule?.rollingIntervalDays !== undefined;
     // Dose-derived stock for the table view. NULL with no inventory items at
     // all (tracking off); 0 when every container is used up / expired.
-    // An application says nothing about what is left: NULL as well.
+    // Unknown (an application, a pack of unknown contents): NULL as well.
     const tracked = trackedMedIds.has(m.id) && !isUnmeasuredDose(m.dose);
     const stockUnitsRemaining = tracked
       ? (usableUnitsByMedId.get(m.id) ?? 0)

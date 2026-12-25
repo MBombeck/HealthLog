@@ -64,6 +64,7 @@
  * an absolute floor instead: `AS_NEEDED_LOW_STOCK_DOSES` doses or fewer
  * left, once per crossing, with the same stamp and re-arm rule.
  */
+import { UNKNOWN_CONTENTS_WHERE } from "@/lib/medications/inventory/unknown-contents";
 import { isUnmeasuredDose } from "@/lib/medications/dose-units";
 import { activeAccount } from "@/lib/account-deletion/active-account";
 import type { PrismaClient } from "@/generated/prisma/client";
@@ -105,13 +106,14 @@ export const AS_NEEDED_LOW_STOCK_DOSES = 2;
 /**
  * A medication whose stock the pass watches: active, unpaused, with intake
  * tracked (#1033, no dose consumes the stock of one kept as a record) and
- * with tracked inventory (any container ever registered).
+ * with tracked inventory (any container ever registered, none in use whose
+ * contents nobody said).
  */
 const WATCHED_MEDICATION_WHERE = {
   active: true,
   pausedAt: null,
   ...TRACKED_INTAKE_WHERE,
-  inventoryItems: { some: {} },
+  inventoryItems: { some: {}, none: UNKNOWN_CONTENTS_WHERE },
 };
 
 export interface MedicationLowStockSummary {

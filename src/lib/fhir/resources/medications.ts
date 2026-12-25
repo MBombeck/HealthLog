@@ -3,6 +3,7 @@
  * `MedicationAdministration` (one per acted intake), with their additive
  * ATC / RxNorm codings and the dose / route / site SNOMED anchors.
  */
+import { CUTANEOUS_ROUTE_CODE } from "@/lib/medications/delivery-form";
 import type { DoctorReportData } from "@/lib/doctor-report-data";
 import { UCUM_SYSTEM } from "@/lib/fhir/loinc-map";
 import type {
@@ -90,7 +91,7 @@ const ROUTE_SNOMED: Record<string, { code: string; display: string }> = {
   INJECTION: { code: "34206005", display: "Subcutaneous route" },
   // On the skin only; its parent 6064005 "Topical route" also covers the eye,
   // the ear and the mucous membranes. Both are in the FHIR R4 route value set.
-  TOPICAL: { code: "448598008", display: "Cutaneous route" },
+  TOPICAL: { code: CUTANEOUS_ROUTE_CODE, display: "Cutaneous route" },
 };
 
 function routeConcept(

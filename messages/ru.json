@@ -1958,12 +1958,12 @@
             "tablets": "таб.",
             "capsules": "капс.",
             "sachets": "саше",
-            "drops": "капли",
-            "puffs": "доза",
-            "sprays": "впрыск",
-            "pumps": "нажатие",
+            "drops": "{count, plural, one {капля} few {капли} many {капель} other {капли}}",
+            "puffs": "{count, plural, one {доза} few {дозы} many {доз} other {дозы}}",
+            "sprays": "{count, plural, one {впрыск} few {впрыска} many {впрысков} other {впрыска}}",
+            "pumps": "{count, plural, one {нажатие} few {нажатия} many {нажатий} other {нажатия}}",
             "pieces": "шт.",
-            "applications": "нанесение",
+            "applications": "{count, plural, one {нанесение} few {нанесения} many {нанесений} other {нанесения}}",
             "other": "другое"
           },
           "deliveryFormLabel": "Путь введения",
@@ -2423,7 +2423,6 @@
         "summaryPacks": "{count, plural, one {# упаковка} few {# упаковки} many {# упаковок} other {# упаковки}}",
         "itemsTitle": "Упаковки и ёмкости",
         "doses": "{remaining} / {total, plural, one {# доза} few {# дозы} many {# доз} other {# дозы}}",
-        "itemSize": "Содержимое: {total, plural, one {# единица} few {# единицы} many {# единиц} other {# единицы}}",
         "unknown": "Неизвестно",
         "state": {
           "ACTIVE": "Не открыто",
@@ -2494,7 +2493,8 @@
         "editExpiryHelper": "Дата, напечатанная на коробке. Оставьте пустым, если она не записана.",
         "editOpenedLabel": "Открыто",
         "editOpenedHelper": "Оставьте пустым, если упаковка ещё запечатана.",
-        "editOpenedHelperClock": "Ручка или ампула годна 30 дней после вскрытия. Оставьте пустым, если она ещё запечатана."
+        "editOpenedHelperClock": "Ручка или ампула годна 30 дней после вскрытия. Оставьте пустым, если она ещё запечатана.",
+        "containerPack": "Упаковка"
       },
       "erweitert": {
         "group": {

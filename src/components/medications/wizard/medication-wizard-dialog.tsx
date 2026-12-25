@@ -557,7 +557,7 @@ function WizardDialogShell({
           open={nlOpen}
           onClose={() => setNlOpen(false)}
           onPrefill={(partial) => {
-            applyPartial(extractorToWizardPartial(partial));
+            applyPartial(extractorToWizardPartial(partial, payload));
           }}
           locale={locale}
           consentRequired={medicationExtract.reason === "consent_required"}

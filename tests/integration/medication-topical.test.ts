@@ -5,7 +5,7 @@
  * and an app released before them, which gets words it can show and may save
  * the medication without losing either name.
  */
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST as recordIntake } from "@/app/api/medications/[id]/intake/route";
 import {
@@ -21,6 +21,15 @@ import {
   GET as listMedications,
   POST as createMedication,
 } from "@/app/api/medications/route";
+
+import { GET as readCard } from "@/app/api/emergency-card/route";
+import { GET as readOverview } from "@/app/api/insights/comprehensive/route";
+import { collectDoctorReportData } from "@/lib/doctor-report-data";
+import { buildFhirDocumentBundle } from "@/lib/fhir/build-bundle";
+import { importRecordResource } from "@/lib/import/fhir-bundle/records";
+import { runMedicationLowStockTick } from "@/lib/jobs/medication-low-stock";
+import { selectionFromLeaves } from "@/lib/report-selection/selection";
+import { shownDeliveryForm } from "@/lib/medications/delivery-form";
 
 import { callRoute, type RouteAuth } from "../kit/call-route";
 import { makeSession, makeToken, makeUser } from "../kit/factories";
@@ -147,8 +156,8 @@ describe("the names each reader gets", () => {
     for (const med of [await read(id, "olderApp"), await listed("olderApp")]) {
       expect(med).toMatchObject({
         deliveryForm: "OTHER",
-        dose: "1\u00a0Anwendung(en)",
-        schedules: [{ dose: "2\u00a0Anwendung(en)" }],
+        dose: "1\u00a0Anwendung",
+        schedules: [{ dose: "2\u00a0Anwendungen" }],
       });
     }
   });
@@ -277,6 +286,75 @@ describe("the supply of a medication dosed in applications", () => {
     expect(edited.data).toMatchObject({ state: "USED_UP", unitsRemaining: 0 });
   });
 
+  it("asks for the contents of a pack recorded without any", async () => {
+    const { id } = await createCream();
+    const { data: pack } = await call<Pack>(
+      addPack,
+      "POST",
+      PACKS,
+      "web",
+      { id },
+      { containerType: "OTHER" },
+    );
+    expect(pack).toMatchObject({
+      state: "ACTIVE",
+      unitsTotal: null,
+      unitsRemaining: null,
+    });
+    const patch = (body: Record<string, unknown>) =>
+      call<Pack>(
+        editPack,
+        "PATCH",
+        "/api/medications/{id}/inventory/{itemId}",
+        "web",
+        { id, itemId: pack.id },
+        body,
+      );
+    // Used up and taken back, still of unknown contents.
+    expect((await patch({ markAsUsedUp: true })).data).toMatchObject({
+      state: "USED_UP",
+      unitsRemaining: 0,
+    });
+    expect((await patch({ unitsRemaining: 1 })).data).toMatchObject({
+      state: "ACTIVE",
+      unitsTotal: null,
+      unitsRemaining: null,
+    });
+
+    // Now the dose counts: nobody said how much is in the pack.
+    await save(id, "web", { dose: "2 g", unitsPerDose: 2 });
+    expect(await packs(id, "web")).toMatchObject({
+      summary: null,
+      items: [{ state: "ACTIVE", unitsTotal: null, unitsRemaining: null }],
+    });
+    const unknown = {
+      stockUnitsRemaining: null,
+      stockDosesRemaining: null,
+      runwayDays: null,
+    };
+    expect(await read(id, "web")).toMatchObject(unknown);
+    expect(await listed("web")).toMatchObject(unknown);
+    const dispatch = vi.fn();
+    await runMedicationLowStockTick(prisma, new Date(), { dispatch });
+    expect(dispatch).not.toHaveBeenCalled();
+
+    // Said once, it counts like any other pack.
+    expect((await patch({ unitsRemaining: 20 })).data).toMatchObject({
+      unitsTotal: 20,
+      unitsRemaining: 20,
+    });
+    expect(await read(id, "web")).toMatchObject({
+      stockUnitsRemaining: 20,
+      stockDosesRemaining: 10,
+    });
+  });
+
+  it("wants the contents of a pack that is counted", async () => {
+    const { id } = await createCream({ dose: "2 g", schedules: [] });
+    const res = await call(addPack, "POST", PACKS, "web", { id }, {});
+    expect(res.status).toBe(422);
+  });
+
   it("counts again once the dose names an amount", async () => {
     const { id } = await createCream();
     await call(addPack, "POST", PACKS, "web", { id }, { unitsTotal: 30 });
@@ -286,5 +364,51 @@ describe("the supply of a medication dosed in applications", () => {
       stockDosesRemaining: 15,
       runwayDays: 15,
     });
+  });
+});
+
+describe("the other reads with the dose in them", () => {
+  it.each([
+    ["the emergency card", readCard, "/api/emergency-card"],
+    ["the overview", readOverview, "/api/insights/comprehensive"],
+  ] as const)("%s words it for an older app", async (_name, handler, route) => {
+    await createCream();
+    const seen = async (reader: Reader) =>
+      JSON.stringify((await call<unknown>(handler, "GET", route, reader)).data);
+    expect(await seen("olderApp")).toContain('"dose":"1\u00a0Anwendung"');
+    for (const reader of ["web", "currentApp"] as const) {
+      expect(await seen(reader)).toContain('"dose":"1 applications"');
+    }
+  });
+});
+
+describe("the FHIR export read back in", () => {
+  it.each(["TOPICAL", "ORAL"])("keeps %s", async (deliveryForm) => {
+    await createCream({ deliveryForm });
+    const owner = await prisma.user.findFirstOrThrow();
+    const now = new Date();
+    const data = await collectDoctorReportData(
+      owner.id,
+      { start: new Date(now.getTime() - 7 * 864e5), end: now, days: 7 },
+      selectionFromLeaves(["MEDICATION_LIST"]),
+    );
+    const statement = buildFhirDocumentBundle(data, {
+      insuranceNumber: null,
+    })
+      .entry.map((entry) => entry.resource)
+      .find((resource) => resource.resourceType === "MedicationStatement");
+    const { id: userId } = await makeUser({ timezone: "UTC" });
+    const outcome = await importRecordResource({
+      userId,
+      issuer: "https://fhir.example",
+      type: "MedicationStatement",
+      resource: JSON.parse(JSON.stringify(statement)),
+      now,
+      tz: "UTC",
+    });
+    expect(outcome.status).toBe("imported");
+    const row = await prisma.medication.findFirstOrThrow({ where: { userId } });
+    expect(row.dose).toBe("1 applications");
+    expect(shownDeliveryForm(row)).toBe(deliveryForm);
   });
 });

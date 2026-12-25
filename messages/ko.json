@@ -2423,7 +2423,6 @@
         "summaryPacks": "{count, plural, other {포장 #개}}",
         "itemsTitle": "포장 및 용기",
         "doses": "{remaining} / {total, plural, other {#회분}}",
-        "itemSize": "내용량: {total, plural, other {#개}}",
         "unknown": "알 수 없음",
         "state": {
           "ACTIVE": "미개봉",
@@ -2494,7 +2493,8 @@
         "editExpiryHelper": "포장에 인쇄된 날짜예요. 기록된 게 없으면 비워 두세요.",
         "editOpenedLabel": "개봉일",
         "editOpenedHelper": "아직 개봉하지 않았으면 비워 두세요.",
-        "editOpenedHelperClock": "펜이나 앰플은 개봉 후 30일이 지나면 만료돼요. 아직 개봉하지 않았으면 비워 두세요."
+        "editOpenedHelperClock": "펜이나 앰플은 개봉 후 30일이 지나면 만료돼요. 아직 개봉하지 않았으면 비워 두세요.",
+        "containerPack": "포장"
       },
       "erweitert": {
         "group": {

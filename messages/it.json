@@ -1955,15 +1955,15 @@
             "iu": "UI",
             "mcg": "µg",
             "g": "g",
-            "tablets": "compressa/e",
-            "capsules": "capsula/e",
-            "sachets": "bustina/e",
-            "drops": "gocce",
-            "puffs": "spruzzo",
-            "sprays": "spruzzo",
-            "pumps": "erogazione/i",
-            "pieces": "pezzi",
-            "applications": "applicazione/i",
+            "tablets": "{count, plural, one {compressa} other {compresse}}",
+            "capsules": "{count, plural, one {capsula} other {capsule}}",
+            "sachets": "{count, plural, one {bustina} other {bustine}}",
+            "drops": "{count, plural, one {goccia} other {gocce}}",
+            "puffs": "{count, plural, one {spruzzo} other {spruzzi}}",
+            "sprays": "{count, plural, one {spruzzo} other {spruzzi}}",
+            "pumps": "{count, plural, one {erogazione} other {erogazioni}}",
+            "pieces": "{count, plural, one {pezzo} other {pezzi}}",
+            "applications": "{count, plural, one {applicazione} other {applicazioni}}",
             "other": "altro"
           },
           "deliveryFormLabel": "Via",
@@ -2423,7 +2423,6 @@
         "summaryPacks": "{count, plural, one {# confezione} other {# confezioni}}",
         "itemsTitle": "Confezioni e contenitori",
         "doses": "{remaining} / {total, plural, one {# dose} other {# dosi}}",
-        "itemSize": "Contenuto: {total, plural, other {# unità}}",
         "unknown": "Sconosciuto",
         "state": {
           "ACTIVE": "Non aperto",
@@ -2494,7 +2493,8 @@
         "editExpiryHelper": "La data stampata sulla confezione. Lascia vuoto se non ne è registrata nessuna.",
         "editOpenedLabel": "Aperto il",
         "editOpenedHelper": "Lascia vuoto se il contenitore è ancora sigillato.",
-        "editOpenedHelperClock": "Una penna o una fiala scade 30 giorni dopo l'apertura. Lascia vuoto se è ancora sigillata."
+        "editOpenedHelperClock": "Una penna o una fiala scade 30 giorni dopo l'apertura. Lascia vuoto se è ancora sigillata.",
+        "containerPack": "Confezione"
       },
       "erweitert": {
         "group": {

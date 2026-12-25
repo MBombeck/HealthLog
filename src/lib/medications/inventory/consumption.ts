@@ -165,7 +165,6 @@ async function openNextPack(
       userId,
       medicationId,
       state: { in: ["ACTIVE", "IN_USE"] },
-      unitsRemaining: { gt: 0 },
     },
     orderBy: UNOPENED_ORDER,
   });

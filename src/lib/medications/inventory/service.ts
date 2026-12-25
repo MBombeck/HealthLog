@@ -91,17 +91,23 @@ function toFiniteUnit(value: unknown): number | null {
 }
 
 export function serializeInventoryItem<
-  T extends { unitsTotal: unknown; unitsRemaining: unknown },
+  T extends { state?: string; unitsTotal: unknown; unitsRemaining: unknown },
 >(
   item: T,
 ): Omit<T, "unitsTotal" | "unitsRemaining"> & {
   unitsTotal: number | null;
   unitsRemaining: number | null;
 } {
+  const unitsTotal = toFiniteUnit(item.unitsTotal);
+  // Stored as 0 of 0: nobody said what the pack holds.
+  const unknown = unitsTotal === 0;
   return {
     ...item,
-    unitsTotal: toFiniteUnit(item.unitsTotal),
-    unitsRemaining: toFiniteUnit(item.unitsRemaining),
+    unitsTotal: unknown ? null : unitsTotal,
+    unitsRemaining:
+      unknown && item.state !== "USED_UP"
+        ? null
+        : toFiniteUnit(item.unitsRemaining),
   };
 }
 
@@ -186,7 +192,8 @@ export function buildSupplySummary(
 export function buildCreateInventoryInput(input: {
   userId: string;
   medicationId: string;
-  unitsTotal: number;
+  /** Undefined: nobody said what it holds (`unknown-contents.ts`). */
+  unitsTotal: number | undefined;
   containerType: MedicationContainerType;
   printedExpiry: Date | null;
   purchasedAt: Date | null;
@@ -199,8 +206,8 @@ export function buildCreateInventoryInput(input: {
     medicationId: input.medicationId,
     state: "ACTIVE" as const,
     containerType: input.containerType,
-    unitsTotal: input.unitsTotal,
-    unitsRemaining: input.unitsTotal,
+    unitsTotal: input.unitsTotal ?? 0,
+    unitsRemaining: input.unitsTotal ?? 0,
     firstUseAt: null,
     printedExpiry: input.printedExpiry,
     purchasedAt: input.purchasedAt,

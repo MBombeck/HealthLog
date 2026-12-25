@@ -72,6 +72,7 @@ import {
   AddInventoryDialog,
   AdjustInventoryDialog,
   PackagingDialog,
+  containerTypeKey,
   defaultContainerType,
   toLocalDayInput,
 } from "./inventory-dialogs";
@@ -107,11 +108,17 @@ const STATE_BADGE: Record<
 };
 
 /** A container's type, then its manufacturer where one is recorded. */
-function InventoryItemTitle({ item }: { item: InventoryItem }) {
+function InventoryItemTitle({
+  item,
+  unmeasured,
+}: {
+  item: InventoryItem;
+  unmeasured: boolean;
+}) {
   const { t } = useTranslations();
   return (
     <span className="block">
-      {t(`medications.detail.bestand.containerType.${item.containerType}`)}
+      {t(containerTypeKey(item.containerType, unmeasured))}
       {item.manufacturer ? (
         <span data-slot="inventory-item-manufacturer">
           {", "}
@@ -122,43 +129,33 @@ function InventoryItemTitle({ item }: { item: InventoryItem }) {
   );
 }
 
-/** A pack's counts: what is left of it, or only what it held when new. */
+/** What is left of a pack, "Unknown" when nobody said what it holds. */
 function InventoryItemCounts({
   item,
   perDose,
-  unmeasured,
 }: {
   item: InventoryItem;
   perDose: number;
-  unmeasured: boolean;
 }) {
   const { t } = useTranslations();
+  if (item.unitsRemaining == null || item.unitsTotal == null) {
+    return <span>{t("medications.detail.bestand.unknown")}</span>;
+  }
   return (
     <span>
-      {/* v1.18.3 (iOS#31) — an unknown unit count (null) renders
-          "—" rather than a fabricated 0-dose figure. */}
-      {unmeasured && item.unitsTotal != null
-        ? t("medications.detail.bestand.itemSize", {
-            total: item.unitsTotal,
-          })
-        : item.unitsRemaining == null || item.unitsTotal == null
-          ? t("medications.detail.bestand.unknown")
-          : t("medications.detail.bestand.doses", {
-              remaining: floorWhole(item.unitsRemaining / perDose),
-              total: floorWhole(item.unitsTotal / perDose),
-            })}
-      {!unmeasured &&
-        perDose !== 1 &&
-        item.unitsRemaining != null &&
-        item.unitsTotal != null && (
-          <>
-            {", "}
-            {t("medications.detail.bestand.unitsDetail", {
-              remaining: formatUnitCount(item.unitsRemaining),
-              total: formatUnitCount(item.unitsTotal),
-            })}
-          </>
-        )}
+      {t("medications.detail.bestand.doses", {
+        remaining: floorWhole(item.unitsRemaining / perDose),
+        total: floorWhole(item.unitsTotal / perDose),
+      })}
+      {perDose !== 1 && (
+        <>
+          {", "}
+          {t("medications.detail.bestand.unitsDetail", {
+            remaining: formatUnitCount(item.unitsRemaining),
+            total: formatUnitCount(item.unitsTotal),
+          })}
+        </>
+      )}
     </span>
   );
 }
@@ -167,28 +164,22 @@ function InventoryItemCounts({
 function PackagingText({
   perDose,
   dosesPerUnit,
-  unmeasured,
 }: {
   perDose: number;
   dosesPerUnit?: number | null;
-  unmeasured: boolean;
 }) {
   const { t, locale } = useTranslations();
-  const defaultPack =
-    dosesPerUnit != null
-      ? t("medications.detail.bestand.packagingDefaultPack", {
-          units: dosesPerUnit,
-        })
-      : t("medications.detail.bestand.packagingNoDefaultPack");
-
-  if (unmeasured) return defaultPack;
   return (
     <>
       {t("medications.detail.bestand.packagingUnitsPerDose", {
         units: formatUnitsPerDose(perDose, locale),
       })}
       <span className="text-muted-foreground block text-xs font-normal">
-        {defaultPack}
+        {dosesPerUnit != null
+          ? t("medications.detail.bestand.packagingDefaultPack", {
+              units: dosesPerUnit,
+            })
+          : t("medications.detail.bestand.packagingNoDefaultPack")}
       </span>
     </>
   );
@@ -304,8 +295,10 @@ export function InventorySection({
   // recorded" and the headline has to make the difference.
   const allExpired = totalUnits === 0 && expiredUnits > 0;
   // An application takes no known amount: the packs are counted, never what
-  // is left in them, and no notice can come of it.
+  // is left in them, and no notice can come of it. The same count stands
+  // while the contents of a pack are unknown (`summary` null).
   const unmeasured = isUnmeasuredDose(dose);
+  const countPacks = unmeasured || data?.summary === null;
   const usablePacks = items.filter(
     (item) => item.state === "ACTIVE" || item.state === "IN_USE",
   ).length;
@@ -318,6 +311,7 @@ export function InventorySection({
           defaultUnitsTotal={dosesPerUnit ?? null}
           unitsPerDose={perDose}
           initialContainerType={defaultContainerType(deliveryForm)}
+          unmeasured={unmeasured}
           onClose={() => setAddOpen(false)}
         />
       )}
@@ -334,7 +328,6 @@ export function InventorySection({
           medicationId={medicationId}
           unitsPerDose={perDose}
           dosesPerUnit={dosesPerUnit ?? null}
-          unmeasured={unmeasured}
           onClose={() => setPackagingOpen(false)}
         />
       )}
@@ -376,7 +369,7 @@ export function InventorySection({
               ? t("medications.detail.bestand.summaryAllExpired", {
                   units: expiredUnits,
                 })
-              : unmeasured
+              : countPacks
                 ? t("medications.detail.bestand.summaryPacks", {
                     count: usablePacks,
                   })
@@ -384,7 +377,7 @@ export function InventorySection({
                     remaining,
                     total,
                   })}
-            {perDose !== 1 && !allExpired && !unmeasured && (
+            {perDose !== 1 && !allExpired && !countPacks && (
               <span className="text-muted-foreground block text-xs font-normal">
                 {t("medications.detail.bestand.unitsDetail", {
                   remaining: formatUnitCount(remainingUnits),
@@ -441,30 +434,29 @@ export function InventorySection({
       {/* v1.16.11 — packaging economics surfaced where the stock lives:
           the wizard's dose step owns these on create/edit, but a
           manufacturer switch (a different blister size) happens while
-          looking at the supply, so the supply tab carries them too. */}
-      <SettingsGroup
-        label={t("medications.detail.bestand.packagingTitle")}
-        dataSlot="inventory-packaging-group"
-      >
-        <div className="flex items-center justify-between gap-3 py-3">
-          <p className="text-foreground text-sm font-medium">
-            <PackagingText
-              perDose={perDose}
-              dosesPerUnit={dosesPerUnit}
-              unmeasured={unmeasured}
-            />
-          </p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPackagingOpen(true)}
-            className="min-h-11 shrink-0 sm:min-h-9"
-            data-slot="inventory-packaging-edit"
-          >
-            {t("medications.detail.bestand.packagingEdit")}
-          </Button>
-        </div>
-      </SettingsGroup>
+          looking at the supply, so the supply tab carries them too. Neither exists for an
+          application. */}
+      {!unmeasured && (
+        <SettingsGroup
+          label={t("medications.detail.bestand.packagingTitle")}
+          dataSlot="inventory-packaging-group"
+        >
+          <div className="flex items-center justify-between gap-3 py-3">
+            <p className="text-foreground text-sm font-medium">
+              <PackagingText perDose={perDose} dosesPerUnit={dosesPerUnit} />
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPackagingOpen(true)}
+              className="min-h-11 shrink-0 sm:min-h-9"
+              data-slot="inventory-packaging-edit"
+            >
+              {t("medications.detail.bestand.packagingEdit")}
+            </Button>
+          </div>
+        </SettingsGroup>
+      )}
 
       <SettingsGroup
         label={t("medications.detail.bestand.itemsTitle")}
@@ -477,15 +469,13 @@ export function InventorySection({
             data-slot="inventory-item-row"
           >
             <span className="text-foreground text-sm">
-              <InventoryItemTitle item={item} />
+              <InventoryItemTitle item={item} unmeasured={unmeasured} />
               {/* Meta line: per-container figures with the state badge
                   inline at meta-text size — read-only, never a control. */}
               <span className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
-                <InventoryItemCounts
-                  item={item}
-                  perDose={perDose}
-                  unmeasured={unmeasured}
-                />
+                {!unmeasured && (
+                  <InventoryItemCounts item={item} perDose={perDose} />
+                )}
                 <Badge
                   variant={STATE_BADGE[item.state]}
                   className="px-1.5 py-0 text-xs font-normal"

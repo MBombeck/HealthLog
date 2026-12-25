@@ -10,7 +10,6 @@
  * no adherence to measure (#1865).
  */
 
-import { isUnmeasuredDose } from "@/lib/medications/dose-units";
 import { effectiveGraceMinutes } from "@/lib/medications/scheduling/grace";
 import { useQuery } from "@tanstack/react-query";
 import { Clock } from "lucide-react";
@@ -124,7 +123,7 @@ export function PlanCard({
           },
         ]
       : []),
-    ...(hasSupply && isUnmeasuredDose(medication.dose)
+    ...(hasSupply && inventory.summary === null
       ? [
           {
             key: "supply",

@@ -81,25 +81,117 @@ export function defaultContainerType(
   return "OTHER";
 }
 
+/** A cream comes in a pack; "Other" is for a container beside the named ones. */
+export function containerTypeKey(
+  type: ContainerType,
+  unmeasured: boolean,
+): string {
+  return unmeasured && type === "OTHER"
+    ? "medications.detail.bestand.containerPack"
+    : `medications.detail.bestand.containerType.${type}`;
+}
+
+/** How much a new pack holds, in units or, for a multi-unit dose, in doses. */
+function PackQuantityField({
+  quantity,
+  onQuantity,
+  mode,
+  onMode,
+  unitsPerDose,
+}: {
+  quantity: string;
+  onQuantity: (next: string) => void;
+  mode: "units" | "doses";
+  onMode: (next: "units" | "doses") => void;
+  unitsPerDose: number;
+}) {
+  const { t } = useTranslations();
+  const parsed = Number(quantity);
+  const units = parsed * unitsPerDose;
+  return (
+    <FieldGroup
+      htmlFor="inventory-add-quantity"
+      label={t("medications.detail.bestand.addQuantityLabel")}
+    >
+      {unitsPerDose > 1 && (
+        <Segmented
+          mode="toggle"
+          options={[
+            {
+              value: "doses",
+              label: t("medications.detail.bestand.quantityModeDoses"),
+            },
+            {
+              value: "units",
+              label: t("medications.detail.bestand.quantityModeUnits"),
+            },
+          ]}
+          value={mode}
+          onChange={onMode}
+          label={t("medications.detail.bestand.addQuantityLabel")}
+          slot="inventory-quantity-mode"
+        />
+      )}
+      <Input
+        id="inventory-add-quantity"
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={mode === "doses" ? Math.floor(1000 / unitsPerDose) : 1000}
+        step={1}
+        required
+        autoComplete="off"
+        value={quantity}
+        onChange={(e) => onQuantity(e.target.value)}
+        aria-describedby="inventory-add-quantity-helper"
+      />
+      {unitsPerDose > 1 && Number.isInteger(parsed) && parsed >= 1 && (
+        <p
+          className="text-muted-foreground text-xs"
+          data-slot="inventory-quantity-conversion"
+        >
+          {mode === "doses"
+            ? t("medications.detail.bestand.quantityInUnits", { units })
+            : // A unit count below one dose must not read "≈ 0 doses" —
+              // it is simply less than one dose.
+              floorWhole(parsed / unitsPerDose) === 0
+              ? t("medications.detail.bestand.quantityUnderOneDose")
+              : t("medications.detail.bestand.quantityInDoses", {
+                  doses: floorWhole(parsed / unitsPerDose),
+                })}
+        </p>
+      )}
+      <p
+        id="inventory-add-quantity-helper"
+        className="text-muted-foreground text-xs"
+      >
+        {t("medications.detail.bestand.addQuantityHelper")}
+      </p>
+    </FieldGroup>
+  );
+}
+
 /**
  * Register a new pack / container. Quantity (units), container type and
  * optional printed expiry → Dialog per ui-guidelines §2.3. The quantity
  * prefills from the medication's `dosesPerUnit` so the common case is
  * one tap. For multi-unit doses (`unitsPerDose > 1`) a segmented
  * Dosen | Einheiten control converts live — the POST always carries
- * units.
+ * units. A dose in applications asks for no quantity: nobody counts it.
  */
 export function AddInventoryDialog({
   medicationId,
   defaultUnitsTotal,
   unitsPerDose,
   initialContainerType,
+  unmeasured = false,
   onClose,
 }: {
   medicationId: string;
   defaultUnitsTotal: number | null;
   unitsPerDose: number;
   initialContainerType: ContainerType;
+  unmeasured?: boolean;
   onClose: () => void;
 }) {
   const { t } = useTranslations();
@@ -127,7 +219,8 @@ export function AddInventoryDialog({
   const effectiveMode = unitsPerDose > 1 ? quantityMode : "units";
   const units = effectiveMode === "doses" ? parsed * unitsPerDose : parsed;
   const quantityValid =
-    Number.isInteger(parsed) && parsed >= 1 && units >= 1 && units <= 1000;
+    unmeasured ||
+    (Number.isInteger(parsed) && parsed >= 1 && units >= 1 && units <= 1000);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -136,7 +229,7 @@ export function AddInventoryDialog({
     try {
       await apiPost(`/api/medications/${medicationId}/inventory`, {
         // The wire field carries UNITS (v1.16.10 symmetric naming).
-        unitsTotal: units,
+        ...(!unmeasured && { unitsTotal: units }),
         containerType,
         printedExpiry: expiry
           ? new Date(`${expiry}T00:00:00`).toISOString()
@@ -164,7 +257,9 @@ export function AddInventoryDialog({
       open
       onOpenChange={(open) => !open && onClose()}
       title={t("medications.detail.bestand.addTitle")}
-      description={t("medications.detail.bestand.addDescription")}
+      description={
+        unmeasured ? undefined : t("medications.detail.bestand.addDescription")
+      }
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose}>
@@ -206,73 +301,21 @@ export function AddInventoryDialog({
             <SelectContent>
               {CONTAINER_TYPES.map((ct) => (
                 <SelectItem key={ct} value={ct}>
-                  {t(`medications.detail.bestand.containerType.${ct}`)}
+                  {t(containerTypeKey(ct, unmeasured))}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </FieldGroup>
-        <FieldGroup
-          htmlFor="inventory-add-quantity"
-          label={t("medications.detail.bestand.addQuantityLabel")}
-        >
-          {unitsPerDose > 1 && (
-            <Segmented
-              mode="toggle"
-              options={[
-                {
-                  value: "doses",
-                  label: t("medications.detail.bestand.quantityModeDoses"),
-                },
-                {
-                  value: "units",
-                  label: t("medications.detail.bestand.quantityModeUnits"),
-                },
-              ]}
-              value={quantityMode}
-              onChange={setQuantityMode}
-              label={t("medications.detail.bestand.addQuantityLabel")}
-              slot="inventory-quantity-mode"
-            />
-          )}
-          <Input
-            id="inventory-add-quantity"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={
-              effectiveMode === "doses" ? Math.floor(1000 / unitsPerDose) : 1000
-            }
-            step={1}
-            required
-            autoComplete="off"
-            value={quantity}
-            onChange={(e) => setQuantity(e.target.value)}
-            aria-describedby="inventory-add-quantity-helper"
+        {!unmeasured && (
+          <PackQuantityField
+            quantity={quantity}
+            onQuantity={setQuantity}
+            mode={effectiveMode}
+            onMode={setQuantityMode}
+            unitsPerDose={unitsPerDose}
           />
-          {unitsPerDose > 1 && Number.isInteger(parsed) && parsed >= 1 && (
-            <p
-              className="text-muted-foreground text-xs"
-              data-slot="inventory-quantity-conversion"
-            >
-              {effectiveMode === "doses"
-                ? t("medications.detail.bestand.quantityInUnits", { units })
-                : // A unit count below one dose must not read "≈ 0 doses" —
-                  // it is simply less than one dose.
-                  floorWhole(parsed / unitsPerDose) === 0
-                  ? t("medications.detail.bestand.quantityUnderOneDose")
-                  : t("medications.detail.bestand.quantityInDoses", {
-                      doses: floorWhole(parsed / unitsPerDose),
-                    })}
-            </p>
-          )}
-          <p
-            id="inventory-add-quantity-helper"
-            className="text-muted-foreground text-xs"
-          >
-            {t("medications.detail.bestand.addQuantityHelper")}
-          </p>
-        </FieldGroup>
+        )}
         <FieldGroup
           htmlFor="inventory-add-expiry"
           label={t("medications.detail.bestand.addExpiryLabel")}
@@ -343,13 +386,20 @@ function RemainingUnitsField({
         autoComplete="off"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        aria-describedby="inventory-adjust-helper"
+        aria-describedby={
+          item.unitsTotal != null ? "inventory-adjust-helper" : undefined
+        }
       />
-      <p id="inventory-adjust-helper" className="text-muted-foreground text-xs">
-        {t("medications.detail.bestand.adjustHelper", {
-          total: item.unitsTotal ?? t("medications.detail.bestand.unknown"),
-        })}
-      </p>
+      {item.unitsTotal != null && (
+        <p
+          id="inventory-adjust-helper"
+          className="text-muted-foreground text-xs"
+        >
+          {t("medications.detail.bestand.adjustHelper", {
+            total: item.unitsTotal,
+          })}
+        </p>
+      )}
     </FieldGroup>
   );
 }
@@ -556,14 +606,11 @@ export function PackagingDialog({
   medicationId,
   unitsPerDose,
   dosesPerUnit,
-  unmeasured = false,
   onClose,
 }: {
   medicationId: string;
   unitsPerDose: number;
   dosesPerUnit: number | null;
-  /** A dose in applications has a pack size and no units per dose. */
-  unmeasured?: boolean;
   onClose: () => void;
 }) {
   const { t, locale } = useTranslations();
@@ -580,7 +627,7 @@ export function PackagingDialog({
   const formId = useId();
 
   const parsedPerDose = parseUnitsPerDoseInput(perDoseValue);
-  const perDoseValid = unmeasured || parsedPerDose !== null;
+  const perDoseValid = parsedPerDose !== null;
   const parsedPack = packValue.trim() === "" ? null : Number(packValue);
   const packValid =
     parsedPack === null ||
@@ -592,7 +639,7 @@ export function PackagingDialog({
     setBusy(true);
     try {
       await apiPut(`/api/medications/${medicationId}`, {
-        ...(!unmeasured && { unitsPerDose: parsedPerDose }),
+        unitsPerDose: parsedPerDose,
         dosesPerUnit: parsedPack,
       });
       await Promise.all([
@@ -622,11 +669,7 @@ export function PackagingDialog({
       open
       onOpenChange={(open) => !open && onClose()}
       title={t("medications.detail.bestand.packagingTitle")}
-      description={
-        unmeasured
-          ? undefined
-          : t("medications.detail.bestand.packagingDescription")
-      }
+      description={t("medications.detail.bestand.packagingDescription")}
       footer={
         <>
           <Button
@@ -654,33 +697,31 @@ export function PackagingDialog({
       }
     >
       <form id={formId} onSubmit={submit} className="space-y-4">
-        {!unmeasured && (
-          <FieldGroup
-            htmlFor="packaging-units-per-dose"
-            label={t("medications.detail.bestand.packagingUnitsPerDoseLabel")}
+        <FieldGroup
+          htmlFor="packaging-units-per-dose"
+          label={t("medications.detail.bestand.packagingUnitsPerDoseLabel")}
+        >
+          <Input
+            id="packaging-units-per-dose"
+            type="text"
+            inputMode="decimal"
+            maxLength={12}
+            required
+            autoComplete="off"
+            value={perDoseValue}
+            onChange={(e) => setPerDoseValue(e.target.value)}
+            aria-invalid={
+              (perDoseValue.trim() !== "" && !perDoseValid) || undefined
+            }
+            aria-describedby="packaging-units-per-dose-helper"
+          />
+          <p
+            id="packaging-units-per-dose-helper"
+            className="text-muted-foreground text-xs"
           >
-            <Input
-              id="packaging-units-per-dose"
-              type="text"
-              inputMode="decimal"
-              maxLength={12}
-              required
-              autoComplete="off"
-              value={perDoseValue}
-              onChange={(e) => setPerDoseValue(e.target.value)}
-              aria-invalid={
-                (perDoseValue.trim() !== "" && !perDoseValid) || undefined
-              }
-              aria-describedby="packaging-units-per-dose-helper"
-            />
-            <p
-              id="packaging-units-per-dose-helper"
-              className="text-muted-foreground text-xs"
-            >
-              {t("medications.detail.bestand.packagingUnitsPerDoseHelper")}
-            </p>
-          </FieldGroup>
-        )}
+            {t("medications.detail.bestand.packagingUnitsPerDoseHelper")}
+          </p>
+        </FieldGroup>
         <FieldGroup
           htmlFor="packaging-default-pack"
           label={t("medications.detail.bestand.packagingDefaultPackLabel")}

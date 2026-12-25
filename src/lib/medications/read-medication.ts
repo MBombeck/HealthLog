@@ -7,6 +7,7 @@
  * records are resolved here, in the order they always were. `null` means the
  * medication is not the record's.
  */
+import { UNKNOWN_CONTENTS_WHERE } from "@/lib/medications/inventory/unknown-contents";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import type { Medication, MedicationSchedule } from "@/generated/prisma/client";
 import { medicationWindow } from "@/lib/medications/course-window";
@@ -154,7 +155,7 @@ async function loadStock(
   id: string,
   medication: MedicationWithSchedules,
 ) {
-  const [usableStock, anyItemCount] = await Promise.all([
+  const [usableStock, anyItemCount, unknownCount] = await Promise.all([
     prisma.medicationInventoryItem.aggregate({
       where: {
         userId: user.id,
@@ -167,6 +168,9 @@ async function loadStock(
     prisma.medicationInventoryItem.count({
       where: { userId: user.id, medicationId: id },
     }),
+    prisma.medicationInventoryItem.count({
+      where: { userId: user.id, medicationId: id, ...UNKNOWN_CONTENTS_WHERE },
+    }),
   ]);
   const schedulesDto = serializeScheduleUnitsPerDose(
     medication.schedules,
@@ -174,7 +178,7 @@ async function loadStock(
   );
   const stockUnitsRemaining =
     // An application says nothing about what is left in the pack.
-    anyItemCount > 0 && !isUnmeasuredDose(medication.dose)
+    anyItemCount > 0 && unknownCount === 0 && !isUnmeasuredDose(medication.dose)
       ? Number(usableStock._sum.unitsRemaining ?? 0)
       : null;
   const stockDosesRemaining =

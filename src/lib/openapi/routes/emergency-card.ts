@@ -268,6 +268,12 @@ export const emergencyCardPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       summary: "The caller's emergency card",
       description:
         "Every item of the caller's own emergency card: blood type, active allergies (severe first), ongoing conditions, current medications, the pregnancy or postpartum state, implants, contacts, the declarations, the note and the birth date. The caller's own record, or the managed profile a guardian switched into; a delegate on an adult's record is refused with 403 at every grant level.",
+      requestParams: {
+        header: newerNamesHeader(
+          "medication.topical",
+          "the dose unit `applications` (worded in the response language)",
+        ),
+      },
       responses: {
         "200": {
           description: "The card.",

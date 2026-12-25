@@ -382,12 +382,11 @@ function SupplyBody({
         deliveryForm={medication.deliveryForm}
         dose={medication.dose}
       />
-      {packagingOpen && (
+      {packagingOpen && !isUnmeasuredDose(medication.dose) && (
         <PackagingDialog
           medicationId={medication.id}
           unitsPerDose={unitsPerDose && unitsPerDose > 0 ? unitsPerDose : 1}
           dosesPerUnit={medication.dosesPerUnit ?? null}
-          unmeasured={isUnmeasuredDose(medication.dose)}
           onClose={() => setPackagingOpen(false)}
         />
       )}

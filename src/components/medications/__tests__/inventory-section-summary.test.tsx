@@ -82,6 +82,13 @@ describe("<InventorySection> — summary availability", () => {
             unitsTotal: 30,
             unitsRemaining: null,
           },
+          {
+            id: "old",
+            state: "EXPIRED",
+            containerType: "OTHER",
+            unitsTotal: 30,
+            unitsRemaining: null,
+          },
         ],
         summary: null,
       },
@@ -91,9 +98,31 @@ describe("<InventorySection> — summary availability", () => {
       <InventorySection medicationId="med-1" dose="1 applications" />,
     );
     expect(html).toContain("1 Packung");
-    expect(html).toContain("Inhalt: 30 Einheiten");
-    expect(html).not.toMatch(/1 Dosis =|Dosen|übrig|Unbekannt/);
+    expect(html).not.toMatch(/Dosis|Dosen|übrig|Unbekannt|Einheit|Sonstiges/);
+    expect(html).not.toContain('data-slot="inventory-packaging-group"');
     expect(html).not.toContain('data-slot="inventory-low-stock-link"');
+  });
+
+  it("says a pack's contents are unknown once the dose counts again", () => {
+    useQueryMock.mockReturnValue({
+      data: {
+        items: [
+          {
+            id: "tube",
+            state: "IN_USE",
+            containerType: "OTHER",
+            unitsTotal: null,
+            unitsRemaining: null,
+          },
+        ],
+        summary: null,
+      },
+      isLoading: false,
+    });
+    const html = render(<InventorySection medicationId="med-1" dose="2 g" />);
+    expect(html).toContain("1 Packung");
+    expect(html).toContain("Unbekannt");
+    expect(html).not.toMatch(/0 von|Dosen übrig/);
   });
 
   it("only expired stock ⇒ the headline says so instead of '0 of 0'", () => {

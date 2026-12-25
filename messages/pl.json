@@ -1955,15 +1955,15 @@
             "iu": "j.m.",
             "mcg": "µg",
             "g": "g",
-            "tablets": "tabletka/i",
-            "capsules": "kapsułka/i",
-            "sachets": "saszetka/i",
-            "drops": "krople",
-            "puffs": "wziew",
-            "sprays": "rozpylenie",
-            "pumps": "pompka/i",
-            "pieces": "sztuki",
-            "applications": "aplikacja/e",
+            "tablets": "{count, plural, one {tabletka} few {tabletki} many {tabletek} other {tabletki}}",
+            "capsules": "{count, plural, one {kapsułka} few {kapsułki} many {kapsułek} other {kapsułki}}",
+            "sachets": "{count, plural, one {saszetka} few {saszetki} many {saszetek} other {saszetki}}",
+            "drops": "{count, plural, one {kropla} few {krople} many {kropli} other {kropli}}",
+            "puffs": "{count, plural, one {wziew} few {wziewy} many {wziewów} other {wziewu}}",
+            "sprays": "{count, plural, one {rozpylenie} few {rozpylenia} many {rozpyleń} other {rozpylenia}}",
+            "pumps": "{count, plural, one {pompka} few {pompki} many {pompek} other {pompki}}",
+            "pieces": "{count, plural, one {sztuka} few {sztuki} many {sztuk} other {sztuki}}",
+            "applications": "{count, plural, one {aplikacja} few {aplikacje} many {aplikacji} other {aplikacji}}",
             "other": "inne"
           },
           "deliveryFormLabel": "Droga podania",
@@ -2423,7 +2423,6 @@
         "summaryPacks": "{count, plural, one {# opakowanie} few {# opakowania} many {# opakowań} other {# opakowania}}",
         "itemsTitle": "Opakowania i pojemniki",
         "doses": "{remaining} / {total, plural, one {# dawka} few {# dawki} many {# dawek} other {# dawki}}",
-        "itemSize": "Zawartość: {total, plural, one {# jednostka} few {# jednostki} many {# jednostek} other {# jednostki}}",
         "unknown": "Nieznane",
         "state": {
           "ACTIVE": "Nieotwarte",
@@ -2494,7 +2493,8 @@
         "editExpiryHelper": "Data nadrukowana na opakowaniu. Zostaw puste, jeśli nie została zapisana.",
         "editOpenedLabel": "Data otwarcia",
         "editOpenedHelper": "Zostaw puste, jeśli opakowanie jest jeszcze zamknięte.",
-        "editOpenedHelperClock": "Pen lub ampułka traci ważność 30 dni po otwarciu. Zostaw puste, jeśli jest jeszcze zamknięta."
+        "editOpenedHelperClock": "Pen lub ampułka traci ważność 30 dni po otwarciu. Zostaw puste, jeśli jest jeszcze zamknięta.",
+        "containerPack": "Opakowanie"
       },
       "erweitert": {
         "group": {

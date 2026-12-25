@@ -11,6 +11,7 @@
  *
  * Every figure arrives server-derived; the renderer only lays it out.
  */
+import { formatDose } from "@/lib/medications/format-dose";
 import type { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 
@@ -344,7 +345,7 @@ function drawChart(p: Pen): void {
         n: i + 1,
         date: fmtDate(`${m.date}T12:00:00.000Z`),
         name: m.medicationName,
-        dose: m.dose ?? "",
+        dose: formatDose(m.dose, t, p.ctx.locale),
       }),
     );
     paragraph(`${t("seizures.report.markersTitle")} ${lines.join("; ")}.`, 8);
@@ -411,7 +412,7 @@ function drawRescue(p: Pen): void {
       body: section.rescue.map((r) => [
         dateTime(new Date(r.givenAt)),
         r.medicationName,
-        r.dose ?? "—",
+        formatDose(r.dose, t, p.ctx.locale) || "—",
         r.route ? t(`seizures.route.${r.route}`) : "—",
         r.minutesFromOnset === null ? "—" : String(r.minutesFromOnset),
         t(`seizures.effect.${r.effect}`),

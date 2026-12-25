@@ -17,6 +17,7 @@
  * so the button renders only in the caller's own record. A module that is
  * off leaves no entry behind, the same rule the visit form follows.
  */
+import { formatDose } from "@/lib/medications/format-dose";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -231,7 +232,7 @@ function MedicationPicker({
   open,
   onOpenChange,
 }: PickerProps) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const list = useQuery({
     queryKey: queryKeys.medications(),
     queryFn: () => apiGet<MedicationListRow[]>("/api/medications"),
@@ -240,7 +241,9 @@ function MedicationPicker({
     Array.isArray(list.data) ? list.data : []
   ).map((med) => ({
     id: med.id,
-    label: med.dose ? `${med.name} ${med.dose}` : med.name,
+    label: med.dose
+      ? `${med.name} ${formatDose(med.dose, t, locale)}`
+      : med.name,
     href: `/medications/${encodeURIComponent(med.id)}`,
   }));
   return (

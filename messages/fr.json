@@ -1955,15 +1955,15 @@
             "iu": "UI",
             "mcg": "µg",
             "g": "g",
-            "tablets": "comprimé(s)",
-            "capsules": "gélule(s)",
-            "sachets": "sachet(s)",
-            "drops": "gouttes",
-            "puffs": "bouffée",
-            "sprays": "pulvérisation",
-            "pumps": "pression(s)",
-            "pieces": "pièces",
-            "applications": "application(s)",
+            "tablets": "{count, plural, one {comprimé} other {comprimés}}",
+            "capsules": "{count, plural, one {gélule} other {gélules}}",
+            "sachets": "{count, plural, one {sachet} other {sachets}}",
+            "drops": "{count, plural, one {goutte} other {gouttes}}",
+            "puffs": "{count, plural, one {bouffée} other {bouffées}}",
+            "sprays": "{count, plural, one {pulvérisation} other {pulvérisations}}",
+            "pumps": "{count, plural, one {pression} other {pressions}}",
+            "pieces": "{count, plural, one {pièce} other {pièces}}",
+            "applications": "{count, plural, one {application} other {applications}}",
             "other": "autre"
           },
           "deliveryFormLabel": "Voie",
@@ -2423,7 +2423,6 @@
         "summaryPacks": "{count, plural, one {# boîte} other {# boîtes}}",
         "itemsTitle": "Boîtes et contenants",
         "doses": "{remaining} / {total, plural, one {# dose} other {# doses}}",
-        "itemSize": "Contenu : {total, plural, one {# unité} other {# unités}}",
         "unknown": "Inconnu",
         "state": {
           "ACTIVE": "Non ouvert",
@@ -2494,7 +2493,8 @@
         "editExpiryHelper": "La date imprimée sur la boîte. Laissez vide si aucune n'est enregistrée.",
         "editOpenedLabel": "Ouvert le",
         "editOpenedHelper": "Laissez vide si le contenant est encore scellé.",
-        "editOpenedHelperClock": "Un stylo ou une ampoule périme 30 jours après ouverture. Laissez vide s'il est encore scellé."
+        "editOpenedHelperClock": "Un stylo ou une ampoule périme 30 jours après ouverture. Laissez vide s'il est encore scellé.",
+        "containerPack": "Boîte"
       },
       "erweitert": {
         "group": {

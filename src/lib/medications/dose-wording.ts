@@ -22,17 +22,30 @@ export function wordUnmeasuredDose<T extends string | null>(
   return formatDose(dose, getServerTranslator(locale).t, locale);
 }
 
-/** Every way a bundle writes the unit: "Anwendung(en)" is three of them. */
-const WORDS: ReadonlySet<string> = new Set(
-  locales.flatMap((locale) => {
-    const label = getServerTranslator(locale).t(LABEL_KEY).toLowerCase();
-    return [label, label.replace(/\(.*\)/, ""), label.replace(/[()]/g, "")];
-  }),
-);
+/** The words builds before the plural forms sent. */
+const EARLIER_WORDS = [
+  "anwendung(en)",
+  "application(s)",
+  "aplicación(es)",
+  "applicazione/i",
+  "toepassing(en)",
+  "aplikacja/e",
+  "aplicação(ões)",
+];
+
+/** Every form each language has for the unit; 1, 2, 5 and 1.5 reach them all. */
+const WORDS: ReadonlySet<string> = new Set([
+  ...EARLIER_WORDS,
+  ...locales.flatMap((locale) =>
+    [1, 2, 5, 1.5].map((count) =>
+      getServerTranslator(locale).t(LABEL_KEY, { count }).toLowerCase(),
+    ),
+  ),
+]);
 
 /**
  * The stored text for a dose a request names. An app that was sent
- * "1 Anwendung(en)" sends the same words back, so they are read as the unit
+ * "2 Anwendungen" sends the same words back, so they are read as the unit
  * they stand for; any other text is stored as it came.
  */
 export function storedDoseText(dose: string): string {

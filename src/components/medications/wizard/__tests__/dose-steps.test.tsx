@@ -83,6 +83,7 @@ describe("Step 3: one dose question", () => {
       <Step3Dose payload={payload} applyPartial={() => {}} />,
     );
     expect(step3).not.toContain('data-slot="wizard-units-per-dose-block"');
+    expect(step3).not.toContain('data-slot="wizard-pack-size"');
     const step7 = render(
       <Step7Times
         payload={{ ...payload, scheduleDose: "2 applications" }}

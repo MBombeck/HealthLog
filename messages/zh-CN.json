@@ -2423,7 +2423,6 @@
         "summaryPacks": "{count, plural, other {# 盒}}",
         "itemsTitle": "包装与容器",
         "doses": "{remaining} / {total, plural, other {# 剂}}",
-        "itemSize": "含量：{total, plural, other {# 单位}}",
         "unknown": "未知",
         "state": {
           "ACTIVE": "未开封",
@@ -2494,7 +2493,8 @@
         "editExpiryHelper": "印在纸盒上的日期。没有记录则留空。",
         "editOpenedLabel": "开封日期",
         "editOpenedHelper": "容器仍然密封则留空。",
-        "editOpenedHelperClock": "注射笔或安瓿开封后 30天过期。仍然密封则留空。"
+        "editOpenedHelperClock": "注射笔或安瓿开封后 30天过期。仍然密封则留空。",
+        "containerPack": "包装"
       },
       "erweitert": {
         "group": {

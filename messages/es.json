@@ -1955,15 +1955,15 @@
             "iu": "UI",
             "mcg": "µg",
             "g": "g",
-            "tablets": "comprimido(s)",
-            "capsules": "cápsula(s)",
-            "sachets": "sobre(s)",
-            "drops": "gotas",
-            "puffs": "inhalación",
-            "sprays": "pulverización",
-            "pumps": "pulsación(es)",
-            "pieces": "unidades",
-            "applications": "aplicación(es)",
+            "tablets": "{count, plural, one {comprimido} other {comprimidos}}",
+            "capsules": "{count, plural, one {cápsula} other {cápsulas}}",
+            "sachets": "{count, plural, one {sobre} other {sobres}}",
+            "drops": "{count, plural, one {gota} other {gotas}}",
+            "puffs": "{count, plural, one {inhalación} other {inhalaciones}}",
+            "sprays": "{count, plural, one {pulverización} other {pulverizaciones}}",
+            "pumps": "{count, plural, one {pulsación} other {pulsaciones}}",
+            "pieces": "{count, plural, one {unidad} other {unidades}}",
+            "applications": "{count, plural, one {aplicación} other {aplicaciones}}",
             "other": "otro"
           },
           "deliveryFormLabel": "Vía",
@@ -2423,7 +2423,6 @@
         "summaryPacks": "{count, plural, one {# envase} other {# envases}}",
         "itemsTitle": "Envases y recipientes",
         "doses": "{remaining} / {total, plural, one {# dosis} other {# dosis}}",
-        "itemSize": "Contenido: {total, plural, one {# unidad} other {# unidades}}",
         "unknown": "Desconocido",
         "state": {
           "ACTIVE": "Sin abrir",
@@ -2494,7 +2493,8 @@
         "editExpiryHelper": "La fecha impresa en el envase. Déjalo vacío si no hay ninguna registrada.",
         "editOpenedLabel": "Abierto el",
         "editOpenedHelper": "Déjalo vacío si el envase sigue cerrado.",
-        "editOpenedHelperClock": "Una pluma o una ampolla caduca 30 días después de abrirse. Déjalo vacío si sigue cerrada."
+        "editOpenedHelperClock": "Una pluma o una ampolla caduca 30 días después de abrirse. Déjalo vacío si sigue cerrada.",
+        "containerPack": "Envase"
       },
       "erweitert": {
         "group": {
