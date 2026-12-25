@@ -276,6 +276,73 @@ describe("a Health Connect item no database could hold", () => {
   });
 });
 
+describe("a Health Connect page split over a refused reading", () => {
+  it("still leaves out what the person excluded, deleted or could not weigh", async () => {
+    const readings = PHONE_BATCH_CASES.find((c) =>
+      c.name.endsWith("readings"),
+    )!;
+    const extra = (n: number, grams: number) => ({
+      id: `0000001${n}-aaaa-4bbb-8ccc-00000000001${n}`,
+      type: "WeightRecord",
+      time: `2026-12-0${n}T06:00:00.000Z`,
+      zoneOffsetSeconds: 0,
+      fields: { weight: grams },
+    });
+    const [deleted, excluded, tooHeavy] = [
+      extra(1, 80_000),
+      extra(2, 81_000),
+      extra(3, 900_000),
+    ];
+    let records: unknown[] = [deleted];
+    const { user } = await phone(readings);
+    const auth = await readings.auth!(user);
+    const send = async (key: string) => {
+      const answer = await callRoute(readings.handler, {
+        method: "POST",
+        route: readings.route,
+        auth,
+        headers: { "Idempotency-Key": key },
+        body: { phase: "live", records, aggregates: [], deletes: [] },
+      });
+      expect(answer.status).toBe(200);
+      return (answer.data as { results: Array<Record<string, unknown>> })
+        .results;
+    };
+    await send("split-page-key-1");
+    await other.measurement.updateMany({
+      where: { userId: user.id },
+      data: { deletedAt: new Date() },
+    });
+    await other.syncExclusion.create({
+      data: {
+        userId: user.id,
+        source: "HEALTH_CONNECT",
+        type: "WEIGHT",
+        fromAt: new Date("2026-12-02T00:00:00.000Z"),
+        toAt: new Date("2026-12-03T00:00:00.000Z"),
+      },
+    });
+    const page = (await readings.body(user)) as { records: unknown[] };
+    records = [deleted, ...page.records, excluded, tooHeavy];
+    await refuseEntryOne(readings, "23514");
+
+    const answers = await send("split-page-key-2");
+    expect(answers.map((r) => r.reason ?? r.status)).toEqual([
+      "deleted_in_healthlog",
+      "inserted",
+      "unwritable",
+      "inserted",
+      "inserted",
+      "excluded",
+      "out_of_range",
+    ]);
+    const live = await other.measurement.count({
+      where: { userId: user.id, deletedAt: null },
+    });
+    expect(live).toBe(3);
+  });
+});
+
 describe("a mood logged on an instant another one holds", () => {
   const mood = PHONE_BATCH_CASES.find((c) => c.table === "mood_entries")!;
   const at = "2026-11-02T06:00:00.000Z";
@@ -342,6 +409,112 @@ describe("a mood logged on an instant another one holds", () => {
       id,
     });
     expect(await rows()).toHaveLength(1);
+  });
+});
+
+describe("moods that meet on one instant", () => {
+  const mood = PHONE_BATCH_CASES.find((c) => c.table === "mood_entries")!;
+  const at = (ms: number) => new Date(Date.UTC(2026, 10, 2, 6, 0, 0, ms));
+  const ids = [1, 2, 3].map(
+    (n) => `0000000${n}-AAAA-4BBB-8CCC-00000000000${n}`,
+  );
+  let keys = 0;
+  async function sender() {
+    const { user } = await phone(mood);
+    const auth = await makeSession(user);
+    const send = (label: string, externalId?: string, ms = 0) =>
+      callRoute(mood.handler, {
+        method: "POST",
+        route: mood.route,
+        auth,
+        headers: { "Idempotency-Key": `mood-meet-key-${(keys += 1)}` },
+        body: {
+          entries: [
+            { mood: label, moodLoggedAt: at(ms).toISOString(), externalId },
+          ],
+        },
+        contract: { skip: "asserts the status itself" },
+      }).then((answer) => ({
+        http: answer.status,
+        ...(answer.data as { entries: Array<Record<string, unknown>> } | null)
+          ?.entries[0],
+      }));
+    const rows = () =>
+      other.moodEntry.findMany({
+        where: { userId: user.id },
+        orderBy: { moodLoggedAt: "asc" },
+        select: { id: true, mood: true, moodLoggedAt: true },
+      });
+    return { send, rows };
+  }
+
+  it("passes over an instant held by an entry without an id", async () => {
+    const { send, rows } = await sender();
+    expect(await send("GUT", ids[0])).toMatchObject({ http: 200 });
+    expect(await send("OKAY", undefined, 1)).toMatchObject({ http: 200 });
+    expect(await send("SCHLECHT", ids[1])).toMatchObject({
+      http: 200,
+      status: "inserted",
+    });
+    expect(await rows()).toMatchObject([
+      { mood: "GUT", moodLoggedAt: at(0) },
+      { mood: "OKAY", moodLoggedAt: at(1) },
+      { mood: "SCHLECHT", moodLoggedAt: at(2) },
+    ]);
+  });
+
+  /** Every insert waits, so sends made together all pass the pre-read. */
+  async function together<T>(sends: () => Array<Promise<T>>): Promise<T[]> {
+    await other.$executeRawUnsafe(`
+      CREATE FUNCTION test_refuse_entry() RETURNS trigger LANGUAGE plpgsql AS $fn$
+      BEGIN PERFORM pg_sleep(0.3); RETURN NEW; END $fn$`);
+    await other.$executeRawUnsafe(
+      `CREATE TRIGGER test_refuse_entry BEFORE INSERT ON "mood_entries"
+         FOR EACH ROW EXECUTE FUNCTION test_refuse_entry()`,
+    );
+    return Promise.all(sends());
+  }
+
+  it("answers both sends of one entry with its one row", async () => {
+    const { send, rows } = await sender();
+    const both = await together(() => [
+      send("GUT", ids[0]),
+      send("GUT", ids[0]),
+    ]);
+    const stored = await rows();
+    expect(stored).toHaveLength(1);
+    for (const answer of both) {
+      expect(answer).toMatchObject({ http: 200, id: stored[0]!.id });
+    }
+  });
+
+  it("answers the loser of one mood under two ids with the winner's row", async () => {
+    const { send, rows } = await sender();
+    const both = await together(() => [
+      send("GUT", ids[0]),
+      send("GUT", ids[1]),
+    ]);
+    const stored = await rows();
+    expect(stored).toHaveLength(1);
+    expect(both.map((a) => a.status).sort()).toEqual(["duplicate", "inserted"]);
+    for (const answer of both) {
+      expect(answer).toMatchObject({ http: 200, id: stored[0]!.id });
+    }
+  });
+
+  it("stores two moods that go for the same free instant at once", async () => {
+    const { send, rows } = await sender();
+    await send("GUT", ids[0]);
+    const both = await together(() => [
+      send("SCHLECHT", ids[1]),
+      send("OKAY", ids[2]),
+    ]);
+    for (const answer of both) {
+      expect(answer).toMatchObject({ http: 200, status: "inserted" });
+    }
+    expect((await rows()).map((r) => r.moodLoggedAt)).toEqual(
+      [0, 1, 2].map(at),
+    );
   });
 });
 

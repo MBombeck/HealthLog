@@ -315,6 +315,9 @@ async function writeEntry(args: {
 
 type EntryWrite = Parameters<typeof writeEntry>[0];
 
+/** How often an entry that lost its place to another write looks again. */
+const MAX_ATTEMPTS = 4;
+
 /**
  * Write the entry, or name the row that already holds it.
  *
@@ -322,8 +325,10 @@ type EntryWrite = Parameters<typeof writeEntry>[0];
  * instant: the same mood is the same entry under another id, any other mood
  * is a second entry and moves off that instant (`held-instant.ts`). Or a
  * concurrent batch wrote the same `(userId, source, externalId)` first: the
- * plain duplicate the pre-read would have found. A conflict that is neither
- * stored nothing, and is thrown like any other failed write.
+ * plain duplicate the pre-read would have found. The free instant can go to
+ * another batch before this one takes it, so a conflict is read anew, a few
+ * times. What still conflicts then stored nothing, and is thrown like any
+ * other failed write.
  */
 async function writeOrFindEntry(
   args: EntryWrite,
@@ -332,29 +337,32 @@ async function writeOrFindEntry(
   | { heldBy: { id: string; deleted: boolean } }
 > {
   const { userId, tz, entry, date } = args;
-  try {
-    return await writeEntry(args);
-  } catch (err: unknown) {
-    if (!isP2002(err) || !entry.externalId) throw err;
-    const own = { userId, source: entry.source, externalId: entry.externalId };
-    const { moodLoggedAt } = entry;
+  const { moodLoggedAt, externalId } = entry;
+  let next = args;
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await writeEntry(next);
+    } catch (err: unknown) {
+      if (!isP2002(err) || !externalId || attempt >= MAX_ATTEMPTS) throw err;
+    }
+    const own = { userId, source: entry.source, externalId };
     const [other, stored] = await Promise.all([
       otherMoodAt(own, { date, moodLoggedAt }),
       prisma.moodEntry.findFirst({ where: own, select: { id: true } }),
     ]);
+    if (stored && !other) return { heldBy: { id: stored.id, deleted: false } };
     if (other && !stored && other.mood === entry.mood) {
       return { heldBy: { id: other.id, deleted: deletedInHealthLog(other) } };
     }
-    if (other) {
-      const free = await nextFreeMoodInstant(own, moodLoggedAt);
-      return writeEntry({
-        ...args,
-        entry: { ...entry, moodLoggedAt: free },
-        date: moodDateKey(free, tz),
-      });
-    }
-    if (stored) return { heldBy: { id: stored.id, deleted: false } };
-    throw err;
+    // Neither: the row it collided with is gone again.
+    const free = other
+      ? await nextFreeMoodInstant(own, moodLoggedAt)
+      : moodLoggedAt;
+    next = {
+      ...args,
+      entry: { ...entry, moodLoggedAt: free },
+      date: moodDateKey(free, tz),
+    };
   }
 }
 
