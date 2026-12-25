@@ -479,7 +479,7 @@ async function moveIntakeToSlot(
         ...(!wasTaken && { takenVia: ctx.takenVia }),
         stockByCaller: true,
       }),
-    async (tx, applied) => {
+    async (tx, applied, source) => {
       await restoreForIntake({ client: tx, userId: user.id, eventId });
       // The shared slot write only ever sets a site; a clear in the same
       // edit lands here, on the converged row.
@@ -497,7 +497,7 @@ async function moveIntakeToSlot(
       if (
         nextTakenAt !== null &&
         !nextSkipped &&
-        (!wasTaken || event.inventoryConsumption !== null)
+        (!isTaken(source) || source.inventoryConsumption !== null)
       ) {
         await consumeForIntake({
           client: tx,

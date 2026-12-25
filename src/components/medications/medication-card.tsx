@@ -7,7 +7,7 @@ import {
 } from "@/components/medications/course-fields";
 import { useEffect, useReducer } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useMedicationIntake } from "@/components/medications/use-medication-intake";
+import { useCardIntake } from "@/components/medications/use-card-intake";
 import { useCardDoseSnooze } from "@/components/medications/card-parts/use-dose-snooze";
 import { MedicationCardMenu } from "@/components/medications/medication-card-menu";
 import { MedicationStateBadges } from "@/components/medications/card-parts/medication-state-badges";
@@ -32,7 +32,6 @@ import { useTranslations, useFormatters } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { apiGet } from "@/lib/api/api-fetch";
 import { useMedicationComplianceSummary } from "@/lib/queries/use-medication-compliance-summary";
-import { useInjectionSitePrompt } from "@/components/medications/use-injection-site-prompt";
 import { useAuth } from "@/hooks/use-auth";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 
@@ -176,11 +175,11 @@ export function MedicationCard({
   // Take / skip / Undo live in a hook shared with the GLP-1 card; the card
   // keeps its follow-up, the (skippable) injection-site prompt.
   const snooze = useCardDoseSnooze(medication);
-  const sitePrompt = useInjectionSitePrompt(medication);
-  const { intakeLoading, recordIntake } = useMedicationIntake({
-    medication,
-    onRecorded: sitePrompt.onRecorded,
-  });
+  const {
+    intakeLoading,
+    recordIntake,
+    dialog: intakeDialog,
+  } = useCardIntake(medication);
 
   // v1.16.8 — the per-card compliance read rides the ONE batched
   // `GET /api/medications/compliance` round trip every card on the page
@@ -392,8 +391,8 @@ export function MedicationCard({
       takeSlot={takeSlot}
       snooze={snooze}
     >
-      {/* The post-dose injection-site prompt (optional, skippable). */}
-      {sitePrompt.dialog}
+      {/* The injection-site prompt after a take, or the intake form. */}
+      {intakeDialog}
     </MedicationCardBody>
   );
 }

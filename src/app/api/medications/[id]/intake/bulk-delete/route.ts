@@ -113,7 +113,6 @@ export const POST = apiHandler(
       select: {
         id: true,
         scheduledFor: true,
-        inventoryConsumption: true,
         takenAt: true,
         skipped: true,
         deletedAt: true,
@@ -138,7 +137,8 @@ export const POST = apiHandler(
     // invisible to normal reads from here on. Scope `deletedAt: null` so a
     // re-post of already-tombstoned ids counts zero rather than re-bumping.
     // The stock goes back with the doses, under the locks every dose write
-    // takes, or neither does.
+    // takes, or neither does. Whether a dose drew any is read there too: the
+    // rows above were read before a take that is being written now.
     const deleteWithStock = async (tx: Prisma.TransactionClient) => {
       await lockSlots(
         tx,
@@ -149,7 +149,6 @@ export const POST = apiHandler(
         })),
       );
       for (const row of targetRows) {
-        if (row.inventoryConsumption === null) continue;
         await restoreForIntake({
           client: tx,
           userId: user.id,

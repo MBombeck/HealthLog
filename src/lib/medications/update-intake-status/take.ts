@@ -292,7 +292,7 @@ async function moveTake(
         doseTaken: existing.doseTaken,
         stockByCaller: true,
       }),
-    async (tx, applied) => {
+    async (tx, applied, source) => {
       await restoreForIntake({ client: tx, userId, eventId: intakeId });
       await tx.medication.update({
         where: { id: medicationId },
@@ -301,7 +301,7 @@ async function moveTake(
       // A taken source WITHOUT a stamp is a pre-v1.16.10 row whose stock
       // moved through the legacy hook: the refund was a no-op, so consuming
       // on the target would double-charge.
-      if (!wasTaken || existing.inventoryConsumption !== null) {
+      if (!wasTaken || source.inventoryConsumption !== null) {
         await consumeForIntake({
           client: tx,
           userId,

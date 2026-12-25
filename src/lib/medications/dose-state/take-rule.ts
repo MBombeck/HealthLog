@@ -41,6 +41,25 @@ export const ON_TIME_MINUTES = DOSE_WINDOW_DEFAULTS.dailyOnTimeMinutes;
  */
 export const NEAR_SLOT_CEILING_MINUTES = 360;
 
+/**
+ * Which dose a take at `at` answers when one is still open behind it and one
+ * lies ahead: the past one, its window closed or not, unless the coming one
+ * is at most an hour ahead and nearer. The one rule of the take controls
+ * (`cardTakeSlot`) and of a take that names no dose (`nearest-open-slot.ts`);
+ * the apps follow the same.
+ */
+export function pastOrComing(
+  past: Date,
+  coming: Date,
+  at: Date,
+): "past" | "coming" {
+  const ahead = coming.getTime() - at.getTime();
+  const behind = at.getTime() - past.getTime();
+  return ahead <= ON_TIME_MINUTES * 60_000 && ahead < behind
+    ? "coming"
+    : "past";
+}
+
 /** How far a take sits from the slot it is measured against. */
 export type TakeReach = "exact" | "near" | "extra";
 

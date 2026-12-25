@@ -1,5 +1,7 @@
 "use client";
 
+import { Fragment } from "react";
+
 import {
   Popover,
   PopoverContent,
@@ -145,8 +147,6 @@ export function RangeBar({
       : inYellow
         ? "var(--warning)"
         : "var(--destructive)";
-  const minLabelPosition = Math.max(5, Math.min(95, greenStart));
-  const maxLabelPosition = Math.max(5, Math.min(95, greenEnd));
 
   const delta = value < min ? min - value : value > max ? value - max : 0;
   const deltaText =
@@ -248,24 +248,78 @@ export function RangeBar({
           </Popover>
         </span>
       </div>
-      <div
-        className={`text-muted-foreground relative ${
-          compact ? "text-2xs h-3" : "h-4 text-xs"
-        }`}
-      >
-        <span
-          className="absolute -translate-x-1/2 whitespace-nowrap"
-          style={{ left: `${minLabelPosition}%` }}
-        >
-          {minLabel === null ? null : (minLabel ?? `${show(min)} ${unit}`)}
-        </span>
-        <span
-          className="absolute -translate-x-1/2 whitespace-nowrap"
-          style={{ left: `${maxLabelPosition}%` }}
-        >
-          {maxLabel === null ? null : (maxLabel ?? `${show(max)} ${unit}`)}
-        </span>
-      </div>
+      <RangeLabels
+        compact={compact}
+        labels={[
+          {
+            at: greenStart,
+            text:
+              minLabel === null ? null : (minLabel ?? `${show(min)} ${unit}`),
+          },
+          {
+            at: greenEnd,
+            text:
+              maxLabel === null ? null : (maxLabel ?? `${show(max)} ${unit}`),
+          },
+        ]}
+      />
+    </div>
+  );
+}
+
+/**
+ * The bounds under the bar. Each label stands centred under its bound, moves
+ * aside when the band is too narrow for both, and stops at the bar's ends.
+ *
+ * The spacers around the labels do it without measuring: each starts at the
+ * distance between its two bounds and gives up half of every label beside it
+ * (the text length stands in for the width). A spacer that has nothing left
+ * to give stops there, and the others give the rest. A label takes at most
+ * its half of the row and wraps in it, so the two always fit.
+ */
+function RangeLabels({
+  labels,
+  compact,
+}: {
+  labels: { at: number; text: string | null }[];
+  compact: boolean;
+}) {
+  const shown = labels.filter(
+    (label): label is { at: number; text: string } => label.text !== null,
+  );
+  const spacer = (index: number) => {
+    const before = shown[index - 1];
+    const after = shown[index];
+    const basis = Math.max(0.01, (after?.at ?? 100) - (before?.at ?? 0));
+    const give = (before?.text.length ?? 0) + (after?.text.length ?? 0);
+    const shrink = (give * 100) / basis;
+    return (
+      <span
+        className={before && after ? "min-w-2" : "min-w-0"}
+        style={{ flex: `0 ${shrink} ${basis}%` }}
+      />
+    );
+  };
+  return (
+    <div
+      data-slot="range-bar-labels"
+      className={`text-muted-foreground flex text-center ${
+        compact ? "text-2xs -mb-1" : "text-xs"
+      }`}
+    >
+      {shown.map((label, index) => (
+        <Fragment key={index}>
+          {spacer(index)}
+          <span
+            className={`flex-none wrap-anywhere ${
+              shown.length > 1 ? "max-w-[calc(50%-0.25rem)]" : "max-w-full"
+            }`}
+          >
+            {label.text}
+          </span>
+        </Fragment>
+      ))}
+      {spacer(shown.length)}
     </div>
   );
 }

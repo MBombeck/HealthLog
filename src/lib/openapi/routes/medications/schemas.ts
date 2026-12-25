@@ -1106,6 +1106,11 @@ export const complianceDisplay = z
           .describe(
             "A take recorded for this dose now still counts for it (late after `overdueSince`).",
           ),
+        pastOpenAt: isoDateTime()
+          .nullable()
+          .describe(
+            "The most recent past dose nobody answered, its window closed or not: due or overdue, or missed on today's local day. Can differ from `targetAt`, which names the dose to show. A take or skip control records this one, unless a coming dose is at most 60 minutes ahead and nearer; null when none is open behind now, then the next dose up to six hours ahead. Name it as `scheduledFor`.",
+          ),
       })
       .describe(
         "v1.15.9 — the open dose's per-dose status + target, so the card highlights the actionable take-window green and escalates an overdue dose without re-deriving the window math client-side.",

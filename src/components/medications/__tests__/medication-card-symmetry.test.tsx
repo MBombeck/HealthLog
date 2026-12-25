@@ -72,6 +72,7 @@ const DOSE = {
   overdueSince: "2026-06-02T13:00:00.000Z",
   missedAfter: "2026-06-02T16:00:00.000Z",
   lateTakeCounts: true,
+  pastOpenAt: null,
 };
 const DUE_DISPLAY = {
   shortDays: 7,

@@ -955,6 +955,9 @@
     "staleHintMonthsOne": "上次读数在 1个月前",
     "staleHintMonthsOther": "上次读数在 {count}个月前",
     "staleHintMonthsFew": "上次读数在 {count}个月前",
+    "staleHintYearsOne": "上次读数在 1年前",
+    "staleHintYearsOther": "上次读数在 {count}年前",
+    "staleHintYearsFew": "上次读数在 {count}年前",
     "recentWorkouts": {
       "title": "最近的运动",
       "viewAll": "查看全部"

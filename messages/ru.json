@@ -955,6 +955,9 @@
     "staleHintMonthsOne": "Последнее измерение {count} месяц назад",
     "staleHintMonthsOther": "Последнее измерение {count} месяцев назад",
     "staleHintMonthsFew": "Последнее измерение {count} месяца назад",
+    "staleHintYearsOne": "Последнее измерение {count} год назад",
+    "staleHintYearsOther": "Последнее измерение {count} лет назад",
+    "staleHintYearsFew": "Последнее измерение {count} года назад",
     "recentWorkouts": {
       "title": "Недавние тренировки",
       "viewAll": "Показать все"

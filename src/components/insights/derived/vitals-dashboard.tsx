@@ -31,6 +31,7 @@ import {
 import { resolveTileLayout, type InsightsLayout } from "@/lib/insights-layout";
 // Type-only — the compute payloads never drag the server graph into the bundle.
 import type { VitalsBaselineValue } from "@/lib/insights/derived/baseline";
+import { BASELINE_MIN_HISTORY_DAYS } from "@/lib/insights/derived/registry";
 import type { FitnessAgeValue } from "@/lib/insights/derived/fitness-age";
 import type { VascularAgeDeltaValue } from "@/lib/insights/derived/vascular-age";
 import type { HrvBalanceValue } from "@/lib/insights/derived/hrv-balance";
@@ -197,11 +198,9 @@ function BaselineTile({
         icon={Icon}
         title={name}
         messageSlot="vitals-tile-building"
-        message={t("insights.derived.vitals.building", {
-          count: data.coverage.historyDays,
-          target: 7,
-        })}
+        messageKey="insights.derived.vitals.building"
         coverage={data.coverage}
+        target={BASELINE_MIN_HISTORY_DAYS}
       />
     );
   }
@@ -378,11 +377,9 @@ function HrvBalanceTile({ read, isLoading, headline }: TileProps) {
         icon={HeartPulse}
         title={metricName("HEART_RATE_VARIABILITY", t)}
         messageSlot="vitals-tile-building"
-        message={t("insights.derived.vitals.building", {
-          count: data.coverage.historyDays,
-          target: 7,
-        })}
+        messageKey="insights.derived.vitals.building"
         coverage={data.coverage}
+        target={BASELINE_MIN_HISTORY_DAYS}
       />
     );
   }

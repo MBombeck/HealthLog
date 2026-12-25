@@ -41,6 +41,7 @@ import {
   IntakeFormFields,
   intakeWriteOf,
   useIntakeFormState,
+  type IntakeOutcome,
 } from "@/components/medications/intake-form/intake-form";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -68,12 +69,15 @@ export interface LogIntakeDialogProps {
   onOpenChange: (open: boolean) => void;
   /** Active medications the user can log against. */
   medications: LogIntakeMedication[];
+  /** What the form starts on; a skip only holds on a day with an open slot. */
+  initialOutcome?: IntakeOutcome;
 }
 
 export function LogIntakeDialog({
   open,
   onOpenChange,
   medications,
+  initialOutcome,
 }: LogIntakeDialogProps) {
   const { t } = useTranslations();
   const fmt = useFormatters();
@@ -98,7 +102,7 @@ export function LogIntakeDialog({
     () => medications.find((m) => m.id === medicationId),
     [medications, medicationId],
   );
-  const form = useIntakeFormState({ medication: selected });
+  const form = useIntakeFormState({ medication: selected, initialOutcome });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

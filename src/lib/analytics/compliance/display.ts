@@ -223,6 +223,7 @@ export function buildMedicationComplianceBundle(
     currentCycle.nextDueAt,
     now,
     soonestCadenceFamily(schedules),
+    ctx.timeZone,
     ledgerRows,
     (at) => forwardComplianceSlot(events, schedules, ctx, at, now),
   );

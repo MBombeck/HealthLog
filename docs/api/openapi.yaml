@@ -32008,12 +32008,12 @@ paths:
 
         **A dose is attributed to its scheduled slot, not stamped ad-hoc.** When the take falls inside a schedule's
         window band it converges onto that slot's canonical row (closing the pending reminder rather than leaving it
-        open beside a duplicate ad-hoc take); outside every band it answers the nearest slot of the same local day
-        within six hours when that slot is still open (and never reaches past a nearer slot that is already answered);
-        otherwise it lands as a standalone row with `scheduledFor = takenAt`. A take of a slot that already holds a take
-        within two hours is the same dose reported twice and answers 200 with `alreadyTaken: true`. Only a genuine
-        pending-to-taken transition consumes inventory, so a re-post that converges onto an already-taken slot does not
-        decrement stock twice.
+        open beside a duplicate ad-hoc take); outside every band, or ahead of the dose the band names, it answers the
+        most recent dose of the same local day still open, unless the next one is at most 60 minutes ahead and nearer;
+        with none open before it, the next open dose within six hours; otherwise it lands as a standalone row with
+        `scheduledFor = takenAt`. A take of a slot that already holds a take within two hours is the same dose reported
+        twice and answers 200 with `alreadyTaken: true`. Only a genuine pending-to-taken transition consumes inventory,
+        so a re-post that converges onto an already-taken slot does not decrement stock twice.
 
 
         Rate-limited to 60 requests per minute **per token**. A household running a chat bridge, a button and a
@@ -77703,6 +77703,16 @@ components:
             lateTakeCounts:
               type: boolean
               description: A take recorded for this dose now still counts for it (late after `overdueSince`).
+            pastOpenAt:
+              anyOf:
+                - type: string
+                  format: date-time
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+                - type: "null"
+              description: "The most recent past dose nobody answered, its window closed or not: due or overdue, or missed on today's
+                local day. Can differ from `targetAt`, which names the dose to show. A take or skip control records this
+                one, unless a coming dose is at most 60 minutes ahead and nearer; null when none is open behind now,
+                then the next dose up to six hours ahead. Name it as `scheduledFor`."
           required:
             - status
             - targetAt
@@ -77712,6 +77722,7 @@ components:
             - overdueSince
             - missedAfter
             - lateTakeCounts
+            - pastOpenAt
           additionalProperties: false
           description: v1.15.9 — the open dose's per-dose status + target, so the card highlights the actionable take-window green
             and escalates an overdue dose without re-deriving the window math client-side.
