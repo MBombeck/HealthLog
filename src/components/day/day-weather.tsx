@@ -128,6 +128,7 @@ export function DayWeatherSection({
     });
   }
 
+  // `veryPoorAir` is not repeated here: the European row carries that word.
   const flags: string[] = [];
   if (weather.flags.hotNight) flags.push(t("environment.chip.hotNight"));
   if (weather.flags.highPollen.length > 0) {
@@ -138,10 +139,6 @@ export function DayWeatherSection({
           .join(", "),
       }),
     );
-  }
-  // The European row already says "very poor"; the note stands in without it.
-  if (weather.flags.veryPoorAir && european === null) {
-    flags.push(t("environment.chip.veryPoorAir"));
   }
   if (rows.length === 0 && flags.length === 0) return null;
 

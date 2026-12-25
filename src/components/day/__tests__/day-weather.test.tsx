@@ -86,20 +86,14 @@ describe("DayWeatherSection", () => {
     expect(render(base)).not.toContain('data-weather="air-');
   });
 
-  it("says very poor air once: in the index row, or as the note without one", () => {
-    const flags = { hotNight: false, veryPoorAir: true, highPollen: [] };
-    const us = { value: 132, band: "unhealthy_for_sensitive_groups" as const };
-    const row = render({
+  it("says very poor air in the European row, not again as a note", () => {
+    const html = render({
       ...base,
-      flags,
-      airQuality: { european: { value: 84, band: "very_poor" }, us },
+      flags: { hotNight: false, veryPoorAir: true, highPollen: [] },
+      airQuality: { european: { value: 84, band: "very_poor" }, us: null },
     });
-    expect(row).toContain("84, very poor");
-    expect(row).not.toContain("Very poor air");
-
-    for (const airQuality of [undefined, { european: null, us }]) {
-      expect(render({ ...base, flags, airQuality })).toContain("Very poor air");
-    }
+    expect(html).toContain("84, very poor");
+    expect(html).not.toContain('data-slot="day-weather-flags"');
   });
 
   it("renders nothing when the row holds no value and no flag", () => {
