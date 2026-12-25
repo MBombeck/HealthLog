@@ -13,7 +13,7 @@ import { encrypt } from "@/lib/crypto";
 import { WITHINGS_OAUTH_SCOPE, withingsOAuth } from "@/lib/withings/oauth";
 import { getUserWithingsCredentials } from "@/lib/withings/credentials";
 import { WITHINGS_OAUTH_STATE_COOKIE } from "@/lib/withings/oauth-state";
-import { setupWebhook } from "@/lib/withings/sync";
+import { setupWebhook } from "@/lib/withings/webhook-subscription";
 import { markReconnected } from "@/lib/integrations/status";
 import { Prisma } from "@/generated/prisma/client";
 import {
