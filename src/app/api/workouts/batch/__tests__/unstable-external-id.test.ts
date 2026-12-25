@@ -15,6 +15,8 @@ import { NextRequest } from "next/server";
 
 vi.mock("@/lib/db", () => ({
   prisma: {
+    // No stored workout has a sport left to move or to settle.
+    $queryRaw: vi.fn(async () => []),
     user: { findUnique: vi.fn() },
     workout: { findMany: vi.fn(), createManyAndReturn: vi.fn() },
     workoutTombstone: { findMany: vi.fn(async () => []) },
