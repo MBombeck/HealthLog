@@ -90,6 +90,7 @@ export const SERVER_FEATURES = [
   "care.treatment-series-conditions",
   "practitioners.suggestions",
   "sleep.night-rating",
+  "mood.entry-sections",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -262,4 +263,6 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "GET /api/dashboard/snapshot tiles.order is every switched-on tile in the layout's saved order (widgets[].order), nothing else: no tile moves up for tiles.attention, and widgets[].pinned is gone (never stored or served; a PUT that still sends it has it dropped, and it switches nothing). The chart row follows the same saved order. Show the tiles in tiles.order.",
   "care.treatment-series-conditions":
     "A treatment series links any number of conditions: POST and PATCH /api/treatment-series take episodeIds (replace semantics, up to 100, every id a live condition of the caller or a 404), and every series read carries conditions[] in link order. The single episodeId on writes and condition on reads remain for one minor, deprecated, and go in 1.52.",
+  "mood.entry-sections":
+    "GET /api/mood/tags and GET /api/mood/tags/layout carry entrySections (stateOfMind, work, contacts, leisure, events, linkedDay, details, each { key, visible }, in the person's order) and entrySliders (a1 to a5, { key, visible }): what a mood entry shows below the tags, resolved over the defaults. PUT /api/mood/tags/layout takes either list and keeps every field it is not sent. A hidden section still shows when editing an entry that holds something in it.",
 };

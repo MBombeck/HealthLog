@@ -1640,7 +1640,11 @@
     },
     "sourceNotification": "Notification",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "Impossible de charger les étiquettes."
+    "tagCatalogLoadError": "Impossible de charger les étiquettes.",
+    "entrySections": {
+      "title": "Sections de l’entrée",
+      "detail": "Ce qu’une entrée contient déjà reste visible quand vous la modifiez."
+    }
   },
   "medications": {
     "title": "Médicaments",

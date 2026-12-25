@@ -1640,7 +1640,11 @@
     },
     "sourceNotification": "Powiadomienie",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "Nie udało się załadować tagów."
+    "tagCatalogLoadError": "Nie udało się załadować tagów.",
+    "entrySections": {
+      "title": "Sekcje wpisu",
+      "detail": "To, co wpis już zawiera, pozostaje widoczne podczas edycji."
+    }
   },
   "medications": {
     "title": "Leki",

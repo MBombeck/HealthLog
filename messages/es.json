@@ -1640,7 +1640,11 @@
     },
     "sourceNotification": "Notificación",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "No se pudieron cargar las etiquetas."
+    "tagCatalogLoadError": "No se pudieron cargar las etiquetas.",
+    "entrySections": {
+      "title": "Secciones de la entrada",
+      "detail": "Lo que una entrada ya contiene sigue visible al editarla."
+    }
   },
   "medications": {
     "title": "Medicamentos",

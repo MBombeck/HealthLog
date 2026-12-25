@@ -1640,7 +1640,11 @@
     },
     "sourceNotification": "Benachrichtigung",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "Die Tags konnten nicht geladen werden."
+    "tagCatalogLoadError": "Die Tags konnten nicht geladen werden.",
+    "entrySections": {
+      "title": "Abschnitte im Eintrag",
+      "detail": "Was in einem Eintrag steht, bleibt beim Bearbeiten sichtbar."
+    }
   },
   "medications": {
     "title": "Medikamente",

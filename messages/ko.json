@@ -1640,7 +1640,11 @@
     },
     "sourceNotification": "알림",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "태그를 불러오지 못했어요."
+    "tagCatalogLoadError": "태그를 불러오지 못했어요.",
+    "entrySections": {
+      "title": "기록 항목 구성",
+      "detail": "기록에 이미 있는 내용은 편집할 때도 계속 보여요."
+    }
   },
   "medications": {
     "title": "복약",

@@ -30,6 +30,7 @@ import {
   updateCustomGroupSchema,
   hideCatalogueTagSchema,
 } from "@/lib/mood/custom-tags";
+import { MOOD_ENTRY_SECTIONS } from "@/lib/mood/entry-layout";
 import { moodTagLayoutSchema } from "@/lib/mood/tag-layout";
 import {
   createMoodEntrySchema,
@@ -130,7 +131,7 @@ const listMoodEntriesQuery = listMoodEntriesSchema.meta({
 export const moodTagLayout = moodTagLayoutSchema.meta({
   id: "MoodTagLayout",
   description:
-    "Per-user mood-tag presentation blob. `groupOrder`: category keys in display order (unknown dropped, missing appended in seeded order). `placements`: categoryKey → ordered tag keys; a placed tag renders in that group at that index, un-placed tags follow in their home category. Display-only — placements referencing hidden/archived/unknown keys are silently dropped at read time. Both fields optional: PUT merges preserve-when-absent.",
+    "Per-user mood-tag presentation blob. `groupOrder`: category keys in display order (unknown dropped, missing appended in seeded order). `placements`: categoryKey → ordered tag keys; a placed tag renders in that group at that index, un-placed tags follow in their home category. Display-only — placements referencing hidden/archived/unknown keys are silently dropped at read time. `entrySections` (in display order) and `entrySliders`: which sections and state-of-mind sliders a mood entry shows; an unknown key is dropped at read time, a missing one is appended and shown. Every field optional: PUT merges preserve-when-absent, a field that is sent replaces its stored list.",
 });
 
 // ── Response DTOs ─────────────────────────────────────────────────────
@@ -187,8 +188,33 @@ const moodTagCategoryDto = z
       "One group of the effective tree, already per-user ordered (layout applied server-side). `custom: true` = the caller's own group (render `label`); seeded groups resolve `labelKey`.",
   });
 
+/** Resolved over the defaults: every section and slider exactly once. */
+const moodEntryLayoutFields = {
+  entrySections: z
+    .array(
+      z.object({
+        key: z.enum(MOOD_ENTRY_SECTIONS),
+        visible: z.boolean(),
+      }),
+    )
+    .describe(
+      "The sections a mood entry shows below the tags, in the person's order, every section exactly once. `stateOfMind` is a1 to a5, `work`, `contacts`, `leisure` and `events` are the parts of `context`, `linkedDay` is the read-only `GET /api/mood/linked-context`, `details` is the note. Leave a section with `visible: false` out of a new entry; when editing, show it all the same while the entry holds something in it, and send what it holds back unchanged. A client skips a section it does not offer.",
+    ),
+  entrySliders: z
+    .array(
+      z.object({
+        key: z.enum(["a1", "a2", "a3", "a4", "a5"]),
+        visible: z.boolean(),
+      }),
+    )
+    .describe(
+      "The state-of-mind sliders inside `stateOfMind`, always a1 to a5 in that order. With none visible the section is left out.",
+    ),
+};
+
 const moodTagTreeResponse = z.object({
   categories: z.array(moodTagCategoryDto),
+  ...moodEntryLayoutFields,
 });
 
 const moodCustomTagResponse = z.object({
@@ -223,13 +249,14 @@ const moodTagLayoutResolved = z
   .object({
     groupOrder: z.array(z.string()),
     placements: z.record(z.string(), z.array(z.string())),
+    ...moodEntryLayoutFields,
     // v1.32.22 — optimistic-concurrency token echoed on GET / PUT.
     updatedAt: updatedAtTokenField,
   })
   .meta({
     id: "MoodTagLayoutResolved",
     description:
-      "The stored layout merged over defaults: `groupOrder` fully resolved against the user's effective category set, `placements` as stored. `updatedAt` is the optimistic-concurrency token — echo it as `baseUpdatedAt` on the next PUT.",
+      "The stored layout merged over defaults: `groupOrder` fully resolved against the user's effective category set, `placements` as stored, `entrySections` and `entrySliders` over their defaults. `updatedAt` is the optimistic-concurrency token — echo it as `baseUpdatedAt` on the next PUT.",
   });
 
 // v1.32.22 — the PUT request extends the layout schema with the base
@@ -239,7 +266,7 @@ const moodTagLayoutPutRequest = moodTagLayout
   .meta({
     id: "MoodTagLayoutPutRequest",
     description:
-      "Mood-tag layout to merge (preserve-when-absent), plus the optional optimistic-concurrency `baseUpdatedAt` token. The two manage cards write different fields of the same blob; echo the token to have a stale write refused with 409 instead of resurrecting the other card's overwritten field. Omit it for the legacy unconditional write.",
+      "Mood-tag layout to merge (preserve-when-absent), plus the optional optimistic-concurrency `baseUpdatedAt` token. The manage cards write different fields of the same blob; echo the token to have a stale write refused with 409 instead of resurrecting the other card's overwritten field. Omit it for the legacy unconditional write.",
   });
 
 const notFoundResponse = {
@@ -1609,7 +1636,7 @@ export const moodPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Mood"],
       summary: "Read the per-user mood-tag layout (v1.17.0)",
       description:
-        "Returns the stored blob merged over defaults: `groupOrder` resolved against the caller's effective category set (seeded + own groups), `placements` as stored.",
+        "Returns the stored blob merged over defaults: `groupOrder` resolved against the caller's effective category set (seeded + own groups), `placements` as stored, and which sections and sliders a mood entry shows.",
       responses: {
         "200": {
           description: "Resolved layout.",
@@ -1629,7 +1656,7 @@ export const moodPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Mood"],
       summary: "Update the per-user mood-tag layout (v1.17.0)",
       description:
-        "Preserve-when-absent merge: a `groupOrder`-only PUT keeps the stored `placements` and vice versa. Bounded: ≤ 50 groups, ≤ 400 placement entries, keys ≤ 80 chars. Returns the resolved layout.",
+        "Preserve-when-absent merge: a PUT carrying one field keeps the others as stored. Bounded: ≤ 50 groups, ≤ 400 placement entries, ≤ 50 entry sections and sliders each, keys ≤ 80 chars. Returns the resolved layout.",
       requestBody: {
         required: true,
         content: { "application/json": { schema: moodTagLayoutPutRequest } },

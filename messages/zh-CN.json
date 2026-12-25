@@ -1640,7 +1640,11 @@
     },
     "sourceNotification": "通知",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "无法加载标签。"
+    "tagCatalogLoadError": "无法加载标签。",
+    "entrySections": {
+      "title": "记录中的栏目",
+      "detail": "记录中已有的内容在编辑时仍会显示。"
+    }
   },
   "medications": {
     "title": "用药",
