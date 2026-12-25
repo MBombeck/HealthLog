@@ -110,6 +110,7 @@ describe("only the rating's own paths name a route-owned type", () => {
     "src/lib/ai/coach/snapshot-prelude.ts": "reads the ratings",
     "src/lib/openapi/routes/measurements.ts": "describes the type",
     "src/lib/server-features.ts": "describes the feature",
+    "src/lib/modules/measurement-scope.ts": "the module that owns the type",
     "src/lib/measurements/categories.ts": "display: category",
     "src/lib/measurements/type-label-key-table.ts": "display: label",
     "src/lib/measurements/type-label-keys.ts": "display: short label",

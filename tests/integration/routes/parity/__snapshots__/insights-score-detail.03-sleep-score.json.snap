@@ -28,7 +28,8 @@
         "usual": {
           "value": 386
         },
-        "valuesRoute": "/insights/sleep"
+        "valuesRoute": "/insights/sleep",
+        "label": "Sufficiency"
       },
       {
         "key": "efficiency",
@@ -43,7 +44,8 @@
         "usual": {
           "value": 97
         },
-        "valuesRoute": "/insights/sleep"
+        "valuesRoute": "/insights/sleep",
+        "label": "Efficiency"
       },
       {
         "key": "consistency",
@@ -56,7 +58,8 @@
           "label": null
         },
         "usual": null,
-        "valuesRoute": "/insights/sleep"
+        "valuesRoute": "/insights/sleep",
+        "label": "Consistency"
       },
       {
         "key": "composition",
@@ -71,7 +74,8 @@
         "usual": {
           "value": 43
         },
-        "valuesRoute": "/insights/sleep"
+        "valuesRoute": "/insights/sleep",
+        "label": "Composition"
       },
       {
         "key": "timing",
@@ -86,7 +90,8 @@
         "usual": {
           "value": 62
         },
-        "valuesRoute": "/insights/sleep"
+        "valuesRoute": "/insights/sleep",
+        "label": "Timing"
       }
     ],
     "days": [
@@ -185,7 +190,8 @@
             "unit": "night",
             "count": 1,
             "against": null
-          }
+          },
+          "label": "Sufficiency"
         },
         {
           "key": "efficiency",
@@ -194,7 +200,8 @@
             "unit": "night",
             "count": 1,
             "against": null
-          }
+          },
+          "label": "Efficiency"
         },
         {
           "key": "consistency",
@@ -203,7 +210,8 @@
             "unit": "night",
             "count": 30,
             "against": null
-          }
+          },
+          "label": "Consistency"
         },
         {
           "key": "composition",
@@ -212,7 +220,8 @@
             "unit": "night",
             "count": 1,
             "against": null
-          }
+          },
+          "label": "Composition"
         },
         {
           "key": "timing",
@@ -221,7 +230,8 @@
             "unit": "night",
             "count": 1,
             "against": 30
-          }
+          },
+          "label": "Timing"
         }
       ],
       "criteria": [
