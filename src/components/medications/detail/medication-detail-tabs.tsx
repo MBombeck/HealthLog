@@ -185,6 +185,9 @@ export interface MedicationDetailSnapshot {
    * estimate; the estimate remains only as the stale-payload fallback.
    */
   runwayDays?: number | null;
+  /** #2248: the person's own minimum stock in doses, and whether it is short. */
+  minimumStockDoses?: number | null;
+  belowMinimumStock?: boolean;
   /**
    * v1.39.1 (#1033) — false keeps the medication as a record. The detail
    * GET then serves `schedules: []` and the stored rows in

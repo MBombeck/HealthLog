@@ -2408,6 +2408,7 @@
         "reminderOff": "Uit",
         "supplyLabel": "Voorraad",
         "supplyRunway": "Nog genoeg voor ongeveer {days, plural, one {# dag} other {# dagen}}",
+        "supplyBelowMinimum": "onder je minimum van {minimum}",
         "complianceTitle": "Therapietrouw"
       },
       "bestand": {
@@ -2427,6 +2428,12 @@
         "addButton": "Registreren",
         "lowStockLinkOn": "Melding bij lage voorraad: onder {days, plural, one {# dag} other {# dagen}}",
         "lowStockLinkOff": "Melding bij lage voorraad: uit",
+        "minimumTitle": "Minimumvoorraad",
+        "minimumValue": "Minimumvoorraad: {count, plural, one {# dosis} other {# doses}}",
+        "minimumNone": "Geen minimumvoorraad ingesteld",
+        "minimumBelow": "Tijd om aan te vullen",
+        "minimumLabel": "Minimumvoorraad (doses)",
+        "minimumHelper": "Bij minder doses blijft een melding staan tot je hebt aangevuld. Laat leeg voor geen.",
         "addTitle": "Verpakking of houder registreren",
         "addDescription": "Registreer een nieuwe voorraad met het aantal eenheden; de vervaldatum is optioneel.",
         "addQuantityLabel": "Hoeveelheid (eenheden)",
@@ -2630,6 +2637,7 @@
     "tableStockDoses": "{count, plural, one {# dosis} other {# doses}}",
     "tableStockRunway": "≈ {days, plural, one {# dag} other {# dagen}} over",
     "cardLowStockRunway": "Voorraad: ≈ {days, plural, one {# dag} other {# dagen}}",
+    "cardLowStockDoses": "Voorraad: {doses, plural, one {# dosis} other {# doses}}",
     "reorderSaved": "Volgorde opgeslagen",
     "reorderSaveFailed": "De volgorde kan niet worden opgeslagen",
     "customize": "Medicatie aanpassen",
@@ -10134,7 +10142,8 @@
     "bodyReorder": "{medName}: nog {units, plural, one {# eenheid} other {# eenheden}}. De voorraad is rond {runsOutOn} op. Bestel uiterlijk {reorderBy} na.",
     "bodyLastDose": "{medName}: nog {units, plural, one {# eenheid} other {# eenheden}}, ongeveer je laatste dosis. De voorraad is rond {runsOutOn} op.",
     "bodyExpired": "{medName}: geen bruikbare voorraad meer. {units, plural, one {# eenheid is} other {# eenheden zijn}} gemarkeerd als verlopen.",
-    "bodyAsNeeded": "{medName}: nog maar {units, plural, one {# eenheid} other {# eenheden}}. Bestel na voordat je de volgende dosis nodig hebt."
+    "bodyAsNeeded": "{medName}: nog maar {units, plural, one {# eenheid} other {# eenheden}}. Bestel na voordat je de volgende dosis nodig hebt.",
+    "bodyMinimum": "{medName}: nog {doses, plural, one {# dosis} other {# doses}}, minder dan je minimum van {minimum}."
   },
   "moodReminders": {
     "dailyTitle": "Leg je stemming vast",

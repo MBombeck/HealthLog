@@ -2408,6 +2408,7 @@
         "reminderOff": "Desligado",
         "supplyLabel": "Estoque",
         "supplyRunway": "Dura cerca de {days, plural, one {# dia} other {# dias}} a mais",
+        "supplyBelowMinimum": "abaixo do seu mínimo de {minimum}",
         "complianceTitle": "Adesão"
       },
       "bestand": {
@@ -2427,6 +2428,12 @@
         "addButton": "Registrar",
         "lowStockLinkOn": "Notificação de estoque baixo: abaixo de {days, plural, one {# dia} other {# dias}}",
         "lowStockLinkOff": "Notificação de estoque baixo: desligada",
+        "minimumTitle": "Estoque mínimo",
+        "minimumValue": "Estoque mínimo: {count, plural, one {# dose} other {# doses}}",
+        "minimumNone": "Nenhum estoque mínimo definido",
+        "minimumBelow": "Hora de repor",
+        "minimumLabel": "Estoque mínimo (doses)",
+        "minimumHelper": "Com menos doses, um aviso fica visível até você repor. Deixe em branco para nenhum.",
         "addTitle": "Registrar uma embalagem ou recipiente",
         "addDescription": "Registre um novo estoque com sua contagem de unidades; a data de validade é opcional.",
         "addQuantityLabel": "Quantidade (unidades)",
@@ -2630,6 +2637,7 @@
     "tableStockDoses": "{count, plural, one {# dose} other {# doses}}",
     "tableStockRunway": "≈ {days, plural, one {# dia restante} other {# dias restantes}}",
     "cardLowStockRunway": "Estoque: ≈ {days, plural, one {# dia} other {# dias}}",
+    "cardLowStockDoses": "Estoque: {doses, plural, one {# dose} other {# doses}}",
     "reorderSaved": "Ordem salva",
     "reorderSaveFailed": "A ordem não pôde ser salva",
     "customize": "Personalizar medicamentos",
@@ -10134,7 +10142,8 @@
     "bodyReorder": "{medName}: {units, plural, one {resta # unidade} other {restam # unidades}}. O estoque acaba por volta de {runsOutOn}. Peça a reposição até {reorderBy}.",
     "bodyLastDose": "{medName}: {units, plural, one {resta # unidade} other {restam # unidades}}, aproximadamente sua última dose. O estoque acaba por volta de {runsOutOn}.",
     "bodyExpired": "{medName}: não há estoque utilizável. {units, plural, one {# unidade está marcada como vencida} other {# unidades estão marcadas como vencidas}}.",
-    "bodyAsNeeded": "{medName}: {units, plural, one {resta apenas # unidade} other {restam apenas # unidades}}. Peça a reposição antes de precisar da próxima dose."
+    "bodyAsNeeded": "{medName}: {units, plural, one {resta apenas # unidade} other {restam apenas # unidades}}. Peça a reposição antes de precisar da próxima dose.",
+    "bodyMinimum": "{medName}: {doses, plural, one {resta # dose} other {restam # doses}}, menos que o seu mínimo de {minimum}."
   },
   "moodReminders": {
     "dailyTitle": "Registre seu humor",

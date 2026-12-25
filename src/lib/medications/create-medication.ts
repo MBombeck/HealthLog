@@ -262,6 +262,7 @@ function insertMedication(
     dosesPerUnit,
     unitsPerDose,
     reorderLeadDays,
+    minimumStockDoses,
     deliveryForm,
     trackInjectionSites,
     allowedInjectionSites,
@@ -296,6 +297,8 @@ function insertMedication(
       // Optional reorder lead override; null/omitted = inherit the
       // user-level default in the low-stock alert.
       ...(reorderLeadDays !== undefined && { reorderLeadDays }),
+      // The minimum stock to keep on hand; null/omitted = none.
+      ...(minimumStockDoses !== undefined && { minimumStockDoses }),
       // Route of administration; Prisma defaults to ORAL when omitted.
       ...(deliveryForm !== undefined && { deliveryForm }),
       // Injection-site tracking opt-in + per-medication allowed sites; Prisma

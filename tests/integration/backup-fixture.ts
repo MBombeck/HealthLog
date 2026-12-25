@@ -211,6 +211,8 @@ export async function seedEveryTwoEndedModel(
       // #1430 — the leaflet link the person saved.
       leafletUrl:
         "https://medicinesdatabase.be/human-use/medicines/12345/leaflet",
+      // #2248 — the minimum stock the person set, in doses.
+      minimumStockDoses: 6,
       startsOn: AT("2026-06-10T00:00:00.000Z"),
       endsOn: AT("2026-06-16T00:00:00.000Z"),
       endedAt: AT("2026-06-16T09:30:00.000Z"),

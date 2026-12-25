@@ -379,6 +379,8 @@ function SupplyBody({
         dosesPerUnit={medication.dosesPerUnit}
         unitsPerDose={unitsPerDose}
         deliveryForm={medication.deliveryForm}
+        minimumStockDoses={medication.minimumStockDoses}
+        belowMinimumStock={medication.belowMinimumStock}
       />
       {packagingOpen && (
         <PackagingDialog

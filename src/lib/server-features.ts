@@ -54,6 +54,7 @@ export const SERVER_FEATURES = [
   "insights.briefing-glucose",
   "medication.side-effect-headache",
   "medication.low-stock-trigger",
+  "medication.minimum-stock",
   "medication.intake-backfill",
   "insights.score-origin",
   "integrations.overview",
@@ -210,6 +211,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "Medication side effects take entry HEADACHE (category COGNITIVE) on POST /api/medications/{id}/side-effects, and the list and the backup carry it.",
   "medication.low-stock-trigger":
     "GET /api/medications and GET /api/medications/{id} (and the create and edit answers) carry lowStockTriggerDays: max(lowStockRunwayDays, reorderLeadDays + one dose-interval) with the medication's own lead over the account default, null when the alert is off or nothing is consumed on a cadence; a row is low on stock when runwayDays <= lowStockTriggerDays.",
+  "medication.minimum-stock":
+    "POST /api/medications and PUT /api/medications/{id} take minimumStockDoses (whole doses, 1 to 1000; null clears, an omitted field leaves it), and GET /api/medications, GET /api/medications/{id} and the create and edit answers carry it with belowMinimumStock: true while fewer doses are left, until the stock is refilled. The server sends one MEDICATION_LOW_STOCK notification per refill for it, for a scheduled medication together with the days rule.",
   "medication.intake-backfill":
     "GET /api/medications/{id}/intake/backfill?from=&to= (local days YYYY-MM-DD, at most 90, ending by today) lists the open scheduled doses of the range, resolved on the server (count, stockUnits, slots[] with slotInstant and dayKey); POST with { from, to } records each as taken at its slot time, stock used once per dose, nothing twice on a repeat, no per-dose push.",
   "insights.score-origin":

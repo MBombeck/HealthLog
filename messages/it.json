@@ -2408,6 +2408,7 @@
         "reminderOff": "Disattivo",
         "supplyLabel": "Scorta",
         "supplyRunway": "Copre ancora circa {days, plural, one {# giorno} other {# giorni}}",
+        "supplyBelowMinimum": "sotto il tuo minimo di {minimum}",
         "complianceTitle": "Aderenza"
       },
       "bestand": {
@@ -2427,6 +2428,12 @@
         "addButton": "Registra",
         "lowStockLinkOn": "Avviso scorta bassa: sotto {days, plural, one {il # giorno} other {i # giorni}}",
         "lowStockLinkOff": "Avviso scorta bassa: disattivato",
+        "minimumTitle": "Scorta minima",
+        "minimumValue": "Scorta minima: {count, plural, one {# dose} other {# dosi}}",
+        "minimumNone": "Nessuna scorta minima impostata",
+        "minimumBelow": "È ora di rifornirsi",
+        "minimumLabel": "Scorta minima (dosi)",
+        "minimumHelper": "Se restano meno dosi, un avviso resta visibile finché non ti rifornisci. Lascia vuoto per nessuna.",
         "addTitle": "Registra una confezione o un contenitore",
         "addDescription": "Registra una nuova scorta con il numero di unità; la data di scadenza è facoltativa.",
         "addQuantityLabel": "Quantità (unità)",
@@ -2630,6 +2637,7 @@
     "tableStockDoses": "{count, plural, one {# dose} other {# dosi}}",
     "tableStockRunway": "≈ {days, plural, one {# giorno rimanente} other {# giorni rimanenti}}",
     "cardLowStockRunway": "Scorta: ≈ {days, plural, one {# giorno} other {# giorni}}",
+    "cardLowStockDoses": "Scorta: {doses, plural, one {# dose} other {# dosi}}",
     "reorderSaved": "Ordine salvato",
     "reorderSaveFailed": "Impossibile salvare l’ordine",
     "customize": "Personalizza i farmaci",
@@ -10134,7 +10142,8 @@
     "bodyReorder": "{medName}: {units, plural, one {# unità rimasta} other {# unità rimaste}}. Le scorte finiscono intorno al {runsOutOn}: riordina entro il {reorderBy}.",
     "bodyLastDose": "{medName}: {units, plural, one {# unità rimasta} other {# unità rimaste}}, circa la tua ultima dose. Le scorte finiscono intorno al {runsOutOn}.",
     "bodyExpired": "{medName}: nessuna scorta utilizzabile. {units, plural, one {# unità è contrassegnata come scaduta} other {# unità sono contrassegnate come scadute}}.",
-    "bodyAsNeeded": "{medName}: {units, plural, one {resta solo # unità} other {restano solo # unità}}. Riordina prima di aver bisogno della prossima dose."
+    "bodyAsNeeded": "{medName}: {units, plural, one {resta solo # unità} other {restano solo # unità}}. Riordina prima di aver bisogno della prossima dose.",
+    "bodyMinimum": "{medName}: {doses, plural, one {resta # dose} other {restano # dosi}}, meno del tuo minimo di {minimum}."
   },
   "moodReminders": {
     "dailyTitle": "Registra il tuo umore",

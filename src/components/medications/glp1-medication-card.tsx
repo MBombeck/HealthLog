@@ -36,7 +36,7 @@ import {
   cardWindowPill,
 } from "@/lib/medications/dose-state/pill";
 import { shownAdherence } from "@/lib/medications/shown-adherence";
-import { cardLowStockRunwayDays } from "@/lib/medications/supply-runway";
+import { useSupplyNotice } from "@/components/medications/card-parts/supply-notice";
 import { useAuth } from "@/hooks/use-auth";
 import { useMedicationComplianceSummary } from "@/lib/queries/use-medication-compliance-summary";
 import {
@@ -141,6 +141,8 @@ export interface Glp1Medication {
   runwayDays?: number | null;
   /** v1.17.0 — per-medication reorder lead override (days); null = inherit the user default. */
   reorderLeadDays?: number | null;
+  /** #2248: server-resolved, fewer doses left than the person's own minimum. */
+  belowMinimumStock?: boolean;
   /**
    * v1.39.1 (#1033) — false keeps the medication as a record: the list
    * serves `schedules: []` and nothing is due, so the card drops the
@@ -316,19 +318,8 @@ export function Glp1MedicationCard({
   // the take / skip POST so the server records THIS dose.
   const takeSlot = cardTakeSlot(currentDose, medication.nextDueAt, now);
 
-  // v1.16.11 / v1.17.0 — low-stock card context, identical to the generic
-  // card: runway days from the list payload's dose-derived stock, surfaced
-  // ONLY at runway ≤ the reorder-lead-aware trigger
-  // (max(lowStockRunwayDays, lead + cadenceIntervalDays)), so the weekly
-  // GLP-1 cadence is warned before its last dose. Stock 0 with a consuming
-  // schedule is runway 0 (mirrors `evaluateMedicationRunway`).
-  const lowStockRunwayDays = cardLowStockRunwayDays({
-    stockDosesRemaining: medication.stockDosesRemaining,
-    runwayDays: medication.runwayDays,
-    schedules: medication.schedules,
-    reorderLeadDays: medication.reorderLeadDays,
-    thresholds,
-  });
+  // The low-stock line, on the same rules as the daily reminder.
+  const supplyNotice = useSupplyNotice(medication, thresholds);
 
   // v1.15.9 — the recent-injection list now feeds ONLY the post-dose
   // injection-site dialog's rotation history; the card surface no longer
@@ -458,7 +449,7 @@ export function Glp1MedicationCard({
       }
       recordOnly={medication.trackIntake === false}
       intakeActionable={medication.intakeActionable !== false}
-      lowStockRunwayDays={lowStockRunwayDays}
+      supplyNotice={supplyNotice}
       intakeLoading={intakeLoading}
       onRecordIntake={(skipped) => recordIntake(skipped, takeSlot)}
       takeSlot={takeSlot}

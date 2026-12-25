@@ -27,7 +27,7 @@ import {
 } from "@/lib/medications/dose-state/pill";
 import { shownAdherence } from "@/lib/medications/shown-adherence";
 import { resolveNextDueDayLabel } from "@/lib/medications/next-due-day-label";
-import { cardLowStockRunwayDays } from "@/lib/medications/supply-runway";
+import { useSupplyNotice } from "@/components/medications/card-parts/supply-notice";
 import { useTranslations, useFormatters } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { apiGet } from "@/lib/api/api-fetch";
@@ -113,6 +113,8 @@ interface Medication {
    * low-stock trigger so the notice lands before the last dose.
    */
   reorderLeadDays?: number | null;
+  /** #2248: server-resolved, fewer doses left than the person's own minimum. */
+  belowMinimumStock?: boolean;
   /**
    * v1.39.1 (#1033) — false keeps the medication as a record: the list
    * serves `schedules: []` and nothing is due, so the card drops the
@@ -247,27 +249,8 @@ export function MedicationCard({
   // else the server's next-due.
   const takeSlot = cardTakeSlot(currentDose, medication.nextDueAt, now);
 
-  // v1.16.11 — low-stock card context. Runway days from the list
-  // payload's dose-derived stock over the same estimate the table /
-  // detail Übersicht / notification engine use; surfaced ONLY below the
-  // user's runway threshold (`lowStockRunwayDays`, default 7, null =
-  // alert off → no card line either). Stock 0 with a consuming schedule
-  // is runway 0 (mirrors `evaluateMedicationRunway`); as-needed has no
-  // runway, ever.
-  // v1.17.0 — the trigger is reorder-lead-aware: max(floor, lead +
-  // cadenceIntervalDays). The bare floor (`lowStockRunwayDays`) and the
-  // user-level lead default come from the thresholds endpoint; a per-med
-  // `reorderLeadDays` overrides the default. The notice lights at runway
-  // ≤ trigger (matching the daily cron), so a weekly med is warned before
-  // its last dose, not at it.
-  const lowStockRunwayDays = cardLowStockRunwayDays({
-    asNeeded: medication.asNeeded,
-    stockDosesRemaining: medication.stockDosesRemaining,
-    runwayDays: medication.runwayDays,
-    schedules: medication.schedules,
-    reorderLeadDays: medication.reorderLeadDays,
-    thresholds,
-  });
+  // The low-stock line, on the same rules as the daily reminder.
+  const supplyNotice = useSupplyNotice(medication, thresholds);
 
   const stateBadges = (
     <MedicationStateBadges
@@ -403,7 +386,7 @@ export function MedicationCard({
       }
       recordOnly={medication.trackIntake === false}
       intakeActionable={medication.intakeActionable !== false}
-      lowStockRunwayDays={lowStockRunwayDays}
+      supplyNotice={supplyNotice}
       intakeLoading={intakeLoading}
       onRecordIntake={(skipped) => recordIntake(skipped, takeSlot)}
       takeSlot={takeSlot}

@@ -143,6 +143,11 @@ export function PlanCard({
                     days: runway,
                   })
                 : null,
+              medication.belowMinimumStock && medication.minimumStockDoses
+                ? t("medications.detail.uebersicht.supplyBelowMinimum", {
+                    minimum: medication.minimumStockDoses,
+                  })
+                : null,
             ]
               .filter(Boolean)
               .join(", "),

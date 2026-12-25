@@ -2408,6 +2408,7 @@
         "reminderOff": "Выкл.",
         "supplyLabel": "Запас",
         "supplyRunway": "Хватит примерно ещё на {days, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
+        "supplyBelowMinimum": "меньше вашего минимума ({minimum})",
         "complianceTitle": "Приверженность"
       },
       "bestand": {
@@ -2427,6 +2428,12 @@
         "addButton": "Зарегистрировать",
         "lowStockLinkOn": "Уведомление о низком запасе: меньше {days, plural, one {# дня} few {# дней} many {# дней} other {# дня}}",
         "lowStockLinkOff": "Уведомление о низком запасе: выкл.",
+        "minimumTitle": "Минимальный запас",
+        "minimumValue": "Минимальный запас: {count, plural, one {# доза} few {# дозы} many {# доз} other {# дозы}}",
+        "minimumNone": "Минимальный запас не задан",
+        "minimumBelow": "Пора пополнить запас",
+        "minimumLabel": "Минимальный запас (дозы)",
+        "minimumHelper": "Если доз останется меньше, уведомление будет видно, пока вы не пополните запас. Оставьте пустым, если не нужно.",
         "addTitle": "Зарегистрировать упаковку или ёмкость",
         "addDescription": "Запишите новый запас с количеством единиц; срок годности необязателен.",
         "addQuantityLabel": "Количество (единиц)",
@@ -2630,6 +2637,7 @@
     "tableStockDoses": "{count, plural, one {# доза} few {# дозы} many {# доз} other {# дозы}}",
     "tableStockRunway": "≈ {days, plural, one {# день} few {# дня} many {# дней} other {# дня}} запаса",
     "cardLowStockRunway": "Запас: ≈ {days, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
+    "cardLowStockDoses": "Запас: {doses, plural, one {# доза} few {# дозы} many {# доз} other {# дозы}}",
     "reorderSaved": "Порядок сохранён",
     "reorderSaveFailed": "Не удалось сохранить порядок",
     "customize": "Настроить лекарства",
@@ -10134,7 +10142,8 @@
     "bodyReorder": "{medName}: {units, plural, one {осталась # единица} few {осталось # единицы} many {осталось # единиц} other {осталось # единицы}}. Запас закончится примерно {runsOutOn}. Закажите до {reorderBy}.",
     "bodyLastDose": "{medName}: {units, plural, one {осталась # единица} few {осталось # единицы} many {осталось # единиц} other {осталось # единицы}}, примерно на последнюю дозу. Запас закончится примерно {runsOutOn}.",
     "bodyExpired": "{medName}: пригодного запаса не осталось. {units, plural, one {# единица помечена как просроченная} few {# единицы помечены как просроченные} many {# единиц помечены как просроченные} other {# единицы помечены как просроченные}}.",
-    "bodyAsNeeded": "{medName}: {units, plural, one {осталась всего # единица} few {осталось всего # единицы} many {осталось всего # единиц} other {осталось всего # единицы}}. Закажите до того, как понадобится следующая доза."
+    "bodyAsNeeded": "{medName}: {units, plural, one {осталась всего # единица} few {осталось всего # единицы} many {осталось всего # единиц} other {осталось всего # единицы}}. Закажите до того, как понадобится следующая доза.",
+    "bodyMinimum": "{medName}: {doses, plural, one {осталась # доза} few {осталось # дозы} many {осталось # доз} other {осталось # дозы}}, меньше вашего минимума ({minimum})."
   },
   "moodReminders": {
     "dailyTitle": "Отметьте настроение",

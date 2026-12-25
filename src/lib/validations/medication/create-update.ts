@@ -18,6 +18,7 @@ import {
   UNITS_PER_DOSE_MESSAGE,
   isSupportedUnitsPerDose,
 } from "@/lib/medications/units-per-dose";
+import { MINIMUM_STOCK_DOSES_MAX } from "@/lib/medications/minimum-stock";
 import { assertStableExternalId } from "@/lib/validations/external-id";
 
 /**
@@ -97,6 +98,14 @@ const courseWindowFields = {
     ),
 };
 
+/** #2248: whole doses to keep on hand; null = none. */
+const minimumStockDosesField = z
+  .number()
+  .int()
+  .min(1)
+  .max(MINIMUM_STOCK_DOSES_MAX)
+  .nullable();
+
 /**
  * v1.16.11 — shared as-needed cross-field refines for the create +
  * update bodies: `asNeeded` and `oneShot` are mutually exclusive, and
@@ -144,6 +153,12 @@ export const createMedicationSchema = z
       .optional()
       .describe(
         "Per-medication reorder lead time in days (0–60). The low-stock alert fires the supply early enough to reorder before the last dose. Omitted = inherit the user-level reorderLeadDays default (10).",
+      ),
+    /** #2248: the minimum stock to keep on hand, in whole doses. */
+    minimumStockDoses: minimumStockDosesField
+      .optional()
+      .describe(
+        "The minimum stock to keep on hand, in whole doses (1 to 1000). With fewer left the medication reads `belowMinimumStock` until it is refilled, and one notification is sent. Omitted or null = none.",
       ),
     /** v1.6.0 — route of administration (ORAL | INJECTION | OTHER). */
     deliveryForm: z.enum(MEDICATION_DELIVERY_FORM_VALUES).optional(),
@@ -308,6 +323,12 @@ export const updateMedicationSchema = z
       .optional()
       .describe(
         "Per-medication reorder lead time in days (0–60). null clears the override and reverts to the user-level reorderLeadDays default.",
+      ),
+    /** #2248: the minimum stock to keep on hand, in whole doses. */
+    minimumStockDoses: minimumStockDosesField
+      .optional()
+      .describe(
+        "The minimum stock to keep on hand, in whole doses (1 to 1000). null clears it, an omitted field leaves it as it is.",
       ),
     /** v1.6.0 — route of administration (ORAL | INJECTION | OTHER). */
     deliveryForm: z.enum(MEDICATION_DELIVERY_FORM_VALUES).optional(),

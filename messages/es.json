@@ -2408,6 +2408,7 @@
         "reminderOff": "Desactivado",
         "supplyLabel": "Existencias",
         "supplyRunway": "Alcanza para unos {days, plural, one {# día} other {# días}} más",
+        "supplyBelowMinimum": "por debajo de tu mínimo de {minimum}",
         "complianceTitle": "Adherencia"
       },
       "bestand": {
@@ -2427,6 +2428,12 @@
         "addButton": "Registrar",
         "lowStockLinkOn": "Aviso de reserva baja: por debajo de {days, plural, one {# día} other {# días}}",
         "lowStockLinkOff": "Aviso de reserva baja: desactivado",
+        "minimumTitle": "Reserva mínima",
+        "minimumValue": "Reserva mínima: {count, plural, one {# dosis} other {# dosis}}",
+        "minimumNone": "Sin reserva mínima",
+        "minimumBelow": "Toca reponer",
+        "minimumLabel": "Reserva mínima (dosis)",
+        "minimumHelper": "Si quedan menos dosis, verás un aviso hasta que repongas. Déjalo vacío si no quieres ninguna.",
         "addTitle": "Registrar un envase o recipiente",
         "addDescription": "Registra una nueva existencia con su número de unidades; la fecha de caducidad es opcional.",
         "addQuantityLabel": "Cantidad (unidades)",
@@ -2630,6 +2637,7 @@
     "tableStockDoses": "{count, plural, one {# dosis} other {# dosis}}",
     "tableStockRunway": "≈ {days, plural, one {# día restante} other {# días restantes}}",
     "cardLowStockRunway": "Reserva: ≈ {days, plural, one {# día} other {# días}}",
+    "cardLowStockDoses": "Reserva: {doses, plural, one {# dosis} other {# dosis}}",
     "reorderSaved": "Orden guardado",
     "reorderSaveFailed": "No se pudo guardar el orden",
     "customize": "Personalizar medicamentos",
@@ -10134,7 +10142,8 @@
     "bodyReorder": "{medName}: {units, plural, one {queda # unidad} other {quedan # unidades}}. Las existencias se agotan hacia el {runsOutOn}. Vuelve a pedir antes del {reorderBy}.",
     "bodyLastDose": "{medName}: {units, plural, one {queda # unidad} other {quedan # unidades}}, alrededor de tu última dosis. Las existencias se agotan hacia el {runsOutOn}.",
     "bodyExpired": "{medName}: no quedan existencias utilizables. {units, plural, one {# unidad está marcada} other {# unidades están marcadas}} como caducadas.",
-    "bodyAsNeeded": "{medName}: {units, plural, one {solo queda # unidad} other {solo quedan # unidades}}. Vuelve a pedir antes de necesitar la próxima dosis."
+    "bodyAsNeeded": "{medName}: {units, plural, one {solo queda # unidad} other {solo quedan # unidades}}. Vuelve a pedir antes de necesitar la próxima dosis.",
+    "bodyMinimum": "{medName}: {doses, plural, one {queda # dosis} other {quedan # dosis}}, menos que tu mínimo de {minimum}."
   },
   "moodReminders": {
     "dailyTitle": "Registrar el ánimo",

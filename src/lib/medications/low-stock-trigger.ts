@@ -14,6 +14,7 @@ import {
   lowStockTriggerDays,
   type RunwaySchedule,
 } from "@/lib/medications/supply-runway";
+import { readsBelowMinimumStock } from "@/lib/medications/minimum-stock";
 import {
   resolveLowStockRunwayDays,
   resolveReorderLeadDays,
@@ -47,8 +48,8 @@ export function resolvedLowStockTriggerDays(input: {
 }
 
 /**
- * The list rows with `lowStockTriggerDays` set, read against the account's
- * stored preferences. A row's `schedules` are the live ones (empty when its
+ * The list rows with `lowStockTriggerDays` (against the account's stored
+ * preferences) and `belowMinimumStock` set. A row's `schedules` are the live ones (empty when its
  * intake is not tracked), the same the row's `runwayDays` is computed over.
  */
 export async function withLowStockTriggers(
@@ -69,5 +70,8 @@ export async function withLowStockTriggers(
         ? (row.schedules as RunwaySchedule[])
         : [],
     }),
+    belowMinimumStock: readsBelowMinimumStock(
+      row as Parameters<typeof readsBelowMinimumStock>[0],
+    ),
   }));
 }

@@ -121,6 +121,7 @@ function serialiseMedicationRow(
     atcCode: m.atcCode,
     rxNormCode: m.rxNormCode,
     reorderLeadDays: m.reorderLeadDays,
+    minimumStockDoses: m.minimumStockDoses,
     name: m.name,
     dose: m.dose,
     active: m.active,

@@ -3492,7 +3492,9 @@ model Medication {
   lowStockNotifiedAt            DateTime?              @map("low_stock_notified_at")
   /// v1.16.11 — the user threshold (days) the stamp was written
   /// against. A changed threshold re-arms the medication even while
-  /// the runway stays low, so the user hears about the new crossing.
+  /// the runway stays low, so the user hears about the new crossing. NULL
+  /// beside a set stamp: only the medication's own minimum stock was crossed,
+  /// no other rule applies to it.
   lowStockNotifiedThresholdDays Int?                   @map("low_stock_notified_threshold_days")
   /// v1.17.0 — optional per-medication reorder lead time in days (how
   /// long between placing a refill order and the new supply arriving).
@@ -3502,6 +3504,13 @@ model Medication {
   /// `notificationPrefs.medication.reorderLeadDays` default. Additive; no
   /// backfill.
   reorderLeadDays               Int?                   @map("reorder_lead_days")
+  /// #2248 — the minimum stock the person wants on hand, in whole doses
+  /// (1 to 1000). With fewer left, the medication shows a notice until it is
+  /// refilled (`belowMinimumStock` on the reads) and the daily low-stock pass
+  /// notifies once. It replaces the built-in floor of an as-needed
+  /// medication and stands beside the days rule of a scheduled one. NULL =
+  /// none set.
+  minimumStockDoses             Int?                   @map("minimum_stock_doses")
   /// v1.28 — provenance of a MIRRORED medication. Non-NULL marks this row a
   /// read-only mirror of an external medication list (today only
   /// APPLE_HEALTH — the iOS 26+ HealthKit Medications sync). Source-

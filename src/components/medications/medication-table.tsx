@@ -142,6 +142,8 @@ export interface TableMedication {
   stockDosesRemaining?: number | null;
   /** v1.37.19 — server-resolved slot-aware runway (days); null = off/no cadence. */
   runwayDays?: number | null;
+  /** #2248: server-resolved, fewer doses left than the person's own minimum. */
+  belowMinimumStock?: boolean;
   schedules: TableSchedule[];
 }
 
@@ -652,14 +654,14 @@ function MedicationTableRowItem({
       : stock === null || stock === undefined
         ? null
         : estimateRunwayDays(stock, medication.schedules);
-  // Warn tier (amber) on the SAME predicate as the low-stock
-  // notification: projected runway days strictly below the user's
-  // threshold. Threshold OFF (null) → no amber tier; an exhausted stock
-  // (0) stays destructive red regardless.
+  // Warn tier (amber): below the person's own minimum (#2248), or projected
+  // runway days strictly below the account's threshold (null = off). An
+  // exhausted stock (0) stays destructive red regardless.
   const lowStock =
-    runwayDays !== null &&
-    lowStockRunwayDays !== null &&
-    runwayDays < lowStockRunwayDays;
+    medication.belowMinimumStock ||
+    (runwayDays !== null &&
+      lowStockRunwayDays !== null &&
+      runwayDays < lowStockRunwayDays);
   const stockCell =
     stock === null || stock === undefined ? (
       <span className="text-muted-foreground">–</span>

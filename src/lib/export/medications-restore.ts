@@ -156,6 +156,7 @@ function medicationRowData(
       : null,
     lowStockNotifiedThresholdDays: m.lowStockNotifiedThresholdDays ?? null,
     reorderLeadDays: m.reorderLeadDays ?? null,
+    minimumStockDoses: m.minimumStockDoses ?? null,
     externalSource: m.externalSource ?? null,
     externalId: m.externalId ?? null,
     // A file from before v1.39.1 carries no creation date, and the restore

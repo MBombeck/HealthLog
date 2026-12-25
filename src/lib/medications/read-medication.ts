@@ -43,6 +43,7 @@ import {
   type MedicineRegistryChoice,
 } from "@/lib/medications/leaflet-registries";
 import { resolvedLowStockTriggerDays } from "@/lib/medications/low-stock-trigger";
+import { readsBelowMinimumStock } from "@/lib/medications/minimum-stock";
 
 export type ReadUser = Pick<SessionUser, "id" | "timezone" | "locale">;
 type MedicationWithSchedules = Medication & {
@@ -298,5 +299,8 @@ export async function medicationDetail(input: {
     }),
   };
   // End and Start as the CALLER may press them (#1280).
-  return withCourseActionAuthority(body, await courseActionAuthority(grantId));
+  return withCourseActionAuthority(
+    { ...body, belowMinimumStock: readsBelowMinimumStock(body) },
+    await courseActionAuthority(grantId),
+  );
 }

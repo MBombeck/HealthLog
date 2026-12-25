@@ -327,6 +327,14 @@ export const medicationResource = z
       .describe(
         "v1.17.0 — optional per-medication reorder lead time in days (0–60). The low-stock alert widens its trigger by this lead plus one dose-interval so a refill arrives before the last dose. null = inherit the user-level notificationPrefs.medication.reorderLeadDays default (10).",
       ),
+    minimumStockDoses: z
+      .number()
+      .int()
+      .nullable()
+      .optional()
+      .describe(
+        "The minimum stock the person wants on hand, in whole doses (1 to 1000); null = none set. Written with POST /api/medications and PUT /api/medications/{id}. Absent on older servers (feature key `medication.minimum-stock`).",
+      ),
     active: z
       .boolean()
       .describe(
@@ -443,6 +451,13 @@ export const medicationResource = z
       "Server-shaped medication row returned by GET / POST / PUT endpoints. Carries the v1.5 course-window fields (`startsOn`, `endsOn`, `oneShot`) at the medication level and the per-schedule cadence fields on the nested `schedules` array.",
   });
 
+const belowMinimumStockField = z
+  .boolean()
+  .optional()
+  .describe(
+    "Whether fewer whole doses are left than `minimumStockDoses` (`stockDosesRemaining` below it; exactly the minimum is enough). Show the notice while it is true; it goes once the stock is refilled. False without a minimum or without a recorded pack, and while the medication is paused, its course has ended or its intake is not tracked. It does not depend on the account's low-stock alert, which decides only about the notification. Absent on older servers (feature key `medication.minimum-stock`). Read-only, computed, not stored.",
+  );
+
 export const medicationListEntry = medicationResource
   .extend({
     category: medicationCategoryEnum,
@@ -526,6 +541,7 @@ export const medicationListEntry = medicationResource
       .describe(
         "v1.50.0 — the runway in whole days at or below which the medication is low on stock: `max(lowStockRunwayDays, reorderLeadDays + one dose-interval)`, with the medication's own `reorderLeadDays` over the account default, exactly as the low-stock notification decides. A client shows the notice when `runwayDays <= lowStockTriggerDays` and does not re-derive it. NULL when the account switched the low-stock alert off or the schedules consume nothing on a cadence (as needed, intake not tracked). Absent on older servers (feature key `medication.low-stock-trigger`). Read-only — computed, not stored.",
       ),
+    belowMinimumStock: belowMinimumStockField,
     hasIngredients: z
       .boolean()
       .optional()
@@ -594,6 +610,7 @@ export const medicationDetailEntry = medicationResource
       .describe(
         "v1.50.0 — the runway in whole days at or below which the medication is low on stock, mirroring the list entry's field. Absent on older servers (feature key `medication.low-stock-trigger`).",
       ),
+    belowMinimumStock: belowMinimumStockField,
     ingredients: z
       .array(medicationIngredient)
       .optional()

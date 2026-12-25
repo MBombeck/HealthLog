@@ -207,6 +207,8 @@ export function formatMedicationsForExport(
     note: string | null;
     /** #1430 — the leaflet link the person saved; NULL when there is none. */
     leafletUrl: string | null;
+    /** #2248: the minimum stock to keep, in doses; NULL when none is set. */
+    minimumStockDoses: number | null;
     schedules: Array<{
       windowStart: string;
       windowEnd: string;
@@ -228,6 +230,7 @@ export function formatMedicationsForExport(
       .join("; "),
     note: m.note ?? "",
     leafletUrl: m.leafletUrl ?? "",
+    minimumStockDoses: m.minimumStockDoses ?? "",
   }));
 }
 

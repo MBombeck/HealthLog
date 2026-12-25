@@ -48,6 +48,7 @@
 - Compliance answers of the API carry `scored`: false means no dose was due or decided in the window, so its `rate` is no adherence and an app shows an empty state instead of 100 %.
 - An app can put a dose back the way it was without overwriting somebody else: `PUT /api/medications/{id}/intake/{eventId}` takes an `expectedSyncVersion`, as the delete does, and answers 409 without writing when the dose changed since the app read it.
 - `POST /api/workouts/batch` takes `healthKitActivityType`, the raw value of the workout's `HKWorkoutActivityType`. The server derives the sport from it, the same one an Apple Health export gets, and `sportType` is only used for a type the server does not know. A workout sent earlier without it learns its activity when it is sent again.
+- Set how many doses of a medication you always want at home, for one taken as needed above all (under its **Settings > Supply**, "Minimum stock"). With fewer left, its card, its overview and its supply say so until you have restocked, and you get one notification, not one a day. For a medication taken as needed your number replaces the fixed two doses; on a schedule it is an addition to the days left. Without a number nothing changes. The API takes and returns it as `minimumStockDoses`, with `belowMinimumStock` for the notice; backups and the medication export carry it. How it works: `docs/using/medication-supply.md`. Thanks to @2q2code for the request (#2248).
 
 ### Changed
 
@@ -222,6 +223,7 @@
 - On an HTTPS install a remembered device asks for the second factor once more, and a sign-in that is in progress during the update starts again.
 - Going back to 1.50 after the update is not supported: the migrations above do not reverse. To return, restore the dump you took before updating with the 1.50.1 image (`HEALTHLOG_IMAGE_REF=:v1.50.1`; `docs/ops/disaster-recovery.md`, "Going back to before a migration"), not starting the old image on the upgraded database.
 - An iPhone app sign-in of an account past its second-factor grace period keeps working in 1.51, refresh included. 1.50.0 announced that 1.51 would hold it to the enrolment; that now waits for an app build that handles the refusal and will be announced one minor ahead.
+- Migration 0731 adds an empty column to `medications` for the minimum stock. It rewrites nothing, and no medication has a minimum until you set one.
 
 ### Thanks
 
@@ -239,6 +241,7 @@
 - @elchrobert for noticing that the operator's key worked for lab reports but not for the Coach, and for checking the same key as a personal one, which pointed straight at the cause. (#2159)
 - @AntonPalmqvist for the support report on the stalled Apple Health history, whose list of recent errors showed the timeouts and the retries behind them. (#2174)
 - @chrishoage for tracking the unfolded heart rate down to the statement that failed and for the integration test that reproduces it with generated data, which is now part of the suite. (#2224)
+- @2q2code for the migraine medication that made it plain that two doses left can be far too late. (#2248)
 
 ## [1.50.2] - 2026-12-19
 

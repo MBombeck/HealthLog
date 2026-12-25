@@ -2408,6 +2408,7 @@
         "reminderOff": "Désactivé",
         "supplyLabel": "Stock",
         "supplyRunway": "Couvre encore environ {days, plural, one {# jour} other {# jours}}",
+        "supplyBelowMinimum": "en dessous de votre minimum de {minimum}",
         "complianceTitle": "Observance"
       },
       "bestand": {
@@ -2427,6 +2428,12 @@
         "addButton": "Enregistrer",
         "lowStockLinkOn": "Alerte de stock bas : en dessous de {days, plural, one {# jour} other {# jours}}",
         "lowStockLinkOff": "Alerte de stock bas : désactivée",
+        "minimumTitle": "Stock minimum",
+        "minimumValue": "Stock minimum : {count, plural, one {# dose} other {# doses}}",
+        "minimumNone": "Aucun stock minimum défini",
+        "minimumBelow": "Il est temps de réapprovisionner",
+        "minimumLabel": "Stock minimum (doses)",
+        "minimumHelper": "S’il reste moins de doses, un avis reste affiché jusqu’au réapprovisionnement. Laissez vide pour aucun.",
         "addTitle": "Enregistrer une boîte ou un contenant",
         "addDescription": "Enregistrez un nouveau stock avec son nombre d'unités ; la date de péremption est facultative.",
         "addQuantityLabel": "Quantité (unités)",
@@ -2630,6 +2637,7 @@
     "tableStockDoses": "{count, plural, one {# dose} other {# doses}}",
     "tableStockRunway": "≈ {days, plural, one {# jour restant} other {# jours restants}}",
     "cardLowStockRunway": "Réserve : ≈ {days, plural, one {# jour} other {# jours}}",
+    "cardLowStockDoses": "Réserve : {doses, plural, one {# dose} other {# doses}}",
     "reorderSaved": "Ordre enregistré",
     "reorderSaveFailed": "L'ordre n'a pas pu être enregistré",
     "customize": "Personnaliser les médicaments",
@@ -10134,7 +10142,8 @@
     "bodyReorder": "{medName} : {units, plural, one {# unité restante} other {# unités restantes}}. Le stock sera épuisé vers le {runsOutOn}, recommandez avant le {reorderBy}.",
     "bodyLastDose": "{medName} : {units, plural, one {# unité restante} other {# unités restantes}}, environ votre dernière dose. Le stock sera épuisé vers le {runsOutOn}.",
     "bodyExpired": "{medName} : plus de stock utilisable. {units, plural, one {# unité est marquée périmée} other {# unités sont marquées périmées}}.",
-    "bodyAsNeeded": "{medName} : plus que {units, plural, one {# unité} other {# unités}}. Recommandez avant d’avoir besoin de la prochaine dose."
+    "bodyAsNeeded": "{medName} : plus que {units, plural, one {# unité} other {# unités}}. Recommandez avant d’avoir besoin de la prochaine dose.",
+    "bodyMinimum": "{medName} : il reste {doses, plural, one {# dose} other {# doses}}, moins que votre minimum de {minimum}."
   },
   "moodReminders": {
     "dailyTitle": "Enregistrer votre humeur",
