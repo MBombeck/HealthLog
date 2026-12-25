@@ -19,6 +19,8 @@ import { loginPasswordSchema as loginPasswordSchemaBase } from "@/lib/validation
 import { coachPrefsSchema as coachPrefsSchemaBase } from "@/lib/validations/coach-prefs";
 import { createBatchWorkoutSchema as createBatchWorkoutSchemaBase } from "@/lib/validations/workout";
 import { isoDateTime } from "@/lib/validations/datetime";
+import { HERO_ITEM_KINDS_HEADER } from "@/lib/dashboard/widgets/held-kinds";
+import type { NewerNameFeature } from "@/lib/http/newer-names";
 
 /**
  * Common envelopes — every HealthLog API response wraps payload in
@@ -847,4 +849,19 @@ export function deletedInHealthLogResponse(errorCode: string) {
   };
   deletedInHealthLogCache.set(errorCode, response);
   return response;
+}
+
+/**
+ * The header a native client names the newer rows it can show in
+ * (`http/newer-names.ts`), documented on each route that holds some back.
+ */
+export function newerNamesHeader(feature: NewerNameFeature, rows: string) {
+  return z.object({
+    [HERO_ITEM_KINDS_HEADER]: z
+      .string()
+      .optional()
+      .describe(
+        `Bearer only. Comma-separated names the client knows. Without \`${feature}\` among them this route leaves out ${rows}, which apps released before 1.51 cannot name. The web always gets them.`,
+      ),
+  });
 }
