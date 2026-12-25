@@ -145,26 +145,7 @@ export async function writeFhirLabReadings(args: {
       fresh.push({ at, reading });
     }
     const freshIds = fresh.map((f) => f.reading.externalId);
-    const held = new Set<string | null>(
-      (
-        await client.labResult.findMany({
-          where: {
-            userId,
-            source,
-            externalId: { in: freshIds },
-          },
-          select: { externalId: true },
-        })
-      ).map((row) => row.externalId),
-    );
-    for (const id of await heldLabImportKeys(
-      client,
-      userId,
-      source,
-      freshIds,
-    )) {
-      held.add(id);
-    }
+    const held = await heldIdentities(client, userId, source, freshIds);
 
     // 2. The marker, and whether the unit fits it. A misfit is refused only
     //    after the live-record check below, so a reading already held under
@@ -293,6 +274,24 @@ export async function writeFhirLabReadings(args: {
   }
   result.markersCreated = index.markers.length - markersBefore;
   return result;
+}
+
+/** The identities the record or the import ledger already holds. */
+async function heldIdentities(
+  client: LabWriteClient,
+  userId: string,
+  source: string,
+  ids: string[],
+): Promise<Set<string | null>> {
+  const rows = await client.labResult.findMany({
+    where: { userId, source, externalId: { in: ids } },
+    select: { externalId: true },
+  });
+  const held = new Set(rows.map((row) => row.externalId));
+  for (const id of await heldLabImportKeys(client, userId, source, ids)) {
+    held.add(id);
+  }
+  return held;
 }
 
 /** Duplicate keys of the live readings a chunk could collide with. */

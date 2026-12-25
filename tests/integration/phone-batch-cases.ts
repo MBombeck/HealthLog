@@ -206,6 +206,29 @@ export const PHONE_BATCH_CASES: PhoneBatchCase[] = [
     refused: { status: "skipped", reason: "unwritable" },
   },
   {
+    name: "measurements/batch, questionnaires",
+    route: "/api/measurements/batch",
+    handler: postMeasurements,
+    table: "mental_health_assessments",
+    entries: 4,
+    body: () => ({
+      entries: range(4).map((n) => ({
+        hkIdentifier: "HKScoredAssessmentTypeIdentifierPHQ9",
+        value: 5 + n,
+        unit: "count",
+        startDate: at(n),
+        endDate: at(n),
+        externalId: uuid(n),
+      })),
+    }),
+    isEntryOne: `NEW.external_id = '${uuid(1)}'`,
+    answers: entriesOf,
+    stored: (userId) =>
+      prisma.mentalHealthAssessment.count({ where: { userId } }),
+    transient: { status: "failed" },
+    refused: { status: "skipped", reason: "unwritable" },
+  },
+  {
     name: "nutrients/batch",
     route: "/api/nutrients/batch",
     handler: postNutrients,

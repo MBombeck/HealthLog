@@ -36,6 +36,7 @@ import { auditLog } from "@/lib/auth/audit";
 import { annotate } from "@/lib/logging/context";
 import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import { isModuleEnabled } from "@/lib/modules/gate";
+import { isContentRefusal, UNWRITABLE_REASON } from "@/lib/prisma-errors";
 import { enqueueReminderSatisfy } from "@/lib/jobs/reminder-satisfy";
 import { isPlausibleEntryInstant } from "@/lib/validations/entry-instant";
 

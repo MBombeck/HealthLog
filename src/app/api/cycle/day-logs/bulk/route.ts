@@ -30,7 +30,7 @@ import { markNotReplayable, withIdempotency } from "@/lib/idempotency";
 import { withIngestAdmission } from "@/lib/ingest/admission";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { requireCycleEnabled } from "@/lib/cycle/gate";
-import { isContentRefusal } from "@/lib/prisma-errors";
+import { isContentRefusal, isP2002 } from "@/lib/prisma-errors";
 import {
   cycleBulkSchema,
   MAX_CYCLE_BULK_ENTRIES,
@@ -72,6 +72,34 @@ function entryOutcome(r: DayLogWriteResult): {
   if (r.refused) return DELETED_IN_HEALTHLOG_ENTRY;
   if (!r.existed) return { status: "inserted" };
   return { status: r.changed ? "updated" : "duplicate" };
+}
+
+/**
+ * The entry's answer for a write that failed, in a stable closed set of reason
+ * codes: the raw driver message can carry column, constraint or value
+ * fragments, and `annotate` meta is not run through the central redactor, so
+ * only the reason and the Prisma code are recorded (QA M-sec1).
+ */
+function failedOutcome(
+  err: unknown,
+  index: number,
+): "constraint" | "upsert_failed" {
+  const code =
+    typeof err === "object" && err !== null && "code" in err
+      ? (err as { code?: unknown }).code
+      : undefined;
+  // A day and an externalId held by two rows collide on every try.
+  const reason =
+    isContentRefusal(err) || isP2002(err) ? "constraint" : "upsert_failed";
+  annotate({
+    action: { name: "cycle.bulk.entry-failed" },
+    meta: {
+      index,
+      reason,
+      error_code: typeof code === "string" ? code : "unknown",
+    },
+  });
+  return reason;
 }
 
 function countOf(results: EntryResult[], status: EntryStatus): number {
@@ -213,26 +241,8 @@ async function postBulk(request: NextRequest): Promise<Response> {
         ...(entry.externalId ? { externalId: entry.externalId } : {}),
       });
     } catch (err: unknown) {
-      // Map to a stable closed set of reason codes — never echo the raw
-      // driver message (it can carry column / constraint / value fragments).
-      // `annotate` meta is NOT run through the central redactor (only
-      // setError/setHttp are), so the raw message must not be attached here:
-      // record the stable code + the Prisma error code only (QA M-sec1).
-      const code =
-        typeof err === "object" && err !== null && "code" in err
-          ? (err as { code?: unknown }).code
-          : undefined;
-      const refused = isContentRefusal(err);
-      const reason = refused ? "constraint" : "upsert_failed";
-      stopped = !refused;
-      annotate({
-        action: { name: "cycle.bulk.entry-failed" },
-        meta: {
-          index: i,
-          reason,
-          error_code: typeof code === "string" ? code : "unknown",
-        },
-      });
+      const reason = failedOutcome(err, i);
+      stopped = reason === "upsert_failed";
       results.push({
         index: i,
         status: "skipped",

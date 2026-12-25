@@ -283,9 +283,7 @@ async function postBatch(request: NextRequest): Promise<Response> {
     },
   });
 
-  // Not a verdict on the entries: nothing of them was stored. The phone gives
-  // a skipped day total up after a few sweeps and keeps a failed request, so
-  // the request fails; what did land is overwritten by the next send.
+  // The phone gives a skipped total up after a few sweeps, never a failed one.
   if (skippedByReason.upsert_failed) {
     throw new Error("Nutrient day totals could not be written");
   }

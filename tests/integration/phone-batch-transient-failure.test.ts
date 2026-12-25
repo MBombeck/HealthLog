@@ -104,7 +104,12 @@ async function phone(c: PhoneBatchCase) {
   const user = await makeUser({
     timezone: "UTC",
     gender: "FEMALE",
-    modulePreferencesJson: { nutrients: true, illness: true, cycle: true },
+    modulePreferencesJson: {
+      nutrients: true,
+      illness: true,
+      cycle: true,
+      mentalHealth: true,
+    },
   });
   const auth = await (c.auth ?? makeSession)(user);
   const body = await c.body(user);
