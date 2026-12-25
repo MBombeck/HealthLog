@@ -12,6 +12,8 @@ const { noteDataChanged, emitInsertedWorkoutArrival } = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/db", () => ({
   prisma: {
+    // The settle passes around the write find nothing to move.
+    $queryRaw: async () => [],
     workout: {
       createManyAndReturn: async () => [{ id: "w-1", startedAt: new Date(0) }],
     },

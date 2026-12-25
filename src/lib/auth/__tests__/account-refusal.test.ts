@@ -1,6 +1,6 @@
-import { globSync, readFileSync } from "node:fs";
-
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { readSourceFolder } from "@/__tests__/helpers/source-files";
 
 import {
   accountFieldMessage,
@@ -93,13 +93,14 @@ describe("a refused account entry", () => {
     expect(takesUsername).toEqual(
       expect.arrayContaining(["registerSchema", "claimSsoSchema"]),
     );
-    const routes = globSync("src/app/api/**/route.ts")
-      .map((file) => [file, readFileSync(file, "utf8")] as const)
-      .filter(([, source]) =>
-        takesUsername.some((name) =>
-          new RegExp(`parseJsonBody\\([^)]*\\b${name}\\b`).test(source),
-        ),
-      );
+    const routes = readSourceFolder("src/app/api", {
+      floor: 300,
+      include: (rel) => rel.endsWith("route.ts"),
+    }).filter(([, source]) =>
+      takesUsername.some((name) =>
+        new RegExp(`parseJsonBody\\([^)]*\\b${name}\\b`).test(source),
+      ),
+    );
     expect(routes.length).toBeGreaterThanOrEqual(3);
     expect(
       routes

@@ -6,10 +6,10 @@
  * Mutation check: drop the `userId` spread from the route's `where` and the
  * second case fails on the filter it no longer carries.
  */
-import { readFileSync } from "node:fs";
-
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
+
+import { readSource } from "@/__tests__/helpers/source-files";
 
 vi.mock("@/lib/api-handler", async () => {
   const actual =
@@ -147,9 +147,9 @@ describe("POST /api/admin/notifications/reminder-check", () => {
     expect(dispatchNotification).not.toHaveBeenCalled();
     // Nor does the file hold a way to send.
     expect(
-      readFileSync(
+      readSource(
         "src/app/api/admin/notifications/reminder-check/route.ts",
-        "utf8",
+        "adminReminderCheckSchema.safeParse(",
       ),
     ).not.toMatch(/from "@\/lib\/(?:notifications|jobs|telegram)/);
   });

@@ -94,10 +94,8 @@ describe("sendsMedicationReminders", () => {
   it("is the decision at every gate and on every published DTO", () => {
     const src = (rel: string) =>
       readFileSync(join(process.cwd(), "src", rel), "utf8");
-    for (const gate of [
-      "lib/jobs/reminder/medication-reminder-check.ts",
-      "app/api/admin/notifications/reminder-check/route.ts",
-    ]) {
+    // The admin's reminder check only shows today's doses and sends nothing.
+    for (const gate of ["lib/jobs/reminder/medication-reminder-check.ts"]) {
       expect(src(gate), gate).toMatch(
         /sendsMedicationReminders\(med, \{ now, timeZone: userTz \}\)/,
       );
