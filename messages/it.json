@@ -955,6 +955,9 @@
     "staleHintMonthsOne": "Ultimo valore 1 mese fa",
     "staleHintMonthsOther": "Ultimo valore {count} mesi fa",
     "staleHintMonthsFew": "Ultimo valore {count} mesi fa",
+    "staleHintYearsOne": "Ultimo valore 1 anno fa",
+    "staleHintYearsOther": "Ultimo valore {count} anni fa",
+    "staleHintYearsFew": "Ultimo valore {count} anni fa",
     "recentWorkouts": {
       "title": "Allenamenti recenti",
       "viewAll": "Vedi tutti"
@@ -16070,6 +16073,12 @@
     "metricLabels": {
       "systolicBloodPressure": "Pressione arteriosa sistolica",
       "diastolicBloodPressure": "Pressione arteriosa diastolica"
+    },
+    "bmiStatus": {
+      "noHeight": "Nel profilo manca l’altezza per valutare il BMI.",
+      "pregnancy": "Durante la gravidanza e nelle settimane successive non c’è una valutazione del BMI.",
+      "notAdult": "La valutazione del BMI secondo l’OMS vale solo per gli adulti.",
+      "noDateOfBirth": "Nel profilo manca la data di nascita per valutare il BMI."
     },
     "efficacyResult": {
       "lower": "Dall'inizio la media è più bassa di {amount}.",

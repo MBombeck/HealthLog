@@ -955,6 +955,9 @@
     "staleHintMonthsOne": "Letzter Wert vor 1 Monat",
     "staleHintMonthsOther": "Letzter Wert vor {count} Monaten",
     "staleHintMonthsFew": "Letzter Wert vor {count} Monaten",
+    "staleHintYearsOne": "Letzter Wert vor 1 Jahr",
+    "staleHintYearsOther": "Letzter Wert vor {count} Jahren",
+    "staleHintYearsFew": "Letzter Wert vor {count} Jahren",
     "recentWorkouts": {
       "title": "Letzte Trainings",
       "viewAll": "Alle anzeigen"
@@ -16070,6 +16073,12 @@
     "metricLabels": {
       "systolicBloodPressure": "Systolischer Blutdruck",
       "diastolicBloodPressure": "Diastolischer Blutdruck"
+    },
+    "bmiStatus": {
+      "noHeight": "Für die BMI-Einschätzung fehlt die Größe im Profil.",
+      "pregnancy": "Während der Schwangerschaft und in den Wochen danach gibt es keine BMI-Einschätzung.",
+      "notAdult": "Die BMI-Einschätzung nach WHO gilt nur für Erwachsene.",
+      "noDateOfBirth": "Für die BMI-Einschätzung fehlt das Geburtsdatum im Profil."
     },
     "efficacyResult": {
       "lower": "Seit dem Start liegt der Mittelwert {amount} niedriger.",

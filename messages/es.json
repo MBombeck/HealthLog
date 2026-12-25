@@ -955,6 +955,9 @@
     "staleHintMonthsOne": "Último valor hace 1 mes",
     "staleHintMonthsOther": "Último valor hace {count} meses",
     "staleHintMonthsFew": "Último valor hace {count} meses",
+    "staleHintYearsOne": "Último valor hace 1 año",
+    "staleHintYearsOther": "Último valor hace {count} años",
+    "staleHintYearsFew": "Último valor hace {count} años",
     "recentWorkouts": {
       "title": "Entrenamientos recientes",
       "viewAll": "Ver todos"
@@ -16070,6 +16073,12 @@
     "metricLabels": {
       "systolicBloodPressure": "Presión arterial sistólica",
       "diastolicBloodPressure": "Presión arterial diastólica"
+    },
+    "bmiStatus": {
+      "noHeight": "Falta la altura en el perfil para valorar el IMC.",
+      "pregnancy": "Durante el embarazo y las semanas siguientes no hay valoración del IMC.",
+      "notAdult": "La valoración del IMC según la OMS solo se aplica a personas adultas.",
+      "noDateOfBirth": "Falta la fecha de nacimiento en el perfil para valorar el IMC."
     },
     "efficacyResult": {
       "lower": "Desde el inicio, la media es {amount} más baja.",

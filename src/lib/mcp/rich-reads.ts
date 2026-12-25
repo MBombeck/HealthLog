@@ -65,6 +65,7 @@ import { LAB_READING_SELECT, resolveLabReading } from "@/lib/labs/serialise";
 import { sanitizeValueText } from "@/lib/ai/coach/labs-snapshot";
 import { scrubFenceMarkers } from "@/lib/ai/coach/data-fence";
 import { encodeOffsetCursor } from "@/lib/mcp/pagination";
+import { withWeightFraming } from "@/lib/mcp/weight-framing";
 import type { CoachScopeWindow } from "@/lib/ai/coach/types";
 import {
   detectLevelShifts,
@@ -148,11 +149,10 @@ function windowToDays(window: CoachScopeWindow | undefined): number {
 
 // ── Metric resolution ────────────────────────────────────────────────
 //
-// A scalar metric the rich reads can place on a single rollup series, carrying
-// its canonical unit + population reference band (when a broadly-accepted one
-// exists). Most entries are derived straight from the single-source
-// `metric-status-registry`; a small explicit supplement covers the headline
-// specialised metrics (weight / pulse / BMI) the registry intentionally omits.
+// A scalar metric the rich reads can place on a single rollup series, with its
+// canonical unit and its population reference band where one is broadly
+// accepted. Most entries come from `metric-status-registry`; a small supplement
+// covers the headline metrics (weight, pulse, BMI) the registry leaves out.
 
 export interface RichMetric {
   /** The DB `MeasurementType` the rollup tier + baseline engine read against. */
@@ -683,7 +683,7 @@ async function resolveRichMetricForUser(
       return { ok: false, reason: "module_disabled" };
     }
   }
-  return { ok: true, metric };
+  return { ok: true, metric: await withWeightFraming(userId, metric) };
 }
 
 /** The miss reasons the module-gated resolver can produce. */

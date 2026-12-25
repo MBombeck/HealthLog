@@ -69,6 +69,31 @@ export function classifyBMI(bmi: number): BmiClassification {
   return BMI_CLASSIFICATIONS[bmiCategory(bmi)];
 }
 
+/** The record facts that decide whether the adult WHO ladder describes it. */
+export interface WeightFraming {
+  /** Whole years on the record's own calendar; null without a date of birth. */
+  ageYears: number | null;
+  /** A managed record, which without a date of birth may be a child's. */
+  managedProfile: boolean;
+  /** In a pregnancy or its postpartum weeks. */
+  pregnancy: boolean;
+}
+
+/**
+ * Whether the adult WHO weight and BMI cut-offs may grade a record: the one
+ * rule every band, category, alert and reference range of weight and BMI
+ * asks before it names one. Not for a record under 18, nor for a managed one
+ * with no date of birth (no band here knows a child's age), nor in a
+ * pregnancy or its postpartum weeks, when the body is supposed to change.
+ * The BMI value itself stays; only its grading goes.
+ */
+export function whoWeightBandsApply(framing: WeightFraming): boolean {
+  if (framing.pregnancy) return false;
+  return framing.ageYears != null
+    ? framing.ageYears >= 18
+    : !framing.managedProfile;
+}
+
 // ── BP Classification (ESH 2023) ────────────────────────
 
 export interface BpClassification {

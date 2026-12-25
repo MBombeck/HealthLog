@@ -31,6 +31,7 @@ import {
 import { resolveTileLayout, type InsightsLayout } from "@/lib/insights-layout";
 // Type-only — the compute payloads never drag the server graph into the bundle.
 import type { VitalsBaselineValue } from "@/lib/insights/derived/baseline";
+import { BASELINE_MIN_HISTORY_DAYS } from "@/lib/insights/derived/registry";
 import type { FitnessAgeValue } from "@/lib/insights/derived/fitness-age";
 import type { VascularAgeDeltaValue } from "@/lib/insights/derived/vascular-age";
 import type { HrvBalanceValue } from "@/lib/insights/derived/hrv-balance";
@@ -62,9 +63,8 @@ import { metricFractionDigits } from "@/lib/measurements/value-domain";
  * the "app hangs then recovers" symptom (v1.9.1 / v1.4.49.1).
  */
 
-// v1.12.6 — `SECTION_VITALS`, `SECTION_MOBILITY` and the batch token list
-// moved to `use-dashboard-derived.ts` so the page can own the one shared batch
-// and feed it to both the wellness strip and this grid. Imported above.
+// `SECTION_VITALS`, `SECTION_MOBILITY` and the batch token list live in
+// `use-dashboard-derived.ts`, so the page owns the one shared batch.
 
 interface DashboardProps {
   /**
@@ -198,11 +198,9 @@ function BaselineTile({
         icon={Icon}
         title={name}
         messageSlot="vitals-tile-building"
-        message={t("insights.derived.vitals.building", {
-          count: data.coverage.historyDays,
-          target: 7,
-        })}
+        messageKey="insights.derived.vitals.building"
         coverage={data.coverage}
+        target={BASELINE_MIN_HISTORY_DAYS}
       />
     );
   }
@@ -379,11 +377,9 @@ function HrvBalanceTile({ read, isLoading, headline }: TileProps) {
         icon={HeartPulse}
         title={metricName("HEART_RATE_VARIABILITY", t)}
         messageSlot="vitals-tile-building"
-        message={t("insights.derived.vitals.building", {
-          count: data.coverage.historyDays,
-          target: 7,
-        })}
+        messageKey="insights.derived.vitals.building"
         coverage={data.coverage}
+        target={BASELINE_MIN_HISTORY_DAYS}
       />
     );
   }
@@ -403,13 +399,14 @@ function HrvBalanceTile({ read, isLoading, headline }: TileProps) {
   );
 }
 
-/** BMI tile (weight + height fallback). */
 function BmiTile({ read, isLoading }: TileProps) {
   const { t } = useTranslations();
   const data = read<BmiValue>({ metric: "BMI" });
   if (isLoading || !data || data.status !== "ok" || !data.value) return null;
   const v = data.value;
-  const framing = t(`insights.derived.vitals.bmiCategory.${v.category}`);
+  const framing = v.category
+    ? t(`insights.derived.vitals.bmiCategory.${v.category}`)
+    : undefined;
   return (
     <div data-slot="vitals-tile" data-metric="BMI" data-state="ok">
       <SparklineDeltaTile
