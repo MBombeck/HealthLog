@@ -242,6 +242,78 @@ describe("a dose and its stock", () => {
   });
 });
 
+/** Hold the slot until the writes stand behind it in this order. */
+async function behindEachOther(writes: Array<() => Promise<Response>>) {
+  const answers: Array<Promise<Response>> = [];
+  await prisma().$transaction(
+    async (tx) => {
+      await lockSlot(
+        tx,
+        slotLockKey({ userId: USER, medicationId, slot: SLOT }),
+      );
+      for (const write of writes) {
+        answers.push(write());
+        await pause(900);
+      }
+    },
+    { timeout: 20_000 },
+  );
+  return Promise.all(answers);
+}
+
+async function deleted(eventIds: string[]) {
+  const { POST } =
+    await import("@/app/api/medications/[id]/intake/bulk-delete/route");
+  return POST(
+    request(`/api/medications/${medicationId}/intake/bulk-delete`, "POST", {
+      eventIds,
+    }),
+    { params: Promise.resolve({ id: medicationId }) },
+  );
+}
+
+async function edited(body: Record<string, unknown>) {
+  const { PUT } =
+    await import("@/app/api/medications/[id]/intake/[eventId]/route");
+  return PUT(
+    request(`/api/medications/${medicationId}/intake/${rowId}`, "PUT", body),
+    { params: Promise.resolve({ id: medicationId, eventId: rowId }) },
+  );
+}
+
+describe("a write that read the dose before a take of it landed", () => {
+  it("gives the stock back when the dose is deleted from the history", async () => {
+    await deleted(["none"]);
+    await import("@/app/api/medications/intake/route");
+    const answers = await behindEachOther([onTheCard, () => deleted([rowId])]);
+    expect(answers.map((answer) => answer.status)).toEqual([200, 200]);
+    expect(await liveTakes()).toHaveLength(0);
+    expect(await unitsLeft()).toBe(STOCK);
+  });
+
+  it("draws once when the dose is moved to another slot", async () => {
+    // Taken before doses drew stock, then opened and taken again.
+    await prisma().medicationIntakeEvent.update({
+      where: { id: rowId },
+      data: { takenAt: new Date(TAKEN_AT), takenVia: "WEB" },
+    });
+    await deleted(["none"]);
+    await import("@/app/api/medications/intake/route");
+    await import("@/app/api/medications/[id]/intake/[eventId]/route");
+    const dayBefore = new Date(SLOT.getTime() - DAY_MS).toISOString();
+    const answers = await behindEachOther([
+      () => edited({ takenAt: null, skipped: false }),
+      onTheCard,
+      () => edited({ takenAt: TAKEN_AT, forceSlotInstant: dayBefore }),
+    ]);
+    expect(answers.map((answer) => answer.status)).toEqual([200, 200, 200]);
+    expect(await liveTakes()).toMatchObject([
+      { scheduledFor: new Date(dayBefore) },
+    ]);
+    expect(await unitsLeft()).toBe(STOCK - 1);
+  });
+});
+
 describe("a batch while a slot is held for long", () => {
   it("fails without the database's words, and lands when sent again", async () => {
     let first: Promise<Response> | undefined;

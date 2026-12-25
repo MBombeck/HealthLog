@@ -156,10 +156,10 @@ export async function claimTake(
 /**
  * Move the dose of the live row `id` onto `target`: tombstone it, write the
  * target slot through `write`, then `settle` (stock) in the same
- * transaction. `occupied` when the target slot already holds a take (or the
- * write refused the outcome), and nothing changed; `gone` when the source
- * row was tombstoned meanwhile, `changedSinceSeen` when it is no longer at
- * `seenVersion`.
+ * transaction, with the source row as it was under the lock. `occupied` when
+ * the target slot already holds a take (or the write refused the outcome), and
+ * nothing changed; `gone` when the source row was tombstoned meanwhile,
+ * `changedSinceSeen` when it is no longer at `seenVersion`.
  */
 export async function moveRowToSlot<T>(
   ref: SlotRef & {
@@ -169,7 +169,11 @@ export async function moveRowToSlot<T>(
     seenVersion?: number;
   },
   write: (tx: Tx) => Promise<ApplyCanonicalSlotWriteResult>,
-  settle: (tx: Tx, applied: ApplyCanonicalSlotWriteResult) => Promise<T>,
+  settle: (
+    tx: Tx,
+    applied: ApplyCanonicalSlotWriteResult,
+    source: MedicationIntakeEvent,
+  ) => Promise<T>,
 ) {
   return inLockedTx(ref, [ref.slot, ref.target], async (tx) => {
     const source = await readLiveRow(tx, ref);
@@ -189,7 +193,7 @@ export async function moveRowToSlot<T>(
       applied.row.idempotencyKey,
       applied.row,
     );
-    return settle(tx, applied);
+    return settle(tx, applied, source);
   });
 }
 
