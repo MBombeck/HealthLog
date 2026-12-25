@@ -56,7 +56,7 @@ import { dispatchNotification } from "@/lib/notifications/dispatcher";
 import { claimNotificationEvent } from "@/lib/notifications/reminder-dedup";
 import { resolveIntlLocale } from "@/lib/format-locale";
 import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
-import { wallClockInTz } from "@/lib/tz/wall-clock";
+import { isLocalHour } from "@/lib/tz/local-hour";
 
 export const MEASUREMENT_ANOMALY_EVENT = "MEASUREMENT_ANOMALY";
 /** The local hour the push may go out in. */
@@ -135,7 +135,7 @@ export async function runMeasurementAnomalyTick(
   let failed = 0;
   for (const user of users) {
     const tz = user.timezone || DEFAULT_TIMEZONE;
-    if (wallClockInTz(now, tz).hour !== ANOMALY_LOCAL_HOUR) continue;
+    if (!isLocalHour(now, tz, ANOMALY_LOCAL_HOUR)) continue;
     scanned += 1;
     try {
       const told = await notifyUser(prisma, user, tz, now);

@@ -6,5 +6,7 @@
 /** Pg-boss queue + cron — imported by the reminder worker's bootstrap. */
 export const COACH_NUDGE_QUEUE = "coach-nudge";
 
-/** 05:15 Europe/Berlin — after the 04:45–04:55 score crons settled. */
-export const COACH_NUDGE_CRON = "15 5 * * *";
+/** Once an hour; `COACH_NUDGE_LOCAL_HOUR` picks whose morning it is. */
+export const COACH_NUDGE_CRON = "17 * * * *";
+/** The person's local hour the nudge goes out in: its greeting says morning. */
+export const COACH_NUDGE_LOCAL_HOUR = 7;

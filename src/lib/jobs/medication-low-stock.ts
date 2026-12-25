@@ -94,6 +94,8 @@ import { isModuleEnabled } from "@/lib/modules/gate";
 import { MEDICATION_WINDOW_SELECT } from "@/lib/medications/course-window";
 import { isMedicationActiveAt } from "@/lib/medications/medication-active";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { isLocalHour } from "@/lib/tz/local-hour";
+import { MEDICATION_LOW_STOCK_LOCAL_HOUR } from "@/lib/jobs/medication-low-stock-queue";
 
 /**
  * An as-needed medication warns when this many doses or fewer are left: no
@@ -420,18 +422,18 @@ export async function runMedicationLowStockTick(
   });
 
   for (const user of users) {
+    if (!isLocalHour(now, user.timezone, MEDICATION_LOW_STOCK_LOCAL_HOUR)) {
+      continue;
+    }
     summary.usersScanned += 1;
     try {
-      // Gate — per-user threshold. `null` = the alert is off; the
-      // stamps stay as-is and the threshold-change rule re-arms them
-      // if the user later re-enables with a different value.
+      // `null` = the alert is off; the stamps stay as they are.
       const thresholdDays = resolveLowStockRunwayDays(user.notificationPrefs);
       if (thresholdDays === null) {
         summary.skippedThresholdOff += 1;
         continue;
       }
-      // After the threshold, so the module read runs only for users the
-      // alert is on for.
+      // After the threshold: read only for users the alert is on for.
       if (!(await isModuleEnabled(user.id, "medications"))) {
         summary.skippedModuleDisabled += 1;
         continue;

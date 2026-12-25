@@ -2361,7 +2361,7 @@
       "timezone": "Europe/Berlin"
     },
     {
-      "cron": "15 5 * * *",
+      "cron": "17 * * * *",
       "data": {},
       "key": "",
       "kind": "cron",
@@ -2887,7 +2887,7 @@
       "timezone": "Europe/Berlin"
     },
     {
-      "cron": "0 9 * * *",
+      "cron": "11 * * * *",
       "data": {},
       "key": "",
       "kind": "cron",
