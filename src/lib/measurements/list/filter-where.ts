@@ -14,8 +14,9 @@ import { COMPUTED_READINESS } from "@/lib/sharing/scope";
 export interface MeasurementListFilter {
   type?: MeasurementType;
   /**
-   * What the caller's grant does not open (`actingHiddenMeasurements`). The
-   * kinds are left out when no `type` is named; a query for one of them is
+   * What the caller's grant does not open (`actingHiddenMeasurements`), and
+   * the kinds the calling app cannot name (`heldMeasurementTypes`). The kinds
+   * are left out when no `type` is named; a query for one the grant hides is
    * answered before it gets here.
    */
   hidden?: HiddenMeasurements;

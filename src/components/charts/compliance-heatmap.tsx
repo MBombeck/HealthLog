@@ -43,10 +43,31 @@ const CELL_FLOOR_PX = 14;
 // height ≈ 18 + 7·22 + 6·3 = 190 px, in line with the surrounding tiles.
 const CELL_CEIL_PX = 22;
 
-function getColor(data: DailyData): string {
-  if (data.expected === 0) return "var(--secondary)";
+/**
+ * The doses a day's rate is over: expected minus the deliberate skips, the
+ * medication card's rule (taken over taken plus missed). A day whose doses
+ * were all skipped has nothing to score.
+ */
+function scoredDoses(data: DailyData): number {
+  return Math.max(0, data.expected - data.skipped);
+}
+
+/** The day's rate in percent, or undefined with nothing to score. */
+export function complianceDayRate(data: DailyData): number | undefined {
+  const scored = scoredDoses(data);
+  if (scored === 0) return undefined;
+  return Math.min(100, Math.round((data.taken / scored) * 100));
+}
+
+export function complianceDayColor(data: DailyData): string {
+  // Nothing due, or every due dose deliberately skipped: no adherence to
+  // colour, so the cell reads as a day without doses rather than missed.
+  if (data.expected === 0 || scoredDoses(data) === 0) {
+    return "var(--secondary)";
+  }
 
   const taken = data.taken;
+  const missed = Math.max(0, data.expected - taken - data.skipped);
   if (taken === 0) return "var(--scale-low)";
 
   // When timing data is available, use it for color selection
@@ -58,7 +79,6 @@ function getColor(data: DailyData): string {
   if (hasTimingData) {
     const veryLate = data.veryLate ?? 0;
     const late = data.late ?? 0;
-    const missed = Math.max(0, data.expected - taken - data.skipped);
 
     // v1.4.34 — the v1.4.33 `looksClassifierBug` fallthrough is
     // gone because the root cause is fixed: `classifyIntakeTiming` now
@@ -75,7 +95,7 @@ function getColor(data: DailyData): string {
   }
 
   // Fallback: rate-based coloring when no timing data is supplied.
-  const rate = (taken / data.expected) * 100;
+  const rate = complianceDayRate(data) ?? 0;
   if (rate >= 100) return "var(--scale-good)";
   if (rate >= 50) return "var(--scale-mid)";
   if (rate > 0) return "var(--scale-mid-low)";
@@ -178,7 +198,7 @@ export function ComplianceHeatmap({
         dateKey,
         col: currentCol,
         row,
-        color: getColor(data),
+        color: complianceDayColor(data),
         data,
       });
 
@@ -221,13 +241,7 @@ export function ComplianceHeatmap({
   // Per-day text for the pointer tooltip; the data table below the grid
   // carries each active day's rate.
   const describeCell = (cell: (typeof cells)[number]): string => {
-    const rate =
-      cell.data.expected > 0
-        ? Math.min(
-            100,
-            Math.round((cell.data.taken / cell.data.expected) * 100),
-          )
-        : 0;
+    const rate = complianceDayRate(cell.data);
     const hasTimingData =
       cell.data.onTime !== undefined ||
       cell.data.late !== undefined ||
@@ -235,7 +249,8 @@ export function ComplianceHeatmap({
     const timingInfo = hasTimingData
       ? ` | ${cell.data.onTime ?? 0} ${t("charts.heatmapOnTime")}, ${cell.data.late ?? 0} ${t("charts.heatmapLate")}, ${cell.data.veryLate ?? 0} ${t("charts.heatmapVeryLate")}`
       : "";
-    return `${formatDay(cell.dateKey)}: ${cell.data.taken}/${cell.data.expected} (${rate}%)${timingInfo}`;
+    const rateInfo = rate === undefined ? "" : ` (${rate}%)`;
+    return `${formatDay(cell.dateKey)}: ${cell.data.taken}/${scoredDoses(cell.data)}${rateInfo}${timingInfo}`;
   };
   // Only days that carried a scheduled or taken dose go into the data
   // table; empty days are covered by the aggregate summary on the SVG.
@@ -367,14 +382,8 @@ export function ComplianceHeatmap({
               date: cell.dateKey,
               timestamp: dayAnchor(cell.dateKey),
               taken: cell.data.taken,
-              expected: cell.data.expected,
-              rate:
-                cell.data.expected > 0
-                  ? Math.min(
-                      100,
-                      Math.round((cell.data.taken / cell.data.expected) * 100),
-                    )
-                  : undefined,
+              expected: scoredDoses(cell.data),
+              rate: complianceDayRate(cell.data),
             }))}
             columns={[
               { key: "taken", label: t("medications.dose.state.taken") },

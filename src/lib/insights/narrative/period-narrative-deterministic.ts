@@ -19,10 +19,29 @@
  */
 import type { PeriodNarrativeContext, MetricDelta } from "./period-narrative";
 import { NBSP } from "@/lib/format/unit-join";
-import { isWholeNumberType } from "@/lib/measurements/vital-precision";
+import { isWholeNumberMetric } from "@/lib/measurements/value-domain";
 
 /** Marker stored in `InsightNarrative.providerType` for a fallback row. */
 export const DETERMINISTIC_PROVIDER_TYPE = "deterministic" as const;
+
+/**
+ * Whether a stale or missing narrative may be warmed. With AI available the
+ * warm writes model prose over whatever is stored. Without it the warm writes
+ * the deterministic narrative, which may replace nothing or an older
+ * deterministic row, never a hidden model-written one (turning AI back on
+ * brings that back). `storedProviderType` is the stored row's marker, and
+ * `undefined` when there is no row at all.
+ */
+export function narrativeMayWarm(
+  aiAvailable: boolean,
+  storedProviderType: string | null | undefined,
+): boolean {
+  if (aiAvailable) return true;
+  return (
+    storedProviderType === undefined ||
+    storedProviderType === DETERMINISTIC_PROVIDER_TYPE
+  );
+}
 
 type Locale = "de" | "en";
 
@@ -81,11 +100,11 @@ function labelFor(type: string, locale: Locale): string {
 /**
  * Fraction digits a change is written with. Counts, blood pressure, heart
  * rate, heart-rate variability, SpO2 and breathing rate are whole numbers on
- * every screen (`isWholeNumberType`); weight, body fat, sleep hours, glucose
+ * every screen (`isWholeNumberMetric`); weight, body fat, sleep hours, glucose
  * and anything else carry one decimal, in whichever unit the reader chose.
  */
 function fractionDigitsFor(type: string): number {
-  return isWholeNumberType(type) ? 0 : 1;
+  return isWholeNumberMetric(type) ? 0 : 1;
 }
 
 /**
