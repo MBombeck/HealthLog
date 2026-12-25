@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   resolveLabFields,
+  resolveLabReading,
   serialiseLabResult,
   serialiseLabResultDetail,
   type LabRow,
@@ -89,6 +90,34 @@ describe("serialiseLabResult", () => {
     );
     expect(dto.hasNote).toBe(true);
     expect(dto).not.toHaveProperty("noteEncrypted");
+  });
+});
+
+describe("resolveLabReading", () => {
+  it("calls two spellings of one unit no conversion", () => {
+    const read = resolveLabReading(
+      { ...baseRow, sourceValue: 130, sourceUnit: " mg/DL " },
+      biomarker,
+    );
+    expect(read).toMatchObject({
+      value: 130,
+      unit: "mg/dL",
+      converted: false,
+      sourceValue: null,
+      sourceUnit: null,
+    });
+  });
+
+  it("names what the report printed when the unit is another one", () => {
+    const read = resolveLabReading(
+      { ...baseRow, sourceValue: 3.36, sourceUnit: "mmol/L" },
+      biomarker,
+    );
+    expect(read).toMatchObject({
+      converted: true,
+      sourceValue: 3.36,
+      sourceUnit: "mmol/L",
+    });
   });
 });
 

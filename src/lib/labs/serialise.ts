@@ -354,7 +354,7 @@ function asReading(
   source: Pick<LabRow, "sourceValue" | "sourceUnit">,
   onMarkerScale: boolean,
 ): ResolvedLabReading {
-  const conversion = conversionFields(source);
+  const conversion = conversionFields({ ...source, unit: fields.unit });
   return {
     ...fields,
     value,
