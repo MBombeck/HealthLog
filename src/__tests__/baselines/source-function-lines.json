@@ -124,7 +124,7 @@
     "components/medications/injection-site-picker.tsx :: InjectionSitePicker": 287,
     "components/medications/intake-history-list-v2.tsx :: IntakeHistoryListV2": 401,
     "components/medications/medication-card.tsx :: MedicationCard": 257,
-    "components/medications/medication-table.tsx :: MedicationTableRowItem": 319,
+    "components/medications/medication-table.tsx :: MedicationTableRowItem": 289,
     "components/medications/scheduling/natural-language-extractor.tsx :: NaturalLanguageExtractor": 208,
     "components/medications/scheduling/schedule-history-timeline.tsx :: EraDialog": 219,
     "components/medications/scheduling/schedule-history-timeline.tsx :: ScheduleHistoryTimeline": 254,

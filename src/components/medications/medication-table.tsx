@@ -6,14 +6,7 @@ import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { useEffect, useReducer, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import {
-  ArrowDown,
-  ArrowUp,
-  Check,
-  ChevronsUpDown,
-  Loader2,
-  SkipForward,
-} from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 
 import {
   Table,
@@ -23,7 +16,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MedicationStatusPill } from "@/components/medications/card-parts/medication-status-pill";
 import {
@@ -40,6 +32,7 @@ import {
   liveDoseState,
 } from "@/lib/medications/dose-state/pill";
 import { shownAdherence } from "@/lib/medications/shown-adherence";
+import { TableIntakeActions } from "@/components/medications/table-intake-actions";
 import { TableComplianceRow } from "@/components/medications/table-compliance-row";
 import { resolveNextDueDayLabel } from "@/lib/medications/next-due-day-label";
 import { formatTime } from "@/lib/format";
@@ -729,42 +722,12 @@ function MedicationTableRowItem({
       <TableCell className="text-sm">{stockCell}</TableCell>
       <TableCell>
         {canAct && canAddIntake && !recordOnly ? (
-          <div className="flex gap-1.5">
-            <Button
-              size="icon"
-              className="size-11 sm:size-9"
-              onClick={() => recordIntake(false, takeSlot)}
-              disabled={!!intakeLoading}
-              aria-label={t(
-                takeSlot?.binding === "extra"
-                  ? "medications.dose.action.takeExtraFor"
-                  : "medications.dose.action.takeFor",
-                { name: medication.name },
-              )}
-            >
-              {intakeLoading === "take" ? (
-                <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
-              ) : (
-                <Check className="h-4 w-4" />
-              )}
-            </Button>
-            <Button
-              size="icon"
-              variant="outline"
-              className="size-11 sm:size-9"
-              onClick={() => recordIntake(true, takeSlot)}
-              disabled={!!intakeLoading}
-              aria-label={t("medications.dose.action.skipFor", {
-                name: medication.name,
-              })}
-            >
-              {intakeLoading === "skip" ? (
-                <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
-              ) : (
-                <SkipForward className="h-4 w-4" />
-              )}
-            </Button>
-          </div>
+          <TableIntakeActions
+            name={medication.name}
+            slot={takeSlot}
+            intakeLoading={intakeLoading}
+            onRecordIntake={(skipped) => recordIntake(skipped, takeSlot)}
+          />
         ) : (
           <span className="text-muted-foreground text-sm">–</span>
         )}

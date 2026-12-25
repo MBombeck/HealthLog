@@ -158,6 +158,31 @@ describe("deriveDueMedications — the server-resolved open dose, active and unp
     );
   });
 
+  it("never books an earlier missed dose along", () => {
+    // The card's own button may record it (`cardTakeSlot`), named by its
+    // time; the sweep records the doses the dialog lists as due.
+    const missedAt = todayAtUtc(3).toISOString();
+    const due = deriveDueMedications(
+      [
+        makeMed({ id: "a", nextDueAt: todayAtUtc(20).toISOString() }),
+        makeMed({
+          id: "evening",
+          nextDueAt: todayAtUtc(20).toISOString(),
+        }),
+      ],
+      {
+        ...opts,
+        currentDoseById: new Map([
+          ["a", { ...openDose(12), pastOpenAt: missedAt }],
+          ["evening", { ...openDose(20, "upcoming"), pastOpenAt: missedAt }],
+        ]),
+      },
+    );
+    expect(due.map((d) => [d.id, d.scheduledFor])).toEqual([
+      ["a", todayAtUtc(12)],
+    ]);
+  });
+
   it("includes an overdue dose, with the dose of the schedule on that slot", () => {
     const due = deriveDueMedications(
       [

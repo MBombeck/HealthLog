@@ -29,7 +29,11 @@ import {
   useTranslations,
 } from "@/lib/i18n/context";
 import type { DoseState } from "@/lib/medications/dose-state/resolve";
-import { cardTakeSlot, type TakeSlot } from "@/lib/medications/dose-state/pill";
+import {
+  cardTakeSlot,
+  slotLabel,
+  type TakeSlot,
+} from "@/lib/medications/dose-state/pill";
 import { DOSE_ACTION_TERM } from "@/lib/medications/dose-state/terms";
 import { queryKeys } from "@/lib/query-keys";
 import { dateOnlyAtNoonUtc, dateOnlyKey } from "@/lib/tz/date-only";
@@ -371,8 +375,11 @@ function TodayActions({
         </InlineAction>
       ) : null}
       {/* Halves of the card's width, like the other cards; an extra take's
-          longer label falls back to the pair's own measured stacking. */}
-      <ActionPair pairClassName={extra ? undefined : "w-full"}>
+          or a named dose's longer label falls back to the pair's own
+          measured stacking. */}
+      <ActionPair
+        pairClassName={extra || takeSlot?.named ? undefined : "w-full"}
+      >
         {asNeeded ? (
           backfill
         ) : (
@@ -384,7 +391,7 @@ function TodayActions({
             aria-busy={intakeLoading === "skip" || undefined}
             data-slot="medication-intake-skip"
           >
-            {t(DOSE_ACTION_TERM.skip)}
+            {slotLabel(t(DOSE_ACTION_TERM.skip), takeSlot, fmt.time)}
           </Button>
         )}
         {
@@ -396,7 +403,7 @@ function TodayActions({
           >
             {extra
               ? t("medications.dose.action.takeExtra")
-              : t(DOSE_ACTION_TERM.take)}
+              : slotLabel(t(DOSE_ACTION_TERM.take), takeSlot, fmt.time)}
           </Button>
         }
       </ActionPair>

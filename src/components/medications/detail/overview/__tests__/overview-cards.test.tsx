@@ -94,6 +94,7 @@ const compliance: OverviewCompliance = {
       overdueSince: null,
       missedAfter: null,
       lateTakeCounts: false,
+      pastOpenAt: null,
     },
   },
 };

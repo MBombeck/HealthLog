@@ -157,6 +157,20 @@ describe("the take button counts for the slot it names", () => {
     expect(html).not.toMatch(/Take \(/);
   });
 
+  it("says the time on both buttons when the card shows another dose", () => {
+    const now = at("12:30");
+    vi.setSystemTime(now);
+    const slot = cardTakeSlot(
+      { ...evening("upcoming"), pastOpenAt: "2026-11-21T08:00:00.000Z" },
+      EVENING,
+      now,
+    );
+    const html = render(slot);
+    // The provider's default zone is Berlin, an hour ahead of the instant.
+    expect(html).toMatch(/>Take \(09:00\sAM\)<\/button>/);
+    expect(html).toMatch(/>Skip \(09:00\sAM\)<\/button>/);
+  });
+
   it("keeps the one word when the take is pinned to the slot", () => {
     const now = at("16:00");
     vi.setSystemTime(now);

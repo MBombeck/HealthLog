@@ -2,7 +2,11 @@
  * Which scheduled dose a take answers when the band alone cannot say, and
  * whether a take repeats a dose already recorded.
  *
- * Band attribution binds a take to the slot whose window holds its time. A
+ * Band attribution binds a take to the slot whose window holds its time, with
+ * one exception: a band reaches ahead of its dose by the early grace, so a
+ * take at 12:30 sat in the 14:00 dose's band while the 08:00 dose was still
+ * open. Such a take answers the open past dose; the coming one only when it is
+ * at most an hour ahead and nearer (`pastOrComing`, the take controls' rule). A
  * take outside every window (a pill box opened after the morning dose's
  * window closed, a dose taken five hours late) used to land ad hoc: the slot
  * stayed open, the reminder kept firing and the phone kept asking for a dose
@@ -48,7 +52,10 @@ import { projectTodayIntakesAndRecompute } from "@/lib/medications/scheduling/pr
 import { resolveForcedSlotForWrite } from "@/lib/medications/scheduling/slot-upsert";
 import { claimTake } from "@/lib/medications/scheduling/slot-move";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
-import { NEAR_SLOT_CEILING_MINUTES } from "@/lib/medications/dose-state/take-rule";
+import {
+  NEAR_SLOT_CEILING_MINUTES,
+  pastOrComing,
+} from "@/lib/medications/dose-state/take-rule";
 import {
   holdsAnswer,
   holdsTake,
@@ -189,34 +196,76 @@ export async function resolveNewTake(input: {
         autoRecorded: true,
       },
     });
-    if (!held || !holdsTake(held) || isRepeatOf(held.takenAt!, input.takenAt)) {
-      return { kind: "slot", slot: bandSlot, attributionSource: "AUTO" };
+    const byBand: TakeResolution = {
+      kind: "slot",
+      slot: bandSlot,
+      attributionSource: "AUTO",
+    };
+    if (held && holdsTake(held)) {
+      return isRepeatOf(held.takenAt!, input.takenAt)
+        ? byBand
+        : firstOpen(await findSlotsForTake(input), input.takenAt);
     }
-    return firstOpen(await findSlotsForTake(input));
+    if (bandSlot.getTime() <= input.takenAt.getTime()) return byBand;
+    // The band reached ahead of its dose: an earlier dose may come first. One
+    // just taken counts here too, or its second report would take the next.
+    const past = (await findSlotsForTake(input)).filter(
+      (s) => s.slot.getTime() <= input.takenAt.getTime(),
+    );
+    const earlier =
+      past.find((s) => repeats(s, input.takenAt)) ??
+      past.find((s) => s.answered === null);
+    if (
+      !earlier ||
+      pastOrComing(earlier.slot, bandSlot, input.takenAt) === "coming"
+    ) {
+      return byBand;
+    }
+    return earlier.answered
+      ? answerRepeat(earlier.answered, input)
+      : { kind: "slot", slot: earlier.slot, attributionSource: "USER_PIN" };
   }
   const slots = await findSlotsForTake(input);
-  const repeat = slots.find(
-    (s) =>
-      s.answered !== null &&
-      holdsTake(s.answered) &&
-      isRepeatOf(s.answered.takenAt as Date, input.takenAt),
+  const repeat = slots.find((s) => repeats(s, input.takenAt));
+  if (repeat?.answered) return answerRepeat(repeat.answered, input);
+  return firstOpen(slots, input.takenAt);
+}
+
+/** Whether the slot holds a take this one repeats. */
+function repeats(s: NearestSlot, takenAt: Date): boolean {
+  return (
+    s.answered !== null &&
+    holdsTake(s.answered) &&
+    isRepeatOf(s.answered.takenAt as Date, takenAt)
   );
-  if (repeat?.answered) {
-    const row = await claimTake(prisma, repeat.answered, input.takenVia);
-    // Undone since it was read: the take is no repeat of it any more.
-    return row ? { kind: "alreadyTaken", row } : resolveNewTake(input);
-  }
-  return firstOpen(slots);
+}
+
+async function answerRepeat(
+  recorded: MedicationIntakeEvent,
+  input: Parameters<typeof resolveNewTake>[0],
+): Promise<TakeResolution> {
+  const row = await claimTake(prisma, recorded, input.takenVia);
+  // Undone since it was read: the take is no repeat of it any more.
+  return row ? { kind: "alreadyTaken", row } : resolveNewTake(input);
 }
 
 function isRepeatOf(recorded: Date, takenAt: Date): boolean {
   return Math.abs(recorded.getTime() - takenAt.getTime()) <= REPEAT_WINDOW_MS;
 }
 
-/** The first open slot in the order {@link findSlotsForTake} gives, else ad hoc. */
-function firstOpen(slots: NearestSlot[]): TakeResolution {
-  const open = slots.find((s) => s.answered === null);
-  return open
-    ? { kind: "slot", slot: open.slot, attributionSource: "USER_PIN" }
+/** The open dose the take answers (`pastOrComing`), else ad hoc. */
+function firstOpen(slots: NearestSlot[], takenAt: Date): TakeResolution {
+  const open = slots.filter((s) => s.answered === null).map((s) => s.slot);
+  // Past slots come first, most recent first; then the coming, nearest first.
+  const past = open.find((slot) => slot.getTime() <= takenAt.getTime());
+  const coming = open.find((slot) => slot.getTime() > takenAt.getTime());
+  const slot =
+    past && coming
+      ? pastOrComing(past, coming, takenAt) === "past"
+        ? past
+        : coming
+      : (past ?? coming);
+  return slot
+    ? { kind: "slot", slot, attributionSource: "USER_PIN" }
     : { kind: "adHoc" };
 }
