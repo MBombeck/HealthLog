@@ -26,6 +26,8 @@ import {
   weightedHourMeanSql,
 } from "@/lib/measurements/day-mean";
 import { HOURLY_MEAN_DAY_TYPES } from "@/lib/measurements/day-statistic";
+import { withoutReadinessSql } from "@/lib/measurements/computed-readiness";
+import { COMPUTED_READINESS } from "@/lib/sharing/scope";
 import {
   readTieredRollupSeries,
   type TieredRollupSeries,
@@ -92,21 +94,34 @@ export async function readDailySeries(opts: {
    * from another source on the days it did not write.
    */
   sourceEq?: MeasurementSource;
+  /** The caller's grant does not open the stored readiness. */
+  withoutReadiness?: boolean;
 }): Promise<DailySeriesRow[]> {
   const { userId, type, from, to, priorityJson, partOfDay, sourceEq } = opts;
   const cap = Math.min(opts.limit ?? BUCKET_CAP.daily, BUCKET_CAP.daily);
   const windowDays = Math.ceil((to.getTime() - from.getTime()) / DAY_MS);
 
+  const withoutReadiness =
+    opts.withoutReadiness && type === COMPUTED_READINESS.type;
+
   let grain: "daily" | "weekly" = "daily";
-  if (partOfDay || sourceEq) {
+  if (partOfDay || sourceEq || withoutReadiness) {
     // The rollups hold whole days and the canonical pick across sources, so
-    // a part of the day or one source alone is folded live at every length
+    // a part of the day, one source alone or a recovery without the stored
+    // readiness (which that pick may have chosen) is folded live at every length
     // (blood pressure is a few readings a day, so even ten years is one short
     // fold). Weekly past the cap, by the history there is: a short one read
     // in weeks would be drawn as days.
     if (
       windowDays > cap &&
-      (await historyDays({ userId, type, from, to, sourceEq })) > cap
+      (await historyDays({
+        userId,
+        type,
+        from,
+        to,
+        sourceEq,
+        withoutReadiness,
+      })) > cap
     ) {
       grain = "weekly";
     }
@@ -150,6 +165,7 @@ export async function readDailySeries(opts: {
     timeZone: opts.timeZone ?? (await resolveUserTimezone(userId)),
     partOfDay,
     sourceEq,
+    withoutReadiness,
   });
   annotate({
     action: { name: "measurement.list" },
@@ -182,6 +198,7 @@ async function historyDays(opts: {
   from: Date;
   to: Date;
   sourceEq?: MeasurementSource;
+  withoutReadiness?: boolean;
 }): Promise<number> {
   const first = await prisma.measurement.findFirst({
     where: {
@@ -190,6 +207,7 @@ async function historyDays(opts: {
       deletedAt: null,
       measuredAt: { gte: opts.from, lte: opts.to },
       ...(opts.sourceEq && { source: opts.sourceEq }),
+      ...(opts.withoutReadiness && { NOT: { ...COMPUTED_READINESS } }),
     },
     orderBy: { measuredAt: "asc" },
     select: { measuredAt: true },
@@ -408,6 +426,10 @@ function bucketValueSql(
 export async function readLiveBuckets(opts: {
   userId: string;
   type: MeasurementType | null;
+  /** Kinds the multi-type form leaves out (bound as parameters). */
+  excludeTypes?: readonly MeasurementType[];
+  /** Leaves the stored readiness out (`COMPUTED_READINESS`). */
+  withoutReadiness?: boolean;
   from: Date;
   to: Date;
   cap: number;
@@ -463,7 +485,11 @@ export async function readLiveBuckets(opts: {
   );
   const typeFilter = type
     ? Prisma.sql`AND m."type" = ${type}::measurement_type`
-    : Prisma.empty;
+    : opts.excludeTypes && opts.excludeTypes.length > 0
+      ? Prisma.sql`AND m."type" NOT IN (${Prisma.join(
+          opts.excludeTypes.map((t) => Prisma.sql`${t}::measurement_type`),
+        )})`
+      : Prisma.empty;
   const sourceFilter = opts.sourceEq
     ? Prisma.sql`AND m."source" = ${opts.sourceEq}::measurement_source`
     : Prisma.empty;
@@ -525,6 +551,7 @@ export async function readLiveBuckets(opts: {
         AND m."deleted_at" IS NULL
         ${typeFilter}
         ${sourceFilter}
+        ${withoutReadinessSql(opts.withoutReadiness)}
         ${clock.filter}
         AND ${oneExternalWriterPerHourSql({
           alias: "m",

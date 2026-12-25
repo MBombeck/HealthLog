@@ -926,6 +926,9 @@
     "staleHintMonthsOne": "마지막 측정값 1개월 전",
     "staleHintMonthsOther": "마지막 측정값 {count}개월 전",
     "staleHintMonthsFew": "마지막 측정값 {count}개월 전",
+    "staleHintYearsOne": "마지막 측정값 1년 전",
+    "staleHintYearsOther": "마지막 측정값 {count}년 전",
+    "staleHintYearsFew": "마지막 측정값 {count}년 전",
     "recentWorkouts": {
       "title": "최근 운동",
       "viewAll": "전체 보기"
@@ -3148,7 +3151,7 @@
           "surprising": "기록에서는 기분이 좋은 날에 안정 시 맥박도 높은 편이에요. 뜻밖이에요.",
           "none": "이 기간에는 기분과 안정 시 맥박이 뚜렷하게 함께 움직이지 않아요."
         },
-        "weightWeekday": "{weekday} 체중이 다른 요일 평균보다 {delta}kg {direction} 편이에요. 지켜볼 만한 패턴이에요."
+        "weightWeekday": "{weekday} 체중이 다른 요일 평균보다 {delta}{unit} {direction} 편이에요. 지켜볼 만한 패턴이에요."
       },
       "dailySameDay": {
         "high": "당일과 전날의 {behaviour}이(가) 높을수록 내 데이터에서는 {outcome}이(가) {direction} 경향이 있습니다. 지켜볼 만한 패턴이지 원인은 아닙니다.",
@@ -3810,7 +3813,7 @@
     },
     "bodyTemperature": {
       "title": "체온",
-      "description": "심부 체온 추이(섭씨)예요. Withings의 피부 온도 측정값은 별도 지표로 따로 있어요.",
+      "description": "심부 체온 추이({unit})예요. Withings의 피부 온도 측정값은 별도 지표로 따로 있어요.",
       "chartTitle": "체온",
       "emptyState": {
         "title": "아직 체온 기록이 없어요",
@@ -4330,7 +4333,7 @@
     },
     "totalBodyWater": {
       "title": "총 체수분",
-      "description": "시간에 따른 총 체수분이에요(kg).",
+      "description": "시간에 따른 총 체수분이에요({unit}).",
       "chartTitle": "총 체수분",
       "emptyState": {
         "title": "아직 체수분 데이터가 없어요"
@@ -4338,7 +4341,7 @@
     },
     "extracellularWater": {
       "title": "세포외 수분",
-      "description": "시간에 따른 세포외 수분이에요(kg).",
+      "description": "시간에 따른 세포외 수분이에요({unit}).",
       "chartTitle": "세포외 수분",
       "emptyState": {
         "title": "아직 세포외 수분 데이터가 없어요"
@@ -4346,7 +4349,7 @@
     },
     "intracellularWater": {
       "title": "세포내 수분",
-      "description": "시간에 따른 세포내 수분이에요(kg).",
+      "description": "시간에 따른 세포내 수분이에요({unit}).",
       "chartTitle": "세포내 수분",
       "emptyState": {
         "title": "아직 세포내 수분 데이터가 없어요"
@@ -4366,7 +4369,7 @@
     "navNerveResponseScore": "신경 반응 점수",
     "boneMass": {
       "title": "골량",
-      "description": "시간에 따른 골량이에요(kg).",
+      "description": "시간에 따른 골량이에요({unit}).",
       "chartTitle": "골량",
       "emptyState": {
         "title": "아직 골량 데이터가 없어요"
@@ -4384,7 +4387,7 @@
     "navFlightsClimbed": "층수",
     "walkingRunningDistance": {
       "title": "걷기 + 달리기 거리",
-      "description": "날마다 걷고 달린 거리예요(km).",
+      "description": "날마다 걷고 달린 거리예요({unit}).",
       "chartTitle": "하루 이동 거리",
       "emptyState": {
         "title": "아직 거리 데이터가 없어요"
@@ -4393,7 +4396,7 @@
     "navWalkingRunningDistance": "거리",
     "fatFreeMass": {
       "title": "제지방량",
-      "description": "시간에 따른 제지방량이에요(kg).",
+      "description": "시간에 따른 제지방량이에요({unit}).",
       "chartTitle": "제지방량",
       "emptyState": {
         "title": "아직 제지방량 데이터가 없어요"
@@ -4402,7 +4405,7 @@
     "navFatFreeMass": "제지방량",
     "fatMass": {
       "title": "체지방량",
-      "description": "시간에 따른 체지방량이에요(kg).",
+      "description": "시간에 따른 체지방량이에요({unit}).",
       "chartTitle": "체지방량",
       "emptyState": {
         "title": "아직 체지방량 데이터가 없어요"
@@ -4421,7 +4424,7 @@
     "navBodyFat": "체지방률",
     "muscleMass": {
       "title": "근육량",
-      "description": "시간에 따른 근육량이에요(kg).",
+      "description": "시간에 따른 근육량이에요({unit}).",
       "chartTitle": "근육량",
       "emptyState": {
         "title": "아직 근육량 데이터가 없어요"
@@ -4430,7 +4433,7 @@
     "navMuscleMass": "근육량",
     "skinTemperature": {
       "title": "피부 온도",
-      "description": "시간에 따른 손목 피부 온도예요(°C).",
+      "description": "시간에 따른 손목 피부 온도예요({unit}).",
       "chartTitle": "피부 온도",
       "emptyState": {
         "title": "아직 피부 온도 데이터가 없어요"
@@ -4520,7 +4523,7 @@
     "navRespiratoryRate": "호흡수",
     "leanBodyMass": {
       "title": "제지방 체중",
-      "description": "시간에 따른 제지방 체중이에요(kg).",
+      "description": "시간에 따른 제지방 체중이에요({unit}).",
       "chartTitle": "제지방 체중",
       "emptyState": {
         "title": "아직 제지방 체중 데이터가 없어요"
@@ -4556,7 +4559,7 @@
     "navWalkingDoubleSupport": "이중 지지",
     "walkingStepLength": {
       "title": "보행 보폭",
-      "description": "시간에 따른 평균 보행 보폭이에요(m).",
+      "description": "시간에 따른 평균 보행 보폭이에요({unit}).",
       "chartTitle": "보폭",
       "emptyState": {
         "title": "아직 보폭 데이터가 없어요"
@@ -4565,7 +4568,7 @@
     "navWalkingStepLength": "보폭",
     "walkingSpeed": {
       "title": "보행 속도",
-      "description": "시간에 따른 평균 보행 속도예요(km/h).",
+      "description": "시간에 따른 평균 보행 속도예요({unit}).",
       "chartTitle": "보행 속도",
       "emptyState": {
         "title": "아직 보행 속도 데이터가 없어요"
@@ -4963,7 +4966,7 @@
     "sixMinuteWalk": {
       "title": "6분 보행",
       "description": "6분 동안 걸을 수 있는 거리를 Apple이 추정한 값이에요.",
-      "chartTitle": "6분 보행 거리 (m)",
+      "chartTitle": "6분 보행 거리",
       "emptyState": {
         "title": "아직 6분 보행 데이터가 없어요"
       }
@@ -4972,7 +4975,7 @@
     "stairAscentSpeed": {
       "title": "계단 오르기 속도",
       "description": "iPhone이나 Watch가 측정한 계단 오르는 속도예요.",
-      "chartTitle": "계단 오르기 속도 (m/s)",
+      "chartTitle": "계단 오르기 속도",
       "emptyState": {
         "title": "아직 계단 오르기 속도 데이터가 없어요"
       }
@@ -4981,7 +4984,7 @@
     "stairDescentSpeed": {
       "title": "계단 내려가기 속도",
       "description": "iPhone이나 Watch가 측정한 계단 내려가는 속도예요.",
-      "chartTitle": "계단 내려가기 속도 (m/s)",
+      "chartTitle": "계단 내려가기 속도",
       "emptyState": {
         "title": "아직 계단 내려가기 속도 데이터가 없어요"
       }
@@ -14078,7 +14081,7 @@
       },
       "mind": {
         "label": "기분과 마음",
-        "detail": "기분 기록과 정신건강 설문 이력이에요. 작성한 설문은 총점도 측정값으로 함께 저장돼요."
+        "detail": "기분 기록과 정신건강 설문 이력이에요."
       },
       "cycle": {
         "label": "생리 주기",
@@ -16041,6 +16044,12 @@
     "metricLabels": {
       "systolicBloodPressure": "수축기 혈압",
       "diastolicBloodPressure": "이완기 혈압"
+    },
+    "bmiStatus": {
+      "noHeight": "BMI를 평가하려면 프로필에 키가 필요해요.",
+      "pregnancy": "임신 중과 출산 후 몇 주 동안은 BMI를 평가하지 않아요.",
+      "notAdult": "WHO 기준 BMI 평가는 성인에게만 적용돼요.",
+      "noDateOfBirth": "BMI를 평가하려면 프로필에 생년월일이 필요해요."
     },
     "efficacyResult": {
       "lower": "시작 이후 평균이 {amount} 낮아졌어요.",

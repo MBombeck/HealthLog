@@ -1,6 +1,6 @@
 /**
  * Structural guard: a reading is judged against the window the shared resolver
- * (`resolveLabReading`, on top of `resolveLabFields`) resolves, never against
+ * (`resolveLabReading`) resolves, never against
  * the band stamped onto the row when it was written.
  *
  * `LabResult.referenceLow` / `referenceHigh` are a write-time copy of the
@@ -10,19 +10,22 @@
  * and the lipid score each did. Four rules close the class:
  *
  *  1. A file that selects `referenceLow` off a lab row also calls
- *     `resolveLabReading` or `resolveLabFields`, or is a write path listed
- *     below.
- *  2. `resolveEffectiveReferenceRange` (the precedence step under
- *     `resolveLabFields`) is called only where the catalog band handed to it
- *     is the marker's, listed below with the reason.
+ *     `resolveLabReading`, or is a write path listed below.
+ *  2. `resolveEffectiveReferenceRange` (the precedence step under the
+ *     resolver) is called only where the catalog band handed to it is the
+ *     marker's, listed below with the reason.
  *  3. `resolveLabFields` names the marker's unit, and an older row's number can
  *     be stored in another, so no further file calls it. A new reader takes the
  *     number and its unit from `resolveLabReading`.
- *  4. A caller of `resolveLabReading` loads the person's own units through
- *     `withMarkerUnits`. `LAB_READING_SELECT` leaves them out, and without them
- *     a reading the factor would convert keeps its own unit on that surface.
+ *  4. A caller of `resolveLabReading`, or of the lab DTOs built on it, loads
+ *     the person's own units: through `withMarkerUnits`, or with the marker
+ *     itself (`units: { select }`). `LAB_READING_SELECT` leaves them out, and
+ *     without them a reading the factor would convert keeps its own unit on
+ *     that surface.
  *
- * Limit: a read without a `select` (whole row) is not seen by rule 1.
+ * Limit: a read without a `select` (whole row) is not seen by rule 1, nor is
+ * a file that selects `LAB_READING_SELECT` and then reads `referenceLow` off
+ * the row directly instead of through `resolveLabReading`.
  */
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -47,28 +50,22 @@ const STAMP_WRITERS: Record<string, string> = {
 const PRECEDENCE_CALLERS: Record<string, string> = {
   "lib/labs/reference-range.ts": "The implementation.",
   "lib/labs/serialise.ts": "resolveLabFields itself.",
-  "lib/insights/biomarker-status.ts": "Passes marker.lowerBound/upperBound.",
-  "lib/timeline/lab-series.ts":
-    "Passes the marker band after converting the printed window.",
   "lib/insights/labs-changes.ts":
     "Pure; its route fills referenceLow/High from resolveLabReading.",
 };
 
-/** Callers of the resolver that names a unit without the number. Only shrinks. */
-const FIELD_RESOLVER_CALLERS = [
-  "lib/ai/coach/labs-snapshot.ts",
-  "lib/insights/correlation-channel-series.ts",
-  "lib/insights/feature-blocks.ts",
-  "lib/labs/serialise.ts",
-  "lib/mcp/rich-reads.ts",
-  "lib/timeline/lab-series.ts",
-];
+/** The resolver that names a unit without the number has no reader left. */
+const FIELD_RESOLVER_CALLERS = ["lib/labs/serialise.ts"];
+
+/** Builds the DTO of a row it has just written in the marker's unit. */
+const WRITES_IN_MARKER_UNIT = ["app/api/labs/ocr/commit/route.ts"];
 
 const SELECTS_STAMPED_BAND = /\breferenceLow\s*:\s*true\b/;
 const CALLS_RESOLVER = /\bresolveLab(?:Fields|Reading)\s*\(/;
 const CALLS_FIELD_RESOLVER = /\bresolveLabFields\s*\(/;
-const CALLS_READING_RESOLVER = /\bresolveLabReading\s*\(/;
-const LOADS_MARKER_UNITS = /\bwithMarkerUnits\s*\(/;
+const CALLS_READING_RESOLVER =
+  /\b(?:resolveLabReading|serialiseLabResult(?:Detail)?)\s*\(/;
+const LOADS_MARKER_UNITS = /\bwithMarkerUnits\s*\(|\bunits:\s*\{\s*select\b/;
 const CALLS_PRECEDENCE = /\bresolveEffectiveReferenceRange\s*\(/;
 
 function productionFiles(): string[] {
@@ -101,13 +98,17 @@ describe("one lab reference window", () => {
     );
     // The sweep read the real tree: the shared select itself matches.
     expect(selecting).toContain("lib/labs/serialise.ts");
-    expect(selecting.length).toBeGreaterThanOrEqual(8);
+    expect(selecting.length).toBeGreaterThanOrEqual(5);
     const offenders = selecting.filter(
       (file) =>
         !(file in STAMP_WRITERS) &&
         !CALLS_RESOLVER.test(stripComments(readSourceText(join(SRC, file)))),
     );
     expect(offenders).toEqual([]);
+    // A listed writer that no longer selects the band leaves the list.
+    expect(
+      Object.keys(STAMP_WRITERS).filter((file) => !selecting.includes(file)),
+    ).toEqual([]);
   });
 
   it("the precedence step is called only with the marker's band", () => {
@@ -126,22 +127,20 @@ describe("one lab reference window", () => {
     const callers = productionFiles().filter((file) =>
       CALLS_FIELD_RESOLVER.test(stripComments(readSourceText(join(SRC, file)))),
     );
-    expect(callers).toContain("lib/labs/serialise.ts");
-    expect(
-      callers.filter((file) => !FIELD_RESOLVER_CALLERS.includes(file)),
-    ).toEqual([]);
+    expect(callers).toEqual(FIELD_RESOLVER_CALLERS);
   });
 
   it("every file that resolves readings loads the marker's own units", () => {
     const callers = productionFiles().filter(
       (file) =>
         file !== "lib/labs/serialise.ts" &&
+        !WRITES_IN_MARKER_UNIT.includes(file) &&
         CALLS_READING_RESOLVER.test(
           stripComments(readSourceText(join(SRC, file))),
         ),
     );
     expect(callers).toContain("lib/health-cards/issue.ts");
-    expect(callers.length).toBeGreaterThanOrEqual(5);
+    expect(callers.length).toBeGreaterThanOrEqual(14);
     expect(
       callers.filter(
         (file) =>
