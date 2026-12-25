@@ -29,6 +29,7 @@
  * composed-bucket baseline matches the raw-DAY baseline within tolerance.
  */
 import { pregnancyContextActive } from "@/lib/cycle/pregnancy-context";
+import { BASELINE_MIN_HISTORY_DAYS } from "./registry";
 import {
   resolveTrendVerdict,
   type TrendVerdict,
@@ -72,8 +73,6 @@ const DEFAULT_MAD_K = 3;
 const MAD_SIGMA_SCALE = 1.4826;
 /** Default trailing window (days). Apple establishes the band after ≥7. */
 const DEFAULT_WINDOW_DAYS = 30;
-/** Fewest reading days a band is built from. */
-export const BASELINE_MIN_HISTORY_DAYS = 7;
 /**
  * How far back the default band reaches for a metric that is logged, but not
  * every day. Blood pressure from a cuff, weight from a scale used on

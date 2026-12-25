@@ -43,8 +43,8 @@ import {
 import { heightSquaredM2 } from "@/lib/analytics/classifications";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
-import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { readingDayKeyIn } from "@/lib/tz/reading-zone";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 
 /**
  * Public entry — unchanged signature. Prepares the card (cache-read,

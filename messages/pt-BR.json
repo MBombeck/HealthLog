@@ -955,6 +955,9 @@
     "staleHintMonthsOne": "Última leitura há {count} mês",
     "staleHintMonthsOther": "Última leitura há {count} meses",
     "staleHintMonthsFew": "Última leitura há {count} meses",
+    "staleHintYearsOne": "Última leitura há {count} ano",
+    "staleHintYearsOther": "Última leitura há {count} anos",
+    "staleHintYearsFew": "Última leitura há {count} anos",
     "recentWorkouts": {
       "title": "Treinos recentes",
       "viewAll": "Ver todos"

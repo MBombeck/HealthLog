@@ -45,6 +45,8 @@ import {
   type DerivedMetricId,
 } from "@/lib/insights/derived";
 import { resolveDeterministicAssessment } from "@/lib/insights/derived/derived-assessment";
+import { derivedForClient } from "@/lib/insights/derived/for-client";
+import { readsNewerNames } from "@/lib/http/newer-names";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import { instructionLocale } from "@/lib/ai/prompts/output-language";
 import { resolveModuleMap } from "@/lib/modules/gate";
@@ -127,7 +129,8 @@ function parseBatchItems(csv: string): {
 export const GET = apiHandler(async (request: NextRequest) => {
   // v1.37.0 — MANAGE-level read: the deterministic batch form, no provider on
   // the path.
-  const { user, actor } = await requireRecordAuth("manage", "record");
+  const auth = await requireRecordAuth("manage", "record");
+  const { user, actor } = auth;
   // Same deterministic compute as the single route: no AI gate, and no
   // `insights` module gate (that module is the AI analysis opt-out). Per-metric
   // module ownership still applies below through `derivedModuleOf`.
@@ -225,11 +228,20 @@ export const GET = apiHandler(async (request: NextRequest) => {
   // module is disabled for the user. Resolved per request (NOT folded into
   // the SWR key) and applied to a NEW object so the cached map is never
   // mutated; a module toggle takes effect on the next read.
-  // The score's short name rides each entry in the reader's full locale,
-  // added here rather than in the cached body, whose cell keys on the
-  // two-way assessment locale.
+  // The score's short name and its parts' names ride each entry in the
+  // reader's full locale, added here rather than in the cached body, whose
+  // cell keys on the two-way assessment locale. Which parts an app gets is
+  // per request too (`for-client.ts`).
   const moduleMap = await resolveModuleMap(user.id);
   const { t } = getServerTranslator(locale);
+  const client = {
+    newerParts: readsNewerNames(
+      auth,
+      request,
+      "insights.readiness-night-parts",
+    ),
+    t,
+  };
   const gatedMetrics = Object.fromEntries(
     Object.entries(map)
       .filter(([key]) => {
@@ -239,7 +251,10 @@ export const GET = apiHandler(async (request: NextRequest) => {
       })
       .map(([key, entry]) => [
         key,
-        { ...entry, shortLabel: scoreShortLabelOrNull(entry.metric, t) },
+        {
+          ...derivedForClient(entry.metric, entry, client),
+          shortLabel: scoreShortLabelOrNull(entry.metric, t),
+        },
       ]),
   );
 

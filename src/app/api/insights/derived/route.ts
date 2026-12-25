@@ -33,6 +33,11 @@ import {
 } from "@/lib/insights/derived";
 import { DERIVED_MAX_WINDOW_DAYS } from "@/lib/insights/derived/types";
 import { resolveDerivedAssessment } from "@/lib/insights/derived/derived-assessment-ai";
+import {
+  derivedForClient,
+  scoreDetailForClient,
+} from "@/lib/insights/derived/for-client";
+import { readsNewerNames } from "@/lib/http/newer-names";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import { aiCapabilityToServe } from "@/lib/ai/capabilities/gate";
 import { readDerivedSingle } from "@/lib/insights/derived/single-read";
@@ -125,7 +130,8 @@ export const GET = apiHandler(async (request: NextRequest) => {
   // v1.37.0 — MANAGE-level read: a generated assessment over the whole
   // record, which is not a section a scoped grant can name. The miss behind it
   // enqueues nothing while a delegate is holding the request.
-  const { user } = await requireRecordAuth("manage", "record");
+  const auth = await requireRecordAuth("manage", "record");
+  const { user } = auth;
 
   // v1.15.20 — shared analytics-read budget (generous; caps runaway loops).
   const rl = await checkAnalyticsReadRateLimit(user.id);
@@ -239,30 +245,43 @@ export const GET = apiHandler(async (request: NextRequest) => {
 
   // The score's short name for a tile, from the glossary through the score
   // registry; null for a metric that is not a HealthLog score.
-  const shortLabel = scoreShortLabelOrNull(
-    metric,
-    getServerTranslator(resolvedLocale).t,
-  );
+  const { t } = getServerTranslator(resolvedLocale);
+  const shortLabel = scoreShortLabelOrNull(metric, t);
+
+  // The parts carry their names, and an app that cannot name the parts 1.51
+  // added gets the ones it knows. Per request, after the caches.
+  const client = {
+    newerParts: readsNewerNames(
+      auth,
+      request,
+      "insights.readiness-night-parts",
+    ),
+    t,
+  };
+  const shown = derivedForClient(metric, derived, client);
 
   // 1.50 — the score page's payload (`insights.score-detail-v2`): the
   // picked day's score, parts, the window's bars and the method as criteria.
   // Read through the same per-user cache bucket, so a measurement or mood
   // write that makes the score stale makes this stale too.
   const detail = isScoreDetailId(metric)
-    ? await cachedSwr(
-        caches.insightsDerived as unknown as ServerCache<ScoreDetail>,
-        dayCellKey(`${user.id}|detail|${metric}|${pickedDay ?? ""}`, tz, now),
-        () =>
-          readScoreDetail({
-            userId: user.id,
-            metric,
-            day: pickedDay,
-            derived,
-            now,
-            tz,
-            profile: () => loadBaselineProfile(prisma, user.id),
-          }),
-        annotate,
+    ? scoreDetailForClient(
+        await cachedSwr(
+          caches.insightsDerived as unknown as ServerCache<ScoreDetail>,
+          dayCellKey(`${user.id}|detail|${metric}|${pickedDay ?? ""}`, tz, now),
+          () =>
+            readScoreDetail({
+              userId: user.id,
+              metric,
+              day: pickedDay,
+              derived,
+              now,
+              tz,
+              profile: () => loadBaselineProfile(prisma, user.id),
+            }),
+          annotate,
+        ),
+        client,
       )
     : null;
 
@@ -270,12 +289,12 @@ export const GET = apiHandler(async (request: NextRequest) => {
   // `value`/`reason` are nullable so iOS decodes one stable shape.
   return apiSuccess({
     metric,
-    status: derived.status,
-    value: derived.status === "ok" ? derived.value : null,
-    coverage: derived.coverage,
-    confidence: derived.status === "ok" ? derived.confidence : null,
-    provenance: derived.provenance,
-    reason: derived.status === "insufficient" ? derived.reason : null,
+    status: shown.status,
+    value: shown.status === "ok" ? shown.value : null,
+    coverage: shown.coverage,
+    confidence: shown.status === "ok" ? shown.confidence : null,
+    provenance: shown.provenance,
+    reason: shown.status === "insufficient" ? shown.reason : null,
     assessment,
     ai,
     shortLabel,

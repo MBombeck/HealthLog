@@ -24,6 +24,25 @@ import { isWholeNumberMetric } from "@/lib/measurements/value-domain";
 /** Marker stored in `InsightNarrative.providerType` for a fallback row. */
 export const DETERMINISTIC_PROVIDER_TYPE = "deterministic" as const;
 
+/**
+ * Whether a stale or missing narrative may be warmed. With AI available the
+ * warm writes model prose over whatever is stored. Without it the warm writes
+ * the deterministic narrative, which may replace nothing or an older
+ * deterministic row, never a hidden model-written one (turning AI back on
+ * brings that back). `storedProviderType` is the stored row's marker, and
+ * `undefined` when there is no row at all.
+ */
+export function narrativeMayWarm(
+  aiAvailable: boolean,
+  storedProviderType: string | null | undefined,
+): boolean {
+  if (aiAvailable) return true;
+  return (
+    storedProviderType === undefined ||
+    storedProviderType === DETERMINISTIC_PROVIDER_TYPE
+  );
+}
+
 type Locale = "de" | "en";
 
 /** Bilingual labels for the metric types that surface in a narrative. */
