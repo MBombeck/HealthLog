@@ -79,7 +79,7 @@ describe("as-needed compliance exclusion — source pins (v1.16.11, #316)", () =
     const source = readFileSync(
       resolve(
         process.cwd(),
-        "src/lib/jobs/reminder/medication-reminder-check.ts",
+        "src/lib/medications/scheduling/remindable-medications.ts",
       ),
       "utf8",
     );
