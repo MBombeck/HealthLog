@@ -748,10 +748,11 @@
         "lowStockNotifiedAt": null,
         "lowStockNotifiedThresholdDays": null,
         "reorderLeadDays": null,
+        "minimumStockDoses": null,
         "externalSource": null,
         "externalId": null,
-        "createdAt": "2026-05-01T11:53:01.000Z",
-        "updatedAt": "2026-05-01T11:54:01.000Z"
+        "createdAt": "2026-05-01T11:54:01.000Z",
+        "updatedAt": "2026-05-01T11:55:01.000Z"
       },
       {
         "id": "<id:10>",
@@ -787,10 +788,11 @@
         "lowStockNotifiedAt": "2026-06-30T12:34:56.789Z",
         "lowStockNotifiedThresholdDays": 3,
         "reorderLeadDays": 3,
+        "minimumStockDoses": 6,
         "externalSource": "WEB",
         "externalId": "rt-Medication-externalId",
-        "createdAt": "2026-05-01T11:53:00.000Z",
-        "updatedAt": "2026-05-01T11:54:00.000Z"
+        "createdAt": "2026-05-01T11:54:00.000Z",
+        "updatedAt": "2026-05-01T11:55:00.000Z"
       }
     ],
     "MedicationSchedule": [
@@ -3978,7 +3980,7 @@
         "lowStockNotifiedThresholdDays": 3,
         "externalSource": "WEB",
         "externalId": "rt-Medication-externalId",
-        "updatedAt": "2026-05-01T11:54:00.000Z",
+        "updatedAt": "2026-05-01T11:55:00.000Z",
         "categoryUpdatedAt": "2026-05-01T21:22:00.000Z",
         "treatmentClass": "GLP1",
         "dosesPerUnit": 3,
@@ -3997,6 +3999,7 @@
         "atcCode": "rt-Medication-atcCode",
         "rxNormCode": "rt-Medication-rxNormCode",
         "reorderLeadDays": 3,
+        "minimumStockDoses": 6,
         "name": "Round-trip tablet",
         "dose": "5 mg",
         "active": false,
@@ -4006,7 +4009,7 @@
         "category": "custom:5f0c6a52-6a43-4f63-9b39-0c1f4d7e2a10",
         "noteEncrypted": "<sealed:v1:before breakfast, with water>",
         "leafletUrl": "https://medicinesdatabase.be/human-use/medicines/12345/leaflet",
-        "createdAt": "2026-05-01T11:53:00.000Z",
+        "createdAt": "2026-05-01T11:54:00.000Z",
         "schedules": [
           {
             "id": "<id:9>",
@@ -4256,7 +4259,7 @@
         "lowStockNotifiedThresholdDays": null,
         "externalSource": null,
         "externalId": null,
-        "updatedAt": "2026-05-01T11:54:01.000Z",
+        "updatedAt": "2026-05-01T11:55:01.000Z",
         "categoryUpdatedAt": null,
         "treatmentClass": "GENERIC",
         "dosesPerUnit": null,
@@ -4273,6 +4276,7 @@
         "atcCode": null,
         "rxNormCode": null,
         "reorderLeadDays": null,
+        "minimumStockDoses": null,
         "name": "Buccal midazolam",
         "dose": "10 mg",
         "active": true,
@@ -4282,7 +4286,7 @@
         "category": "OTHER",
         "noteEncrypted": null,
         "leafletUrl": null,
-        "createdAt": "2026-05-01T11:53:01.000Z",
+        "createdAt": "2026-05-01T11:54:01.000Z",
         "schedules": [],
         "sideEffects": [],
         "pauseEras": [],

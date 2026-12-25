@@ -316,10 +316,11 @@
         "lowStockNotifiedAt": null,
         "lowStockNotifiedThresholdDays": null,
         "reorderLeadDays": null,
+        "minimumStockDoses": null,
         "externalSource": null,
         "externalId": null,
-        "createdAt": "2026-05-01T11:53:01.000Z",
-        "updatedAt": "2026-05-01T11:54:01.000Z"
+        "createdAt": "2026-05-01T11:54:01.000Z",
+        "updatedAt": "2026-05-01T11:55:01.000Z"
       },
       {
         "id": "<id:10>",
@@ -355,10 +356,11 @@
         "lowStockNotifiedAt": "2026-06-30T12:34:56.789Z",
         "lowStockNotifiedThresholdDays": 3,
         "reorderLeadDays": 3,
+        "minimumStockDoses": 6,
         "externalSource": "WEB",
         "externalId": "rt-Medication-externalId",
-        "createdAt": "2026-05-01T11:53:00.000Z",
-        "updatedAt": "2026-05-01T11:54:00.000Z"
+        "createdAt": "2026-05-01T11:54:00.000Z",
+        "updatedAt": "2026-05-01T11:55:00.000Z"
       }
     ],
     "MedicationSchedule": [

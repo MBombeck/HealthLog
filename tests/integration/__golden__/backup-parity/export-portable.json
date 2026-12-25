@@ -275,6 +275,7 @@
         "atcCode": "rt-Medication-atcCode",
         "rxNormCode": "rt-Medication-rxNormCode",
         "reorderLeadDays": 3,
+        "minimumStockDoses": 6,
         "name": "Round-trip tablet",
         "dose": "5 mg",
         "active": false,
@@ -284,7 +285,7 @@
         "category": "custom:5f0c6a52-6a43-4f63-9b39-0c1f4d7e2a10",
         "note": "before breakfast, with water",
         "leafletUrl": "https://medicinesdatabase.be/human-use/medicines/12345/leaflet",
-        "createdAt": "2026-05-01T11:53:00.000Z",
+        "createdAt": "2026-05-01T11:54:00.000Z",
         "schedules": [
           {
             "daysOfWeek": "rt-MedicationSchedule-daysOfWeek",
@@ -512,6 +513,7 @@
         "atcCode": null,
         "rxNormCode": null,
         "reorderLeadDays": null,
+        "minimumStockDoses": null,
         "name": "Buccal midazolam",
         "dose": "10 mg",
         "active": true,
@@ -521,7 +523,7 @@
         "category": "OTHER",
         "note": null,
         "leafletUrl": null,
-        "createdAt": "2026-05-01T11:53:01.000Z",
+        "createdAt": "2026-05-01T11:54:01.000Z",
         "schedules": [],
         "sideEffects": [],
         "pauseEras": [],
@@ -2537,7 +2539,8 @@
         "note": "before breakfast, with water",
         "leafletUrl": "https://medicinesdatabase.be/human-use/medicines/12345/leaflet",
         "reorderLeadDays": 3,
-        "createdAt": "2026-05-01T11:53:00.000Z",
+        "minimumStockDoses": 6,
+        "createdAt": "2026-05-01T11:54:00.000Z",
         "schedules": [
           {
             "windowStart": "08:00",
@@ -2774,7 +2777,8 @@
         "note": null,
         "leafletUrl": null,
         "reorderLeadDays": null,
-        "createdAt": "2026-05-01T11:53:01.000Z",
+        "minimumStockDoses": null,
+        "createdAt": "2026-05-01T11:54:01.000Z",
         "schedules": [],
         "sideEffects": [],
         "pauseEras": [],
