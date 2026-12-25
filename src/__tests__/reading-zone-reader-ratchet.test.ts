@@ -87,7 +87,6 @@ const BASELINE_CODE = [
  * readings and are to move onto `readingDayKeyIn`.
  */
 const BASELINE_CALLBACK = [
-  "lib/activity/calendar-read.ts",
   "lib/analytics/correlations-fast-path.ts",
   "lib/analytics/intraday-pulse-io.ts",
   "lib/analytics/resting-pulse-read.ts",

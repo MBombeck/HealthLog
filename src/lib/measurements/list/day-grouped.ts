@@ -21,6 +21,20 @@ import { pageWithWindowTotal } from "./paging";
 const byDayKey = (_at: Date, g: { day_key: string }) => g.day_key;
 
 /**
+ * The instants the sorted days can hold readings in. Widened by the zone
+ * slack: a reading with a zone of its own may lie outside the profile's day it
+ * is filed under.
+ */
+function spanOfDays(sorted: readonly string[], tz: string) {
+  const { dayStart } = localDayWindow(sorted[0], tz);
+  const { dayEnd } = localDayWindow(sorted[sorted.length - 1], tz);
+  return {
+    spanStart: new Date(dayStart.getTime() - READING_ZONE_SLACK_MS),
+    spanEnd: new Date(dayEnd.getTime() + READING_ZONE_SLACK_MS),
+  };
+}
+
+/**
  * The day-grouped list for a cumulative type, paged over local days.
  *
  * Everything heavy runs in Postgres. The first query picks the page: the
@@ -119,15 +133,7 @@ export async function dayGroupedListResponse(
   }> = [];
   if (dayKeys.length > 0) {
     const sorted = [...dayKeys].sort();
-    // Widened by the zone slack: a reading with a zone of its own may lie
-    // outside the profile's day it is filed under.
-    const spanStart = new Date(
-      localDayWindow(sorted[0], tz).dayStart.getTime() - READING_ZONE_SLACK_MS,
-    );
-    const spanEnd = new Date(
-      localDayWindow(sorted[sorted.length - 1], tz).dayEnd.getTime() +
-        READING_ZONE_SLACK_MS,
-    );
+    const { spanStart, spanEnd } = spanOfDays(sorted, tz);
     // Newest group first within a day, so the day's label comes from its
     // latest reading, as it did when raw rows were read newest first.
     groups = await prisma.$queryRaw`

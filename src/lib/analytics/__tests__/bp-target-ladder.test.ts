@@ -18,6 +18,7 @@ const TZ = "Europe/Berlin";
 function panelBand(dateOfBirth: Date) {
   const card = buildVitalTargets({
     recentMeasurements: [],
+    stepDays: [],
     restingPulseProxy: [],
     latestByType: {},
     average30ByType: {},

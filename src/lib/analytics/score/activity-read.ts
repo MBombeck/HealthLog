@@ -121,7 +121,7 @@ export async function readActivityDays(args: {
       minutes: canonicalDeviceMinuteRows(rows, args.priority, dayOf),
       workouts: workouts ?? [],
       dayOf,
-      workoutDayOf: (date) => userDayKey(date, args.timezone),
+      timezone: args.timezone,
       inWindow,
     }),
   };
@@ -276,14 +276,16 @@ function exerciseInput(args: {
   minutes: MinuteRow[];
   workouts: WorkoutRow[];
   dayOf: (date: Date, row: MinuteRow) => string;
-  workoutDayOf: (date: Date) => string;
+  timezone: string;
   inWindow: (day: string) => boolean;
 }): ActivityExerciseInput | null {
-  const { dayOf, workoutDayOf, inWindow } = args;
+  const { dayOf, timezone, inWindow } = args;
   const devices: ExerciseDay[] = deviceExerciseDays(args.minutes, dayOf);
   const deviceDays = devices.map((d) => d.day);
   if (args.workouts.length === 0 && !deviceDays.some(inWindow)) return null;
-  const workoutDays = args.workouts.map((w) => workoutDayOf(w.startedAt));
+  const workoutDays = args.workouts.map((w) =>
+    userDayKey(w.startedAt, timezone),
+  );
   return {
     devices: devices.filter((d) => inWindow(d.day)),
     workouts: args.workouts.map((w) => ({
@@ -299,7 +301,7 @@ function exerciseInput(args: {
         .filter((row) => inWindow(dayOf(row.measuredAt, row)))
         .map((row) => row.source),
       ...args.workouts
-        .filter((w) => inWindow(workoutDayOf(w.startedAt)))
+        .filter((w) => inWindow(userDayKey(w.startedAt, timezone)))
         .map((w) => w.source),
     ]),
   };

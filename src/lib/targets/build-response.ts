@@ -102,9 +102,6 @@ export async function buildTargetsResponse(user: AuthedUser) {
     "BODY_FAT",
     "ACTIVITY_STEPS",
   ];
-  // Heart rate alone is streamed: its thirty days reach the resting-pulse card
-  // as one point per day, folded in SQL below; other vitals are read as rows.
-  const recentTypes = types.filter((type) => type !== "PULSE");
   const thirtyDaysAgo = new Date(queryNow.getTime() - 30 * 24 * 60 * 60 * 1000);
   const oneYearAgo = new Date(queryNow.getTime() - 365 * 24 * 60 * 60 * 1000);
   const moodSince = new Date(
@@ -150,8 +147,7 @@ export async function buildTargetsResponse(user: AuthedUser) {
       prisma.measurement.findMany({
         where: {
           userId,
-          // Steps are read as day totals below, not as rows.
-          type: { in: recentTypes.filter((t) => t !== "ACTIVITY_STEPS") },
+          type: { in: types.filter(isReadAsRows) },
           measuredAt: { gte: thirtyDaysAgo },
           deletedAt: null,
         },
@@ -254,7 +250,6 @@ export async function buildTargetsResponse(user: AuthedUser) {
   const heightCm = dbUser?.heightCm ?? null;
   const { latestByType, average30ByType } = cardValues(
     types,
-    recentTypes,
     latestEverByType,
     windowMeans,
   );
@@ -460,6 +455,15 @@ type VerdictSummaries = Readonly<
   Record<string, { avg7: number | null; latest: number | null } | undefined>
 >;
 
+/**
+ * Heart rate alone is streamed: its thirty days reach the resting-pulse card
+ * as one point per day, folded in SQL, and steps as their day totals; the
+ * other vitals are read as rows.
+ */
+function isReadAsRows(type: MeasurementType): boolean {
+  return type !== "PULSE" && type !== "ACTIVITY_STEPS";
+}
+
 /** The step totals of the thirty local days up to today. */
 async function readStepDays(userId: string, timeZone: string, now: Date) {
   const today = userDayKey(now, timeZone);
@@ -494,7 +498,6 @@ async function readHeadlines(
  */
 function cardValues(
   types: readonly MeasurementType[],
-  recentTypes: readonly MeasurementType[],
   headlines: ReadonlyArray<{ type: string; value: number }>,
   windowMeans: Readonly<Record<string, WindowMeans>>,
 ) {
@@ -504,7 +507,9 @@ function cardValues(
     latestByType[type] =
       headlines.find((row) => row.type === type)?.value ?? null;
   }
-  for (const type of recentTypes) {
+  for (const type of types) {
+    // The pulse card's mean is the resting-pulse read's.
+    if (type === "PULSE") continue;
     const avg30 = windowMeans[type]?.avg30 ?? null;
     average30ByType[type] = avg30 === null ? null : roundTo(avg30, 1);
   }

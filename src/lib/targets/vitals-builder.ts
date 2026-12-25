@@ -210,6 +210,26 @@ function pulseTargetFor(
     : getPersonalizedPulseTarget(age, sex);
 }
 
+/** The trend and the week strip of the step card, from its days' totals. */
+function judgeStepDays(
+  days: VitalTargetsInput["stepDays"],
+  range: { min: number; max: number },
+  clock: { timezone: string; now: Date },
+) {
+  return {
+    // A day still running is part of a total and would read as a fall.
+    trend: trendOf(days.filter((day) => !day.running).map((day) => day.total)),
+    consistency: rollupConsistencyFromDays({
+      byDay: new Map(
+        days.map((day) => [day.dateKey, { sum: day.total, count: 1 }]),
+      ),
+      readingCount: days.length,
+      classify: makeRangeClassifier(range),
+      ...clock,
+    }),
+  };
+}
+
 export function buildVitalTargets({
   recentMeasurements,
   stepDays,
@@ -507,27 +527,18 @@ export function buildVitalTargets({
       color: classification.color,
     };
   }
+  const stepVerdict = judgeStepDays(stepDays, stepsRange, consistencyClock);
   targets.push({
     type: "ACTIVITY_STEPS",
     label: "serverText.targetLabels.stepsPerDay",
     current: latestByType.ACTIVITY_STEPS ?? null,
     average30: average30ByType.ACTIVITY_STEPS ?? null,
-    // A day still running is part of a total and would read as a fall.
-    trend: trendOf(
-      stepDays.filter((day) => !day.running).map((day) => day.total),
-    ),
+    trend: stepVerdict.trend,
     unit: "steps",
     range: stepsRange,
     classification: stepsClassification,
     source: "Saint-Maurice JAMA 2020",
-    ...rollupConsistencyFromDays({
-      byDay: new Map(
-        stepDays.map((day) => [day.dateKey, { sum: day.total, count: 1 }]),
-      ),
-      readingCount: stepDays.length,
-      classify: makeRangeClassifier(stepsRange),
-      ...consistencyClock,
-    }),
+    ...stepVerdict.consistency,
   });
 
   return { targets, bpRange };
