@@ -28,7 +28,8 @@ import { useCalendarDate } from "@/hooks/use-calendar-date";
 import { dateOnlyKey } from "@/lib/tz/date-only";
 import { axisUnitSuffix } from "@/lib/charts/axis-unit";
 import { formatDurationMinutes } from "@/lib/i18n/duration";
-import { resolveIntlLocale } from "@/lib/format-locale";
+import { hourAxis } from "@/lib/charts/nice-axis";
+import { resolveIntlLocale, type Formatters } from "@/lib/format-locale";
 import type { Locale } from "@/lib/i18n/config";
 import { ChartDotLegend } from "@/components/charts/chart-dot-legend";
 import { RichChartTooltip } from "@/components/charts/chart-tooltip";
@@ -287,6 +288,19 @@ export function compositionTotals(row: CompositionRow | undefined): {
   return { nightMinutes, napMinutes, dayMinutes: nightMinutes + napMinutes };
 }
 
+/** The minute axis on whole hours, tall enough for the tallest drawn column. */
+export function sleepHourAxis(rows: readonly CompositionRow[]) {
+  return hourAxis(
+    Math.max(0, ...rows.map((row) => compositionTotals(row).dayMinutes)),
+  );
+}
+
+/** An hour tick of that axis ("8 h"); its minute value is a whole hour. */
+function hourTickLabel(minutes: number, fmt: Formatters): string {
+  if (minutes <= 0) return "0";
+  return `${fmt.number(minutes / 60, 0)}${axisUnitSuffix("h")}`;
+}
+
 export function SleepStageStackedBar({ breakdown }: SleepStageStackedBarProps) {
   const { t, locale } = useTranslations();
   const fmt = useFormatters();
@@ -337,6 +351,7 @@ export function SleepStageStackedBar({ breakdown }: SleepStageStackedBarProps) {
   // stage band likewise: the legend lists whatever is mounted.
   const hasNap = useMemo(() => windowHasNap(data), [data]);
   const visibleStages = useMemo(() => stagesInWindow(data), [data]);
+  const yAxis = sleepHourAxis(data);
 
   // Empty-state guard — no perNight rows AND no aggregate.
   const hasData = visibleStages.length > 0;
@@ -447,11 +462,9 @@ export function SleepStageStackedBar({ breakdown }: SleepStageStackedBarProps) {
                     type="number"
                     stroke="var(--muted-foreground)"
                     fontSize={11}
-                    tickFormatter={(v: number) => {
-                      // Render the y-axis as hours so 480 min reads as 8h.
-                      if (v <= 0) return "0";
-                      return `${Math.round(v / 60)}${axisUnitSuffix("h")}`;
-                    }}
+                    domain={yAxis.domain}
+                    ticks={yAxis.ticks}
+                    tickFormatter={(v: number) => hourTickLabel(v, fmt)}
                   />
                   {chartDays.openIndex !== undefined ? (
                     <ReferenceLine

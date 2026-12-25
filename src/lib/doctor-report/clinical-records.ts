@@ -95,8 +95,8 @@ export async function loadLabResults(
     const reading = resolveLabReading(r, r.biomarker);
     const range = reading.effectiveRange;
     byAnalyte.set(key, {
-      panel: r.biomarker?.panel ?? r.panel,
-      analyte: r.biomarker?.name ?? r.analyte,
+      panel: reading.panel,
+      analyte: reading.analyte,
       value: reading.value,
       valueText: r.valueText,
       unit: reading.unit,

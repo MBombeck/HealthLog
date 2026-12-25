@@ -139,6 +139,26 @@ const METRIC_STATUS_MODULE_OWNERS: Partial<Record<MeasurementType, ModuleKey>> =
     // leaving this unowned would have let the fallback path serve exactly the
     // recovery data the primary type refuses. Caught by the structural test.
     HRV_RMSSD: "recovery",
+    // Types the doctor report, the derived scores and the correlation
+    // channels already give to a module, and that this table left unowned,
+    // so the day view, the digest, the search and MCP kept them with the
+    // module off. `measurement-owner-agreement.test.ts` holds the maps equal.
+    SLEEP_PERFORMANCE: "sleep",
+    SLEEP_EFFICIENCY: "sleep",
+    SLEEP_CONSISTENCY: "sleep",
+    SLEEP_NEED: "sleep",
+    SLEEP_DEBT: "sleep",
+    SLEEP_DISTURBANCE_COUNT: "sleep",
+    SLEEP_QUALITY_SELF: "sleep",
+    BREATHING_DISTURBANCE_EVENT: "sleep",
+    RECOVERY_SCORE: "recovery",
+    STRESS_SCORE: "recovery",
+    RESILIENCE: "recovery",
+    MINDFUL_MINUTES: "mood",
+    STATE_OF_MIND_VALENCE: "mood",
+    INDOOR_CO2: "environment",
+    INDOOR_TEMPERATURE: "environment",
+    INDOOR_HUMIDITY: "environment",
   };
 
 /**
@@ -232,6 +252,25 @@ export const UNSCOPED_REVIEWED_TYPES: ReadonlySet<MeasurementType> =
     "NERVE_RESPONSE_SCORE",
     "AVERAGE_HEART_RATE",
     "MAX_HEART_RATE",
+    // Cardiac notifications and the atrial-fibrillation burden.
+    "IRREGULAR_RHYTHM_NOTIFICATION",
+    "HIGH_HEART_RATE_EVENT",
+    "LOW_HEART_RATE_EVENT",
+    "HYPERTENSION_EVENT",
+    "LOW_CARDIO_FITNESS_EVENT",
+    "AFIB_BURDEN",
+    // Phone usage: its own page, no module claims it.
+    "SCREEN_TIME",
+    "SCREEN_TIME_EVENING",
+    "PHONE_UNLOCKS",
+    // Lung function and inhaler use.
+    "FEV1",
+    "FVC",
+    "PEAK_EXPIRATORY_FLOW",
+    "INHALER_USAGE",
+    // Reproductive health outside the cycle module's own record.
+    "MENOPAUSAL_STATE",
+    "BLEEDING_AFTER_MENOPAUSE",
     // v1.25 clinical signals.
     "GRIP_STRENGTH",
     "PAIN_NRS",
@@ -239,6 +278,7 @@ export const UNSCOPED_REVIEWED_TYPES: ReadonlySet<MeasurementType> =
     "WAIST_TO_HEIGHT",
     // Temperature with a plausible but unclaimed owner.
     "WRIST_TEMPERATURE",
+    "BODY_TEMPERATURE_DEVIATION",
   ]);
 
 /**
