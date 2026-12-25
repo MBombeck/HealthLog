@@ -8568,7 +8568,7 @@
         "colAction": "Azione",
         "colDuration": "Durata",
         "colTraceId": "Trace",
-        "viewDetails": "Visualizza i dettagli di {action} alle {timestamp}",
+        "viewDetails": "Dettagli: {action}, {timestamp}",
         "showing": "Visualizzati {count} di un massimo di {bufferMax} eventi nel buffer",
         "empty": "Il buffer è vuoto",
         "emptyDescription": "Nessun evento corrisponde ancora ai filtri attuali. Premi Aggiorna dopo aver generato un po' di traffico.",
@@ -14049,7 +14049,7 @@
       },
       "mind": {
         "label": "Umore e benessere mentale",
-        "detail": "Le voci sull'umore e lo storico dei questionari sulla salute mentale. Un questionario compilato registra anche il suo punteggio totale come una misurazione."
+        "detail": "Le voci sull'umore e lo storico dei questionari sulla salute mentale."
       },
       "cycle": {
         "label": "Ciclo",
@@ -16163,7 +16163,7 @@
       },
       "data": {
         "title": "Per quanto tempo conservare ogni misurazione?",
-        "body": "Dopo, polso, saturazione di ossigeno e HRV diventano medie orarie.",
+        "body": "Dopo, polso, saturazione di ossigeno, HRV e frequenza respiratoria diventano medie orarie.",
         "forever": "Conserva tutte le misurazioni"
       },
       "recovery": {

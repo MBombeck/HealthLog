@@ -155,7 +155,7 @@ function ShareLinksCard() {
     // On a phone an open link shows the day it ends, the one date that
     // matters and the one that fits beside the chip.
     phoneMeta: link.active
-      ? `${t("settings.sharing.expires")}: ${fmt.date(link.expiresAt)}`
+      ? [`${t("settings.sharing.expires")}: ${fmt.date(link.expiresAt)}`]
       : undefined,
     // A link waiting for its contents to be picked again stays in view: its
     // replacement is the one thing left to do.

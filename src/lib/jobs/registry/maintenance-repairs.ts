@@ -7,6 +7,7 @@
 import { HC_EXERCISE_TYPE_REPAIR_QUEUE } from "@/lib/jobs/health-connect-import-queue";
 import { LAB_DOCUMENT_DATE_REPAIR_QUEUE } from "@/lib/jobs/lab-document-date-repair-queue";
 import { WEARABLE_CYCLE_REPAIR_QUEUE } from "@/lib/jobs/wearable-cycle-repair-queue";
+import { WORKOUT_SPORT_REPAIR_QUEUE } from "@/lib/jobs/workout-sport-repair-queue";
 
 import { defineJob, type JobDefinition } from "./define-job";
 import { maintenanceDemoJobs } from "./maintenance-demo";
@@ -51,6 +52,19 @@ export const MAINTENANCE_REPAIR_JOBS: readonly JobDefinition[] = [
     load: async () =>
       (await import("@/lib/jobs/health-connect-exercise-type-repair"))
         .handleHealthConnectExerciseTypeRepair,
+  }),
+  // Workouts still filed under a sport their source has moved since.
+  defineJob({
+    queue: WORKOUT_SPORT_REPAIR_QUEUE,
+    policy: {
+      policy: "short",
+      reason:
+        "Fixed singleton key; collapse queued duplicates only, so a boot during a run can queue the next one.",
+    },
+    work: { localConcurrency: 1 },
+    load: async () =>
+      (await import("@/lib/jobs/workout-sport-repair"))
+        .handleWorkoutSportRepair,
   }),
   // Demo deploys only (`DEMO_MODE=true`); empty everywhere else.
   ...maintenanceDemoJobs(),
