@@ -540,10 +540,13 @@ describe("GET /api/insights/targets — mood-rollup tier swap", () => {
           id: "med-1",
           name: "Vitamin D",
           createdAt: new Date("2026-01-01T00:00:00.000Z"),
-          startsOn: null,
+          // Planned but not begun: a goal without a figure yet.
+          startsOn: new Date("2099-01-01T00:00:00.000Z"),
           endsOn: null,
           oneShot: false,
-          schedules: [],
+          schedules: [
+            { windowStart: "08:00", windowEnd: "09:00", timesOfDay: ["08:00"] },
+          ],
           scheduleRevisions: [],
           pauseEras: [],
         },

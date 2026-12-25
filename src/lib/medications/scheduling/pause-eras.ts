@@ -25,7 +25,7 @@ export function pauseErasOf<
   pauseEras: readonly E[];
 }): Array<E | { pausedAt: Date; resumedAt: null }> {
   const { active, pausedAt, pauseEras } = medication;
-  return active || pausedAt === null || pauseEras.some((e) => !e.resumedAt)
+  return active || !pausedAt || pauseEras.some((e) => !e.resumedAt)
     ? [...pauseEras]
     : [...pauseEras, { pausedAt, resumedAt: null }];
 }
