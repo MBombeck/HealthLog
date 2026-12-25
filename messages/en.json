@@ -14109,7 +14109,7 @@
       },
       "mind": {
         "label": "Mood and mind",
-        "detail": "Mood entries and the history of the mental-health questionnaires. A completed questionnaire also files its total score as a reading."
+        "detail": "Mood entries and the history of the mental-health questionnaires."
       },
       "cycle": {
         "label": "Cycle",
