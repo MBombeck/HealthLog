@@ -1194,13 +1194,10 @@
           "taken7": 6,
           "skipped7": 0,
           "missed7": 1,
-          "expected30": 26
-||||||| 4b3e6e3516
-          "missed7": 0,
-          "expected30": 29,
+          "expected30": 26,
           "taken30": 22,
-          "skipped30": 0,
-          "missed30": 7
+          "skipped30": 4,
+          "missed30": 4
         },
         {
           "id": "<id:2>",
