@@ -12,8 +12,10 @@
  *
  * One resolution serves every reader. The sleep page, the dashboard summary
  * and the Coach snapshot all hand the result of `loadNativeSleepDebt` to
- * `computeSleepRhythmFromNights`, so no two of them can show a different
- * debt for the same moment.
+ * `computeSleepRhythmFromNights`, and readiness hands it to
+ * `sleepDebtFactor`, so no two of them can show a different debt for the
+ * same moment. `sleep-debt-ladder-guard.test.ts` holds every caller of
+ * `computeSleepDebt` to that.
  */
 import type {
   MeasurementSource,
