@@ -955,6 +955,9 @@
     "staleHintMonthsOne": "Laatste meting 1 maand geleden",
     "staleHintMonthsOther": "Laatste meting {count} maanden geleden",
     "staleHintMonthsFew": "Laatste meting {count} maanden geleden",
+    "staleHintYearsOne": "Laatste meting 1 jaar geleden",
+    "staleHintYearsOther": "Laatste meting {count} jaar geleden",
+    "staleHintYearsFew": "Laatste meting {count} jaar geleden",
     "recentWorkouts": {
       "title": "Recente trainingen",
       "viewAll": "Alles bekijken"
@@ -3177,7 +3180,7 @@
           "surprising": "Dagen met een betere stemming vallen in je gegevens samen met een hogere hartslag in rust, wat verrassend is.",
           "none": "Stemming en hartslag in rust bewegen in deze periode niet sterk samen."
         },
-        "weightWeekday": "{weekday}: je gewicht ligt {delta} kg {direction} je gemiddelde op andere dagen, een patroon om in de gaten te houden."
+        "weightWeekday": "{weekday}: je gewicht ligt {delta} {unit} {direction} je gemiddelde op andere dagen, een patroon om in de gaten te houden."
       },
       "dailySameDay": {
         "high": "Bij hogere waarden voor {behaviour} op dezelfde dag en de dag ervoor ligt {outcome} in je gegevens vaak {direction}. Het is een patroon om in de gaten te houden, geen oorzaak.",
@@ -3839,7 +3842,7 @@
     },
     "bodyTemperature": {
       "title": "Lichaamstemperatuur",
-      "description": "Trend van je kerntemperatuur in graden Celsius. Huidtemperatuurmetingen van Withings staan bij een aparte meetwaarde.",
+      "description": "Trend van je kerntemperatuur in {unit}. Huidtemperatuurmetingen van Withings staan bij een aparte meetwaarde.",
       "chartTitle": "Lichaamstemperatuur",
       "emptyState": {
         "title": "Nog geen lichaamstemperatuur",
@@ -4359,7 +4362,7 @@
     },
     "totalBodyWater": {
       "title": "Totaal lichaamswater",
-      "description": "Je totale lichaamswater in de loop van de tijd, in kilogram.",
+      "description": "Je totale lichaamswater in de loop van de tijd, in {unit}.",
       "chartTitle": "Totaal lichaamswater",
       "emptyState": {
         "title": "Nog geen gegevens over lichaamswater"
@@ -4367,7 +4370,7 @@
     },
     "extracellularWater": {
       "title": "Extracellulair water",
-      "description": "Je extracellulair water in de loop van de tijd, in kilogram.",
+      "description": "Je extracellulair water in de loop van de tijd, in {unit}.",
       "chartTitle": "Extracellulair water",
       "emptyState": {
         "title": "Nog geen gegevens over extracellulair water"
@@ -4375,7 +4378,7 @@
     },
     "intracellularWater": {
       "title": "Intracellulair water",
-      "description": "Je intracellulair water in de loop van de tijd, in kilogram.",
+      "description": "Je intracellulair water in de loop van de tijd, in {unit}.",
       "chartTitle": "Intracellulair water",
       "emptyState": {
         "title": "Nog geen gegevens over intracellulair water"
@@ -4395,7 +4398,7 @@
     "navNerveResponseScore": "Zenuwresponsscore",
     "boneMass": {
       "title": "Botmassa",
-      "description": "Je botmassa in de loop van de tijd, in kilogram.",
+      "description": "Je botmassa in de loop van de tijd, in {unit}.",
       "chartTitle": "Botmassa",
       "emptyState": {
         "title": "Nog geen gegevens over botmassa"
@@ -4413,7 +4416,7 @@
     "navFlightsClimbed": "Verdiepingen",
     "walkingRunningDistance": {
       "title": "Afstand wandelen + hardlopen",
-      "description": "De afstand die je per dag wandelend en hardlopend hebt afgelegd, in kilometer.",
+      "description": "De afstand die je per dag wandelend en hardlopend hebt afgelegd, in {unit}.",
       "chartTitle": "Afstand per dag",
       "emptyState": {
         "title": "Nog geen afstandsgegevens"
@@ -4422,7 +4425,7 @@
     "navWalkingRunningDistance": "Afstand",
     "fatFreeMass": {
       "title": "Vetvrije massa",
-      "description": "Je vetvrije massa in de loop van de tijd, in kilogram.",
+      "description": "Je vetvrije massa in de loop van de tijd, in {unit}.",
       "chartTitle": "Vetvrije massa",
       "emptyState": {
         "title": "Nog geen gegevens over vetvrije massa"
@@ -4431,7 +4434,7 @@
     "navFatFreeMass": "Vetvrije massa",
     "fatMass": {
       "title": "Vetmassa",
-      "description": "Je vetmassa in de loop van de tijd, in kilogram.",
+      "description": "Je vetmassa in de loop van de tijd, in {unit}.",
       "chartTitle": "Vetmassa",
       "emptyState": {
         "title": "Nog geen gegevens over vetmassa"
@@ -4450,7 +4453,7 @@
     "navBodyFat": "Vetpercentage",
     "muscleMass": {
       "title": "Spiermassa",
-      "description": "Je spiermassa in de loop van de tijd, in kilogram.",
+      "description": "Je spiermassa in de loop van de tijd, in {unit}.",
       "chartTitle": "Spiermassa",
       "emptyState": {
         "title": "Nog geen gegevens over spiermassa"
@@ -4459,7 +4462,7 @@
     "navMuscleMass": "Spiermassa",
     "skinTemperature": {
       "title": "Huidtemperatuur",
-      "description": "De huidtemperatuur van je pols in de loop van de tijd, in graden Celsius.",
+      "description": "De huidtemperatuur van je pols in de loop van de tijd, in {unit}.",
       "chartTitle": "Huidtemperatuur",
       "emptyState": {
         "title": "Nog geen gegevens over huidtemperatuur"
@@ -4549,7 +4552,7 @@
     "navRespiratoryRate": "Ademhalingsfrequentie",
     "leanBodyMass": {
       "title": "Vetvrije lichaamsmassa",
-      "description": "Je vetvrije lichaamsmassa in de loop van de tijd, in kilogram.",
+      "description": "Je vetvrije lichaamsmassa in de loop van de tijd, in {unit}.",
       "chartTitle": "Vetvrije lichaamsmassa",
       "emptyState": {
         "title": "Nog geen gegevens over vetvrije lichaamsmassa"
@@ -4585,7 +4588,7 @@
     "navWalkingDoubleSupport": "Dubbele ondersteuning",
     "walkingStepLength": {
       "title": "Paslengte tijdens wandelen",
-      "description": "Je gemiddelde paslengte tijdens het wandelen in de loop van de tijd, in meter.",
+      "description": "Je gemiddelde paslengte tijdens het wandelen in de loop van de tijd, in {unit}.",
       "chartTitle": "Paslengte",
       "emptyState": {
         "title": "Nog geen gegevens over paslengte"
@@ -4594,7 +4597,7 @@
     "navWalkingStepLength": "Paslengte",
     "walkingSpeed": {
       "title": "Loopsnelheid",
-      "description": "Je gemiddelde loopsnelheid in de loop van de tijd, in km/u.",
+      "description": "Je gemiddelde loopsnelheid in de loop van de tijd, in {unit}.",
       "chartTitle": "Loopsnelheid",
       "emptyState": {
         "title": "Nog geen gegevens over loopsnelheid"
@@ -4992,7 +4995,7 @@
     "sixMinuteWalk": {
       "title": "Zes minuten wandelen",
       "description": "De schatting van Apple van hoe ver je in zes minuten zou kunnen lopen.",
-      "chartTitle": "Afstand zes minuten wandelen (m)",
+      "chartTitle": "Afstand zes minuten wandelen",
       "emptyState": {
         "title": "Nog geen gegevens over zes minuten wandelen"
       }
@@ -5001,7 +5004,7 @@
     "stairAscentSpeed": {
       "title": "Snelheid trap op",
       "description": "Hoe snel je trappen oploopt, gemeten door je iPhone of Watch.",
-      "chartTitle": "Snelheid trap op (m/s)",
+      "chartTitle": "Snelheid trap op",
       "emptyState": {
         "title": "Nog geen gegevens over snelheid trap op"
       }
@@ -5010,7 +5013,7 @@
     "stairDescentSpeed": {
       "title": "Snelheid trap af",
       "description": "Hoe snel je trappen afloopt, gemeten door je iPhone of Watch.",
-      "chartTitle": "Snelheid trap af (m/s)",
+      "chartTitle": "Snelheid trap af",
       "emptyState": {
         "title": "Nog geen gegevens over snelheid trap af"
       }
@@ -16071,6 +16074,12 @@
     "metricLabels": {
       "systolicBloodPressure": "Systolische bloeddruk",
       "diastolicBloodPressure": "Diastolische bloeddruk"
+    },
+    "bmiStatus": {
+      "noHeight": "Voor de BMI-beoordeling ontbreekt de lengte in het profiel.",
+      "pregnancy": "Tijdens een zwangerschap en in de weken erna is er geen BMI-beoordeling.",
+      "notAdult": "De BMI-beoordeling volgens de WHO geldt alleen voor volwassenen.",
+      "noDateOfBirth": "Voor de BMI-beoordeling ontbreekt de geboortedatum in het profiel."
     },
     "efficacyResult": {
       "lower": "Sinds de start ligt het gemiddelde {amount} lager.",

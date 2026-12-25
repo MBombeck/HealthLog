@@ -8,6 +8,7 @@ import {
   STAGE_ORDER,
   buildCompositionRows,
   compositionTotals,
+  sleepHourAxis,
   stagesInWindow,
   windowHasNap,
   type SleepStageBreakdown,
@@ -389,5 +390,26 @@ describe("legend follows the visible stages", () => {
     ];
     const { rows } = buildCompositionRows(perNight, 7, label);
     expect(stagesInWindow(rows)).toEqual(["DEEP", "CORE"]);
+  });
+});
+
+describe("hour axis", () => {
+  const label = (dayKey: string) => dayKey;
+  it("ticks on whole hours and clears the tallest column, nap included", () => {
+    const perNight: SleepStageNight[] = [
+      { dayKey: "2026-06-03", stages: { CORE: 300, DEEP: 90, REM: 60 } },
+      {
+        dayKey: "2026-06-04",
+        stages: { CORE: 250, DEEP: 50, AWAKE: 20 },
+        napMinutes: 160,
+        napCount: 1,
+      },
+    ];
+    const { rows } = buildCompositionRows(perNight, 7, label);
+    const { ticks, domain } = sleepHourAxis(rows);
+    // Recharts picked 0/150/300/450 here and the labels rounded 150 to 3 h.
+    for (const tick of ticks) expect(tick % 60).toBe(0);
+    expect(domain[1]).toBeGreaterThanOrEqual(480);
+    expect(ticks).toEqual([0, 120, 240, 360, 480]);
   });
 });

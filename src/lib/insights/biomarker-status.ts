@@ -30,10 +30,12 @@ import {
 } from "@/lib/ai/prompts/biomarker";
 import { openerArchetypeHint } from "@/lib/ai/prompts/opener-archetype";
 import type { Locale } from "@/lib/i18n/config";
-import {
-  classifyAgainstEffectiveRange,
-  resolveEffectiveReferenceRange,
+import type {
+  EffectiveReferenceRange,
+  ReferenceRangeStatus,
 } from "@/lib/labs/reference-range";
+import { withMarkerUnits } from "@/lib/labs/biomarker-units";
+import { resolveLabReading } from "@/lib/labs/serialise";
 import { getNoKeyBiomarkerStatusText } from "@/lib/insights/no-key-fallbacks";
 import { hashInsightSnapshot } from "@/lib/insights/snapshot-hash";
 import { summarizeSeries } from "@/lib/insights/status-shared";
@@ -99,6 +101,8 @@ interface BiomarkerMarker {
   unit: string;
   lowerBound: number | null;
   upperBound: number | null;
+  panel: string | null;
+  analyteKey: string | null;
 }
 
 /**
@@ -126,6 +130,8 @@ export async function generateBiomarkerStatus(args: {
       unit: true,
       lowerBound: true,
       upperBound: true,
+      panel: true,
+      analyteKey: true,
     },
   });
   if (!marker) {
@@ -179,8 +185,14 @@ async function prepareBiomarkerStatus(
     take: SNAPSHOT_READING_CAP,
     select: {
       id: true,
+      analyte: true,
+      panel: true,
       value: true,
+      unit: true,
+      referenceLow: true,
+      referenceHigh: true,
       takenAt: true,
+      biomarkerId: true,
       // The window this reading's own report printed, when it carries one.
       // The verdict below is the reading's, not the marker's, so it has to
       // read the reading's window — see `resolveEffectiveReferenceRange`.
@@ -188,9 +200,20 @@ async function prepareBiomarkerStatus(
       sourceReferenceHigh: true,
       sourceReferenceText: true,
       sourceUnit: true,
+      sourceValue: true,
     },
   });
-  if (rows.length === 0) {
+  // Each reading on the marker's scale (`resolveLabReading`); one whose unit
+  // does not convert into it has no place in the marker's series.
+  const linked = rows.map((r) => ({ ...r, biomarker: marker }));
+  const loaded = await withMarkerUnits(prisma, ctx.userId, linked);
+  const onScale = loaded.flatMap((r) => {
+    const reading = resolveLabReading(r, r.biomarker);
+    return reading.onMarkerScale && reading.value !== null
+      ? [{ id: r.id, takenAt: r.takenAt, reading, value: reading.value }]
+      : [];
+  });
+  if (onScale.length === 0) {
     annotate({
       action: { name: "insights.biomarker-status.insufficient" },
       meta: { biomarkerId: marker.id },
@@ -198,20 +221,17 @@ async function prepareBiomarkerStatus(
     return { phase: "served", result: insufficient() };
   }
 
-  const readings: BiomarkerReading[] = rows.map((r) => ({
+  const readings: BiomarkerReading[] = onScale.map((r) => ({
     id: r.id,
-    value: r.value as number,
+    value: r.value,
     takenAt: r.takenAt,
   }));
   const latest = readings[0];
   // The window the latest reading is judged against: its own report's range
   // when that reading carries one, the catalog band otherwise. One rule, the
   // same one the API DTO, the doctor report and the coach snapshot apply.
-  const latestRange = resolveEffectiveReferenceRange(
-    marker.lowerBound,
-    marker.upperBound,
-    rows[0],
-  );
+  const latestRange = onScale[0].reading.effectiveRange;
+  const latestStatus = onScale[0].reading.rangeStatus;
   const totalCount = await prisma.labResult.count({
     where: {
       userId: ctx.userId,
@@ -266,6 +286,7 @@ async function prepareBiomarkerStatus(
     marker,
     readings,
     latestRange,
+    latestStatus,
     totalCount,
   });
 
@@ -306,16 +327,16 @@ function biomarkerSnapshot(args: {
   ctx: StatusCardContext;
   marker: BiomarkerMarker;
   readings: BiomarkerReading[];
-  latestRange: ReturnType<typeof resolveEffectiveReferenceRange>;
+  latestRange: EffectiveReferenceRange;
+  latestStatus: ReferenceRangeStatus;
   totalCount: number;
 }): { snapshotJson: string; safeMarkerName: string } {
-  const { marker, readings, latestRange, totalCount } = args;
+  const { marker, readings, latestRange, latestStatus, totalCount } = args;
   const { locale, todayKey, userTz } = args.ctx;
   const latest = readings[0];
   // Ascending series (oldest → newest) for the trend summary the prompt reads.
   const ascending = [...readings].reverse();
   const summary = summarizeSeries(ascending.map((r) => ({ value: r.value })));
-  const latestStatus = classifyAgainstEffectiveRange(latest.value, latestRange);
 
   // The marker name/unit originate from `labResult.analyte` — model-
   // transcribed free text from an uploaded document (lab-biomarker-

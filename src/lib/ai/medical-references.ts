@@ -1,8 +1,8 @@
 /**
  * v1.4.16 — curated medical-reference bundle.
  *
- * Every normative claim in an AI-generated recommendation ("target
- * < 140/90", "BMI 18.5-24.9", "≥ 7h sleep") MUST cite an entry in
+ * Every normative claim in an AI-generated recommendation ("a
+ * blood-pressure target band", "BMI 18.5-24.9", "≥ 7h sleep") MUST cite an entry in
  * this list via `recommendation.referenceId`. The schema in
  * `src/lib/ai/schema.ts` validates `referenceId` against
  * `MEDICAL_REFERENCE_IDS` (`./medical-reference-ids.ts`), so the model cannot fabricate a guideline

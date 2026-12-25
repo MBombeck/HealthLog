@@ -129,7 +129,7 @@
     "app/api/insights/chat/fenced/__tests__/route.test.ts": 18,
     "app/api/insights/coach/facts/__tests__/route-memory.test.ts": 9,
     "app/api/insights/coach/facts/__tests__/route.test.ts": 12,
-    "app/api/insights/comprehensive/__tests__/route.test.ts": 20,
+    "app/api/insights/comprehensive/__tests__/route.test.ts": 19,
     "app/api/insights/correlations/__tests__/route.test.ts": 12,
     "app/api/insights/derived/__tests__/route.test.ts": 12,
     "app/api/insights/derived/batch/__tests__/route.test.ts": 21,
