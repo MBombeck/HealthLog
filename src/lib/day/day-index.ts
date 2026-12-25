@@ -28,9 +28,10 @@ import {
 } from "@/lib/day/contract";
 import { readLocalDaysWithReadings } from "@/lib/day/daily-stats";
 import { loadNotableRange } from "@/lib/day/notable";
-import { measurementTypeVisible, type DayAccess } from "@/lib/day/sections";
+import { dayReadingVisible, type DayAccess } from "@/lib/day/sections";
 import { prisma } from "@/lib/db";
 import { SCREENER_INSTRUMENTS } from "@/lib/validations/mental-health";
+import { reminderKindNotIn } from "@/lib/measurement-reminders/kind-where";
 import { TRACKED_INTAKE_EVENT_WHERE } from "@/lib/medications/intake-tracking";
 import { effectiveMoodTz } from "@/lib/mood/date-key";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
@@ -65,6 +66,10 @@ interface IndexFrame {
   start: Date;
   end: Date;
   marks: DayMarks;
+  /** {@link DayAccess.hiddenTypes}, for the check-ups that watch one. */
+  hiddenTypes: readonly MeasurementTypeValue[];
+  /** The scores are not shared, and the stored readiness with them. */
+  withoutReadiness: boolean;
 }
 
 /** Mark every instant's local day. */
@@ -98,6 +103,7 @@ async function measurementDays(
     to: frame.end,
     tz: frame.tz,
     shiftHours,
+    withoutReadiness: frame.withoutReadiness,
   });
   for (const day of days) mark(frame.marks, day, section, frame.from, frame.to);
 }
@@ -332,7 +338,11 @@ const INDEX_READERS: Partial<
         userId: frame.userId,
         kind: "SATISFIED",
         occurredAt: instantWindow(frame),
-        reminder: { deletedAt: null, origin: "VORSORGE" },
+        reminder: {
+          deletedAt: null,
+          origin: "VORSORGE",
+          ...reminderKindNotIn(frame.hiddenTypes),
+        },
       },
       select: { occurredAt: true },
     });
@@ -450,9 +460,11 @@ export async function loadDayIndex(args: {
     start: startOfLocalDayKey(from, tz),
     end: startOfLocalDayKey(shiftDateKey(to, 1), tz),
     marks: new Map(),
+    hiddenTypes: access.hiddenTypes,
+    withoutReadiness: !access.readable.has("scores"),
   };
   const visible = (type: MeasurementTypeValue) =>
-    measurementTypeVisible(type, access.modules);
+    dayReadingVisible(type, access);
   const valueTypes = access.readable.has("values")
     ? Object.values(MeasurementType).filter(
         (t) => t !== "SLEEP_DURATION" && visible(t),

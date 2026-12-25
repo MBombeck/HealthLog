@@ -1583,8 +1583,12 @@ describe("scores", () => {
       available: false,
       reason: "not_shared",
     });
-    // The stored rows stay readings for a reader who may see them.
-    expect(narrow.values.some((v) => v.type === "RECOVERY_SCORE")).toBe(true);
+    // The device's recovery stays a reading; the readiness is a score.
+    expect(
+      narrow.values
+        .filter((v) => v.type === "RECOVERY_SCORE")
+        .map((v) => v.source),
+    ).toEqual(["WHOOP"]);
 
     const full = await makeUser("scores-full");
     await shareWith(owner.id, full.id, null);
