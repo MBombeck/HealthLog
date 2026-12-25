@@ -6,8 +6,9 @@
  * Shown wherever the questions leaf is ticked and a visit has one to print,
  * outside the collapsible picker, so a remembered selection never prints a
  * list without naming whose it is. It starts at the visit the form was opened
- * for, else at the next one, and the form sends its id: the period then says
- * nothing about the questions, and two visits on one day stay apart.
+ * for, else at the next one, and the form sends its id: two visits on one day
+ * stay apart. A visit it was opened for that has nothing left to print is not
+ * replaced by another; the field is empty then and no question prints.
  */
 import { useId, useState } from "react";
 
@@ -52,7 +53,7 @@ export function useReportVisit(
         userDayKey(new Date(visit.occurredAt), timeZone) >= today,
     )
     .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
-  const visit = visits.find(({ id }) => id === chosen) ?? visits[0];
+  const visit = chosen ? visits.find(({ id }) => id === chosen) : visits[0];
   return {
     visits: wanted ? visits : [],
     // Until the list is in, the visit the form was opened for stands.
@@ -79,9 +80,10 @@ export function ReportVisitSelect({
       <Label htmlFor={id}>{t("encounters.questions.title")}</Label>
       <NativeSelect
         id={id}
-        value={encounterId}
+        value={encounterId ?? ""}
         onChange={(event) => choose(event.target.value)}
       >
+        {encounterId ? null : <option value="" disabled hidden />}
         {visits.map((visit) => (
           <option key={visit.id} value={visit.id}>
             {`${format.dateTime(visit.occurredAt)}, ${

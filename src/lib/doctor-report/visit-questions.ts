@@ -1,17 +1,17 @@
 /**
  * The open questions the report opens with: those of the visit it is made for.
  *
- * Two ways to name that visit. A report or a share link made for one carries
- * its id (`encounterId`), and then only that visit's questions print, whatever
- * period the report covers. Without an id it is the visit on the window's last
- * day, and two visits on that day both print. A window ending at midnight ends
- * the day before, and a share link without an end ends on the day it is
- * opened.
+ * The report or the share link names that visit (`encounterId`), and only its
+ * questions print, whatever period the report covers. One that names no visit
+ * prints none: the leaf says that questions are wanted, not whose. Guessing the
+ * visit from the day handed one practice the questions meant for another, and
+ * a share link, which lives for weeks, those of visits booked after it was
+ * made. For the same reason the surfaces that replay a saved selection
+ * (FHIR, MCP, the scheduled report) never carry them.
  *
- * Either way the visit is PLANNED and its day has not passed. A question of
- * any other visit stays out, because it was written for somebody else. Its own
- * leaf, so a selection or a share link made before it existed never starts to
- * carry what the person wrote.
+ * The visit is PLANNED and its day has not passed. Its own leaf, so a
+ * selection or a share link made before it existed never starts to carry what
+ * the person wrote.
  */
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
@@ -20,7 +20,7 @@ import {
   ENCOUNTER_QUESTIONS_READ,
   readableQuestions,
 } from "@/lib/encounters/questions";
-import { shiftDateKey, userDayKey } from "@/lib/tz/format";
+import { userDayKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 
 /**
@@ -54,33 +54,19 @@ export async function isOwnVisit(
   return visit !== null;
 }
 
-/** The instants of the window's last day; one ending at midnight ended. */
-function lastDayOf(end: Date, timezone: string) {
-  const day = userDayKey(new Date(end.getTime() - 1), timezone);
-  return {
-    gte: startOfLocalDayKey(day, timezone),
-    lt: startOfLocalDayKey(shiftDateKey(day, 1), timezone),
-  };
-}
-
 export async function loadVisitQuestions(
   userId: string,
-  end: Date,
   timezone: string,
-  encounterId?: string | null,
+  encounterId: string | null | undefined,
   now: Date = new Date(),
 ): Promise<DoctorReportData["visitQuestions"]> {
+  if (!encounterId) return null;
   const visits = await prisma.encounter.findMany({
     where: {
+      id: encounterId,
       deletedAt: null,
-      AND: [
-        visitsWithOpenQuestions(userId, timezone, now),
-        encounterId
-          ? { id: encounterId }
-          : { occurredAt: lastDayOf(end, timezone) },
-      ],
+      ...visitsWithOpenQuestions(userId, timezone, now),
     },
-    orderBy: [{ occurredAt: "asc" }, { id: "asc" }],
     select: {
       occurredAt: true,
       kind: true,

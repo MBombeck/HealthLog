@@ -1852,8 +1852,9 @@
         "textEncrypted": "<sealed:v1:Can I travel by plane?>",
         "done": false,
         "position": 1,
-        "createdAt": "2026-05-05T07:06:01.000Z",
-        "updatedAt": "2026-05-05T07:07:01.000Z"
+        "externalId": "app-question-1",
+        "createdAt": "2026-05-05T07:07:01.000Z",
+        "updatedAt": "2026-05-05T07:08:01.000Z"
       },
       {
         "id": "<id:94>",
@@ -1862,8 +1863,9 @@
         "textEncrypted": "<sealed:v1:Is a new blood test needed?>",
         "done": true,
         "position": 0,
-        "createdAt": "2026-05-05T07:06:00.000Z",
-        "updatedAt": "2026-05-05T07:07:00.000Z"
+        "externalId": null,
+        "createdAt": "2026-05-05T07:07:00.000Z",
+        "updatedAt": "2026-05-05T07:08:00.000Z"
       }
     ],
     "EncounterDocumentLink": [

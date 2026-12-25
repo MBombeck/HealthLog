@@ -1370,6 +1370,7 @@ export async function seedEveryTwoEndedModel(
             userId: OWNER_ID,
             textEncrypted: encryptToBytes("Can I travel by plane?"),
             position: 1,
+            externalId: "app-question-1",
           },
         ],
       },

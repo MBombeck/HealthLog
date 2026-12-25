@@ -134,14 +134,36 @@ async function resultFor(
   return { question, ...list };
 }
 
-/** Add one question, at `index` or at the end. */
+/**
+ * Add one question, at `index` or at the end.
+ *
+ * An `externalId` the visit already holds is a repeat after a lost answer: it
+ * writes nothing (`created` is false) and answers with the question as it
+ * stands now, also on a visit that is over or full. Refusing it there would
+ * tell the app that a stored question was lost.
+ */
 export async function addQuestion(
   tx: Tx,
   scope: QuestionScope,
   entry: EncounterQuestionCreate,
-): Promise<QuestionRefusal | QuestionWriteResult> {
+): Promise<
+  QuestionRefusal | { created: boolean; result: QuestionWriteResult }
+> {
   const list = await lockList(tx, scope);
   if (!list) return "visit-not-found";
+  if (entry.externalId) {
+    const held = await tx.encounterQuestion.findFirst({
+      where: {
+        userId: scope.userId,
+        encounterId: scope.encounterId,
+        externalId: entry.externalId,
+      },
+      select: { id: true },
+    });
+    if (held) {
+      return { created: false, result: await resultFor(tx, scope, held.id) };
+    }
+  }
   if (list.status !== "PLANNED") return "questions-locked";
   if (list.readable.length >= ENCOUNTER_QUESTIONS_MAX) return "questions-limit";
   const created = await tx.encounterQuestion.create({
@@ -151,13 +173,14 @@ export async function addQuestion(
       textEncrypted: encryptToBytes(entry.text),
       done: entry.done ?? false,
       position: list.rows.length,
+      externalId: entry.externalId ?? null,
     },
     select: { id: true },
   });
   const ids = list.readable.map((q) => q.id);
   ids.splice(entry.index ?? ids.length, 0, created.id);
   await writeOrder(tx, scope, ids);
-  return resultFor(tx, scope, created.id);
+  return { created: true, result: await resultFor(tx, scope, created.id) };
 }
 
 /**
@@ -234,11 +257,13 @@ export async function removeQuestion(
  * Check a replacement of the whole list and return the write, or why not.
  *
  * Checked before the visit edit writes anything and written with it, so a
- * refused edit leaves both alone. The caller names the list it edited: rows it
- * never saw are never deleted by leaving them out. The list is judged against the status the
- * visit has or gets: ticking off and marking done is one edit. The same list
- * sent back is no write, so a form that always sends everything keeps working
- * on a visit that is over.
+ * refused edit leaves both alone. Every edit locks the visit here, one without
+ * a list too: it locks the visit's reminder next, and two edits taking the two
+ * locks in different orders would wait for each other. The caller names the
+ * list it edited: rows it never saw are never deleted by leaving them out. The
+ * list is judged against the status the visit has or gets: ticking off and
+ * marking done is one edit. The same list sent back is no write, so a form that
+ * always sends everything keeps working on a visit that is over.
  */
 export async function planQuestionReplace(
   tx: Tx,
@@ -250,9 +275,9 @@ export async function planQuestionReplace(
   },
 ): Promise<QuestionRefusal | (() => Promise<void>)> {
   const entries = edit.questions;
-  if (!entries) return async () => {};
   const list = await lockList(tx, scope);
   if (!list) return "visit-not-found";
+  if (!entries) return async () => {};
   if (edit.questionsRevision !== toQuestionList(list.rows).questionsRevision) {
     return "questions-changed";
   }

@@ -1,5 +1,7 @@
 -- Questions for a planned visit: one row per question, in the person's order,
 -- with a done flag. The text is ciphertext, sealed like the visit reason.
+-- `external_id` is the app's own id for a question, at most once per visit, so
+-- one sent again after a lost answer is stored once.
 --
 -- A share link also remembers the visit it was made for: a nullable column
 -- without a default, NULL on every link that exists.
@@ -22,6 +24,7 @@ BEGIN
         "text_encrypted" BYTEA NOT NULL,
         "done"           BOOLEAN NOT NULL DEFAULT false,
         "position"       INTEGER NOT NULL,
+        "external_id"    TEXT,
         "created_at"     TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
         "updated_at"     TIMESTAMP(3) NOT NULL,
 
@@ -33,6 +36,8 @@ BEGIN
 
     CREATE INDEX IF NOT EXISTS "encounter_questions_encounter_id_position_idx"
         ON "encounter_questions" ("encounter_id", "position");
+    CREATE UNIQUE INDEX IF NOT EXISTS "encounter_questions_encounter_id_external_id_key"
+        ON "encounter_questions" ("encounter_id", "external_id");
     CREATE INDEX IF NOT EXISTS "encounter_questions_user_id_idx"
         ON "encounter_questions" ("user_id");
 

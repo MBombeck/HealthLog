@@ -22953,7 +22953,9 @@ paths:
       summary: Add a question to a planned visit
       description: Writes down one question the person wants to ask. The app and the server never write one themselves, and no
         language model reads them. The text is encrypted at rest. A 51st question is a 422 `encounter.questions-limit`.
-        Honours `Idempotency-Key`. Audits as `encounter.questions.update` with ids and a count, never the text. MANAGE
+        Honours `Idempotency-Key`, whose cached answer lasts a day. A body with an `externalId` the visit already holds
+        stores nothing, however late it comes, and is a 200 with the question and the list as they stand now, also on a
+        visit that is over or full. Audits as `encounter.questions.update` with ids and a count, never the text. MANAGE
         on the health background, like the visit edit.
       parameters:
         - in: path
@@ -22969,6 +22971,12 @@ paths:
             schema:
               $ref: "#/components/schemas/CreateEncounterQuestionRequest"
       responses:
+        "200":
+          description: The visit already held a question with this `externalId`; nothing was written.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RepeatEncounterQuestionEnvelope"
         "201":
           description: Question added.
           content:
@@ -36414,9 +36422,9 @@ components:
         absence is exclusion, and there is no server-side default; the retired grouped `sections` shape is a 422.
         `encounterId` names the visit the report is made for: with the `VISIT_QUESTIONS` leaf it prints that visit's
         open questions and no other's, whatever the range, while the visit is PLANNED and until its day is over; an id
-        that is no live visit of the record is a 422 `export.encounter.unknown`. Without it the leaf prints the visits
-        on the last day of the range in the record's timezone, a range ending at midnight counting to the day before. No
-        `userId` field — the user is always narrowed from the session/Bearer. The route is strict: unknown keys 422."
+        that is no live visit of the record is a 422 `export.encounter.unknown`. Without it the leaf prints nothing, and
+        the saved selection never keeps the leaf: it was ticked for one visit. No `userId` field — the user is always
+        narrowed from the session/Bearer. The route is strict: unknown keys 422."
     CreateShareLinkRequest:
       type: object
       properties:
@@ -36480,12 +36488,11 @@ components:
         decrypted the insurance number, and refusing it here makes that structural. `encounterId` freezes the visit the
         link is made for: with the `VISIT_QUESTIONS` leaf it serves that visit's open questions and no other's, while
         the visit is PLANNED and until its day is over; an id that is no live visit of the caller is a 422
-        `share-link.encounter.unknown`. Without it the leaf serves the visits on the last day of the window, and a link
-        without an end ends on the day it is opened. `documentIds` freezes the documents the link carries;
-        `documentOnly` mints a share that serves those documents and no record scope at all. A share link serves the
-        rendered page, the documents frozen onto it, and the same record as a PDF or FHIR Bundle download under the
-        token (`/c/{token}/report.pdf`, `/c/{token}/fhir`) — all behind the same gate and the same frozen selection. A
-        share token is not a Bearer credential and reaches no other route. Strict: unknown keys 422."
+        `share-link.encounter.unknown`. Without it the leaf serves nothing. `documentIds` freezes the documents the link
+        carries; `documentOnly` mints a share that serves those documents and no record scope at all. A share link
+        serves the rendered page, the documents frozen onto it, and the same record as a PDF or FHIR Bundle download
+        under the token (`/c/{token}/report.pdf`, `/c/{token}/fhir`) — all behind the same gate and the same frozen
+        selection. A share token is not a Bearer credential and reaches no other route. Strict: unknown keys 422."
     EncryptedExportRequest:
       type: object
       properties:
@@ -45977,11 +45984,16 @@ components:
           type: integer
           minimum: 0
           maximum: 49
+        externalId:
+          type: string
+          minLength: 1
+          maxLength: 128
       required:
         - text
       additionalProperties: false
       description: "One question: `text` of 1 to 500 UTF-16 units after trimming, line breaks kept. `index` places it (0 is
-        first); without one, or past the end, it goes last."
+        first); without one, or past the end, it goes last. `externalId` is the client's own stable id for the question,
+        at most once per visit."
     UpdateEncounterQuestionRequest:
       type: object
       properties:
@@ -62689,6 +62701,10 @@ components:
                       type: integer
                       minimum: 0
                       maximum: 9007199254740991
+                    externalId:
+                      type:
+                        - string
+                        - "null"
                     createdAt:
                       type: string
                       minLength: 1
@@ -103000,7 +103016,7 @@ components:
         - data
         - error
       additionalProperties: false
-    CreateEncounterQuestionEnvelope:
+    RepeatEncounterQuestionEnvelope:
       type: object
       properties:
         data:
@@ -103036,6 +103052,23 @@ components:
         - question
       additionalProperties: false
       description: The written question and the whole list after the write, which is how the questions of another device arrive.
+    CreateEncounterQuestionEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/EncounterQuestionResult"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
     UpdateEncounterQuestionEnvelope:
       type: object
       properties:

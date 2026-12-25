@@ -12,6 +12,7 @@ import {
   ENCOUNTER_QUESTIONS_MAX,
   ENCOUNTER_QUESTION_TEXT_MAX,
 } from "@/lib/encounters/question-limits";
+import { assertStableExternalId } from "@/lib/validations/external-id";
 
 const text = z.string().trim().min(1).max(ENCOUNTER_QUESTION_TEXT_MAX);
 /** The place in the list, from 0; past the end means at the end. */
@@ -23,8 +24,15 @@ const index = z
   .optional();
 
 export const encounterQuestionCreateSchema = z
-  .object({ text, done: z.boolean().optional(), index })
-  .strict();
+  .object({
+    text,
+    done: z.boolean().optional(),
+    index,
+    /** The app's own id for the question, at most once per visit. */
+    externalId: z.string().min(1).max(128).optional(),
+  })
+  .strict()
+  .superRefine(assertStableExternalId);
 
 export type EncounterQuestionCreate = z.infer<
   typeof encounterQuestionCreateSchema

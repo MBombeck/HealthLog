@@ -8526,8 +8526,8 @@ model ClinicianShareLink {
   sectionsJson Json      @map("sections_json")
   /// The visit this link was made for, frozen like the rest of the scope. The
   /// questions leaf then serves that visit's open questions and no other's.
-  /// Not a relation on purpose: a key nulled with a purged visit would send the
-  /// link back to "whichever visit is today"; a dangling id serves nothing.
+  /// NULL serves none. Not a relation on purpose: a dangling id serves nothing
+  /// and still says what the link was made for.
   encounterId  String?   @map("encounter_id")
   /// v1.28.16 — the authoritative "documents-only" flag, frozen write-once at
   /// create. When true the public view serves ONLY the attached documents and
@@ -11579,12 +11579,16 @@ model EncounterQuestion {
   done          Boolean  @default(false)
   /// Place in the list, from 0. Rewritten under the visit's row lock.
   position      Int
+  /// The app's own id for the question. One sent again after a lost answer
+  /// finds its row by it, however late (`addQuestion`).
+  externalId    String?  @map("external_id")
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   encounter Encounter @relation(fields: [encounterId], references: [id], onDelete: Cascade)
 
+  @@unique([encounterId, externalId])
   @@index([encounterId, position])
   @@index([userId])
   @@map("encounter_questions")

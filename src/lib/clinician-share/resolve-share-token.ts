@@ -57,7 +57,7 @@ export interface ShareContext {
    * `false` here and fall back to the derived all-sections-off check.
    */
   documentOnly: boolean;
-  /** The visit the link was made for; `null` = the visit on the last day. */
+  /** The visit the link was made for; `null` = none, so no questions. */
   encounterId: string | null;
   /** Absolute expiry instant. */
   expiresAt: Date;

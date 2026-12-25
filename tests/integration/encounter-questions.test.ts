@@ -9,9 +9,10 @@
  *     both changes stay; the cap of 50 holds when two devices add at once;
  *   - a stale whole list is refused and writes nothing of the edit;
  *   - the list is writable while the visit is PLANNED and stays afterwards;
- *   - the report prints the open questions of the visit it is made for, or of
- *     the visit on the window's last day when it names none, and of no other,
- *     only when the leaf was chosen; a share link the same;
+ *   - a question sent again under its own id is stored once, however late;
+ *   - the report prints the open questions of the visit it names, of no other
+ *     and of none when it names none, only when the leaf was chosen; a share
+ *     link the same;
  *   - the backup carries text, done flag and order, and a file without the
  *     field still restores.
  *
@@ -320,6 +321,76 @@ describe("one question at a time", () => {
     expect((await read(visit.id)).questions).toHaveLength(1);
   });
 
+  it("files one question for a repeated externalId, long after the key expired", async () => {
+    const visit = await plan();
+    const body = { text: EVENING, externalId: "app-question-1" };
+    const first = await data<{ question: Question }>(
+      await add(visit.id, body, "key-of-the-first-try"),
+      201,
+    );
+    // The answer got lost, and the cached one is swept after a day.
+    await getPrismaClient().idempotencyKey.deleteMany();
+    // Meanwhile the other device ticks it off, rewords it and adds one.
+    await data(
+      await change(visit.id, first.question.id, { text: PLANE, done: true }),
+    );
+    await data(await add(visit.id, { text: BLOOD }), 201);
+    const again = await data<List & { question: Question }>(
+      await add(visit.id, body, "key-of-the-first-try"),
+    );
+    // The stored question as it stands now, and the list as it stands now.
+    expect(again.question).toEqual({
+      id: first.question.id,
+      text: PLANE,
+      done: true,
+    });
+    expect(texts(again)).toEqual([PLANE, BLOOD]);
+
+    // Two sends at once, under different keys or none.
+    const twice = { text: BLOOD, externalId: "app-question-2" };
+    const answers = await Promise.all([
+      add(visit.id, twice, "first-of-two-keys"),
+      add(visit.id, twice, "second-of-two-keys"),
+      add(visit.id, twice),
+    ]);
+    expect(answers.map((r) => r.status).sort()).toEqual([200, 200, 201]);
+    expect((await read(visit.id)).questions).toHaveLength(3);
+    // One audit row per question written, none for a repeat.
+    expect(
+      await getPrismaClient().auditLog.count({
+        where: { action: "encounter.questions.update" },
+      }),
+    ).toBe(4);
+
+    // The same id at another visit is another question.
+    const other = await plan();
+    await data(await add(other.id, body), 201);
+  });
+
+  it("answers a repeat although the visit is over or the list is full", async () => {
+    const visit = await plan();
+    const body = { text: EVENING, externalId: "app-question-1" };
+    const { question } = await data<{ question: Question }>(
+      await add(visit.id, body),
+      201,
+    );
+    await getPrismaClient().encounterQuestion.createMany({
+      data: Array.from({ length: 49 }, (_, i) => ({
+        userId: OWNER_ID,
+        encounterId: visit.id,
+        textEncrypted: encryptToBytes(`Question ${i}`),
+        position: 1 + i,
+      })),
+    });
+    expect(
+      (await data<{ question: Question }>(await add(visit.id, body))).question,
+    ).toEqual(question);
+    await data(await patch(visit.id, { status: "DONE" }));
+    expect(
+      (await data<{ question: Question }>(await add(visit.id, body))).question,
+    ).toEqual(question);
+  });
+
   it("removes for good, and a repeat is no error", async () => {
     const visit = await plan({}, [EVENING, BLOOD]);
     const gone = visit.questions[0].id;
@@ -340,6 +411,8 @@ describe("one question at a time", () => {
       { text: "x".repeat(501) },
       { text: EVENING, order: 1 },
       { text: EVENING, index: -1 },
+      { text: EVENING, externalId: "" },
+      { text: EVENING, externalId: "<Question: 0x600003e04a40>" },
     ]) {
       await refusal(await add(visit.id, body), 422, "encounter.invalid");
     }
@@ -432,6 +505,26 @@ describe("the whole list on the visit edit", () => {
     const after = (await read(visit.id)) as Visit & { reason: string };
     expect(after.reason).toBe("Annual check");
     expect(texts(after)).toEqual([EVENING, BLOOD]);
+  });
+
+  it("takes turns with an edit of the visit alone", async () => {
+    const visit = await plan({}, [EVENING]);
+    const later = (hours: number) =>
+      new Date(Date.now() + 9 * DAY + hours * 60 * 60 * 1000).toISOString();
+    // Both move the visit and with it its reminder. In different lock orders
+    // they would wait for each other until one is thrown out with a 500.
+    for (let round = 0; round < 12; round++) {
+      const { questionsRevision } = await read(visit.id);
+      const answers = await Promise.all([
+        patch(visit.id, {
+          occurredAt: later(round),
+          questions: [{ text: `Round ${round}`, done: false }],
+          questionsRevision,
+        }),
+        patch(visit.id, { occurredAt: later(round + 0.5) }),
+      ]);
+      expect(answers.map((r) => r.status)).toEqual([200, 200]);
+    }
   });
 
   it("writes no question when another field of the edit is refused", async () => {
@@ -609,7 +702,11 @@ describe("the doctor report", () => {
     return { key, visit };
   }
 
-  const report = (key: string, leaves: string[] = ["VISIT_QUESTIONS"]) =>
+  const report = (
+    key: string,
+    encounterId?: string,
+    leaves: string[] = ["VISIT_QUESTIONS"],
+  ) =>
     collectDoctorReportData(
       OWNER_ID,
       {
@@ -618,29 +715,28 @@ describe("the doctor report", () => {
         days: 90,
       },
       selectionFromLeaves(leaves as never),
+      { encounterId },
     );
 
-  it("carries the open questions of the visit on the last day, and of no other", async () => {
+  it("carries the open questions of the named visit, and of no other", async () => {
     await planOn(3, ["For another doctor"]);
-    const { key } = await planOn(7, [EVENING, BLOOD], BLOOD);
-    const collected = await report(key);
+    const { key, visit } = await planOn(7, [EVENING, BLOOD], BLOOD);
+    const collected = await report(key, visit.id);
     expect(collected.visitQuestions).toHaveLength(1);
     expect(collected.visitQuestions?.[0].questions).toEqual([EVENING]);
-    // The visit on day 3 lies inside the window and is not this report's.
     expect(JSON.stringify(collected)).not.toContain("For another doctor");
     // Nobody chose the leaf: a saved selection never starts to carry them.
-    expect((await report(key, ["VISITS"])).visitQuestions).toBeNull();
-    expect(
-      (await report(shiftDateKey(key, 1))).visitQuestions ?? null,
-    ).toBeNull();
+    expect((await report(key, visit.id, ["VISITS"])).visitQuestions).toBeNull();
+    // Nobody named the visit: the leaf alone does not say whose questions.
+    expect((await report(key)).visitQuestions).toBeNull();
   });
 
   it("carries nothing for a day that has passed or a visit no longer planned", async () => {
     const { key, visit } = await planOn(-2, [EVENING]);
-    expect((await report(key)).visitQuestions).toBeNull();
+    expect((await report(key, visit.id)).visitQuestions).toBeNull();
     const next = await planOn(2, [BLOOD]);
     await data(await patch(next.visit.id, { status: "CANCELLED" }));
-    expect((await report(next.key)).visitQuestions).toBeNull();
+    expect((await report(next.key, next.visit.id)).visitQuestions).toBeNull();
     expect(visit.questions).toHaveLength(1);
   });
 
@@ -655,34 +751,12 @@ describe("the doctor report", () => {
       collected.visitQuestions as Array<{ questions: string[] }> | null
     )?.flatMap((group) => group.questions) ?? null;
 
-  it("counts an end at midnight of the next day to the visit's own day", async () => {
-    const { key } = await planOn(7, [EVENING]);
-    await planOn(8, ["For another doctor"]);
-    const until = async (end: Date) =>
-      printed(
-        await collectDoctorReportData(
-          OWNER_ID,
-          { start: new Date(Date.now() - DAY), end, days: 8 },
-          selectionFromLeaves(["VISIT_QUESTIONS"]),
-        ),
-      );
-    const midnight = startOfLocalDayKey(shiftDateKey(key, 1), TZ);
-    expect(await until(midnight)).toEqual([EVENING]);
-    expect(await until(dayEnd(key))).toEqual([EVENING]);
-    expect(await until(new Date(midnight.getTime() + 1))).toEqual([
-      "For another doctor",
-    ]);
-    expect(await until(new Date())).toBeNull();
-  });
-
   it("prints the named visit alone, whatever the end of the period", async () => {
     const skin = await planOn(7, ["For the dermatologist"]);
     const gp = await planOn(7, ["For the GP"], undefined, "ROUTINE");
     await planOn(0, ["For today's visit"]);
-    // Named by nobody, both visits of the last day print.
-    expect(printed(await report(gp.key))).toEqual(
-      expect.arrayContaining(["For the dermatologist", "For the GP"]),
-    );
+    // Named by nobody, neither prints.
+    expect(printed(await report(gp.key))).toBeNull();
     const named = (encounterId: string, range = untilNow()) =>
       collectDoctorReportData(
         OWNER_ID,
@@ -721,6 +795,13 @@ describe("the doctor report", () => {
     const file = await res.text();
     expect(file).toContain("For the GP");
     expect(file).not.toContain("For the dermatologist");
+    // Ticked for this visit, not for the next report: the remembered
+    // selection leaves it out.
+    const { reportSelectionJson } =
+      await getPrismaClient().user.findUniqueOrThrow({
+        where: { id: OWNER_ID },
+      });
+    expect(reportSelectionJson).toMatchObject({ leaves: ["PATIENT_IDENTITY"] });
 
     const theirs = await getPrismaClient().encounter.create({
       data: { userId: STRANGER_ID, occurredAt: new Date(), status: "PLANNED" },
@@ -758,10 +839,11 @@ describe("the doctor report", () => {
     const named = await opened(await share({ encounterId: gp.visit.id }));
     const open = await opened(await share());
     expect(await named()).toEqual(["For the GP"]);
-    // Without a visit and without an end, the last day is the day it is opened.
+    // A link that names no visit shows no question, on no day it is opened:
+    // it lives for weeks, and the next visit may be with somebody else.
     expect(await open()).toBeNull();
     await planOn(0, ["For today's visit"]);
-    expect(await open()).toEqual(["For today's visit"]);
+    expect(await open()).toBeNull();
     expect(await named()).toEqual(["For the GP"]);
 
     // A visit gone for good leaves the link without questions; it never falls
@@ -794,7 +876,7 @@ describe("the doctor report", () => {
   });
 
   it("rides the export: first section of the FHIR document, text only", async () => {
-    const { key } = await planOn(7, [EVENING, "5 < 6 & more?"]);
+    const { key, visit } = await planOn(7, [EVENING, "5 < 6 & more?"]);
     const res = await exportRecord(
       request("POST", "/api/export/health-record", {
         format: "fhir",
@@ -806,6 +888,7 @@ describe("the doctor report", () => {
           endDate: dayEnd(key).toISOString(),
         },
         selection: { v: 2, leaves: ["PATIENT_IDENTITY", "VISIT_QUESTIONS"] },
+        encounterId: visit.id,
       }),
     );
     expect(res.status).toBe(200);
@@ -948,6 +1031,20 @@ describe("the contract examples", () => {
       201,
       added,
     );
+    const own = { text: PLANE, externalId: "0b9f6a1e-app-question" };
+    const { question: mine } = await shown(
+      `${list}.post-external-id`,
+      await add(visit.id, own),
+      201,
+      own,
+    );
+    await shown(
+      `${list}.post-external-id-repeat`,
+      await add(visit.id, own),
+      200,
+      own,
+    );
+    await data(await drop(visit.id, (mine as Question).id));
     const ticked = { done: true };
     const planeId = (question as Question).id;
     await shown(

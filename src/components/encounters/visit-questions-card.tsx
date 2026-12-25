@@ -227,26 +227,34 @@ function EditRow({
     else void onSave(next);
   };
   return (
-    <li className="flex px-4 py-2">
-      <Textarea
-        autoFocus
-        className="bg-transparent"
-        rows={2}
-        value={text}
-        maxLength={ENCOUNTER_QUESTION_TEXT_MAX}
-        aria-label={t("encounters.questions.title")}
-        enterKeyHint="done"
-        onChange={(event) => setText(event.target.value)}
-        onBlur={(event) => {
-          if (left(event)) commit();
-        }}
-        onKeyDown={(event) => {
-          if (event.key !== "Enter" || event.shiftKey) return;
-          if (event.nativeEvent.isComposing) return;
+    <li>
+      <form
+        className="flex px-4 py-2"
+        onSubmit={(event) => {
           event.preventDefault();
-          event.currentTarget.blur();
+          commit();
         }}
-      />
+      >
+        <Textarea
+          autoFocus
+          className="bg-transparent"
+          rows={2}
+          value={text}
+          maxLength={ENCOUNTER_QUESTION_TEXT_MAX}
+          aria-label={t("encounters.questions.title")}
+          enterKeyHint="done"
+          onChange={(event) => setText(event.target.value)}
+          onBlur={(event) => {
+            if (left(event)) commit();
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || event.shiftKey) return;
+            if (event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            event.currentTarget.blur();
+          }}
+        />
+      </form>
     </li>
   );
 }

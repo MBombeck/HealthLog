@@ -680,7 +680,7 @@ export async function collectDoctorReportData(
     illnessEpisodes,
     seizureDiary,
     visitQuestions: gate.admits("VISIT_QUESTIONS")
-      ? await loadVisitQuestions(userId, end, reportTz, options.encounterId)
+      ? await loadVisitQuestions(userId, reportTz, options.encounterId)
       : null,
     visits,
     treatmentSeries,

@@ -50,6 +50,7 @@ const encounterQuestionBackupSchema = z
     text: z.string().nullable().optional(),
     done: z.boolean(),
     position: z.number().int().min(0),
+    externalId: z.string().nullable().optional(),
     createdAt: isoDateTime,
     updatedAt: isoDateTime,
   })

@@ -40,13 +40,11 @@ The report then opens with the open questions, right after your personal details
 in the PDF, the FHIR document, the package and on a share link that includes
 them. They print while the visit is planned and until its day is over.
 
-A report requested over the API without naming a visit prints the questions of
-every planned visit on the last day of its period; a period that ends at midnight
-ends on the day before. A share link created that way without an end date shows,
-on each day it is opened, the questions of the visits planned for that day.
-
-A saved selection or a share link made before you ticked the entry never starts
-to show them.
+Questions print only for the visit that field names. A report or a share link
+that names none, as one requested over the API can, carries no question. The
+entry is ticked for one report at a time: your remembered selection leaves it
+out, so the next report does not open with questions for somebody else. The
+scheduled report never carries them.
 
 ## Who can read them
 

@@ -353,9 +353,9 @@ export interface DoctorReportData {
    * the section. Optional so pre-v1.18.1 fixtures still typecheck.
    */
   /**
-   * The open questions of the visit the report is made for: the PLANNED visit
-   * (or visits) on the window's last day, while that day is today or ahead.
-   * Null without the VISIT_QUESTIONS leaf or without an open question; every
+   * The open questions of the visit the report names (`encounterId`), while it
+   * is PLANNED and its day is today or ahead. Null without the VISIT_QUESTIONS
+   * leaf, without a named visit or without an open question; every
    * format then leaves the section out. The one part of the record in here
    * the person wrote for this reader, so it opens the report. No language
    * model reads it (`doctor-visit-summary.ts`).
@@ -681,8 +681,8 @@ export interface CollectDoctorReportOptions {
   practiceName?: string | null;
   /**
    * The visit the report is made for: the questions leaf prints that visit's
-   * open questions and no other's. Without one it is the visit on the window's
-   * last day. It narrows one leaf and admits nothing the selection does not.
+   * open questions and no other's, and without one it prints none. It admits
+   * nothing the selection does not.
    */
   encounterId?: string | null;
   /**

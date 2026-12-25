@@ -22,6 +22,8 @@ export interface EncounterQuestionBackupEntry {
   text?: string | null;
   done: boolean;
   position: number;
+  /** The app's own id; left out of a question without one. */
+  externalId?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -34,6 +36,7 @@ export const ENCOUNTER_QUESTION_BACKUP_READ = {
     textEncrypted: true,
     done: true,
     position: true,
+    externalId: true,
     createdAt: true,
     updatedAt: true,
   },
@@ -54,6 +57,7 @@ export function toEncounterQuestionBackupEntries(
         }),
     done: row.done,
     position: row.position,
+    ...(row.externalId ? { externalId: row.externalId } : {}),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   }));
@@ -86,6 +90,7 @@ export async function restoreEncounterQuestions(
           textEncrypted,
           done: entry.done,
           position: entry.position,
+          externalId: entry.externalId ?? null,
           createdAt: new Date(entry.createdAt),
           updatedAt: new Date(entry.updatedAt),
         },

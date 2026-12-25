@@ -117,6 +117,24 @@ describe("the export panel", () => {
       .toBe("skin");
   });
 
+  it("never puts another visit in the place of the one it was opened for", async () => {
+    // The last question was ticked off on the phone since the card was drawn.
+    window.history.replaceState(
+      null,
+      "",
+      "?reportFrom=2026-01-01&reportTo=2026-02-01&reportVisit=none",
+    );
+    await renderWithApp(<HealthRecordExportPanel />);
+    await expect.element(chooser()).toHaveValue("");
+    await generate();
+    await expect
+      .poll(() => sent("/api/export/health-record")?.selection?.leaves)
+      .toEqual(["VISIT_QUESTIONS"]);
+    expect(sent("/api/export/health-record").encounterId).toBeUndefined();
+    await chooser().selectOptions("skin");
+    await expect.element(chooser()).toHaveValue("skin");
+  });
+
   it("keeps the saved selection beside the linked visit", async () => {
     window.history.replaceState(
       null,

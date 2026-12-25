@@ -36,6 +36,15 @@ export const SAVED_PROFILE_FALLBACK = {
   includeCharts: true,
 } as const;
 
+/**
+ * The leaves a saved profile keeps. The questions for a visit were ticked for
+ * that one visit: remembered, the next report, for whoever, would open with
+ * the questions of the visit after it.
+ */
+export function rememberedLeaves(leaves: readonly string[]): string[] {
+  return leaves.filter((leaf) => leaf !== "VISIT_QUESTIONS");
+}
+
 /** Parse a stored profile blob, or `null` when there is none this build reads. */
 export function parseSavedProfile(raw: unknown): SavedReportProfile | null {
   const parsed = savedReportProfileSchema.safeParse(raw);

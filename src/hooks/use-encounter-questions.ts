@@ -43,8 +43,9 @@ export function useEncounterDetail(encounterId: string) {
 }
 
 /**
- * For the visit's own Save: `stored` sends the question still in its field,
- * waits for every write under way and is true when all of them were stored.
+ * For the visit's own Save: `stored` sends every question still in a field,
+ * a refused one that came back into it included, waits for every write under
+ * way and is true when all of them were stored.
  * The visit's edit goes out after them, because it can lock the list and a
  * question that arrives behind it is refused.
  */
@@ -52,11 +53,16 @@ export function useQuestionsStored(encounterId: string | undefined) {
   const qc = useQueryClient();
   const [waiting, setWaiting] = useState(false);
   const settle = () => {
-    // A field sends when it is left, which a tap on a button does not do on
-    // every phone.
+    // The field somebody is in sends when it is left, which a tap on a button
+    // does not do on every phone. Any other holds text only when it was
+    // refused, and sends it again.
     const field = document.activeElement;
-    if (field?.closest('[data-slot="visit-questions"]')) {
-      (field as HTMLElement).blur();
+    for (const form of document.querySelectorAll<HTMLFormElement>(
+      '[data-slot="visit-questions"] form',
+    )) {
+      const text = form.querySelector<HTMLElement>("input, textarea");
+      if (text && text === field) text.blur();
+      else form.requestSubmit();
     }
     const cache = qc.getMutationCache();
     const writes = encounterId

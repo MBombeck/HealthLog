@@ -5,7 +5,8 @@
  * MANAGE like the visit edit: a question is a change to a visit that exists.
  * The rules (planned visits only, the cap, the order) live in
  * `src/lib/encounters/question-writes.ts`. The audit row names ids and a
- * count, never the text.
+ * count, never the text. A repeat under the app's own `externalId` answers 200
+ * with the stored question and files nothing.
  */
 import { NextRequest } from "next/server";
 
@@ -38,10 +39,15 @@ async function postQuestion(
   });
   if (!parsed.ok) return parsed.error;
 
-  const result = await prisma.$transaction((tx) =>
+  const outcome = await prisma.$transaction((tx) =>
     addQuestion(tx, { userId: user.id, encounterId: id }, parsed.data),
   );
-  if (typeof result === "string") return questionRefusal(result);
+  if (typeof outcome === "string") return questionRefusal(outcome);
+  const { created, result } = outcome;
+  if (!created) {
+    annotate({ action: { name: "encounter.question.repeat" } });
+    return apiSuccess(result);
+  }
 
   await auditLog("encounter.questions.update", {
     userId: user.id,

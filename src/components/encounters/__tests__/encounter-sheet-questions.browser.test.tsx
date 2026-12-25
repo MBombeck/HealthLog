@@ -34,7 +34,7 @@ const visit = {
 } as unknown as Encounter;
 
 /** A slow question route and a quick visit edit over one stored visit. */
-function server({ refuse = false } = {}) {
+function server({ refuse = false, down = 0 } = {}) {
   let status = "PLANNED";
   const questions: Array<{ id: string; text: string; done: boolean }> = [];
   const net = stubFetch();
@@ -42,6 +42,7 @@ function server({ refuse = false } = {}) {
   net.on("GET", "/api/encounters/v1", () => ({ data: stored() }));
   net.on("POST", "/api/encounters/v1/questions", async ({ body }) => {
     await new Promise((resolve) => setTimeout(resolve, 150));
+    if (down-- > 0) return { status: 503, error: "later" };
     if (refuse || status !== "PLANNED") {
       return {
         status: 409,
@@ -91,6 +92,21 @@ describe("<EncounterSheet> with a question under way", () => {
     const { questions } = server();
     const onOpenChange = await open();
     (save().element() as HTMLButtonElement).click();
+    await expect.poll(() => onOpenChange.mock.calls).toEqual([[false]]);
+    expect(questions.map((q) => q.text)).toEqual([PLANE]);
+  });
+
+  it("sends a refused question again on the next Save", async () => {
+    // The connection dropped: the text is back in a field nobody is in, and
+    // the natural next step is Save once more.
+    const { net, questions } = server({ down: 1 });
+    const onOpenChange = await open();
+    await userEvent.click(save());
+    await expect
+      .element(page.getByRole("textbox", { name: "Add a question" }))
+      .toHaveValue(PLANE);
+    expect(net.calls("PATCH", "/api/encounters/v1")).toHaveLength(0);
+    await userEvent.click(save());
     await expect.poll(() => onOpenChange.mock.calls).toEqual([[false]]);
     expect(questions.map((q) => q.text)).toEqual([PLANE]);
   });

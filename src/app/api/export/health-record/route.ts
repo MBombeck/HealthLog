@@ -50,6 +50,7 @@ import {
   exportSelectionSchema,
   type ExportSelection,
 } from "@/lib/validations/health-record-export";
+import { rememberedLeaves } from "@/lib/report-selection/profile-shape";
 import {
   selectionFromRequest,
   type ReportSelection,
@@ -89,7 +90,10 @@ async function rememberChoices(
     where: { id: userId },
     data: {
       lastReportPracticeName: practiceName,
-      reportSelectionJson: toJson(profile),
+      reportSelectionJson: toJson({
+        ...profile,
+        leaves: rememberedLeaves(profile.leaves),
+      }),
     },
   });
 }
