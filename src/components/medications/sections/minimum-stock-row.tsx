@@ -61,7 +61,7 @@ export function MinimumStockRow({
         variant="outline"
         size="sm"
         onClick={() => setOpen(true)}
-        className="min-h-11 shrink-0 sm:min-h-9"
+        className="shrink-0"
         aria-label={`${t("common.edit")}: ${t("medications.detail.bestand.minimumTitle")}`}
         data-slot="inventory-minimum-edit"
       >
@@ -167,7 +167,7 @@ function MinimumStockSheet({
 }
 
 /**
- * v1.16.11 — cross-link to the account's low-stock notification: the
+ * Cross-link to the account's low-stock notification: the
  * threshold lives in Settings → Notifications, but the question "when will it
  * warn me?" comes up where the stock lives. `/settings` is not a shared-record
  * destination, so the link is withheld under a switch rather than opening onto
