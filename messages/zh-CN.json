@@ -14651,7 +14651,26 @@
       "fahrenheit": "{value} °F",
       "millimetres": "{value} mm",
       "inches": "{value} in",
-      "hectopascals": "{value} hPa"
+      "hectopascals": "{value} hPa",
+      "airEuropean": "欧盟空气指数",
+      "airUs": "美国空气指数",
+      "airValue": "{value}，{band}",
+      "europeanBand": {
+        "good": "良好",
+        "fair": "尚可",
+        "moderate": "中等",
+        "poor": "差",
+        "veryPoor": "极差",
+        "extremelyPoor": "极端恶劣"
+      },
+      "usBand": {
+        "good": "良好",
+        "moderate": "中等",
+        "unhealthySensitive": "对敏感人群不健康",
+        "unhealthy": "不健康",
+        "veryUnhealthy": "非常不健康",
+        "hazardous": "危险"
+      }
     },
     "nutrients": {
       "micronutrientsOne": "记录了 {count} 种微量营养素",

@@ -14651,7 +14651,26 @@
       "fahrenheit": "{value} °F",
       "millimetres": "{value} mm",
       "inches": "{value} in",
-      "hectopascals": "{value} hPa"
+      "hectopascals": "{value} hPa",
+      "airEuropean": "EU air index",
+      "airUs": "US air index",
+      "airValue": "{value}, {band}",
+      "europeanBand": {
+        "good": "good",
+        "fair": "fair",
+        "moderate": "moderate",
+        "poor": "poor",
+        "veryPoor": "very poor",
+        "extremelyPoor": "extremely poor"
+      },
+      "usBand": {
+        "good": "good",
+        "moderate": "moderate",
+        "unhealthySensitive": "unhealthy for sensitive groups",
+        "unhealthy": "unhealthy",
+        "veryUnhealthy": "very unhealthy",
+        "hazardous": "hazardous"
+      }
     },
     "nutrients": {
       "micronutrientsOne": "{count} micronutrient logged",

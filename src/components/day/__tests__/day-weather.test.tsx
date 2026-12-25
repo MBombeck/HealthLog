@@ -65,6 +65,27 @@ describe("DayWeatherSection", () => {
     expect(html).not.toContain('data-slot="day-weather-flags"');
   });
 
+  it("shows each air index with its word, and only the one the day has", () => {
+    const html = render({
+      ...base,
+      airQuality: {
+        european: { value: 42, band: "moderate" },
+        us: { value: 110, band: "unhealthy_for_sensitive_groups" },
+      },
+    });
+    expect(html).toContain("42, moderate");
+    expect(html).toContain("110, unhealthy for sensitive groups");
+
+    const one = render({
+      ...base,
+      airQuality: { european: null, us: { value: 0, band: "good" } },
+    });
+    expect(one).not.toContain('data-weather="air-european"');
+    expect(one).toContain("0, good");
+
+    expect(render(base)).not.toContain('data-weather="air-');
+  });
+
   it("renders nothing when the row holds no value and no flag", () => {
     expect(
       render({

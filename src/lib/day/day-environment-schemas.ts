@@ -4,6 +4,10 @@
  */
 import { z } from "zod/v4";
 
+import {
+  EUROPEAN_AIR_BANDS,
+  US_AIR_BANDS,
+} from "@/lib/environment/air-index-bands";
 import { POLLEN_KINDS } from "@/lib/environment/day-flags";
 import { isoDateTime } from "@/lib/validations/datetime";
 
@@ -65,6 +69,21 @@ export const dayWeatherSchema = z
       .number()
       .nullable()
       .describe("The day's pressure range (highest minus lowest hourly), hPa."),
+    airQuality: z
+      .object({
+        european: z
+          .object({ value: z.number(), band: z.enum(EUROPEAN_AIR_BANDS) })
+          .nullable()
+          .describe("European air quality index with its EEA level."),
+        us: z
+          .object({ value: z.number(), band: z.enum(US_AIR_BANDS) })
+          .nullable()
+          .describe("US air quality index with its EPA category."),
+      })
+      .optional()
+      .describe(
+        "The day's highest hourly value of both indices. Absent while air quality is off or the day was not covered.",
+      ),
     flags: z
       .object({
         hotNight: z.boolean(),

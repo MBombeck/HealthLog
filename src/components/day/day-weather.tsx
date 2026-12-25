@@ -18,6 +18,30 @@ const POLLEN_LABEL_KEY: Readonly<
   ragweed: "environment.pollen.ragweed",
 };
 
+type AirQuality = NonNullable<DayWeather["airQuality"]>;
+
+const EUROPEAN_BAND_KEY: Readonly<
+  Record<NonNullable<AirQuality["european"]>["band"], string>
+> = {
+  good: "day.weather.europeanBand.good",
+  fair: "day.weather.europeanBand.fair",
+  moderate: "day.weather.europeanBand.moderate",
+  poor: "day.weather.europeanBand.poor",
+  very_poor: "day.weather.europeanBand.veryPoor",
+  extremely_poor: "day.weather.europeanBand.extremelyPoor",
+};
+
+const US_BAND_KEY: Readonly<
+  Record<NonNullable<AirQuality["us"]>["band"], string>
+> = {
+  good: "day.weather.usBand.good",
+  moderate: "day.weather.usBand.moderate",
+  unhealthy_for_sensitive_groups: "day.weather.usBand.unhealthySensitive",
+  unhealthy: "day.weather.usBand.unhealthy",
+  very_unhealthy: "day.weather.usBand.veryUnhealthy",
+  hazardous: "day.weather.usBand.hazardous",
+};
+
 /**
  * The day's stored weather (#2138), as the server resolved it: values in the
  * account's units, the notable-day flags already decided. Same anatomy as
@@ -82,6 +106,28 @@ export function DayWeatherSection({
     });
   }
 
+  const { european = null, us = null } = weather.airQuality ?? {};
+  if (european !== null) {
+    rows.push({
+      key: "air-european",
+      label: t("day.weather.airEuropean"),
+      value: t("day.weather.airValue", {
+        value: fmt.integer(european.value),
+        band: t(EUROPEAN_BAND_KEY[european.band]),
+      }),
+    });
+  }
+  if (us !== null) {
+    rows.push({
+      key: "air-us",
+      label: t("day.weather.airUs"),
+      value: t("day.weather.airValue", {
+        value: fmt.integer(us.value),
+        band: t(US_BAND_KEY[us.band]),
+      }),
+    });
+  }
+
   const flags: string[] = [];
   if (weather.flags.hotNight) flags.push(t("environment.chip.hotNight"));
   if (weather.flags.highPollen.length > 0) {
@@ -106,7 +152,7 @@ export function DayWeatherSection({
               <dt className="text-muted-foreground truncate text-xs">
                 {row.label}
               </dt>
-              <dd className="truncate text-sm tabular-nums">{row.value}</dd>
+              <dd className="text-sm break-words tabular-nums">{row.value}</dd>
             </div>
           ))}
         </dl>
