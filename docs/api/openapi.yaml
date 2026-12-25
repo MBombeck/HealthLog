@@ -37863,6 +37863,12 @@ components:
                   - crossTraining
                   - mixedCardio
                   - other
+              healthKitActivityType:
+                description: "`HKWorkoutActivityType.rawValue` of a workout read from HealthKit. When the server knows the value it
+                  derives the stored sport from it and `sportType` is not used."
+                type: integer
+                minimum: 0
+                maximum: 100000
               startedAt:
                 type: string
                 format: date-time
@@ -44800,6 +44806,7 @@ components:
           additionalProperties: false
         - $ref: "#/components/schemas/HealthConnectHourlyHeartRate"
         - $ref: "#/components/schemas/HealthConnectHourlyOxygenSaturation"
+        - $ref: "#/components/schemas/HealthConnectHourlyRespiratoryRate"
         - $ref: "#/components/schemas/HealthConnectScreenTimeDay"
       type: object
     HealthConnectHourlyHeartRate:
@@ -44863,6 +44870,42 @@ components:
           type: number
           minimum: 0
           maximum: 100
+      required:
+        - metric
+        - hour
+        - zoneOffsetSeconds
+        - avg
+        - min
+        - max
+      additionalProperties: false
+    HealthConnectHourlyRespiratoryRate:
+      type: object
+      properties:
+        metric:
+          type: string
+          const: RESPIRATORY_RATE_PER_MIN
+        hour:
+          type: string
+          pattern: ^\d{4}-\d{2}-\d{2}T\d{2}$
+          description: The local hour, `YYYY-MM-DDTHH`.
+        zoneOffsetSeconds:
+          type: integer
+          minimum: -64800
+          maximum: 64800
+        avg:
+          type: number
+          minimum: 3
+          maximum: 60
+          description: Mean of the hour's readings, in breaths a minute. Readings outside the bounds here are left out before the
+            mean, minimum and maximum are taken.
+        min:
+          type: number
+          minimum: 3
+          maximum: 60
+        max:
+          type: number
+          minimum: 3
+          maximum: 60
       required:
         - metric
         - hour
@@ -76954,7 +76997,8 @@ components:
           minimum: 0
           maximum: 9007199254740991
           description: Consecutive days ending at `asOf` where every expected dose was taken or skipped. Days with no expected
-            dose advance the streak; missed days break it.
+            dose advance the streak; missed days break it. Once the plan holds no dose any more it stops at the last
+            one.
         longestStreak:
           type: integer
           minimum: 0
@@ -77135,7 +77179,8 @@ components:
           minimum: 0
           maximum: 9007199254740991
           description: Days in a row, up to today, without a missed dose, counted from the first answered dose over the last year.
-            The same number in every window. A day without an expected dose, a paused one included, carries it on.
+            The same number in every window. A day without an expected dose, a paused one included, carries it on. Once
+            the plan holds no dose any more it stops at the last one.
       required:
         - totalExpected
         - taken
@@ -88955,7 +89000,22 @@ components:
                 type: integer
                 minimum: -9007199254740991
                 maximum: 9007199254740991
-                description: "Since v1.49.0: the doses the 30-day rate counts (taken plus missed)."
+                description: "Since v1.49.0: the doses the 30-day rate counts, `taken30` + `missed30`."
+              taken30:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+                description: "Since v1.51.0: doses taken in the 30-day window."
+              skipped30:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+                description: "Since v1.51.0: doses skipped in the 30-day window, outside the rate."
+              missed30:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+                description: "Since v1.51.0: doses missed in the 30-day window."
             required:
               - id
               - name
@@ -88969,6 +89029,9 @@ components:
               - skipped7
               - missed7
               - expected30
+              - taken30
+              - skipped30
+              - missed30
             additionalProperties: false
           description: Cadence-aware compliance per active medication.
         alerts:
@@ -99167,8 +99230,8 @@ components:
             type: string
           description: Day-total metrics the server takes now. `HYDRATION_VOLUME_TOTAL` is listed only while the account's
             nutrients module is on. `SCREEN_TIME_DAY` is listed by a server that takes phone usage.
-            `OXYGEN_SATURATION_PCT` (hourly SpO2 before `rawDenseFrom`) is listed whenever `OxygenSaturationRecord` is a
-            wanted type.
+            `OXYGEN_SATURATION_PCT` and `RESPIRATORY_RATE_PER_MIN` (hourly SpO2 and respiratory rate before
+            `rawDenseFrom`) are listed whenever `OxygenSaturationRecord` and `RespiratoryRateRecord` are wanted types.
         skipPackages:
           type: array
           items:
@@ -99188,8 +99251,9 @@ components:
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
-          description: "SpO2 before this instant is sent as `OXYGEN_SATURATION_PCT` hourly aggregates, from it on as raw records:
-            the boundary the nightly fold folds older readings at. Read only by an app that sends that aggregate."
+          description: "SpO2 and respiratory rate before this instant are sent as `OXYGEN_SATURATION_PCT` and
+            `RESPIRATORY_RATE_PER_MIN` hourly aggregates, from it on as raw records: the boundary the nightly fold folds
+            older readings at. Read only by an app that sends those aggregates."
         historyFrom:
           anyOf:
             - type: string
@@ -99197,6 +99261,11 @@ components:
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             - type: "null"
           description: How far back to read; null is the whole history.
+        storesRoutes:
+          type: boolean
+          description: "v1.51: whether this account keeps GPS routes (`storeWorkoutRoutes`). While it is false the batch drops a
+            session's `route`, so an app sends one only when this is true; on a server that does not send the field, an
+            app sends none."
         capabilities:
           type: array
           items:
@@ -99223,6 +99292,32 @@ components:
               - newestAt
             additionalProperties: false
           description: Per record type, the newest reading the server holds from Health Connect, null when it holds none.
+        rereads:
+          description: "v1.51: what the server asks the phone to read again from Health Connect, by record type or aggregate
+            metric; usually empty. An entry whose `key` the app has not acted on yet is read once from `from` and sent
+            as `backfill`, and the type's change token stays where it is. The server names a kind after it turned its
+            readings away or lost them (a sync exclusion was removed, a backup was restored) and only what it takes now;
+            an app may ignore it."
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties:
+            type: object
+            properties:
+              key:
+                type: string
+                description: Changes with every request. The app remembers the last key it acted on, per entry.
+              from:
+                anyOf:
+                  - type: string
+                    format: date-time
+                    pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+                  - type: "null"
+                description: Read records from this instant on; null is the whole history.
+            required:
+              - key
+              - from
+            additionalProperties: false
         limits:
           type: object
           properties:
@@ -99268,6 +99363,7 @@ components:
         - rawHeartRateFrom
         - rawDenseFrom
         - historyFrom
+        - storesRoutes
         - capabilities
         - types
         - limits
@@ -108218,6 +108314,13 @@ components:
               bySource:
                 description: v1.43 — the day's amount split by source.
                 $ref: "#/components/schemas/NutrientAmountBySource"
+              sourceApp:
+                description: "v1.51: the app the day's `HEALTH_CONNECT` amount was summed from, by name (its package where the name is
+                  unknown). Null where another source counted, and for water from the sync, which Health Connect adds up
+                  over its apps itself."
+                type:
+                  - string
+                  - "null"
               aboveUpperLimit:
                 description: v1.43 — whether the day is above the upper limit; null without one.
                 type:

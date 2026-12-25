@@ -19,6 +19,7 @@ import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
 import { MS_PER_DAY } from "@/lib/time-constants";
 import { daysBetweenDateKeys, shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { buildMeasurementDailySeries } from "@/lib/measurements/day-series";
+import { readingDayKeyIn } from "@/lib/tz/reading-zone";
 import type {
   CrossMetricMeasurement,
   MoodAggregateEntry,
@@ -210,7 +211,13 @@ export function metricDayMap(
   /** The user's zone: days are the user's own calendar days. */
   timeZone: string,
 ): Map<string, number> {
-  const dayKeyOf = (d: Date) => userDayKey(d, timeZone);
+  // A folded row keeps the day the SQL fold gave it; a raw reading lands on
+  // its own local day (`reading-zone.ts`), as the day view files it.
+  const readingDay = readingDayKeyIn(timeZone);
+  const dayKeyOf = (
+    d: Date,
+    row: { day?: string; timeZone?: string | null },
+  ): string => row.day ?? readingDay(d, row);
   const summed = CROSSTAB_SUM_TYPES.has(type);
 
   const typeRows = measurements.filter((m) => m.type === type);
@@ -234,6 +241,7 @@ export function metricDayMap(
           ingestTokenId: m.ingestTokenId ?? null,
           sleepStage: m.sleepStage ?? null,
           externalId: m.externalId ?? null,
+          timeZone: m.timeZone ?? null,
         })),
         timeZone,
         userPriorityJson,
@@ -258,6 +266,8 @@ export function metricDayMap(
           type: type as MeasurementType,
           value: m.value,
           count: m.count,
+          day: m.day,
+          timeZone: m.timeZone,
         })),
         metricKey,
         userPriorityJson,
@@ -267,7 +277,7 @@ export function metricDayMap(
 
   const byDay = new Map<string, { sum: number; count: number }>();
   for (const m of canonicalRows) {
-    const key = dayKeyOf(m.measuredAt);
+    const key = dayKeyOf(m.measuredAt, m);
     const cur = byDay.get(key) ?? { sum: 0, count: 0 };
     cur.sum += m.value;
     cur.count += m.count ?? 1;

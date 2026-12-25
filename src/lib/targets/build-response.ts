@@ -82,6 +82,7 @@ const RECENT_ROW_SELECT = {
   deviceType: true,
   ingestTokenId: true,
   externalId: true,
+  timeZone: true,
 } as const;
 
 export async function buildTargetsResponse(user: AuthedUser) {

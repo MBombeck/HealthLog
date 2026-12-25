@@ -14,6 +14,10 @@
  * (`foldNutrientDay`), so an account that also syncs an iPhone or a bridge is
  * not counted twice either.
  *
+ * Each total names the app it was summed from (`externalSourceVersion`, the
+ * origin a Health Connect reading carries), so a surface can say which app
+ * counted for a day.
+ *
  * A code the day no longer holds is written as 0, so a deleted meal leaves
  * the total. Water is never touched here: it comes from hydration records,
  * not meals, and both paths write it through the same day-total write
@@ -31,6 +35,7 @@ import {
 } from "@/lib/nutrients/day-total-write";
 import { NUTRIENT_SOURCE } from "@/lib/nutrients/sources";
 import { importValue } from "@/lib/integrations/import-value";
+import { buildHealthConnectOrigin } from "@/lib/measurements/reading-origin";
 import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
 import { storedNutrients } from "@/lib/nutrition/meals/write";
 import { ownRecord } from "@/lib/own-key";
@@ -165,9 +170,11 @@ async function refreshChunk(
   }
   const totals: HcDayTotal[] = [];
   for (const day of dayList) {
-    const sum = dayTotalFromMeals(mealsByDay.get(day) ?? [], appRank);
+    const counted = mealsOfDayApp(mealsByDay.get(day) ?? [], appRank);
+    const sum = sumMealNutrients(counted);
+    const origin = buildHealthConnectOrigin({ package: counted[0]?.sourceApp });
     for (const code of MEAL_CODES) {
-      totals.push({ day, code, amount: sum[code] ?? 0 });
+      totals.push({ day, code, amount: sum[code] ?? 0, origin });
     }
   }
   const outcomes = await writeHealthConnectDayTotals(db, userId, totals);
@@ -183,6 +190,12 @@ export interface HcDayTotal {
   code: NutrientCode;
   /** In the catalog's canonical unit. */
   amount: number;
+  /**
+   * The app the total was summed from, as `buildHealthConnectOrigin` spells
+   * it; null for a total Health Connect aggregated over its apps (water) and
+   * for a day without a meal left.
+   */
+  origin: string | null;
 }
 
 export type HcDayTotalOutcome =
@@ -195,8 +208,8 @@ export type HcDayTotalOutcome =
  * hydration records). One outcome per entry, in order.
  *
  * The amount is rounded to three places and compared with the stored row:
- * nothing is written where it already holds the amount, or where a day with
- * no row is still 0. A 0 over a stored total writes 0 for a meal total; with
+ * nothing is written where it already holds the amount from the same app, or
+ * where a day with no row is still 0. A 0 over a stored total writes 0 for a meal total; with
  * `zeroRemoves` (hydration) it removes the row instead, since Health Connect
  * sends 0 only when no record is left for the day, and a day with no record
  * has no figure rather than a figure of 0: the read then falls back to the
@@ -223,9 +236,14 @@ export async function writeHealthConnectDayTotals(
           day: { in: [...new Set(totals.map((t) => t.day))] },
           nutrient: { in: [...new Set(totals.map((t) => t.code))] },
         },
-        select: { day: true, nutrient: true, amount: true },
+        select: {
+          day: true,
+          nutrient: true,
+          amount: true,
+          externalSourceVersion: true,
+        },
       })
-    ).map((r) => [`${r.day}|${r.nutrient}`, r.amount]),
+    ).map((r) => [`${r.day}|${r.nutrient}`, r]),
   );
   // The last entry per key stands; every entry of that key answers its fate.
   const last = new Map<string, number>();
@@ -237,11 +255,17 @@ export async function writeHealthConnectDayTotals(
     const t = totals[i]!;
     const def = NUTRIENT_CATALOG[t.code];
     const amount = importValue(t.amount, 3);
+    const prior = stored.get(key);
+    // A row is compared with its app; a day without one owes no zero row for
+    // the app's sake.
+    const same =
+      amount === (prior?.amount ?? 0) &&
+      (!prior || prior.externalSourceVersion === t.origin);
     // NaN fails every comparison, so the band is asked the way round that
     // refuses it; the floor matches the meal write's.
     if (!(amount >= 0 && amount <= def.plausibleDailyMax)) {
       outcomes[i] = { status: "skipped", reason: "out_of_range" };
-    } else if (amount === (stored.get(key) ?? 0)) {
+    } else if (same) {
       outcomes[i] = { status: "unchanged" };
     } else if (amount === 0 && options.zeroRemoves === true) {
       removals.push({ index: i, day: t.day, code: t.code });
@@ -252,7 +276,7 @@ export async function writeHealthConnectDayTotals(
         nutrient: t.code,
         amount,
         unit: def.unit,
-        externalSourceVersion: null,
+        externalSourceVersion: t.origin,
       });
     }
   }
