@@ -95,16 +95,23 @@ type ListUser = { id: string; timezone: string | null };
  * without a type leave those kinds out. The stored readiness shares its kind
  * with a device's recovery, so every mode that can serve that kind leaves it
  * out itself.
+ *
+ * `heldTypes` is a second, unrelated set: the kinds the calling app cannot
+ * name (`heldMeasurementTypes`). They too stay out of the modes that read
+ * without a type, but they are no secret: a query for one of them is answered.
  */
 export async function measurementListResponse(
   user: ListUser,
   query: ListQuery,
   hidden: HiddenMeasurements,
+  heldTypes: readonly MeasurementType[] = [],
 ): Promise<Response> {
   const { type, from, to, limit, offset, sortDir, groupBy, dayKey } = query;
   const { aggregate, source, sourceEq, partOfDay } = query;
 
   if (type && hidden.types.includes(type)) return emptyListResponse(query);
+  // What the modes over every kind leave out.
+  const leftOut = { ...hidden, types: [...hidden.types, ...heldTypes] };
 
   // Sleep is read row-per-STAGE (≈5 rows/night × source-count), not a spot
   // sample and not a cumulative day-sum. A plain list query for
@@ -193,11 +200,11 @@ export async function measurementListResponse(
     return liveAggregateResponse(user.id, query, aggregate, {
       from,
       to,
-      hidden,
+      hidden: leftOut,
     });
   }
 
-  return plainPageResponse(user.id, query, hidden);
+  return plainPageResponse(user.id, query, leftOut);
 }
 
 /** The answer for a kind with no rows, whatever mode the query asked for. */

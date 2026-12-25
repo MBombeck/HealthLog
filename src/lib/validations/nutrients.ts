@@ -240,6 +240,12 @@ export const nutrientOverviewSchema = z
     nutrients: z.array(
       z.object({
         nutrient: nutrientCodeEnum,
+        label: z
+          .string()
+          .optional()
+          .describe(
+            "v1.51 — the nutrient's name in the response language. Show it as given, never the code.",
+          ),
         unit: z.string(),
         latestDay: z.string(),
         latestAmount: z.number(),
