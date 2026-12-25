@@ -79,6 +79,7 @@ const CHOOSERS = [
   "lib/dashboard/score-narrative.ts",
   "lib/sleep/night-overlays.ts",
   "lib/ai/coach/memory/plan-progress.ts",
+  "lib/mood/linked-context.ts",
   "lib/analytics/intraday-vital-io.ts",
   "lib/personal-records/pr-direction.ts",
 ] as const;
@@ -178,7 +179,6 @@ const SDNN_ALLOWED: Readonly<Record<string, string>> = {
     "SDNN-only vital scan, no RMSSD arm yet",
   "lib/insights/mood-crosstab.ts": "SDNN-only crosstab, no RMSSD arm yet",
   "lib/cycle/phase-crosstab.ts": "SDNN-only crosstab, no RMSSD arm yet",
-  "lib/mood/linked-context.ts": "SDNN-only day context, no RMSSD arm yet",
 };
 
 /**

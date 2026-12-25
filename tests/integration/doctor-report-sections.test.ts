@@ -439,6 +439,72 @@ describe("doctor-report — module enable/disable gating", () => {
   });
 });
 
+describe("doctor-report — one BMI", () => {
+  const measuredAt = new Date("2026-03-01T08:00:00.000Z");
+
+  async function seedScaleBmi(
+    username: string,
+    profile: { heightCm: number | null; dateOfBirth?: Date },
+  ): Promise<string> {
+    const prisma = getPrismaClient();
+    const { id } = await prisma.user.create({
+      data: { username, email: `${username}@example.test`, ...profile },
+    });
+    await prisma.measurement.createMany({
+      data: [
+        { userId: id, type: "WEIGHT", value: 81, unit: "kg", measuredAt },
+        {
+          userId: id,
+          type: "BODY_MASS_INDEX",
+          value: 26.4,
+          unit: "kg/m²",
+          measuredAt,
+        },
+      ],
+    });
+    return id;
+  }
+
+  const collect = (userId: string) =>
+    collectDoctorReportData(
+      userId,
+      RANGE,
+      selectionFromLeaves(["WEIGHT", "BODY_MASS_INDEX"]),
+    );
+
+  it("states the weight over the profile height, without the scale's row", async () => {
+    const data = await collect(
+      await seedScaleBmi("dr-bmi-height", { heightCm: 180 }),
+    );
+    expect(data.bmi).toBe(25);
+    expect(data.stats.BODY_MASS_INDEX).toBeUndefined();
+    expect(data.measurements.BODY_MASS_INDEX).toBeUndefined();
+  });
+
+  it("keeps the scale's BMI when the profile has no height", async () => {
+    const data = await collect(
+      await seedScaleBmi("dr-bmi-no-height", { heightCm: null }),
+    );
+    expect(data.bmi).toBeNull();
+    expect(data.stats.BODY_MASS_INDEX?.latest).toBe(26.4);
+    expect(data.measurements.BODY_MASS_INDEX).toHaveLength(1);
+  });
+
+  it("states none on a child's record, with or without a height", async () => {
+    const dateOfBirth = new Date("2018-01-01T00:00:00.000Z");
+    for (const heightCm of [120, null]) {
+      const data = await collect(
+        await seedScaleBmi(`dr-bmi-child-${heightCm}`, {
+          heightCm,
+          dateOfBirth,
+        }),
+      );
+      expect(data.bmi).toBeNull();
+      expect(data.stats.BODY_MASS_INDEX).toBeUndefined();
+    }
+  });
+});
+
 describe("doctor-report — MedicationAdministration export cap", () => {
   it("caps the administration set at the configured ceiling and flags the truncation", async () => {
     // The default ceiling is 5000; pin the operator-configurable

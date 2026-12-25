@@ -63,7 +63,7 @@ function baseFeatures(): AggregatedFeatures {
     ],
     context: {
       heightCm: 180,
-      hasBpTargets: true,
+      bpTargets: { sysLow: 120, sysHigh: 129, diaLow: 70, diaHigh: 79 },
       totalMeasurements: 100,
       dataSpanDays: 365,
       oldestMeasurementDaysAgo: 365,
@@ -112,6 +112,24 @@ describe("applyInsightsExcludeFilter", () => {
     // The aggregate totals stay — those aren't PII.
     expect(out.context.dataSpanDays).toBe(365);
     expect(out.context.totalMeasurements).toBe(100);
+  });
+
+  it("drops the blood-pressure band with the blood pressure or the profile", () => {
+    for (const token of ["bp", "anthropometrics"]) {
+      const out = applyInsightsExcludeFilter(baseFeatures(), [token]);
+      expect(out.context.bpTargets).toBeNull();
+    }
+    const kept = applyInsightsExcludeFilter(baseFeatures(), ["weight"]);
+    expect(kept.context.bpTargets).toEqual({
+      sysLow: 120,
+      sysHigh: 129,
+      diaLow: 70,
+      diaHigh: 79,
+    });
+    // The rest of the profile stays when only the blood pressure goes.
+    expect(
+      applyInsightsExcludeFilter(baseFeatures(), ["bp"]).context.heightCm,
+    ).toBe(180);
   });
 
   it("applies multiple exclusions in one pass", () => {
