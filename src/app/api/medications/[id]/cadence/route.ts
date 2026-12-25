@@ -27,6 +27,7 @@ import {
   loadDoseLedger,
 } from "@/lib/medications/dose-state/ledger";
 import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
+import { computeNextDueAt } from "@/lib/medications/scheduling/next-due";
 import { assertMedicationOwnership } from "@/lib/medications/route-guards";
 import { startOfLocalDayInTz } from "@/lib/tz/local-day";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
@@ -93,6 +94,17 @@ export const GET = apiHandler(
           (s) => row.timeOfDay !== null && s.timesOfDay.includes(row.timeOfDay),
         ),
       );
+    // Whether the plan holds another dose at all, however far ahead: with
+    // none left the streak ends with its last one.
+    const nextDueAt = computeNextDueAt({
+      medication: med,
+      schedules: med.schedules,
+      now: asOf,
+      userTz,
+      lastIntakeAt: ledger.lastIntakeAt,
+    });
+    const streaks = (rows: DoseHistoryRow[]) =>
+      streaksFromLedger(rows, asOf, userTz, nextDueAt);
     const next = [
       ...slots.flatMap((row) =>
         row.at > asOf && row.status === "upcoming" && row.band
@@ -127,8 +139,8 @@ export const GET = apiHandler(
         : null,
       chips: {
         adherenceRate,
-        currentStreak: streaksFromLedger(past, asOf, userTz).current,
-        longestStreak: streaksFromLedger(timeline, asOf, userTz).longest,
+        currentStreak: streaks(past).current,
+        longestStreak: streaks(timeline).longest,
         missedLast30: tally.missed,
         windowDays,
       },

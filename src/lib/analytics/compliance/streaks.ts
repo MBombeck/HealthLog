@@ -5,7 +5,9 @@
  * ahead (today before its first dose) neither extends nor breaks it. A day
  * without an expected dose, a paused one included, carries a run on but
  * never starts one: a run begins on a day with an answered dose, so the
- * number always has a dose behind it.
+ * number always has a dose behind it. Once the plan holds no dose any more
+ * (`nextDueAt` null: a course that ended, a single dose taken) the run stands
+ * where the last dose left it; no day after it counts.
  *
  * The run is counted over every row given, not over the window a rate is
  * asked for, so the 7-day and the 30-day block name the same streak.
@@ -24,6 +26,7 @@ export function streaksFromLedger(
   rows: readonly DoseHistoryRow[],
   asOf: Date,
   tz: string,
+  nextDueAt: Date | null,
 ): { current: number; longest: number } {
   const states = new Map<number, "good" | "missed" | "open">();
   for (const row of rows) {
@@ -39,9 +42,11 @@ export function streaksFromLedger(
   let run = 0;
   let longest = 0;
   const today = daySerial(asOf, tz);
+  const last =
+    nextDueAt === null ? Math.min(today, Math.max(...states.keys())) : today;
   for (
-    let day = Math.min(today, ...states.keys());
-    states.size > 0 && day <= today;
+    let day = Math.min(last, ...states.keys());
+    states.size > 0 && day <= last;
     day++
   ) {
     const state = states.get(day);

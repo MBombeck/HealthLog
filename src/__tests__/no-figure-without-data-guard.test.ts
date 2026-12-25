@@ -100,9 +100,11 @@ describe("streaks start on a day with an answered dose", () => {
 
   it("counts nothing before the first answered dose", () => {
     expect(
-      streaksFromLedger([dose("2026-11-21", "upcoming")], asOf, "UTC").current,
+      streaksFromLedger([dose("2026-11-21", "upcoming")], asOf, "UTC", asOf)
+        .current,
     ).toBe(0);
-    expect(streaksFromLedger([], asOf, "UTC").current).toBe(0);
+    expect(streaksFromLedger([], asOf, "UTC", asOf).current).toBe(0);
+    expect(streaksFromLedger([], asOf, "UTC", null).current).toBe(0);
   });
 
   it("carries a run over days without a dose once it has started", () => {
@@ -111,6 +113,7 @@ describe("streaks start on a day with an answered dose", () => {
       [dose("2026-11-16", "taken_on_time")],
       asOf,
       "UTC",
+      new Date("2026-11-23T08:00:00.000Z"),
     );
     expect(current).toBe(6);
   });

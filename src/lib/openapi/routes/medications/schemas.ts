@@ -834,7 +834,7 @@ export const medicationCadenceChips = z
       .int()
       .nonnegative()
       .describe(
-        "Consecutive days ending at `asOf` where every expected dose was taken or skipped. Days with no expected dose advance the streak; missed days break it.",
+        "Consecutive days ending at `asOf` where every expected dose was taken or skipped. Days with no expected dose advance the streak; missed days break it. Once the plan holds no dose any more it stops at the last one.",
       ),
     longestStreak: z
       .number()
@@ -914,7 +914,7 @@ export const complianceResult = z
       .int()
       .nonnegative()
       .describe(
-        "Days in a row, up to today, without a missed dose, counted from the first answered dose over the last year. The same number in every window. A day without an expected dose, a paused one included, carries it on.",
+        "Days in a row, up to today, without a missed dose, counted from the first answered dose over the last year. The same number in every window. A day without an expected dose, a paused one included, carries it on. Once the plan holds no dose any more it stops at the last one.",
       ),
   })
   .meta({
