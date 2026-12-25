@@ -37,6 +37,12 @@ describe("formatLinkedFigure", () => {
     );
   });
 
+  it("rounds a night before it splits it", () => {
+    expect(read(479.6, "min", "SLEEP_DURATION")).toBe(
+      `8${NBSP}Std. 0${NBSP}Min.`,
+    );
+  });
+
   it("groups a day count and names its unit in the reader's language", () => {
     expect(read(8234, "steps", "ACTIVITY_STEPS")).toBe(`8.234${NBSP}Schritte`);
   });
@@ -48,7 +54,11 @@ describe("formatLinkedFigure", () => {
   });
 
   it("writes a decimal with the locale's separator", () => {
-    expect(read(41.5, "ms", "HEART_RATE_VARIABILITY")).toBe(`41,5${NBSP}ms`);
+    expect(read(71.5, "kg", "WEIGHT")).toBe(`71,5${NBSP}kg`);
+  });
+
+  it("reads heart rate variability in whole milliseconds, as everywhere", () => {
+    expect(read(41.5, "ms", "HEART_RATE_VARIABILITY")).toBe(`42${NBSP}ms`);
   });
 
   it("keeps an absent figure absent", () => {

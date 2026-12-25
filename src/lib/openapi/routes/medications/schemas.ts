@@ -913,7 +913,7 @@ export const complianceResult = z
   .meta({
     id: "ComplianceResult",
     description:
-      "Rolling-window adherence summary. `compliance30` is the authoritative 'last 30 days, taken vs expected' read — clients should display `rate` and use `totalExpected` as the denominator rather than re-deriving it from the daily map.",
+      "Rolling-window adherence summary. `compliance30` is the authoritative 'last 30 days, taken vs expected' read — clients should display `rate` rather than re-deriving it from the daily map. Its denominator is `taken + missed`; `totalExpected` also counts the skips and is not the rate's denominator.",
   });
 
 export const dailyComplianceEntry = z
@@ -1084,7 +1084,7 @@ export const complianceDisplay = z
   .meta({
     id: "ComplianceDisplay",
     description:
-      "The two-row card block whose windows scale with dosing cadence (dense meds keep 7 / 30 days, sparse meds step both windows up). NOT the 30-day denominator — read `compliance30.totalExpected` for that.",
+      "The two-row card block whose windows scale with dosing cadence (dense meds keep 7 / 30 days, sparse meds step both windows up). NOT the 30-day denominator — that is `compliance30.taken + compliance30.missed`.",
   });
 
 export const medicationComplianceResponse = z
