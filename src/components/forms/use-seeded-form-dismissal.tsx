@@ -13,6 +13,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useTranslations } from "@/lib/i18n/context";
+import { guardPopState } from "@/lib/navigation/popstate-guard";
 
 type CloseRequest = () => void;
 
@@ -350,9 +351,9 @@ export function useSeededFormDismissal<T>({
       historyTraversalGuard.handlePopState(event);
     };
 
-    window.addEventListener("popstate", handlePopState, true);
+    const release = guardPopState(handlePopState);
     return () => {
-      window.removeEventListener("popstate", handlePopState, true);
+      release();
       historyTraversalGuard.dispose();
       if (historyTraversalGuardRef.current === historyTraversalGuard) {
         historyTraversalGuardRef.current = null;
