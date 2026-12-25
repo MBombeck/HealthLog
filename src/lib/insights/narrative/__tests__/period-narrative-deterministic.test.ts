@@ -1,6 +1,10 @@
 import { describe, it, expect } from "vitest";
 
-import { buildDeterministicNarrative } from "@/lib/insights/narrative/period-narrative-deterministic";
+import {
+  buildDeterministicNarrative,
+  DETERMINISTIC_PROVIDER_TYPE,
+  narrativeMayWarm,
+} from "@/lib/insights/narrative/period-narrative-deterministic";
 import type { PeriodNarrativeContext } from "@/lib/insights/narrative/period-narrative";
 
 function ctx(
@@ -260,5 +264,25 @@ describe("buildDeterministicNarrative", () => {
       "en",
     );
     expect(text).toContain("your some new metric");
+  });
+});
+
+describe("narrativeMayWarm", () => {
+  it("warms anything while AI is available", () => {
+    expect(narrativeMayWarm(true, "anthropic")).toBe(true);
+    expect(narrativeMayWarm(true, undefined)).toBe(true);
+  });
+
+  it("refreshes a stale deterministic row without AI", () => {
+    expect(narrativeMayWarm(false, DETERMINISTIC_PROVIDER_TYPE)).toBe(true);
+  });
+
+  it("writes the first narrative without AI", () => {
+    expect(narrativeMayWarm(false, undefined)).toBe(true);
+  });
+
+  it("leaves a hidden model-written row alone without AI", () => {
+    expect(narrativeMayWarm(false, "anthropic")).toBe(false);
+    expect(narrativeMayWarm(false, null)).toBe(false);
   });
 });

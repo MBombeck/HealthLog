@@ -185,7 +185,8 @@ const STATIC_SURFACE_MODULE = {
   // The nightly RMSSD series is the recovery module's. The dashboard HRV tile
   // falls back to it when an account has no SDNN, and a fallback must not
   // serve recovery data the primary type refuses. `HEART_RATE_VARIABILITY`
-  // (SDNN) is a plain vital and stays unowned.
+  // (SDNN) carries no key here although `measurement-scope.ts` gives it to
+  // recovery; `measurement-owner-agreement.test.ts` records that difference.
   "summary:HRV_RMSSD": "recovery",
   "summary:BREATHING_DISTURBANCES": "sleep",
   "summary:PAP_USAGE": "sleep",

@@ -62,6 +62,7 @@ const SHARED_SYMBOLS: ReadonlySet<string> = new Set([
   "cm",
   "in",
   "m/s",
+  "ft/s",
   "km/h",
   "mph",
   "°C",

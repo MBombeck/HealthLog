@@ -10,7 +10,7 @@ import { metricName } from "@/lib/measurements/type-label-keys";
 import { measurementUnitLabel } from "@/lib/measurements/unit-label";
 import { durationEntryUnit } from "@/lib/measurements/entry-units";
 import { getUnitForType } from "@/lib/measurements/unit-map";
-import { isWholeNumberType } from "@/lib/measurements/vital-precision";
+import { isWholeNumberMetric } from "@/lib/measurements/value-domain";
 
 import type { DayValueTile } from "./day-values-model";
 
@@ -66,7 +66,7 @@ export function useDayValueFormat() {
       if (durationEntryUnit(row.type) !== null && canonical) {
         return formatDurationMinutes(raw, t);
       }
-      if (isWholeNumberType(row.type)) {
+      if (isWholeNumberMetric(row.type)) {
         return fmt.number(Math.round(shown), 0);
       }
       const decimals =

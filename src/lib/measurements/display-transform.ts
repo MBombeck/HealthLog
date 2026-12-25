@@ -67,6 +67,7 @@ import {
   type GlucoseUnit,
 } from "@/lib/glucose";
 import { getUnitForType } from "@/lib/measurements/unit-map";
+import { isWholeNumberMetric } from "@/lib/measurements/value-domain";
 
 export type UnitPreference = "metric" | "imperial";
 
@@ -136,6 +137,35 @@ const IDENTITY: DisplayTransform = {
 const KG_TO_LB = 2.20462262185;
 // cm → in (exact: 1 in = 2.54 cm → 1 cm = 0.393700787402 in).
 const CM_TO_IN = 0.393700787402;
+// m → mi, m → ft (also m/s → ft/s) and m/s → mph, exact through 1 ft = 0.3048 m.
+const M_TO_MI = 0.000621371192237;
+const M_TO_FT = 3.28083989501;
+const MPS_TO_MPH = 2.2369362920544;
+
+/**
+ * The stored-SI lengths and speeds a person reads in their own system. The
+ * metric branch is the identity in the stored unit; only the imperial branch
+ * rescales. A distance of a day reads in miles, a walk test in feet, a speed
+ * in mph or ft/s. A body length (a step, a stride) reads to the centimetre or
+ * the whole inch; a stored length keeps two decimals of a metre, so a typed
+ * inch survives.
+ */
+const SI_DISTANCE: Record<UnitPreference, DisplayTransform> = {
+  metric: { factor: 1, displayUnit: "m", decimals: 0 },
+  imperial: { factor: M_TO_MI, displayUnit: "mi", decimals: 2 },
+};
+const SI_BODY_LENGTH: Record<UnitPreference, DisplayTransform> = {
+  metric: { factor: 1, displayUnit: "m", decimals: 2 },
+  imperial: { factor: CM_TO_IN * 100, displayUnit: "in", decimals: 0 },
+};
+const SI_SPEED: Record<UnitPreference, DisplayTransform> = {
+  metric: { factor: 1, displayUnit: "m/s", decimals: 1 },
+  imperial: { factor: MPS_TO_MPH, displayUnit: "mph", decimals: 1 },
+};
+const SI_STAIR_SPEED: Record<UnitPreference, DisplayTransform> = {
+  metric: { factor: 1, displayUnit: "m/s", decimals: 1 },
+  imperial: { factor: M_TO_FT, displayUnit: "ft/s", decimals: 1 },
+};
 
 /** Shared metric/imperial branch pair for a body-mass metric (kg ↔ lb). */
 const MASS_TRANSFORM: Record<UnitPreference, DisplayTransform> = {
@@ -193,7 +223,7 @@ const TRANSFORMS: Partial<
   // 1 m/s = 3.6 km/h = 2.236936 mph.
   WALKING_SPEED: {
     metric: { factor: 3.6, displayUnit: "km/h", decimals: 1 },
-    imperial: { factor: 2.2369362920544, displayUnit: "mph", decimals: 1 },
+    imperial: { factor: MPS_TO_MPH, displayUnit: "mph", decimals: 1 },
   },
   // Stored in minutes like sleep, read and typed in hours.
   PAP_USAGE: {
@@ -203,8 +233,29 @@ const TRANSFORMS: Partial<
   // Daily totals — 1 m = 0.001 km = 0.000621371192 mi.
   WALKING_RUNNING_DISTANCE: {
     metric: { factor: 0.001, displayUnit: "km", decimals: 2 },
-    imperial: { factor: 0.000621371192237, displayUnit: "mi", decimals: 2 },
+    imperial: { factor: M_TO_MI, displayUnit: "mi", decimals: 2 },
   },
+  WHEELCHAIR_DISTANCE: {
+    metric: { factor: 0.001, displayUnit: "km", decimals: 2 },
+    imperial: { factor: M_TO_MI, displayUnit: "mi", decimals: 2 },
+  },
+  // ── Stored-SI lengths and speeds (identity metric, imperial rescale) ──
+  CYCLING_DISTANCE: SI_DISTANCE,
+  ROWING_DISTANCE: SI_DISTANCE,
+  SIX_MINUTE_WALK_DISTANCE: {
+    metric: { factor: 1, displayUnit: "m", decimals: 0 },
+    imperial: { factor: M_TO_FT, displayUnit: "ft", decimals: 0 },
+  },
+  WALKING_STEP_LENGTH: SI_BODY_LENGTH,
+  RUNNING_STRIDE_LENGTH: SI_BODY_LENGTH,
+  RUNNING_VERTICAL_OSCILLATION: {
+    metric: { factor: 1, displayUnit: "cm", decimals: 1 },
+    imperial: { factor: CM_TO_IN, displayUnit: "in", decimals: 1 },
+  },
+  RUNNING_SPEED: SI_SPEED,
+  ROWING_SPEED: SI_SPEED,
+  STAIR_ASCENT_SPEED: SI_STAIR_SPEED,
+  STAIR_DESCENT_SPEED: SI_STAIR_SPEED,
 };
 
 /**
@@ -259,8 +310,6 @@ export function isUnitSensitiveType(type: string): boolean {
 export type QuantityKind =
   "distance" | "elevation" | "airTemperature" | "precipitation";
 
-// 1 m = 3.28083989501 ft.
-const M_TO_FT = 3.28083989501;
 // 1 in = 25.4 mm.
 const MM_TO_IN = 1 / 25.4;
 
@@ -270,7 +319,7 @@ const QUANTITY_TRANSFORMS: Record<
 > = {
   distance: {
     metric: { factor: 0.001, displayUnit: "km", decimals: 2 },
-    imperial: { factor: 0.000621371192237, displayUnit: "mi", decimals: 2 },
+    imperial: { factor: M_TO_MI, displayUnit: "mi", decimals: 2 },
   },
   elevation: {
     metric: { factor: 1, displayUnit: "m", decimals: 1 },
@@ -338,39 +387,13 @@ export function getDisplayTransform(
 }
 
 /**
- * v1.16.4 — count metrics are integers by definition; any fractional
- * part on a stored sample is source noise (HK chunk splitting, device
- * estimation), so the raw-value surfaces render them with 0 decimals
- * ("9.689 steps", never "9.688,595 steps"). Every other type keeps the
- * formatter's default precision (≤3 digits, trailing zeros dropped).
- */
-const INTEGER_DISPLAY_TYPES: ReadonlySet<string> = new Set([
-  "ACTIVITY_STEPS",
-  "FLIGHTS_CLIMBED",
-  "FALL_COUNT",
-  // kcal + daylight minutes — whole units are the meaningful display
-  // grain for these day-cumulative counts.
-  "ACTIVE_ENERGY_BURNED",
-  "BASAL_ENERGY_BURNED",
-  "TIME_IN_DAYLIGHT",
-  // v1.44 — the minute rings, mindful minutes and stood hours.
-  "EXERCISE_MINUTES",
-  "MODERATE_ACTIVITY_MINUTES",
-  "VIGOROUS_ACTIVITY_MINUTES",
-  "STAND_MINUTES",
-  "STAND_HOURS",
-  "MINDFUL_MINUTES",
-  // CO2 sensors report whole ppm.
-  "INDOOR_CO2",
-]);
-
-/**
- * Display fraction digits for a RAW (untransformed) value of `type`.
- * `0` for integer count metrics, `undefined` (= formatter default)
- * otherwise — pass the result straight into `Formatters.number`.
+ * Display fraction digits for a RAW (untransformed) reading of `type`: `0`
+ * for a metric shown in whole numbers (`isWholeNumberMetric`, the one list
+ * every surface reads), `undefined` (= formatter default) otherwise, so a
+ * stored 78.45 kg keeps reading 78.45. Pass it into `Formatters.number`.
  */
 export function rawDisplayFractionDigits(type: string): number | undefined {
-  return INTEGER_DISPLAY_TYPES.has(type) ? 0 : undefined;
+  return isWholeNumberMetric(type) ? 0 : undefined;
 }
 
 /**

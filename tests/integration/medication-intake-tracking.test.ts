@@ -463,6 +463,7 @@ describe("rate readers that never read a schedule", () => {
       gender: null,
       thresholdsJson: null,
       timezone: TZ,
+      managedProfileAt: null,
     };
     const groups = { medication: true, vitals: false, routine: false };
     expect(
