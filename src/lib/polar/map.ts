@@ -294,7 +294,7 @@ export function mapActivity(
     out.push({
       type: "WALKING_RUNNING_DISTANCE",
       value: importValue(distance),
-      unit: "meters",
+      unit: "m",
       measuredAt,
       fieldTag: "distance",
     });

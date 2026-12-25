@@ -29,7 +29,10 @@
  *     a provider / expiry / shape mismatch BEFORE the (already constant-time)
  *     compare, so a malformed probe can't leak timing about the key.
  */
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
+
+import { apiTokenHmacKey } from "@/lib/auth/hmac";
+import { safeEqual } from "@/lib/auth/safe-equal";
 
 /** Providers that share this signed-state machinery. */
 export type OAuthStateProvider = "polar" | "oura" | "strava";
@@ -44,23 +47,15 @@ export function oauthStateCookieName(provider: OAuthStateProvider): string {
   return `${provider}_oauth_state`;
 }
 
-function getKey(): string {
-  const key = process.env.API_TOKEN_HMAC_KEY;
-  if (!key || key.length < 32) {
-    throw new Error(
-      "API_TOKEN_HMAC_KEY must be set (>=32 chars) to sign OAuth state",
-    );
-  }
-  return key;
-}
-
 /** Field separator — `.` is base64url-safe-adjacent and absent from every
  * field (provider is a fixed literal, userId is a cuid, the rest are digits /
  * base64url), so the split is unambiguous. */
 const SEP = ".";
 
 function sign(payload: string): string {
-  return createHmac("sha256", getKey()).update(payload).digest("base64url");
+  return createHmac("sha256", apiTokenHmacKey())
+    .update(payload)
+    .digest("base64url");
 }
 
 /**
@@ -116,12 +111,7 @@ export function verifySignedState(
 
   const payload = [gotProvider, userId, expiryStr, nonce].join(SEP);
   const expected = sign(payload);
-  // Constant-time compare; length guard first so timingSafeEqual never throws
-  // on mismatched buffer sizes.
-  if (
-    tag.length !== expected.length ||
-    !timingSafeEqual(Buffer.from(tag), Buffer.from(expected))
-  ) {
+  if (!safeEqual(tag, expected)) {
     return null;
   }
 
@@ -141,6 +131,5 @@ export function stateMatchesCookie(
   cookieState: string | null | undefined,
 ): urlState is string {
   if (!urlState || !cookieState) return false;
-  if (urlState.length !== cookieState.length) return false;
-  return timingSafeEqual(Buffer.from(urlState), Buffer.from(cookieState));
+  return safeEqual(urlState, cookieState);
 }

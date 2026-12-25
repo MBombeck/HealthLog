@@ -1,5 +1,5 @@
 import { envOr } from "@/lib/env";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { apiHandler } from "@/lib/api-handler";
 import { annotate, getEvent } from "@/lib/logging/context";
@@ -13,6 +13,7 @@ import {
 } from "@/lib/api-response";
 import { dispatchLocalisedNotification } from "@/lib/notifications/dispatch-localised";
 import { prisma } from "@/lib/db";
+import { safeEqual } from "@/lib/auth/safe-equal";
 
 /**
  * Deploy-status webhook (v1.4.15).
@@ -181,9 +182,7 @@ function verifySignature(
   const mac = createHmac("sha256", expected)
     .update(`${timestamp}.${rawBody}`, "utf8")
     .digest("hex");
-  const a = Buffer.from(`sha256=${mac}`, "utf8");
-  const b = Buffer.from(header.trim(), "utf8");
-  if (a.length !== b.length || !timingSafeEqual(a, b)) {
+  if (!safeEqual(`sha256=${mac}`, header.trim())) {
     return { ok: false, reason: "signature_mismatch" };
   }
   return { ok: true };
@@ -197,10 +196,7 @@ function hasValidSecret(request: NextRequest): boolean {
   }
   const received = request.headers.get("x-deploy-webhook-secret");
   if (!received) return false;
-  const a = Buffer.from(expected, "utf8");
-  const b = Buffer.from(received, "utf8");
-  if (a.length !== b.length) return false;
-  return timingSafeEqual(a, b);
+  return safeEqual(expected, received);
 }
 
 /**

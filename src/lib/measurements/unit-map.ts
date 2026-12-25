@@ -1,7 +1,7 @@
 /**
  * The canonical storage unit of every measurement type.
  *
- * Its own module, with no imports, because both ends read it: the write
+ * Its own module, with nothing heavy to import, because both ends read it: the write
  * validation in `validations/measurement.ts` and the client's display
  * transform (`display-transform.ts`), which runs on nearly every chart and
  * tile. Living inside the validation module it dragged Zod into each of those
@@ -9,9 +9,10 @@
  * `getUnitForType`, so server callers keep their import.
  */
 
+import type { MeasurementType } from "@/generated/prisma/client";
 import { ownValue } from "@/lib/own-key";
 
-const unitMap: Record<string, string> = {
+const unitMap: Record<MeasurementType, string> = {
   WEIGHT: "kg",
   BLOOD_PRESSURE_SYS: "mmHg",
   BLOOD_PRESSURE_DIA: "mmHg",
@@ -55,6 +56,8 @@ const unitMap: Record<string, string> = {
   // sample carries it). 30 dBA = quiet bedroom; 140 dBA = pain threshold.
   AUDIO_EXPOSURE_ENV: "dBA",
   AUDIO_EXPOSURE_HEADPHONE: "dBA",
+  // How often the environment crossed the level Apple warns about.
+  AUDIO_EXPOSURE_EVENT: "count",
   // Daily-rollup pattern (one sample = one day's outdoor-light minutes).
   // 0–1440 covers the 24-hour day; in practice indoor users sit near 0
   // and outdoor athletes accumulate a few hours.
@@ -74,6 +77,7 @@ const unitMap: Record<string, string> = {
   // Walking gait percent (0-100 after server-side ×100 scaling).
   // Same convention as WALKING_STEADINESS / BODY_FAT / OXYGEN_SATURATION
   // — see the project convention block in `apple-health-mapping.ts`.
+  WALKING_STEADINESS: "%",
   WALKING_ASYMMETRY: "%",
   WALKING_DOUBLE_SUPPORT: "%",
   // ── v1.5.5 iOS-coord follow-up — raw-SI gait pair ──

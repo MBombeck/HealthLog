@@ -6,7 +6,7 @@
  *
  * Several code paths start a promise and return without awaiting it, then log
  * on the detached handle so the failure is not swallowed — `fireAndForget`,
- * the stale-while-revalidate cache refresh, the offline query persister. That
+ * the stale-while-revalidate cache refresh. That
  * is right for production and hostile to a test runner: vitest replaces
  * `globalThis.console` with a sink that forwards every write to the main
  * thread as an `onUserConsoleLog` RPC call, and when a worker finishes a test
@@ -34,8 +34,8 @@
  * every call site keeps exactly the behaviour and cost it had before — start
  * the promise, discard the handle, one boolean check.
  *
- * The module deliberately imports nothing: it is reachable from client code
- * (`lib/pwa/query-persister.ts`) as well as from the server tree, and must not
+ * The module deliberately imports nothing: it can be reached from client
+ * code as well as from the server tree, and must not
  * drag `node:async_hooks` into the browser bundle the way `./context` would.
  */
 const TRACK_IN_FLIGHT =

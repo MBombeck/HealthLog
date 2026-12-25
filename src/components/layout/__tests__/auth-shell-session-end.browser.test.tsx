@@ -20,9 +20,8 @@ import { stubFetch } from "../../../../tests/browser/fetch-stub";
 
 const clearOffline = vi.hoisted(() => vi.fn(async () => {}));
 
-vi.mock("@/lib/pwa/query-persister", () => ({
+vi.mock("@/lib/pwa/session-caches", () => ({
   clearOfflineCachesForSessionEnd: clearOffline,
-  clearOfflineCachesForRecordSwitch: vi.fn(async () => {}),
 }));
 
 // Chrome that is not the subject.
@@ -163,6 +162,58 @@ describe("AuthShell on a sign-in page", () => {
     await mountShell(null);
     await settle();
     expect(clearOffline).not.toHaveBeenCalled();
+  });
+});
+
+describe("browser push across a session that ended", () => {
+  const PUSH = "/api/notifications/web-push";
+
+  /** Signs in as `next` after a session of "a" that had push on here. */
+  async function signInAgainAs(next: string) {
+    vi.spyOn(navigator.serviceWorker, "getRegistration").mockResolvedValue({
+      pushManager: {
+        getSubscription: async () => ({
+          toJSON: () => ({ endpoint: "https://push.example.test/a", keys: {} }),
+        }),
+      },
+    } as unknown as ServiceWorkerRegistration);
+    let account: string | null = "a";
+    const api = stubFetch()
+      .on("GET", ME, () =>
+        account ? { data: authUser({ id: account }) } : SIGNED_OUT,
+      )
+      .on("POST", PUSH, { data: { subscribed: true } });
+    openAt("/");
+    const first = await mountShell(null);
+    await expect
+      .poll(() => localStorage.getItem("healthlog-web-push-account"))
+      .toBe("a");
+    // The password was changed on another device.
+    account = null;
+    await first.screen.unmount();
+    openAt("/auth/login");
+    const { queryClient } = await mountShell(null);
+    await expect.poll(() => clearOffline.mock.calls.length).toBe(1);
+    expect(api.calls("POST", PUSH)).toHaveLength(0);
+    account = next;
+    await queryClient.refetchQueries();
+    return api;
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it("comes back when the same account signs in again", async () => {
+    const api = await signInAgainAs("a");
+    await expect.poll(() => api.calls("POST", PUSH).length).toBe(1);
+  });
+
+  it("subscribes nobody else who signs in here", async () => {
+    const api = await signInAgainAs("b");
+    await settle();
+    expect(api.calls("POST", PUSH)).toHaveLength(0);
   });
 });
 

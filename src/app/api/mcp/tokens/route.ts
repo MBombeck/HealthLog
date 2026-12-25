@@ -44,10 +44,6 @@ export const GET = apiHandler(async () => {
   const { user } = await requireSelfAuth();
   annotate({ action: { name: "mcp.tokens.list" } });
 
-  if (!(await isApiGloballyEnabled())) {
-    return apiError("API is globally disabled", 403);
-  }
-
   // List only manually-minted connector tokens. OAuth access rows
   // (`mcpConnectionId != null`) are transient 60-minute credentials that would
   // flood this list; they are surfaced (and revoked) as connections instead.

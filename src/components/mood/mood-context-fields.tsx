@@ -20,6 +20,7 @@
  * a way in to change it there. It is never an input here, because the moment
  * it were, the same night would have two homes.
  */
+import { useOpenHref } from "@/hooks/use-open-href";
 import { useMemo } from "react";
 import {
   Activity,
@@ -624,24 +625,21 @@ export function MoodLinkedDaySection({
     if (!linked) return [];
     const formatFigure = (figure: LinkedFigure | undefined, type: string) =>
       formatLinkedFigure(figure, type, notRecorded, t, fmt);
-    const out: Array<{ label: string; value: string; href: string }> = [];
+    const out: Array<{ label: string; value: string }> = [];
     if (linked.sleep.available) {
       out.push({
         label: t("mood.dayContext.linkedSleep"),
         value: formatFigure(linked.sleep.asleep, "SLEEP_DURATION"),
-        href: "/insights/sleep",
       });
       out.push({
         label: t("mood.dayContext.linkedInBed"),
         value: formatFigure(linked.sleep.inBed, "SLEEP_DURATION"),
-        href: "/insights/sleep",
       });
     }
     if (linked.activity.available) {
       out.push({
         label: t("mood.dayContext.linkedSteps"),
         value: formatFigure(linked.activity.steps, "ACTIVITY_STEPS"),
-        href: "/insights/steps",
       });
       out.push({
         label: t("mood.dayContext.linkedActiveEnergy"),
@@ -649,7 +647,6 @@ export function MoodLinkedDaySection({
           linked.activity.activeEnergy,
           "ACTIVE_ENERGY_BURNED",
         ),
-        href: "/insights/steps",
       });
     }
     if (linked.vitals.available) {
@@ -659,7 +656,6 @@ export function MoodLinkedDaySection({
           linked.vitals.restingHeartRate,
           "RESTING_HEART_RATE",
         ),
-        href: "/measurements",
       });
       out.push({
         label: t("mood.dayContext.linkedHrv"),
@@ -667,11 +663,16 @@ export function MoodLinkedDaySection({
           linked.vitals.heartRateVariability,
           "HEART_RATE_VARIABILITY",
         ),
-        href: "/measurements",
       });
     }
     return out;
   }, [linked, notRecorded, t, fmt]);
+
+  const illnessHref = useOpenHref()(
+    linked?.body.available && linked.body.episodeId
+      ? `/illness/${linked.body.episodeId}`
+      : "/illness",
+  );
 
   if (!linked) return null;
 
@@ -712,17 +713,11 @@ export function MoodLinkedDaySection({
               <Activity className="mr-1 inline h-3 w-3" aria-hidden="true" />
               {bodyLine}
             </span>
-            <InlineAction asChild className="underline">
-              <a
-                href={
-                  linked.body.available && linked.body.episodeId
-                    ? `/illness/${linked.body.episodeId}`
-                    : "/illness"
-                }
-              >
-                {t("mood.dayContext.openIllness")}
-              </a>
-            </InlineAction>
+            {illnessHref ? (
+              <InlineAction asChild className="underline">
+                <a href={illnessHref}>{t("mood.dayContext.openIllness")}</a>
+              </InlineAction>
+            ) : null}
           </div>
         ) : null}
       </div>

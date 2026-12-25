@@ -143,6 +143,44 @@ describe("POST /api/admin/users/[id]/reset-password (real Postgres)", () => {
     expect(stillThere).not.toBeNull();
   });
 
+  it("returns 409 for a managed profile, which stays without a password", async () => {
+    await seedCaller("ADMIN");
+    const prisma = getPrismaClient();
+    const profile = await prisma.user.create({
+      data: { username: "managed-profile", managedProfileAt: new Date() },
+    });
+    const { POST } =
+      await import("@/app/api/admin/users/[id]/reset-password/route");
+    const res = await POST(
+      makeRequest(profile.id, { password: STRONG_NEW_PW }),
+      paramsFor(profile.id),
+    );
+    expect(res.status).toBe(409);
+    expect(
+      await prisma.user.findUniqueOrThrow({
+        where: { id: profile.id },
+        select: { passwordHash: true },
+      }),
+    ).toEqual({ passwordHash: null });
+  });
+
+  it("does not count a managed profile as the admin who stays", async () => {
+    const { callerId } = await seedCaller("ADMIN");
+    const prisma = getPrismaClient();
+    await prisma.user.create({
+      data: {
+        username: "managed-admin",
+        role: "ADMIN",
+        managedProfileAt: new Date(),
+      },
+    });
+    const { assertAnotherAdminStays, LastAdminError } =
+      await import("@/lib/auth/admin-roster");
+    await expect(
+      prisma.$transaction((tx) => assertAnotherAdminStays(tx, callerId)),
+    ).rejects.toBeInstanceOf(LastAdminError);
+  });
+
   it("returns 404 when the target user does not exist", async () => {
     await seedCaller("ADMIN");
 

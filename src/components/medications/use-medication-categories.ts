@@ -9,13 +9,8 @@
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import {
-  ApiError,
-  apiDelete,
-  apiGet,
-  apiPatch,
-  apiPost,
-} from "@/lib/api/api-fetch";
+import { ApiError, apiDelete, apiGet, apiPatch } from "@/lib/api/api-fetch";
+import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 import { invalidateKeys, queryKeys } from "@/lib/query-keys";
 
 const CATEGORY_DEPENDENT_KEYS = [
@@ -58,9 +53,10 @@ export function useMedicationCategories(options?: { enabled?: boolean }) {
 
 export function useCreateMedicationCategory() {
   const qc = useQueryClient();
+  const post = useIdempotentPost();
   return useMutation({
     mutationFn: (input: { label: string }) =>
-      apiPost<MedicationCategoryLabelDTO>("/api/medications/categories", input),
+      post<MedicationCategoryLabelDTO>("/api/medications/categories", input),
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: queryKeys.medicationCategories() }),
   });

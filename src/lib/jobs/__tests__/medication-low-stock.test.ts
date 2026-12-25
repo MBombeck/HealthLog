@@ -19,7 +19,8 @@ import {
 } from "../medication-low-stock";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
-const now = new Date(Date.now() - 60_000);
+/** 09:11 in Berlin, the hour the alert goes out in. */
+const now = new Date("2026-06-10T07:11:00Z");
 const daysAgo = (n: number) => new Date(now.getTime() - n * MS_PER_DAY);
 
 /** One dose per day — `timesOfDay` carries a single entry. */
@@ -285,6 +286,26 @@ describe("runMedicationLowStockTick", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(isModuleEnabled).mockResolvedValue(true);
+  });
+
+  it("warns in the person's own nine o'clock hour, never at night", async () => {
+    const at = async (iso: string, timezone: string) => {
+      const dispatch = okDispatch();
+      await runMedicationLowStockTick(
+        prismaMock({
+          users: [{ ...userRow(), timezone }],
+          medications: [medRow()],
+        }) as unknown as PrismaClient,
+        new Date(iso),
+        { dispatch },
+      );
+      return dispatch.mock.calls.length;
+    };
+    // 09:11 in Berlin is 03:11 in New York.
+    expect(await at("2026-06-10T07:11:00Z", "Europe/Berlin")).toBe(1);
+    expect(await at("2026-06-10T07:11:00Z", "America/New_York")).toBe(0);
+    expect(await at("2026-06-10T13:11:00Z", "America/New_York")).toBe(1);
+    expect(await at("2026-06-10T13:11:00Z", "Europe/Berlin")).toBe(0);
   });
 
   it("notifies a below-threshold medication and stamps the crossing", async () => {

@@ -35,6 +35,7 @@ import { detectDerivedBriefingSignals } from "@/lib/insights/derived-briefing";
 import { buildBriefingIllnessCycleContext } from "@/lib/insights/illness-cycle-briefing";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import type { McpAuthContext } from "./auth";
+import { McpRefusal, recordSectionFailure } from "./tool-failure";
 import { labUnitText } from "@/lib/labs/dimensionless";
 import { withMarkerUnits } from "@/lib/labs/biomarker-units";
 import { LAB_READING_SELECT, resolveLabReading } from "@/lib/labs/serialise";
@@ -181,7 +182,8 @@ async function safeSection<T>(
 ): Promise<T | ReturnType<typeof absent>> {
   try {
     return await fn();
-  } catch {
+  } catch (error) {
+    recordSectionFailure("review", error);
     return absent("retrieval_failed");
   }
 }
@@ -289,7 +291,7 @@ export const MCP_PROMPTS: McpPromptDefinition[] = [
             refused: "module_disabled",
           },
         });
-        throw new Error(
+        throw new McpRefusal(
           'The "doctorReport" module is turned off for this account, so the ' +
             "visit summary is not available.",
         );
@@ -566,7 +568,7 @@ export const MCP_PROMPTS: McpPromptDefinition[] = [
           action: { name: "mcp.prompt.invoked" },
           meta: { prompt: "lab_trend_brief", refused: "module_disabled" },
         });
-        throw new Error(
+        throw new McpRefusal(
           'The "labs" module is turned off for this account, so the lab trend ' +
             "brief is not available.",
         );

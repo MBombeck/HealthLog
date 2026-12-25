@@ -4,12 +4,17 @@
  * page's wide tile shows the ring and the name, nothing else), and a stale
  * score drawn as the stale face ("—", "not from today").
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Gauge } from "lucide-react";
 
 import { I18nProvider } from "@/lib/i18n/context";
 import { ScoreRingTile, type ScoreRingTileProps } from "../score-ring-tile";
+
+// The links' own rule has its tests; these render without a query client.
+vi.mock("@/hooks/use-open-href", () => ({
+  useOpenHref: () => (href: string | null | undefined) => href ?? null,
+}));
 
 const BASE: ScoreRingTileProps = {
   size: "wide",

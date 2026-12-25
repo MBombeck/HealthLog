@@ -4,7 +4,7 @@
  *
  * Three ways in, all coalesced per account by `singletonKey`:
  *   - the boot discovery after an update and the nightly discovery tick
- *     (02:40 Europe/Berlin, after the 02:10 environment fetch), which offer
+ *     (01:40 Europe/Berlin, after the 01:10 environment fetch), which offer
  *     every account with the module and its air quality on, a place to
  *     resolve days to, and a history that is not through or was last checked
  *     more than a week ago (old entries imported since);
@@ -50,12 +50,8 @@ import {
   runAirQualityHistory,
   type EntryDaysSnapshot,
 } from "@/lib/environment/air-quality-history";
+import { ENVIRONMENT_AQ_HISTORY_QUEUE } from "./environment-queues";
 import { workerLog } from "./reminder/shared";
-
-export const ENVIRONMENT_AQ_HISTORY_QUEUE = "environment-aq-history";
-
-/** Daily 02:40 Europe/Berlin, after the nightly environment fetch. */
-export const ENVIRONMENT_AQ_HISTORY_CRON = "40 2 * * *";
 
 /** Delay before a run's follow-up, in seconds. */
 export const AQ_HISTORY_CONTINUATION_DELAY_SECONDS = 30;

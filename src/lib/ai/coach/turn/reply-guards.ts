@@ -305,8 +305,7 @@ export async function guardReply(args: {
           meta: {
             flagged: unverified.length,
             stripped,
-            // No raw values — just the count + truncated tokens for ops triage.
-            tokens: unverified.slice(0, 6).map((u) => u.source),
+            // Counts only: the figures themselves are read off a health record.
             promptVersion: PROMPT_VERSION,
           },
         });

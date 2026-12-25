@@ -8,11 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/lib/i18n/context";
 import { apiFetchRaw } from "@/lib/api/api-fetch";
 import { isOpenscaleHeader } from "@/lib/import/openscale-layout";
-import {
-  invalidateKeys,
-  measurementDependentKeys,
-  refetchInactiveDailyReads,
-} from "@/lib/query-keys";
+import { invalidateAfterBulkWrite } from "@/lib/query-keys";
 import type { RecordImportResult } from "@/lib/validations/record-import";
 
 import { ImportSource } from "./import-card-shell";
@@ -98,14 +94,11 @@ export function CsvImportSource() {
       const data = (await res.json()).data;
       if (openscale) {
         setScale({ result: data as RecordImportResult, done: !dryRun });
-        if (!dryRun) {
-          void invalidateKeys(queryClient, measurementDependentKeys);
-          void refetchInactiveDailyReads(queryClient);
-        }
       } else setResult(data as CsvImportResult);
     } catch {
       setError(t("settings.sections.export.import.csv.failed"));
     } finally {
+      if (!dryRun) void invalidateAfterBulkWrite(queryClient);
       setBusy(false);
     }
   }

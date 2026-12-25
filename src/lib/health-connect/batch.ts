@@ -22,8 +22,11 @@ import {
   isPhoneFoldedHourly,
   mapHourlyPulse,
   mapLiveRecord,
+  type HcCycleDay,
+  type HcCycleDetail,
   mapPhoneFoldedHour,
 } from "@/lib/import/health-connect/records";
+import type { LeavesOut } from "@/lib/import/health-connect/skip-packages";
 import { importValue } from "@/lib/integrations/import-value";
 import {
   hcExternalId,
@@ -59,10 +62,6 @@ import {
 import { isCycleAvailableForUser } from "@/lib/cycle/gate";
 import { DELETED_IN_HEALTHLOG_ENTRY } from "@/lib/sync/tombstone-repost";
 import { HcCycleWriter } from "@/lib/import/health-connect/cycle-days";
-import type {
-  HcCycleDay,
-  HcCycleDetail,
-} from "@/lib/import/health-connect/records";
 import {
   releaseHcCycleDetails,
   retireHcFlowDays,
@@ -75,6 +74,7 @@ import {
 import { SCREEN_TIME_DAY_METRIC } from "@/lib/screen-time/categories";
 import { writeScreenTimeDays } from "@/lib/screen-time/write";
 import type { HcScreenTimeDay } from "@/lib/validations/screen-time-sync";
+import { describeError } from "@/lib/logging/describe-error";
 
 /** Rows per write statement batch, as the export import writes them. */
 const WRITE_BATCH = 500;
@@ -94,8 +94,8 @@ export interface HcBatchInput {
   records: readonly unknown[];
   aggregates: readonly unknown[];
   deletes: readonly unknown[];
-  /** Packages whose records arrive through a direct integration. */
-  skipPackages: ReadonlySet<string>;
+  /** The records that arrive through a direct integration. */
+  leavesOut: LeavesOut;
 }
 
 export interface HcBatchOutcome {
@@ -111,12 +111,9 @@ const WANTED = new Set<string>(HC_SYNC_RECORD_TYPES);
 
 /** The verdict of a record from the verdicts of its rows. */
 function combine(outcomes: readonly RowOutcome[], extraSkips: string[]) {
-  if (outcomes.some((o) => o.status === "inserted"))
-    return { status: "inserted" as const };
-  if (outcomes.some((o) => o.status === "updated"))
-    return { status: "updated" as const };
-  if (outcomes.some((o) => o.status === "unchanged"))
-    return { status: "unchanged" as const };
+  for (const status of ["inserted", "updated", "unchanged"] as const) {
+    if (outcomes.some((o) => o.status === status)) return { status };
+  }
   const reason =
     outcomes.find(
       (o): o is Extract<RowOutcome, { status: "skipped" }> =>
@@ -163,8 +160,7 @@ export async function ingestHealthConnectBatch(
         ),
   );
   await run.timer.time("deletes", () => writeDeletes(run, prisma));
-  // The sync sends meals, not nutrient day totals: derive those from the
-  // meals (`@/lib/nutrition/meals/day-totals`).
+  // The sync sends meals, not nutrient day totals: derive those from them.
   if (run.mealDays.size > 0) {
     const changed = await run.timer.time("dayTotals", () =>
       refreshHealthConnectDayTotals(
@@ -244,7 +240,8 @@ async function writeRecords(run: BatchRun): Promise<void> {
       return;
     }
     const record = parsed.data;
-    if (record.package && run.input.skipPackages.has(record.package)) {
+    const isWorkout = record.type === "ExerciseSessionRecord";
+    if (record.package && run.input.leavesOut(record.package, isWorkout)) {
       run.results.push({
         kind: "record",
         index,
@@ -370,7 +367,6 @@ async function writeRecords(run: BatchRun): Promise<void> {
       });
       if (o.status !== "skipped") run.delivered = true;
     });
-    // A session sent again with new totals, curve or route reads anew too.
     if (
       outcomes.some((o) => o.status === "inserted" || o.status === "updated")
     ) {
@@ -507,7 +503,10 @@ async function writeCycleRecords(
         else outcomes.push({ status: "unchanged" });
         if (!written.existed || written.changed) wrote = true;
       } catch (err: unknown) {
-        console.error("[health-connect] cycle day write failed", err);
+        console.error(
+          "[health-connect] cycle day write failed",
+          describeError(err),
+        );
         outcomes.push({ status: "skipped", reason: "write_failed" });
       }
     }

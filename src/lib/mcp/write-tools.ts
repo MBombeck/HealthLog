@@ -61,6 +61,7 @@ import {
   resolveMcpMeasurementUnit,
 } from "./writes";
 import { isoDateTime } from "@/lib/validations/datetime";
+import { glucoseContextEnum } from "@/lib/validations/measurement";
 
 /**
  * Write-tool annotations (MCP 2025-11-25). NOT read-only and NOT destructive
@@ -193,6 +194,11 @@ const WRITE_TOOL_DEFINITIONS: McpToolDefinition[] = [
         .describe(
           "Optional ISO-8601 instant the reading was taken; defaults to now.",
         ),
+      glucoseContext: glucoseContextEnum
+        .optional()
+        .describe(
+          "BLOOD_GLUCOSE only, ignored for any other type: whether the reading was fasting, after a meal, at bedtime or at random. Ask the user when they did not say; a fasting value counts in the health score only with it.",
+        ),
       confirm: confirmField,
       idempotencyKey: idempotencyKeyField,
     },
@@ -206,6 +212,8 @@ const WRITE_TOOL_DEFINITIONS: McpToolDefinition[] = [
         typeof args.measuredAt === "string"
           ? new Date(args.measuredAt)
           : undefined;
+      const context = glucoseContextEnum.safeParse(args.glucoseContext);
+      const glucoseContext = context.success ? context.data : null;
       const confirm = args.confirm === true;
       const idempotencyKey =
         typeof args.idempotencyKey === "string" ? args.idempotencyKey : "";
@@ -249,6 +257,7 @@ const WRITE_TOOL_DEFINITIONS: McpToolDefinition[] = [
             unit: previewUnit,
             measuredAt: measuredAt ? measuredAt.toISOString() : "now",
             source: "MCP",
+            ...(type === "BLOOD_GLUCOSE" ? { glucoseContext } : {}),
           },
           instruction: CONFIRM_INSTRUCTION,
           ...wouldFail,
@@ -265,6 +274,7 @@ const WRITE_TOOL_DEFINITIONS: McpToolDefinition[] = [
         value,
         unit,
         measuredAt,
+        glucoseContext,
         idempotencyKey,
       });
 

@@ -7,15 +7,17 @@
  *   deleted is exactly what the list showed under it.
  * - A preview answers how many readings match, of which types, from which
  *   sources, and the first and last instant. The delete carries the count the
- *   person confirmed and is refused when the match has changed since, so a
- *   sync that landed in between is never deleted unseen.
+ *   person confirmed and is refused when the match has changed since, and it
+ *   takes only rows no newer than the ones it counted, so a sync that lands
+ *   in between or meanwhile is never deleted unseen.
  * - Deletes are tombstones (`deletedAt`), the same as every other delete in
  *   the list: a later sync of a deleted reading is refused as
  *   `deleted_in_healthlog` instead of written back.
  * - Computed scores are skipped, as the selection delete skips them: the
  *   server rewrites them from their inputs.
  * - A blood-pressure half takes the rest of its reading with it
- *   (`bloodPressureSiblings`), as the single and the selection delete do.
+ *   (`bloodPressureSiblings`), as the single and the selection delete do. A
+ *   reading of which any part is newer than the count stays whole.
  * - Chunked: one bounded read and one bounded update per transaction, so
  *   tens of thousands of rows never sit in memory at once. Only the distinct
  *   `(type, day)` keys are kept for the rollup refold at the end.
@@ -28,7 +30,11 @@ import type {
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { underMeasurementLock } from "@/lib/export/restore-lock";
-import { bloodPressureSiblings } from "@/lib/measurements/blood-pressure-reading";
+import {
+  BP_READING_TYPES,
+  bloodPressureSiblings,
+} from "@/lib/measurements/blood-pressure-reading";
+import { iterateSourcePages } from "@/lib/measurements/consolidation-base";
 import {
   measurementFilterWhere,
   type MeasurementListFilter,
@@ -90,13 +96,16 @@ export async function previewDeleteMatching(
   };
 }
 
+type TouchedDay = { type: MeasurementType; measuredAt: Date };
+type MatchedRow = TouchedDay & { id: string; source: MeasurementSource };
+
 export type DeleteMatchingOutcome =
   | { kind: "count_changed"; count: number }
   | {
       kind: "deleted";
       deleted: number;
       /** The distinct `(type, day)` keys the delete dirtied. */
-      touched: Array<{ type: MeasurementType; measuredAt: Date }>;
+      touched: TouchedDay[];
     };
 
 /**
@@ -109,50 +118,109 @@ export async function deleteMatching(
   expectedCount: number,
 ): Promise<DeleteMatchingOutcome> {
   const where = matchingWhere(userId, filter);
-  const count = await prisma.measurement.count({ where });
+  const [matched, readings] = await prisma.$transaction(
+    [
+      prisma.measurement.aggregate({
+        where,
+        _count: { _all: true },
+        _max: { updatedAt: true },
+      }),
+      // The halves a filter on one of them leaves out have writes of their own.
+      prisma.measurement.aggregate({
+        where: { userId, deletedAt: null, type: { in: BP_READING_TYPES } },
+        _max: { updatedAt: true },
+      }),
+    ],
+    { isolationLevel: "RepeatableRead" },
+  );
+  const count = matched._count._all;
   if (count !== expectedCount) return { kind: "count_changed", count };
-
-  // The person's deletion: no sync writes the readings back.
-  const deletion = personDeletion();
-  const touched = new Map<
-    string,
-    { type: MeasurementType; measuredAt: Date }
-  >();
-  let deleted = 0;
-  // Each pass tombstones what it read, so the next read starts past it. The
-  // bound only stops a pass that tombstoned nothing from looping forever.
-  const maxPasses = Math.ceil(count / DELETE_MATCHING_CHUNK) + 2;
-  for (let pass = 0; pass < maxPasses; pass += 1) {
-    const { rows, tombstoned } = await underMeasurementLock(
-      prisma,
+  // Only what was counted. A sync that writes while the delete runs is newer
+  // than the newest counted write and stays; taken from the rows, so no clock
+  // that is off can hide one of them.
+  const counted = matched._max.updatedAt;
+  return {
+    kind: "deleted",
+    ...(await tombstoneMatching(
       userId,
-      async (tx) => {
-        const batch = await tx.measurement.findMany({
-          where,
-          select: { id: true, type: true, source: true, measuredAt: true },
-          orderBy: { id: "asc" },
-          // dense-take: one chunk of the delete; each pass tombstones what it
-          // read, and the loop reads the next chunk until none is left.
-          take: DELETE_MATCHING_CHUNK,
-        });
-        if (batch.length === 0) return { rows: [], tombstoned: 0 };
-        const siblings = await bloodPressureSiblings(tx, userId, batch, "live");
-        const ids = [...batch, ...siblings].map((r) => r.id);
-        const result = await tx.measurement.updateMany({
-          where: { id: { in: ids }, userId, deletedAt: null },
-          data: { ...deletion, syncVersion: { increment: 1 } },
-        });
-        return { rows: [...batch, ...siblings], tombstoned: result.count };
-      },
-    );
-    if (rows.length === 0) break;
-    deleted += tombstoned;
-    for (const key of collapseToTypeDayKeys(
-      rows.map((r) => ({ type: r.type, measuredAt: r.measuredAt })),
-    )) {
-      touched.set(`${key.type}|${key.measuredAt.toISOString()}`, key);
-    }
-    if (tombstoned === 0) break;
+      { ...where, ...(counted && { updatedAt: { lte: counted } }) },
+      { siblingsUpTo: readings._max.updatedAt },
+    )),
+  };
+}
+
+/** What the parts of one blood-pressure reading share. */
+const readingKey = (r: { source: MeasurementSource; measuredAt: Date }) =>
+  `${r.source}|${r.measuredAt.getTime()}`;
+
+/**
+ * Tombstone every live reading under `where`, as the person's deletion (no
+ * sync writes it back), and answer the distinct `(type, day)` keys it
+ * dirtied. Walks along `measuredAt` with a cursor, so every filter has an
+ * index to follow and the whole walk stays linear in what it deletes.
+ */
+export async function tombstoneMatching(
+  userId: string,
+  where: Prisma.MeasurementWhereInput,
+  options: {
+    /**
+     * Take the rest of a blood-pressure reading along, unless a part of it
+     * was written after this instant: then the reading stays as it is. Null
+     * takes only the matched rows.
+     */
+    siblingsUpTo: Date | null;
+  },
+): Promise<{ deleted: number; touched: TouchedDay[] }> {
+  const deletion = personDeletion();
+  const touched = new Map<string, TouchedDay>();
+  let deleted = 0;
+  const { siblingsUpTo } = options;
+  const select = { id: true, type: true, source: true, measuredAt: true };
+  for await (const page of iterateSourcePages<MatchedRow>(
+    prisma,
+    where,
+    select,
+    DELETE_MATCHING_CHUNK,
+  )) {
+    deleted += await underMeasurementLock(prisma, userId, async (tx) => {
+      // The page was read before the lock: a sync that rewrote one of its
+      // rows while this waited is newer than the match and stays.
+      const matches = { AND: [where, { id: { in: page.map((r) => r.id) } }] };
+      let rows: MatchedRow[] = await tx.measurement.findMany({
+        where: matches,
+        select,
+      });
+      let siblings = siblingsUpTo
+        ? await bloodPressureSiblings(tx, userId, rows, "live")
+        : [];
+      const rewritten = new Set(
+        siblings.filter((r) => r.updatedAt > siblingsUpTo!).map(readingKey),
+      );
+      if (rewritten.size > 0) {
+        rows = rows.filter((r) => !rewritten.has(readingKey(r)));
+        siblings = siblings.filter((r) => !rewritten.has(readingKey(r)));
+      }
+      for (const key of collapseToTypeDayKeys(
+        [...rows, ...siblings].map((r) => ({
+          type: r.type,
+          measuredAt: r.measuredAt,
+        })),
+      )) {
+        touched.set(`${key.type}|${key.measuredAt.toISOString()}`, key);
+      }
+      const { count } = await tx.measurement.updateMany({
+        where: {
+          userId,
+          deletedAt: null,
+          OR: [
+            { AND: [where, { id: { in: rows.map((r) => r.id) } }] },
+            { id: { in: siblings.map((r) => r.id) } },
+          ],
+        },
+        data: { ...deletion, syncVersion: { increment: 1 } },
+      });
+      return count;
+    });
   }
-  return { kind: "deleted", deleted, touched: [...touched.values()] };
+  return { deleted, touched: [...touched.values()] };
 }

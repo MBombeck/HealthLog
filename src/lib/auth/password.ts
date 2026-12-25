@@ -1,7 +1,7 @@
 import { hash, verify } from "@node-rs/argon2";
 import zxcvbn from "zxcvbn-typescript";
 import {
-  getZxcvbnTranslations,
+  translatePasswordFeedback,
   PASSWORD_STRENGTH_MAX_LENGTH,
 } from "@/lib/zxcvbn-i18n";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
@@ -11,6 +11,7 @@ import { defaultLocale, type Locale } from "@/lib/i18n/config";
 // hash under plain `node` in the production standalone image — there is one
 // source of truth for the cost parameters, not two.
 import { ARGON2_HASH_OPTIONS } from "./argon2-params.mjs";
+import { describeError } from "@/lib/logging/describe-error";
 
 export async function hashPassword(password: string): Promise<string> {
   return hash(password, ARGON2_HASH_OPTIONS);
@@ -102,7 +103,10 @@ export async function verifyPasswordOrDummy(
     // the oracle again, in the status code, and cheaper to read than the
     // timing gap was. The breadcrumb makes a degraded instance visible; the
     // answer below is the same either way.
-    console.error("[auth] dummy password verification failed", error);
+    console.error(
+      "[auth] dummy password verification failed",
+      describeError(error),
+    );
   }
   return false;
 }
@@ -110,7 +114,7 @@ export async function verifyPasswordOrDummy(
 /**
  * The meter's reading of a password as the user types it: zxcvbn's score and
  * its untranslated feedback, which the client maps to the UI language with
- * `getZxcvbnTranslations`. The estimator runs here rather than in the browser
+ * `translatePasswordFeedback`. The estimator runs here rather than in the browser
  * because its dictionaries are about 375 KB gzip, more than any page of the
  * app; `POST /api/auth/password-strength` serves it to the meter.
  */
@@ -179,7 +183,6 @@ export function checkPasswordStrength(
   locale: Locale = defaultLocale,
 ): PasswordStrength {
   const { t } = getServerTranslator(locale);
-  const { translate } = getZxcvbnTranslations(locale);
 
   if (password.length < MIN_PASSWORD_LENGTH) {
     return {
@@ -195,10 +198,14 @@ export function checkPasswordStrength(
   const feedback: string[] = [];
 
   if (result.feedback.warning) {
-    feedback.push(translate(result.feedback.warning));
+    feedback.push(translatePasswordFeedback(result.feedback.warning, t));
   }
   if (result.feedback.suggestions) {
-    feedback.push(...result.feedback.suggestions.map(translate));
+    feedback.push(
+      ...result.feedback.suggestions.map((s) =>
+        translatePasswordFeedback(s, t),
+      ),
+    );
   }
 
   return {

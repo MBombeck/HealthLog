@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   __resetRecordScopeForTests,
   getRecordScope,
-  isReadingSharedRecord,
 } from "@/lib/query-keys/record-scope";
 
 const apiGet = vi.fn();
@@ -98,7 +97,7 @@ describe("fetchMe account-access resolution", () => {
     expect(user.accountAccessStatus).toBe("absent");
     expect(user.accountAccess).toEqual(NO_ACCOUNT_ACCESS);
     expect(getRecordScope()).toBeNull();
-    expect(isReadingSharedRecord()).toBe(false);
+    expect(getRecordScope()).toBeNull();
   });
 
   it("uses a valid published block as the active record scope", async () => {
@@ -146,7 +145,7 @@ describe("fetchMe account-access resolution", () => {
       expect(user.accountAccessStatus).toBe("invalid");
       expect(user.accountAccess).toEqual(NO_ACCOUNT_ACCESS);
       expect(getRecordScope()).not.toBeNull();
-      expect(isReadingSharedRecord()).toBe(true);
+      expect(getRecordScope()).not.toBeNull();
     },
   );
 });

@@ -5,6 +5,7 @@
  * Module-gated: an arrival is only emitted with Labs on, but its job can run
  * after the owner switched the module off, and then the model gets no value.
  */
+import { LAB_MARKER_NAME_SELECT, labMarkerName } from "@/lib/labs/marker-name";
 import { fenceUserText } from "@/lib/ai/coach/data-fence";
 import { prisma } from "@/lib/db";
 import { isModuleEnabled } from "@/lib/modules/gate";
@@ -23,7 +24,13 @@ export async function labsPanelEvidence(
       deletedAt: null,
       ...(arrival.refId ? { panel: arrival.refId } : {}),
     },
-    select: { analyte: true, value: true, valueText: true, unit: true },
+    select: {
+      analyte: true,
+      biomarker: LAB_MARKER_NAME_SELECT,
+      value: true,
+      valueText: true,
+      unit: true,
+    },
     orderBy: { analyte: "asc" },
     take: 8,
   });
@@ -36,7 +43,7 @@ export async function labsPanelEvidence(
           : String(lab.value);
       const shown = labUnitDisplay(lab.unit);
       const unit = shown ? ` ${fenceUserText(shown)}` : "";
-      return `- Newly arrived lab result: ${fenceUserText(lab.analyte)} ${value}${unit}.`;
+      return `- Newly arrived lab result: ${fenceUserText(labMarkerName(lab))} ${value}${unit}.`;
     })
     .join("\n");
 }

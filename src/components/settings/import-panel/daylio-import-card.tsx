@@ -16,12 +16,7 @@ import { guessFormat, readHead, type FileHead } from "@/lib/import/csv-mapping";
 import { DAYLIO_TAG_MAP_MAX_CHARS } from "@/lib/import/daylio-limits";
 import { MAX_IMPORTED_CUSTOM_TAGS_PER_USER } from "@/lib/mood/custom-tag-limits";
 import { MOOD_ENUM_BY_SCORE, MOOD_LABEL_KEYS } from "@/lib/mood/labels";
-import {
-  invalidateKeys,
-  moodDependentKeys,
-  queryKeys,
-  refetchInactiveDailyReads,
-} from "@/lib/query-keys";
+import { invalidateAfterBulkWrite } from "@/lib/query-keys";
 import type { RecordImportResult } from "@/lib/validations/record-import";
 
 import {
@@ -176,12 +171,7 @@ function DaylioImportSheet({
         setActivities(result.daylio?.activities ?? []);
       } else {
         setDone(result);
-        void invalidateKeys(queryClient, [
-          ...moodDependentKeys,
-          queryKeys.moodTagCatalog(),
-          queryKeys.customMetrics(),
-        ]);
-        void refetchInactiveDailyReads(queryClient);
+        void invalidateAfterBulkWrite(queryClient);
       }
     } catch (err) {
       setError(importErrorText(err, t));

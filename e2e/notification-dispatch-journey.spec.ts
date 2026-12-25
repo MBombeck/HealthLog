@@ -1,25 +1,21 @@
 /**
- * Notification preferences → dispatch decision, the web arm — one journey.
+ * Notification preferences on the web, one journey.
  *
- * The flow this file is checked against, in one script:
+ *   1. an account configures two delivery channels on the settings surface:
+ *      email switched on with a recipient, ntfy saved with a public relay and
+ *      left off;
+ *   2. the email card's own test control delivers, read back off the account's
+ *      delivery ledger, and the control of the channel that is off is inert;
+ *   3. an account that opted into client-managed medication reminders (the
+ *      iOS contract) sees that on the medication, in place of a switch that
+ *      decides nothing.
  *
- *   1. an account configures two delivery channels on the settings surface —
- *      email switched ON with a recipient, ntfy saved with a public relay and
- *      left OFF;
- *   2. it pairs a phone, so the APNs arm exists in the cascade;
- *   3. a medication whose dose window closed hours ago is created through the
- *      page's own fetch, and the reminder sweep the admin panel drives runs;
- *   4. the dispatch decision is read back off the account's own delivery
- *      ledger: one email attempt, delivered; nothing for the channel that is
- *      switched off; the APNs arm attempted and skipped with its reason;
- *   5. the account then opts into client-managed medication reminders — the
- *      iOS contract — and the same sweep skips the APNs arm for THAT reason
- *      while email still delivers, which is the whole claim of the opt-in.
+ * Refusing control: an ntfy relay URL inside a private range is refused by the
+ * save, leaves the stored config untouched, and writes no delivery attempt.
  *
- * Refusing controls: a channel switched off is never attempted and its own
- * test control is inert; and an ntfy relay URL inside a private range is
- * refused by the save, leaves the stored config untouched, and writes no
- * delivery attempt.
+ * What a due dose sends over these channels is decided in the background
+ * worker; `tests/integration/medication-reminder-delivery.test.ts` drives that
+ * through the real dispatcher and the same mail responder.
  *
  * Why email is the channel that gets exercised for real, and why nothing else
  * could be: every account-supplied delivery target crosses the SSRF floor
@@ -27,45 +23,26 @@
  * connect-time address pin at send time), so ntfy, the generic webhook and Web
  * Push all refuse a local stub by design; Telegram and APNs address hard-coded
  * third parties. Email's transport is OPERATOR configuration, so it never
- * crosses that floor — see `e2e/setup/smtp-stub.ts`. The APNs arm therefore
- * cannot deliver here, and the journey does not pretend it can: what it proves
- * about APNs is the DECISION, read from the reason the ledger carries.
+ * crosses that floor (`e2e/setup/smtp-stub.ts`).
  *
- * Every assertion addresses a stable attribute — `data-slot`, `data-state`,
- * a form-control id — or the account's own API responses, never rendered copy:
+ * Every assertion addresses a stable attribute (`data-slot`, `data-state`, a
+ * form-control id) or the account's own API responses, never rendered copy:
  * the labels are i18n-driven and this account renders them in English only by
  * cookie.
  *
- * What isolates this file, and what does not. `test.describe.configure({ mode:
- * "serial" })` orders the tests INSIDE it; the suite runs `fullyParallel` with
- * two workers, so every other spec file is live against the same database
- * throughout. Three things carry the isolation instead: the account is this
- * file's own (`E2E_NOTIFY`), the server is this file's own (mail configured, no
- * reminder scheduler — `e2e/setup/notification-server.ts`), and the reminder
- * sweep is told which account to walk, so the one trigger here that could
- * dispatch for the whole instance no longer does.
- *
- * What is left standing is a precondition rather than a mechanism: nothing else
- * delivers email in this run, because no other e2e account configures an EMAIL
- * channel and no other server is pointed at the responder. `smtp.accepted()` is
- * asserted by exact equality on the strength of that, and a spec that seeds an
- * email channel for another account has to say so here.
- *
- * `reason: "apns_not_configured"` and `reason: "client_managed"` are internal
- * sender / dispatcher constants rather than published contract, and they are
- * pinned on purpose: the ledger reason is the only place the DECISION is
- * legible, and the whole claim of the client-managed opt-in is that the reason
- * changes while everything else does not. A rename that reaches here should
- * read as a decision to make, not as a mystery break.
+ * The suite runs `fullyParallel` with two workers, so every other spec file is
+ * live against the same database throughout. What isolates this one is its own
+ * account (`E2E_NOTIFY`) and its own server (mail configured, no scheduler,
+ * `e2e/setup/notification-server.ts`). Nothing else delivers email in this
+ * run, because no other e2e account configures an email channel;
+ * `smtp.accepted()` is asserted by exact equality on the strength of that, and
+ * a spec that seeds an email channel for another account has to say so here.
  */
 import type { Page } from "@playwright/test";
 
-import { E2E_NOTIFY, NOTIFY_STORAGE_STATE_PATH } from "./setup/global-setup";
+import { NOTIFY_STORAGE_STATE_PATH } from "./setup/global-setup";
 import { NOTIFICATION_BASE_URL } from "./setup/notification-server";
-import {
-  notificationAccountId,
-  resetNotificationFixture,
-} from "./setup/notification-fixture";
+import { resetNotificationFixture } from "./setup/notification-fixture";
 import { startSmtpStub, type SmtpStub } from "./setup/smtp-stub";
 import { expect, test } from "./setup/test";
 
@@ -89,14 +66,7 @@ const NTFY_TOPIC = "healthlog-e2e-notify";
 /** RFC1918. The save refuses it; the refusal is the point. */
 const PRIVATE_NTFY_SERVER = "http://192.168.31.7";
 
-/**
- * A 64-character hex APNs token. Hex only — the registration route refuses
- * anything else — and this spec's alone, because a token belongs to exactly
- * one account and re-registering it under another is a 409.
- */
-const APNS_TOKEN = `e2e0d15c0de${"0".repeat(53)}`;
-
-/** The medication whose window has closed, so the sweep has something to send. */
+/** The medication whose reminders the phone takes over. */
 const MEDICATION_NAME = "E2E Notification Journey";
 
 interface PushAttempt {
@@ -323,62 +293,8 @@ async function configureChannels(page: Page): Promise<void> {
   );
 }
 
-/**
- * Pair a phone through the device-registration route the native client uses.
- * That registration — and nothing else in the product — is what puts an APNS
- * row in the cascade, so the arm the client-managed opt-in suppresses only
- * exists once this has run.
- */
-async function pairPhone(page: Page): Promise<void> {
-  const res = await fromPage(page, "/api/devices", {
-    method: "POST",
-    body: {
-      token: APNS_TOKEN,
-      bundleId: "dev.healthlog.e2e",
-      apnsToken: APNS_TOKEN,
-      apnsEnvironment: "sandbox",
-    },
-  });
-  expect(res.status, "the phone registered").toBe(201);
-}
-
-/**
- * Pin the account's timezone so its local clock reads midday.
- *
- * The sweep classifies a dose window against the account's OWN wall clock, so
- * a window written as a fixed pair of times is overdue for most of the day and
- * not yet open around midnight. Rather than leave a spec that is honest 1439
- * minutes out of 1440, the account sets the one preference that decides which
- * clock is consulted — through its own profile route, the same PATCH the
- * profile form sends — to a whole-hour zone where "now" is early afternoon.
- * The morning window below is then unambiguously closed, every run.
- */
-async function pinAccountClockToMidday(page: Page): Promise<void> {
-  const wrapped = (12 - new Date().getUTCHours() + 24) % 24;
-  const offsetHours = wrapped > 12 ? wrapped - 24 : wrapped;
-  // `Etc/GMT-5` is UTC+5 — the POSIX sign convention is inverted, which is
-  // why the zone name is built rather than looked up.
-  const zone =
-    offsetHours === 0
-      ? "Etc/GMT"
-      : offsetHours > 0
-        ? `Etc/GMT-${offsetHours}`
-        : `Etc/GMT+${-offsetHours}`;
-
-  const res = await fromPage<{ timezone: string }>(page, "/api/user/profile", {
-    method: "PATCH",
-    body: { timezone: zone },
-  });
-  expect(res.status, "the profile accepted the timezone").toBe(200);
-  expect(res.data?.timezone).toBe(zone);
-}
-
-/**
- * A medication with a morning window and reminders on. With the account's
- * clock pinned to early afternoon the window is hours closed, which is the
- * state the sweep dispatches for.
- */
-async function createOverdueMedication(page: Page): Promise<string> {
+/** A medication with reminders on. */
+async function createMedication(page: Page): Promise<string> {
   const res = await fromPage<{ id: string }>(page, "/api/medications", {
     method: "POST",
     body: {
@@ -394,61 +310,7 @@ async function createOverdueMedication(page: Page): Promise<string> {
   return id as string;
 }
 
-interface SweepResult {
-  scoped: boolean;
-  medications: Array<{
-    name: string;
-    user: string;
-    schedules: Array<{ notificationSent: boolean }>;
-  }>;
-}
-
-/**
- * Run the reminder sweep the admin notifications panel drives, NAMING this
- * account. This is the product's own trigger for the medication-reminder
- * dispatch, and it goes through `dispatchNotification` — the cascade, the
- * per-channel preference read and the client-managed gate — rather than
- * calling a sender directly.
- *
- * The selector is not a convenience. Without it the sweep walks every active
- * medication on the instance and dispatches for each overdue slot, which makes
- * this file a writer into every other account's delivery ledger — the exact
- * inverse of the interference it is trying to avoid, and one that would start
- * sending real mail the moment another account had a channel and an overdue
- * dose. Scoped, the run reaches one account: the one it then counts.
- */
-async function runReminderSweep(page: Page, userId: string): Promise<void> {
-  const res = await fromPage<SweepResult>(
-    page,
-    "/api/admin/notifications/reminder-check",
-    { method: "POST", body: { userId } },
-  );
-  expect(res.status, "the sweep ran").toBe(200);
-  expect(
-    res.data?.scoped,
-    "the sweep walked one account, not the instance",
-  ).toBe(true);
-  expect(
-    [...new Set(res.data?.medications.map((m) => m.user))],
-    "every medication the sweep touched belongs to this account",
-  ).toEqual([E2E_NOTIFY.username]);
-  const mine = res.data?.medications.find((m) => m.name === MEDICATION_NAME);
-  expect(mine, "the sweep saw this account's overdue medication").toBeTruthy();
-  expect(
-    mine?.schedules.some((s) => s.notificationSent),
-    "the sweep dispatched for the closed window",
-  ).toBe(true);
-}
-
-/** Look one channel's attempt out of a dispatch's rows. */
-function attemptFor(
-  attempts: PushAttempt[],
-  channel: string,
-): PushAttempt | undefined {
-  return attempts.find((a) => a.channel === channel);
-}
-
-test.describe("notification preferences drive the dispatch decision", () => {
+test.describe("notification preferences", () => {
   /**
    * Its own server as well as its own account. That process is the one carrying
    * the mail configuration, and the one with no reminder scheduler inside it —
@@ -475,11 +337,9 @@ test.describe("notification preferences drive the dispatch decision", () => {
   test.setTimeout(120_000);
 
   let smtp: SmtpStub;
-  let accountId: string;
 
   test.beforeAll(async ({ playwright }) => {
     smtp = await startSmtpStub();
-    accountId = await notificationAccountId();
 
     // The one precondition this file cannot arrange for itself: the server it
     // talks to has to have been started with `SMTP_*`. `playwright.config.ts`
@@ -566,91 +426,6 @@ test.describe("notification preferences drive the dispatch decision", () => {
     expect(smtp.accepted()).toEqual([EMAIL_RECIPIENT]);
   });
 
-  test("a due reminder delivers on the enabled channel and skips the rest", async ({
-    page,
-  }) => {
-    await configureChannels(page);
-    await pairPhone(page);
-    await pinAccountClockToMidday(page);
-    await createOverdueMedication(page);
-
-    const before = await attemptCount(page);
-    await runReminderSweep(page, accountId);
-
-    // Two arms, and exactly two: the paired phone and the enabled email
-    // channel. A third row would mean the switched-off relay was dialled.
-    const attempts = await attemptsSince(page, before, 2);
-    expect(
-      attempts.map((a) => a.channel).sort(),
-      "only the channels in the cascade were attempted",
-    ).toEqual(["APNS", "EMAIL"]);
-
-    expect(attemptFor(attempts, "EMAIL")).toMatchObject({
-      eventType: "MEDICATION_REMINDER",
-      result: "ok",
-      reason: null,
-    });
-    expect(smtp.accepted()).toEqual([EMAIL_RECIPIENT]);
-
-    // The APNs arm was reached and refused by the TRANSPORT, not by a
-    // preference — this instance has no APNs credentials. That distinction is
-    // the baseline the next test moves.
-    expect(attemptFor(attempts, "APNS")).toMatchObject({
-      eventType: "MEDICATION_REMINDER",
-      result: "skipped",
-      reason: "apns_not_configured",
-    });
-  });
-
-  test("the client-managed opt-in suppresses the APNs arm and nothing else", async ({
-    page,
-  }) => {
-    await configureChannels(page);
-    await pairPhone(page);
-    await pinAccountClockToMidday(page);
-    await createOverdueMedication(page);
-
-    // The opt-in the native client sets when it owns the local reminder.
-    const patched = await fromPage<{ medication: { clientManaged: boolean } }>(
-      page,
-      "/api/auth/me/notification-prefs",
-      { method: "PATCH", body: { medication: { clientManaged: true } } },
-    );
-    expect(patched.status, "the preference was accepted").toBe(200);
-    expect(patched.data?.medication.clientManaged).toBe(true);
-
-    // Read back through the account's own resolved preferences, not through
-    // the value just echoed: the deep-merge is what the dispatcher consults.
-    const resolved = await fromPage<{ medication: { clientManaged: boolean } }>(
-      page,
-      "/api/auth/me/notification-prefs",
-    );
-    expect(resolved.data?.medication.clientManaged).toBe(true);
-
-    const before = await attemptCount(page);
-    await runReminderSweep(page, accountId);
-
-    const attempts = await attemptsSince(page, before, 2);
-
-    // Suppressed BEFORE the sender: the reason is the gate's, not the
-    // transport's. Same instance, same missing credentials as the previous
-    // test — only the preference moved, and the ledger says so.
-    expect(attemptFor(attempts, "APNS")).toMatchObject({
-      result: "skipped",
-      reason: "client_managed",
-    });
-
-    // "The APNs leg only" is the published contract, so email still has to
-    // deliver. An opt-in that silenced the whole dispatch would pass every
-    // APNs assertion above and be the bug.
-    expect(attemptFor(attempts, "EMAIL")).toMatchObject({
-      eventType: "MEDICATION_REMINDER",
-      result: "ok",
-      reason: null,
-    });
-    expect(smtp.accepted()).toEqual([EMAIL_RECIPIENT]);
-  });
-
   /**
    * The web reflection of the opt-in, and the reason it is a test rather than a
    * screenshot: the section reads `notificationPrefs.medication.clientManaged`
@@ -664,8 +439,7 @@ test.describe("notification preferences drive the dispatch decision", () => {
     page,
   }) => {
     await configureChannels(page);
-    await pinAccountClockToMidday(page);
-    const medicationId = await createOverdueMedication(page);
+    const medicationId = await createMedication(page);
 
     const patched = await fromPage(page, "/api/auth/me/notification-prefs", {
       method: "PATCH",

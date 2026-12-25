@@ -232,18 +232,20 @@ const adminReminderSchedule = z
     status: z.enum(["open", "late", "threshold", "missed", "skipped"]),
     label: z.string(),
     minutesPastEnd: z.number().int().nullable(),
-    notificationSent: z.boolean(),
   })
   .meta({
     id: "AdminReminderScheduleStatus",
     description:
-      "One dose window as the sweep classified it against the OWNING account's wall clock, and whether this run dispatched for it. `notificationSent` is false for a window that is still open, for a day the schedule does not cover, and for a slot that already has an intake event today.",
+      "One dose window as the check classified it against the owning account's wall clock.",
   });
 
 const adminReminderMedication = z
   .object({
-    name: z.string(),
-    dose: z.string(),
+    id: z
+      .string()
+      .describe(
+        "The medication's id. Its name and dose are the owner's and are not part of the answer.",
+      ),
     user: z.string(),
     timezone: z.string(),
     localTime: z.string(),
@@ -255,7 +257,7 @@ const adminReminderMedication = z
   .meta({
     id: "AdminReminderMedication",
     description:
-      "One active medication the sweep walked, with the account it belongs to and that account's local clock — the sweep classifies every window against the owner's timezone, never the operator's.",
+      "One active medication, with the account it belongs to and that account's local clock: every window is read in the owner's timezone, never the operator's.",
   });
 
 const adminReminderCheckResult = z
@@ -265,16 +267,14 @@ const adminReminderCheckResult = z
     scoped: z
       .boolean()
       .describe(
-        "True when the request named a `userId` and the sweep therefore walked one account only.",
+        "True when the request named a `userId` and the check therefore covers one account only.",
       ),
     medications: z.array(adminReminderMedication),
-    notificationsSent: z.number().int(),
     message: z.string(),
   })
   .meta({
     id: "AdminReminderCheckResult",
-    description:
-      "What the sweep found and what it sent. `notificationsSent` counts DISPATCHES, not deliveries — each one enters the channel cascade and the per-channel verdict lands in the `push_attempts` ledger the notification diagnostic surfaces.",
+    description: "Where today's doses stand. Nothing is sent.",
   });
 
 // v1.42 — operator-triggered maintenance of the measurements table.
@@ -456,9 +456,9 @@ export const adminDiagnosticPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   "/api/admin/notifications/reminder-check": {
     post: {
       tags: ["Admin"],
-      summary: "Run the medication-reminder sweep",
+      summary: "Check where today's doses stand",
       description:
-        "The admin panel's manual reminder sweep: it classifies every active medication's dose windows against the OWNING account's wall clock and dispatches a MEDICATION_REMINDER for each overdue slot that has no intake event today. Cookie auth only — `requireAdmin()` refuses every Bearer caller, wildcard scope included.\n\nScope is the thing to get right. With no body the sweep is INSTANCE-WIDE and dispatches into every account that has an overdue dose and a configured channel; that is the operator button's behaviour and it is deliberate. A caller that means to sweep one account sends `userId` and stops being a second writer for every other one. The selector can only narrow: it feeds the Prisma `where`, never the authorisation.",
+        "Where today's doses of every active medication stand, read against the owning account's wall clock. It only reads: the reminders are sent by the background worker. Medications are named by id and owner, never by name or dose. With no body it covers the whole instance; `userId` narrows it to one account. Cookie auth only: `requireAdmin()` refuses every Bearer caller, wildcard scope included.",
       requestBody: {
         required: false,
         content: {
@@ -467,7 +467,7 @@ export const adminDiagnosticPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       },
       responses: {
         "200": {
-          description: "The sweep's findings and how many reminders it sent.",
+          description: "The state of today's doses.",
           content: {
             "application/json": {
               schema: dataEnvelope(

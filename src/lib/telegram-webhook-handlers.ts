@@ -21,6 +21,7 @@ import { scheduleTelegramAutoDelete } from "@/lib/telegram-cleanup";
 import {
   SATISFIABLE_REMINDER_SELECT,
   satisfyReminder,
+  VALUE_PROMPT_MS,
 } from "@/lib/measurement-reminders/satisfy";
 import {
   isTelegramCapturableType,
@@ -545,9 +546,8 @@ export async function handleCallback(update: TelegramUpdate) {
               promptMsgId: valuePrompt.messageId,
               kind: "measure_value",
               refId: reminder.id,
-              // Same ~30-min window as the deletion sweep; a later reply is
-              // treated as expired.
-              expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+              // The deletion sweep's window; a later reply has expired.
+              expiresAt: new Date(Date.now() + VALUE_PROMPT_MS),
             },
           });
         } catch {

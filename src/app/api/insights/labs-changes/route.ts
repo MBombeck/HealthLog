@@ -15,6 +15,7 @@
  * module gate, the shared analytics-read budget. `userId` is narrowed from the
  * session; soft-deleted rows (`deletedAt`) are filtered out.
  */
+import { labMarkerName } from "@/lib/labs/marker-name";
 import { apiError, apiSuccess } from "@/lib/api-response";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
@@ -56,7 +57,7 @@ export const GET = apiHandler(async () => {
       // and the marker's current band, not the row's copy.
       const reading = resolveLabReading(r, r.biomarker);
       return {
-        analyte: r.analyte,
+        analyte: labMarkerName(r),
         biomarkerId: r.biomarkerId,
         unit: reading.unit,
         value: reading.value as number,

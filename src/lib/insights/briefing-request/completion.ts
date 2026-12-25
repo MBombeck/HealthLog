@@ -2,6 +2,8 @@
  * The on-demand briefing's provider calls, and what a failed call means for
  * the person waiting on it.
  */
+import { providerFailureKind } from "@/lib/ai/failure-kind";
+import { chainFailureCode } from "@/lib/ai/coach/turn/errors";
 import { resolveInsightsMaxTokens } from "@/lib/ai/ai-budgets";
 import { buildSystemPromptWithReferences } from "@/lib/ai/prompts/insight-generator";
 import {
@@ -82,6 +84,19 @@ export type FirstCompletion =
     }
   | { ok: false; refusal: BriefingRefusal };
 
+/** The refusal for a failure the shared chain code names and no status does. */
+function failureWithoutStatus(code: string): BriefingRefusal | null {
+  switch (code) {
+    case "coach.provider.empty":
+    case "coach.provider.reasoning_only":
+      return "response-empty";
+    case "coach.provider.timeout":
+      return "provider-timeout";
+    default:
+      return null;
+  }
+}
+
 /** The refusal for a chain on which every provider failed. */
 function chainRefusal(e: AllProvidersFailedError): BriefingRefusal {
   annotate({
@@ -92,6 +107,10 @@ function chainRefusal(e: AllProvidersFailedError): BriefingRefusal {
       insights_chain_first_status: e.attempts[0]?.httpStatus ?? null,
     },
   });
+  // An answer without text and a timeout carry no HTTP status, so by status
+  // alone they read as "connection failed, check your settings".
+  const kind = failureWithoutStatus(chainFailureCode(e));
+  if (kind) return kind;
   // The most specific user-facing message available. Auth-class failures
   // across the entire chain mean every provider's credential is bad — the
   // "check your API key" wording tells the user where to act. 429 across the
@@ -128,6 +147,14 @@ function providerRefusal(e: unknown): BriefingRefusal {
       insights_provider_body_excerpt: err.bodyExcerpt?.slice(0, 500) ?? null,
     },
   });
+  const failureKind = providerFailureKind(e).failure;
+  const kind = failureWithoutStatus(
+    chainFailureCode({
+      attempts: [{ failureKind }] as AllProvidersFailedError["attempts"],
+      primaryCredentialExpired: false,
+    }),
+  );
+  if (kind) return kind;
   const status = err.httpStatus ?? 0;
   if (status === 401 || status === 403) return "provider-rejected";
   if (status === 429) return "provider-rate-limited";

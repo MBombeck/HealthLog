@@ -86,6 +86,12 @@ const INDIRECT_READERS: ReadonlyArray<{
     why: "the readiness report reads a `process.env`-defaulted parameter",
   },
   {
+    file: "lib/support/report.ts",
+    pattern: /envSet\(\s*["']([A-Z][A-Z0-9_]*)["']/g,
+    minimum: 1,
+    why: "the support report asks for set or unset through a local envSet()",
+  },
+  {
     file: "lib/build-info.ts",
     pattern: /\benv\.([A-Z][A-Z0-9_]*)/g,
     minimum: 3,
@@ -181,6 +187,31 @@ function composeWhitelist(): Set<string> {
   }
   return keys;
 }
+
+describe("the env reference", () => {
+  it("documents every variable the compose file passes on", () => {
+    // `.env.example` sends operators here for the full list.
+    const compose = readSourceText(join(ROOT, "docker-compose.yml"));
+    const anchor = compose.slice(
+      compose.indexOf("x-healthlog-env:"),
+      compose.indexOf("\nservices:"),
+    );
+    const code = anchor.replace(/^\s*#.*$/gm, "");
+    const passed = new Set(
+      [...code.matchAll(/\$\{([A-Z][A-Z0-9_]*)/g)].map((m) => m[1]!),
+    );
+    expect(passed.size).toBeGreaterThan(100);
+    const reference = readSourceText(join(ROOT, ".env.production.example"));
+    expect(
+      [...passed].filter(
+        // The `_FILE` twins share one section (docs/self-hosting/secrets.md).
+        (name) =>
+          !name.endsWith("_FILE") &&
+          !new RegExp(`^#?\\s*${name}=`, "m").test(reference),
+      ),
+    ).toEqual([]);
+  });
+});
 
 describe("compose env whitelist", () => {
   it("T1 — the sweep actually reads something", () => {

@@ -55,6 +55,8 @@ was dispatched, check the per-bucket counts on
 `consecutive_failures_by_kind`) for that user/integration pair. The
 sum may be high while every individual bucket sits below the threshold.
 This is working as designed; manually investigate only if a single
-bucket is at or above the threshold and `alertedAt` is unset (broken
-dispatcher) or set within the last 24 hours (rate-limited, see the
-`ALERT_REPEAT_WINDOW_MS` constant).
+bucket is at or above the threshold and `alertedAt` is unset: then no channel
+took the alert, and `push_attempts` says why. A set `alertedAt` means the
+streak was announced. That happens once per streak
+(`src/lib/integrations/status.ts`); the integration watchdog follows the rest
+of the outage and sends the one recovery note.

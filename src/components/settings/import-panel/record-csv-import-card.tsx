@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Download, FlaskConical, Pill } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { apiFetch, ApiError } from "@/lib/api/api-fetch";
+import { invalidateAfterBulkWrite } from "@/lib/query-keys";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import {
   RECORD_IMPORT_TEMPLATES,
@@ -148,6 +150,15 @@ function ImportNotes({ kind }: { kind: RecordImportKind }) {
   );
 }
 
+function importErrorKey(err: unknown): string {
+  const status = err instanceof ApiError ? err.status : 0;
+  if (status === 429) return "recordImport.error.rateLimited";
+  if (status === 413) return "recordImport.error.tooLarge";
+  return status === 422
+    ? "recordImport.error.invalid"
+    : "recordImport.error.failed";
+}
+
 function RecordCsvImportSheet({
   kind,
   onOpenChange,
@@ -170,6 +181,7 @@ function RecordCsvImportSheet({
   const [error, setError] = useState<string | null>(null);
   const [check, setCheck] = useState<RecordImportResult | null>(null);
   const [done, setDone] = useState<RecordImportResult | null>(null);
+  const queryClient = useQueryClient();
 
   const fields = fieldsFor(kind);
   const columns = useMemo(() => {
@@ -241,17 +253,10 @@ function RecordCsvImportSheet({
       if (dryRun) setCheck(result);
       else setDone(result);
     } catch (err) {
-      const status = err instanceof ApiError ? err.status : 0;
-      setError(
-        status === 429
-          ? t("recordImport.error.rateLimited")
-          : status === 413
-            ? t("recordImport.error.tooLarge")
-            : status === 422
-              ? t("recordImport.error.invalid")
-              : t("recordImport.error.failed"),
-      );
+      setError(t(importErrorKey(err)));
     } finally {
+      // A lost answer can still have written rows.
+      if (!dryRun) void invalidateAfterBulkWrite(queryClient);
       setBusy(false);
     }
   }

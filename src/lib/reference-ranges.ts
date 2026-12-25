@@ -58,6 +58,11 @@ export interface ReferenceBand {
    * the one-marker-per-banded-metric invariant.
    */
   readonly normal?: boolean;
+  /**
+   * A band the guideline flags for attention although it is the next one to
+   * normal: a fever is not "slightly" outside.
+   */
+  readonly attention?: boolean;
 }
 
 /**
@@ -279,7 +284,12 @@ export const REFERENCE_RANGES: Record<ReferenceMetric, ReferenceRange> = {
         citation: "ALA_RESPIRATORY_RATE",
         normal: true,
       },
-      { label: "Worth attention", low: 22, citation: "RCP_2017_NEWS2" },
+      {
+        label: "Worth attention",
+        low: 22,
+        attention: true,
+        citation: "RCP_2017_NEWS2",
+      },
     ],
     referenceId: "ALA_RESPIRATORY_RATE",
     guidanceCaveat:
@@ -297,7 +307,12 @@ export const REFERENCE_RANGES: Record<ReferenceMetric, ReferenceRange> = {
         citation: "JGIM_2019_TEMPERATURE",
         normal: true,
       },
-      { label: "Fever", low: 38.0, citation: "JGIM_2019_TEMPERATURE" },
+      {
+        label: "Fever",
+        low: 38.0,
+        attention: true,
+        citation: "JGIM_2019_TEMPERATURE",
+      },
     ],
     referenceId: "JGIM_2019_TEMPERATURE",
     guidanceCaveat:
@@ -503,25 +518,54 @@ export function classifyReference(
   if (value == null || !Number.isFinite(value) || range.bands.length === 0) {
     return "insufficient";
   }
+  const { bands } = range;
   const normalIdx = normalBandIndex(metric);
-  // Find the band whose half-open interval contains the value. Bands are
-  // authored in ascending order; the placement is the band's DISTANCE from
-  // the normal band (resolved by the `normal` marker, NOT by index 0 —
-  // some metrics author an abnormal band first, e.g. BMI Underweight,
-  // pulse-pressure Narrow). One step from normal = watch tier; two or more
-  // = attention tier.
-  for (let i = 0; i < range.bands.length; i++) {
-    const band = range.bands[i];
-    const aboveLow = band.low == null || value >= band.low;
-    const belowHigh = band.high == null || value <= band.high;
-    if (aboveLow && belowHigh) {
-      const distance = Math.abs(i - normalIdx);
-      if (distance === 0) return "within";
-      return distance === 1 ? "slightly-outside" : "outside";
+  // The placement is the band's DISTANCE from the normal band (resolved by
+  // the `normal` marker, NOT by index 0: some metrics author an abnormal band
+  // first, e.g. BMI Underweight). One step from normal = watch tier; two or
+  // more, or a band marked for attention, = attention tier.
+  const tier = (i: number): ReferencePlacement => {
+    const distance = Math.abs(i - normalIdx);
+    if (distance === 0) return "within";
+    return distance === 1 && !bands[i].attention
+      ? "slightly-outside"
+      : "outside";
+  };
+  const containing = bands.findIndex(
+    (band) =>
+      (band.low == null || value >= band.low) &&
+      (band.high == null || value <= band.high),
+  );
+  if (containing !== -1) return tier(containing);
+
+  // The bounds are the printed ones ("120–129", "130–139"), so a mean such as
+  // 129.4 falls between two bands, as 37.6 °C does between normal and fever.
+  // It is never worse than the milder of the two, and never normal.
+  const below = nearestBand(bands, value, "high");
+  const above = nearestBand(bands, value, "low");
+  // Beyond every authored band.
+  if (below === -1 || above === -1) return "outside";
+  return tier(below) === "outside" && tier(above) === "outside"
+    ? "outside"
+    : "slightly-outside";
+}
+
+/** The band whose bound is closest to a value that lies past it, or -1. */
+function nearestBand(
+  bands: readonly ReferenceBand[],
+  value: number,
+  bound: "low" | "high",
+): number {
+  let nearest = -1;
+  let gap = Infinity;
+  bands.forEach((band, i) => {
+    const edge = band[bound];
+    if (edge == null) return;
+    const distance = bound === "high" ? value - edge : edge - value;
+    if (distance > 0 && distance < gap) {
+      gap = distance;
+      nearest = i;
     }
-  }
-  // Value sits beyond every authored band (below an open-low first band, or
-  // above an open-high last band). Either way it is outside the covered
-  // bands → attention.
-  return "outside";
+  });
+  return nearest;
 }

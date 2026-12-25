@@ -93,7 +93,7 @@ read-only. The file is treated as untrusted input:
 | Resting heart rate, heart-rate variability (RMSSD)             | `RESTING_HEART_RATE`, `HRV_RMSSD`                                                                                                         |
 | Oxygen saturation, respiratory rate, body temperature, VO2 max | the matching types                                                                                                                        |
 | Blood glucose (mmol/L)                                         | `BLOOD_GLUCOSE` in mg/dL, fasting and after-meal context kept                                                                             |
-| Heart rate                                                     | per minute for the last 90 days; older history as hourly means with the hour's minimum and maximum                                        |
+| Heart rate                                                     | per minute inside the raw window (90 days unless changed); older history as hourly means with their range                                 |
 | Steps, active calories, distance                               | one total per day                                                                                                                         |
 | Floors climbed (Android sync only)                             | `FLIGHTS_CLIMBED`, one total per day                                                                                                      |
 | Mindfulness sessions (Android sync only)                       | `MINDFUL_MINUTES`, one row per session with its length                                                                                    |
@@ -132,7 +132,10 @@ count a step the phone and the watch both saw twice, so:
   total.
 - Heart rate comes from one app per hour, by the same rule.
 - Of two overlapping sleep sessions or workouts from different apps,
-  the one from the higher-ranked app is kept.
+  the one from the higher-ranked app is kept. The live sync cannot read
+  that ranking and stores both workouts; lists, statistics and reports
+  count two that overlap, name the same sport and start within five
+  minutes as one, the longer recording.
 - Two apps writing the same type at the same instant keep the
   higher-ranked app's value.
 
@@ -141,7 +144,9 @@ count a step the phone and the watch both saw twice, so:
 If your account has the Withings, Google Health, Oura, Polar or WHOOP
 integration connected, that app's records in the export are
 left out: HealthLog already receives them directly, and importing them
-again would put every reading in twice. As a further safety net, a
+again would put every reading in twice. With Garmin or Strava connected
+only that app's workouts are left out; Garmin's other readings come in
+from both sides and the source order picks one. As a further safety net, a
 reading that matches one already stored under another source (same
 type and value within two seconds) is left out too. The job result
 lists how many records each app contributed and which apps were left
@@ -154,14 +159,18 @@ day totals and hourly means by their `stats:` ID. Importing the same
 export again writes nothing; a newer export that overlaps an older one
 adds only what is new. A value that changed on the phone is updated.
 A value or workout you deleted in HealthLog comes back with an export
-that holds it, since you chose to import that file; the sync from the
-phone leaves it deleted.
+you upload that holds it, since you chose to import that file, also when
+you upload the same file again; the sync from the phone and an export
+fetched from a folder leave it deleted. A day's total the phone has
+synced is never lowered by an export, which may have been written before
+the day was over.
 
 Heart rate imported per minute ages the way Apple Health heart rate
-does: once a minute is older than 90 days, the nightly pass folds its
-hour into one hourly mean and removes the minutes. A later import of
-an export that still holds those minutes leaves them out, so an hour
-is never counted twice.
+does: once a minute is older than the raw window, the nightly pass folds
+its hour into one hourly mean and removes the minutes. The window is set
+under Admin, System status: 90 days unless changed, 180, 365, or no fold
+at all, which keeps every minute. A later import of an export that still
+holds those minutes leaves them out, so an hour is never counted twice.
 
 ## Privacy
 
@@ -184,7 +193,7 @@ is never counted twice.
 - Split web and worker containers need a shared staging directory,
   exactly as for the Apple Health import.
 - The status of a running job shows up under **Settings > Export &
-  Import**; a job interrupted by a restart is marked failed by the
+  import**; a job interrupted by a restart is marked failed by the
   same reconcile pass that watches Apple Health imports.
 
 ## Fetching the scheduled export from a folder
@@ -299,8 +308,8 @@ sessions, and exercise sessions as records; steps, active energy, distance
 floors climbed (`FLOORS_CLIMBED_TOTAL`), resting energy
 (`BASAL_CALORIES_TOTAL`) and wheelchair pushes
 (`WHEELCHAIR_PUSHES_COUNT_TOTAL`) as day totals computed by Health Connect,
-so its own app priority already removed doubles; heart rate older than 90
-days as hourly means; nutrition records as meals (`NutritionRecord` with
+so its own app priority already removed doubles; heart rate from before
+`rawHeartRateFrom` as hourly means; nutrition records as meals (`NutritionRecord` with
 `name`, `mealType` and its nutrients in `fields` under the export's column
 names: `energy` in small calories, masses in grams); the server derives the day's nutrient totals from them,
 one app per day as the export import does; hydration as day totals computed

@@ -2,10 +2,12 @@
 
 import type { UnitDisplay } from "@/hooks/use-unit-display";
 import { toCanonicalMgdl, type GlucoseUnit } from "@/lib/glucose";
+import { useTranslations } from "@/lib/i18n/context";
 import { CUMULATIVE_DAY_SUM_TYPES } from "@/lib/measurements/cumulative-day-sum";
 import {
   entryValueToCanonical,
   parseDecimalEntry,
+  parseEntryOfType,
 } from "@/lib/measurements/entry-units";
 import { transformRescales } from "@/lib/measurements/display-transform";
 import { deviatesFromLast } from "@/lib/measurements/last-value-deviation";
@@ -73,6 +75,7 @@ export function useMeasurementEntryAssist({
   unitDisplay: UnitDisplay;
   glucoseUnit: GlucoseUnit;
 }) {
+  const { locale } = useTranslations();
   const recent = useRecentEntryTypes(offered, true);
   const isBp = type === "BLOOD_PRESSURE";
   const history = useTypeHistory(
@@ -84,13 +87,13 @@ export function useMeasurementEntryAssist({
 
   let deviates = false;
   if (isBp) {
-    const s = parseDecimalEntry(sys);
-    const d = parseDecimalEntry(dia);
+    const s = parseDecimalEntry(sys, locale);
+    const d = parseDecimalEntry(dia, locale);
     deviates =
       (s !== null && deviatesFromLast("BLOOD_PRESSURE_SYS", s, last?.value)) ||
       (d !== null && deviatesFromLast("BLOOD_PRESSURE_DIA", d, lastDia?.value));
   } else {
-    const typed = parseDecimalEntry(value);
+    const typed = parseEntryOfType(type, value, locale);
     deviates =
       typed !== null &&
       last !== null &&

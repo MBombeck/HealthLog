@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Fingerprint, Smartphone } from "lucide-react";
 
@@ -16,12 +16,14 @@ import { useAuth } from "@/hooks/use-auth";
 import { ApiError, apiPost } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
-import { describePasskeyError } from "@/lib/passkey-errors";
+import { describePasskeyError, passkeysAvailable } from "@/lib/passkey-errors";
 import { queryKeys } from "@/lib/query-keys";
 
 import { useServerStep } from "./use-server-step";
 
 type Factor = "passkey" | "totp";
+
+const neverChanges = () => () => {};
 
 type Phase =
   | { kind: "choose" }
@@ -33,7 +35,9 @@ type Phase =
  * counts as the second factor on its own; an authenticator app shows its QR
  * code and secret here and is confirmed with one code, after which the
  * recovery codes are shown once. Both ask for the password just set, the
- * proof the enrolment routes take.
+ * proof the enrolment routes take. The passkey is preselected where the page
+ * can create one; on plain http:// in a home network it cannot, so the
+ * authenticator app is.
  *
  * "Later" is allowed until the policy's date, which the sentence names. The
  * deadline banner then waits until the last days before it (it waits only
@@ -45,7 +49,13 @@ export function FactorStep() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const step = useServerStep("account-mfa");
-  const [factor, setFactor] = useState<Factor>("passkey");
+  const canUsePasskeys = useSyncExternalStore(
+    neverChanges,
+    passkeysAvailable,
+    () => true,
+  );
+  const [chosen, setFactor] = useState<Factor | null>(null);
+  const factor = chosen ?? (canUsePasskeys ? "passkey" : "totp");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [phase, setPhase] = useState<Phase>({ kind: "choose" });

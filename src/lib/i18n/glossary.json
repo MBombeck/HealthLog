@@ -1803,6 +1803,16 @@
           "match": "exact"
         },
         {
+          "key": "reportSelection.leafImmunizations",
+          "form": "name",
+          "match": "exact"
+        },
+        {
+          "key": "doctorReport.immunizationsTitle",
+          "form": "name",
+          "match": "exact"
+        },
+        {
           "key": "vaccinations.title",
           "form": "name",
           "match": "exact"
@@ -2505,6 +2515,21 @@
         },
         {
           "key": "settings.sections.anamnesis.title",
+          "form": "name",
+          "match": "exact"
+        },
+        {
+          "key": "recordSharing.section.profile.label",
+          "form": "name",
+          "match": "exact"
+        },
+        {
+          "key": "reportSelection.leafAnamnesis",
+          "form": "name",
+          "match": "exact"
+        },
+        {
+          "key": "doctorReport.anamnesisTitle",
           "form": "name",
           "match": "exact"
         },
@@ -10042,6 +10067,66 @@
       ],
       "forbidden": {
         "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "adherence",
+      "description": "How much of the planned medication was taken, as a rate.",
+      "decision": "German said Einnahmetreue in four places and Therapietreue in some forty; the prompts taught the Coach the rarer word and Adhärenz beside it.",
+      "terms": {
+        "de": {
+          "name": "Therapietreue"
+        },
+        "en": {
+          "name": "Adherence"
+        },
+        "fr": {
+          "name": "Observance"
+        },
+        "es": {
+          "name": "Cumplimiento"
+        },
+        "it": {
+          "name": "Aderenza"
+        },
+        "pl": {
+          "name": "Przestrzeganie zaleceń"
+        },
+        "ko": {
+          "name": "복약 순응도"
+        },
+        "nl": {
+          "name": "Therapietrouw"
+        },
+        "pt-BR": {
+          "name": "Adesão"
+        },
+        "ru": {
+          "name": "Приверженность"
+        },
+        "zh-CN": {
+          "name": "依从性"
+        }
+      },
+      "anchors": [
+        {
+          "key": "medications.compliance",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": ["Einnahmetreue", "Adhärenz"],
         "en": [],
         "fr": [],
         "es": [],

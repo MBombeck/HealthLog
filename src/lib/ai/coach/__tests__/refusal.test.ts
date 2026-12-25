@@ -204,6 +204,8 @@ describe("detectRefusal across the shipped languages", () => {
     ["fr", "Raconte-moi une blague sur la météo."],
     ["es", "Cuéntame un chiste y dame una receta."],
     ["it", "Raccontami una barzelletta sul meteo."],
+    // "Massa libera da grasso" is a metric; "libera" alone is not a health word.
+    ["it", "Cantami una canzone libera."],
     ["pl", "Opowiedz mi żart o pogodzie."],
   ] as const)("refuses an off-topic ask in %s", (locale, message) => {
     const decision = detectRefusal({ message, locale });

@@ -31,7 +31,7 @@ import {
   markSyncFailureRecorded,
   recordSyncFailure,
   recordSyncSuccess,
-  type FailureKind,
+  toFailureKind,
 } from "@/lib/integrations/status";
 import {
   afterProviderWrite,
@@ -43,11 +43,7 @@ import { reconcileExternalMeasurements } from "@/lib/measurements/reconcile-exte
 import { MeasurementReconciliationError } from "@/lib/measurements/reconcile-contract";
 import { verdictChangedRows } from "@/lib/measurements/reconcile-rules";
 import { whoopTokenDescriptor } from "./oauth-descriptor";
-import {
-  WhoopApiError,
-  classifyWhoopError,
-  type WhoopClassification,
-} from "./response-classifier";
+import { WhoopApiError, classifyWhoopError } from "./response-classifier";
 
 /**
  * True when a caught error is a per-resource collection 403 (forbidden). A 403
@@ -547,27 +543,10 @@ export async function recordWhoopSyncFailure(
   await recordSyncFailure({
     userId,
     integration: "whoop",
-    kind: classificationToFailureKind(classifyWhoopError(err)),
+    kind: toFailureKind(classifyWhoopError(err)),
     message,
     leg,
     errorCode:
       err instanceof WhoopApiError ? err.httpStatus?.toString() : undefined,
   });
-}
-
-export function classificationToFailureKind(
-  classification: WhoopClassification,
-): FailureKind {
-  switch (classification) {
-    case "reauth_required":
-      return "reauth_required";
-    case "persistent":
-      return "persistent";
-    case "transient":
-      return "transient";
-    case "success":
-      // A caller asking for the FailureKind of a success is a contract bug;
-      // surface it as transient so the audit log still records the anomaly.
-      return "transient";
-  }
 }

@@ -26,7 +26,7 @@ import { auditLog } from "@/lib/auth/audit";
 import { prisma } from "@/lib/db";
 import { invalidateUserHealthScore } from "@/lib/cache/invalidate";
 import { withIdempotency } from "@/lib/idempotency";
-import { enqueueReminderSatisfy } from "@/lib/jobs/reminder-satisfy";
+import { satisfyAfterEntry } from "@/lib/measurement-reminders/satisfy-due";
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
 import { rememberImportAlias } from "@/lib/labs/biomarker-aliases";
 import {
@@ -398,9 +398,7 @@ async function commitOcrRows(request: NextRequest) {
 
   // A lab panel just landed: resolve "annual blood panel" reminders now.
   if (inserted.length > 0) {
-    fireAndForget(() => enqueueReminderSatisfy(user.id), {
-      action: "reminder.satisfy.enqueue",
-    });
+    await satisfyAfterEntry(user.id);
 
     // The labs arm of the data-arrival spine. This seam knows its whole
     // panel (`linkable`), so it emits once with the newest draw date and the

@@ -124,7 +124,8 @@ describe("<GuidedSummaryBubble>", () => {
     expect(html).toContain('data-slot="coach-guided-summary"');
     expect(html).toContain("2 of 3 answered");
     expect(html).toContain("1 added to your self-context");
-    expect(html).toContain('href="/settings/ai"');
+    // The answers land in the health profile (`/adopt`), not on the AI page.
+    expect(html).toContain('href="/settings/anamnesis"');
   });
 
   it("says so when nothing was adopted", () => {

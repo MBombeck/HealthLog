@@ -22,7 +22,11 @@
 import { prisma } from "@/lib/db";
 import { getEvent } from "@/lib/logging/context";
 import { dispatchLocalisedNotification } from "@/lib/notifications/dispatch-localised";
-import { claimNotificationEvent } from "@/lib/notifications/reminder-dedup";
+import { wentUndelivered } from "@/lib/notifications/delivery-outcome";
+import {
+  claimNotificationEvent,
+  releaseNotificationEvent,
+} from "@/lib/notifications/reminder-dedup";
 import type { IllnessRedFlag } from "@/lib/illness/correlation";
 
 /** One escalation per episode per this window. */
@@ -59,12 +63,12 @@ export async function notifyIllnessRedFlag(input: {
     // delivery itself.
     const reason = `${LEDGER_REASON_PREFIX}${episodeId}`;
     const since = new Date(Date.now() - DEDUPE_WINDOW_MS);
-    const claimed = await claimNotificationEvent(prisma, {
+    const claim = {
       recordUserId: userId,
       eventType: "SYSTEM_ALERT",
       dedupKey: reason,
-      since,
-    });
+    };
+    const claimed = await claimNotificationEvent(prisma, { ...claim, since });
     if (!claimed) return;
 
     // Prefer the most clinically actionable reason for the body. Both copy
@@ -74,7 +78,7 @@ export async function notifyIllnessRedFlag(input: {
       ? "illness.correlation.redFlagFever"
       : "illness.correlation.redFlagSpo2";
 
-    await dispatchLocalisedNotification({
+    const outcome = await dispatchLocalisedNotification({
       userId,
       titleKey: "illness.correlation.redFlagTitle",
       messageKey,
@@ -84,7 +88,14 @@ export async function notifyIllnessRedFlag(input: {
       metadata: { url: `/illness/${encodeURIComponent(episodeId)}` },
     });
 
-    getEvent()?.addMeta("illness_red_flag_notified", episodeId);
+    if (wentUndelivered(outcome)) {
+      // The next read of the correlation tells it; held, the alarm would stay
+      // silent for a day after one failed send.
+      await releaseNotificationEvent(prisma, claim);
+      getEvent()?.addMeta("system_alert_undelivered", true);
+      return;
+    }
+    getEvent()?.addMeta("system_alert_sent", true);
   } catch (err) {
     getEvent()?.addWarning(
       `illness red-flag notify failed for episode ${episodeId}: ${

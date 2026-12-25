@@ -5,6 +5,7 @@ import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { apiGet } from "@/lib/api/api-fetch";
 import { queryKeys } from "@/lib/query-keys";
+import { refetchIfInvalidated } from "@/lib/queries/refetch-interval";
 import type { AccountAccessEntry } from "@/lib/sharing/account-access-view";
 import type {
   AchievementMetrics,
@@ -32,8 +33,8 @@ import type {
  *   - centralises the queryKey via `queryKeys.gamificationAchievements()`,
  *   - sets `staleTime: 60_000` so a route swing within a minute is a
  *     free cache hit,
- *   - keeps `refetchOnMount: false` + `refetchOnWindowFocus: false` so
- *     route transitions never trigger a refetch storm,
+ *   - refetches on mount only what a write marked stale, and never on
+ *     window focus, so route transitions trigger no refetch storm,
  *   - defaults to `enabled: isAuthenticated` so the unauthenticated
  *     surfaces don't spin up a 401-bound request,
  *   - lets the notifier opt into the 2-minute `refetchInterval` so its
@@ -99,7 +100,7 @@ export function useAchievementsQuery(
     queryFn: fetchAchievements,
     enabled,
     staleTime: 60_000,
-    refetchOnMount: false,
+    refetchOnMount: refetchIfInvalidated,
     refetchOnWindowFocus: false,
     refetchInterval,
   });

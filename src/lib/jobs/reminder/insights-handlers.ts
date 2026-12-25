@@ -6,18 +6,15 @@
  * schedules, and boss.work registrations.
  */
 import { type Job } from "pg-boss";
-import { reportWorkerError } from "@/lib/jobs/report-worker-error";
 import { normalizeLocale } from "@/lib/insights/status-shared";
 import { resolveJobLocale } from "@/lib/i18n/job-locale";
 import { recordError, recordInsightsRun } from "@/lib/jobs/worker-status";
 import {
-  INSIGHT_PREGENERATE_QUEUE,
   type InsightPregeneratePayload,
   runInsightPregenerate,
   forceWarmUser,
 } from "@/lib/jobs/insight-pregenerate";
 import {
-  INSIGHT_STATUS_GENERATE_QUEUE,
   type InsightStatusGeneratePayload,
   runInsightStatusGenerate,
 } from "@/lib/jobs/insight-status-generate";
@@ -35,7 +32,7 @@ export interface GeneralStatusPayload {
 }
 
 /**
- * The nightly status batch. The 02:00 cron runs `generateStatusBatchForUser`
+ * The nightly status batch. The 01:00 cron runs `generateStatusBatchForUser`
  * for every candidate (`findStatusCronCandidates`): it builds every
  * per-metric snapshot once, issues ONE provider call for the metrics still
  * needing the model, and fans the answer into the per-metric cache rows. A
@@ -129,7 +126,6 @@ export async function runStatusBatchCron(
     } catch (err) {
       evt.setError(err);
       recordError();
-      await reportWorkerError(taskName, err);
       throw err;
     }
   });
@@ -175,12 +171,9 @@ export async function handleInsightPregenerateJob(
             err instanceof Error ? err.message : String(err)
           }`,
         );
-        // Surface the failure centrally and rethrow so the queue's retry
+        // Rethrow (`runJob` reports it) so the queue's retry
         // policy (retryLimit 3 + backoff) re-runs the warm — swallowing it
         // here left the user's caches cold with zero operator signal.
-        await reportWorkerError(INSIGHT_PREGENERATE_QUEUE, err, {
-          mode: "force-warm",
-        });
         throw err;
       }
     }
@@ -230,11 +223,8 @@ export async function handleInsightPregenerateJob(
           err instanceof Error ? err.message : String(err)
         }`,
       );
-      // Same contract as the force path: report + rethrow so the nightly
+      // Same contract as the force path: rethrow so the nightly
       // tick retries instead of silently waiting for the next night.
-      await reportWorkerError(INSIGHT_PREGENERATE_QUEUE, err, {
-        mode: "scheduled",
-      });
       throw err;
     }
   });
@@ -272,12 +262,9 @@ export async function handleInsightStatusGenerate(
             err instanceof Error ? err.message : String(err)
           }`,
         );
-        // Report centrally + rethrow so the enqueue's retry policy
+        // Rethrow (`runJob` reports it) so the enqueue's retry policy
         // (retryLimit 3 + backoff) re-runs the generation; the polling
         // client otherwise sits on "preparing" with zero operator signal.
-        await reportWorkerError(INSIGHT_STATUS_GENERATE_QUEUE, err, {
-          metric: job.data.metric,
-        });
         throw err;
       }
     }

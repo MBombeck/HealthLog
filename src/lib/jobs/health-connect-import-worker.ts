@@ -31,6 +31,7 @@ import { jobDone, jobFailed, type JobOutcome } from "@/lib/jobs/job-outcome";
 import { afterBulkImport } from "@/lib/jobs/import-tail";
 import { annotate } from "@/lib/logging/context";
 import { withBackgroundEvent } from "@/lib/logging/background";
+import type { RecordWriteOrigin } from "@/lib/sync/tombstone-repost";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 
 /** `ImportJob.kind` of the rows this worker owns. */
@@ -57,6 +58,12 @@ export interface HealthConnectImportPayload {
   importJobId: string;
   /** Absolute path on the worker filesystem where the upload landed. */
   uploadPath: string;
+  /**
+   * Whether the person handed the file over or a folder read fetched it. A
+   * job queued before the field existed reads as `sync`, which brings nothing
+   * back that was deleted.
+   */
+  origin?: RecordWriteOrigin;
 }
 
 /**
@@ -172,6 +179,7 @@ export async function runHealthConnectImport(
       userId,
       userTimezone,
       connectedIntegrations,
+      origin: payload.origin ?? "sync",
       onProgress: (snapshot) =>
         writeProgress(importJobId, snapshot.currentPhase, snapshot),
     });

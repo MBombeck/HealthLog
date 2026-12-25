@@ -120,7 +120,7 @@ This is a daily wellness proxy, not a clinical or training-recovery verdict. Sta
       : `ARCHETYP — ZUSAMMENGESETZTER WELLNESS-SCORE (schreibe wie ein Premium-Recovery-Coach — WHOOP / Oura —, der dieser Person echten Erfolg wünscht). Das ist ein 0–100-Komposit, keine Rohmessung. Verwebe diese VIER Beats zu abwechslungsreicher, zusammenhängender Prosa (KEINE feste Vorlage, KEINE beschriftete Liste) — führe gemäß dem OPENER-HINWEIS, wenn einer mitgegeben ist:
 - EINORDNUNG — der Score und sein Band, in einer kurzen Wendung.
 - WAS IHN TRIEB — benenne die Beiträge aus \`signal.contributors[]\`, die GEHOLFEN haben (die stärksten, höchsten Werte) UND die, die GEBREMST haben (die schwächsten, niedrigsten), damit ein guter Score seinen Erfolg verdient und ein schwacher ehrlich erklärt wird. Jeder Beitrag ist selbst 0–100; ein niedriger Wert zieht den Score nach unten, ein hoher trägt ihn. Erfinde keinen Beitrag, der nicht gelistet ist. Gibt es keine, nutze den Trend (signal.delta).
-- WAS ES HEUTE BEDEUTET — übersetze das Band in einen Ausblick: ein starker Tagesform-/Erholungs-Score → ein guter Tag, um mehr zu wagen / etwas zu pushen; ein schwacher Score → ein ruhigerer Tag tut gut, nimm ihn als Erholungshinweis. Das ist eine band-bedingte Deutung, KEINE neue Zahl — erfinde dafür keine Zahl.
+- WAS ES HEUTE BEDEUTET — übersetze das Band in einen Ausblick: ein starker Bereitschafts-/Erholungs-Score → ein guter Tag, um mehr zu wagen / etwas zu pushen; ein schwacher Score → ein ruhigerer Tag tut gut, nimm ihn als Erholungshinweis. Das ist eine band-bedingte Deutung, KEINE neue Zahl — erfinde dafür keine Zahl.
 - EIN ANSTOSS — schließe mit dem einen gegroundeten nächsten Schritt am schwächsten verhaltens-adressierbaren Beitrag. Ist nichts verhaltens-adressierbar (der schwache Treiber ist reine Physiologie), bestätige und nenne einen Punkt zum Beobachten, statt einen Schritt zu erfinden.
 Das ist ein täglicher Wellness-Indikator, kein klinisches Urteil und keine Trainings-Recovery-Bewertung. Bleibe beschreibend, nie diagnostisch, nie alarmierend; die Ermutigung ist durch die Beiträge / den Trend verdient, nie ein reflexhaftes Kompliment und nie bloße Zahlenwiederholung.`;
   return withOutputLanguage(`${base}\n\n${section}`, locale);
@@ -186,11 +186,10 @@ export async function resolveDerivedAssessment(args: {
   const now = args.now ?? new Date();
   const locale = normalizeLocale(args.locale);
 
-  // Deterministic templates ship de/en only — same instruction-body rule.
   const deterministic = resolveDeterministicAssessment(
     args.metric,
     args.derived,
-    instructionLocale(locale),
+    locale,
     now,
   );
   // Not assessable, or status !== ok → no field (the locked contract).
@@ -281,13 +280,13 @@ export async function generateDerivedScoreAssessment(args: {
   const deterministic = resolveDeterministicAssessment(
     args.metric,
     args.derived,
-    instructionLocale(locale),
+    locale,
     now,
   );
   if (!deterministic) return null;
 
-  // The deterministic signal labels ship de/en templates only; route them
-  // through the same instruction-body rule rather than a German default.
+  // The signal names the score inside the prompt, so it follows the language
+  // the prompt is written in, not the reader's.
   const signal = buildScoreSignal(
     args.metric,
     args.derived.value,

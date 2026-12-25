@@ -226,7 +226,7 @@ export const healthRecordPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Export"],
       summary: "Revoke a clinician share link (v1.11.0)",
       description:
-        "Owner-only. Sets `revokedAt` on the caller's own link. A cross-user or unknown id is sealed as 404. Auth via cookie or Bearer; rate-limited.",
+        "Owner-only. Sets `revokedAt` on the caller's own link. A cross-user or unknown id is sealed as 404. Auth via cookie or Bearer. Not counted against the limit on creating links.",
       requestParams: { path: z.object({ id: z.string() }) },
       responses: {
         "200": {

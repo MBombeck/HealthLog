@@ -26,14 +26,9 @@
  * and the same date re-syncing simply updates `value`.
  *
  * Date semantics: Withings reports per-day aggregates with `date` as
- * `YYYY-MM-DD`. We anchor `measuredAt` at the day's noon UTC
- * (12:00:00Z) so the row's instant lands inside the local day for every
- * user timezone in the [-11, +12] range — a row tagged 2026-05-12 always
- * day-keys to 2026-05-12 whether the reader sits in Honolulu, Berlin or
- * Tokyo. Anchoring at 23:59:59Z (the v1.4.25 shape) was wrong for
- * positive-offset users: a row from `date=2026-05-12` arrived as a
- * 2026-05-13 reading in Tokyo, off-by-one for every dashboard tile that
- * reads the row in user-local time.
+ * `YYYY-MM-DD`. We anchor `measuredAt` at local noon of that date in the
+ * user's zone (`canonicalDailyTimestamp`), so the row reads the same calendar
+ * day there in every zone; a UTC instant is another day somewhere.
  */
 import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
 import { deletedByPerson } from "@/lib/sync/tombstone-repost";
@@ -48,7 +43,7 @@ import { getEvent } from "@/lib/logging/context";
 import { safeFetch } from "@/lib/safe-fetch";
 import { getUnitForType } from "@/lib/validations/measurement";
 import { dropImplausibleMeasurements } from "@/lib/measurements/plausibility-gate";
-import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
+import { afterProviderWrite } from "@/lib/integrations/sync-kit/after-write";
 
 import { WITHINGS_MAX_PAGES, withingsNextOffset } from "./client";
 import { hasActivityScope } from "./oauth";
@@ -301,10 +296,7 @@ export async function fetchWithingsActivity(
  * `syncUserMeasurements` — the user has to redo OAuth before the next
  * cron tick will attempt anything.
  */
-export async function syncUserActivity(
-  userId: string,
-  opts: { fullSync?: boolean } = {},
-): Promise<number> {
+export async function syncUserActivity(userId: string): Promise<number> {
   if (await isReauthRequired(userId, "withings")) {
     getEvent()?.addWarning(
       `withings activity sync skipped for ${userId}: parked at error_reauth`,
@@ -360,7 +352,6 @@ export async function syncUserActivity(
   // self-heals stale rows from a clock skew or a backfill replay.
   // The webhook-driven path narrows naturally to today/yesterday;
   // the cron fallback walks the full window.
-  void opts.fullSync; // reserved for future expansion
   // Withings activity is keyed by the user's calendar date, so the window
   // is cut on the user's own days: a UTC cut left "today" out of the fetch
   // until UTC caught up with a zone ahead of it.
@@ -616,12 +607,7 @@ export async function syncUserActivity(
   // v1.4.39.1 — refresh the persistent rollup table for every distinct
   // (type, day) the sync touched. Collapsed so a multi-day Withings
   // catch-up costs at most ~N (type, day) recomputes.
-  // The shared tail: the rollups, the measurement read caches back to the
-  // oldest touched reading, and the cached assessments of the types.
-  await afterMeasurementMutation(userId, touched, {
-    source: "sync",
-    label: "withings activity",
-  });
+  await afterProviderWrite({ userId, provider: "withings activity", touched });
 
   // Only a clean write stamps success. A swallowed batch-write left the
   // ledger honest via the transient failure recorded above.

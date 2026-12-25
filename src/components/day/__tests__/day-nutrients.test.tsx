@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { I18nProvider } from "@/lib/i18n/context";
@@ -6,6 +6,11 @@ import type { MessageBundle } from "@/lib/i18n/load-locale";
 import de from "../../../../messages/de.json";
 
 import { DayNutrientsSection } from "../day-nutrients";
+
+// The links' own rule has its tests; these render without a query client.
+vi.mock("@/hooks/use-open-href", () => ({
+  useOpenHref: () => (href: string | null | undefined) => href ?? null,
+}));
 
 function render(
   nutrients: Parameters<typeof DayNutrientsSection>[0]["nutrients"],

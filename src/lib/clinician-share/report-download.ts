@@ -135,8 +135,7 @@ export async function resolveShareReportDownload(
   }
 
   // 4. Resolve the full share context. Revocation and expiry are re-enforced
-  //    here and the access counters are bumped by the same path that bumps
-  //    them for the page.
+  //    here. A download is not another view of the page.
   const context = await resolveShareToken(token);
   if (!context) return { ok: false, response: notFound() };
 

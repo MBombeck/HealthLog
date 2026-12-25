@@ -590,7 +590,6 @@ async function afterCommit(
     details: {
       backupId: input.backup.id,
       ownerId,
-      ownerUsername: owner.username,
       // Whether this restore also rewrote the host's own settings. The one
       // effect of a restore that reaches accounts other than `ownerId`, so
       // the trail has to be able to answer it later.

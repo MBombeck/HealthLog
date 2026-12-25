@@ -1,12 +1,13 @@
 # Notifications — push channels for a self-host
 
-HealthLog delivers reminders (medication doses, mood check-ins, personal
-records) and a few operational alerts through a small cascade of push
-channels. The single message to take away: **you do not need an Apple
+HealthLog delivers reminders (medication doses, mood check-ins, check-ups)
+and a few operational alerts through a small cascade of push channels. The single message to take away: **you do not need an Apple
 Developer account or APNs to get push.** Five of the six channels are
 free, work in the browser or in an app you already have, and cover every
-platform a self-hoster runs. APNs is only for the native iOS app, and
-even that you can build yourself (see the last section).
+platform a self-hoster runs. APNs is only for the native iOS app. Your
+server reaches the App Store app over the
+[push relay](../integrations/push-relay.md), and a build of your own with
+your own Apple key (see [APNs](#apns-native-ios)).
 
 When an event fires, the dispatcher fans it out to every channel a user
 has enabled, in a fixed order — APNs first, then Telegram, then ntfy,
@@ -24,14 +25,14 @@ Apple-platform exclusives the web cannot offer.
 
 ## TL;DR — which channel needs what
 
-| Channel      | What it needs                                                             | Cost                           | Where it works                                                                                          |
-| ------------ | ------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| **Web Push** | A VAPID keypair (one command, or paste into the admin panel)              | Free                           | Any modern desktop/Android browser; the installed PWA on iPhone (iOS 16.4+, after _Add to Home Screen_) |
-| **Telegram** | A bot token from @BotFather + each user's chat ID                         | Free                           | Anywhere the Telegram app runs                                                                          |
-| **ntfy**     | A topic on `ntfy.sh` or your own ntfy server                              | Free                           | The ntfy app (iOS/Android) or any browser                                                               |
-| **Webhook**  | A URL you own (and optionally one custom header)                          | Free                           | Anywhere — you route the POST yourself                                                                  |
-| **Email**    | An SMTP transport you operate or rent                                     | Free–cheap                     | Any mailbox                                                                                             |
-| **APNs**     | An Apple Developer account + a `.p8` push key + your own signed iOS build | Apple Developer Program (paid) | A native iOS app you build and sign                                                                     |
+| Channel      | What it needs                                                                                                           | Cost                                                                   | Where it works                                                                                          |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Web Push** | A VAPID keypair (one command, or paste into the admin panel)                                                            | Free                                                                   | Any modern desktop/Android browser; the installed PWA on iPhone (iOS 16.4+, after _Add to Home Screen_) |
+| **Telegram** | A bot token from @BotFather + each user's chat ID                                                                       | Free                                                                   | Anywhere the Telegram app runs                                                                          |
+| **ntfy**     | A topic on `ntfy.sh` or your own ntfy server                                                                            | Free                                                                   | The ntfy app (iOS/Android) or any browser                                                               |
+| **Webhook**  | A URL you own (and optionally one custom header)                                                                        | Free                                                                   | Anywhere — you route the POST yourself                                                                  |
+| **Email**    | An SMTP transport you operate or rent                                                                                   | Free–cheap                                                             | Any mailbox                                                                                             |
+| **APNs**     | The App Store app and the push relay, or your own signed iOS build with an Apple Developer account and a `.p8` push key | Free over the relay; Apple Developer Program (paid) for your own build | The native iOS app                                                                                      |
 
 Web Push is the recommended default — it needs no third-party account,
 just a keypair you generate yourself once.
@@ -60,10 +61,11 @@ open **Admin > Push and channels** (`/admin/services`), and find the
 keys**: the server mints a fresh keypair, stores the private key encrypted
 at rest with your `ENCRYPTION_KEY`, seeds a placeholder subject, and fills
 in the public key. Edit the subject to your real `mailto:` address and
-save. The card shows a "configured" badge once all three fields are set —
-no shell, no copy-paste.
+save. The card shows "Active" once all three are set, here or in the
+environment: no shell, no copy-paste.
 
-> If a keypair already exists, **Generate keys** asks you to confirm before
+> If a keypair already exists, stored or from the environment,
+> **Generate keys** asks you to confirm before
 > replacing it. Regenerating invalidates every existing browser
 > subscription, so each device has to re-subscribe afterwards. Only
 > regenerate when you mean to.
@@ -113,9 +115,9 @@ v1.18.4:
 - **Reminders.** Medication doses, mood check-ins, and any other event
   the user has enabled, delivered to the installed app even when it is
   closed.
-- **A reminder stays until you act on it.** It stays on screen until it
-  is tapped or dismissed, or until the next reminder for the same dose
-  replaces it.
+- **One reminder per dose.** A repeated reminder for the same dose replaces
+  the one on screen. Only an urgent alert, such as a blood pressure or
+  glucose alarm, asks the browser to stay on screen until you act on it.
 
 ### iPhone — Add to Home Screen first
 
@@ -245,8 +247,9 @@ is:
 }
 ```
 
-- `title` and `message` are plain text. HTML tags are stripped, and routine
-  reminders lose their decorative emoji.
+- `title` and `message` are plain text; routine reminders lose their
+  decorative emoji. `text`, the field Slack reads, holds both with `&`, `<`
+  and `>` escaped, as Slack asks.
 - `eventType` is the event name, for routing rules. With discreet cycle
   notifications on, a cycle event arrives as `reminder`, and its title and
   message are masked as they are on every other channel.
@@ -390,25 +393,30 @@ relay). `SMTP_SECURE=true` uses implicit TLS on port 465; leave it `false`
 for STARTTLS on 587. As with every var in `docker-compose.yml`, these must
 be on the compose `environment:` whitelist to reach the container.
 
-## APNs — native iOS, and why it needs your own Apple account
+## APNs: native iOS
 
-Apple Push Notification service is used by **only** a native SwiftUI iOS
+Apple Push Notification service is used by **only** the native SwiftUI iOS
 app. PWA, browser, Telegram, ntfy, webhook, and email users never touch
-it. It is the one channel a self-hoster cannot simply switch on, and the
-reason is worth stating plainly.
+it. There are two ways to it:
 
-### Why your server can't push to the published app
+- **The App Store app, over the push relay.** The admin switches the relay on
+  and each person agrees in the app; no Apple account is needed. The relay
+  forwards sealed pushes and cannot read them. What it carries, what it sees
+  and who may use the hosted one is in
+  [Push relay](../integrations/push-relay.md).
+- **Your own build, with your own Apple key.** The rest of this section.
+
+### Why your server can't push to the published app on its own
 
 APNs binds a push to a specific **Apple Developer team + app bundle ID +
 signing key**. The HealthLog iOS app published on TestFlight / the App
 Store is signed under **the maintainer's Apple team and bundle ID**. Your
 self-hosted server has neither that team's `.p8` key nor the authority to
-mint one, so it **cannot** send APNs pushes to the published app. There is
-no way around this — it is how Apple's trust model works, by design.
+mint one, so it **cannot** send APNs pushes to the published app directly.
+That is how Apple's trust model works, and it is why the relay exists.
 
-To get native iOS push **and** the lock-screen Live Activity widget on
-**your own** infrastructure, you have to publish your own copy of the app
-under your own Apple identity. Everything below is that path.
+To push without any relay, you publish your own copy of the app under your
+own Apple identity. Everything below is that path.
 
 ### Step by step — your own native iOS build
 
@@ -471,12 +479,14 @@ that answer and delete the device each time. Now, when more than 5
 registrations of one channel are reported gone within 10 minutes, it stops
 deleting registrations of that channel for 24 hours and keeps the channel
 enabled. The same brake covers Live Activity tokens and Web Push
-subscriptions. What you see: one error line in the server log
+subscriptions a push service reports gone (404 or 410). A push refused for
+wrong VAPID keys is not such a report: it counts as a failure of the channel
+and deletes nothing. What you see: one error line in the server log
 (`[push] … registrations reported gone within 10 minutes; deletions held
 for 24 hours`), and `/api/admin/status` lists the held channel under
 `failingJobs.queues` as `push-registration-cleanup:<channel>`. What you
-do: check the topic and bundle id, the key and its environment (or the
-VAPID keys for Web Push) and fix them. The devices are still registered,
+do: check the topic and bundle id, the key and its environment and fix
+them. The devices are still registered,
 so pushes reach them again once the configuration is right; cleanup of
 genuinely gone tokens resumes on its own when the hold ends. Up to 5
 registrations per channel can still be lost before the brake engages,
@@ -520,7 +530,9 @@ How each channel carries it:
   on `localhost` gets no link. A send-only channel gets the text link too.
 - **Web Push**: the service worker opens the page, or focuses an open
   HealthLog tab and navigates it there.
-- **APNs**: the path rides the payload as `url`.
+- **APNs**: the path rides the payload as `url`. A phone that registered a
+  push key gets a sealed push without a path; the app picks the page from
+  what the push is about.
 - **Webhook**: the generic body gains a `url` field; the Gotify body gains
   `extras["client::notification"].click.url`, which the Gotify app opens.
 - **Email**: a link line under the message.
@@ -631,14 +643,14 @@ it registers for the mood reminder.
 
 ## Which channel should I pick?
 
-| Your setup                                        | Recommended channel                                                                                                                                 |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| PWA on Android or desktop                         | **Web Push** — generate a VAPID keypair, subscribe, done.                                                                                           |
-| PWA on an iPhone                                  | **Web Push**, but install the PWA via _Add to Home Screen_ first (iOS 16.4+). Reminders work; the lock-screen Live Activity needs a native build.   |
-| You want the native iOS lock-screen Live Activity | Build and sign **your own** iOS app under your own Apple account and wire up **APNs** (paid), with Web Push as a fallback for any non-iOS device.   |
-| Headless / no browser, or you live in chat        | **Telegram** or **ntfy** — neither needs a browser, both are free. ntfy is the most self-host-native; Telegram adds inline reminder action buttons. |
-| You already run an automation hub                 | **Webhook** — POST every event to your own URL and route it however you like.                                                                       |
-| You want reminders in your inbox                  | **Email** — set the SMTP transport once as the operator; users add their address.                                                                   |
+| Your setup                                 | Recommended channel                                                                                                                                 |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PWA on Android or desktop                  | **Web Push** — generate a VAPID keypair, subscribe, done.                                                                                           |
+| PWA on an iPhone                           | **Web Push**, but install the PWA via _Add to Home Screen_ first (iOS 16.4+). Reminders work; the lock-screen Live Activity needs the native app.   |
+| You use the iOS app from the App Store     | **APNs** over the [push relay](../integrations/push-relay.md), which can also run the lock-screen Live Activity, with Web Push for other devices.   |
+| Headless / no browser, or you live in chat | **Telegram** or **ntfy** — neither needs a browser, both are free. ntfy is the most self-host-native; Telegram adds inline reminder action buttons. |
+| You already run an automation hub          | **Webhook** — POST every event to your own URL and route it however you like.                                                                       |
+| You want reminders in your inbox           | **Email** — set the SMTP transport once as the operator; users add their address.                                                                   |
 
 Mixing channels is fine and common — e.g. Web Push on the laptop and
 ntfy on the phone. Each user configures their own set from

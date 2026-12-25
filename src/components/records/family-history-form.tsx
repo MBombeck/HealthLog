@@ -17,8 +17,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { apiPost, apiPut } from "@/lib/api/api-fetch";
+import { apiPut } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
+import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 import { familyRelationshipEnum } from "@/lib/validations/family-history";
 import { useTranslations } from "@/lib/i18n/context";
 
@@ -47,6 +48,7 @@ export function FamilyHistoryForm({
   footerSlot,
 }: FamilyHistoryFormProps) {
   const { t } = useTranslations();
+  const post = useIdempotentPost();
   const formId = useId();
 
   const [relationship, setRelationship] = useState(
@@ -93,7 +95,7 @@ export function FamilyHistoryForm({
             `/api/family-history/${existing.id}`,
             body,
           )
-        : await apiPost<FamilyHistoryEntryDTO>("/api/family-history", body);
+        : await post<FamilyHistoryEntryDTO>("/api/family-history", body);
       toast.success(
         existing
           ? t("records.family.form.updatedToast")

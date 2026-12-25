@@ -60,10 +60,10 @@ export interface ParseJsonBodyOptions {
   /** `meta.errorCode` on the 422 envelope. */
   errorCode?: string;
   /**
-   * The envelope's top-level `error` sentence. Unset, it is
-   * `returnAllZodIssues`'s "Validation failed".
+   * The envelope's top-level `error` sentence, or how to word it from what the
+   * schema refused. Unset, it is `returnAllZodIssues`'s "Validation failed".
    */
-  message?: string;
+  message?: string | ((error: ZodError, body: unknown) => string);
   /** The refusal's status. Defaults to 422. */
   status?: number;
   /**
@@ -122,7 +122,9 @@ export async function parseJsonBody<S extends z.ZodType>(
     options.message === undefined
       ? returnAllZodIssues(parsed.error, status, meta, schema)
       : apiValidationError(
-          options.message,
+          typeof options.message === "function"
+            ? options.message(parsed.error, body)
+            : options.message,
           sanitiseZodIssues(parsed.error.issues, { schema }),
           status,
           meta,

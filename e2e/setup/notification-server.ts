@@ -16,13 +16,11 @@
  * **No scheduler.** Unset, `HEALTHLOG_PROCESS_TYPE` reads "all" and
  * `src/instrumentation.ts` starts the pg-boss reminder worker inside the
  * process serving requests, which schedules `medication-reminder-check` every
- * fifteen minutes. The journey keeps a medication overdue for the length of a
- * test, and a tick inside that window either mints the missed-dose row that
- * makes the sweep skip its own dispatch or dispatches beside it and adds a
- * ledger row the count was not expecting. `web` is the shipped, documented
- * value for HTTP-without-scheduler (docs/self-hosting/scaling.md); the pg-boss
- * PRODUCER still starts, so a route that enqueues work keeps working, and the
- * journey's own trigger is a route rather than a job.
+ * fifteen minutes. The journey counts delivery attempts, and a tick while its
+ * medication is due adds a row the count was not expecting. `web` is the
+ * shipped, documented value for HTTP-without-scheduler
+ * (docs/self-hosting/scaling.md); the pg-boss PRODUCER still starts, so a route
+ * that enqueues work keeps working.
  *
  * The shared server keeps "all" deliberately, and the reason is measured
  * rather than assumed: `getWorkerStatus()` is per-process in-memory, so a `web`

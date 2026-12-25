@@ -64,6 +64,7 @@ interface DawarichStatus {
 /** Error codes the connect route answers, with the sentence each one gets. */
 const CONNECT_ERROR_KEYS: Record<string, string> = {
   "dawarich.invalid": "settings.dawarichErrors.invalid",
+  "dawarich.https_required": "settings.dawarichErrors.httpsRequired",
   private_origin_not_approved: "settings.dawarichErrors.privateOrigin",
   "dawarich.credentials_rejected": "settings.dawarichErrors.credentials",
   "dawarich.unreachable": "settings.dawarichErrors.unreachable",

@@ -18,7 +18,8 @@ import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
-import { apiDelete, apiGet, apiPost } from "@/lib/api/api-fetch";
+import { apiDelete, apiGet } from "@/lib/api/api-fetch";
+import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import type { HealthProfileFactsPayload } from "@/lib/profile/health-facts";
@@ -26,6 +27,8 @@ import type { LifeCircumstancesDto } from "@/lib/profile/life-circumstances";
 import { queryKeys } from "@/lib/query-keys";
 
 type AuditC = LifeCircumstancesDto["auditC"];
+
+const NO_ANSWERS: Array<number | null> = [null, null, null];
 
 export function AuditCPanel({
   data,
@@ -37,17 +40,14 @@ export function AuditCPanel({
   const { t, locale } = useTranslations();
   const fmt = useFormatters();
   const [open, setOpen] = useState(false);
-  const [answers, setAnswers] = useState<Array<number | null>>([
-    null,
-    null,
-    null,
-  ]);
+  const [answers, setAnswers] = useState(NO_ANSWERS);
   const { instrument, latest } = data;
 
+  const post = useIdempotentPost();
   const submit = useMutation({
     mutationKey: queryKeys.lifeCircumstances(),
     mutationFn: (items: number[]) =>
-      apiPost("/api/anamnesis/audit-c", {
+      post("/api/anamnesis/audit-c", {
         items,
         // The language of the wording actually answered; the cut-off follows it.
         locale: instrument.locale,
@@ -57,7 +57,7 @@ export function AuditCPanel({
     onSuccess: () => {
       toastWrittenOutcome("success", t("records.life.auditC.savedToast"));
       setOpen(false);
-      setAnswers([null, null, null]);
+      setAnswers(NO_ANSWERS);
       onChanged();
     },
     onError: (error) =>

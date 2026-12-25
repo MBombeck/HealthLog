@@ -11,6 +11,7 @@
  * records a success, a failed request a classified failure. The connection
  * health and the watchdog read that ledger like every other connection.
  */
+import { invalidateUserHealthContext } from "@/lib/cache/invalidate";
 import { prisma } from "@/lib/db";
 import {
   markSyncFailureRecorded,
@@ -263,6 +264,9 @@ export async function syncDawarichRange(
       });
     }),
   );
+
+  // The correlations read the days as channels.
+  invalidateUserHealthContext(userId);
 
   await recordSyncSuccess(userId, "dawarich");
   return { daysStored: rows.length, notConnected: false };

@@ -76,9 +76,7 @@ function NestedEpisodes({ episodes }: { episodes?: IllnessEpisodeDTO[] }) {
     <div className="space-y-1 border-l-2 pl-3" data-slot="nested-episodes">
       {allFlares ? (
         <p className="text-muted-foreground text-xs font-medium">
-          {count === 1
-            ? t("illness.flares.countOne", { count })
-            : t("illness.flares.countOther", { count })}
+          {t("illness.flares.count", { count })}
         </p>
       ) : null}
       <ul className="space-y-1">
@@ -298,11 +296,7 @@ function ResolvedRow({
   const meta = [
     t(`illness.type.${episode.type}`),
     span,
-    count === 0
-      ? null
-      : count === 1
-        ? t("illness.flares.countOne", { count })
-        : t("illness.flares.countOther", { count }),
+    count === 0 ? null : t("illness.flares.count", { count }),
   ].filter(Boolean);
   return (
     <ListItem

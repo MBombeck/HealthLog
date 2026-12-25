@@ -288,9 +288,7 @@ export function InviteTokensSection() {
     if (status !== "active") return "—";
     const days = daysUntil(invite.expiresAt, now);
     if (days <= 0) return "—";
-    return days === 1
-      ? t("admin.invites.expiresInDaysOne", { count: days })
-      : t("admin.invites.expiresInDaysOther", { count: days });
+    return t("admin.invites.expiresInDays", { count: days });
   }
 
   function redemptionSummary(invite: AdminInvite): string {

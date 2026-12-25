@@ -65,7 +65,7 @@ function groupOf(status: string): GroupId {
 }
 
 function CoachPlansBody({ readOnly }: { readOnly: boolean }) {
-  const [{ t }, fmt] = [useTranslations(), useFormatters()];
+  const [{ t, locale }, fmt] = [useTranslations(), useFormatters()];
   const query = useCoachPlans({ filter: { scope: "all" } });
   const { setStatus, remove } = useCoachPlanMutations();
 
@@ -97,7 +97,6 @@ function CoachPlansBody({ readOnly }: { readOnly: boolean }) {
         data-status={plan.status}
         className="border-border bg-card flex flex-col gap-2 rounded-lg border p-3"
       >
-        {/* Plan prose is the user's own committed intention — content tier. */}
         <p className="text-sm leading-relaxed break-words">
           {t("coach.plans.ifThen", {
             cue: plan.ifCue ?? "",
@@ -112,11 +111,11 @@ function CoachPlansBody({ readOnly }: { readOnly: boolean }) {
         <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
           <span>{planMetricLabel(plan.metric, t)}</span>
           <span>{t(`coach.plans.status.${plan.status}`)}</span>
-          <span>{formatDateOrRelative(plan.updatedAt, t, fmt)}</span>
+          <span>{formatDateOrRelative(plan.updatedAt, t, fmt, locale)}</span>
           {plan.reviewDate ? (
             <span>
               {t("coach.plans.reviewPrefix", {
-                when: formatDateOrRelative(plan.reviewDate, t, fmt),
+                when: formatDateOrRelative(plan.reviewDate, t, fmt, locale),
               })}
             </span>
           ) : null}
@@ -214,6 +213,7 @@ function CoachPlansBody({ readOnly }: { readOnly: boolean }) {
   return (
     <div className="mx-auto flex h-full min-h-0 w-full max-w-screen-xl flex-col gap-4 px-4 pt-6 pb-4 md:px-6">
       <PageHeader
+        backLink={{ href: "/coach", label: t("coach.backToCoach") }}
         title={
           <span data-slot="coach-plans-heading">{t("coach.plans.title")}</span>
         }

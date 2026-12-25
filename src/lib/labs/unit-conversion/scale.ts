@@ -76,15 +76,11 @@ const SCALE_UNITS: ReadonlyMap<string, readonly [FamilyName, number]> = new Map<
   ["mIU/L", ["activity", -3]] as const,
   ["µIU/mL", ["activity", -6 - VOLUME.mL]] as const,
   // Base: 10^9/L. A blood count is printed either way.
-  ["10⁹/L", ["count", 9]] as const,
   ["10^9/L", ["count", 9]] as const,
   ["G/L", ["count", 9]] as const,
-  ["10³/µL", ["count", 3 - VOLUME.µL]] as const,
   ["10^3/µL", ["count", 3 - VOLUME.µL]] as const,
-  ["10¹²/L", ["count", 12]] as const,
   ["10^12/L", ["count", 12]] as const,
   ["T/L", ["count", 12]] as const,
-  ["10⁶/µL", ["count", 6 - VOLUME.µL]] as const,
   ["10^6/µL", ["count", 6 - VOLUME.µL]] as const,
   // The US lab spellings of the same counts: thousands and millions per
   // microlitre, `E` for the power of ten.

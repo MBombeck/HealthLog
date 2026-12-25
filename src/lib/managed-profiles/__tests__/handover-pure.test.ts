@@ -63,9 +63,9 @@ describe("handover token", () => {
     const previous = process.env.APP_URL;
     process.env.APP_URL = "https://health.example.org/some/path";
     try {
-      expect(buildHandoverUrl("hlp_x", "http://internal:3000/api/x")).toBe(
-        "https://health.example.org/claim/hlp_x",
-      );
+      expect(
+        buildHandoverUrl("hlp_x", new Request("http://internal:3000/api/x")),
+      ).toBe("https://health.example.org/claim/hlp_x");
     } finally {
       if (previous === undefined) delete process.env.APP_URL;
       else process.env.APP_URL = previous;

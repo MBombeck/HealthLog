@@ -398,15 +398,16 @@ describe("buildWebhookBody — Discord and Slack", () => {
     const body = JSON.parse(
       buildWebhookBody(
         generic,
-        payload({ title: "Reminder", message: "<b>Take</b> your dose" }),
+        payload({ title: "Reminder", message: "Take <5 mg & rest" }),
       ),
     );
 
-    expect(body.content).toBe("Reminder\nTake your dose");
-    expect(body.text).toBe("Reminder\nTake your dose");
+    expect(body.content).toBe("Reminder\nTake <5 mg & rest");
+    // Slack reads `<...>` as a link or a mention.
+    expect(body.text).toBe("Reminder\nTake &lt;5 mg &amp; rest");
     expect(body).toMatchObject({
       title: "Reminder",
-      message: "Take your dose",
+      message: "Take <5 mg & rest",
       eventType: "SYSTEM_ALERT",
       priority: "default",
     });
@@ -503,7 +504,7 @@ describe("sendViaWebhook — Gotify format (#947)", () => {
   it("sends the body Gotify binds, with an integer priority and no eventType field", async () => {
     safeFetchMock.mockResolvedValue({ ok: true, status: 200 });
 
-    await sendViaWebhook(gotify, payload({ message: "<b>Body</b>" }));
+    await sendViaWebhook(gotify, payload({ message: "Body" }));
 
     expect(JSON.parse(sentBody())).toEqual({
       title: "Title",

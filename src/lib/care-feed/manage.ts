@@ -2,10 +2,11 @@
  * What the care-feed management route shares: the refusals, the link forms
  * and the status the settings card may know.
  *
- * Management is cookie-only and serves the caller's own record
- * (`requireActorAuth`): the feed is a standing credential whose contents end
- * up in a third party's calendar cloud, so only the person the dates are
- * about may make one, from a session, with a fresh proof to turn it on.
+ * Management is cookie-only and serves the caller's own record or a profile
+ * the caller is guardian of (`requireGuardianAuth`): the feed is a standing
+ * credential whose contents end up in a third party's calendar cloud, so only
+ * the person the dates are about, or a guardian of their managed profile, may
+ * make one, from a session, with a fresh proof to turn it on.
  *
  * The status is the token's prefix, the options and the fetch statistics.
  * Never the hash and never the URL: the URL is returned once, by the mint.

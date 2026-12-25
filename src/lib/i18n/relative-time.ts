@@ -177,6 +177,8 @@ export function formatDateOrRelative(
   t: (key: string, params?: Record<string, string | number>) => string,
   /** Formatter set the absolute branch renders through (`useFormatters()`). */
   fmt: Pick<Formatters, "dateTime">,
+  /** The language `t` speaks, for its plural forms. */
+  locale: Locale,
   /**
    * Optional "now" for deterministic tests. Defaults to `Date.now()`.
    */
@@ -189,26 +191,17 @@ export function formatDateOrRelative(
   // model them and "in 3 min" would mislead in a health-log context.
   if (diffMs < 0) return fmt.dateTime(iso);
   if (diffMs < 60_000) return t("insights.relativeJustNow");
-  // One/Other pluralisation, as in `formatRelativeTime` above: the bundle
-  // carries only the `*One` / `*Other` variants, so a bare key would print
-  // itself.
   const minutes = Math.floor(diffMs / 60_000);
   if (minutes < 60) {
-    return t(
-      minutes === 1
-        ? "insights.relativeMinutesAgoOne"
-        : "insights.relativeMinutesAgoOther",
-      { count: minutes },
-    );
+    return t(pluralKey("insights.relativeMinutesAgo", minutes, locale), {
+      count: minutes,
+    });
   }
   const hours = Math.floor(minutes / 60);
   if (hours < 24) {
-    return t(
-      hours === 1
-        ? "insights.relativeHoursAgoOne"
-        : "insights.relativeHoursAgoOther",
-      { count: hours },
-    );
+    return t(pluralKey("insights.relativeHoursAgo", hours, locale), {
+      count: hours,
+    });
   }
   return fmt.dateTime(iso);
 }

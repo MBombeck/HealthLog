@@ -1,3 +1,4 @@
+import { invalidateUserMood } from "@/lib/cache/invalidate";
 import { NextRequest } from "next/server";
 
 import { prisma } from "@/lib/db";
@@ -84,6 +85,8 @@ export const PATCH = apiHandler(
       },
     });
 
+    invalidateUserMood(user.id);
+
     // The custom label is encrypted at rest and never logged; the ledger row
     // records only which fields the edit touched and the resulting active state.
     await auditLog("mood.tag.custom.update", {
@@ -138,6 +141,8 @@ export const DELETE = apiHandler(
         data: { isActive: false },
       });
     }
+
+    invalidateUserMood(user.id);
 
     // A purge hard-deletes the tag and cascades its `mood_entry_tag_links`,
     // unpicking historical entries — a destruction that must leave a ledger row.

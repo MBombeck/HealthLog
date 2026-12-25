@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-
+import { RecordLink } from "@/components/layout/record-link";
 import {
   DAY_SCORE_HREF,
   type DayScore,
@@ -36,11 +35,12 @@ function ScoreTile({ score }: { score: DayScore }) {
   const show = (n: number) => fmt.number(n, decimals);
   return (
     <li className="min-w-0">
-      <Link
+      <RecordLink
         href={DAY_SCORE_HREF[score.key]}
         data-slot="day-score"
         data-score={score.key}
-        className="bg-muted/60 hover:bg-muted focus-visible:ring-ring/50 flex min-w-0 flex-col rounded-lg px-3 py-2.5 transition-colors focus-visible:ring-[3px] focus-visible:outline-none"
+        className="bg-muted/60 flex min-w-0 flex-col rounded-lg px-3 py-2.5"
+        linkClassName="hover:bg-muted focus-visible:ring-ring/50 transition-colors focus-visible:ring-[3px] focus-visible:outline-none"
       >
         <span className="text-muted-foreground truncate text-xs">
           {t(SCORE_LABEL[score.key])}
@@ -64,7 +64,7 @@ function ScoreTile({ score }: { score: DayScore }) {
             </span>
           </>
         ) : null}
-      </Link>
+      </RecordLink>
     </li>
   );
 }

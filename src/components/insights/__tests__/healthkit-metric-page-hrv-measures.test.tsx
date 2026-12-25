@@ -120,7 +120,9 @@ describe("/insights/hrv — SDNN and RMSSD kept apart (#1110, #2013)", () => {
     analyticsMock.mockReturnValue(both);
     const html = render();
     expect(html).toContain("Heart rate variability (RMSSD)</");
-    expect(provenanceHref(html)).toBe("/insights/sources?type=HRV_RMSSD");
+    expect(provenanceHref(html)).toBe(
+      "/insights/sources?type=HRV_RMSSD&amp;from=%2Finsights%2Fhrv",
+    );
   });
 
   it("lets only the primary chart write the stat strip's window", () => {
@@ -151,7 +153,7 @@ describe("/insights/hrv — SDNN and RMSSD kept apart (#1110, #2013)", () => {
       },
     ]);
     expect(provenanceHref(html)).toBe(
-      "/insights/sources?type=HEART_RATE_VARIABILITY",
+      "/insights/sources?type=HEART_RATE_VARIABILITY&amp;from=%2Finsights%2Fhrv",
     );
   });
 
@@ -167,7 +169,9 @@ describe("/insights/hrv — SDNN and RMSSD kept apart (#1110, #2013)", () => {
     expect(charts(html)).toEqual([
       { types: "HRV_RMSSD", title: "Heart rate variability (RMSSD)" },
     ]);
-    expect(provenanceHref(html)).toBe("/insights/sources?type=HRV_RMSSD");
+    expect(provenanceHref(html)).toBe(
+      "/insights/sources?type=HRV_RMSSD&amp;from=%2Finsights%2Fhrv",
+    );
   });
 
   it("leads with the measure the server names, not the one the counts suggest", () => {
@@ -183,7 +187,7 @@ describe("/insights/hrv — SDNN and RMSSD kept apart (#1110, #2013)", () => {
       title: "Heart rate variability (SDNN)",
     });
     expect(provenanceHref(html)).toBe(
-      "/insights/sources?type=HEART_RATE_VARIABILITY",
+      "/insights/sources?type=HEART_RATE_VARIABILITY&amp;from=%2Finsights%2Fhrv",
     );
   });
 });

@@ -15,10 +15,12 @@ import { ApiError, apiPatch } from "@/lib/api/api-fetch";
 import { changedFields } from "@/lib/api/changed-fields";
 import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 import { localizedApiError } from "@/lib/api/localized-error";
+import type { Locale } from "@/lib/i18n/config";
 import { useTranslations } from "@/lib/i18n/context";
 import {
-  isUnreadableEntry,
+  formatDecimalEntry,
   parseDecimalEntry,
+  readRangeEntry,
 } from "@/lib/measurements/entry-units";
 
 import type { CustomMetricDto } from "./types";
@@ -61,8 +63,11 @@ interface CustomMetricFormProps {
 }
 
 /** What the form opens with: the edited metric, or an empty definition. */
-export function metricFields(existing: CustomMetricDto | undefined) {
-  const text = (n: number | null | undefined) => (n != null ? String(n) : "");
+export function metricFields(
+  existing: CustomMetricDto | undefined,
+  locale: Locale,
+) {
+  const text = (n: number | null | undefined) => formatDecimalEntry(n, locale);
   return {
     name: existing?.name ?? "",
     unit: existing?.unit ?? "",
@@ -77,9 +82,9 @@ export function metricFields(existing: CustomMetricDto | undefined) {
 type MetricFields = ReturnType<typeof metricFields>;
 
 /** The create body of the fields; an empty optional field is left out. */
-function metricBody(fields: MetricFields) {
-  const targetLow = parseDecimalEntry(fields.low);
-  const targetHigh = parseDecimalEntry(fields.high);
+function metricBody(fields: MetricFields, locale: Locale) {
+  const targetLow = parseDecimalEntry(fields.low, locale);
+  const targetHigh = parseDecimalEntry(fields.high, locale);
   const decimals = parseInteger(fields.decimals);
   const description = fields.description.trim();
   return {
@@ -101,10 +106,11 @@ export function metricSaveBody(
   seed: MetricFields,
   fields: MetricFields,
   editing: boolean,
+  locale: Locale,
 ) {
-  const body = metricBody(fields);
+  const body = metricBody(fields, locale);
   return editing
-    ? changedFields(metricBody(seed), body, [
+    ? changedFields(metricBody(seed, locale), body, [
         "targetLow",
         "targetHigh",
         "decimals",
@@ -113,12 +119,17 @@ export function metricSaveBody(
     : body;
 }
 
-function hasUnreadableNumber({ low, high, decimals }: MetricFields): boolean {
-  return (
-    isUnreadableEntry(low) ||
-    isUnreadableEntry(high) ||
-    (decimals.trim() !== "" && parseInteger(decimals) === null)
-  );
+/** The key of what is wrong with the typed numbers, or null. */
+function numberError(
+  { low, high, decimals }: MetricFields,
+  locale: Locale,
+): string | null {
+  const range = readRangeEntry(low, high, locale);
+  if (range === "order") return "customMetrics.form.rangeOrderError";
+  const unreadable =
+    range === "unreadable" ||
+    (decimals.trim() !== "" && parseInteger(decimals) === null);
+  return unreadable ? "customMetrics.entry.valueError" : null;
 }
 
 /**
@@ -146,10 +157,10 @@ export function CustomMetricForm({
   footerSlot,
   onDirtyChange,
 }: CustomMetricFormProps) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const formId = useId();
 
-  const [seed] = useState(() => metricFields(existing));
+  const [seed] = useState(() => metricFields(existing, locale));
   const [name, setName] = useState(seed.name);
   const [unit, setUnit] = useState(seed.unit);
   const [low, setLow] = useState(seed.low);
@@ -185,20 +196,17 @@ export function CustomMetricForm({
       return;
     }
 
-    if (hasUnreadableNumber(fields)) {
-      setError(t("customMetrics.entry.valueError"));
-      return;
-    }
-    const lowVal = parseDecimalEntry(low);
-    const highVal = parseDecimalEntry(high);
-    if (lowVal !== null && highVal !== null && lowVal > highVal) {
-      setError(t("customMetrics.form.rangeOrderError"));
+    const problem = numberError(fields, locale);
+    if (problem !== null) {
+      setError(t(problem));
       return;
     }
 
     setSubmitting(true);
     try {
-      const saved = await save(metricSaveBody(seed, fields, Boolean(existing)));
+      const saved = await save(
+        metricSaveBody(seed, fields, Boolean(existing), locale),
+      );
       toast.success(
         existing
           ? t("customMetrics.form.updatedToast")

@@ -49,7 +49,7 @@ describe("getPhaseMessage — localised", () => {
     );
     expect(result.title).toBe("🟢 Fällig: Ramipril");
     expect(result.message).toContain("Das Zeitfenster endet in 45\u00a0Min.");
-    expect(result.message).toContain("<b>Ramipril</b>");
+    expect(result.message).toContain("Ramipril");
   });
 
   it("uses English message + title for en locale", () => {
@@ -63,7 +63,7 @@ describe("getPhaseMessage — localised", () => {
     );
     expect(result.title).toBe("🟡 Still due: Ramipril");
     expect(result.message).toContain("20\u00a0min left in the window.");
-    expect(result.message).toContain("<b>Ramipril</b>");
+    expect(result.message).toContain("Ramipril");
   });
 
   it("falls back to default locale (en) for unknown / missing locale", () => {

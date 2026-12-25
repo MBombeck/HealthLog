@@ -26,6 +26,7 @@
 import { prisma } from "@/lib/db";
 import { getEvent } from "@/lib/logging/context";
 import { dispatchLocalisedNotification } from "@/lib/notifications/dispatch-localised";
+import { wentUndelivered } from "@/lib/notifications/delivery-outcome";
 import { accountLabel } from "@/lib/sharing/account-access-view";
 
 import {
@@ -153,7 +154,7 @@ export async function notifySeizureCluster(
     });
     if (!actor) return;
 
-    await dispatchLocalisedNotification({
+    const outcome = await dispatchLocalisedNotification({
       userId: ownerId,
       eventType: "SEIZURE_CLUSTER",
       titleKey: "notifications.seizureCluster.title",
@@ -175,6 +176,11 @@ export async function notifySeizureCluster(
       // who logged the seizure is among them; they already know.
       excludeRecipientUserIds: [actorId],
     });
+    // The claim stays: a later seizure joins this cluster and sends nothing,
+    // so giving it back would retry nothing. The event says it was missed.
+    if (wentUndelivered(outcome)) {
+      getEvent()?.addWarning(`seizure cluster push undelivered (${eventId})`);
+    }
   } catch (err) {
     getEvent()?.addWarning(
       `notifySeizureCluster failed: ${err instanceof Error ? err.message : String(err)}`,

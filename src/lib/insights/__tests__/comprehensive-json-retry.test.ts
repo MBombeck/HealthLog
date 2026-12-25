@@ -143,7 +143,7 @@ describe("comprehensive JSON-retry", () => {
     // The retry call appends the correction to the user message.
     const retryParams = runRawCompletionWithFallback.mock.calls[1][0].params;
     expect(retryParams.messages[0].content).toContain(
-      "did not satisfy the required",
+      "previous response could not be used",
     );
     // v1.41 — the generation reasons as the daily-briefing job; the JSON
     // repair does not.

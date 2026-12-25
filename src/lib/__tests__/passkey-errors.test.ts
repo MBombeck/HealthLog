@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { describePasskeyError } from "../passkey-errors";
 
 function domException(name: string, message = ""): Error {
@@ -59,5 +59,24 @@ describe("describePasskeyError", () => {
     const result = describePasskeyError(new Error("mystery failure"));
     expect(result.key).toBe("settings.passkeyUnknownError");
     expect(result.params).toEqual({ message: "mystery failure" });
+  });
+});
+
+describe("describePasskeyError without WebAuthn on the page", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const libraryError = new Error("WebAuthn is not supported in this browser");
+
+  it("names the missing https:// on a plain http page", () => {
+    vi.stubGlobal("window", { isSecureContext: false });
+    expect(describePasskeyError(libraryError)).toEqual({
+      key: "settings.passkeySecurityBlocked",
+    });
+  });
+
+  it("names the browser on a secure page", () => {
+    vi.stubGlobal("window", { isSecureContext: true });
+    expect(describePasskeyError(libraryError)).toEqual({
+      key: "settings.passkeyNotSupported",
+    });
   });
 });

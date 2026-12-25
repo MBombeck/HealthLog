@@ -1184,6 +1184,12 @@ export const CUMULATIVE_HK_TYPES: ReadonlySet<MeasurementType> =
     // Wheelchair pushes and distance accrue through the day, like steps.
     "WHEELCHAIR_PUSHES",
     "WHEELCHAIR_DISTANCE",
+    // An Android phone's day figures: one row a day, sent again as the day
+    // goes on, so today's is a part of a day like any other total here. No
+    // HealthKit type sends them.
+    "SCREEN_TIME",
+    "SCREEN_TIME_EVENING",
+    "PHONE_UNLOCKS",
   ]);
 
 /**
@@ -1433,8 +1439,8 @@ export function parseAggregatedBucketStart(
  *
  * Returns `null` when the type has no HealthKit counterpart (Withings-
  * only metrics). Callers in the cumulative-drain path can assume the
- * lookup succeeds because `CUMULATIVE_HK_TYPES` is a subset of the
- * HK-mapped types.
+ * lookup succeeds: they read only `APPLE_HEALTH` rows, and every member of
+ * `CUMULATIVE_HK_TYPES` that source writes is HK-mapped.
  */
 export function hkIdentifierForType(type: MeasurementType): string | null {
   for (const mapping of Object.values(APPLE_HEALTH_TYPE_MAP)) {

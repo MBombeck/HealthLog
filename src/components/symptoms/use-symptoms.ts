@@ -9,6 +9,7 @@
  * occurrences filed against it and the definition summaries count them, and
  * the day and timeline roots, which show each occurrence.
  */
+import { TOASTS_ERROR } from "@/lib/api/mutation-feedback";
 import {
   useMutation,
   useQuery,
@@ -180,9 +181,11 @@ export function useCreateSymptomDefinition() {
   });
 }
 
-export function useUpdateSymptomDefinition() {
+/** `meta`: {@link TOASTS_ERROR} where the caller shows no failure itself. */
+export function useUpdateSymptomDefinition(meta?: typeof TOASTS_ERROR) {
   const invalidate = useInvalidateSymptoms();
   return useMutation({
+    meta,
     mutationFn: ({
       id,
       input,
@@ -203,6 +206,7 @@ export function useUpdateSymptomDefinition() {
 export function useDeleteSymptomDefinition() {
   const invalidate = useInvalidateSymptoms();
   return useMutation({
+    meta: TOASTS_ERROR,
     mutationFn: ({ id, purge }: { id: string; purge: boolean }) =>
       apiDelete<{ deleted: true; purged: boolean; eventsDeleted: number }>(
         `/api/symptoms/definitions/${id}${purge ? "?purge=true" : ""}`,
@@ -271,6 +275,7 @@ export function useUpdateSymptomEvent() {
 export function useDeleteSymptomEvent() {
   const invalidate = useInvalidateSymptoms();
   return useMutation({
+    meta: TOASTS_ERROR,
     mutationFn: (id: string) =>
       apiDelete<{ deleted: true }>(`/api/symptoms/events/${id}`),
     onSuccess: invalidate,

@@ -62,6 +62,7 @@ async function readRotationState(): Promise<RotationState> {
   );
 
   let lastResult: RotationState["lastResult"] = null;
+  let stoppedEarly = false;
   if (
     finished?.action === "admin.encryption.rotate.completed" &&
     finished.details
@@ -71,7 +72,9 @@ async function readRotationState(): Promise<RotationState> {
         scanned?: number;
         rotated?: number;
         errors?: number;
+        stoppedEarly?: boolean;
       };
+      stoppedEarly = d.stoppedEarly === true;
       lastResult = {
         scanned: d.scanned ?? 0,
         rotated: d.rotated ?? 0,
@@ -87,7 +90,12 @@ async function readRotationState(): Promise<RotationState> {
   let state: RotationState["state"] = "idle";
   if (requested && (!finished || requested.createdAt > finished.createdAt)) {
     state = "running";
-  } else if (finished?.action === "admin.encryption.rotate.completed") {
+  } else if (
+    finished?.action === "admin.encryption.rotate.completed" &&
+    // A pass that ran out of time left rows on the old key: not completed,
+    // and the button is free to finish it.
+    !stoppedEarly
+  ) {
     state = "completed";
   } else if (finished?.action === "admin.encryption.rotate.failed") {
     state = "failed";

@@ -35,7 +35,7 @@ import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/api-response";
 import { annotate, getEvent } from "@/lib/logging/context";
 import { enqueueWhenBossReady } from "@/lib/jobs/boss-ready";
-import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
+import { afterProviderWrite } from "@/lib/integrations/sync-kit/after-write";
 import type { MeasurementType, Prisma } from "@/generated/prisma/client";
 import { WHOOP_RECOVERY_FIELD_TAGS } from "./map";
 import {
@@ -249,14 +249,14 @@ export async function processWhoopNotification(
       // insights — without this the aggregates keep counting the
       // tombstoned rows forever (ghost-aggregate class). Best-effort
       // inside the helper; never fails the 200 to WHOOP.
-      await afterMeasurementMutation(
-        connection.userId,
-        affected.map((row) => ({
+      await afterProviderWrite({
+        userId: connection.userId,
+        provider: "whoop.webhook",
+        touched: affected.map((row) => ({
           type: row.type as MeasurementType,
           measuredAt: row.measuredAt,
         })),
-        { source: "sync", label: "whoop.webhook" },
-      );
+      });
       if (resource === "workout") {
         // The Workout model carries no soft-delete column, so a deleted
         // WHOOP workout is removed outright (keyed by the canonical

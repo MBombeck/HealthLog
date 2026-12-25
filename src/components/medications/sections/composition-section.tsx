@@ -30,8 +30,12 @@ import { useAiRunPhase } from "@/hooks/use-ai-run";
 import { useAiCapability } from "@/hooks/use-ai-capability";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { showErrorToast } from "@/lib/errors/error-toast";
+import type { Locale } from "@/lib/i18n/config";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
-import { parseDecimalEntry } from "@/lib/measurements/entry-units";
+import {
+  formatDecimalEntry,
+  parseDecimalEntry,
+} from "@/lib/measurements/entry-units";
 
 import {
   ingredientOptions,
@@ -100,11 +104,15 @@ export function IngredientAmount({
 
 function rowsFromIngredients(
   ingredients: ReadonlyArray<MedicationIngredientDto>,
+  locale: Locale,
 ): EditorRow[] {
   return ingredients.map((ingredient, index) => ({
     key: index,
     nutrient: ingredient.nutrient,
-    amount: String(ingredient.enteredAmount ?? ingredient.amountPerUnit),
+    amount: formatDecimalEntry(
+      ingredient.enteredAmount ?? ingredient.amountPerUnit,
+      locale,
+    ),
     unit: ingredient.enteredUnit ?? ingredient.unit,
     check: false,
   }));
@@ -131,7 +139,7 @@ function CompositionEditor({
   const byCode = new Map(entries.map((entry) => [entry.code, entry]));
 
   const [rows, setRows] = useState<EditorRow[]>(() =>
-    rowsFromIngredients(ingredients),
+    rowsFromIngredients(ingredients, locale),
   );
   const [nextKey, setNextKey] = useState(ingredients.length);
   const [source, setSource] = useState<"MANUAL" | "LABEL_AI">("MANUAL");
@@ -179,7 +187,7 @@ function CompositionEditor({
         read.ingredients.map((line, index) => ({
           key: nextKey + index,
           nutrient: line.nutrient,
-          amount: String(line.amount),
+          amount: formatDecimalEntry(line.amount, locale),
           unit: line.unit,
           check: line.confidence === "low",
         })),
@@ -200,7 +208,7 @@ function CompositionEditor({
     if (saving) return;
     const parsed = rows.map((row) => ({
       nutrient: row.nutrient,
-      amount: parseDecimalEntry(row.amount),
+      amount: parseDecimalEntry(row.amount, locale),
       unit: row.unit,
     }));
     if (

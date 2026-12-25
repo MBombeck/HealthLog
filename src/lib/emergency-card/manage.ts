@@ -2,10 +2,11 @@
  * What the emergency-card link route shares: the refusals and the status the
  * owner's page may know (v1.49).
  *
- * Management is cookie-only and serves the caller's own record
- * (`requireActorAuth`): the link is a standing credential printed on a card a
- * stranger may scan, so only the person the card is about may make one, from
- * a session, with a fresh proof.
+ * Management is cookie-only and serves the caller's own record or a profile
+ * the caller is guardian of (`requireGuardianAuth`): the link is a standing
+ * credential printed on a card a stranger may scan, so only the person the
+ * card is about, or a guardian of their managed profile, may make one, from a
+ * session, with a fresh proof.
  *
  * The status is the token's prefix, the frozen items and expiry, and the
  * access statistics. Never the hash and never the URL: the URL is returned

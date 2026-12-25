@@ -60,7 +60,7 @@ const updateLabResultRequest = updateLabResultSchema(
 const listLabResultsQuery = listLabResultsSchema.meta({
   id: "ListLabResultsQuery",
   description:
-    "Query params for the lab-result list: optional `analyte` (exact) + `panel` filters, an inclusive `from`/`to` date range, and `limit` (≤ 500) / `offset` pagination. Defaults to `takenAt` DESC.",
+    "Query params for the lab-result list: optional `analyte` (exact: the marker's name or the name the report printed) + `panel` filters, an inclusive `from`/`to` date range, and `limit` (≤ 500) / `offset` pagination. Defaults to `takenAt` DESC.",
 });
 
 const rangeStatusEnum = z.enum(["in-range", "below", "above", "unknown"]).meta({

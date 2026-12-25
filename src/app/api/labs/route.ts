@@ -16,7 +16,7 @@ import { auditLog } from "@/lib/auth/audit";
 import { prisma } from "@/lib/db";
 import { invalidateUserHealthScore } from "@/lib/cache/invalidate";
 import { withIdempotency } from "@/lib/idempotency";
-import { enqueueReminderSatisfy } from "@/lib/jobs/reminder-satisfy";
+import { satisfyAfterEntry } from "@/lib/measurement-reminders/satisfy-due";
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
 import { resolveOrMintBiomarker } from "@/lib/labs/biomarker-store";
 import { withMarkerUnits } from "@/lib/labs/biomarker-units";
@@ -100,11 +100,28 @@ export const GET = apiHandler(async (request: NextRequest) => {
     userId: user.id,
     deletedAt: null,
     ...(biomarkerId && { biomarkerId }),
-    ...(analyte && { analyte }),
     ...(panel && { panel }),
-    ...(q && {
-      OR: [{ analyte: textContains(q) }, { panel: textContains(q) }],
-    }),
+    // By the marker's name as well as the printed one: the answer names a
+    // reading by its marker, and a link or a search asks for that name.
+    AND: [
+      ...(analyte
+        ? [{ OR: [{ analyte }, { biomarker: { name: analyte } }] }]
+        : []),
+      ...(q
+        ? [
+            {
+              OR: [
+                { analyte: textContains(q) },
+                { panel: textContains(q) },
+                { biomarker: { name: textContains(q) } },
+                {
+                  biomarker: { aliases: { some: { name: textContains(q) } } },
+                },
+              ],
+            },
+          ]
+        : []),
+    ],
     ...(from || to
       ? {
           takenAt: {
@@ -383,9 +400,7 @@ async function postLabResult(request: NextRequest) {
   });
 
   // A lab panel landed: resolve "annual blood panel" reminders now.
-  fireAndForget(() => enqueueReminderSatisfy(user.id), {
-    action: "reminder.satisfy.enqueue",
-  });
+  await satisfyAfterEntry(user.id);
 
   // The labs arm of the data-arrival spine. The day-scoped singleton key is
   // the panel grouping: twelve markers from one draw make one arrival.

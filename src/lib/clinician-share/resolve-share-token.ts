@@ -21,8 +21,10 @@
  * distinguish "no such link" from "revoked" from "expired" — share-link ids are
  * unguessable and enumeration buys nothing.
  *
- * On a successful resolve the access counters (`accessCount`, `lastAccessAt`)
- * are bumped fire-and-forget; a counter write never blocks or fails the read.
+ * A successful resolve stamps `lastAccessAt`, and the page render alone counts
+ * as a view (`countView`): one visit embeds every shared image and PDF, each a
+ * request of its own. Both writes are fire-and-forget and never block or fail
+ * the read.
  */
 import { hashToken } from "@/lib/auth/hmac";
 import { prisma } from "@/lib/db";
@@ -71,6 +73,7 @@ export interface ShareContext {
  */
 export async function resolveShareToken(
   rawToken: string | null | undefined,
+  { countView = false }: { countView?: boolean } = {},
 ): Promise<ShareContext | null> {
   if (!rawToken || !SHARE_TOKEN_PATTERN.test(rawToken)) return null;
 
@@ -105,7 +108,10 @@ export async function resolveShareToken(
       prisma.clinicianShareLink
         .update({
           where: { id: row.id },
-          data: { accessCount: { increment: 1 }, lastAccessAt: new Date() },
+          data: {
+            ...(countView && { accessCount: { increment: 1 } }),
+            lastAccessAt: new Date(),
+          },
         })
         .catch(() => {
           /* counter is best-effort; never surface a write failure to the reader */

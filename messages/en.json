@@ -30,6 +30,7 @@
     "chooseMonth": "Choose month",
     "chooseYear": "Choose year",
     "openTimePicker": "Open time picker",
+    "enterValidTime": "Enter a valid time.",
     "hours": "Hours",
     "minutes": "Minutes",
     "feet": "ft",
@@ -365,7 +366,7 @@
   },
   "doctorReport": {
     "title": "Doctor report",
-    "anamnesisTitle": "Health profile",
+    "anamnesisTitle": "Medical history",
     "anamnesisNotRecorded": "Not recorded",
     "anamnesisUnreadable": "Stored value could not be read",
     "anamnesisConditions": "Chronic conditions",
@@ -569,7 +570,7 @@
     "surgicalHistoryColProcedure": "Procedure",
     "surgicalHistoryColBodySite": "Body site",
     "surgicalHistoryColOutcome": "Outcome",
-    "immunizationsTitle": "Immunizations",
+    "immunizationsTitle": "Vaccinations",
     "immunizationsColDate": "Date",
     "immunizationsColVaccine": "Vaccine",
     "immunizationsColDose": "Dose",
@@ -866,7 +867,38 @@
       "invalid": "That did not work. Check the setup token and try again.",
       "proven": "Setup token accepted. The first account you create here becomes the admin.",
       "createFirstAccount": "Create the first account"
-    }
+    },
+    "passwordFeedback": {
+      "straightRows": "Straight rows of keys are easy to guess",
+      "shortPatterns": "Short keyboard patterns are easy to guess",
+      "repeatsOne": "Repeats like \"aaa\" are easy to guess",
+      "repeatsGroup": "Repeats like \"abcabcabc\" are only slightly harder to guess than \"abc\"",
+      "sequences": "Sequences like abc or 6543 are easy to guess",
+      "recentYears": "Recent years are easy to guess",
+      "dates": "Dates are often easy to guess",
+      "top10": "This is a top-10 common password",
+      "top100": "This is a top-100 common password",
+      "veryCommon": "This is a very common password",
+      "similarToCommon": "This is similar to a commonly used password",
+      "singleWord": "A word by itself is easy to guess",
+      "namesAlone": "Names and surnames by themselves are easy to guess",
+      "commonNames": "Common names and surnames are easy to guess",
+      "fewWords": "Use a few words, avoid common phrases",
+      "noSymbolsNeeded": "No need for symbols, digits, or uppercase letters",
+      "anotherWord": "Add another word or two. Uncommon words are better.",
+      "longerPattern": "Use a longer keyboard pattern with more turns",
+      "avoidRepeats": "Avoid repeated words and characters",
+      "avoidSequences": "Avoid sequences",
+      "avoidRecentYears": "Avoid recent years",
+      "avoidYourYears": "Avoid years that are associated with you",
+      "avoidYourDates": "Avoid dates and years that are associated with you",
+      "capitalization": "Capitalization doesn't help very much",
+      "allUppercase": "All-uppercase is almost as easy to guess as all-lowercase",
+      "reversed": "Reversed words aren't much harder to guess",
+      "substitutions": "Predictable substitutions like '@' instead of 'a' don't help very much"
+    },
+    "passwordUnchanged": "Choose a password that differs from the current one.",
+    "usernameFormat": "A username has 3 to 30 characters: letters without accents, numbers, _ or -."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -1122,7 +1154,6 @@
     "actions": "Actions",
     "deleteConfirmTitle": "Delete measurement?",
     "deleteConfirmDescription": "This measurement will be deleted. You can undo this for a short moment afterwards.",
-    "deleteConfirmDescriptionSynced": "This measurement will be deleted. It came from a connected service, so the next sync brings it back unless it is deleted there too. You can undo this for a short moment afterwards.",
     "dailyTotalCaption": "({count, plural, one {# sample} other {# samples}})",
     "openMetricInsights": "Open {type} insights",
     "sleepNapCaption": "incl. {count, plural, one {# nap} other {# naps}}",
@@ -3132,7 +3163,6 @@
         "RESTING_HEART_RATE": "resting heart rate",
         "TIME_IN_DAYLIGHT": "time in daylight",
         "MOOD": "mood",
-        "PULSE": "resting pulse",
         "MEDICATION_COMPLIANCE": "medication compliance",
         "SYMPTOM_SEVERITY": "symptom severity",
         "ENV_TEMP_MEAN": "daily temperature",
@@ -3287,7 +3317,7 @@
       "caption": {
         "bp": "Systolic and diastolic readings over the last 30 days.",
         "weight": "Body-weight trend over the last 30 days.",
-        "pulse": "Resting pulse over the last 30 days.",
+        "pulse": "Pulse over the last 30 days.",
         "mood": "Daily mood score over the last 30 days.",
         "sleep": "Nightly sleep duration over the last 30 days.",
         "steps": "Daily step count over the last 30 days.",
@@ -4929,17 +4959,12 @@
         "historyWindow": "Last {days, plural, one {# day} other {# days}}"
       },
       "coincident": {
-        "label": "Several vitals off baseline",
-        "summary": "{count} of your vitals sat outside their personal range today.",
         "vitals": "Outside range: {list}",
         "cardTitle": "Signals of the day",
-        "allClear": "All your vitals are within their personal range today.",
-        "allClearMeta": "Checked {count} of your vitals against your own typical range.",
         "watch": "One vital is outside its usual range today.",
         "watchVital": "Outside range: {vital}. Often just a one-off, worth a glance over the next few days.",
         "firedHeadline": "{count} of your vitals are outside their personal range today.",
         "factors": "Possible factors (never a cause): a hard workout, poor sleep, alcohol, altitude, stress, or illness.",
-        "building": "Building your personal baselines. Track a few more days and this will appear.",
         "illnessExplained": "These shifts likely reflect the condition you logged."
       },
       "trajectory": {
@@ -5624,25 +5649,7 @@
           }
         },
         "insights": {
-          "title": "Insights",
-          "sections": "Overview sections",
-          "tiles": "Navigation tiles",
-          "order": "Order",
-          "unknownItem": "Unavailable insight",
-          "sectionLabels": {
-            "wellnessScores": "Wellness scores",
-            "dailyBriefing": "Daily briefing",
-            "vitals": "Vitals",
-            "trends": "Trends",
-            "periodReview": "Period review",
-            "cycleSummary": "Cycle summary",
-            "signals": "Signals",
-            "rhythmEvents": "Rhythm events",
-            "healthStatus": "Health status",
-            "breathing": "Breathing",
-            "labsChanges": "Lab changes",
-            "ecg": "ECG"
-          }
+          "unknownItem": "Unavailable insight"
         },
         "documents": {
           "title": "Documents",
@@ -7496,8 +7503,7 @@
         "saveNow": "Save these recovery codes now",
         "saveNowHint": "Each code works once. They are shown only this time. Store them somewhere safe. If you lose your authenticator, a recovery code is the only way back in.",
         "download": "Download",
-        "remainingOne": "{count} recovery code remaining.",
-        "remainingOther": "{count} recovery codes remaining.",
+        "remaining": "{count, plural, one {# recovery code remaining} other {# recovery codes remaining}}.",
         "regenerate": "Regenerate codes",
         "regenFailed": "Could not regenerate recovery codes.",
         "savedIt": "I've saved them",
@@ -7931,6 +7937,7 @@
     "dawarichHomeSaved": "Saved.",
     "dawarichErrors": {
       "invalid": "That address does not work. Use the instance address without credentials.",
+      "httpsRequired": "Use an https:// address. Over plain http:// the API key would travel unencrypted.",
       "privateOrigin": "This instance is on a private network. Ask the server operator to approve it.",
       "credentials": "Dawarich did not accept the API key.",
       "unreachable": "Dawarich cannot be reached. Check the address and that the instance is running.",
@@ -8364,8 +8371,7 @@
       "colRedeemedBy": "Redeemed by",
       "colActions": "Actions",
       "byCreator": "by {by}",
-      "expiresInDaysOne": "in 1 day",
-      "expiresInDaysOther": "in {count} days",
+      "expiresInDays": "in {count, plural, one {# day} other {# days}}",
       "statusActive": "Active",
       "statusExpired": "Expired",
       "statusExhausted": "Used up",
@@ -8483,7 +8489,6 @@
     "reminderCheckNotifOn": "Notifications on",
     "reminderCheckNotifOff": "Notifications off",
     "reminderCheckEventsToday": "Events today",
-    "reminderCheckNotifSent": "Sent",
     "shell": {
       "overview": "Overview",
       "sectionsNav": "Admin sections"
@@ -9769,10 +9774,6 @@
       "deployFailedBody": "An error occurred while deploying {application} (#{deployment}): {error}. View logs: {logsUrl}",
       "testNotificationTitle": "HealthLog test notification",
       "testNotificationBody": "This test notification was triggered from the admin panel. If you can see it, the channel is working.",
-      "reminderCheckMissedTitle": "Reminder missed: {medication}",
-      "reminderCheckMissedBody": "{medication} ({dose}) was not logged in the {window} window.",
-      "reminderCheckOverdueTitle": "Dose overdue: {medication}",
-      "reminderCheckOverdueBody": "{medication} ({dose}) in the {window} window is {minutes, plural, one {# minute} other {# minutes}} overdue.",
       "offlineGeoUnavailableTitle": "Offline geolocation databases not loaded",
       "offlineGeoUnavailableBody": "HealthLog is resolving login locations through the online lookup at {host}, so every login IP address leaves this server. To resolve them locally instead, download the GeoLite2-City and GeoLite2-ASN databases with a free MaxMind account, mount the directory into the container, and point GEOLITE2_DIR at it. Steps: {docsUrl}",
       "tlsPinChangedTitle": "TLS leaf certificate changed: {host}",
@@ -10124,13 +10125,13 @@
   },
   "medicationReminders": {
     "phaseGreenTitle": "🟢 Due: {medName}",
-    "phaseGreenMessage": "🟢 Due:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nThe window closes in {minutes} min.",
+    "phaseGreenMessage": "🟢 Due:\n{medName} ({doseInfo}, {timeWindow})\nThe window closes in {minutes} min.",
     "phaseYellowTitle": "🟡 Still due: {medName}",
-    "phaseYellowMessage": "🟡 Still due:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\n{minutes} min left in the window.",
+    "phaseYellowMessage": "🟡 Still due:\n{medName} ({doseInfo}, {timeWindow})\n{minutes} min left in the window.",
     "phaseOrangeTitle": "🟠 Overdue: {medName}",
-    "phaseOrangeMessage": "🟠 Overdue:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nOverdue by {minutes} min.",
+    "phaseOrangeMessage": "🟠 Overdue:\n{medName} ({doseInfo}, {timeWindow})\nOverdue by {minutes} min.",
     "phaseRedTitle": "🔴 Missed: {medName}",
-    "phaseRedMessage": "🔴 Missed:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nTaking it now still counts, as late.",
+    "phaseRedMessage": "🔴 Missed:\n{medName} ({doseInfo}, {timeWindow})\nTaking it now still counts, as late.",
     "buttonTaken": "✅ Take",
     "buttonConfirm": "Leave as missed",
     "buttonTakenLate": "✅ Take (counts as late)",
@@ -10809,6 +10810,7 @@
       "firstDue": "First due"
     },
     "pushTitle": "Check-up reminder",
+    "appointmentPushTitle": "Visit",
     "pushBody": "Time for: {label}",
     "pushLocation": "(at {location})",
     "edit": "Edit",
@@ -11351,7 +11353,7 @@
       "label": "External assistant access (MCP)"
     },
     "environment": {
-      "label": "Environment"
+      "label": "Location & weather"
     },
     "inboundDocuments": {
       "label": "Documents"
@@ -11360,7 +11362,7 @@
       "label": "Mental wellbeing"
     },
     "nutrients": {
-      "label": "Nutrient intake"
+      "label": "Nutrients"
     },
     "vaccinations": {
       "label": "Vaccinations"
@@ -11655,8 +11657,7 @@
     },
     "insights": {
       "title": "Your illness history",
-      "countOne": "You logged 1 episode in this period.",
-      "countOther": "You logged {count} episodes in this period.",
+      "count": "You logged {count, plural, one {# episode in this period} other {# episodes in this period}}.",
       "typicalGap": "Typical recovery gap: {days, plural, one {# day} other {# days}} between feeling better and your numbers settling.",
       "typicalGapWithDriver": "Typical recovery gap: {days, plural, one {# day} other {# days}}; you tend to feel better before your {vital} settles.",
       "typicalGapLearning": "A few more resolved episodes and a typical recovery gap will appear here.",
@@ -11668,8 +11669,7 @@
       "resolved": "Resolved"
     },
     "flares": {
-      "countOne": "1 flare",
-      "countOther": "{count} flares"
+      "count": "{count, plural, one {# flare} other {# flares}}"
     },
     "timeline": {
       "title": "Day timeline",
@@ -11967,7 +11967,12 @@
     },
     "reuse": {
       "caption": "Here are the same figures from my last answer, unchanged."
-    }
+    },
+    "outbound": {
+      "dose": "I can't suggest a specific medication dose or a change to one. Dose decisions belong with your prescribing clinician. I can help you read what your own data shows around your medication; ask me about that and I'll stay with your numbers.",
+      "risk": "I can't put a number on a clinical risk like that. It isn't something your tracked data lets me compute, and an invented figure would be misleading. I can walk you through what your own measurements are doing instead; ask me about a specific metric."
+    },
+    "backToCoach": "Back to Coach"
   },
   "safety": {
     "floor": {
@@ -12838,7 +12843,8 @@
       "errorTextImageOnly": "Local OCR reads images only, not this file.",
       "errorConsent": "Reading documents with AI needs your consent first.",
       "errorUnavailable": "Reading documents with AI is not available here right now.",
-      "unavailableLocalOcrAction": "Open lab settings"
+      "unavailableLocalOcrAction": "Open lab settings",
+      "summaryWithheld": "I can't summarize this document safely: my description drifted into advice or a clinical figure, which this view is not allowed to give. You can open the document itself, or read the extracted text."
     },
     "summary": {
       "summarise": "Summarize",
@@ -13624,7 +13630,7 @@
     }
   },
   "reportSelection": {
-    "leafAnamnesis": "Health profile",
+    "leafAnamnesis": "Medical history",
     "groupIdentity": "Personal details",
     "groupVitals": "Vital signs",
     "groupCardio": "Heart & circulation",
@@ -13661,7 +13667,7 @@
     "scopeSensitive": "incl. {names}",
     "leafVisits": "Visits",
     "leafSurgicalHistory": "Surgical history",
-    "leafImmunizations": "Immunizations",
+    "leafImmunizations": "Vaccinations",
     "leafEmergency": "Emergency information (blood type, contacts, directives)",
     "leafMedicationEffect": "Change around each medication start (needs the medication list)",
     "leafWorkouts": "Workouts (summary per sport)",
@@ -14098,10 +14104,10 @@
       },
       "labs": {
         "label": "Lab results",
-        "detail": "Lab results and the list of analytes behind them."
+        "detail": "Lab results, the list of analytes behind them, and imaging exams."
       },
       "profile": {
-        "label": "Health background",
+        "label": "Medical history",
         "detail": "Allergies, family history, the facts in your health profile, your visits and practices, and your vaccination record."
       },
       "illness": {
@@ -14995,7 +15001,7 @@
     },
     "records": {
       "loading": "Searching your records…",
-      "empty": "Nothing in your records for “{query}”.",
+      "empty": "No matches for “{query}”.",
       "error": "Your records could not be searched. Try again in a moment.",
       "truncated": "Only the most recent entries were searched.",
       "kind": {
@@ -16088,6 +16094,72 @@
       "needAfter": "There are not enough readings since the start to compare yet.",
       "needStart": "Add a start date to compare before and after.",
       "needData": "There are not enough readings to compare yet."
+    },
+    "medicationNotYetRated": "{name}: There is currently not enough consistent detail data for a robust short assessment.",
+    "scoreAssessment": {
+      "lead": "{name}: {score} out of 100 today, {standing}.",
+      "standing": {
+        "green": "in a good place",
+        "yellow": "in the middle",
+        "red": "on the low side"
+      },
+      "load": {
+        "green": "low",
+        "yellow": "moderate",
+        "red": "high"
+      },
+      "carriedBy": "Carried mostly by: {part}.",
+      "heldBackBy": "Held back most by: {parts}.",
+      "higher": "That is {points, plural, one {# point} other {# points}} higher than your recent average.",
+      "lower": "That is {points, plural, one {# point} other {# points}} lower than your recent average.",
+      "usual": "That is in line with your usual level.",
+      "step": {
+        "sleep": "An earlier night would lift this most.",
+        "sufficiency": "A little more time asleep is the most effective lever here.",
+        "consistency": "More even sleep and wake times across the week help most.",
+        "timing": "A steadier sleep rhythm is the most likely thing to pull this up.",
+        "mood": "A small moment for something that does you good can noticeably help here."
+      },
+      "today": {
+        "READINESS": {
+          "green": "Today reads like a good day to take on a little more.",
+          "yellow": "A middling day, fine for your usual load without overreaching.",
+          "red": "A lighter day would serve you; take it as a recovery cue."
+        },
+        "RECOVERY_SCORE": {
+          "green": "Your body reads recovered, with room to give a little more today.",
+          "yellow": "Partly recovered. A normal day fits, nothing too hard.",
+          "red": "Not yet recovered. Favour easing off over pushing today."
+        },
+        "SLEEP_SCORE": {
+          "green": "A night that should carry you well through the day.",
+          "yellow": "A mixed night. Be a little deliberate with your energy today.",
+          "red": "A short night. Build a little recovery into today on purpose."
+        },
+        "STRAIN_SCORE": {
+          "green": "Your load is sitting in a comfortably sustainable place.",
+          "yellow": "A noticeable load. Keep an eye on recovery today.",
+          "red": "A high load. Recovery matters more than doing more today."
+        },
+        "STRESS_SCORE": {
+          "green": "Your stress is sitting low, a good base for the day.",
+          "yellow": "Slightly raised stress. A calm moment could help today.",
+          "red": "Raised stress. A deliberately calmer day would serve you."
+        }
+      }
+    },
+    "periodNarrative": {
+      "weekMoving": "A week of clear changes.",
+      "monthMoving": "A month of clear changes.",
+      "weekCalm": "A calm week.",
+      "monthCalm": "A calm month.",
+      "weekChanges": "The clearest changes over the last week, compared with the week before: {list}.",
+      "monthChanges": "The clearest changes over the last month, compared with the month before: {list}.",
+      "weekSteady": "Over the last week, your tracked metrics held largely steady.",
+      "monthSteady": "Over the last month, your tracked metrics held largely steady.",
+      "above": "Above your usual range: {list}.",
+      "below": "Below your usual range: {list}.",
+      "associations": "{count, plural, one {# statistical association was} other {# statistical associations were}} also noted, descriptive only, not causal."
     }
   },
   "setup": {

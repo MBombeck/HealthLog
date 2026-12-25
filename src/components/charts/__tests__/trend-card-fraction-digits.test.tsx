@@ -49,4 +49,18 @@ describe("<TrendCard> fractionDigits", () => {
     );
     expect(html).toContain("±0");
   });
+
+  it("draws the flat, uncoloured arrow beside a delta that prints as zero", () => {
+    const html = render(
+      <TrendCard
+        {...base}
+        fractionDigits={0}
+        trend7Delta={0.3}
+        directionSentiment="up-good"
+      />,
+    );
+    expect(html).toContain("lucide-arrow-right");
+    expect(html).not.toContain("lucide-arrow-up");
+    expect(html).not.toContain("text-success");
+  });
 });

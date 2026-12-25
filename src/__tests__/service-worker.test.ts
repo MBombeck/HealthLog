@@ -353,6 +353,25 @@ describe("sw.js — one-shot auth navigations", () => {
     expect(fetchCalls).toBe(0);
   });
 
+  it.each([
+    "/api/whoop/connect",
+    "/api/withings/callback?code=c&state=s",
+    "/api/mcp/oauth/authorize?client_id=x",
+    "/api/record-settings/integrations/oura/connect",
+  ])("sends %s once: the preload is the answer", async (path) => {
+    const harness = bootServiceWorker();
+    harness.context.fetch = async () => {
+      throw new Error("sent a second time");
+    };
+    const { responded, response } = dispatchAuthNavigation(
+      harness,
+      path,
+      Promise.resolve(new Response("preloaded")),
+    );
+    expect(responded).toBe(true);
+    expect(await (await response!).text()).toBe("preloaded");
+  });
+
   it("fetches an auth navigation exactly once when no preload is supplied", async () => {
     const harness = bootServiceWorker();
     let fetchCalls = 0;

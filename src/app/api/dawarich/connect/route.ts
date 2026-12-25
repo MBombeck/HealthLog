@@ -36,6 +36,7 @@ import {
   configuredDawarichPrivateOrigins,
   DawarichOriginConfigError,
   evaluateDawarichUrl,
+  sendsKeyInTheClear,
 } from "@/lib/dawarich/origin";
 import { yesterdayKey } from "@/lib/dawarich/sync";
 import { prisma } from "@/lib/db";
@@ -46,7 +47,7 @@ import {
 } from "@/lib/jobs/dawarich-sync";
 import { annotate, getEvent } from "@/lib/logging/context";
 import { requireModuleEnabled } from "@/lib/modules/gate";
-import { INVALID_ORIGIN } from "@/lib/private-origin-policy";
+import { HTTPS_REQUIRED, INVALID_ORIGIN } from "@/lib/private-origin-policy";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { shiftDateKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
@@ -110,6 +111,24 @@ export const POST = apiHandler(async (request: NextRequest) => {
   const baseUrl = target.baseUrl;
   const apiKey = parsed.data.apiKey;
 
+  const previous = await prisma.user.findUnique({
+    where: { id: user.id },
+    select: { dawarichUrlEncrypted: true, dawarichPrefsEncrypted: true },
+  });
+  const currentUrl = previous?.dawarichUrlEncrypted
+    ? decrypt(previous.dawarichUrlEncrypted)
+    : null;
+  const sameInstance = currentUrl === baseUrl;
+
+  if (sendsKeyInTheClear({ ...target, baseUrl }, currentUrl)) {
+    annotate({ meta: { refused: HTTPS_REQUIRED } });
+    return apiError(
+      "Use an https:// address; over plain http:// the API key would travel unencrypted",
+      422,
+      { errorCode: "dawarich.https_required" },
+    );
+  }
+
   try {
     await probeDawarich({ baseUrl, apiKey });
   } catch (error) {
@@ -140,14 +159,6 @@ export const POST = apiHandler(async (request: NextRequest) => {
       { errorCode: "dawarich.unreachable" },
     );
   }
-
-  const previous = await prisma.user.findUnique({
-    where: { id: user.id },
-    select: { dawarichUrlEncrypted: true, dawarichPrefsEncrypted: true },
-  });
-  const sameInstance =
-    previous?.dawarichUrlEncrypted != null &&
-    decrypt(previous.dawarichUrlEncrypted) === baseUrl;
 
   await prisma.user.update({
     where: { id: user.id },

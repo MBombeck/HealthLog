@@ -113,7 +113,6 @@ describe("managed record settings UI", () => {
           notifications: { title: expect.any(String) },
           thresholds: { title: expect.any(String) },
           coach: { title: expect.any(String) },
-          insights: { title: expect.any(String) },
         },
       });
       expectMatchingMessageKeys(

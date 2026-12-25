@@ -74,9 +74,12 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "admin.serverSetup.rateLimited",
       "admin.users.delete.managed_profile",
       "admin.users.delete.self",
+      "admin.users.managed_profile",
     ],
     ai: [
       "ai.budget.exceeded",
+      "ai.failure.provider_empty",
+      "ai.failure.provider_timeout",
       "ai.provider.none",
       "ai.record.notPermitted",
       "ai.unavailable",
@@ -221,6 +224,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
     dawarich: [
       "dawarich.credentials_rejected",
       "dawarich.home_place_unknown",
+      "dawarich.https_required",
       "dawarich.invalid",
       "dawarich.not_connected",
       "dawarich.rate_limited",

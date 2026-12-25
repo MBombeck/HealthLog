@@ -121,7 +121,7 @@ const measurementReminderPrefsSchema = z
 
 /**
  * v1.15.20 — coach category schema. `nudgesEnabled` gates the proactive
- * Coach nudge cron (05:15 Europe/Berlin): default ON (the nudge is an
+ * Coach nudge (the local seven o'clock hour): default ON (the nudge is an
  * opt-out surface — it only fires for users who kept the Coach enabled
  * AND have a working provider), flipped off from Settings →
  * Notifications. Sub-object form keeps the layout open for future
@@ -146,7 +146,7 @@ const coachPrefsSchema = z
      * v1.25.0 — opt-IN for AI-composed nudge copy. Default OFF: the proactive
      * nudge ships a deterministic warm localized template, and that template is
      * always the fail-closed fallback. When this is on AND a provider is
-     * healthy the 05:15 tick composes the nudge through the model instead —
+     * healthy the tick composes the nudge through the model instead —
      * under a per-user budget gate, a tight per-call timeout and a per-tick
      * ceiling, with any error/timeout/budget falling silently back to the
      * template. Off by default so provider saturation is opt-in, never the
@@ -237,7 +237,7 @@ export interface NotificationPrefs {
   coach: {
     /**
      * v1.15.20 — proactive Coach nudge opt-out. Default `true`; the
-     * 05:15 nudge cron skips the user when `false`.
+     * nudge job skips the user when `false`.
      */
     nudgesEnabled: boolean;
     /** v1.16.5 — medication-group triggers (compliance). Default on. */

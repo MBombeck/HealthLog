@@ -15,6 +15,8 @@
  * An admin who switched the event off on a channel is not reached there.
  */
 import { prisma } from "@/lib/db";
+import { ACTIVE_ACCOUNT } from "@/lib/account-deletion/active-account";
+import { wentUndelivered } from "@/lib/notifications/delivery-outcome";
 import { dispatchLocalisedNotification } from "@/lib/notifications/dispatch-localised";
 import {
   READINESS_SIGNALS,
@@ -140,7 +142,7 @@ export async function notifyReadinessChanges(
   const rows = await prisma.recoveryReadinessNotice.findMany();
   const byId = new Map(rows.map((row) => [row.signal, row]));
   const admins = await prisma.user.findMany({
-    where: { role: "ADMIN" },
+    where: { role: "ADMIN", ...ACTIVE_ACCOUNT },
     select: { id: true },
   });
 
@@ -183,8 +185,10 @@ export async function notifyReadinessChanges(
     });
     if (claimed.count !== 1 || decision.send === null) continue;
 
+    let delivered = false;
+    let undelivered = false;
     for (const admin of admins) {
-      await dispatchLocalisedNotification({
+      const sent = await dispatchLocalisedNotification({
         userId: admin.id,
         eventType: "BACKUP_HEALTH",
         titleKey: titleKey(decision.send, signal.state),
@@ -198,6 +202,20 @@ export async function notifyReadinessChanges(
           reason: signal.reason,
         },
       });
+      delivered ||= sent.dispatched;
+      undelivered ||= wentUndelivered(sent);
+    }
+    if (!delivered && undelivered) {
+      // No admin heard it: the row goes back to what it was, so the next
+      // evaluation decides the same notice again.
+      await prisma.recoveryReadinessNotice.updateMany({
+        where: { signal: signal.id, ...decision.next },
+        data: {
+          notifiedState: row?.notifiedState ?? null,
+          notifiedAt: row?.notifiedAt ?? null,
+        },
+      });
+      continue;
     }
     outcome.sent.push({ signal: signal.id, kind: decision.send });
   }

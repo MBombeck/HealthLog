@@ -158,15 +158,65 @@ export function satisfiedNextDueAt(
   );
 }
 
+/** The sources that are a "done" the person tapped. */
+const BY_HAND: ReadonlySet<string> = new Set<ReminderEventSource>([
+  "manual",
+  "telegram",
+]);
+
+/** How long after a completion a "done" by hand still means that one. */
+const SAME_COMPLETION_MS = 5 * 60_000;
+
+/** How long the bot's prompt for the value of a check-up takes an answer. */
+export const VALUE_PROMPT_MS = 30 * 60_000;
+
+/**
+ * Whether an event repeats a completion written moments ago. Entered by hand,
+ * one completion arrives as two events, in either order. The check-up card
+ * saves the reading, which resolves the check-up at the reading's time, and
+ * then marks it done. The Telegram bot marks it done and then asks for the
+ * value. Read as a completion of its own, the second would stand in the
+ * history as an extra one, on time against the due date the first had just
+ * moved. A check-up the first left due, after a reading dated days back,
+ * still takes the second.
+ */
+async function repeatsCompletion(
+  prisma: PrismaClient,
+  reminder: SatisfiableReminder,
+  at: Date,
+  source: ReminderEventSource,
+): Promise<boolean> {
+  const byHand = BY_HAND.has(source);
+  if (!byHand && source !== "auto_measurement" && source !== "auto_lab") {
+    return false;
+  }
+  if (reminder.lastSatisfiedAt === null) return false;
+  if (reminder.nextDueAt !== null && reminder.nextDueAt <= at) return false;
+  const last = await prisma.measurementReminderEvent.findFirst({
+    where: { reminderId: reminder.id },
+    orderBy: { createdAt: "desc" },
+    select: { kind: true, source: true, createdAt: true },
+  });
+  if (last?.kind !== "SATISFIED") return false;
+  // Two readings are two completions; a reading only belongs to a "done".
+  if (!byHand && !BY_HAND.has(last.source)) return false;
+  const window = byHand
+    ? SAME_COMPLETION_MS
+    : VALUE_PROMPT_MS + SAME_COMPLETION_MS;
+  return at.getTime() - last.createdAt.getTime() < window;
+}
+
 /**
  * Mark a reminder's cadence satisfied at `satisfiedAt` and reschedule.
  *
  * Forward-only: if `satisfiedAt` is not strictly after the existing
  * `lastSatisfiedAt`, nothing is written and `{ satisfied: false }` is
- * returned. Otherwise stamps `lastSatisfiedAt = satisfiedAt`, recomputes
- * `nextDueAt` anchored at `max(satisfiedAt, lastSkippedAt)`, clears any
- * snooze, appends the SATISFIED ledger row, and returns
- * `{ satisfied: true, nextDueAt }`.
+ * returned; the same for a "done" by hand that repeats a completion written
+ * moments ago (`repeatsCompletion`). Otherwise stamps
+ * `lastSatisfiedAt = satisfiedAt`, recomputes `nextDueAt` anchored at
+ * `max(satisfiedAt, lastSkippedAt)`, clears any snooze, appends the SATISFIED
+ * ledger row, and returns `{ satisfied: true, nextDueAt }`. A reading that
+ * repeats a "done" moves the dates to its own time and appends no row.
  *
  * HARD INVARIANT (the mirror of the skip primitive's): only a satisfy ever
  * writes `lastSatisfiedAt`. Skip and snooze never touch it.
@@ -185,6 +235,15 @@ export async function satisfyReminder(
     reminder.lastSatisfiedAt !== null &&
     satisfiedAt.getTime() <= reminder.lastSatisfiedAt.getTime()
   ) {
+    return { satisfied: false, nextDueAt: null };
+  }
+  const repeats = await repeatsCompletion(
+    prisma,
+    reminder,
+    satisfiedAt,
+    source,
+  );
+  if (repeats && BY_HAND.has(source)) {
     return { satisfied: false, nextDueAt: null };
   }
 
@@ -209,6 +268,7 @@ export async function satisfyReminder(
   if (result.count === 0) {
     return { satisfied: false, nextDueAt: null };
   }
+  if (repeats) return { satisfied: true, nextDueAt };
 
   // Ledger append (iOS #68): exactly one row per applied satisfy, from
   // every path, because every path is this primitive. Written after the

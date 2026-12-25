@@ -30,6 +30,21 @@ export const CONFIRMS_INLINE = { feedback: "inline" } as const satisfies {
   feedback: MutationFeedback;
 };
 
+/**
+ * The cache says that the write failed. For a mutation whose call sites show
+ * nothing of their own: a switch, a "done", a delete in a list, where a
+ * refused write otherwise looked like no tap at all. Combines with the two
+ * above (`{ ...CONFIRMS_INLINE, ...TOASTS_ERROR }`).
+ */
+export const TOASTS_ERROR = { errorFeedback: "toast" } as const;
+
+/** Whether a mutation's meta asks the cache to say that it failed. */
+export function toastsError(meta: unknown): boolean {
+  return (
+    (meta as { errorFeedback?: unknown } | undefined)?.errorFeedback === "toast"
+  );
+}
+
 /** Whether a mutation's meta asks the cache to confirm it. */
 export function confirmsSaved(meta: unknown): boolean {
   return (

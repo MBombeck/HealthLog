@@ -48,7 +48,15 @@ function post(path: string[], ip = "203.0.113.11") {
   return POST(
     new NextRequest(`http://localhost/api/monitoring/umami/${path.join("/")}`, {
       method: "POST",
-      body: JSON.stringify({ type: "event" }),
+      body: JSON.stringify({
+        type: "event",
+        payload: {
+          website: "site-1",
+          url: "https://h.example/auth/register?invite=abc#k=words",
+          referrer: "https://h.example/c/s3cret/view",
+          title: "Labs: HIV",
+        },
+      }),
       headers: { "content-type": "application/json", "x-real-ip": ip },
     }),
     { params: Promise.resolve({ path }) },
@@ -114,6 +122,22 @@ describe("POST /api/monitoring/umami/[...path]", () => {
     const response = await post(["api", "send"]);
     expect(response.status).toBe(202);
     expect(eventPosts()).toEqual(["https://analytics.example.com/api/send"]);
+  });
+
+  it("forwards no query string, path credential or page title", async () => {
+    upstream("/api/send");
+    await post(["api", "send"]);
+    const sent = vi
+      .mocked(fetch)
+      .mock.calls.find(([, init]) => init?.method === "POST")![1]!.body;
+    expect(JSON.parse(String(sent))).toEqual({
+      type: "event",
+      payload: {
+        website: "site-1",
+        url: "https://h.example/auth/register",
+        referrer: "https://h.example/c/[REDACTED]/view",
+      },
+    });
   });
 
   it("forwards a renamed collect endpoint to the same path on the Umami host", async () => {

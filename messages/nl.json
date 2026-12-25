@@ -30,6 +30,7 @@
     "chooseMonth": "Maand kiezen",
     "chooseYear": "Jaar kiezen",
     "openTimePicker": "Tijdkiezer openen",
+    "enterValidTime": "Voer een geldige tijd in.",
     "hours": "Uren",
     "minutes": "Minuten",
     "feet": "ft",
@@ -365,7 +366,7 @@
   },
   "doctorReport": {
     "title": "Artsenrapport",
-    "anamnesisTitle": "Gezondheidsprofiel",
+    "anamnesisTitle": "Medische voorgeschiedenis",
     "anamnesisNotRecorded": "Niet vastgelegd",
     "anamnesisUnreadable": "Opgeslagen waarde kon niet worden gelezen",
     "anamnesisConditions": "Chronische aandoeningen",
@@ -866,7 +867,38 @@
       "invalid": "Dat is niet gelukt. Controleer de installatiecode en probeer het opnieuw.",
       "proven": "Installatiecode geaccepteerd. Het eerste account dat je hier aanmaakt, wordt de beheerder.",
       "createFirstAccount": "Eerste account aanmaken"
-    }
+    },
+    "passwordFeedback": {
+      "straightRows": "Rechte rijen toetsen zijn makkelijk te raden",
+      "shortPatterns": "Korte toetsenbordpatronen zijn makkelijk te raden",
+      "repeatsOne": "Herhalingen zoals \"aaa\" zijn makkelijk te raden",
+      "repeatsGroup": "Herhalingen zoals \"abcabcabc\" zijn nauwelijks moeilijker te raden dan \"abc\"",
+      "sequences": "Reeksen zoals abc of 6543 zijn makkelijk te raden",
+      "recentYears": "Recente jaartallen zijn makkelijk te raden",
+      "dates": "Datums zijn vaak makkelijk te raden",
+      "top10": "Dit is een van de 10 meest gebruikte wachtwoorden",
+      "top100": "Dit is een van de 100 meest gebruikte wachtwoorden",
+      "veryCommon": "Dit is een veelgebruikt wachtwoord",
+      "similarToCommon": "Dit lijkt op een veelgebruikt wachtwoord",
+      "singleWord": "Eén los woord is makkelijk te raden",
+      "namesAlone": "Losse voor- en achternamen zijn makkelijk te raden",
+      "commonNames": "Veelvoorkomende voor- en achternamen zijn makkelijk te raden",
+      "fewWords": "Gebruik een paar woorden en vermijd bekende uitdrukkingen",
+      "noSymbolsNeeded": "Symbolen, cijfers of hoofdletters zijn niet nodig",
+      "anotherWord": "Voeg nog een of twee woorden toe. Ongewone woorden zijn beter.",
+      "longerPattern": "Gebruik een langer toetsenbordpatroon met meer richtingwissels",
+      "avoidRepeats": "Vermijd herhaalde woorden en tekens",
+      "avoidSequences": "Vermijd reeksen",
+      "avoidRecentYears": "Vermijd recente jaartallen",
+      "avoidYourYears": "Vermijd jaartallen die met jou te maken hebben",
+      "avoidYourDates": "Vermijd datums en jaartallen die met jou te maken hebben",
+      "capitalization": "Hoofdletters helpen niet veel",
+      "allUppercase": "Alles in hoofdletters is bijna net zo makkelijk te raden als alles in kleine letters",
+      "reversed": "Omgekeerde woorden zijn nauwelijks moeilijker te raden",
+      "substitutions": "Voorspelbare vervangingen zoals \"@\" in plaats van \"a\" helpen niet veel"
+    },
+    "passwordUnchanged": "Kies een wachtwoord dat afwijkt van het huidige.",
+    "usernameFormat": "Een gebruikersnaam heeft 3 tot 30 tekens: letters zonder accenten, cijfers, _ of -."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -1122,7 +1154,6 @@
     "actions": "Acties",
     "deleteConfirmTitle": "Meting verwijderen?",
     "deleteConfirmDescription": "Deze meting wordt verwijderd. Je kunt dit daarna nog even ongedaan maken.",
-    "deleteConfirmDescriptionSynced": "Deze meting wordt verwijderd. Ze komt van een gekoppelde dienst, dus de volgende synchronisatie haalt haar terug tenzij ze daar ook wordt verwijderd. Je kunt dit daarna nog even ongedaan maken.",
     "dailyTotalCaption": "({count, plural, one {# meting} other {# metingen}})",
     "openMetricInsights": "Inzichten voor {type} openen",
     "sleepNapCaption": "incl. {count, plural, one {# dutje} other {# dutjes}}",
@@ -3132,7 +3163,6 @@
         "RESTING_HEART_RATE": "rusthartslag",
         "TIME_IN_DAYLIGHT": "tijd in daglicht",
         "MOOD": "stemming",
-        "PULSE": "hartslag in rust",
         "MEDICATION_COMPLIANCE": "therapietrouw",
         "SYMPTOM_SEVERITY": "ernst van symptomen",
         "ENV_TEMP_MEAN": "dagtemperatuur",
@@ -3287,7 +3317,7 @@
       "caption": {
         "bp": "Systolische en diastolische metingen van de afgelopen 30 dagen.",
         "weight": "Trend van het lichaamsgewicht over de afgelopen 30 dagen.",
-        "pulse": "Hartslag in rust over de afgelopen 30 dagen.",
+        "pulse": "Hartslag over de afgelopen 30 dagen.",
         "mood": "Dagelijkse stemmingsscore over de afgelopen 30 dagen.",
         "sleep": "Slaapduur per nacht over de afgelopen 30 dagen.",
         "steps": "Aantal stappen per dag over de afgelopen 30 dagen.",
@@ -3901,7 +3931,7 @@
         "bodyFatBody": "Vetpercentage is het deel van je gewicht dat uit vet bestaat.",
         "muscleMassBody": "Spiermassa is het geschatte gewicht van de spieren in je lichaam.",
         "visceralFatBody": "Visceraal vet is het vet dat diep in de buik rond je organen ligt.",
-        "leanBodyMassBody": "Vetvrije massa is je totale gewicht min lichaamsvet.",
+        "leanBodyMassBody": "Vetvrije lichaamsmassa is je totale gewicht min lichaamsvet.",
         "flightsClimbedBody": "Beklommen verdiepingen telt de etages die je per dag op gaat.",
         "walkingDistanceBody": "De afstand die je per dag te voet aflegt.",
         "walkingSteadinessBody": "Een schatting van hoe stabiel en evenwichtig je looppatroon is.",
@@ -4929,17 +4959,12 @@
         "historyWindow": "Afgelopen {days, plural, one {# dag} other {# dagen}}"
       },
       "coincident": {
-        "label": "Meerdere vitale waarden wijken af van je basislijn",
-        "summary": "{count} van je vitale waarden lagen vandaag buiten hun persoonlijke bereik.",
         "vitals": "Buiten het bereik: {list}",
         "cardTitle": "Signalen van de dag",
-        "allClear": "Al je vitale waarden liggen vandaag binnen hun persoonlijke bereik.",
-        "allClearMeta": "{count} van je vitale waarden vergeleken met je eigen typische bereik.",
         "watch": "Eén vitale waarde ligt vandaag buiten het gebruikelijke bereik.",
         "watchVital": "Buiten het bereik: {vital}. Vaak eenmalig, maar het is goed om er de komende dagen even op te letten.",
         "firedHeadline": "{count} van je vitale waarden liggen vandaag buiten hun persoonlijke bereik.",
         "factors": "Mogelijke factoren (nooit een oorzaak): een zware training, slecht slapen, alcohol, hoogte, stress of ziekte.",
-        "building": "Je persoonlijke basislijnen worden opgebouwd. Houd nog een paar dagen bij, dan verschijnt dit.",
         "illnessExplained": "Deze verschuivingen hangen waarschijnlijk samen met de aandoening die je hebt vastgelegd."
       },
       "trajectory": {
@@ -5624,25 +5649,7 @@
           }
         },
         "insights": {
-          "title": "Inzichten",
-          "sections": "Overzichtsonderdelen",
-          "tiles": "Navigatietegels",
-          "order": "Volgorde",
-          "unknownItem": "Niet-beschikbaar inzicht",
-          "sectionLabels": {
-            "wellnessScores": "Welzijnsscores",
-            "dailyBriefing": "Dagelijkse briefing",
-            "vitals": "Vitale functies",
-            "trends": "Trends",
-            "periodReview": "Terugblik op periode",
-            "cycleSummary": "Cyclusoverzicht",
-            "signals": "Signalen",
-            "rhythmEvents": "Hartritmegebeurtenissen",
-            "healthStatus": "Gezondheidsstatus",
-            "breathing": "Ademhaling",
-            "labsChanges": "Veranderingen in labuitslagen",
-            "ecg": "ECG"
-          }
+          "unknownItem": "Niet-beschikbaar inzicht"
         },
         "documents": {
           "title": "Documenten",
@@ -7496,8 +7503,7 @@
         "saveNow": "Sla deze herstelcodes nu op",
         "saveNowHint": "Elke code werkt één keer. Ze worden alleen nu getoond. Bewaar ze op een veilige plek. Als je je authenticator kwijtraakt, is een herstelcode de enige manier om weer binnen te komen.",
         "download": "Downloaden",
-        "remainingOne": "Nog {count} herstelcode over.",
-        "remainingOther": "Nog {count} herstelcodes over.",
+        "remaining": "Nog {count, plural, one {# herstelcode over} other {# herstelcodes over}}.",
         "regenerate": "Codes opnieuw genereren",
         "regenFailed": "De herstelcodes konden niet opnieuw worden gegenereerd.",
         "savedIt": "Ik heb ze opgeslagen",
@@ -7931,6 +7937,7 @@
     "dawarichHomeSaved": "Opgeslagen.",
     "dawarichErrors": {
       "invalid": "Dat adres werkt niet. Gebruik het adres van de instantie zonder inloggegevens.",
+      "httpsRequired": "Gebruik een https://-adres. Via http:// gaat de API-sleutel onversleuteld over het netwerk.",
       "privateOrigin": "Deze instantie staat op een privénetwerk. Vraag de serverbeheerder om haar goed te keuren.",
       "credentials": "Dawarich heeft de API-sleutel niet geaccepteerd.",
       "unreachable": "Dawarich is niet bereikbaar. Controleer het adres en of de instantie draait.",
@@ -8364,8 +8371,7 @@
       "colRedeemedBy": "Gebruikt door",
       "colActions": "Acties",
       "byCreator": "door {by}",
-      "expiresInDaysOne": "over 1 dag",
-      "expiresInDaysOther": "over {count} dagen",
+      "expiresInDays": "over {count, plural, one {# dag} other {# dagen}}",
       "statusActive": "Actief",
       "statusExpired": "Verlopen",
       "statusExhausted": "Opgebruikt",
@@ -8483,7 +8489,6 @@
     "reminderCheckNotifOn": "Meldingen aan",
     "reminderCheckNotifOff": "Meldingen uit",
     "reminderCheckEventsToday": "Gebeurtenissen vandaag",
-    "reminderCheckNotifSent": "Verstuurd",
     "shell": {
       "overview": "Overzicht",
       "sectionsNav": "Beheeronderdelen"
@@ -9769,10 +9774,6 @@
       "deployFailedBody": "Er is een fout opgetreden bij het deployen van {application} (#{deployment}): {error}. Logs bekijken: {logsUrl}",
       "testNotificationTitle": "Testmelding van HealthLog",
       "testNotificationBody": "Deze testmelding is verstuurd vanuit het beheerpaneel. Zie je hem, dan werkt het kanaal.",
-      "reminderCheckMissedTitle": "Herinnering gemist: {medication}",
-      "reminderCheckMissedBody": "{medication} ({dose}) is niet geregistreerd binnen het tijdvenster {window}.",
-      "reminderCheckOverdueTitle": "Dosis te laat: {medication}",
-      "reminderCheckOverdueBody": "{medication} ({dose}) in het tijdvenster {window} is {minutes, plural, one {# minuut} other {# minuten}} te laat.",
       "offlineGeoUnavailableTitle": "Offline geolocatiedatabases niet geladen",
       "offlineGeoUnavailableBody": "HealthLog bepaalt inloglocaties via de online opzoekdienst op {host}, dus elk IP-adres waarmee wordt ingelogd, verlaat deze server. Wil je ze lokaal bepalen, download dan de databases GeoLite2-City en GeoLite2-ASN met een gratis MaxMind-account, koppel de map aan de container en laat GEOLITE2_DIR ernaar verwijzen. Stappen: {docsUrl}",
       "tlsPinChangedTitle": "TLS-leafcertificaat gewijzigd: {host}",
@@ -10124,13 +10125,13 @@
   },
   "medicationReminders": {
     "phaseGreenTitle": "🟢 Aan de beurt: {medName}",
-    "phaseGreenMessage": "🟢 Aan de beurt:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nHet tijdvenster sluit over {minutes} min.",
+    "phaseGreenMessage": "🟢 Aan de beurt:\n{medName} ({doseInfo}, {timeWindow})\nHet tijdvenster sluit over {minutes} min.",
     "phaseYellowTitle": "🟡 Nog aan de beurt: {medName}",
-    "phaseYellowMessage": "🟡 Nog aan de beurt:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nNog {minutes} min in het tijdvenster.",
+    "phaseYellowMessage": "🟡 Nog aan de beurt:\n{medName} ({doseInfo}, {timeWindow})\nNog {minutes} min in het tijdvenster.",
     "phaseOrangeTitle": "🟠 Te laat: {medName}",
-    "phaseOrangeMessage": "🟠 Te laat:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\n{minutes} min te laat.",
+    "phaseOrangeMessage": "🟠 Te laat:\n{medName} ({doseInfo}, {timeWindow})\n{minutes} min te laat.",
     "phaseRedTitle": "🔴 Gemist: {medName}",
-    "phaseRedMessage": "🔴 Gemist:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nNeem je hem nu, dan telt hij nog, als te laat.",
+    "phaseRedMessage": "🔴 Gemist:\n{medName} ({doseInfo}, {timeWindow})\nNeem je hem nu, dan telt hij nog, als te laat.",
     "buttonTaken": "✅ Innemen",
     "buttonConfirm": "Als gemist laten",
     "buttonTakenLate": "✅ Innemen (telt als te laat)",
@@ -10809,6 +10810,7 @@
       "firstDue": "Eerste datum"
     },
     "pushTitle": "Controleherinnering",
+    "appointmentPushTitle": "Bezoek",
     "pushBody": "Tijd voor: {label}",
     "pushLocation": "(bij {location})",
     "edit": "Bewerken",
@@ -11351,7 +11353,7 @@
       "label": "Toegang voor externe assistent (MCP)"
     },
     "environment": {
-      "label": "Omgeving"
+      "label": "Locatie en weer"
     },
     "inboundDocuments": {
       "label": "Documenten"
@@ -11360,7 +11362,7 @@
       "label": "Mentaal welzijn"
     },
     "nutrients": {
-      "label": "Inname van voedingsstoffen"
+      "label": "Voedingsstoffen"
     },
     "vaccinations": {
       "label": "Vaccinaties"
@@ -11655,8 +11657,7 @@
     },
     "insights": {
       "title": "Je ziektegeschiedenis",
-      "countOne": "Je hebt in deze periode 1 episode vastgelegd.",
-      "countOther": "Je hebt in deze periode {count} episodes vastgelegd.",
+      "count": "Je hebt in deze periode {count, plural, one {# episode vastgelegd} other {# episodes vastgelegd}}.",
       "typicalGap": "Gebruikelijke herstelkloof: {days, plural, one {# dag} other {# dagen}} tussen je beter voelen en het stabiliseren van je waarden.",
       "typicalGapWithDriver": "Gebruikelijke herstelkloof: {days, plural, one {# dag} other {# dagen}}; je voelt je meestal beter voordat je {vital} stabiliseert.",
       "typicalGapLearning": "Na nog een paar afgesloten episodes verschijnt hier een gebruikelijke herstelkloof.",
@@ -11668,8 +11669,7 @@
       "resolved": "Afgesloten"
     },
     "flares": {
-      "countOne": "1 opflakkering",
-      "countOther": "{count} opflakkeringen"
+      "count": "{count, plural, one {# opflakkering} other {# opflakkeringen}}"
     },
     "timeline": {
       "title": "Dagtijdlijn",
@@ -11967,7 +11967,12 @@
     },
     "reuse": {
       "caption": "Hier zijn dezelfde cijfers uit mijn vorige antwoord, ongewijzigd."
-    }
+    },
+    "outbound": {
+      "dose": "Ik kan geen specifieke dosis van een medicijn of een wijziging daarvan voorstellen. Zulke beslissingen horen bij de arts die het voorschrijft. Ik kan je wel helpen lezen wat je eigen gegevens rond je medicatie laten zien; vraag me daarnaar, dan blijf ik bij jouw cijfers.",
+      "risk": "Zo'n klinisch risico kan ik niet in een getal uitdrukken. Je gegevens laten die berekening niet toe, en een verzonnen cijfer zou misleidend zijn. Ik kan wel met je doornemen wat je eigen metingen doen; vraag me naar een bepaalde meetwaarde."
+    },
+    "backToCoach": "Terug naar Coach"
   },
   "safety": {
     "floor": {
@@ -12838,7 +12843,8 @@
       "errorTextImageOnly": "Lokale OCR leest alleen afbeeldingen, niet dit bestand.",
       "errorConsent": "Voor het lezen van documenten met AI is eerst je toestemming nodig.",
       "errorUnavailable": "Documenten lezen met AI is hier op dit moment niet beschikbaar.",
-      "unavailableLocalOcrAction": "Instellingen voor labuitslagen openen"
+      "unavailableLocalOcrAction": "Instellingen voor labuitslagen openen",
+      "summaryWithheld": "Ik kan dit document niet veilig samenvatten: mijn beschrijving gleed af naar advies of een klinisch cijfer, en dat mag deze weergave niet geven. Je kunt het document zelf openen of de uitgelezen tekst lezen."
     },
     "summary": {
       "summarise": "Samenvatten",
@@ -13624,7 +13630,7 @@
     }
   },
   "reportSelection": {
-    "leafAnamnesis": "Gezondheidsprofiel",
+    "leafAnamnesis": "Medische voorgeschiedenis",
     "groupIdentity": "Persoonsgegevens",
     "groupVitals": "Vitale functies",
     "groupCardio": "Hart en bloedsomloop",
@@ -14098,10 +14104,10 @@
       },
       "labs": {
         "label": "Labuitslagen",
-        "detail": "Labuitslagen en de lijst met biomarkers waarop ze gebaseerd zijn."
+        "detail": "Labuitslagen, de lijst met biomarkers waarop ze gebaseerd zijn, en de beeldvorming."
       },
       "profile": {
-        "label": "Gezondheidsachtergrond",
+        "label": "Medische voorgeschiedenis",
         "detail": "Allergieën, familiegeschiedenis, de gegevens in je gezondheidsprofiel, je bezoeken en praktijken, en je vaccinatieoverzicht."
       },
       "illness": {
@@ -14504,7 +14510,7 @@
       "APPETITE_CHANGES": "Veranderde eetlust",
       "BLADDER_INCONTINENCE": "Blaasincontinentie",
       "BLOATING": "Opgeblazen gevoel",
-      "BREAST_PAIN": "Borstpijn",
+      "BREAST_PAIN": "Pijn in de borsten",
       "CHEST_TIGHTNESS_OR_PAIN": "Beklemming of pijn op de borst",
       "CHILLS": "Koude rillingen",
       "CONSTIPATION": "Verstopping",
@@ -14995,7 +15001,7 @@
     },
     "records": {
       "loading": "Je dossier wordt doorzocht…",
-      "empty": "Niets in je dossier voor “{query}”.",
+      "empty": "Geen resultaten voor “{query}”.",
       "error": "Je dossier kon niet worden doorzocht. Probeer het zo opnieuw.",
       "truncated": "Alleen de meest recente registraties zijn doorzocht.",
       "kind": {
@@ -16088,6 +16094,72 @@
       "needAfter": "Er zijn nog te weinig waarden sinds de start om te vergelijken.",
       "needStart": "Voeg een startdatum toe om voor en na te vergelijken.",
       "needData": "Er zijn nog te weinig waarden om te vergelijken."
+    },
+    "medicationNotYetRated": "{name}: er zijn nog niet genoeg consistente detailgegevens voor een betrouwbare korte beoordeling.",
+    "scoreAssessment": {
+      "lead": "{name}: vandaag {score} van de 100, {standing}.",
+      "standing": {
+        "green": "op een goed niveau",
+        "yellow": "op een gemiddeld niveau",
+        "red": "op een laag niveau"
+      },
+      "load": {
+        "green": "laag",
+        "yellow": "gemiddeld",
+        "red": "hoog"
+      },
+      "carriedBy": "Vooral gedragen door: {part}.",
+      "heldBackBy": "Het meest geremd door: {parts}.",
+      "higher": "Dat is {points, plural, one {# punt} other {# punten}} hoger dan je recente gemiddelde.",
+      "lower": "Dat is {points, plural, one {# punt} other {# punten}} lager dan je recente gemiddelde.",
+      "usual": "Dat is je gebruikelijke niveau.",
+      "step": {
+        "sleep": "Een wat vroegere nacht zou dit het meest verhogen.",
+        "sufficiency": "Iets meer slaap is hier het meest effectief.",
+        "consistency": "Regelmatigere slaaptijden door de week helpen het meest.",
+        "timing": "Een regelmatiger slaapritme trekt dit het eerst omhoog.",
+        "mood": "Een klein moment voor iets dat je goeddoet kan hier merkbaar helpen."
+      },
+      "today": {
+        "READINESS": {
+          "green": "Vandaag lijkt een goede dag om wat meer te doen.",
+          "yellow": "Een gemiddelde dag, prima voor je gewone belasting zonder te overdrijven.",
+          "red": "Een rustigere dag zou je goeddoen; zie het als een signaal om te herstellen."
+        },
+        "RECOVERY_SCORE": {
+          "green": "Je lichaam lijkt hersteld, met ruimte om vandaag wat meer te geven.",
+          "yellow": "Gedeeltelijk hersteld. Een gewone dag past, niets te zwaars.",
+          "red": "Nog niet hersteld. Doe het vandaag liever rustig aan dan door te zetten."
+        },
+        "SLEEP_SCORE": {
+          "green": "Een nacht die je goed door de dag zou moeten helpen.",
+          "yellow": "Een wisselende nacht. Ga vandaag wat bewuster met je energie om.",
+          "red": "Een korte nacht. Plan vandaag bewust wat herstel in."
+        },
+        "STRAIN_SCORE": {
+          "green": "Je belasting zit op een niveau dat je goed kunt volhouden.",
+          "yellow": "Een merkbare belasting. Let vandaag op je herstel.",
+          "red": "Een hoge belasting. Vandaag telt herstel meer dan nog meer doen."
+        },
+        "STRESS_SCORE": {
+          "green": "Je stress is laag, een goede basis voor de dag.",
+          "yellow": "Licht verhoogde stress. Een rustig moment kan vandaag helpen.",
+          "red": "Verhoogde stress. Een bewust rustigere dag zou je goeddoen."
+        }
+      }
+    },
+    "periodNarrative": {
+      "weekMoving": "Een week met duidelijke veranderingen.",
+      "monthMoving": "Een maand met duidelijke veranderingen.",
+      "weekCalm": "Een rustige week.",
+      "monthCalm": "Een rustige maand.",
+      "weekChanges": "De duidelijkste veranderingen van de afgelopen week, vergeleken met de week ervoor: {list}.",
+      "monthChanges": "De duidelijkste veranderingen van de afgelopen maand, vergeleken met de maand ervoor: {list}.",
+      "weekSteady": "De afgelopen week bleven je bijgehouden waarden grotendeels stabiel.",
+      "monthSteady": "De afgelopen maand bleven je bijgehouden waarden grotendeels stabiel.",
+      "above": "Boven je gebruikelijke bereik: {list}.",
+      "below": "Onder je gebruikelijke bereik: {list}.",
+      "associations": "Er {count, plural, one {is ook # statistisch verband} other {zijn ook # statistische verbanden}} gevonden, alleen beschrijvend, niet oorzakelijk."
     }
   },
   "setup": {

@@ -102,6 +102,17 @@ const REFUSALS: Record<
     message: "AI provider connection failed. Check your AI settings",
     status: 422,
   },
+  "provider-timeout": {
+    message:
+      "AI provider did not answer in time. Raise the response timeout in Settings > AI or pick a faster model",
+    status: 422,
+    errorCode: "ai.failure.provider_timeout",
+  },
+  "response-empty": {
+    message: "AI provider answered without a text. Try regenerating",
+    status: 422,
+    errorCode: "ai.failure.provider_empty",
+  },
   "response-truncated": {
     message:
       "AI response was cut off before the JSON completed. Raise the token limit (INSIGHTS_MAX_TOKENS)",

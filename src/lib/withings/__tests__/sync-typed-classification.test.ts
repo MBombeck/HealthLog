@@ -39,6 +39,7 @@ vi.mock("@/lib/db", () => ({
 }));
 
 vi.mock("@/lib/integrations/status", () => ({
+  toFailureKind: (kind: string) => kind,
   isReauthRequired: vi.fn().mockResolvedValue(false),
   parkIntegrationAtReauth: vi.fn(),
   recordSyncFailure: vi.fn(),

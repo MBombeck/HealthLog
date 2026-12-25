@@ -19,7 +19,10 @@ import { withSettledSports } from "@/lib/workouts/stored-sport";
 import { withoutDeletedWorkouts } from "@/lib/workouts/tombstones";
 import { prisma } from "@/lib/db";
 import { emitInsertedWorkoutArrival } from "@/lib/arrivals/workout-emit";
-import { batchDataChanges } from "@/lib/push-relay/data-changed";
+import {
+  batchDataChanges,
+  noteDataChanged,
+} from "@/lib/push-relay/data-changed";
 import { annotate, getEvent } from "@/lib/logging/context";
 import type { Prisma } from "@/generated/prisma/client";
 import type { WorkoutSportType } from "@/lib/validations/workout";
@@ -159,12 +162,15 @@ async function writeGarminWorkouts(
         select: { id: true, startedAt: true },
       });
       if (inserted) {
-        if (emitArrivals) {
-          fireAndForget(
-            () => emitInsertedWorkoutArrival(userId, inserted, "garmin"),
-            { action: "arrival.emit" },
-          );
-        }
+        // A history import announces nothing, but the phone still has to
+        // reload for it, and the arrival is what tells it otherwise.
+        fireAndForget(
+          () =>
+            emitArrivals
+              ? emitInsertedWorkoutArrival(userId, inserted, "garmin")
+              : noteDataChanged(userId, ["workouts"]),
+          { action: "arrival.emit" },
+        );
       } else {
         await prisma.workout.update({
           where: {

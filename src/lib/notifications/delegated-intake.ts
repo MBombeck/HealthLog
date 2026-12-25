@@ -104,9 +104,16 @@ export async function notifyDelegatedIntake(
       // screen, so it is read from the owner's own row set or not at all.
       prisma.medication.findFirst({
         where: { id: medicationId, userId: ownerId },
-        select: { name: true },
+        select: {
+          name: true,
+          user: { select: { managedProfileAt: true } },
+        },
       }),
     ]);
+
+    // A managed record has no channel of its own, and this event does not go
+    // to its guardians.
+    if (medication?.user.managedProfileAt) return;
 
     // Both halves of the sentence or none of it. An acting account that no
     // longer resolves is nobody we can name, and a medication that does not

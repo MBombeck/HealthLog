@@ -124,7 +124,7 @@ describe("notification delivery identity", () => {
       message: "Record schedule",
     });
 
-    expect(outcome).toEqual({
+    expect(outcome).toMatchObject({
       dispatched: true,
       channelsAttempted: 1,
       channelsSucceeded: 1,
@@ -188,7 +188,7 @@ describe("notification delivery identity", () => {
       message: "Record schedule",
     });
 
-    expect(outcome).toEqual({
+    expect(outcome).toMatchObject({
       dispatched: false,
       channelsAttempted: 0,
       channelsSucceeded: 0,
@@ -209,7 +209,7 @@ describe("notification delivery identity", () => {
       message: "Record schedule",
     });
 
-    expect(outcome).toEqual({
+    expect(outcome).toMatchObject({
       dispatched: false,
       channelsAttempted: 1,
       channelsSucceeded: 0,
@@ -228,7 +228,7 @@ describe("notification delivery identity", () => {
       message: "Record schedule",
     });
 
-    expect(outcome).toEqual({
+    expect(outcome).toMatchObject({
       dispatched: false,
       channelsAttempted: 0,
       channelsSucceeded: 0,
@@ -258,7 +258,7 @@ describe("notification delivery identity", () => {
       message: "Record schedule",
     });
 
-    expect(outcome).toEqual({
+    expect(outcome).toMatchObject({
       dispatched: false,
       channelsAttempted: 0,
       channelsSucceeded: 0,
@@ -352,7 +352,7 @@ describe("notification delivery identity", () => {
       }),
     });
 
-    expect(outcome).toEqual({
+    expect(outcome).toMatchObject({
       dispatched: true,
       channelsAttempted: 2,
       channelsSucceeded: 2,

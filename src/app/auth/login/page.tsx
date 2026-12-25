@@ -24,15 +24,15 @@ import { type MfaMethod } from "@/components/auth/mfa-login-step";
 import { MfaSignInStep } from "@/components/auth/sso-factor-choice-step";
 import { OIDC_MFA_COOKIE, OIDC_MFA_COOKIE_PATH } from "@/lib/auth/oidc-cookie";
 import { prefetchDashboardSnapshot } from "@/lib/queries/use-dashboard-snapshot";
-import { clearOfflineCachesForSessionEnd } from "@/lib/pwa/query-persister";
+import { clearOfflineCachesForSessionEnd } from "@/lib/pwa/session-caches";
 import { clearOfflineCachesBeforeLeaving } from "@/lib/pwa/clear-before-leaving";
 import { sanitizeSameOriginPath } from "@/lib/url-safety";
 import { localizedSignInError } from "@/lib/api/localized-error";
 import {
   InsecureTransportBanner,
   useClientTransport,
+  useTransportVerdict,
 } from "@/components/auth/insecure-transport-banner";
-import { transportVerdict } from "@/lib/auth/client-transport";
 
 /** The server's refusal for a page whose sign-in cookie cannot stick. */
 const INSECURE_TRANSPORT_CODE = "auth.session.insecure_transport";
@@ -133,12 +133,8 @@ export default function LoginPage() {
   const [transportRefused, setTransportRefused] = useState(
     () => searchParams.get("error") === "insecure_transport",
   );
-  const verdict = transportRefused
-    ? "blocked"
-    : transportVerdict(
-        registrationStatus?.sessionCookieSecure === true,
-        clientTransport,
-      );
+  const pageVerdict = useTransportVerdict();
+  const verdict = transportRefused ? "blocked" : pageVerdict;
   const signInBlocked = verdict === "blocked";
 
   function noteRefusal(err: unknown): boolean {
@@ -224,9 +220,7 @@ export default function LoginPage() {
     // stale `["auth","me"]`, so the shell refetches it fresh on mount and the
     // former explicit `invalidateQueries({ queryKey: auth() })` is redundant.
     queryClient.clear();
-    // The offline layers too, as at every session end. Started before the
-    // prefetch; the persister's 1 s debounce lets the delete land before the
-    // new account's snapshot is written.
+    // The offline layers too, as at every session end.
     void clearOfflineCachesForSessionEnd();
     const target = getRedirectTarget();
     if (target === "/") prefetchDashboardSnapshot(queryClient);

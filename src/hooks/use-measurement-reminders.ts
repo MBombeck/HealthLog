@@ -9,6 +9,7 @@
  * tile repaint in lockstep. The DTO is the server-authoritative shape —
  * the client renders `nextDueAt` as-is, never recomputing.
  */
+import { TOASTS_ERROR } from "@/lib/api/mutation-feedback";
 import {
   useMutation,
   useQuery,
@@ -17,7 +18,9 @@ import {
 } from "@tanstack/react-query";
 
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api-fetch";
+import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 import {
+  dailyReadKeys,
   invalidateKeys,
   queryKeys,
   refetchInactiveDailyReads,
@@ -31,8 +34,8 @@ import {
  * creating, editing, deleting or marking one done changes what the digest
  * surfaces as due. Marking it done from the section (or the tile) leaves the
  * digest + dashboard snapshot UNMOUNTED, so invalidating only the reminders
- * root marked the daily reads stale but never refetched them
- * (`refetchOnMount: false`) — the reminder lingered on the Today rail until
+ * root marked the daily reads stale but never refetched them, and the
+ * reminder lingered on the Today rail until
  * the 120 s poll. Force the inactive daily reads to refetch alongside the
  * reminders invalidation so the rail clears at once, the same freshness
  * contract the medication intake surfaces use. The inactive pass fetches
@@ -47,8 +50,7 @@ export function invalidateReminderReads(qc: QueryClient): Promise<unknown> {
     invalidateKeys(qc, [
       queryKeys.measurementReminders(),
       queryKeys.navCounts(),
-      queryKeys.dailyDigest(),
-      queryKeys.dashboardSnapshot(),
+      ...dailyReadKeys,
       queryKeys.dayRoot(),
     ]),
     refetchInactiveDailyReads(qc),
@@ -133,6 +135,7 @@ export function putReminderRow(
 
 export function useMeasurementReminderMutations() {
   const qc = useQueryClient();
+  const post = useIdempotentPost();
   // Not returned: a mutation would wait for every refetch before it settles.
   const invalidate = () => void invalidateReminderReads(qc);
   const answered = (reminder: MeasurementReminder) => {
@@ -141,13 +144,15 @@ export function useMeasurementReminderMutations() {
   };
 
   const create = useMutation({
+    meta: TOASTS_ERROR,
     mutationKey: queryKeys.measurementReminderCreate(),
     mutationFn: (body: CreateMeasurementReminderBody) =>
-      apiPost<MeasurementReminder>(BASE, body),
+      post<MeasurementReminder>(BASE, body),
     onSuccess: invalidate,
   });
 
   const update = useMutation({
+    meta: TOASTS_ERROR,
     mutationKey: queryKeys.measurementReminderUpdate(),
     mutationFn: ({
       id,
@@ -160,6 +165,7 @@ export function useMeasurementReminderMutations() {
   });
 
   const remove = useMutation({
+    meta: TOASTS_ERROR,
     mutationKey: queryKeys.measurementReminderDelete(),
     mutationFn: (id: string) =>
       apiDelete<{ deleted: boolean }>(`${BASE}/${id}`),
@@ -167,6 +173,7 @@ export function useMeasurementReminderMutations() {
   });
 
   const satisfy = useMutation({
+    meta: TOASTS_ERROR,
     mutationKey: queryKeys.measurementReminderSatisfy(),
     mutationFn: (id: string) =>
       apiPost<MeasurementReminder>(`${BASE}/${id}/satisfy`),
@@ -176,6 +183,7 @@ export function useMeasurementReminderMutations() {
   // v1.37.20 (#223) — honest skip: the interval restarts from the skip
   // instant server-side; lastSatisfiedAt is never touched.
   const skip = useMutation({
+    meta: TOASTS_ERROR,
     mutationKey: queryKeys.measurementReminderSkip(),
     mutationFn: (id: string) =>
       apiPost<{ skipped: boolean; reminder: MeasurementReminder }>(
@@ -187,6 +195,7 @@ export function useMeasurementReminderMutations() {
   // v1.37.20 (#223) — snooze to a calendar day; the server resolves it to
   // the notifyHour in the profile timezone and moves nextDueAt with it.
   const snooze = useMutation({
+    meta: TOASTS_ERROR,
     mutationKey: queryKeys.measurementReminderSnooze(),
     mutationFn: ({ id, until }: { id: string; until: string }) =>
       apiPost<{ reminder: MeasurementReminder }>(`${BASE}/${id}/snooze`, {

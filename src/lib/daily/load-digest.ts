@@ -793,10 +793,9 @@ export async function loadDailyDigest(
    * in, and the exclusion above stays exactly as it is. A diff here that
    * touches `origin` is the wrong fix.
    *
-   * `occurredAt >= todayStart`, not `> now`: a visit's reminder fires at its
-   * start time, and a rail that dropped the visit at that very moment showed a
-   * notification about something the start page no longer mentioned. A visit
-   * that is still PLANNED stays on the rail until its day ends.
+   * `occurredAt >= todayStart`, not `> now`: a visit that has begun is still
+   * today's, and its reminder may still stand on the lock screen. A visit that
+   * is still PLANNED stays on the rail until its day ends.
    */
   // The start time on the person's own clock, rendered here in their profile
   // timezone and hour-cycle preference. Done on the server so every reader of

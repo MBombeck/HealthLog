@@ -56,6 +56,7 @@
  * again the next night if the wait runs out. Runbook:
  * `docs/ops/measurement-maintenance.md`, "Retired indexes".
  */
+import { BACKUP_HEARTBEAT_SECONDS } from "@/lib/jobs/data-backup-policy";
 import { Client } from "pg";
 import type { Job } from "pg-boss";
 import { sessionOptionsDisabled } from "@/lib/db";
@@ -89,6 +90,7 @@ export const MEASUREMENT_MAINTENANCE_SINGLETON_KEY = "measurement-maintenance";
 export const MEASUREMENT_MAINTENANCE_SEND_OPTIONS = {
   retryLimit: 0,
   expireInSeconds: 6 * 60 * 60,
+  heartbeatSeconds: BACKUP_HEARTBEAT_SECONDS,
   singletonKey: MEASUREMENT_MAINTENANCE_SINGLETON_KEY,
 } as const;
 

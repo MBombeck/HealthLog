@@ -6,7 +6,7 @@ import { loadOneConnectionHealth } from "@/lib/integrations/connection-health-lo
 import { hasActivityScope } from "@/lib/withings/oauth";
 import { obtainAccessToken } from "@/lib/integrations/oauth-kit/token";
 import { withingsTokenDescriptor } from "@/lib/withings/oauth-descriptor";
-import { isWithingsRefreshReauthFailure } from "@/lib/withings/sync";
+import { classifyError } from "@/lib/withings/response-classifier";
 import { markReauthRequired } from "@/lib/integrations/status";
 
 /**
@@ -70,10 +70,9 @@ export const GET = apiHandler(async () => {
       }
       getEvent()?.addWarning("Token refresh failed");
       // A permanently revoked grant should park the integration until
-      // the user reconnects. We mirror the same status-code parsing
-      // the sync path does.
+      // the user reconnects, judged by the classifier the sync uses.
       const message = error instanceof Error ? error.message : String(error);
-      if (isWithingsRefreshReauthFailure(message)) {
+      if (classifyError(error) === "reauth_required") {
         // Awaited so the persisted re-auth state is reflected in this same
         // status response — but a persistence failure must not fail the read.
         // Breadcrumb it instead of swallowing silently (the message rides the

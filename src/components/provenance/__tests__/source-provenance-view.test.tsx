@@ -48,6 +48,9 @@ vi.mock("@/hooks/use-source-provenance", () => ({
   }),
 }));
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/insights/steps",
+}));
 vi.mock("@/hooks/use-auth", () => ({
   useAuth: () => ({ isAuthenticated: true }),
 }));
@@ -231,7 +234,7 @@ describe("SourceProvenanceView", () => {
 describe("SourceProvenanceLink", () => {
   it("links ranked metrics and stays away from the rest", () => {
     expect(render(<SourceProvenanceLink type="ACTIVITY_STEPS" />)).toContain(
-      "/insights/sources?type=ACTIVITY_STEPS",
+      "/insights/sources?type=ACTIVITY_STEPS&amp;from=%2Finsights%2Fsteps",
     );
     expect(render(<SourceProvenanceLink type="BLOOD_GLUCOSE" />)).toBe("");
   });

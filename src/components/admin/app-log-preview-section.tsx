@@ -100,13 +100,13 @@ export function AppLogPreviewSection() {
     // An error id is the first characters of a request id. The ids people
     // read out come from 5xx answers, which are logged at `error`, so a
     // search by id, like a filter on warn or error, reads the problems ring:
-    // it keeps the last 1,000 warnings and errors, where the main ring keeps
-    // 500 events of every kind and turns over in minutes on a busy host.
+    // it keeps the last 1,000 of them, the main ring 500 events of any kind.
     const id = requestId.trim();
     if (id.length >= 8) p.set("requestId", id);
     if (id.length >= 8 || level === "warn" || level === "error") {
       p.set("ring", "problems");
     }
+    p.set("limit", p.has("ring") ? "1000" : "500");
     if (traceId.trim()) p.set("traceId", traceId.trim());
     if (actionFilter.trim()) p.set("action", actionFilter.trim());
     if (level !== "__all__") p.set("level", level);

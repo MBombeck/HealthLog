@@ -880,36 +880,34 @@ shell.
 
 ### Rollback
 
-Rolling back **migrations** is generally one-way. Prisma's migration
-history table tracks applied migrations by hash; the `down` step is
-not auto-generated and most HealthLog migrations are forward-only
-(column drops, enum additions, index rebuilds). If a release has to
-roll back:
+Going back to the previous image is only safe when the update brought no
+migration, or when the release's notes above say so. A migration is not undone
+by the older image, and nothing stops that image from starting on the newer
+database: it logs a warning, `this database was updated by a newer HealthLog`,
+serves, and fails where it meets something it does not know. A list that holds
+a reading of a type the older version has no name for answers 500, for one,
+and it writes rows in shapes the newer version no longer reads.
 
-1. Roll back the **app container** to the previous image tag.
-2. Leave the **database schema** at the newer migration. The previous
-   app version reads forward-compatible-ish shapes for nearly every
-   release pair shipped on the v1.4.x line.
-3. If a column-drop migration ships in the rollback target, hand-roll
-   the column back via a fresh forward migration
-   (`pnpm prisma migrate dev --create-only --name vX_Y_Z_rollback_<col>`),
-   edit the SQL, commit, and re-deploy. Never `migrate resolve --rolled-back` against
-   production unless you've taken a fresh `pg_dump` first. The columns each
-   release drops are named in its notes above: for v1.46.0 that is
-   `users.preview_features_json` (`0485`) and the four
-   `app_settings.encryption_key_backup_confirmed_*` columns (`0487`); the
-   key backup confirmation then has to be given again on v1.45. For
-   v1.50.0 it is the four `devices.la_start*` columns of `0566`.
-4. Rolling back from v1.40.2 or later to v1.40.1 or earlier: an account
-   that saved the Coach lookback "Last year" reads its whole Coach
-   preference blob as defaults on the older version, metric exclusions
-   included, until the setting is saved again. Ask affected accounts to
-   pick another lookback before the rollback, or re-save their exclusions
-   after it.
-
-When the data itself has to go back to before the update, restore the
-pre-migration dump with the previous image; the steps are in
+To go back, restore the pre-migration dump with the previous image; the steps
+are in
 [`disaster-recovery.md`](disaster-recovery.md#going-back-to-before-a-migration).
+What was recorded since the update is lost with it.
+
+If the data has to stay and the older version has to run all the same, these
+are the traps of past releases:
+
+- Dropped columns have to come back first, by a fresh forward migration
+  (`pnpm prisma migrate dev --create-only --name vX_Y_Z_rollback_<col>`). For
+  v1.46.0 that is `users.preview_features_json` (`0485`) and the four
+  `app_settings.encryption_key_backup_confirmed_*` columns (`0487`); the key
+  backup confirmation then has to be given again on v1.45. For v1.50.0 it is
+  the four `devices.la_start*` columns of `0566`. Never
+  `migrate resolve --rolled-back` against production without a fresh `pg_dump`.
+- From v1.40.2 or later to v1.40.1 or earlier: an account that saved the Coach
+  lookback "Last year" reads its whole Coach preference blob as defaults on
+  the older version, metric exclusions included, until the setting is saved
+  again. Ask affected accounts to pick another lookback before the rollback,
+  or re-save their exclusions after it.
 
 ## Catalog templates
 
@@ -1023,7 +1021,7 @@ green.
 HealthLog ships no default error-reporting target and never will: an
 operator's crash reports must not leave their host because nobody told them
 not to. Reporting starts only when someone types a DSN into **Admin >
-Integrations > GlitchTip**, and that card states plainly whether reports are
+Monitoring > GlitchTip**, and that card states plainly whether reports are
 going anywhere and which host they go to.
 
 For a maintainer-operated instance, set the DSN there after the first deploy —

@@ -30,6 +30,7 @@
     "chooseMonth": "Wybierz miesiąc",
     "chooseYear": "Wybierz rok",
     "openTimePicker": "Otwórz wybór godziny",
+    "enterValidTime": "Podaj prawidłową godzinę.",
     "hours": "Godziny",
     "minutes": "Minuty",
     "feet": "ft",
@@ -365,7 +366,7 @@
   },
   "doctorReport": {
     "title": "Raport dla lekarza",
-    "anamnesisTitle": "Profil zdrowotny",
+    "anamnesisTitle": "Wywiad medyczny",
     "anamnesisNotRecorded": "Brak danych",
     "anamnesisUnreadable": "Nie udało się odczytać zapisanej wartości",
     "anamnesisConditions": "Choroby przewlekłe",
@@ -395,12 +396,12 @@
     "avgBp": "Średnie ciśnienie tętnicze",
     "classification": "Klasyfikacja",
     "bmiTitle": "Wskaźnik masy ciała (BMI)",
-    "bmiRow": "BMI:{bmi} kg/m², Classification: {class} (WHO)",
+    "bmiRow": "BMI: {bmi} kg/m², klasyfikacja: {class} (WHO)",
     "complianceTitle": "Przestrzeganie leków",
     "glp1Title": "Terapia GLP-1",
     "glp1WeightSummary": "Waga w okresie raportu: z {start} kg do {end} kg ({delta} kg)",
-    "glp1CurrentDose": "Aktualna dawka:{value} {unit} (since {since})",
-    "glp1Compliance": "Przestrzeganie zaleceń:{taken} / {total} ({rate}%)",
+    "glp1CurrentDose": "Aktualna dawka: {value} {unit} (od {since})",
+    "glp1Compliance": "Przestrzeganie zaleceń: {taken} / {total} ({rate}%)",
     "glp1SideEffectsTitle": "Zarejestrowane działania niepożądane",
     "colGlp1Date": "Data",
     "colGlp1Dose": "Dawka",
@@ -866,7 +867,38 @@
       "invalid": "To się nie udało. Sprawdź token konfiguracji i spróbuj ponownie.",
       "proven": "Token konfiguracji przyjęty. Pierwsze konto, które tu utworzysz, zostanie administratorem.",
       "createFirstAccount": "Utwórz pierwsze konto"
-    }
+    },
+    "passwordFeedback": {
+      "straightRows": "Proste rzędy klawiszy łatwo odgadnąć",
+      "shortPatterns": "Krótkie wzory z klawiatury łatwo odgadnąć",
+      "repeatsOne": "Powtórzenia takie jak „aaa” łatwo odgadnąć",
+      "repeatsGroup": "Powtórzenia takie jak „abcabcabc” niewiele trudniej odgadnąć niż „abc”",
+      "sequences": "Ciągi takie jak abc lub 6543 łatwo odgadnąć",
+      "recentYears": "Ostatnie lata łatwo odgadnąć",
+      "dates": "Daty często łatwo odgadnąć",
+      "top10": "To jedno z 10 najpopularniejszych haseł",
+      "top100": "To jedno ze 100 najpopularniejszych haseł",
+      "veryCommon": "To bardzo popularne hasło",
+      "similarToCommon": "To hasło przypomina często używane hasło",
+      "singleWord": "Pojedyncze słowo łatwo odgadnąć",
+      "namesAlone": "Same imiona i nazwiska łatwo odgadnąć",
+      "commonNames": "Popularne imiona i nazwiska łatwo odgadnąć",
+      "fewWords": "Użyj kilku słów i unikaj typowych zwrotów",
+      "noSymbolsNeeded": "Symbole, cyfry ani wielkie litery nie są konieczne",
+      "anotherWord": "Dodaj jeszcze jedno lub dwa słowa. Lepsze są rzadkie.",
+      "longerPattern": "Użyj dłuższego wzoru z klawiatury z większą liczbą zmian kierunku",
+      "avoidRepeats": "Unikaj powtarzania słów i znaków",
+      "avoidSequences": "Unikaj ciągów",
+      "avoidRecentYears": "Unikaj ostatnich lat",
+      "avoidYourYears": "Unikaj lat, które się z Tobą wiążą",
+      "avoidYourDates": "Unikaj dat i lat, które się z Tobą wiążą",
+      "capitalization": "Wielkie litery niewiele pomagają",
+      "allUppercase": "Same wielkie litery odgadnąć prawie tak łatwo jak same małe",
+      "reversed": "Słowa pisane wspak niewiele trudniej odgadnąć",
+      "substitutions": "Przewidywalne zamiany, np. „@” zamiast „a”, niewiele pomagają"
+    },
+    "passwordUnchanged": "Wybierz hasło inne niż obecne.",
+    "usernameFormat": "Nazwa użytkownika ma od 3 do 30 znaków: litery bez znaków diakrytycznych, cyfry, _ lub -."
   },
   "dashboard": {
     "title": "Pulpit",
@@ -1122,7 +1154,6 @@
     "actions": "Akcje",
     "deleteConfirmTitle": "Usunąć pomiar?",
     "deleteConfirmDescription": "Ten pomiar zostanie usunięty. Zaraz po usunięciu możesz to przez chwilę cofnąć.",
-    "deleteConfirmDescriptionSynced": "Ten pomiar zostanie usunięty. Pochodzi z połączonej usługi, więc następna synchronizacja go przywróci, jeśli nie zostanie usunięty również tam. Przez krótką chwilę możesz to cofnąć.",
     "dailyTotalCaption": "({count, plural, one {# pomiar} few {# pomiary} many {# pomiarów} other {# pomiaru}})",
     "openMetricInsights": "Otwórz analizę {type}",
     "sleepNapCaption": "w tym {count, plural, one {# drzemka} few {# drzemki} many {# drzemek} other {# drzemki}}",
@@ -3132,7 +3163,6 @@
         "RESTING_HEART_RATE": "spoczynkowe tętno",
         "TIME_IN_DAYLIGHT": "czas w świetle dziennym",
         "MOOD": "nastrój",
-        "PULSE": "tętno spoczynkowe",
         "MEDICATION_COMPLIANCE": "przyjmowanie leków",
         "SYMPTOM_SEVERITY": "nasilenie objawów",
         "ENV_TEMP_MEAN": "temperatura dobowa",
@@ -3287,7 +3317,7 @@
       "caption": {
         "bp": "Wartości skurczowe i rozkurczowe z ostatnich 30 dni.",
         "weight": "Trend masy ciała z ostatnich 30 dni.",
-        "pulse": "Tętno spoczynkowe z ostatnich 30 dni.",
+        "pulse": "Tętno z ostatnich 30 dni.",
         "mood": "Dzienna ocena nastroju z ostatnich 30 dni.",
         "sleep": "Długość snu nocnego z ostatnich 30 dni.",
         "steps": "Dzienna liczba kroków z ostatnich 30 dni.",
@@ -3896,7 +3926,7 @@
         "intracellularWaterBody": "Woda wewnątrzkomórkowa to część wody w organizmie wewnątrz komórek.",
         "nerveResponseScoreBody": "Jak drobne nerwy w stopach reagują na słaby sygnał elektryczny.",
         "boneMassBody": "Masa kostna to szacowana masa minerałów w twoim szkielecie.",
-        "fatFreeMassBody": "Beztłuszczowa masa ciała to wszystko w ciele, co nie jest tłuszczem.",
+        "fatFreeMassBody": "Masa beztłuszczowa to wszystko w ciele, co nie jest tłuszczem.",
         "fatMassBody": "Masa tłuszczowa to łączna masa tłuszczu w ciele.",
         "bodyFatBody": "Procent tkanki tłuszczowej to część masy ciała, którą stanowi tłuszcz.",
         "muscleMassBody": "Masa mięśniowa to szacowana masa mięśni w ciele.",
@@ -4929,17 +4959,12 @@
         "historyWindow": "{days, plural, one {Ostatni # dzień} few {Ostatnie # dni} many {Ostatnie # dni} other {Ostatnie # dnia}}"
       },
       "coincident": {
-        "label": "Kilka parametrów poza bazą",
-        "summary": "Dziś {count, plural, one {# Twój parametr życiowy znalazł się} few {# Twoje parametry życiowe znalazły się} many {# Twoich parametrów życiowych znalazło się} other {# Twojego parametru życiowego znalazło się}} poza osobistym zakresem.",
         "vitals": "Poza zakresem: {list}",
         "cardTitle": "Sygnały dnia",
-        "allClear": "Dziś wszystkie Twoje parametry życiowe mieszczą się w osobistym zakresie.",
-        "allClearMeta": "Sprawdzono {count, plural, one {# Twój parametr} few {# Twoje parametry} many {# Twoich parametrów} other {# Twojego parametru}} względem Twojego typowego zakresu.",
         "watch": "Dziś jeden parametr jest poza swoim zwykłym zakresem.",
         "watchVital": "Poza zakresem: {vital}. Często to jednorazowy odczyt, warto obserwować przez kilka dni.",
         "firedHeadline": "Dziś {count, plural, one {# Twój parametr życiowy jest} few {# Twoje parametry życiowe są} many {# Twoich parametrów życiowych jest} other {# Twojego parametru życiowego jest}} poza osobistym zakresem.",
         "factors": "Możliwe czynniki (nigdy przyczyna): intensywny trening, słaby sen, alkohol, wysokość, stres lub choroba.",
-        "building": "Budujemy Twoje osobiste bazy. Zarejestruj jeszcze kilka dni, a to się pojawi.",
         "illnessExplained": "Te odchylenia prawdopodobnie wynikają z zapisanego schorzenia."
       },
       "trajectory": {
@@ -5624,25 +5649,7 @@
           }
         },
         "insights": {
-          "title": "Wnioski",
-          "sections": "Sekcje przeglądu",
-          "tiles": "Kafelki nawigacji",
-          "order": "Kolejność",
-          "unknownItem": "Niedostępna analiza",
-          "sectionLabels": {
-            "wellnessScores": "Wyniki dobrostanu",
-            "dailyBriefing": "Codzienny przegląd",
-            "vitals": "Parametry życiowe",
-            "trends": "Trendy",
-            "periodReview": "Przegląd okresu",
-            "cycleSummary": "Podsumowanie cyklu",
-            "signals": "Sygnały",
-            "rhythmEvents": "Zdarzenia rytmu",
-            "healthStatus": "Stan zdrowia",
-            "breathing": "Oddychanie",
-            "labsChanges": "Zmiany wyników badań",
-            "ecg": "EKG"
-          }
+          "unknownItem": "Niedostępna analiza"
         },
         "documents": {
           "title": "Dokumenty",
@@ -7079,7 +7086,7 @@
             "bodyTemperature": "temperatura ciała",
             "bodyFat": "tkanka tłuszczowa",
             "fatMass": "masa tłuszczowa",
-            "fatFreeMass": "beztłuszczowa masa ciała",
+            "fatFreeMass": "masa beztłuszczowa",
             "muscleMass": "masa mięśniowa",
             "bodyWater": "woda w organizmie",
             "boneMass": "masa kostna",
@@ -7496,8 +7503,7 @@
         "saveNow": "Zapisz teraz te kody odzyskiwania",
         "saveNowHint": "Każdy kod działa raz. Są wyświetlane tylko teraz, więc przechowuj je w bezpiecznym miejscu. Jeśli stracisz aplikację uwierzytelniającą, kod odzyskiwania będzie jedyną drogą powrotu.",
         "download": "Pobierz",
-        "remainingOne": "Pozostał {count} kod odzyskiwania.",
-        "remainingOther": "Pozostało {count} kodów odzyskiwania.",
+        "remaining": "{count, plural, one {Pozostał # kod odzyskiwania} few {Pozostały # kody odzyskiwania} many {Pozostało # kodów odzyskiwania} other {Pozostało # kodu odzyskiwania}}.",
         "regenerate": "Wygeneruj kody ponownie",
         "regenFailed": "Nie udało się ponownie wygenerować kodów odzyskiwania.",
         "savedIt": "Zapisałem je",
@@ -7931,6 +7937,7 @@
     "dawarichHomeSaved": "Zapisano.",
     "dawarichErrors": {
       "invalid": "Ten adres nie działa. Użyj adresu instancji bez danych logowania.",
+      "httpsRequired": "Użyj adresu https://. Przez http:// klucz API zostałby wysłany bez szyfrowania.",
       "privateOrigin": "Ta instancja jest w sieci prywatnej. Poproś operatora serwera o jej dopuszczenie.",
       "credentials": "Dawarich nie zaakceptował klucza API.",
       "unreachable": "Dawarich jest nieosiągalny. Sprawdź adres i czy instancja działa.",
@@ -8364,8 +8371,7 @@
       "colRedeemedBy": "Wykorzystane przez",
       "colActions": "Akcje",
       "byCreator": "przez {by}",
-      "expiresInDaysOne": "za 1 dzień",
-      "expiresInDaysOther": "za {count} dni",
+      "expiresInDays": "za {count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
       "statusActive": "Aktywne",
       "statusExpired": "Wygasłe",
       "statusExhausted": "Wyczerpane",
@@ -8483,7 +8489,6 @@
     "reminderCheckNotifOn": "Powiadomienia włączone",
     "reminderCheckNotifOff": "Powiadomienia wyłączone",
     "reminderCheckEventsToday": "Zdarzenia dzisiaj",
-    "reminderCheckNotifSent": "Wysłane",
     "shell": {
       "overview": "Przegląd",
       "sectionsNav": "Sekcje administracyjne"
@@ -9769,10 +9774,6 @@
       "deployFailedBody": "Wystąpił błąd podczas wdrażania {application} (#{deployment}): {error}. Zobacz logi: {logsUrl}",
       "testNotificationTitle": "HealthLog powiadomienie testowe",
       "testNotificationBody": "To powiadomienie testowe zostało wywołane z panelu administracyjnego. Jeśli je widzisz, kanał działa.",
-      "reminderCheckMissedTitle": "Nieprzyjęta dawka: {medication}",
-      "reminderCheckMissedBody": "{medication} ({dose}) nie zostało zarejestrowane w przedziale {window}.",
-      "reminderCheckOverdueTitle": "Dawka opóźniona: {medication}",
-      "reminderCheckOverdueBody": "{medication} ({dose}) w przedziale {window} jest opóźnione o {minutes, plural, one {# minutę} few {# minuty} many {# minut} other {# minuty}}.",
       "offlineGeoUnavailableTitle": "Bazy geolokalizacji offline nie zostały załadowane",
       "offlineGeoUnavailableBody": "HealthLog rozwiązuje lokalizacje logowania przez zapytanie online do {host}, więc każdy adres IP logowania opuszcza ten serwer. Aby rozwiązywać je lokalnie, pobierz bazy GeoLite2-City i GeoLite2-ASN na bezpłatnym koncie MaxMind, podłącz katalog do kontenera i ustaw na niego GEOLITE2_DIR. Kroki: {docsUrl}",
       "tlsPinChangedTitle": "Zmieniono certyfikat liścia TLS: {host}",
@@ -10124,13 +10125,13 @@
   },
   "medicationReminders": {
     "phaseGreenTitle": "🟢 Do przyjęcia: {medName}",
-    "phaseGreenMessage": "🟢 Do przyjęcia:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nOkno zamyka się za {minutes} min.",
+    "phaseGreenMessage": "🟢 Do przyjęcia:\n{medName} ({doseInfo}, {timeWindow})\nOkno zamyka się za {minutes} min.",
     "phaseYellowTitle": "🟡 Nadal do przyjęcia: {medName}",
-    "phaseYellowMessage": "🟡 Nadal do przyjęcia:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nW oknie zostało {minutes} min.",
+    "phaseYellowMessage": "🟡 Nadal do przyjęcia:\n{medName} ({doseInfo}, {timeWindow})\nW oknie zostało {minutes} min.",
     "phaseOrangeTitle": "🟠 Po terminie: {medName}",
-    "phaseOrangeMessage": "🟠 Po terminie:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nPo terminie o {minutes} min.",
+    "phaseOrangeMessage": "🟠 Po terminie:\n{medName} ({doseInfo}, {timeWindow})\nPo terminie o {minutes} min.",
     "phaseRedTitle": "🔴 Nieprzyjęte: {medName}",
-    "phaseRedMessage": "🔴 Nieprzyjęte:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nJeśli przyjmiesz ją teraz, nadal się liczy, jako z opóźnieniem.",
+    "phaseRedMessage": "🔴 Nieprzyjęte:\n{medName} ({doseInfo}, {timeWindow})\nJeśli przyjmiesz ją teraz, nadal się liczy, jako z opóźnieniem.",
     "buttonTaken": "✅ Przyjmij",
     "buttonConfirm": "Zostaw jako nieprzyjęte",
     "buttonTakenLate": "✅ Przyjmij (liczy się z opóźnieniem)",
@@ -10809,6 +10810,7 @@
       "firstDue": "Pierwszy termin"
     },
     "pushTitle": "Przypomnienie o badaniu",
+    "appointmentPushTitle": "Wizyta",
     "pushBody": "Czas na: {label}",
     "pushLocation": "(u {location})",
     "edit": "Edytuj",
@@ -11351,7 +11353,7 @@
       "label": "Dostęp asystenta zewnętrznego (MCP)"
     },
     "environment": {
-      "label": "Środowisko"
+      "label": "Lokalizacja i pogoda"
     },
     "inboundDocuments": {
       "label": "Dokumenty"
@@ -11360,7 +11362,7 @@
       "label": "Dobrostan psychiczny"
     },
     "nutrients": {
-      "label": "Spożycie składników odżywczych"
+      "label": "Składniki odżywcze"
     },
     "vaccinations": {
       "label": "Szczepienia"
@@ -11655,8 +11657,7 @@
     },
     "insights": {
       "title": "Twoja historia chorób",
-      "countOne": "W tym okresie zapisałeś 1 epizod.",
-      "countOther": "W tym okresie zapisałeś {count} epizodów.",
+      "count": "W tym okresie zapisano {count, plural, one {# epizod} few {# epizody} many {# epizodów} other {# epizodu}}.",
       "typicalGap": "Typowa luka rekonwalescencji: {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}} między poprawą a ustabilizowaniem wartości.",
       "typicalGapWithDriver": "Typowa luka rekonwalescencji: {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}. Zwykle czujesz się lepiej, zanim {vital} się ustabilizuje.",
       "typicalGapLearning": "Jeszcze kilka zakończonych epizodów i pojawi się tu typowa luka rekonwalescencji.",
@@ -11668,8 +11669,7 @@
       "resolved": "Zakończone"
     },
     "flares": {
-      "countOne": "1 zaostrzenie",
-      "countOther": "Zaostrzenia: {count}"
+      "count": "{count, plural, one {# zaostrzenie} few {# zaostrzenia} many {# zaostrzeń} other {# zaostrzenia}}"
     },
     "timeline": {
       "title": "Oś dnia",
@@ -11967,7 +11967,12 @@
     },
     "reuse": {
       "caption": "Oto te same wartości z mojej poprzedniej odpowiedzi, bez zmian."
-    }
+    },
+    "outbound": {
+      "dose": "Nie mogę zaproponować konkretnej dawki leku ani jej zmiany. Takie decyzje należą do lekarza, który przepisuje Ci lek. Mogę pomóc odczytać, co pokazują Twoje własne dane dotyczące leczenia; zapytaj mnie o to, a będę trzymać się Twoich liczb.",
+      "risk": "Nie mogę podać liczby dla takiego ryzyka klinicznego. Twoje dane nie pozwalają go obliczyć, a wymyślona wartość wprowadzałaby w błąd. Mogę za to omówić, co dzieje się z Twoimi własnymi pomiarami; zapytaj mnie o konkretny wskaźnik."
+    },
+    "backToCoach": "Powrót do Coacha"
   },
   "safety": {
     "floor": {
@@ -12838,7 +12843,8 @@
       "errorTextImageOnly": "Lokalne OCR odczytuje tylko obrazy, nie ten plik.",
       "errorConsent": "Odczyt dokumentów przez AI wymaga najpierw Twojej zgody.",
       "errorUnavailable": "Odczyt dokumentów przez AI jest tu teraz niedostępny.",
-      "unavailableLocalOcrAction": "Otwórz ustawienia wyników badań"
+      "unavailableLocalOcrAction": "Otwórz ustawienia wyników badań",
+      "summaryWithheld": "Nie mogę bezpiecznie streścić tego dokumentu: mój opis przeszedł w poradę lub wartość kliniczną, a tego ten widok nie może podawać. Możesz otworzyć sam dokument albo przeczytać wyodrębniony tekst."
     },
     "summary": {
       "summarise": "Podsumuj",
@@ -13624,7 +13630,7 @@
     }
   },
   "reportSelection": {
-    "leafAnamnesis": "Profil zdrowotny",
+    "leafAnamnesis": "Wywiad medyczny",
     "groupIdentity": "Dane osobowe",
     "groupVitals": "Parametry życiowe",
     "groupCardio": "Serce i krążenie",
@@ -14098,10 +14104,10 @@
       },
       "labs": {
         "label": "Wyniki badań",
-        "detail": "Wyniki badań i lista analitów, które za nimi stoją."
+        "detail": "Wyniki badań, lista analitów, które za nimi stoją, i badania obrazowe."
       },
       "profile": {
-        "label": "Historia zdrowia",
+        "label": "Wywiad medyczny",
         "detail": "Alergie, wywiad rodzinny, dane z Twojego profilu zdrowotnego, wizyty lekarskie i gabinety oraz Twoja historia szczepień."
       },
       "illness": {
@@ -14995,7 +15001,7 @@
     },
     "records": {
       "loading": "Przeszukiwanie twoich wpisów…",
-      "empty": "Brak wyników w twoich wpisach dla „{query}”.",
+      "empty": "Brak wyników dla „{query}”.",
       "error": "Nie udało się przeszukać twoich wpisów. Spróbuj ponownie za chwilę.",
       "truncated": "Przeszukano tylko najnowsze wpisy.",
       "kind": {
@@ -16088,6 +16094,72 @@
       "needAfter": "Brakuje jeszcze wartości od rozpoczęcia, by porównać.",
       "needStart": "Dodaj datę rozpoczęcia, aby porównać przed i po.",
       "needData": "Brakuje jeszcze wartości, by porównać."
+    },
+    "medicationNotYetRated": "{name}: nie ma jeszcze wystarczająco spójnych danych szczegółowych, by podać wiarygodną krótką ocenę.",
+    "scoreAssessment": {
+      "lead": "{name}: dziś {score} na 100, {standing}.",
+      "standing": {
+        "green": "na dobrym poziomie",
+        "yellow": "na średnim poziomie",
+        "red": "na niskim poziomie"
+      },
+      "load": {
+        "green": "niski poziom",
+        "yellow": "umiarkowany poziom",
+        "red": "wysoki poziom"
+      },
+      "carriedBy": "Najbardziej pomaga: {part}.",
+      "heldBackBy": "Najbardziej obniża: {parts}.",
+      "higher": "To o {points, plural, one {# punkt} few {# punkty} many {# punktów} other {# punktu}} więcej niż Twoja ostatnia średnia.",
+      "lower": "To o {points, plural, one {# punkt} few {# punkty} many {# punktów} other {# punktu}} mniej niż Twoja ostatnia średnia.",
+      "usual": "To Twój zwykły poziom.",
+      "step": {
+        "sleep": "Najbardziej pomoże wcześniejsze pójście spać.",
+        "sufficiency": "Najskuteczniejsze będzie tu trochę więcej snu.",
+        "consistency": "Najbardziej pomagają bardziej regularne pory snu w ciągu tygodnia.",
+        "timing": "Najpewniej podniesie to bardziej stały rytm snu.",
+        "mood": "Krótka chwila na coś, co Ci służy, może tu wyraźnie pomóc."
+      },
+      "today": {
+        "READINESS": {
+          "green": "Dziś jest dobry dzień, by zrobić trochę więcej.",
+          "yellow": "Przeciętny dzień, dobry na to, co zwykle, bez przesady.",
+          "red": "Przyda Ci się lżejszy dzień; potraktuj to jako sygnał do regeneracji."
+        },
+        "RECOVERY_SCORE": {
+          "green": "Twój organizm wygląda na zregenerowany i ma dziś zapas na trochę więcej.",
+          "yellow": "Częściowa regeneracja. Pasuje zwykły dzień, nic zbyt ciężkiego.",
+          "red": "Jeszcze bez pełnej regeneracji. Dziś lepiej odpuścić niż się forsować."
+        },
+        "SLEEP_SCORE": {
+          "green": "Noc, która powinna dobrze ponieść Cię przez dzień.",
+          "yellow": "Noc w kratkę. Gospodaruj dziś energią trochę uważniej.",
+          "red": "Krótka noc. Zaplanuj dziś świadomie trochę odpoczynku."
+        },
+        "STRAIN_SCORE": {
+          "green": "Twoje obciążenie jest na komfortowym poziomie, który łatwo utrzymać.",
+          "yellow": "Wyraźne obciążenie. Zadbaj dziś o regenerację.",
+          "red": "Wysokie obciążenie. Dziś odpoczynek jest ważniejszy niż dokładanie."
+        },
+        "STRESS_SCORE": {
+          "green": "Twój stres jest niski, to dobra podstawa na dziś.",
+          "yellow": "Nieco podwyższony stres. Dziś może pomóc chwila spokoju.",
+          "red": "Podwyższony stres. Dobrze Ci zrobi świadomie spokojniejszy dzień."
+        }
+      }
+    },
+    "periodNarrative": {
+      "weekMoving": "Tydzień z wyraźnymi zmianami.",
+      "monthMoving": "Miesiąc z wyraźnymi zmianami.",
+      "weekCalm": "Spokojny tydzień.",
+      "monthCalm": "Spokojny miesiąc.",
+      "weekChanges": "Najwyraźniejsze zmiany z ostatniego tygodnia w porównaniu z poprzednim: {list}.",
+      "monthChanges": "Najwyraźniejsze zmiany z ostatniego miesiąca w porównaniu z poprzednim: {list}.",
+      "weekSteady": "W ostatnim tygodniu Twoje zapisywane wartości pozostały w większości stabilne.",
+      "monthSteady": "W ostatnim miesiącu Twoje zapisywane wartości pozostały w większości stabilne.",
+      "above": "Powyżej Twojego zwykłego zakresu: {list}.",
+      "below": "Poniżej Twojego zwykłego zakresu: {list}.",
+      "associations": "Zauważono też {count, plural, one {# zależność statystyczną} few {# zależności statystyczne} many {# zależności statystycznych} other {# zależności statystycznej}}, wyłącznie opisowo, bez związku przyczynowego."
     }
   },
   "setup": {

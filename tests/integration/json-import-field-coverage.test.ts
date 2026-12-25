@@ -91,10 +91,15 @@ const CONTEXT_NOT_IMPORTED: Record<string, string> = {
 };
 
 /** A tag or group of the file is matched and created by key, not by id. */
+const SEALED_NAME =
+  "Ciphertext in a file from anybody is never opened; the readable `label` is read, and a disaster-recovery file is restored instead.";
 const MOOD_TAG_NOT_IMPORTED: Record<string, string> = {
   id: "A tag is matched and created by its key; its id in the file names a row of the account it came from (disaster-recovery file only).",
+  labelEncrypted: SEALED_NAME,
 };
-const MOOD_CATEGORY_NOT_IMPORTED: Record<string, string> = {};
+const MOOD_CATEGORY_NOT_IMPORTED: Record<string, string> = {
+  labelEncrypted: SEALED_NAME,
+};
 
 /**
  * The files' other sections. The JSON import carries readings, mood entries

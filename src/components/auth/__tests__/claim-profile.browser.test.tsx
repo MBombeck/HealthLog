@@ -23,7 +23,7 @@ const clearOffline = vi.hoisted(() => vi.fn(async () => {}));
 const loadDocument = vi.hoisted(() => vi.fn());
 const showErrorToast = vi.hoisted(() => vi.fn());
 
-vi.mock("@/lib/pwa/query-persister", () => ({
+vi.mock("@/lib/pwa/session-caches", () => ({
   clearOfflineCachesForSessionEnd: clearOffline,
 }));
 vi.mock("@/lib/navigation/load-document", () => ({ loadDocument }));

@@ -8,6 +8,7 @@ import {
   JOB_FAILURE_WINDOW_HOURS,
   readFailingQueues,
 } from "@/lib/jobs/job-failures";
+import { getVapidConfig } from "@/lib/notifications/vapid-config";
 import { readGoneHolds } from "@/lib/notifications/gone-registrations";
 import { sendOnlyTelegramReasons } from "@/lib/telegram-webhook-state";
 import {
@@ -29,6 +30,8 @@ export const GET = apiHandler(async () => {
   await requireAdmin();
   annotate({ action: { name: "admin.status" } });
 
+  // The daily cleanup keeps an expired row for 30 days; it is not active.
+  const now = new Date();
   const [
     userCount,
     measurementCount,
@@ -45,8 +48,13 @@ export const GET = apiHandler(async () => {
     prisma.measurement.count({ where: { deletedAt: null } }),
     prisma.medication.count(),
     prisma.medicationIntakeEvent.count(),
-    prisma.apiToken.count({ where: { revoked: false } }),
-    prisma.session.count(),
+    prisma.apiToken.count({
+      where: {
+        revoked: false,
+        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+      },
+    }),
+    prisma.session.count({ where: { expiresAt: { gt: now } } }),
     prisma.appSettings.findUnique({ where: { id: "singleton" } }),
     // Switched-on Telegram channels Telegram cannot reach back
     // (`telegram-webhook-state.ts`): they send, but no button or reply returns.
@@ -57,11 +65,7 @@ export const GET = apiHandler(async () => {
     appSettings?.umamiScriptUrl && appSettings?.umamiWebsiteId,
   );
   const glitchtipConfigured = Boolean(appSettings?.glitchtipDsn);
-  const webPushConfigured = Boolean(
-    appSettings?.webPushVapidPublicKey &&
-    appSettings?.webPushVapidPrivateKeyEncrypted &&
-    appSettings?.webPushVapidSubject,
-  );
+  const webPushConfigured = (await getVapidConfig()) !== null;
   const workerStatus = getWorkerStatus();
   // `worker.errors` is one unnamed counter, which is how a queue that failed on
   // every run for months could sit behind a number nobody could act on. The
@@ -95,7 +99,7 @@ export const GET = apiHandler(async () => {
     version: appVersion(),
     nodeVersion: process.version,
     gitCommit: appBuildSha() ?? "unknown",
-    buildTime: appBuiltAt() ?? START_TIME,
+    buildTime: appBuiltAt(),
     startTime: START_TIME,
     database: "connected",
     memory: {

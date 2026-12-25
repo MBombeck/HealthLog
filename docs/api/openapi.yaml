@@ -2280,7 +2280,7 @@ paths:
         - Export
       summary: Revoke a clinician share link (v1.11.0)
       description: Owner-only. Sets `revokedAt` on the caller's own link. A cross-user or unknown id is sealed as 404. Auth
-        via cookie or Bearer; rate-limited.
+        via cookie or Bearer. Not counted against the limit on creating links.
       parameters:
         - in: path
           name: id
@@ -3466,7 +3466,8 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "409":
           description: "The request carries a signed-in session (`meta.errorCode: auth.already_authenticated`), or the username or
-            email is taken (`meta.errorCode: profile_claim.taken`)."
+            email is taken (`meta.errorCode: profile_claim.taken`), or the page's transport cannot keep the session
+            cookie (`auth.session.insecure_transport`, only with `clientTransport`; the link is not used up)."
           content:
             application/json:
               schema:
@@ -4848,9 +4849,9 @@ paths:
         /api/mcp/tokens` for a connector, the sibling `POST /api/tokens/measurements` for third-party measurement
         ingest, `POST /api/tokens/workouts` for workout ingest from a bridge, `POST /api/tokens/documents` for document
         upload from another system, and `POST /api/tokens/environment-home` for switching the active home from an
-        automation. And unlike the revoke, this read is NOT gated on the operator's instance-wide API switch: that
-        switch governs the surfaces a token is for, not a token's ability to authenticate, so tokens stay live while it
-        is off and their owner has to be able to see them.
+        automation. Neither this read nor the revoke is gated on the operator's instance-wide API switch: that switch
+        governs the surfaces a token is for, not a token's ability to authenticate, so tokens stay live while it is off
+        and their owner has to be able to see and end them.
       responses:
         "200":
           description: The caller's tokens, newest first.
@@ -5268,16 +5269,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiTokenRevokeEnvelope"
         "401": *a1
-        "403":
-          description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
-            generic auth gate answers it before the route's own checks run. Otherwise: The operator has switched the API
-            off instance-wide (`AppSettings.apiGlobal`). `meta.errorCode` is the status default `http.forbidden`;
-            nothing was revoked. The sibling list is deliberately not gated this way — a token stays live while the
-            switch is off, so its owner can still see it here even though this call will not kill it."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
+        "403": *a12
         "404":
           description: Token not found or not owned by the caller.
           content:
@@ -5397,7 +5389,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "409":
-          description: The instance already has an account (`auth.setup.already_claimed`).
+          description: The instance already has an account (`auth.setup.already_claimed`), or the page's transport cannot keep the
+            proof cookie (`auth.session.insecure_transport`, only with `clientTransport`).
           content:
             application/json:
               schema:
@@ -5461,7 +5454,8 @@ paths:
           description: The email or the username is taken (`auth.register.taken`). Deliberately one message and one code for both,
             so this is not an account-existence oracle. Also the answer when two concurrent signups race past the
             pre-check and the database unique index catches the second. `auth.already_authenticated` when the request
-            carries a signed-in session.
+            carries a signed-in session. `auth.session.insecure_transport` when the page's transport cannot keep the
+            session cookie (only with `clientTransport`; no account is created and no invitation is used up).
           content:
             application/json:
               schema:
@@ -8873,10 +8867,9 @@ paths:
         - Medications
       summary: Is the per-medication ingest endpoint enabled?
       description: "Presence only: whether any live token carries this medication's ingest scope, and how many. No token, hash
-        or prefix is on this wire — tokens are stored as an HMAC and there is no path back to the plaintext. Refused
-        with 403 when the operator has switched the API off globally, which is checked BEFORE ownership, so that refusal
-        is visible even for a medication the caller does not hold. NOT delegable: the caller is always resolved as
-        themselves, which is right for a credential surface. Cookie or Bearer auth."
+        or prefix is on this wire — tokens are stored as an HMAC and there is no path back to the plaintext. Answers
+        while the operator has the API switched off globally too: the tokens still exist. NOT delegable: the caller is
+        always resolved as themselves, which is right for a credential surface. Cookie or Bearer auth."
       parameters:
         - in: path
           name: id
@@ -8891,14 +8884,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/MedicationApiEndpointStateEnvelope"
         "401": *a1
-        "403":
-          description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
-            generic auth gate answers it before the route's own checks run. Otherwise: The operator has disabled the API
-            globally."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
+        "403": *a12
         "404":
           description: Medication not found (or owned by another account).
           content:
@@ -8918,8 +8904,8 @@ paths:
         Disabling revokes every live token carrying the scope and answers a DIFFERENT shape — `revokedTokenCount`
         instead of `activeTokenCount` — so one decoder for both outcomes will find the key missing. The body is read by
         hand rather than parsed: `enabled` is true only for the literal boolean, so any other value disables. Minted
-        tokens carry no expiry. Both branches audit. Refused with 403 when the operator has switched the API off
-        globally. NOT delegable. Cookie or Bearer auth."
+        tokens carry no expiry. Both branches audit. Enabling is refused with 403 while the operator has the API
+        switched off globally; disabling is not. NOT delegable. Cookie or Bearer auth."
       parameters:
         - in: path
           name: id
@@ -8950,7 +8936,7 @@ paths:
         "403":
           description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: The operator has disabled the API
-            globally."
+            globally, so the endpoint cannot be enabled."
           content:
             application/json:
               schema:
@@ -16219,17 +16205,11 @@ paths:
     post:
       tags:
         - Admin
-      summary: Run the medication-reminder sweep
-      description: >-
-        The admin panel's manual reminder sweep: it classifies every active medication's dose windows against the OWNING
-        account's wall clock and dispatches a MEDICATION_REMINDER for each overdue slot that has no intake event today.
-        Cookie auth only — `requireAdmin()` refuses every Bearer caller, wildcard scope included.
-
-
-        Scope is the thing to get right. With no body the sweep is INSTANCE-WIDE and dispatches into every account that
-        has an overdue dose and a configured channel; that is the operator button's behaviour and it is deliberate. A
-        caller that means to sweep one account sends `userId` and stops being a second writer for every other one. The
-        selector can only narrow: it feeds the Prisma `where`, never the authorisation.
+      summary: Check where today's doses stand
+      description: "Where today's doses of every active medication stand, read against the owning account's wall clock. It
+        only reads: the reminders are sent by the background worker. Medications are named by id and owner, never by
+        name or dose. With no body it covers the whole instance; `userId` narrows it to one account. Cookie auth only:
+        `requireAdmin()` refuses every Bearer caller, wildcard scope included."
       security: *a13
       requestBody:
         required: false
@@ -16246,7 +16226,7 @@ paths:
               additionalProperties: false
       responses:
         "200":
-          description: The sweep's findings and how many reminders it sent.
+          description: The state of today's doses.
           content:
             application/json:
               schema:
@@ -16597,10 +16577,13 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "415": *a5
         "422":
-          description: No AI provider can serve the `briefing` capability (`meta.errorCode` = `ai.provider.none`, `meta.reason` =
+          description: "No AI provider can serve the `briefing` capability (`meta.errorCode` = `ai.provider.none`, `meta.reason` =
             `no_provider`), or the provider answered something that was not valid JSON (`meta.errorCode` =
             `ai_response_truncated` when the answer was cut off mid-stream rather than malformed), or the finished prose
-            was withheld by the outbound safety screen (`insights.generate.outboundScreened`).
+            was withheld by the outbound safety screen (`insights.generate.outboundScreened`), or the provider gave
+            nothing usable: `ai.failure.provider_empty` (it answered without a text) or `ai.failure.provider_timeout`
+            (no answer in time). With any other code, a 422 from a provider is the credential refused or the provider
+            not reachable."
           content:
             application/json:
               schema:
@@ -16622,10 +16605,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "503":
-          description: "Every provider in the chain failed for a reason that is not a rate limit — auth, timeout or an upstream
-            5xx. A dated failure marker is written, so the read GET reports the briefing as held rather than fresh.
-            Also: the `briefing` capability could not be resolved (`meta.errorCode` = `ai.unavailable`, `meta.reason` =
-            `check_failed`); nothing was generated."
+          description: "Every provider in the chain failed for a reason that is not a rate limit, a refused credential, an empty
+            reply, a timeout or an unreachable host: typically an upstream 5xx. A dated failure marker is written, so
+            the read GET reports the briefing as held rather than fresh. Also: the `briefing` capability could not be
+            resolved (`meta.errorCode` = `ai.unavailable`, `meta.reason` = `check_failed`); nothing was generated."
           content:
             application/json:
               schema:
@@ -16834,9 +16817,10 @@ paths:
         asked for. Rows are keyed per locale, so `locale` selects a different stored row rather than translating one. A
         mixed read: a narrative the deterministic composer wrote is data and always served; one a model wrote is served
         only while the `periodNarrative` AI capability is available, otherwise `narrative` is null and `ai` says why.
-        While the capability is unavailable a warm is enqueued only when nothing servable exists (the worker then writes
-        the deterministic narrative). Never refused for an AI reason. Delegable at MANAGE level over the whole record.
-        Cookie or Bearer auth."
+        While the capability is unavailable the worker writes the deterministic narrative, so a warm is enqueued when no
+        row exists and when a deterministic row has aged past the freshness window (`revalidating` is true for both),
+        and never while a hidden model-written row is on file. Never refused for an AI reason. Delegable at MANAGE level
+        over the whole record. Cookie or Bearer auth."
       parameters:
         - in: query
           name: period
@@ -20072,6 +20056,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
+        "500":
+          description: "The server could not keep the file: its disk is full or not writable. The same file can be sent again once
+            the operator has fixed that."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
         "503":
           description: No background worker is bound, or the queue did not take the job (the job is then marked failed), so
             nothing would run the import. The upload was discarded; retry once a worker runs.
@@ -20172,6 +20163,13 @@ paths:
             daily AI budget, an upstream provider's own refusal relayed onward — carries none of them, because there is
             no bucket to describe.
           headers: *a11
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "500":
+          description: "The server could not keep the file: its disk is full or not writable. The same file can be sent again once
+            the operator has fixed that."
           content:
             application/json:
               schema:
@@ -21045,6 +21043,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
+        "500":
+          description: "The server could not keep the file: its disk is full or not writable. The same file can be sent again once
+            the operator has fixed that."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
         "503":
           description: No background worker is bound, or the queue did not take the job (the job is then marked failed), so
             nothing would run the import. The upload was discarded; retry once a worker runs.
@@ -21174,6 +21179,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
+        "500":
+          description: "The server could not keep the file: its disk is full or not writable. The same file can be sent again once
+            the operator has fixed that."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
         "503":
           description: No background worker is bound, or the queue did not take the job (the job is then marked failed), so
             nothing would run the import. The upload was discarded; retry once a worker runs.
@@ -21275,6 +21287,13 @@ paths:
             daily AI budget, an upstream provider's own refusal relayed onward — carries none of them, because there is
             no bucket to describe.
           headers: *a11
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "500":
+          description: "The server could not keep the file: its disk is full or not writable. The same file can be sent again once
+            the operator has fixed that."
           content:
             application/json:
               schema:
@@ -30880,15 +30899,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/McpConnectionListEnvelope"
         "401": *a1
-        "403": &a83
-          description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
-            generic auth gate answers it before the route's own checks run. Otherwise: The operator has disabled the API
-            instance-wide. Every route in this module refuses while that setting is off, for a cookie session as well as
-            for a Bearer token; it is not a per-user permission and retrying will not help."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
+        "403": *a12
         "422": *a7
         "429": *a8
   /api/mcp/connections/{id}:
@@ -30914,7 +30925,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/McpConnectionRevokeEnvelope"
         "401": *a1
-        "403": *a83
+        "403": *a12
         "404":
           description: No live connection with this id for this caller — also the answer for an already-revoked one, so a repeat
             revoke is 404 rather than an idempotent 200.
@@ -30941,7 +30952,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/McpConnectorTokenListEnvelope"
         "401": *a1
-        "403": *a83
+        "403": *a12
         "422": *a7
         "429": *a8
     post:
@@ -30978,7 +30989,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "401": *a1
-        "403": *a83
+        "403":
+          description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
+            generic auth gate answers it before the route's own checks run. Otherwise: The operator has disabled the API
+            instance-wide. No token is minted while that setting is off, for a cookie session as well as for a Bearer
+            token; it is not a per-user permission and retrying will not help. Listing and revoking stay open."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
         "413":
           description: Body exceeds 16 KiB.
           content:
@@ -31021,7 +31040,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/McpConnectorTokenRevokeEnvelope"
         "401": *a1
-        "403": *a83
+        "403": *a12
         "404":
           description: No `health:read` token with this id for this caller. An already-revoked token is still found, so a repeat
             revoke answers 200.
@@ -31082,7 +31101,7 @@ paths:
         the record has no provider app of its own and the deployment has none, the Guardian's own app is copied onto the
         record (audited). Cookie session, while acting on a managed record the caller guards."
       parameters:
-        - &a84
+        - &a83
           name: provider
           in: path
           required: true
@@ -31142,7 +31161,7 @@ paths:
         Audited against the record with the Guardian as the actor. Cookie session or Bearer, while acting on a managed
         record the caller guards."
       parameters:
-        - *a84
+        - *a83
       responses:
         "200":
           description: The provider is disconnected.
@@ -31168,7 +31187,7 @@ paths:
       description: Returns the named family's resolved settings for the record the session is acting on. Cookie session or
         Bearer, while acting on a managed record the caller guards.
       parameters:
-        - &a85
+        - &a84
           name: family
           in: path
           required: true
@@ -31207,12 +31226,12 @@ paths:
         - Account sharing
       summary: Update one configuration family of the managed record
       description: Applies the family's patch and echoes the post-write state, so a client never needs a follow-up read. Five
-        of the six families MERGE — an omitted key keeps its stored value; `insights` replaces the layout instead. The
-        write is audited against the record with the acting Guardian recorded as the actor, and the changed key names
-        ride the audit row. Body capped at 64 KiB. Cookie session or Bearer, while acting on a managed record the caller
-        guards.
+        of the six families MERGE — an omitted key keeps its stored value; `insights` replaces the layout instead and is
+        going away with 1.52; use `/api/insights/layout` while acting on the record. The write is audited against the
+        record with the acting Guardian recorded as the actor, and the changed key names ride the audit row. Body capped
+        at 64 KiB. Cookie session or Bearer, while acting on a managed record the caller guards.
       parameters:
-        - *a85
+        - *a84
       requestBody:
         required: true
         content:
@@ -32223,13 +32242,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminBackupDocument"
-        "403": &a86
+        "403": &a85
           description: Caller is not an admin. `requireAdmin()` is cookie-only, so a Bearer token lands here whatever its scope.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "404": &a87
+        "404": &a86
           description: No stored copy with this id.
           content:
             application/json:
@@ -32304,8 +32323,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "403": *a86
-        "404": *a87
+        "403": *a85
+        "404": *a86
         "409":
           description: A restore of the same account is already queued or running (`meta.errorCode` = `backup.restore.active`,
             `meta.jobId` names it), the stored copy was replaced by a newer one while it was being checked
@@ -32350,7 +32369,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminBackupRestoreJobListResponse"
-        "403": *a86
+        "403": *a85
   /api/admin/backups/restores/{jobId}:
     get:
       tags:
@@ -32374,7 +32393,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminBackupRestoreJobResponse"
-        "403": *a86
+        "403": *a85
         "404":
           description: No restore job with this id.
           content:
@@ -32402,7 +32421,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentSourcesStatusEnvelope"
         "401": *a1
-        "403": &a88
+        "403": &a87
           description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: Refused before any request to the
             source: `documents.sources.browserOnly` for a Bearer caller, `sharing.not_permitted` while acting on another
@@ -32429,7 +32448,7 @@ paths:
         Ten saves and tests a minute per person. Cookie session only; not delegable."
       security: *a13
       parameters:
-        - &a89
+        - &a88
           name: system
           in: path
           required: true
@@ -32469,8 +32488,8 @@ paths:
                 $ref: "#/components/schemas/DocumentSourceConnectionEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a88
-        "404": &a90
+        "403": *a87
+        "404": &a89
           description: "`documents.sources.unavailable`: the operator has not listed any origin in `DOCUMENT_SOURCE_ORIGINS`, so
             the picker is off. `documents.sources.notConnected`: no connection is saved for this system.
             `documents.sources.notFound`: the source has no such document, or (Papra) no such organization, including
@@ -32491,7 +32510,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "429": *a8
-        "502": &a91
+        "502": &a90
           description: "The source could not answer usefully, with the reason in `meta.errorCode` and, when the source answered at
             all, its HTTP status in `meta.upstreamStatus` (its body is never passed on): `documents.sources.unreachable`
             (no connection, timeout, or a destination refused at dial time), `documents.sources.redirected` (the source
@@ -32512,7 +32531,7 @@ paths:
         was nothing to delete. Cookie session only; not delegable.
       security: *a13
       parameters:
-        - *a89
+        - *a88
       responses:
         "200":
           description: Removed, or there was nothing to remove.
@@ -32521,7 +32540,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentSourceDisconnectEnvelope"
         "401": *a1
-        "403": *a88
+        "403": *a87
         "404":
           description: Document system not found.
           content:
@@ -32540,7 +32559,7 @@ paths:
         only; not delegable.
       security: *a13
       parameters:
-        - *a89
+        - *a88
       responses:
         "200":
           description: The source answered.
@@ -32549,9 +32568,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentSourceTestEnvelope"
         "401": *a1
-        "403": *a88
-        "404": *a90
-        "422": &a92
+        "403": *a87
+        "404": *a89
+        "422": &a91
           description: "`documents.sources.originNotAllowed`: the base address's origin is not on the operator's list (checked on
             every request, so a connection saved earlier is cut off once its origin is removed), or another validation
             failure."
@@ -32560,7 +32579,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "429": *a8
-        "502": *a91
+        "502": *a90
   /api/documents/sources/{system}/tags:
     get:
       tags:
@@ -32570,7 +32589,7 @@ paths:
         search allowance of sixty a minute. Cookie session only; not delegable.
       security: *a13
       parameters:
-        - *a89
+        - *a88
       responses:
         "200":
           description: The tags.
@@ -32579,11 +32598,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentSourceTagsEnvelope"
         "401": *a1
-        "403": *a88
-        "404": *a90
-        "422": *a92
+        "403": *a87
+        "404": *a89
+        "422": *a91
         "429": *a8
-        "502": *a91
+        "502": *a90
   /api/documents/sources/{system}/search:
     get:
       tags:
@@ -32599,7 +32618,7 @@ paths:
         read. Cookie session only; not delegable."
       security: *a13
       parameters:
-        - *a89
+        - *a88
         - name: q
           in: query
           required: false
@@ -32640,11 +32659,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentSourceSearchEnvelope"
         "401": *a1
-        "403": *a88
-        "404": *a90
-        "422": *a92
+        "403": *a87
+        "404": *a89
+        "422": *a91
         "429": *a8
-        "502": *a91
+        "502": *a90
   /api/documents/sources/{system}/import:
     post:
       tags:
@@ -32668,7 +32687,7 @@ paths:
         document, 200 otherwise. Cookie session only; not delegable."
       security: *a13
       parameters:
-        - *a89
+        - *a88
       requestBody:
         required: true
         content:
@@ -32730,7 +32749,7 @@ paths:
                 $ref: "#/components/schemas/DocumentSourceImportEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a88
+        "403": *a87
         "404":
           description: "`documents.sources.unavailable`: the operator has not listed any origin in `DOCUMENT_SOURCE_ORIGINS`, so
             the picker is off. `documents.sources.notConnected`: no connection is saved for this system.
@@ -32761,7 +32780,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "422": *a92
+        "422": *a91
         "429":
           description: "`documents.inbound.rateLimited` (the person's hourly upload allowance, with the rate-limit headers) or
             `documents.inbound.uploadBusy` (too many uploads in progress; `Retry-After: 1`)."
@@ -32769,7 +32788,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "502": *a91
+        "502": *a90
   /api/symptoms/definitions:
     get:
       tags:
@@ -32793,7 +32812,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ListSymptomDefinitionsEnvelope"
         "401": *a1
-        "403": &a93
+        "403": &a92
           description: >-
             `meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: `illness.disabled`: the record
@@ -32838,7 +32857,7 @@ paths:
                 $ref: "#/components/schemas/CreateSymptomDefinitionEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a93
+        "403": *a92
         "409": *a10
         "413": *a4
         "415": *a5
@@ -32871,8 +32890,8 @@ paths:
                 $ref: "#/components/schemas/UpdateSymptomDefinitionEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a93
-        "404": &a94
+        "403": *a92
+        "404": &a93
           description: "`symptoms.definition.notFound`: no definition with this id on the record."
           content:
             application/json:
@@ -32911,8 +32930,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeleteSymptomDefinitionEnvelope"
         "401": *a1
-        "403": *a93
-        "404": *a94
+        "403": *a92
+        "404": *a93
         "422": *a7
         "429": *a8
   /api/symptoms/events:
@@ -32961,7 +32980,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ListSymptomEventsEnvelope"
         "401": *a1
-        "403": *a93
+        "403": *a92
         "422": *a7
         "429": *a8
     post:
@@ -32988,8 +33007,8 @@ paths:
                 $ref: "#/components/schemas/CreateSymptomEventEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a93
-        "404": *a94
+        "403": *a92
+        "404": *a93
         "409": *a10
         "413": *a4
         "415": *a5
@@ -33072,8 +33091,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/GetSymptomEventEnvelope"
         "401": *a1
-        "403": *a93
-        "404": &a95
+        "403": *a92
+        "404": &a94
           description: "`symptoms.event.notFound`: no occurrence with this id on the record."
           content:
             application/json:
@@ -33109,8 +33128,8 @@ paths:
                 $ref: "#/components/schemas/UpdateSymptomEventEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a93
-        "404": *a95
+        "403": *a92
+        "404": *a94
         "413": *a4
         "415": *a5
         "422": *a7
@@ -33135,8 +33154,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeleteSymptomEventEnvelope"
         "401": *a1
-        "403": *a93
-        "404": *a95
+        "403": *a92
+        "404": *a94
         "422": *a7
         "429": *a8
   /api/day/index:
@@ -33328,7 +33347,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/TimelineEnvelope"
         "401": *a1
-        "403": &a96
+        "403": &a95
           description: >-
             `meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: `module.disabled` with
@@ -33367,7 +33386,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/TimelineReadinessEnvelope"
         "401": *a1
-        "403": *a96
+        "403": *a95
         "422": *a7
         "429": *a8
   /api/life-events:
@@ -33385,7 +33404,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/LifeEventListEnvelope"
         "401": *a1
-        "403": &a97
+        "403": &a96
           description: >-
             `meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: Owner-only in v1.42: no share
@@ -33428,7 +33447,7 @@ paths:
                 $ref: "#/components/schemas/CreateLifeEventEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a97
+        "403": *a96
         "409": *a10
         "413": *a4
         "415": *a5
@@ -33462,8 +33481,8 @@ paths:
                 $ref: "#/components/schemas/UpdateLifeEventEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a97
-        "404": &a98
+        "403": *a96
+        "404": &a97
           description: No such life event on this account.
           content:
             application/json:
@@ -33492,8 +33511,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeleteLifeEventEnvelope"
         "401": *a1
-        "403": *a97
-        "404": *a98
+        "403": *a96
+        "404": *a97
         "422": *a7
         "429": *a8
   /api/search:
@@ -33948,8 +33967,9 @@ paths:
         - Integrations
       summary: Connect Dawarich (v1.43)
       description: Checks the key against the instance, stores the connection sealed and starts a 30-day backfill. 422
-        `dawarich.invalid`, `private_origin_not_approved`, `dawarich.credentials_rejected` or `dawarich.unreachable`;
-        429 `dawarich.rate_limited` (ten a minute).
+        `dawarich.invalid`, `dawarich.https_required` (a new or changed public address over plain http),
+        `private_origin_not_approved`, `dawarich.credentials_rejected` or `dawarich.unreachable`; 429
+        `dawarich.rate_limited` (ten a minute).
       requestBody:
         required: true
         content:
@@ -34392,7 +34412,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/SeizureDiaryEnvelope"
         "401": *a1
-        "403": &a99
+        "403": &a98
           description: >-
             `meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: `seizures.disabled`: the record
@@ -34438,7 +34458,7 @@ paths:
                 $ref: "#/components/schemas/CreateSeizureEventEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a99
+        "403": *a98
         "404":
           description: "`seizures.type.notFound`: no seizure type with this id on the record."
           content:
@@ -34472,7 +34492,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/SeizureEventEnvelope"
         "401": *a1
-        "403": *a99
+        "403": *a98
         "404":
           description: "`seizures.event.notFound`: no seizure with this id on the record."
           content:
@@ -34507,7 +34527,7 @@ paths:
                 $ref: "#/components/schemas/UpdateSeizureEventEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a99
+        "403": *a98
         "404":
           description: "`seizures.event.notFound`: no seizure with this id on the record."
           content:
@@ -34538,7 +34558,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeleteSeizureEventEnvelope"
         "401": *a1
-        "403": *a99
+        "403": *a98
         "404":
           description: "`seizures.event.notFound`: no seizure with this id on the record."
           content:
@@ -34576,7 +34596,7 @@ paths:
                 $ref: "#/components/schemas/CreateSeizureRescueDoseEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a99
+        "403": *a98
         "404":
           description: "`seizures.event.notFound`: no seizure with this id on the record."
           content:
@@ -34619,7 +34639,7 @@ paths:
                 $ref: "#/components/schemas/UpdateSeizureRescueDoseEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a99
+        "403": *a98
         "404":
           description: "`seizures.rescue.notFound`: no rescue dose with this id on the record."
           content:
@@ -34654,7 +34674,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeleteSeizureRescueDoseEnvelope"
         "401": *a1
-        "403": *a99
+        "403": *a98
         "404":
           description: "`seizures.rescue.notFound`: no rescue dose with this id on the record."
           content:
@@ -34676,7 +34696,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ListSeizureTypesEnvelope"
         "401": *a1
-        "403": *a99
+        "403": *a98
         "422": *a7
         "429": *a8
     post:
@@ -34699,7 +34719,7 @@ paths:
                 $ref: "#/components/schemas/CreateSeizureTypeEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a99
+        "403": *a98
         "404":
           description: "`seizures.rescue.medicationNotFound`: no medication with this id on the record."
           content:
@@ -34736,7 +34756,7 @@ paths:
                 $ref: "#/components/schemas/UpdateSeizureTypeEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a99
+        "403": *a98
         "404":
           description: "`seizures.type.notFound`: no seizure type with this id on the record."
           content:
@@ -34766,7 +34786,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeleteSeizureTypeEnvelope"
         "401": *a1
-        "403": *a99
+        "403": *a98
         "404":
           description: "`seizures.type.notFound`: no seizure type with this id on the record."
           content:
@@ -34794,7 +34814,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/SeizureSettingsEnvelope"
         "401": *a1
-        "403": *a99
+        "403": *a98
         "422": *a7
         "429": *a8
     patch:
@@ -34817,7 +34837,7 @@ paths:
                 $ref: "#/components/schemas/UpdateSeizureSettingsEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a99
+        "403": *a98
         "413": *a4
         "415": *a5
         "422": *a7
@@ -34889,7 +34909,7 @@ paths:
                 $ref: "#/components/schemas/ImagingExamEnvelope"
         "401": *a1
         "403": *a22
-        "404": &a100
+        "404": &a99
           description: "`imaging.notFound`: no imaging exam with this id on the record."
           content:
             application/json:
@@ -34925,7 +34945,7 @@ paths:
         "400": *a3
         "401": *a1
         "403": *a22
-        "404": *a100
+        "404": *a99
         "413": *a4
         "415": *a5
         "422": *a7
@@ -34950,7 +34970,7 @@ paths:
                 $ref: "#/components/schemas/DeleteImagingExamEnvelope"
         "401": *a1
         "403": *a22
-        "404": *a100
+        "404": *a99
         "422": *a7
         "429": *a8
   /api/screen-time:
@@ -35002,7 +35022,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentFoldersStatusEnvelope"
         "401": *a1
-        "403": &a101
+        "403": &a100
           description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: `documents.folders.browserOnly`
             for a Bearer caller, `sharing.not_permitted` while acting on another person's record, `module.disabled` when
@@ -35028,7 +35048,7 @@ paths:
         folder. Ten saves an hour per person. Cookie session only; not delegable."
       security: *a13
       parameters:
-        - &a102
+        - &a101
           name: kind
           in: path
           required: true
@@ -35080,7 +35100,7 @@ paths:
                 $ref: "#/components/schemas/DocumentFolderSourceEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a101
+        "403": *a100
         "404":
           description: Unknown kind, or `documents.folders.serverUnavailable` when the operator has not set `DOCUMENT_FOLDER_ROOT`.
           content:
@@ -35121,7 +35141,7 @@ paths:
         only; not delegable.
       security: *a13
       parameters:
-        - *a102
+        - *a101
       responses:
         "200":
           description: Removed, or there was nothing to remove.
@@ -35130,7 +35150,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentFolderDeleteEnvelope"
         "401": *a1
-        "403": *a101
+        "403": *a100
         "404":
           description: Unknown kind.
           content:
@@ -35148,7 +35168,7 @@ paths:
         `more_pending` and is due again in an hour. Six reads an hour per person. Cookie session only; not delegable.
       security: *a13
       parameters:
-        - *a102
+        - *a101
       responses:
         "202":
           description: Queued.
@@ -35157,7 +35177,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentFolderReadQueuedEnvelope"
         "401": *a1
-        "403": *a101
+        "403": *a100
         "404":
           description: Unknown kind, `documents.folders.notConfigured` (no folder of this kind), or
             `documents.folders.serverUnavailable`.
@@ -36550,6 +36570,8 @@ components:
           type: string
           minLength: 12
           maxLength: 1024
+        clientTransport:
+          $ref: "#/components/schemas/ClientTransport"
       required:
         - token
         - username
@@ -36559,22 +36581,6 @@ components:
       description: "`token` is the `hlp_` token from the handover link, in the body. `username` follows the registration rules
         and may not start with `managed-`; `email` is required, because the account needs a way back in; `password`
         follows the registration password policy."
-    LoginPasswordRequest:
-      type: object
-      properties:
-        email:
-          type: string
-          minLength: 1
-        password:
-          type: string
-          minLength: 1
-        clientTransport:
-          $ref: "#/components/schemas/ClientTransport"
-      required:
-        - email
-        - password
-      description: "Email-or-username login. The native-client flow returns a paired access + refresh token when
-        X-Client-Type: native or the iOS UA prefix is present."
     ClientTransport:
       type: object
       properties:
@@ -36594,6 +36600,22 @@ components:
       description: Sent by the web client only. When the server issues `Secure` session cookies and this says the page is on
         plain `http://` (and not a loopback host), the sign-in is refused with 409 `auth.session.insecure_transport`
         before any credential, ticket or code is checked or used, because the browser would drop the session cookie.
+    LoginPasswordRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+        clientTransport:
+          $ref: "#/components/schemas/ClientTransport"
+      required:
+        - email
+        - password
+      description: "Email-or-username login. The native-client flow returns a paired access + refresh token when
+        X-Client-Type: native or the iOS UA prefix is present."
     MfaVerifyRequest:
       type: object
       properties:
@@ -37083,6 +37105,8 @@ components:
           type: string
           minLength: 1
           maxLength: 512
+        clientTransport:
+          $ref: "#/components/schemas/ClientTransport"
       required:
         - setupToken
       description: "The instance's setup token: `SETUP_TOKEN` from the server's environment, or the `hlu_` token every server
@@ -37112,6 +37136,8 @@ components:
         setupToken:
           type: string
           maxLength: 512
+        clientTransport:
+          $ref: "#/components/schemas/ClientTransport"
       required:
         - email
         - username
@@ -43379,13 +43405,10 @@ components:
         isActive:
           type: boolean
         label:
-          description: The group's own name.
+          description: The group's own name. Without one a missing group is not created and its tags go to the seeded `custom`
+            group.
           type: string
           maxLength: 200
-        labelEncrypted:
-          description: A disaster-recovery file's sealed name, used only when this server's keys open it.
-          type: string
-          maxLength: 2000
       required:
         - key
         - labelKey
@@ -43422,13 +43445,10 @@ components:
           minimum: -9007199254740991
           maximum: 9007199254740991
         label:
-          description: The tag's own name.
+          description: The tag's own name. A tag the account lacks is created only with one; a sealed name, as a disaster-recovery
+            file carries it, is ignored.
           type: string
           maxLength: 200
-        labelEncrypted:
-          description: A disaster-recovery file's sealed name, used only when this server's keys open it.
-          type: string
-          maxLength: 2000
         scaleMin:
           type: integer
           minimum: 0
@@ -43457,7 +43477,8 @@ components:
         installId:
           type: string
           pattern: ^[A-Za-z0-9_-]{16,128}$
-          description: A random id the app generates once per install. It names the device in every later `X-Device-Id` header.
+          description: A random id the app generates once per install. Pairing again with the same id renews that phone's
+            connection instead of adding a second one; no later request sends it.
         deviceModel:
           type: string
           minLength: 1
@@ -52537,7 +52558,8 @@ components:
                 admin.pushRelay.decisionNotOpen, admin.pushRelay.noSenderKey, admin.pushRelay.notRegistered,
                 admin.pushRelay.rateLimited, admin.pushRelay.unavailable, admin.serverSetup.invalid,
                 admin.serverSetup.notOffered, admin.serverSetup.rateLimited, admin.users.delete.managed_profile,
-                admin.users.delete.self; ai — ai.budget.exceeded, ai.provider.none, ai.record.notPermitted,
+                admin.users.delete.self, admin.users.managed_profile; ai — ai.budget.exceeded,
+                ai.failure.provider_empty, ai.failure.provider_timeout, ai.provider.none, ai.record.notPermitted,
                 ai.unavailable, ai.usage.aboveCeiling, ai.usage.defaultAboveCeiling, ai.usage.invalid,
                 ai.usage.levelTooLow, ai.usage.rateLimited; ai_provider — ai_provider.invalid, ai_provider.no_fields,
                 ai_provider.private_host; aiRuns — aiRuns.failed, aiRuns.notFound, aiRuns.readerBusy, aiRuns.timedOut,
@@ -52573,11 +52595,11 @@ components:
                 cycle-prefs.invalid, cycle-prefs.pregnancy.delivery_in_future, cycle-prefs.pregnancy.delivery_required,
                 cycle-prefs.pregnancy.due_before_start, cycle-prefs.pregnancy.start_in_future; disable-coach —
                 disable-coach.body.invalid_json; data_wipe — data_wipe.copy_failed; dawarich —
-                dawarich.credentials_rejected, dawarich.home_place_unknown, dawarich.invalid, dawarich.not_connected,
-                dawarich.rate_limited, dawarich.unreachable; day — day.invalid; demo — demo.readOnly; documents —
-                documents.chat.conversationNotFound, documents.chat.invalid, documents.folders.adminOnly,
-                documents.folders.browserOnly, documents.folders.notConfigured, documents.folders.rate_limited,
-                documents.folders.serverUnavailable, documents.inbound.alreadyConfirmed,
+                dawarich.credentials_rejected, dawarich.home_place_unknown, dawarich.https_required, dawarich.invalid,
+                dawarich.not_connected, dawarich.rate_limited, dawarich.unreachable; day — day.invalid; demo —
+                demo.readOnly; documents — documents.chat.conversationNotFound, documents.chat.invalid,
+                documents.folders.adminOnly, documents.folders.browserOnly, documents.folders.notConfigured,
+                documents.folders.rate_limited, documents.folders.serverUnavailable, documents.inbound.alreadyConfirmed,
                 documents.inbound.alreadyPartlyConfirmed, documents.inbound.budgetExceeded,
                 documents.inbound.decryptFailed, documents.inbound.encounterNotFound, documents.inbound.episodeNotFound,
                 documents.inbound.extractFailed, documents.inbound.factNotFound, documents.inbound.factNotPending,
@@ -56484,7 +56506,8 @@ components:
             every id a live condition of the caller or a 404), and every series read carries conditions[] in link order.
             The single episodeId on writes and condition on reads are deprecated and stay until 1.53 at the earliest.
             `practitioners.suggestions`: GET /api/practitioners/suggestions returns the practices (practice, location,
-            phone, decrypted) and specialties the caller's own address book holds, newest first, at most 50 each, folded
+            phone, decrypted) and specialties the caller's own address book holds and, on the caller's own record, those
+            of the address books shared with them for reading, own first, then newest first, at most 50 each, folded
             across case and spacing. Offer them while a practitioner is added; picking a practice fills its address and
             phone into the fields still empty. `sleep.night-rating`: The person's own rating of a night, 1 very poor to
             5 very good (Consensus Sleep Diary quality item): PUT /api/sleep/rating { date, rating } stores it per wake
@@ -87280,15 +87303,11 @@ components:
           maximum: 9007199254740991
         scoped:
           type: boolean
-          description: True when the request named a `userId` and the sweep therefore walked one account only.
+          description: True when the request named a `userId` and the check therefore covers one account only.
         medications:
           type: array
           items:
             $ref: "#/components/schemas/AdminReminderMedication"
-        notificationsSent:
-          type: integer
-          minimum: -9007199254740991
-          maximum: 9007199254740991
         message:
           type: string
       required:
@@ -87296,19 +87315,15 @@ components:
         - missedThresholdMinutes
         - scoped
         - medications
-        - notificationsSent
         - message
       additionalProperties: false
-      description: What the sweep found and what it sent. `notificationsSent` counts DISPATCHES, not deliveries — each one
-        enters the channel cascade and the per-channel verdict lands in the `push_attempts` ledger the notification
-        diagnostic surfaces.
+      description: Where today's doses stand. Nothing is sent.
     AdminReminderMedication:
       type: object
       properties:
-        name:
+        id:
           type: string
-        dose:
-          type: string
+          description: The medication's id. Its name and dose are the owner's and are not part of the answer.
         user:
           type: string
         timezone:
@@ -87328,8 +87343,7 @@ components:
           minimum: -9007199254740991
           maximum: 9007199254740991
       required:
-        - name
-        - dose
+        - id
         - user
         - timezone
         - localTime
@@ -87338,8 +87352,8 @@ components:
         - schedules
         - eventsToday
       additionalProperties: false
-      description: One active medication the sweep walked, with the account it belongs to and that account's local clock — the
-        sweep classifies every window against the owner's timezone, never the operator's.
+      description: "One active medication, with the account it belongs to and that account's local clock: every window is read
+        in the owner's timezone, never the operator's."
     AdminReminderScheduleStatus:
       type: object
       properties:
@@ -87363,19 +87377,14 @@ components:
               minimum: -9007199254740991
               maximum: 9007199254740991
             - type: "null"
-        notificationSent:
-          type: boolean
       required:
         - window
         - days
         - status
         - label
         - minutesPastEnd
-        - notificationSent
       additionalProperties: false
-      description: One dose window as the sweep classified it against the OWNING account's wall clock, and whether this run
-        dispatched for it. `notificationSent` is false for a window that is still open, for a day the schedule does not
-        cover, and for a slot that already has an intake event today.
+      description: One dose window as the check classified it against the owning account's wall clock.
     AdminDiagnosticResponse:
       type: object
       properties:
@@ -102246,8 +102255,9 @@ components:
         resolved rather than an id. `reason`, `outcome` and `bodySite` are the decrypted free text (null on a
         key-rotation gap). `kind: PROCEDURE` marks a procedure or surgery, and `bodySite` with `laterality` say where;
         both are carried on every kind so switching a visit's kind away and back loses nothing. `reminderNextDueAt` is
-        the server-computed instant a booked appointment next nudges, and is null for a visit that already happened or
-        whose one-shot reminder is spent."
+        the server-computed instant a booked appointment next nudges: the day before at the hour of the visit, or two
+        hours before when it was booked less than a day ahead. It is null for a visit that already happened, whose
+        one-shot reminder is spent, or that was booked too late for one."
     Practitioner:
       type: object
       properties:
@@ -116699,8 +116709,10 @@ components:
             - EMERGENCY_CARD_WALLET_READY
           description: What each event does on a channel with no stored row, resolved for this account by the function delivery
             uses. Most are constant per category; the mood reminder follows the account's mood-reminder setting
-            (`moodReminderEnabled` on `/api/user/profile`). Render a switch without a row from this map rather than from
-            a copy of the defaults. Since v1.43.11.
+            (`moodReminderEnabled` on `/api/user/profile`), and `MEDICATION_INTAKE_RECORDED` is on when a phone of the
+            account keeps its own medication reminders. That event, `MEDICATION_INTAKE_SYNC` and
+            `EMERGENCY_CARD_WALLET_READY` reach the APNS channel only. Render a switch without a row from this map
+            rather than from a copy of the defaults. Since v1.43.11.
       required:
         - channels
         - preferences

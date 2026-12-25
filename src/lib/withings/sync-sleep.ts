@@ -43,7 +43,7 @@ import { prisma } from "@/lib/db";
 import { annotate, getEvent } from "@/lib/logging/context";
 import { safeFetch } from "@/lib/safe-fetch";
 import { getUnitForType } from "@/lib/validations/measurement";
-import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
+import { afterProviderWrite } from "@/lib/integrations/sync-kit/after-write";
 import { maybeEnqueueMorningRefresh } from "@/lib/daily/morning-refresh-trigger";
 
 import {
@@ -685,12 +685,7 @@ export async function syncUserSleep(
   // v1.4.39.1 — refresh the persistent rollup table for every distinct
   // (type, day) the sync touched. Sleep segments collapse heavily —
   // ~10 stage rows per night land in one DAY recompute.
-  // The shared tail: the rollups, the measurement read caches back to the
-  // oldest touched reading, and the cached assessments of the types.
-  await afterMeasurementMutation(userId, touched, {
-    source: "sync",
-    label: "withings sleep",
-  });
+  await afterProviderWrite({ userId, provider: "withings sleep", touched });
 
   // A segment for last night kicks the debounced morning refresh; the
   // trigger judges "last night" in the profile tz and skips a backfill.

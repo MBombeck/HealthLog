@@ -23,6 +23,7 @@
  * route can choose its bias.
  */
 import type { Locale } from "@/lib/i18n/config";
+import { mentionsCrisis } from "@/lib/ai/coach/crisis-language";
 import { foldForMatch } from "@/lib/i18n/fold-for-match";
 import { labelsInEveryLocale } from "@/lib/i18n/localised-label-index";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
@@ -314,6 +315,7 @@ const GENERIC_LABEL_WORDS: ReadonlySet<string> = new Set([
   "doble",
   "doppio",
   "libre",
+  "libera",
   "free",
   "scale",
   "need",
@@ -436,7 +438,7 @@ export interface DetectRefusalParams {
  *      tampered request).
  *   2. Off-topic deny patterns, unless the message also contains a
  *      health allow-token (e.g. "is my BP trend related to the
- *      weather?" stays on-topic).
+ *      weather?" stays on-topic) or speaks of a crisis.
  */
 export function detectRefusal(
   params: DetectRefusalParams,
@@ -459,7 +461,10 @@ export function detectRefusal(
     }
   }
 
+  // A message about ending one's life is never off-topic, whatever else it
+  // names; it counts as health, so neither gate below can decline it.
   const looksHealth =
+    mentionsCrisis(trimmed) ||
     HEALTH_TOKENS.some((p) => p.test(trimmed)) ||
     matchesDerivedHealthToken(trimmed);
   const folded = foldForMatch(trimmed);

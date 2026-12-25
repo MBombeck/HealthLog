@@ -678,6 +678,43 @@ describe("runCoachNudgeTick — gates and prefs", () => {
     });
   });
 
+  it("nudges in the person's own seven o'clock hour, once, and at no other", async () => {
+    const zones = ["Europe/Berlin", "America/New_York", "Asia/Kolkata"];
+    const told: Record<string, number[]> = {};
+    for (const timezone of zones) {
+      told[timezone] = [];
+      for (let hour = 0; hour < 24; hour += 1) {
+        const at = new Date(Date.UTC(2026, 5, 10, hour, 17));
+        const summary = await runCoachNudgeTick(
+          prismaMock({
+            users: [{ ...userRow(null), timezone }],
+            intakeRows: failingIntakes,
+          }) as unknown as PrismaClient,
+          at,
+          {
+            dispatch: vi.fn(async () => ({
+              dispatched: true,
+              channelsAttempted: 1,
+              channelsSucceeded: 1,
+            })),
+            recordNudge: vi.fn(async () => ({
+              conversationId: "c",
+              messageId: "m",
+              createdAt: at,
+            })),
+          },
+        );
+        if (summary.candidatesScanned > 0) told[timezone].push(hour);
+      }
+    }
+    // 07:17 in Berlin, 07:17 in New York, 07:47 in Kolkata.
+    expect(told).toEqual({
+      "Europe/Berlin": [5],
+      "America/New_York": [11],
+      "Asia/Kolkata": [2],
+    });
+  });
+
   it("does not inspect excluded fields for the self-context trigger", async () => {
     const findUnique = vi.fn(
       async (args?: { select?: Record<string, boolean> }) => {

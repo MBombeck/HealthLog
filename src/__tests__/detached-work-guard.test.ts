@@ -29,8 +29,6 @@ const require = createRequire(import.meta.url);
 const NO_REQUEST_CALLER: Record<string, string> = {
   "lib/db-session.ts":
     "the pool's connect hook pins the session time zone; it annotates nothing",
-  "lib/pwa/query-persister.ts":
-    "runs in the browser, where there is no wide event (and no async_hooks)",
   "lib/jobs/reminder/climb-backfill-at-boot.ts":
     "started once at worker boot, outside any request",
 };

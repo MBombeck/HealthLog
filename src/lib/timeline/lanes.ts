@@ -25,6 +25,7 @@
  * filtered item by item on the environment module. A travel item never
  * carries a place: the label is sealed.
  */
+import { LAB_MARKER_NAME_SELECT, labMarkerName } from "@/lib/labs/marker-name";
 import type { TimelineItem, TimelineLaneKey } from "@/lib/day/contract";
 import { openText } from "@/lib/day/open-text";
 import { prisma } from "@/lib/db";
@@ -520,7 +521,12 @@ const LAB_DAY_NAMES = 3;
 async function labsLane(frame: LaneFrame): Promise<LaneRead> {
   const rows = await prisma.labResult.findMany({
     where: { userId: frame.userId, deletedAt: null },
-    select: { analyte: true, takenAt: true, biomarkerId: true },
+    select: {
+      analyte: true,
+      biomarker: LAB_MARKER_NAME_SELECT,
+      takenAt: true,
+      biomarkerId: true,
+    },
     orderBy: { takenAt: "asc" },
   });
   const days = new Map<
@@ -530,7 +536,8 @@ async function labsLane(frame: LaneFrame): Promise<LaneRead> {
   for (const r of rows) {
     const day = userDayKey(r.takenAt, frame.tz);
     const entry = days.get(day) ?? { names: [], markers: [] };
-    if (!entry.names.includes(r.analyte)) entry.names.push(r.analyte);
+    const name = labMarkerName(r);
+    if (!entry.names.includes(name)) entry.names.push(name);
     entry.markers.push(r.biomarkerId);
     days.set(day, entry);
   }

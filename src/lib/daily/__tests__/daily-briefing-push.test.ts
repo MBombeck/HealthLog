@@ -6,6 +6,7 @@
  * `buildDailyBriefingPush`, all without a DB / provider / boss.
  */
 import { describe, it, expect, vi } from "vitest";
+import { fakeClaimLedger } from "@/lib/notifications/__tests__/fake-claim-ledger";
 import type { PrismaClient } from "@/generated/prisma/client";
 
 vi.mock("@/lib/daily/load-digest", () => ({ loadDailyDigest: vi.fn() }));
@@ -73,6 +74,7 @@ function makePrisma(opts: {
       ),
     },
     pushAttempt: { findFirst: vi.fn(async () => opts.lastOk ?? null) },
+    ...fakeClaimLedger(),
   } as unknown as PrismaClient;
 }
 
@@ -377,6 +379,18 @@ describe("maybeDispatchDailyBriefing", () => {
     );
     expect(result).toBe("suppressed-frequency");
     expect(deps.dispatch).not.toHaveBeenCalled();
+  });
+
+  it("sends once a day although no send was booked `ok` for every device", async () => {
+    const prisma = makePrisma({});
+    const deps = makeDeps();
+    expect(
+      await maybeDispatchDailyBriefing(prisma, "u1", IN_WINDOW, deps),
+    ).toBe("sent");
+    expect(
+      await maybeDispatchDailyBriefing(prisma, "u1", IN_WINDOW, deps),
+    ).toBe("suppressed-frequency");
+    expect(deps.dispatch).toHaveBeenCalledTimes(1);
   });
 
   it("frequency cap: an ok ledger row on the PREVIOUS local day does not suppress", async () => {

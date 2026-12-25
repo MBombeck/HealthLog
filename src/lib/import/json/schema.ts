@@ -242,10 +242,10 @@ export const jsonImportMoodTagCategorySchema = z.object({
   icon: z.string().max(60).optional(),
   sortOrder: z.number().int().optional(),
   isActive: z.boolean().optional(),
-  // The person's own name for the group: readable in a portable file,
-  // ciphertext in a disaster-recovery one (opened only by the host's keys).
+  // The person's own name for the group. Only readable text: a sealed value
+  // in an uploaded file is never opened, or an import would decrypt whatever
+  // ciphertext somebody holds. A disaster-recovery file is restored instead.
   label: z.string().max(200).optional(),
-  labelEncrypted: z.string().max(2000).optional(),
 });
 
 /**
@@ -262,7 +262,6 @@ export const jsonImportMoodTagSchema = z.object({
   icon: z.string().max(60).optional(),
   sortOrder: z.number().int().optional(),
   label: z.string().max(200).optional(),
-  labelEncrypted: z.string().max(2000).optional(),
   scaleMin: z.number().int().min(0).max(10).optional(),
   scaleMax: z.number().int().min(0).max(10).optional(),
   inverse: z.boolean().optional(),

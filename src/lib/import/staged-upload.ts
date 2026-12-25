@@ -50,6 +50,10 @@ import {
 } from "@/lib/multipart/stream-to-disk";
 import { checkRateLimit } from "@/lib/rate-limit";
 import {
+  personDeletionHolds,
+  type RecordWriteOrigin,
+} from "@/lib/sync/tombstone-repost";
+import {
   ACTIVE_IMPORT_STATUSES,
   createImportJobUnlessBusy,
   discardStagedUpload,
@@ -81,7 +85,35 @@ export interface StagedImportSpec {
   parserRevision: number;
   queue: string;
   sendOptions: SendOptions;
+  /**
+   * `sync` for a file no person handed over (a folder read). Absent means the
+   * person uploaded it, which lifts their deletions (`personDeletionHolds`).
+   */
+  origin?: RecordWriteOrigin;
   payload(job: StagedImportJob): object;
+}
+
+function isActiveImport(status: string): boolean {
+  return (ACTIVE_IMPORT_STATUSES as readonly string[]).includes(status);
+}
+
+/** Whether the account remembers a reading or workout the person deleted. */
+async function holdsPersonDeletion(userId: string): Promise<boolean> {
+  const reading = await prisma.measurement.findFirst({
+    where: {
+      userId,
+      deletedAt: { not: null },
+      deletedByPersonAt: { not: null },
+    },
+    select: { id: true },
+  });
+  if (reading) return true;
+  return (
+    (await prisma.workoutTombstone.findFirst({
+      where: { userId },
+      select: { userId: true },
+    })) !== null
+  );
 }
 
 export type QueueStagedResult =
@@ -96,6 +128,10 @@ export type QueueStagedResult =
  * account, the job row and the send. Shared by the upload routes and the
  * scheduled Health Connect fetch. The staged file is consumed on every way
  * out except `queued`, where the worker owns it.
+ *
+ * A file the person uploads again after deleting something is imported again:
+ * the import is how they bring it back, so the finished job does not answer
+ * for it.
  */
 export async function queueStagedImport(
   spec: StagedImportSpec,
@@ -130,7 +166,12 @@ export async function queueStagedImport(
     },
     orderBy: { startedAt: "desc" },
   });
-  if (existing) {
+  if (
+    existing &&
+    (isActiveImport(existing.status) ||
+      personDeletionHolds(spec.origin ?? "file-import") ||
+      !(await holdsPersonDeletion(input.userId)))
+  ) {
     // The viable job owns the canonical bytes; this copy is redundant.
     await unlink(input.filePath).catch(() => {});
     return {
@@ -296,7 +337,10 @@ async function receiveUpload(
     }
     const name = err instanceof Error ? err.name : "unknown";
     await actor.denied("stream_to_disk_failed", { error: name });
-    return apiError("Multipart upload failed", 422);
+    // A full or unwritable disk is this server's fault, not the file's.
+    const code = (err as { code?: unknown } | null)?.code;
+    const ours = /^(?:ENOSPC|EDQUOT|EROFS|EACCES|EIO)$/.test(String(code));
+    return apiError("Multipart upload failed", ours ? 500 : 422);
   }
 }
 

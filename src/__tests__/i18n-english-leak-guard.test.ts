@@ -214,6 +214,10 @@ const LEGIT_IDENTICAL = new Set<string>([
   "settings.nightscoutUrl",
   "admin.aiServerKey.baseUrlLabel",
   "admin.webPushVapidSubject",
+  // French: "hypertension" and "grade" are the French words.
+  "targets.status.hypertensionGrade1",
+  "targets.status.hypertensionGrade2",
+  "targets.status.hypertensionGrade3",
   // Dutch spells these exactly as English does: "In bed" and "capsule(s)" are
   // ordinary Dutch, and the clinical index names and the fatty-acid
   // abbreviations are written in their international form.
@@ -261,7 +265,10 @@ describe("i18n English-leak guard", () => {
           if (LEGIT_IDENTICAL.has(key)) return false;
           const enValue = enMap.get(key);
           if (enValue === undefined) return false;
-          if (value.trim() !== enValue.trim()) return false; // translated
+          // Without case, or "Mind and Body" passes for a translation.
+          if (value.trim().toLowerCase() !== enValue.trim().toLowerCase()) {
+            return false; // translated
+          }
           if (URL_LIKE.test(value)) return false;
           const words = letterWords(value);
           if (isMaskPlaceholder(words)) return false;
@@ -277,6 +284,30 @@ describe("i18n English-leak guard", () => {
           `to LEGIT_IDENTICAL in this test:\n` +
           leaks.map((s) => `  ${s}`).join("\n"),
       ).toEqual([]);
+    },
+  );
+
+  // A value translated up to its label keeps English glue words around the
+  // placeholders ("Dosis actual:{value} {unit} (since {since})"), which no
+  // whole-value comparison sees.
+  it.each(["de", "es", "fr", "it", "pl", "nl", "pt-BR", "ru"] as const)(
+    "%s leaves no English glue word beside a placeholder",
+    (locale) => {
+      const flat: [string, string][] = [];
+      flattenValues(
+        JSON.parse(readFileSync(join(MESSAGES_DIR, `${locale}.json`), "utf8")),
+        "",
+        flat,
+      );
+      const glued = flat
+        .filter(
+          ([, value]) =>
+            /\b(since|until|from|with|and|are) \{/.test(value) ||
+            // A label run into its value: "IMC:{bmi}".
+            /\p{L}:\{/u.test(value),
+        )
+        .map(([key, value]) => `${key} = ${JSON.stringify(value)}`);
+      expect(glued).toEqual([]);
     },
   );
 

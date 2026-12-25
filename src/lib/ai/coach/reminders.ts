@@ -8,11 +8,8 @@
  * `---REMEMBER---` sentinel — so a casual "remember this" in a SHORT chat is no
  * longer lost waiting for the >20-turn memory worker.
  *
- * Friction tier (matches the design): a plain note the user EXPLICITLY asked
- * for is captured silently as `status: "active"` — confirming "should I remember
- * what you just told me to remember?" is the annoying anti-pattern. The
- * propose→confirm rule stays where it belongs: durable traits/plans the model
- * INFERRED (those still flow through the extractor + a confirm card).
+ * A captured note is stored as `status: "proposed"`; the person makes it
+ * `active` in the settings.
  *
  * Defence-in-depth mirrors `suggest-reminder.ts` / `keyvalues.ts`: a byte cap on
  * the payload, a single block kept, the `when` validated against a CLOSED

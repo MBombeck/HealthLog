@@ -1,5 +1,6 @@
 "use client";
 
+import { TOASTS_ERROR } from "@/lib/api/mutation-feedback";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -97,6 +98,7 @@ export function MealSheet({
   });
 
   const remove = useMutation({
+    meta: TOASTS_ERROR,
     mutationFn: () =>
       apiDelete(`/api/nutrition/meals/${encodeURIComponent(mealId)}`),
     onSuccess: async () => {

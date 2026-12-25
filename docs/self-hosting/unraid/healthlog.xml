@@ -8,7 +8,7 @@
   Full walkthrough: docs/self-hosting/unraid.md.
 
   LAN installs serve plain HTTP (http://tower:3000). Keep SESSION_COOKIE_SECURE
-  set to false (the default in this template) or login will silently fail.
+  set to false (the default in this template) or the sign-in is refused.
 -->
 <Container version="2">
   <Name>HealthLog</Name>
@@ -23,8 +23,9 @@
   <Overview>
     Self-hosted personal health tracker (PWA + native iOS client): weight, blood
     pressure, pulse, blood glucose, body composition, sleep, mood, menstrual
-    cycle, and medications on one encrypted timeline. AES-256-GCM at rest, no
-    vendor cloud, no telemetry.
+    cycle, and medications on one timeline. Notes, documents, questionnaire
+    answers and credentials are encrypted with AES-256-GCM; readings stay
+    queryable in your database. No vendor cloud, no telemetry.
 
     REQUIRES a separate PostgreSQL 18 (or 16) container — install one first (CA has
     community PostgreSQL templates), create a database and user, then set
@@ -35,7 +36,7 @@
 
     LAN / plain-HTTP installs MUST keep SESSION_COOKIE_SECURE set to false,
     otherwise the session cookie carries the Secure flag, the browser drops it
-    over HTTP, and login silently fails.
+    over HTTP, and the sign-in is refused.
   </Overview>
   <Category>Tools: Productivity: Other:</Category>
   <WebUI>http://[IP]:[PORT:3000]/</WebUI>
@@ -52,13 +53,13 @@
 
   <Config Name="API_TOKEN_HMAC_KEY" Target="API_TOKEN_HMAC_KEY" Default="" Mode="" Description="HMAC key for API token hashing. Generate with: openssl rand -hex 32 (64-char hex)." Type="Variable" Display="always" Required="true" Mask="true"/>
 
-  <Config Name="SESSION_COOKIE_SECURE" Target="SESSION_COOKIE_SECURE" Default="false" Mode="" Description="Set to false for LAN / plain-HTTP installs (http://tower:3000) or login fails. Set to true only behind an HTTPS reverse proxy." Type="Variable" Display="always" Required="true" Mask="false">false</Config>
+  <Config Name="SESSION_COOKIE_SECURE" Target="SESSION_COOKIE_SECURE" Default="false" Mode="" Description="Set to false for LAN / plain-HTTP installs (http://tower:3000), or the sign-in is refused. Set to true only behind an HTTPS reverse proxy." Type="Variable" Display="always" Required="true" Mask="false">false</Config>
   <Config Name="HEALTHLOG_PLATFORM" Target="HEALTHLOG_PLATFORM" Default="unraid" Mode="" Description="Where this server is configured. Opens the admin's recovery kit on the Unraid instructions." Type="Variable" Display="advanced" Required="false" Mask="false">unraid</Config>
   <Config Name="ENCRYPTION_KEY_CHECK" Target="ENCRYPTION_KEY_CHECK" Default="enforce" Mode="" Description="Start-up encryption key check. enforce refuses to serve when the key does not open the stored data. warn only logs it: a last resort for a refusal you are certain is false, and it disables a safety check." Type="Variable" Display="advanced" Required="false" Mask="false">enforce</Config>
 
   <Config Name="NEXT_PUBLIC_APP_URL" Target="NEXT_PUBLIC_APP_URL" Default="http://tower:3000" Mode="" Description="Public URL users reach HealthLog at. Use the LAN URL (e.g. http://tower:3000) or your HTTPS domain behind a reverse proxy." Type="Variable" Display="always" Required="true" Mask="false"/>
 
-  <Config Name="APP_URL" Target="APP_URL" Default="http://tower:3000" Mode="" Description="Internal app base URL. Normally identical to NEXT_PUBLIC_APP_URL." Type="Variable" Display="always" Required="true" Mask="false"/>
+  <Config Name="APP_URL" Target="APP_URL" Default="http://tower:3000" Mode="" Description="The same address as NEXT_PUBLIC_APP_URL. Links in invitations and notifications are built from it." Type="Variable" Display="always" Required="true" Mask="false"/>
 
   <Config Name="ENCRYPTION_KEYS" Target="ENCRYPTION_KEYS" Default="" Mode="" Description="Optional. Key-rotation map, e.g. {&quot;v1&quot;:&quot;&lt;hex&gt;&quot;,&quot;v2&quot;:&quot;&lt;hex&gt;&quot;}. Leave empty unless rotating; use ENCRYPTION_KEY instead." Type="Variable" Display="advanced" Required="false" Mask="true"/>
 

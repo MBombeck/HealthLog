@@ -26,11 +26,11 @@ on top of it, see [building skills](../api/mcp-skills.md).
 
 Three things must be true before `/mcp` will answer:
 
-| Requirement                | Why                                                                                                                                                                                                                                               |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`APP_URL` is set**       | The endpoint fails closed without a pinned canonical origin. `APP_URL` (or `NEXT_PUBLIC_APP_URL`) is the origin every OAuth document and audience check is anchored to — `Host` is never trusted. Without it the surface stays invisible (`404`). |
-| **The global API is on**   | The operator's instance-wide API switch must be enabled (it is by default). With it off, every token path — including `/mcp` — returns `404`.                                                                                                     |
-| **The `mcp` module is on** | A per-account opt-in that ships off by default; you turn it on in **Settings > Modules**. Until then `/mcp` answers `404` for that account.                                                                                                       |
+| Requirement                | Why                                                                                                                                                                                                                                                                                                                               |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`APP_URL` is set**       | The endpoint fails closed without a pinned canonical origin. `APP_URL` (or `NEXT_PUBLIC_APP_URL`) is the origin every OAuth document and audience check is anchored to — `Host` is never trusted. Without it the surface stays invisible (`404`).                                                                                 |
+| **The global API is on**   | The operator's instance-wide API switch must be enabled (it is by default). With it off, `/mcp` answers `404` and no new token or feed link can be made. Existing tokens and connections stay listed and can still be revoked; tokens for the measurement, workout, document and FHIR routes keep working until they are revoked. |
+| **The `mcp` module is on** | A per-account opt-in that ships off by default; you turn it on in **Settings > Modules**. Until then `/mcp` answers `404` for that account.                                                                                                                                                                                       |
 
 `APP_URL` is the same origin you already use for passkeys and invite
 links — for example `https://health.example`. It must be reachable by the
@@ -176,6 +176,17 @@ still matter:
   medication, lab, schedule, delete, update, or data-export tool, and a
   `health:write` MCP token is refused on every REST write — it can never
   become a general write credential.
+- **The confirm step is a convention, not a gate.** A write tool refuses a
+  call without `confirm: true`, and it is the client that sets the flag:
+  the server cannot see whether a person was asked. What limits a wrong
+  write is that it only adds one reading, marked as entered over MCP, that
+  you can delete.
+- **Keep a write token away from clients that read the open web.** An
+  assistant can be steered by text it reads, in a web page, a mail or a
+  document in your own record, and a client that also browses or opens
+  links can carry what it read elsewhere. Text from your record reaches
+  the client wrapped as untrusted, which lowers that risk and does not
+  remove it. Give such a client a read-only token, or none.
 - **Admin is unreachable over MCP.** `requireAdmin()` is cookie-only and
   the MCP wire carries no cookie, so no token — not even a `*` wildcard —
   can reach an admin endpoint over this surface.

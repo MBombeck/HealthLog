@@ -53,6 +53,9 @@ vi.mock("node:fs/promises", async (importOriginal) => {
 
 vi.mock("@/lib/db", () => ({
   prisma: {
+    // Nothing the person deleted: the same bytes resolve to their job.
+    measurement: { findFirst: async () => null },
+    workoutTombstone: { findFirst: async () => null },
     importJob: {
       create: mocks.importJobCreate,
       findFirst: mocks.importJobFindFirst,
@@ -179,7 +182,12 @@ describe("POST /api/import/health-connect-export", () => {
     );
     expect(mocks.bossSend).toHaveBeenCalledWith(
       "health-connect-import",
-      { userId: "user-1", importJobId: "ij-1", uploadPath: STAGED_PATH },
+      {
+        userId: "user-1",
+        importJobId: "ij-1",
+        uploadPath: STAGED_PATH,
+        origin: "file-import",
+      },
       { retryLimit: 0, expireInSeconds: 21600 },
     );
   });

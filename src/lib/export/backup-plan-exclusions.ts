@@ -121,7 +121,7 @@ export const NOT_IN_BACKUP_MODELS: Readonly<Record<string, string>> = {
   InviteToken:
     "The instance's registration ledger, minted by the operator rather than by the person, and already declared instance-scoped by the wipe plan. Restoring one account's backup must not re-open a registration code the operator retired, and the creator relation is the only thing that makes this look account-scoped at all. It surfaced here when the classification check learned to read a relation by type instead of by field name.",
   MedicationIntakeImportJob:
-    "A job record pointing at an uploaded dose-history file that is not carried in the backup, so restoring the job would resurrect a task with nothing to work on.",
+    "A dose import in progress or its counts afterwards. The doses it wrote are in the backup themselves; restoring the job would run a finished import again.",
   TelegramPromptContext:
     "Records which reminder a Telegram reply refers to, keyed by a message id in one chat on one bot. Meaningless against any other chat, and the conversation it belongs to is not carried either.",
 

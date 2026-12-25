@@ -53,7 +53,7 @@ function payload(over?: Record<string, unknown>) {
     eventType: "SYSTEM_ALERT" as const,
     userId: "user-1",
     title: "Subject",
-    message: "<b>Body</b>",
+    message: "Value <5 or >7",
     ...over,
   };
 }
@@ -84,8 +84,8 @@ describe("sendViaEmail", () => {
     const mail = sendMailMock.mock.calls[0][0];
     expect(mail.to).toBe("you@example.com");
     expect(mail.from).toBe(transport.from);
-    // Body is plain text — HTML stripped, no `html` field.
-    expect(mail.text).toBe("Body");
+    // Plain text, unchanged, no `html` field.
+    expect(mail.text).toBe("Value <5 or >7");
     expect(mail.html).toBeUndefined();
     expect(recordPushAttemptMock).toHaveBeenCalledWith(
       expect.objectContaining({ channel: "EMAIL", result: "ok" }),
@@ -295,7 +295,7 @@ describe("sendViaEmail — tap target", () => {
     );
 
     expect(sendMailMock.mock.calls[0][0].text).toBe(
-      "Body\n\nOpen in HealthLog: https://health.example/settings/security",
+      "Value <5 or >7\n\nOpen in HealthLog: https://health.example/settings/security",
     );
   });
 });

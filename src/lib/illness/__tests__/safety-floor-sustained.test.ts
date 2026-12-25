@@ -83,12 +83,16 @@ function utcDay(day: string): Date {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-01-03T21:00:00Z") });
   ledger.length = 0;
   measurementFindMany.mockReset();
   dispatchMock.mockReset().mockResolvedValue(undefined);
 });
 
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.clearAllMocks();
+});
 
 describe("runSafetyFloorCheck — sustained fever", () => {
   it("escalates once on a 3-day calendar-consecutive fever run", async () => {
@@ -312,5 +316,55 @@ describe("runSafetyFloorCheck — sustained low SpO2", () => {
       "illness.correlation.redFlagFever",
       "illness.correlation.redFlagSpo2",
     ]);
+  });
+});
+
+/**
+ * Every write path calls the check, and a paper record from last month can be
+ * logged through any of them. Its crisis values must not raise an
+ * urgent alert today, nor take the 24-hour slot a real one would need.
+ */
+describe("runSafetyFloorCheck — readings logged after the fact", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  /** A second reading of 190/125, ten minutes after one like it. */
+  const crisis = async (measuredAt: Date) => {
+    const arms = (at: Date) => [
+      { type: "BLOOD_PRESSURE_SYS", value: 190, measuredAt: at },
+      { type: "BLOOD_PRESSURE_DIA", value: 125, measuredAt: at },
+    ];
+    measurementFindMany.mockResolvedValue(
+      arms(new Date(measuredAt.getTime() - 10 * 60_000)),
+    );
+    await runSafetyFloorCheck({ userId: "u1", written: arms(measuredAt) });
+  };
+
+  it("stays quiet about one from 30 days ago and still raises today's", async () => {
+    await crisis(new Date(Date.now() - 30 * DAY));
+    expect(dispatchMock).not.toHaveBeenCalled();
+    expect(ledger).toEqual([]);
+
+    await crisis(new Date(Date.now() - 5 * 60_000));
+    expect(dispatchMock).toHaveBeenCalledTimes(1);
+    expect(dispatchMock.mock.calls[0][0].titleKey).toMatch(/^safety\.floor\./);
+  });
+
+  it("stays quiet about a fever run that ended last month", async () => {
+    measurementFindMany.mockResolvedValue([
+      { value: 39.0, measuredAt: utcDay("2025-12-03") },
+      { value: 39.1, measuredAt: utcDay("2025-12-02") },
+      { value: 38.8, measuredAt: utcDay("2025-12-01") },
+    ]);
+    await runSafetyFloorCheck({
+      userId: "u1",
+      written: [
+        {
+          type: "BODY_TEMPERATURE",
+          value: 39.0,
+          measuredAt: utcDay("2025-12-03"),
+        },
+      ],
+      timezone: "UTC",
+    });
+    expect(dispatchMock).not.toHaveBeenCalled();
   });
 });

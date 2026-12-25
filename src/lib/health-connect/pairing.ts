@@ -67,29 +67,6 @@ export function generatePairingCode(): string {
   return `hcp_${randomBytes(16).toString("hex")}`;
 }
 
-/**
- * The instance origin the app talks to: the operator-configured `APP_URL`
- * / `NEXT_PUBLIC_APP_URL` over the request's (which may be an internal
- * hostname behind the proxy), as the invite link resolves it.
- */
-export function pairingServerOrigin(requestUrl: string): string {
-  const candidates = [
-    process.env.APP_URL,
-    process.env.NEXT_PUBLIC_APP_URL,
-    requestUrl,
-  ]
-    .map((value) => value?.trim())
-    .filter((value): value is string => Boolean(value));
-  for (const candidate of candidates) {
-    try {
-      return new URL(candidate).origin;
-    } catch {
-      // try the next candidate
-    }
-  }
-  return "http://localhost:3000";
-}
-
 /** The deep link the QR code carries. */
 export function pairingLink(origin: string, code: string): string {
   const params = new URLSearchParams({ server: origin, code });

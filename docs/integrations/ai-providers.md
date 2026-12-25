@@ -307,13 +307,22 @@ in as a gateway; there is no separate Gemini provider.
   that the briefing, status and summary calls send; HealthLog asks
   once more without it and remembers that for the endpoint until the
   container restarts.
-- Data use: under Google's Gemini API terms
-  (<https://ai.google.dev/gemini-api/terms>), prompts and replies on a
-  paid (billing-enabled) project are not used to improve Google's
-  products. On the free tier they may be, and may be read by human
-  reviewers, except for users in the EEA, Switzerland and the UK, where
-  the paid-tier rules apply. For health data a key from a project with
-  billing turned on is the safer choice.
+- Data use: use a key from a project with billing turned on. Google's
+  Gemini API terms (<https://aistudio.google.com/docs/terms>, in effect
+  since 23 March 2026, read on 24 December 2026) say that prompts and
+  replies of the free tier may be used to improve Google's products and
+  read by human reviewers, and ask you not to submit sensitive or
+  personal information to it. Whoever makes a client available to people
+  in the EEA, Switzerland or the UK may use the paid services only, and a
+  server that reads health data for a household there with one free key is
+  such a client. On the paid tier prompts and replies are not used to
+  improve Google's products; Google logs them for a limited time to detect
+  abuse.
+- Conditions: the same terms require users of the API to be 18 or older
+  and do not allow it in clinical practice or to give medical advice.
+  HealthLog's prompts describe a person's own records and refuse
+  diagnosis and dose questions, but whether your use fits the terms is
+  yours to judge.
 - Cost: Google bills per input and output token, with thinking tokens
   counted as output; see <https://ai.google.dev/gemini-api/docs/pricing>.
   A higher Reasoning setting spends more output tokens per call. A
@@ -431,7 +440,7 @@ subscription-based AI account for the whole instance — an
 operator-shared subscription provider that users without any
 personal AI setup can opt into.
 
-- **Admin side.** Under **Admin > AI** the operator runs the same
+- **Admin side.** Under **Admin > Coach** the operator runs the same
   device-code OAuth flow as the per-user connection
   (`POST /api/admin/central-codex/device-start` +
   `device-poll`). The tokens land AES-256-GCM-encrypted in the
@@ -464,8 +473,15 @@ provider instead; their own entries always resolve first.
 - **OpenAI** and **Anthropic** see the prompt + structured snapshot
   HealthLog assembles per generation (recent metrics, target ranges,
   Coach conversation history). No raw row exports leave the app, but
-  values themselves are visible to the provider for the request's
-  duration. Provider retention policy applies. **Detailed history in the
+  values themselves are visible to the provider. By default neither
+  trains on API data, and both keep it for a while: OpenAI holds abuse
+  monitoring logs for up to 30 days
+  (<https://developers.openai.com/api/docs/guides/your-data>), Anthropic
+  deletes inputs and outputs within 30 days
+  (<https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data>),
+  each with exceptions for policy enforcement and law. These are the
+  vendors' statements as of December 2026; read the current page before
+  you rely on them. **Detailed history in the
   briefing** (Settings > AI) adds daily, weekly and monthly averages to
   the briefing only; status notes and the Coach send dated daily values
   either way, and the lab note sends single results with their dates.

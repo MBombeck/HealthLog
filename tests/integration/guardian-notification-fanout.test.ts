@@ -547,6 +547,7 @@ describe("Guardian fan-out (real Postgres)", () => {
       dispatched: false,
       channelsAttempted: 1,
       channelsSucceeded: 0,
+      channelsResting: 0,
     });
 
     await expect(

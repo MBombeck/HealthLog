@@ -81,7 +81,7 @@ nightly refresh about 3 per account.
 
 ## Nightly fetch and catching up
 
-The `environment-fetch` job runs at 02:10. For each account with a home it
+The `environment-fetch` job runs at 01:10. For each account with a home it
 refreshes the last seven days (weather and air quality together), then fills
 up to 90 stored days that do not have air quality yet, newest first. An
 instance that upgrades to v1.42 with two years of weather per account

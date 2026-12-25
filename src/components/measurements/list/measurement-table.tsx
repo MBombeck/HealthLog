@@ -135,7 +135,7 @@ function MeasurementTableRow({
 }) {
   const { canManage, onToggleRow, navigateForType, display } = rows;
   const { isGrouped, isSelected, isExpanded } = rowState(m, rows);
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const fmt = useFormatters();
   const { rowReading, rowIdentityAttrs } = display;
   // A sleep night is grouped (its chevron opens the stage segments) but
@@ -214,11 +214,11 @@ function MeasurementTableRow({
         <TableCell className="text-muted-foreground text-sm">
           {m.dayKey !== undefined ? (
             <DayLink date={m.dayKey}>
-              {formatDateOrRelative(m.measuredAt, t, fmt)}
+              {formatDateOrRelative(m.measuredAt, t, fmt, locale)}
             </DayLink>
           ) : (
             <DayLinkAt at={m.measuredAt}>
-              {formatDateOrRelative(m.measuredAt, t, fmt)}
+              {formatDateOrRelative(m.measuredAt, t, fmt, locale)}
             </DayLinkAt>
           )}
         </TableCell>

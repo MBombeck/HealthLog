@@ -8,6 +8,7 @@ import type { Matcher } from "react-day-picker";
 import { cn } from "@/lib/utils";
 import { useTranslations, useDateFormatPreference } from "@/lib/i18n/context";
 import { formatDate, parseIsoDate } from "@/lib/date-format";
+import { useUnreadableDraft } from "@/components/ui/use-unreadable-draft";
 import {
   Popover,
   PopoverContent,
@@ -44,7 +45,8 @@ const DateFieldCalendar = dynamic(
  *   - A text overlay paints the formatted display string (or the placeholder)
  *     and stays editable: the user can type a date directly. On blur / Enter we
  *     parse what they typed against the active locale order and, on a clean
- *     parse, commit the ISO value through `commitIso`.
+ *     parse, commit the ISO value through `commitIso`. A date that cannot be
+ *     read, or lies outside `min` and `max`, stays (`useUnreadableDraft`).
  *   - The calendar button is a `<Popover>` trigger; the popover holds the
  *     shadcn `<Calendar>` (react-day-picker). Picking a day commits the ISO
  *     value and closes the popover. The calendar renders identically on every
@@ -82,7 +84,7 @@ const FIELD_HEIGHT_CLASSES =
 // (`pointer-fine`, globals.css — a width breakpoint alone missed a phone
 // held sideways and every iPad).
 const FIELD_BASE_CLASSES =
-  "border-input bg-background dark:bg-input/30 text-foreground placeholder:text-muted-foreground relative flex w-full min-w-0 items-center rounded-md border ps-3 pe-2 text-base md:pointer-fine:text-sm shadow-xs transition-[color,box-shadow] focus-within:border-input-focus focus-within:outline-none";
+  "border-input bg-background dark:bg-input/30 text-foreground placeholder:text-muted-foreground relative flex w-full min-w-0 items-center rounded-md border ps-3 pe-2 text-base md:pointer-fine:text-sm shadow-xs transition-[color,box-shadow] focus-within:border-input-focus has-aria-invalid:border-destructive focus-within:outline-none";
 
 export interface DateFieldProps {
   id?: string;
@@ -151,15 +153,19 @@ export const DateField = React.forwardRef<HTMLInputElement, DateFieldProps>(
     const [internal, setInternal] = React.useState(defaultValue ?? "");
     const iso = value ?? internal;
 
-    // Mirror what the user is typing into the overlay; cleared back to the
-    // formatted string whenever the committed ISO value changes.
-    const [typed, setTyped] = React.useState<string | null>(null);
+    // What the user is typing, shown in place of the formatted value.
+    const textRef = React.useRef<HTMLInputElement>(null);
+    const draft = useUnreadableDraft(
+      textRef,
+      value,
+      t("labs.editTimestampError"),
+    );
 
     // Calendar popover open state — selecting a day commits + closes.
     const [open, setOpen] = React.useState(false);
 
     const display = formatDate(iso, dateFormat, locale);
-    const overlayValue = typed ?? display;
+    const overlayValue = draft.typed ?? display;
 
     const minDate = min ? isoToDate(min) : undefined;
     const maxDate = max ? isoToDate(max) : undefined;
@@ -168,7 +174,7 @@ export const DateField = React.forwardRef<HTMLInputElement, DateFieldProps>(
     function commitIso(next: string) {
       const clamped = clampIso(next, min, max);
       if (value === undefined) setInternal(clamped);
-      setTyped(null);
+      draft.settle();
       onChange?.(clamped);
     }
 
@@ -177,23 +183,19 @@ export const DateField = React.forwardRef<HTMLInputElement, DateFieldProps>(
     // away Date only when it matches the ISO shape; otherwise we accept a small
     // set of separator-flexible numeric forms keyed off the preference.
     function commitTyped() {
-      if (typed === null) return;
-      const trimmed = typed.trim();
+      if (draft.typed === null) return;
+      const trimmed = draft.typed.trim();
       if (trimmed === "") {
         commitIso("");
         return;
       }
       const parsed = parseTypedDate(trimmed, dateFormat, locale);
-      if (parsed) {
-        commitIso(parsed);
-      } else {
-        // Unparseable — discard the draft and snap back to the committed value.
-        setTyped(null);
-      }
+      if (parsed && clampIso(parsed, min, max) === parsed) commitIso(parsed);
+      else draft.refuse();
     }
 
-    // react-day-picker gates out-of-range days; `commitIso` still clamps typed
-    // entry, so the two agree on the bounds.
+    // react-day-picker gates out-of-range days, as `commitTyped` does for a
+    // typed one.
     const disabledMatchers: Matcher[] = [];
     if (minDate) disabledMatchers.push({ before: minDate });
     if (maxDate) disabledMatchers.push({ after: maxDate });
@@ -221,6 +223,7 @@ export const DateField = React.forwardRef<HTMLInputElement, DateFieldProps>(
           />
           {/* Editable display overlay. */}
           <input
+            ref={textRef}
             type="text"
             inputMode="numeric"
             autoComplete="off"
@@ -235,8 +238,8 @@ export const DateField = React.forwardRef<HTMLInputElement, DateFieldProps>(
             disabled={disabled}
             aria-label={ariaLabel}
             aria-describedby={ariaDescribedBy}
-            aria-invalid={ariaInvalid}
-            onChange={(e) => setTyped(e.target.value)}
+            aria-invalid={draft.unreadable || ariaInvalid}
+            onChange={(e) => draft.type(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
@@ -399,7 +402,11 @@ function splitTypedDate(
     }
     return [input.slice(0, 2), input.slice(2, 4), input.slice(4)];
   }
-  const parts = input.split(/[./-]/).map((p) => p.trim());
+  // Some engines print Korean dates with a closing dot ("2026. 11. 30.").
+  const parts = input
+    .replace(/\.$/, "")
+    .split(/[./-]/)
+    .map((p) => p.trim());
   if (parts.length !== 3 || parts.some((p) => p === "" || !/^\d+$/.test(p))) {
     return null;
   }
@@ -416,15 +423,18 @@ function expandTwoDigitYear(twoDigit: number, now: Date): number {
   return year;
 }
 
+/**
+ * The order to read typed parts in: the one the field itself prints for this
+ * reader. Korean and Chinese put the year first under AUTO.
+ */
 function resolveOrder(
   dateFormat: ReturnType<typeof useDateFormatPreference>,
   locale: ReturnType<typeof useTranslations>["locale"],
 ): "DMY" | "MDY" | "YMD" {
-  if (dateFormat === "DMY") return "DMY";
-  if (dateFormat === "MDY") return "MDY";
-  if (dateFormat === "YMD") return "YMD";
-  // AUTO: en → MDY, every other shipped locale → DMY.
-  return locale === "en" ? "MDY" : "DMY";
+  const sample = formatDate("2001-02-03", dateFormat, locale);
+  const month = sample.indexOf("02");
+  if (sample.indexOf("2001") < month) return "YMD";
+  return month < sample.indexOf("03") ? "MDY" : "DMY";
 }
 
 /**

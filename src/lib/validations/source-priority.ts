@@ -656,23 +656,29 @@ function buildResolved(
   // default ladder. A stored ladder used to REPLACE the default
   // wholesale, so a source integrated after the user last saved
   // (WHOOP on a pre-v1.11 sleep ladder, Fitbit on pre-v1.12 ones)
-  // never surfaced again: the settings UI renders only the stored
-  // array and offers reorder, not add, and the picker ranked the
-  // invisible source last. The user's explicit order stays untouched;
-  // sources the default ladder knows and the stored ladder lacks
-  // append at the end — visible, reorderable, and ranked exactly where
-  // the old behaviour ranked them (after everything ranked).
+  // never surfaced again. The user's own order stays; a source it lacks goes
+  // right behind the last one that outranks it by default, so a new device
+  // does not rank behind hand entries. One that nothing outranks goes to the
+  // end, never above the source the user put first.
   const merged = {} as Required<MetricPriority>;
   for (const key of Object.keys(replaced) as (keyof MetricPriority)[]) {
     // First occurrence wins on duplicates — a duplicate-laden ladder
     // written through the API directly would otherwise grow past the
     // schema's 8-entry cap once the settings page echoes the resolved
     // shape back through PUT.
-    const stored = [...new Set(replaced[key])];
-    const missing = DEFAULT_SOURCE_PRIORITY[key].filter(
-      (source) => !stored.includes(source),
-    );
-    merged[key] = missing.length > 0 ? [...stored, ...missing] : stored;
+    const ladder = [...new Set(replaced[key])];
+    const defaults = DEFAULT_SOURCE_PRIORITY[key];
+    const last: typeof ladder = [];
+    defaults.forEach((source, i) => {
+      if (ladder.includes(source)) return;
+      const after = Math.max(
+        ...defaults.slice(0, i).map((s) => ladder.indexOf(s)),
+        -1,
+      );
+      if (after >= 0) ladder.splice(after + 1, 0, source);
+      else last.push(source);
+    });
+    merged[key] = [...ladder, ...last];
   }
   const resolved: ResolvedSourcePriority = {
     ...merged,
@@ -682,10 +688,8 @@ function buildResolved(
   // v1.4.25 — deep-freeze the resolved blob so
   // a caller who mutates `resolved.metricPriority.weight = …` after
   // parseSourcePriority() returns trips at runtime instead of silently
-  // desyncing the two views (the top-level flat keys share their
-  // backing object with `metricPriority` via the spread above, but
-  // anything written through the alias post-freeze raises in strict
-  // mode and surfaces in dev). Freezing the leaves keeps the contract
+  // desyncing the two views (the top-level flat keys share their backing
+  // object with `metricPriority`). Freezing the leaves keeps the contract
   // immutable end-to-end without copying the source ladders.
   for (const ladder of Object.values(merged)) {
     Object.freeze(ladder);
@@ -697,6 +701,27 @@ function buildResolved(
   Object.freeze(deviceTypePriority);
   Object.freeze(resolved);
   return resolved;
+}
+
+/** What a save keeps of the filled-in shape a client sends: what it changed. */
+export function changedSourcePriority(
+  input: z.infer<typeof sourcePrioritySchema>,
+): z.infer<typeof sourcePrioritySchema> {
+  const { metricPriority = {}, deviceTypePriority, ...flat } = input;
+  const changed = (ladders: Partial<MetricPriority>, over = {}) =>
+    Object.fromEntries(
+      Object.entries(ladders).filter(([key, ladder]) => {
+        const usual = DEFAULT_SOURCE_PRIORITY[key as keyof MetricPriority];
+        return !Object.hasOwn(over, key) && ladder?.join() !== usual.join();
+      }),
+    );
+  const nested = changed(metricPriority);
+  const devices = Object.keys(deviceTypePriority ?? {}).length > 0;
+  return {
+    ...changed(flat, metricPriority),
+    ...(Object.keys(nested).length > 0 && { metricPriority: nested }),
+    ...(devices && { deviceTypePriority }),
+  };
 }
 
 /**

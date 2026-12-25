@@ -9,13 +9,14 @@
  *  - Telegram → an inline URL button (absolute `https` URL only, see
  *               `telegramLinkMode`)
  *  - Web Push → `url` in the service-worker payload (same-origin path)
- *  - APNs     → `url` in the custom payload (same-origin path)
+ *  - APNs     → `url` in the custom payload (same-origin path); a sealed push
+ *               carries none, the app picks the page from `t` and `d`
  *  - Webhook  → `url` in the body (absolute URL)
  *  - Email    → a link line under the body (absolute URL)
  *
  * The map is typed `Record<SentEventType, …>`, so a new event type without a
- * target does not compile, and `tap-target.test.ts` walks the sent event
- * types so a target that stops resolving fails there too. An event type
+ * target does not compile, and `tap-target.test.ts` checks that each one is a
+ * safe in-app path (not that the page exists). An event type
  * nothing sends (`UNSENT_EVENT_TYPES`) has no entry and resolves to no target.
  *
  * A producer may name a more precise path in `metadata.url` (the low-stock
@@ -30,6 +31,7 @@ import type {
 } from "@/lib/notifications/types";
 import { CARE_WIRE_PATH } from "@/lib/encounters/visit-links";
 import { isManagedGuardianDelivery } from "@/lib/notifications/managed-delivery";
+import { configuredAppUrls } from "@/lib/http/app-url";
 
 /**
  * The default in-app path per event type. `null` means the event is never
@@ -125,18 +127,7 @@ export function resolveTapPath(
  * the `Host` header is never trusted for a link that leaves the server.
  */
 export function configuredAppOrigin(): string | null {
-  for (const value of [process.env.APP_URL, process.env.NEXT_PUBLIC_APP_URL]) {
-    const trimmed = value?.trim();
-    if (!trimmed) continue;
-    try {
-      const url = new URL(trimmed);
-      if (url.protocol !== "https:" && url.protocol !== "http:") continue;
-      return url.origin;
-    } catch {
-      // try the next candidate
-    }
-  }
-  return null;
+  return configuredAppUrls()[0]?.origin ?? null;
 }
 
 /** Absolute URL for a path, or `null` when no public origin is configured. */

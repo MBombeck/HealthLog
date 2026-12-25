@@ -315,7 +315,7 @@ export function CustomMetricDetail({
         {metric ? (
           <CustomMetricEntryForm
             customMetricId={customMetricId}
-            unit={metric.unit}
+            metric={metric}
             footerSlot={addFooterEl}
             onSuccess={afterAdd}
             onCancel={() => setAddOpen(false)}

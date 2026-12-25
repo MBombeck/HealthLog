@@ -10,7 +10,6 @@ import { getEvent } from "@/lib/logging/context";
 import { recordPushAttemptForPayload } from "@/lib/notifications/senders/push-attempt-record";
 import { loadEmailConfig } from "@/lib/notifications/senders/email-config";
 import { plainPushText } from "@/lib/notifications/strip-emoji";
-import { stripHtml } from "@/lib/notifications/strip-html";
 
 /**
  * SMTP / email sender (v1.17.1).
@@ -161,9 +160,9 @@ export async function sendViaEmail(
     return { ok: false, hardReject: false, reason: "email_no_recipient" };
   }
 
-  // Plain text only — strip HTML + decorative emoji on routine reminders.
+  // Plain text only, without decorative emoji on routine reminders.
   const subject = plainPushText(payload.title, payload.eventType);
-  const body = plainPushText(stripHtml(payload.message), payload.eventType);
+  const body = plainPushText(payload.message, payload.eventType);
   // The tap target as a plain link line (plain text body, no markup).
   const text = payload.tap?.url
     ? `${body}\n\n${payload.tap.label}: ${payload.tap.url}`

@@ -20,7 +20,14 @@
  *   8. A backup carries the folder without the key, and a restore onto the
  *      same host keeps the stored key for the same folder.
  */
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -109,6 +116,23 @@ vi.mock("@/lib/import/health-connect/queue-staged", async () => {
   };
 });
 
+// One file whose ingest fails for a reason of its own, by name.
+const ingestFails = vi.hoisted(() => new Set<string>());
+vi.mock("@/lib/documents/ingest", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/documents/ingest")>();
+  return {
+    ...actual,
+    ingestDocument: async (
+      input: Parameters<typeof actual.ingestDocument>[0],
+    ) => {
+      if (ingestFails.has(input.filename ?? ""))
+        throw new Error("ingest failed");
+      return actual.ingestDocument(input);
+    },
+  };
+});
+
 // No real wait between retries: every queued 429 says `Retry-After: 0`.
 
 import { decrypt } from "@/lib/crypto";
@@ -122,6 +146,7 @@ import {
 import {
   FOLDER_IMPORTS_PER_PASS,
   FOLDER_SOURCE_SELECT,
+  readDueFolderSources,
   readFolderSource,
 } from "@/lib/documents/folders/read-folder";
 import { sealServiceAccountKey } from "@/lib/documents/folders/drive-key";
@@ -396,7 +421,7 @@ describe("reading a Drive folder", () => {
         md5Checksum: null,
       },
     ];
-    expect(await read()).toEqual({ outcome: "ok", imported: 2 });
+    expect(await read()).toMatchObject({ outcome: "ok", imported: 2 });
     const docs = await vault();
     expect(docs.map((d) => [d.filename, d.sourceSystem])).toEqual([
       ["report-1.pdf", "GOOGLE_DRIVE"],
@@ -406,7 +431,7 @@ describe("reading a Drive folder", () => {
     expect(drive.downloads()).toBe(2);
 
     // Nothing new: nothing downloaded.
-    expect(await read()).toEqual({ outcome: "ok", imported: 0 });
+    expect(await read()).toMatchObject({ outcome: "ok", imported: 0 });
     expect(drive.downloads()).toBe(2);
     const stamped = await row();
     expect(stamped.lastOutcome).toBe("ok");
@@ -429,7 +454,7 @@ describe("reading a Drive folder", () => {
         drive.expireTokens();
       return res;
     };
-    expect(await read()).toEqual({ outcome: "ok", imported: 5 });
+    expect(await read()).toMatchObject({ outcome: "ok", imported: 5 });
     expect(drive.state.tokensIssued).toBeGreaterThanOrEqual(2);
   });
 
@@ -440,7 +465,10 @@ describe("reading a Drive folder", () => {
       status: 429,
       retryAfter: "0",
     }));
-    expect(await read()).toEqual({ outcome: "rate_limited", imported: 0 });
+    expect(await read()).toMatchObject({
+      outcome: "rate_limited",
+      imported: 0,
+    });
     const stamped = await row();
     expect(stamped.consecutiveFailures).toBe(1);
     const wait = stamped.nextAttemptAt.getTime() - Date.now();
@@ -453,7 +481,7 @@ describe("reading a Drive folder", () => {
     await getPrismaClient().documentFolderSource.create({
       data: { userId, kind: "GOOGLE_DRIVE", folderRef: FAKE_FOLDER_ID },
     });
-    expect(await read()).toEqual({ outcome: "key_missing", imported: 0 });
+    expect(await read()).toMatchObject({ outcome: "key_missing", imported: 0 });
     expect(drive.state.requests).toHaveLength(0);
   });
 });
@@ -467,7 +495,7 @@ describe("deletions and changes", () => {
     drive.state.files = [pdfFile(1), pdfFile(2)];
     await read();
     drive.state.files = [pdfFile(2)];
-    expect(await read()).toEqual({ outcome: "ok", imported: 0 });
+    expect(await read()).toMatchObject({ outcome: "ok", imported: 0 });
     expect((await vault()).filter((d) => !d.deletedAt)).toHaveLength(2);
   });
 
@@ -481,12 +509,12 @@ describe("deletions and changes", () => {
       where: { id: doc.id },
       data: { deletedAt: new Date() },
     });
-    expect(await read()).toEqual({ outcome: "ok", imported: 0 });
+    expect(await read()).toMatchObject({ outcome: "ok", imported: 0 });
     expect(drive.downloads()).toBe(1);
 
     // The same file id with new content is a new document.
     drive.state.files = [pdfFile(1, PDF("1, revised"))];
-    expect(await read()).toEqual({ outcome: "ok", imported: 1 });
+    expect(await read()).toMatchObject({ outcome: "ok", imported: 1 });
     expect((await vault()).filter((d) => !d.deletedAt)).toHaveLength(1);
   });
 
@@ -494,7 +522,7 @@ describe("deletions and changes", () => {
     await seedUser();
     await storeDrive();
     drive.state.files = [pdfFile(1), { ...pdfFile(9), bytes: PDF("1") }];
-    expect(await read()).toEqual({ outcome: "ok", imported: 1 });
+    expect(await read()).toMatchObject({ outcome: "ok", imported: 1 });
     expect(await vault()).toHaveLength(1);
   });
 });
@@ -509,13 +537,17 @@ describe("limits", () => {
       { length: FOLDER_IMPORTS_PER_PASS + 3 },
       (_, i) => pdfFile(i),
     );
+    // One file that cannot be stored takes neither the rest nor the hour.
+    ingestFails.add(drive.state.files[0].name);
     expect(await read()).toEqual({
       outcome: "more_pending",
       imported: FOLDER_IMPORTS_PER_PASS,
+      filesFailed: 1,
     });
+    ingestFails.clear();
     const wait = (await row()).nextAttemptAt.getTime() - Date.now();
     expect(wait).toBeLessThan(61 * 60_000);
-    expect(await read()).toEqual({ outcome: "ok", imported: 3 });
+    expect(await read()).toMatchObject({ outcome: "ok", imported: 3 });
   });
 });
 
@@ -572,14 +604,20 @@ describe("a folder on this server", () => {
     );
     expect((await save("server", { folder: "inbox" })).status).toBe(200);
 
-    expect(await read("SERVER_FOLDER")).toEqual({ outcome: "ok", imported: 1 });
+    expect(await read("SERVER_FOLDER")).toMatchObject({
+      outcome: "ok",
+      imported: 1,
+    });
     const docs = await vault();
     expect(docs.map((d) => [d.filename, d.sourceSystem])).toEqual([
       ["lab.pdf", "SERVER_FOLDER"],
     ]);
     // The export went to the Health Connect import, once per version.
     expect(hc.queued).toHaveLength(1);
-    expect(await read("SERVER_FOLDER")).toEqual({ outcome: "ok", imported: 0 });
+    expect(await read("SERVER_FOLDER")).toMatchObject({
+      outcome: "ok",
+      imported: 0,
+    });
     expect(hc.queued).toHaveLength(1);
   });
 
@@ -606,14 +644,85 @@ describe("a folder on this server", () => {
     await getPrismaClient()
       .$executeRaw`DELETE FROM rate_limits WHERE key LIKE 'documents-folder:%'`;
     await writeFile(join(many, "z-new.pdf"), PDF("the new one"));
-    expect(await read("SERVER_FOLDER")).toEqual({ outcome: "ok", imported: 1 });
+    expect(await read("SERVER_FOLDER")).toMatchObject({
+      outcome: "ok",
+      imported: 1,
+    });
     expect((await vault()).map((d) => d.filename)).toContain("z-new.pdf");
     // Known and refused files are skipped on their key, with no new rows.
     const keys = () => getPrismaClient().documentImportKey.count();
     const before = await keys();
-    expect(await read("SERVER_FOLDER")).toEqual({ outcome: "ok", imported: 0 });
+    expect(await read("SERVER_FOLDER")).toMatchObject({
+      outcome: "ok",
+      imported: 0,
+    });
     expect(await keys()).toBe(before);
   }, 240_000);
+
+  it("stores the files behind one that fails and tries that one again, without calling the folder unavailable", async () => {
+    await seedUser("ADMIN");
+    const dir = join(base, "root", "one-bad");
+    await mkdir(dir, { recursive: true });
+    for (const name of ["a", "b", "c"]) {
+      await writeFile(join(dir, `${name}.pdf`), PDF(`one-bad ${name}`));
+    }
+    expect((await save("server", { folder: "one-bad" })).status).toBe(200);
+    ingestFails.add("b.pdf");
+    expect(await read("SERVER_FOLDER")).toEqual({
+      outcome: "ok",
+      imported: 2,
+      filesFailed: 1,
+    });
+    expect((await vault()).map((d) => d.filename).sort()).toEqual([
+      "a.pdf",
+      "c.pdf",
+    ]);
+    expect(
+      await getPrismaClient().documentFolderSource.findFirstOrThrow({
+        where: { userId, kind: "SERVER_FOLDER" },
+      }),
+    ).toMatchObject({
+      lastOutcome: "ok",
+      lastImportedCount: 2,
+      consecutiveFailures: 0,
+    });
+    // The scheduled pass lists the file it went past.
+    await getPrismaClient().documentFolderSource.updateMany({
+      where: { userId },
+      data: { nextAttemptAt: new Date(0) },
+    });
+    const pass = await readDueFolderSources();
+    expect(pass.counts).toEqual({ ok: 1 });
+    expect(pass.tally.failed).toBe(1);
+    ingestFails.clear();
+    expect(await read("SERVER_FOLDER")).toMatchObject({
+      outcome: "ok",
+      imported: 1,
+    });
+  });
+
+  // As root every folder opens, so the case only exists for a normal user.
+  it.skipIf(process.getuid?.() === 0)(
+    "refuses a folder it may not open when it is chosen, and records one that is closed later",
+    async () => {
+      await seedUser("ADMIN");
+      const dir = join(base, "root", "closed");
+      await mkdir(dir, { recursive: true });
+      expect((await save("server", { folder: "closed" })).status).toBe(200);
+      await chmod(dir, 0o000);
+      try {
+        expect(await read("SERVER_FOLDER")).toMatchObject({
+          outcome: "root_missing",
+        });
+        const again = await save("server", { folder: "closed" });
+        expect((await again.json()).meta.errorCode).toBe(
+          "documents.folders.root_missing",
+        );
+      } finally {
+        await chmod(dir, 0o755);
+      }
+    },
+  );
 
   it("is off without the root", async () => {
     await seedUser("ADMIN");

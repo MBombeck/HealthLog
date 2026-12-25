@@ -30,6 +30,7 @@
     "chooseMonth": "월 선택",
     "chooseYear": "연도 선택",
     "openTimePicker": "시각 선택기 열기",
+    "enterValidTime": "올바른 시각을 입력해 주세요.",
     "hours": "시",
     "minutes": "분",
     "feet": "ft",
@@ -365,7 +366,7 @@
   },
   "doctorReport": {
     "title": "진료용 리포트",
-    "anamnesisTitle": "건강 프로필",
+    "anamnesisTitle": "병력",
     "anamnesisNotRecorded": "기록 없음",
     "anamnesisUnreadable": "저장된 값을 읽지 못했어요",
     "anamnesisConditions": "만성 질환",
@@ -866,7 +867,38 @@
       "invalid": "실패했습니다. 설정 토큰을 확인하고 다시 시도하세요.",
       "proven": "설정 토큰이 확인되었습니다. 여기서 처음 만드는 계정이 관리자가 됩니다.",
       "createFirstAccount": "첫 계정 만들기"
-    }
+    },
+    "passwordFeedback": {
+      "straightRows": "키보드에서 일렬로 놓인 키는 쉽게 추측돼요",
+      "shortPatterns": "짧은 키보드 패턴은 쉽게 추측돼요",
+      "repeatsOne": "\"aaa\" 같은 반복은 쉽게 추측돼요",
+      "repeatsGroup": "\"abcabcabc\" 같은 반복은 \"abc\"보다 추측하기가 조금 더 어려울 뿐이에요",
+      "sequences": "abc나 6543 같은 연속은 쉽게 추측돼요",
+      "recentYears": "최근 연도는 쉽게 추측돼요",
+      "dates": "날짜는 대체로 쉽게 추측돼요",
+      "top10": "가장 흔한 비밀번호 10개 안에 들어요",
+      "top100": "가장 흔한 비밀번호 100개 안에 들어요",
+      "veryCommon": "아주 흔한 비밀번호예요",
+      "similarToCommon": "자주 쓰이는 비밀번호와 비슷해요",
+      "singleWord": "단어 하나만으로는 쉽게 추측돼요",
+      "namesAlone": "이름이나 성만으로는 쉽게 추측돼요",
+      "commonNames": "흔한 이름과 성은 쉽게 추측돼요",
+      "fewWords": "단어를 여러 개 쓰고, 흔한 문구는 피해 주세요",
+      "noSymbolsNeeded": "기호, 숫자, 대문자를 꼭 넣지 않아도 돼요",
+      "anotherWord": "단어를 한두 개 더 붙여 주세요. 흔하지 않은 단어일수록 좋아요.",
+      "longerPattern": "방향이 자주 바뀌는 더 긴 키보드 패턴을 써 주세요",
+      "avoidRepeats": "반복되는 단어와 문자는 피해 주세요",
+      "avoidSequences": "연속된 배열은 피해 주세요",
+      "avoidRecentYears": "최근 연도는 피해 주세요",
+      "avoidYourYears": "본인과 관련된 연도는 피해 주세요",
+      "avoidYourDates": "본인과 관련된 날짜와 연도는 피해 주세요",
+      "capitalization": "대문자로 바꿔도 큰 도움이 안 돼요",
+      "allUppercase": "전부 대문자로 써도 전부 소문자만큼 쉽게 추측돼요",
+      "reversed": "단어를 거꾸로 써도 추측 난이도는 별로 오르지 않아요",
+      "substitutions": "'a' 대신 '@'처럼 뻔한 치환은 큰 도움이 안 돼요"
+    },
+    "passwordUnchanged": "지금 쓰는 것과 다른 비밀번호를 골라 주세요.",
+    "usernameFormat": "사용자 이름은 영문자, 숫자, _, - 로 3~30자여야 해요."
   },
   "dashboard": {
     "title": "대시보드",
@@ -1122,7 +1154,6 @@
     "actions": "작업",
     "deleteConfirmTitle": "측정을 삭제할까요?",
     "deleteConfirmDescription": "이 측정을 삭제해요. 잠시 동안은 되돌릴 수 있어요.",
-    "deleteConfirmDescriptionSynced": "이 측정값이 삭제됩니다. 연결된 서비스에서 가져온 값이므로 그곳에서도 삭제하지 않으면 다음 동기화 때 다시 돌아옵니다. 삭제 후 잠시 동안 되돌릴 수 있습니다.",
     "dailyTotalCaption": "({count, plural, other {#개}} 샘플)",
     "openMetricInsights": "{type} 인사이트 열기",
     "sleepNapCaption": "낮잠 {count, plural, other {#회}} 포함",
@@ -3132,7 +3163,6 @@
         "RESTING_HEART_RATE": "안정 시 심박수",
         "TIME_IN_DAYLIGHT": "햇빛 노출 시간",
         "MOOD": "기분",
-        "PULSE": "안정 시 맥박",
         "MEDICATION_COMPLIANCE": "복약 순응도",
         "SYMPTOM_SEVERITY": "증상 심각도",
         "ENV_TEMP_MEAN": "일평균 기온",
@@ -3287,7 +3317,7 @@
       "caption": {
         "bp": "최근 30일 동안의 수축기·이완기 측정값이에요.",
         "weight": "최근 30일 동안의 체중 추이예요.",
-        "pulse": "최근 30일 동안의 안정 시 맥박이에요.",
+        "pulse": "최근 30일 동안의 맥박이에요.",
         "mood": "최근 30일 동안의 하루 기분 점수예요.",
         "sleep": "최근 30일 동안의 밤별 수면 시간이에요.",
         "steps": "최근 30일 동안의 하루 걸음 수예요.",
@@ -3444,7 +3474,7 @@
         "vascular_age": "혈관 나이",
         "body_fat": "체지방",
         "fat_mass": "체지방량",
-        "fat_free_mass": "제지방량",
+        "fat_free_mass": "무지방량",
         "muscle_mass": "근육량",
         "lean_body_mass": "제지방 체중",
         "bone_mass": "골량",
@@ -3896,7 +3926,7 @@
         "intracellularWaterBody": "세포내수분은 체수분 중 세포 안에 있는 부분이에요.",
         "nerveResponseScoreBody": "발의 작은 신경이 약한 전기 신호에 어떻게 반응하는지예요.",
         "boneMassBody": "골량은 골격 속 무기질의 추정 무게예요.",
-        "fatFreeMassBody": "제지방량은 몸에서 지방을 뺀 나머지 전부예요.",
+        "fatFreeMassBody": "무지방량은 몸에서 지방을 뺀 나머지 전부예요.",
         "fatMassBody": "체지방량은 몸에 있는 지방의 총 무게예요.",
         "bodyFatBody": "체지방률은 체중 중 지방이 차지하는 비율이에요.",
         "muscleMassBody": "근육량은 몸에 있는 근육의 추정 무게예요.",
@@ -4140,7 +4170,7 @@
         "statsStrain": "부하",
         "statsAerobicEffect": "유산소 트레이닝 효과",
         "statsAnaerobicEffect": "무산소 트레이닝 효과",
-        "statsTrainingLoad": "트레이닝 부하",
+        "statsTrainingLoad": "훈련 부하",
         "statsRecoveryTime": "회복 시간",
         "statsSweatLoss": "땀 손실",
         "statsAvgPower": "평균 파워",
@@ -4424,14 +4454,14 @@
     },
     "navWalkingRunningDistance": "거리",
     "fatFreeMass": {
-      "title": "제지방량",
-      "description": "시간에 따른 제지방량이에요({unit}).",
-      "chartTitle": "제지방량",
+      "title": "무지방량",
+      "description": "시간에 따른 무지방량이에요({unit}).",
+      "chartTitle": "무지방량",
       "emptyState": {
-        "title": "아직 제지방량 데이터가 없어요"
+        "title": "아직 무지방량 데이터가 없어요"
       }
     },
-    "navFatFreeMass": "제지방량",
+    "navFatFreeMass": "무지방량",
     "fatMass": {
       "title": "체지방량",
       "description": "시간에 따른 체지방량이에요({unit}).",
@@ -4929,17 +4959,12 @@
         "historyWindow": "최근 {days, plural, other {#일}}"
       },
       "coincident": {
-        "label": "여러 지표가 기준값 밖",
-        "summary": "오늘 생체 지표 {count}개가 개인 범위를 벗어났어요.",
         "vitals": "범위 밖: {list}",
         "cardTitle": "오늘의 신호",
-        "allClear": "오늘은 생체 지표가 모두 개인 범위 안에 있어요.",
-        "allClearMeta": "생체 지표 {count}개를 내 일반 범위와 비교했어요.",
         "watch": "오늘 지표 하나가 평소 범위를 벗어났어요.",
         "watchVital": "범위 밖: {vital}. 대개는 한 번뿐이지만 며칠 지켜볼 만해요.",
         "firedHeadline": "오늘 생체 지표 {count}개가 개인 범위를 벗어났어요.",
         "factors": "가능한 요인(원인은 아니에요): 힘든 운동, 부족한 수면, 음주, 고도, 스트레스, 아픈 날.",
-        "building": "개인 기준값을 만드는 중이에요. 며칠 더 기록하면 여기에 표시돼요.",
         "illnessExplained": "이 변화는 기록해 둔 상태 때문일 가능성이 커요."
       },
       "trajectory": {
@@ -5020,7 +5045,7 @@
     },
     "navStairDescentSpeed": "계단 내려가기",
     "breathingDisturbances": {
-      "title": "호흡 장애",
+      "title": "수면 중 호흡 장애",
       "description": "자는 동안 호흡이 얼마나 자주 흐트러졌는지 보여줘요.",
       "chartTitle": "수면 중 호흡 장애",
       "emptyState": {
@@ -5624,25 +5649,7 @@
           }
         },
         "insights": {
-          "title": "인사이트",
-          "sections": "개요 섹션",
-          "tiles": "탐색 타일",
-          "order": "순서",
-          "unknownItem": "사용할 수 없는 인사이트",
-          "sectionLabels": {
-            "wellnessScores": "웰니스 점수",
-            "dailyBriefing": "오늘의 브리핑",
-            "vitals": "생체 신호",
-            "trends": "추이",
-            "periodReview": "생리 리뷰",
-            "cycleSummary": "생리 주기 요약",
-            "signals": "신호",
-            "rhythmEvents": "리듬 이벤트",
-            "healthStatus": "건강 상태",
-            "breathing": "호흡",
-            "labsChanges": "검사 결과 변화",
-            "ecg": "심전도"
-          }
+          "unknownItem": "사용할 수 없는 인사이트"
         },
         "documents": {
           "title": "문서",
@@ -7079,7 +7086,7 @@
             "bodyTemperature": "체온",
             "bodyFat": "체지방률",
             "fatMass": "체지방량",
-            "fatFreeMass": "제지방량",
+            "fatFreeMass": "무지방량",
             "muscleMass": "근육량",
             "bodyWater": "체수분",
             "boneMass": "골량",
@@ -7496,8 +7503,7 @@
         "saveNow": "지금 복구 코드를 저장하세요",
         "saveNowHint": "코드는 각각 한 번만 쓸 수 있어요. 이번에만 보여주니 안전한 곳에 보관하세요. 인증 앱을 잃어버리면 복구 코드만이 다시 들어올 유일한 방법이에요.",
         "download": "다운로드",
-        "remainingOne": "복구 코드가 {count}개 남았어요.",
-        "remainingOther": "복구 코드가 {count}개 남았어요.",
+        "remaining": "{count, plural, other {복구 코드가 #개 남았어요.}}",
         "regenerate": "코드 재발급",
         "regenFailed": "복구 코드를 재발급하지 못했어요.",
         "savedIt": "저장했어요",
@@ -7931,6 +7937,7 @@
     "dawarichHomeSaved": "저장했습니다.",
     "dawarichErrors": {
       "invalid": "이 주소는 사용할 수 없습니다. 인증 정보 없이 인스턴스 주소를 입력하세요.",
+      "httpsRequired": "https:// 주소를 사용하세요. http:// 주소로는 API 키가 암호화되지 않은 채 전송됩니다.",
       "privateOrigin": "이 인스턴스는 사설 네트워크에 있습니다. 서버 운영자에게 허용을 요청하세요.",
       "credentials": "Dawarich가 API 키를 받아들이지 않았습니다.",
       "unreachable": "Dawarich에 연결할 수 없습니다. 주소와 인스턴스 실행 여부를 확인하세요.",
@@ -8339,8 +8346,7 @@
       "colRedeemedBy": "사용자",
       "colActions": "동작",
       "byCreator": "생성: {by}",
-      "expiresInDaysOne": "1일 후",
-      "expiresInDaysOther": "{count}일 후",
+      "expiresInDays": "{count, plural, other {#일 후}}",
       "statusActive": "활성",
       "statusExpired": "만료됨",
       "statusExhausted": "모두 사용",
@@ -8458,7 +8464,6 @@
     "reminderCheckNotifOn": "알림 켜짐",
     "reminderCheckNotifOff": "알림 꺼짐",
     "reminderCheckEventsToday": "오늘 이벤트",
-    "reminderCheckNotifSent": "발송",
     "shell": {
       "overview": "개요",
       "sectionsNav": "관리자 섹션"
@@ -9769,10 +9774,6 @@
       "deployFailedBody": "{application} (#{deployment}) 배포 중 오류가 발생했어요: {error}. 로그 보기: {logsUrl}",
       "testNotificationTitle": "HealthLog 테스트 알림",
       "testNotificationBody": "관리자 패널에서 보낸 테스트 알림이에요. 이 알림이 보이면 채널이 정상 작동해요.",
-      "reminderCheckMissedTitle": "알림 놓침: {medication}",
-      "reminderCheckMissedBody": "{window} 구간에 {medication} ({dose}) 복용 기록이 없어요.",
-      "reminderCheckOverdueTitle": "복용 지연: {medication}",
-      "reminderCheckOverdueBody": "{window} 구간의 {medication} ({dose}) 복용이 {minutes, plural, other {#분}} 지났어요.",
       "offlineGeoUnavailableTitle": "오프라인 위치 데이터베이스가 로드되지 않았어요",
       "offlineGeoUnavailableBody": "HealthLog가 {host}의 온라인 조회로 로그인 위치를 확인하고 있어서, 모든 로그인 IP 주소가 이 서버를 벗어나요. 로컬에서 확인하려면 무료 MaxMind 계정으로 GeoLite2-City와 GeoLite2-ASN 데이터베이스를 내려받아 그 디렉터리를 컨테이너에 마운트하고 GEOLITE2_DIR가 이를 가리키게 하세요. 절차: {docsUrl}",
       "tlsPinChangedTitle": "TLS 리프 인증서 변경: {host}",
@@ -10124,13 +10125,13 @@
   },
   "medicationReminders": {
     "phaseGreenTitle": "🟢 복용 시간: {medName}",
-    "phaseGreenMessage": "🟢 복용 시간:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\n{minutes}분 후 복용 시간이 끝나요.",
+    "phaseGreenMessage": "🟢 복용 시간:\n{medName} ({doseInfo}, {timeWindow})\n{minutes}분 후 복용 시간이 끝나요.",
     "phaseYellowTitle": "🟡 아직 복용 시간: {medName}",
-    "phaseYellowMessage": "🟡 아직 복용 시간:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\n복용 시간이 {minutes}분 남았어요.",
+    "phaseYellowMessage": "🟡 아직 복용 시간:\n{medName} ({doseInfo}, {timeWindow})\n복용 시간이 {minutes}분 남았어요.",
     "phaseOrangeTitle": "🟠 시간 지남: {medName}",
-    "phaseOrangeMessage": "🟠 시간 지남:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\n{minutes}분 지났어요.",
+    "phaseOrangeMessage": "🟠 시간 지남:\n{medName} ({doseInfo}, {timeWindow})\n{minutes}분 지났어요.",
     "phaseRedTitle": "🔴 놓침: {medName}",
-    "phaseRedMessage": "🔴 놓침:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\n지금 복용해도 늦게 복용한 것으로 기록돼요.",
+    "phaseRedMessage": "🔴 놓침:\n{medName} ({doseInfo}, {timeWindow})\n지금 복용해도 늦게 복용한 것으로 기록돼요.",
     "buttonTaken": "✅ 복용",
     "buttonConfirm": "놓친 것으로 두기",
     "buttonTakenLate": "✅ 복용 (늦게 복용으로 기록)",
@@ -10253,7 +10254,7 @@
       "headache": "두통",
       "bloating": "복부 팽만",
       "acne": "여드름",
-      "breastTenderness": "가슴 통증",
+      "breastTenderness": "유방 압통",
       "fatigue": "피로",
       "backPain": "허리 통증",
       "insomnia": "불면",
@@ -10767,7 +10768,7 @@
       "BODY_FAT": "체지방",
       "BODY_TEMPERATURE": "체온",
       "FAT_MASS": "체지방량",
-      "FAT_FREE_MASS": "제지방량",
+      "FAT_FREE_MASS": "무지방량",
       "MUSCLE_MASS": "근육량",
       "LEAN_BODY_MASS": "제지방 체중",
       "BONE_MASS": "골량",
@@ -10809,6 +10810,7 @@
       "firstDue": "첫 예정일"
     },
     "pushTitle": "건강검진 알림",
+    "appointmentPushTitle": "진료",
     "pushBody": "이제 할 시간이에요: {label}",
     "pushLocation": "(장소: {location})",
     "edit": "편집",
@@ -11351,7 +11353,7 @@
       "label": "외부 어시스턴트 접근 (MCP)"
     },
     "environment": {
-      "label": "환경"
+      "label": "위치 및 날씨"
     },
     "inboundDocuments": {
       "label": "문서"
@@ -11360,7 +11362,7 @@
       "label": "정신 건강"
     },
     "nutrients": {
-      "label": "영양소 섭취"
+      "label": "영양소"
     },
     "vaccinations": {
       "label": "예방접종"
@@ -11655,8 +11657,7 @@
     },
     "insights": {
       "title": "지난 아픈 날 기록",
-      "countOne": "선택한 범위에서 아픈 기간을 1번 기록했어요.",
-      "countOther": "선택한 범위에서 아픈 기간을 {count}번 기록했어요.",
+      "count": "{count, plural, other {선택한 범위에서 아픈 기간을 #번 기록했어요.}}",
       "typicalGap": "평균 회복 시차: 몸이 나아지고 수치가 안정되기까지 {days, plural, other {#일}}.",
       "typicalGapWithDriver": "평균 회복 시차: {days, plural, other {#일}}, {vital} 안정보다 몸이 먼저 나아지는 편이에요.",
       "typicalGapLearning": "끝난 아픈 기간이 몇 번 더 쌓이면 평균 회복 시차가 나와요.",
@@ -11668,8 +11669,7 @@
       "resolved": "종료"
     },
     "flares": {
-      "countOne": "악화 1회",
-      "countOther": "악화 {count}회"
+      "count": "{count, plural, other {악화 #회}}"
     },
     "timeline": {
       "title": "일별 타임라인",
@@ -11967,7 +11967,12 @@
     },
     "reuse": {
       "caption": "지난 답변과 같은 수치를 그대로 보여드릴게요."
-    }
+    },
+    "outbound": {
+      "dose": "특정 약의 용량이나 용량 변경은 제안할 수 없어요. 용량은 약을 처방한 의료진이 정할 일이에요. 대신 복약과 관련해 본인의 데이터가 무엇을 보여 주는지 읽는 일은 도와드릴 수 있어요. 물어보시면 기록된 수치만으로 답할게요.",
+      "risk": "그런 임상적 위험은 숫자로 말씀드릴 수 없어요. 기록된 데이터로는 계산할 수 없고, 지어낸 숫자는 오해를 부를 수 있어요. 대신 본인의 측정값이 어떻게 움직이고 있는지는 함께 볼 수 있어요. 궁금한 지표를 물어봐 주세요."
+    },
+    "backToCoach": "코치로 돌아가기"
   },
   "safety": {
     "floor": {
@@ -12838,7 +12843,8 @@
       "errorTextImageOnly": "로컬 OCR은 이미지만 읽어요. 이 파일은 읽을 수 없어요.",
       "errorConsent": "AI로 문서를 읽으려면 먼저 동의가 필요합니다.",
       "errorUnavailable": "지금 여기에서는 AI로 문서를 읽을 수 없습니다.",
-      "unavailableLocalOcrAction": "검사 설정 열기"
+      "unavailableLocalOcrAction": "검사 설정 열기",
+      "summaryWithheld": "이 문서는 안전하게 요약해 드릴 수 없어요. 설명이 조언이나 임상 수치로 흘러갔는데, 이 화면에서는 그런 내용을 보여 드릴 수 없어요. 문서를 직접 열거나 추출된 텍스트를 읽어 보세요."
     },
     "summary": {
       "summarise": "요약하기",
@@ -13624,7 +13630,7 @@
     }
   },
   "reportSelection": {
-    "leafAnamnesis": "건강 프로필",
+    "leafAnamnesis": "병력",
     "groupIdentity": "개인 정보",
     "groupVitals": "활력징후",
     "groupCardio": "심장·순환",
@@ -14098,10 +14104,10 @@
       },
       "labs": {
         "label": "검사 결과",
-        "detail": "검사 결과와 그 뒤에 있는 검사 항목 목록이에요."
+        "detail": "검사 결과, 그 뒤에 있는 검사 항목 목록, 그리고 영상 검사예요."
       },
       "profile": {
-        "label": "건강 배경",
+        "label": "병력",
         "detail": "알레르기, 가족력, 건강 프로필의 항목들, 진료와 병원, 예방접종 기록이에요."
       },
       "illness": {
@@ -14995,7 +15001,7 @@
     },
     "records": {
       "loading": "내 기록을 검색하는 중…",
-      "empty": "내 기록에서 “{query}”에 대한 결과가 없습니다.",
+      "empty": "“{query}”에 대한 결과가 없어요.",
       "error": "내 기록을 검색할 수 없습니다. 잠시 후 다시 시도하세요.",
       "truncated": "최근 항목만 검색했습니다.",
       "kind": {
@@ -16088,6 +16094,72 @@
       "needAfter": "비교하려면 시작 후 값이 더 필요해요.",
       "needStart": "전후를 비교하려면 시작일을 입력하세요.",
       "needData": "비교하려면 값이 더 필요해요."
+    },
+    "medicationNotYetRated": "{name}: 믿을 만한 짧은 평가를 하기에는 일관된 세부 데이터가 아직 부족해요.",
+    "scoreAssessment": {
+      "lead": "{name}: 오늘 100점 만점에 {score}점, {standing}이에요.",
+      "standing": {
+        "green": "좋은 수준",
+        "yellow": "중간 수준",
+        "red": "낮은 수준"
+      },
+      "load": {
+        "green": "낮은 수준",
+        "yellow": "보통 수준",
+        "red": "높은 수준"
+      },
+      "carriedBy": "가장 크게 받쳐 준 항목: {part}.",
+      "heldBackBy": "가장 크게 끌어내린 항목: {parts}.",
+      "higher": "최근 평균보다 {points, plural, other {#점}} 높아요.",
+      "lower": "최근 평균보다 {points, plural, other {#점}} 낮아요.",
+      "usual": "평소 수준과 비슷해요.",
+      "step": {
+        "sleep": "조금 일찍 잠자리에 드는 것이 가장 도움이 돼요.",
+        "sufficiency": "여기서는 잠을 조금 더 자는 것이 가장 효과적이에요.",
+        "consistency": "한 주 동안 자고 일어나는 시간을 더 고르게 하는 것이 가장 도움이 돼요.",
+        "timing": "더 일정한 수면 리듬이 점수를 올릴 가능성이 가장 커요.",
+        "mood": "기분 좋은 일에 잠깐 시간을 내는 것만으로도 눈에 띄게 도움이 될 수 있어요."
+      },
+      "today": {
+        "READINESS": {
+          "green": "오늘은 조금 더 해 보기 좋은 날이에요.",
+          "yellow": "보통인 날이에요. 무리하지 않고 평소대로 하기 좋아요.",
+          "red": "오늘은 조금 가볍게 보내는 편이 좋아요. 회복이 필요하다는 신호로 받아들이세요."
+        },
+        "RECOVERY_SCORE": {
+          "green": "몸이 잘 회복된 것으로 보여요. 오늘은 조금 더 해도 괜찮아요.",
+          "yellow": "부분적으로 회복됐어요. 평소처럼 보내되 너무 힘든 일은 피하세요.",
+          "red": "아직 회복되지 않았어요. 오늘은 밀어붙이기보다 쉬어 가는 편이 좋아요."
+        },
+        "SLEEP_SCORE": {
+          "green": "하루를 거뜬히 보낼 수 있게 해 줄 밤이었어요.",
+          "yellow": "그럭저럭인 밤이었어요. 오늘은 에너지를 조금 신경 써서 나눠 쓰세요.",
+          "red": "짧은 밤이었어요. 오늘은 쉬는 시간을 일부러 넣어 두세요."
+        },
+        "STRAIN_SCORE": {
+          "green": "부하가 무리 없이 유지할 수 있는 수준이에요.",
+          "yellow": "부하가 꽤 있는 편이에요. 오늘은 회복에 신경 쓰세요.",
+          "red": "부하가 높아요. 오늘은 더 하는 것보다 회복이 중요해요."
+        },
+        "STRESS_SCORE": {
+          "green": "스트레스가 낮아요. 하루를 시작하기 좋은 상태예요.",
+          "yellow": "스트레스가 조금 높아요. 오늘은 차분한 시간이 도움이 될 수 있어요.",
+          "red": "스트레스가 높아요. 오늘은 일부러 더 차분하게 보내는 편이 좋아요."
+        }
+      }
+    },
+    "periodNarrative": {
+      "weekMoving": "변화가 뚜렷했던 한 주예요.",
+      "monthMoving": "변화가 뚜렷했던 한 달이에요.",
+      "weekCalm": "평온한 한 주예요.",
+      "monthCalm": "평온한 한 달이에요.",
+      "weekChanges": "지난 한 주에서 그 전주와 비교해 가장 뚜렷한 변화: {list}.",
+      "monthChanges": "지난 한 달에서 그 전달과 비교해 가장 뚜렷한 변화: {list}.",
+      "weekSteady": "지난 한 주 동안 기록한 지표는 대체로 안정적이었어요.",
+      "monthSteady": "지난 한 달 동안 기록한 지표는 대체로 안정적이었어요.",
+      "above": "평소 범위보다 높음: {list}.",
+      "below": "평소 범위보다 낮음: {list}.",
+      "associations": "통계적 연관성도 {count, plural, other {#건}} 확인됐어요. 설명일 뿐 원인을 뜻하지는 않아요."
     }
   },
   "setup": {

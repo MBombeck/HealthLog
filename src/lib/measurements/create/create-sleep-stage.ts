@@ -37,7 +37,7 @@ import {
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { emitInsertedMeasurementArrivals } from "@/lib/arrivals/measurement-emit";
 import { maybeEnqueueMorningRefresh } from "@/lib/daily/morning-refresh-trigger";
-import { enqueueReminderSatisfy } from "@/lib/jobs/reminder-satisfy";
+import { satisfyAfterEntry } from "@/lib/measurement-reminders/satisfy-due";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
 import {
   toSleepStageSegment,
@@ -175,9 +175,7 @@ export async function createNamedSleepStage(
       },
     });
     invalidateUserMeasurements(userId);
-    fireAndForget(() => enqueueReminderSatisfy(userId), {
-      action: "reminder.satisfy.enqueue",
-    });
+    await satisfyAfterEntry(userId);
     if (status === "inserted") {
       fireAndForget(
         () => emitInsertedMeasurementArrivals(userId, [verdict.row], "manual"),

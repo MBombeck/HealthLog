@@ -60,6 +60,11 @@ export interface DataArrival {
   count: number;
   /** Transport token ("withings", "apple", "manual", …) for annotations only. */
   source: string;
+  /**
+   * A delegate wrote these rows. The marker is recorded like any other, and no
+   * model is asked about it: a delegate never causes provider work.
+   */
+  delegated?: true;
 }
 
 /** Type guard for a kind read back off the wire. */

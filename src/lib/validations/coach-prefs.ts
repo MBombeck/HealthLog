@@ -42,9 +42,9 @@ export const coachToneEnum = z.enum(["warm", "neutral", "concise"]);
 export type CoachTone = z.infer<typeof coachToneEnum>;
 
 /**
- * Verbosity presets. Maps onto the prompt's "60-180 words" guidance:
- * `brief` ≈ 30-90 words, `default` keeps the v1.4.22 range, `detailed`
- * lifts the cap to 250 words. The `concise` tone overrides verbosity
+ * Verbosity presets. The word counts each one asks the model for are
+ * `COACH_ANSWER_WORDS` (`src/lib/ai/coach/system-prompt.ts`), where
+ * `default` reads `standard`. The `concise` tone overrides verbosity
  * down to `brief` regardless of the verbosity selection — same
  * intuition as concise == short, the picker just keeps the controls
  * orthogonal in the UI for clarity.

@@ -1,7 +1,7 @@
 {
   "$comment": "as never casts in tests, per test file under src/. Maintained by src/__tests__/test-realism-ratchet.test.ts.",
-  "count": 514,
-  "total": 5248,
+  "count": 513,
+  "total": 5247,
   "entries": {
     "__tests__/api/auth/login/mfa-branch.test.ts": 10,
     "__tests__/api/auth/mfa/verify.test.ts": 9,
@@ -411,7 +411,6 @@
     "lib/insights/derived/__tests__/sleep-score.test.ts": 3,
     "lib/insights/derived/__tests__/trajectory.test.ts": 2,
     "lib/insights/derived/__tests__/wellness-scores.test.ts": 2,
-    "lib/insights/narrative/__tests__/period-narrative-deterministic.test.ts": 1,
     "lib/insights/narrative/__tests__/period-narrative-locale.test.ts": 3,
     "lib/integrations/__tests__/admin-alert.test.ts": 5,
     "lib/integrations/__tests__/apple-health-progress.test.ts": 2,

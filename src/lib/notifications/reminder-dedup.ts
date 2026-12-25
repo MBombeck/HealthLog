@@ -24,6 +24,7 @@
  *
  */
 import type { PrismaClient } from "@/generated/prisma/client";
+import { logCaught } from "@/lib/logging/signal";
 
 /**
  * How far back the anchor lookup reads. The key already carries the local
@@ -130,21 +131,27 @@ export async function claimNotificationEvent(
       });
       return true;
     });
-  } catch {
+  } catch (err) {
     // Fail closed: a worker that cannot durably claim the event must not
     // contact a provider. A later tick may retry after the transaction rolls
     // back, so an outage delays rather than duplicates a notification.
+    // Its own line: an action named here would rename the request's.
+    logCaught("notification.claim.failed", err, {
+      eventType: input.eventType,
+    });
     return false;
   }
 }
 
 /**
- * Release every claim on one event across all record users. The counterpart
- * to `claimNotificationEvent` for state-scoped anchors: when the condition a
- * notice describes stops holding, its anchors are deleted so the next entry
- * into the condition sends a fresh notice. Deliberately not scoped to a
- * single `recordUserId` — the state is host-wide, so its exit releases the
- * anchor for every admin at once.
+ * Release the claims on one event. The counterpart to
+ * `claimNotificationEvent`, for two callers:
+ *
+ *  - A notice that did not go out (`wentUndelivered`) gives back its own
+ *    claim, scoped by `recordUserId`, so the next occasion tells it.
+ *  - A state-scoped anchor whose condition stopped holding is released for
+ *    every record user at once: the state is host-wide, so its exit frees the
+ *    anchor for every admin and the next entry sends a fresh notice.
  *
  * Never throws. A failed release leaves the anchors standing, which
  * suppresses a future notice rather than duplicating one — the safe side of
@@ -153,6 +160,7 @@ export async function claimNotificationEvent(
 export async function releaseNotificationEvent(
   prisma: PrismaClient,
   input: {
+    recordUserId?: string;
     eventType: string;
     dedupKey: string;
   },
@@ -160,6 +168,7 @@ export async function releaseNotificationEvent(
   try {
     await prisma.notificationEvent.deleteMany({
       where: {
+        ...(input.recordUserId ? { recordUserId: input.recordUserId } : {}),
         eventType: input.eventType,
         dedupKey: input.dedupKey,
       },

@@ -16,6 +16,7 @@ import {
   PRIVATE_ORIGIN_NOT_APPROVED_CODE,
   PRIVATE_ORIGIN_NOT_GRANTABLE_CODE,
 } from "@/lib/notifications/egress-policy";
+import { CLEARED_CHANNEL_FAILURES } from "@/lib/notifications/channel-state";
 import { encrypt, decrypt } from "@/lib/crypto";
 import { NextRequest } from "next/server";
 import { apiHandler, requireAuth } from "@/lib/api-handler";
@@ -129,7 +130,7 @@ export const PUT = apiHandler(async (request: NextRequest) => {
 
     const result = await prisma.notificationChannel.updateMany({
       where: { userId: user.id, type: "NTFY" },
-      data: { enabled },
+      data: { enabled, ...(enabled ? CLEARED_CHANNEL_FAILURES : {}) },
     });
     if (enabled && result.count === 0) {
       return apiError(
@@ -231,6 +232,7 @@ export const PUT = apiHandler(async (request: NextRequest) => {
     update: {
       enabled,
       config: encryptedConfig,
+      ...(enabled ? CLEARED_CHANNEL_FAILURES : {}),
     },
   });
 

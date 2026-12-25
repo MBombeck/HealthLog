@@ -15,6 +15,7 @@ import { zonesKnownToPostgres } from "@/lib/tz/reading-zone-sql";
 import type { Prisma } from "@/generated/prisma/client";
 import { TOMBSTONE_RETENTION_DAYS } from "@/lib/auth/native-client";
 import { encryptNote } from "@/lib/crypto/note-cipher";
+import { getUnitForType } from "@/lib/measurements/unit-map";
 import {
   isLegacyRmssdRow,
   LEGACY_RMSSD_SOURCES,
@@ -175,7 +176,11 @@ function toRestoredMeasurementData(
     value: measurement.value,
     valueMin: measurement.valueMin ?? null,
     valueMax: measurement.valueMax ?? null,
-    unit: measurement.unit,
+    // A backup from before migration 0712 can hold the two spellings it
+    // corrected; every other unit is restored as written.
+    unit: ["meters", "unknown"].includes(measurement.unit)
+      ? getUnitForType(measurement.type)
+      : measurement.unit,
     source: measurement.source ?? "MANUAL",
     measuredAt: new Date(measurement.measuredAt),
     notes: null,

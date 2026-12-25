@@ -46,6 +46,7 @@ const COMPUTED_NAMES: Readonly<Record<string, string>> = {
   "lib/notifications/test-delivery-failure.ts": "the notification channel",
   "lib/push-relay/operator-switch.ts": "the switch outcome literal",
   "lib/arrivals/emit-shared.ts": "the arrival kind",
+  "lib/mcp/tool-failure.ts": "tool, resource or prompt",
 };
 
 let names: ReturnType<typeof scanSourceMatches> | undefined;

@@ -694,6 +694,11 @@ export async function destroyOtherSessions(
       };
     }
 
+    // The browsers signed out here take no more reminders. A subscription
+    // names no session, so the caller's own goes too and its page stores it
+    // again (`restoreWebPush`).
+    await tx.pushSubscription.deleteMany({ where: { userId } });
+
     // Everything else that reaches the record without a sign-in. Every
     // remaining token goes, except the Bearer caller's own access token.
     const tokens = await tx.apiToken.updateMany({

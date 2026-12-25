@@ -493,7 +493,6 @@ describe("restoring the backup of an erased account into a chosen account", () =
         expect.objectContaining({
           backupId,
           ownerId: fresh.id,
-          ownerUsername: "returning-person",
           into: "existing",
         }),
       ]);
@@ -683,7 +682,6 @@ describe("restoring the backup of an erased account into a chosen account", () =
       expect(await auditDetails(prisma, "admin.user.create")).toEqual([
         {
           targetUserId: account.id,
-          username: "returning-person",
           reason: "backup_restore",
           outcome: "created",
         },
@@ -870,7 +868,6 @@ describe("restoring the backup of an erased account into a chosen account", () =
       expect(made).toEqual([
         {
           targetUserId: expect.any(String),
-          username: "would-be-copy",
           reason: "backup_restore",
           outcome: "created",
         },
@@ -878,7 +875,6 @@ describe("restoring the backup of an erased account into a chosen account", () =
       expect(await auditDetails(prisma, "admin.user.delete")).toEqual([
         {
           targetUserId: (made[0] as { targetUserId: string }).targetUserId,
-          username: "would-be-copy",
           reason: "backup_upload_refused",
           outcome: "deleted",
         },
@@ -968,7 +964,6 @@ describe("restoring the backup of an erased account into a chosen account", () =
       expect(await auditDetails(prisma, "admin.user.create")).toEqual([
         {
           targetUserId: account.id,
-          username: "left-behind",
           reason: "backup_restore",
           outcome: "created",
         },
@@ -976,7 +971,6 @@ describe("restoring the backup of an erased account into a chosen account", () =
       expect(await auditDetails(prisma, "admin.user.delete")).toEqual([
         {
           targetUserId: account.id,
-          username: "left-behind",
           reason: "backup_upload_refused",
           outcome: "failed",
         },

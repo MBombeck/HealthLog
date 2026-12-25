@@ -34,23 +34,6 @@ async function withPool<T>(fn: (pool: pg.Pool) => Promise<T>): Promise<T> {
   }
 }
 
-/** The notification account's id, or a loud failure if the seed never ran. */
-export async function notificationAccountId(): Promise<string> {
-  return withPool(async (pool) => {
-    const res = await pool.query<{ id: string }>(
-      "SELECT id FROM users WHERE username = $1",
-      [E2E_NOTIFY.username],
-    );
-    const id = res.rows[0]?.id;
-    if (!id) {
-      throw new Error(
-        "[notification-fixture] e2e-notify is not seeded — global-setup must run first",
-      );
-    }
-    return id;
-  });
-}
-
 /**
  * Put the notification account back to a freshly-registered state.
  *

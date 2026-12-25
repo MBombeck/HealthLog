@@ -4,7 +4,7 @@
  * These mirror the proven server-authoritative Telegram capture helpers
  * (`src/lib/measurements/create-from-telegram.ts`,
  * `src/lib/mood/create-from-telegram.ts`) one-for-one — same range guard,
- * same canonical unit, same cache invalidation + rollup recompute — but pin
+ * same canonical unit, same work after the write — but pin
  * `source` to the dedicated `MCP` provenance and use an MCP idempotency
  * namespace. The two surfaces are kept as deliberate parallels rather than a
  * shared core so a future change to one cannot silently alter the other's
@@ -16,9 +16,11 @@
  */
 import { createHash } from "node:crypto";
 
-import type { MeasurementType } from "@/generated/prisma/client";
+import type {
+  GlucoseContext,
+  MeasurementType,
+} from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import { emitInsertedMeasurementArrivals } from "@/lib/arrivals/measurement-emit";
 import { auditLog } from "@/lib/auth/audit";
 import { encryptNote, readNote } from "@/lib/crypto/note-cipher";
 import { annotate, getEvent } from "@/lib/logging/context";
@@ -33,10 +35,10 @@ import {
 } from "@/lib/validations/entry-instant";
 import { isTelegramCapturableType } from "@/lib/measurements/create-from-telegram";
 import {
-  invalidateUserMeasurements,
-  invalidateUserMood,
-} from "@/lib/cache/invalidate";
-import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
+  afterReadingsCreated,
+  REPORTED_READING_SELECT,
+} from "@/lib/measurements/create/after-readings-created";
+import { invalidateUserMood } from "@/lib/cache/invalidate";
 import { recomputeMoodBucketsForEntry } from "@/lib/rollups/mood-rollups";
 import { MOOD_ENUM_BY_SCORE } from "@/lib/mood/labels";
 import { getScoreForMood } from "@/lib/validations/mood";
@@ -49,7 +51,6 @@ import {
   unstableExternalIdMeta,
   IDEMPOTENCY_KEY_LABEL,
 } from "@/lib/validations/external-id";
-import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /** The MCP write provenance — distinct from MANUAL / TELEGRAM. */
 const MCP_SOURCE = "MCP" as const;
@@ -217,6 +218,15 @@ export function checkMcpBloodPressure(
   return { ok: true };
 }
 
+/** The work every reported reading starts, in the account's own zone. */
+async function afterMcpReadings(
+  userId: string,
+  rows: Parameters<typeof afterReadingsCreated>[1],
+): Promise<void> {
+  const timezone = await resolveUserTimezone(userId);
+  await afterReadingsCreated({ id: userId, timezone }, rows, { via: "mcp" });
+}
+
 /** Normalized record echoed back to the assistant (preview + commit result). */
 export interface McpMeasurementRecord {
   type: MeasurementType;
@@ -224,6 +234,8 @@ export interface McpMeasurementRecord {
   unit: string;
   measuredAt: string;
   source: typeof MCP_SOURCE;
+  /** Glucose only: when the reading was taken, null when not said. */
+  glucoseContext?: GlucoseContext | null;
 }
 
 export type McpMeasurementResult =
@@ -248,6 +260,8 @@ export async function logMcpMeasurement(input: {
   value: number;
   unit?: string;
   measuredAt?: Date;
+  /** Kept for a glucose reading; any other type has none. */
+  glucoseContext?: GlucoseContext | null;
   idempotencyKey: string;
 }): Promise<McpMeasurementResult> {
   const unstableKey = checkMcpIdempotencyKey(
@@ -294,6 +308,8 @@ export async function logMcpMeasurement(input: {
 
   const measuredAt = input.measuredAt ?? new Date();
   const externalId = mcpExternalId("measure", input.idempotencyKey);
+  const isGlucose = input.type === "BLOOD_GLUCOSE";
+  const glucoseContext = isGlucose ? (input.glucoseContext ?? null) : null;
 
   const record: McpMeasurementRecord = {
     type: input.type,
@@ -301,6 +317,7 @@ export async function logMcpMeasurement(input: {
     unit,
     measuredAt: measuredAt.toISOString(),
     source: MCP_SOURCE,
+    ...(isGlucose ? { glucoseContext } : {}),
   };
 
   const existing = await prisma.measurement.findUnique({
@@ -341,24 +358,12 @@ export async function logMcpMeasurement(input: {
       source: MCP_SOURCE,
       measuredAt,
       externalId,
+      glucoseContext,
     },
-    select: { id: true, type: true, measuredAt: true },
+    select: REPORTED_READING_SELECT,
   });
 
-  fireAndForget(
-    () => emitInsertedMeasurementArrivals(input.userId, [created], "mcp"),
-    { action: "arrival.emit" },
-  );
-
-  invalidateUserMeasurements(input.userId);
-
-  // Rollup refresh plus the status re-warm, both best-effort — a cache
-  // tier, never a write-path invariant.
-  await afterMeasurementMutation(
-    input.userId,
-    [{ type: input.type, measuredAt }],
-    { source: "manual", label: "mcp" },
-  );
+  await afterMcpReadings(input.userId, [created]);
 
   await auditLog("mcp.write.measurement", {
     userId: input.userId,
@@ -501,7 +506,7 @@ export async function logMcpBloodPressure(input: {
         measuredAt,
         externalId,
       },
-      select: { id: true, type: true, measuredAt: true },
+      select: REPORTED_READING_SELECT,
     }),
     prisma.measurement.create({
       data: {
@@ -513,27 +518,11 @@ export async function logMcpBloodPressure(input: {
         measuredAt,
         externalId,
       },
-      select: { id: true, type: true, measuredAt: true },
+      select: REPORTED_READING_SELECT,
     }),
   ]);
 
-  fireAndForget(
-    () => emitInsertedMeasurementArrivals(input.userId, created, "mcp"),
-    { action: "arrival.emit" },
-  );
-
-  invalidateUserMeasurements(input.userId);
-
-  // Rollup refresh plus the status re-warm for both series, best-effort —
-  // a cache tier, never a write-path invariant.
-  await afterMeasurementMutation(
-    input.userId,
-    [
-      { type: "BLOOD_PRESSURE_SYS", measuredAt },
-      { type: "BLOOD_PRESSURE_DIA", measuredAt },
-    ],
-    { source: "manual", label: "mcp" },
-  );
+  await afterMcpReadings(input.userId, created);
 
   await auditLog("mcp.write.blood_pressure", {
     userId: input.userId,

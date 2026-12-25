@@ -1,9 +1,8 @@
 /**
  * v1.15.20 — proactive Coach nudge (MVP).
  *
- * One daily cron tick (05:15 Europe/Berlin, after the nightly score
- * passes have settled) evaluates a small set of DETERMINISTIC triggers
- * per user and — when one fires — dispatches a single `COACH_NUDGE`
+ * Once a day, in the person's local seven o'clock hour, a small set of
+ * DETERMINISTIC triggers is evaluated per user and — when one fires — dispatches a single `COACH_NUDGE`
  * notification deep-linking to `/coach`. No AI call happens
  * here: the triggers are plain arithmetic over already-persisted rows;
  * the Coach conversation the nudge invites the user into is where the
@@ -64,7 +63,7 @@
  *
  * Copy (v1.25.0): a warm, localized, deterministic TEMPLATE. The title
  * carries a greeting with the user's name ("Guten Morgen, …" / "Hey …",
- * rotating; the 05:15 cron makes a morning frame safe); the body carries
+ * rotating; the local hour makes a morning frame safe); the body carries
  * one calm observation and a gentle invite, never an imperative. When the
  * user set a Coach focus the body adds a NON-QUOTING acknowledgment — the
  * raw self-context sentence is never read back, only its presence
@@ -110,6 +109,8 @@ import { resolveRestMode } from "@/lib/illness/rest-mode";
 import { reconstructSleepNights } from "@/lib/analytics/sleep-night";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/resolver";
+import { isLocalHour } from "@/lib/tz/local-hour";
+import { COACH_NUDGE_LOCAL_HOUR } from "@/lib/jobs/coach-nudge-queue";
 import { weightTargetFor } from "@/lib/cycle/pregnancy-context";
 import {
   DEFAULT_HEALTH_PROFILE_AI_SECTIONS,
@@ -251,7 +252,7 @@ export function evaluateComplianceTrigger(
   // "overdueEnd < now" signal without re-deriving per-schedule windows
   // here). A still-open pending — today's not-yet-due slot, or one whose
   // grace window is still running — used to count as a miss and could
-  // nudge a perfectly adherent user at 05:15 over doses they simply
+  // nudge a perfectly adherent user in the morning over doses they simply
   // had not reached yet.
   const due = rows.filter(
     (r) => !r.skipped && (r.takenAt !== null || r.autoMissed),
@@ -474,7 +475,7 @@ export function resolveGreetingName(user: {
  * Build the localised push payload for a trigger.
  *
  * v1.25.0 — the TITLE is a warm greeting (with the user's name when known,
- * rotating openers; 05:15 makes a morning frame safe). The BODY is one calm
+ * rotating openers; the local hour makes a morning frame safe). The BODY is one calm
  * observation plus a gentle invite, deliberately vague on numbers — a lock
  * screen is not the place for health figures; the Coach conversation carries
  * the detail. When the user set a Coach focus the body adds a non-quoting
@@ -802,7 +803,7 @@ export async function runCoachNudgeTick(
   const recordNudgeImpl = options.recordNudge ?? recordProactiveNudge;
   const composeAiImpl = options.composeAi ?? composeNudgeWithAI;
   // One budget for the tick: an AI composition cap and a wall-clock ceiling,
-  // so a slow provider cannot stall the 05:15 pass. Exhausted → template.
+  // so a slow provider cannot stall the pass. Exhausted → template.
   const aiTickBudget: NudgeAiTickBudget = createNudgeAiTickBudget();
 
   const summary: CoachNudgeSummary = {
@@ -842,14 +843,13 @@ export async function runCoachNudgeTick(
       managedProfileAt: true,
     },
   });
-  if (users.length === 0) return summary;
 
   for (const user of users) {
+    if (!isLocalHour(now, user.timezone, COACH_NUDGE_LOCAL_HOUR)) continue;
     summary.candidatesScanned += 1;
     try {
-      // Gate 4 — per-user opt-out: master switch plus the v1.16.5
-      // per-group toggles. A user with the master ON but every group
-      // OFF counts as opted out, not as "no trigger".
+      // Gate 4 — per-user opt-out: the master switch or every group OFF
+      // counts as opted out, not as "no trigger".
       const nudgePrefs = resolveCoachNudgePrefs(user.notificationPrefs);
       if (
         !nudgePrefs.enabled ||

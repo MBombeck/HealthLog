@@ -86,7 +86,7 @@ echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)" >> .env
 echo "ENCRYPTION_KEY=$(openssl rand -hex 32)" >> .env
 echo "API_TOKEN_HMAC_KEY=$(openssl rand -hex 32)" >> .env
 
-# Only if you open it over plain HTTP (LAN, NAS, Tailscale), or login fails:
+# Only if you open it over plain HTTP (LAN, NAS), or the sign-in is refused:
 echo "SESSION_COOKIE_SECURE=false" >> .env
 
 docker compose up -d

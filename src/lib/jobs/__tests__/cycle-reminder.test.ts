@@ -10,11 +10,11 @@
  *     period IS logged near the prediction.
  *   - Gate: a cycle-disabled account never receives a push.
  *   - predictionEnabled=false suppresses everything.
- *   - clientManaged suppression: skips the server push (iOS owns it).
+ *   - clientManaged: still dispatched; the dispatcher leaves out APNs alone.
  *   - discreetNotifications: swaps the body to the generic "HealthLog
  *     reminder" so no cycle event is named on the lock screen.
- *   - Idempotency: an existing `ok` push_attempt for the event today
- *     blocks a second push.
+ *   - Idempotency: the event told today blocks a second push, one no channel
+ *     delivered does not.
  *   - Locale: title + body resolve from the user's locale.
  *   - Per-user try-wrapper: one bad row never aborts the tick.
  *
@@ -34,6 +34,7 @@ import {
   FERTILE_SOON_LEAD_DAYS,
 } from "../cycle-reminder";
 import { isCycleEnabled } from "@/lib/cycle/enabled";
+import { fakeClaimLedger } from "@/lib/notifications/__tests__/fake-claim-ledger";
 import type { NotificationPayload } from "@/lib/notifications/types";
 import type { DispatchOutcome } from "@/lib/notifications/dispatcher";
 
@@ -73,8 +74,8 @@ interface FakeState {
   }>;
   /** Observed (non-predicted) cycle start dates per userId. */
   observedStarts: Record<string, string[]>;
-  /** Existing `ok` push attempts: `${userId}:${eventType}` already sent today. */
-  alreadyOk: Set<string>;
+  /** Events told today: `${userId}:${eventType}`. */
+  alreadyTold: Set<string>;
 }
 
 function makePrisma(state: FakeState) {
@@ -82,14 +83,17 @@ function makePrisma(state: FakeState) {
     cyclePrediction: {
       findMany: vi.fn(async () => state.predictions),
     },
-    pushAttempt: {
-      findFirst: vi.fn(
-        async ({ where }: { where: { userId: string; eventType: string } }) => {
-          const key = `${where.userId}:${where.eventType}`;
-          return state.alreadyOk.has(key) ? { id: "pa-1" } : null;
-        },
-      ),
-    },
+    ...fakeClaimLedger(
+      [...state.alreadyTold].map((key) => {
+        const [recordUserId, eventType] = key.split(":");
+        return {
+          recordUserId,
+          eventType,
+          dedupKey: "2026-05-17",
+          createdAt: AT_0900_BERLIN,
+        };
+      }),
+    ),
     menstrualCycle: {
       findMany: vi.fn(async ({ where }: { where: { userId: string } }) => {
         const starts = state.observedStarts[where.userId] ?? [];
@@ -341,7 +345,7 @@ describe("runCycleReminderTick", () => {
         { userId: "u1", nextPeriodStart: "2026-05-19", user: baseUser() },
       ],
       observedStarts: {},
-      alreadyOk: new Set(),
+      alreadyTold: new Set(),
     };
     const dispatch = vi.fn<DispatchFn>(async () => OK);
     const summary = await run(state, dispatch);
@@ -369,7 +373,7 @@ describe("runCycleReminderTick", () => {
         },
       ],
       observedStarts: {},
-      alreadyOk: new Set(),
+      alreadyTold: new Set(),
     };
     const dispatch = vi.fn<DispatchFn>(async () => OK);
     const summary = await run(state, dispatch);
@@ -396,7 +400,7 @@ describe("runCycleReminderTick", () => {
         },
       ],
       observedStarts: {},
-      alreadyOk: new Set(),
+      alreadyTold: new Set(),
     };
     const dispatch = vi.fn<DispatchFn>(async () => OK);
     const summary = await run(state, dispatch);
@@ -422,7 +426,7 @@ describe("runCycleReminderTick", () => {
         },
       ],
       observedStarts: {},
-      alreadyOk: new Set(),
+      alreadyTold: new Set(),
     };
     const dispatch = vi.fn<DispatchFn>(async () => OK);
     const summary = await run(state, dispatch);
@@ -436,7 +440,7 @@ describe("runCycleReminderTick", () => {
         { userId: "u1", nextPeriodStart: "2026-05-17", user: baseUser() },
       ],
       observedStarts: {},
-      alreadyOk: new Set(),
+      alreadyTold: new Set(),
     };
     const dispatch = vi.fn<DispatchFn>(async () => OK);
     const summary = await run(state, dispatch);
@@ -450,7 +454,7 @@ describe("runCycleReminderTick", () => {
         { userId: "u1", nextPeriodStart: "2026-05-17", user: baseUser() },
       ],
       observedStarts: { u1: ["2026-05-17"] },
-      alreadyOk: new Set(),
+      alreadyTold: new Set(),
     };
     const dispatch = vi.fn<DispatchFn>(async () => OK);
     const summary = await run(state, dispatch);
@@ -476,7 +480,7 @@ describe("runCycleReminderTick", () => {
         },
       ],
       observedStarts: {},
-      alreadyOk: new Set(),
+      alreadyTold: new Set(),
     };
     const dispatch = vi.fn<DispatchFn>(async () => OK);
     const summary = await run(state, dispatch);
@@ -493,7 +497,7 @@ describe("runCycleReminderTick", () => {
         { userId: "u1", nextPeriodStart: "2026-05-19", user: baseUser() },
       ],
       observedStarts: {},
-      alreadyOk: new Set(),
+      alreadyTold: new Set(),
     };
     const dispatch = vi.fn<DispatchFn>(async () => OK);
     const summary = await run(state, dispatch, AT_0900_BERLIN, {
@@ -521,7 +525,7 @@ describe("runCycleReminderTick", () => {
         },
       ],
       observedStarts: {},
-      alreadyOk: new Set(),
+      alreadyTold: new Set(),
     };
     const dispatch = vi.fn<DispatchFn>(async () => OK);
     const summary = await run(state, dispatch);
@@ -544,7 +548,7 @@ describe("runCycleReminderTick", () => {
         },
       ],
       observedStarts: {},
-      alreadyOk: new Set(),
+      alreadyTold: new Set(),
     };
     const dispatch = vi.fn<DispatchFn>(async () => OK);
     const summary = await run(state, dispatch);
@@ -552,7 +556,7 @@ describe("runCycleReminderTick", () => {
     expect(summary.skippedPredictionDisabled).toBe(1);
   });
 
-  it("suppresses the server push when clientManaged is true", async () => {
+  it("still dispatches when clientManaged is true, so the other channels deliver", async () => {
     const state: FakeState = {
       predictions: [
         {
@@ -564,12 +568,12 @@ describe("runCycleReminderTick", () => {
         },
       ],
       observedStarts: {},
-      alreadyOk: new Set(),
+      alreadyTold: new Set(),
     };
     const dispatch = vi.fn<DispatchFn>(async () => OK);
     const summary = await run(state, dispatch);
-    expect(dispatch).not.toHaveBeenCalled();
-    expect(summary.suppressedClientManaged).toBe(1);
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(summary.dispatchedPeriodSoon).toBe(1);
   });
 
   it("swaps to the generic body when discreetNotifications is true", async () => {
@@ -588,7 +592,7 @@ describe("runCycleReminderTick", () => {
         },
       ],
       observedStarts: {},
-      alreadyOk: new Set(),
+      alreadyTold: new Set(),
     };
     const dispatch = vi.fn<DispatchFn>(async () => OK);
     const summary = await run(state, dispatch);
@@ -602,18 +606,39 @@ describe("runCycleReminderTick", () => {
     expect(payload.eventType).toBe("CYCLE_PERIOD_SOON");
   });
 
-  it("does not double-fire when an ok attempt already landed today", async () => {
+  it("does not double-fire when the event was told today", async () => {
     const state: FakeState = {
       predictions: [
         { userId: "u1", nextPeriodStart: "2026-05-19", user: baseUser() },
       ],
       observedStarts: {},
-      alreadyOk: new Set(["u1:CYCLE_PERIOD_SOON"]),
+      alreadyTold: new Set(["u1:CYCLE_PERIOD_SOON"]),
     };
     const dispatch = vi.fn<DispatchFn>(async () => OK);
     const summary = await run(state, dispatch);
     expect(dispatch).not.toHaveBeenCalled();
     expect(summary.skippedAlreadyNotified).toBe(1);
+  });
+
+  it("tells once across two ticks, and again when the first reached no channel", async () => {
+    const prisma = makePrisma({
+      predictions: [
+        { userId: "u1", nextPeriodStart: "2026-05-19", user: baseUser() },
+      ],
+      observedStarts: {},
+      alreadyTold: new Set(),
+    });
+    const dispatch = vi.fn<DispatchFn>(async () => OK);
+    dispatch.mockResolvedValueOnce(NO_CHANNEL);
+    for (let tick = 0; tick < 3; tick++) {
+      await runCycleReminderTick(
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        prisma as any,
+        AT_0900_BERLIN,
+        { dispatch, isModuleEnabled: async () => true },
+      );
+    }
+    expect(dispatch).toHaveBeenCalledTimes(2);
   });
 
   it("counts a no-channel dispatch as skipped (free to retry)", async () => {
@@ -622,7 +647,7 @@ describe("runCycleReminderTick", () => {
         { userId: "u1", nextPeriodStart: "2026-05-19", user: baseUser() },
       ],
       observedStarts: {},
-      alreadyOk: new Set(),
+      alreadyTold: new Set(),
     };
     const dispatch = vi.fn<DispatchFn>(async () => NO_CHANNEL);
     const summary = await run(state, dispatch);
@@ -636,7 +661,7 @@ describe("runCycleReminderTick", () => {
         { userId: "u1", nextPeriodStart: "2026-05-19", user: baseUser() },
       ],
       observedStarts: {},
-      alreadyOk: new Set(),
+      alreadyTold: new Set(),
     };
     const dispatch = vi.fn<DispatchFn>(async () => OK);
     const summary = await run(
@@ -663,7 +688,7 @@ describe("runCycleReminderTick", () => {
         },
       ],
       observedStarts: {},
-      alreadyOk: new Set(),
+      alreadyTold: new Set(),
     };
     const dispatch = vi.fn<DispatchFn>(async () => OK);
     const summary = await run(state, dispatch);
@@ -677,7 +702,7 @@ describe("runCycleReminderTick — windowing query", () => {
     const findMany = vi.fn().mockResolvedValue([]);
     const prisma = {
       cyclePrediction: { findMany },
-      pushAttempt: { findFirst: vi.fn(async () => null) },
+      ...fakeClaimLedger(),
       menstrualCycle: { findMany: vi.fn(async () => []) },
     };
     const dispatch = vi.fn<DispatchFn>(async () => OK);

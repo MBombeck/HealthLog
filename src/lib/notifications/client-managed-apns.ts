@@ -17,6 +17,7 @@
  */
 import { prisma } from "@/lib/db";
 import {
+  isCycleReminderClientManaged,
   isMeasurementReminderClientManaged,
   isMedicationReminderClientManaged,
 } from "@/lib/validations/notification-prefs";
@@ -26,8 +27,11 @@ interface ClientManagedGate {
   isClientManaged: (raw: unknown) => boolean;
   /** Wide-event meta key, unchanged from the cron that used to emit it. */
   metaKey: string;
-  /** Stable per-skip identifier built from the dispatch payload metadata. */
-  tag: (metadata: Record<string, unknown> | undefined) => string;
+  /** Stable per-skip identifier built from the dispatch payload. */
+  tag: (
+    metadata: Record<string, unknown> | undefined,
+    userId: string,
+  ) => string;
   /**
    * Optional structured companion, emitted under `detailKey`. Same key and
    * same shape the cron used to emit, so an operator's existing read of the
@@ -57,10 +61,16 @@ function str(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
+const CYCLE_GATE: ClientManagedGate = {
+  isClientManaged: isCycleReminderClientManaged,
+  metaKey: "cycle_reminder_suppressed_client_managed",
+  // The account only: the event and its day say where the cycle is.
+  tag: (_metadata, userId) => userId,
+};
+
 /**
  * Closed map: only these event types honour a client-managed flag. Every
- * other event dispatches to APNs unconditionally. Cycle reminders are not
- * listed — that cron still resolves its own flag before dispatching.
+ * other event dispatches to APNs unconditionally.
  */
 export const CLIENT_MANAGED_APNS_EVENTS: Record<string, ClientManagedGate> = {
   MEDICATION_REMINDER: {
@@ -95,6 +105,9 @@ export const CLIENT_MANAGED_APNS_EVENTS: Record<string, ClientManagedGate> = {
     // (`treatment-series/expiry-reminder.ts`).
     covers: (metadata) => typeof metadata?.treatmentSeriesId !== "string",
   },
+  CYCLE_PERIOD_SOON: CYCLE_GATE,
+  CYCLE_PERIOD_CONFIRM: CYCLE_GATE,
+  CYCLE_FERTILE_SOON: CYCLE_GATE,
 };
 
 /**

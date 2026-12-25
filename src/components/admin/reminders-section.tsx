@@ -8,7 +8,7 @@ import { showErrorToast } from "@/lib/errors/error-toast";
 import { Badge } from "@/components/ui/badge";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/number-input";
 import { Label } from "@/components/ui/label";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
@@ -18,13 +18,12 @@ import { useAdminSettings, useUpdateSettings } from "./_shared";
 import { apiPost } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
 
-/** What the reminder check answers: the medications it looked at, and what it sent. */
+/** What the reminder check answers: the medications it looked at. */
 type ReminderCheckResult =
   | {
       message?: string;
       medications?: Array<{
-        name: string;
-        dose: string;
+        id: string;
         user: string;
         localTime: string;
         dayOfWeek: string;
@@ -34,11 +33,9 @@ type ReminderCheckResult =
           days: string;
           status: string;
           label: string;
-          notificationSent?: boolean;
         }>;
         eventsToday: number;
       }>;
-      notificationsSent?: number;
     }
   | undefined;
 
@@ -52,8 +49,6 @@ function MinutesField({
   id: string;
   label: string;
   enterKeyHint: "next" | "done";
-  min: number;
-  max: number;
   value: number;
   onChange: (minutes: number) => void;
   disabled: boolean;
@@ -61,11 +56,10 @@ function MinutesField({
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>{label}</Label>
-      <Input
+      <NumberInput
         id={id}
-        type="number"
-        inputMode="numeric"
-        onChange={(e) => onChange(Number(e.target.value))}
+        whole
+        onValue={(n) => n !== null && onChange(n)}
         autoComplete="off"
         data-lpignore="true"
         data-1p-ignore="true"
@@ -122,8 +116,6 @@ export function RemindersSection() {
                 id="admin-reminder-late"
                 label={t("admin.reminderLateMinutes")}
                 enterKeyHint="next"
-                min={15}
-                max={480}
                 value={
                   reminderLateDraft ?? settings?.reminderLateMinutes ?? 120
                 }
@@ -134,8 +126,6 @@ export function RemindersSection() {
                 id="admin-reminder-missed"
                 label={t("admin.reminderMissedMinutes")}
                 enterKeyHint="done"
-                min={30}
-                max={720}
                 value={
                   reminderMissedDraft ?? settings?.reminderMissedMinutes ?? 240
                 }
@@ -154,14 +144,14 @@ export function RemindersSection() {
                   {t("admin.reminderCheckResults")}
                 </h2>
                 <div className="space-y-2">
-                  {reminderCheck.data.medications.map((med, i) => (
+                  {reminderCheck.data.medications.map((med) => (
                     <div
-                      key={i}
+                      key={med.id}
                       className="bg-muted/50 space-y-1.5 rounded-lg p-3"
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-sm font-medium">
-                          {med.name} ({med.dose})
+                          {med.user} ({med.id.slice(-6)})
                         </span>
                         <Badge
                           variant={
@@ -174,7 +164,7 @@ export function RemindersSection() {
                         </Badge>
                       </div>
                       <p className="text-muted-foreground text-xs">
-                        {med.user} — {med.dayOfWeek} {med.localTime} —{" "}
+                        {med.dayOfWeek} {med.localTime},{" "}
                         {t("admin.reminderCheckEventsToday")}: {med.eventsToday}
                       </p>
                       {med.schedules.map((sched, j) => {
@@ -200,12 +190,6 @@ export function RemindersSection() {
                               [{sched.days}]
                             </span>
                             <span className={statusColor}>{sched.label}</span>
-                            {sched.notificationSent && (
-                              <span className="text-success flex shrink-0 items-center gap-0.5">
-                                <Bell className="h-3 w-3" />
-                                {t("admin.reminderCheckNotifSent")}
-                              </span>
-                            )}
                           </div>
                         );
                       })}

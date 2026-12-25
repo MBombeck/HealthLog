@@ -96,6 +96,10 @@ volumes:
   - /srv/healthlog-inbox:/srv/healthlog-inbox:ro
 ```
 
+The container runs as user 1001, so the folder and its files must be readable
+for that user (`chmod o+rx` on the folder, `o+r` on the files). A folder it may
+not open is refused when you choose it.
+
 The variable is on the compose whitelist, so setting it in `.env` is enough;
 restart the app container afterwards. Unset, or not an absolute path, the
 server folder card stays hidden and the routes answer 404.

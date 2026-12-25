@@ -93,6 +93,34 @@ describe("serialiseLabResult", () => {
   });
 });
 
+describe("resolveLabReading", () => {
+  it("calls two spellings of one unit no conversion", () => {
+    const read = resolveLabReading(
+      { ...baseRow, sourceValue: 130, sourceUnit: " mg/DL " },
+      biomarker,
+    );
+    expect(read).toMatchObject({
+      value: 130,
+      unit: "mg/dL",
+      converted: false,
+      sourceValue: null,
+      sourceUnit: null,
+    });
+  });
+
+  it("names what the report printed when the unit is another one", () => {
+    const read = resolveLabReading(
+      { ...baseRow, sourceValue: 3.36, sourceUnit: "mmol/L" },
+      biomarker,
+    );
+    expect(read).toMatchObject({
+      converted: true,
+      sourceValue: 3.36,
+      sourceUnit: "mmol/L",
+    });
+  });
+});
+
 describe("serialiseLabResultDetail", () => {
   it("carries the decrypted note in place of hasNote", () => {
     const dto = serialiseLabResultDetail(baseRow, biomarker, "fasting sample");

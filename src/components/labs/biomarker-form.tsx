@@ -29,8 +29,8 @@ import {
 } from "@/lib/labs/biomarker-catalog";
 import { useTranslations } from "@/lib/i18n/context";
 import {
-  isUnreadableEntry,
-  parseDecimalEntry,
+  formatDecimalEntry,
+  readRangeEntry,
 } from "@/lib/measurements/entry-units";
 
 import { buildBiomarkerBody, formUnit, unitLocks } from "./biomarker-form-body";
@@ -40,20 +40,10 @@ import type { BiomarkerDto } from "./types";
 
 const CONTEXT_MAX_LENGTH = 2000;
 
-/**
- * The typed range, or the key of what is wrong with it. Text that does not
- * read is refused: taken as empty it would clear the stored bound.
- */
-function readRange(low: string, high: string) {
-  const lower = parseDecimalEntry(low);
-  const upper = parseDecimalEntry(high);
-  if (isUnreadableEntry(low) || isUnreadableEntry(high)) {
-    return "customMetrics.entry.valueError";
-  }
-  return lower !== null && upper !== null && lower > upper
-    ? "labs.biomarker.form.rangeOrderError"
-    : { lower, upper };
-}
+const RANGE_ERROR_KEYS = {
+  unreadable: "customMetrics.entry.valueError",
+  order: "labs.biomarker.form.rangeOrderError",
+} as const;
 
 /**
  * How many numbers would take the unit, when the server asks before giving a
@@ -165,17 +155,17 @@ export function BiomarkerForm({
   onCancel,
   footerSlot,
 }: BiomarkerFormProps) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const formId = useId();
   const unitHintId = unitLocks(existing) ? `${formId}-unit-hint` : undefined;
 
   const [name, setName] = useState(existing?.name ?? "");
   const [unit, setUnit] = useState(existing ? formUnit(existing.unit) : "");
   const [lower, setLower] = useState(
-    existing?.lowerBound != null ? String(existing.lowerBound) : "",
+    formatDecimalEntry(existing?.lowerBound, locale),
   );
   const [upper, setUpper] = useState(
-    existing?.upperBound != null ? String(existing.upperBound) : "",
+    formatDecimalEntry(existing?.upperBound, locale),
   );
   const [panel, setPanel] = useState(existing?.panel ?? "");
   const [context, setContext] = useState(existing?.context ?? "");
@@ -189,8 +179,8 @@ export function BiomarkerForm({
     if (!seed) return;
     setName(t(`labs.catalog.${seed.slug}`).replace(/\u00a0/g, " "));
     setUnit(seed.unit);
-    setLower(seed.lowerBound != null ? String(seed.lowerBound) : "");
-    setUpper(seed.upperBound != null ? String(seed.upperBound) : "");
+    setLower(formatDecimalEntry(seed.lowerBound, locale));
+    setUpper(formatDecimalEntry(seed.upperBound, locale));
     setPanel(t(`labs.catalog.panel.${seed.panel}`));
     setError(null);
   }
@@ -204,15 +194,15 @@ export function BiomarkerForm({
       return;
     }
 
-    const range = readRange(lower, upper);
+    const range = readRangeEntry(lower, upper, locale);
     if (typeof range === "string") {
-      setError(t(range));
+      setError(t(RANGE_ERROR_KEYS[range]));
       return;
     }
 
     await save(
       buildBiomarkerBody(
-        { name, unit, ...range, panel, context },
+        { name, unit, lower: range.low, upper: range.high, panel, context },
         existing ?? null,
       ),
     );

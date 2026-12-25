@@ -1,10 +1,9 @@
 /**
  * The option lists and label keys of the managed-record settings forms:
  * which Coach metrics and data clusters a guardian can exclude, and the
- * bundle key each option, insights section and threshold metric renders
+ * bundle key each option and threshold metric renders
  * with. Data only; the forms live in `managed-record/`.
  */
-import type { InsightsSectionId } from "@/lib/insights-layout";
 import type { ThresholdMetric } from "@/lib/analytics/effective-range";
 
 export const COACH_EXCLUDE_METRICS = [
@@ -65,29 +64,6 @@ export const COACH_DATA_CLUSTER_LABEL_KEYS: Record<
   mobility: "settings.sharedRecord.managedSettings.coach.clusters.mobility",
   environment:
     "settings.sharedRecord.managedSettings.coach.clusters.environment",
-};
-export const INSIGHTS_SECTION_LABEL_KEYS: Record<InsightsSectionId, string> = {
-  "wellness-scores":
-    "settings.sharedRecord.managedSettings.insights.sectionLabels.wellnessScores",
-  "daily-briefing":
-    "settings.sharedRecord.managedSettings.insights.sectionLabels.dailyBriefing",
-  vitals: "settings.sharedRecord.managedSettings.insights.sectionLabels.vitals",
-  trends: "settings.sharedRecord.managedSettings.insights.sectionLabels.trends",
-  "period-review":
-    "settings.sharedRecord.managedSettings.insights.sectionLabels.periodReview",
-  "cycle-summary":
-    "settings.sharedRecord.managedSettings.insights.sectionLabels.cycleSummary",
-  signals:
-    "settings.sharedRecord.managedSettings.insights.sectionLabels.signals",
-  "rhythm-events":
-    "settings.sharedRecord.managedSettings.insights.sectionLabels.rhythmEvents",
-  "health-status":
-    "settings.sharedRecord.managedSettings.insights.sectionLabels.healthStatus",
-  breathing:
-    "settings.sharedRecord.managedSettings.insights.sectionLabels.breathing",
-  "labs-changes":
-    "settings.sharedRecord.managedSettings.insights.sectionLabels.labsChanges",
-  ecg: "settings.sharedRecord.managedSettings.insights.sectionLabels.ecg",
 };
 export const METRIC_LABEL_KEYS: Record<ThresholdMetric, string> = {
   WEIGHT: "thresholds.metricWeight",

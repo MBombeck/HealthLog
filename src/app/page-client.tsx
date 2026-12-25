@@ -176,10 +176,8 @@ export default function DashboardPageClient({
           // one section gap from the next (see `lead`). DATA-FIRST, so the SSR
           // pass paints them. That is hydration-safe ONLY because `page.tsx`
           // seeds the digest and the morning together or not at all, and
-          // because `["daily", …]` is NOT in the persist allowlist
-          // (`PERSIST_ALLOWLIST_HEADS` in `@/lib/pwa/query-persister`), so
-          // neither rehydrates from disk. Without both, the server and the
-          // first client pass paint the same skeleton.
+          // because no answer is kept on disk. Without a seed, the server and
+          // the first client pass paint the same skeleton.
           //
           // The asks are the server's (`DailyDigest.asks`, at most two, none
           // on most days); the card renders nothing without them, and the

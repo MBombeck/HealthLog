@@ -12,9 +12,14 @@ import { Input } from "@/components/ui/input";
 import { PasswordStrength } from "@/components/ui/password-strength";
 import { useTranslations } from "@/lib/i18n/context";
 import { detectBrowserTimezone } from "@/lib/tz/format";
-import { ApiError, apiPost } from "@/lib/api/api-fetch";
-import { localizedApiError } from "@/lib/api/localized-error";
+import { apiPost } from "@/lib/api/api-fetch";
+import { localizedAccountRefusal } from "@/lib/api/localized-error";
 import { OwnerSetup } from "@/components/auth/owner-setup";
+import {
+  InsecureTransportBanner,
+  useTransportVerdict,
+} from "@/components/auth/insecure-transport-banner";
+import { currentClientTransport } from "@/lib/auth/client-transport";
 import { useRegistrationStatus } from "@/hooks/use-registration-status";
 import {
   clearCachesForSessionEnd,
@@ -48,6 +53,7 @@ export default function RegisterPage() {
   // form (the setup code, then the owner account, as the server setup's
   // first step).
   const { data: registrationStatus } = useRegistrationStatus();
+  const verdict = useTransportVerdict();
   const [signingOut, setSigningOut] = useState(false);
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
@@ -77,17 +83,13 @@ export default function RegisterPage() {
         password,
         timezone,
         ...(inviteToken ? { inviteToken } : {}),
+        clientTransport: currentClientTransport(),
       });
 
       queryClient.clear(); // nothing cached before belongs to the new account
       router.replace("/");
     } catch (err) {
-      // A 422 says what to fix (the password feedback comes localized).
-      setError(
-        err instanceof ApiError && err.status === 422 && err.message
-          ? err.message
-          : localizedApiError(err, t, "auth.registerFailed"),
-      );
+      setError(localizedAccountRefusal(err, t, "auth.registerFailed"));
     } finally {
       setLoading(false);
     }
@@ -175,10 +177,7 @@ export default function RegisterPage() {
   }
   return (
     <div className="w-full max-w-sm">
-      {/* v1.4.27 — drop `p-8` to `p-6 sm:p-8` so the
-          auth card breathes on Galaxy Fold / Pixel 5 without stealing
-          half the visible viewport with padding. Tablet+ keeps the
-          generous 32 px padding. */}
+      {/* `p-6` below `sm`: 32 px of padding costs a narrow phone too much. */}
       <div className="border-border bg-card rounded-xl border p-6 shadow-lg shadow-black/20 sm:p-8">
         <div className="flex flex-col items-center gap-3 text-center">
           <div className="bg-primary/10 flex h-12 w-12 items-center justify-center rounded-lg">
@@ -203,6 +202,7 @@ export default function RegisterPage() {
         )}
 
         <form onSubmit={handleRegister} className="mt-8 space-y-4">
+          <InsecureTransportBanner verdict={verdict} />
           <FieldGroup htmlFor="email" label={t("auth.email")}>
             <Input
               id="email"
@@ -280,7 +280,7 @@ export default function RegisterPage() {
             type="submit"
             size="lg"
             className="min-h-11 w-full"
-            disabled={loading}
+            disabled={loading || verdict === "blocked"}
           >
             {loading ? (
               <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />

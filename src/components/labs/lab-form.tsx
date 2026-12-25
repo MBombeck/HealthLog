@@ -129,7 +129,7 @@ export function LabForm({
   onSavedKeepOpen,
   footerSlot,
 }: LabFormProps) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const labNumber = useLabNumber();
   const recordName = useActiveRecordName();
   const queryClient = useQueryClient();
@@ -241,7 +241,7 @@ export function LabForm({
       }
       qualitativeValue = trimmed;
     } else {
-      numericValue = parseDecimalEntry(value);
+      numericValue = parseDecimalEntry(value, locale);
       if (numericValue === null) {
         setError(t("labs.form.requiredError"));
         return;

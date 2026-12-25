@@ -13,7 +13,9 @@
  *     reconciler or the workout tombstones), and a new such file fails until
  *     it is listed;
  *   - every reconciler call in those files names its origin;
- *   - every Health Connect writer is built with an explicit origin.
+ *   - every Health Connect writer is built with an explicit origin, and an
+ *     export a folder read queues in the background is a sync, never a file
+ *     the person imported.
  *
  * `tests/integration/import-person-deletion.test.ts` proves each path
  * against a real Postgres. Mood entries, lab results and clinical records an
@@ -22,7 +24,9 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { readSourceFolder } from "./helpers/source-files";
+import { HEALTH_CONNECT_STAGED_IMPORT } from "@/lib/import/health-connect/queue-staged";
+
+import { readSource, readSourceFolder } from "./helpers/source-files";
 
 const notATest = (rel: string) =>
   !/(^|\/)__tests__\//.test(rel) && !rel.endsWith(".test.ts");
@@ -113,9 +117,20 @@ describe("a person's deletion on the import paths", () => {
         // (`src/lib/health-connect/phone-figures.ts`).
         .filter(
           ({ args }) =>
-            !/"(?:file-import"|sync"\s*,\s*[^\s,][^,]*?)\s*,?\s*$/.test(args),
+            !/(?:"file-import"|options\.origin|"sync"\s*,\s*[^\s,][^,]*?)\s*,?\s*$/.test(
+              args,
+            ),
         )
         .map((b) => b.file),
     ).toEqual([]);
+  });
+
+  it("an export a folder read fetched keeps the person's deletions", () => {
+    expect(HEALTH_CONNECT_STAGED_IMPORT.origin).toBe("file-import");
+    // The one queue function the folder reads call is bound to the other.
+    readSource("src/lib/import/health-connect/queue-staged.ts", [
+      'const FOLDER_IMPORT = spec("sync")',
+      "queueStagedImport(FOLDER_IMPORT, input)",
+    ]);
   });
 });
