@@ -336,6 +336,10 @@ const PINNED_AFFORDANCES: Record<
   "src/components/medications/sections/inventory-section.tsx": {
     "toast.success": 1,
   },
+  // The save is awaited; a refused minimum shows the error toast instead.
+  "src/components/medications/sections/minimum-stock-row.tsx": {
+    "toast.success": 1,
+  },
   // v1.40 — the delete names how many medications moved to Other.
   "src/components/medications/medication-categories-sheet.tsx": {
     "toast.success": 1,
