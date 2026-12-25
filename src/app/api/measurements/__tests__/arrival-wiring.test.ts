@@ -25,7 +25,11 @@ vi.mock("@/lib/rate-limit", async (importOriginal) => ({
 }));
 vi.mock("@/lib/api-handler", () => ({
   apiHandler: (fn: unknown) => fn,
-  requireRecordAuth: vi.fn(async () => ({ user: SELF, actor: SELF })),
+  requireRecordAuth: vi.fn(async () => ({
+    user: SELF,
+    actor: SELF,
+    grantId: null,
+  })),
   // These cases resolve as a cookie session, which is what "unscoped" means:
   // no narrow Bearer admitted the request, so the route's source and
   // sync-checkpoint rules take their ordinary path. Stubbed rather than

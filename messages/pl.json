@@ -14118,7 +14118,7 @@
       },
       "mind": {
         "label": "Nastrój i zdrowie psychiczne",
-        "detail": "Wpisy o nastroju i historia kwestionariuszy zdrowia psychicznego. Wypełniony kwestionariusz zapisuje też swój wynik łączny jako pomiar."
+        "detail": "Wpisy o nastroju i historia kwestionariuszy zdrowia psychicznego."
       },
       "cycle": {
         "label": "Cykl",
@@ -16233,7 +16233,7 @@
       },
       "data": {
         "title": "Jak długo przechowywać każdy pomiar?",
-        "body": "Potem tętno, saturacja i HRV stają się średnimi godzinowymi.",
+        "body": "Potem tętno, saturacja, HRV i częstość oddechów stają się średnimi godzinowymi.",
         "forever": "Zachowaj wszystkie pomiary"
       },
       "recovery": {

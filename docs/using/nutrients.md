@@ -28,13 +28,16 @@ two years. A week's bar is the mean of the days logged in it.
   Water, caffeine and alcohol count every day from their first logged day.
 - When several apps send the same day, the largest day total counts; water
   entered by hand and taken supplements add on top. **All values** on a
-  nutrient's page names the source that counted each day.
+  nutrient's page names the source that counted each day. Behind Health
+  Connect it also names the app whose meals were summed, which matters when
+  two apps write the same meals.
 
 ## Reference and target
 
 References are the EFSA dietary reference values for adults, in every
-language. Your own target, set on a nutrient's page, replaces the reference
-for the share and the chart line; the reference stays listed beside it.
+language. Your own target, set on a nutrient's page once a day is logged,
+replaces the reference for the share and the chart line; the reference stays
+listed beside it.
 **Energy shares** compare carbohydrates (45 to 60 %) and fat (20 to 35 %)
 with the EFSA ranges and give protein per kilogram of your latest weight
 (EFSA: 0.83 g/kg).
