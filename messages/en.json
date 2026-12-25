@@ -16223,7 +16223,7 @@
       },
       "data": {
         "title": "How long should every sample stay?",
-        "body": "Pulse, oxygen saturation and HRV older than this become hourly means.",
+        "body": "Pulse, oxygen saturation, HRV and respiratory rate older than this become hourly means.",
         "forever": "Keep every sample"
       },
       "recovery": {

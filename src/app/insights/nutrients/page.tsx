@@ -69,8 +69,9 @@ function lastAttemptReasonKey(reason: string): string {
  * scaffold is Measurement-backed; this store is `NutrientIntakeDay`).
  *
  * Cards: water, the macronutrients (a select picks the code), the energy
- * shares, the energy balance, caffeine, alcohol, vitamins and minerals (each
- * row leads to `/insights/nutrients/[code]`), meals. Each shows the range's
+ * shares, the energy balance, caffeine, alcohol, vitamins and minerals, meals.
+ * Every nutrient leads to its page (`/insights/nutrients/[code]`), a card by
+ * its "Details", a vitamin or mineral by its row. Each shows the range's
  * mean per logged day with one short label, and draws only when the range
  * holds a logged day. Every figure is the server's summary
  * (`period-summary.ts`). Degradation ladder:

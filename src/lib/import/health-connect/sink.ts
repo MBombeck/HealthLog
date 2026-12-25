@@ -52,6 +52,9 @@ import {
 } from "@/lib/measurements/plausibility-gate";
 import { MeasurementReconciliationError } from "@/lib/measurements/reconcile-contract";
 import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
+import type { SendingPhone } from "@/lib/health-connect/phone-figures";
+import { PhoneRows, type DayTotal } from "./phone-rows";
+import { updateValues, type ValueChange } from "./value-updates";
 import { noteRefusedValues } from "./refused-values";
 import type { PendingRow, PendingWorkout, RowOutcome } from "./pending";
 
@@ -73,9 +76,10 @@ import {
   type HcExerciseTypeScheme,
 } from "./exercise-types";
 import { hcDailyStatsExternalId, hcUnit } from "./mapper";
+import { HC_SOURCE } from "./pending";
 import { settleResentExerciseTypes } from "./exercise-type-resend";
 
-export const HC_SOURCE = "HEALTH_CONNECT" as const;
+export { HC_SOURCE };
 const HOUR_MS = 3_600_000;
 
 export {
@@ -95,6 +99,7 @@ export class HealthConnectSink {
    * batch again.
    */
   failure: Error | undefined;
+  private readonly phoneRows: PhoneRows | null;
 
   constructor(
     private readonly prisma: PrismaClient,
@@ -105,7 +110,15 @@ export class HealthConnectSink {
      * phone's. No default, so every writer says which it is.
      */
     private readonly origin: RecordWriteOrigin,
-  ) {}
+    /**
+     * The phone a sync came from. Day totals and hourly means of several
+     * phones on one account are weighed against each other through it
+     * (`phone-figures.ts`); an import has none.
+     */
+    phone: SendingPhone | null = null,
+  ) {
+    this.phoneRows = phone ? new PhoneRows(prisma, userId, phone) : null;
+  }
 
   /** The zone the nightly fold keys its hours in, read once. */
   async foldTimezone(): Promise<string> {
@@ -116,7 +129,7 @@ export class HealthConnectSink {
   /**
    * Write one batch of rows. `sameReadingCheck` leaves out a reading another
    * source already holds; `hourlyPulse` marks hourly means (heart rate,
-   * SpO2), which stay out of an hour that holds raw samples.
+   * SpO2, respiratory rate), which stay out of an hour that holds raw samples.
    */
   async writeRows(
     rows: readonly PendingRow[],
@@ -201,7 +214,11 @@ export class HealthConnectSink {
         rest.push(i);
       }
     }
-    if (rest.length > 0) await this.reconcileExisting(rows, rest, outcomes);
+    const mine =
+      opts.hourlyPulse && this.phoneRows
+        ? await this.phoneRows.storedHours(rest, outcomes)
+        : rest;
+    if (mine.length > 0) await this.reconcileExisting(rows, mine, outcomes);
     return outcomes;
   }
 
@@ -422,7 +439,7 @@ export class HealthConnectSink {
   }
 
   /**
-   * An hourly mean (heart rate, SpO2) is left out for an hour that already
+   * An hourly mean is left out for an hour that already
    * holds raw samples of its type from this source. A sample written raw
    * while it was recent falls past the 90-day window by the next import;
    * folding it then would put the mean beside the samples it summarises.
@@ -508,18 +525,20 @@ export class HealthConnectSink {
    * Write day totals as `stats:<id>:<day>` rows, overwriting a stored total
    * of another value. `tz` anchors the day's instant. A total carrying
    * `computedAt` is refused (`stale`) when the stored one was computed later.
+   * With several phones on the account the day holds the largest of their
+   * totals, not the last one sent.
    */
   async writeDayTotals(
     type: MeasurementType,
-    days: ReadonlyArray<{ dayKey: string; value: number; computedAt?: Date }>,
+    sent: readonly DayTotal[],
     tz: string,
   ): Promise<{ outcomes: RowOutcome[]; measuredAt: Date[] }> {
-    const outcomes: RowOutcome[] = new Array(days.length);
-    const measuredAt = days.map((d) => canonicalDailyTimestamp(d.dayKey, tz));
-    if (days.length === 0) return { outcomes, measuredAt };
+    const outcomes: RowOutcome[] = new Array(sent.length);
+    const measuredAt = sent.map((d) => canonicalDailyTimestamp(d.dayKey, tz));
+    if (sent.length === 0) return { outcomes, measuredAt };
     // The live sync has failed already: the next total would wait as long.
     if (this.failure && this.origin === "sync") throw this.failure;
-    const ids = days.map((d) => hcDailyStatsExternalId(type, d.dayKey));
+    const ids = sent.map((d) => hcDailyStatsExternalId(type, d.dayKey));
     const existing = new Map(
       (
         await this.prisma.measurement.findMany({
@@ -533,12 +552,20 @@ export class HealthConnectSink {
         })
       ).map((row) => [row.externalId, row]),
     );
+    const days = this.phoneRows
+      ? await this.phoneRows.settledDayTotals(type, sent, measuredAt)
+      : sent;
     const writes: ExternalMeasurementWrite[] = [];
     const writeIndex: number[] = [];
     const refused: MeasurementRangeRejection[] = [];
     const refusedValues: Array<{ type: string; value: number }> = [];
     for (let i = 0; i < days.length; i++) {
-      const { value, computedAt } = days[i]!;
+      const day = days[i];
+      if (!day) {
+        outcomes[i] = { status: "skipped", reason: "stale" };
+        continue;
+      }
+      const { value, computedAt } = day;
       const rejection = classifyRangeRejection(type, value);
       if (rejection) {
         refused.push(rejection);
@@ -591,19 +618,17 @@ export class HealthConnectSink {
         outcomes[i] = { status: "skipped", reason: SYNC_EXCLUDED_REASON };
         return;
       }
-      if (verdict.status === "failed" || verdict.status === "rejected_range") {
-        outcomes[i] = {
-          status: "skipped",
-          reason:
-            verdict.status === "rejected_range"
-              ? "out_of_range"
-              : verdict.error.kind === "refused"
-                ? UNWRITABLE_REASON
-                : "write_failed",
-        };
-        if (verdict.status === "failed" && verdict.error.kind !== "refused") {
-          this.failure ??= new MeasurementReconciliationError(verdict);
+      if (verdict.status === "rejected_range") {
+        outcomes[i] = { status: "skipped", reason: "out_of_range" };
+        return;
+      }
+      if (verdict.status === "failed") {
+        if (verdict.error.kind === "refused") {
+          outcomes[i] = { status: "skipped", reason: UNWRITABLE_REASON };
+          return;
         }
+        outcomes[i] = { status: "skipped", reason: "write_failed" };
+        this.failure ??= new MeasurementReconciliationError(verdict);
         return;
       }
       outcomes[i] = {
@@ -742,60 +767,6 @@ export class HealthConnectSink {
             resported.has(s.externalId)
           ? { status: "updated" as const }
           : { status: "unchanged" as const },
-    );
-  }
-}
-
-/** A stored row's new value, for {@link updateValues}. */
-interface ValueChange {
-  id: string;
-  value: number;
-  valueMin: number | null;
-  valueMax: number | null;
-}
-
-/** Rows per value-update statement. */
-const VALUE_UPDATE_ROWS = 500;
-
-/**
- * Move every changed row to its new value in one statement per
- * {@link VALUE_UPDATE_ROWS}, as column arrays, rather than one round trip per
- * row: a re-sent week of hourly means whose values moved took about four
- * milliseconds a row that way, seconds for one batch. Each row's
- * `sync_version` moves by one, and `updated_at` is stamped from the client
- * clock as Prisma's `@updatedAt` stamps it (raw SQL bypasses it), since the
- * phone's delta feed pages on both. Every value travels as a bound parameter;
- * the statement text is fixed. Each statement runs under the account's
- * measurement lock.
- */
-async function updateValues(
-  prisma: PrismaClient,
-  userId: string,
-  changes: readonly ValueChange[],
-): Promise<void> {
-  if (changes.length === 0) return;
-  const now = new Date().toISOString();
-  for (let at = 0; at < changes.length; at += VALUE_UPDATE_ROWS) {
-    const chunk = changes.slice(at, at + VALUE_UPDATE_ROWS);
-    await underMeasurementLock(prisma, userId, (tx) =>
-      tx.$executeRawUnsafe(
-        `UPDATE measurements AS m
-            SET value = u.value,
-                value_min = u.value_min,
-                value_max = u.value_max,
-                sync_version = m.sync_version + 1,
-                updated_at = $6::timestamp(3)
-           FROM unnest($2::text[], $3::float8[], $4::float8[], $5::float8[])
-                AS u(id, value, value_min, value_max)
-          WHERE m.id = u.id
-            AND m.user_id = $1`,
-        userId,
-        chunk.map((c) => c.id),
-        chunk.map((c) => c.value),
-        chunk.map((c) => c.valueMin),
-        chunk.map((c) => c.valueMax),
-        now,
-      ),
     );
   }
 }

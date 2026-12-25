@@ -16223,7 +16223,7 @@
       },
       "data": {
         "title": "Per quanto tempo conservare ogni misurazione?",
-        "body": "Dopo, polso, saturazione di ossigeno e HRV diventano medie orarie.",
+        "body": "Dopo, polso, saturazione di ossigeno, HRV e frequenza respiratoria diventano medie orarie.",
         "forever": "Conserva tutte le misurazioni"
       },
       "recovery": {
