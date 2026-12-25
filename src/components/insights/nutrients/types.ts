@@ -23,6 +23,8 @@ export interface NutrientDailySeries {
     day: string;
     amount: number;
     bySource?: NutrientAmountBySource;
+    /** the app behind the Health Connect amount, by name. */
+    sourceApp?: string | null;
     aboveUpperLimit?: boolean | null;
     /** false is a missing day, its amount 0 only a placeholder. */
     logged?: boolean;

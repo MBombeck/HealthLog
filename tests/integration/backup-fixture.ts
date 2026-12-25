@@ -1724,6 +1724,8 @@ export async function seedAdminSession(prisma: PrismaClient) {
  * it left with. An entry here whose column no longer exists fails the run.
  */
 export const COLUMN_EXCLUSIONS: Readonly<Record<string, string>> = {
+  "ScreenTimeDay.deviceId":
+    "which paired phone the day came from; the phones belong to the host, and a restored day names none, so the next phone to send it takes it over",
   "UserHealthProfile.aboutMeRevisedAt":
     "the about-me lock token (migration 0554): a restore creates the row afresh and the token starts there, so no client holds a token nobody read",
   "MeasurementReminder.lastNotifiedAt":

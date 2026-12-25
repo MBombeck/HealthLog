@@ -12,6 +12,8 @@ import { importValue } from "@/lib/integrations/import-value";
 
 import type { HcWorkoutDetail } from "./workout-detail";
 
+export const HC_SOURCE = "HEALTH_CONNECT" as const;
+
 /** One measurement on its way to the table. */
 export interface PendingRow {
   type: MeasurementType;

@@ -270,8 +270,10 @@ async function prepareBiomarkerStatus(
   });
 
   annotate({
-    action: { name: ctx.cacheAction },
-    meta: { payload_size_bytes: snapshotJson.length },
+    meta: {
+      cache_action: ctx.cacheAction,
+      payload_size_bytes: snapshotJson.length,
+    },
   });
 
   return pendingStatusCard(ctx, textStatusCodec, {

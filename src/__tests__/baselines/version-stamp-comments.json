@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
   "count": 2739,
-  "total": 8316,
+  "total": 8314,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -538,7 +538,7 @@
     "app/api/withings/status/route.ts": 1,
     "app/api/withings/webhook/__tests__/route.test.ts": 1,
     "app/api/withings/webhook/[token]/__tests__/route.test.ts": 1,
-    "app/api/withings/webhook/route.ts": 2,
+    "app/api/withings/webhook/route.ts": 1,
     "app/api/workouts/__tests__/batch-create.test.ts": 3,
     "app/api/workouts/__tests__/canonical-dedup.test.ts": 3,
     "app/api/workouts/[id]/route.ts": 2,
@@ -2736,7 +2736,7 @@
     "lib/withings/sync-activity.ts": 7,
     "lib/withings/sync-ecg.ts": 4,
     "lib/withings/sync-sleep.ts": 9,
-    "lib/withings/sync.ts": 6,
+    "lib/withings/sync.ts": 5,
     "lib/withings/webhook-handler.ts": 3,
     "lib/workouts/list-read.ts": 1,
     "proxy.ts": 23,
