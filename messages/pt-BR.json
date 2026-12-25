@@ -8572,7 +8572,7 @@
         "colAction": "Ação",
         "colDuration": "Duração",
         "colTraceId": "Rastreamento",
-        "viewDetails": "Ver detalhes de {action} em {timestamp}",
+        "viewDetails": "Detalhes: {action}, {timestamp}",
         "showing": "Mostrando {count} de até {bufferMax} eventos em buffer",
         "empty": "O buffer está vazio",
         "emptyDescription": "Nenhum evento corresponde aos filtros atuais ainda. Pressione atualizar depois de gerar algum tráfego.",

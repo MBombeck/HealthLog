@@ -8572,7 +8572,7 @@
         "colAction": "Actie",
         "colDuration": "Duur",
         "colTraceId": "Trace",
-        "viewDetails": "Details bekijken voor {action} om {timestamp}",
+        "viewDetails": "Details: {action}, {timestamp}",
         "showing": "{count} van maximaal {bufferMax} gebufferde gebeurtenissen weergegeven",
         "empty": "Buffer is leeg",
         "emptyDescription": "Nog geen gebeurtenissen die aan de huidige filters voldoen. Klik op vernieuwen nadat je wat verkeer hebt veroorzaakt.",

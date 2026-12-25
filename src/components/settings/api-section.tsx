@@ -35,7 +35,7 @@ import {
   AccessRowMenu,
   AccessTable,
   ScopeChips,
-  accessMeta,
+  tokenDates,
   tokenColumns,
   type AccessRow,
 } from "@/components/settings/access-table";
@@ -105,8 +105,7 @@ function TokensCard() {
     id: tok.id,
     name: tok.name,
     access: <ScopeChips permissions={tok.permissions} />,
-    date: fmt.date(tok.createdAt),
-    meta: accessMeta(tok.state, tok.lastUsedAt, t, instant),
+    ...tokenDates(tok, t, fmt.date, instant),
     closed: tok.state === "revoked",
     menu: tok.state === "revoked" ? undefined : <TokenMenu token={tok} />,
   }));

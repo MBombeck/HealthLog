@@ -8572,7 +8572,7 @@
         "colAction": "Действие",
         "colDuration": "Длительность",
         "colTraceId": "Трассировка",
-        "viewDetails": "Показать подробности для {action} в {timestamp}",
+        "viewDetails": "Подробности: {action}, {timestamp}",
         "showing": "Показаны {count} из до {bufferMax} буферизованных событий",
         "empty": "Буфер пуст",
         "emptyDescription": "Пока нет событий, соответствующих текущим фильтрам. Нажмите «Обновить» после создания трафика.",

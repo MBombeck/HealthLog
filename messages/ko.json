@@ -8547,7 +8547,7 @@
         "colAction": "동작",
         "colDuration": "소요 시간",
         "colTraceId": "추적",
-        "viewDetails": "{timestamp}의 {action} 상세 보기",
+        "viewDetails": "상세 정보: {action}, {timestamp}",
         "showing": "버퍼에 담긴 최대 {bufferMax}개 중 {count}개를 보여줘요",
         "empty": "버퍼가 비었어요",
         "emptyDescription": "아직 현재 필터에 맞는 이벤트가 없어요. 트래픽을 발생시킨 뒤 새로고침해 주세요.",

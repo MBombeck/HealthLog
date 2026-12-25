@@ -35,7 +35,7 @@ import {
   AccessRowMenu,
   AccessTable,
   ScopeChips,
-  accessMeta,
+  tokenDates,
   tokenColumns,
   type AccessRow,
 } from "@/components/settings/access-table";
@@ -127,8 +127,7 @@ function McpConnectionsCard() {
     id: conn.id,
     name: conn.clientName,
     access: <ScopeChips permissions={conn.scope.split(" ")} />,
-    date: fmt.date(conn.createdAt),
-    meta: accessMeta("active", conn.lastUsedAt, t, instant),
+    ...tokenDates({ ...conn, state: "active" }, t, fmt.date, instant),
     closed: false,
     menu: (
       <AccessRowMenu
@@ -306,8 +305,7 @@ function McpTokensCard() {
     id: tok.id,
     name: tok.name,
     access: <ScopeChips permissions={tok.permissions} />,
-    date: fmt.date(tok.createdAt),
-    meta: accessMeta(tok.state, tok.lastUsedAt, t, instant),
+    ...tokenDates(tok, t, fmt.date, instant),
     closed: tok.state === "revoked",
     menu:
       tok.state === "revoked" ? undefined : (

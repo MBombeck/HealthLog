@@ -8572,7 +8572,7 @@
         "colAction": "Action",
         "colDuration": "Durée",
         "colTraceId": "Trace",
-        "viewDetails": "Voir les détails de {action} à {timestamp}",
+        "viewDetails": "Détails : {action}, {timestamp}",
         "showing": "Affichage de {count} sur jusqu'à {bufferMax} événements en mémoire tampon",
         "empty": "Le tampon est vide",
         "emptyDescription": "Aucun événement ne correspond encore aux filtres actuels. Cliquez sur Actualiser après avoir généré du trafic.",

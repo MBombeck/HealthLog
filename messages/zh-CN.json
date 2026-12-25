@@ -8572,7 +8572,7 @@
         "colAction": "操作",
         "colDuration": "耗时",
         "colTraceId": "追踪",
-        "viewDetails": "查看 {timestamp} 的 {action} 详情",
+        "viewDetails": "详情：{action}，{timestamp}",
         "showing": "显示最多 {bufferMax}条缓冲事件中的 {count}条",
         "empty": "缓冲区为空",
         "emptyDescription": "目前没有事件符合当前筛选条件。产生一些请求后点击刷新。",
