@@ -366,7 +366,7 @@
   },
   "doctorReport": {
     "title": "Raport dla lekarza",
-    "anamnesisTitle": "Profil zdrowotny",
+    "anamnesisTitle": "Wywiad medyczny",
     "anamnesisNotRecorded": "Brak danych",
     "anamnesisUnreadable": "Nie udało się odczytać zapisanej wartości",
     "anamnesisConditions": "Choroby przewlekłe",
@@ -5646,25 +5646,7 @@
           }
         },
         "insights": {
-          "title": "Wnioski",
-          "sections": "Sekcje przeglądu",
-          "tiles": "Kafelki nawigacji",
-          "order": "Kolejność",
-          "unknownItem": "Niedostępna analiza",
-          "sectionLabels": {
-            "wellnessScores": "Wyniki dobrostanu",
-            "dailyBriefing": "Codzienny przegląd",
-            "vitals": "Parametry życiowe",
-            "trends": "Trendy",
-            "periodReview": "Przegląd okresu",
-            "cycleSummary": "Podsumowanie cyklu",
-            "signals": "Sygnały",
-            "rhythmEvents": "Zdarzenia rytmu",
-            "healthStatus": "Stan zdrowia",
-            "breathing": "Oddychanie",
-            "labsChanges": "Zmiany wyników badań",
-            "ecg": "EKG"
-          }
+          "unknownItem": "Niedostępna analiza"
         },
         "documents": {
           "title": "Dokumenty",
@@ -7952,6 +7934,7 @@
     "dawarichHomeSaved": "Zapisano.",
     "dawarichErrors": {
       "invalid": "Ten adres nie działa. Użyj adresu instancji bez danych logowania.",
+      "httpsRequired": "Użyj adresu https://. Przez http:// klucz API zostałby wysłany bez szyfrowania.",
       "privateOrigin": "Ta instancja jest w sieci prywatnej. Poproś operatora serwera o jej dopuszczenie.",
       "credentials": "Dawarich nie zaakceptował klucza API.",
       "unreachable": "Dawarich jest nieosiągalny. Sprawdź adres i czy instancja działa.",
@@ -11367,7 +11350,7 @@
       "label": "Dostęp asystenta zewnętrznego (MCP)"
     },
     "environment": {
-      "label": "Środowisko"
+      "label": "Lokalizacja i pogoda"
     },
     "inboundDocuments": {
       "label": "Dokumenty"
@@ -11376,7 +11359,7 @@
       "label": "Dobrostan psychiczny"
     },
     "nutrients": {
-      "label": "Spożycie składników odżywczych"
+      "label": "Składniki odżywcze"
     },
     "vaccinations": {
       "label": "Szczepienia"
@@ -11985,7 +11968,8 @@
     "outbound": {
       "dose": "Nie mogę zaproponować konkretnej dawki leku ani jej zmiany. Takie decyzje należą do lekarza, który przepisuje Ci lek. Mogę pomóc odczytać, co pokazują Twoje własne dane dotyczące leczenia; zapytaj mnie o to, a będę trzymać się Twoich liczb.",
       "risk": "Nie mogę podać liczby dla takiego ryzyka klinicznego. Twoje dane nie pozwalają go obliczyć, a wymyślona wartość wprowadzałaby w błąd. Mogę za to omówić, co dzieje się z Twoimi własnymi pomiarami; zapytaj mnie o konkretny wskaźnik."
-    }
+    },
+    "backToCoach": "Powrót do Coacha"
   },
   "safety": {
     "floor": {
@@ -13643,7 +13627,7 @@
     }
   },
   "reportSelection": {
-    "leafAnamnesis": "Profil zdrowotny",
+    "leafAnamnesis": "Wywiad medyczny",
     "groupIdentity": "Dane osobowe",
     "groupVitals": "Parametry życiowe",
     "groupCardio": "Serce i krążenie",
@@ -14120,7 +14104,7 @@
         "detail": "Wyniki badań, lista analitów, które za nimi stoją, i badania obrazowe."
       },
       "profile": {
-        "label": "Historia zdrowia",
+        "label": "Wywiad medyczny",
         "detail": "Alergie, wywiad rodzinny, dane z Twojego profilu zdrowotnego, wizyty lekarskie i gabinety oraz Twoja historia szczepień."
       },
       "illness": {

@@ -366,7 +366,7 @@
   },
   "doctorReport": {
     "title": "医生报告",
-    "anamnesisTitle": "健康档案",
+    "anamnesisTitle": "病史",
     "anamnesisNotRecorded": "未记录",
     "anamnesisUnreadable": "存储的值无法读取",
     "anamnesisConditions": "慢性疾病",
@@ -5646,25 +5646,7 @@
           }
         },
         "insights": {
-          "title": "洞察",
-          "sections": "概览分区",
-          "tiles": "导航卡片",
-          "order": "顺序",
-          "unknownItem": "不可用的洞察",
-          "sectionLabels": {
-            "wellnessScores": "健康评分",
-            "dailyBriefing": "每日简报",
-            "vitals": "生命体征",
-            "trends": "趋势",
-            "periodReview": "经期回顾",
-            "cycleSummary": "周期总结",
-            "signals": "信号",
-            "rhythmEvents": "节律事件",
-            "healthStatus": "健康状态",
-            "breathing": "呼吸",
-            "labsChanges": "化验变化",
-            "ecg": "心电图"
-          }
+          "unknownItem": "不可用的洞察"
         },
         "documents": {
           "title": "文档",
@@ -7952,6 +7934,7 @@
     "dawarichHomeSaved": "已保存。",
     "dawarichErrors": {
       "invalid": "该地址不可用。请使用不含凭据的实例地址。",
+      "httpsRequired": "请使用 https:// 地址。在明文 http:// 下，API 密钥会以未加密的方式传输。",
       "privateOrigin": "该实例位于私有网络。请让服务器运营方批准。",
       "credentials": "Dawarich 未接受该 API 密钥。",
       "unreachable": "无法访问 Dawarich。请检查地址以及实例是否正在运行。",
@@ -11367,7 +11350,7 @@
       "label": "外部助手访问（MCP）"
     },
     "environment": {
-      "label": "环境"
+      "label": "位置与天气"
     },
     "inboundDocuments": {
       "label": "文档"
@@ -11376,7 +11359,7 @@
       "label": "心理健康"
     },
     "nutrients": {
-      "label": "营养素摄入"
+      "label": "营养素"
     },
     "vaccinations": {
       "label": "疫苗接种"
@@ -11985,7 +11968,8 @@
     "outbound": {
       "dose": "我不能建议具体的用药剂量，也不能建议调整剂量。这类决定应由为你开药的医生作出。我可以帮你解读你自己的数据中与用药有关的内容；你可以就此提问，我会只依据你的数据回答。",
       "risk": "我无法给出这类临床风险的数值。你记录的数据无法用来计算它，编造的数字只会误导你。不过我可以带你看看你自己的测量值有什么变化；你可以问我某个具体指标。"
-    }
+    },
+    "backToCoach": "返回教练"
   },
   "safety": {
     "floor": {
@@ -13643,7 +13627,7 @@
     }
   },
   "reportSelection": {
-    "leafAnamnesis": "健康档案",
+    "leafAnamnesis": "病史",
     "groupIdentity": "个人资料",
     "groupVitals": "生命体征",
     "groupCardio": "心脏与循环",
@@ -14120,7 +14104,7 @@
         "detail": "化验结果、其背后的分析物清单，以及影像检查。"
       },
       "profile": {
-        "label": "健康背景",
+        "label": "病史",
         "detail": "过敏、家族史、健康档案中的事实、你的就诊与诊所，以及疫苗接种记录。"
       },
       "illness": {

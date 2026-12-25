@@ -366,7 +366,7 @@
   },
   "doctorReport": {
     "title": "Rapport médical",
-    "anamnesisTitle": "Profil de santé",
+    "anamnesisTitle": "Antécédents médicaux",
     "anamnesisNotRecorded": "Non renseigné",
     "anamnesisUnreadable": "La valeur enregistrée n'a pas pu être lue",
     "anamnesisConditions": "Maladies chroniques",
@@ -5646,25 +5646,7 @@
           }
         },
         "insights": {
-          "title": "Analyses",
-          "sections": "Sections d’aperçu",
-          "tiles": "Tuiles de navigation",
-          "order": "Ordre",
-          "unknownItem": "Analyse indisponible",
-          "sectionLabels": {
-            "wellnessScores": "Scores de bien-être",
-            "dailyBriefing": "Brief quotidien",
-            "vitals": "Signes vitaux",
-            "trends": "Tendances",
-            "periodReview": "Bilan de période",
-            "cycleSummary": "Résumé du cycle",
-            "signals": "Signaux",
-            "rhythmEvents": "Événements de rythme",
-            "healthStatus": "État de santé",
-            "breathing": "Respiration",
-            "labsChanges": "Évolutions de laboratoire",
-            "ecg": "ECG"
-          }
+          "unknownItem": "Analyse indisponible"
         },
         "documents": {
           "title": "Documents",
@@ -7952,6 +7934,7 @@
     "dawarichHomeSaved": "Enregistré.",
     "dawarichErrors": {
       "invalid": "Cette adresse ne fonctionne pas. Utilisez l’adresse de l’instance sans identifiants.",
+      "httpsRequired": "Utilisez une adresse https://. Avec http://, la clé API circulerait en clair.",
       "privateOrigin": "Cette instance est sur un réseau privé. Demandez à l’opérateur du serveur de l’autoriser.",
       "credentials": "Dawarich n’a pas accepté la clé d’API.",
       "unreachable": "Dawarich est injoignable. Vérifiez l’adresse et que l’instance fonctionne.",
@@ -11367,7 +11350,7 @@
       "label": "Accès assistant externe (MCP)"
     },
     "environment": {
-      "label": "Environnement"
+      "label": "Localisation et météo"
     },
     "inboundDocuments": {
       "label": "Documents"
@@ -11376,7 +11359,7 @@
       "label": "Bien-être mental"
     },
     "nutrients": {
-      "label": "Apports en nutriments"
+      "label": "Nutriments"
     },
     "vaccinations": {
       "label": "Vaccinations"
@@ -11985,7 +11968,8 @@
     "outbound": {
       "dose": "Je ne peux pas proposer de dose précise d'un médicament ni de changement de dose. Ces décisions reviennent au médecin qui vous le prescrit. Je peux vous aider à lire ce que vos propres données montrent autour de votre traitement ; posez-moi la question et je m'en tiendrai à vos chiffres.",
       "risk": "Je ne peux pas chiffrer un tel risque clinique. Vos données ne permettent pas de le calculer, et un chiffre inventé serait trompeur. Je peux en revanche vous montrer l'évolution de vos propres mesures ; interrogez-moi sur une mesure précise."
-    }
+    },
+    "backToCoach": "Retour au Coach"
   },
   "safety": {
     "floor": {
@@ -13643,7 +13627,7 @@
     }
   },
   "reportSelection": {
-    "leafAnamnesis": "Profil de santé",
+    "leafAnamnesis": "Antécédents médicaux",
     "groupIdentity": "Données personnelles",
     "groupVitals": "Signes vitaux",
     "groupCardio": "Cœur et circulation",
@@ -14120,7 +14104,7 @@
         "detail": "Les résultats de laboratoire, la liste des analytes correspondants et les examens d'imagerie."
       },
       "profile": {
-        "label": "Antécédents de santé",
+        "label": "Antécédents médicaux",
         "detail": "Allergies, antécédents familiaux, les informations de votre profil de santé, vos rendez-vous et cabinets ainsi que votre carnet de vaccination."
       },
       "illness": {

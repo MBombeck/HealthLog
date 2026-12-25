@@ -4,6 +4,7 @@ import {
   configuredDawarichPrivateOrigins,
   DawarichOriginConfigError,
   evaluateDawarichUrl,
+  sendsKeyInTheClear,
 } from "../origin";
 
 const NONE: ReadonlySet<string> = new Set();
@@ -63,5 +64,32 @@ describe("configuredDawarichPrivateOrigins", () => {
     expect(() => configuredDawarichPrivateOrigins()).toThrow(
       DawarichOriginConfigError,
     );
+  });
+});
+
+describe("sendsKeyInTheClear", () => {
+  const clear = (
+    url: string,
+    current: string | null,
+    grants: ReadonlySet<string> = NONE,
+  ) => {
+    const { baseUrl, ...target } = evaluateDawarichUrl(url, grants);
+    if (!baseUrl) throw new Error(`${url} is not usable`);
+    return sendsKeyInTheClear({ ...target, baseUrl }, current);
+  };
+
+  it("refuses a new or a changed public address over plain http", () => {
+    expect(clear("http://8.8.8.8/dawarich", null)).toBe(true);
+    expect(clear("http://8.8.8.8", "https://8.8.8.8")).toBe(true);
+  });
+
+  it("lets the plain address already in use take a new key", () => {
+    expect(clear("http://8.8.8.8/", "http://8.8.8.8")).toBe(false);
+  });
+
+  it("lets https through, and a private origin listed with http", () => {
+    expect(clear("https://8.8.8.8", null)).toBe(false);
+    const home = "http://192.168.1.20:3000";
+    expect(clear(home, null, new Set([home]))).toBe(false);
   });
 });

@@ -366,7 +366,7 @@
   },
   "doctorReport": {
     "title": "Relatório médico",
-    "anamnesisTitle": "Perfil de saúde",
+    "anamnesisTitle": "Histórico médico",
     "anamnesisNotRecorded": "Não registrado",
     "anamnesisUnreadable": "Não foi possível ler o valor armazenado",
     "anamnesisConditions": "Condições crônicas",
@@ -570,7 +570,7 @@
     "surgicalHistoryColProcedure": "Procedimento",
     "surgicalHistoryColBodySite": "Local do corpo",
     "surgicalHistoryColOutcome": "Desfecho",
-    "immunizationsTitle": "Imunizações",
+    "immunizationsTitle": "Vacinas",
     "immunizationsColDate": "Data",
     "immunizationsColVaccine": "Vacina",
     "immunizationsColDose": "Dose",
@@ -5646,25 +5646,7 @@
           }
         },
         "insights": {
-          "title": "Insights",
-          "sections": "Seções de visão geral",
-          "tiles": "Blocos de navegação",
-          "order": "Ordem",
-          "unknownItem": "Insight indisponível",
-          "sectionLabels": {
-            "wellnessScores": "Pontuações de bem-estar",
-            "dailyBriefing": "Resumo diário",
-            "vitals": "Sinais vitais",
-            "trends": "Tendências",
-            "periodReview": "Revisão do período",
-            "cycleSummary": "Resumo do ciclo",
-            "signals": "Sinais",
-            "rhythmEvents": "Eventos de ritmo",
-            "healthStatus": "Estado de saúde",
-            "breathing": "Respiração",
-            "labsChanges": "Alterações em resultados laboratoriais",
-            "ecg": "ECG"
-          }
+          "unknownItem": "Insight indisponível"
         },
         "documents": {
           "title": "Documentos",
@@ -7952,6 +7934,7 @@
     "dawarichHomeSaved": "Salvo.",
     "dawarichErrors": {
       "invalid": "Esse endereço não funciona. Use o endereço da instância sem credenciais.",
+      "httpsRequired": "Use um endereço https://. Com http://, a chave de API seria enviada sem criptografia.",
       "privateOrigin": "Esta instância está em uma rede privada. Peça ao operador do servidor para aprová-la.",
       "credentials": "O Dawarich não aceitou a chave de API.",
       "unreachable": "Não foi possível alcançar o Dawarich. Confira o endereço e se a instância está em execução.",
@@ -11367,7 +11350,7 @@
       "label": "Acesso de assistente externo (MCP)"
     },
     "environment": {
-      "label": "Ambiente"
+      "label": "Local e clima"
     },
     "inboundDocuments": {
       "label": "Documentos"
@@ -11376,7 +11359,7 @@
       "label": "Bem-estar mental"
     },
     "nutrients": {
-      "label": "Ingestão de nutrientes"
+      "label": "Nutrientes"
     },
     "vaccinations": {
       "label": "Vacinas"
@@ -11985,7 +11968,8 @@
     "outbound": {
       "dose": "Não posso sugerir uma dose específica de um medicamento nem uma mudança de dose. Essas decisões cabem ao médico que o prescreve. Posso ajudar você a ler o que seus próprios dados mostram sobre a sua medicação; pergunte sobre isso e eu fico nos seus números.",
       "risk": "Não posso dar um número para um risco clínico desse tipo. Seus dados não permitem calculá-lo, e um valor inventado seria enganoso. Posso, em vez disso, mostrar como estão indo as suas próprias medições; pergunte sobre uma métrica específica."
-    }
+    },
+    "backToCoach": "Voltar ao Coach"
   },
   "safety": {
     "floor": {
@@ -13643,7 +13627,7 @@
     }
   },
   "reportSelection": {
-    "leafAnamnesis": "Perfil de saúde",
+    "leafAnamnesis": "Histórico médico",
     "groupIdentity": "Dados pessoais",
     "groupVitals": "Sinais vitais",
     "groupCardio": "Coração e circulação",
@@ -13680,7 +13664,7 @@
     "scopeSensitive": "incl. {names}",
     "leafVisits": "Consultas",
     "leafSurgicalHistory": "Histórico cirúrgico",
-    "leafImmunizations": "Imunizações",
+    "leafImmunizations": "Vacinas",
     "leafEmergency": "Informações de emergência (tipo sanguíneo, contatos, diretivas)",
     "leafMedicationEffect": "Mudança em torno do início de cada medicamento (requer a lista de medicamentos)",
     "leafWorkouts": "Treinos (resumo por esporte)",
@@ -14120,7 +14104,7 @@
         "detail": "Resultados laboratoriais, a lista de analitos por trás deles e os exames de imagem."
       },
       "profile": {
-        "label": "Histórico de saúde",
+        "label": "Histórico médico",
         "detail": "Alergias, histórico familiar, os fatos do seu perfil de saúde, suas consultas e clínicas, e seu registro de vacinas."
       },
       "illness": {

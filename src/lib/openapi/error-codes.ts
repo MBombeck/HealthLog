@@ -224,6 +224,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
     dawarich: [
       "dawarich.credentials_rejected",
       "dawarich.home_place_unknown",
+      "dawarich.https_required",
       "dawarich.invalid",
       "dawarich.not_connected",
       "dawarich.rate_limited",

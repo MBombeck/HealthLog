@@ -366,7 +366,7 @@
   },
   "doctorReport": {
     "title": "Referto medico",
-    "anamnesisTitle": "Profilo sanitario",
+    "anamnesisTitle": "Anamnesi",
     "anamnesisNotRecorded": "Non registrato",
     "anamnesisUnreadable": "Impossibile leggere il valore salvato",
     "anamnesisConditions": "Patologie croniche",
@@ -5646,25 +5646,7 @@
           }
         },
         "insights": {
-          "title": "Insights",
-          "sections": "Sezioni della panoramica",
-          "tiles": "Riquadri di navigazione",
-          "order": "Ordine",
-          "unknownItem": "Analisi non disponibile",
-          "sectionLabels": {
-            "wellnessScores": "Punteggi di benessere",
-            "dailyBriefing": "Riepilogo giornaliero",
-            "vitals": "Parametri vitali",
-            "trends": "Tendenze",
-            "periodReview": "Riepilogo del periodo",
-            "cycleSummary": "Riepilogo del ciclo",
-            "signals": "Segnali",
-            "rhythmEvents": "Eventi del ritmo",
-            "healthStatus": "Stato di salute",
-            "breathing": "Respirazione",
-            "labsChanges": "Variazioni di laboratorio",
-            "ecg": "ECG"
-          }
+          "unknownItem": "Analisi non disponibile"
         },
         "documents": {
           "title": "Documenti",
@@ -7952,6 +7934,7 @@
     "dawarichHomeSaved": "Salvato.",
     "dawarichErrors": {
       "invalid": "Questo indirizzo non funziona. Usa l’indirizzo dell’istanza senza credenziali.",
+      "httpsRequired": "Usa un indirizzo https://. Con http:// la chiave API viaggerebbe in chiaro.",
       "privateOrigin": "Questa istanza è in una rete privata. Chiedi all’operatore del server di autorizzarla.",
       "credentials": "Dawarich non ha accettato la chiave API.",
       "unreachable": "Dawarich non è raggiungibile. Controlla l’indirizzo e che l’istanza sia attiva.",
@@ -11367,7 +11350,7 @@
       "label": "Accesso assistente esterno (MCP)"
     },
     "environment": {
-      "label": "Ambiente"
+      "label": "Posizione e meteo"
     },
     "inboundDocuments": {
       "label": "Documenti"
@@ -11376,7 +11359,7 @@
       "label": "Benessere mentale"
     },
     "nutrients": {
-      "label": "Assunzione di nutrienti"
+      "label": "Nutrienti"
     },
     "vaccinations": {
       "label": "Vaccinazioni"
@@ -11985,7 +11968,8 @@
     "outbound": {
       "dose": "Non posso suggerire una dose precisa di un farmaco né una modifica della dose. Queste decisioni spettano al medico che te lo prescrive. Posso aiutarti a leggere ciò che i tuoi dati mostrano sulla tua terapia: chiedimelo e mi atterrò ai tuoi numeri.",
       "risk": "Non posso quantificare un rischio clinico di questo tipo. I tuoi dati non permettono di calcolarlo e una cifra inventata sarebbe fuorviante. Posso invece mostrarti come stanno andando le tue misurazioni: chiedimi di una metrica precisa."
-    }
+    },
+    "backToCoach": "Torna al Coach"
   },
   "safety": {
     "floor": {
@@ -13643,7 +13627,7 @@
     }
   },
   "reportSelection": {
-    "leafAnamnesis": "Profilo sanitario",
+    "leafAnamnesis": "Anamnesi",
     "groupIdentity": "Dati anagrafici",
     "groupVitals": "Parametri vitali",
     "groupCardio": "Cuore e circolazione",

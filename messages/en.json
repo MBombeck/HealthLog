@@ -366,7 +366,7 @@
   },
   "doctorReport": {
     "title": "Doctor report",
-    "anamnesisTitle": "Health profile",
+    "anamnesisTitle": "Medical history",
     "anamnesisNotRecorded": "Not recorded",
     "anamnesisUnreadable": "Stored value could not be read",
     "anamnesisConditions": "Chronic conditions",
@@ -570,7 +570,7 @@
     "surgicalHistoryColProcedure": "Procedure",
     "surgicalHistoryColBodySite": "Body site",
     "surgicalHistoryColOutcome": "Outcome",
-    "immunizationsTitle": "Immunizations",
+    "immunizationsTitle": "Vaccinations",
     "immunizationsColDate": "Date",
     "immunizationsColVaccine": "Vaccine",
     "immunizationsColDose": "Dose",
@@ -5646,25 +5646,7 @@
           }
         },
         "insights": {
-          "title": "Insights",
-          "sections": "Overview sections",
-          "tiles": "Navigation tiles",
-          "order": "Order",
-          "unknownItem": "Unavailable insight",
-          "sectionLabels": {
-            "wellnessScores": "Wellness scores",
-            "dailyBriefing": "Daily briefing",
-            "vitals": "Vitals",
-            "trends": "Trends",
-            "periodReview": "Period review",
-            "cycleSummary": "Cycle summary",
-            "signals": "Signals",
-            "rhythmEvents": "Rhythm events",
-            "healthStatus": "Health status",
-            "breathing": "Breathing",
-            "labsChanges": "Lab changes",
-            "ecg": "ECG"
-          }
+          "unknownItem": "Unavailable insight"
         },
         "documents": {
           "title": "Documents",
@@ -7952,6 +7934,7 @@
     "dawarichHomeSaved": "Saved.",
     "dawarichErrors": {
       "invalid": "That address does not work. Use the instance address without credentials.",
+      "httpsRequired": "Use an https:// address. Over plain http:// the API key would travel unencrypted.",
       "privateOrigin": "This instance is on a private network. Ask the server operator to approve it.",
       "credentials": "Dawarich did not accept the API key.",
       "unreachable": "Dawarich cannot be reached. Check the address and that the instance is running.",
@@ -11367,7 +11350,7 @@
       "label": "External assistant access (MCP)"
     },
     "environment": {
-      "label": "Environment"
+      "label": "Location & weather"
     },
     "inboundDocuments": {
       "label": "Documents"
@@ -11376,7 +11359,7 @@
       "label": "Mental wellbeing"
     },
     "nutrients": {
-      "label": "Nutrient intake"
+      "label": "Nutrients"
     },
     "vaccinations": {
       "label": "Vaccinations"
@@ -11985,7 +11968,8 @@
     "outbound": {
       "dose": "I can't suggest a specific medication dose or a change to one. Dose decisions belong with your prescribing clinician. I can help you read what your own data shows around your medication; ask me about that and I'll stay with your numbers.",
       "risk": "I can't put a number on a clinical risk like that. It isn't something your tracked data lets me compute, and an invented figure would be misleading. I can walk you through what your own measurements are doing instead; ask me about a specific metric."
-    }
+    },
+    "backToCoach": "Back to Coach"
   },
   "safety": {
     "floor": {
@@ -13643,7 +13627,7 @@
     }
   },
   "reportSelection": {
-    "leafAnamnesis": "Health profile",
+    "leafAnamnesis": "Medical history",
     "groupIdentity": "Personal details",
     "groupVitals": "Vital signs",
     "groupCardio": "Heart & circulation",
@@ -13680,7 +13664,7 @@
     "scopeSensitive": "incl. {names}",
     "leafVisits": "Visits",
     "leafSurgicalHistory": "Surgical history",
-    "leafImmunizations": "Immunizations",
+    "leafImmunizations": "Vaccinations",
     "leafEmergency": "Emergency information (blood type, contacts, directives)",
     "leafMedicationEffect": "Change around each medication start (needs the medication list)",
     "leafWorkouts": "Workouts (summary per sport)",
@@ -14120,7 +14104,7 @@
         "detail": "Lab results, the list of analytes behind them, and imaging exams."
       },
       "profile": {
-        "label": "Health background",
+        "label": "Medical history",
         "detail": "Allergies, family history, the facts in your health profile, your visits and practices, and your vaccination record."
       },
       "illness": {

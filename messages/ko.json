@@ -366,7 +366,7 @@
   },
   "doctorReport": {
     "title": "진료용 리포트",
-    "anamnesisTitle": "건강 프로필",
+    "anamnesisTitle": "병력",
     "anamnesisNotRecorded": "기록 없음",
     "anamnesisUnreadable": "저장된 값을 읽지 못했어요",
     "anamnesisConditions": "만성 질환",
@@ -4167,7 +4167,7 @@
         "statsStrain": "부하",
         "statsAerobicEffect": "유산소 트레이닝 효과",
         "statsAnaerobicEffect": "무산소 트레이닝 효과",
-        "statsTrainingLoad": "트레이닝 부하",
+        "statsTrainingLoad": "훈련 부하",
         "statsRecoveryTime": "회복 시간",
         "statsSweatLoss": "땀 손실",
         "statsAvgPower": "평균 파워",
@@ -5646,25 +5646,7 @@
           }
         },
         "insights": {
-          "title": "인사이트",
-          "sections": "개요 섹션",
-          "tiles": "탐색 타일",
-          "order": "순서",
-          "unknownItem": "사용할 수 없는 인사이트",
-          "sectionLabels": {
-            "wellnessScores": "웰니스 점수",
-            "dailyBriefing": "오늘의 브리핑",
-            "vitals": "생체 신호",
-            "trends": "추이",
-            "periodReview": "생리 리뷰",
-            "cycleSummary": "생리 주기 요약",
-            "signals": "신호",
-            "rhythmEvents": "리듬 이벤트",
-            "healthStatus": "건강 상태",
-            "breathing": "호흡",
-            "labsChanges": "검사 결과 변화",
-            "ecg": "심전도"
-          }
+          "unknownItem": "사용할 수 없는 인사이트"
         },
         "documents": {
           "title": "문서",
@@ -7952,6 +7934,7 @@
     "dawarichHomeSaved": "저장했습니다.",
     "dawarichErrors": {
       "invalid": "이 주소는 사용할 수 없습니다. 인증 정보 없이 인스턴스 주소를 입력하세요.",
+      "httpsRequired": "https:// 주소를 사용하세요. http:// 주소로는 API 키가 암호화되지 않은 채 전송됩니다.",
       "privateOrigin": "이 인스턴스는 사설 네트워크에 있습니다. 서버 운영자에게 허용을 요청하세요.",
       "credentials": "Dawarich가 API 키를 받아들이지 않았습니다.",
       "unreachable": "Dawarich에 연결할 수 없습니다. 주소와 인스턴스 실행 여부를 확인하세요.",
@@ -11367,7 +11350,7 @@
       "label": "외부 어시스턴트 접근 (MCP)"
     },
     "environment": {
-      "label": "환경"
+      "label": "위치 및 날씨"
     },
     "inboundDocuments": {
       "label": "문서"
@@ -11376,7 +11359,7 @@
       "label": "정신 건강"
     },
     "nutrients": {
-      "label": "영양소 섭취"
+      "label": "영양소"
     },
     "vaccinations": {
       "label": "예방접종"
@@ -11985,7 +11968,8 @@
     "outbound": {
       "dose": "특정 약의 용량이나 용량 변경은 제안할 수 없어요. 용량은 약을 처방한 의료진이 정할 일이에요. 대신 복약과 관련해 본인의 데이터가 무엇을 보여 주는지 읽는 일은 도와드릴 수 있어요. 물어보시면 기록된 수치만으로 답할게요.",
       "risk": "그런 임상적 위험은 숫자로 말씀드릴 수 없어요. 기록된 데이터로는 계산할 수 없고, 지어낸 숫자는 오해를 부를 수 있어요. 대신 본인의 측정값이 어떻게 움직이고 있는지는 함께 볼 수 있어요. 궁금한 지표를 물어봐 주세요."
-    }
+    },
+    "backToCoach": "코치로 돌아가기"
   },
   "safety": {
     "floor": {
@@ -13643,7 +13627,7 @@
     }
   },
   "reportSelection": {
-    "leafAnamnesis": "건강 프로필",
+    "leafAnamnesis": "병력",
     "groupIdentity": "개인 정보",
     "groupVitals": "활력징후",
     "groupCardio": "심장·순환",
@@ -14120,7 +14104,7 @@
         "detail": "검사 결과, 그 뒤에 있는 검사 항목 목록, 그리고 영상 검사예요."
       },
       "profile": {
-        "label": "건강 배경",
+        "label": "병력",
         "detail": "알레르기, 가족력, 건강 프로필의 항목들, 진료와 병원, 예방접종 기록이에요."
       },
       "illness": {
