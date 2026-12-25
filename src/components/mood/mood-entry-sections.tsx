@@ -66,13 +66,17 @@ export function moodEntryHoldings(entry: {
 /**
  * The parts to draw for an entry. Nothing while the choice is still loading,
  * so a hidden section never flashes up; everything when it cannot be read.
+ * `enabled` is off while no entry is open, so a list costs no read.
  */
-export function useShownEntryParts(held: EntryHoldings): ShownEntryParts {
+export function useShownEntryParts(
+  held: EntryHoldings,
+  enabled = true,
+): ShownEntryParts {
   const { isAuthenticated } = useAuth();
   const { data, isLoading } = useQuery({
     queryKey: queryKeys.moodTagCatalog(),
     queryFn: async () => apiGet<Partial<MoodEntryLayout>>("/api/mood/tags"),
-    enabled: isAuthenticated,
+    enabled: enabled && isAuthenticated,
     staleTime: 60 * 60 * 1000,
   });
   const layout = useMemo(() => resolveMoodEntryLayout(data ?? {}), [data]);

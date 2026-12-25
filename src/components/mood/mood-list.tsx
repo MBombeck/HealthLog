@@ -512,7 +512,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
     ...editSeed,
     details: editSeed.note.trim() !== "",
   });
-  const editShown = useShownEntryParts(editHeld);
+  const editShown = useShownEntryParts(editHeld, editing !== null);
 
   // v1.38 — the linked figures for the entry being edited, read for its own
   // local day. Only while a dialog is open: a list of fifty rows must not cost

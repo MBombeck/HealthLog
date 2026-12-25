@@ -140,7 +140,11 @@ it("keeps a switched-off section in view for an entry that holds something in it
     context: { workStatus: "regular", workMinutes: 480 },
   });
   const { screen } = await renderWithApp(<MoodList />);
-  await screen.getByRole("button", { name: "Edit" }).first().click();
+  const edit = screen.getByRole("button", { name: "Edit" }).first();
+  await expect.element(edit).toBeInTheDocument();
+  // The list alone reads no catalogue.
+  expect(api.calls("GET", "/api/mood/tags")).toHaveLength(0);
+  await edit.click();
   await expect.poll(headings).toContain("Work");
   expect(headings()).toContain("State of mind");
   expect(headings()).not.toContain("Contact");
