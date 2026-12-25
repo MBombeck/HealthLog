@@ -74,6 +74,9 @@ vi.mock("@/lib/insights/memory", () => ({
 
 import { prisma } from "@/lib/db";
 import { runStatusCompletion } from "@/lib/insights/status-provider";
+import { locales } from "@/lib/i18n/config";
+import { resolveKey } from "@/lib/i18n/resolve-key";
+import { allMessages } from "@/lib/i18n/shared-resolve";
 import { generateBmiStatusForUser } from "../bmi-status";
 import { noteRow, upsertedNotes, writtenNotes } from "./status-note-fixtures";
 
@@ -115,12 +118,17 @@ beforeEach(() => {
   vi.mocked(prisma.measurement.groupBy).mockResolvedValue([] as never);
 });
 
+/** The record facts the card asks for before anything else. */
+function mockRecord(row: object) {
+  vi.mocked(prisma.user.findUnique).mockResolvedValue(row as never);
+}
+
 /** The profile height and the weight rows the BMI snapshot reads. */
 function mockBmiInputs(
   heightCm: number,
   weights: Array<{ value: number; measuredAt: Date }>,
 ) {
-  vi.mocked(prisma.user.findUnique).mockResolvedValue({ heightCm } as never);
+  mockRecord({ heightCm });
   vi.mocked(prisma.measurement.findMany).mockResolvedValue(weights as never);
 }
 
@@ -347,4 +355,39 @@ describe("generateBmiStatusForUser — token-leak hardening (v1.4.27 F16)", () =
     expect(notes.length).toBeGreaterThan(0);
     expect(notes[0].text).not.toContain("metric:");
   });
+});
+
+describe("generateBmiStatusForUser — a record without an assessment", () => {
+  const user = { heightCm: 175, dateOfBirth: null, managedProfileAt: null };
+  const childBirth = new Date(Date.now() - 8 * 365 * dayMs);
+
+  it.each([
+    ["noHeight", { ...user, heightCm: null }],
+    ["notAdult", { ...user, dateOfBirth: childBirth }],
+    ["noDateOfBirth", { ...user, managedProfileAt: new Date() }],
+  ])(
+    "says why (%s) in every language, without a model call",
+    async (reason, row) => {
+      mockRecord(row);
+      const texts = new Set<string>();
+      for (const locale of locales) {
+        // The page visit (`readOnly`) and the generation say the same, and
+        // neither asks for a stored note.
+        for (const readOnly of [true, false]) {
+          const result = await generateBmiStatusForUser("user-1", {
+            locale,
+            readOnly,
+          });
+          expect(result.preparing).toBeFalsy();
+          expect(result.text).toBe(
+            resolveKey(allMessages[locale], `serverText.bmiStatus.${reason}`),
+          );
+          texts.add(result.text!);
+        }
+      }
+      expect(prisma.insightStatusCache.findUnique).not.toHaveBeenCalled();
+      expect(texts.size).toBe(locales.length);
+      expect(runStatusCompletion).not.toHaveBeenCalled();
+    },
+  );
 });

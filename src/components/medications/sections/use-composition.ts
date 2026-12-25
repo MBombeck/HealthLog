@@ -51,6 +51,22 @@ export function useNutrientCatalog(enabled: boolean) {
   });
 }
 
+/** The nutrients a composition may name, by their name in the reader's language. */
+export function ingredientOptions(
+  entries: ReadonlyArray<NutrientCatalogEntryDto> | undefined,
+  locale: string,
+): NutrientCatalogEntryDto[] {
+  return (entries ?? [])
+    .filter((entry) => entry.ingredient)
+    .sort((a, b) =>
+      // `numeric` puts B2 before B12.
+      a.label.localeCompare(b.label, locale, {
+        sensitivity: "base",
+        numeric: true,
+      }),
+    );
+}
+
 export interface CompositionRowInput {
   nutrient: string;
   amount: number;
