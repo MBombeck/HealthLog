@@ -34,7 +34,7 @@ import {
   type S3Like,
 } from "@/lib/jobs/offhost-backup";
 import { annotate } from "@/lib/logging/context";
-import packageJson from "../../../package.json";
+import { appBuildSha, appVersion } from "@/lib/build-info";
 
 import {
   applyRetention,
@@ -76,11 +76,6 @@ export interface RunDatabaseBackupOptions {
   s3?: S3Like;
   /** Where `DB_BACKUP_DIR` stands; the file system's answer otherwise. */
   directoryStatus?: (dir: string) => BackupDirectoryStatus;
-}
-
-/** The running build's version, as `/api/version` answers it. */
-function appVersion(env: NodeJS.ProcessEnv): string {
-  return env.NEXT_PUBLIC_APP_VERSION?.trim() || packageJson.version;
 }
 
 /** An error as one line for the ledger and the admin page. */
@@ -181,7 +176,7 @@ export async function runDatabaseBackup(
         now,
         env,
         appVersion: appVersion(env),
-        buildSha: env.NEXT_PUBLIC_APP_BUILD_SHA?.trim() || null,
+        buildSha: appBuildSha(env),
         deadline: options.deadline,
       });
       if (keepLocal) report.local = "written";

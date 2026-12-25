@@ -14,8 +14,19 @@ import { enqueuePrDetection } from "@/lib/jobs/pr-detection";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
 import { unstableExternalIdMeta } from "@/lib/validations/external-id";
+import { prisma } from "@/lib/db";
 import { INVALID_ZONES_REASON } from "@/lib/workouts/batch-ingest-parse";
 import { batchWorkoutIndicesToKeep } from "@/lib/workouts/batch-dedup";
+import {
+  adoptExportTypes,
+  isHealthKitWorkout,
+} from "@/lib/workouts/export-healthkit-twins";
+import { hkActivityTypeOf } from "@/lib/workouts/iphone-app-sport";
+import {
+  AMBIGUOUS_APP_SPORTS,
+  typeStoredAppWorkouts,
+  withSettledSports,
+} from "@/lib/workouts/stored-sport";
 import {
   WORKOUT_DELETED_IN_HEALTHLOG_REASON,
   withoutDeletedWorkouts,
@@ -24,6 +35,7 @@ import {
 import {
   prepareWorkouts,
   type EntryResult,
+  type PreparedWorkout,
   type WorkoutEntry,
 } from "./entries";
 import { planWorkoutWrites } from "./plan";
@@ -100,7 +112,42 @@ const NOTHING_WRITTEN: WriteOutcome = {
   foldedExportIndices: new Set(),
 };
 
-export async function ingestWorkoutBatch(
+export function ingestWorkoutBatch(
+  input: WorkoutBatchInput,
+): Promise<WorkoutBatchResult> {
+  return withSettledSports(input.userId, () => ingestBatch(input));
+}
+
+/**
+ * What the HealthKit types say before any sport is compared: a stored workout
+ * an earlier app build sent without its type learns it from an entry that
+ * has it, and an entry without one learns it from the export's stored copy.
+ */
+async function settleHealthKitTypes(
+  userId: string,
+  prepared: readonly PreparedWorkout[],
+): Promise<void> {
+  await typeStoredAppWorkouts(
+    prisma,
+    userId,
+    prepared.flatMap(({ row }) => {
+      const activityType = hkActivityTypeOf(row.metadata);
+      return activityType &&
+        row.externalId &&
+        isHealthKitWorkout({ source: row.source ?? "", ...row })
+        ? [{ externalId: row.externalId, activityType }]
+        : [];
+    }),
+  );
+  await adoptExportTypes(
+    prisma,
+    userId,
+    prepared.map((p) => p.row),
+    AMBIGUOUS_APP_SPORTS,
+  );
+}
+
+async function ingestBatch(
   input: WorkoutBatchInput,
 ): Promise<WorkoutBatchResult> {
   const { userId, workouts, keepRoutes } = input;
@@ -147,6 +194,7 @@ export async function ingestWorkoutBatch(
     };
   }
   const prepared = live;
+  await settleHealthKitTypes(userId, prepared);
   let duplicateCount = 0;
 
   // Write-time cross-source dedup through the one workout clustering the

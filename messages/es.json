@@ -16225,7 +16225,7 @@
       },
       "data": {
         "title": "¿Cuánto tiempo se conserva cada muestra?",
-        "body": "Después, el pulso, la saturación de oxígeno y la VFC pasan a medias por hora.",
+        "body": "Después, el pulso, la saturación de oxígeno, la VFC y la frecuencia respiratoria pasan a medias por hora.",
         "forever": "Conservar todas las muestras"
       },
       "recovery": {

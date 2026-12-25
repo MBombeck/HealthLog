@@ -5,6 +5,10 @@
  */
 import { Prisma, type MeasurementSource } from "@/generated/prisma/client";
 import { EXTERNAL_SOURCE } from "@/lib/measurements/external-source";
+import {
+  hkActivityTypeIdentifier,
+  resolveHkWorkoutSportType,
+} from "@/lib/measurements/hk-workout-activity-type-map";
 import type { CreateBatchWorkoutInput } from "@/lib/validations/workout";
 import {
   classifyExternalId,
@@ -148,9 +152,18 @@ function preparedFor(
         sampleCount: w.samples.length,
       }
     : null;
+  // A HealthKit type the server knows decides the sport; the sender's own fold
+  // is only read without one. The type is kept as an export keeps it.
+  const activityType =
+    w.healthKitActivityType === undefined
+      ? null
+      : hkActivityTypeIdentifier(w.healthKitActivityType);
+  const metadata = activityType ? { ...w.metadata, activityType } : w.metadata;
   const row: Prisma.WorkoutCreateManyInput = {
     userId,
-    sportType: w.sportType,
+    sportType: activityType
+      ? resolveHkWorkoutSportType(activityType).sportType
+      : w.sportType,
     startedAt: w.startedAt,
     endedAt: w.endedAt,
     durationSec,
@@ -172,9 +185,7 @@ function preparedFor(
     source,
     externalId: w.externalId ?? null,
     externalSourceVersion: w.externalSourceVersion ?? null,
-    metadata: w.metadata
-      ? (w.metadata as Prisma.InputJsonValue)
-      : Prisma.JsonNull,
+    metadata: metadata ? (metadata as Prisma.InputJsonValue) : Prisma.JsonNull,
     // Apple's zones belong to an Apple Health workout; under any other source
     // they would be shown as Apple's without being so.
     ...(w.heartRateZones && source === "APPLE_HEALTH"

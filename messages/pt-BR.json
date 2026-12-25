@@ -16225,7 +16225,7 @@
       },
       "data": {
         "title": "Por quanto tempo manter cada medição?",
-        "body": "Depois disso, pulso, saturação de oxigênio e VFC viram médias por hora.",
+        "body": "Depois disso, pulso, saturação de oxigênio, VFC e frequência respiratória viram médias por hora.",
         "forever": "Manter todas as medições"
       },
       "recovery": {

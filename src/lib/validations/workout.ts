@@ -221,6 +221,19 @@ export type WorkoutHeartRateZones = z.infer<typeof workoutHeartRateZonesSchema>;
 export const createWorkoutSchema = z
   .object({
     sportType: workoutSportTypeEnum,
+    // The raw type, so the server files the workout as it files the same one
+    // from an Apple Health export. `sportType` stays required: it is what a
+    // build without this field sends, and the answer for a type Apple added
+    // after this server was built.
+    healthKitActivityType: z
+      .number()
+      .int()
+      .min(0)
+      .max(100_000)
+      .optional()
+      .describe(
+        "`HKWorkoutActivityType.rawValue` of a workout read from HealthKit. When the server knows the value it derives the stored sport from it and `sportType` is not used.",
+      ),
     startedAt: isoDateTime().transform((s) => new Date(s)),
     endedAt: isoDateTime().transform((s) => new Date(s)),
     totalEnergyKcal: z.number().min(0).max(50000).optional(),
