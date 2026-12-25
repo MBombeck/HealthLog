@@ -4,6 +4,7 @@
  * their decision attached.
  */
 import type { Locale } from "@/lib/i18n/config";
+import type { UnitPreference } from "@/lib/measurements/display-transform";
 import { computeCorrelationHypothesesFastPath } from "@/lib/analytics/correlations-fast-path";
 import {
   decisionForEvidence,
@@ -19,8 +20,9 @@ export async function readCorrelationBlock(args: {
   userTz: string;
   coverage: Coverage;
   locale: Locale;
+  unitSystem: UnitPreference;
 }) {
-  const { userId, userTz, coverage, locale } = args;
+  const { userId, userTz, coverage, locale, unitSystem } = args;
   // Three pre-defined correlation hypotheses.
   // Probe-gated helper. The 28-day scan window (down
   // from 30 to keep the cold critical path tight while still
@@ -36,6 +38,7 @@ export async function readCorrelationBlock(args: {
     now: new Date(),
     coverage,
     locale,
+    unitSystem,
   });
   const fixedDefinitions = [
     {
