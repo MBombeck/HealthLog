@@ -190,6 +190,24 @@ describe("the share link form", () => {
     await userEvent.click(page.getByTestId("share-create-submit"));
     await expect.poll(() => sent("/api/share-links")?.encounterId).toBe("gp");
   });
+
+  it("does not move on to another visit while it is open", async () => {
+    const { queryClient } = await renderWithApp(<ShareLinkCreateForm />);
+    await page.getByLabelText("Label").fill("Practice");
+    await userEvent.click(page.getByTestId("report-apply-standard-share"));
+    await expect.element(chooser()).toHaveValue("skin");
+    // Its last question is ticked off on the phone, and the list comes anew.
+    net.on("GET", "/api/encounters", {
+      data: { upcoming: [visit("gp", "Dr. Home")], past: [] },
+    });
+    await queryClient.invalidateQueries({ queryKey: queryKeys.encounters() });
+    await expect.element(chooser()).toHaveValue("");
+    await userEvent.click(page.getByTestId("share-create-submit"));
+    await expect
+      .poll(() => sent("/api/share-links")?.selection?.leaves)
+      .toContain("VISIT_QUESTIONS");
+    expect(sent("/api/share-links").encounterId).toBeUndefined();
+  });
 });
 
 describe("the picker", () => {
