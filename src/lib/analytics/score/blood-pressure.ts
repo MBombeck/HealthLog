@@ -10,6 +10,7 @@ import {
   withinWindow,
 } from "./shared";
 import { NBSP } from "@/lib/format/unit-join";
+import { BP_SCHEME } from "@/lib/analytics/bp-targets";
 
 export const BLOOD_PRESSURE_WINDOW_DAYS = 90;
 export const BLOOD_PRESSURE_MIN_PAIRS = 12;
@@ -98,7 +99,7 @@ export function computeBloodPressurePillar(
         low: target.sysLow,
         high: target.sysHigh,
         label: `${target.sysLow}–${target.sysHigh}/${target.diaLow}–${target.diaHigh}${NBSP}mmHg`,
-        source: "ESH 2023",
+        source: BP_SCHEME,
       },
       personalReference: input.personalTarget
         ? {
