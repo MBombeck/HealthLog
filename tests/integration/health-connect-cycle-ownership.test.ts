@@ -78,6 +78,7 @@ const phone = async (
   (
     await ingestHealthConnectBatch({
       userId: user.id,
+      phone: { deviceId: "phone", model: null, pairedAt: new Date(0) },
       timezone: "Europe/Berlin",
       records: batch.records ?? [],
       aggregates: [],
