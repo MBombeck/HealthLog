@@ -39,6 +39,7 @@ const FRAME: DayFrame = {
   dayStart: new Date("2026-03-02T00:00:00.000Z"),
   dayEnd: new Date("2026-03-03T00:00:00.000Z"),
   documentsReadable: false,
+  hiddenTypes: [],
 };
 
 function reading(id: string, value: number, unit: string) {
