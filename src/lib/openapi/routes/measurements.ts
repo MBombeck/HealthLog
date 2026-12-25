@@ -34,6 +34,7 @@ import {
   SHARING_NOT_PERMITTED_DESCRIPTION,
   recordWriteRateLimitResponse,
   stdResponses,
+  SHARED_KINDS_DESCRIPTION,
 } from "./shared";
 import { isoDateTime } from "@/lib/validations/datetime";
 import { NIGHT_OVERLAY_KINDS } from "@/lib/sleep/night-overlay-kinds";
@@ -1231,7 +1232,8 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Measurements"],
       summary: "Batched daily series (dashboard fetch coalescing)",
       description:
-        "Returns the rollup-backed daily series for every requested MeasurementType in ONE response, so the dashboard chart row does a single round-trip instead of one self-fetch per chart. Each per-type series is byte-identical with `GET /api/measurements?aggregate=daily&source=rollup` for the same window. SLEEP_DURATION is not served here (it rides the per-night reconstruction at `/api/measurements/series?kind=sleep`). Auth via cookie or Bearer.",
+        "Returns the rollup-backed daily series for every requested MeasurementType in ONE response, so the dashboard chart row does a single round-trip instead of one self-fetch per chart. Each per-type series is byte-identical with `GET /api/measurements?aggregate=daily&source=rollup` for the same window. SLEEP_DURATION is not served here (it rides the per-night reconstruction at `/api/measurements/series?kind=sleep`). Auth via cookie or Bearer." +
+        `\n\n${SHARED_KINDS_DESCRIPTION}`,
       requestParams: {
         query: seriesBatchQuerySchema,
       },
@@ -1285,7 +1287,8 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       summary: "List measurements",
       description:
         "Filter by type + date range. Response is paged via offset/limit; default limit 100.\n\n" +
-        "With `groupBy=day` on a cumulative type the rows are one sum per local day, and `limit` / `offset` page over those days; every returned day is complete, which is why `valueMin` / `valueMax` (a filter on single readings) are refused with 422 beside `groupBy=day`. `type=SLEEP_DURATION` returns one row per night, paged the same way over nights; every night of the page has a row, and `value` is the day's time asleep, the main night plus its naps (the same total `/api/measurements/series?kind=sleep` and the sleep score read), with the main night alone in `mainAsleepMinutes` and the naps in `napCount` / `napAsleepMinutes`; a day whose only sleep is daytime naps carries the naps' minutes and `mainAsleepMinutes: null`. Its `dayKey` is the same day `/api/sleep/night?date=` answers for. On both, `meta.total` counts the days or nights in the filtered window. A day-sum page takes `limit` as asked (up to the list's 5000); a sleep page holds at most 1000 nights, and `meta.limit` echoes the value applied.",
+        "With `groupBy=day` on a cumulative type the rows are one sum per local day, and `limit` / `offset` page over those days; every returned day is complete, which is why `valueMin` / `valueMax` (a filter on single readings) are refused with 422 beside `groupBy=day`. `type=SLEEP_DURATION` returns one row per night, paged the same way over nights; every night of the page has a row, and `value` is the day's time asleep, the main night plus its naps (the same total `/api/measurements/series?kind=sleep` and the sleep score read), with the main night alone in `mainAsleepMinutes` and the naps in `napCount` / `napAsleepMinutes`; a day whose only sleep is daytime naps carries the naps' minutes and `mainAsleepMinutes: null`. Its `dayKey` is the same day `/api/sleep/night?date=` answers for. On both, `meta.total` counts the days or nights in the filtered window. A day-sum page takes `limit` as asked (up to the list's 5000); a sleep page holds at most 1000 nights, and `meta.limit` echoes the value applied." +
+        `\n\n${SHARED_KINDS_DESCRIPTION}`,
       requestParams: {
         query: listMeasurementsSchema,
       },
@@ -1336,7 +1339,9 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       },
       responses: {
         ...idempotentWrite(),
-        ...recordRefusal(),
+        ...recordRefusal(
+          "Refused: the body holds a kind of measurement that belongs to a section the grant does not open, such as `MINDFUL_MINUTES` under a grant without `mind` (`meta.errorCode` = `sharing.not_permitted`). Nothing of the request is written, the answer is the same whether or not such a value exists, and the grant itself is alive: stay in the record.",
+        ),
         "201": {
           description:
             "Created. A single resource for the object body; an array of resources, in request order, for the array body; for a named sleep-stage body, the stored row with `status: inserted`.",
@@ -1396,7 +1401,7 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Measurements"],
       summary: "Measurement detail",
       description:
-        "Single stored row, scoped to the caller. A row owned by another user surfaces as 404 (existence channel sealed).",
+        "Single stored row, scoped to the caller. A row owned by another user surfaces as 404 (existence channel sealed), and so does a row the caller's grant does not open: a kind of another section, or HealthLog's own stored readiness (`RECOVERY_SCORE` from `COMPUTED`) under a grant that does not cover the whole record.",
       requestParams: { path: z.object({ id: z.string() }) },
       responses: {
         ...recordRefusal(),
