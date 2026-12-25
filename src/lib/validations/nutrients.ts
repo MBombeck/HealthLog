@@ -80,7 +80,7 @@ export const nutrientEntryResultSchema = z
   .meta({
     id: "NutrientEntryResult",
     description:
-      "Per-entry ingest outcome. skipped reasons: unit_mismatch | value_out_of_range | day_invalid | upsert_failed. The first three are verdicts on the entry itself and terminal: resending it unchanged is skipped again, so log and drop it. `upsert_failed` is a write failure on the server's side, not a verdict on the entry: nothing was stored for it, and it should be sent again on a later sync. A write failure takes out the whole group it was written in (every new day total, or every existing one), so several entries can carry it at once. A response carrying it is marked `Cache-Control: no-store` and is not kept for `Idempotency-Key` replay, so the retry writes again rather than replaying the failure.",
+      "Per-entry ingest outcome. skipped reasons: unit_mismatch | value_out_of_range | day_invalid | unwritable (the database refused the row). All are verdicts on the entry itself and terminal: resending it unchanged is skipped again, so log and drop it. Servers before v1.51 also sent `upsert_failed`, a write failure on the server's side to send again; since v1.51 such a failure answers the whole request with a 500.",
   });
 
 export const nutrientBatchResponseSchema = z
@@ -96,7 +96,7 @@ export const nutrientBatchResponseSchema = z
   .meta({
     id: "NutrientBatchResponse",
     description:
-      "Always 200 when the envelope parses; per-entry failures surface as skipped entries, never a batch failure.",
+      "An entry that cannot be stored surfaces as skipped. A write that fails for a reason that may pass fails the request with a 500: send it again.",
   });
 
 /**
