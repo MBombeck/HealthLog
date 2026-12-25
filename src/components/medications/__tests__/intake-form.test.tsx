@@ -192,6 +192,8 @@ describe("the form's pick, shared with the card and the apps", () => {
     at: string,
     skipped: boolean,
     earlier: string[] = [],
+    over: { state?: string; family?: string } = {},
+    wantDay = false,
   ) => {
     const day = {
       dayStart: new Date("2026-06-02T00:00:00Z"),
@@ -207,15 +209,17 @@ describe("the form's pick, shared with the card and the apps", () => {
         kind: "slot",
         at: instantOf(t),
         timeOfDay: t.slice(-5),
-        state: "missed",
+        state: over.state ?? "missed",
       })),
+      family: over.family ?? "daily",
       earlierSlots: earlier.map((t) => ({ at: instantOf(t), timeOfDay: t })),
       addedAt: instantOf("16:00"),
     };
     const takenAt = instantOf(at);
     const slots = slotsForTake(openSlotsOf(ledger, day, takenAt), day, takenAt);
     const a = attributeIntake({ takenAt, slots, skipped, countNear: true });
-    return "slot" in a ? a.slot.slotHm : a.kind;
+    if (!("slot" in a)) return a.kind;
+    return wantDay ? a.slot.instant.toISOString().slice(0, 10) : a.slot.slotHm;
   };
 
   it.each([
@@ -236,6 +240,24 @@ describe("the form's pick, shared with the card and the apps", () => {
   ])("%s at %s answers %s, taken or skipped", (times, at, expected) => {
     expect(pick(times, at, false)).toBe(expected);
     expect(pick(times, at, true)).toBe(expected);
+  });
+
+  // Last evening's dose goes first only while it could still be taken.
+  it.each([
+    [["-23:00", "07:00"], "05:00", { state: "overdue" }, "23:00"],
+    [["-23:00", "07:00"], "05:00", { state: "missed" }, "07:00"],
+    [["-23:00", "23:00"], "04:30", { state: "missed" }, "23:00"],
+    // Logged later in the day: missed by now, not at the typed time.
+    [["-23:30", "06:00"], "00:10", { state: "missed" }, "23:30"],
+    // A weekly dose can be taken for days.
+    [["-23:00", "07:00"], "05:00", { family: "weekly" }, "23:00"],
+  ])("%s at %s, %o: %s", (times, at, over, expected) => {
+    const lastEvening = expected === "23:00" || expected === "23:30";
+    for (const skipped of [false, true]) {
+      expect(pick(times, at, skipped, [], over)).toBe(expected);
+      const day = pick(times, at, skipped, [], over, true);
+      expect(day).toBe(lastEvening ? "2026-06-01" : "2026-06-02");
+    }
   });
 
   // Added at 16:00: [regular], [from before], at, answer.

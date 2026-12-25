@@ -37,6 +37,7 @@ import {
   takeReach,
   type TakeReach,
 } from "@/lib/medications/dose-state/take-rule";
+import { DOSE_WINDOW_DEFAULTS } from "@/lib/medications/scheduling/dose-window-defaults";
 
 /** A ledger row as `GET /api/medications/[id]/dose-history` sends it. */
 export interface DayLedgerRow {
@@ -54,6 +55,8 @@ export interface DayLedger {
    * answers. The ledger leaves them out of `rows`, a dose can fill them.
    */
   earlierSlots?: ReadonlyArray<{ at: string; timeOfDay: string }>;
+  /** The cadence family: a daily dose is missed after hours, a weekly not. */
+  family?: string;
   /** When the medication was added; sent beside `earlierSlots`. */
   addedAt?: string;
 }
@@ -62,8 +65,11 @@ export interface DayLedger {
 export interface DaySlot {
   slotHm: string;
   instant: Date;
-  /** From before the medication was added, for a take from after it. */
-  beforeAdded?: true;
+  /**
+   * Counts only when no other dose is in reach: from before the medication was
+   * added, for a take from after it, or last evening's dose once missed.
+   */
+  standsBehind?: true;
 }
 
 /** A local day, `[dayStart, dayEnd)`. */
@@ -86,6 +92,27 @@ export function takeWindow(day: LocalDay): { from: Date; to: Date } {
   };
 }
 
+/** After this long an unanswered daily dose is missed: four hours. */
+const DAILY_MISSED_MS =
+  (DOSE_WINDOW_DEFAULTS.dailyOnTimeMinutes +
+    DOSE_WINDOW_DEFAULTS.dailyOverdueMinutes) *
+  60_000;
+
+/**
+ * Whether a dose at `slot` could no longer be taken at `taken`. The ledger's
+ * state is the one of now: a dose still open now was open at any time before,
+ * one missed by now may not have been at the typed time.
+ */
+function missedAt(
+  slot: Date,
+  taken: number,
+  state: string | null | undefined,
+  family: string | undefined,
+): boolean {
+  if (state === "due" || state === "overdue") return false;
+  return family === "daily" && taken - slot.getTime() > DAILY_MISSED_MS;
+}
+
 /**
  * The slots of a ledger a dose taken on `day` can still count for: slot rows
  * of the day and within reach of it (`takeWindow`), minus those already taken
@@ -99,6 +126,7 @@ export function openSlotsOf(
 ): DaySlot[] {
   const { from, to } = takeWindow(day);
   const slots: DaySlot[] = [];
+  const taken = takenAt ? new Date(takenAt).getTime() : NaN;
   // Logged for a time before the medication was added, they are like any other.
   const behind =
     !takenAt ||
@@ -108,9 +136,9 @@ export function openSlotsOf(
     ...slot,
     kind: "slot" as const,
     state: null,
-    ...(behind && { beforeAdded: true as const }),
+    ...(behind && { standsBehind: true as const }),
   }));
-  const rows: (DayLedgerRow & Pick<DaySlot, "beforeAdded">)[] = [
+  const rows: (DayLedgerRow & Pick<DaySlot, "standsBehind">)[] = [
     ...ledger.rows,
     ...earlier,
   ];
@@ -121,10 +149,14 @@ export function openSlotsOf(
     const ms = instant.getTime();
     if (Number.isNaN(ms)) continue;
     if (ms < from.getTime() || ms > to.getTime()) continue;
+    const standsBehind =
+      row.standsBehind ||
+      (instant < day.dayStart &&
+        missedAt(instant, taken, row.state, ledger.family));
     slots.push({
       slotHm: row.timeOfDay,
       instant,
-      ...(row.beforeAdded && { beforeAdded: true }),
+      ...(standsBehind && { standsBehind: true }),
     });
   }
   return slots.sort((a, b) => a.instant.getTime() - b.instant.getTime());
@@ -164,7 +196,8 @@ export interface SlotForTake {
  *
  * After the medication was added, its doses from before stand behind the
  * regular ones: nobody was asked for them, so at 16:05 the 18:00 dose is
- * meant, not 08:00. With no regular dose in reach one of them counts after all.
+ * meant, not 08:00. Last evening's dose does too once it is missed: at 05:00
+ * the 07:00 dose is meant. With no other dose in reach they count after all.
  */
 export function slotForTake(
   takenAt: string,
@@ -174,13 +207,13 @@ export function slotForTake(
   if (Number.isNaN(taken)) return null;
   const regular = meantSlot(
     taken,
-    slots.filter((s) => !s.beforeAdded),
+    slots.filter((s) => !s.standsBehind),
   );
   if (classifyTake(regular) !== "extra") return regular;
   return (
     meantSlot(
       taken,
-      slots.filter((s) => s.beforeAdded),
+      slots.filter((s) => s.standsBehind),
     ) ?? regular
   );
 }
