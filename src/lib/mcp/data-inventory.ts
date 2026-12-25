@@ -38,6 +38,8 @@ import { countLiveReadings } from "@/lib/rollups/live-counts";
 import { isModuleEnabled, resolveModuleMap } from "@/lib/modules/gate";
 import { TRACKED_INTAKE_EVENT_WHERE } from "@/lib/medications/intake-tracking";
 import { isCycleAvailableForUser } from "@/lib/cycle/gate";
+import { loadPregnancySnapshotBlock } from "@/lib/ai/pregnancy-context";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { parseCoachPrefs } from "@/lib/validations/coach-prefs";
 import { admitCoachSources, coachExclusions } from "@/lib/ai/coach/scope-gate";
 import { COACH_SOURCE_MEASUREMENT_TYPES } from "@/lib/ai/coach/source-measurement-types";
@@ -70,6 +72,16 @@ function countedTypes(source: CoachScopeSource): readonly MeasurementType[] {
   // of readings, so one side of the pair.
   if (source === "bp") return ["BLOOD_PRESSURE_SYS"];
   return COACH_SOURCE_MEASUREMENT_TYPES[source] ?? [];
+}
+
+/**
+ * Whether `get_cycle` has an answer: a logged cycle, or a recorded pregnancy,
+ * which is one of its own (`cycle-snapshot.ts`).
+ */
+async function cycleKnown(userId: string, now: Date): Promise<boolean> {
+  if (await cycleRecorded(userId)) return true;
+  const timezone = await resolveUserTimezone(userId);
+  return (await loadPregnancySnapshotBlock(userId, timezone, now)) !== null;
 }
 
 export async function buildMcpDataInventory(
@@ -140,7 +152,7 @@ export async function buildMcpDataInventory(
             })
           : null,
       ),
-      cycleEnabled ? cycleRecorded(userId) : false,
+      cycleEnabled ? cycleKnown(userId, now) : false,
       buildIllnessSnapshotBlock(userId, now),
       probeEnvironment(userId),
     ]);
