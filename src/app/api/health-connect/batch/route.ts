@@ -32,7 +32,7 @@ import { HC_BATCHES_PER_MINUTE } from "@/lib/health-connect/state";
 import {
   connectedDirectIntegrations,
   packagesToSkip,
-} from "@/lib/integrations/direct-integrations";
+} from "@/lib/import/health-connect/skip-packages";
 import { recordPairedDeviceIngest } from "@/lib/sync-stall/device-ingest";
 import {
   HC_SYNC_MAX_BYTES,

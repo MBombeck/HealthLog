@@ -32,7 +32,8 @@
  *     nutrients module like every other nutrient ingest.
  *   Left out on purpose: dietary energy and macronutrients, exercise routes,
  *   planned exercise, access logs, and every record of an app whose data
- *   HealthLog already receives through a connected integration.
+ *   HealthLog already receives through a connected integration
+ *   (`skip-packages.ts`).
  *
  * Re-importing the same export, or a later one that overlaps it, writes
  * nothing twice: spot rows and stages are keyed by the record's UUID, day
@@ -89,8 +90,7 @@ import {
   isKnownSleepStage,
   mapHealthConnectSleepStage,
 } from "./sleep-stage-map";
-import { packagesToSkip } from "@/lib/integrations/direct-integrations";
-import type { DirectIntegration } from "@/lib/integrations/direct-integrations";
+import { packagesToSkip, type DirectIntegration } from "./skip-packages";
 import { HcDeviceLookup } from "./devices";
 import { HcCycleWriter } from "./cycle-days";
 import { ownRecord } from "@/lib/own-key";

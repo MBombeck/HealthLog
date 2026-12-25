@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { INTEGRATION_PACKAGES } from "@/lib/import/health-connect/skip-packages";
 import { INTEGRATION_MEASUREMENT_SOURCE } from "@/lib/integrations/metric-freshness";
 
 import {
   directIntegrationOfBundle,
   INTEGRATION_BUNDLES,
-  INTEGRATION_PACKAGES,
-  packagesToSkip,
   RELAYED_SPOT_TYPES,
 } from "../direct-integrations";
 
@@ -17,14 +16,12 @@ describe("the apps of directly connected integrations", () => {
     }
   });
 
-  it("holds an iOS entry for every Android one, and Garmin on iOS alone", () => {
+  it("holds an iOS entry for every integration whose Android app is left out", () => {
     const ios = INTEGRATION_BUNDLES.map((i) => i.connection.replace("-h", "H"));
-    expect([...ios].sort()).toEqual(
-      [...Object.keys(INTEGRATION_PACKAGES), "garmin"].sort(),
-    );
-    expect(packagesToSkip(["withings"])).toEqual(
-      new Set(["com.withings.wiscale2"]),
-    );
+    const android = Object.entries(INTEGRATION_PACKAGES)
+      .filter(([, packages]) => packages.length > 0)
+      .map(([integration]) => integration);
+    expect(ios).toEqual(expect.arrayContaining(android));
   });
 
   it("matches spot readings one by one, no night, day total or heart rate", () => {

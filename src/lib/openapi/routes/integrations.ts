@@ -429,36 +429,6 @@ const healthKitConfigResponse = z
       .describe(
         "The HealthKit quantity and category identifiers `POST /api/measurements/batch` maps today (e.g. `HKQuantityTypeIdentifierBodyMass`, `HKCategoryTypeIdentifierSleepAnalysis`), sorted. Derived from the server's mapping table, so a type the server defers is never listed. A client requests and sends only types in this list and its own table; when the field is absent (an older server) it keeps its own table. Present on the GET read; omitted from the PATCH echo.",
       ),
-    skipBundles: z
-      .array(
-        z
-          .object({
-            bundleId: z
-              .string()
-              .describe(
-                "Compared exactly with `sourceRevision.source.bundleIdentifier`.",
-              ),
-            types: z
-              .array(z.string())
-              .min(1)
-              .describe(
-                "HealthKit identifiers as `POST /api/measurements/batch` takes them, sorted. Never a day total, heart rate or a workout: those are sent over every app at once, and the source ranking picks one per day. Systolic and diastolic always stand together in one entry.",
-              ),
-            since: isoDateTime().describe(
-              "The first reading of the unbroken run the integration delivered itself; an older run behind a gap of two weeks or more is not covered, since only Apple Health may hold what lies between. Set once, never moves.",
-            ),
-            until: isoDateTime()
-              .optional()
-              .describe(
-                "The last one, once the integration stopped delivering (disconnected, a new sign-in needed, provider errors for a day, silent, the metric switched off or quiet for two weeks). Absent while it delivers. Set once, never moves.",
-              ),
-          })
-          .meta({ id: "HealthKitSkipBundle" }),
-      )
-      .optional()
-      .describe(
-        "Since v1.51.0 (feature `apple-health.skip-bundles`), always a list on the GET read. The apps whose samples to leave out because a direct integration delivered them, one entry per app and span; the same `bundleId` and type may appear in several. Leave a sample out only when one entry matches: same `bundleId`, its type in `types`, `since <= endDate` and, with `until`, `endDate <= until`. Send everything else, all of it before `since` included. When a known entry gains `until`, read that app's samples of those types from `until` on again, however far back, and send them; a new entry after an ended one leaves out from its own `since`, and what lies between stays to be sent. An entry disappears only when the person deleted all data. If this read fails, keep the last list: it answers an error rather than a list that is wrongly empty. Omitted from the PATCH echo.",
-      ),
   })
   .meta({
     id: "HealthKitConfigResponse",

@@ -1288,7 +1288,6 @@ model User {
   customVaccines                            CustomVaccine[]
   // v1.42 — per-HealthKit-type arrival ledger (#1173).
   healthKitTypeSyncs                        HealthKitTypeSync[]
-  healthKitSkipPeriods                      HealthKitSkipPeriod[]
   // v1.42 — managed-profile handover links (#959): the profile being handed
   // over, and the guardian who minted the link.
   handoversOfProfile                        ManagedProfileHandover[]          @relation("HandoverProfile")
@@ -2527,7 +2526,8 @@ model Measurement {
   /// equals `deletedAt`; any other deletion (the person in HealthLog, the
   /// server's own housekeeping) leaves it null or different. A re-post of a
   /// row deleted in HealthLog is refused, one deleted in Apple Health may
-  /// come back (`src/lib/sync/tombstone-repost.ts`).
+  /// come back (`src/lib/sync/tombstone-repost.ts`). So may a copy a direct
+  /// integration's reading replaced (`measurements/relayed-copies.ts`).
   appleHealthDeletedAt  DateTime?                         @map("apple_health_deleted_at")
   /// When the person deleted this row in HealthLog: the list's delete, the
   /// selection, "Delete all matching", an integration's ignored date range.
@@ -4752,38 +4752,6 @@ model ManagedProfileHandover {
   // Leads the foreign key, so a cascade from the parent row is an index lookup.
   @@index([createdById])
   @@map("managed_profile_handovers")
-}
-
-/// A span in which a direct integration delivered one metric, so the iPhone
-/// leaves that maker's app out of its Apple Health upload for it
-/// (`skipBundles` on `GET /api/integrations/healthkit`). It records what the
-/// phone was told, so it outlives the connection: once `until` is set the
-/// phone reads everything after it from Apple Health again, and neither bound
-/// ever moves. Written by `src/lib/integrations/healthkit-skip-periods.ts`.
-/// Not backed up: connections are not either, and a new host starts over.
-model HealthKitSkipPeriod {
-  id              String            @id @default(cuid())
-  userId          String            @map("user_id")
-  source          MeasurementSource
-  /// Blood pressure is one span for both halves, under BLOOD_PRESSURE_SYS.
-  type            MeasurementType
-  /// The first reading of the unbroken run the integration delivered.
-  since           DateTime
-  /// The last one, set when it stopped delivering; NULL while it does.
-  until           DateTime?
-  /// The newest reading seen while the span was open. It is what `until`
-  /// becomes even when the person has deleted the readings by then.
-  lastDeliveredAt DateTime          @map("last_delivered_at")
-  createdAt       DateTime          @default(now()) @map("created_at")
-  updatedAt       DateTime          @updatedAt @map("updated_at")
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  // `healthkit_skip_periods_one_open` UNIQUE (user_id, source, type) WHERE
-  // until IS NULL is a partial index from migration 0720: two reads at once
-  // open one span, not two.
-  @@index([userId])
-  @@map("healthkit_skip_periods")
 }
 
 /// v1.42 (#1173) — when each HealthKit type last arrived through the batch

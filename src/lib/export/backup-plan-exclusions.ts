@@ -116,8 +116,6 @@ export const NOT_IN_BACKUP_MODELS: Readonly<Record<string, string>> = {
     "What this host asked its paired Android phones to read again. A request to phones another host does not have; a restore writes its own.",
   HealthKitTypeSync:
     "When each HealthKit type last arrived on this host and how. Diagnostic state the next sync rebuilds; restored elsewhere it would claim deliveries that host never received.",
-  HealthKitSkipPeriod:
-    "Which spans of which metric a direct integration delivered to this host, as told to the phone. Connections are not carried either, so on another host the integration delivers nothing yet and the spans would make the phone leave readings out that no one sends; the first read after a reconnect starts them again.",
   ManagedProfileHandover:
     "A one-time handover link: a credential, minted by a guardian and shown once. Restoring it would bring back a link that was used, withdrawn or expired, and only its hash exists to carry anyway. Same reasoning as `InviteToken`.",
   InviteToken:

@@ -422,7 +422,7 @@ describe("Health Connect import, duplicates from other paths", () => {
 
   it("finds the connected integrations of the account", async () => {
     const { connectedDirectIntegrations } =
-      await import("@/lib/integrations/direct-integrations");
+      await import("@/lib/import/health-connect/skip-packages");
     const prisma = getPrismaClient();
     const user = await createUser("hc-connected");
     expect(await connectedDirectIntegrations(prisma, user.id)).toEqual([]);

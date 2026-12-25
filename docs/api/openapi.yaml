@@ -56142,7 +56142,6 @@ components:
               - measurements.batch-gzip
               - apple-health.record-origin
               - apple-health.glucose-meal-time
-              - apple-health.skip-bundles
               - workout.heart-rate-zones
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
@@ -56493,11 +56492,7 @@ components:
             server cannot read is dropped, never refused. `apple-health.glucose-meal-time`: POST /api/measurements/batch
             blood glucose entries take glucoseMealTime: postprandial is stored as glucoseContext POSTPRANDIAL,
             preprandial is accepted and stored without a context (just before a meal is not FASTING). A duplicate fills
-            a stored context that is empty and unedited. `apple-health.skip-bundles`: GET /api/integrations/healthkit
-            carries skipBundles, always a list: { bundleId, types, since, until? } per app and span a direct integration
-            delivered without a gap of two weeks, both halves of a blood pressure in one entry. Leave out a sample only
-            inside an entry's span; when an entry gains until, read that app's samples of those types from until on
-            again and send them. since and until never move. `workout.heart-rate-zones`: POST /api/workouts/batch
+            a stored context that is empty and unedited. `workout.heart-rate-zones`: POST /api/workouts/batch
             APPLE_HEALTH entries take heartRateZones { source: system | user | app, zones: [{ zone, lowBpm?, highBpm?,
             seconds }] } with 3 to 9 zones, and GET /api/workouts/{id} returns them in the same shape, null without. A
             re-post attaches them to a stored workout that has none (enriched); invalid ones are left out, the workout
@@ -68650,15 +68645,16 @@ components:
             `sourceBundleId` names the app of a directly connected integration whose own row of the same reading the
             person deleted. A sample the phone reported deleted through `DELETE /api/measurements/by-external-ids` is
             the other case: posted again, it is back in Apple Health, and the deleted row is written again in place
-            (`updated`). A `stats:` aggregate is a day's total, not a sample, and a re-post writes it again unless the
-            person deleted it. `excluded` (since v1.51.0, on a `skipped`): the person keeps this metric, or this date
-            range of it, out of the source's sync (`/api/integrations/sync-exclusions`). Final: drop the entry. `stale`
-            (since v1.49.0, on a `skipped`): a `stats:` entry whose `computedAt` is earlier than the one the stored row
-            was written with; the newer total stays. Final: drop the entry. `superseded_in_batch`: a later entry of the
-            same batch carries the same `stats:` id. `folded_window` (since v1.42): a raw sample of a dense or mean type
-            whose local day lies before the fold boundary and whose hour or day a live `stats:` row of the same source
-            already covers. Nothing to retry; treat it like any duplicate. `same_reading_other_source` (since v1.51.0,
-            on a `duplicate`): the entry's `sourceBundleId` names the app of a directly connected integration, and that
+            (`updated`), as is a sample a direct reading had replaced once the provider took that reading back. A
+            `stats:` aggregate is a day's total, not a sample, and a re-post writes it again unless the person deleted
+            it. `excluded` (since v1.51.0, on a `skipped`): the person keeps this metric, or this date range of it, out
+            of the source's sync (`/api/integrations/sync-exclusions`). Final: drop the entry. `stale` (since v1.49.0,
+            on a `skipped`): a `stats:` entry whose `computedAt` is earlier than the one the stored row was written
+            with; the newer total stays. Final: drop the entry. `superseded_in_batch`: a later entry of the same batch
+            carries the same `stats:` id. `folded_window` (since v1.42): a raw sample of a dense or mean type whose
+            local day lies before the fold boundary and whose hour or day a live `stats:` row of the same source already
+            covers. Nothing to retry; treat it like any duplicate. `same_reading_other_source` (since v1.51.0, on a
+            `duplicate`): the entry's `sourceBundleId` names the app of a directly connected integration, and that
             integration already delivered the same reading (same type, the same value at the precision it is shown in,
             within two seconds; a blood pressure only when both halves agree). Nothing to retry. When the sample came
             first instead, the integration's own write retires it, and so does a re-post that first names the app of a
@@ -109516,19 +109512,6 @@ components:
           type: array
           items:
             type: string
-        skipBundles:
-          description: "Since v1.51.0 (feature `apple-health.skip-bundles`), always a list on the GET read. The apps whose samples
-            to leave out because a direct integration delivered them, one entry per app and span; the same `bundleId`
-            and type may appear in several. Leave a sample out only when one entry matches: same `bundleId`, its type in
-            `types`, `since <= endDate` and, with `until`, `endDate <= until`. Send everything else, all of it before
-            `since` included. When a known entry gains `until`, read that app's samples of those types from `until` on
-            again, however far back, and send them; a new entry after an ended one leaves out from its own `since`, and
-            what lies between stays to be sent. An entry disappears only when the person deleted all data. If this read
-            fails, keep the last list: it answers an error rather than a list that is wrongly empty. Omitted from the
-            PATCH echo."
-          type: array
-          items:
-            $ref: "#/components/schemas/HealthKitSkipBundle"
       required:
         - entries
         - lastSyncedAt
@@ -109899,38 +109882,6 @@ components:
         verdict, plan and permission gaps, provider reauth flags and the integration watchdog's silence flag into four
         states. Clients render it and never recompute it. The older health-shaped fields beside it stay for one release
         after the clients read `health`, then go.
-    HealthKitSkipBundle:
-      type: object
-      properties:
-        bundleId:
-          type: string
-          description: Compared exactly with `sourceRevision.source.bundleIdentifier`.
-        types:
-          minItems: 1
-          type: array
-          items:
-            type: string
-          description: "HealthKit identifiers as `POST /api/measurements/batch` takes them, sorted. Never a day total, heart rate
-            or a workout: those are sent over every app at once, and the source ranking picks one per day. Systolic and
-            diastolic always stand together in one entry."
-        since:
-          type: string
-          format: date-time
-          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
-          description: The first reading of the unbroken run the integration delivered itself; an older run behind a gap of two
-            weeks or more is not covered, since only Apple Health may hold what lies between. Set once, never moves.
-        until:
-          description: The last one, once the integration stopped delivering (disconnected, a new sign-in needed, provider errors
-            for a day, silent, the metric switched off or quiet for two weeks). Absent while it delivers. Set once,
-            never moves.
-          type: string
-          format: date-time
-          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
-      required:
-        - bundleId
-        - types
-        - since
-      additionalProperties: false
     HealthKitConfigPatchEnvelope:
       type: object
       properties:

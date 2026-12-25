@@ -93,7 +93,6 @@ export const SERVER_FEATURES = [
   "measurements.batch-gzip",
   "apple-health.record-origin",
   "apple-health.glucose-meal-time",
-  "apple-health.skip-bundles",
   "workout.heart-rate-zones",
 ] as const;
 
@@ -271,8 +270,6 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "POST /api/measurements/batch entries take sourceBundleId, deviceManufacturer, deviceModel (each at most 120 characters) and recordingMethod (AUTOMATIC, MANUAL, ACTIVE). The app and device are stored in externalSourceVersion as <app>|<device>; a duplicate completes a stored row that lacks them and never replaces a known part. An entry whose app belongs to a direct integration that already delivered the same reading answers duplicate with reason same_reading_other_source; when the sample came first, the integration's write retires it. A value the server cannot read is dropped, never refused.",
   "apple-health.glucose-meal-time":
     "POST /api/measurements/batch blood glucose entries take glucoseMealTime: postprandial is stored as glucoseContext POSTPRANDIAL, preprandial is accepted and stored without a context (just before a meal is not FASTING). A duplicate fills a stored context that is empty and unedited.",
-  "apple-health.skip-bundles":
-    "GET /api/integrations/healthkit carries skipBundles, always a list: { bundleId, types, since, until? } per app and span a direct integration delivered without a gap of two weeks, both halves of a blood pressure in one entry. Leave out a sample only inside an entry's span; when an entry gains until, read that app's samples of those types from until on again and send them. since and until never move.",
   "workout.heart-rate-zones":
     "POST /api/workouts/batch APPLE_HEALTH entries take heartRateZones { source: system | user | app, zones: [{ zone, lowBpm?, highBpm?, seconds }] } with 3 to 9 zones, and GET /api/workouts/{id} returns them in the same shape, null without. A re-post attaches them to a stored workout that has none (enriched); invalid ones are left out, the workout is stored and its entry carries reason invalid_heart_rate_zones. Show them in place of zones when present.",
   "care.treatment-series-conditions":

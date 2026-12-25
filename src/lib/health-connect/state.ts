@@ -18,7 +18,7 @@ import { loadRawSampleWindowMs } from "@/lib/measurements/dense-intraday-fold-se
 import {
   connectedDirectIntegrations,
   packagesToSkip,
-} from "@/lib/integrations/direct-integrations";
+} from "@/lib/import/health-connect/skip-packages";
 import {
   HC_CYCLE_RECORD_TYPES,
   HC_DAILY_METRICS,

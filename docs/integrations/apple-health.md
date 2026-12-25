@@ -208,35 +208,23 @@ fasting, which here means at least eight hours without food.
 
 With Withings, Oura, Polar, WHOOP, Google Health (Fitbit) or Garmin
 connected, the same reading can arrive twice: from the provider, and from the
-provider's app through Apple Health. For each metric the direct integration
-delivers, the server tells the iPhone app from when on to leave that app's
-samples out (`skipBundles` on `GET /api/integrations/healthkit`). What counts
-is delivered data, not the connection: a metric your provider plan does not
-include keeps coming from Apple Health.
+provider's app through Apple Health. The iPhone app sends both, and the server
+keeps one, reading by reading, only when it really holds the direct one. So an
+integration that is disconnected, failing or missing one metric leaves no gap:
+what the provider did not deliver stays the Apple Health reading.
 
-The span starts with the current unbroken run of direct readings: if the
-integration paused for two weeks or longer before that, everything before the
-run keeps coming from the phone, which may be the only one to hold it.
-
-When the integration stops (disconnected, a new sign-in needed, failing for a
-day, silent, or the metric quiet for two weeks), the span ends at its last
-reading and the app sends everything after it from Apple Health again. The
-start and the end are stored and never move, so a gap of more than two weeks
-between two connections is filled from the phone, also when the app was not
-opened in the meantime. "Delete all data" clears them. Steps
-and other day totals, heart rate and workouts are always sent; the source
-priority and the duplicate check deal with those.
-
-If a copy still arrives, the server recognises it: a sample from such an app
-with the same value (as precisely as it is shown) within two seconds of the
-direct reading is answered `duplicate` and not stored. When the phone was
-faster, the provider's reading replaces the copy, so one stays in either
-order. A copy stored before the app named its origin goes when the phone sends
-it again with the origin. A note or meal time on the copy moves to the direct
-reading; if that one already has another, both stay. A blood pressure counts
-as one reading: both numbers match, or neither is left out. A direct reading
-you deleted in HealthLog stays deleted: the phone's copy is answered
-`deleted_in_healthlog`. A sample is never refused for its app alone.
+A sample from such an app with the same value (as precisely as it is shown)
+within two seconds of the direct reading is answered `duplicate` and not
+stored. When the phone was faster, the provider's reading replaces the copy,
+so one stays in either order. A copy stored before the app named its origin
+goes when the phone sends it again with the origin. A note or meal time on the
+copy moves to the direct reading; if that one already has another, both stay.
+A blood pressure counts as one reading: both numbers match, or neither is left
+out. A direct reading you deleted in HealthLog stays deleted: the phone's copy
+is answered `deleted_in_healthlog`. One the provider itself took back is
+stored from the phone again when it sends it. Sleep, day totals, heart rate
+and workouts are not matched this way; the source priority and the workout
+duplicate check deal with those.
 
 ### Apple's workout zones
 
