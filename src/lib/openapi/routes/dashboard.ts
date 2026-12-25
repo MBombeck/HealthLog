@@ -52,7 +52,7 @@ const dashboardWidgetConfig = z.object({
   pinned: z.boolean().optional().meta({
     deprecated: true,
     description:
-      "Deprecated since 1.51, removed in 1.52. Never stored or served: the tiles follow the saved order alone. A PUT that still sends it is accepted and the field dropped; it switches nothing on or off.",
+      "Deprecated since 1.51, removed in 1.53 at the earliest. Never stored or served: the tiles follow the saved order alone. A PUT that still sends it is accepted and the field dropped; it switches nothing on or off.",
   }),
 });
 
