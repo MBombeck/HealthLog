@@ -6,8 +6,15 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { TileHeader } from "@/components/insights/tile-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useWeekStart } from "@/hooks/use-week-start";
 import { useTranslations } from "@/lib/i18n/context";
+import {
+  weekdayName,
+  weekdayOrder,
+  type IsoWeekday,
+} from "@/lib/i18n/weekdays";
 import { cn } from "@/lib/utils";
+import type { ScatterAxisConfig } from "@/components/charts/scatter-correlation-chart";
 import type { CorrelationResult } from "@/lib/insights/correlations";
 import type { CoachScopeSource } from "@/lib/ai/coach/types";
 import { CONFIDENCE_TONE, ScorePill } from "@/components/ui/score-pill";
@@ -97,7 +104,17 @@ const COACH_QUESTION_BY_KIND: Record<CorrelationResult["kind"], string> = {
 };
 
 export function CorrelationCard({ result }: CorrelationCardProps) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
+  const weekdays = weekdayOrder(useWeekStart());
+  const byWeekday = result.kind === "weight-weekday";
+  const weekdayAxis: Partial<ScatterAxisConfig> = byWeekday
+    ? {
+        domain: [0, 6],
+        ticks: weekdays.map((_, column) => column),
+        tickFormatter: (column) =>
+          weekdayName(locale, weekdays[column]!, "short"),
+      }
+    : {};
   const dismissal = usePatternDismissalOverrides();
   const patternId = result.status === "ok" ? result.patternId : undefined;
   const dismissed = dismissal.isDismissed(
@@ -154,10 +171,26 @@ export function CorrelationCard({ result }: CorrelationCardProps) {
         ) : result.status === "ok" ? (
           <>
             <ScatterCorrelationChart
-              data={result.points}
+              data={
+                byWeekday
+                  ? // The points count the weekday from 0 (Monday).
+                    result.points.map(({ x, y }) => ({
+                      x: weekdays.indexOf((x + 1) as IsoWeekday),
+                      y,
+                    }))
+                  : result.points
+              }
               fill={tonesByKind(result.kind)}
-              xAxis={{ dataKey: "x", name: result.xLabel }}
-              yAxis={{ dataKey: "y", name: result.yLabel }}
+              xAxis={{
+                dataKey: "x",
+                name: result.xLabel,
+                ...weekdayAxis,
+              }}
+              yAxis={{
+                dataKey: "y",
+                name: result.yLabel,
+                unit: unitOfAxisLabel(result.yLabel),
+              }}
               height={180}
             />
             <p
@@ -200,6 +233,15 @@ export function CorrelationCard({ result }: CorrelationCardProps) {
       </CardContent>
     </Card>
   );
+}
+
+/**
+ * The unit the payload names at the end of its axis label ("Weight (lb)").
+ * Read from there and not from the reader's preference, so the ticks always
+ * state the unit the points were built in.
+ */
+function unitOfAxisLabel(label: string): string | undefined {
+  return /\(([^()]+)\)$/.exec(label)?.[1];
 }
 
 function tonesByKind(kind: CorrelationResult["kind"]): string {
