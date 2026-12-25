@@ -213,6 +213,15 @@ export const derivedMetricQuery = z
   })
   .meta({ id: "DerivedMetricQuery" });
 
+/** 1.51 — the name of a score part, added per request (`for-client.ts`). */
+const scorePartLabel = z
+  .string()
+  .nullable()
+  .optional()
+  .describe(
+    "1.51 — the part's name in the response language. Show it as given, never `key`; null only for a part the server itself has no name for.",
+  );
+
 /**
  * The `RECOVERY_SCORE` / `STRESS_SCORE` / `STRAIN_SCORE` value object.
  *
@@ -272,7 +281,12 @@ export const wellnessScoreValue = z
     components: z
       .array(
         z.object({
-          key: z.string().describe("Contributor id, e.g. rhr / hrv / sleep."),
+          key: z
+            .string()
+            .describe(
+              "Contributor id, e.g. rhr / hrv / sleep: the parts of `ReadinessValue`, held back from older apps by the same rule.",
+            ),
+          label: scorePartLabel,
           value: z
             .number()
             .nullable()
@@ -432,8 +446,9 @@ export const readinessValue = z
               "spo2",
             ])
             .describe(
-              "Contributor id. 1.51 adds `load` (the 7-day against the 42-day training load), `sleepDebt` (the five-night balance) and the two dampers `temperature` and `spo2`, which carry weight 0 and only take points off the blend when outside the person's band. A client renders an id it does not know with a plain glyph.",
+              "Contributor id. 1.51 adds `load` (the 7-day against the 42-day training load), `sleepDebt` (the five-night balance) and the two dampers `temperature` and `spo2`, which carry weight 0 and only take points off the blend when outside the person's band. Over Bearer these four come only to a client that names `insights.readiness-night-parts` in `X-HealthLog-Hero-Item-Kinds`; the score and every `weight` stay the ones of the full blend, so the weights of the others then add up to less than 1.",
             ),
+          label: scorePartLabel,
           value: z
             .number()
             .nullable()
@@ -807,7 +822,9 @@ export const scoreDetail = z
         present: z.number().int().describe("Parts that counted that day."),
         required: z.number().int().describe("Parts the score knows."),
       })
-      .describe("How many parts made the day's score."),
+      .describe(
+        "How many parts made the day's score, counted over the whole blend also when parts are held back from an older app.",
+      ),
     comparison: z
       .object({
         mean30: z
@@ -828,8 +845,9 @@ export const scoreDetail = z
           key: z
             .string()
             .describe(
-              "The part: a readiness contributor (`rhr`, `hrv`, `sleep`, `respiratory`, `mood`), a sleep sub-score, or a health score pillar id.",
+              "The part: a readiness contributor (as in `ReadinessValue`), a sleep sub-score, or a health score pillar id.",
             ),
+          label: scorePartLabel,
           value: z
             .number()
             .nullable()
@@ -878,6 +896,7 @@ export const scoreDetail = z
           .array(
             z.object({
               key: z.string().describe("The part, as in `components[].key`."),
+              label: scorePartLabel,
               weight: z
                 .number()
                 .nullable()

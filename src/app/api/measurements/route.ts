@@ -24,6 +24,8 @@ import {
   type MeasurementWithMirrorInput,
   withAppleHealthMirror,
 } from "@/lib/measurements/apple-health-mirror";
+import { readsNewerNames } from "@/lib/http/newer-names";
+import { SCREEN_TIME_FIGURES } from "@/lib/screen-time/day-rule";
 import { measurementListResponse } from "@/lib/measurements/list/measurement-list";
 import {
   createReading,
@@ -51,7 +53,8 @@ const EXCLUDED_META = {
 };
 
 export const GET = apiHandler(async (request: NextRequest) => {
-  const { user } = await requireRecordAuth("read", "measurements");
+  const auth = await requireRecordAuth("read", "measurements");
+  const { user } = auth;
 
   const params = Object.fromEntries(request.nextUrl.searchParams);
   const parsed = listMeasurementsSchema.safeParse(params);
@@ -86,7 +89,12 @@ export const GET = apiHandler(async (request: NextRequest) => {
     return returnAllZodIssues(parsed.error, 422);
   }
 
-  return measurementListResponse(user, parsed.data);
+  // An app that has no word for the screen-time figures would list them as
+  // "Unknown metric", three rows a day.
+  const heldTypes = readsNewerNames(auth, request, "health-connect.screen-time")
+    ? []
+    : SCREEN_TIME_FIGURES;
+  return measurementListResponse(user, parsed.data, heldTypes);
 });
 
 /**
