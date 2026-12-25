@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
-  "count": 281,
-  "total": 86332,
+  "count": 279,
+  "total": 85831,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 275,
     "app/api/admin/notifications/reminder-check/route.ts :: apiHandler(arg)": 207,
@@ -44,12 +44,11 @@
     "components/admin/app-log-preview-section.tsx :: AppLogPreviewSection": 312,
     "components/admin/central-codex-section.tsx :: CentralCodexSection": 226,
     "components/admin/encryption-section.tsx :: EncryptionSection": 242,
-    "components/admin/glitchtip-section.tsx :: GlitchtipSection": 231,
+    "components/admin/glitchtip-section.tsx :: GlitchtipSection": 226,
     "components/admin/host-metrics-chart.tsx :: HostMetricsChart": 228,
     "components/admin/invite-tokens-section.tsx :: InviteTokensSection": 507,
     "components/admin/login-overview-section.tsx :: LoginOverviewSection": 346,
     "components/admin/pulse-day-mean-card.tsx :: PulseDayMeanCard": 239,
-    "components/admin/reminders-section.tsx :: RemindersSection": 225,
     "components/admin/user-management-section.tsx :: UserManagementSection": 614,
     "components/admin/web-push-vapid-section.tsx :: WebPushVapidSection": 207,
     "components/auth/claim-profile.tsx :: ClaimProfile": 423,
