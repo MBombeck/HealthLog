@@ -32,6 +32,14 @@ import { queryKeys } from "@/lib/query-keys";
 /** A plan row reaches the card's edges, like a list group's rows. */
 const PLAN_ROW = "-mx-4 md:-mx-6 md:[&>div]:px-6";
 
+interface PlanRow {
+  key: string;
+  label: string;
+  value: string;
+  /** In the warning colour: a notice that stands. */
+  warn?: boolean;
+}
+
 export function PlanCard({
   medication,
   recordOnly,
@@ -109,12 +117,7 @@ export function PlanCard({
   const short =
     medication.belowMinimumStock === true &&
     medication.minimumStockDoses != null;
-  const rows: {
-    key: string;
-    label: string;
-    value: string;
-    warn?: boolean;
-  }[] = [
+  const rows: PlanRow[] = [
     ...(period
       ? [
           {
@@ -204,11 +207,9 @@ export function PlanCard({
               title={row.label}
               trailing={
                 <RowValue title={row.value}>
-                  {row.warn ? (
-                    <span className="text-warning">{row.value}</span>
-                  ) : (
-                    row.value
-                  )}
+                  <span className={row.warn ? "text-warning" : undefined}>
+                    {row.value}
+                  </span>
                 </RowValue>
               }
             />
