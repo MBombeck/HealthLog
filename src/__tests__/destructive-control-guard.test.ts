@@ -317,7 +317,10 @@ const REGISTRY: DestructiveEntry[] = [
   },
   {
     file: "components/settings/dashboard-layout/use-dashboard-layout-draft.ts",
-    triggers: ["components/settings/dashboard-layout-section.tsx"],
+    triggers: [
+      "components/settings/dashboard-layout-section.tsx",
+      "components/settings/_arrange-actions.tsx",
+    ],
     destroys:
       "the dashboard arrangement: tile order, hidden tiles, ring choice",
     recovery: "permanent",
@@ -325,6 +328,7 @@ const REGISTRY: DestructiveEntry[] = [
   },
   {
     file: "components/insights/insights-edit-mode.tsx",
+    triggers: ["components/settings/_arrange-actions.tsx"],
     destroys: "the Insights overview arrangement: section order and visibility",
     recovery: "permanent",
     confirm: ["ConfirmButton"],
