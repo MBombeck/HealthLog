@@ -58,6 +58,18 @@ function keepTapInside(event: React.MouseEvent) {
   event.stopPropagation();
 }
 
+/** The marker's token: a lab value is informed about, a target is graded. */
+function markerTone(at: {
+  isLab: boolean;
+  inGreen: boolean;
+  inYellow: boolean;
+  low: boolean;
+}): string {
+  if (at.inGreen) return "var(--success)";
+  if (at.isLab) return at.low ? "var(--info)" : "var(--warning)";
+  return at.inYellow ? "var(--warning)" : "var(--destructive)";
+}
+
 /**
  * Where the left amber zone ends: at the band, or short of it where the
  * stretch below the band is unremarkable.
@@ -162,17 +174,12 @@ export function RangeBar({
   const inYellow =
     !inGreen && value >= effectiveOrangeMin && value <= effectiveOrangeMax;
 
-  const markerColor = isLab
-    ? inGreen
-      ? "var(--success)"
-      : value < min
-        ? "var(--info)"
-        : "var(--warning)"
-    : inGreen
-      ? "var(--success)"
-      : inYellow
-        ? "var(--warning)"
-        : "var(--destructive)";
+  const markerColor = markerTone({
+    isLab,
+    inGreen,
+    inYellow,
+    low: value < min,
+  });
 
   const distance = (delta: number) => ({ delta: fmt.number(delta, 1), unit });
   const deltaText = unremarkable

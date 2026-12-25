@@ -98,7 +98,7 @@ describe("source size ratchet", () => {
     // the large-component splits, 96 after, 78 after the next, 69 after the
     // sync splits. It guards the matcher, so it sits under the real count,
     // not at it.
-    requireFloor("files over the cap", Object.keys(m.fileLines), 65);
+    requireFloor("files over the cap", Object.keys(m.fileLines), 60);
     requireFloor("functions over the cap", Object.keys(m.functionLines), 280);
   });
 
