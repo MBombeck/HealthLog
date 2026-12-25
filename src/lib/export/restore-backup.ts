@@ -94,6 +94,7 @@ import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
 import { annotate } from "@/lib/logging/context";
 import { recomputeUserRollups } from "@/lib/rollups/measurement-rollups";
 import { recomputeUserMoodRollups } from "@/lib/rollups/mood-rollups";
+import { askAfterRestore } from "@/lib/health-connect/rereads";
 import { stampSyncReset } from "@/lib/sync/reset";
 import {
   summarizeBackup,
@@ -352,6 +353,9 @@ async function replaceAccount(
       // the data, and stamped again right after the commit to cover a cursor
       // issued while this transaction was still running.
       await stampSyncReset(tx, ownerId);
+      // What the Android phones brought after the backup went with the
+      // restore, and they take it for delivered.
+      await askAfterRestore(tx, ownerId, new Date(read.payload.exportedAt));
       tracker.progress.sectionsDone = RESTORE_SECTION_STEPS.length;
       tracker.report("sections", true);
       await recordCommit?.(tx);

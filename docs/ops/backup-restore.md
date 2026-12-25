@@ -68,9 +68,11 @@ in the background and replaces the account's data tables: every row the copy
 holds comes back under its original id, and every row the account gained
 after the copy was taken is deleted. The account's current state is stored
 first, as a copy of its own (shown as "Before a restore"), so a restore of the
-wrong copy can be undone the same way. If that copy cannot be written, the
-restore stops and nothing is changed. **Backup now** beforehand is not needed;
-it copies every account on the server and leaves the weekly copies alone.
+wrong copy can be undone the same way. What is entered or synced while the
+restore runs is in that copy too. If the copy cannot be written, or the account
+keeps changing under it, the restore stops and nothing is changed; try again
+when nothing is syncing. **Backup now** beforehand is not needed; it copies
+every account on the server and leaves the weekly copies alone.
 
 _Also restore instance settings_ writes the registration, MFA, locale, module,
 notification and AI settings from the copy back for the whole server. Leave it

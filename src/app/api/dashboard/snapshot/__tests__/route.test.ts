@@ -171,7 +171,9 @@ describe("GET /api/dashboard/snapshot", () => {
   });
 
   it("stays cached past the 120 s client refetch interval (per-key TTL)", async () => {
-    vi.useFakeTimers();
+    // Midday, so the two minutes never cross the account's midnight, where a
+    // new day rebuilds the snapshot whatever its TTL.
+    vi.useFakeTimers({ now: new Date("2026-11-10T12:00:00.000Z") });
     vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
     await callGet(makeReq());
     // The analytics bucket default is 60 s; the snapshot key carries a

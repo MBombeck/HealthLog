@@ -19,16 +19,16 @@ import {
 } from "@/lib/import/health-connect/sink";
 import {
   DAILY_METRIC_TYPE,
-  mapHourlyOxygenSaturation,
+  isPhoneFoldedHourly,
   mapHourlyPulse,
   mapLiveRecord,
+  mapPhoneFoldedHour,
   type HcCycleDay,
   type HcCycleDetail,
 } from "@/lib/import/health-connect/records";
 import { importValue } from "@/lib/integrations/import-value";
 import {
   hcExternalId,
-  hcHydrationMl,
   hcMealNutrients,
   hcMealType,
   isHeavierFlow,
@@ -36,14 +36,13 @@ import {
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
 import { collapseToTypeDayKeys } from "@/lib/rollups/measurement-rollups";
 import { StageTimer, type HcBatchStats } from "./batch-timings";
+import { writeHydration, type SentWaterDay } from "./batch-water";
+import { inPhoneTurn, type SendingPhone } from "./phone-figures";
 import {
   invalidateUserHealthContext,
   invalidateUserMeasurements,
 } from "@/lib/cache/invalidate";
-import {
-  refreshHealthConnectDayTotals,
-  writeHealthConnectDayTotals,
-} from "@/lib/nutrition/meals/day-totals";
+import { refreshHealthConnectDayTotals } from "@/lib/nutrition/meals/day-totals";
 import { userDayKey } from "@/lib/tz/format";
 import {
   HC_SYNC_RECORD_TYPES,
@@ -54,7 +53,6 @@ import {
   type HcItemStatus,
 } from "@/lib/validations/health-connect-sync";
 import { deleteSourceWorkouts } from "@/lib/workouts/delete-by-external-ids";
-import { isModuleEnabled } from "@/lib/modules/gate";
 import { ownValue } from "@/lib/own-key";
 import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
 import {
@@ -89,6 +87,8 @@ export interface HcItemResult {
 
 export interface HcBatchInput {
   userId: string;
+  /** The phone that sent it: an account may have several (`phone-figures.ts`). */
+  phone: SendingPhone;
   timezone: string;
   records: readonly unknown[];
   aggregates: readonly unknown[];
@@ -146,7 +146,7 @@ export async function ingestHealthConnectBatch(
   const run: BatchRun = {
     prisma,
     mealDays: new Set(),
-    sink: new HealthConnectSink(prisma, input.userId, "sync"),
+    sink: new HealthConnectSink(prisma, input.userId, "sync", input.phone),
     input,
     results: [],
     touched: [],
@@ -154,7 +154,13 @@ export async function ingestHealthConnectBatch(
     timer: new StageTimer(),
   };
   await writeRecords(run);
-  await run.timer.time("aggregates", () => writeAggregates(run));
+  await run.timer.time("aggregates", () =>
+    input.aggregates.length === 0
+      ? Promise.resolve()
+      : inPhoneTurn(prisma, input.userId, input.phone, () =>
+          writeAggregates(run),
+        ),
+  );
   await run.timer.time("deletes", () => writeDeletes(run, prisma));
   // The sync sends meals, not nutrient day totals: derive those from the
   // meals (`@/lib/nutrition/meals/day-totals`).
@@ -514,53 +520,6 @@ async function writeCycleRecords(
   if (wrote) invalidateUserHealthContext(input.userId);
 }
 
-/**
- * Hydration day totals onto the day's Health Connect `water` row, through the
- * one Health Connect day-total write the meal totals and the export import
- * use (`writeHealthConnectDayTotals`). Health Connect's own aggregate already
- * applied its app priority; the read-time fold (`foldNutrientDay`) weighs the
- * row against the other sources. Behind the opt-in nutrients module, as every
- * nutrient ingest. A failed write throws, so the batch fails and the phone
- * sends it again.
- */
-async function writeHydration(
-  run: BatchRun,
-  days: ReadonlyArray<{ index: number; dayKey: string; litres: number }>,
-): Promise<void> {
-  if (days.length === 0) return;
-  if (!(await isModuleEnabled(run.input.userId, "nutrients"))) {
-    for (const { index } of days) {
-      run.results.push({
-        kind: "aggregate",
-        index,
-        status: "skipped",
-        reason: "nutrients_module_off",
-      });
-    }
-    return;
-  }
-  let wrote = false;
-  for (let at = 0; at < days.length; at += WRITE_BATCH) {
-    const chunk = days.slice(at, at + WRITE_BATCH);
-    const outcomes = await writeHealthConnectDayTotals(
-      run.prisma,
-      run.input.userId,
-      chunk.map((d) => ({
-        day: d.dayKey,
-        code: "water",
-        amount: hcHydrationMl(d.litres),
-      })),
-      { zeroRemoves: true },
-    );
-    chunk.forEach((d, i) => {
-      const o = outcomes[i]!;
-      run.results.push({ kind: "aggregate", index: d.index, ...o });
-      if (o.status === "inserted" || o.status === "updated") wrote = true;
-    });
-  }
-  if (wrote) invalidateUserHealthContext(run.input.userId);
-}
-
 async function writeAggregates(run: BatchRun): Promise<void> {
   // ── Aggregates ────────────────────────────────────────────────────────
   const days = new Map<
@@ -568,8 +527,7 @@ async function writeAggregates(run: BatchRun): Promise<void> {
     Array<{ index: number; dayKey: string; value: number; computedAt?: Date }>
   >();
   const hourly: Array<{ index: number; row: PendingRow }> = [];
-  const hydration: Array<{ index: number; dayKey: string; litres: number }> =
-    [];
+  const hydration: SentWaterDay[] = [];
   const screenTime: Array<{ index: number; day: HcScreenTimeDay }> = [];
   run.input.aggregates.forEach((raw, index) => {
     const parsed = hcAggregateSchema.safeParse(raw);
@@ -580,10 +538,10 @@ async function writeAggregates(run: BatchRun): Promise<void> {
           : undefined;
       const known =
         metric === "HEART_RATE_BPM" ||
-        metric === "OXYGEN_SATURATION_PCT" ||
         metric === "HYDRATION_VOLUME_TOTAL" ||
         metric === SCREEN_TIME_DAY_METRIC ||
-        (typeof metric === "string" && metric in DAILY_METRIC_TYPE);
+        (typeof metric === "string" &&
+          (isPhoneFoldedHourly(metric) || metric in DAILY_METRIC_TYPE));
       run.results.push(
         typeof metric === "string" && !known
           ? {
@@ -606,12 +564,20 @@ async function writeAggregates(run: BatchRun): Promise<void> {
       hourly.push({ index, row: mapHourlyPulse(agg) });
       return;
     }
-    if (agg.metric === "OXYGEN_SATURATION_PCT") {
-      hourly.push({ index, row: mapHourlyOxygenSaturation(agg) });
+    if (
+      agg.metric === "OXYGEN_SATURATION_PCT" ||
+      agg.metric === "RESPIRATORY_RATE_PER_MIN"
+    ) {
+      hourly.push({ index, row: mapPhoneFoldedHour(agg) });
       return;
     }
     if (agg.metric === "HYDRATION_VOLUME_TOTAL") {
-      hydration.push({ index, dayKey: agg.day, litres: agg.value });
+      hydration.push({
+        index,
+        dayKey: agg.day,
+        litres: agg.value,
+        ...(agg.computedAt ? { computedAt: new Date(agg.computedAt) } : {}),
+      });
       return;
     }
     if (agg.metric === SCREEN_TIME_DAY_METRIC) {
@@ -650,7 +616,11 @@ async function writeAggregates(run: BatchRun): Promise<void> {
   const phone = await writeScreenTimeDays(
     run.prisma,
     run.sink,
-    { userId: run.input.userId, timezone: run.input.timezone },
+    {
+      userId: run.input.userId,
+      timezone: run.input.timezone,
+      phone: run.input.phone,
+    },
     screenTime,
   );
   // Not a delivery stamp: screen time comes from the phone's usage access,
