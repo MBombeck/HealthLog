@@ -54,7 +54,8 @@ const ENTRY = {
   tags: [],
   tagKeys: [],
   ratedFactors: [],
-  a1: 8,
+  // What the face "good" stands for.
+  a1: 7,
   a2: null,
   a3: null,
   a4: null,
@@ -118,7 +119,11 @@ it("draws only the sliders that are switched on", async () => {
   server({ entrySliders: hide("a1", "a3", "a5") });
   const { screen } = await renderWithApp(<MoodForm />);
   await screen.getByRole("radio", { name: "Good", exact: true }).click();
-  await screen.getByRole("button", { name: /^State of mind/ }).click();
+  // The face implies a pleasantness; with its slider off the badge must not
+  // count an answer nobody can see.
+  const trigger = screen.getByRole("button", { name: /^State of mind/ });
+  await expect.element(trigger).toHaveTextContent(/^State of mind$/);
+  await trigger.click();
   await expect
     .poll(() => document.querySelectorAll('[role="slider"]').length)
     .toBe(2);

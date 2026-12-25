@@ -1423,7 +1423,7 @@
     "bulkDeleteConfirmTitleOne": "이 기록을 삭제할까요?",
     "bulkDeleteConfirmBody": "선택한 기분 기록 {count, plural, other {#개를}} 삭제해요. 잠깐 동안은 되돌릴 수 있어요.",
     "bulkDeleteConfirmBodyOne": "선택한 기분 기록을 삭제해요. 잠깐 동안은 되돌릴 수 있어요.",
-    "customize": "기분 태그 관리",
+    "customize": "기분 화면 설정",
     "addTagInline": "태그 추가",
     "tagSearch": "태그 검색",
     "manage": {
@@ -6277,7 +6277,7 @@
             "title": "약"
           },
           "mood": {
-            "title": "기분 태그"
+            "title": "기분"
           },
           "labs": {
             "title": "검사 결과"

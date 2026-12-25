@@ -410,7 +410,7 @@ export function MoodForm({
 
           {/* The sections below the tags, all closed: a face alone is a
               complete entry. Which ones show, and in what order, is the
-              person's choice (Settings, Mood). */}
+              person's choice (`/settings/mood`). */}
           <MoodEntrySections
             shown={shown}
             levelA={{

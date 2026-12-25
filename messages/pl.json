@@ -1423,7 +1423,7 @@
     "bulkDeleteConfirmTitleOne": "Usunąć ten wpis?",
     "bulkDeleteConfirmBody": "{count, plural, one {# wybrany wpis nastroju zostanie usunięty.} few {# wybrane wpisy nastroju zostaną usunięte.} many {# wybranych wpisów nastroju zostanie usuniętych.} other {# wybranego wpisu nastroju zostanie usunięte.}} Zaraz po usunięciu możesz to przez chwilę cofnąć.",
     "bulkDeleteConfirmBodyOne": "Wybrany wpis nastroju zostanie usunięty. Zaraz po usunięciu możesz to przez chwilę cofnąć.",
-    "customize": "Dostosuj tagi nastroju",
+    "customize": "Dostosuj nastrój",
     "addTagInline": "Dodaj tag",
     "tagSearch": "Szukaj tagów",
     "manage": {
@@ -6277,7 +6277,7 @@
             "title": "Leki"
           },
           "mood": {
-            "title": "Tagi nastroju"
+            "title": "Nastrój"
           },
           "labs": {
             "title": "Wyniki badań"

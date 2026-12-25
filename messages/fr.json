@@ -1423,7 +1423,7 @@
     "bulkDeleteConfirmTitleOne": "Supprimer cette entrée ?",
     "bulkDeleteConfirmBody": "{count, plural, =1 {L'entrée d'humeur sélectionnée sera supprimée.} other {Les # entrées d'humeur sélectionnées seront supprimées.}} Vous pourrez annuler cette action pendant un court instant juste après.",
     "bulkDeleteConfirmBodyOne": "L'entrée d'humeur sélectionnée sera supprimée. Vous pourrez annuler cette action pendant un court instant juste après.",
-    "customize": "Personnaliser les étiquettes d’humeur",
+    "customize": "Personnaliser l’humeur",
     "addTagInline": "Ajouter une étiquette",
     "tagSearch": "Rechercher des étiquettes",
     "manage": {
@@ -6277,7 +6277,7 @@
             "title": "Médicaments"
           },
           "mood": {
-            "title": "Étiquettes d’humeur"
+            "title": "Humeur"
           },
           "labs": {
             "title": "Résultats de laboratoire"

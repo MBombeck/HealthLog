@@ -4,6 +4,7 @@ import { StickyNote } from "lucide-react";
 
 import { CharCount } from "@/components/ui/char-count";
 import { FieldGroup } from "@/components/ui/field-group";
+import { Label } from "@/components/ui/label";
 import { SheetSection, SheetSectionCount } from "@/components/ui/sheet-section";
 import { Textarea } from "@/components/ui/textarea";
 import { useTranslations } from "@/lib/i18n/context";
@@ -95,13 +96,13 @@ export function MoodDetailsSection({
         </div>
       </div>
 
-      {/* v1.8.5 — free-text note. */}
+      {/* The free-text note. */}
       <FieldGroup
         htmlFor="mood-note"
         label={t("common.note")}
         optional
         labelAccessory={
-          /* v1.11.5 — character counter so the `maxLength` cap no
+          /* A character counter so the `maxLength` cap no
           longer truncates silently; destructive at the limit. */
           <CharCount
             inline
@@ -121,5 +122,31 @@ export function MoodDetailsSection({
         />
       </FieldGroup>
     </SheetSection>
+  );
+}
+
+/** The note of an entry being edited: an open field, not a section. */
+export function MoodEditNoteField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+}) {
+  const { t } = useTranslations();
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="edit-mood-note" optional>
+        {t("common.note")}
+      </Label>
+      <Textarea
+        id="edit-mood-note"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={t("mood.notePlaceholder")}
+        maxLength={NOTE_MAX_LENGTH}
+        rows={3}
+      />
+    </div>
   );
 }

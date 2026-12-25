@@ -1423,7 +1423,7 @@
     "bulkDeleteConfirmTitleOne": "Diesen Eintrag löschen?",
     "bulkDeleteConfirmBody": "{count, plural, one {Der ausgewählte Stimmungseintrag wird gelöscht.} other {Die # ausgewählten Stimmungseinträge werden gelöscht.}} Direkt danach kannst du das kurz rückgängig machen.",
     "bulkDeleteConfirmBodyOne": "Der ausgewählte Stimmungseintrag wird gelöscht. Direkt danach kannst du das kurz rückgängig machen.",
-    "customize": "Stimmungs-Tags anpassen",
+    "customize": "Stimmung anpassen",
     "addTagInline": "Tag hinzufügen",
     "tagSearch": "Tags durchsuchen",
     "manage": {
@@ -6277,7 +6277,7 @@
             "title": "Medikamente"
           },
           "mood": {
-            "title": "Stimmungs-Tags"
+            "title": "Stimmung"
           },
           "labs": {
             "title": "Laborwerte"

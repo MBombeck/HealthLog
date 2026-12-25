@@ -1423,7 +1423,7 @@
     "bulkDeleteConfirmTitleOne": "Deze registratie verwijderen?",
     "bulkDeleteConfirmBody": "{count, plural, one {De geselecteerde stemmingsregistratie wordt verwijderd.} other {De # geselecteerde stemmingsregistraties worden verwijderd.}} Je kunt dit daarna nog even ongedaan maken.",
     "bulkDeleteConfirmBodyOne": "De geselecteerde stemmingsregistratie wordt verwijderd. Je kunt dit daarna nog even ongedaan maken.",
-    "customize": "Stemmingstags aanpassen",
+    "customize": "Stemming aanpassen",
     "addTagInline": "Tag toevoegen",
     "tagSearch": "Tags zoeken",
     "manage": {
@@ -6277,7 +6277,7 @@
             "title": "Medicatie"
           },
           "mood": {
-            "title": "Stemmingstags"
+            "title": "Stemming"
           },
           "labs": {
             "title": "Labuitslagen"

@@ -7,7 +7,8 @@ them you see.
 
 ## Changing it
 
-Open **Settings**, then **Mood**, and find **Entry sections**.
+Open **Mood** and press the wrench at the top, or go to **Settings**,
+**Modules**, **Mood**. The first card is **Entry sections**.
 
 - The switch at the end of a row shows or hides the section.
 - Drag a row, or use its arrows, to change the order.

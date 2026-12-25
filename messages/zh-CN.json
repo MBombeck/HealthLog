@@ -1423,7 +1423,7 @@
     "bulkDeleteConfirmTitleOne": "删除这条记录？",
     "bulkDeleteConfirmBody": "{count, plural, other {选中的 #条心情记录将被删除。}}之后短暂时间内可以撤销。",
     "bulkDeleteConfirmBodyOne": "选中的心情记录将被删除。之后短暂时间内可以撤销。",
-    "customize": "自定义心情标签",
+    "customize": "自定义心情",
     "addTagInline": "添加标签",
     "tagSearch": "搜索标签",
     "manage": {
@@ -6277,7 +6277,7 @@
             "title": "用药"
           },
           "mood": {
-            "title": "心情标签"
+            "title": "心情"
           },
           "labs": {
             "title": "化验结果"

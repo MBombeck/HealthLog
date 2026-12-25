@@ -1423,7 +1423,7 @@
     "bulkDeleteConfirmTitleOne": "¿Eliminar esta entrada?",
     "bulkDeleteConfirmBody": "{count, plural, one {La entrada de estado de ánimo seleccionada se eliminará.} other {Las # entradas de estado de ánimo seleccionadas se eliminarán.}} Justo después podrás deshacerlo durante un breve momento.",
     "bulkDeleteConfirmBodyOne": "La entrada de estado de ánimo seleccionada se eliminará. Justo después podrás deshacerlo durante un breve momento.",
-    "customize": "Personalizar etiquetas de ánimo",
+    "customize": "Personalizar estado de ánimo",
     "addTagInline": "Añadir etiqueta",
     "tagSearch": "Buscar etiquetas",
     "manage": {
@@ -6277,7 +6277,7 @@
             "title": "Medicamentos"
           },
           "mood": {
-            "title": "Etiquetas de ánimo"
+            "title": "Estado de ánimo"
           },
           "labs": {
             "title": "Resultados de laboratorio"

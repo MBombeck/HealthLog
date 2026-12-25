@@ -31,7 +31,6 @@ import {
   useSeededFormDismissal,
 } from "@/components/forms/use-seeded-form-dismissal";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { Textarea } from "@/components/ui/textarea";
 import { DateTimeField } from "@/components/ui/date-time-field";
 import { Label } from "@/components/ui/label";
 import {
@@ -97,6 +96,7 @@ import {
   moodContextPayload,
   type MoodContextState,
 } from "./mood-context-fields";
+import { MoodEditNoteField } from "./mood-details-section";
 import {
   MoodEntrySections,
   moodEntryHoldings,
@@ -952,19 +952,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
               onContextChange={setEditContext}
               linked={editLinked}
               details={
-                <div className="space-y-2">
-                  <Label htmlFor="edit-mood-note" optional>
-                    {t("common.note")}
-                  </Label>
-                  <Textarea
-                    id="edit-mood-note"
-                    value={editNote}
-                    onChange={(e) => setEditNote(e.target.value)}
-                    placeholder={t("mood.notePlaceholder")}
-                    maxLength={500}
-                    rows={3}
-                  />
-                </div>
+                <MoodEditNoteField value={editNote} onChange={setEditNote} />
               }
             />
 

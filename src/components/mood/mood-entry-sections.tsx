@@ -4,8 +4,8 @@
  * The sections below the tags of a mood entry, for both surfaces: the capture
  * sheet and the list's edit dialog.
  *
- * Which ones are drawn, and in what order, is the person's choice (Settings,
- * Mood), resolved on the server and read with the tag catalogue both surfaces
+ * Which ones are drawn, and in what order, is the person's choice
+ * (`/settings/mood`), resolved on the server and read with the tag catalogue both surfaces
  * load anyway. A section that is switched off still shows for an entry that
  * holds something in it, so an answer can always be seen and corrected.
  */

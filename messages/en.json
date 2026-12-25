@@ -1423,7 +1423,7 @@
     "bulkDeleteConfirmTitleOne": "Delete this entry?",
     "bulkDeleteConfirmBody": "{count, plural, one {The selected mood entry will be deleted.} other {The # selected mood entries will be deleted.}} You can undo this for a short moment afterwards.",
     "bulkDeleteConfirmBodyOne": "The selected mood entry will be deleted. You can undo this for a short moment afterwards.",
-    "customize": "Customize mood tags",
+    "customize": "Customize mood",
     "addTagInline": "Add tag",
     "tagSearch": "Search tags",
     "manage": {
@@ -6277,7 +6277,7 @@
             "title": "Medications"
           },
           "mood": {
-            "title": "Mood tags"
+            "title": "Mood"
           },
           "labs": {
             "title": "Lab results"

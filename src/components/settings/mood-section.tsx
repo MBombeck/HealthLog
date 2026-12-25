@@ -13,7 +13,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useTranslations } from "@/lib/i18n/context";
 
 /**
- * v1.17 — the "Stimmungs-Tags" settings section (`/settings/mood`),
+ * v1.17 — the mood settings section (`/settings/mood`),
  * following the medications-section card pattern. Hosts the whole
  * mood-tag management surface, with the entry form's own sections above it:
  *   1. Groups — create / rename / delete own groups, drag + arrow

@@ -1423,7 +1423,7 @@
     "bulkDeleteConfirmTitleOne": "Eliminare questa voce?",
     "bulkDeleteConfirmBody": "{count, plural, one {La voce dell'umore selezionata verrà eliminata.} other {Le # voci dell'umore selezionate verranno eliminate.}} Subito dopo potrai annullare l’operazione per un breve momento.",
     "bulkDeleteConfirmBodyOne": "La voce dell'umore selezionata verrà eliminata. Subito dopo potrai annullare l’operazione per un breve momento.",
-    "customize": "Personalizza i tag dell’umore",
+    "customize": "Personalizza umore",
     "addTagInline": "Aggiungi tag",
     "tagSearch": "Cerca tag",
     "manage": {
@@ -6277,7 +6277,7 @@
             "title": "Farmaci"
           },
           "mood": {
-            "title": "Tag dell’umore"
+            "title": "Umore"
           },
           "labs": {
             "title": "Esami di laboratorio"

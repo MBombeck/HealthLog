@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
   "count": 2735,
-  "total": 8309,
+  "total": 8306,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -1175,7 +1175,7 @@
     "components/mood/manage/tag-groups-card.tsx": 2,
     "components/mood/manage/tag-manager-card.tsx": 3,
     "components/mood/manage/use-mood-tag-manage.ts": 2,
-    "components/mood/mood-form.tsx": 22,
+    "components/mood/mood-form.tsx": 19,
     "components/mood/mood-list.tsx": 17,
     "components/mood/mood-quick-tags.tsx": 1,
     "components/mood/mood-tag-icon-picker.tsx": 1,

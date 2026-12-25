@@ -1423,7 +1423,7 @@
     "bulkDeleteConfirmTitleOne": "Excluir esta entrada?",
     "bulkDeleteConfirmBody": "{count, plural, =1 {A entrada de humor selecionada será excluída.} other {As # entradas de humor selecionadas serão excluídas.}} Você pode desfazer isso por um curto momento depois.",
     "bulkDeleteConfirmBodyOne": "A entrada de humor selecionada será excluída. Você pode desfazer isso por um curto momento depois.",
-    "customize": "Personalizar tags de humor",
+    "customize": "Personalizar humor",
     "addTagInline": "Adicionar tag",
     "tagSearch": "Buscar tags",
     "manage": {
@@ -6277,7 +6277,7 @@
             "title": "Medicamentos"
           },
           "mood": {
-            "title": "Tags de humor"
+            "title": "Humor"
           },
           "labs": {
             "title": "Resultados laboratoriais"

@@ -36,9 +36,12 @@ export const EMPTY_LEVEL_A: LevelAState = {
   a5: null,
 };
 
-/** How many of the five carry an answer — the collapsed section's badge. */
-export function levelAAnsweredCount(state: LevelAState): number {
-  return MOOD_DIMENSIONS.filter((d) => state[d.key] !== null).length;
+/** How many of the sliders on offer carry an answer: the section's badge. */
+export function levelAAnsweredCount(
+  state: LevelAState,
+  sliders: readonly MoodDimensionKey[],
+): number {
+  return sliders.filter((key) => state[key] !== null).length;
 }
 
 /**
@@ -140,7 +143,9 @@ export function MoodLevelASection({
       icon={<Gauge />}
       open={open}
       onOpenChange={onOpenChange}
-      summary={<SheetSectionCount count={levelAAnsweredCount(value)} />}
+      summary={
+        <SheetSectionCount count={levelAAnsweredCount(value, sliders)} />
+      }
     >
       <div className="space-y-4" data-slot="mood-level-a">
         <p className="text-muted-foreground text-xs">
