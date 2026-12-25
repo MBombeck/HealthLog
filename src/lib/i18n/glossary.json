@@ -1803,6 +1803,16 @@
           "match": "exact"
         },
         {
+          "key": "reportSelection.leafImmunizations",
+          "form": "name",
+          "match": "exact"
+        },
+        {
+          "key": "doctorReport.immunizationsTitle",
+          "form": "name",
+          "match": "exact"
+        },
+        {
           "key": "vaccinations.title",
           "form": "name",
           "match": "exact"
@@ -2505,6 +2515,21 @@
         },
         {
           "key": "settings.sections.anamnesis.title",
+          "form": "name",
+          "match": "exact"
+        },
+        {
+          "key": "recordSharing.section.profile.label",
+          "form": "name",
+          "match": "exact"
+        },
+        {
+          "key": "reportSelection.leafAnamnesis",
+          "form": "name",
+          "match": "exact"
+        },
+        {
+          "key": "doctorReport.anamnesisTitle",
           "form": "name",
           "match": "exact"
         },
