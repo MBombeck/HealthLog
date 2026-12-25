@@ -634,14 +634,14 @@ export interface DayReadings {
  * day in `tz`, which is 23, 24 or 25 hours long. A reading at 00:30 belongs
  * to the day it was taken on, never to the UTC day the rollups would file it
  * under. `typeVisible` is the caller's module (and section) mask; a type it
- * refuses is never read.
+ * refuses is never read, and one source of a type can be refused alone.
  */
 export async function resolveDayReadings(
   userId: string,
   day: string,
   tz: string,
   window: { dayStart: Date; dayEnd: Date },
-  typeVisible: (type: MeasurementType) => boolean,
+  typeVisible: (type: MeasurementType, source?: MeasurementSource) => boolean,
   priorityJson?: unknown,
 ): Promise<DayReadings> {
   const sleepVisible = typeVisible("SLEEP_DURATION");
@@ -702,7 +702,7 @@ export async function resolveDayReadings(
 
   const byType = new Map<MeasurementType, DayReadingRow[]>();
   for (const { timeZone, ...row } of rows) {
-    if (!typeVisible(row.type)) continue;
+    if (!typeVisible(row.type, row.source)) continue;
     // A reading belongs to the day of its own zone when it carries one,
     // else to the profile zone's day: exactly `[dayStart, dayEnd)` then.
     if (readingDayKey(row.measuredAt, timeZone, tz) !== day) continue;
