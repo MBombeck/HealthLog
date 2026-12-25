@@ -51,7 +51,7 @@ const COUNTED_ONLY: ReadonlySet<string> = new Set(["DocumentFolderSource"]);
 /**
  * One row that differs once any row of any backed-up model of the account
  * was written, changed or removed. Read from `xmin`, the transaction that
- * wrote the row as it stands, because a third of these tables carry no
+ * wrote the row as it stands, because many of these tables carry no
  * `updated_at` and a raw update need not move it.
  *
  * The table names come from the Prisma data model and the catalogue, and each
