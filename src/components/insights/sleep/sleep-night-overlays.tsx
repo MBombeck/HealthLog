@@ -11,7 +11,7 @@ import type {
   SleepNightOverlays,
 } from "@/hooks/use-sleep-night";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
-import { isWholeNumberType } from "@/lib/measurements/vital-precision";
+import { isWholeNumberMetric } from "@/lib/measurements/value-domain";
 import {
   NIGHT_OVERLAY_MAX_BRIDGE_MINUTES,
   nextOverlaySelection,
@@ -99,7 +99,7 @@ export function useNightOverlays(
       bare = false,
     ) => {
       const display = units.toDisplay(metric.type, value);
-      const digits = isWholeNumberType(metric.type)
+      const digits = isWholeNumberMetric(metric.type)
         ? 0
         : units.decimalsFor(metric.type);
       const number = fmt.number(display, digits);

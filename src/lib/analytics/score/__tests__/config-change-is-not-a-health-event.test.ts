@@ -305,6 +305,7 @@ function user(healthScoreConfigJson: unknown): SnapshotUserInput {
     timezone: "UTC",
     heightCm: 180,
     dateOfBirth: new Date("1990-01-01T00:00:00.000Z"),
+    managedProfileAt: null,
     gender: "MALE",
     glucoseUnit: "mg/dL",
     onboardingTourCompleted: true,

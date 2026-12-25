@@ -232,15 +232,33 @@ export interface OcrCommitInput {
 }
 
 /**
+ * The day every confirmed row was taken on, or `undefined` when the report
+ * carries more than one. `takenAt` sits at noon UTC, so the cut never shifts
+ * the day. A day still to come is a misread the commit refuses; it must not
+ * stay behind on the document. Today before noon counts as still to come too,
+ * and the server's own default is that same day.
+ */
+function sharedDay(rows: readonly OcrCommitRowInput[]): string | undefined {
+  const [day, ...others] = new Set(rows.map((r) => r.takenAt.slice(0, 10)));
+  if (!day || others.length > 0) return undefined;
+  return Date.parse(rows[0].takenAt) <= Date.now() ? day : undefined;
+}
+
+/**
  * File the scanned bytes into the Documents vault (kind LAB_RESULT) via the
  * existing upload endpoint (encrypted at rest, EXIF-stripped, thumbnailed,
  * sha256-deduped). Best-effort: a module-off account 403s and a re-scan dedupes,
  * so any failure resolves to `undefined` and the commit proceeds unlinked.
+ * Without a `day` the server files it under the day of the upload.
  */
-async function fileScanToVault(file: File): Promise<string | undefined> {
+async function fileScanToVault(
+  file: File,
+  day: string | undefined,
+): Promise<string | undefined> {
   const form = new FormData();
   form.append("file", file);
   form.append("kind", "LAB_RESULT");
+  if (day) form.append("documentDate", day);
   const doc = await apiFetch<{ id: string }>("/api/documents/inbound", {
     method: "POST",
     body: form,
@@ -254,7 +272,7 @@ export function useOcrCommit() {
   return useMutation<OcrCommitResult, Error, OcrCommitInput>({
     mutationFn: async ({ rows, file, encounterId }: OcrCommitInput) => {
       const documentId = file
-        ? await fileScanToVault(file).catch(() => undefined)
+        ? await fileScanToVault(file, sharedDay(rows)).catch(() => undefined)
         : undefined;
       return apiPost<OcrCommitResult>("/api/labs/ocr/commit", {
         rows,
