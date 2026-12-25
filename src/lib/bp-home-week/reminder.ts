@@ -7,8 +7,9 @@
  * series does. No row in the check-up list stands behind it, because such a
  * row would be satisfied by the first reading and shown among the check-ups.
  *
- * It goes out in the hour the person chose and stays quiet once the window
- * has its pair. While a reading waits for its second the tick waits too: the
+ * It goes out in the hour the person chose, on the clock their profile is set
+ * to now, as every other reminder does, and stays quiet once the window has
+ * its pair. While a reading waits for its second the tick waits too: the
  * person is at it. The state is worked out from the readings on the server
  * (`read.ts`), so a reading still on a phone does not hold it back.
  */
@@ -22,7 +23,7 @@ import { getEvent } from "@/lib/logging/context";
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
 import { claimNotificationEvent } from "@/lib/notifications/reminder-dedup";
 import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
-import { shiftDateKey, userDayKey } from "@/lib/tz/format";
+import { shiftDateKey, userDayKey, validTimezoneOr } from "@/lib/tz/format";
 import { wallClockInTz } from "@/lib/tz/wall-clock";
 
 import { BP_HOME_WEEK_PATH } from "./constants";
@@ -91,7 +92,7 @@ export async function runBpHomeWeekReminderTick(
       },
     }),
     orderBy: [{ startDay: "desc" }, { createdAt: "desc" }, { id: "desc" }],
-    include: { user: { select: { locale: true } } },
+    include: { user: { select: { locale: true, timezone: true } } },
   });
 
   const seen = new Set<string>();
@@ -103,14 +104,15 @@ export async function runBpHomeWeekReminderTick(
     if (!week.reminders) continue;
     summary.candidates += 1;
     try {
-      const { hour } = wallClockInTz(now, week.timeZone);
+      const zone = validTimezoneOr(user.timezone, week.timeZone);
+      const { hour } = wallClockInTz(now, zone);
       const slot: BpWeekSlot | null =
         hour === week.morningHour
           ? "morning"
           : hour === week.eveningHour
             ? "evening"
             : null;
-      const today = userDayKey(now, week.timeZone);
+      const today = userDayKey(now, zone);
       const view = slot ? await readBpHomeWeek(week, now, prisma) : null;
       const day = view?.days.find((d) => d.day === today);
       if (!slot || !view || !day || view.status !== "active") {

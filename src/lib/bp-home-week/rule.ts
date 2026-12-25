@@ -15,6 +15,8 @@
  *     03:59) of `bp-time-of-day.ts`, on the clock of the reading's own zone
  *     when it has one, else of the week's. A day starts at 04:00, so a
  *     reading at 01:00 is the evening before. Midday readings are not here.
+ *     What is due now (a window's state, today, the end) follows the clock
+ *     the person lives by today: the profile's, which a journey moves.
  *  2. A reading is a systolic row with the nearest diastolic row of the same
  *     source within five minutes; a diastolic row is used once.
  *  3. A reading of a watch, band or ring never counts (`cuffless`), unless it
@@ -376,10 +378,10 @@ function resolveSlot(args: {
   day: string;
   slot: BpWeekSlot;
   dayOne: boolean;
-  weekZone: string;
+  clockZone: string;
   now: number;
 }): ResolvedSlot {
-  const { readings, day, slot, dayOne, weekZone, now } = args;
+  const { readings, day, slot, dayOne, clockZone, now } = args;
   // A reading waits by the clock it was taken on: for a traveller the
   // window ends where they are, not at home.
   const until = (r: Reading) =>
@@ -405,7 +407,7 @@ function resolveSlot(args: {
     return waiting && r.at >= waiting.at ? "too_close" : "outside_pair";
   };
 
-  const window = slotWindow(day, slot, weekZone);
+  const window = slotWindow(day, slot, clockZone);
   const state: BpWeekSlotState = pair
     ? "complete"
     : waiting
@@ -495,6 +497,8 @@ export function computeBpHomeWeek(input: {
   rows: readonly BpWeekRow[];
   pulseBySystolicId: ReadonlyMap<string, number>;
   now: Date;
+  /** The zone the profile is set to now; `week.timeZone` is where it began. */
+  profileZone: string;
   /** Whether the paper's threshold holds for this person in this week. */
   referenceApplies: boolean;
   /**
@@ -507,6 +511,8 @@ export function computeBpHomeWeek(input: {
   const { week, pulseBySystolicId, referenceApplies, newerBegun } = input;
   const cancelled = week.cancelledAt;
   const now = (cancelled ?? input.now).getTime();
+  // A cancelled week stands still, so a later journey does not move it.
+  const clockZone = cancelled ? week.timeZone : input.profileZone;
   const rows = cancelled
     ? input.rows.filter((row) => row.measuredAt.getTime() <= now)
     : input.rows;
@@ -532,7 +538,7 @@ export function computeBpHomeWeek(input: {
         day,
         slot,
         dayOne: i === 0,
-        weekZone: week.timeZone,
+        clockZone,
         now,
       });
       counted[slot].push(...resolved.counted);
@@ -549,7 +555,7 @@ export function computeBpHomeWeek(input: {
     };
   });
 
-  const bounds = bpWeekBounds(week);
+  const bounds = bpWeekBounds({ ...week, timeZone: clockZone });
   const status: BpWeekStatus = cancelled
     ? "cancelled"
     : newerBegun ||
@@ -558,10 +564,8 @@ export function computeBpHomeWeek(input: {
       ? "completed"
       : "active";
   const dayIndex =
-    daysBetweenDateKeys(
-      week.startDay,
-      bpWeekDayKey(new Date(now), week.timeZone),
-    ) + 1;
+    daysBetweenDateKeys(week.startDay, bpWeekDayKey(new Date(now), clockZone)) +
+    1;
 
   return {
     id: week.id,

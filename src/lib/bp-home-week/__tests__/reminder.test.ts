@@ -31,7 +31,7 @@ const WEEK = {
   cancelledAt: null,
   createdAt: new Date("2027-01-03T18:00:00.000Z"),
   updatedAt: new Date("2027-01-03T18:00:00.000Z"),
-  user: { locale: "en" },
+  user: { locale: "en", timezone: "Europe/Berlin" },
 };
 
 const release = vi.fn().mockResolvedValue({ count: 1 });

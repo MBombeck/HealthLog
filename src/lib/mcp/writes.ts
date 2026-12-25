@@ -20,6 +20,7 @@ import type { MeasurementType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { emitInsertedMeasurementArrivals } from "@/lib/arrivals/measurement-emit";
 import { auditLog } from "@/lib/auth/audit";
+import { withBpWeekZone } from "@/lib/bp-home-week/entry-zone";
 import { encryptNote, readNote } from "@/lib/crypto/note-cipher";
 import { annotate, getEvent } from "@/lib/logging/context";
 import {
@@ -490,6 +491,9 @@ export async function logMcpBloodPressure(input: {
 
   // Both rows in one transaction so a partial BP pair can never persist. No
   // mass assignment — every column is set explicitly from validated input.
+  const [{ timeZone = null }] = await withBpWeekZone(prisma, input.userId, [
+    { type: "BLOOD_PRESSURE_SYS", measuredAt, timeZone: null },
+  ]);
   const created = await prisma.$transaction([
     prisma.measurement.create({
       data: {
@@ -500,6 +504,7 @@ export async function logMcpBloodPressure(input: {
         source: MCP_SOURCE,
         measuredAt,
         externalId,
+        timeZone,
       },
       select: { id: true, type: true, measuredAt: true },
     }),
@@ -512,6 +517,7 @@ export async function logMcpBloodPressure(input: {
         source: MCP_SOURCE,
         measuredAt,
         externalId,
+        timeZone,
       },
       select: { id: true, type: true, measuredAt: true },
     }),

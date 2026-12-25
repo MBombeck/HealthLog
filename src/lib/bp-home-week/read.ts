@@ -13,7 +13,7 @@ import { prisma } from "@/lib/db";
 import { readPulseForReadings } from "@/lib/measurements/series/read-bp-time-of-day";
 import { VALUE_RANGES } from "@/lib/measurements/value-ranges";
 import { ageInYears, dateOnlyKey } from "@/lib/tz/date-only";
-import { shiftDateKey } from "@/lib/tz/format";
+import { shiftDateKey, validTimezoneOr } from "@/lib/tz/format";
 import { READING_ZONE_SLACK_MS } from "@/lib/tz/reading-zone";
 
 import {
@@ -105,7 +105,7 @@ export async function readBpHomeWeeks(
   const [user, pregnantOn, newest] = await Promise.all([
     db.user.findUnique({
       where: { id: userId },
-      select: { dateOfBirth: true, sourcePriorityJson: true },
+      select: { dateOfBirth: true, sourcePriorityJson: true, timezone: true },
     }),
     pregnancyDayTest(db, userId),
     // A cancelled one counts too: it could begin only once this one was over.
@@ -143,6 +143,7 @@ export async function readBpHomeWeeks(
         rows,
         pulseBySystolicId,
         now,
+        profileZone: validTimezoneOr(user?.timezone, week.timeZone),
         referenceApplies:
           !pregnant && (age === null || age >= REFERENCE_MIN_AGE),
         newerBegun: newest !== null && newest.createdAt > row.createdAt,

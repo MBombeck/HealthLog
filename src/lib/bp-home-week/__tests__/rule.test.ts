@@ -66,6 +66,7 @@ function compute(
     rows?: BpWeekRow[];
     referenceApplies?: boolean;
     newerBegun?: boolean;
+    profileZone?: string;
   } = {},
 ): BpHomeWeekView {
   return computeBpHomeWeek({
@@ -77,6 +78,7 @@ function compute(
       ),
     ),
     now: new Date(now),
+    profileZone: extra.profileZone ?? week.timeZone ?? TZ,
     referenceApplies: extra.referenceApplies ?? true,
     newerBegun: extra.newerBegun ?? false,
   });
@@ -596,6 +598,25 @@ describe("the day a reading belongs to", () => {
       AFTER,
     );
     expect(view.days[2].morning.state).toBe("complete");
+  });
+
+  it("what is due now follows the profile's zone, a cancelled week its own", () => {
+    // 06:30 on day 3 in New York, 12:30 in Berlin.
+    const now = "2027-01-06T06:30:00-05:00";
+    const away = { profileZone: "America/New_York" };
+    const view = compute([], now, {}, away);
+    expect(view.days[2].morning.state).toBe("open");
+    expect(view.dayIndexToday).toBe(3);
+    expect(compute([], now).days[2].morning.state).toBe("missed");
+    // Day 7 ends at 04:00 there, six hours after it ends at home.
+    const night = "2027-01-11T03:59:00-05:00";
+    expect(compute([], night).status).toBe("completed");
+    expect(compute([], night, {}, away)).toMatchObject({
+      status: "active",
+      dayIndexToday: 7,
+    });
+    const ended = { cancelledAt: new Date(now) };
+    expect(compute([], AFTER, ended, away)).toEqual(compute([], AFTER, ended));
   });
 
   it("a traveller's first reading waits by the clock it was taken on", () => {
