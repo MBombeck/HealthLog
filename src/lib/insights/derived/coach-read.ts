@@ -41,13 +41,15 @@ import { annotate } from "@/lib/logging/context";
 import { resolveModuleMap } from "@/lib/modules/gate";
 import { MODULE_KEYS } from "@/lib/modules/registry";
 import {
-  BASELINE_MIN_HISTORY_DAYS,
   buildBaselineBand,
   loadBaselineProfile,
   computeVitalsBaseline,
 } from "@/lib/insights/derived/baseline";
 import { periodKindOf, readPeriodValues } from "@/lib/analytics/period-values";
-import { isSameTimeBaselineType } from "@/lib/insights/derived/registry";
+import {
+  BASELINE_MIN_HISTORY_DAYS,
+  isSameTimeBaselineType,
+} from "@/lib/insights/derived/registry";
 import { computeSameTimeBaseline } from "@/lib/insights/derived/same-time-baseline";
 import { isDerivedOk } from "@/lib/insights/derived";
 import {

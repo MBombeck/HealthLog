@@ -34,6 +34,7 @@ import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { parseDecimalEntry } from "@/lib/measurements/entry-units";
 
 import {
+  ingredientOptions,
   readSupplementLabel,
   saveComposition,
   useNutrientCatalog,
@@ -122,11 +123,11 @@ function CompositionEditor({
   onOpenChange: (open: boolean) => void;
   labelReadable: boolean;
 }) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const queryClient = useQueryClient();
   const formId = useId();
   const catalog = useNutrientCatalog(open);
-  const entries = (catalog.data?.entries ?? []).filter((e) => e.ingredient);
+  const entries = ingredientOptions(catalog.data?.entries, locale);
   const byCode = new Map(entries.map((entry) => [entry.code, entry]));
 
   const [rows, setRows] = useState<EditorRow[]>(() =>
