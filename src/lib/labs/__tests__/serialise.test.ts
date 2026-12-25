@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  resolveLabFields,
   resolveLabReading,
   serialiseLabResult,
   serialiseLabResultDetail,
@@ -38,11 +37,12 @@ const biomarker: ResolvedBiomarker = {
   lowerBound: null,
   upperBound: 116,
   panel: "Lipids",
+  analyteKey: null,
 };
 
-describe("resolveLabFields", () => {
+describe("resolveLabReading", () => {
   it("prefers the linked biomarker over the legacy row fields", () => {
-    const r = resolveLabFields(baseRow, biomarker);
+    const r = resolveLabReading(baseRow, biomarker);
     expect(r.analyte).toBe("LDL Cholesterol");
     expect(r.unit).toBe("mg/dL");
     expect(r.referenceHigh).toBe(116);
@@ -50,7 +50,7 @@ describe("resolveLabFields", () => {
   });
 
   it("falls back to the row fields when unlinked", () => {
-    const r = resolveLabFields({ ...baseRow, biomarkerId: null }, null);
+    const r = resolveLabReading({ ...baseRow, biomarkerId: null }, null);
     expect(r.analyte).toBe("ldl");
     expect(r.unit).toBe("mg/dl");
     expect(r.referenceHigh).toBe(100);

@@ -32,6 +32,7 @@ import { locales, defaultLocale, type Locale } from "@/lib/i18n/config";
 import { aiCapabilityToServe } from "@/lib/ai/capabilities/gate";
 import { prisma } from "@/lib/db";
 import { readPeriodNarrative } from "@/lib/insights/narrative/period-narrative-generate";
+import { narrativeMayWarm } from "@/lib/insights/narrative/period-narrative-deterministic";
 import {
   PERIOD_DAYS,
   type NarrativePeriod,
@@ -98,18 +99,19 @@ export const GET = apiHandler(async (request: NextRequest) => {
   const isFresh =
     existing !== null &&
     Date.now() - new Date(existing.updatedAt).getTime() < NARRATIVE_FRESH_MS;
-  // With AI unavailable the worker writes the deterministic narrative, which
-  // is right for a missing row and for a deterministic one that has aged (the
-  // only kind readable now): a week-old text under "this week" is wrong. A
-  // hidden model-written row must not be overwritten (turning AI back on
-  // brings it back).
-  const mayWarm =
-    ai.available ||
-    existing !== null ||
-    (await prisma.insightNarrative.findUnique({
+  // With AI unavailable the warm writes the deterministic narrative: over no
+  // row or a stale deterministic one, never over a hidden model-written row.
+  // A row the reader dropped (hidden, or not decryptable) is looked up for
+  // its marker.
+  let storedProviderType = existing?.providerType;
+  if (!ai.available && existing === null) {
+    const row = await prisma.insightNarrative.findUnique({
       where: { userId_period_locale: { userId: user.id, period, locale } },
-      select: { id: true },
-    })) === null;
+      select: { providerType: true },
+    });
+    storedProviderType = row ? row.providerType : undefined;
+  }
+  const mayWarm = narrativeMayWarm(ai.available, storedProviderType);
 
   // Read-only: never block on the provider. Warm out of band whenever the row
   // is stale / missing. The generator produces AI prose when a provider is

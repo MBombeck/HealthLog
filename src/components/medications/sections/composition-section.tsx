@@ -38,6 +38,7 @@ import {
 } from "@/lib/measurements/entry-units";
 
 import {
+  ingredientOptions,
   readSupplementLabel,
   saveComposition,
   useNutrientCatalog,
@@ -134,7 +135,7 @@ function CompositionEditor({
   const queryClient = useQueryClient();
   const formId = useId();
   const catalog = useNutrientCatalog(open);
-  const entries = (catalog.data?.entries ?? []).filter((e) => e.ingredient);
+  const entries = ingredientOptions(catalog.data?.entries, locale);
   const byCode = new Map(entries.map((entry) => [entry.code, entry]));
 
   const [rows, setRows] = useState<EditorRow[]>(() =>

@@ -223,6 +223,7 @@ export default function DashboardPageClient({
         floorsPending={tileContext.floorsPending}
         mounted={mounted}
         user={user}
+        recordHeightCm={tileContext.recordHeightCm}
         canAddMeasurement={canAddMeasurement}
         onAddMeasurement={() => openQuickEntry("measurement")}
       />

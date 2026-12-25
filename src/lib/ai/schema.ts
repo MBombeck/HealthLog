@@ -88,7 +88,7 @@ const MEDICAL_REFERENCE_ID_SET: ReadonlySet<string> = new Set(
  *     to the same window the rec was derived from.
  *   - comparedTo: the user's own baseline OR a population norm the
  *     deviation is being measured against — e.g.
- *     "your 90-day median (73 bpm)" or "ESH ceiling 140/90".
+ *     "your 90-day median (73 bpm)" or "the ESH 2023 target band for the person's age".
  *   - deviation: the size + direction of the deviation that triggered
  *     the rec — e.g. "+5 bpm above baseline over 7 of 7 days".
  *
@@ -484,7 +484,7 @@ export const aiInsightResponseSchema = z
     recommendations: z.array(aiRecommendationSchema),
     /** Citations supporting any claim in summary or recommendations. */
     citations: z.array(aiCitationSchema),
-    /** Guideline-flagged values (e.g. BP > 140/90). May be empty. */
+    /** Guideline-flagged values (e.g. BP in a hypertension grade). May be empty. */
     warnings: z.array(aiWarningSchema),
     /**
      * v1.4.20 — optional Daily Briefing payload. Nullable +

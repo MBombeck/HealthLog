@@ -17,13 +17,13 @@
  * Free text is decrypted here for the caller that resolved the record and
  * nowhere else; a value that cannot be decrypted is `null` with a warning on
  * the request's event, never the ciphertext. Seizures: `./seizures-part.ts`;
- * check-ups: `./checkups-part.ts`.
+ * labs: `./labs-part.ts`; check-ups: `./checkups-part.ts`.
  */
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
-import { LAB_MARKER_NAME_SELECT, labMarkerName } from "@/lib/labs/marker-name";
 import { checkupsPart } from "@/lib/day/checkups-part";
+import { labsPart } from "@/lib/day/labs-part";
+import { openText } from "@/lib/day/open-text";
 import { seizuresPart } from "@/lib/day/seizures-part";
-import { decryptFromBytes } from "@/lib/ai/coach/bytes-codec";
 import type {
   DayEvent,
   DayRunningItem,
@@ -31,10 +31,8 @@ import type {
 } from "@/lib/day/contract";
 import { prisma } from "@/lib/db";
 import type { MeasurementType } from "@/generated/prisma/enums";
-import { formatRecordedNumber } from "@/lib/format/recorded-number";
 import { SCREENER_INSTRUMENTS } from "@/lib/validations/mental-health";
 import { listTargetsBySource } from "@/lib/links/link-service";
-import { getEvent } from "@/lib/logging/context";
 import { readTakenIntakeEvents } from "@/lib/day/taken-intakes";
 import { pauseEraSpan } from "@/lib/medications/medication-active";
 import { lastDayCovered } from "@/lib/life-events/dates";
@@ -49,19 +47,12 @@ import {
 } from "@/lib/tz/date-only";
 import { daysBetweenDateKeys, shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { visitPath } from "@/lib/encounters/visit-links";
-import {
-  dayHref,
-  labHref,
-  moodDayHref,
-  pageHref,
-  recordHref,
-} from "@/lib/links/hrefs";
+import { dayHref, moodDayHref, pageHref, recordHref } from "@/lib/links/hrefs";
 import {
   canonicalWorkoutsInRange,
   readWorkoutsAroundRange,
   WORKOUT_PICK_SELECT,
 } from "@/lib/workouts/canonical-read";
-import { labUnitDisplay } from "@/lib/labs/dimensionless";
 
 /** Everything a section reader needs about the day. */
 export interface DayFrame {
@@ -87,22 +78,6 @@ function zoneSafeWindow(frame: DayFrame): { gte: Date; lt: Date } {
     gte: new Date(frame.dayStart.getTime() - 14 * 3_600_000),
     lt: new Date(frame.dayEnd.getTime() + 14 * 3_600_000),
   };
-}
-
-/** Decrypt a free-text column for the response, or null with a warning. */
-export function openText(
-  buf: Uint8Array | null | undefined,
-  what: string,
-): string | null {
-  if (!buf || buf.byteLength === 0) return null;
-  try {
-    return decryptFromBytes(buf);
-  } catch (err) {
-    getEvent()?.addWarning(
-      `day ${what} decrypt failed: ${err instanceof Error ? err.message : String(err)}`,
-    );
-    return null;
-  }
 }
 
 /** Day n of a period that began on `since`, counting `since` as day 1. */
@@ -674,50 +649,7 @@ async function vaccinationsPart(frame: DayFrame): Promise<SectionPart> {
   };
 }
 
-/* ─── labs, check-ups, documents ──────────────────────────────────────────── */
-
-async function labsPart(frame: DayFrame): Promise<SectionPart> {
-  const rows = await prisma.labResult.findMany({
-    where: {
-      userId: frame.userId,
-      deletedAt: null,
-      takenAt: { gte: frame.dayStart, lt: frame.dayEnd },
-    },
-    select: {
-      id: true,
-      analyte: true,
-      biomarker: LAB_MARKER_NAME_SELECT,
-      value: true,
-      valueText: true,
-      unit: true,
-      sourceValue: true,
-      takenAt: true,
-      biomarkerId: true,
-      noteEncrypted: true,
-    },
-    orderBy: [{ takenAt: "asc" }, { analyte: "asc" }],
-  });
-  return {
-    running: [],
-    events: rows.map((row) =>
-      event({
-        at: row.takenAt.toISOString(),
-        kind: "labResult",
-        section: "labs",
-        id: row.id,
-        title: labMarkerName(row),
-        meta:
-          row.value !== null
-            ? // Every recorded digit, minus a converted reading's float noise.
-              // eslint-disable-next-line healthlog/no-unlocalised-decimal -- the day contract's meta is wire text; the lab figure keeps the notation it was stored in
-              `${formatRecordedNumber(row.value, (v, digits) => v.toFixed(digits), row.sourceValue)} ${labUnitDisplay(row.unit)}`.trim()
-            : (row.valueText ?? null),
-        note: openText(row.noteEncrypted, "lab note"),
-        href: labHref(row),
-      }),
-    ),
-  };
-}
+/* ─── check-ups, documents ────────────────────────────────────────────────── */
 
 async function documentsPart(frame: DayFrame): Promise<SectionPart> {
   // A document's date is a calendar date stored at noon UTC (older rows at

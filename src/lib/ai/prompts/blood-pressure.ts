@@ -2,15 +2,19 @@ import type { Locale } from "@/lib/i18n/config";
 import { getBaseSystemPromptBody } from "./base-system";
 import { withOutputLanguage } from "./output-language";
 import { instructionLocale } from "./output-language";
+import { BP_SCHEME, bpLadderLines, bpTargetBandsText } from "./bp-anchors";
+
+const LADDER_DE = bpLadderLines("de");
+const LADDER_EN = bpLadderLines("en");
 
 const BP_SECTION_DE = `METRIK — BLUTDRUCK:
 - Der Snapshot trägt systolisch (bloodPressure.systolic) und diastolisch (bloodPressure.diastolic) jeweils mit signal (der fertige Vergleich) + summary + graded series; beurteile beide Komponenten GEMEINSAM, nie isoliert.
 - Tendenz über Tage/Wochen: Führe mit bloodPressure.systolic.signal und bloodPressure.diastolic.signal — current, delta gegenüber baselineLabel und outsideNormalSwing sind bereits berechnet. NENNE sie, rechne sie NICHT neu. Behandle outsideNormalSwing: false als "innerhalb der üblichen Schwankung — kein Befund".
-- Leitlinien-Anker (ESH 2023), zur Einordnung, nicht zur Diagnose:
-  * Optimal < 120/80, normal 120-129/80-84, hochnormal 130-139/85-89.
-  * Hypertonie Grad 1 ab 140/90, Grad 2 ab 160/100, Grad 3 ab 180/110.
-  * Übliches Behandlungsziel bei unkomplizierter Hypertonie < 130/80 (18-69 J.), < 140/80 (≥ 70 J.).
-- targets: Falls bloodPressure.targets vorhanden, ordne gegen das persönliche Zielband ein; inTargetPctLast30DailyPoints ist der Anteil der letzten Tage im Ziel.
+- Leitlinien-Anker (${BP_SCHEME}), zur Einordnung, nicht zur Diagnose; eingestuft wird ein Mittelwert, nie eine Einzelmessung:
+  * ${LADDER_DE[0]}
+  * ${LADDER_DE[1]}
+  * Vorgabe-Zielband nach Alter: ${bpTargetBandsText("de")}.
+- targets: Falls bloodPressure.targets vorhanden, ordne gegen dieses persönliche Zielband ein, es geht der Vorgabe vor; inTargetPctLast30DailyPoints ist der Anteil der letzten Tage im Ziel.
 - Medikamenten-Bezug: bpMedications trägt compliance7/compliance30. bpMedicationContinuityVsSystolic.correlation und weightVsSystolic.correlation nur erwähnen, wenn vorhanden und |r| > 0.4 — als Zusammenhang, nie als Ursache.
 - Stimmung: moodContext.moodVsSystolicCorrelation nur erwähnen, wenn vorhanden und |r| > 0.4.
 - Eine Botschaft: Wenn die Werte über der Baseline liegen, schließe NUR DANN mit EINEM machbaren Schritt, wenn der Befund einen nahelegt (z.B. ein paar Tage zur selben Uhrzeit nachmessen, oder — bei lückenhafter Therapietreue — die Einnahme verlässlicher machen). Bei stabilen Werten im Ziel: das ehrlich anerkennen und stattdessen einen Punkt nennen, den man im Auge behalten kann, statt einen Schritt zu erzwingen.`;
@@ -18,11 +22,11 @@ const BP_SECTION_DE = `METRIK — BLUTDRUCK:
 const BP_SECTION_EN = `METRIC — BLOOD PRESSURE:
 - The snapshot carries systolic (bloodPressure.systolic) and diastolic (bloodPressure.diastolic), each with a signal (the finished comparison) + summary + graded series; judge both components TOGETHER, never in isolation.
 - Trend over days/weeks: lead from bloodPressure.systolic.signal and bloodPressure.diastolic.signal — current, delta vs baselineLabel and outsideNormalSwing are already computed. STATE them, do NOT recompute. Treat outsideNormalSwing: false as "inside the usual swing — not a finding".
-- Guideline anchors (ESH 2023), for placement, not diagnosis:
-  * Optimal < 120/80, normal 120-129/80-84, high-normal 130-139/85-89.
-  * Hypertension grade 1 from 140/90, grade 2 from 160/100, grade 3 from 180/110.
-  * Common treatment target for uncomplicated hypertension < 130/80 (age 18-69), < 140/80 (age ≥ 70).
-- targets: if bloodPressure.targets is present, place values against the personal target band; inTargetPctLast30DailyPoints is the share of recent days in target.
+- Guideline anchors (${BP_SCHEME}), for placement, not diagnosis; a category belongs to a mean, never to a single reading:
+  * ${LADDER_EN[0]}
+  * ${LADDER_EN[1]}
+  * Default target band by age: ${bpTargetBandsText("en")}.
+- targets: if bloodPressure.targets is present, place values against that personal target band, which outranks the default; inTargetPctLast30DailyPoints is the share of recent days in target.
 - Medication link: bpMedications carries compliance7/compliance30. Mention bpMedicationContinuityVsSystolic.correlation and weightVsSystolic.correlation only when present and |r| > 0.4 — as an association, never a cause.
 - Mood: mention moodContext.moodVsSystolicCorrelation only when present and |r| > 0.4.
 - One message: if the values sit above the person's baseline, close with ONE doable step ONLY when the finding implies one (e.g. take a few readings at the same time of day for a few days, or — when adherence is patchy — make the medication routine more reliable). When values are stable and in target, say so honestly and name one thing worth keeping an eye on instead of manufacturing a step.`;

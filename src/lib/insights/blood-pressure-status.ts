@@ -52,9 +52,10 @@ import {
   type StatusCardPlugin,
   type StatusTextResult,
 } from "@/lib/insights/status-pipeline";
-import { userDayKey } from "@/lib/tz/resolver";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
+import { estimateDailyDoseCount } from "@/lib/medications/supply-runway";
+import { bpContinuityByDay } from "@/lib/insights/bp-continuity";
 import { canonicalDailyTimestamp } from "@/lib/measurements/consolidation-tz";
 
 /**
@@ -542,6 +543,8 @@ async function readBpMedicationContext(
             scheduledFor: true,
             takenAt: true,
             skipped: true,
+            autoMissed: true,
+            attributionSource: true,
           },
         });
 
@@ -552,6 +555,8 @@ async function readBpMedicationContext(
         scheduledFor: event.scheduledFor,
         takenAt: event.takenAt,
         skipped: event.skipped,
+        autoMissed: event.autoMissed,
+        attributionSource: event.attributionSource,
       }));
 
     const medicationContext = buildComplianceMedicationContext(
@@ -577,33 +582,36 @@ async function readBpMedicationContext(
     return {
       name: sanitizeForPrompt(medication.name),
       dose: sanitizeForPrompt(medication.dose, 50),
-      schedulesPerDay: medication.schedules.length,
+      // Doses a day under the cadence (0.71 for Monday to Friday, 2 for
+      // two times a day), not the number of schedule rows.
+      schedulesPerDay: round(estimateDailyDoseCount(medication.schedules), 2),
       compliance7: compliance7.rate,
       compliance30: compliance30.rate,
     };
   });
 
-  const expectedBpIntakesPerDay = bpMedications.reduce(
-    (sum, medication) => sum + medication.schedules.length,
-    0,
+  const expectedBpIntakesPerDay = round(
+    estimateDailyDoseCount(bpMedications.flatMap((m) => m.schedules)),
+    2,
   );
-  const takenByDay = new Map<string, number>();
-  for (const event of bpMedicationEvents) {
-    if (event.skipped || !event.takenAt) continue;
-    // Key on the user's own calendar day so the continuity tally aligns
-    // with the user-tz day keys the systolic series is bucketed under.
-    const dayKey = userDayKey(event.scheduledFor, userTz);
-    takenByDay.set(dayKey, (takenByDay.get(dayKey) ?? 0) + 1);
-  }
+  // The share of the doses due that day that were taken, from the
+  // compliance ledger, keyed on the user's own calendar day like the
+  // systolic series. A day with nothing due has no value.
+  const continuityByDay = bpContinuityByDay({
+    medications: bpMedications,
+    events: bpMedicationEvents,
+    from: new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000),
+    now,
+    timeZone: userTz,
+    dayZone: userTz,
+  });
 
   const continuityVsSystolicSeries = sysDaily.map((point) => {
     // DST-safe: dayOffsetToDayKey computes calendar days, not 24h ticks.
     const dayKey = dayOffsetToDayKey(now, point.dayOffset, userTz);
-    const taken = takenByDay.get(dayKey) ?? 0;
+    const continuity = continuityByDay.get(dayKey);
     const continuityPct =
-      expectedBpIntakesPerDay > 0
-        ? round(Math.min(1, taken / expectedBpIntakesPerDay) * 100, 1)
-        : null;
+      continuity === undefined ? null : round(continuity * 100, 1);
     return {
       day: dayKey,
       dayOffset: point.dayOffset,

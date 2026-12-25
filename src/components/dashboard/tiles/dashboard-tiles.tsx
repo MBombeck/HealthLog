@@ -41,6 +41,7 @@ export function DashboardTiles({
   floorsPending = false,
   mounted,
   user,
+  recordHeightCm,
   canAddMeasurement,
   onAddMeasurement,
 }: {
@@ -61,6 +62,8 @@ export function DashboardTiles({
   floorsPending?: boolean;
   mounted: boolean;
   user: AuthUser | null;
+  /** The record's height (`recordHeightCm`); undefined while unknown. */
+  recordHeightCm: number | null | undefined;
   canAddMeasurement: boolean;
   onAddMeasurement: () => void;
 }) {
@@ -81,7 +84,7 @@ export function DashboardTiles({
     ? Math.max(
         0,
         resolveChartRowPlaceholderCount(layout, {
-          hasHeightCm: mounted && Boolean(user?.heightCm),
+          hasHeightCm: mounted && Boolean(recordHeightCm),
         }) - chartEntries.length,
       )
     : 0;

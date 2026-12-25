@@ -30,6 +30,7 @@ import type { DurationFieldUnit } from "./parse-duration";
 import { formatDecimal } from "@/lib/format-locale";
 import type { Locale } from "@/lib/i18n/config";
 import { parseLocaleNumber, type DecimalMark } from "@/lib/import/csv-values";
+import { INTEGER_VALUED_MEASUREMENT_TYPES } from "@/lib/measurements/value-domain";
 import { ownValue } from "@/lib/own-key";
 
 export const MINUTES_PER_HOUR = 60;
@@ -68,12 +69,6 @@ export function entryValueToCanonical(type: string, entered: number): number {
   if (factor === undefined || !Number.isFinite(entered)) return entered;
   return Math.round(entered * factor);
 }
-
-/** Types counted in whole things, where one separator can only group. */
-const WHOLE_NUMBER_TYPES: ReadonlySet<string> = new Set([
-  "ACTIVITY_STEPS",
-  "FLIGHTS_CLIMBED",
-]);
 
 /**
  * Read a number out of an entry field, in the reader's own notation.
@@ -115,7 +110,7 @@ export function parseEntryOfType(
   raw: string,
   locale: Locale,
 ): number | null {
-  const whole = WHOLE_NUMBER_TYPES.has(type);
+  const whole = INTEGER_VALUED_MEASUREMENT_TYPES.has(type);
   return parseDecimalEntry(raw, locale, { whole });
 }
 
