@@ -350,7 +350,7 @@ function same(a: DoctorReportData, b: DoctorReportData): boolean {
 beforeEach(() => {
   calls.length = 0;
   seed();
-  // Inside the window: the questions for a visit are printed until its day
+  // Before the visit's day is over: its questions are printed until its day
   // has passed.
   vi.setSystemTime(new Date("2026-02-20T12:00:00.000Z"));
 });
@@ -364,6 +364,7 @@ describe("per-leaf gating sweep", () => {
     const all = selectionFromLeaves(ALL_LEAF_IDS);
     const allPayload = await collectDoctorReportData("u1", RANGE, all, {
       moduleMap: moduleMap(),
+      encounterId: "visit",
     });
 
     // Positive control: the fixture really does populate the payload, so a
@@ -399,6 +400,7 @@ describe("per-leaf gating sweep", () => {
       );
       const payload = await collectDoctorReportData("u1", RANGE, without, {
         moduleMap: moduleMap(),
+        encounterId: "visit",
       });
       if (same(allPayload, payload)) inert.push(leaf);
     }
