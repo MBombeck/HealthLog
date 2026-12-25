@@ -91,6 +91,7 @@ export const SERVER_FEATURES = [
   "practitioners.suggestions",
   "sleep.night-rating",
   "nutrients.meal-codes",
+  "mentalHealth.wording",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
