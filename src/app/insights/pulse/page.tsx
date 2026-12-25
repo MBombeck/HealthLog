@@ -133,9 +133,7 @@ export default function InsightsPulsPage() {
           windowPending={!statsSettled}
         />
       }
-      coachReadStrip={
-        <CoachReadStrip metricType="PULSE" unit="bpm" fractionDigits={0} />
-      }
+      coachReadStrip={<CoachReadStrip metricType="PULSE" unit="bpm" />}
       coachLaunch
       captureType="PULSE"
       showAllValuesType="PULSE"

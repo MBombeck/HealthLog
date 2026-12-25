@@ -30,14 +30,18 @@ import { sanitizeForPrompt } from "@/lib/insights/sanitize";
 import { readNote } from "@/lib/crypto/note-cipher";
 import { matchGlp1SideEffectTags } from "@/lib/medications/glp1-side-effect-tag-match";
 import type { Glp1SideEffectTag } from "@/lib/medications/glp1-side-effect-tags";
-import { isRecordOnly } from "@/lib/medications/intake-tracking";
-import { floorWhole } from "@/lib/medications/units-per-dose";
+import { dueSchedules, isRecordOnly } from "@/lib/medications/intake-tracking";
+import { parseScheduleRecurrence } from "@/lib/medication-schedule";
+import {
+  cadenceIntervalDays,
+  penSupply,
+  type RunwaySchedule,
+} from "@/lib/medications/supply-runway";
+import { readMedicationsListCached } from "@/lib/medications/list-read";
 import {
   DEFAULT_TIMEZONE,
   daysBetweenDateKeys,
-  shiftDateKey,
   userDayKey,
-  weekdayOfDateKey,
 } from "@/lib/tz/format";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
 
@@ -90,14 +94,6 @@ function deriveDrugNames(raw: string): { display: string; generic: string } {
   return { display, generic };
 }
 
-function parseDaysOfWeek(raw: string | null): number[] {
-  if (!raw) return [];
-  return raw
-    .split(",")
-    .map((p) => Number(p.trim()))
-    .filter((n) => Number.isInteger(n) && n >= 0 && n <= 6);
-}
-
 interface DoseHistoryEntry {
   value: number;
   unit: string;
@@ -128,6 +124,8 @@ interface LastInjection {
 interface NextInjection {
   date: string;
   daysAway: number;
+  /** The card's next dose is a missed one still open, not a coming one. */
+  overdue: boolean;
 }
 
 interface PenInventory {
@@ -175,46 +173,57 @@ function weeksBetween(from: Date, to: Date): number {
 }
 
 /**
- * Predict next injection from cadence + last intake.
- *
- * Works on the user's calendar days throughout: the last injection's day,
- * today and the schedule's `daysOfWeek` are all local, so the projection
- * walks local day keys. Walking UTC days and testing `getUTCDay()` against
- * a local weekday named the wrong day for anyone whose injection time sits
- * on the other side of UTC midnight.
- *
- * - Weekly cadence with a single weekday: project to the next matching
- *   weekday after the last intake (or after today if no last intake).
- * - Daily / unset cadence: next is tomorrow (the existing reminder
- *   worker fires daily so the Coach can answer "is today an injection
- *   day?" honestly without a schema look-up).
+ * The schedule's cadence in the prompt's three words, from the same rate
+ * the runway uses: one dose a day is daily, one every seven days is
+ * weekly, anything else (Mon to Fri, every second week, a monthly rule,
+ * as needed) is custom. Rolling and RRULE plans read like any other.
  */
-function predictNextInjection(
-  schedule: ScheduleEntry | null,
-  lastInjection: LastInjection | null,
+function cadenceOf(schedule: RunwaySchedule): ScheduleEntry["cadence"] {
+  const interval = cadenceIntervalDays([schedule]);
+  if (interval === 1) return "daily";
+  if (interval === 7) return "weekly";
+  return "custom";
+}
+
+/**
+ * The next injection is the dose the medication card shows next
+ * (`nextDueAt` on the medications list), dated on the user's calendar
+ * day. The Coach and the card cannot name different days.
+ */
+function nextInjectionFrom(
+  next: { nextDueAt: unknown; overdue: boolean } | undefined,
   now: Date,
   tz: string,
 ): NextInjection | null {
-  if (!schedule) return null;
-  const todayKey = userDayKey(now, tz);
-  if (schedule.cadence === "weekly" && schedule.daysOfWeek.length > 0) {
-    const targetDow = schedule.daysOfWeek[0];
-    // Project forward from the anchor (lastInjection if known, otherwise
-    // today) until we land on the target weekday.
-    const anchorKey = lastInjection ? lastInjection.date : todayKey;
-    for (let i = 1; i <= 14; i += 1) {
-      const key = shiftDateKey(anchorKey, i);
-      if (weekdayOfDateKey(key) === targetDow) {
-        const daysAway = Math.max(0, daysBetweenDateKeys(todayKey, key));
-        return { date: key, daysAway };
-      }
-    }
-  }
-  // Daily cadence fallback: the next dose is "today or tomorrow"
-  // depending on what's already been logged. Surfacing "tomorrow" keeps
-  // the Coach from making confident "today is your injection day"
-  // claims on partial data.
-  return { date: shiftDateKey(todayKey, 1), daysAway: 1 };
+  if (typeof next?.nextDueAt !== "string") return null;
+  const at = new Date(next.nextDueAt);
+  if (Number.isNaN(at.getTime())) return null;
+  const date = userDayKey(at, tz);
+  return {
+    date,
+    daysAway: Math.max(0, daysBetweenDateKeys(userDayKey(now, tz), date)),
+    overdue: next.overdue,
+  };
+}
+
+/**
+ * Pen inventory from the shared supply count (`penSupply`, the GLP-1 read
+ * counts from it too). The supply span is the card's runway in whole
+ * weeks; with intake tracking off (#1033) or no consuming cadence there is
+ * no runway, so no span is invented.
+ */
+function penInventoryOf(
+  med: Parameters<typeof penSupply>[0],
+  runwaySchedules: RunwaySchedule[],
+): PenInventory | null {
+  const supply = penSupply(med, runwaySchedules);
+  if (supply === null) return null;
+  return {
+    pensRemaining: supply.pensRemaining,
+    dosesRemaining: supply.dosesRemaining,
+    weeksOfSupplyApprox:
+      supply.runwayDays === null ? null : Math.floor(supply.runwayDays / 7),
+  };
 }
 
 /**
@@ -270,6 +279,27 @@ export async function buildGlp1SnapshotBlock(
   });
   const meds = rows.filter((m) => isMedicationActiveAt(m, now, tz));
   if (meds.length === 0) return null;
+
+  // The engine's next-due per medication, read through the same cached
+  // list the medication cards render from. A failed read leaves the next
+  // injection out rather than guessing one.
+  const nextDueById = new Map<
+    string,
+    { nextDueAt: unknown; overdue: boolean }
+  >();
+  try {
+    const list = await readMedicationsListCached({ id: userId, timezone: tz });
+    for (const entry of list) {
+      if (typeof entry.id === "string") {
+        nextDueById.set(entry.id, {
+          nextDueAt: entry.nextDueAt,
+          overdue: entry.nextDueOverdue === true,
+        });
+      }
+    }
+  } catch {
+    // Left empty: no next injection is named.
+  }
 
   // Recent side-effect tags — last 14 days of mood entries, filtered to
   // the curated GLP-1 tag list. We pull once per user even if there are
@@ -341,17 +371,19 @@ export async function buildGlp1SnapshotBlock(
     // weekly injection are rare (and conceptually noisy) so we surface
     // the first; the medications page is where the user manages the
     // detail.
+    const runwaySchedules: RunwaySchedule[] = dueSchedules(med).map((row) => ({
+      ...row,
+      unitsPerDose: row.unitsPerDose === null ? null : Number(row.unitsPerDose),
+    }));
     const sched = med.schedules[0] ?? null;
-    const dows = sched ? parseDaysOfWeek(sched.daysOfWeek) : [];
     const schedule: ScheduleEntry | null = sched
       ? {
-          cadence:
-            dows.length === 1
-              ? "weekly"
-              : dows.length === 0
-                ? "daily"
-                : "custom",
-          daysOfWeek: dows,
+          cadence: cadenceOf({
+            ...sched,
+            unitsPerDose:
+              sched.unitsPerDose === null ? null : Number(sched.unitsPerDose),
+          }),
+          daysOfWeek: parseScheduleRecurrence(sched.daysOfWeek).daysOfWeek,
           windowStart: sched.windowStart,
           windowEnd: sched.windowEnd,
         }
@@ -371,56 +403,9 @@ export async function buildGlp1SnapshotBlock(
     // information but no injection is predicted as due.
     const nextInjection = isRecordOnly(med)
       ? null
-      : predictNextInjection(schedule, lastInjection, now, tz);
+      : nextInjectionFrom(nextDueById.get(med.id), now, tz);
 
-    // Inventory math over the per-item entities (v1.16.10 — the same
-    // rows the Bestand tab and the consumption hook move).
-    // `pensRemaining` counts usable containers; `dosesRemaining` pools
-    // the units and divides by `unitsPerDose` so the Coach can answer
-    // "how long until my next refill?". Ledger-only accounts (the
-    // pre-item delta writer) fall back to the running sum — items win
-    // whenever any exist.
-    let dosesRemaining: number | null = null;
-    let pensRemaining: number | null = null;
-    let weeksOfSupplyApprox: number | null = null;
-    const dosesPerWeek =
-      schedule?.cadence === "weekly"
-        ? 1
-        : schedule?.cadence === "daily"
-          ? 7
-          : 1;
-    if (med.inventoryItems.length > 0) {
-      const usable = med.inventoryItems.filter(
-        (item) =>
-          (item.state === "ACTIVE" || item.state === "IN_USE") &&
-          Number(item.unitsRemaining) > 0,
-      );
-      const unitsRemaining = usable.reduce(
-        (sum, item) => sum + Number(item.unitsRemaining),
-        0,
-      );
-      pensRemaining = usable.length;
-      dosesRemaining = floorWhole(
-        unitsRemaining / (Number(med.unitsPerDose) || 1),
-      );
-      weeksOfSupplyApprox = Math.round(dosesRemaining / dosesPerWeek);
-    } else if (med.dosesPerUnit && med.inventoryEvents.length > 0) {
-      // Legacy-ledger fallback — the pre-item contract verbatim: the
-      // delta sum counts pens, `dosesPerUnit` maps pens to doses.
-      const pens = med.inventoryEvents.reduce((sum, ev) => sum + ev.delta, 0);
-      pensRemaining = Math.max(0, pens);
-      dosesRemaining = pensRemaining * med.dosesPerUnit;
-      weeksOfSupplyApprox = Math.round(dosesRemaining / dosesPerWeek);
-    }
-
-    // v1.39.1 (#1033) — with intake tracking off no dose consumes the
-    // stock, so a supply span derived from the cadence would be invented.
-    if (isRecordOnly(med)) weeksOfSupplyApprox = null;
-
-    const penInventory: PenInventory | null =
-      pensRemaining !== null
-        ? { pensRemaining, dosesRemaining, weeksOfSupplyApprox }
-        : null;
+    const penInventory = penInventoryOf(med, runwaySchedules);
 
     return {
       name: displaySafe,

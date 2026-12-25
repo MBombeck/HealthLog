@@ -639,12 +639,17 @@ describe.each(ZONES)("a phone on midnight, a watch on noon: %s", (zone) => {
       zone,
       order: PHONE_FIRST,
       now: afternoon(zone),
-      rows: ["2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23"].flatMap(
-        (day, i) =>
-          hourly("APPLE_HEALTH", day, zone, Array(24).fill(300 + 50 * i)),
-      ),
+      rows: [
+        ...["2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23"].flatMap(
+          (day, i) =>
+            hourly("APPLE_HEALTH", day, zone, Array(24).fill(300 + 50 * i)),
+        ),
+        ...hourly("APPLE_HEALTH", "2026-12-24", zone, [0, 100, 200]),
+      ],
     });
-    expect(days.map((day) => day.value)).toEqual([7_200, 8_400, 9_600, 10_800]);
+    expect(days.map((day) => day.value)).toEqual([
+      7_200, 8_400, 9_600, 10_800, 300,
+    ]);
   });
 
   it("without rollups, from the live rows", async () => {

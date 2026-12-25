@@ -9,7 +9,7 @@ import {
   heightSquaredM2,
 } from "@/lib/analytics/classifications";
 import { isBpReadingInTarget } from "@/lib/analytics/bp-in-target";
-import { bpTargetsForAge } from "@/lib/analytics/bp-targets";
+import { BP_SCHEME, bpTargetsForAge } from "@/lib/analytics/bp-targets";
 import { pairByTimestamp } from "@/lib/analytics/correlations";
 import {
   classifyPulseByTarget,
@@ -98,17 +98,13 @@ interface VitalTargetsInput {
    */
   pulseTargetOverride?: TrafficRange | null;
   /**
-   * Whether the adult WHO weight and BMI cut-offs apply. No band here knows a
-   * child's age yet, so for a record under 18, or a managed one with no date
-   * of birth, the weight card keeps only the record's own target, the BMI
-   * card names no band, and neither names a category. Absent means they do.
+   * Whether the adult WHO weight and BMI cut-offs grade this record
+   * (`whoWeightBandsApply`, through `weightTargetFor`): not for a child's
+   * record, nor in a pregnancy. Without them the weight card keeps only the
+   * record's own target, the BMI card names no band, and neither names a
+   * category. Absent means they do.
    */
-  adultBands?: boolean;
-  /**
-   * In a pregnancy or its postpartum weeks (`weightTargetFor`): no WHO weight
-   * or BMI band and no category; the caller passes no own target either.
-   */
-  pregnancy?: boolean;
+  whoWeightBands?: boolean;
 }
 
 export interface VitalTargetsResult {
@@ -228,8 +224,7 @@ export function buildVitalTargets({
   weightTargetOverride,
   bpTargetOverride = null,
   pulseTargetOverride = null,
-  adultBands = true,
-  pregnancy = false,
+  whoWeightBands = true,
 }: VitalTargetsInput): VitalTargetsResult {
   const targets: TargetItem[] = [];
   const consistencyClock = { timezone, now };
@@ -240,7 +235,7 @@ export function buildVitalTargets({
 
   // A user-set target outranks the WHO BMI band; the BMI category stays
   // WHO-derived (a reference fact, not a goal). None in a pregnancy.
-  const whoHeightCm = adultBands && !pregnancy ? heightCm : null;
+  const whoHeightCm = whoWeightBands ? heightCm : null;
   const weightRange =
     weightTargetOverride ?? (whoHeightCm ? getWeightRange(whoHeightCm) : null);
   let weightClassification: TargetItem["classification"] = null;
@@ -275,12 +270,12 @@ export function buildVitalTargets({
   const bpPairsByDay = buildBpPairsByDay(recentMeasurements, bpRange, timezone);
   let bpClassification: TargetItem["classification"] = null;
   if (
-    latestByType.BLOOD_PRESSURE_SYS != null &&
-    latestByType.BLOOD_PRESSURE_DIA != null
+    average30ByType.BLOOD_PRESSURE_SYS != null &&
+    average30ByType.BLOOD_PRESSURE_DIA != null
   ) {
     const classification = classifyBP(
-      latestByType.BLOOD_PRESSURE_SYS,
-      latestByType.BLOOD_PRESSURE_DIA,
+      average30ByType.BLOOD_PRESSURE_SYS,
+      average30ByType.BLOOD_PRESSURE_DIA,
     );
     bpClassification = {
       category: classification.category,
@@ -296,7 +291,7 @@ export function buildVitalTargets({
     unit: "mmHg",
     range: bpRange ? { min: bpRange.sysLow, max: bpRange.sysHigh } : null,
     classification: bpClassification,
-    source: bpTargetOverride ? "Custom" : "ESH 2023",
+    source: bpTargetOverride ? "Custom" : BP_SCHEME,
     ...rollupFromDayMap({
       dayBandByKey: bpPairsByDay,
       ...consistencyClock,
@@ -344,7 +339,7 @@ export function buildVitalTargets({
               ? { category: "Moderate", color: "var(--dracula-yellow)" }
               : { category: "Low", color: "var(--destructive)" }
           : null,
-      source: "ESH 2023",
+      source: BP_SCHEME,
       ...rollupFromDayMap({
         dayBandByKey: bpPairsByDay,
         ...consistencyClock,

@@ -81,14 +81,16 @@ describe("admin sections — SSR smoke", () => {
     expect(html).not.toContain("System status");
   });
 
+  // The read states (loading, failed) are pinned in
+  // `settings-read-error-family.test.tsx`; here the card and its header paint.
   it("<GeneralSettingsSection> renders", () => {
     const html = render(<GeneralSettingsSection />);
-    expect(html).toContain("Allow registration");
+    expect(html).toContain("Application settings");
   });
 
   it("<ServicesSection> renders", () => {
     const html = render(<ServicesSection />);
-    expect(html).toContain("Telegram");
+    expect(html).toContain("Channels and API");
   });
 
   it("<IntegrationsGroupSection> renders the monitoring sub-sections", () => {

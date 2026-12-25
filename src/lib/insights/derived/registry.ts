@@ -184,6 +184,12 @@ export const SAME_TIME_BASELINE_WINDOW_DAYS = 28;
 export const SAME_TIME_BASELINE_MIN_HISTORY_DAYS = 14;
 
 /**
+ * Fewest reading days a vitals band (and the HRV balance built on it) is
+ * built from. Below it the tile counts the days toward this target.
+ */
+export const BASELINE_MIN_HISTORY_DAYS = 7;
+
+/**
  * The complete days the day-total form of the same-time baseline draws the
  * usual full day from.
  *

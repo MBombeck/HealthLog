@@ -203,6 +203,8 @@ const TOKEN_KINDS: Readonly<Record<CoachExcludeMetric, TokenKinds>> = {
       "sex",
       "birthDate",
       "dateOfBirth",
+      // The blood-pressure band's age default names an age group.
+      "bpTargets",
     ],
   },
 };
