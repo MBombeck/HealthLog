@@ -104,6 +104,27 @@ export async function getValidToken(
  */
 export const WITHINGS_INCREMENTAL_OVERLAP_MS = 10 * 60 * 1000;
 
+/** A reading the store does not hold yet, as the row to insert. */
+function newMeasureRow(
+  userId: string,
+  m: {
+    type: string;
+    value: number;
+    measuredAt: Date;
+    timeZone?: string | null;
+  },
+) {
+  return {
+    userId,
+    type: m.type as MeasurementType,
+    value: m.value,
+    unit: getUnitForType(m.type),
+    measuredAt: m.measuredAt,
+    source: "WITHINGS" as const,
+    timeZone: m.timeZone ?? null,
+  };
+}
+
 /**
  * Sync measurements from Withings for a given user.
  * Fetches data since last sync (or last 30 days if first sync).
@@ -333,15 +354,7 @@ export async function syncUserMeasurements(
     const chunk = toInsert.slice(i, i + 1_000);
     try {
       const created = await prisma.measurement.createManyAndReturn({
-        data: chunk.map((m) => ({
-          userId,
-          type: m.type as MeasurementType,
-          value: m.value,
-          unit: getUnitForType(m.type),
-          measuredAt: m.measuredAt,
-          source: "WITHINGS" as const,
-          timeZone: m.timeZone ?? null,
-        })),
+        data: chunk.map((m) => newMeasureRow(userId, m)),
         skipDuplicates: true,
         select: { id: true, type: true, measuredAt: true },
       });
