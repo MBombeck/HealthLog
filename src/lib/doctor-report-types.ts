@@ -410,6 +410,7 @@ export interface DoctorReportData {
     > & {
       medications: Array<{
         name: string;
+        /** Null where the record cannot say what the dose was that week. */
         dose: string | null;
         taken?: number;
         /** Absent for a medicine taken as needed: nothing was planned. */

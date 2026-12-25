@@ -521,6 +521,116 @@ describe("on a set clock", () => {
     expect(next.body.data.week.startDay).toBe("2027-01-04");
   });
 
+  /** The profile moves to another zone, as the settings write it. */
+  const moveTo = async (timezone: string) => {
+    await prisma.user.update({ where: { id: OWNER }, data: { timezone } });
+    invalidateUserTimezone(OWNER);
+  };
+  const newYork = (day: string, time: string) => `2027-01-${day}T${time}-05:00`;
+
+  it("follows a traveller to New York: windows, readings and reminders", async () => {
+    await clock(berlin("04", "06:00:00"));
+    await startWeek();
+    await clock(berlin("05", "07:10:00"));
+    await enter(new Date(berlin("05", "07:00:00")), 128, 82);
+    await enter(new Date(berlin("05", "07:02:00")), 126, 80);
+    await moveTo("America/New_York");
+    const sent = vi
+      .fn()
+      .mockResolvedValue({ dispatched: true, channelsAttempted: 1 });
+    const tick = (iso: string) => {
+      vi.setSystemTime(new Date(iso));
+      return runBpHomeWeekReminderTick(prisma, new Date(iso), {
+        dispatch: sent,
+      });
+    };
+    // 07:06 in Berlin is 01:06 here.
+    await tick(newYork("06", "01:06:00"));
+    expect(sent).not.toHaveBeenCalled();
+    await tick(newYork("06", "07:06:00"));
+    expect(sent).toHaveBeenCalledTimes(1);
+    expect(sent.mock.calls[0][0].metadata.bpHomeWeekSlot).toBe("morning");
+
+    await clock(newYork("06", "07:03:00"));
+    expect((await getWeek())?.days[2].morning.state).toBe("open");
+    await enter(new Date(newYork("06", "07:00:00")), 130, 84);
+    await enter(new Date(newYork("06", "07:02:00")), 127, 82);
+    const away = (await getWeek())!;
+    expect(away.dayIndexToday).toBe(3);
+    expect(away.days[2].morning.state).toBe("complete");
+    // What was measured at home stays where it was.
+    expect(away.days[1].morning.state).toBe("complete");
+    expect(away.progress.countedReadings).toBe(4);
+    await tick(newYork("06", "20:06:00"));
+    expect(sent).toHaveBeenCalledTimes(2);
+
+    // And back home nothing moves again.
+    await moveTo(TZ);
+    await clock(berlin("08", "12:00:00"));
+    const home = (await getWeek())!;
+    expect(home.days[2].morning.state).toBe("complete");
+    expect(home.progress.countedReadings).toBe(4);
+  });
+
+  it("files a morning in Tokyo under the morning", async () => {
+    await clock(berlin("04", "06:00:00"));
+    await startWeek();
+    await moveTo("Asia/Tokyo");
+    await clock("2027-01-07T07:05:00+09:00");
+    await enter(new Date("2027-01-07T07:00:00+09:00"), 128, 82);
+    await enter(new Date("2027-01-07T07:02:00+09:00"), 126, 80);
+    const week = (await getWeek())!;
+    expect(week.dayIndexToday).toBe(4);
+    expect(week.days[3].morning.state).toBe("complete");
+    expect(week.days[2].evening.readings).toEqual([]);
+    expect(week.summary.morning.count).toBe(2);
+    expect(week.summary.evening.count).toBe(0);
+  });
+
+  it("keeps the zone of a cuff that syncs abroad, and only inside the week", async () => {
+    await clock(berlin("04", "06:00:00"));
+    await startWeek();
+    await moveTo("America/New_York");
+    await clock(newYork("06", "07:10:00"));
+    const { POST } = await import("@/app/api/measurements/batch/route");
+    const sample = (
+      kind: "Systolic" | "Diastolic",
+      time: string,
+      value: number,
+    ) => ({
+      hkIdentifier: `HKQuantityTypeIdentifierBloodPressure${kind}`,
+      value,
+      unit: "mmHg",
+      startDate: new Date(time).toISOString(),
+      endDate: new Date(time).toISOString(),
+      externalId: `uuid-${kind}-${time}`,
+    });
+    const res = await POST(
+      post("http://localhost/api/measurements/batch", {
+        entries: [
+          sample("Systolic", newYork("06", "07:00:00"), 128),
+          sample("Diastolic", newYork("06", "07:00:00"), 82),
+          sample("Systolic", newYork("06", "07:02:00"), 126),
+          sample("Diastolic", newYork("06", "07:02:00"), 80),
+          sample("Systolic", "2026-11-06T07:00:00-05:00", 126),
+          sample("Diastolic", "2026-11-06T07:00:00-05:00", 80),
+        ],
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect((await getWeek())?.days[2].morning.state).toBe("complete");
+    const stored = await prisma.measurement.findMany({
+      where: { userId: OWNER, type: "BLOOD_PRESSURE_SYS" },
+      orderBy: { measuredAt: "asc" },
+      select: { timeZone: true },
+    });
+    expect(stored.map((row) => row.timeZone)).toEqual([
+      null,
+      "America/New_York",
+      "America/New_York",
+    ]);
+  });
+
   it("a week stays over once a newer one has begun", async () => {
     await clock(berlin("04", "06:00:00"));
     const older = (await startWeek()).body.data.week.id;
@@ -778,6 +888,39 @@ describe("the doctor report", () => {
     expect(
       (await report([...BP, "MEDICATION_LIST"])).bpHomeWeeks?.[0].medications,
     ).toEqual([{ name: "Examplopril", dose: "5\u00a0mg" }]);
+  });
+
+  it("prints no dose for a finished week once the dose may have changed", async () => {
+    await prisma.medicationDoseChange.deleteMany({});
+    // Untouched since before the week ended: the dose is the week's.
+    await prisma.$executeRaw`UPDATE medications SET updated_at = ${at(2, "12:00")}`;
+    const doses = async () =>
+      (await report([...BP, "MEDICATION_LIST"])).bpHomeWeeks?.[0].medications;
+    expect(await doses()).toEqual([{ name: "Examplopril", dose: "10 mg" }]);
+
+    const { id } = await prisma.medication.findFirstOrThrow({});
+    const { PUT } = await import("@/app/api/medications/[id]/route");
+    const res = await PUT(
+      new NextRequest(`http://localhost/api/medications/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dose: "20 mg" }),
+      }),
+      { params: Promise.resolve({ id }) },
+    );
+    expect(res.status).toBe(200);
+    expect(await doses()).toEqual([{ name: "Examplopril", dose: null }]);
+
+    // A step recorded for after the week says nothing about it either.
+    await prisma.medicationDoseChange.create({
+      data: {
+        medicationId: id,
+        effectiveFrom: new Date(),
+        doseValue: 20,
+        doseUnit: "mg",
+      },
+    });
+    expect(await doses()).toEqual([{ name: "Examplopril", dose: null }]);
   });
 
   it("needs both halves of the reading and leaves a cancelled week out", async () => {

@@ -42,13 +42,15 @@ async function medicinesOf(
   );
   // A running week expects only the doses due so far.
   const end = now < weekEnd ? now : weekEnd;
+  const window = {
+    start,
+    end,
+    firstDay: dayKeyAsUtcMidnight(week.startDay),
+    lastDay: dayKeyAsUtcMidnight(week.endDay),
+    timeZone: week.timeZone,
+  };
   const [medications, intakes] = await Promise.all([
-    findReportMedications(userId, {
-      start,
-      end,
-      firstDay: dayKeyAsUtcMidnight(week.startDay),
-      lastDay: dayKeyAsUtcMidnight(week.endDay),
-    }),
+    findReportMedications(userId, window),
     withDoses
       ? findReportIntakeEvents(userId, start, end)
       : Promise.resolve([]),
@@ -57,7 +59,10 @@ async function medicinesOf(
     ? reportCompliance(medications, intakes, timezone, start, end)
     : {};
   return medications.map((m) => {
-    // The dose in force at the week's end; the list below shows today's.
+    // The dose in force at the week's end. Most medicines have no dose
+    // history, and the row holds today's dose: that is the week's only while
+    // nothing on the row has changed since. Otherwise none is printed rather
+    // than one the averages were not measured on.
     const change = m.doseChanges[m.doseChanges.length - 1];
     const tally = doses[m.id];
     const asNeededTaken =
@@ -66,7 +71,11 @@ async function medicinesOf(
         : null;
     return {
       name: m.name,
-      dose: change ? `${change.doseValue}${NBSP}${change.doseUnit}` : m.dose,
+      dose: change
+        ? `${change.doseValue}${NBSP}${change.doseUnit}`
+        : m.updatedAt <= end
+          ? m.dose
+          : null,
       ...(tally
         ? {
             taken: tally.taken,
