@@ -1267,7 +1267,7 @@ export const doseHistoryQuery = z.object({
     .enum(["true", "false"])
     .optional()
     .describe(
-      "Since v1.51.0. `true` adds `earlierSlots` to the answer, for a form that offers the slots of a day.",
+      "Since v1.51.0. `true` adds `earlierSlots` to the answer, for a form that offers the slots of a day. Announced by the key `medication.dose-history-earlier-slots` in `features` on `GET /api/version`.",
     ),
 });
 

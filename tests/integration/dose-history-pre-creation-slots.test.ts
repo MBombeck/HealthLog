@@ -32,6 +32,7 @@ import {
 } from "@/components/medications/intake-form/slot-attribution";
 import { localDayWindow, localHmAsUtc } from "@/lib/tz/local-day";
 import { instantFromField } from "@/lib/tz/instant-field";
+import { SERVER_FEATURES } from "@/lib/server-features";
 import { userDayKey } from "@/lib/tz/format";
 
 vi.mock("next/headers", async () => {
@@ -389,6 +390,14 @@ describe("a past dose logged for a slot before the medication was added (#2279)"
         ["slot", "08:00"],
         ["slot", "20:00"],
       ]);
+
+      // Announced, and only sent when asked for.
+      expect(SERVER_FEATURES).toContain(
+        "medication.dose-history-earlier-slots",
+      );
+      expect(await getJson("dose-history", med.id)).not.toHaveProperty(
+        "earlierSlots",
+      );
 
       // The day before the course began has no slot to offer.
       const before = new Date(day.getTime() - DAY_MS);

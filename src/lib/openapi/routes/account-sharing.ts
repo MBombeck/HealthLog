@@ -565,7 +565,7 @@ const accountPayload = z
     timezoneSet: z
       .boolean()
       .describe(
-        "Since v1.51.0. `false` when the profile holds no time zone the server can use; `timezone` is then the instance default standing in. A client may fill it with the device's zone, in the caller's own record only: `PUT /api/auth/me/timezone` with `onlyIfUnset: true`.",
+        "Since v1.51.0. `false` when the profile holds no time zone the server can use; `timezone` is then the instance default standing in. Absent on an older server, which also ignores `onlyIfUnset`: write nothing then. On `false` a client may fill it with the device's zone, in the caller's own record only: `PUT /api/auth/me/timezone` with `onlyIfUnset: true`.",
       ),
     // #1430 — enumerated: the medication surfaces and the settings read it.
     medicineRegistry: medicineRegistryField,

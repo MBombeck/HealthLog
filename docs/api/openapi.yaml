@@ -10839,11 +10839,13 @@ paths:
           name: earlierSlots
           schema:
             description: Since v1.51.0. `true` adds `earlierSlots` to the answer, for a form that offers the slots of a day.
+              Announced by the key `medication.dose-history-earlier-slots` in `features` on `GET /api/version`.
             type: string
             enum:
               - "true"
               - "false"
           description: Since v1.51.0. `true` adds `earlierSlots` to the answer, for a form that offers the slots of a day.
+            Announced by the key `medication.dose-history-earlier-slots` in `features` on `GET /api/version`.
       responses:
         "200":
           description: Dose-history ledger.
@@ -56115,6 +56117,7 @@ components:
               - care.treatment-series-conditions
               - practitioners.suggestions
               - sleep.night-rating
+              - medication.dose-history-earlier-slots
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -56451,7 +56454,11 @@ components:
             sheet, the app its own) and Later (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It
             follows the ask-only category sleep_rating in enabledHeroItemKinds (on for every account, stored layouts
             included, unless every category is off), which a Bearer save keeps unless named in
-            X-HealthLog-Hero-Item-Kinds."
+            X-HealthLog-Hero-Item-Kinds. `medication.dose-history-earlier-slots`: GET
+            /api/medications/{id}/dose-history?earlierSlots=true adds earlierSlots: [{ at, timeOfDay }], the scheduled
+            slots in the window from before the medication's createdAt that no recorded row answers, never one before a
+            course began. They stay out of rows and are never missed; a dose logged for one with scheduledFor or
+            forceSlotInstant counts for it. Without the parameter the field is absent."
       required:
         - version
         - buildSha
@@ -114672,8 +114679,9 @@ components:
         timezoneSet:
           type: boolean
           description: "Since v1.51.0. `false` when the profile holds no time zone the server can use; `timezone` is then the
-            instance default standing in. A client may fill it with the device's zone, in the caller's own record only:
-            `PUT /api/auth/me/timezone` with `onlyIfUnset: true`."
+            instance default standing in. Absent on an older server, which also ignores `onlyIfUnset`: write nothing
+            then. On `false` a client may fill it with the device's zone, in the caller's own record only: `PUT
+            /api/auth/me/timezone` with `onlyIfUnset: true`."
         medicineRegistry:
           type: string
           enum:
