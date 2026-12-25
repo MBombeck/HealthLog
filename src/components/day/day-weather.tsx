@@ -139,7 +139,10 @@ export function DayWeatherSection({
       }),
     );
   }
-  if (weather.flags.veryPoorAir) flags.push(t("environment.chip.veryPoorAir"));
+  // The European row already says "very poor"; the note stands in without it.
+  if (weather.flags.veryPoorAir && european === null) {
+    flags.push(t("environment.chip.veryPoorAir"));
+  }
   if (rows.length === 0 && flags.length === 0) return null;
 
   return (
