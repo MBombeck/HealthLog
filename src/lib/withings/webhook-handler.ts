@@ -27,6 +27,7 @@ import { OWNED_BY_ACTIVE_ACCOUNT } from "@/lib/account-deletion/active-account";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { syncUserMeasurements } from "@/lib/withings/sync";
+import { markWithingsLegacySubscription } from "@/lib/withings/webhook-subscription";
 import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { getClientIp, safeJson } from "@/lib/api-response";
 import { annotate, getEvent } from "@/lib/logging/context";
@@ -93,6 +94,7 @@ export async function applyWebhookRateLimit(
  */
 export async function processWithingsNotification(
   request: NextRequest,
+  options: { viaLegacyQuery?: boolean } = {},
 ): Promise<Response> {
   getEvent()?.setAuth({ auth_method: "webhook_secret" });
 
@@ -165,6 +167,16 @@ export async function processWithingsNotification(
       "Webhook for unknown withings user: " + withingsUserId,
     );
     return NextResponse.json({ status: "unknown_user" }, { status: 200 });
+  }
+
+  if (options.viaLegacyQuery) {
+    await markWithingsLegacySubscription(connection.userId, appli).catch(
+      (err) => {
+        getEvent()?.addWarning(
+          `withings: legacy subscription mark failed: ${err}`,
+        );
+      },
+    );
   }
 
   // v1.4.25 — dispatch on appli category. Activity (16) and
