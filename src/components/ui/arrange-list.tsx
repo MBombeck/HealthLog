@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import {
   DndContext,
   KeyboardSensor,
@@ -269,6 +269,19 @@ function SortableArrangeRow({
     transition,
     isDragging,
   } = useSortable({ id: item.id });
+  const up = useRef<HTMLButtonElement>(null);
+  const down = useRef<HTMLButtonElement>(null);
+  const pressed = useRef<HTMLButtonElement | null>(null);
+  // A row that arrives at an end loses the arrow that took it there, and a
+  // disabled button holds no focus. The other arrow takes it, so the keyboard
+  // stays on the row.
+  useLayoutEffect(() => {
+    const arrow = pressed.current;
+    const active = document.activeElement;
+    if (!arrow?.disabled || (active !== arrow && active !== document.body))
+      return;
+    (arrow === up.current ? down : up).current?.focus();
+  }, [first, last]);
   // Honour `prefers-reduced-motion`: dragged rows snap to place.
   const style: React.CSSProperties = {
     transform: CSS.Transform.toString(transform),
@@ -307,10 +320,14 @@ function SortableArrangeRow({
       {wrapTrailing && <RowTrailing item={item} wrap />}
       <div className="flex">
         <Button
+          ref={up}
           type="button"
           variant="ghost"
           size="icon"
-          onClick={() => onMove(item.id, -1)}
+          onClick={(event) => {
+            pressed.current = event.currentTarget;
+            onMove(item.id, -1);
+          }}
           disabled={first || disabled}
           aria-label={`${item.label}: ${labels.moveUp}`}
           data-slot="arrange-up"
@@ -318,10 +335,14 @@ function SortableArrangeRow({
           <ArrowUp className="h-4 w-4" />
         </Button>
         <Button
+          ref={down}
           type="button"
           variant="ghost"
           size="icon"
-          onClick={() => onMove(item.id, 1)}
+          onClick={(event) => {
+            pressed.current = event.currentTarget;
+            onMove(item.id, 1);
+          }}
           disabled={last || disabled}
           aria-label={`${item.label}: ${labels.moveDown}`}
           data-slot="arrange-down"
