@@ -82,6 +82,8 @@ describe("H-MED1 — paused days drop out of the compliance denominator", () => 
     endedAt: null,
     oneShot: false,
     createdAt,
+    active: true,
+    pausedAt: null,
   };
 
   it("WITHOUT pauseEras the paused days collapse to missed", () => {

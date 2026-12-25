@@ -359,6 +359,9 @@ describe("buildLedgerCompliance — doctor-report adherence via the dose ledger"
       createdAt: new Date("2026-04-01T00:00:00.000Z"),
       schedules: [dailySchedule()],
       scheduleRevisions: [],
+      active: true,
+      pausedAt: null,
+      pauseEras: [],
     };
     const other = { ...base, id: "med-b" };
     const slot = new Date("2026-05-12T08:00:00.000Z");
@@ -399,6 +402,9 @@ describe("buildLedgerCompliance — doctor-report adherence via the dose ledger"
       createdAt: new Date("2026-04-01T00:00:00.000Z"),
       schedules: [dailySchedule()],
       scheduleRevisions: [],
+      active: true,
+      pausedAt: null,
+      pauseEras: [],
     };
     // Day 1: TWO taken rows for the same 08:00 slot (REMINDER + API).
     const slot1 = new Date("2026-05-12T08:00:00.000Z");
@@ -480,6 +486,9 @@ describe("buildLedgerCompliance — doctor-report adherence via the dose ledger"
       createdAt: new Date("2026-04-01T00:00:00.000Z"),
       schedules: [dailySchedule()],
       scheduleRevisions: [],
+      active: true,
+      pausedAt: null,
+      pauseEras: [],
     };
     const out = buildLedgerCompliance(
       [prn],
@@ -515,6 +524,9 @@ describe("buildLedgerCompliance — doctor-report adherence via the dose ledger"
       // The schedule stays on record; it must not produce a rate.
       schedules: [dailySchedule()],
       scheduleRevisions: [],
+      active: true,
+      pausedAt: null,
+      pauseEras: [],
     };
     const out = buildLedgerCompliance([recordOnly], [], TZ, START, END, NOW);
     expect(out.Atorvastatin).toBeUndefined();

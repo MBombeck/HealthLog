@@ -62,6 +62,7 @@ const medication = {
   id: "med-1",
   userId: "user-1",
   active: true,
+  pausedAt: null,
   startsOn: null,
   endsOn: null,
   endedAt: null,
