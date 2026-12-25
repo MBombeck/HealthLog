@@ -91,6 +91,12 @@ const INDIRECT_READERS: ReadonlyArray<{
     minimum: 1,
     why: "the support report asks for set or unset through a local envSet()",
   },
+  {
+    file: "lib/build-info.ts",
+    pattern: /\benv\.([A-Z][A-Z0-9_]*)/g,
+    minimum: 3,
+    why: "the image provenance reads a `process.env`-defaulted parameter",
+  },
 ];
 
 /**
@@ -102,7 +108,6 @@ const INDIRECT_READERS: ReadonlyArray<{
 const NOT_OPERATOR_CONFIGURABLE: Readonly<Record<string, string>> = {
   // --- Provided by the runtime or the platform, never by an operator. ---
   NEXT_RUNTIME: "set by Next.js to distinguish the node and edge runtimes",
-  npm_package_version: "set by the package manager when it spawns the process",
 
   // --- Baked at build time by the Dockerfile's ARG/ENV pairs. ---
   NEXT_PUBLIC_APP_VERSION:
@@ -114,12 +119,6 @@ const NOT_OPERATOR_CONFIGURABLE: Readonly<Record<string, string>> = {
   NEXT_PUBLIC_APP_BUILT_AT: "Dockerfile build arg, stamped at image build",
   NEXT_PUBLIC_APP_CHANNEL:
     "Dockerfile build arg, the image line the publishing workflow builds",
-  GIT_COMMIT:
-    "build-provenance stamp, read only as a fallback for the build SHA",
-  COMMIT_SHA:
-    "build-provenance stamp, read only as a fallback for the build SHA",
-  SOURCE_COMMIT:
-    "build-provenance stamp, read only as a fallback for the build SHA",
 
   // --- Reachable, but through a different name that IS on the whitelist. ---
   DB_CONNECTION_LIMIT:

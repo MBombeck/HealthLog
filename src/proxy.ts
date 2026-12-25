@@ -373,9 +373,9 @@ export function proxy(request: NextRequest) {
     );
   }
 
-  // A Server Action call. HealthLog defines none (`no-server-actions-guard`),
-  // so only scanners send `Next-Action`. Left to Next, each printed "Failed to
-  // find Server Action" at error level; refused here with one `warn` line.
+  // A Server Action call; HealthLog defines none (`no-server-actions-guard`),
+  // so only scanners send `Next-Action`. One `warn` line here; a path outside
+  // the matcher below never gets here, and Next logs it at error level.
   if (request.headers.has(SERVER_ACTION_HEADER)) {
     console.warn(
       JSON.stringify({

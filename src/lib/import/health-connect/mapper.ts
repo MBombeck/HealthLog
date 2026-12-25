@@ -99,18 +99,16 @@ export function hcHourlyPulseExternalId(dayKey: string, hour: number): string {
 }
 
 /**
- * The hourly SpO2 id, spelled as the nightly fold spells it: the fold takes
- * its identifier from `hkIdentifierForType`, so this does too.
+ * The hourly id of a type the phone folds itself, spelled as the nightly fold
+ * spells it: the fold takes its identifier from `hkIdentifierForType`, so
+ * this does too.
  */
-export function hcHourlyOxygenSaturationExternalId(
+export function hcHourlyMeanExternalId(
+  type: "OXYGEN_SATURATION" | "RESPIRATORY_RATE",
   dayKey: string,
   hour: number,
 ): string {
-  return hourlyStatsExternalId(
-    hkIdentifierForType("OXYGEN_SATURATION")!,
-    dayKey,
-    hour,
-  );
+  return hourlyStatsExternalId(hkIdentifierForType(type)!, dayKey, hour);
 }
 
 /**

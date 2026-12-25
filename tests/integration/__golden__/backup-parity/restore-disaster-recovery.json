@@ -2098,7 +2098,8 @@
         },
         "appsEncrypted": "<sealed:v1:[{\"package\":\"org.example.chat\",\"label\":\"Chat\",\"category\":\"social\",\"minutes\":42}]>",
         "createdAt": "2026-05-04T21:07:00.000Z",
-        "updatedAt": "2026-05-04T21:08:00.000Z"
+        "updatedAt": "2026-05-04T21:08:00.000Z",
+        "deviceId": null
       },
       {
         "id": "<id:84>",
@@ -2111,7 +2112,8 @@
         },
         "appsEncrypted": null,
         "createdAt": "2026-05-04T21:07:01.000Z",
-        "updatedAt": "2026-05-04T21:08:01.000Z"
+        "updatedAt": "2026-05-04T21:08:01.000Z",
+        "deviceId": null
       }
     ],
     "InboundDocument": [

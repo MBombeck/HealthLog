@@ -67,7 +67,7 @@ import {
   supportLine,
   type SupportRedactionContext,
 } from "./redact";
-import packageJson from "../../../package.json";
+import { appBuildSha, appBuiltAt, appVersion } from "@/lib/build-info";
 
 /** Accounts whose connections the report reads; the rest are counted only. */
 export const SUPPORT_REPORT_ACCOUNT_CAP = 200;
@@ -559,10 +559,9 @@ export async function collectSupportReportFacts(
   const facts: SupportReportFacts = {
     generatedAt: now.toISOString(),
     build: {
-      version:
-        process.env.NEXT_PUBLIC_APP_VERSION?.trim() || packageJson.version,
-      buildSha: process.env.NEXT_PUBLIC_APP_BUILD_SHA?.trim() || null,
-      builtAt: process.env.NEXT_PUBLIC_APP_BUILT_AT?.trim() || null,
+      version: appVersion(),
+      buildSha: appBuildSha(),
+      builtAt: appBuiltAt(),
       node: process.version,
       processType: getProcessType(),
       heapLimitMb: heapLimitMb(),

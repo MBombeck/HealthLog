@@ -1,3 +1,4 @@
+import { appBuildSha, appBuiltAt, appVersion } from "@/lib/build-info";
 import { prisma } from "@/lib/db";
 import { apiHandler, requireAdmin } from "@/lib/api-handler";
 import { apiSuccess } from "@/lib/api-response";
@@ -10,7 +11,6 @@ import {
 import { getVapidConfig } from "@/lib/notifications/vapid-config";
 import { readGoneHolds } from "@/lib/notifications/gone-registrations";
 import { sendOnlyTelegramReasons } from "@/lib/telegram-webhook-state";
-import { appVersion } from "@/lib/app-version";
 import {
   containerMemoryLimitMb,
   heapLimitMb,
@@ -95,12 +95,11 @@ export const GET = apiHandler(async () => {
   // And the container's own limit against the supported floor.
   const containerLimit = containerMemoryLimitMb();
 
-  const { version, buildSha, builtAt } = appVersion();
   return apiSuccess({
-    version,
+    version: appVersion(),
     nodeVersion: process.version,
-    gitCommit: buildSha ?? "unknown",
-    buildTime: builtAt,
+    gitCommit: appBuildSha() ?? "unknown",
+    buildTime: appBuiltAt(),
     startTime: START_TIME,
     database: "connected",
     memory: {

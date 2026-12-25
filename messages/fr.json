@@ -16310,7 +16310,7 @@
       },
       "data": {
         "title": "Combien de temps garder chaque mesure ?",
-        "body": "Ensuite, le pouls, la saturation en oxygène et la VFC deviennent des moyennes horaires.",
+        "body": "Ensuite, le pouls, la saturation en oxygène, la VFC et la fréquence respiratoire deviennent des moyennes horaires.",
         "forever": "Garder toutes les mesures"
       },
       "recovery": {

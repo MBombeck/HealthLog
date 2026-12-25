@@ -21,10 +21,11 @@ import { HC_INSTANT_RECORD_TABLES } from "@/lib/validations/health-connect-sync"
 import type {
   HcAggregate,
   HcRecord,
+  HcSyncRecordType,
 } from "@/lib/validations/health-connect-sync";
 import type { FlowLevel, MeasurementType } from "@/generated/prisma/client";
 import { tzOffsetMinutes, userDayKey } from "@/lib/tz/format";
-import { ownRecord } from "@/lib/own-key";
+import { hasOwnKey, ownRecord } from "@/lib/own-key";
 import { importValue } from "@/lib/integrations/import-value";
 import { buildHealthConnectOrigin } from "@/lib/measurements/reading-origin";
 
@@ -38,7 +39,7 @@ import {
   hcExternalId,
   hcRecordingMethod,
   hcSessionNote,
-  hcHourlyOxygenSaturationExternalId,
+  hcHourlyMeanExternalId,
   hcHourlyPulseExternalId,
 } from "./mapper";
 import {
@@ -423,23 +424,51 @@ export function mapHourlyPulse(
 }
 
 /**
- * An hourly SpO2 aggregate onto the row the nightly fold writes for the raw
+ * The hourly means the phone folds itself, because Health Connect has no
+ * aggregate for them: the row each becomes, and the record type it stands
+ * for.
+ */
+export const PHONE_FOLDED_HOURLY = {
+  OXYGEN_SATURATION_PCT: {
+    type: "OXYGEN_SATURATION",
+    record: "OxygenSaturationRecord",
+  },
+  RESPIRATORY_RATE_PER_MIN: {
+    type: "RESPIRATORY_RATE",
+    record: "RespiratoryRateRecord",
+  },
+} as const satisfies Record<
+  string,
+  { type: MeasurementType; record: HcSyncRecordType }
+>;
+
+export type PhoneFoldedHourlyMetric = keyof typeof PHONE_FOLDED_HOURLY;
+
+export function isPhoneFoldedHourly(
+  metric: string,
+): metric is PhoneFoldedHourlyMetric {
+  return hasOwnKey(PHONE_FOLDED_HOURLY, metric);
+}
+
+/**
+ * Such an hourly mean onto the row the nightly fold writes for the raw
  * readings of that hour: the same id, the mean unrounded at the middle of the
  * local hour, as the fold stores it. Min and max ride beside it, so the day's
- * low (the overnight nadir) survives on the rollup as it does when the fold
- * takes the day from raw readings.
+ * extremes (SpO2's overnight nadir) survive on the rollup as they do when the
+ * fold takes the day from raw readings.
  */
-export function mapHourlyOxygenSaturation(
-  agg: Extract<HcAggregate, { metric: "OXYGEN_SATURATION_PCT" }>,
+export function mapPhoneFoldedHour(
+  agg: Extract<HcAggregate, { metric: PhoneFoldedHourlyMetric }>,
 ): PendingRow {
+  const { type } = PHONE_FOLDED_HOURLY[agg.metric];
   const { dayKey, hour, at } = hourMiddle(agg.hour, agg.zoneOffsetSeconds);
   return {
-    type: "OXYGEN_SATURATION",
+    type,
     value: agg.avg,
     valueMin: agg.min,
     valueMax: agg.max,
     measuredAt: at,
-    externalId: hcHourlyOxygenSaturationExternalId(dayKey, hour),
+    externalId: hcHourlyMeanExternalId(type, dayKey, hour),
     sleepStage: null,
     deviceType: null,
   };

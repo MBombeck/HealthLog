@@ -43,6 +43,7 @@
  * Privacy: the result carries counts only, per type and per app. No value,
  * no timestamp and nothing a person typed (notes, titles) leaves this module.
  */
+import { buildHealthConnectOrigin } from "@/lib/measurements/reading-origin";
 import { importValue } from "@/lib/integrations/import-value";
 import type {
   FlowLevel,
@@ -1004,25 +1005,24 @@ class ImportRun {
           day: day.dayKey,
           code: "water",
           amount: hcHydrationMl(day.total),
+          origin: buildHealthConnectOrigin({ package: this.apps.get(day.app) }),
         });
         await flushIfFull();
       }
     }
 
-    // The nutrition records' day totals are derived from the meals after
-    // this (`importHealthConnectMeals`), one path with the Android sync.
+    // The nutrition records' day totals follow from the meals after this.
     await this.writeNutrients(entries);
   }
 
   private async writeNutrients(entries: readonly HcDayTotal[]): Promise<void> {
     if (entries.length === 0) return;
     this.nutrients.entries += entries.length;
-    // Hydration only: a day without water has no figure, not 0.
     const outcomes = await writeHealthConnectDayTotals(
       this.prisma,
       this.userId,
       entries,
-      { zeroRemoves: true },
+      { zeroRemoves: true }, // A day without water has no figure, not 0.
     );
     outcomes.forEach((o, i) => {
       if (o.status === "skipped") {

@@ -26,7 +26,9 @@
  * suppress the very alarm the pinned iOS client needs; the env baseline is
  * the single source of truth the operator also derives the shipped iOS pin
  * set from, and an unset baseline fails LOUD ("not configured"), never by
- * auto-adopting whatever it observed.
+ * auto-adopting whatever it observed. Loud once per process: the baseline is
+ * optional, and a warning every six hours on a host that never sets it buries
+ * the warnings that matter. Later passes still record the served pin.
  */
 import { ACTIVE_ACCOUNT } from "@/lib/account-deletion/active-account";
 import type { PrismaClient } from "@/generated/prisma/client";
@@ -126,6 +128,8 @@ function tlsPinDedupKey(pin: string): string {
   return `tls-pin:${pin}`;
 }
 
+let warnedNoBaseline = false;
+
 /**
  * One monitor pass. Resolves the target host from the app URL, probes the
  * served leaf, compares its SPKI pin against the baseline set, and on a
@@ -185,9 +189,12 @@ export async function runTlsPinMonitor(
     evt?.addMeta("tls_pin_outcome", "skipped_no_baseline");
     evt?.addMeta("tls_pin_host", target.host);
     evt?.addMeta("tls_pin_served", probe.pin);
-    evt?.addWarning(
-      `tls-pin-monitor: TLS_LEAF_SPKI_PINS is not configured; served leaf pin for ${target.host} is ${probe.pin} (set the env baseline to enable the alarm)`,
-    );
+    if (!warnedNoBaseline) {
+      warnedNoBaseline = true;
+      evt?.addWarning(
+        `tls-pin-monitor: TLS_LEAF_SPKI_PINS is not configured; served leaf pin for ${target.host} is ${probe.pin} (set the env baseline to enable the alarm)`,
+      );
+    }
     return {
       outcome: "skipped",
       host: target.host,

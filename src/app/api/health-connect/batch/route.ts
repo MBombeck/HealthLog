@@ -126,6 +126,11 @@ async function postBatch(request: NextRequest): Promise<Response> {
   const integrations = await connectedDirectIntegrations(prisma, user.id);
   const outcome = await ingestHealthConnectBatch({
     userId: user.id,
+    phone: {
+      deviceId: auth.deviceId,
+      model: auth.model,
+      pairedAt: auth.pairedAt,
+    },
     timezone: user.timezone,
     records: body.records,
     aggregates: body.aggregates,
