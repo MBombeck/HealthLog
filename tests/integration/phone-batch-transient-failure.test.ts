@@ -436,8 +436,11 @@ describe("moods that meet on one instant", () => {
         contract: { skip: "asserts the status itself" },
       }).then((answer) => ({
         http: answer.status,
-        ...(answer.data as { entries: Array<Record<string, unknown>> } | null)
-          ?.entries[0],
+        ...(
+          answer.data as {
+            entries: Array<{ id?: string; status?: string }>;
+          } | null
+        )?.entries[0],
       }));
     const rows = () =>
       other.moodEntry.findMany({
