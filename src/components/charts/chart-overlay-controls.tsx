@@ -207,7 +207,7 @@ export function ChartOverlayControlsBody({
       ? [
           {
             id: "resting-line",
-            key: "showRestingHeartRate",
+            key: "showRestingHeartRate" as const,
             label: t("measurements.typeRestingHeartRate"),
             checked: prefs.showRestingHeartRate !== false,
           },
