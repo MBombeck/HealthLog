@@ -2867,6 +2867,7 @@
       "countsForLate": "{time} 복용분으로, 늦게 복용한 것으로 기록돼요.",
       "countsForEarly": "{time} 복용분으로, 일찍 복용한 것으로 기록돼요.",
       "countNearLabel": "{time} 복용분으로 기록",
+      "timeOnDay": "{date} {time}",
       "skips": "{time} 복용분을 건너뛰어요.",
       "extraDose": "복약 순응도에 포함되지 않습니다.",
       "scheduleLoading": "그날 예정된 복용을 확인하는 중…",

@@ -2867,6 +2867,7 @@
       "countsForLate": "Liczy się jako dawka z {time}, z opóźnieniem.",
       "countsForEarly": "Liczy się jako dawka z {time}, przyjęta wcześniej.",
       "countNearLabel": "Policz jako dawkę z {time}",
+      "timeOnDay": "{time} dnia {date}",
       "skips": "Pomija dawkę z {time}.",
       "extraDose": "Nie wlicza się do przestrzegania zaleceń.",
       "scheduleLoading": "Sprawdzanie dawek zaplanowanych na ten dzień…",

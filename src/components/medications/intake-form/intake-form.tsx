@@ -25,11 +25,8 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Segmented } from "@/components/ui/segmented";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { MedicationNote } from "@/components/medications/medication-note";
-import {
-  useDisplayTimezone,
-  useFormatters,
-  useTranslations,
-} from "@/lib/i18n/context";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { formatDose } from "@/lib/medications/format-dose";
 import { DOSE_STATE_TERM } from "@/lib/medications/dose-state/terms";
 import {
@@ -41,6 +38,7 @@ import {
   attributeIntake,
   slotFieldsOf,
   type SlotAttribution,
+  type SlotForTake,
 } from "./slot-attribution";
 import { useIntakeDaySlots, type DaySlotsStatus } from "./use-intake-day-slots";
 
@@ -81,7 +79,7 @@ export function useIntakeFormState({
   medication: IntakeFormMedication | undefined;
   initialTakenAt?: string;
 }) {
-  const timeZone = useDisplayTimezone();
+  const timeZone = useFormTimezone();
   const [takenAt, setTakenAt] = useState(
     () => initialTakenAt ?? nowFieldValue(timeZone),
   );
@@ -132,6 +130,8 @@ export function useIntakeFormState({
       : null;
 
   return {
+    /** The zone `takenAt` is written in. */
+    timeZone,
     takenAt,
     setTakenAt,
     /** The chosen time as an instant (ISO), "" while it does not read. */
@@ -186,12 +186,15 @@ export function intakeWriteOf(form: IntakeFormState): {
 /** The attribution in words, under the fields. */
 function AttributionLine({
   attribution,
+  takenAt,
   slotsStatus,
   countNear,
   onCountNear,
   idPrefix,
 }: {
   attribution: SlotAttribution;
+  /** The chosen time as an instant. */
+  takenAt: string;
   slotsStatus: DaySlotsStatus;
   countNear: boolean;
   onCountNear: (next: boolean) => void;
@@ -199,6 +202,14 @@ function AttributionLine({
 }) {
   const { t } = useTranslations();
   const fmt = useFormatters();
+  // A dose of another day than the chosen one is named with its day.
+  const timeOf = ({ slotHm, instant }: SlotForTake) => {
+    const time = fmt.wallTime(slotHm);
+    const date = fmt.date(instant);
+    return date === fmt.date(takenAt)
+      ? time
+      : t("medications.intakeForm.timeOnDay", { time, date });
+  };
   const nearSlot =
     attribution.kind === "late"
       ? attribution.slot
@@ -212,18 +223,18 @@ function AttributionLine({
         ? t("medications.intakeForm.scheduleUnavailable")
         : attribution.kind === "slot"
           ? t("medications.intakeForm.countsFor", {
-              time: fmt.wallTime(attribution.slot.slotHm),
+              time: timeOf(attribution.slot),
             })
           : attribution.kind === "late"
             ? t(
                 attribution.early
                   ? "medications.intakeForm.countsForEarly"
                   : "medications.intakeForm.countsForLate",
-                { time: fmt.wallTime(attribution.slot.slotHm) },
+                { time: timeOf(attribution.slot) },
               )
             : attribution.kind === "skip"
               ? t("medications.intakeForm.skips", {
-                  time: fmt.wallTime(attribution.slot.slotHm),
+                  time: timeOf(attribution.slot),
                 })
               : attribution.kind === "extra"
                 ? t("medications.intakeForm.extraDose")
@@ -233,7 +244,7 @@ function AttributionLine({
       {nearSlot && (
         <SwitchRow
           label={t("medications.intakeForm.countNearLabel", {
-            time: fmt.wallTime(nearSlot.slotHm),
+            time: timeOf(nearSlot),
           })}
           id={`${idPrefix}-count-near`}
           checked={countNear}
@@ -282,7 +293,6 @@ export function IntakeFormFields({
   error?: string | null;
 }) {
   const { t, locale } = useTranslations();
-  const timeZone = useDisplayTimezone();
   const skipped = form.outcome === "skipped";
   // A day without an open slot has no dose to skip.
   const canSkip = form.canSkip;
@@ -342,10 +352,11 @@ export function IntakeFormFields({
           {t("medications.intakeForm.timeLabel")}
         </Label>
         <DateTimeField
+          timeZone={form.timeZone}
           id={`${idPrefix}-taken-at`}
           data-testid={testIdPrefix ? `${testIdPrefix}-taken-at` : undefined}
           value={form.takenAt}
-          max={maxTakenAt ?? nowFieldValue(timeZone)}
+          max={maxTakenAt ?? nowFieldValue(form.timeZone)}
           onChange={(value) => form.setTakenAt(value)}
           required
         />
@@ -400,6 +411,7 @@ export function IntakeFormFields({
 
       <AttributionLine
         attribution={form.attribution}
+        takenAt={form.takenAtInstant}
         slotsStatus={form.slotsStatus}
         countNear={form.countNear}
         onCountNear={form.setCountNear}

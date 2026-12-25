@@ -2,7 +2,9 @@
 
 /**
  * The slots the intake form may offer, read from the server's dose ledger
- * for the local day of the chosen time in the account's zone. The ledger is
+ * for the local day of the chosen time in the account's zone and the six hours
+ * on either side of it: a dose just after midnight answers the evening before.
+ * The ledger is
  * the same read model the server's slot check is built from, so a slot shown
  * here is one the write accepts; the form computes no cadence of its own.
  *
@@ -21,7 +23,13 @@ import { queryKeys } from "@/lib/query-keys";
 import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 import { localDayWindow } from "@/lib/tz/local-day";
 
-import { openSlotsOf, type DayLedger, type DaySlot } from "./slot-attribution";
+import {
+  openSlotsOf,
+  slotsForTake,
+  takeWindow,
+  type DayLedger,
+  type DaySlot,
+} from "./slot-attribution";
 
 export type DaySlotsStatus = "loading" | "error" | "ready";
 
@@ -55,11 +63,10 @@ export function useIntakeDaySlots({
     enabled: Boolean(medicationId && window),
     queryFn: async () => {
       if (!medicationId || !window) return { rows: [] };
-      // `to` is inclusive on the server; stop a millisecond before the next
-      // day so its midnight slot stays out.
+      const { from, to } = takeWindow(window);
       const search = new URLSearchParams({
-        from: window.dayStart.toISOString(),
-        to: new Date(window.dayEnd.getTime() - 1).toISOString(),
+        from: from.toISOString(),
+        to: to.toISOString(),
         // A dose may be logged for a slot from before the medication was added.
         earlierSlots: "true",
       });
@@ -71,8 +78,15 @@ export function useIntakeDaySlots({
   });
 
   const slots = useMemo(
-    () => (query.data && window ? openSlotsOf(query.data, window) : NO_SLOTS),
-    [query.data, window],
+    () =>
+      query.data && window
+        ? slotsForTake(
+            openSlotsOf(query.data, window, takenAt),
+            window,
+            takenAt,
+          )
+        : NO_SLOTS,
+    [query.data, window, takenAt],
   );
 
   if (!medicationId || !window) return { status: "ready", slots: NO_SLOTS };

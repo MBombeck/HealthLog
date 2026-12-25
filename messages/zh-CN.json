@@ -2867,6 +2867,7 @@
       "countsForLate": "计入 {time} 那次剂量，算作延迟。",
       "countsForEarly": "计入 {time} 那次剂量，算作提前。",
       "countNearLabel": "计入 {time} 那次剂量",
+      "timeOnDay": "{date} {time}",
       "skips": "跳过 {time} 那次剂量。",
       "extraDose": "不计入依从性。",
       "scheduleLoading": "正在检查那一天有哪些剂量……",

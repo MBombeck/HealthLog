@@ -241,7 +241,10 @@ export const GET = apiHandler(
       family,
       hasExpectedSlots: bands.length > 0,
       rows: serialized,
-      ...(earlierSlots && { earlierSlots }),
+      ...(earlierSlots && {
+        earlierSlots,
+        addedAt: medication.createdAt.toISOString(),
+      }),
     });
   },
 );

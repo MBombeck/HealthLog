@@ -1367,6 +1367,11 @@ export const doseHistoryResponse = z
       .describe(
         "Since v1.51.0, only with `earlierSlots=true`: the scheduled slots in the window from before the medication's `createdAt` that no recorded row answers. They are not in `rows`, because nobody was expected to record them, and they are never missed. A dose logged afterwards for such a slot counts for it like any other: send it with `scheduledFor` (or `forceSlotInstant`).",
       ),
+    addedAt: isoDateTime()
+      .optional()
+      .describe(
+        "Since v1.51.0, beside `earlierSlots`: the medication's `createdAt`. For a dose logged at a later time than this the `earlierSlots` stand behind the regular slots; for an earlier time they count like any other.",
+      ),
   })
   .meta({
     id: "DoseHistoryResponse",

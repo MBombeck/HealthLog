@@ -29,11 +29,13 @@ import {
   attributeIntake,
   openSlotsOf,
   slotFieldsOf,
+  slotsForTake,
+  takeWindow,
 } from "@/components/medications/intake-form/slot-attribution";
 import { localDayWindow, localHmAsUtc } from "@/lib/tz/local-day";
 import { instantFromField } from "@/lib/tz/instant-field";
 import { SERVER_FEATURES } from "@/lib/server-features";
-import { userDayKey } from "@/lib/tz/format";
+import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 
 vi.mock("next/headers", async () => {
   const { cookieJar, headerJar } = await import("./mock-next-headers");
@@ -97,11 +99,13 @@ async function postIntake(medicationId: string, body: unknown) {
 
 /** The day's ledger the way the intake form reads it. */
 async function getFormDay(medicationId: string, day: Date, tz: string) {
+  // `day` is the take itself where the time matters (`addedAt`).
   const { GET } = await import("@/app/api/medications/[id]/dose-history/route");
-  const { dayStart, dayEnd } = localDayWindow(userDayKey(day, tz), tz);
+  const window = localDayWindow(userDayKey(day, tz), tz);
+  const { from, to } = takeWindow(window);
   const query = new URLSearchParams({
-    from: dayStart.toISOString(),
-    to: new Date(dayEnd.getTime() - 1).toISOString(),
+    from: from.toISOString(),
+    to: to.toISOString(),
     earlierSlots: "true",
   });
   const response = await (GET as Handler)(
@@ -113,7 +117,11 @@ async function getFormDay(medicationId: string, day: Date, tz: string) {
   );
   expect(response.status).toBe(200);
   const ledger = (await response.json()).data;
-  return { ledger, slots: openSlotsOf(ledger, { dayStart, dayEnd }) };
+  return {
+    ledger,
+    slots: openSlotsOf(ledger, window, day.toISOString()),
+    window,
+  };
 }
 
 async function getJson(path: string, medicationId: string) {
@@ -404,4 +412,252 @@ describe("a past dose logged for a slot before the medication was added (#2279)"
       expect((await getFormDay(med.id, before, tz)).slots).toEqual([]);
     });
   }
+});
+
+/**
+ * #2279 — a dose logged on the other side of midnight. The form read the
+ * slots of the take's own day only, so 00:10 found no 23:30 dose and filed an
+ * extra one.
+ */
+describe("a dose logged across midnight (#2279)", () => {
+  const tz = "America/New_York";
+
+  it.each([
+    {
+      slotHm: "23:30",
+      takenHm: "00:10",
+      slotDay: 0,
+      takenDay: 1,
+      then: "extra",
+    },
+    // The midnight dose of the take's own day is still open: late for that one.
+    {
+      slotHm: "00:00",
+      takenHm: "23:50",
+      slotDay: 1,
+      takenDay: 0,
+      then: "late",
+    },
+  ])(
+    "$takenHm answers the $slotHm dose once",
+    async ({ slotHm, takenHm, slotDay, takenDay, then }) => {
+      const prisma = getPrismaClient();
+      const user = await signedInUser(tz);
+      const keyOf = (offset: number) =>
+        shiftDateKey(userDayKey(new Date(Date.now() - 4 * DAY_MS), tz), offset);
+      const med = await prisma.medication.create({
+        data: {
+          userId: user.id,
+          name: "Amoxicillin",
+          dose: "500mg",
+          active: true,
+          createdAt: new Date(Date.now() - 20 * DAY_MS),
+          schedules: {
+            create: {
+              windowStart: slotHm,
+              windowEnd: slotHm,
+              timesOfDay: [slotHm],
+              scheduleType: "SCHEDULED",
+            },
+          },
+        },
+      });
+      const slot = instantFromField(`${keyOf(slotDay)}T${slotHm}`, tz)!;
+      const takenAt = instantFromField(`${keyOf(takenDay)}T${takenHm}`, tz)!;
+      const decide = async () => {
+        const { slots, window } = await getFormDay(
+          med.id,
+          new Date(takenAt),
+          tz,
+        );
+        return attributeIntake({
+          takenAt,
+          slots: slotsForTake(slots, window, takenAt),
+          skipped: false,
+          countNear: true,
+        });
+      };
+
+      const attribution = await decide();
+      expect(slotFieldsOf(attribution)).toEqual({ scheduledFor: slot });
+      const response = await postIntake(med.id, {
+        skipped: false,
+        takenAt,
+        ...slotFieldsOf(attribution),
+      });
+      expect(response.status).toBe(201);
+
+      const { rows } = await getJson("dose-history", med.id);
+      const taken = (
+        rows as Array<{ kind: string; at: string; status: string }>
+      ).filter((r) => r.kind === "ad_hoc" || r.status.startsWith("taken"));
+      expect(taken).toEqual([
+        expect.objectContaining({
+          kind: "slot",
+          at: slot,
+          status: "taken_on_time",
+        }),
+      ]);
+
+      // Answered: not offered to a second dose.
+      const second = await decide();
+      expect(second.kind).toBe(then);
+      expect(Object.values(slotFieldsOf(second))).not.toContain(slot);
+    },
+  );
+});
+
+/**
+ * #2279 — the form took the slot nearest to the typed time, so 14:30 with
+ * 08:00 open and 18:00 to come settled the evening dose and left the morning
+ * one to its reminder, for a take and for a skip.
+ */
+describe("a dose logged long after an open one of its day (#2279)", () => {
+  const tz = "America/New_York";
+
+  it.each([{ skipped: false }, { skipped: true }])(
+    "08:00/18:00 at 14:30 is stored on 08:00, skipped $skipped",
+    async ({ skipped }) => {
+      const prisma = getPrismaClient();
+      const user = await signedInUser(tz);
+      const dayKey = userDayKey(new Date(Date.now() - 2 * DAY_MS), tz);
+      const med = await prisma.medication.create({
+        data: {
+          userId: user.id,
+          name: "Amoxicillin",
+          dose: "500mg",
+          active: true,
+          createdAt: new Date(Date.now() - 20 * DAY_MS),
+          schedules: {
+            create: {
+              windowStart: "08:00",
+              windowEnd: "08:00",
+              timesOfDay: ["08:00", "18:00"],
+              scheduleType: "SCHEDULED",
+            },
+          },
+        },
+      });
+      const takenAt = instantFromField(`${dayKey}T14:30`, tz)!;
+      const morning = instantFromField(`${dayKey}T08:00`, tz)!;
+      const { slots, window } = await getFormDay(med.id, new Date(takenAt), tz);
+      const attribution = attributeIntake({
+        takenAt,
+        slots: slotsForTake(slots, window, takenAt),
+        skipped,
+        countNear: true,
+      });
+      // The line under the fields and the switch read this.
+      expect(attribution).toMatchObject({
+        kind: skipped ? "skip" : "late",
+        slot: { slotHm: "08:00" },
+      });
+      const response = await postIntake(med.id, {
+        skipped,
+        takenAt,
+        ...slotFieldsOf(attribution),
+      });
+      expect(response.status).toBe(201);
+
+      const stored = await prisma.medicationIntakeEvent.findMany({
+        where: {
+          medicationId: med.id,
+          OR: [{ takenAt: { not: null } }, { skipped: true }],
+        },
+        select: { scheduledFor: true, takenAt: true, skipped: true },
+      });
+      expect(stored).toEqual([
+        {
+          scheduledFor: new Date(morning),
+          takenAt: skipped ? null : new Date(takenAt),
+          skipped,
+        },
+      ]);
+      const { ledger } = await getFormDay(med.id, new Date(takenAt), tz);
+      const row = (
+        ledger.rows as Array<{ at: string; status: string; kind: string }>
+      ).filter((r) => r.at === morning);
+      expect(row).toEqual([
+        expect.objectContaining({
+          kind: "slot",
+          status: skipped ? "skipped" : "taken_late",
+        }),
+      ]);
+
+      // Switched off, the same take is an extra dose.
+      expect(
+        slotFieldsOf(
+          attributeIntake({
+            takenAt,
+            slots,
+            skipped: false,
+            countNear: false,
+          }),
+        ),
+      ).toEqual({ extraDose: true });
+    },
+  );
+});
+
+/**
+ * #2279 — which doses of the creation day a dose logged that day may mean:
+ * before the medication was added they are like any other, after it they stand
+ * behind the regular ones, and with none of those in reach they count after all.
+ */
+describe("a dose logged on the day the medication was added (#2279)", () => {
+  const tz = "America/New_York";
+
+  it.each([
+    { times: ["12:00", "18:00"], at: "12:05", slotHm: "12:00", kind: "slot" },
+    { times: ["08:00", "18:00"], at: "16:05", slotHm: "18:00", kind: "late" },
+    { times: ["08:00"], at: "16:05", slotHm: "08:00", kind: "late" },
+  ])(
+    "$times at $at counts for $slotHm",
+    async ({ times, at, slotHm, kind }) => {
+      const prisma = getPrismaClient();
+      const user = await signedInUser(tz);
+      const dayKey = userDayKey(new Date(Date.now() - 2 * DAY_MS), tz);
+      const med = await prisma.medication.create({
+        data: {
+          userId: user.id,
+          name: "Amoxicillin",
+          dose: "500mg",
+          active: true,
+          createdAt: new Date(instantFromField(`${dayKey}T16:00`, tz)!),
+          schedules: {
+            create: {
+              windowStart: times[0],
+              windowEnd: times[0],
+              timesOfDay: times,
+              scheduleType: "SCHEDULED",
+            },
+          },
+        },
+      });
+      const takenAt = instantFromField(`${dayKey}T${at}`, tz)!;
+      const { slots, window } = await getFormDay(med.id, new Date(takenAt), tz);
+      const attribution = attributeIntake({
+        takenAt,
+        slots: slotsForTake(slots, window, takenAt),
+        skipped: false,
+        countNear: true,
+      });
+      expect(attribution).toMatchObject({ kind, slot: { slotHm } });
+      const response = await postIntake(med.id, {
+        skipped: false,
+        takenAt,
+        ...slotFieldsOf(attribution),
+      });
+      expect(response.status).toBe(201);
+      const stored = await prisma.medicationIntakeEvent.findMany({
+        where: { medicationId: med.id, takenAt: { not: null } },
+        select: { scheduledFor: true },
+      });
+      expect(stored).toEqual([
+        {
+          scheduledFor: new Date(instantFromField(`${dayKey}T${slotHm}`, tz)!),
+        },
+      ]);
+    },
+  );
 });

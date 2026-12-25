@@ -2867,6 +2867,7 @@
       "countsForLate": "Telt voor de dosis van {time}, als te laat.",
       "countsForEarly": "Telt voor de dosis van {time}, eerder ingenomen.",
       "countNearLabel": "Laten tellen voor de dosis van {time}",
+      "timeOnDay": "{time} op {date}",
       "skips": "Slaat de dosis van {time} over.",
       "extraDose": "Telt niet mee voor de therapietrouw.",
       "scheduleLoading": "Controleren welke doses die dag gepland zijn…",

@@ -2867,6 +2867,7 @@
       "countsForLate": "Counts for the {time} dose, as late.",
       "countsForEarly": "Counts for the {time} dose, taken early.",
       "countNearLabel": "Count it for the {time} dose",
+      "timeOnDay": "{date}, {time}",
       "skips": "Skips the {time} dose.",
       "extraDose": "Does not count toward adherence.",
       "scheduleLoading": "Checking which doses that day has…",
