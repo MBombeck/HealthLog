@@ -14108,7 +14108,7 @@
       },
       "mind": {
         "label": "Stimmung und Psyche",
-        "detail": "Stimmungseinträge und der Verlauf der psychologischen Fragebögen. Ein ausgefüllter Fragebogen legt seinen Summenwert zusätzlich als Messwert ab."
+        "detail": "Stimmungseinträge und der Verlauf der psychologischen Fragebögen."
       },
       "cycle": {
         "label": "Zyklus",
