@@ -91,7 +91,6 @@ const BASELINE_CALLBACK = [
   "lib/analytics/correlations-fast-path.ts",
   "lib/analytics/intraday-pulse-io.ts",
   "lib/analytics/resting-pulse-read.ts",
-  "lib/analytics/score/activity-read.ts",
   "lib/analytics/score/device-exercise-minutes.ts",
   "lib/analytics/score/reader.ts",
   "lib/daily/morning-refresh-trigger.ts",
@@ -99,7 +98,6 @@ const BASELINE_CALLBACK = [
   "lib/garmin/sync.ts",
   "lib/insights/comprehensive-overview/resting-pulse-daily.ts",
   "lib/insights/pulse-status.ts",
-  "lib/personal-records/pr-detection-worker.ts",
   "lib/targets/vitals-builder.ts",
 ];
 

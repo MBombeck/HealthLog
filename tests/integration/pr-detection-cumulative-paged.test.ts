@@ -1,16 +1,14 @@
 /**
- * #1031 — the best cumulative day, found a day at a time.
+ * #1031 — the best cumulative day, found without reading the rows.
  *
  * `findBestCumulativeDay` read every row of a cumulative type into memory,
  * every half hour, for every account. On an account holding 784 000 active
- * energy rows it ran a 524 MB heap out of memory. It now reads a local day at
- * a time in time order, which gives the same answer because the canonical-
- * source pick it applies is per day.
+ * energy rows it ran a 524 MB heap out of memory. The days are folded in
+ * Postgres now and one row per day reaches the heap.
  *
- * Pinned here at a size that spans several read pages: two sources report
- * the same days, the source ladder must decide each day on its own, the
- * best day sits in the middle of the history, and no read of the history is
- * unbounded.
+ * Pinned here: two sources report the same days, the source ladder must decide
+ * each day on its own, the best day sits in the middle of the history, and the
+ * readings themselves are never read.
  */
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -37,7 +35,7 @@ beforeEach(async () => {
 });
 
 describe("best cumulative day across many pages", () => {
-  it("sums each day's canonical source and finds the best day without an unbounded read", async () => {
+  it("sums each day's canonical source and finds the best day without reading the rows", async () => {
     const prisma = getPrismaClient();
     const start = Date.UTC(2025, 0, 1, 6);
     const rows = [];
@@ -97,11 +95,10 @@ describe("best cumulative day across many pages", () => {
       new Date(start + 23 * 86_400_000 + (PER_DAY - 1) * 60_000).toISOString(),
     );
 
-    // Several bounded pages, never one read of the whole history.
-    expect(reads.length).toBeGreaterThan(1);
+    // At most the warm-up gate's few ids, never the readings of the history.
     for (const take of reads) {
       expect(take).toBeDefined();
-      expect(take!).toBeLessThanOrEqual(5_000);
+      expect(take!).toBeLessThanOrEqual(7);
     }
   });
 });

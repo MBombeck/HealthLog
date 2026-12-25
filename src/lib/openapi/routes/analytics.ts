@@ -96,7 +96,7 @@ const dataSummary = z
       .nullable()
       .optional()
       .describe(
-        "Mean over the 30-day window that ended 365 days ago. Populated only for types whose WEEK/MONTH/YEAR rollup tier reaches that far back; null otherwise, which is not the same as 'the year-ago window was empty'.",
+        "Mean over the 30-day window that ended 365 days ago. A summed type is averaged over that window's local day totals, any other type over its daily rollups; null when there is none, so for the latter null is not the same as 'the year-ago window was empty'.",
       ),
   })
   .meta({

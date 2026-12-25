@@ -17,18 +17,30 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET as getSummary } from "@/app/api/dashboard/summary/route";
+import { GET as getExport } from "@/app/api/export/measurements/route";
+import { GET as getList } from "@/app/api/measurements/route";
 import { GET as getSeries } from "@/app/api/measurements/series/route";
 import type { MeasurementSource, User } from "@/generated/prisma/client";
 import { readActivityDays } from "@/lib/activity/calendar-read";
+import {
+  __resetCoachSnapshotCacheForTests,
+  buildCoachSnapshot,
+} from "@/lib/ai/coach/snapshot";
+import { readActivityDays as readScoreDays } from "@/lib/analytics/score/activity-read";
 import { computeSummariesSlice } from "@/lib/analytics/summaries-slice";
 import { readWindowMeans } from "@/lib/analytics/window-means";
 import { readLocalDailyStats } from "@/lib/day/daily-stats";
+import { collectDoctorReportData } from "@/lib/doctor-report-data";
 import { canonicalWindowAverage } from "@/lib/insights/comparison-snapshot";
 import { readDailySeries } from "@/lib/measurements/daily-series-read";
+import { MCP_TOOLS } from "@/lib/mcp/tools";
+import { resolveLinkedDayFigures } from "@/lib/mood/linked-context";
+import { detectPersonalRecordsForUser } from "@/lib/personal-records/pr-detection-worker";
 import {
   readDayProvenance,
   readSourceComparison,
 } from "@/lib/provenance/source-provenance";
+import { selectionFromLeaves } from "@/lib/report-selection/selection";
 import { recomputeUserRollups } from "@/lib/rollups/measurement-rollups";
 import { buildTargetsResponse } from "@/lib/targets/build-response";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
@@ -165,6 +177,162 @@ const meanOf = (values: readonly number[]) =>
     ? null
     : values.reduce((sum, value) => sum + value, 0) / values.length;
 
+/** The strip's band of a day: in the range, near it (30 % of its span), out. */
+function stepsBand(value: number, { min, max }: { min: number; max: number }) {
+  if (value >= min && value <= max) return "in";
+  const near = (max - min) * 0.3;
+  return value >= min - near && value <= max + near ? "near" : "out";
+}
+
+/** The readers behind the score, the Coach, the report, the list and the mood. */
+async function expectReaders(
+  user: User,
+  { zone, now, rows }: Scenario,
+  expected: readonly Day[],
+) {
+  const auth = await makeSession(user);
+  const perDay = expected.map(({ day, value }) => ({ day, value }));
+  const oldestFirst = <T extends { day: string }>(days: T[]) =>
+    days.sort((a, b) => a.day.localeCompare(b.day));
+  const live = rows.filter((row) => !row.deleted);
+
+  const score = await readScoreDays({
+    db: prisma,
+    userId: user.id,
+    priority: user.sourcePriorityJson,
+    timezone: zone,
+    asOf: now,
+  });
+  expect.soft(oldestFirst(score.days), "score").toEqual(perDay);
+  expect
+    .soft(
+      new Map(score.sourceDays.map(({ day, source }) => [day, source])),
+      "score sources",
+    )
+    .toEqual(new Map(expected.map(({ day, source }) => [day, source])));
+
+  const linked = await resolveLinkedDayFigures(
+    user.id,
+    expected.map(({ day }) => day),
+    zone,
+  );
+  expect
+    .soft(
+      expected.map(({ day }) => ({ day, value: linked.get(day)?.steps })),
+      "mood",
+    )
+    .toEqual(perDay);
+
+  const list = async (query: Record<string, string | number>) =>
+    (
+      await callRoute<{
+        measurements: Array<{
+          dayKey: string;
+          value: number;
+          source: string;
+          sampleCount: number;
+        }>;
+      }>(getList, {
+        method: "GET",
+        route: "/api/measurements",
+        query: { type: "ACTIVITY_STEPS", limit: 50, ...query },
+        auth,
+      })
+    ).data.measurements;
+  const dayRows = (await list({ groupBy: "day" })).map(
+    ({ dayKey, value, source }) => ({ day: dayKey, value, source }),
+  );
+  expect.soft(oldestFirst(dayRows), "day list").toEqual(expected);
+  // A page that ends on the day holds the whole day too.
+  const newestRow = (await list({ groupBy: "day", limit: 1 }))[0];
+  expect.soft(newestRow?.value, "day list, one day").toBe(perDay.at(-1)!.value);
+  for (const { day, value, source } of expected) {
+    const opened = await list({ dayKey: day });
+    expect
+      .soft(
+        opened
+          .filter((row) => row.source === source)
+          .reduce((sum, row) => sum + row.value, 0),
+        `rows under ${day}`,
+      )
+      .toBe(value);
+    expect
+      .soft(opened.length, `row count under ${day}`)
+      .toBe(
+        live.filter((row) => userDayKey(row.at, row.zone ?? zone) === day)
+          .length,
+      );
+  }
+
+  const report = await collectDoctorReportData(
+    user.id,
+    { start: new Date(now.getTime() - 30 * 24 * HOUR), end: now, days: 30 },
+    selectionFromLeaves(["ACTIVITY_STEPS"]),
+  );
+  expect
+    .soft(
+      report.measurements.ACTIVITY_STEPS?.map((row) => ({
+        day: userDayKey(new Date(row.measuredAt), zone),
+        value: row.value,
+      })),
+      "doctor report",
+    )
+    .toEqual(perDay);
+
+  __resetCoachSnapshotCacheForTests();
+  const snapshot = await buildCoachSnapshot(user.id, {
+    sources: ["steps"],
+    window: "last30days",
+  });
+  const daysOf = (section: unknown) =>
+    (
+      section as {
+        timeline: { recent: Array<{ date: string; value: number }> };
+      }
+    ).timeline.recent.map(({ date, value }) => ({ day: date, value }));
+  expect.soft(daysOf(snapshot.sections.steps), "coach").toEqual(perDay);
+
+  const tool = MCP_TOOLS.find(({ name }) => name === "get_metric_series")!;
+  const answer = (await tool.run(
+    {
+      userId: user.id,
+      tokenId: "one-rule",
+      scopes: ["health:read"],
+      binding: `${user.id}:one-rule`,
+      canRead: true,
+      canWrite: false,
+    },
+    { metric: "steps", window: "last30days" },
+  )) as { data: { section: unknown } };
+  expect.soft(daysOf(answer.data.section), "mcp").toEqual(perDay);
+
+  // The export hands out readings, not days: every live one, once.
+  const { body: csv } = await callRoute(getExport, {
+    method: "GET",
+    route: "/api/export/measurements",
+    auth,
+  });
+  const [head, ...lines] = String(csv).trim().split("\n");
+  const column = head!.split(",").indexOf("value");
+  expect
+    .soft(
+      lines
+        .map((line) => Number(line.split(",")[column]!.replaceAll('"', "")))
+        .sort((a, b) => a - b),
+      "export",
+    )
+    .toEqual(live.map((row) => row.value).sort((a, b) => a - b));
+
+  if (live.length >= 7) {
+    await detectPersonalRecordsForUser(user.id, { silent: true, prisma });
+    const record = await prisma.personalRecord.findFirst({
+      where: { userId: user.id, metricType: "ACTIVITY_STEPS" },
+    });
+    const best = Math.max(...perDay.map(({ value }) => value));
+    expect.soft(record?.value, "record").toBe(best);
+  }
+}
+
 /** Every surface against the rule; returns the day totals for literals. */
 async function agrees(scenario: Scenario): Promise<Day[]> {
   const { zone, order, now, rows } = scenario;
@@ -267,6 +435,17 @@ async function agrees(scenario: Scenario): Promise<Day[]> {
   });
   const target = targets.find((item) => item.type === "ACTIVITY_STEPS");
   expect.soft(target?.current, "target").toBe(newest.value);
+  const byDay = new Map(perDay.map(({ day, value }) => [day, value]));
+  expect.soft(target?.consistency7d, "target strip").toEqual(
+    Array.from({ length: 7 }, (_, i) => {
+      const value = byDay.get(shiftDateKey(today, i - 6));
+      return value === undefined
+        ? null
+        : stepsBand(value, target!.range as { min: number; max: number });
+    }),
+  );
+
+  await expectReaders(user, scenario, expected);
 
   // The averages the tile compares: finished days, each once.
   const finished = expected.filter(
@@ -454,6 +633,20 @@ describe.each(ZONES)("a phone on midnight, a watch on noon: %s", (zone) => {
     expect(days.map((day) => day.value)).toEqual([2_400, 2_880, 500]);
   });
 
+  it("hourly readings of days inside the target", async () => {
+    // A day's mean reading (400) is far below the range its total lies in.
+    const days = await agrees({
+      zone,
+      order: PHONE_FIRST,
+      now: afternoon(zone),
+      rows: ["2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23"].flatMap(
+        (day, i) =>
+          hourly("APPLE_HEALTH", day, zone, Array(24).fill(300 + 50 * i)),
+      ),
+    });
+    expect(days.map((day) => day.value)).toEqual([7_200, 8_400, 9_600, 10_800]);
+  });
+
   it("without rollups, from the live rows", async () => {
     await agrees({
       zone,
@@ -531,6 +724,32 @@ describe("after a journey", () => {
     expect(days.map((day) => day.value)).toEqual([3_000, 5_000, 6_100, 900]);
   });
 
+  it("west: an evening walk that is already the next day at home", async () => {
+    const there = "America/New_York";
+    const evening = (day: string, value: number) => ({
+      source: "APPLE_HEALTH" as const,
+      // Four hours before midnight there, two in the morning at home.
+      at: new Date(localDayWindow(day, there).dayEnd.getTime() - 4 * HOUR),
+      value,
+      zone: there,
+    });
+    const days = await agrees({
+      zone: BERLIN,
+      order: PHONE_FIRST,
+      now: new Date("2026-12-24T03:00:00.000Z"),
+      rows: [
+        phone("2026-12-20", BERLIN, 3_000),
+        phone("2026-12-21", there, 5_000, true),
+        evening("2026-12-21", 2_400),
+        phone("2026-12-22", there, 6_000, true),
+        evening("2026-12-22", 1_400),
+        phone("2026-12-23", there, 100, true),
+        evening("2026-12-23", 700),
+      ],
+    });
+    expect(days.map((day) => day.value)).toEqual([3_000, 7_400, 7_400, 800]);
+  });
+
   it("east: home on New York time, the readings from Tokyo", async () => {
     const home = "America/New_York";
     const there = "Asia/Tokyo";
@@ -555,5 +774,55 @@ describe("after a journey", () => {
       value: 800,
       source: "APPLE_HEALTH",
     });
+  });
+});
+
+/**
+ * The month a year ago: the tile's figure and the briefing's are one read of
+ * the same thirty days, `[today - 395, today - 365)`.
+ */
+describe("the same month last year", () => {
+  const today = "2026-12-24";
+  // No two days alike, so a window one day off gives another mean.
+  const steps = (back: number) => 4_000 + (back % 7) * 311 + back;
+
+  it.each([
+    ["Europe/Berlin", undefined],
+    ["America/New_York", undefined],
+    ["Asia/Tokyo", undefined],
+    ["Europe/Berlin", "America/New_York"],
+    ["America/New_York", "Asia/Tokyo"],
+  ])("%s, readings from %s", async (zone, there) => {
+    const own = there !== undefined;
+    const rows: Reading[] = [];
+    for (let back = 400; back >= 360; back--) {
+      const day = shiftDateKey(today, -back);
+      rows.push(phone(day, there ?? zone, steps(back), own));
+      rows.push(watch(day, there ?? zone, 2 * steps(back), own));
+    }
+    rows.push(phone(today, zone, 500));
+    const scenario: Scenario = {
+      zone,
+      order: PHONE_FIRST,
+      now: afternoon(zone),
+      rows,
+    };
+    const user = await seed(scenario);
+    const month = expectedDays(rows, PHONE_FIRST, zone).filter(
+      ({ day }) =>
+        day >= shiftDateKey(today, -395) && day < shiftDateKey(today, -365),
+    );
+    expect(month).toHaveLength(30);
+    const expected = meanOf(month.map(({ value }) => value))!;
+
+    const slice = await computeSummariesSlice(user.id);
+    expect
+      .soft(slice.summaries.ACTIVITY_STEPS.avg30LastYear, "tile")
+      .toBeCloseTo(expected, 2);
+    const briefing = await canonicalWindowAverage(user.id, "ACTIVITY_STEPS", {
+      gt: new Date(scenario.now.getTime() - 395 * 24 * HOUR),
+      lte: new Date(scenario.now.getTime() - 365 * 24 * HOUR),
+    });
+    expect.soft(briefing, "briefing").toBeCloseTo(expected, 6);
   });
 });

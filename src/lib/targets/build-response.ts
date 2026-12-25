@@ -17,6 +17,7 @@ import {
   SCHEDULE_COMPLIANCE_SELECT,
 } from "@/lib/analytics/compliance";
 import { ageInYears } from "@/lib/tz/date-only";
+import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/resolver";
 import pLimit from "p-limit";
 import type { MeasurementType } from "@/generated/prisma/client";
@@ -37,6 +38,7 @@ import {
   readWindowMeans,
   type WindowMeans,
 } from "@/lib/analytics/window-means";
+import { readCanonicalCumulativeDayTotals } from "@/lib/measurements/cumulative-day-totals";
 import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { narrowToSourceLadder } from "@/lib/measurements/newest-per-type";
@@ -126,6 +128,7 @@ export async function buildTargetsResponse(user: AuthedUser) {
     glucoseSummaries,
     restingPulseProxy,
     windowMeans,
+    stepDays,
   ] = await Promise.all([
     limit(() =>
       prisma.user.findUnique({
@@ -146,7 +149,8 @@ export async function buildTargetsResponse(user: AuthedUser) {
       prisma.measurement.findMany({
         where: {
           userId,
-          type: { in: recentTypes },
+          // Steps are read as day totals below, not as rows.
+          type: { in: recentTypes.filter((t) => t !== "ACTIVITY_STEPS") },
           measuredAt: { gte: thirtyDaysAgo },
           deletedAt: null,
         },
@@ -239,6 +243,7 @@ export async function buildTargetsResponse(user: AuthedUser) {
     // so a target and its tile never disagree on which way a change counts.
     // The cards' thirty-day average is the tile's `avg30` from the same read.
     limit(() => readWindowMeans(userId)),
+    limit(() => readStepDays(userId, timezone, queryNow)),
   ]);
 
   const moodDays =
@@ -268,6 +273,7 @@ export async function buildTargetsResponse(user: AuthedUser) {
   const framed = await weightTargetFor(prisma, userId, { ...dbUser, timezone });
   const vitalSection = buildVitalTargets({
     recentMeasurements,
+    stepDays,
     restingPulseProxy,
     latestByType,
     average30ByType,
@@ -457,6 +463,20 @@ function summaryKeysFor(type: string): string[] {
 type VerdictSummaries = Readonly<
   Record<string, { avg7: number | null; latest: number | null } | undefined>
 >;
+
+/** The step totals of the thirty local days up to today. */
+async function readStepDays(userId: string, timeZone: string, now: Date) {
+  const today = userDayKey(now, timeZone);
+  return readCanonicalCumulativeDayTotals({
+    userId,
+    type: "ACTIVITY_STEPS",
+    timeZone,
+    fromDateKey: shiftDateKey(today, -29),
+    toDateKey: today,
+    priorityJson: await loadUserSourcePriority(userId),
+    now,
+  });
+}
 
 /** Each card's headline, read as the dashboard tile reads it. */
 async function readHeadlines(

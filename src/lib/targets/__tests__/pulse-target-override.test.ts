@@ -8,6 +8,7 @@ const DAY = 24 * 60 * 60 * 1000;
 
 const base = {
   recentMeasurements: [],
+  stepDays: [],
   restingPulseProxy: [],
   latestByType: {},
   average30ByType: {},

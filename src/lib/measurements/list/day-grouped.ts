@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { READING_ZONE_SLACK_MS } from "@/lib/tz/reading-zone";
 import { readingWallSql } from "@/lib/tz/reading-zone-sql";
 import { annotate } from "@/lib/logging/context";
 import { apiSuccess } from "@/lib/api-response";
@@ -107,7 +108,7 @@ export async function dayGroupedListResponse(
   const dayKeys = pageDays.map((d) => d.day_key);
 
   // The page's days are consecutive in the sorted day set, so the span from
-  // the first one's start to the last one's end holds exactly their rows.
+  // the first one's start to the last one's end holds their rows.
   let groups: Array<{
     day_key: string;
     source: MeasurementSource;
@@ -118,8 +119,15 @@ export async function dayGroupedListResponse(
   }> = [];
   if (dayKeys.length > 0) {
     const sorted = [...dayKeys].sort();
-    const spanStart = localDayWindow(sorted[0], tz).dayStart;
-    const spanEnd = localDayWindow(sorted[sorted.length - 1], tz).dayEnd;
+    // Widened by the zone slack: a reading with a zone of its own may lie
+    // outside the profile's day it is filed under.
+    const spanStart = new Date(
+      localDayWindow(sorted[0], tz).dayStart.getTime() - READING_ZONE_SLACK_MS,
+    );
+    const spanEnd = new Date(
+      localDayWindow(sorted[sorted.length - 1], tz).dayEnd.getTime() +
+        READING_ZONE_SLACK_MS,
+    );
     // Newest group first within a day, so the day's label comes from its
     // latest reading, as it did when raw rows were read newest first.
     groups = await prisma.$queryRaw`
@@ -134,6 +142,7 @@ export async function dayGroupedListResponse(
       WHERE ${filters}
         AND m."measured_at" >= ${spanStart}
         AND m."measured_at" < ${spanEnd}
+        AND ${localDay} = ANY(${dayKeys}::text[])
         AND ${oneExternalWriterPerHourSql({
           alias: "m",
           scope: Prisma.sql`${filters}

@@ -28,6 +28,7 @@ import { seriesRowsFrom } from "@/lib/measurements/series-canonical";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
+import { READING_ZONE_SLACK_MS, readingDayKeyIn } from "@/lib/tz/reading-zone";
 import {
   canonicalDeviceMinuteRows,
   DEVICE_EXERCISE_MINUTE_TYPES,
@@ -102,7 +103,12 @@ async function exerciseMinutesByDay(
       userId,
       type: { in: [...DEVICE_EXERCISE_MINUTE_TYPES] },
       deletedAt: null,
-      measuredAt: { gte: from, lt: to },
+      // Widened, so a reading whose own zone files it under one of these
+      // days is found; the caller keeps the days it asked for.
+      measuredAt: {
+        gte: new Date(from.getTime() - READING_ZONE_SLACK_MS),
+        lt: new Date(to.getTime() + READING_ZONE_SLACK_MS),
+      },
     },
     select: {
       type: true,
@@ -112,9 +118,10 @@ async function exerciseMinutesByDay(
       deviceType: true,
       ingestTokenId: true,
       externalId: true,
+      timeZone: true,
     },
   });
-  const dayOf = (date: Date) => userDayKey(date, tz);
+  const dayOf = readingDayKeyIn(tz);
   const days = deviceExerciseDays(
     canonicalDeviceMinuteRows(rows, priorityJson, dayOf),
     dayOf,

@@ -25,10 +25,12 @@ import {
   type TrafficRange,
 } from "@/lib/analytics/value-bands";
 import { binaryReferenceSex, type ProfileSex } from "@/lib/profile/sex";
+import type { CumulativeDayTotal } from "@/lib/measurements/cumulative-day-totals";
 import { userDayKey } from "@/lib/tz/resolver";
 import {
   makeRangeClassifier,
   rollupConsistency,
+  rollupConsistencyFromDays,
   rollupFromDayMap,
 } from "./consistency";
 import type {
@@ -47,8 +49,16 @@ export interface BloodPressureTargetRange {
 }
 
 interface VitalTargetsInput {
-  /** The last thirty days of every vital type except `PULSE`. */
+  /** The last thirty days of every vital type except `PULSE` and steps. */
   recentMeasurements: TargetMeasurement[];
+  /**
+   * The step totals of the last thirty local days, oldest first
+   * (`readCanonicalCumulativeDayTotals`): a step reading is a part of a day,
+   * so the strip and the trend are read from days, as the headline is.
+   */
+  stepDays: ReadonlyArray<
+    Pick<CumulativeDayTotal, "dateKey" | "total" | "running">
+  >;
   /**
    * The resting-pulse proxy over the same thirty days, one point per local
    * day, folded from raw `PULSE` in Postgres (`readRestingPulseProxy`). Raw
@@ -110,20 +120,25 @@ function computeTrend(
   recentMeasurements: TargetMeasurement[],
   type: TargetMeasurement["type"],
 ): TargetTrend {
-  const data = recentMeasurements
-    .filter((measurement) => measurement.type === type)
-    .sort((a, b) => a.measuredAt.getTime() - b.measuredAt.getTime());
+  return trendOf(
+    recentMeasurements
+      .filter((measurement) => measurement.type === type)
+      .sort((a, b) => a.measuredAt.getTime() - b.measuredAt.getTime())
+      .map((measurement) => measurement.value),
+  );
+}
+
+/** The later half of `data` (oldest first) against the earlier one. */
+function trendOf(data: readonly number[]): TargetTrend {
   if (data.length < 4) return null;
 
   const mid = Math.floor(data.length / 2);
   const firstHalf = data.slice(0, mid);
   const secondHalf = data.slice(mid);
   const averageFirst =
-    firstHalf.reduce((sum, measurement) => sum + measurement.value, 0) /
-    firstHalf.length;
+    firstHalf.reduce((sum, value) => sum + value, 0) / firstHalf.length;
   const averageSecond =
-    secondHalf.reduce((sum, measurement) => sum + measurement.value, 0) /
-    secondHalf.length;
+    secondHalf.reduce((sum, value) => sum + value, 0) / secondHalf.length;
   const difference = averageSecond - averageFirst;
   const threshold = averageFirst * 0.02;
   if (difference > threshold) return "up";
@@ -201,6 +216,7 @@ function pulseTargetFor(
 
 export function buildVitalTargets({
   recentMeasurements,
+  stepDays,
   restingPulseProxy,
   latestByType,
   average30ByType,
@@ -501,15 +517,19 @@ export function buildVitalTargets({
     label: "serverText.targetLabels.stepsPerDay",
     current: latestByType.ACTIVITY_STEPS ?? null,
     average30: average30ByType.ACTIVITY_STEPS ?? null,
-    trend: computeTrend(recentMeasurements, "ACTIVITY_STEPS"),
+    // A day still running is part of a total and would read as a fall.
+    trend: trendOf(
+      stepDays.filter((day) => !day.running).map((day) => day.total),
+    ),
     unit: "steps",
     range: stepsRange,
     classification: stepsClassification,
     source: "Saint-Maurice JAMA 2020",
-    ...rollupConsistency({
-      events: recentMeasurements.filter(
-        (measurement) => measurement.type === "ACTIVITY_STEPS",
+    ...rollupConsistencyFromDays({
+      byDay: new Map(
+        stepDays.map((day) => [day.dateKey, { sum: day.total, count: 1 }]),
       ),
+      readingCount: stepDays.length,
       classify: makeRangeClassifier(stepsRange),
       ...consistencyClock,
     }),

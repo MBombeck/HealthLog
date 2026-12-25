@@ -33,6 +33,7 @@ import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
 import {
   applyCompletedDayMeans,
   readCompletedDayMeans,
+  readYearAgoDayMeans,
   summedTypesOf,
 } from "@/lib/measurements/cumulative-day-totals";
 import { dayValue } from "@/lib/measurements/day-mean";
@@ -41,7 +42,6 @@ import { canonicalRowsOfDay } from "@/lib/mood/linked-context";
 import {
   aggregateBuckets,
   collapseRollupRowsBySource,
-  loadUserSourcePriority,
 } from "@/lib/rollups/measurement-read";
 import type { RollupCoverageMap } from "@/lib/rollups/measurement-coverage";
 import { dayCellKey, type DayCellKey } from "@/lib/cache/server-cache";
@@ -132,7 +132,7 @@ export function startSlicePasses(
 
   return {
     yearAgo: (types, nowMs) =>
-      computeAvg30LastYearMap(userId, types, nowMs, priorityJson),
+      computeAvg30LastYearMap(userId, types, nowMs, tz, priorityJson),
     withLatests(latests) {
       dayValues = settle(
         latests.then((rows) =>
@@ -271,8 +271,10 @@ function applyNightSummary(
  * days ago, which the dashboard tile uses for "current average vs the same
  * time last year". The window is exactly those 30 UTC days (the DAY-tier
  * grain), read as canonical-source DAY buckets and composed count-weighted,
- * so it is the same per-reading mean `avg30` reports for the last 30 days; a
- * summed type's is the mean of its day totals, as its `avg30` is.
+ * so it is the same per-reading mean `avg30` reports for the last 30 days.
+ * A summed type is not read from the tier, whose buckets are UTC days: its
+ * figure is the mean of its local day totals (`readYearAgoDayMeans`), as its
+ * `avg30` and the briefing's comparison are.
  * One read covers every type asked for; each type's buckets then collapse to
  * its canonical source and compose exactly as the per-type read did
  * (`readCanonicalRollupBuckets`, `aggregateBuckets`).
@@ -284,11 +286,52 @@ export async function computeAvg30LastYearMap(
   userId: string,
   types: ReadonlyArray<string>,
   now: number,
-  userPriorityJson?: unknown,
+  timeZone: () => Promise<string>,
+  priority: unknown,
 ): Promise<Map<string, number | null>> {
-  const out = new Map<string, number | null>();
-  if (types.length === 0) return out;
-  const rows = await prisma.measurementRollup.findMany({
+  const out = new Map<string, number | null>(types.map((type) => [type, null]));
+  const summed = summedTypesOf(types) as MeasurementType[];
+  const averaged = types.filter(
+    (type) => !CUMULATIVE_HK_TYPES.has(type as MeasurementType),
+  );
+  const [dayMeans, buckets] = await Promise.all([
+    summed.length === 0
+      ? new Map<string, number>()
+      : timeZone().then((zone) =>
+          readYearAgoDayMeans({
+            userId,
+            types: summed,
+            timeZone: zone,
+            priorityJson: priority,
+            now: new Date(now),
+          }),
+        ),
+    averaged.length === 0 ? [] : readYearAgoBuckets(userId, averaged, now),
+  ]);
+  for (const [type, value] of dayMeans) out.set(type, value);
+  for (const [type, rows] of Map.groupBy(buckets, (row) => row.type)) {
+    const composed = aggregateBuckets(
+      collapseRollupRowsBySource(rows, type, priority).map((r) => ({
+        day: r.bucketStart,
+        count: r.count,
+        mean: r.mean,
+        minValue: r.minValue,
+        maxValue: r.maxValue,
+      })),
+      windowWeighting(type),
+    );
+    if (composed.count > 0) out.set(type, composed.mean);
+  }
+  return out;
+}
+
+/** The DAY buckets of the thirty UTC days that start 395 days ago. */
+function readYearAgoBuckets(
+  userId: string,
+  types: ReadonlyArray<string>,
+  now: number,
+) {
+  return prisma.measurementRollup.findMany({
     where: {
       userId,
       type: { in: [...types] as MeasurementType[] },
@@ -310,37 +353,4 @@ export async function computeAvg30LastYearMap(
       sumValue: true,
     },
   });
-  const byType = new Map<string, typeof rows>();
-  for (const row of rows) {
-    const list = byType.get(row.type);
-    if (list) list.push(row);
-    else byType.set(row.type, [row]);
-  }
-  const priority =
-    byType.size === 0
-      ? null
-      : userPriorityJson !== undefined
-        ? userPriorityJson
-        : await loadUserSourcePriority(userId);
-  for (const type of types) {
-    const typeRows = byType.get(type) ?? [];
-    // A summed type is averaged per day, as `avg30` is.
-    const summed = CUMULATIVE_HK_TYPES.has(type as MeasurementType);
-    const composed = aggregateBuckets(
-      collapseRollupRowsBySource(
-        typeRows,
-        type as MeasurementType,
-        priority,
-      ).map((r) => ({
-        day: r.bucketStart,
-        count: r.count,
-        mean: summed ? (r.sumValue ?? r.mean * r.count) : r.mean,
-        minValue: r.minValue,
-        maxValue: r.maxValue,
-      })),
-      summed ? "day" : windowWeighting(type),
-    );
-    out.set(type, composed.count > 0 ? composed.mean : null);
-  }
-  return out;
 }

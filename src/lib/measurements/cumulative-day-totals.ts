@@ -58,6 +58,8 @@ export interface CumulativeDayTotal {
   total: number;
   /** The source the person's source order picked for the day. */
   source: MeasurementSource;
+  /** The newest reading of the picked source on that day. */
+  measuredAt: Date;
   /** Newest `updated_at` among the picked source's rows of the day. */
   lastUpdatedAt: Date;
   /**
@@ -188,6 +190,7 @@ export function canonicalCumulativeDayTotalsSql(opts: {
       p.day,
       p."source"::text AS source,
       p.total,
+      p.measured_at,
       p.last_updated_at,
       p.running
     FROM picked p
@@ -215,6 +218,7 @@ export async function readCanonicalCumulativeDayTotals(opts: {
       day: string;
       source: string;
       total: number;
+      measured_at: Date;
       last_updated_at: Date;
       running: boolean;
     }>
@@ -223,6 +227,7 @@ export async function readCanonicalCumulativeDayTotals(opts: {
     dateKey: r.day,
     total: Number(r.total),
     source: r.source as MeasurementSource,
+    measuredAt: new Date(r.measured_at),
     lastUpdatedAt: new Date(r.last_updated_at),
     running: r.running,
   }));
@@ -352,6 +357,52 @@ export async function readNewestDayTotals(opts: {
   }));
 }
 
+interface FinishedDaysQuery {
+  userId: string;
+  types: readonly MeasurementType[];
+  timeZone: string;
+  priorityJson: unknown;
+  now: Date;
+}
+
+/** Each type's totals of the days in the span that have ended, oldest first. */
+async function readFinishedDays(
+  opts: FinishedDaysQuery & { fromDateKey: string; toDateKey: string },
+): Promise<Map<string, Array<{ day: string; total: number }>>> {
+  const rows = await prisma.$queryRaw<
+    Array<{ type: string; day: string; total: number; running: boolean }>
+  >(canonicalCumulativeDayTotalsSql(opts));
+  return Map.groupBy(
+    rows
+      .filter((row) => !row.running)
+      .map(({ type, day, total }) => ({ type, day, total: Number(total) })),
+    (row) => row.type,
+  );
+}
+
+/**
+ * The mean of each type's day totals over the thirty days that start 395 days
+ * ago: the same month a year back, as `avg30LastYear` names it. A type without
+ * a total in those days is absent.
+ */
+export async function readYearAgoDayMeans(
+  opts: FinishedDaysQuery,
+): Promise<Map<string, number>> {
+  if (opts.types.length === 0) return new Map();
+  const today = userDayKey(opts.now, opts.timeZone);
+  const totals = await readFinishedDays({
+    ...opts,
+    fromDateKey: shiftDateKey(today, -395),
+    toDateKey: shiftDateKey(today, -366),
+  });
+  return new Map(
+    [...totals].map(([type, days]) => [
+      type,
+      mean(days.map((row) => row.total))!,
+    ]),
+  );
+}
+
 export interface CompletedDayMeans {
   avg7: number | null;
   avg30: number | null;
@@ -368,32 +419,24 @@ export interface CompletedDayMeans {
  * whatever the number of types; a type without a total in the last 60 days is
  * absent.
  */
-export async function readCompletedDayMeans(opts: {
-  userId: string;
-  types: readonly MeasurementType[];
-  timeZone: string;
-  priorityJson: unknown;
-  now: Date;
-}): Promise<Map<string, CompletedDayMeans>> {
+export async function readCompletedDayMeans(
+  opts: FinishedDaysQuery,
+): Promise<Map<string, CompletedDayMeans>> {
   const out = new Map<string, CompletedDayMeans>();
   if (opts.types.length === 0) return out;
   const today = userDayKey(opts.now, opts.timeZone);
   const back = (days: number) => shiftDateKey(today, -days);
-  const rows = await prisma.$queryRaw<
-    Array<{ type: string; day: string; total: number; running: boolean }>
-  >(
-    canonicalCumulativeDayTotalsSql({
-      ...opts,
-      fromDateKey: back(60),
-      toDateKey: back(1),
-    }),
-  );
-  for (const [type, days] of Map.groupBy(rows, (row) => row.type)) {
+  const totals = await readFinishedDays({
+    ...opts,
+    fromDateKey: back(60),
+    toDateKey: back(1),
+  });
+  for (const [type, days] of totals) {
     const meanOver = (from: string, to: string) =>
       mean(
         days
-          .filter((row) => !row.running && row.day >= from && row.day <= to)
-          .map((row) => Number(row.total)),
+          .filter((row) => row.day >= from && row.day <= to)
+          .map((row) => row.total),
       );
     out.set(type, {
       avg7: meanOver(back(7), back(1)),
