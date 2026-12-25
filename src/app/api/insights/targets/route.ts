@@ -16,6 +16,8 @@ import {
 } from "@/lib/cache/server-cache";
 import { buildTargetsResponse } from "@/lib/targets/build-response";
 import { localiseTargetLabels } from "@/lib/targets/localise-labels";
+import { resolveModuleMap } from "@/lib/modules/gate";
+import { targetsForModules } from "@/lib/targets/module-mask";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 
 export const dynamic = "force-dynamic";
@@ -42,5 +44,6 @@ export const GET = apiHandler(async () => {
   const locale = await resolveServerLocale({
     userLocale: actor.locale ?? null,
   });
-  return apiSuccess(localiseTargetLabels(body, locale));
+  const shown = targetsForModules(body, await resolveModuleMap(user.id));
+  return apiSuccess(localiseTargetLabels(shown, locale));
 });

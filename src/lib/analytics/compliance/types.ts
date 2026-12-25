@@ -1,8 +1,7 @@
-// Extracted from the former single-file `compliance.ts`. See `../compliance.ts`
-// (the barrel) for the module map. Pure move — no logic changes.
-
+/** The shapes, the shared selects and the context the compliance ledger reads. */
 import type { ScheduleRevisionLike } from "@/lib/medications/scheduling/schedule-eras";
 import type { ScheduleType } from "@/lib/medications/scheduling/recurrence";
+import { pauseErasOf } from "@/lib/medications/scheduling/pause-eras";
 import {
   isInsideCourses,
   type CourseSpan,
@@ -13,22 +12,15 @@ export interface IntakeEvent {
   takenAt: Date | null;
   skipped: boolean;
   scheduledFor: Date;
+  /** The auto-miss pass closed this dose as forgotten: a miss, not a skip. */
+  autoMissed: boolean;
   /**
-   * v1.15.9 — true when the auto-miss cron marked this never-acted dose as
-   * a forgotten miss. Threaded into the cadence timeline so it counts as a
-   * `missed` slot (against the rate) instead of being neutralised. Optional
-   * so pre-v1.15.9 callers / fixtures default it to a normal pending/taken
-   * row.
+   * `USER_PIN`: the person put this take on its `scheduledFor` slot, so the
+   * ledger binds it by anchor (taken late) and never reads it as an extra
+   * dose beside a missed one. Required, as is `autoMissed`: a reader that
+   * left either out counted a taken dose as missed.
    */
-  autoMissed?: boolean;
-  /**
-   * v1.15.20 — slot-binding provenance. `USER_PIN` = the user deliberately
-   * pinned this off-window take onto its `scheduledFor` slot; the unified
-   * ledger then binds it by anchor (taken-late, never on-time-washed)
-   * instead of degrading it to ad-hoc when the takenAt sits outside the
-   * band tail. Optional so legacy callers / fixtures default to AUTO.
-   */
-  attributionSource?: "AUTO" | "USER_PIN";
+  attributionSource: "AUTO" | "USER_PIN";
 }
 
 export interface ComplianceResult {
@@ -36,8 +28,12 @@ export interface ComplianceResult {
   taken: number;
   skipped: number;
   missed: number;
-  rate: number; // 0-100
-  streak: number; // consecutive days with all taken
+  /** 0 to 100. Read it only while `scored`: with nothing due it is 100. */
+  rate: number;
+  /** Whether a decided dose (taken or missed) stands behind `rate`. */
+  scored: boolean;
+  /** Days in a row without a missed dose, the same in every window. */
+  streak: number;
 }
 
 /**
@@ -149,6 +145,19 @@ export const COURSES_COMPLIANCE_SELECT = {
 } as const;
 
 /**
+ * What the compliance ledger reads of each intake row. Every reader whose
+ * figure sits beside the card selects this, or a pinned take reads ad hoc.
+ */
+export const COMPLIANCE_EVENT_SELECT = {
+  medicationId: true,
+  takenAt: true,
+  skipped: true,
+  scheduledFor: true,
+  autoMissed: true,
+  attributionSource: true,
+} as const;
+
+/**
  * v1.7.0 — medication-level context the canonical engine
  * needs to expand expected slots. When supplied, `calculateCompliance`
  * routes the denominator through the engine; when omitted, every
@@ -257,11 +266,20 @@ export function buildComplianceMedicationContext(
     createdAt: Date;
     /** v1.16.3 — thread the archived eras when the bundle carries them. */
     scheduleRevisions?: ScheduleRevisionLike[];
-    /** v1.25 — thread the pause eras when the caller carries them. */
-    pauseEras?: MedicationPauseEraLike[];
     /** v1.40 (#1024) — thread the courses when the caller carries them. */
     courses?: CourseSpan[];
-  },
+  } & (
+    | { pauseEras?: undefined }
+    /**
+     * v1.25 — the pause eras, and with them the row's own marker: a pause
+     * from before the eras stands on it alone (`pauseErasOf`).
+     */
+    | {
+        pauseEras: MedicationPauseEraLike[];
+        active: boolean;
+        pausedAt: Date | null;
+      }
+  ),
   lastIntakeAt: Date | null,
   timeZone: string,
 ): ComplianceMedicationContext {
@@ -274,7 +292,7 @@ export function buildComplianceMedicationContext(
     lastIntakeAt,
     timeZone,
     ...(med.scheduleRevisions && { scheduleRevisions: med.scheduleRevisions }),
-    ...(med.pauseEras && { pauseEras: med.pauseEras }),
+    ...(med.pauseEras && { pauseEras: pauseErasOf(med) }),
     ...(med.courses && { courses: med.courses }),
   };
 }

@@ -542,8 +542,10 @@ How long it waits is one setting per person, under Settings > Notifications,
 shared by all three: 10, 15, 30, 45, 60, 90 or 120 minutes, 30 when unset
 (`notificationPrefs.medication.snoozeMinutes` on
 `PATCH /api/auth/me/notification-prefs`, which accepts 5 to 240). A snooze
-holds one dose, the one whose reminder was open when it was set, or the next
-one to open; a later dose of the same medication is reminded as usual. A
+holds one dose, the one that was due or overdue when it was set, or the next
+one; a later dose of the same medication is reminded as usual. When the time
+is up the dose is reminded again, within 15 minutes, unless it was taken or
+skipped meanwhile. A
 Telegram button from an older message keeps the length it was sent with,
 held to the same range.
 

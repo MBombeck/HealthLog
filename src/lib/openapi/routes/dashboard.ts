@@ -353,7 +353,7 @@ const dashboardSummaryResponse = z
         takenToday: z.number().int(),
       })
       .describe(
-        "Today's dose tally from the shared projector — every today-window slot, and the ones with a `takenAt` that were not skipped.",
+        "Today's dose tally from the shared projector — every today-window slot, and the ones with a `takenAt` that were not skipped. Zero on both sides while the Medications module is off.",
       ),
     highlightInsight: z
       .null()
@@ -366,7 +366,7 @@ const dashboardSummaryResponse = z
         "The metric tiles. Filtered against the account's module map AFTER the cache read, so a card whose measurement type belongs to a disabled module is OMITTED rather than refused — the same choice the snapshot sibling and the sync feed make, because refusing the whole aggregate would blank the dashboard over one disabled module.",
       ),
     sleepRhythm: sleepRhythmResponse.describe(
-      "The same server-authoritative sleep-debt + chronotype + average-per-night DTO `GET /api/sleep/rhythm` returns, off the same canonical night reconstruction. Always present, with its own calm `partial` / `learning` states — it is NOT gated by the sleep module here, so it can carry figures while the sleep metric CARD is filtered out.",
+      "The same server-authoritative sleep-debt + chronotype + average-per-night DTO `GET /api/sleep/rhythm` returns, off the same canonical night reconstruction. Always present, with its own calm `partial` / `learning` states. While the Sleep module is off it carries no figures: the answer of a record without nights.",
     ),
     lastUpdated: isoDateTime().describe("Build instant of the cached body."),
   })

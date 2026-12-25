@@ -104,7 +104,6 @@ export const JOB_FACT_ALLOWLIST: ReadonlySet<string> = new Set([
   "daily_rows_retired",
   "days_consolidated",
   "days_rebuilt",
-  "days_recomputed",
   "days_skipped",
   "days_skipped_no_tombstones",
   "days_stored",
@@ -132,6 +131,7 @@ export const JOB_FACT_ALLOWLIST: ReadonlySet<string> = new Set([
   "documents_retokenised",
   "documents_skipped",
   "dose_changes_migrated",
+  "doses_restored",
   "downstream_failed",
   "drained",
   "duration_ms",
@@ -194,7 +194,6 @@ export const JOB_FACT_ALLOWLIST: ReadonlySet<string> = new Set([
   "legacy_rows_soft_deleted",
   "linked",
   "malformed",
-  "manual_mints_removed",
   "markers",
   "mean_days_consolidated",
   // v1.42 — the one-time fold repair: windows whose stored mean was compared
@@ -337,7 +336,6 @@ export const JOB_FACT_ALLOWLIST: ReadonlySet<string> = new Set([
   "reports_too_large",
   "rows_deleted",
   "rows_reinserted",
-  "rows_resurrected",
   "rows_soft_deleted",
   "rows_upserted",
   "satisfied",
@@ -363,6 +361,7 @@ export const JOB_FACT_ALLOWLIST: ReadonlySet<string> = new Set([
   "stall_notices_failed",
   "stall_notices_sent",
   "states_deleted",
+  "step_days_restored",
   "stopped_early",
   "stored",
   "subscription_repair_failed",
@@ -413,7 +412,6 @@ export const JOB_FACT_ALLOWLIST: ReadonlySet<string> = new Set([
   "wallet_ready_pushes_sent",
   "wallet_registrations_dropped",
   "wallet_registrations_unreadable",
-  "wedge_skipped",
   // The full rollup backfill: calendar-year windows one run folded.
   "windows_folded",
 ]);

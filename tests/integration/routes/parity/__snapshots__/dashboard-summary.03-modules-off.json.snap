@@ -238,29 +238,29 @@
       ],
       "sleepRhythm": {
         "sleepDebt": {
-          "state": "ready",
-          "debtMinutes": 145,
+          "state": "partial",
+          "debtMinutes": 0,
           "needMinutes": 420,
-          "nightsCounted": 5,
+          "nightsCounted": 0,
           "windowNights": 5,
-          "nightsUntilReady": 0,
+          "nightsUntilReady": 4,
           "source": "COMPUTED"
         },
         "chronotype": {
-          "state": "ready",
-          "msfMinutes": 63.33521977432794,
-          "msfScMinutes": 63.335219774327925,
-          "band": "extreme_early",
-          "socialJetlagMinutes": 2.402527629787599,
-          "freeNightsCounted": 6,
-          "workNightsCounted": 15,
-          "freeNightsUntilReady": 0
+          "state": "learning",
+          "msfMinutes": null,
+          "msfScMinutes": null,
+          "band": null,
+          "socialJetlagMinutes": null,
+          "freeNightsCounted": 0,
+          "workNightsCounted": 0,
+          "freeNightsUntilReady": 3
         },
         "averagePerNight": {
-          "state": "ready",
-          "averageMinutes": 386,
-          "nightsCounted": 21,
-          "nightsUntilReady": 0
+          "state": "partial",
+          "averageMinutes": 0,
+          "nightsCounted": 0,
+          "nightsUntilReady": 4
         }
       },
       "lastUpdated": "anchor+0d+12:00:00"

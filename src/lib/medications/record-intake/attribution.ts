@@ -27,7 +27,7 @@ import {
 import {
   resolveForcedSlotForWrite,
   resolveSlotForWriteByBand,
-  resolveSlotInstantForWrite,
+  resolveNamedSlotForWrite,
 } from "@/lib/medications/scheduling/slot-upsert";
 import { bindNamedTake } from "@/lib/medications/scheduling/named-slot";
 
@@ -66,28 +66,13 @@ interface AttributionInput {
 }
 
 async function attributeSkip(input: AttributionInput): Promise<Date | null> {
-  const { user, medicationId: id, scheduledFor, incomingScheduledFor } = input;
-  if (scheduledFor === undefined) {
-    // A slot-less deliberate skip resolves by band membership
-    // on the skip moment, like a take does. The defaulted-now snap only
-    // reached the tight reminder-grace window, so a skip tapped past it
-    // landed as an orphan ad-hoc row while the slot's pending REMINDER
-    // row stayed open to auto-miss.
-    const attribution = await resolveSlotForWriteByBand({
-      userId: user.id,
-      medicationId: id,
-      userTz: user.timezone,
-      takenAt: incomingScheduledFor,
-    });
-    return attribution.slotInstant;
-  }
-  return resolveSlotInstantForWrite({
-    userId: user.id,
-    medicationId: id,
-    userTz: user.timezone,
-    incoming: incomingScheduledFor,
-    instantIsExplicit: true,
-    isTakenWrite: false,
+  // With no slot named, `incomingScheduledFor` is the moment of the skip,
+  // which finds its dose by the band it falls into, as a take does.
+  return resolveNamedSlotForWrite({
+    userId: input.user.id,
+    medicationId: input.medicationId,
+    userTz: input.user.timezone,
+    instant: input.incomingScheduledFor,
   });
 }
 

@@ -21,6 +21,9 @@ const { settingsRow } = vi.hoisted(() => ({
   },
 }));
 
+vi.mock("@/lib/ai/coach/history-reach-read", () => ({
+  readCoachExclusions: async () => new Set(),
+}));
 vi.mock("@/lib/db", () => ({
   prisma: {
     appSettings: {

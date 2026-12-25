@@ -38,7 +38,8 @@ const DEFAULTS = {
   yellowMode: "MINUTES",
   orangeValue: 0,
   orangeMode: "MINUTES",
-  redValue: 240,
+  // Three hours after the window, when a daily dose counts as missed.
+  redValue: 180,
   redMode: "MINUTES",
 };
 

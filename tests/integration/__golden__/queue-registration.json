@@ -110,12 +110,12 @@
     "recovery-readiness",
     "recovery-score-compute",
     "reminder-satisfy",
+    "removed-record-repair",
     "report-schedule",
     "rollup-full-backfill",
     "rollup-recompute",
     "sleep-timeline-backfill",
     "soft-delete-purge",
-    "step-consolidation-repair",
     "step-up-elevation-cleanup",
     "strain-score-compute",
     "strava-backfill",
@@ -1785,6 +1785,21 @@
       "deletion_seconds": 604800,
       "expire_seconds": 900,
       "heartbeat_seconds": null,
+      "name": "removed-record-repair",
+      "notify": true,
+      "partition": false,
+      "policy": "exclusive",
+      "retention_seconds": 1209600,
+      "retry_backoff": false,
+      "retry_delay": 0,
+      "retry_delay_max": null,
+      "retry_limit": 2
+    },
+    {
+      "dead_letter": null,
+      "deletion_seconds": 604800,
+      "expire_seconds": 900,
+      "heartbeat_seconds": null,
       "name": "report-schedule",
       "notify": true,
       "partition": false,
@@ -1849,21 +1864,6 @@
       "notify": true,
       "partition": false,
       "policy": "standard",
-      "retention_seconds": 1209600,
-      "retry_backoff": false,
-      "retry_delay": 0,
-      "retry_delay_max": null,
-      "retry_limit": 2
-    },
-    {
-      "dead_letter": null,
-      "deletion_seconds": 604800,
-      "expire_seconds": 900,
-      "heartbeat_seconds": null,
-      "name": "step-consolidation-repair",
-      "notify": true,
-      "partition": false,
-      "policy": "exclusive",
       "retention_seconds": 1209600,
       "retry_backoff": false,
       "retry_delay": 0,
@@ -4068,6 +4068,12 @@
       }
     },
     {
+      "queue": "removed-record-repair",
+      "options": {
+        "localConcurrency": 1
+      }
+    },
+    {
       "queue": "report-schedule",
       "options": {
         "localConcurrency": 1,
@@ -4097,12 +4103,6 @@
       "options": {
         "localConcurrency": 1,
         "pollingIntervalSeconds": 30
-      }
-    },
-    {
-      "queue": "step-consolidation-repair",
-      "options": {
-        "localConcurrency": 1
       }
     },
     {

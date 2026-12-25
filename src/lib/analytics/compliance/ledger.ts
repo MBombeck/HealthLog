@@ -1,42 +1,22 @@
 // Extracted from the former single-file `compliance.ts`. See `../compliance.ts`
 // (the barrel) for the module map. Pure move — no logic changes.
 
-import type { SlotBand } from "@/lib/medications/scheduling/attribution";
-import type {
-  BandMinterMedication,
-  DoseWindowConfig,
-} from "@/lib/medications/scheduling/band-minter";
-import { buildBandsForSchedulesWithEras } from "@/lib/medications/scheduling/schedule-eras";
-import {
-  reconstructDoseHistory,
-  type DoseHistoryRow,
-  type HistoryIntake,
-} from "@/lib/medications/scheduling/dose-history";
+import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
+import { buildExpectedLedger } from "@/lib/medications/scheduling/expected-ledger";
 import { userDayKey } from "@/lib/tz/resolver";
-import {
-  complianceMintWindow,
-  slotInsideCourses,
-  type ComplianceMedicationContext,
-  type ComplianceSchedule,
-  type IntakeEvent,
+import type {
+  ComplianceMedicationContext,
+  ComplianceSchedule,
+  IntakeEvent,
 } from "./types";
-import {
-  intakeInstantsAtOrBefore,
-  toCanonicalSchedule,
-  toRecurrenceCtx,
-} from "./adapters";
+import { intakeInstantsAtOrBefore, toScheduleRow } from "./adapters";
 
 /**
  * v1.15.18 — the unified compliance tally over the dose-history ledger.
  *
- * THE single source of the medication compliance %. It builds the
- * cadence-aware `SlotBand[]` per schedule (the shared band minter — every
- * cadence: daily, fixed-weekday, rolling-retrospective, one-shot, cyclic,
- * PRN), reconstructs the ONE dose-history ledger
- * (`reconstructDoseHistory`), and tallies it so the percentage and the
- * history view are mathematically incapable of contradicting each other
- * (audit CRITICAL-2). It replaces the ±12h `pairDoses` proximity matcher
- * that `calculateCompliance` used for the engine-routed path.
+ * THE single source of the medication compliance %: a count over the rows of
+ * the one dose ledger (`scheduling/expected-ledger.ts`), so the percentage
+ * and the history view cannot contradict each other.
  *
  * The tally follows the adherence literature's TAKING-vs-TIMING split:
  *   - numerator (taken) = `taken_on_time` + `taken_late` — a late dose is
@@ -80,31 +60,18 @@ export function tallyComplianceFromLedger(
   from: Date,
   to: Date,
   now: Date,
-  windowConfig?: DoseWindowConfig,
 ): LedgerComplianceTally {
-  const rows = buildComplianceLedgerRows(
-    events,
-    schedules,
-    ctx,
-    from,
-    to,
-    now,
-    windowConfig,
+  return tallyLedgerRows(
+    buildComplianceLedgerRows(events, schedules, ctx, from, to, now),
   );
-  return tallyLedgerRows(rows);
 }
 
 /**
- * Mint the cadence-aware bands over `[from, to]` and reconstruct the ONE
- * unified dose-history ledger for them. This is the expansion pass behind
- * {@link tallyComplianceFromLedger}, extracted so a caller that needs
- * several trailing sub-windows (7-day / 30-day / display / heatmap, all
- * ending at `now`) can mint the bands ONCE over the widest window and tally
- * each sub-window from the same rows via {@link tallyLedgerRows} instead of
- * re-expanding per window.
- *
- * Pure / synchronous: bands come from pre-fetched schedules + intake
- * instants; no DB access.
+ * The dose ledger over `[from, to]` from pre-fetched rows: the slots that
+ * were expected, each with what came of it, and the off-schedule takes
+ * (`scheduling/expected-ledger.ts`). A caller that needs several trailing
+ * windows builds it once over the widest one and tallies each window from the
+ * same rows via {@link tallyLedgerRows}.
  */
 export function buildComplianceLedgerRows(
   events: IntakeEvent[],
@@ -113,127 +80,28 @@ export function buildComplianceLedgerRows(
   from: Date,
   to: Date,
   now: Date,
-  windowConfig?: DoseWindowConfig,
 ): DoseHistoryRow[] {
-  // v1.40 (#1024) — expand over the span of every course; the slots between
-  // courses are dropped below.
-  const mintWindow = complianceMintWindow(ctx);
-  const medication: BandMinterMedication = {
-    id: "compliance-tally",
-    startsOn: mintWindow.startsOn,
-    endsOn: mintWindow.endsOn,
-    oneShot: ctx.oneShot,
-    createdAt: ctx.createdAt,
-  };
-  const recurrenceCtx = toRecurrenceCtx(ctx, "compliance-tally", "courses");
-  const canonicalSchedules = schedules.map((s, i) => {
-    const canonical = toCanonicalSchedule(s, `compliance-tally-${i}`);
-    // A legacy daily schedule carries only `windowStart` (no `timesOfDay`,
-    // no rrule, no rolling, no `daysOfWeek`). The engine's `expandLegacy`
-    // reads that as "every day at windowStart", but the band minter's
-    // cadence-detection gate needs an explicit time signal — surface
-    // `windowStart` as the single time-of-day so the daily band is minted.
-    if (
-      canonical.timesOfDay.length === 0 &&
-      canonical.rrule === null &&
-      canonical.rollingIntervalDays === null &&
-      canonical.scheduleType !== "PRN" &&
-      !ctx.oneShot
-    ) {
-      return { ...canonical, timesOfDay: [canonical.windowStart] };
-    }
-    return canonical;
-  });
-  // Rolling cadences anchor their retrospective grid AT each logged intake;
-  // the bands need every non-skipped take in (or before) the window. Reuse
-  // the same instant-extraction the legacy rolling path uses so the
-  // numerator and denominator are built from one expansion.
-  const intakeInstants = intakeInstantsAtOrBefore(
-    events.map((e) => ({ takenAt: e.takenAt, skipped: e.skipped })),
+  if (schedules.length === 0) return [];
+  return buildExpectedLedger({
+    medicationId: "compliance-tally",
+    plan: ctx,
+    schedules: schedules.map((s, i) => toScheduleRow(s, `compliance-${i}`)),
+    from,
     to,
-  );
-
-  // v1.16.3 — era-aware mint: archived eras band with THEIR schedules.
-  const groups = buildBandsForSchedulesWithEras({
-    medication,
-    schedules: canonicalSchedules,
-    revisions: ctx.scheduleRevisions ?? [],
-    ctx: recurrenceCtx,
-    userTz: ctx.timeZone,
-    range: { from, to },
     now,
-    windowConfig,
-    intakeInstants,
-  });
-
-  // The ledger reads `scheduledFor` + `takenAt` + skip/auto-miss flags. The
-  // bands already partition the slot space, so the union of every
-  // non-PRN schedule's bands is fed to ONE reconstruction — `reconstruct
-  // DoseHistory` claims each slot by at most one intake, so pooling the
-  // (already correctly-minted) bands is safe. PRN groups (no expected
-  // slots) contribute no bands; their intakes surface as ad-hoc and are
-  // excluded from the denominator, exactly as the literature requires.
-  const bands: SlotBand[] = [];
-  for (const g of groups) {
-    // v1.40 (#1024) — a slot on a day between two courses was never
-    // expected. Dropped before the reconstruction, so a dose logged in the
-    // gap stays in the ledger as the off-schedule take it is (outside the
-    // denominator), which is also how the dose history shows it.
-    if (g.hasExpectedSlots) {
-      bands.push(...g.bands.filter((b) => slotInsideCourses(ctx, b.at)));
-    }
-  }
-
-  const intakes: HistoryIntake[] = events
-    .filter((e) => e.scheduledFor >= from && e.scheduledFor <= to)
-    .map((e) => ({
-      scheduledFor: e.scheduledFor,
-      takenAt: e.takenAt,
-      skipped: e.skipped,
-      autoMissed: e.autoMissed ?? false,
-      // v1.15.20 — a pinned take binds by anchor and tallies as taken-late
-      // (slot served, no on-time gain) instead of ad_hoc + missed.
-      pinned: e.attributionSource === "USER_PIN",
-    }));
-
-  // Slots before the medication's creation count only when a recorded dose
-  // claims them, so a caller's window reaching past the creation never
-  // mints phantom misses (#1028).
-  const rows = reconstructDoseHistory(bands, intakes, now, ctx.createdAt);
-
-  // v1.25 — drop expected dose slots whose anchor falls inside a
-  // pause interval. While a medication is paused no dose is expected, so a
-  // slot minted across the paused window must never count as "missed" (the
-  // denominator-inflating status). Only `slot` rows are dropped, and only
-  // those whose status feeds the tally (taken / missed) — skip / ad-hoc /
-  // upcoming rows are already excluded from the denominator, so dropping
-  // them here would be a redundant double-exclusion. An open era
-  // (`resumedAt === null`) runs to `now`.
-  const pauseEras = ctx.pauseEras;
-  if (pauseEras && pauseEras.length > 0) {
-    const isInPause = (at: Date): boolean => {
-      const t = at.getTime();
-      for (const era of pauseEras) {
-        const start = era.pausedAt.getTime();
-        const end = (era.resumedAt ?? now).getTime();
-        if (t >= start && t < end) return true;
-      }
-      return false;
-    };
-    return rows.filter((row) => {
-      if (row.kind !== "slot") return true;
-      if (
-        row.status !== "taken_on_time" &&
-        row.status !== "taken_late" &&
-        row.status !== "missed"
-      ) {
-        return true;
-      }
-      return !isInPause(row.at);
-    });
-  }
-
-  return rows;
+    intakeInstants: intakeInstantsAtOrBefore(events, to),
+    intakes: events
+      .filter((e) => e.scheduledFor >= from && e.scheduledFor <= to)
+      .map((e) => ({
+        scheduledFor: e.scheduledFor,
+        takenAt: e.takenAt,
+        skipped: e.skipped,
+        autoMissed: e.autoMissed,
+        // A pinned take binds by anchor and tallies as taken-late (slot
+        // served, no on-time gain) instead of ad_hoc + missed.
+        pinned: e.attributionSource === "USER_PIN",
+      })),
+  }).rows;
 }
 
 /**
@@ -318,7 +186,6 @@ export function trailingComplianceLedger(
   ctx: ComplianceMedicationContext,
   now: Date,
 ): DoseHistoryRow[] {
-  if (schedules.length === 0) return [];
   const from = new Date(
     now.getTime() - COMPLIANCE_LEDGER_WINDOW_DAYS * 24 * 60 * 60 * 1000,
   );
@@ -342,7 +209,6 @@ export function forwardComplianceSlot(
   at: Date,
   now: Date,
 ): DoseHistoryRow | undefined {
-  if (schedules.length === 0) return undefined;
   // Neighbours on both sides, so both caps apply: a day before, and the next
   // dose of a weekly cadence after.
   const DAY_MS = 24 * 60 * 60 * 1000;
@@ -417,7 +283,7 @@ export interface DailyComplianceRate {
  * two buckets and skewing every per-day rate for non-Berlin users.
  */
 export function dailyComplianceRatesFromLedger(
-  ledgerRows: DoseHistoryRow[],
+  ledgerRows: readonly DoseHistoryRow[],
   tz: string,
 ): DailyComplianceRate[] {
   const byDay = new Map<

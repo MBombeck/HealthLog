@@ -23,7 +23,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/db", () => ({
   prisma: {
     medication: { findMany: mocks.medicationFindMany },
-    medicationIntakeEvent: { findMany: mocks.intakeFindMany },
+    medicationIntakeEvent: {
+      findMany: mocks.intakeFindMany,
+      findFirst: async () => null,
+    },
   },
 }));
 
@@ -65,8 +68,11 @@ const medication = {
   oneShot: false,
   createdAt: new Date("2026-01-01T00:00:00.000Z"),
   schedules: [twiceDaily],
+  asNeeded: false,
+  trackIntake: true,
   scheduleRevisions: [],
-  pauseEras: [],
+  courses: [],
+  pauseEras: [] as { pausedAt: Date; resumedAt: Date | null }[],
 };
 
 /**
@@ -84,18 +90,21 @@ const events: IntakeEvent[] = [
     scheduledFor: new Date("2026-06-09T08:00:00.000Z"),
     takenAt: new Date("2026-06-09T08:05:00.000Z"),
     skipped: false,
+    attributionSource: "AUTO" as const,
     autoMissed: false,
   },
   {
     scheduledFor: new Date("2026-06-09T20:00:00.000Z"),
     takenAt: null,
     skipped: true,
+    attributionSource: "AUTO" as const,
     autoMissed: false,
   },
   {
     scheduledFor: new Date("2026-06-10T20:00:00.000Z"),
     takenAt: new Date("2026-06-10T20:05:00.000Z"),
     skipped: false,
+    attributionSource: "AUTO" as const,
     autoMissed: false,
   },
 ];
@@ -155,12 +164,14 @@ describe("compliance engines agree on a deliberately skipped dose", () => {
         scheduledFor: new Date("2026-06-10T08:00:00.000Z"),
         takenAt: null,
         skipped: true,
+        attributionSource: "AUTO" as const,
         autoMissed: false,
       },
       {
         scheduledFor: new Date("2026-06-10T20:00:00.000Z"),
         takenAt: null,
         skipped: true,
+        attributionSource: "AUTO" as const,
         autoMissed: false,
       },
     ];
@@ -188,5 +199,49 @@ describe("compliance engines agree on a deliberately skipped dose", () => {
     );
     // `scheduled: 0` is what the chart filters out — no bar, not a 0 % bar.
     expect(buckets).toEqual([{ date: "2026-06-10", scheduled: 0, taken: 0 }]);
+  });
+
+  it.each([
+    [
+      "a pause between two doses",
+      {
+        pauseEras: [
+          {
+            pausedAt: new Date("2026-06-09T12:00:00.000Z"),
+            resumedAt: new Date("2026-06-10T12:00:00.000Z"),
+          },
+        ],
+      },
+      NOW,
+    ],
+    ["the evening dose still ahead", {}, new Date("2026-06-10T14:00:00.000Z")],
+    ["the evening dose still open", {}, new Date("2026-06-10T21:30:00.000Z")],
+  ])("both count the same doses with %s", async (_label, over, now) => {
+    const med = { ...medication, ...over };
+    // The morning of the 9th was taken; nothing else is on record.
+    const rows = events.slice(0, 1);
+    const tally = tallyComplianceFromLedger(
+      rows,
+      [twiceDaily],
+      buildComplianceMedicationContext(med, rows[0].takenAt, TZ),
+      WINDOW_FROM,
+      now,
+      now,
+    );
+    mocks.medicationFindMany.mockResolvedValue([med]);
+    mocks.intakeFindMany.mockResolvedValue(
+      rows.map((e) => ({ ...e, medicationId: med.id })),
+    );
+    const buckets = await buildScheduleAnchoredComplianceBuckets(
+      "user-1",
+      2,
+      TZ,
+      now,
+    );
+    expect(buckets.reduce((s, b) => s + b.taken, 0)).toBe(tally.taken);
+    expect(buckets.reduce((s, b) => s + b.scheduled, 0)).toBe(
+      tally.taken + tally.missed,
+    );
+    expect(tally.taken + tally.missed).toBeLessThan(4);
   });
 });

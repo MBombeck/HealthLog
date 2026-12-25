@@ -16,7 +16,7 @@ import {
 import {
   resolveForcedSlotForWrite,
   resolveSlotForWriteByBand,
-  resolveSlotInstantForWrite,
+  resolveNamedSlotForWrite,
 } from "@/lib/medications/scheduling/slot-upsert";
 import { slotHeldByAnotherDose } from "@/lib/medications/scheduling/extra-dose";
 import { bindNamedTake } from "@/lib/medications/scheduling/named-slot";
@@ -156,49 +156,17 @@ export async function attributeEntry(
   if (flags.isExplicitTaken) {
     return attributeTake(ctx);
   }
-  if (flags.isExplicitSkip && entry.scheduledFor === undefined) {
-    // A slot-less deliberate skip resolves by band
-    // membership on the skip moment, exactly like a take does. The
-    // defaulted-now snap below only reaches the tight reminder-grace
-    // window, so a skip tapped 20 minutes past the dose time inserted
-    // an orphan ad-hoc skip row while the slot's pending REMINDER row
-    // stayed open and later auto-missed — the user's deliberate skip
-    // recorded as a miss.
-    const attribution = await resolveSlotForWriteByBand({
+  // A skip and a pending echo. The phone posts its reminder actions here; the
+  // slot is resolved so the row the projector or the worker already made for
+  // it is updated, not doubled. With no slot named the moment of the write
+  // finds its dose by the band it falls into, as a take does.
+  return {
+    canonicalSlot: await resolveNamedSlotForWrite({
       userId: user.id,
       medicationId: entry.medicationId,
       userTz: user.timezone,
-      takenAt: incomingScheduledFor,
-    });
-    return {
-      canonicalSlot: attribution.slotInstant,
-      attributionSource: undefined,
-      heldByAnotherDose: false,
-    };
-  }
-  // Source-agnostic anchor snap for pending echoes + skips.
-  // iOS posts the reminder actions here (source API); without this
-  // they inserted a SECOND row for a slot already carrying the
-  // projector/worker's pending REMINDER row (the unique key includes
-  // `source`, and the iOS-vs-server `scheduledFor` drifts by a
-  // minute). Snap onto the canonical slot instant and update the
-  // existing row in place.
-  const canonicalSlot = await resolveSlotInstantForWrite({
-    userId: user.id,
-    medicationId: entry.medicationId,
-    userTz: user.timezone,
-    incoming: incomingScheduledFor,
-    // Only a client-supplied `scheduledFor` names a real slot. A
-    // defaulted-now write must not snap across the wide ±halfGap
-    // window onto a far slot (phantom morning dose).
-    instantIsExplicit: entry.scheduledFor !== undefined,
-    // Pending echoes / skips never record a take; a pending sync
-    // echo legitimately maps to a future slot, so the taken
-    // future-slot guard stays off here.
-    isTakenWrite: false,
-  });
-  return {
-    canonicalSlot,
+      instant: incomingScheduledFor,
+    }),
     attributionSource: undefined,
     heldByAnotherDose: false,
   };

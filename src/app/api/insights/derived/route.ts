@@ -19,6 +19,7 @@
  * return a `not_implemented` insufficient until their compute lands
  * (never a 500, never a fabricated value).
  */
+import { surfaceModule } from "@/lib/modules/surface";
 import { NextRequest } from "next/server";
 import { z } from "zod/v4";
 import { apiError, apiSuccess, returnAllZodIssues } from "@/lib/api-response";
@@ -61,10 +62,10 @@ export const dynamic = "force-dynamic";
  * vital. SLEEP_SCORE is the sleep module's; the strain / recovery / stress
  * trio belongs to the WHOOP/Polar recovery module. READINESS equals the
  * computed recovery score (same number, recovery-native), so it is gated on
- * the recovery module too. The remaining composite baselines
- * (VITALS_BASELINE, HRV_BALANCE, …) read off core vitals and stay open — a
- * metric absent from this map carries no module gate. Exported so the batch
- * route gates on the SAME map and the two routes cannot drift.
+ * the recovery module too. A metric absent from this map has no module as a
+ * whole; one that baselines a single vital follows that vital's module
+ * (`derivedModuleOf`). Exported so the batch route gates on the SAME map and
+ * the two routes cannot drift.
  */
 export const DERIVED_MODULE: Partial<Record<DerivedMetricId, ModuleKey>> = {
   SLEEP_SCORE: "sleep",
@@ -73,6 +74,22 @@ export const DERIVED_MODULE: Partial<Record<DerivedMetricId, ModuleKey>> = {
   STRESS_SCORE: "recovery",
   READINESS: "recovery",
 };
+
+/** Metrics computed for one vital, named by the request's `type`. */
+const PER_VITAL: ReadonlySet<DerivedMetricId> = new Set([
+  "VITALS_BASELINE",
+  "TRAJECTORY",
+]);
+
+/** The module whose switch governs `metric`, asked for the vital `type`. */
+export function derivedModuleOf(
+  metric: DerivedMetricId,
+  type: string | null | undefined,
+): ModuleKey | undefined {
+  return PER_VITAL.has(metric) && type
+    ? surfaceModule(`summary:${type}`)
+    : DERIVED_MODULE[metric];
+}
 
 // Closed enum derived from the registry so the route + registry cannot
 // drift — an id added to the registry is accepted automatically, an
@@ -154,8 +171,9 @@ export const GET = apiHandler(async (request: NextRequest) => {
 
   // Per-domain gate: a derived score owned by a toggleable module
   // (sleep / recovery) is refused with a 403 module.disabled envelope when
-  // the account has that module turned off. Core-vital composites stay open.
-  const moduleKey = DERIVED_MODULE[metric];
+  // the account has that module turned off, and so is the baseline or the
+  // trajectory of a vital that module owns.
+  const moduleKey = derivedModuleOf(metric, parsed.data.type);
   if (moduleKey) {
     const gate = await requireModuleEnabled(user.id, moduleKey);
     if (!gate.enabled) return gate.response;

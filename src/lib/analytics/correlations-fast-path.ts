@@ -61,15 +61,19 @@ import {
   type CorrelationResult,
 } from "@/lib/insights/correlations";
 import { mergeRestingWithProxy } from "@/lib/analytics/resting-pulse";
-import { readRestingPulseProxy } from "@/lib/analytics/resting-pulse-read";
+import {
+  readRestingPulseProxy,
+  readRestingRows,
+} from "@/lib/analytics/resting-pulse-read";
+import { readDayAggregates } from "@/lib/measurements/day-aggregates";
+import { isoWeekdayOf } from "@/lib/i18n/weekdays";
 import { isNearUtc, userDayKey } from "@/lib/tz/resolver";
-import { wallClockInTz } from "@/lib/tz/wall-clock";
 import { defaultLocale, type Locale } from "@/lib/i18n/config";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { TRACKED_INTAKE_EVENT_WHERE } from "@/lib/medications/intake-tracking";
-import { COMPLIANCE_EVENT_SELECT } from "@/lib/medications/compliance-payload";
+import { COMPLIANCE_EVENT_SELECT } from "@/lib/analytics/compliance/types";
 import { bpContinuityByDay } from "@/lib/insights/bp-continuity";
-import { readScheduledMedications } from "@/lib/insights/comprehensive-overview/medication-compliance";
+import { readDosedMedications } from "@/lib/medications/adherence";
 import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import type { UnitPreference } from "@/lib/measurements/display-transform";
 
@@ -80,13 +84,6 @@ import type { UnitPreference } from "@/lib/measurements/display-transform";
  * sentinel annotate and the SQL/Prisma WHERE clauses stay in lockstep.
  */
 export const CORRELATION_WINDOW_DAYS = 28;
-
-const CHUNK = 5000;
-
-interface ChunkedRow {
-  measuredAt: Date;
-  value: number;
-}
 
 interface MoodRow {
   score: number;
@@ -174,8 +171,9 @@ export async function computeCorrelationHypothesesFastPath(
     coverage.get("BLOOD_PRESSURE_SYS") === true &&
     coverage.get("WEIGHT") === true;
 
+  const priority = await loadUserSourcePriority(userId);
   let dailySysMean: Map<string, number>;
-  let weightRows: ChunkedRow[];
+  let dailyWeight: Array<{ day: string; value: number }>;
 
   if (measurementsOnRollups) {
     // Rollup-fast-path. One indexed read per type against
@@ -191,9 +189,6 @@ export async function computeCorrelationHypothesesFastPath(
     // could mint per-user-tz buckets if the discrepancy materialises
     // on a non-Berlin account; the n >= 20 surface gate absorbs the
     // single-day phase shift either way.
-    // v1.11.2 — load the source-priority blob once and thread it into every
-    // reader so the per-type fan-out doesn't re-query the user 3×.
-    const priority = await loadUserSourcePriority(userId);
     const [sysBuckets, weightBuckets] = await Promise.all([
       readRollupBuckets(
         userId,
@@ -209,37 +204,29 @@ export async function computeCorrelationHypothesesFastPath(
     for (const b of sysBuckets) {
       dailySysMean.set(userDayKey(b.bucketStart, userTz), b.mean);
     }
-    // The weekday hypothesis needs the per-event weight series for
-    // ANOVA — the runner expects one row per measurement so the group
-    // counts reflect reality. Hydrate from buckets by emitting one
-    // pseudo-row per bucket carrying the day's mean. For weight the
-    // typical usage is one weigh-in per day, so the rollup shape is
-    // already aligned; if a power user logged 3 weigh-ins on a single
-    // Monday the rollup collapses them into one mean, which is the
-    // statistically correct "this Monday's weight" datapoint anyway.
-    weightRows = weightBuckets.map((b) => ({
-      measuredAt: b.bucketStart,
+    dailyWeight = weightBuckets.map((b) => ({
+      day: userDayKey(b.bucketStart, userTz),
       value: b.mean,
     }));
   } else {
-    // Live fallback — chunked reads against the measurements table.
-    const [sysRows, weightRowsLive] = await Promise.all([
-      fetchSeriesChunked(userId, "BLOOD_PRESSURE_SYS", since),
-      fetchSeriesChunked(userId, "WEIGHT", since),
+    // Live fallback: one value per local day, the day's readings of its
+    // ladder-winning source, as the rollup branch reads its days.
+    const dayMeans = async (type: "BLOOD_PRESSURE_SYS" | "WEIGHT") =>
+      (
+        await readDayAggregates({
+          userId,
+          type,
+          since,
+          timeZone: userTz,
+          sourcePriority: priority,
+        })
+      ).map((d) => ({ day: d.day, mean: d.sum / d.n }));
+    const [sysDays, weightDays] = await Promise.all([
+      dayMeans("BLOOD_PRESSURE_SYS"),
+      dayMeans("WEIGHT"),
     ]);
-    dailySysMean = new Map();
-    const sysBuckets = new Map<string, number[]>();
-    for (const r of sysRows) {
-      const key = userDayKey(r.measuredAt, userTz);
-      const list = sysBuckets.get(key) ?? [];
-      list.push(r.value);
-      sysBuckets.set(key, list);
-    }
-    for (const [key, list] of sysBuckets.entries()) {
-      const sum = list.reduce((s, v) => s + v, 0);
-      dailySysMean.set(key, sum / list.length);
-    }
-    weightRows = weightRowsLive;
+    dailySysMean = new Map(sysDays.map((d) => [d.day, d.mean]));
+    dailyWeight = weightDays.map((d) => ({ day: d.day, value: d.mean }));
   }
 
   // v1.2.5 — the RESTING-pulse series the mood × pulse hypothesis scores
@@ -247,11 +234,11 @@ export async function computeCorrelationHypothesesFastPath(
   // proxy (a day-mean folds in workout HR), folded in Postgres one row per
   // local day; it used to page every raw pulse row of the window into
   // memory. Keyed on the user's day like the mood / intake days below.
-  const restingSamples = await fetchSeriesChunked(
+  const restingSamples = await readRestingRows({
     userId,
-    "RESTING_HEART_RATE",
     since,
-  );
+    timeZone: userTz,
+  });
   const { series: restingPulseSeries } = mergeRestingWithProxy({
     restingSamples,
     proxySamples:
@@ -287,7 +274,7 @@ export async function computeCorrelationHypothesesFastPath(
       },
       select: COMPLIANCE_EVENT_SELECT,
     }),
-    readScheduledMedications(userId),
+    readDosedMedications(userId),
   ]);
 
   // ── Hypothesis 1: BP × medication compliance ────────────────
@@ -346,9 +333,9 @@ export async function computeCorrelationHypothesesFastPath(
 
   // ── Hypothesis 3: Weight × weekday ──────────────────────────
   const weightWeekdayPairs: Array<{ weekday: number; weight: number }> = [];
-  for (const row of weightRows) {
-    const isoWeekday = isoWeekdayInTz(row.measuredAt, userTz);
-    weightWeekdayPairs.push({ weekday: isoWeekday - 1, weight: row.value });
+  for (const { day, value } of dailyWeight) {
+    const weekday = isoWeekdayOf(dateFromDayKey(day).getUTCDay()) - 1;
+    weightWeekdayPairs.push({ weekday, weight: value });
   }
   const weightWeekday = correlateWeightWeekday(
     { daily: weightWeekdayPairs },
@@ -384,38 +371,6 @@ export async function computeCorrelationHypothesesFastPath(
   };
 }
 
-async function fetchSeriesChunked(
-  userId: string,
-  type: "BLOOD_PRESSURE_SYS" | "WEIGHT" | "RESTING_HEART_RATE",
-  since: Date,
-): Promise<ChunkedRow[]> {
-  const out: ChunkedRow[] = [];
-  let cursorId: string | undefined;
-  for (let page = 0; page < 1000; page++) {
-    // dense-take: a page of a cursor walk over sparse types (a cuff, a scale, one resting row a day) that reads to the end.
-    const chunk = await prisma.measurement.findMany({
-      where: { userId, type, measuredAt: { gte: since }, deletedAt: null },
-      orderBy: [{ measuredAt: "asc" }, { id: "asc" }],
-      select: { id: true, measuredAt: true, value: true },
-      take: CHUNK,
-      ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
-    });
-    if (chunk.length === 0) break;
-    for (const row of chunk) {
-      out.push({ measuredAt: row.measuredAt, value: row.value });
-    }
-    if (chunk.length < CHUNK) break;
-    cursorId = chunk[chunk.length - 1].id;
-  }
-  return out;
-}
-
 function dateFromDayKey(key: string): Date {
   return dayKeyAsUtcMidnight(key);
-}
-
-function isoWeekdayInTz(d: Date, timeZone: string): number {
-  // `wallClockInTz` returns 0=Sun..6=Sat; remap to ISO 1=Mon..7=Sun.
-  const weekday = wallClockInTz(d, timeZone).weekday;
-  return weekday === 0 ? 7 : weekday;
 }

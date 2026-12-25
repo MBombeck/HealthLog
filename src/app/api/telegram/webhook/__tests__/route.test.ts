@@ -1052,6 +1052,15 @@ describe("Telegram webhook — interactive mood (v1.19.0)", () => {
     );
   });
 
+  it("writes nothing on a tap when Mood was switched off since the prompt", async () => {
+    vi.mocked(isModuleEnabled).mockResolvedValueOnce(false);
+    const res = await POST(tgRequest(callbackUpdate("mood:4")));
+    expect(res.status).toBe(200);
+    expect(isModuleEnabled).toHaveBeenCalledWith("user-1", "mood");
+    expect(logTelegramMood).not.toHaveBeenCalled();
+    expect(answerTelegramCallbackQuery).toHaveBeenCalledTimes(1);
+  });
+
   it("rejects an out-of-range mood score without writing", async () => {
     const res = await POST(tgRequest(callbackUpdate("mood:9")));
     expect(res.status).toBe(200);

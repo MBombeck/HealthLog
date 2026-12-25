@@ -23,6 +23,13 @@
  *   * idempotency-by-construction (a second pass finds zero candidates).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+
+const modules = vi.hoisted(() => ({ medications: true }));
+vi.mock("@/lib/modules/gate", () => ({
+  accountsWithModule: async (ids: Iterable<string>) =>
+    new Set(modules.medications ? ids : []),
+}));
+
 import type { PrismaClient } from "@/generated/prisma/client";
 
 import { caches, __resetAllCachesForTests } from "@/lib/cache/server-cache";
@@ -51,6 +58,7 @@ interface FakeIntakeRow {
 interface FakeScheduleRow {
   rrule: string | null;
   rollingIntervalDays: number | null;
+  daysOfWeek: string | null;
   doseWindows: unknown;
 }
 
@@ -164,7 +172,12 @@ const DAY_MS = 24 * HOUR_MS;
 const DAILY_MED: FakeMedication = {
   id: "med-daily",
   schedules: [
-    { rrule: "FREQ=DAILY", rollingIntervalDays: null, doseWindows: null },
+    {
+      rrule: "FREQ=DAILY",
+      rollingIntervalDays: null,
+      daysOfWeek: null,
+      doseWindows: null,
+    },
   ],
 };
 const WEEKLY_MED: FakeMedication = {
@@ -173,13 +186,21 @@ const WEEKLY_MED: FakeMedication = {
     {
       rrule: "FREQ=WEEKLY;BYDAY=MO",
       rollingIntervalDays: null,
+      daysOfWeek: null,
       doseWindows: null,
     },
   ],
 };
 const ROLLING_MED: FakeMedication = {
   id: "med-rolling",
-  schedules: [{ rrule: null, rollingIntervalDays: 7, doseWindows: null }],
+  schedules: [
+    {
+      rrule: null,
+      rollingIntervalDays: 7,
+      daysOfWeek: null,
+      doseWindows: null,
+    },
+  ],
 };
 const WINDOWED_DAILY_MED: FakeMedication = {
   id: "med-windowed",
@@ -187,6 +208,7 @@ const WINDOWED_DAILY_MED: FakeMedication = {
     {
       rrule: "FREQ=DAILY",
       rollingIntervalDays: null,
+      daysOfWeek: null,
       doseWindows: [{ timeOfDay: "08:00", start: "07:00", end: "10:00" }],
     },
   ],
@@ -243,10 +265,30 @@ describe("medicationAutoMissDelayMs", () => {
     );
   });
 
+  it("waits out the days of a plan that names its weekdays or its interval", () => {
+    // The reminders and the card call these doses overdue for days; the pass
+    // closed them after one.
+    for (const plan of [
+      { rrule: null, daysOfWeek: "1" },
+      { rrule: "FREQ=DAILY;INTERVAL=3", daysOfWeek: null },
+    ]) {
+      expect(
+        medicationAutoMissDelayMs([
+          { ...plan, rollingIntervalDays: null, doseWindows: null },
+        ]),
+      ).toBe(5 * DAY_MS + HOUR_MS);
+    }
+  });
+
   it("treats a ≤1-day rolling interval as minute-scale (24 h floor)", () => {
     expect(
       medicationAutoMissDelayMs([
-        { rrule: null, rollingIntervalDays: 1, doseWindows: null },
+        {
+          rrule: null,
+          rollingIntervalDays: 1,
+          daysOfWeek: null,
+          doseWindows: null,
+        },
       ]),
     ).toBe(24 * HOUR_MS);
   });
@@ -276,6 +318,21 @@ describe("runIntakeAutoSkipPass", () => {
 
   afterEach(() => {
     __resetAllCachesForTests();
+  });
+
+  it("stamps nothing for an account with the Medications module off", async () => {
+    modules.medications = false;
+    try {
+      const rows = [
+        pendingRow("i-stale", "med-daily", new Date(NOW_MS - 48 * HOUR_MS)),
+      ];
+      const prisma = makeFakePrisma({ rows, medications: [DAILY_MED] });
+      const result = await runIntakeAutoSkipPass(prisma, { nowMs: NOW_MS });
+      expect(result.skippedCount).toBe(0);
+      expect(rows[0].autoMissed).toBe(false);
+    } finally {
+      modules.medications = true;
+    }
   });
 
   it("flips daily pending rows older than 24 h to auto_missed (NOT skipped)", async () => {

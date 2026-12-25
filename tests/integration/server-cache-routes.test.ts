@@ -266,8 +266,14 @@ describe("v1.4.34 IW-G — server-cache route integration", () => {
     const user = await seedSession("cache-intake-invalidate-user");
     const prisma = getPrismaClient();
 
-    // Seed a medication + scheduled intake so the compliance branch
-    // has something to aggregate.
+    // A medication whose dose is due this minute, and its open row: the
+    // compliance branch counts the doses of the plan.
+    const dueAt = new Date(Math.floor(Date.now() / 60_000) * 60_000);
+    const clock = new Intl.DateTimeFormat("en-GB", {
+      timeZone: user.timezone,
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(dueAt);
     const med = await prisma.medication.create({
       data: {
         userId: user.id,
@@ -276,7 +282,7 @@ describe("v1.4.34 IW-G — server-cache route integration", () => {
         active: true,
         schedules: {
           create: [
-            { windowStart: "08:00", windowEnd: "10:00", daysOfWeek: null },
+            { windowStart: clock, windowEnd: clock, timesOfDay: [clock] },
           ],
         },
       },
@@ -286,7 +292,7 @@ describe("v1.4.34 IW-G — server-cache route integration", () => {
       data: {
         userId: user.id,
         medicationId: med.id,
-        scheduledFor: new Date(),
+        scheduledFor: dueAt,
         takenAt: null,
         skipped: false,
       },

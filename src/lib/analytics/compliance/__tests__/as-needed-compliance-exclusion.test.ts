@@ -15,24 +15,12 @@ import { describe, expect, it } from "vitest";
 
 const CALL_SITES: Array<{ file: string; surface: string }> = [
   {
-    file: "src/lib/insights/blood-pressure-status.ts",
-    surface: "BP-status compliance gate",
-  },
-  {
-    file: "src/lib/insights/medication-compliance-status.ts",
-    surface: "nightly medication-compliance status",
-  },
-  {
-    file: "src/lib/insights/feature-medications.ts",
-    surface: "insight feature extraction (c7/c30/c90)",
+    file: "src/lib/medications/adherence.ts",
+    surface: "the read behind the overview, the features and the status texts",
   },
   {
     file: "src/lib/targets/build-response.ts",
     surface: "insight targets",
-  },
-  {
-    file: "src/lib/insights/comprehensive-overview/medication-compliance.ts",
-    surface: "comprehensive insight",
   },
   // The Coach's read is not listed: it reads as-needed medication on purpose,
   // to state how often it was taken, and keeps it out of the rate in the
@@ -73,6 +61,19 @@ describe("as-needed compliance exclusion — source pins (v1.16.11, #316)", () =
       ).toBe(true);
     });
   }
+
+  it.each([
+    "src/lib/insights/blood-pressure-status.ts",
+    "src/lib/insights/medication-compliance-status.ts",
+    "src/lib/insights/feature-medications.ts",
+    "src/lib/insights/correlation-channel-series.ts",
+    "src/lib/insights/comprehensive-overview/medication-compliance.ts",
+  ])("%s reads its medications and intakes through the shared one", (file) => {
+    const source = readFileSync(resolve(process.cwd(), file), "utf8");
+    expect(source).toMatch(/readDosedMedications\(/);
+    expect(source).toMatch(/readAdherence\(/);
+    expect(source).not.toMatch(/prisma\.medication(IntakeEvent)?\.findMany/);
+  });
 
   it("the reminder tick carries the same predicate", () => {
     const source = readFileSync(

@@ -41,7 +41,7 @@
  * **As-needed medications (v1.16.11, #316).** A medication with
  * `Medication.asNeeded = true` carries ZERO schedule rows (enforced at
  * the create/update routes), so this engine is never consulted for it:
- * `computeNextDueAt` / `computeDisplayDue` return null on an empty
+ * `computeNextDueAt` returns null on an empty
  * schedule list by construction, the reminder worker iterates no
  * schedules, the projector mints no slots, and compliance expands no
  * expected doses. The MEDICATION_LOW_STOCK runway is likewise null (no

@@ -538,6 +538,11 @@ export interface StatusCardBuild<I> {
    * the shed, never before it.
    */
   finish(): StatusCardTail<I>;
+  /**
+   * Whether the card's own subject has anything to assess. Without it the
+   * card serves its fixed line and no model is asked.
+   */
+  hasData: boolean;
 }
 
 /** The part of a card that is read after its snapshot is sealed. */
@@ -598,6 +603,17 @@ export async function prepareStatusCard<R extends StatusCardResult, I>(
 
   const build = await plugin.build(ctx);
   if ("phase" in build) return build;
+  if (!build.hasData) {
+    return {
+      phase: "served",
+      result: {
+        hasProvider: true,
+        text: build.finish().fallbackText,
+        cached: true,
+        updatedAt: null,
+      },
+    };
+  }
 
   // Every card reads its metric in the frame of a pregnancy or the weeks
   // after a birth, the same context the Coach carries. It rides in the

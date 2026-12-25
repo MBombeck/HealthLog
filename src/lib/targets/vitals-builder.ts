@@ -1,3 +1,4 @@
+import { isWindowSufficient } from "@/lib/analytics/window-confidence";
 import {
   classifyBMI,
   classifyBodyFat,
@@ -195,6 +196,18 @@ function pulseTargetFor(
     : getPersonalizedPulseTarget(age, sex);
 }
 
+/** The steps trend. A day still running is no day's total and reads low. */
+function stepsTrend(
+  rows: Parameters<typeof computeTrend>[0],
+  clock: { timezone: string; now: Date },
+) {
+  const today = userDayKey(clock.now, clock.timezone);
+  return computeTrend(
+    rows.filter((m) => userDayKey(m.measuredAt, clock.timezone) < today),
+    "ACTIVITY_STEPS",
+  );
+}
+
 export function buildVitalTargets({
   recentMeasurements,
   restingPulseProxy,
@@ -303,10 +316,9 @@ export function buildVitalTargets({
     const inTargetCount = pairs.filter((pair) =>
       isBpReadingInTarget(pair.a, pair.b, bpRange),
     ).length;
-    const rate =
-      pairs.length > 0
-        ? Math.round((inTargetCount / pairs.length) * 100 * 10) / 10
-        : null;
+    const rate = isWindowSufficient(pairs.length)
+      ? Math.round((inTargetCount / pairs.length) * 100 * 10) / 10
+      : null;
     targets.push({
       type: "BLOOD_PRESSURE_IN_TARGET",
       label: "serverText.targetLabels.bloodPressureOnTarget",
@@ -496,7 +508,7 @@ export function buildVitalTargets({
     label: "serverText.targetLabels.stepsPerDay",
     current: latestByType.ACTIVITY_STEPS ?? null,
     average30: average30ByType.ACTIVITY_STEPS ?? null,
-    trend: computeTrend(recentMeasurements, "ACTIVITY_STEPS"),
+    trend: stepsTrend(recentMeasurements, consistencyClock),
     unit: "steps",
     range: stepsRange,
     classification: stepsClassification,

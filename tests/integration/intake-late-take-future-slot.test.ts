@@ -16,7 +16,7 @@
  * `mayConvergeOntoSuppliedSlot` guard → the convergence probe /
  * `applyCanonicalSlotWrite` / standalone insert) against real Postgres for a
  * twice-daily 09:00 / 21:00 medication, then assert the read model the
- * dashboard composes (`computeDisplayDue` + the taken/scheduled tally) reflects
+ * dashboard composes (`loadNextDoses` + the taken/scheduled tally) reflects
  * the correct state.
  */
 import { beforeEach, describe, expect, it } from "vitest";
@@ -29,11 +29,12 @@ import {
   mayConvergeOntoSuppliedSlot,
   resolveSlotForWriteByBand,
 } from "@/lib/medications/scheduling/slot-upsert";
-import {
-  computeDisplayDue,
-  toResolvedSlotMark,
-} from "@/lib/medications/scheduling/next-due";
 import { localHmAsUtc } from "@/lib/tz/local-day";
+
+const { DOSE_LEDGER_MEDICATION_INCLUDE } =
+  await import("@/lib/medications/dose-state/ledger");
+const { loadNextDoses } =
+  await import("@/lib/medications/dose-state/next-dose");
 
 const TEST_USER_ID = "user-late-take-future-slot";
 const TZ = "Europe/Berlin";
@@ -192,38 +193,17 @@ async function recordViaCard(
 }
 
 async function readDisplayDue(medId: string, now: Date): Promise<Date | null> {
-  const prisma = getPrismaClient();
-  const med = await prisma.medication.findUniqueOrThrow({
+  const medications = await getPrismaClient().medication.findMany({
     where: { id: medId },
-    include: { schedules: true },
+    include: DOSE_LEDGER_MEDICATION_INCLUDE,
   });
-  // Mirror `buildMedsTodayBlock`: resolved slots = taken / skipped / autoMissed
-  // rows, each carrying its anchoring shape.
-  const resolvedEvents = await prisma.medicationIntakeEvent.findMany({
-    where: {
-      userId: TEST_USER_ID,
-      medicationId: medId,
-      deletedAt: null,
-      OR: [{ takenAt: { not: null } }, { skipped: true }, { autoMissed: true }],
-    },
-    select: { scheduledFor: true, takenAt: true },
-  });
-  const display = computeDisplayDue({
-    medication: {
-      id: med.id,
-      startsOn: med.startsOn,
-      endsOn: med.endsOn,
-      endedAt: null,
-      oneShot: med.oneShot,
-      createdAt: med.createdAt,
-    },
-    schedules: med.schedules,
-    now,
+  const doses = await loadNextDoses({
+    userId: TEST_USER_ID,
     userTz: TZ,
-    lastIntakeAt: null,
-    resolvedSlots: resolvedEvents.map(toResolvedSlotMark),
+    now,
+    medications,
   });
-  return display?.at ?? null;
+  return doses.get(medId)?.slotInstant ?? null;
 }
 
 describe("late-morning take does not consume the evening slot", () => {

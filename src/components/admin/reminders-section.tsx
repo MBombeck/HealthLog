@@ -94,8 +94,8 @@ export function RemindersSection() {
         "/api/admin/notifications/reminder-check",
       );
     },
-    onSuccess: (data) => {
-      toast.success(data?.message ?? t("admin.reminderCheckSuccess"));
+    onSuccess: () => {
+      toast.success(t("admin.reminderCheckSuccess"));
     },
     onError: (error) => {
       showErrorToast(localizedApiError(error, t, "admin.reminderCheckFailed"), {
@@ -195,9 +195,7 @@ export function RemindersSection() {
                           >
                             <span className="text-muted-foreground shrink-0">
                               {sched.window}
-                            </span>
-                            <span className="text-muted-foreground shrink-0">
-                              [{sched.days}]
+                              {sched.days ? ` [${sched.days}]` : null}
                             </span>
                             <span className={statusColor}>{sched.label}</span>
                             {sched.notificationSent && (

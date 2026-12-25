@@ -66,7 +66,7 @@ vi.mock("@/lib/idempotency", () => ({
 // so the route deterministically takes that branch regardless of the fixtures.
 vi.mock("@/lib/medications/scheduling/slot-upsert", () => ({
   resolveSlotForWriteByBand: vi.fn(async () => ({ slotInstant: null })),
-  resolveSlotInstantForWrite: vi.fn(async () => null),
+  resolveNamedSlotForWrite: vi.fn(async () => null),
   resolveForcedSlotForWrite: vi.fn(async () => null),
   mayConvergeOntoSuppliedSlot: vi.fn(() => true),
   applyCanonicalSlotWrite: vi.fn(),

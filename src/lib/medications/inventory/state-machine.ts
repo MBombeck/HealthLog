@@ -68,7 +68,7 @@
  * drug-knowledge layer (`glp1-knowledge.ts`) even though it carries one
  * (`inUse.maxDays`: 14 for Trulicity, 56 for Ozempic): the only bridge
  * from an inventory row to a `Glp1DrugId` is a fuzzy match on the
- * free-text `Medication.name` (`findDrugIdByBrand`), and a mismatch
+ * free-text `Medication.name` (`findGlp1Drug`), and a mismatch
  * there would shorten a window and write stock off — the exact failure
  * this module just removed. The state machine stays window-agnostic:
  * it accepts the window length as input, so a caller that can name the

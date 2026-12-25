@@ -28,6 +28,7 @@ for (const tz of ["Asia/Kolkata", "America/New_York"]) {
       scheduledFor: slot,
       takenAt,
       skipped: false,
+      attributionSource: "AUTO" as const,
       autoMissed: false,
     });
 
@@ -59,6 +60,7 @@ for (const tz of ["Asia/Kolkata", "America/New_York"]) {
               scheduledFor: d1(9),
               takenAt: null,
               skipped: false,
+              attributionSource: "AUTO" as const,
               autoMissed: true,
             },
             take(d1(14), d1(14)),

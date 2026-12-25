@@ -41,7 +41,7 @@ export const PERSON_TASK_ROWS: Record<
   resume: { href: "/onboarding", Icon: Play },
   medication: { href: `${pageHref("medications")}/new`, Icon: Pill },
   "second-factor": { href: "/settings/security", Icon: Fingerprint },
-  "about-you": { href: "/settings/anamnesis", Icon: User, sub: true },
+  "about-you": { href: "/settings/account", Icon: User, sub: true },
   reading: { href: pageHref("measurements"), Icon: Activity },
   source: { href: "/settings/integrations", Icon: Plug },
   "second-channel": {

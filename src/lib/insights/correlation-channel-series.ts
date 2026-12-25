@@ -30,12 +30,9 @@ import {
 } from "@/lib/analytics/score/device-exercise-minutes";
 import { triggersRestMode } from "@/lib/illness/rest-mode";
 import {
-  buildComplianceMedicationContext,
-  COURSES_COMPLIANCE_SELECT,
-  buildMedicationComplianceBundle,
-  lastNonSkippedTakenAt,
-  SCHEDULE_COMPLIANCE_SELECT,
-} from "@/lib/analytics/compliance";
+  readAdherence,
+  readDosedMedications,
+} from "@/lib/medications/adherence";
 import type {
   DailySeriesPoint,
   LabDrawPoint,
@@ -45,7 +42,6 @@ import {
   FACTOR_CHANNEL_PREFIX,
   INDOOR_CLIMATE_TARGETS,
   INDOOR_CLIMATE_TYPES,
-  MEDICATION_COMPLIANCE_CHANNEL_KEY,
   MOVEMENT_AWAY_CHANNEL_KEY,
   MOVEMENT_DISTANCE_CHANNEL_KEY,
   SYMPTOM_SEVERITY_CHANNEL_KEY,
@@ -70,7 +66,6 @@ import {
   type SymptomDayLogRow,
   type SymptomEpisodeSpan,
 } from "@/lib/insights/correlation-series-builders";
-import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
 import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
 import { withoutCutOffDays } from "@/lib/measurements/cut-off-day";
 import {
@@ -88,7 +83,6 @@ import {
 import { probeRollupCoverage } from "@/lib/rollups/measurement-coverage";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import type { MeasurementType } from "@/generated/prisma/client";
-import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import { dateOnlyKey } from "@/lib/tz/date-only";
 import { usesHourlyMeanDay } from "@/lib/measurements/day-statistic";
 import { decryptSymptomText } from "@/lib/symptoms/server";
@@ -108,61 +102,16 @@ export async function fetchComplianceSeries(
   tz: string,
   since: Date,
 ): Promise<NamedSeries> {
-  const medications = await prisma.medication.findMany({
-    // PRN (as-needed) medications have no expected doses → no defensible rate.
-    where: { userId, active: true, asNeeded: false, ...TRACKED_INTAKE_WHERE },
-    include: {
-      schedules: { select: SCHEDULE_COMPLIANCE_SELECT },
-      scheduleRevisions: { orderBy: [{ validFrom: "asc" }, { id: "asc" }] },
-      // v1.25 — pause eras so paused days drop out of the denominator.
-      pauseEras: { select: { pausedAt: true, resumedAt: true } },
-      // v1.40 (#1024) — the courses, so a gap between two expects nothing.
-      courses: COURSES_COMPLIANCE_SELECT,
-    },
-    orderBy: [{ name: "asc" }, { id: "asc" }],
+  const medications = await readDosedMedications(userId);
+  const adherence = await readAdherence({
+    userId,
+    userTz: tz,
+    now: new Date(),
+    medications,
   });
-  if (medications.length === 0) {
-    return {
-      key: MEDICATION_COMPLIANCE_CHANNEL_KEY,
-      role: "behaviour",
-      points: [],
-    };
-  }
-
-  const events = await prisma.medicationIntakeEvent.findMany({
-    where: {
-      userId,
-      deletedAt: null,
-      medicationId: { in: medications.map((med) => med.id) },
-      scheduledFor: { gte: since },
-    },
-    orderBy: [{ scheduledFor: "asc" }, { id: "asc" }],
-    select: {
-      medicationId: true,
-      scheduledFor: true,
-      takenAt: true,
-      skipped: true,
-    },
-  });
-
-  const now = new Date();
-  const ledgerRows: DoseHistoryRow[] = [];
-  for (const medication of medications) {
-    const medEvents = events.filter((e) => e.medicationId === medication.id);
-    const ctx = buildComplianceMedicationContext(
-      medication,
-      lastNonSkippedTakenAt(medEvents),
-      tz,
-    );
-    const bundle = buildMedicationComplianceBundle(
-      medEvents,
-      medication.schedules,
-      ctx,
-      now,
-    );
-    ledgerRows.push(...bundle.ledgerRows);
-  }
-
+  const ledgerRows = [...adherence.values()].flatMap((a) =>
+    a.ledgerRows.filter((row) => row.at >= since),
+  );
   return buildComplianceDailySeries(ledgerRows, tz);
 }
 

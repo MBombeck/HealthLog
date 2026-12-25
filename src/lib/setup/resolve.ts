@@ -17,6 +17,7 @@ import {
   type ServerSetupStepId,
 } from "@/lib/admin/server-setup";
 import { serverSetupOfferedHere } from "@/lib/admin/server-setup-store";
+import { HC_DEVICE_PLATFORM } from "@/lib/health-connect/pairing";
 import { resolveMfaEnrollment } from "@/lib/auth/mfa-enrollment";
 import { isOidcConfigured } from "@/lib/auth/oidc";
 import { offhostBackupConfigured } from "@/lib/jobs/offhost-backup";
@@ -93,7 +94,6 @@ interface AccountRow {
   mfaEnforced: boolean;
   heightCm: number | null;
   dateOfBirth: Date | null;
-  gender: string | null;
   glucoseUnit: string | null;
   unitPreference: string | null;
   healthKitLastSyncedAt: Date | null;
@@ -102,6 +102,7 @@ interface AccountRow {
   stravaAccessTokenEncrypted: string | null;
   garminApiKeyEncrypted: string | null;
   nightscoutUrlEncrypted: string | null;
+  dawarichUrlEncrypted: string | null;
   onboardingCompletedAt: Date | null;
   timezone: string | null;
 }
@@ -114,7 +115,6 @@ const ACCOUNT_SELECT = {
   mfaEnforced: true,
   heightCm: true,
   dateOfBirth: true,
-  gender: true,
   glucoseUnit: true,
   unitPreference: true,
   healthKitLastSyncedAt: true,
@@ -123,6 +123,7 @@ const ACCOUNT_SELECT = {
   stravaAccessTokenEncrypted: true,
   garminApiKeyEncrypted: true,
   nightscoutUrlEncrypted: true,
+  dawarichUrlEncrypted: true,
   onboardingCompletedAt: true,
   timezone: true,
 } as const;
@@ -142,7 +143,10 @@ interface SetupPresence {
   secondChannel: boolean;
 }
 
-async function readSetupPresence(userId: string): Promise<SetupPresence> {
+async function readSetupPresence(
+  userId: string,
+  now: Date,
+): Promise<SetupPresence> {
   const [row] = await prisma.$queryRaw<SetupPresence[]>`
     SELECT
       EXISTS (SELECT 1 FROM passkeys WHERE user_id = ${userId}) AS "passkey",
@@ -153,8 +157,23 @@ async function readSetupPresence(userId: string): Promise<SetupPresence> {
       ) AS "reading",
       (
         EXISTS (SELECT 1 FROM withings_connections WHERE user_id = ${userId})
-        OR EXISTS (SELECT 1 FROM whoop_connections WHERE user_id = ${userId})
+        OR EXISTS (
+          SELECT 1 FROM whoop_connections
+          WHERE user_id = ${userId} AND whoop_user_id IS NOT NULL
+        )
         OR EXISTS (SELECT 1 FROM google_health_connections WHERE user_id = ${userId})
+        OR EXISTS (
+          SELECT 1 FROM health_connect_remote_sources
+          WHERE user_id = ${userId} AND enabled
+        )
+        OR EXISTS (
+          SELECT 1 FROM devices d
+          JOIN api_tokens t ON t.id = d.api_token_id
+          WHERE d.user_id = ${userId}
+            AND d.platform = ${HC_DEVICE_PLATFORM}
+            AND NOT t.revoked
+            AND (t.expires_at IS NULL OR t.expires_at > ${now})
+        )
       ) AS "connection",
       EXISTS (
         SELECT 1 FROM notification_channels
@@ -238,10 +257,9 @@ async function personTasks(
   }
   tasks.push(secondFactor as SetupTask<PersonTaskId>);
   if (!forSomeoneElse) {
-    const aboutYou =
-      account.heightCm !== null &&
-      account.dateOfBirth !== null &&
-      account.gender !== null;
+    // Not the sex: "no answer" is stored as null, the same as never asked, so
+    // a row that waited for it could never close for that person.
+    const aboutYou = account.heightCm !== null && account.dateOfBirth !== null;
     tasks.push(task("about-you", aboutYou ? "done" : "todo"));
     tasks.push(task("reading", presence.reading ? "done" : "todo"));
     const sourceConnected =
@@ -251,6 +269,7 @@ async function personTasks(
       account.stravaAccessTokenEncrypted !== null ||
       account.garminApiKeyEncrypted !== null ||
       account.nightscoutUrlEncrypted !== null ||
+      account.dawarichUrlEncrypted !== null ||
       presence.connection;
     tasks.push(task("source", sourceConnected ? "done" : "todo"));
     tasks.push(
@@ -453,7 +472,7 @@ export async function resolveSetupState(
     select: ACCOUNT_SELECT,
   });
   const isAdmin = account.role === "ADMIN";
-  const presence = await readSetupPresence(userId);
+  const presence = await readSetupPresence(userId, now);
   const secondFactor = await secondFactorTask(account, presence, now);
   const [{ person, aiOffered }, push] = await Promise.all([
     resolvePerson(account, presence, secondFactor, now),

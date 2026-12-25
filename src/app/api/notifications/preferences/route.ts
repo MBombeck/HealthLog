@@ -10,10 +10,8 @@ import {
 } from "@/lib/api-response";
 import { readBodyCapped } from "@/lib/http/read-capped";
 import { notificationPreferenceSchema } from "@/lib/validations/notifications";
-import {
-  CHANNEL_TYPE_LABELS,
-  eventTypesForRole,
-} from "@/lib/notifications/types";
+import { shownEventTypes } from "@/lib/notifications/shown-events";
+import { CHANNEL_TYPE_LABELS } from "@/lib/notifications/types";
 import type { ChannelType } from "@/lib/notifications/types";
 import { decrypt, encrypt } from "@/lib/crypto";
 import { resolveEventDefaults } from "@/lib/notifications/event-defaults";
@@ -88,9 +86,9 @@ export const GET = apiHandler(async () => {
 
   // Admin-only events (backup health) are listed for admins only, and an
   // event nothing sends is listed for nobody: a switch for either would
-  // switch nothing. A stored row for an unlisted event stays in the table and
+  // switch nothing. An event of a switched-off module is left out too. A stored row for an unlisted event stays in the table and
   // is not served.
-  const eventTypes: string[] = eventTypesForRole(user.role);
+  const eventTypes: string[] = await shownEventTypes(user);
   const preferences = channels.flatMap((ch) =>
     ch.preferences
       .filter((p) => eventTypes.includes(p.eventType))

@@ -28,7 +28,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/db", () => ({
   prisma: {
     medication: { findMany: mocks.medicationFindMany },
-    medicationIntakeEvent: { findMany: mocks.intakeFindMany },
+    medicationIntakeEvent: {
+      findMany: mocks.intakeFindMany,
+      findFirst: async () => null,
+    },
   },
 }));
 

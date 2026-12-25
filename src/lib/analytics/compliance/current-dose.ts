@@ -11,11 +11,8 @@ import {
   type ResolvedDose,
   type WireDoseState,
 } from "@/lib/medications/dose-state/resolve";
-import {
-  defaultDoseBand,
-  type DoseStatus,
-  type DoseCadenceFamily,
-} from "./dose-status";
+import type { CadenceFamily } from "@/lib/medications/scheduling/cadence-family";
+import { defaultDoseBand, type DoseStatus } from "./dose-status";
 
 /**
  * The open dose, resolved by `dose-state/resolve.ts`. `status` is the wire
@@ -65,7 +62,7 @@ function earliestOpenSlot(
 export function currentDoseOf(
   nextDueAt: Date | null,
   now: Date,
-  cadence: DoseCadenceFamily,
+  cadence: CadenceFamily,
   ledgerRows?: DoseHistoryRow[],
   /** Mints the slot at an instant the trailing ledger does not reach. */
   forwardSlot?: (at: Date) => DoseHistoryRow | undefined,
