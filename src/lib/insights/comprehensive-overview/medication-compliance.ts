@@ -133,6 +133,11 @@ export async function readMedicationCompliance(args: {
       // rate beside it is then not adherence (the 7-day one reads
       // `taken7 + missed7` the same way).
       expected30: c30.taken + c30.missed,
+      // The counts behind the 30-day rate, from the same ledger tally, so a
+      // count shown under that rate covers its window.
+      taken30: c30.taken,
+      skipped30: c30.skipped,
+      missed30: c30.missed,
     });
 
     if ((categoryMap[med.id] ?? "OTHER") === "BLOOD_PRESSURE") {

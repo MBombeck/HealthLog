@@ -1,4 +1,5 @@
 import { envOr } from "@/lib/env";
+import { appBuildSha, appVersion } from "@/lib/build-info";
 import { hostname } from "node:os";
 import type { LoggingConfig, LogLevel, WideEvent } from "./types";
 import { LOG_LEVEL_PRIORITY } from "./types";
@@ -53,12 +54,10 @@ export function getDeployContext(): WideEvent["deploy"] {
   if (cachedDeployContext) return cachedDeployContext;
 
   cachedDeployContext = {
-    commit_hash:
-      process.env.COMMIT_SHA ||
-      process.env.GIT_COMMIT ||
-      process.env.SOURCE_COMMIT ||
-      undefined,
-    version: process.env.npm_package_version || undefined,
+    // The image's own stamp (`build-info.ts`), never the deploy tool's
+    // `SOURCE_COMMIT`, so a log line names the code that wrote it.
+    commit_hash: appBuildSha() ?? undefined,
+    version: appVersion(),
     node_version: process.version,
     hostname: hostname(),
   };
