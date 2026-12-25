@@ -19,7 +19,12 @@
 import { wallClockInTz } from "@/lib/tz/wall-clock";
 
 import { openDoseStateAt, type DoseState } from "./resolve";
-import { pastOrComing, takeReach, type TakeBinding } from "./take-rule";
+import {
+  asksBeforeRecording,
+  pastOrComing,
+  takeReach,
+  type TakeBinding,
+} from "./take-rule";
 import { doseStateFromWire } from "./terms";
 
 type Instant = Date | string | null;
@@ -161,6 +166,11 @@ export interface TakeSlot {
    * time before the tap.
    */
   named?: true;
+  /**
+   * Set when the medication was taken a moment ago and `at` is still far off
+   * (`asksBeforeRecording`): the control opens the intake form.
+   */
+  asks?: true;
 }
 
 /** A take or skip label, with the dose's time when the card shows another. */
@@ -180,12 +190,14 @@ export function slotLabel(
  * behind the take, or one whose window is open, counts by its named slot; a
  * pending one is measured by the take rule, so a tap at noon on an evening
  * dose never says "Take" and files an extra dose. Null without a slot.
+ * `medication` is the list row or the single read.
  */
 export function cardTakeSlot(
   dose: ResolvedDoseWire | null | undefined,
-  nextDueAt: string | null | undefined,
+  medication: { nextDueAt?: string | null; lastTakenAt?: string | null },
   now: Date,
 ): TakeSlot | null {
+  const { nextDueAt, lastTakenAt } = medication;
   const shown = cardDisplayedSlot(dose, nextDueAt, now);
   const target = ms(dose?.targetAt);
   const state = liveDoseState(dose, now);
@@ -212,11 +224,16 @@ export function cardTakeSlot(
   }
   if (at === null) return null;
   const slot = new Date(at);
+  const taken = ms(lastTakenAt);
   return {
     at: slot,
     binding:
       at === openAt || past.includes(at) ? "slot" : pendingBinding(slot, now),
     ...(at !== shown?.getTime() && { named: true as const }),
+    ...(taken !== null &&
+      asksBeforeRecording(slot, new Date(taken), now) && {
+        asks: true as const,
+      }),
   };
 }
 

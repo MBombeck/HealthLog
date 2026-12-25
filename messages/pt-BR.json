@@ -2871,6 +2871,7 @@
       "countsForEarly": "Conta para a dose das {time}, tomada antes da hora.",
       "countNearLabel": "Contar para a dose das {time}",
       "skips": "Pula a dose das {time}.",
+      "nothingToSkip": "Nenhuma dose em aberto para pular. Escolha outro horário.",
       "extraDose": "Não conta para a adesão.",
       "scheduleLoading": "Verificando as doses previstas para esse dia…",
       "scheduleUnavailable": "Não foi possível ler o cronograma desse dia, então ela é registrada como dose extra.",

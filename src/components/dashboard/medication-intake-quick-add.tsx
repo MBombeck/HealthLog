@@ -217,7 +217,7 @@ export function MedicationIntakeQuickAdd({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!selectedMedication || loading) return;
+    if (!selectedMedication || loading || !form.canSave) return;
     setLoading(true);
     setError(null);
     const med = { id: selectedMedication.id, name: selectedMedication.name };
@@ -256,7 +256,7 @@ export function MedicationIntakeQuickAdd({
       <Button
         type="submit"
         form={formId}
-        disabled={loading || !medicationId || medications.length === 0}
+        disabled={loading || !medicationId || !form.canSave}
       >
         {loading ? (
           <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />

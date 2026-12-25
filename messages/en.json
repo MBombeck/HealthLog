@@ -2871,6 +2871,7 @@
       "countsForEarly": "Counts for the {time} dose, taken early.",
       "countNearLabel": "Count it for the {time} dose",
       "skips": "Skips the {time} dose.",
+      "nothingToSkip": "No open dose found to skip. Choose another time.",
       "extraDose": "Does not count toward adherence.",
       "scheduleLoading": "Checking which doses that day has…",
       "scheduleUnavailable": "Could not read that day's schedule, so this is recorded as an extra dose.",

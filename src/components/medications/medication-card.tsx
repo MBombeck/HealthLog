@@ -244,7 +244,7 @@ export function MedicationCard({
   // POST so the server records THIS dose rather than snapping "now" to the
   // nearest slot: the resolved open dose while it is due, overdue or missed,
   // else the server's next-due.
-  const takeSlot = cardTakeSlot(currentDose, medication.nextDueAt, now);
+  const takeSlot = cardTakeSlot(currentDose, medication, now);
 
   // v1.16.11 — low-stock card context. Runway days from the list
   // payload's dose-derived stock over the same estimate the table /

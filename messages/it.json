@@ -2871,6 +2871,7 @@
       "countsForEarly": "Conta per la dose delle {time}, assunta in anticipo.",
       "countNearLabel": "Contala per la dose delle {time}",
       "skips": "Salta la dose delle {time}.",
+      "nothingToSkip": "Nessuna dose aperta da saltare. Scegli un altro orario.",
       "extraDose": "Non conta per l’aderenza.",
       "scheduleLoading": "Verifica delle dosi previste quel giorno…",
       "scheduleUnavailable": "Impossibile leggere il programma di quel giorno, quindi viene registrata come dose extra.",

@@ -177,6 +177,8 @@ export interface MedicationDetailSnapshot {
    * directly; no client-side recurrence walking.
    */
   nextDueAt?: string | null;
+  /** The latest take, for the today card's buttons (`asksBeforeRecording`). */
+  lastTakenAt?: string | null;
   /** True while `nextDueAt` is an open slot past its on-time window. */
   nextDueOverdue?: boolean;
   /**

@@ -2871,6 +2871,7 @@
       "countsForEarly": "Telt voor de dosis van {time}, eerder ingenomen.",
       "countNearLabel": "Laten tellen voor de dosis van {time}",
       "skips": "Slaat de dosis van {time} over.",
+      "nothingToSkip": "Geen open dosis gevonden om over te slaan. Kies een andere tijd.",
       "extraDose": "Telt niet mee voor de therapietrouw.",
       "scheduleLoading": "Controleren welke doses die dag gepland zijn…",
       "scheduleUnavailable": "Het schema van die dag kon niet worden gelezen, dus dit wordt vastgelegd als extra dosis.",

@@ -2871,6 +2871,7 @@
       "countsForEarly": "计入 {time} 那次剂量，算作提前。",
       "countNearLabel": "计入 {time} 那次剂量",
       "skips": "跳过 {time} 那次剂量。",
+      "nothingToSkip": "没有可跳过的剂量。请选择其他时间。",
       "extraDose": "不计入依从性。",
       "scheduleLoading": "正在检查那一天有哪些剂量……",
       "scheduleUnavailable": "无法读取那天的计划，因此这次记为额外一次。",

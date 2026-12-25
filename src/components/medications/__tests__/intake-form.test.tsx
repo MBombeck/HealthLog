@@ -251,6 +251,7 @@ function Harness({
       />
       <output
         data-write-skipped={write.skipped}
+        data-can-save={form.canSave}
         data-write-scheduled-for={write.scheduledFor ?? ""}
         data-write-force-slot={write.forceSlotInstant ?? ""}
       />
@@ -299,6 +300,21 @@ describe("IntakeFormFields", () => {
     });
     expect(html).toContain('data-write-skipped="true"');
     expect(writeOf(html).scheduledFor).toBe("2026-06-01T07:00:00.000Z");
+  });
+
+  it.each([
+    ["no open dose", { rows: [{ ...SLOT_0700, state: "taken" }] }],
+    ["no dose at all", { rows: [] }],
+  ])("keeps a card's skip a skip on a day with %s", (_day, ledger) => {
+    const html = render(
+      { takenAt: "2026-06-01T09:00", initialOutcome: "skipped" },
+      ledger,
+    );
+    // It used to turn into "taken" by itself and save an extra dose.
+    expect(html).toContain('data-write-skipped="true"');
+    expect(html).toContain('data-can-save="false"');
+    expect(html).toContain('data-slot="intake-form-outcome"');
+    expect(html).toContain("No open dose found to skip");
   });
 
   it("shows the same fields everywhere: outcome, time, dose, where it counts", () => {

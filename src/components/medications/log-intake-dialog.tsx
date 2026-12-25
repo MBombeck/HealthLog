@@ -107,7 +107,7 @@ export function LogIntakeDialog({
   const [error, setError] = useState<string | null>(null);
 
   async function submit() {
-    if (!selected || busy) return;
+    if (!selected || busy || !form.canSave) return;
     setBusy(true);
     setError(null);
     const write = intakeWriteOf(form);
@@ -148,7 +148,7 @@ export function LogIntakeDialog({
           <Button
             type="submit"
             form={formId}
-            disabled={busy || medications.length === 0 || !medicationId}
+            disabled={busy || !medicationId || !form.canSave}
             aria-busy={busy || undefined}
           >
             {busy && (

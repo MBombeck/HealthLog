@@ -2871,6 +2871,7 @@
       "countsForEarly": "Compte pour la dose de {time}, prise en avance.",
       "countNearLabel": "La compter pour la dose de {time}",
       "skips": "Saute la dose de {time}.",
+      "nothingToSkip": "Aucune dose ouverte à sauter. Choisis une autre heure.",
       "extraDose": "Ne compte pas dans l’observance.",
       "scheduleLoading": "Vérification des doses prévues ce jour-là…",
       "scheduleUnavailable": "Impossible de lire le planning de ce jour, elle est donc enregistrée comme dose supplémentaire.",

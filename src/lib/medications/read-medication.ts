@@ -248,6 +248,17 @@ export async function medicationDetail(input: {
     select: { globalExcludedInjectionSites: true },
   });
 
+  const lastTake = await prisma.medicationIntakeEvent.aggregate({
+    where: {
+      userId: user.id,
+      medicationId: id,
+      deletedAt: null,
+      skipped: false,
+      takenAt: { not: null },
+    },
+    _max: { takenAt: true },
+  });
+
   const body = {
     // The row with its sealed note swapped for the decrypted `note` (#1371);
     // the ciphertext column never leaves the server.
@@ -271,6 +282,7 @@ export async function medicationDetail(input: {
       timeZone: userTz,
     }),
     nextDueOverdue: next?.state === "overdue",
+    lastTakenAt: lastTake._max.takenAt?.toISOString() ?? null,
     // See `resolveIntakeActionability` (#1040).
     ...resolveIntakeActionability(
       medication,

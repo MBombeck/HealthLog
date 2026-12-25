@@ -82,7 +82,7 @@ export function LedgerAddDialog({
   const [error, setError] = useState<string | null>(null);
 
   async function submit() {
-    if (busy) return;
+    if (busy || !form.canSave) return;
     setBusy(true);
     setError(null);
     const med = { id: medicationId, name: medicationName };
@@ -128,7 +128,7 @@ export function LedgerAddDialog({
           <Button
             type="submit"
             form={formId}
-            disabled={busy}
+            disabled={busy || !form.canSave}
             aria-busy={busy || undefined}
             data-slot="ledger-add-submit"
           >

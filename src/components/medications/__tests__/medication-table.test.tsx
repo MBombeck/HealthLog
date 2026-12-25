@@ -720,7 +720,7 @@ describe("medication-table — shared mutation/status sources (source guard)", (
   it("reads the server's resolved dose exactly like the cards, with no window math of its own", () => {
     expect(source).toContain("cardWindowPill(currentDose");
     expect(source).toContain("liveDoseState(currentDose");
-    expect(source).toContain("cardTakeSlot(currentDose");
+    expect(source).toContain("cardTakeSlot(currentDose, medication, now)");
     expect(source).not.toContain("window-status");
   });
 });

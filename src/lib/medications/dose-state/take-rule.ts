@@ -60,6 +60,27 @@ export function pastOrComing(
     : "past";
 }
 
+/** Within this many minutes of a take a second tap may be a slip. */
+const JUST_TAKEN_MINUTES = 15;
+
+/**
+ * Whether a tap at `at` on the coming dose `slot` asks first: the medication
+ * was taken in the last 15 minutes and the dose is over an hour ahead. Without
+ * it a second tap at 08:02 books the 12:00 dose. The apps follow the same rule.
+ */
+export function asksBeforeRecording(
+  slot: Date,
+  lastTakenAt: Date | null,
+  at: Date,
+): boolean {
+  if (lastTakenAt === null) return false;
+  const since = Math.abs(at.getTime() - lastTakenAt.getTime());
+  return (
+    since <= JUST_TAKEN_MINUTES * 60_000 &&
+    slot.getTime() - at.getTime() > ON_TIME_MINUTES * 60_000
+  );
+}
+
 /** How far a take sits from the slot it is measured against. */
 export type TakeReach = "exact" | "near" | "extra";
 

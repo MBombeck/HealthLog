@@ -164,7 +164,9 @@ describe("cardTakeSlot: the dose a control records", () => {
 
   it("takes a past dose whose window closed, and says it is not the shown one", () => {
     const dose = { ...shown("18:00"), pastOpenAt: T("08:00") };
-    expect(cardTakeSlot(dose, T("18:00"), at(T("12:30")))).toEqual({
+    expect(
+      cardTakeSlot(dose, { nextDueAt: T("18:00") }, at(T("12:30"))),
+    ).toEqual({
       at: at(T("08:00")),
       binding: "slot",
       named: true,
@@ -182,24 +184,54 @@ describe("cardTakeSlot: the dose a control records", () => {
     ["13:05", "14:00"],
   ])("at %s of 08:00 and 14:00 it records %s", (clock, slot) => {
     const dose = { ...shown("14:00"), pastOpenAt: T("08:00") };
-    expect(cardTakeSlot(dose, T("14:00"), at(T(clock)))?.at).toEqual(
-      at(T(slot)),
-    );
+    expect(
+      cardTakeSlot(dose, { nextDueAt: T("14:00") }, at(T(clock)))?.at,
+    ).toEqual(at(T(slot)));
   });
 
   it("keeps the past dose when both are as near", () => {
     const dose = { ...shown("08:00", "due"), pastOpenAt: T("08:00") };
-    const slot = cardTakeSlot(dose, T("09:00"), at(T("08:30")));
+    const slot = cardTakeSlot(dose, { nextDueAt: T("09:00") }, at(T("08:30")));
     expect(slot).toEqual({ at: at(T("08:00")), binding: "slot" });
   });
 
   it("pins a coming dose over the open one the card shows, and names it", () => {
     const dose = { ...shown("08:00", "overdue"), pastOpenAt: T("08:00") };
-    expect(cardTakeSlot(dose, T("12:00"), at(T("11:05")))).toEqual({
+    expect(
+      cardTakeSlot(dose, { nextDueAt: T("12:00") }, at(T("11:05"))),
+    ).toEqual({
       at: at(T("12:00")),
       binding: "pinned",
       named: true,
     });
+  });
+
+  it.each([
+    // [last take, tap, the next dose, asks]
+    ["08:00", "08:02", "12:00", true],
+    ["08:00", "08:15", "12:00", true],
+    ["08:00", "08:16", "12:00", false],
+    ["08:00", "08:02", "09:02", false],
+    ["08:00", "08:02", "09:03", true],
+  ])("taken %s, tapped %s, next %s: asks %s", (taken, clock, next, asks) => {
+    const slot = cardTakeSlot(
+      shown(next),
+      { nextDueAt: T(next), lastTakenAt: T(taken) },
+      at(T(clock)),
+    );
+    expect(slot?.at).toEqual(at(T(next)));
+    expect(slot?.asks ?? false).toBe(asks);
+  });
+
+  it("records a past open dose however recent the last take", () => {
+    const dose = { ...shown("18:00"), pastOpenAt: T("08:00") };
+    const slot = cardTakeSlot(
+      dose,
+      { nextDueAt: T("18:00"), lastTakenAt: T("12:29") },
+      at(T("12:30")),
+    );
+    expect(slot?.at).toEqual(at(T("08:00")));
+    expect(slot?.asks).toBeUndefined();
   });
 
   it("names no time while the control records the shown dose", () => {

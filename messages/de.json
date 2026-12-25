@@ -2871,6 +2871,7 @@
       "countsForEarly": "Zählt für die Dosis um {time}, früher genommen.",
       "countNearLabel": "Für die Dosis um {time} zählen",
       "skips": "Überspringt die Dosis um {time}.",
+      "nothingToSkip": "Keine offene Dosis zum Überspringen gefunden. Wähle eine andere Zeit.",
       "extraDose": "Zählt nicht zur Therapietreue.",
       "scheduleLoading": "Prüft, welche Dosen an dem Tag geplant sind…",
       "scheduleUnavailable": "Der Plan für diesen Tag ließ sich nicht laden, daher wird dies als zusätzliche Dosis erfasst.",

@@ -497,7 +497,7 @@ function MedicationTableRowItem({
   const currentDose = display?.currentDose;
   const doseState = liveDoseState(currentDose, now);
   const pill = cardWindowPill(currentDose, now, userTz);
-  const takeSlot = cardTakeSlot(currentDose, medication.nextDueAt, now);
+  const takeSlot = cardTakeSlot(currentDose, medication, now);
 
   // Status cell in the card's precedence: escalation, then the pill.
   const active = isMedicationActive(medication);

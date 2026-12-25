@@ -10353,12 +10353,12 @@ paths:
             `alreadyTaken: false`, a keyless skip within a minute of a recorded skip the same way). A keyless take that
             no slot answers, within a minute of a recorded take of the same kind on its own instant (an extra dose of an
             extra dose, a plain take of a plain take), is a double tap: that row with `alreadyTaken: true`, nothing
-            written. Also a repeat: a take that names no slot, for a slot already holding a take recorded within two
-            hours, returns that row with `alreadyTaken: true` and writes nothing (one further away is a dose of its own
-            and answers the nearest open slot, 201). A take or a skip that names a slot already holding a take answers
-            the same way: the first take is never overwritten from here, and a deliberate change of a recorded take goes
-            through the row (`PUT /api/medications/{id}/intake/{eventId}`, or `POST /api/medications/intake` for a
-            skip)."
+            written. Also a repeat: a take that names no slot, within two hours of a take a dose already holds, returns
+            that row with `alreadyTaken: true` and writes nothing, unless a later open dose is due or at most an hour
+            ahead and nearer: then it is that dose (one further away is a dose of its own and answers the nearest open
+            slot, 201). A take or a skip that names a slot already holding a take answers the same way: the first take
+            is never overwritten from here, and a deliberate change of a recorded take goes through the row (`PUT
+            /api/medications/{id}/intake/{eventId}`, or `POST /api/medications/intake` for a skip)."
           content:
             application/json:
               schema:
@@ -32030,10 +32030,10 @@ paths:
       responses:
         "200":
           description: "Replay: a row with this `idempotencyKey` already exists for the token's owner and is returned unchanged.
-            Or a repeat: the slot this take binds to already holds a take recorded within two hours of it, and the body
-            is that row with `alreadyTaken: true`. A take further from the recorded one is a dose of its own: it answers
-            the nearest open slot within six hours (201), or is recorded ad hoc. Either way nothing was written and no
-            inventory was consumed."
+            Or a repeat: a dose already holds a take recorded within two hours of it, no later open dose is due or at
+            most an hour ahead and nearer, and the body is that row with `alreadyTaken: true`. A take further from the
+            recorded one is a dose of its own: it answers the nearest open slot within six hours (201), or is recorded
+            ad hoc. Either way nothing was written and no inventory was consumed."
           content:
             application/json:
               schema:
@@ -75381,6 +75381,14 @@ components:
             - type: "null"
         nextDueOverdue:
           type: boolean
+        lastTakenAt:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+          description: Latest non-skipped `MedicationIntakeEvent.takenAt` for the medication. Drives the rolling-cadence countdown
+            surface.
         startsOn:
           anyOf:
             - type: string
@@ -75519,14 +75527,6 @@ components:
             the owner of the record, or a delegate whose grant manages its medications. False to every other caller.
             Clients offer "End course" from this and do not re-derive it; the action refuses with 409
             `medications.course.notRunning` when it is false. Read-only — computed, not stored.'
-        lastTakenAt:
-          anyOf:
-            - type: string
-              format: date-time
-              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
-            - type: "null"
-          description: Latest non-skipped `MedicationIntakeEvent.takenAt` for the medication. Drives the rolling-cadence countdown
-            surface.
         todayEventCount:
           type: integer
           minimum: 0
@@ -75601,6 +75601,7 @@ components:
         - remindersActive
         - nextDueAt
         - nextDueOverdue
+        - lastTakenAt
         - startsOn
         - endsOn
         - oneShot
@@ -75621,7 +75622,6 @@ components:
         - courseStatus
         - intakeActionable
         - canEndCourse
-        - lastTakenAt
         - todayEventCount
         - stockUnitsRemaining
         - stockDosesRemaining
@@ -75956,6 +75956,15 @@ components:
             window even after its anchor has passed (that dose reads `due` everywhere); it used to turn true at the
             anchor. False for a future next-due and when `nextDueAt` is null. Read-only — computed, not stored."
           type: boolean
+        lastTakenAt:
+          description: "Since v1.51.0 on the single GET and the create / update answers too, as on the list: the latest live,
+            non-skipped `takenAt`. A tap within 15 minutes of it on a dose more than 60 minutes ahead asks before it
+            records. Read-only, computed, not stored."
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
         startsOn:
           anyOf:
             - type: string
@@ -125500,6 +125509,15 @@ components:
             window even after its anchor has passed (that dose reads `due` everywhere); it used to turn true at the
             anchor. False for a future next-due and when `nextDueAt` is null. Read-only — computed, not stored."
           type: boolean
+        lastTakenAt:
+          description: "Since v1.51.0 on the single GET and the create / update answers too, as on the list: the latest live,
+            non-skipped `takenAt`. A tap within 15 minutes of it on a dose more than 60 minutes ahead asks before it
+            records. Read-only, computed, not stored."
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
         startsOn:
           anyOf:
             - type: string

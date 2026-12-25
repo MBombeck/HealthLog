@@ -15,8 +15,9 @@ import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
 /**
  * The take and skip of a card, a table row and the detail page. They record
  * the dose the control names. With none open behind and none within six hours
- * (`binding: "extra"`) they record nothing and open the intake form, where
- * the person says what they took and when. Render `dialog` once.
+ * (`binding: "extra"`), or right after a take with the next dose over an hour
+ * off (`asks`), they record nothing and open the intake form, where the person
+ * says what they took and when. Render `dialog` once.
  */
 export function useCardIntake(
   medication: Pick<
@@ -75,5 +76,5 @@ export function useCardIntake(
 
 /** Whether a tap has no dose to record and opens the form instead. */
 export function opensIntakeForm(slot: TakeSlot | null): boolean {
-  return slot?.binding === "extra";
+  return slot?.binding === "extra" || slot?.asks === true;
 }

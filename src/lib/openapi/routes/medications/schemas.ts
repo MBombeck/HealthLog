@@ -382,6 +382,12 @@ export const medicationResource = z
       .describe(
         "Present on the READ paths only, alongside `nextDueAt`. True when the dose at `nextDueAt` is `overdue` by the dose resolver: past its on-time window (`currentDose.overdueSince`), before its miss cutoff, with no taken / skipped / auto-missed row on it. The same rule as `currentDose.state`, the today rows and the dashboard's `medsToday.nextDueOverdue`. Since v1.50.0 it stays false while the slot is inside its on-time window even after its anchor has passed (that dose reads `due` everywhere); it used to turn true at the anchor. False for a future next-due and when `nextDueAt` is null. Read-only — computed, not stored.",
       ),
+    lastTakenAt: isoDateTime()
+      .nullable()
+      .optional()
+      .describe(
+        "Since v1.51.0 on the single GET and the create / update answers too, as on the list: the latest live, non-skipped `takenAt`. A tap within 15 minutes of it on a dose more than 60 minutes ahead asks before it records. Read-only, computed, not stored.",
+      ),
     startsOn: isoDateTime()
       .nullable()
       .describe(

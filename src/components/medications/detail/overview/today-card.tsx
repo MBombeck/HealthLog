@@ -212,7 +212,7 @@ export function TodayCard({
           recordOnly={recordOnly}
           asNeeded={asNeeded}
           canAct={canAct}
-          takeSlot={cardTakeSlot(currentDose, medication.nextDueAt, now)}
+          takeSlot={cardTakeSlot(currentDose, medication, now)}
           onBackfill={onBackfill}
         />
       }

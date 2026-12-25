@@ -55,7 +55,7 @@ describe("the take button's slot", () => {
   it("keeps the one word and says nothing more while the dose is due", () => {
     const now = new Date("2026-11-21T08:10:00.000Z");
     vi.setSystemTime(now);
-    const html = render(cardTakeSlot(dose("due"), SLOT, now));
+    const html = render(cardTakeSlot(dose("due"), { nextDueAt: SLOT }, now));
     expect(html).toMatch(/>Take<\/button>/);
     expect(html).not.toMatch(/Take \(/);
     expect(html).not.toContain("data-early");
@@ -64,7 +64,7 @@ describe("the take button's slot", () => {
   it("reads the same before the dose window opens, bound to the slot", () => {
     const now = new Date("2026-11-21T06:30:00.000Z");
     vi.setSystemTime(now);
-    const slot = cardTakeSlot(dose("upcoming"), SLOT, now);
+    const slot = cardTakeSlot(dose("upcoming"), { nextDueAt: SLOT }, now);
     expect(slot).toEqual({ at: new Date(SLOT), binding: "pinned" });
     const html = render(slot);
     expect(html).toMatch(/>Take<\/button>/);
@@ -119,7 +119,7 @@ describe("the take button counts for the slot it names", () => {
     ["23:30", "slot"],
   ])("at %s the take binds as %s", (clock, binding) => {
     const now = at(clock);
-    const slot = cardTakeSlot(evening("upcoming"), EVENING, now);
+    const slot = cardTakeSlot(evening("upcoming"), { nextDueAt: EVENING }, now);
     expect(slot?.at.toISOString()).toBe(EVENING);
     expect(slot?.binding).toBe(binding);
   });
@@ -152,7 +152,11 @@ describe("the take button counts for the slot it names", () => {
     ["13:00", false],
     ["18:10", false],
   ])("at %s a tap opens the form instead: %s", (clock, opens) => {
-    const slot = cardTakeSlot(evening("upcoming"), EVENING, at(clock));
+    const slot = cardTakeSlot(
+      evening("upcoming"),
+      { nextDueAt: EVENING },
+      at(clock),
+    );
     expect(opensIntakeForm(slot)).toBe(opens);
   });
 
@@ -163,7 +167,9 @@ describe("the take button counts for the slot it names", () => {
   it("says a take far ahead logs an extra dose, before the tap", () => {
     const now = at("11:59");
     vi.setSystemTime(now);
-    const html = render(cardTakeSlot(evening("upcoming"), EVENING, now));
+    const html = render(
+      cardTakeSlot(evening("upcoming"), { nextDueAt: EVENING }, now),
+    );
     expect(html).toContain("Take an extra dose");
     // The label says it; no line under the buttons repeats it.
     expect(html).not.toContain('data-slot="medication-intake-extra"');
@@ -176,7 +182,7 @@ describe("the take button counts for the slot it names", () => {
     vi.setSystemTime(now);
     const slot = cardTakeSlot(
       { ...evening("upcoming"), pastOpenAt: "2026-11-21T08:00:00.000Z" },
-      EVENING,
+      { nextDueAt: EVENING },
       now,
     );
     const html = render(slot);
@@ -188,7 +194,9 @@ describe("the take button counts for the slot it names", () => {
   it("keeps the one word when the take is pinned to the slot", () => {
     const now = at("16:00");
     vi.setSystemTime(now);
-    const html = render(cardTakeSlot(evening("upcoming"), EVENING, now));
+    const html = render(
+      cardTakeSlot(evening("upcoming"), { nextDueAt: EVENING }, now),
+    );
     expect(html).toMatch(/>Take<\/button>/);
     expect(html).not.toMatch(/early|title=/i);
   });
