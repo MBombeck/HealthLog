@@ -7,9 +7,7 @@ import { DayLink, DayLinkAt } from "@/components/day/day-link";
 import { formatDurationMinutes } from "@/lib/i18n/duration";
 import { useInstant } from "@/hooks/use-instant";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
-import { rawDisplayFractionDigits } from "@/lib/measurements/display-transform";
 import { ListGroup, ListItem } from "@/components/ui/list-row";
-import { measurementUnitLabel } from "@/lib/measurements/unit-label";
 import { metricName } from "@/lib/measurements/type-label-keys";
 import { ShortName } from "@/components/ui/short-name";
 
@@ -76,7 +74,7 @@ function MeasurementRow({
   const { t } = useTranslations();
   const fmt = useFormatters();
   const instant = useInstant();
-  const { rowDisplay, rowIdentityAttrs } = display;
+  const { rowReading, rowIdentityAttrs } = display;
   const Icon = TYPE_ICONS[m.type];
   const isSleep = m.type === "SLEEP_DURATION";
   const drilldownId = `drilldown-mobile-${m.dayKey ?? m.id}`;
@@ -86,14 +84,9 @@ function MeasurementRow({
   const selectable = editable && !!selecting;
   // The unit stands with its value, muted; a night reads as a duration and
   // has none.
-  const unit = isSleep
-    ? null
-    : measurementUnitLabel(m.type, isGrouped ? m.unit : rowDisplay(m).unit, t);
-  const value = isSleep
-    ? formatDurationMinutes(m.value, t)
-    : isGrouped
-      ? fmt.integer(m.value)
-      : fmt.number(rowDisplay(m).value, rawDisplayFractionDigits(m.type));
+  const reading = isSleep ? null : rowReading(m, fmt, t, isGrouped);
+  const unit = reading?.unit ?? null;
+  const value = reading?.value ?? formatDurationMinutes(m.value, t);
   const when = instant(m.measuredAt, { dayOnly: isGrouped });
   const select = isGrouped
     ? { onSelect: () => toggleExpand(m.dayKey as string) }
@@ -107,7 +100,6 @@ function MeasurementRow({
       data-state={isSelected ? "selected" : undefined}
       // The same addressing contract as the desktop row.
       {...rowIdentityAttrs(m, isGrouped)}
-      data-display-unit={isGrouped ? m.unit : rowDisplay(m).unit}
       className="data-[state=selected]:bg-primary/5"
       {...select}
       expanded={isGrouped ? isExpanded : undefined}
@@ -212,7 +204,6 @@ function MeasurementRow({
           <DayDrillDown
             type={m.type}
             dayKey={m.dayKey as string}
-            unit={m.unit}
             layout="mobile"
           />
         </div>

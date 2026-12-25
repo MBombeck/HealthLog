@@ -239,7 +239,7 @@ describe("number and unit: server code", () => {
    * file at zero; never raise one or add a file.
    */
   const PLAIN_JOINS: Record<string, number> = {
-    "src/lib/day/records.ts": 3,
+    "src/lib/day/records.ts": 2,
     "src/lib/doctor-report-pdf/activity-effect-sections.ts": 4,
     "src/lib/doctor-report-pdf/clinical-records-notes-section.ts": 1,
     "src/lib/doctor-report-pdf/measurements-charts-section.ts": 10,

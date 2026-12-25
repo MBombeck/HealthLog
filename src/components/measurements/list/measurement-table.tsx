@@ -7,7 +7,6 @@ import { DayLink, DayLinkAt } from "@/components/day/day-link";
 import { formatDurationMinutes } from "@/lib/i18n/duration";
 import { useInstant } from "@/hooks/use-instant";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
-import { rawDisplayFractionDigits } from "@/lib/measurements/display-transform";
 import { SortableHead } from "@/components/data-list";
 import {
   Table,
@@ -17,7 +16,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { measurementUnitLabel } from "@/lib/measurements/unit-label";
 
 import { MEASUREMENT_TYPE_COLORS as TYPE_COLORS } from "../measurement-list-meta";
 
@@ -140,10 +138,11 @@ function MeasurementTableRow({
   const { t } = useTranslations();
   const fmt = useFormatters();
   const instant = useInstant();
-  const { rowDisplay, rowIdentityAttrs } = display;
+  const { rowReading, rowIdentityAttrs } = display;
   // A sleep night is grouped (its chevron opens the stage segments) but
   // reads as a duration with a nap caption, not as a daily total.
   const isSleep = m.type === "SLEEP_DURATION";
+  const reading = rowReading(m, fmt, t, isGrouped);
   // A stable id, so the chevron's `aria-controls` names the panel it opens.
   const drilldownId = `drilldown-desktop-${m.dayKey ?? m.id}`;
   const label = typeLabel(m.type, t);
@@ -156,7 +155,6 @@ function MeasurementTableRow({
         // pin "this glucose reading now reads in mmol/L" without matching
         // translated text.
         {...rowIdentityAttrs(m, isGrouped)}
-        data-display-unit={isGrouped ? m.unit : rowDisplay(m).unit}
       >
         <TableCell className="pl-4">
           {/* A grouped row is not individually deletable, and a computed score
@@ -200,17 +198,7 @@ function MeasurementTableRow({
             </>
           ) : (
             <>
-              {isGrouped
-                ? fmt.integer(m.value)
-                : fmt.number(
-                    rowDisplay(m).value,
-                    rawDisplayFractionDigits(m.type),
-                  )}{" "}
-              {measurementUnitLabel(
-                m.type,
-                isGrouped ? m.unit : rowDisplay(m).unit,
-                t,
-              )}
+              {reading.value} {reading.unit}
               {isGrouped && (
                 <span className="text-muted-foreground ml-2 text-xs font-normal">
                   {t("measurements.dailyTotalCaption", {
@@ -262,7 +250,6 @@ function MeasurementTableRow({
             <DayDrillDown
               type={m.type}
               dayKey={m.dayKey as string}
-              unit={m.unit}
               layout="desktop"
             />
           </TableCell>
