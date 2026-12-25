@@ -79,6 +79,9 @@ describe("BpHomeWeekCard", () => {
     const { screen, net } = await mount(null);
     net.on("POST", PATH, { status: 201, data: { week: RUNNING } });
     await userEvent.click(screen.getByRole("button", { name: "Start" }));
+    await expect
+      .element(screen.getByText(/five minutes first\. In the morning, measure/))
+      .toBeVisible();
     await userEvent.selectOptions(screen.getByLabelText("Start"), "tomorrow");
     await userEvent.selectOptions(screen.getByLabelText("Morning"), "6");
     await userEvent.click(
@@ -140,7 +143,7 @@ describe("BpHomeWeekCard", () => {
     await expect
       .element(
         screen.getByText(
-          /Comparison for home readings: 135\/85.mmHg \(ESH 2021\)/,
+          /^135\/85.mmHg at home corresponds to 140\/90.mmHg at the doctor’s office \(ESH 2021\)$/,
         ),
       )
       .toBeVisible();

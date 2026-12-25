@@ -5390,6 +5390,7 @@
     "bpHomeWeek": {
       "title": "Tydzień pomiarów ciśnienia",
       "startMeta": "7 dni, po dwa pomiary rano i wieczorem",
+      "prepare": "Najpierw posiedź spokojnie pięć minut, a rano mierz przed przyjęciem tabletek.",
       "dayOf": "Dzień {day} z {days}",
       "startsOn": "Początek {date}",
       "overall": "Łącznie",
@@ -5402,7 +5403,7 @@
         "complete": "gotowe",
         "missed": "nie zmierzono"
       },
-      "reference": "Wartość porównawcza dla pomiarów w domu: {value} ({source})",
+      "reference": "{home} w domu odpowiada {office} w gabinecie lekarskim ({source})",
       "readingsOf": "Pomiary: {count} z {planned}",
       "medicationTaken": "{name}, przyjęto {taken}",
       "medicationTakenOf": "{name}, przyjęto {taken} z {planned}",

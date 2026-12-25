@@ -5390,6 +5390,7 @@
     "bpHomeWeek": {
       "title": "血压测量周",
       "startMeta": "7天，早晚各测两次",
+      "prepare": "测量前先安静坐五分钟，早上请在服药前测量。",
       "dayOf": "第 {day}天，共 {days}天",
       "startsOn": "{date} 开始",
       "overall": "总体",
@@ -5402,7 +5403,7 @@
         "complete": "已完成",
         "missed": "未测"
       },
-      "reference": "家庭测量参考值：{value}（{source}）",
+      "reference": "在家测得的{home}相当于诊室的{office}（{source}）",
       "readingsOf": "测量：{planned}次中的 {count}次",
       "medicationTaken": "{name}，已服 {taken}次",
       "medicationTakenOf": "{name}，{planned}次中已服 {taken}次",

@@ -5390,6 +5390,7 @@
     "bpHomeWeek": {
       "title": "Неделя измерения АД",
       "startMeta": "7 дней, по два измерения утром и вечером",
+      "prepare": "Сначала спокойно посидите пять минут. Утром измеряйте до приёма таблеток.",
       "dayOf": "День {day} из {days}",
       "startsOn": "Начало {date}",
       "overall": "В целом",
@@ -5402,7 +5403,7 @@
         "complete": "готово",
         "missed": "не измерено"
       },
-      "reference": "Значение для сравнения при домашних измерениях: {value} ({source})",
+      "reference": "{home} дома соответствует {office} на приёме у врача ({source})",
       "readingsOf": "Измерения: {count} из {planned}",
       "medicationTaken": "{name}, принято {taken}",
       "medicationTakenOf": "{name}, принято {taken} из {planned}",

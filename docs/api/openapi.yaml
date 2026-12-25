@@ -103308,7 +103308,9 @@ components:
           maximum: 9007199254740991
         timeZone:
           type: string
-          description: IANA zone, taken from the profile when the week started.
+          description: "IANA zone, taken from the profile when the week started: the clock of every reading that carries no zone
+            of its own. Slot states, dayIndexToday, the end of the week and the reminders follow the zone the profile is
+            set to now."
         morningHour:
           type: integer
           minimum: -9007199254740991
@@ -103489,8 +103491,9 @@ components:
           minimum: -9007199254740991
           maximum: 9007199254740991
         reference:
-          description: The threshold the cited paper names for home readings of adults, shown beside the mean. The server compares
-            nothing with it. Absent without an overall mean, under 18 and during a pregnancy.
+          description: The threshold the cited paper names for home readings of adults, shown beside the mean; the paper puts it
+            level with 140/90 mmHg at the doctor's office. The server compares nothing with it. Absent without an
+            overall mean, under 18 and during a pregnancy.
           type: object
           properties:
             systolic:

@@ -5390,6 +5390,7 @@
     "bpHomeWeek": {
       "title": "Blutdruck-Woche",
       "startMeta": "7 Tage, zweimal morgens und abends",
+      "prepare": "Vorher fünf Minuten ruhig sitzen, morgens vor den Tabletten messen.",
       "dayOf": "Tag {day} von {days}",
       "startsOn": "Beginnt am {date}",
       "overall": "Gesamt",
@@ -5402,7 +5403,7 @@
         "complete": "fertig",
         "missed": "fehlt"
       },
-      "reference": "Vergleichswert für Messungen zu Hause: {value} ({source})",
+      "reference": "{home} zu Hause entsprechen {office} in der Praxis ({source})",
       "readingsOf": "Messungen: {count} von {planned}",
       "medicationTaken": "{name}, {taken} genommen",
       "medicationTakenOf": "{name}, {taken} von {planned} genommen",

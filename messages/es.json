@@ -5390,6 +5390,7 @@
     "bpHomeWeek": {
       "title": "Semana de presión arterial",
       "startMeta": "7 días, dos mediciones por la mañana y por la noche",
+      "prepare": "Antes, siéntate cinco minutos en calma. Por la mañana, mide antes de tomar tus pastillas.",
       "dayOf": "Día {day} de {days}",
       "startsOn": "Empieza el {date}",
       "overall": "En conjunto",
@@ -5402,7 +5403,7 @@
         "complete": "hecho",
         "missed": "sin medir"
       },
-      "reference": "Referencia para mediciones en casa: {value} ({source})",
+      "reference": "{home} en casa equivale a {office} en la consulta ({source})",
       "readingsOf": "Mediciones: {count} de {planned}",
       "medicationTaken": "{name}, {taken} tomadas",
       "medicationTakenOf": "{name}, {taken} de {planned} tomadas",

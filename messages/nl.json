@@ -5390,6 +5390,7 @@
     "bpHomeWeek": {
       "title": "Bloeddrukweek",
       "startMeta": "7 dagen, twee metingen in de ochtend en avond",
+      "prepare": "Ga eerst vijf minuten rustig zitten en meet ’s ochtends vóór je tabletten.",
       "dayOf": "Dag {day} van {days}",
       "startsOn": "Begint op {date}",
       "overall": "Totaal",
@@ -5402,7 +5403,7 @@
         "complete": "klaar",
         "missed": "niet gemeten"
       },
-      "reference": "Vergelijkingswaarde voor thuismetingen: {value} ({source})",
+      "reference": "{home} thuis komt overeen met {office} in de spreekkamer ({source})",
       "readingsOf": "Metingen: {count} van {planned}",
       "medicationTaken": "{name}, {taken} ingenomen",
       "medicationTakenOf": "{name}, {taken} van {planned} ingenomen",

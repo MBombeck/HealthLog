@@ -104,7 +104,7 @@ export const bpHomeWeekSummarySchema = z
       .optional()
       .meta({
         description:
-          "The threshold the cited paper names for home readings of adults, shown beside the mean. The server compares nothing with it. Absent without an overall mean, under 18 and during a pregnancy.",
+          "The threshold the cited paper names for home readings of adults, shown beside the mean; the paper puts it level with 140/90 mmHg at the doctor's office. The server compares nothing with it. Absent without an overall mean, under 18 and during a pregnancy.",
       }),
   })
   .meta({
@@ -135,7 +135,8 @@ export const bpHomeWeekSchema = z
         "1 to 7, changing at 04:00, so it stays 7 through the night after day 7. Absent before the start and once the week is over.",
     }),
     timeZone: z.string().meta({
-      description: "IANA zone, taken from the profile when the week started.",
+      description:
+        "IANA zone, taken from the profile when the week started: the clock of every reading that carries no zone of its own. Slot states, dayIndexToday, the end of the week and the reminders follow the zone the profile is set to now.",
     }),
     morningHour: z.number().int(),
     eveningHour: z.number().int(),

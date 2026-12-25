@@ -5390,6 +5390,7 @@
     "bpHomeWeek": {
       "title": "Semaine de tension",
       "startMeta": "7 jours, deux mesures matin et soir",
+      "prepare": "Restez d’abord assis au calme pendant cinq minutes. Le matin, mesurez avant de prendre vos comprimés.",
       "dayOf": "Jour {day} sur {days}",
       "startsOn": "Début le {date}",
       "overall": "Ensemble",
@@ -5402,7 +5403,7 @@
         "complete": "terminé",
         "missed": "non mesuré"
       },
-      "reference": "Repère pour les mesures à domicile : {value} ({source})",
+      "reference": "{home} à domicile correspond à {office} au cabinet médical ({source})",
       "readingsOf": "Mesures : {count} sur {planned}",
       "medicationTaken": "{name}, {taken} prises",
       "medicationTakenOf": "{name}, {taken} prises sur {planned}",

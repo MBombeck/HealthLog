@@ -5390,6 +5390,7 @@
     "bpHomeWeek": {
       "title": "혈압 측정 주간",
       "startMeta": "7일 동안 아침과 저녁에 두 번씩 측정",
+      "prepare": "측정 전에 5분간 편안히 앉아 있고, 아침에는 약을 먹기 전에 측정하세요.",
       "dayOf": "{days}일 중 {day}일째",
       "startsOn": "{date} 시작",
       "overall": "전체",
@@ -5402,7 +5403,7 @@
         "complete": "완료",
         "missed": "측정 안 함"
       },
-      "reference": "가정 측정 비교값: {value} ({source})",
+      "reference": "집에서 잰 {home}는 진료실의 {office}에 해당해요 ({source})",
       "readingsOf": "측정: {planned}회 중 {count}회",
       "medicationTaken": "{name}, {taken}회 복용",
       "medicationTakenOf": "{name}, {planned}회 중 {taken}회 복용",

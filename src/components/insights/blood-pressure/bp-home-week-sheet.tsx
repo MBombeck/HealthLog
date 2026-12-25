@@ -101,6 +101,7 @@ export function BpHomeWeekSheet({
         data-slot="bp-home-week-sheet"
         data-surface="sheet"
       >
+        <p className="text-sm">{t("insights.bpHomeWeek.prepare")}</p>
         <SettingRows>
           <SettingRow
             label={t("treatmentSeries.form.startsOn")}

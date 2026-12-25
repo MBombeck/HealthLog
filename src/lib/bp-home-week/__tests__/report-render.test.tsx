@@ -81,7 +81,7 @@ describe("the week in the doctor report", () => {
       "Demotol, 2 taken",
     ]);
     expect(bpWeekReferenceLine(t, FULL.summary)).toBe(
-      "Comparison for home readings: 135/85\u00a0mmHg (ESH 2021)",
+      "135/85\u00a0mmHg at home corresponds to 140/90\u00a0mmHg at the doctor’s office (ESH 2021)",
     );
     expect(bpWeekReferenceLine(t, FEW.summary)).toBeNull();
   });
@@ -124,7 +124,8 @@ describe("the week in the doctor report", () => {
     const rows = (
       table.mock.calls[0][1].body as Array<Array<string | { content: string }>>
     ).map(([cell]) => (typeof cell === "string" ? cell : cell.content));
-    const line = "Comparison for home readings: 135/85\u00a0mmHg (ESH 2021)";
+    const line =
+      "135/85\u00a0mmHg at home corresponds to 140/90\u00a0mmHg at the doctor’s office (ESH 2021)";
     expect(rows.filter((cell) => cell === line)).toHaveLength(1);
     expect(rows.indexOf(line)).toBeGreaterThan(
       rows.findIndex((cell) => cell.startsWith("2027-01-04")),

@@ -5390,6 +5390,7 @@
     "bpHomeWeek": {
       "title": "Blood pressure week",
       "startMeta": "7 days, two readings morning and evening",
+      "prepare": "Sit quietly for five minutes first. In the morning, measure before your tablets.",
       "dayOf": "Day {day} of {days}",
       "startsOn": "Starts {date}",
       "overall": "Overall",
@@ -5402,7 +5403,7 @@
         "complete": "done",
         "missed": "missing"
       },
-      "reference": "Comparison for home readings: {value} ({source})",
+      "reference": "{home} at home corresponds to {office} at the doctor’s office ({source})",
       "readingsOf": "Readings: {count} of {planned}",
       "medicationTaken": "{name}, {taken} taken",
       "medicationTakenOf": "{name}, {taken} of {planned} taken",

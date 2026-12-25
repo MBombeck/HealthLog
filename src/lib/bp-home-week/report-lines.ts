@@ -55,7 +55,15 @@ export function bpWeekMedicationLines(t: T, row: Row): string[] {
   });
 }
 
-/** The threshold the paper names, beside the means; null when it is absent. */
+/**
+ * What the paper says its home threshold equals at the doctor's (Box 16: "at
+ * least 135/85 mmHg (systolic/diastolic), which corresponds to OBP threshold
+ * at least 140/90 mmHg"). The page's target card grades on that office scale,
+ * so the line names both values.
+ */
+const OFFICE_EQUIVALENT = "140/90";
+
+/** The paper's home threshold and its office value; null when it is absent. */
 export function bpWeekReferenceLine(
   t: T,
   summary: Row["summary"],
@@ -63,7 +71,8 @@ export function bpWeekReferenceLine(
   const { reference } = summary;
   return reference
     ? t("insights.bpHomeWeek.reference", {
-        value: `${reference.systolic}/${reference.diastolic}${NBSP}mmHg`,
+        home: `${reference.systolic}/${reference.diastolic}${NBSP}mmHg`,
+        office: `${OFFICE_EQUIVALENT}${NBSP}mmHg`,
         source: CITATIONS.ESH_2021_HBPM.name,
       })
     : null;

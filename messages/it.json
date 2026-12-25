@@ -5390,6 +5390,7 @@
     "bpHomeWeek": {
       "title": "Settimana della pressione",
       "startMeta": "7 giorni, due misurazioni mattina e sera",
+      "prepare": "Prima siediti con calma per cinque minuti. Al mattino misura prima di prendere le compresse.",
       "dayOf": "Giorno {day} di {days}",
       "startsOn": "Inizia il {date}",
       "overall": "Complessivo",
@@ -5402,7 +5403,7 @@
         "complete": "fatto",
         "missed": "non misurato"
       },
-      "reference": "Riferimento per le misurazioni a casa: {value} ({source})",
+      "reference": "{home} a casa corrisponde a {office} nello studio medico ({source})",
       "readingsOf": "Misurazioni: {count} di {planned}",
       "medicationTaken": "{name}, {taken} assunte",
       "medicationTakenOf": "{name}, {taken} di {planned} assunte",
