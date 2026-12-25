@@ -656,7 +656,15 @@ export const hcBatchResultSchema = z
 
 export const hcPairRequestSchema = z
   .object({
-    code: z.string().regex(HC_PAIRING_CODE_PATTERN),
+    // The web shows the code in groups, so it may be typed with their spaces.
+    code: z
+      .string()
+      .overwrite((typed) => typed.replace(/\s+/g, "").toLowerCase())
+      .regex(HC_PAIRING_CODE_PATTERN)
+      .meta({
+        description:
+          "The one-time code, `hcp_` and 32 hex. Spaces and capitals are ignored, so a typed code works as shown.",
+      }),
     installId: z
       .string()
       .regex(/^[A-Za-z0-9_-]{16,128}$/)

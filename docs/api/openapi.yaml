@@ -43307,6 +43307,7 @@ components:
         code:
           type: string
           pattern: ^hcp_[0-9a-f]{32}$
+          description: The one-time code, `hcp_` and 32 hex. Spaces and capitals are ignored, so a typed code works as shown.
         installId:
           type: string
           pattern: ^[A-Za-z0-9_-]{16,128}$
