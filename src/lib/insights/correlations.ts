@@ -11,26 +11,11 @@
  *      mean comparison; Pearson is not the right tool for a categorical
  *      x-axis, so #3 uses a "between-group F" approach).
  *
- * The richer automated discovery (scan every metric pair, FDR-controlled
- * top-N) is deferred to a future release — three pre-defined,
- * data-grounded hypotheses are enough to ship the surface.
- *
  * Quality bar (non-negotiable):
  *   - n >= 20 paired data points (v1.4.23 — raised from 14)
  *   - p <  0.05
  * Anything below the bar returns `{ kind: "insufficient", n, reason }` so
  * the card can render an EmptyState and never imply false confidence.
- *
- * Pearson p-value gate rationale (v1.4.23 H6, Code-MED-03):
- *   The two-sided p-value derives from the Fisher's-Z normal
- *   approximation. At low df (n < 20, df < 18) the normal approx is
- *   generous in the wrong direction — at df=12 a true p ≈ 0.04 gets
- *   reported as p ≈ 0.025, sneaking past the surfacing gate. v1.4.23
- *   raises `MIN_PAIRED_N` from 14 to 20 so the borderline-significance
- *   band is excluded entirely. A rigorous incomplete-beta fix is
- *   queued as a v1.4.24 candidate; raising the gate is the safer
- *   patch here because the false-positive cost compounds when v1.5/v1.6
- *   auto-discovery ships.
  *
  * Conservative phrasing — interpretations always read as "a pattern worth
  * watching" or similar, never "X causes Y". Causation language is banned
@@ -40,6 +25,13 @@
  * leaking English into a non-English UI.
  */
 import { formatDecimal } from "@/lib/format-locale";
+import {
+  applyDisplayTransform,
+  applyDisplayTransformDelta,
+  DEFAULT_UNIT_PREFERENCE,
+  getDisplayTransform,
+  type UnitPreference,
+} from "@/lib/measurements/display-transform";
 import { defaultLocale, type Locale } from "@/lib/i18n/config";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import {
@@ -133,13 +125,9 @@ export type CorrelationResult = CorrelationOk | CorrelationInsufficient;
 /**
  * Hard floor for paired sample count.
  *
- * v1.4.23 — raised from 14 to 20 so borderline-df Pearson cards
- * stop surfacing. The Fisher's-Z normal approximation overstates
- * significance at df < 18; raising the gate is the simpler patch here
- * (a rigorous incomplete-beta replacement is queued as a v1.4.24
- * candidate). Acceptable trade-off: less false-positive noise; the
- * v1.4.16 feedback aggregator can reverse the call if usage data
- * later shows users miss the borderline cards.
+ * v1.4.23 — raised from 14 to 20: the Fisher's-Z normal approximation
+ * overstates significance at df < 18, and raising the gate is the simpler
+ * fix than an incomplete-beta p-value.
  */
 export const MIN_PAIRED_N = 20;
 /** Two-sided p-value threshold for a card to surface. */
@@ -940,8 +928,15 @@ export function correlateWeightWeekday(
   input: WeightWeekdayInput,
   t: Translate = defaultTranslate(),
   locale: Locale = defaultLocale,
+  unitSystem: UnitPreference = DEFAULT_UNIT_PREFERENCE,
 ): CorrelationResult {
-  const points = input.daily.map((d) => ({ x: d.weekday, y: d.weight }));
+  // Points, difference and axis in the reader's mass unit; the ANOVA runs on
+  // the stored kg (a linear rescale leaves eta-squared and p unchanged).
+  const weightUnit = getDisplayTransform("WEIGHT", unitSystem);
+  const points = input.daily.map((d) => ({
+    x: d.weekday,
+    y: applyDisplayTransform(d.weight, weightUnit),
+  }));
   const anova = weekdayAnova(
     input.daily.map((d) => ({ weekday: d.weekday, value: d.weight })),
   );
@@ -973,10 +968,15 @@ export function correlateWeightWeekday(
     `insights.correlation.weekdayDirection.${outlierMean > grandMean ? "above" : "below"}`,
   );
   // In the reader's notation: the sentence is theirs ("0,8 kg" in German).
-  const delta = formatDecimal(Math.abs(outlierMean - grandMean), locale, 1);
+  const diff = applyDisplayTransformDelta(
+    Math.abs(outlierMean - grandMean),
+    weightUnit,
+  );
+  const delta = formatDecimal(diff, locale, 1);
   const interpretation = t("insights.correlation.hypothesis.weightWeekday", {
     weekday: dayLabel,
     delta,
+    unit: weightUnit.displayUnit,
     direction,
   });
 
@@ -992,7 +992,7 @@ export function correlateWeightWeekday(
     interpretation,
     points,
     xLabel: "Weekday",
-    yLabel: "Weight (kg)",
+    yLabel: `Weight (${weightUnit.displayUnit})`,
   };
 }
 

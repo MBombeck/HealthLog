@@ -955,6 +955,9 @@
     "staleHintMonthsOne": "Last reading 1 month ago",
     "staleHintMonthsOther": "Last reading {count} months ago",
     "staleHintMonthsFew": "Last reading {count} months ago",
+    "staleHintYearsOne": "Last reading 1 year ago",
+    "staleHintYearsOther": "Last reading {count} years ago",
+    "staleHintYearsFew": "Last reading {count} years ago",
     "recentWorkouts": {
       "title": "Recent workouts",
       "viewAll": "View all"
@@ -3172,7 +3175,7 @@
           "surprising": "Higher-mood days line up with higher resting pulse in your data, which is surprising.",
           "none": "Mood and resting pulse do not move together strongly in this window."
         },
-        "weightWeekday": "{weekday} weights run {delta} kg {direction} your other-day average, a pattern worth watching."
+        "weightWeekday": "{weekday} weights run {delta} {unit} {direction} your other-day average, a pattern worth watching."
       },
       "dailySameDay": {
         "high": "Higher {behaviour} on the day and the day before tends to go with {direction} {outcome} in your data. It is a pattern to watch, not a cause.",
@@ -3826,7 +3829,7 @@
     },
     "bodyTemperature": {
       "title": "Body temperature",
-      "description": "Core body temperature trend in Celsius. Skin-temperature readings from Withings live on a separate metric.",
+      "description": "Core body temperature trend in {unit}. Skin-temperature readings from Withings live on a separate metric.",
       "chartTitle": "Body temperature",
       "emptyState": {
         "title": "No body temperature yet",
@@ -4346,7 +4349,7 @@
     },
     "totalBodyWater": {
       "title": "Total body water",
-      "description": "Your total body water over time, in kilograms.",
+      "description": "Your total body water over time, in {unit}.",
       "chartTitle": "Total body water",
       "emptyState": {
         "title": "No body-water data yet"
@@ -4354,7 +4357,7 @@
     },
     "extracellularWater": {
       "title": "Extracellular water",
-      "description": "Your extracellular water over time, in kilograms.",
+      "description": "Your extracellular water over time, in {unit}.",
       "chartTitle": "Extracellular water",
       "emptyState": {
         "title": "No extracellular-water data yet"
@@ -4362,7 +4365,7 @@
     },
     "intracellularWater": {
       "title": "Intracellular water",
-      "description": "Your intracellular water over time, in kilograms.",
+      "description": "Your intracellular water over time, in {unit}.",
       "chartTitle": "Intracellular water",
       "emptyState": {
         "title": "No intracellular-water data yet"
@@ -4382,7 +4385,7 @@
     "navNerveResponseScore": "Nerve response score",
     "boneMass": {
       "title": "Bone mass",
-      "description": "Your bone mass over time, in kilograms.",
+      "description": "Your bone mass over time, in {unit}.",
       "chartTitle": "Bone mass",
       "emptyState": {
         "title": "No bone-mass data yet"
@@ -4400,7 +4403,7 @@
     "navFlightsClimbed": "Flights",
     "walkingRunningDistance": {
       "title": "Walking + running distance",
-      "description": "Walking and running distance you covered each day, in kilometers.",
+      "description": "Walking and running distance you covered each day, in {unit}.",
       "chartTitle": "Distance per day",
       "emptyState": {
         "title": "No distance data yet"
@@ -4409,7 +4412,7 @@
     "navWalkingRunningDistance": "Distance",
     "fatFreeMass": {
       "title": "Fat-free mass",
-      "description": "Your fat-free mass over time, in kilograms.",
+      "description": "Your fat-free mass over time, in {unit}.",
       "chartTitle": "Fat-free mass",
       "emptyState": {
         "title": "No fat-free-mass data yet"
@@ -4418,7 +4421,7 @@
     "navFatFreeMass": "Fat-free mass",
     "fatMass": {
       "title": "Fat mass",
-      "description": "Your fat mass over time, in kilograms.",
+      "description": "Your fat mass over time, in {unit}.",
       "chartTitle": "Fat mass",
       "emptyState": {
         "title": "No fat-mass data yet"
@@ -4437,7 +4440,7 @@
     "navBodyFat": "Body fat",
     "muscleMass": {
       "title": "Muscle mass",
-      "description": "Your muscle mass over time, in kilograms.",
+      "description": "Your muscle mass over time, in {unit}.",
       "chartTitle": "Muscle mass",
       "emptyState": {
         "title": "No muscle-mass data yet"
@@ -4446,7 +4449,7 @@
     "navMuscleMass": "Muscle mass",
     "skinTemperature": {
       "title": "Skin temperature",
-      "description": "Your wrist skin temperature over time, in degrees Celsius.",
+      "description": "Your wrist skin temperature over time, in {unit}.",
       "chartTitle": "Skin temperature",
       "emptyState": {
         "title": "No skin-temperature data yet"
@@ -4536,7 +4539,7 @@
     "navRespiratoryRate": "Respiratory rate",
     "leanBodyMass": {
       "title": "Lean body mass",
-      "description": "Your lean body mass over time, in kilograms.",
+      "description": "Your lean body mass over time, in {unit}.",
       "chartTitle": "Lean body mass",
       "emptyState": {
         "title": "No lean-body-mass data yet"
@@ -4572,7 +4575,7 @@
     "navWalkingDoubleSupport": "Double support",
     "walkingStepLength": {
       "title": "Walking step length",
-      "description": "Your average walking step length over time, in meters.",
+      "description": "Your average walking step length over time, in {unit}.",
       "chartTitle": "Step length",
       "emptyState": {
         "title": "No step-length data yet"
@@ -4581,7 +4584,7 @@
     "navWalkingStepLength": "Step length",
     "walkingSpeed": {
       "title": "Walking speed",
-      "description": "Your average walking speed over time, in km/h.",
+      "description": "Your average walking speed over time, in {unit}.",
       "chartTitle": "Walking speed",
       "emptyState": {
         "title": "No walking-speed data yet"
@@ -4979,7 +4982,7 @@
     "sixMinuteWalk": {
       "title": "Six-minute walk",
       "description": "Apple's estimate of how far you could walk in six minutes.",
-      "chartTitle": "Six-minute walk distance (m)",
+      "chartTitle": "Six-minute walk distance",
       "emptyState": {
         "title": "No six-minute-walk data yet"
       }
@@ -4988,7 +4991,7 @@
     "stairAscentSpeed": {
       "title": "Stair ascent speed",
       "description": "How fast you climb stairs, measured by your iPhone or Watch.",
-      "chartTitle": "Stair ascent speed (m/s)",
+      "chartTitle": "Stair ascent speed",
       "emptyState": {
         "title": "No stair-ascent-speed data yet"
       }
@@ -4997,7 +5000,7 @@
     "stairDescentSpeed": {
       "title": "Stair descent speed",
       "description": "How fast you go down stairs, measured by your iPhone or Watch.",
-      "chartTitle": "Stair descent speed (m/s)",
+      "chartTitle": "Stair descent speed",
       "emptyState": {
         "title": "No stair-descent-speed data yet"
       }
@@ -16019,6 +16022,12 @@
     "metricLabels": {
       "systolicBloodPressure": "Systolic blood pressure",
       "diastolicBloodPressure": "Diastolic blood pressure"
+    },
+    "bmiStatus": {
+      "noHeight": "The BMI assessment needs a height in the profile.",
+      "pregnancy": "There is no BMI assessment during a pregnancy and the weeks after it.",
+      "notAdult": "The WHO BMI assessment applies to adults only.",
+      "noDateOfBirth": "The BMI assessment needs a date of birth in the profile."
     },
     "efficacyResult": {
       "lower": "Since the start, the average is {amount} lower.",

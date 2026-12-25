@@ -7,6 +7,7 @@ import { Droplet } from "lucide-react";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
+import { CardQueryBody } from "@/components/settings/_card-query-body";
 import {
   SettingsCardNote,
   SettingsCardWithNote,
@@ -56,7 +57,7 @@ export function GlucoseReferenceCard() {
   const { t } = useTranslations();
   const queryClient = useQueryClient();
 
-  const { data } = useQuery({
+  const pref = useQuery({
     queryKey: queryKeys.diabetesPref(),
     queryFn: async () => apiGet<DiabetesPrefShape>("/api/auth/me/diabetes"),
   });
@@ -73,8 +74,6 @@ export function GlucoseReferenceCard() {
     },
   });
 
-  const enabled = data?.hasDiabetes ?? false;
-
   return (
     <SettingsCardWithNote>
       <SettingsCard flush>
@@ -84,15 +83,19 @@ export function GlucoseReferenceCard() {
           icon={Droplet}
           title={t("settings.glucoseReference.title")}
         />
-        <SettingRows>
-          <SwitchRow
-            label={t("settings.glucoseReference.enable")}
-            id="glucose-reference-diabetes"
-            checked={enabled}
-            disabled={toggle.isPending || data == null}
-            onCheckedChange={(v) => toggle.mutate(v)}
-          />
-        </SettingRows>
+        <CardQueryBody flush query={pref} slot="glucose-reference">
+          {pref.data && (
+            <SettingRows>
+              <SwitchRow
+                label={t("settings.glucoseReference.enable")}
+                id="glucose-reference-diabetes"
+                checked={pref.data.hasDiabetes}
+                disabled={toggle.isPending}
+                onCheckedChange={(v) => toggle.mutate(v)}
+              />
+            </SettingRows>
+          )}
+        </CardQueryBody>
         {toggle.isError ? (
           <p
             className="text-destructive border-border/70 border-t px-4 py-2 text-sm md:px-6"

@@ -87,7 +87,14 @@ vi.mock("@/lib/rollups/live-counts", async () => {
     ) => countLiveReadingsPerType(userId, types, Number.MAX_SAFE_INTEGER, null),
   };
 });
-vi.mock("@/lib/db", () => ({ prisma: { labResult, measurement, user } }));
+vi.mock("@/lib/db", () => ({
+  prisma: {
+    labResult,
+    measurement,
+    user,
+    biomarkerUnit: { findMany: async () => [] },
+  },
+}));
 vi.mock("@/lib/measurements/cumulative-day-totals", () => ({
   readCanonicalCumulativeDayTotals: vi.fn(),
 }));
@@ -1091,6 +1098,42 @@ describe("get_lab_history", () => {
     expect(res.readings?.[0].value).toBe(130);
     expect(res.readings?.[0].rangeStatus).toBe("above");
     expect(res.nextCursor).toBeUndefined();
+  });
+
+  it("puts a reading stored in another unit on the marker's scale", async () => {
+    const marker = {
+      id: "bm_ldl",
+      name: "LDL",
+      unit: "mg/dL",
+      lowerBound: null,
+      upperBound: 116,
+      panel: "Lipids",
+      analyteKey: "ldl",
+    };
+    labResult.findMany.mockResolvedValue([
+      // Linked by the backfill under another unit than the marker's.
+      {
+        ...labRow("2026-06-01T00:00:00Z", 3),
+        unit: "mmol/L",
+        biomarkerId: "bm_ldl",
+        biomarker: marker,
+      },
+      {
+        ...labRow("2026-03-01T00:00:00Z", 3),
+        unit: "IU/L",
+        biomarkerId: "bm_ldl",
+        biomarker: marker,
+      },
+    ]);
+    const res = await getLabHistory(USER, { analyte: "LDL", limit: 50 });
+    const [converted, stray] = res.readings ?? [];
+    expect(converted.unit).toBe("mg/dL");
+    expect(converted.value).toBeCloseTo(116, 0);
+    expect(converted.rangeStatus).toBe("in-range");
+    // Its unit does not convert: its own number and unit, no marker band.
+    expect(stray.unit).toBe("IU/L");
+    expect(stray.value).toBe(3);
+    expect(stray.rangeStatus).toBe("unknown");
   });
 
   it("paginates with an opaque cursor when more readings exist", async () => {

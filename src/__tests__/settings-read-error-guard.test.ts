@@ -21,16 +21,41 @@ import { readSourceFolder } from "./helpers/source-files";
 const HANDLES_ERROR =
   /isError|QueryErrorRow|QueryErrorCard|ChartErrorState|CardQueryBody|\bquery=\{statusQuery\}/;
 
+// A switch's stored state needs a rendered failure, not a mention of
+// `isError`: `disabled={q.isError}` alone still shows the literal.
+const RENDERS_ERROR =
+  /QueryErrorRow|QueryErrorCard|ChartErrorState|CardQueryBody|\bquery=\{statusQuery\}/;
+
+// `checked={settings?.enabled ?? false}`, across lines too.
+const SWITCH_DEFAULT = /checked=\{[^{}]*\?\?\s*(?:true|false)\s*\}/;
+
+// The same fallback pulled into a name first:
+// `const on = data?.reasoning?.enabled ?? true;` ... `checked={on}`.
+function hasSwitchDefault(text: string): boolean {
+  if (SWITCH_DEFAULT.test(text)) return true;
+  for (const m of text.matchAll(
+    /\b(?:const|let)\s+(\w+)\s*=[^;]*?\?\?\s*(?:true|false)\s*;/g,
+  )) {
+    if (new RegExp(`checked=\\{\\s*${m[1]}\\s*\\}`).test(text)) return true;
+  }
+  return false;
+}
+
+// Every folder that holds a settings card.
+const SWITCH_DIRS = [
+  "components/settings",
+  "components/admin",
+  "components/labs",
+];
+
 const KNOWN_GAPS = new Set([
   "components/admin/_shared.tsx",
   "components/admin/ai-server-key-section.tsx",
   "components/admin/ai-usage-section.tsx",
   "components/admin/app-log-preview-section.tsx",
-  "components/admin/assistant-section.tsx",
   "components/admin/backups/use-backup-restores.ts",
   "components/admin/central-codex-section.tsx",
   "components/admin/login-overview-section.tsx",
-  "components/admin/module-availability-section.tsx",
   "components/admin/support-report-card.tsx",
   "components/admin/use-push-relay.ts",
   "components/admin/use-recovery-kit.ts",
@@ -40,7 +65,6 @@ const KNOWN_GAPS = new Set([
   "components/settings/apple-health-mirror-token.tsx",
   "components/settings/coach-nudge-card.tsx",
   "components/settings/dashboard-layout/use-dashboard-layout-draft.ts",
-  "components/settings/email-card.tsx",
   "components/settings/environment-section.tsx",
   "components/settings/environment-travel-suggestions.tsx",
   "components/settings/injection-sites-card.tsx",
@@ -50,13 +74,10 @@ const KNOWN_GAPS = new Set([
   "components/settings/mood-reminder-card.tsx",
   "components/settings/notification-content-card.tsx",
   "components/settings/notification-status-card.tsx",
-  "components/settings/ntfy-card.tsx",
   "components/settings/nutrient-intake-card.tsx",
   "components/settings/security-section/index.tsx",
   "components/settings/security-section/passkey-list-section.tsx",
-  "components/settings/telegram-card.tsx",
   "components/settings/thresholds-editor-section.tsx",
-  "components/settings/webhook-card.tsx",
 ]);
 
 describe("settings and admin reads render their failure", () => {
@@ -68,7 +89,10 @@ describe("settings and admin reads render their failure", () => {
       floor: 50,
       include: (rel) => !rel.includes("__tests__"),
     })
-      .filter(([, text]) => text.includes("useQuery("))
+      .filter(
+        ([, text]) =>
+          text.includes("useQuery(") || text.includes("useAdminSettings("),
+      )
       .map(([rel, text]) => [`${dir}/${rel}`, text] as const),
   );
   const gaps = readers
@@ -86,6 +110,54 @@ describe("settings and admin reads render their failure", () => {
 
   it("drops a file from the known gaps once it handles the error", () => {
     expect([...KNOWN_GAPS].filter((f) => !gaps.includes(f))).toEqual([]);
+  });
+
+  it("finds the readers of the shared admin settings", () => {
+    for (const file of [
+      "components/admin/services-section.tsx",
+      "components/admin/general-settings-section.tsx",
+      "components/admin/glitchtip-section.tsx",
+      "components/admin/umami-section.tsx",
+      "components/admin/reminders-section.tsx",
+      "components/admin/web-push-vapid-section.tsx",
+    ]) {
+      expect(
+        readers.map(([f]) => f),
+        file,
+      ).toContain(file);
+    }
+  });
+
+  it("shows no literal as a stored switch state without the error state", () => {
+    const switchDefaults = SWITCH_DIRS.flatMap((dir) =>
+      readSourceFolder(`src/${dir}`, {
+        floor: 20,
+        include: (rel) => !rel.includes("__tests__"),
+      })
+        .filter(([, text]) => hasSwitchDefault(text))
+        .map(([rel, text]) => [`${dir}/${rel}`, text] as const),
+    );
+    // The matcher is not blind: the cards that keep a fallback inside
+    // `CardQueryBody` still carry it.
+    expect(switchDefaults.length).toBeGreaterThan(3);
+    expect(
+      switchDefaults
+        .filter(([, text]) => !RENDERS_ERROR.test(text))
+        .map(([file]) => file),
+    ).toEqual([]);
+  });
+
+  it("sees a fallback pulled into a name before the switch", () => {
+    expect(
+      hasSwitchDefault(
+        "const on = data?.x?.enabled ?? true;\n<Switch checked={on} />",
+      ),
+    ).toBe(true);
+    expect(
+      hasSwitchDefault(
+        "const n = data?.count ?? false;\n<Switch checked={x} />",
+      ),
+    ).toBe(false);
   });
 
   it("covers the 1.49.0 import and snooze cards", () => {

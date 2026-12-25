@@ -1,7 +1,12 @@
 import { prisma } from "@/lib/db";
 import { getBmiSystemPrompt, getBmiUserPrompt } from "@/lib/ai/prompts/bmi";
-import { classifyBMI } from "@/lib/analytics/classifications";
+import {
+  classifyBMI,
+  whoWeightBandsApply,
+} from "@/lib/analytics/classifications";
+import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { pregnancyContextActive } from "@/lib/cycle/pregnancy-context";
+import { ageInYears } from "@/lib/tz/date-only";
 import { getNoKeyBmiStatusText } from "@/lib/insights/no-key-fallbacks";
 import { computeSteadyRun } from "@/lib/insights/assessment-context";
 import {
@@ -13,7 +18,11 @@ import {
   scaleGradedSeries,
 } from "@/lib/insights/graded-series";
 import { buildMetricSignal } from "@/lib/insights/metric-signal";
-import { round, summarizeSeries } from "@/lib/insights/status-shared";
+import {
+  normalizeLocale,
+  round,
+  summarizeSeries,
+} from "@/lib/insights/status-shared";
 import { computeStatusInputFingerprint } from "@/lib/insights/status-cache";
 import {
   runPreparedStatusCard,
@@ -35,6 +44,7 @@ import { heightSquaredM2 } from "@/lib/analytics/classifications";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { readingDayKeyIn } from "@/lib/tz/reading-zone";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 
 /**
  * Public entry — unchanged signature. Prepares the card (cache-read,
@@ -53,14 +63,68 @@ export async function generateBmiStatusForUser(
 
 /**
  * Everything up to (not including) the provider call, through the shared
- * status pipeline (`status-pipeline.ts`); this card supplies its height
- * check, its input gate and its snapshot.
+ * status pipeline (`status-pipeline.ts`); this card supplies its input gate
+ * and its snapshot. Whether the record gets an assessment at all is asked
+ * first, ahead of the stored note: a page visit reads the note only, so the
+ * reason would never reach it, and a note from before a pregnancy would.
  */
-export function prepareBmiStatusForUser(
+export async function prepareBmiStatusForUser(
   userId: string,
   options?: StatusCardOptions,
 ): Promise<PreparedStatusCard> {
-  return prepareStatusCard(BMI_STATUS_CARD, userId, options);
+  const record = await readBmiRecord(userId, await resolveUserTimezone(userId));
+  return "reason" in record
+    ? noBmiAssessment(normalizeLocale(options?.locale), record.reason)
+    : prepareStatusCard(BMI_STATUS_CARD, userId, options);
+}
+
+type NoBmiReason = "noHeight" | "pregnancy" | "notAdult" | "noDateOfBirth";
+
+/** Why a record has no BMI assessment, in the reader's language. */
+function noBmiAssessment(
+  locale: StatusCardContext["locale"],
+  reason: NoBmiReason,
+): ServedBuild<StatusTextResult> {
+  return {
+    phase: "served",
+    result: {
+      hasProvider: true,
+      text: getServerTranslator(locale).t(`serverText.bmiStatus.${reason}`),
+      cached: true,
+      updatedAt: null,
+    },
+  };
+}
+
+/**
+ * The profile height, or why the record has no assessment. The card is a WHO
+ * band placement, so where the adult cut-offs do not grade the record
+ * (`whoWeightBandsApply`) there is none and no model call to write one: in a
+ * pregnancy or its postpartum weeks a band frames a body that is supposed to
+ * change, and a child's record is not described by them at all.
+ */
+async function readBmiRecord(
+  userId: string,
+  userTz: string,
+): Promise<{ heightCm: number } | { reason: NoBmiReason }> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { heightCm: true, dateOfBirth: true, managedProfileAt: true },
+  });
+  if (!user?.heightCm || user.heightCm <= 0) return { reason: "noHeight" };
+  if (await pregnancyContextActive(prisma, userId, userTz)) {
+    return { reason: "pregnancy" };
+  }
+  const ageYears = ageInYears(user.dateOfBirth, userTz);
+  const adult = whoWeightBandsApply({
+    ageYears,
+    managedProfile: user.managedProfileAt != null,
+    pregnancy: false,
+  });
+  if (adult) return { heightCm: user.heightCm };
+  // A managed record without a date of birth may be a child's or not; what
+  // is missing is the date, so the sentence asks for that.
+  return { reason: ageYears == null ? "noDateOfBirth" : "notAdult" };
 }
 
 /** The BMI snapshot: the weight series scaled by the profile height. */
@@ -68,44 +132,9 @@ async function buildBmiSnapshot(
   ctx: StatusCardContext,
 ): Promise<StatusCardBuild<undefined> | ServedBuild<StatusTextResult>> {
   const { userId, locale, userTz, todayKey } = ctx;
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: {
-      heightCm: true,
-    },
-  });
-
-  if (!user?.heightCm || user.heightCm <= 0) {
-    return {
-      phase: "served",
-      result: {
-        hasProvider: true,
-        text:
-          locale === "de"
-            ? "Für die BMI-Einschätzung fehlen aktuell Größenangaben im Profil."
-            : "BMI assessment currently requires height data in the profile.",
-        cached: true,
-        updatedAt: null,
-      },
-    };
-  }
-
-  // During a pregnancy or its postpartum weeks a BMI band frames a body that
-  // is supposed to change: no assessment, and no model call to write one.
-  if (await pregnancyContextActive(prisma, userId, userTz)) {
-    return {
-      phase: "served",
-      result: {
-        hasProvider: true,
-        text:
-          locale === "de"
-            ? "Während der Schwangerschaft und der Zeit danach gibt es keine BMI-Einschätzung."
-            : "There is no BMI assessment during a pregnancy and the weeks after it.",
-        cached: true,
-        updatedAt: null,
-      },
-    };
-  }
+  const record = await readBmiRecord(userId, userTz);
+  if ("reason" in record) return noBmiAssessment(locale, record.reason);
+  const { heightCm } = record;
 
   // v1.18.11 — input gate for this slow-moving metric. The snapshot
   // derives from WEIGHT rows and the profile heightCm; a cheap probe over
@@ -116,7 +145,7 @@ async function buildBmiSnapshot(
   const inputHash = await computeStatusInputFingerprint({
     userId,
     types: ["WEIGHT"],
-    extra: { heightCm: user.heightCm },
+    extra: { heightCm: heightCm },
   });
   if (!ctx.force) {
     const unchangedInput = await gateUnchangedInputs(ctx, inputHash, ctx.force);
@@ -132,7 +161,7 @@ async function buildBmiSnapshot(
   // v1.2.5 — bucket day windows on the user's own calendar so a
   // near-midnight reading lands on the user's day for non-Berlin self-hosters.
   // `userTz` was already resolved above for the cache day-key.
-  const heightFactor = heightSquaredM2(user.heightCm);
+  const heightFactor = heightSquaredM2(heightCm);
 
   const bmiPoints = measurements.map((measurement) => ({
     measuredAt: measurement.measuredAt,

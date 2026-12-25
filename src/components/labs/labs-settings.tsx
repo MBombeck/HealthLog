@@ -287,23 +287,32 @@ export function LabsModuleSettings() {
           title={t("labs.localOcr.heading")}
           description={t("labs.localOcr.description")}
           status={
-            <Switch
-              checked={localOcr.data?.labsLocalOcrEnabled ?? false}
-              disabled={localOcr.isLoading || updateLocalOcr.isPending}
-              onCheckedChange={(checked) =>
-                updateLocalOcr.mutate(checked, {
-                  onSuccess: () =>
-                    toastWrittenOutcome("success", t("settings.saved")),
-                  onError: (failure) =>
-                    showErrorToast(t("settings.savingError"), {
-                      cause: failure,
-                    }),
-                })
-              }
-              aria-label={t("labs.localOcr.heading")}
-            />
+            localOcr.data ? (
+              <Switch
+                checked={localOcr.data.labsLocalOcrEnabled}
+                disabled={updateLocalOcr.isPending}
+                onCheckedChange={(checked) =>
+                  updateLocalOcr.mutate(checked, {
+                    onSuccess: () =>
+                      toastWrittenOutcome("success", t("settings.saved")),
+                    onError: (failure) =>
+                      showErrorToast(t("settings.savingError"), {
+                        cause: failure,
+                      }),
+                  })
+                }
+                aria-label={t("labs.localOcr.heading")}
+              />
+            ) : null
           }
         />
+        {localOcr.isError ? (
+          <QueryErrorRow
+            inset
+            error={localOcr.error}
+            onRetry={() => void localOcr.refetch()}
+          />
+        ) : null}
       </SettingsCard>
 
       {/* Biomarker catalog — define / edit / delete. */}

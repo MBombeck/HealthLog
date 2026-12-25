@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Clock, ChevronDown, ChevronUp } from "lucide-react";
 
 import { useTranslations } from "@/lib/i18n/context";
+import { splitHoursMinutes } from "@/lib/i18n/duration";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { LearningGate } from "@/components/ui/learning-gate";
 import { TileHeader } from "@/components/insights/tile-header";
@@ -16,15 +17,6 @@ function clockLabel(minutesOfDay: number): string {
   const h = Math.floor(wrapped / 60);
   const m = wrapped - h * 60;
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-}
-
-/** Whole hours + minutes from a minute total, for the social-jetlag readout. */
-function hoursMinutes(totalMinutes: number): {
-  hours: number;
-  minutes: number;
-} {
-  const t = Math.round(totalMinutes);
-  return { hours: Math.floor(t / 60), minutes: t - Math.floor(t / 60) * 60 };
 }
 
 /**
@@ -110,7 +102,7 @@ export function ChronotypeCard({ chronotype }: { chronotype: ChronotypeDto }) {
           <div id="chronotype-advanced" className="space-y-2 border-t pt-3">
             {chronotype.socialJetlagMinutes != null &&
               (() => {
-                const { hours, minutes } = hoursMinutes(
+                const { hours, minutes } = splitHoursMinutes(
                   chronotype.socialJetlagMinutes,
                 );
                 return (

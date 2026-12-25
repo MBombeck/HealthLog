@@ -273,3 +273,25 @@ export function formatRelativeShort(
   if (days < 7) return rtf.format(-days, "day");
   return fmt.date(iso);
 }
+
+/**
+ * The "last reading" caption of a tile whose newest value is old, bucketed by
+ * its age: days up to a month, weeks up to two, months up to a year, then
+ * years. The dashboard tiles and the Insights tiles read this one rule; the
+ * month bucket alone had no ceiling, so a value from five years back read
+ * "60 months ago".
+ */
+export function formatStaleHint(
+  staleDays: number,
+  t: (key: string, params?: Record<string, string | number>) => string,
+  tCount: (key: string, count: number) => string,
+): string {
+  if (staleDays <= 30) return t("dashboard.staleHint", { count: staleDays });
+  if (staleDays <= 60) {
+    return tCount("dashboard.staleHintWeeks", Math.floor(staleDays / 7));
+  }
+  if (staleDays < 365) {
+    return tCount("dashboard.staleHintMonths", Math.floor(staleDays / 30));
+  }
+  return tCount("dashboard.staleHintYears", Math.floor(staleDays / 365));
+}
