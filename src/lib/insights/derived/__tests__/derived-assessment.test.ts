@@ -382,3 +382,42 @@ describe("buildScoreSignal", () => {
     expect(strain!.direction).toBe("lower-better");
   });
 });
+
+describe("the readiness dampers", () => {
+  const withDampers = (
+    band: "green" | "yellow",
+    temperature: number,
+    spo2: number,
+  ) =>
+    resolveDeterministicAssessment(
+      "READINESS",
+      okDerived<ReadinessValue>({
+        ...readiness,
+        score: band === "green" ? 74 : 60,
+        band,
+        components: [
+          ...readiness.components,
+          { key: "temperature", value: temperature, weight: 0 },
+          { key: "spo2", value: spo2, weight: 0 },
+        ],
+      }),
+      "en",
+      NOW,
+    )!.text;
+
+  it("never carry a score, which they can only lower", () => {
+    // Both inside the person's band, then one just outside it.
+    for (const text of [
+      withDampers("green", 100, 100),
+      withDampers("green", 95, 100),
+    ]) {
+      expect(text).toContain("Carried mostly by: HRV.");
+    }
+  });
+
+  it("are named when they took points off", () => {
+    expect(withDampers("yellow", 100, 20)).toMatch(
+      /Held back most by: Blood oxygen/,
+    );
+  });
+});

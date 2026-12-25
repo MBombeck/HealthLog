@@ -136,11 +136,10 @@ export function buildScoreSignal(
       graded: singlePointGraded(v.score, null),
     });
     if (!signal) return null;
-    signal.contributors = v.components.map((c) => ({
-      key: c.key,
-      value: c.value,
-      weight: c.weight,
-    }));
+    // A damper only takes points off: one that takes none did nothing.
+    signal.contributors = v.components
+      .filter((c) => c.weight > 0 || c.value !== 100)
+      .map((c) => ({ key: c.key, value: c.value, weight: c.weight }));
     return signal;
   }
   if (metric === "SLEEP_SCORE") {
@@ -178,7 +177,7 @@ export function buildScoreSignal(
 /** Rank present contributors by how far they sit from a full 100 (impact). */
 function rankContributors(
   signal: MetricSignal,
-): { key: string; value: number }[] {
+): { key: string; value: number; weight: number }[] {
   return (signal.contributors ?? [])
     .filter(
       (c): c is { key: string; value: number; weight: number } =>
@@ -246,10 +245,13 @@ export function buildDeterministicScoreAssessment(
     // Name the 1–2 weakest contributors (driving the score down) when the
     // score is not maxed; affirm the strongest when it is high.
     if (band === "green") {
-      const top = ranked[ranked.length - 1];
-      sentences.push(
-        say("carriedBy", { part: contributorLabel(metric, top.key, t) }),
-      );
+      // Only a weighted part can carry a score; a damper never adds to it.
+      const top = ranked.filter((c) => c.weight > 0).at(-1);
+      if (top) {
+        sentences.push(
+          say("carriedBy", { part: contributorLabel(metric, top.key, t) }),
+        );
+      }
     } else {
       sentences.push(
         say("heldBackBy", {
