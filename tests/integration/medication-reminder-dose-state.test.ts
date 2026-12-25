@@ -28,6 +28,7 @@ const { resolveLedgerSlot } =
   await import("@/lib/medications/dose-state/resolve");
 const { markMedicationTaken } = await import("@/lib/telegram-dose-writes");
 const { snoozeData } = await import("@/lib/medications/snooze-scope");
+const { buildMedsTodayBlock } = await import("@/lib/dashboard/meds-today");
 
 const USER_ID = "reminder-dose-state";
 const TZ = "Europe/Berlin";
@@ -58,6 +59,7 @@ async function seed(
     timesOfDay: string[];
     rrule?: string;
     daysOfWeek?: string;
+    rollingIntervalDays?: number;
   },
   startsOn = "2026-06-01",
 ) {
@@ -252,6 +254,73 @@ describe("a reminder names the state the card shows", () => {
     expect(
       await walk(id, "2026-07-28T06:00:00Z", "2026-07-28T08:00:00Z"),
     ).toEqual(["28T06:00 ORANGE"]);
+  });
+});
+
+describe("a dose that fell into a pause", () => {
+  it("is neither reminded nor counted once the medication is back on", async () => {
+    const id = await seed({ timesOfDay: ["08:00"], rrule: "FREQ=DAILY" });
+    // Paused for a week, on again at 09:30 in Berlin, after the 08:00 dose.
+    await getPrismaClient().medicationPauseEra.create({
+      data: {
+        medicationId: id,
+        userId: USER_ID,
+        pausedAt: new Date("2026-07-20T10:00:00Z"),
+        resumedAt: new Date("2026-07-27T07:30:00Z"),
+      },
+    });
+    const now = new Date("2026-07-27T07:45:00Z");
+    vi.setSystemTime(now);
+    expect(
+      await buildMedsTodayBlock(getPrismaClient(), USER_ID, TZ, now),
+    ).toMatchObject({
+      scheduledToday: 0,
+      nextDueAt: "2026-07-28T06:00:00.000Z",
+    });
+    expect(
+      await walk(id, "2026-07-27T07:30:00Z", "2026-07-28T06:00:00Z"),
+    ).toEqual(["28T06:00 GREEN"]);
+  });
+
+  it("is asked for all the same when the plan counts from the last take", async () => {
+    // Every seven days, last taken on Monday the 20th; the next one fell due
+    // on the 27th, in a pause that ended the day after. Nothing would follow
+    // it if it were left out.
+    const at = new Date("2026-07-20T06:00:00Z");
+    const id = await seed({ timesOfDay: ["08:00"], rollingIntervalDays: 7 });
+    await getPrismaClient().medication.update({
+      where: { id },
+      data: {
+        intakeEvents: {
+          create: { userId: USER_ID, scheduledFor: at, takenAt: at },
+        },
+        pauseEras: {
+          create: {
+            userId: USER_ID,
+            pausedAt: new Date("2026-07-25T10:00:00Z"),
+            resumedAt: new Date("2026-07-28T07:30:00Z"),
+          },
+        },
+      },
+    });
+    const now = new Date("2026-07-28T07:45:00Z");
+    vi.setSystemTime(now);
+    expect(
+      await buildMedsTodayBlock(getPrismaClient(), USER_ID, TZ, now),
+    ).toMatchObject({
+      nextDueAt: "2026-07-27T06:00:00.000Z",
+      nextDueOverdue: true,
+    });
+    await handleReminderCheck([]);
+    expect(dispatchNotification).toHaveBeenCalledTimes(1);
+    expect(dispatchNotification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        metadata: expect.objectContaining({
+          phase: "ORANGE",
+          scheduledAt: "2026-07-27T06:00:00.000Z",
+        }),
+      }),
+    );
   });
 });
 

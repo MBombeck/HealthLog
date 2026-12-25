@@ -38,6 +38,7 @@ import {
 } from "@/lib/medications/scheduling/worker-helpers";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
+import { pauseTookSlot } from "@/lib/medications/scheduling/pause-eras";
 import { occurrencesBetween } from "@/lib/medications/scheduling/recurrence";
 import {
   isBeforeLiveEra,
@@ -97,6 +98,7 @@ async function projectToday(
   input: ProjectTodayInput,
 ): Promise<ProjectTodayIntakesResult> {
   const { userId, userTz, todayStart, todayEnd, until } = input;
+  const now = new Date();
 
   // With the Medications module off no dose is expected, whoever asks. The
   // dashboard is a second caller beside the reminder worker, and used to mint
@@ -118,6 +120,8 @@ async function projectToday(
       // tracking back on at 15:00, or moving a dose time at 14:30, therefore
       // never puts a dose from earlier that day on the card.
       scheduleRevisions: LIVE_ERA_REVISION_ARGS,
+      // Nor one that fell into a pause: the ledger expects nothing there.
+      pauseEras: { select: { pausedAt: true, resumedAt: true } },
       schedules: {
         select: {
           id: true,
@@ -183,6 +187,7 @@ async function projectToday(
     });
 
     for (const schedule of med.schedules) {
+      const rolling = schedule.rollingIntervalDays !== null;
       // The slots come from the engine as they are, never rebuilt from the
       // schedule's times: a rebuilt time landed an hour off on the day the
       // clocks change, and put Monday's midnight dose on Sunday.
@@ -195,15 +200,8 @@ async function projectToday(
       for (const { at: scheduledFor } of slots) {
         if (until && scheduledFor > until) continue;
         if (isBeforeLiveEra(scheduledFor, eraStart)) continue;
-        if (
-          predatesMedication(
-            scheduledFor,
-            med,
-            schedule.rollingIntervalDays !== null,
-          )
-        ) {
-          continue;
-        }
+        if (predatesMedication(scheduledFor, med, rolling)) continue;
+        if (pauseTookSlot(scheduledFor, med, rolling, now)) continue;
         projected.push({ medicationId: schedule.medicationId, scheduledFor });
       }
     }

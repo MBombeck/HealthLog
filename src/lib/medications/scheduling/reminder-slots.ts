@@ -34,6 +34,7 @@ import {
   predatesMedication,
 } from "@/lib/medications/scheduling/live-era";
 import { OVERDUE_LOOKBACK_MS } from "@/lib/medications/scheduling/next-due";
+import { pauseTookSlot } from "@/lib/medications/scheduling/pause-eras";
 import {
   buildCanonicalSchedule,
   buildRecurrenceContext,
@@ -127,6 +128,7 @@ export type ReminderMedicationRow = WorkerMedicationRow & {
   userId: string;
   schedules: WorkerScheduleRow[];
   scheduleRevisions?: readonly { validUntil: Date }[] | null;
+  pauseEras: readonly { pausedAt: Date; resumedAt: Date | null }[];
   updatedAt: Date;
   snoozedUntil: Date | null;
   snooze?: { snoozedAt: Date } | null;
@@ -239,6 +241,7 @@ export async function loadReminderSlots(
   const owned: Array<{ scheduleId: string; band: SlotBand }> = [];
   for (const schedule of medication.schedules) {
     const canonical = buildCanonicalSchedule(schedule);
+    const rolling = canonical.rollingIntervalDays !== null;
     const { bands, family } = buildBandsForMedication({
       medication,
       schedule: canonical,
@@ -250,17 +253,14 @@ export async function loadReminderSlots(
     });
     for (const band of bands) {
       if (era !== null && band.at.getTime() < era) continue;
+      if (pauseTookSlot(band.at, medication, rolling, now)) continue;
       owned.push({ scheduleId: schedule.id, band });
       const slot = reminderSlotOf(band, schedule, {
         ownWindow: (canonical.doseWindows ?? []).some(
           (w) => w.timeOfDay === band.timeOfDay,
         ),
         oneShot: family === "one_shot",
-        owed: !predatesMedication(
-          band.at,
-          medication,
-          canonical.rollingIntervalDays !== null,
-        ),
+        owed: !predatesMedication(band.at, medication, rolling),
       });
       slots.push(slot);
       // A dose of an earlier day is still today's business when it was not

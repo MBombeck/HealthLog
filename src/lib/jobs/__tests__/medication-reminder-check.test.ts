@@ -131,6 +131,7 @@ function medicationWithSchedule(
     oneShot: false,
     createdAt: new Date("2026-07-01T00:00:00.000Z"),
     phaseConfig: null,
+    pauseEras: [],
     schedules: [
       {
         id: "schedule-1",

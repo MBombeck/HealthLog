@@ -396,6 +396,13 @@ function medicationUpdateData(edit: MedicationEditWrite) {
  * paused day's slot collapses to "missed" in the compliance denominator.
  * Mirror the live transition onto an additive era record the rate paths read:
  * a pause opens an era (resumedAt null), a resume closes the latest open era.
+ * A medication switched off before the eras existed has none open; its resume
+ * writes the whole pause from `pausedAt`, which this write clears.
+ *
+ * Nothing was expected during the pause, so the open placeholders inside it
+ * go: the today list and the count beside it would ask for a dose the ledger
+ * does not know. A dose the person recorded in the pause stays.
+ *
  * `userId` comes from the authenticated session; the data object is built
  * field-by-field.
  */
@@ -415,10 +422,35 @@ async function recordPauseTransition(
       },
     });
   } else if (active === true && !existing.active) {
-    await tx.medicationPauseEra.updateMany({
+    const now = new Date();
+    const { count } = await tx.medicationPauseEra.updateMany({
       where: { medicationId: id, userId: user.id, resumedAt: null },
-      data: { resumedAt: new Date() },
+      data: { resumedAt: now },
     });
+    if (existing.pausedAt !== null) {
+      if (count === 0) {
+        await tx.medicationPauseEra.create({
+          data: {
+            medicationId: id,
+            userId: user.id,
+            pausedAt: existing.pausedAt,
+            resumedAt: now,
+          },
+        });
+      }
+      await tx.medicationIntakeEvent.updateMany({
+        where: {
+          medicationId: id,
+          userId: user.id,
+          deletedAt: null,
+          takenAt: null,
+          skipped: false,
+          autoMissed: false,
+          scheduledFor: { gte: existing.pausedAt, lt: now },
+        },
+        data: { deletedAt: now, syncVersion: { increment: 1 } },
+      });
+    }
     // Made active again: the auto-take pass starts from
     // now, never filling the inactive days as taken.
     await moveAutoTakeFloorToNow(tx, id);
