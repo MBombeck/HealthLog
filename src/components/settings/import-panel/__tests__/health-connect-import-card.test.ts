@@ -57,8 +57,12 @@ describe("summarizeHealthConnectResult", () => {
         connected_integration: 40,
         "SLEEP_DURATION::out_of_bed": 4,
         "WEIGHT::out_of_range": 2,
+        "MEAL::deleted": 8,
+        "MEAL::value_out_of_range": 1,
+        "MEAL::time_invalid": 1,
+        "MEAL::unwritable": 1,
       },
     });
-    expect(summary.refused).toBe(2);
+    expect(summary.refused).toBe(5);
   });
 });

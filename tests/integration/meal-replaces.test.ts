@@ -692,6 +692,55 @@ describe("replaces on a Health Connect meal", () => {
     ]);
   });
 
+  it("a meal from the year 5 empties no other day", async () => {
+    const { user, auth } = await phone();
+    const old = {
+      ...record({ energy: 90_000 }, undefined, other),
+      start: "0005-01-01T12:00:00.000Z",
+      end: "0005-01-01T12:10:00.000Z",
+    };
+    const res = await sendRecords(auth, "year-five-meal", [
+      record({ energy: 350_000 }),
+      old,
+    ]);
+    expect(res.status).toBe(200);
+    expect(res.data.results.map((r) => r.reason ?? r.status)[0]).toBe(
+      "inserted",
+    );
+    expect(res.data.results[1]!.status).not.toBe("inserted");
+    expect(await total(user.id)).toEqual([["energy", 350]]);
+
+    // One an earlier version stored.
+    await prisma.mealEntry.create({
+      data: {
+        userId: user.id,
+        source: "HEALTH_CONNECT",
+        externalId: `hc:${other}`,
+        occurredAt: new Date(old.start),
+        nutrients: { energy: 90 },
+      },
+    });
+    const gone = await callRoute<{ results: MealResult[] }>(postHealthConnect, {
+      method: "POST",
+      route: "/api/health-connect/batch",
+      auth,
+      headers: { "Idempotency-Key": "year-five-delete" },
+      body: {
+        phase: "live",
+        records: [record({ energy: 340_000 })],
+        deletes: [other],
+      },
+    });
+    expect(gone.status).toBe(200);
+    await refreshHealthConnectDayTotals(
+      prisma,
+      user.id,
+      "Europe/Berlin",
+      new Set(["2026-12-19", "5-01-01"]),
+    );
+    expect(await total(user.id)).toEqual([["energy", 340]]);
+  });
+
   it("the day total counts a meal that lands while it is added up", async () => {
     const { user } = await phone();
     const entry = (externalId: string, protein: number) => ({

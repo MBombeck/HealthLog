@@ -34,6 +34,7 @@ import {
 import { classifyRestoreFailure } from "@/lib/export/restore-failure-cause";
 import { underMeasurementLock } from "@/lib/export/restore-lock";
 import { ownRecord } from "@/lib/own-key";
+import { ENTRY_INSTANT_FAR_PAST } from "@/lib/validations/entry-instant";
 import {
   MEAL_NAME_MAX,
   WOULD_LOSE_NUTRIENTS,
@@ -115,6 +116,7 @@ export function normaliseMeal(
   const occurred = entry.occurredAt.getTime();
   if (
     !Number.isFinite(occurred) ||
+    occurred < ENTRY_INSTANT_FAR_PAST.getTime() ||
     occurred > now.getTime() + FUTURE_TOLERANCE_MS
   ) {
     return { ok: false, reason: "time_invalid" };

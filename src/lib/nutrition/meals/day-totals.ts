@@ -43,6 +43,7 @@ import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
 import { storedNutrients } from "@/lib/nutrition/meals/write";
 import { underMeasurementLock } from "@/lib/export/restore-lock";
 import { ownRecord } from "@/lib/own-key";
+import { isCalendarDateKey } from "@/lib/tz/date-only";
 import { userDayKey } from "@/lib/tz/format";
 import { localDayWindow } from "@/lib/tz/local-day";
 
@@ -136,7 +137,9 @@ export async function refreshHealthConnectDayTotals(
   days: ReadonlySet<string>,
   options: { appRank?: AppRank } = {},
 ): Promise<number> {
-  const dayList = [...days].sort();
+  // A meal stored with a year like 5 has no day key of ten characters, and as
+  // text it would sort behind the days it shares a chunk with.
+  const dayList = [...days].filter(isCalendarDateKey).sort();
   let written = 0;
   for (let i = 0; i < dayList.length; i += REFRESH_CHUNK_DAYS) {
     const chunk = dayList.slice(i, i + REFRESH_CHUNK_DAYS);
