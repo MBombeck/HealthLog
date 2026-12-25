@@ -14112,7 +14112,7 @@
       },
       "mind": {
         "label": "Stemming en mentale gezondheid",
-        "detail": "Stemmingsregistraties en de geschiedenis van de vragenlijsten over mentale gezondheid. Een ingevulde vragenlijst slaat de totaalscore ook op als meting."
+        "detail": "Stemmingsregistraties en de geschiedenis van de vragenlijsten over mentale gezondheid."
       },
       "cycle": {
         "label": "Cyclus",
