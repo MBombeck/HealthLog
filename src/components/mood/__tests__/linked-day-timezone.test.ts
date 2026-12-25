@@ -88,7 +88,7 @@ describe("linked-day timezone", () => {
   it("has the edit dialog hand over the entry's own zone", () => {
     // The dialog hands over the whole entry, and the hook reads its zone.
     expect(callArguments(LIST, "useEntryLinkedDay(")).toEqual([
-      "editing, editMoodLoggedAt",
+      "editing, editMoodLoggedAt, timeZone",
     ]);
     const inside = callArguments(
       HOOK.slice(HOOK.indexOf("export function useEntryLinkedDay")),

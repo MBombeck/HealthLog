@@ -31,7 +31,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
 import { useTreatmentSeriesList } from "@/hooks/use-treatment-series";
-import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
+import { useTranslations } from "@/lib/i18n/context";
 import type { Encounter, EncounterWriteBody } from "@/hooks/use-encounters";
 import type { Practitioner } from "@/hooks/use-practitioners";
 import type { EncounterLinksDTO } from "@/lib/encounters/dto";
@@ -176,14 +176,16 @@ export function EncounterForm({
   draft,
   onChange,
   isEdit,
+  timeZone,
 }: {
   draft: EncounterDraft;
   onChange: (next: EncounterDraft) => void;
   isEdit: boolean;
+  /** The zone the draft's text is written in. */
+  timeZone: string;
 }) {
   const { t } = useTranslations();
   const { user } = useAuth();
-  const timeZone = useDisplayTimezone();
   const patch = (part: Partial<EncounterDraft>) =>
     onChange({ ...draft, ...part });
 
@@ -200,8 +202,7 @@ export function EncounterForm({
   const [revealed, setRevealed] = useState(false);
   const outcomeOpen = revealed || !planned || draft.outcome.length > 0;
 
-  // The series field shows once there is a series to pick, or when
-  // this visit already belongs to one.
+  // Shown once there is a series to pick or this visit belongs to one.
   const seriesList = useTreatmentSeriesList();
   const seriesOptions = (seriesList.data ?? []).filter(
     (s) =>
@@ -225,6 +226,7 @@ export function EncounterForm({
         hint={isEdit ? undefined : t("encounters.form.dateDerivesStatusHint")}
       >
         <DateTimeField
+          timeZone={timeZone}
           id="encounter-occurred-at"
           range="span"
           value={draft.occurredAt}

@@ -373,11 +373,16 @@ describe("editing a stored workout (#1162)", () => {
     });
   });
 
-  it("re-derives start and end from the fields once either changes", () => {
+  it("keeps an untouched start to the second and moves the end", () => {
     const entry = save({ minutes: "50" });
-    // 07:12 Berlin = 05:12Z, now to the minute, plus 50 minutes.
-    expect(entry.startedAt).toBe("2026-09-15T05:12:00.000Z");
-    expect(entry.endedAt).toBe("2026-09-15T06:02:00.000Z");
+    expect(entry.startedAt).toBe("2026-09-15T05:12:34.000Z");
+    expect(entry.endedAt).toBe("2026-09-15T06:02:34.000Z");
+  });
+
+  it("reads a changed start to the minute", () => {
+    const entry = save({ start: "2026-09-15T07:13" });
+    // 07:13 Berlin = 05:13Z.
+    expect(entry.startedAt).toBe("2026-09-15T05:13:00.000Z");
   });
 
   it("clears a distance the person emptied", () => {

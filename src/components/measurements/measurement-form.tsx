@@ -18,7 +18,8 @@ import {
 } from "@/components/ui/select";
 import { showEntrySavedToast } from "@/components/forms/entry-saved-toast";
 import { removeSavedMeasurements } from "@/components/forms/entry-undo";
-import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
+import { useTranslations } from "@/lib/i18n/context";
 import { useUnitDisplay } from "@/hooks/use-unit-display";
 import { useAuth } from "@/hooks/use-auth";
 import { resolveGlucoseUnit } from "@/lib/glucose";
@@ -104,7 +105,7 @@ export function MeasurementForm({
   autoFocus = true,
 }: MeasurementFormProps) {
   const { t } = useTranslations();
-  const timeZone = useDisplayTimezone();
+  const timeZone = useFormTimezone();
   const { canManageDomain } = useRecordCapabilities();
   const recordName = useActiveRecordName();
   const queryClient = useQueryClient();
@@ -439,6 +440,7 @@ export function MeasurementForm({
               }
             : null
         }
+        timeZone={timeZone}
         measuredAt={measuredAt}
         onMeasuredAtChange={setMeasuredAt}
         maxMeasuredAt={nowFieldValue(timeZone)}

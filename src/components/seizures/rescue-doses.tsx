@@ -15,11 +15,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { FieldGroup } from "@/components/ui/field-group";
 import { NativeSelect } from "@/components/ui/native-select";
 import { localizedApiError } from "@/lib/api/localized-error";
-import {
-  useDisplayTimezone,
-  useFormatters,
-  useTranslations,
-} from "@/lib/i18n/context";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import {
   SEIZURE_RESCUE_EFFECTS,
   SEIZURE_RESCUE_ROUTES,
@@ -43,7 +40,7 @@ export function RescueDoses({
 }) {
   const { t } = useTranslations();
   const fmt = useFormatters();
-  const timeZone = useDisplayTimezone();
+  const timeZone = useFormTimezone();
   const { create, update, remove } = useRescueDoseMutations();
   const meds = useRescueMedications();
   const [medicationId, setMedicationId] = useState("");
@@ -173,6 +170,7 @@ export function RescueDoses({
             label={t("seizures.rescue.givenAt")}
           >
             <DateTimeField
+              timeZone={timeZone}
               id="rescue-add-given-at"
               value={givenAt}
               onChange={setGivenAt}

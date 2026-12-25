@@ -51,7 +51,8 @@ import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import { localizedApiError } from "@/lib/api/localized-error";
-import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
+import { useTranslations } from "@/lib/i18n/context";
 import { useEncounterMutations, type Encounter } from "@/hooks/use-encounters";
 import type { TreatmentSeries } from "@/hooks/use-treatment-series";
 import {
@@ -89,7 +90,7 @@ export function EncounterSheet({
   onSaved?: (saved: Encounter) => void;
 }) {
   const { t } = useTranslations();
-  const timeZone = useDisplayTimezone();
+  const timeZone = useFormTimezone();
   const { create, update, remove, restore } = useEncounterMutations();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   // Seeded once, at mount. The caller remounts this component on every open by
@@ -175,7 +176,12 @@ export function EncounterSheet({
       }
     >
       <div className="space-y-4">
-        <EncounterForm draft={draft} onChange={setDraft} isEdit={isEdit} />
+        <EncounterForm
+          draft={draft}
+          onChange={setDraft}
+          isEdit={isEdit}
+          timeZone={timeZone}
+        />
         {isEdit ? (
           <EncounterRelatedLinks
             encounterId={encounter.id}

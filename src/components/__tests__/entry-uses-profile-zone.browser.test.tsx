@@ -6,7 +6,8 @@
  * Mutation check: give `instantFromField` the browser's zone in any of the
  * forms below and its case turns red.
  */
-import { expect, it } from "vitest";
+import { act } from "react";
+import { afterEach, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 
 import { pinDate } from "../../../tests/browser/clock";
@@ -15,6 +16,9 @@ import { renderWithApp } from "../../../tests/browser/render";
 import { MeasurementForm } from "@/components/measurements/measurement-form";
 import { IntakeEditDialog } from "@/components/medications/intake-edit-dialog";
 import { LogIntakeDialog } from "@/components/medications/log-intake-dialog";
+import { storeTimezone } from "@/lib/timezone-mirror";
+
+afterEach(() => vi.restoreAllMocks());
 
 const NOW = "2026-12-24T17:05:00.000Z";
 const NEW_YORK = { user: { timezone: "America/New_York" } };
@@ -127,4 +131,70 @@ it("opens a recorded dose at the time the history shows", async () => {
     NEW_YORK,
   );
   expect(texts()).toEqual(["12/24/2026", "08:00 AM"]);
+});
+
+it("keeps an untouched edit to the millisecond when the profile's zone changes under it", async () => {
+  pinDate(NOW);
+  const stored = "2026-12-24T13:00:37.123Z";
+  const api = stubFetch()
+    .on("GET", /.*/, { data: [] })
+    .on("PUT", "/api/medications/med/intake/i", { data: {} });
+  const { screen } = await renderWithApp(
+    <IntakeEditDialog
+      medicationId="med"
+      event={{ id: "i", takenAt: stored, skipped: false }}
+      onClose={() => {}}
+    />,
+    { user: { timezone: "Europe/Berlin" } },
+  );
+  act(() => storeTimezone("America/New_York"));
+  // The text stands, and so does the zone it is written in.
+  expect(texts()).toEqual(["12/24/2026", "02:00 PM"]);
+  expect(document.querySelector(ZONE)?.textContent).toBe("Berlin, 06:05 PM");
+  await screen.getByRole("button", { name: "Save", exact: true }).click();
+  await expect
+    .poll(() => api.calls("PUT", "/api/medications/med/intake/i").length)
+    .toBe(1);
+  expect(
+    api.calls("PUT", "/api/medications/med/intake/i")[0].body,
+  ).toMatchObject({ takenAt: stored });
+});
+
+it("saves a new entry at the time it shows when the zone changes under it", async () => {
+  pinDate(NOW);
+  const api = stubFetch()
+    .on("GET", /.*/, { data: [] })
+    .on("POST", "/api/measurements", { data: { id: "m1" } });
+  const { screen } = await renderWithApp(
+    <MeasurementForm defaultType="WEIGHT" />,
+    { user: { timezone: "Europe/Berlin" } },
+  );
+  await screen.getByLabelText("Value (kg)").fill("80");
+  act(() => storeTimezone("America/New_York"));
+  await screen.getByRole("button", { name: "Save", exact: true }).click();
+  await expect
+    .poll(() => api.calls("POST", "/api/measurements").length)
+    .toBe(1);
+  expect(api.calls("POST", "/api/measurements")[0].body).toMatchObject({
+    measuredAt: NOW,
+  });
+});
+
+it("renders without a note on a device that does not know its zone", async () => {
+  pinDate(NOW);
+  stubFetch().on("GET", /.*/, { data: [] });
+  const real = Intl.DateTimeFormat.prototype.resolvedOptions;
+  vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockImplementation(
+    function (this: Intl.DateTimeFormat) {
+      const options = real.call(this);
+      return options.timeZone === "UTC"
+        ? { ...options, timeZone: "Etc/Unknown" }
+        : options;
+    },
+  );
+  await renderWithApp(<MeasurementForm defaultType="WEIGHT" />, {
+    user: { timezone: "Europe/Berlin" },
+  });
+  expect(texts()).toEqual(["12/24/2026", "06:05 PM"]);
+  expect(document.querySelectorAll(ZONE)).toHaveLength(0);
 });

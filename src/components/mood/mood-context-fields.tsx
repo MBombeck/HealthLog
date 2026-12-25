@@ -394,11 +394,14 @@ function ContextRating({
 
 interface MoodContextSectionsProps {
   value: MoodContextState;
+  /** The zone `value.eventAt` is written in. */
+  timeZone: string;
   onChange: (next: MoodContextState) => void;
 }
 
 export function MoodContextSections({
   value,
+  timeZone,
   onChange,
 }: MoodContextSectionsProps) {
   const { t } = useTranslations();
@@ -561,6 +564,7 @@ export function MoodContextSections({
             label={t(contextValueLabelKey("field", "eventAt"))}
           >
             <DateTimeField
+              timeZone={timeZone}
               id="mood-context-event-at"
               value={value.eventAt}
               onChange={(next) => set("eventAt", next)}

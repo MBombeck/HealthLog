@@ -34,6 +34,11 @@ import { useZoneNote } from "@/components/ui/use-zone-note";
 export interface DateTimeFieldProps {
   id?: string;
   name?: string;
+  /**
+   * The zone the value is written in: the one the form converts with
+   * (`useFormTimezone()`), so the note names what a save will store.
+   */
+  timeZone: string;
   /** Local `yyyy-MM-ddTHH:mm` (controlled). */
   value?: string;
   /** Initial local `yyyy-MM-ddTHH:mm` (uncontrolled). */
@@ -64,6 +69,7 @@ export const DateTimeField = React.forwardRef<
   {
     id,
     name,
+    timeZone,
     value,
     defaultValue,
     onChange,
@@ -88,7 +94,7 @@ export const DateTimeField = React.forwardRef<
   const current = value ?? internal;
 
   const zoneNoteId = React.useId();
-  const zoneNote = useZoneNote(current);
+  const zoneNote = useZoneNote(current, timeZone);
   const describedBy =
     [ariaDescribedBy, zoneNote ? zoneNoteId : null].filter(Boolean).join(" ") ||
     undefined;

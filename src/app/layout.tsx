@@ -201,6 +201,9 @@ async function serverAccount(): Promise<AccountSeed | null> {
       ...session,
       authMethod: "cookie",
     });
+    // A profile without a zone gets this device's with the first client read
+    // (`withDeviceZoneIfUnset`); no form may open on the stand-in before that.
+    if (!payload.timezoneSet) return null;
     return toAccountSeed(JSON.parse(JSON.stringify(payload)));
   } catch (error) {
     // A redirect or not-found from the session resolve (the second-factor

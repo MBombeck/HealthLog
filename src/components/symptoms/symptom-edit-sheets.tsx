@@ -17,7 +17,8 @@ import { Label } from "@/components/ui/label";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { SliderField } from "@/components/ui/slider";
 import { localizedApiError } from "@/lib/api/localized-error";
-import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
+import { useTranslations } from "@/lib/i18n/context";
 import {
   SYMPTOM_INTENSITY_MAX,
   SYMPTOM_INTENSITY_MIN,
@@ -52,7 +53,7 @@ export function EditSymptomEventSheet({
   onClose: () => void;
 }) {
   const { t } = useTranslations();
-  const timeZone = useDisplayTimezone();
+  const timeZone = useFormTimezone();
   const update = useUpdateSymptomEvent();
   const [intensity, setIntensity] = useState<number>(event.intensity);
   const [occurredAt, setOccurredAt] = useState(
@@ -150,6 +151,7 @@ export function EditSymptomEventSheet({
           label={t("measurements.timestamp")}
         >
           <DateTimeField
+            timeZone={timeZone}
             id="symptom-event-occurred-at"
             value={occurredAt}
             onChange={setOccurredAt}

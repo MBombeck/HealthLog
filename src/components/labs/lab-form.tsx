@@ -31,7 +31,8 @@ import {
 } from "@/lib/labs/parse-reference-range";
 import { formatReferenceRange } from "@/lib/labs/reference-range";
 import { EncounterSuggestionField } from "@/components/encounters/encounter-suggestion-field";
-import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
+import { useTranslations } from "@/lib/i18n/context";
 import { parseDecimalEntry } from "@/lib/measurements/entry-units";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -130,7 +131,7 @@ export function LabForm({
   footerSlot,
 }: LabFormProps) {
   const { t } = useTranslations();
-  const timeZone = useDisplayTimezone();
+  const timeZone = useFormTimezone();
   const labNumber = useLabNumber();
   const recordName = useActiveRecordName();
   const queryClient = useQueryClient();
@@ -484,6 +485,7 @@ export function LabForm({
           <div className="space-y-1.5">
             <Label htmlFor="lab-takenAt">{t("labs.form.takenAt")}</Label>
             <DateTimeField
+              timeZone={timeZone}
               id="lab-takenAt"
               range="past"
               value={takenAt}

@@ -425,28 +425,28 @@ export type MePayload = Partial<AuthUser> & {
  *
  * Everything `fetchMe` does with the payload is a statement about which record
  * this browser is in: it adopts the fence context, rewrites the cache-scope
- * mirror every other tab watches, and may release the hold. A request issued
- * before a transition and answered after it may have been read on the far side
- * of a switch, and applying it is how a browser ended up wedged behind the
- * hydration gate (see `recordSessionRevision`). Such an answer is dropped and
- * the read repeated; the repeat is issued after the change, so it describes the
- * session as it now is.
+ * mirror every other tab watches, and may release the hold. An answer read on
+ * the far side of a switch wedged a browser behind the hydration gate (see
+ * `recordSessionRevision`), so it is dropped and the read repeated. The write
+ * that fills a missing zone counts as part of the read.
  */
 async function getCurrentMe(): Promise<MePayload> {
   for (let attempt = 0; ; attempt++) {
     const before = recordSessionRevision();
-    const data = await apiGet<MePayload>("/api/auth/me");
-    if (recordSessionRevision() === before) return data;
+    const read = await apiGet<MePayload>("/api/auth/me");
+    if (recordSessionRevision() === before) {
+      const data = await withDeviceZoneIfUnset(read);
+      if (recordSessionRevision() === before) return data;
+    }
     if (attempt >= SUPERSEDED_ME_RETRIES) {
-      // Not an `ApiError`: no verdict on the session, so nothing is wiped and
-      // the hold stays until a later read settles it.
+      // Not an `ApiError`: no verdict on the session, so the hold stays.
       throw new Error("record session kept moving during /api/auth/me");
     }
   }
 }
 
 export async function fetchMe(): Promise<AuthUser> {
-  return adoptMePayload(await withDeviceZoneIfUnset(await getCurrentMe()));
+  return adoptMePayload(await getCurrentMe());
 }
 
 /**

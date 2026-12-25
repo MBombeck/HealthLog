@@ -70,6 +70,7 @@ function renderForm(over?: {
     <QueryClientProvider client={queryClient}>
       <I18nProvider initialLocale="en">
         <EncounterForm
+          timeZone="UTC"
           draft={emptyDraft("UTC", { occurredAt: "2026-08-08T10:00" })}
           onChange={() => {}}
           isEdit={over?.isEdit ?? false}
@@ -255,6 +256,7 @@ describe("the body site", () => {
       <QueryClientProvider client={queryClient}>
         <I18nProvider initialLocale="en">
           <EncounterForm
+            timeZone="UTC"
             draft={emptyDraft("UTC", {
               occurredAt: "2026-08-08T10:00",
               ...over,

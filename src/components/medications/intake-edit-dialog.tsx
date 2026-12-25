@@ -32,11 +32,8 @@ import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { DateTimeField } from "@/components/ui/date-time-field";
 import { SwitchRow } from "@/components/ui/switch-row";
-import {
-  useDisplayTimezone,
-  useFormatters,
-  useTranslations,
-} from "@/lib/i18n/context";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { invalidateMedicationReads } from "@/lib/query-keys";
 import { apiPut } from "@/lib/api/api-fetch";
 import {
@@ -94,7 +91,7 @@ function IntakeEditDialogBody({
 }: IntakeEditDialogProps) {
   const { t } = useTranslations();
   const fmt = useFormatters();
-  const timeZone = useDisplayTimezone();
+  const timeZone = useFormTimezone();
   const queryClient = useQueryClient();
   const formId = useId();
   const [takenAt, setTakenAt] = useState(() =>
@@ -180,6 +177,7 @@ function IntakeEditDialogBody({
             label={t("medications.detail.intake.edit.takenAtLabel")}
           >
             <DateTimeField
+              timeZone={timeZone}
               id="intake-edit-taken-at"
               value={takenAt}
               max={nowFieldValue(timeZone)}

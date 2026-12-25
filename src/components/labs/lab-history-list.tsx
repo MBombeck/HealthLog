@@ -37,7 +37,8 @@ import { formatLabReading } from "@/lib/labs/format-value";
 import { LabConvertedNote } from "./lab-converted-note";
 import { resolveNoteForUpdate } from "@/lib/labs/note-update";
 import { resolveValueForUpdate, valueEditSeed } from "@/lib/labs/value-update";
-import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
+import { useTranslations } from "@/lib/i18n/context";
 import { parseDecimalEntry } from "@/lib/measurements/entry-units";
 import { invalidateKeys, labDependentKeys, queryKeys } from "@/lib/query-keys";
 
@@ -78,7 +79,6 @@ const RANGE_RANK: Record<string, number> = {
  */
 export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
   const { t } = useTranslations();
-  const timeZone = useDisplayTimezone();
   const labNumber = useLabNumber();
   const labDate = useLabDate();
   const { canManageDomain } = useRecordCapabilities();
@@ -117,10 +117,10 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
   });
 
   const [editingId, setEditingId] = useState<string | null>(null);
+  const timeZone = useFormTimezone(editingId);
   const editFormId = useId();
   const [editValue, setEditValue] = useState("");
-  // v1.18.9 — true when the row being edited is a qualitative reading; the
-  // editor then shows a text field and the PUT carries `valueText`.
+  // A qualitative reading: a text field, and the PUT carries `valueText`.
   const [editIsQualitative, setEditIsQualitative] = useState(false);
   const [editValueText, setEditValueText] = useState("");
   const [editTakenAt, setEditTakenAt] = useState("");
@@ -556,6 +556,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
             <div className="space-y-1.5">
               <Label htmlFor="lab-edit-takenAt">{t("labs.form.takenAt")}</Label>
               <DateTimeField
+                timeZone={timeZone}
                 id="lab-edit-takenAt"
                 range="past"
                 value={editTakenAt}

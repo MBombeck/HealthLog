@@ -8,11 +8,8 @@ import { useSeededFormDismissal } from "@/components/forms/use-seeded-form-dismi
 import { ApiError, apiPut } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { toCanonicalMgdl } from "@/lib/glucose";
-import {
-  useDisplayTimezone,
-  useFormatters,
-  useTranslations,
-} from "@/lib/i18n/context";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { transformRescales } from "@/lib/measurements/display-transform";
 import { getUnitForType } from "@/lib/measurements/unit-map";
 import {
@@ -192,9 +189,9 @@ export function useMeasurementEdit({
 }) {
   const { t } = useTranslations();
   const fmt = useFormatters();
-  const timeZone = useDisplayTimezone();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<Measurement | null>(null);
+  const timeZone = useFormTimezone(editing);
   const [editValue, setEditValue] = useState("");
   const [editMeasuredAt, setEditMeasuredAt] = useState("");
   const [editNotes, setEditNotes] = useState("");
@@ -330,8 +327,7 @@ export function useMeasurementEdit({
     }
 
     const canonicalValue = storedValueFor(display, editing, parsedValue);
-    // The server refuses a changed value outside the type's band; say so at
-    // the field before sending, in the unit the input shows.
+    // The server refuses a changed value outside the band; say so up front.
     if (
       editValue !== editSeed.value &&
       validateMeasurementRange(editing.type, canonicalValue) !== null
@@ -354,6 +350,7 @@ export function useMeasurementEdit({
   }
 
   return {
+    timeZone,
     editing,
     editValue,
     setEditValue,

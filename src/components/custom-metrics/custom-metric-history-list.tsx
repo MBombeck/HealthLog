@@ -28,11 +28,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useTableSort } from "@/hooks/use-table-sort";
 import { apiDelete, apiPatch, apiPost } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
-import {
-  useDisplayTimezone,
-  useFormatters,
-  useTranslations,
-} from "@/lib/i18n/context";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { parseDecimalEntry } from "@/lib/measurements/entry-units";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -66,7 +63,6 @@ export function CustomMetricHistoryList({
 }) {
   const { t } = useTranslations();
   const fmt = useFormatters();
-  const timeZone = useDisplayTimezone();
   const queryClient = useQueryClient();
 
   const { sortBy, sortDir, toggleSort } = useTableSort({
@@ -76,6 +72,7 @@ export function CustomMetricHistoryList({
   });
 
   const [editingId, setEditingId] = useState<string | null>(null);
+  const timeZone = useFormTimezone(editingId);
   const editFormId = useId();
   const [editValue, setEditValue] = useState("");
   const [editMeasuredAt, setEditMeasuredAt] = useState("");
@@ -140,9 +137,8 @@ export function CustomMetricHistoryList({
       toast.success(t("customMetrics.entry.editedToast"));
       closeEdit();
     },
-    onError: (err) => {
-      setEditError(localizedApiError(err, t, "customMetrics.entry.editError"));
-    },
+    onError: (err) =>
+      setEditError(localizedApiError(err, t, "customMetrics.entry.editError")),
   });
 
   function openEdit(entry: CustomMetricEntryDto) {
@@ -314,6 +310,7 @@ export function CustomMetricHistoryList({
                 {t("customMetrics.entry.measuredAt")}
               </Label>
               <DateTimeField
+                timeZone={timeZone}
                 id="custom-metric-edit-measuredAt"
                 value={editMeasuredAt}
                 onChange={setEditMeasuredAt}

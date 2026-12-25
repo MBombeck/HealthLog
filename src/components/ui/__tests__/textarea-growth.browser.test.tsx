@@ -121,7 +121,12 @@ describe("visit form", () => {
       );
       return (
         <div style={{ width: 358 }}>
-          <EncounterForm draft={draft} onChange={setDraft} isEdit />
+          <EncounterForm
+            draft={draft}
+            onChange={setDraft}
+            isEdit
+            timeZone="UTC"
+          />
         </div>
       );
     }

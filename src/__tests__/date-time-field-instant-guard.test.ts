@@ -72,6 +72,19 @@ const CALENDAR_REACH = [
   "components/ui/date-field.tsx",
 ];
 
+/**
+ * A date built from calendar parts is midnight on the device. These lay out a
+ * month grid or compare calendar dates and never become a stored instant; a
+ * day's bounds come from `localDayWindow` with the profile's zone.
+ */
+const DEVICE_MIDNIGHT = /new Date\(\s*[^()`"',]+(?:\(\))?\s*,|\.setHours\(/;
+const LAYS_OUT_A_CALENDAR = [
+  "components/cycle/calendar-window.ts",
+  "components/cycle/cycle-calendar.tsx",
+  "components/day/day-date-picker.tsx",
+  "components/ui/date-field.tsx",
+];
+
 const files = walkSourceFiles(SRC, { floor: 3000 }).filter(
   (file) => !/__tests__|\.test\.|^generated\//.test(file),
 );
@@ -114,6 +127,8 @@ describe("a stored instant in a date-time field", () => {
     expect(hits(LOCAL_TEXT_AS_INSTANT)).toEqual(REFORMATS_AN_INSTANT);
     expect(hits(LOCAL_TODAY)).toEqual(CALENDAR_REACH);
 
+    expect(hits(DEVICE_MIDNIGHT)).toEqual(LAYS_OUT_A_CALENDAR);
+
     // The shapes the rule replaced, so a matcher that matches nothing fails.
     expect("Intl.DateTimeFormat().resolvedOptions().timeZone").toMatch(
       READS_BROWSER_ZONE,
@@ -124,6 +139,12 @@ describe("a stored instant in a date-time field", () => {
       "new Date(`${expiry}T00:00:00`)",
     ]) {
       expect(was).toMatch(LOCAL_TEXT_AS_INSTANT);
+    }
+    for (const was of [
+      "new Date(y, m - 1, d, 23, 59, 59, 999)",
+      "to.setHours(23, 59, 59, 999)",
+    ]) {
+      expect(was).toMatch(DEVICE_MIDNIGHT);
     }
     expect("const now = new Date();\n  const y = now.getFullYear();").toMatch(
       LOCAL_TODAY,

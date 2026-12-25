@@ -62,11 +62,8 @@ import {
 const MOOD_DESC_COLUMNS: ReadonlySet<string> = new Set(["moodLoggedAt"]);
 import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
-import {
-  useDisplayTimezone,
-  useFormatters,
-  useTranslations,
-} from "@/lib/i18n/context";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { MOOD_LABEL_KEYS, MOOD_SCORE_BY_ENUM } from "@/lib/mood/labels";
 import {
   invalidateKeys,
@@ -147,7 +144,6 @@ interface MoodListProps {
 export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
   const { t } = useTranslations();
   const fmt = useFormatters();
-  const timeZone = useDisplayTimezone();
   const { isAuthenticated } = useAuth();
   // v1.36.x — mood is not a delegated verb. Inside somebody else's record the
   // list stays readable and every control that would change it is absent.
@@ -190,6 +186,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
     setExpandedNoteIds((prev) => toggleId(prev, id));
 
   const [editing, setEditing] = useState<MoodEntry | null>(null);
+  const timeZone = useFormTimezone(editing);
   const [editMood, setEditMood] = useState("");
   const { getRadioProps: getEditMoodRadioProps } = useRovingRadioGroup({
     count: MOOD_LEVELS_LIST.length,
@@ -510,7 +507,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
   // v1.38 — the linked figures for the entry being edited, read for its own
   // local day. Only while a dialog is open: a list of fifty rows must not cost
   // fifty module reads.
-  const editLinked = useEntryLinkedDay(editing, editMoodLoggedAt);
+  const editLinked = useEntryLinkedDay(editing, editMoodLoggedAt, timeZone);
 
   const totalPages = data ? Math.ceil(data.meta.total / PAGE_SIZE) : 0;
 
@@ -900,6 +897,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
             <div className="space-y-2">
               <Label htmlFor="edit-mood-logged-at">{t("mood.timestamp")}</Label>
               <DateTimeField
+                timeZone={timeZone}
                 id="edit-mood-logged-at"
                 value={editMoodLoggedAt}
                 onChange={setEditMoodLoggedAt}
@@ -935,6 +933,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
 
             {/* v1.38 — the day context, seeded from the entry. */}
             <MoodContextSections
+              timeZone={timeZone}
               value={editContext}
               onChange={setEditContext}
             />

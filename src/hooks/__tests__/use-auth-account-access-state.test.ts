@@ -25,6 +25,10 @@ import {
   currentRecordFenceState,
 } from "@/lib/api/record-fence";
 import {
+  __resetRecordSessionTransitionForTests,
+  holdForRecordSessionReconcile,
+} from "@/lib/query-keys/record-session-transition";
+import {
   adoptMePayload,
   fetchMe,
   NO_ACCOUNT_ACCESS,
@@ -57,6 +61,7 @@ beforeEach(() => {
   apiPut.mockReset();
   __resetRecordScopeForTests();
   __resetRecordFenceForTests();
+  __resetRecordSessionTransitionForTests();
 });
 
 describe("adoptMePayload on the server render", () => {
@@ -99,11 +104,44 @@ describe("a profile without a usable zone (#2279)", () => {
     apiGet.mockResolvedValue({ ...response, timezoneSet: false });
     apiPut.mockResolvedValue({ timezone: device });
     const user = await fetchMe();
-    expect(apiPut).toHaveBeenCalledExactlyOnceWith("/api/auth/me/timezone", {
-      timezone: device,
-      onlyIfUnset: true,
-    });
+    expect(apiPut).toHaveBeenCalledExactlyOnceWith(
+      "/api/auth/me/timezone",
+      {
+        timezone: device,
+        onlyIfUnset: true,
+        // The account waits for this write, so it gives up by itself.
+      },
+      { signal: expect.any(AbortSignal) },
+    );
     expect(user.timezone).toBe(device);
+  });
+
+  it("offers no zone the device does not know itself", async () => {
+    const real = Intl.DateTimeFormat.prototype.resolvedOptions;
+    const spy = vi
+      .spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions")
+      .mockImplementation(function (this: Intl.DateTimeFormat) {
+        return { ...real.call(this), timeZone: "Etc/Unknown" };
+      });
+    apiGet.mockResolvedValue({ ...response, timezoneSet: false });
+    const user = await fetchMe();
+    spy.mockRestore();
+    expect(apiPut).not.toHaveBeenCalled();
+    expect(user.timezone).toBe("Europe/Berlin");
+  });
+
+  it("drops the answer when another record was opened during the write", async () => {
+    apiGet
+      .mockResolvedValueOnce({ ...response, timezoneSet: false })
+      .mockResolvedValue({ ...response, id: "after", timezoneSet: true });
+    apiPut.mockImplementation(async () => {
+      holdForRecordSessionReconcile();
+      return { timezone: device };
+    });
+    const user = await fetchMe();
+    expect(user.id).toBe("after");
+    expect(user.timezone).toBe("Europe/Berlin");
+    expect(apiGet).toHaveBeenCalledTimes(2);
   });
 
   it("keeps the server's stand-in when the write fails", async () => {

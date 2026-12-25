@@ -39,7 +39,8 @@ import {
 import { showEntrySavedToast } from "@/components/forms/entry-saved-toast";
 import { removeSavedSymptomEvents } from "@/components/forms/entry-undo";
 import { localizedApiError } from "@/lib/api/localized-error";
-import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
+import { useTranslations } from "@/lib/i18n/context";
 import {
   SYMPTOM_INTENSITY_MAX,
   SYMPTOM_INTENSITY_MIN,
@@ -83,7 +84,7 @@ export function SymptomEntryForm({
   defaultDate,
 }: SymptomEntryFormProps) {
   const { t } = useTranslations();
-  const timeZone = useDisplayTimezone();
+  const timeZone = useFormTimezone();
   const recordName = useActiveRecordName();
   const { canManageDomain } = useRecordCapabilities();
   const canDefine = canManageDomain("illness");
@@ -108,7 +109,6 @@ export function SymptomEntryForm({
 
   const formId = useId();
   const errorId = useId();
-
   const list = definitions.data?.definitions ?? [];
   const limit = definitions.data?.limit ?? 0;
   // Only symptoms the person named hold a slot, not Apple Health's built-ins.
@@ -253,6 +253,7 @@ export function SymptomEntryForm({
         hint={t("symptoms.entry.whenHint")}
       >
         <DateTimeField
+          timeZone={timeZone}
           id={`${formId}-occurred-at`}
           value={occurredAt}
           onChange={setOccurredAt}

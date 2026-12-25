@@ -14,7 +14,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
-import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
+import { useTranslations } from "@/lib/i18n/context";
 import { parseDecimalEntry } from "@/lib/measurements/entry-units";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -43,7 +44,7 @@ export function CustomMetricEntryForm({
   footerSlot,
 }: CustomMetricEntryFormProps) {
   const { t } = useTranslations();
-  const timeZone = useDisplayTimezone();
+  const timeZone = useFormTimezone();
   const formId = useId();
   const queryClient = useQueryClient();
   const post = useIdempotentPost();
@@ -140,6 +141,7 @@ export function CustomMetricEntryForm({
             {t("customMetrics.entry.measuredAt")}
           </Label>
           <DateTimeField
+            timeZone={timeZone}
             id="custom-metric-measuredAt"
             value={measuredAt}
             onChange={setMeasuredAt}

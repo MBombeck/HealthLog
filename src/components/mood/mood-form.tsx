@@ -30,7 +30,8 @@ import {
   useRecordCapabilities,
 } from "@/hooks/use-record-capabilities";
 import { removeSavedMoodEntry } from "@/components/forms/entry-undo";
-import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
+import { useTranslations } from "@/lib/i18n/context";
 import { useRovingRadioGroup } from "@/hooks/use-roving-radio-group";
 import {
   invalidateKeys,
@@ -117,7 +118,7 @@ export function MoodForm({
   defaultDate,
 }: MoodFormProps) {
   const { t } = useTranslations();
-  const timeZone = useDisplayTimezone();
+  const timeZone = useFormTimezone();
   const recordName = useActiveRecordName();
   const { canManageDomain } = useRecordCapabilities();
   const queryClient = useQueryClient();
@@ -134,13 +135,11 @@ export function MoodForm({
   const [levelA, setLevelA] = useState<LevelAState>(EMPTY_LEVEL_A);
   const [a1Touched, setA1Touched] = useState(false);
   const [levelAOpen, setLevelAOpen] = useState(false);
-  // v1.38 — the day's context. Four closed sections; nothing here is required
-  // and an entry that never opens one stores no context row at all.
+  // The day's context, optional: never opened, it stores no row.
   const [context, setContext] = useState<MoodContextState>(EMPTY_MOOD_CONTEXT);
   const [tagsInput, setTagsInput] = useState("");
   // v1.8.5 — structured-tag keys picked from the taxonomy catalog.
   const [tagKeys, setTagKeys] = useState<string[]>([]);
-  // The free-text note.
   const [note, setNote] = useState("");
   const [moodLoggedAt, setMoodLoggedAt] = useState(() =>
     localDateTimeValue(timeZone, defaultDate),
@@ -198,9 +197,7 @@ export function MoodForm({
     setError(null);
   }
 
-  // v1.11.5 — Reset confirms first when the form holds typed input, so a
-  // mis-tap can't silently discard a half-written entry. A pristine form
-  // resets immediately (nothing to lose).
+  // Reset asks first when the form holds typed input.
   function requestReset() {
     if (isDirty) {
       setResetConfirmOpen(true);
@@ -387,6 +384,7 @@ export function MoodForm({
 
           <FieldGroup htmlFor="mood-logged-at" label={t("mood.timestamp")}>
             <DateTimeField
+              timeZone={timeZone}
               id="mood-logged-at"
               value={moodLoggedAt}
               onChange={setMoodLoggedAt}
@@ -434,7 +432,11 @@ export function MoodForm({
           {/* v1.38 — the day around the entry: work, contacts, leisure and a
               notable event. Four closed sections; opening none of them is a
               complete entry. */}
-          <MoodContextSections value={context} onChange={setContext} />
+          <MoodContextSections
+            timeZone={timeZone}
+            value={context}
+            onChange={setContext}
+          />
 
           {/* v1.38 — read-only, and read from the modules that own it. Sleep,
               activity and vitals are never asked for a second time here; the

@@ -96,8 +96,9 @@ export function useLinkedDayContext(
 export function useEntryLinkedDay(
   entry: { moodLoggedAt: string; tz?: string | null } | null,
   fieldText: string,
+  /** The zone the field is written in. */
+  timeZone: string,
 ) {
-  const timeZone = useDisplayTimezone();
   const at = instantFromField(fieldText, timeZone, entry?.moodLoggedAt);
   return useLinkedDayContext(
     at

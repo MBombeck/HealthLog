@@ -54,12 +54,19 @@ export const PUT = apiHandler(async (request: NextRequest) => {
     return apiError("Not a valid IANA timezone.", 422);
   }
 
+  // Anything but a boolean is refused: read as "not set", a client's "true"
+  // would replace the zone it asked to keep.
+  const { onlyIfUnset = false } = body as { onlyIfUnset?: unknown };
+  if (typeof onlyIfUnset !== "boolean") {
+    return apiError("onlyIfUnset must be a boolean.", 422);
+  }
+
   const before = await prisma.user.findUnique({
     where: { id: user.id },
     select: { timezone: true },
   });
 
-  if ((body as { onlyIfUnset?: unknown }).onlyIfUnset === true) {
+  if (onlyIfUnset) {
     if (actor.id !== user.id) {
       return apiError("A device's zone fills only its owner's profile.", 403);
     }

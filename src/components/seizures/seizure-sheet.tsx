@@ -24,7 +24,8 @@ import { SheetSection } from "@/components/ui/sheet-section";
 import { Textarea } from "@/components/ui/textarea";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import { localizedApiError } from "@/lib/api/localized-error";
-import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
+import { useTranslations } from "@/lib/i18n/context";
 import { ilaeLabelKey, SEIZURE_ILAE_TYPES } from "@/lib/seizures/ilae";
 import {
   SEIZURE_CERTAINTIES,
@@ -197,7 +198,7 @@ export function SeizureSheet({
 }) {
   const { t } = useTranslations();
   const { create, update, remove } = useSeizureEventMutations();
-  const timeZone = useDisplayTimezone();
+  const timeZone = useFormTimezone();
   const [draft, setDraft] = useState<Draft>(() =>
     draftOf(event, defaultTypeId, timeZone),
   );
@@ -264,7 +265,7 @@ export function SeizureSheet({
       }
     >
       <div className="space-y-4">
-        <CoreFields {...dp} types={types} />
+        <CoreFields {...dp} types={types} timeZone={timeZone} />
         <DetailSections {...dp} />
 
         <FieldGroup htmlFor="seizure-note" label={t("seizures.sheet.note")}>
@@ -350,9 +351,9 @@ function CoreFields({
   set,
   readOnly,
   types,
-}: DraftProps & { types: SeizureTypeDTO[] }) {
+  timeZone,
+}: DraftProps & { types: SeizureTypeDTO[]; timeZone: string }) {
   const { t } = useTranslations();
-  const timeZone = useDisplayTimezone();
   const dp = { draft, set, readOnly };
   return (
     <>
@@ -372,6 +373,7 @@ function CoreFields({
       />
       <FieldGroup htmlFor="seizure-onset" label={t("seizures.sheet.onset")}>
         <DateTimeField
+          timeZone={timeZone}
           id="seizure-onset"
           value={draft.onsetAt}
           onChange={(v) => set("onsetAt", v)}
