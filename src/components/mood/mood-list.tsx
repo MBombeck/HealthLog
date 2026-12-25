@@ -104,7 +104,7 @@ import {
   moodContextPayload,
   type MoodContextState,
 } from "./mood-context-fields";
-import { useLinkedDayContext } from "./use-linked-day-context";
+import { useEntryLinkedDay } from "./use-linked-day-context";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api/api-fetch";
 import { MOOD_LIST_PAGE_SIZE as PAGE_SIZE } from "@/lib/mood/list-page-size";
 import { localizedApiError } from "@/lib/api/localized-error";
@@ -116,9 +116,7 @@ import {
   instantFieldValue,
   instantFromField,
   nowFieldValue,
-  todayFieldValue,
 } from "@/lib/tz/instant-field";
-import { userDayKey } from "@/lib/tz/format";
 
 // The score map under its local name; `@/lib/mood/labels` owns it.
 const MOOD_SCORES = MOOD_SCORE_BY_ENUM as Record<string, number>;
@@ -184,9 +182,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
   // v1.15.13 — page-scoped multi-select selection (current page ids only).
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
 
-  // v1.16.8 — per-entry note expansion. Notes were readable in full only
-  // through the edit sheet (desktop hover tooltip aside); the row now
-  // toggles between the clamped preview and the complete text.
+  // The rows whose note is shown in full instead of clamped.
   const [expandedNoteIds, setExpandedNoteIds] = useState<Set<string>>(
     () => new Set(),
   );
@@ -514,22 +510,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
   // v1.38 — the linked figures for the entry being edited, read for its own
   // local day. Only while a dialog is open: a list of fifty rows must not cost
   // fifty module reads.
-  const editAt = instantFromField(
-    editMoodLoggedAt,
-    timeZone,
-    editing?.moodLoggedAt,
-  );
-  const editLinked = useLinkedDayContext(
-    editAt
-      ? userDayKey(new Date(editAt), editing?.tz || timeZone)
-      : todayFieldValue(timeZone),
-    editing !== null,
-    // The entry's OWN zone, not the profile's. An entry logged abroad decided
-    // which day it belongs to when it was written; re-reading that day under
-    // whichever zone the correction is being made from would shift the night
-    // beside it by hours with nothing on screen saying so.
-    editing?.tz ?? null,
-  );
+  const editLinked = useEntryLinkedDay(editing, editMoodLoggedAt);
 
   const totalPages = data ? Math.ceil(data.meta.total / PAGE_SIZE) : 0;
 
@@ -585,11 +566,8 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
     e.preventDefault();
     if (!editing || !editMood) return;
 
-    const at = instantFromField(
-      editMoodLoggedAt,
-      timeZone,
-      editing.moodLoggedAt,
-    );
+    const stored = editing.moodLoggedAt;
+    const at = instantFromField(editMoodLoggedAt, timeZone, stored);
     if (at === null) {
       setEditError(t("mood.invalidTimestamp"));
       return;

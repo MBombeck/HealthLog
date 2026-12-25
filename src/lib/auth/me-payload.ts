@@ -108,13 +108,9 @@ export async function buildAuthMePayload(
     heightCm: user.heightCm,
     dateOfBirth: user.dateOfBirth,
     gender: user.gender,
-    // The zone the server cuts this account's days in: the stored zone, or
-    // the instance default when the stored one is unusable. Clients bucket
-    // by this value, so it must be the resolved one, not the raw column.
+    // The zone the server cuts this account's days in: the stored one, or the
+    // instance default when that is unusable (`timezoneSet` false).
     timezone: (await sidecar).timezone,
-    // False when the profile holds no zone the server can use and `timezone`
-    // is its stand-in. The caller's own client then writes the device's zone
-    // once (`onlyIfUnset`), so entering and showing agree from the start.
     timezoneSet: isValidTimezone(user.timezone),
     onboardingCompletedAt: user.onboardingCompletedAt,
     onboardingTourCompleted: user.onboardingTourCompleted,

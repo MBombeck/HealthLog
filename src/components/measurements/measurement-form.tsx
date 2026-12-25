@@ -111,12 +111,9 @@ export function MeasurementForm({
   const post = useIdempotentPost();
   const unitDisplay = useUnitDisplay();
   const { user } = useAuth();
-  // Glucose is its own display axis, separate from metric/imperial: it is
-  // stored in mg/dL and rendered in whichever of mg/dL and mmol/L the
-  // account chose. The form has to ask in the same unit it labels, and
-  // invert on the way out, or a reader on mmol/L would file "5.5" as five
-  // and a half mg/dL — a number the plausibility band happily accepts and
-  // every surface then reads back as a severe hypo.
+  // Stored in mg/dL, asked and shown in the unit the account chose. Without
+  // the way back "5.5" mmol/L would be filed as mg/dL, which the plausibility
+  // band accepts and every surface reads as a severe hypo.
   const glucoseUnit = resolveGlucoseUnit(user?.glucoseUnit);
 
   // Normalize legacy BP types to combined mode
@@ -153,10 +150,7 @@ export function MeasurementForm({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // v1.4.27 — wire `aria-describedby` on every required field so
-  // screen readers announce the form-level error banner the moment it
-  // surfaces. The banner already carries `role="alert"`, so the
-  // descriptor relationship is purely additive.
+  // Links the error banner to every required field for screen readers.
   const errorId = useId();
   const errorDescriptor = error ? errorId : undefined;
 

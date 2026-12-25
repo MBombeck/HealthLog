@@ -92,8 +92,6 @@ export function CustomMetricHistoryList({
     });
   }
 
-  // v1.37.20 — undo parity with every peer entry surface: the
-  // delete tombstones server-side and the toast offers the restore.
   async function restoreEntry(id: string) {
     try {
       await apiPost(`/api/custom-metrics/${customMetricId}/entries/restore`, {
@@ -169,11 +167,8 @@ export function CustomMetricHistoryList({
       setEditError(t("customMetrics.entry.valueError"));
       return;
     }
-    const at = instantFromField(
-      editMeasuredAt,
-      timeZone,
-      timeOf(entries, editingId),
-    );
+    const stored = timeOf(entries, editingId);
+    const at = instantFromField(editMeasuredAt, timeZone, stored);
     if (at === null) {
       setEditError(t("customMetrics.entry.timestampError"));
       return;

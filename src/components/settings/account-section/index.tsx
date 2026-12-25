@@ -73,9 +73,8 @@ export function AccountSection() {
   const { t, locale } = useTranslations();
   const timeZone = useDisplayTimezone();
   const { user, isLoading, isAuthenticated, refetch } = useAuth();
-  // v1.16.4 — see `useMounted`: keeps the hydration render identical to
-  // the SSR HTML when this boundary hydrates after `/api/auth/me`
-  // settled (React #418 family).
+  // See `useMounted`: the hydration render has to match the server's HTML
+  // when `/api/auth/me` settled first.
   const mounted = useMounted();
   // v1.32.30 — height follows the metric/imperial preference like every
   // other value the app shows. Storage stays canonical centimetres; the

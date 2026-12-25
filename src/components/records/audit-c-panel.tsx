@@ -82,9 +82,8 @@ export function AuditCPanel({
 
   const complete = answers.every((answer) => answer !== null);
 
-  // The one-word alcohol pattern asked before AUDIT-C. It still lives in the
-  // record, so it is shown here, where alcohol now lives, with a way out.
-  // The Coach stops reading it once an AUDIT-C entry exists.
+  // The one-word alcohol pattern asked before AUDIT-C, with a way out. The
+  // Coach stops reading it once an AUDIT-C entry exists.
   const queryClient = useQueryClient();
   const facts = useQuery({
     queryKey: queryKeys.healthProfileFacts(),

@@ -32,7 +32,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { PractitionerCombobox } from "@/components/encounters/practitioner-combobox";
 import { EncounterSuggestionField } from "@/components/encounters/encounter-suggestion-field";
 import { useAuth } from "@/hooks/use-auth";
-import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
+import { useTranslations } from "@/lib/i18n/context";
 import type { Practitioner } from "@/hooks/use-practitioners";
 import {
   useCustomVaccines,
@@ -45,7 +45,7 @@ import { CustomVaccineSheet } from "./custom-vaccine-sheet";
 import { VaccinationDocumentPicker } from "./vaccination-document-picker";
 import { dayKeyAsUtcMidnight, isCalendarDateKey } from "@/lib/tz/date-only";
 import { InlineAction } from "@/components/ui/inline-action";
-import { todayFieldValue } from "@/lib/tz/instant-field";
+import { useTodayKey } from "@/components/day/use-today-key";
 
 /** The seven anatomical sites, mirroring the Prisma `VaccinationSite` enum. */
 export const VACCINATION_SITES = [
@@ -84,7 +84,7 @@ export interface VaccinationDraft {
   documentIds: string[] | null;
 }
 
-/** `today` is the profile's calendar day (`todayFieldValue`). */
+/** `today` is the profile's calendar day (`useTodayKey`). */
 export function emptyDraft(
   today: string,
   overrides?: Partial<VaccinationDraft>,
@@ -205,7 +205,6 @@ export function VaccinationForm({
   };
 }) {
   const { t } = useTranslations();
-  const timeZone = useDisplayTimezone();
   const { user } = useAuth();
   const patch = (part: Partial<VaccinationDraft>) =>
     onChange({ ...draft, ...part });
@@ -232,7 +231,7 @@ export function VaccinationForm({
           range="past"
           value={draft.occurredAt}
           onChange={(value) => patch({ occurredAt: value })}
-          max={todayFieldValue(timeZone)}
+          max={useTodayKey()}
           required
           data-testid="vaccination-occurred-at"
         />

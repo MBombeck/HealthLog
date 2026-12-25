@@ -161,14 +161,8 @@ export function MedicationIntakeQuickAdd({
     queryFn: async () => {
       return apiGet<MedicationOption[]>("/api/medications");
     },
-    // v1.4.38 — share the parent dashboard's medications cache.
-    // `queryKeys.medications()` resolves to `["medications"]` — the
-    // same key the dashboard's onboarding checklist subscriber holds.
-    // Without a staleTime the sheet-mount triggers a fresh
-    // `/api/medications` GET on every open even when the parent cache
-    // already has current data. Match the dashboard's 60s window and
-    // skip the refetch-on-mount so opening the sheet inside the TTL
-    // reads straight from the React-Query cache.
+    // The dashboard holds the same key. Its 60 s window and no refetch on
+    // mount, so opening the sheet reads the cache instead of asking again.
     staleTime: 60_000,
     refetchOnMount: false,
     refetchOnWindowFocus: false,

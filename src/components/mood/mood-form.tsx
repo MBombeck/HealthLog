@@ -129,9 +129,8 @@ export function MoodForm({
     selectedIndex: MOOD_LEVELS.findIndex((l) => l.value === mood),
     onSelect: (index) => pickMood(MOOD_LEVELS[index]!.value),
   });
-  // v1.37 — the five level-A values. Pleasantness follows the picked face
-  // until the user moves it themselves; the other four start and stay empty
-  // unless somebody answers them.
+  // The five level-A values. Pleasantness follows the picked face until it is
+  // moved; the other four stay empty until answered.
   const [levelA, setLevelA] = useState<LevelAState>(EMPTY_LEVEL_A);
   const [a1Touched, setA1Touched] = useState(false);
   const [levelAOpen, setLevelAOpen] = useState(false);
@@ -148,13 +147,10 @@ export function MoodForm({
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // v1.11.5 — confirm before Reset wipes typed input. Only the content
-  // fields the user actively fills count toward "dirty"; the timestamp
-  // always carries an auto-populated default, so it is excluded.
+  // Confirm before Reset wipes typed input. The prefilled time does not
+  // count as typed.
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
-  // v1.17.0 — MRU tag history powers the always-open Quick row; tapping the
-  // Quick row's "+" expands the full "More tags" section (controlled so the
-  // chip can open it).
+  // Recently used tags fill the Quick row; its "+" opens "More tags".
   const { recent, recordUse } = useRecentTags();
   const [moreTagsOpen, setMoreTagsOpen] = useState(false);
   const isDirty =
@@ -169,9 +165,8 @@ export function MoodForm({
     !contextIsEmpty(context) ||
     note.trim() !== "";
 
-  // v1.37 — picking a face suggests a pleasantness value; the suggestion
-  // stands until the user moves that slider, after which the two are
-  // independent. Moving the slider never changes which face is lit.
+  // Suggests a pleasantness value until that slider is moved; moving it never
+  // changes which face is lit.
   function pickMood(value: string) {
     setMood(value);
     setLevelA((prev) => seedA1FromMood(prev, value, a1Touched));
@@ -187,9 +182,7 @@ export function MoodForm({
   const errorId = useId();
   const errorDescriptor = error ? errorId : undefined;
 
-  // v1.4.27 — stable form id so the portalled Save button can
-  // associate with this `<form>` element via the HTML `form` attribute
-  // even when DOM-mounted inside the `<ResponsiveSheet>` footer slot.
+  // Ties the Save button in the sheet's footer to this form.
   const formId = useId();
 
   function resetForm() {
@@ -310,10 +303,8 @@ export function MoodForm({
   // has no stored zone. It will be anchored to the browser's, which is the
   // zone the hook falls back to — the figures shown here are the figures the
   // saved row will sit beside.
-  const linked = useLinkedDayContext(
-    moodLoggedAt.slice(0, 10) || todayFieldValue(timeZone),
-    moodPicked,
-  );
+  const loggedDay = moodLoggedAt.slice(0, 10) || todayFieldValue(timeZone);
+  const linked = useLinkedDayContext(loggedDay, moodPicked);
 
   // v1.17.0 — the "Note & details" badge counts the free-text tags entered
   // plus the note (when present), so a collapsed section communicates what

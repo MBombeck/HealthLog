@@ -1,7 +1,7 @@
 "use client";
 
 import { useActiveRecordName } from "@/hooks/use-record-capabilities";
-import { useId, useMemo, useState } from "react";
+import { useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
@@ -145,9 +145,8 @@ export function LabForm({
   const [biomarkerId, setBiomarkerId] = useState<string>(
     lockedBiomarkerId ?? "",
   );
-  // v1.18.9 — numeric vs qualitative result mode. Numeric mode enters a number
-  // against the marker's unit/range; qualitative mode enters a result text
-  // ("negativ" / "positiv" / "grenzwertig" / free text) and hides unit/range.
+  // A number against the marker's unit and range, or a result text ("negativ",
+  // "grenzwertig") without either.
   const [resultType, setResultType] = useState<"numeric" | "qualitative">(
     "numeric",
   );
@@ -162,13 +161,8 @@ export function LabForm({
    * off the same report keeps both rather than asking again.
    */
   const [visitId, setVisitId] = useState<string | null>(null);
-  // The `DateTimeField` value is a local `yyyy-MM-ddTHH:mm`; the suggestion
-  // asks the server in ISO-8601, so it is converted once here rather than in
-  // the shared field, which must not know about this form's needs.
-  const takenAtAnchor = useMemo(
-    () => instantFromField(takenAt, timeZone),
-    [takenAt, timeZone],
-  );
+  // The draw time as an instant, for the suggestion and the save.
+  const takenAtAnchor = instantFromField(takenAt, timeZone);
   const [note, setNote] = useState("");
   // The window the paper report printed for THIS reading. Optional and folded
   // away by default: most entries are typed against a catalog marker and never
@@ -177,9 +171,7 @@ export function LabForm({
   // The bounds are derived from what is typed; what is typed is kept verbatim.
   const [sourceRangeOpen, setSourceRangeOpen] = useState(false);
   const [sourceRange, setSourceRange] = useState("");
-  // v1.30.1 — which submit button is in flight, so the OTHER one doesn't
-  // also show a spinner. `!== null` replaces the old plain `submitting`
-  // boolean for every disabled check below.
+  // Which submit button is in flight: only that one shows a spinner.
   const [pendingAction, setPendingAction] = useState<
     "save" | "saveAndAddAnother" | null
   >(null);

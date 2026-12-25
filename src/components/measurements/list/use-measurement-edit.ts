@@ -211,8 +211,7 @@ export function useMeasurementEdit({
   // A refused value is said under the value input, not in the banner.
   const [editValueError, setEditValueError] = useState<string | null>(null);
   const [editDeleteDialogOpen, setEditDeleteDialogOpen] = useState(false);
-  // The error banner is linked to the inputs through `aria-describedby`, so a
-  // screen reader announces why a submit was refused.
+  // Links the banner to the inputs, so a refused submit is announced.
   const editErrorId = useId();
   // The sheet's footer is a slot the form portals its buttons into.
   const editFormId = useId();
@@ -343,9 +342,8 @@ export function useMeasurementEdit({
 
     updateMutation.mutate({
       id: editing.id,
-      // An untouched value is not sent: converted back from mmol/L or pounds
-      // it can land a rounding step off the stored one, which a connected
-      // source's row would refuse as a value edit.
+      // An untouched value is not sent: converted back it can land a rounding
+      // step off, which a connected source's row refuses as a value edit.
       ...(editValue !== editSeed.value && { value: canonicalValue }),
       measuredAt,
       notes: editNotes.trim() ? editNotes.trim() : null,

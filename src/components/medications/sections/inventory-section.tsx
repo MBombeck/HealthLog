@@ -171,9 +171,8 @@ export function InventorySection({
       );
     },
     staleTime: 30_000,
-    // v1.16.12 (#316) — fresh on every mount so reopening the supply tab
-    // reflects stock changed elsewhere (a dose on another device, a
-    // refill) without a manual reload.
+    // Fresh on every mount, so reopening the tab shows stock changed
+    // elsewhere (#316).
     refetchOnMount: "always",
   });
 

@@ -192,10 +192,8 @@ export function HealthRecordExportPanel() {
     const range =
       customRange && startDate && endDate
         ? {
-            // The picked days are the user's days: from the first instant
-            // of the first to the last instant of the last, in their zone.
-            // UTC midnight started the window the previous evening west of
-            // UTC, and the report read it as one day more.
+            // From the first instant of the first picked day to the last of
+            // the last, in the person's zone.
             startDate: startOfLocalDayKey(startDate, reportTz).toISOString(),
             endDate: new Date(
               startOfLocalDayKey(shiftDateKey(endDate, 1), reportTz).getTime() -

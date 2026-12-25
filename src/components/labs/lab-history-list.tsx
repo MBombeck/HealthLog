@@ -242,9 +242,8 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
       setEditNote(detail.note ?? "");
       setEditSeed({ ...seed, note: detail.note ?? "" });
     } catch {
-      // The note couldn't be loaded. Flag it so the submit path omits `note`
-      // (preserving the stored ciphertext) rather than sending `null` and
-      // wiping a note we just failed to read.
+      // Flag it so the submit omits `note` and keeps the stored text, rather
+      // than wiping a note that just failed to load.
       setNoteLoadFailed(true);
     } finally {
       setEditLoading(false);

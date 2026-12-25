@@ -29,6 +29,8 @@ import { useQuery } from "@tanstack/react-query";
 
 import { apiGet } from "@/lib/api/api-fetch";
 import { queryKeys } from "@/lib/query-keys";
+import { userDayKey } from "@/lib/tz/format";
+import { instantFromField, todayFieldValue } from "@/lib/tz/instant-field";
 import type { LinkedDayContext } from "@/lib/mood/linked-context";
 import { useDisplayTimezone } from "@/lib/i18n/context";
 
@@ -80,4 +82,28 @@ export function useLinkedDayContext(
     staleTime: 60_000,
   });
   return query.data ?? null;
+}
+
+/**
+ * The linked figures for an entry being edited, read for its own local day;
+ * none while no entry is open. `fieldText` is the edit's time field.
+ *
+ * The entry's OWN zone, not the profile's: an entry logged abroad decided
+ * which day it belongs to when it was written, and re-reading that day under
+ * another zone would shift the night beside it by hours with nothing on
+ * screen saying so.
+ */
+export function useEntryLinkedDay(
+  entry: { moodLoggedAt: string; tz?: string | null } | null,
+  fieldText: string,
+) {
+  const timeZone = useDisplayTimezone();
+  const at = instantFromField(fieldText, timeZone, entry?.moodLoggedAt);
+  return useLinkedDayContext(
+    at
+      ? userDayKey(new Date(at), entry?.tz || timeZone)
+      : todayFieldValue(timeZone),
+    entry !== null,
+    entry?.tz ?? null,
+  );
 }

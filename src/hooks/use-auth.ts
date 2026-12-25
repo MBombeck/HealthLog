@@ -93,8 +93,7 @@ export interface AuthUser extends WeekStartFields {
   dateOfBirth: string | null;
   gender: string | null;
   timezone: string;
-  /** False when the profile holds no usable zone and `timezone` stands in. */
-  timezoneSet?: boolean;
+  timezoneSet?: boolean; // false: no usable zone stored, `timezone` stands in
   onboardingCompletedAt: string | null;
   /**
    * v1.4.15: whether the user has finished or dismissed

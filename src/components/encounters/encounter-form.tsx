@@ -195,18 +195,11 @@ export function EncounterForm({
     [isEdit, draft.status, draft.occurredAt, timeZone],
   );
 
-  // The outcome field starts collapsed on a planned visit: there is nothing to
-  // write about a thing that has not happened. Derived rather than
-  // synchronised — a visit that already carries an outcome is never collapsed
-  // over it, and expressing that as an effect would be a second source of
-  // truth for something the draft already knows.
+  // The outcome field starts collapsed on a planned visit, never over an
+  // outcome it already carries. Derived from the draft, not synchronised.
   const [revealed, setRevealed] = useState(false);
   const outcomeOpen = revealed || !planned || draft.outcome.length > 0;
 
-  // The body site belongs to a procedure, so that is where it is offered. A
-  // visit that already carries one keeps the fields in view whatever its kind:
-  // switching the kind away must not hide text the person typed, and the
-  // server keeps it either way.
   // The series field shows once there is a series to pick, or when
   // this visit already belongs to one.
   const seriesList = useTreatmentSeriesList();
@@ -218,6 +211,7 @@ export function EncounterForm({
   );
   const showSeries = seriesOptions.length > 0 || Boolean(draft.seriesId);
 
+  // Offered for a procedure; text already typed stays in view for any kind.
   const showBodySite =
     draft.kind === "PROCEDURE" ||
     draft.bodySite.trim().length > 0 ||

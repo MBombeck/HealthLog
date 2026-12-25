@@ -426,11 +426,8 @@ function EraDialog({
   const { t } = useTranslations();
   const timeZone = useDisplayTimezone();
   const queryClient = useQueryClient();
-  // v1.30 mobile audit (M-4) — the footer's submit Button lives outside the
-  // form's DOM subtree once the sheet swaps to `ResponsiveSheet` (the
-  // Sheet/Dialog primitive owns the footer slot), so it associates via the
-  // native `form` attribute rather than nesting inside `<form>` — the same
-  // pattern `log-intake-dialog.tsx` uses.
+  // The submit button sits in the sheet's footer, outside the form's subtree,
+  // and is tied to it by the native `form` attribute.
   const formId = useId();
   const [times, setTimes] = useState<string[]>(() =>
     target ? eraTimes(target.entries) : [],

@@ -14,7 +14,7 @@
  * than passing quietly, which is how a guard stays a guard after somebody
  * renames the thing it greps for.
  *
- * Mutation check: drop the `editing?.tz` argument at the edit call site and
+ * Mutation check: drop the `entry?.tz` argument in `useEntryLinkedDay` and
  * the call-site row goes red; make the helper prefer its profile argument and
  * the resolution rows go red.
  */
@@ -27,12 +27,15 @@ import { linkedDayRequest } from "../use-linked-day-context";
 
 const HERE = join(__dirname, "..");
 const LIST = readFileSync(join(HERE, "mood-list.tsx"), "utf8");
+const HOOK = readFileSync(join(HERE, "use-linked-day-context.ts"), "utf8");
 const FORM = readFileSync(join(HERE, "mood-form.tsx"), "utf8");
 
 /** The arguments of every `useLinkedDayContext(...)` call in a source file. */
-function callArguments(source: string): string[] {
+function callArguments(
+  source: string,
+  needle = "useLinkedDayContext(",
+): string[] {
   const calls: string[] = [];
-  const needle = "useLinkedDayContext(";
   let at = source.indexOf(needle);
   while (at !== -1) {
     // Only a CALL, never the import line that names the same identifier.
@@ -83,15 +86,19 @@ describe("linked-day timezone", () => {
   });
 
   it("has the edit dialog hand over the entry's own zone", () => {
-    const calls = callArguments(LIST);
+    // The dialog hands over the whole entry, and the hook reads its zone.
+    expect(callArguments(LIST, "useEntryLinkedDay(")).toEqual([
+      "editing, editMoodLoggedAt",
+    ]);
+    const inside = callArguments(
+      HOOK.slice(HOOK.indexOf("export function useEntryLinkedDay")),
+    );
+    expect(inside).toHaveLength(1);
     expect(
-      calls.length,
-      "no useLinkedDayContext call found in mood-list.tsx — this matcher proves nothing",
-    ).toBe(1);
-    expect(
-      calls[0],
+      inside[0],
       "the edit dialog reads the linked day under another zone; an entry logged abroad would be looked up on the wrong day",
-    ).toContain("editing?.tz");
+    ).toContain("entry?.tz ?? null");
+    expect(inside[0]).toContain("entry?.tz || timeZone");
   });
 
   it("leaves the capture sheet on the profile's zone", () => {
@@ -104,6 +111,5 @@ describe("linked-day timezone", () => {
     // on purpose. Passing something here would be inventing a zone for a row
     // that has not chosen one.
     expect(calls[0]).not.toMatch(/\btz\b/);
-    expect(calls[0]).toContain("todayFieldValue(timeZone)");
   });
 });

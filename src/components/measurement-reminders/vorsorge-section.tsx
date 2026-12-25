@@ -97,10 +97,8 @@ export function VorsorgeSection({
     null,
   );
 
-  // Wall-clock anchor for the relative-due labels, captured once at mount
-  // via a lazy state initializer so the impure Date.now() stays out of
-  // render. The relative labels are coarse (day granularity), so a
-  // mount-time snapshot is plenty fresh.
+  // The anchor of the relative-due labels, read once at mount: they name
+  // days, so that is fresh enough and render stays pure.
   const [now] = useState(() => Date.now());
   const timeZone = useDisplayTimezone();
 

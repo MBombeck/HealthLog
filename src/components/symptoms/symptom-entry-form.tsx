@@ -88,14 +88,12 @@ export function SymptomEntryForm({
   const { canManageDomain } = useRecordCapabilities();
   const canDefine = canManageDomain("illness");
   const definitions = useSymptomDefinitions(false);
-  // Resolved ones too: a backdated occurrence may belong to an illness that
-  // has since ended, as long as it happened while that one ran.
+  // Resolved ones too: a backdated occurrence may belong to one of them.
   const episodes = useIllnessEpisodes(true);
   const log = useLogSymptomEvents();
   const queryClient = useQueryClient();
   // Each symptom's last intensity: a picked symptom's slider starts there.
   const latest = useLatestSymptomIntensities();
-
   const picks = useSymptomPicks();
   const { picked } = picks;
   const [occurredAt, setOccurredAt] = useState(() =>
@@ -119,10 +117,8 @@ export function SymptomEntryForm({
   const labelById = new Map(list.map((d) => [d.id, d.label]));
   const busy = log.isPending;
   // Exactly the episodes the server admits at the chosen time.
-  const episodeOptions = linkableEpisodes(
-    episodes.data ?? [],
-    instantFromField(occurredAt, timeZone),
-  );
+  const instant = instantFromField(occurredAt, timeZone);
+  const episodeOptions = linkableEpisodes(episodes.data ?? [], instant);
   const linkedEpisodeId = effectiveEpisodeId(episodeId, episodeOptions);
 
   function togglePick(id: string) {
@@ -146,20 +142,16 @@ export function SymptomEntryForm({
     if (picked.length === 0) {
       setSymptomError(t("symptoms.entry.symptomRequired"));
     }
-    if (!picks.validate()) return;
+    if (instant === null) setError(t("symptoms.saveError"));
+    if (!picks.validate() || instant === null) return;
 
-    const occurredAtIso = instantFromField(occurredAt, timeZone);
-    if (occurredAtIso === null) {
-      setError(t("symptoms.saveError"));
-      return;
-    }
     let events: Array<{ id: string }>;
     try {
       events = await log.mutateAsync(
         picked.map((definitionId) => ({
           definitionId,
           intensity: picks.intensities[definitionId] ?? 0,
-          occurredAt: occurredAtIso,
+          occurredAt: instant,
           note: note.trim() ? note.trim() : undefined,
           episodeId: linkedEpisodeId ?? undefined,
         })),
