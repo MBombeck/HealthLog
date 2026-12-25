@@ -8,7 +8,11 @@ import { useSeededFormDismissal } from "@/components/forms/use-seeded-form-dismi
 import { ApiError, apiPut } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { toCanonicalMgdl } from "@/lib/glucose";
-import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import {
+  useDisplayTimezone,
+  useFormatters,
+  useTranslations,
+} from "@/lib/i18n/context";
 import { transformRescales } from "@/lib/measurements/display-transform";
 import { getUnitForType } from "@/lib/measurements/unit-map";
 import {
@@ -145,10 +149,11 @@ function editDraftFor(
     "unitDisplay" | "editsConvertedGlucose" | "rowDisplay"
   >,
   measurement: Measurement,
+  timeZone: string,
 ): EditDraft {
   return {
     value: String(editSeedValue(display, measurement)),
-    measuredAt: instantFieldValue(measurement.measuredAt),
+    measuredAt: instantFieldValue(measurement.measuredAt, timeZone),
     notes: (measurement.notes ?? "").slice(0, MAX_COMMENT_LENGTH),
     glucoseContext: toGlucoseContextValue(measurement.glucoseContext),
   };
@@ -187,6 +192,7 @@ export function useMeasurementEdit({
 }) {
   const { t } = useTranslations();
   const fmt = useFormatters();
+  const timeZone = useDisplayTimezone();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<Measurement | null>(null);
   const [editValue, setEditValue] = useState("");
@@ -267,7 +273,7 @@ export function useMeasurementEdit({
       return;
     }
 
-    const seed = editDraftFor(display, measurement);
+    const seed = editDraftFor(display, measurement, timeZone);
     setEditing(measurement);
     setEditValue(seed.value);
     setEditMeasuredAt(seed.measuredAt);
@@ -314,7 +320,11 @@ export function useMeasurementEdit({
       return;
     }
 
-    const measuredAt = instantFromField(editMeasuredAt, editing.measuredAt);
+    const measuredAt = instantFromField(
+      editMeasuredAt,
+      timeZone,
+      editing.measuredAt,
+    );
     if (measuredAt === null) {
       setEditError(t("measurements.invalidTimestamp"));
       return;

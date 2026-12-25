@@ -3,7 +3,7 @@
  *
  * The finding this file answers was not a wrong number — it was a doc comment
  * that said "the detail view passes the entry's stored tz" beside code that
- * always sent the browser's. Nothing was red, because nothing asserted the
+ * always sent another. Nothing was red, because nothing asserted the
  * claim. Two ends, so two kinds of assertion:
  *
  *   * the resolution itself, on the pure helper, at both branches;
@@ -15,7 +15,7 @@
  * renames the thing it greps for.
  *
  * Mutation check: drop the `editing?.tz` argument at the edit call site and
- * the call-site row goes red; make the helper prefer its browser argument and
+ * the call-site row goes red; make the helper prefer its profile argument and
  * the resolution rows go red.
  */
 import { readFileSync } from "node:fs";
@@ -56,7 +56,7 @@ function callArguments(source: string): string[] {
 }
 
 describe("linked-day timezone", () => {
-  it("prefers a stored zone over the browser's", () => {
+  it("prefers a stored zone over the profile's", () => {
     const { tz, url } = linkedDayRequest(
       "2026-06-11",
       "America/New_York",
@@ -67,10 +67,10 @@ describe("linked-day timezone", () => {
     expect(url).toContain("date=2026-06-11");
   });
 
-  it("falls back to the browser's zone when the row has none", () => {
+  it("falls back to the profile's zone when the row has none", () => {
     // A legacy row (`tz IS NULL`) and an entry that does not exist yet are the
-    // same case here. Not Europe/Berlin: the server owns the legacy rule and a
-    // guess sent from the client would override the one place it is written.
+    // same case here: the profile's zone, which the time field beside it is
+    // read in and a new entry is stored with.
     expect(linkedDayRequest("2026-06-11", null, "Europe/Berlin").tz).toBe(
       "Europe/Berlin",
     );
@@ -90,11 +90,11 @@ describe("linked-day timezone", () => {
     ).toBe(1);
     expect(
       calls[0],
-      "the edit dialog reads the linked day under the browser's zone; an entry logged abroad would be looked up on the wrong day",
+      "the edit dialog reads the linked day under another zone; an entry logged abroad would be looked up on the wrong day",
     ).toContain("editing?.tz");
   });
 
-  it("leaves the capture sheet on the browser's zone", () => {
+  it("leaves the capture sheet on the profile's zone", () => {
     const calls = callArguments(FORM);
     expect(
       calls.length,
@@ -103,6 +103,7 @@ describe("linked-day timezone", () => {
     // A new entry has no stored zone to pass, so the third argument is absent
     // on purpose. Passing something here would be inventing a zone for a row
     // that has not chosen one.
-    expect(calls[0]).not.toContain("tz");
+    expect(calls[0]).not.toMatch(/\btz\b/);
+    expect(calls[0]).toContain("todayFieldValue(timeZone)");
   });
 });

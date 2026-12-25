@@ -31,7 +31,7 @@ import {
 } from "@/lib/labs/parse-reference-range";
 import { formatReferenceRange } from "@/lib/labs/reference-range";
 import { EncounterSuggestionField } from "@/components/encounters/encounter-suggestion-field";
-import { useTranslations } from "@/lib/i18n/context";
+import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
 import { parseDecimalEntry } from "@/lib/measurements/entry-units";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -47,7 +47,7 @@ import {
   labUnitDisplay,
   withLabUnit,
 } from "@/lib/labs/dimensionless";
-import { nowFieldValue } from "@/lib/tz/instant-field";
+import { instantFromField, nowFieldValue } from "@/lib/tz/instant-field";
 
 const NOTE_MAX_LENGTH = 2000;
 const DEFINE_NEW = "__define_new__";
@@ -130,6 +130,7 @@ export function LabForm({
   footerSlot,
 }: LabFormProps) {
   const { t } = useTranslations();
+  const timeZone = useDisplayTimezone();
   const labNumber = useLabNumber();
   const recordName = useActiveRecordName();
   const queryClient = useQueryClient();
@@ -152,7 +153,7 @@ export function LabForm({
   );
   const [value, setValue] = useState("");
   const [valueText, setValueText] = useState("");
-  const [takenAt, setTakenAt] = useState(nowFieldValue);
+  const [takenAt, setTakenAt] = useState(() => nowFieldValue(timeZone));
   /**
    * The visit this reading came out of, when the suggestion offered one.
    *
@@ -163,11 +164,11 @@ export function LabForm({
   const [visitId, setVisitId] = useState<string | null>(null);
   // The `DateTimeField` value is a local `yyyy-MM-ddTHH:mm`; the suggestion
   // asks the server in ISO-8601, so it is converted once here rather than in
-  // the shared field, which must not know about this form's input format.
-  const takenAtAnchor = useMemo(() => {
-    const parsed = new Date(takenAt);
-    return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
-  }, [takenAt]);
+  // the shared field, which must not know about this form's needs.
+  const takenAtAnchor = useMemo(
+    () => instantFromField(takenAt, timeZone),
+    [takenAt, timeZone],
+  );
   const [note, setNote] = useState("");
   // The window the paper report printed for THIS reading. Optional and folded
   // away by default: most entries are typed against a catalog marker and never
@@ -230,6 +231,11 @@ export function LabForm({
       return;
     }
 
+    if (takenAtAnchor === null) {
+      setError(t("labs.editTimestampError"));
+      return;
+    }
+
     const isQualitative = resultType === "qualitative";
     let numericValue: number | null = null;
     let qualitativeValue: string | null = null;
@@ -271,7 +277,7 @@ export function LabForm({
               sourceReferenceText: printed.text,
             }
           : {}),
-        takenAt: new Date(takenAt).toISOString(),
+        takenAt: takenAtAnchor,
         ...(note.trim() ? { note: note.trim() } : {}),
         ...(visitId ? { encounterId: visitId } : {}),
       });
@@ -490,7 +496,7 @@ export function LabForm({
               range="past"
               value={takenAt}
               onChange={setTakenAt}
-              max={nowFieldValue()}
+              max={nowFieldValue(timeZone)}
               required
             />
           </div>

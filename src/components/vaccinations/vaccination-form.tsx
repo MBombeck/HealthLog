@@ -32,7 +32,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { PractitionerCombobox } from "@/components/encounters/practitioner-combobox";
 import { EncounterSuggestionField } from "@/components/encounters/encounter-suggestion-field";
 import { useAuth } from "@/hooks/use-auth";
-import { useTranslations } from "@/lib/i18n/context";
+import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
 import type { Practitioner } from "@/hooks/use-practitioners";
 import {
   useCustomVaccines,
@@ -45,6 +45,7 @@ import { CustomVaccineSheet } from "./custom-vaccine-sheet";
 import { VaccinationDocumentPicker } from "./vaccination-document-picker";
 import { dayKeyAsUtcMidnight, isCalendarDateKey } from "@/lib/tz/date-only";
 import { InlineAction } from "@/components/ui/inline-action";
+import { todayFieldValue } from "@/lib/tz/instant-field";
 
 /** The seven anatomical sites, mirroring the Prisma `VaccinationSite` enum. */
 export const VACCINATION_SITES = [
@@ -83,20 +84,13 @@ export interface VaccinationDraft {
   documentIds: string[] | null;
 }
 
-/** Today as a local `YYYY-MM-DD`, the DateField default and max. */
-export function todayLocal(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
+/** `today` is the profile's calendar day (`todayFieldValue`). */
 export function emptyDraft(
+  today: string,
   overrides?: Partial<VaccinationDraft>,
 ): VaccinationDraft {
   return {
-    occurredAt: todayLocal(),
+    occurredAt: today,
     antigenSlug: null,
     customVaccineId: null,
     vaccineName: "",
@@ -211,6 +205,7 @@ export function VaccinationForm({
   };
 }) {
   const { t } = useTranslations();
+  const timeZone = useDisplayTimezone();
   const { user } = useAuth();
   const patch = (part: Partial<VaccinationDraft>) =>
     onChange({ ...draft, ...part });
@@ -237,7 +232,7 @@ export function VaccinationForm({
           range="past"
           value={draft.occurredAt}
           onChange={(value) => patch({ occurredAt: value })}
-          max={todayLocal()}
+          max={todayFieldValue(timeZone)}
           required
           data-testid="vaccination-occurred-at"
         />

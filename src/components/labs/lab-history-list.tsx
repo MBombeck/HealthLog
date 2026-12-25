@@ -37,7 +37,7 @@ import { formatLabReading } from "@/lib/labs/format-value";
 import { LabConvertedNote } from "./lab-converted-note";
 import { resolveNoteForUpdate } from "@/lib/labs/note-update";
 import { resolveValueForUpdate, valueEditSeed } from "@/lib/labs/value-update";
-import { useTranslations } from "@/lib/i18n/context";
+import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
 import { parseDecimalEntry } from "@/lib/measurements/entry-units";
 import { invalidateKeys, labDependentKeys, queryKeys } from "@/lib/query-keys";
 
@@ -78,6 +78,7 @@ const RANGE_RANK: Record<string, number> = {
  */
 export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
   const { t } = useTranslations();
+  const timeZone = useDisplayTimezone();
   const labNumber = useLabNumber();
   const labDate = useLabDate();
   const { canManageDomain } = useRecordCapabilities();
@@ -216,7 +217,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
     const seed = {
       value: reading.value !== null ? valueEditSeed(reading.value) : "",
       valueText: reading.valueText ?? "",
-      takenAt: instantFieldValue(reading.takenAt),
+      takenAt: instantFieldValue(reading.takenAt, timeZone),
       note: "",
     };
     setEditingId(reading.id);
@@ -287,7 +288,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
           parsed,
         }) ?? null;
     }
-    const takenAt = instantFromField(editTakenAt, editingTakenAt);
+    const takenAt = instantFromField(editTakenAt, timeZone, editingTakenAt);
     if (takenAt === null) {
       setEditError(t("labs.editTimestampError"));
       return;

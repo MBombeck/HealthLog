@@ -28,7 +28,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { useTableSort } from "@/hooks/use-table-sort";
 import { apiDelete, apiPatch, apiPost } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
-import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import {
+  useDisplayTimezone,
+  useFormatters,
+  useTranslations,
+} from "@/lib/i18n/context";
 import { parseDecimalEntry } from "@/lib/measurements/entry-units";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -62,6 +66,7 @@ export function CustomMetricHistoryList({
 }) {
   const { t } = useTranslations();
   const fmt = useFormatters();
+  const timeZone = useDisplayTimezone();
   const queryClient = useQueryClient();
 
   const { sortBy, sortDir, toggleSort } = useTableSort({
@@ -145,7 +150,7 @@ export function CustomMetricHistoryList({
   function openEdit(entry: CustomMetricEntryDto) {
     setEditingId(entry.id);
     setEditValue(String(entry.value));
-    setEditMeasuredAt(instantFieldValue(entry.measuredAt));
+    setEditMeasuredAt(instantFieldValue(entry.measuredAt, timeZone));
     setEditNote(entry.note ?? "");
     setEditError(null);
   }
@@ -164,7 +169,11 @@ export function CustomMetricHistoryList({
       setEditError(t("customMetrics.entry.valueError"));
       return;
     }
-    const at = instantFromField(editMeasuredAt, timeOf(entries, editingId));
+    const at = instantFromField(
+      editMeasuredAt,
+      timeZone,
+      timeOf(entries, editingId),
+    );
     if (at === null) {
       setEditError(t("customMetrics.entry.timestampError"));
       return;

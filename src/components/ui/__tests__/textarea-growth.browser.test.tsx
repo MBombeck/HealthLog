@@ -117,7 +117,7 @@ describe("visit form", () => {
     stubFetch();
     function Form() {
       const [draft, setDraft] = useState<EncounterDraft>(
-        emptyDraft({ reason: LONG_NOTE, outcome: LONG_NOTE }),
+        emptyDraft("UTC", { reason: LONG_NOTE, outcome: LONG_NOTE }),
       );
       return (
         <div style={{ width: 358 }}>

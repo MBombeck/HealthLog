@@ -21,7 +21,7 @@ import { mfaEnrollmentPayload } from "@/lib/auth/mfa-confinement";
 import { isScopedCredential, type AuthContext } from "@/lib/api-handler";
 import { buildAvatarUrl } from "@/lib/avatar";
 import { prisma } from "@/lib/db";
-import { resolveStoredTimezone } from "@/lib/tz/resolver";
+import { isValidTimezone, resolveStoredTimezone } from "@/lib/tz/resolver";
 import { isCycleEnabled } from "@/lib/cycle/enabled";
 import {
   resolveModuleMap,
@@ -112,6 +112,10 @@ export async function buildAuthMePayload(
     // the instance default when the stored one is unusable. Clients bucket
     // by this value, so it must be the resolved one, not the raw column.
     timezone: (await sidecar).timezone,
+    // False when the profile holds no zone the server can use and `timezone`
+    // is its stand-in. The caller's own client then writes the device's zone
+    // once (`onlyIfUnset`), so entering and showing agree from the start.
+    timezoneSet: isValidTimezone(user.timezone),
     onboardingCompletedAt: user.onboardingCompletedAt,
     onboardingTourCompleted: user.onboardingTourCompleted,
     // The needs-based setup flow, published additively:

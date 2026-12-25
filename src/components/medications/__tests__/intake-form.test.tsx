@@ -20,6 +20,7 @@ vi.mock("@/hooks/use-record-capabilities", () => ({
 import { I18nProvider } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
+import { instantFieldValue } from "@/lib/tz/instant-field";
 import {
   IntakeFormFields,
   intakeWriteOf,
@@ -86,10 +87,30 @@ describe("openSlotsOf", () => {
         state: "upcoming",
       },
     ];
-    expect(openSlotsOf(rows, window).map((s) => s.slotHm)).toEqual([
+    expect(openSlotsOf({ rows }, window).map((s) => s.slotHm)).toEqual([
       "09:00",
       "19:00",
     ]);
+  });
+
+  it("offers the day's slots from before the medication was added (#2279)", () => {
+    const ledger = {
+      rows: [],
+      earlierSlots: [
+        { at: "2026-06-01T07:00:00Z", timeOfDay: "07:00" },
+        { at: "2026-05-31T07:00:00Z", timeOfDay: "07:00" },
+      ],
+    };
+    const slots = openSlotsOf(ledger, window);
+    expect(slots.map((s) => s.slotHm)).toEqual(["07:00"]);
+    expect(
+      attributeIntake({
+        takenAt: "2026-06-01T07:10:00Z",
+        slots,
+        skipped: false,
+        countNear: true,
+      }).kind,
+    ).toBe("slot");
   });
 });
 
@@ -124,7 +145,7 @@ describe("nearestSlotForTake / classifyTake", () => {
 describe("attributeIntake", () => {
   it("binds a take in the window to its slot", () => {
     const a = attributeIntake({
-      takenAtLocal: "2026-06-01T07:20",
+      takenAt: "2026-06-01T07:20",
       slots: [slot("07:00")],
       skipped: false,
       countNear: true,
@@ -135,7 +156,7 @@ describe("attributeIntake", () => {
 
   it("pins a near take to the slot as late, unless switched off", () => {
     const late = attributeIntake({
-      takenAtLocal: "2026-06-01T09:30",
+      takenAt: "2026-06-01T09:30",
       slots: [slot("07:00")],
       skipped: false,
       countNear: true,
@@ -143,7 +164,7 @@ describe("attributeIntake", () => {
     expect(late.kind).toBe("late");
     expect(Object.keys(slotFieldsOf(late))).toEqual(["forceSlotInstant"]);
     const extra = attributeIntake({
-      takenAtLocal: "2026-06-01T09:30",
+      takenAt: "2026-06-01T09:30",
       slots: [slot("07:00")],
       skipped: false,
       countNear: false,
@@ -156,7 +177,7 @@ describe("attributeIntake", () => {
 
   it("measures early and late takes alike, by the server's six-hour reach", () => {
     const early = attributeIntake({
-      takenAtLocal: "2026-06-01T14:00",
+      takenAt: "2026-06-01T14:00",
       slots: [slot("19:00")],
       skipped: false,
       countNear: true,
@@ -164,7 +185,7 @@ describe("attributeIntake", () => {
     expect(early).toMatchObject({ kind: "late", early: true });
     expect(Object.keys(slotFieldsOf(early))).toEqual(["forceSlotInstant"]);
     const far = attributeIntake({
-      takenAtLocal: "2026-06-01T12:30",
+      takenAt: "2026-06-01T12:30",
       slots: [slot("19:00")],
       skipped: false,
       countNear: true,
@@ -174,7 +195,7 @@ describe("attributeIntake", () => {
 
   it("names the slot a skip skips", () => {
     const a = attributeIntake({
-      takenAtLocal: "2026-06-01T18:00",
+      takenAt: "2026-06-01T18:00",
       slots: [slot("07:00"), slot("19:00")],
       skipped: true,
       countNear: true,
@@ -231,7 +252,10 @@ function Harness({
   picker?: boolean;
   medication?: IntakeFormMedication;
 }) {
-  const form = useIntakeFormState({ medication, initialTakenAt: takenAt });
+  const form = useIntakeFormState({
+    medication,
+    initialTakenAt: instantFieldValue(takenAt, DEFAULT_TIMEZONE),
+  });
   const write = intakeWriteOf(form);
   return (
     <>

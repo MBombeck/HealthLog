@@ -1263,6 +1263,12 @@ export const doseHistoryQuery = z.object({
     .describe(
       "Window end (inclusive). Defaults to now. Must be ≥ `from`. A dose recorded ahead of its slot (the slot's time within a day after `to`) is still returned.",
     ),
+  earlierSlots: z
+    .enum(["true", "false"])
+    .optional()
+    .describe(
+      "Since v1.51.0. `true` adds `earlierSlots` to the answer, for a form that offers the slots of a day.",
+    ),
 });
 
 const doseHistoryRow = z
@@ -1355,6 +1361,12 @@ export const doseHistoryResponse = z
       .describe("Cadence family the window's slots were minted under."),
     hasExpectedSlots: z.boolean(),
     rows: z.array(doseHistoryRow),
+    earlierSlots: z
+      .array(z.object({ at: isoDateTime(), timeOfDay: z.string() }))
+      .optional()
+      .describe(
+        "Since v1.51.0, only with `earlierSlots=true`: the scheduled slots in the window from before the medication's `createdAt` that no recorded row answers. They are not in `rows`, because nobody was expected to record them, and they are never missed. A dose logged afterwards for such a slot counts for it like any other: send it with `scheduledFor` (or `forceSlotInstant`).",
+      ),
   })
   .meta({
     id: "DoseHistoryResponse",

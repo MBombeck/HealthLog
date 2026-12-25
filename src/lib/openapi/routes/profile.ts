@@ -1164,6 +1164,12 @@ const timezonePutRequest = z
       .describe(
         "An IANA zone name. Accepted when the running engine's `Intl.DateTimeFormat` accepts it, which is the whole IANA set the deployment knows — not a fixed list this contract could enumerate.",
       ),
+    onlyIfUnset: z
+      .boolean()
+      .optional()
+      .describe(
+        "Since v1.51.0. `true` stores the zone only when the profile holds none the server can use (`timezoneSet: false` on `GET /api/auth/me`) and never replaces one; the answer is the zone the profile has afterwards. For a client that offers its device's zone unasked. 403 inside a managed profile, where the device is the guardian's.",
+      ),
   })
   .meta({
     id: "TimezonePutRequest",

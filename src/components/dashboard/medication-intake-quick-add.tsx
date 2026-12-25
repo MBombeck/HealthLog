@@ -8,7 +8,11 @@ import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { Loader2, Pill } from "lucide-react";
 import Link from "next/link";
-import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import {
+  useDisplayTimezone,
+  useFormatters,
+  useTranslations,
+} from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import {
   resolveMedicationSelectionId,
@@ -200,6 +204,7 @@ export function MedicationIntakeQuickAdd({
   const [selectionNow] = useState(() => new Date());
   const formId = useId();
   const fmt = useFormatters();
+  const timeZone = useDisplayTimezone();
 
   const medicationId = intakeSelectionId(medications, selectionNow, userTz, {
     override: medicationOverride,
@@ -212,12 +217,12 @@ export function MedicationIntakeQuickAdd({
   // medications page and the dose history show.
   const form = useIntakeFormState({
     medication: selectedMedication,
-    initialTakenAt: localDateTimeValue(defaultDate),
+    initialTakenAt: localDateTimeValue(timeZone, defaultDate),
   });
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!selectedMedication || loading) return;
+    if (!selectedMedication || loading || !form.takenAtInstant) return;
     setLoading(true);
     setError(null);
     const med = { id: selectedMedication.id, name: selectedMedication.name };

@@ -84,10 +84,15 @@ interface ManualWorkoutFormProps {
 }
 
 /** A past day's start for the draft: that day at the current clock time. */
-function pastDayStart(defaultDate: string | undefined): string {
+function pastDayStart(
+  timeZone: string,
+  defaultDate: string | undefined,
+): string {
   if (!defaultDate) return "";
-  const value = localDateTimeValue(defaultDate);
-  return value.slice(0, 10) === localDateTimeValue().slice(0, 10) ? "" : value;
+  const value = localDateTimeValue(timeZone, defaultDate);
+  return value.slice(0, 10) === localDateTimeValue(timeZone).slice(0, 10)
+    ? ""
+    : value;
 }
 
 interface BatchResult {
@@ -160,7 +165,7 @@ export function ManualWorkoutForm({
     () =>
       edit?.original.draft ?? {
         ...emptyManualWorkoutDraft(),
-        start: pastDayStart(defaultDate),
+        start: pastDayStart(timezone, defaultDate),
       },
   );
   const [draft, setDraft] = useState<ManualWorkoutDraft>(initialDraft);

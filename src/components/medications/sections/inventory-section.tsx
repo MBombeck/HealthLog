@@ -57,7 +57,11 @@ import { DeleteButton } from "@/components/data-list/delete-button";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SettingsGroup } from "@/components/medications/settings-group";
-import { useDateFormatPreference, useTranslations } from "@/lib/i18n/context";
+import {
+  useDisplayTimezone,
+  useDateFormatPreference,
+  useTranslations,
+} from "@/lib/i18n/context";
 import { formatDate } from "@/lib/date-format";
 import { queryKeys } from "@/lib/query-keys";
 import { formatUnitCount } from "@/components/medications/units-per-dose";
@@ -135,6 +139,7 @@ export function InventorySection({
   deliveryForm?: string;
 }) {
   const { t, locale } = useTranslations();
+  const timeZone = useDisplayTimezone();
   const { inSharedRecord } = useRecordCapabilities();
   const dateFormatPref = useDateFormatPreference();
   const queryClient = useQueryClient();
@@ -436,7 +441,7 @@ export function InventorySection({
                     <span>
                       {t("medications.detail.bestand.openedOn", {
                         date: formatDate(
-                          toLocalDayInput(item.firstUseAt),
+                          toLocalDayInput(item.firstUseAt, timeZone),
                           dateFormatPref,
                           locale,
                         ),
@@ -448,7 +453,7 @@ export function InventorySection({
                     <span>
                       {t("medications.detail.bestand.expiresOn", {
                         date: formatDate(
-                          toLocalDayInput(item.printedExpiry),
+                          toLocalDayInput(item.printedExpiry, timeZone),
                           dateFormatPref,
                           locale,
                         ),

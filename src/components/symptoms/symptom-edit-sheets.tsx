@@ -17,7 +17,7 @@ import { Label } from "@/components/ui/label";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { SliderField } from "@/components/ui/slider";
 import { localizedApiError } from "@/lib/api/localized-error";
-import { useTranslations } from "@/lib/i18n/context";
+import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
 import {
   SYMPTOM_INTENSITY_MAX,
   SYMPTOM_INTENSITY_MIN,
@@ -52,10 +52,11 @@ export function EditSymptomEventSheet({
   onClose: () => void;
 }) {
   const { t } = useTranslations();
+  const timeZone = useDisplayTimezone();
   const update = useUpdateSymptomEvent();
   const [intensity, setIntensity] = useState<number>(event.intensity);
   const [occurredAt, setOccurredAt] = useState(
-    instantFieldValue(event.occurredAt),
+    instantFieldValue(event.occurredAt, timeZone),
   );
   const [note, setNote] = useState(event.note ?? "");
   // The occurrence's illness link, loaded with it and editable like the rest
@@ -66,7 +67,7 @@ export function EditSymptomEventSheet({
   const episodes = useIllnessEpisodes(true);
   const episodeOptions = linkableEpisodes(
     episodes.data ?? [],
-    occurredAt,
+    instantFromField(occurredAt, timeZone, event.occurredAt),
     event.episodeId,
   );
   const linkedEpisodeId = effectiveEpisodeId(episodeId, episodeOptions);
@@ -76,7 +77,7 @@ export function EditSymptomEventSheet({
   const initialEpisodeId = effectiveEpisodeId(event.episodeId, episodeOptions);
   const dirty =
     intensity !== event.intensity ||
-    occurredAt !== instantFieldValue(event.occurredAt) ||
+    occurredAt !== instantFieldValue(event.occurredAt, timeZone) ||
     note !== (event.note ?? "") ||
     linkedEpisodeId !== initialEpisodeId;
   const low = t("symptoms.entry.anchorLow");
@@ -84,7 +85,7 @@ export function EditSymptomEventSheet({
 
   async function handleSave() {
     setError(null);
-    const at = instantFromField(occurredAt, event.occurredAt);
+    const at = instantFromField(occurredAt, timeZone, event.occurredAt);
     if (at === null) {
       setError(t("symptoms.saveError"));
       return;
@@ -152,7 +153,7 @@ export function EditSymptomEventSheet({
             id="symptom-event-occurred-at"
             value={occurredAt}
             onChange={setOccurredAt}
-            max={nowFieldValue()}
+            max={nowFieldValue(timeZone)}
             required
           />
         </FieldGroup>

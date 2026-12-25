@@ -62,7 +62,11 @@ import {
 const MOOD_DESC_COLUMNS: ReadonlySet<string> = new Set(["moodLoggedAt"]);
 import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
-import { useTranslations, useFormatters } from "@/lib/i18n/context";
+import {
+  useDisplayTimezone,
+  useFormatters,
+  useTranslations,
+} from "@/lib/i18n/context";
 import { MOOD_LABEL_KEYS, MOOD_SCORE_BY_ENUM } from "@/lib/mood/labels";
 import {
   invalidateKeys,
@@ -100,7 +104,7 @@ import {
   moodContextPayload,
   type MoodContextState,
 } from "./mood-context-fields";
-import { dayOfLocalInput, useLinkedDayContext } from "./use-linked-day-context";
+import { useLinkedDayContext } from "./use-linked-day-context";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api/api-fetch";
 import { MOOD_LIST_PAGE_SIZE as PAGE_SIZE } from "@/lib/mood/list-page-size";
 import { localizedApiError } from "@/lib/api/localized-error";
@@ -112,7 +116,9 @@ import {
   instantFieldValue,
   instantFromField,
   nowFieldValue,
+  todayFieldValue,
 } from "@/lib/tz/instant-field";
+import { userDayKey } from "@/lib/tz/format";
 
 // The score map under its local name; `@/lib/mood/labels` owns it.
 const MOOD_SCORES = MOOD_SCORE_BY_ENUM as Record<string, number>;
@@ -143,6 +149,7 @@ interface MoodListProps {
 export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
   const { t } = useTranslations();
   const fmt = useFormatters();
+  const timeZone = useDisplayTimezone();
   const { isAuthenticated } = useAuth();
   // v1.36.x — mood is not a delegated verb. Inside somebody else's record the
   // list stays readable and every control that would change it is absent.
@@ -507,10 +514,17 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
   // v1.38 — the linked figures for the entry being edited, read for its own
   // local day. Only while a dialog is open: a list of fifty rows must not cost
   // fifty module reads.
+  const editAt = instantFromField(
+    editMoodLoggedAt,
+    timeZone,
+    editing?.moodLoggedAt,
+  );
   const editLinked = useLinkedDayContext(
-    dayOfLocalInput(editMoodLoggedAt),
+    editAt
+      ? userDayKey(new Date(editAt), editing?.tz || timeZone)
+      : todayFieldValue(timeZone),
     editing !== null,
-    // The entry's OWN zone, not the browser's. An entry logged abroad decided
+    // The entry's OWN zone, not the profile's. An entry logged abroad decided
     // which day it belongs to when it was written; re-reading that day under
     // whichever zone the correction is being made from would shift the night
     // beside it by hours with nothing on screen saying so.
@@ -528,9 +542,9 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
         a.key.localeCompare(b.key),
       ),
       levelA: levelAFromEntry(entry),
-      context: moodContextFromEntry(entry.context),
+      context: moodContextFromEntry(entry.context, timeZone),
       note: entry.note ?? "",
-      moodLoggedAt: instantFieldValue(entry.moodLoggedAt),
+      moodLoggedAt: instantFieldValue(entry.moodLoggedAt, timeZone),
     };
     setEditing(entry);
     setEditMood(seed.mood);
@@ -571,7 +585,11 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
     e.preventDefault();
     if (!editing || !editMood) return;
 
-    const at = instantFromField(editMoodLoggedAt, editing.moodLoggedAt);
+    const at = instantFromField(
+      editMoodLoggedAt,
+      timeZone,
+      editing.moodLoggedAt,
+    );
     if (at === null) {
       setEditError(t("mood.invalidTimestamp"));
       return;
@@ -592,7 +610,11 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
       tagKeys: editTagKeys,
       ratedFactors: editRatedFactors,
       levelA: editLevelA,
-      context: moodContextPayload(editContext, editing.context?.eventAt),
+      context: moodContextPayload(
+        editContext,
+        timeZone,
+        editing.context?.eventAt,
+      ),
       note: trimmedNote.length > 0 ? trimmedNote : null,
       moodLoggedAt: at,
     });
@@ -904,7 +926,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
                 value={editMoodLoggedAt}
                 onChange={setEditMoodLoggedAt}
                 // v1.17 — match the server bound: no future instant.
-                max={nowFieldValue()}
+                max={nowFieldValue(timeZone)}
                 required
               />
             </div>

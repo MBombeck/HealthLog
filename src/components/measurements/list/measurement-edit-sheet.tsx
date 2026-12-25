@@ -19,7 +19,7 @@ import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
-import { useTranslations } from "@/lib/i18n/context";
+import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
 
 import { MEASUREMENT_TYPE_LABEL_KEYS as TYPE_LABEL_KEYS } from "../measurement-list-meta";
 
@@ -43,6 +43,7 @@ export function MeasurementEditSheet({
   display: MeasurementRowDisplay;
 }) {
   const { t } = useTranslations();
+  const timeZone = useDisplayTimezone();
   const { rowDisplay } = display;
   const {
     editing,
@@ -117,7 +118,7 @@ export function MeasurementEditSheet({
               }
               measuredAt={editMeasuredAt}
               onMeasuredAtChange={setEditMeasuredAt}
-              maxMeasuredAt={nowFieldValue()}
+              maxMeasuredAt={nowFieldValue(timeZone)}
               notes={editNotes}
               onNotesChange={setEditNotes}
               invalid={!!editError}

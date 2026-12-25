@@ -31,7 +31,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
 import { useTreatmentSeriesList } from "@/hooks/use-treatment-series";
-import { useTranslations } from "@/lib/i18n/context";
+import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
 import type { Encounter, EncounterWriteBody } from "@/hooks/use-encounters";
 import type { Practitioner } from "@/hooks/use-practitioners";
 import type { EncounterLinksDTO } from "@/lib/encounters/dto";
@@ -81,10 +81,11 @@ export interface EncounterDraft {
 }
 
 export function emptyDraft(
+  timeZone: string,
   overrides?: Partial<EncounterDraft>,
 ): EncounterDraft {
   return {
-    occurredAt: nowFieldValue(),
+    occurredAt: nowFieldValue(timeZone),
     status: "DONE",
     kind: "OTHER",
     practitioner: null,
@@ -100,9 +101,12 @@ export function emptyDraft(
   };
 }
 
-export function draftFromEncounter(row: Encounter): EncounterDraft {
+export function draftFromEncounter(
+  row: Encounter,
+  timeZone: string,
+): EncounterDraft {
   return {
-    occurredAt: instantFieldValue(row.occurredAt),
+    occurredAt: instantFieldValue(row.occurredAt, timeZone),
     storedOccurredAt: row.occurredAt,
     status: row.status,
     kind: row.kind,
@@ -127,22 +131,33 @@ export function draftFromEncounter(row: Encounter): EncounterDraft {
  */
 export function derivedStatus(
   occurredAt: string,
+  timeZone: string,
   now = Date.now(),
 ): "PLANNED" | "DONE" {
-  const parsed = new Date(occurredAt).getTime();
-  return Number.isFinite(parsed) && parsed > now ? "PLANNED" : "DONE";
+  const instant = instantFromField(occurredAt, timeZone);
+  return instant !== null && Date.parse(instant) > now ? "PLANNED" : "DONE";
 }
 
 /** The body a draft becomes, with the empty strings turned into absences. */
 export function draftToBody(
   draft: EncounterDraft,
-  options: { isEdit: boolean; reminderId?: string | null },
+  options: {
+    isEdit: boolean;
+    timeZone: string;
+    reminderId?: string | null;
+  },
 ): EncounterWriteBody | null {
-  const occurredAt = instantFromField(draft.occurredAt, draft.storedOccurredAt);
+  const occurredAt = instantFromField(
+    draft.occurredAt,
+    options.timeZone,
+    draft.storedOccurredAt,
+  );
   if (!occurredAt) return null;
   return {
     occurredAt,
-    status: options.isEdit ? draft.status : derivedStatus(draft.occurredAt),
+    status: options.isEdit
+      ? draft.status
+      : derivedStatus(draft.occurredAt, options.timeZone),
     kind: draft.kind,
     practitionerId: draft.practitioner?.id ?? null,
     reason: draft.reason.trim() || null,
@@ -168,6 +183,7 @@ export function EncounterForm({
 }) {
   const { t } = useTranslations();
   const { user } = useAuth();
+  const timeZone = useDisplayTimezone();
   const patch = (part: Partial<EncounterDraft>) =>
     onChange({ ...draft, ...part });
 
@@ -175,8 +191,8 @@ export function EncounterForm({
     () =>
       isEdit
         ? draft.status === "PLANNED"
-        : derivedStatus(draft.occurredAt) === "PLANNED",
-    [isEdit, draft.status, draft.occurredAt],
+        : derivedStatus(draft.occurredAt, timeZone) === "PLANNED",
+    [isEdit, draft.status, draft.occurredAt, timeZone],
   );
 
   // The outcome field starts collapsed on a planned visit: there is nothing to
@@ -346,7 +362,11 @@ export function EncounterForm({
 
       <EncounterLinkPickers
         modules={user?.modules}
-        anchor={draft.occurredAt || null}
+        anchor={instantFromField(
+          draft.occurredAt,
+          timeZone,
+          draft.storedOccurredAt,
+        )}
         links={draft.links}
         documentIds={draft.documentIds}
         labResultIds={draft.labResultIds}

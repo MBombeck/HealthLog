@@ -95,6 +95,8 @@ vi.mock("sonner", () => ({
 
 const { InventorySection, AddInventoryDialog, AdjustInventoryDialog } =
   await import("../sections/inventory-section");
+const { fromLocalDayInput, toLocalDayInput } =
+  await import("../sections/inventory-dialogs");
 
 function render(node: React.ReactNode): string {
   return renderToStaticMarkup(
@@ -247,19 +249,21 @@ describe("<AdjustInventoryDialog> — editable dates", () => {
     // Absent means untouched on the server: saving a unit correction
     // must not rewrite a date the user never opened.
     expect(src).toMatch(
-      /\.\.\.\(expiry !== initialExpiry && \{\s*\n?\s*printedExpiry: fromLocalDayInput\(expiry\),/,
+      /\.\.\.\(expiry !== initialExpiry && \{\s*\n?\s*printedExpiry: fromLocalDayInput\(expiry, timeZone\),/,
     );
     expect(src).toMatch(
-      /\.\.\.\(opened !== initialOpened && \{\s*\n?\s*markAsFirstUseAt: fromLocalDayInput\(opened\),/,
+      /\.\.\.\(opened !== initialOpened && \{\s*\n?\s*markAsFirstUseAt: fromLocalDayInput\(opened, timeZone\),/,
     );
   });
 
   it("sends a cleared date as null, not as an empty string", () => {
     // null is the deliberate "there is no such date"; the route reads it
     // as a clear, which is the way back out of a wrong auto-open.
-    expect(src).toMatch(
-      /function fromLocalDayInput\(day: string\): string \| null \{\s*\n\s*if \(!day\) return null;/,
-    );
+    expect(fromLocalDayInput("", "America/New_York")).toBeNull();
+    // A set one is midnight in the profile's zone and reads back as itself.
+    const stored = fromLocalDayInput("2026-06-12", "America/New_York");
+    expect(stored).toBe("2026-06-12T04:00:00.000Z");
+    expect(toLocalDayInput(stored, "America/New_York")).toBe("2026-06-12");
   });
 });
 

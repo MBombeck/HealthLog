@@ -167,6 +167,7 @@ export function contextIsEmpty(state: MoodContextState): boolean {
  */
 export function moodContextPayload(
   state: MoodContextState,
+  timeZone: string,
   /** The event time the edited entry was opened with. */
   storedEventAt?: string | null,
 ): Record<string, unknown> | null {
@@ -188,7 +189,7 @@ export function moodContextPayload(
     leisureRecovery: state.leisureRecovery,
     eventType: state.eventType,
     eventValence: state.eventValence,
-    eventAt: instantFromField(state.eventAt, storedEventAt),
+    eventAt: instantFromField(state.eventAt, timeZone, storedEventAt),
     note: state.note.trim() === "" ? null : state.note.trim(),
   };
 }
@@ -202,6 +203,7 @@ export function moodContextFromEntry(
       })
     | null
     | undefined,
+  timeZone: string,
 ): MoodContextState {
   if (!context) return EMPTY_MOOD_CONTEXT;
   return {
@@ -210,7 +212,9 @@ export function moodContextFromEntry(
     contactCircles: context.contactCircles ?? [],
     leisureCategories: context.leisureCategories ?? [],
     // The wire carries an ISO instant; the control wants a local wall clock.
-    eventAt: context.eventAt ? instantFieldValue(context.eventAt) : "",
+    eventAt: context.eventAt
+      ? instantFieldValue(context.eventAt, timeZone)
+      : "",
     note: context.note ?? "",
   };
 }

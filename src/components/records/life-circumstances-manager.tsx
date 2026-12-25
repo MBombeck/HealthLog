@@ -36,7 +36,11 @@ import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api-fetch";
 import { showErrorToast } from "@/lib/errors/error-toast";
-import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import {
+  useDisplayTimezone,
+  useFormatters,
+  useTranslations,
+} from "@/lib/i18n/context";
 import { useWeekdayOptions } from "@/hooks/use-week-start";
 import type { LifeCircumstancesDto } from "@/lib/profile/life-circumstances";
 import { queryKeys } from "@/lib/query-keys";
@@ -61,6 +65,7 @@ import {
   type TobaccoDetailValue,
   type WorkContextValue,
 } from "@/lib/validations/life-circumstances";
+import { todayFieldValue } from "@/lib/tz/instant-field";
 
 type Section = LifeCircumstancesDto["sections"][number];
 type Fact = Section["facts"][number];
@@ -115,9 +120,8 @@ function isEmptyValue(value: Record<string, unknown>): boolean {
   );
 }
 
-function currentMonth(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+function currentMonth(timeZone: string): string {
+  return todayFieldValue(timeZone).slice(0, 7);
 }
 
 function initialValues(facts: readonly Fact[]): Values {
@@ -200,10 +204,11 @@ function SectionBody({
 }) {
   const fmt = useFormatters();
   const weekdayChoices = useWeekdayOptions("short");
+  const timeZone = useDisplayTimezone();
   const [values, setValues] = useState<Values>(() =>
     initialValues(section.facts),
   );
-  const [since, setSince] = useState(currentMonth);
+  const [since, setSince] = useState(() => currentMonth(timeZone));
   const set = <K extends keyof Values>(kind: K, value: Values[K]) =>
     setValues((old) => ({ ...old, [kind]: value }));
   const patch = <K extends LifeKind>(
@@ -214,7 +219,8 @@ function SectionBody({
   const save = useMutation({
     mutationKey: queryKeys.lifeCircumstances(),
     mutationFn: async () => {
-      const validFrom = since === currentMonth() ? undefined : `${since}-01`;
+      const validFrom =
+        since === currentMonth(timeZone) ? undefined : `${since}-01`;
       for (const kind of SECTION_KINDS[section.key]) {
         await writeKind(
           kind,
@@ -292,7 +298,7 @@ function SectionBody({
                   label={t("records.life.fields.startYear")}
                   value={v.startYear}
                   min={1900}
-                  max={new Date().getFullYear()}
+                  max={Number(currentMonth(timeZone).slice(0, 4))}
                   onChange={(startYear) =>
                     patch("TOBACCO_DETAIL", { startYear })
                   }

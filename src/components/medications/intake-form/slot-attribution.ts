@@ -40,6 +40,16 @@ export interface DayLedgerRow {
   state?: string | null;
 }
 
+/** What the form reads of a day's ledger. */
+export interface DayLedger {
+  rows: readonly DayLedgerRow[];
+  /**
+   * The day's slots from before the medication was added that no dose
+   * answers. The ledger leaves them out of `rows`, a dose can fill them.
+   */
+  earlierSlots?: ReadonlyArray<{ at: string; timeOfDay: string }>;
+}
+
 /** A slot the chosen day really has: its `HH:mm` label and its instant. */
 export interface DaySlot {
   slotHm: string;
@@ -48,14 +58,19 @@ export interface DaySlot {
 
 /**
  * The slots of one day's ledger a dose can still count for: slot rows inside
- * `[dayStart, dayEnd)`, minus those already taken or skipped, sorted.
+ * `[dayStart, dayEnd)`, minus those already taken or skipped, plus the
+ * unanswered ones from before the medication was added, sorted.
  */
 export function openSlotsOf(
-  rows: readonly DayLedgerRow[],
+  ledger: DayLedger,
   window: { dayStart: Date; dayEnd: Date },
 ): DaySlot[] {
   const slots: DaySlot[] = [];
-  for (const row of rows) {
+  const earlier = (ledger.earlierSlots ?? []).map((slot): DayLedgerRow => ({
+    ...slot,
+    kind: "slot",
+  }));
+  for (const row of [...ledger.rows, ...earlier]) {
     if (row.kind !== "slot" || !row.timeOfDay) continue;
     if (row.state === "taken" || row.state === "skipped") continue;
     const instant = new Date(row.at);
@@ -77,10 +92,10 @@ export interface NearestSlot {
 
 /** The open slot nearest to the chosen time, or null. */
 export function nearestSlotForTake(
-  takenAtLocal: string,
+  takenAt: string,
   slots: readonly DaySlot[],
 ): NearestSlot | null {
-  const taken = new Date(takenAtLocal);
+  const taken = new Date(takenAt);
   if (Number.isNaN(taken.getTime())) return null;
   let best: NearestSlot | null = null;
   for (const { slotHm, instant } of slots) {
@@ -113,12 +128,13 @@ export type SlotAttribution =
  * near, but outside, a slot's on-time window (default on).
  */
 export function attributeIntake(input: {
-  takenAtLocal: string;
+  /** The chosen time as an instant (ISO). */
+  takenAt: string;
   slots: readonly DaySlot[];
   skipped: boolean;
   countNear: boolean;
 }): SlotAttribution {
-  const nearest = nearestSlotForTake(input.takenAtLocal, input.slots);
+  const nearest = nearestSlotForTake(input.takenAt, input.slots);
   if (input.skipped) {
     return nearest ? { kind: "skip", slot: nearest } : { kind: "none" };
   }
@@ -129,7 +145,7 @@ export function attributeIntake(input: {
       ? {
           kind: "late",
           slot: nearest,
-          early: new Date(input.takenAtLocal) < nearest.instant,
+          early: new Date(input.takenAt) < nearest.instant,
         }
       : { kind: "extra", nearSlot: nearest };
   }

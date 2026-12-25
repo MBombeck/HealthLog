@@ -7,9 +7,11 @@ import {
 } from "@/lib/query-keys/record-scope";
 
 const apiGet = vi.fn();
+const apiPut = vi.fn();
 
 vi.mock("@/lib/api/api-fetch", () => ({
   apiGet: (...args: unknown[]) => apiGet(...args),
+  apiPut: (...args: unknown[]) => apiPut(...args),
   apiFetchRaw: vi.fn(),
   ApiError: class ApiError extends Error {},
 }));
@@ -52,6 +54,7 @@ const canonicalEntry = {
 
 beforeEach(() => {
   apiGet.mockReset();
+  apiPut.mockReset();
   __resetRecordScopeForTests();
   __resetRecordFenceForTests();
 });
@@ -86,6 +89,45 @@ describe("adoptMePayload on the server render", () => {
     adoptMePayload(published);
     expect(getRecordScope()).toBe("record-a");
     expect(currentRecordFenceState()).toEqual({ epoch: 3, scope: "record-a" });
+  });
+});
+
+describe("a profile without a usable zone (#2279)", () => {
+  const device = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+  it("takes the device's zone before the account reaches a form", async () => {
+    apiGet.mockResolvedValue({ ...response, timezoneSet: false });
+    apiPut.mockResolvedValue({ timezone: device });
+    const user = await fetchMe();
+    expect(apiPut).toHaveBeenCalledExactlyOnceWith("/api/auth/me/timezone", {
+      timezone: device,
+      onlyIfUnset: true,
+    });
+    expect(user.timezone).toBe(device);
+  });
+
+  it("keeps the server's stand-in when the write fails", async () => {
+    apiGet.mockResolvedValue({ ...response, timezoneSet: false });
+    apiPut.mockRejectedValue(new Error("offline"));
+    expect((await fetchMe()).timezone).toBe("Europe/Berlin");
+  });
+
+  it("writes nothing over a set zone, for an older server, or in another record", async () => {
+    const inside = {
+      accounts: [canonicalEntry],
+      active: canonicalEntry,
+      recordKind: "shared",
+      canSwitch: true,
+    };
+    for (const published of [
+      { ...response, timezoneSet: true },
+      response,
+      { ...response, timezoneSet: false, accountAccess: inside },
+    ]) {
+      apiGet.mockResolvedValue(published);
+      expect((await fetchMe()).timezone).toBe("Europe/Berlin");
+    }
+    expect(apiPut).not.toHaveBeenCalled();
   });
 });
 

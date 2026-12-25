@@ -70,6 +70,7 @@ import { orderLeaves } from "@/lib/report-selection/catalogue";
 
 import { ReportScopePicker } from "./report-scope-picker";
 import { ScopeSummary } from "./scope-summary";
+import { todayFieldValue } from "@/lib/tz/instant-field";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 import {
   DEFAULT_TIMEZONE,
@@ -313,7 +314,9 @@ export function HealthRecordExportPanel() {
                 (navigation only). Only rendered when the module is enabled. */}
             {user?.modules?.inboundDocuments ? (
               <InlineAction asChild tone="muted" className="gap-1.5">
-                <Link href={`/documents?year=${new Date().getFullYear()}`}>
+                <Link
+                  href={`/documents?year=${todayFieldValue(reportTz).slice(0, 4)}`}
+                >
                   <FolderOpen className="size-3.5" aria-hidden />
                   {t("settings.healthRecord.documentsLink")}
                 </Link>

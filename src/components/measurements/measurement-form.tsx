@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/select";
 import { showEntrySavedToast } from "@/components/forms/entry-saved-toast";
 import { removeSavedMeasurements } from "@/components/forms/entry-undo";
-import { useTranslations } from "@/lib/i18n/context";
+import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
 import { useUnitDisplay } from "@/hooks/use-unit-display";
 import { useAuth } from "@/hooks/use-auth";
 import { resolveGlucoseUnit } from "@/lib/glucose";
@@ -60,7 +60,7 @@ import {
   MeasurementFormFooter,
   PairedGlucoseField,
 } from "./measurement-form-parts";
-import { nowFieldValue } from "@/lib/tz/instant-field";
+import { instantFromField, nowFieldValue } from "@/lib/tz/instant-field";
 
 interface MeasurementFormProps {
   onSuccess?: () => void;
@@ -104,6 +104,7 @@ export function MeasurementForm({
   autoFocus = true,
 }: MeasurementFormProps) {
   const { t } = useTranslations();
+  const timeZone = useDisplayTimezone();
   const { canManageDomain } = useRecordCapabilities();
   const recordName = useActiveRecordName();
   const queryClient = useQueryClient();
@@ -141,7 +142,7 @@ export function MeasurementForm({
   const [pairedGlucose, setPairedGlucose] = useState("");
   const [notes, setNotes] = useState("");
   const [measuredAt, setMeasuredAt] = useState(() =>
-    localDateTimeValue(defaultDate),
+    localDateTimeValue(timeZone, defaultDate),
   );
   // Null until the person picks one: the shown context is then the default
   // for the reading's time (`defaultGlucoseContext`), not a fixed "fasting".
@@ -176,7 +177,7 @@ export function MeasurementForm({
   const offeredTypes = orderByRecent(moduleTypes, assist.recent);
   const glucoseContext =
     pickedGlucoseContext ??
-    defaultGlucoseContext(new Date(measuredAt), assist.history);
+    defaultGlucoseContext(measuredAt, timeZone, assist.history);
   const nextType = chain ? nextUsualType(assist.recent, type) : null;
 
   const typeInfo = MEASUREMENT_TYPES.find((t) => t.value === type);
@@ -209,7 +210,7 @@ export function MeasurementForm({
     setPulse("");
     setPairedGlucose("");
     setNotes("");
-    setMeasuredAt(localDateTimeValue(defaultDate));
+    setMeasuredAt(localDateTimeValue(timeZone, defaultDate));
     setGlucoseContext(null);
     setError(null);
     setValueError(null);
@@ -224,7 +225,11 @@ export function MeasurementForm({
 
     try {
       let created: SavedRows;
-      const timestamp = new Date(measuredAt).toISOString();
+      const timestamp = instantFromField(measuredAt, timeZone);
+      if (timestamp === null) {
+        setError(t("measurements.invalidTimestamp"));
+        return;
+      }
 
       if (isBpMode) {
         // Batch: Sys + Dia + optional Pulse
@@ -442,7 +447,7 @@ export function MeasurementForm({
         }
         measuredAt={measuredAt}
         onMeasuredAtChange={setMeasuredAt}
-        maxMeasuredAt={nowFieldValue()}
+        maxMeasuredAt={nowFieldValue(timeZone)}
         notes={notes}
         onNotesChange={setNotes}
         invalid={!!error}

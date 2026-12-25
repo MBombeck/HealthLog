@@ -15,7 +15,11 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { FieldGroup } from "@/components/ui/field-group";
 import { NativeSelect } from "@/components/ui/native-select";
 import { localizedApiError } from "@/lib/api/localized-error";
-import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import {
+  useDisplayTimezone,
+  useFormatters,
+  useTranslations,
+} from "@/lib/i18n/context";
 import {
   SEIZURE_RESCUE_EFFECTS,
   SEIZURE_RESCUE_ROUTES,
@@ -39,11 +43,12 @@ export function RescueDoses({
 }) {
   const { t } = useTranslations();
   const fmt = useFormatters();
+  const timeZone = useDisplayTimezone();
   const { create, update, remove } = useRescueDoseMutations();
   const meds = useRescueMedications();
   const [medicationId, setMedicationId] = useState("");
   const [givenAt, setGivenAt] = useState(() =>
-    instantFieldValue(event.onsetAt),
+    instantFieldValue(event.onsetAt, timeZone),
   );
   const [route, setRoute] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +57,7 @@ export function RescueDoses({
     setError(null);
     // The offered time is the onset itself, to the second: cut to the minute
     // it put the dose before the seizure it was given for.
-    const at = instantFromField(givenAt, event.onsetAt);
+    const at = instantFromField(givenAt, timeZone, event.onsetAt);
     if (at === null) {
       setError(t("seizures.saveError"));
       return;
@@ -171,7 +176,7 @@ export function RescueDoses({
               id="rescue-add-given-at"
               value={givenAt}
               onChange={setGivenAt}
-              max={nowFieldValue()}
+              max={nowFieldValue(timeZone)}
             />
           </FieldGroup>
           <FieldGroup

@@ -39,7 +39,7 @@ import {
 import { showEntrySavedToast } from "@/components/forms/entry-saved-toast";
 import { removeSavedSymptomEvents } from "@/components/forms/entry-undo";
 import { localizedApiError } from "@/lib/api/localized-error";
-import { useTranslations } from "@/lib/i18n/context";
+import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
 import {
   SYMPTOM_INTENSITY_MAX,
   SYMPTOM_INTENSITY_MIN,
@@ -60,7 +60,7 @@ import {
   useSymptomDefinitions,
 } from "./use-symptoms";
 import { useQueryClient } from "@tanstack/react-query";
-import { nowFieldValue } from "@/lib/tz/instant-field";
+import { instantFromField, nowFieldValue } from "@/lib/tz/instant-field";
 
 const NOTE_MAX_LENGTH = 500;
 
@@ -83,6 +83,7 @@ export function SymptomEntryForm({
   defaultDate,
 }: SymptomEntryFormProps) {
   const { t } = useTranslations();
+  const timeZone = useDisplayTimezone();
   const recordName = useActiveRecordName();
   const { canManageDomain } = useRecordCapabilities();
   const canDefine = canManageDomain("illness");
@@ -98,7 +99,7 @@ export function SymptomEntryForm({
   const picks = useSymptomPicks();
   const { picked } = picks;
   const [occurredAt, setOccurredAt] = useState(() =>
-    localDateTimeValue(defaultDate),
+    localDateTimeValue(timeZone, defaultDate),
   );
   const [note, setNote] = useState("");
   const [episodeId, setEpisodeId] = useState<string | null>(null);
@@ -118,7 +119,10 @@ export function SymptomEntryForm({
   const labelById = new Map(list.map((d) => [d.id, d.label]));
   const busy = log.isPending;
   // Exactly the episodes the server admits at the chosen time.
-  const episodeOptions = linkableEpisodes(episodes.data ?? [], occurredAt);
+  const episodeOptions = linkableEpisodes(
+    episodes.data ?? [],
+    instantFromField(occurredAt, timeZone),
+  );
   const linkedEpisodeId = effectiveEpisodeId(episodeId, episodeOptions);
 
   function togglePick(id: string) {
@@ -129,7 +133,7 @@ export function SymptomEntryForm({
   function resetForm() {
     picks.reset();
     setPickerKey((k) => k + 1);
-    setOccurredAt(localDateTimeValue(defaultDate));
+    setOccurredAt(localDateTimeValue(timeZone, defaultDate));
     setNote("");
     setEpisodeId(null);
     setSymptomError(null);
@@ -144,7 +148,11 @@ export function SymptomEntryForm({
     }
     if (!picks.validate()) return;
 
-    const occurredAtIso = new Date(occurredAt).toISOString();
+    const occurredAtIso = instantFromField(occurredAt, timeZone);
+    if (occurredAtIso === null) {
+      setError(t("symptoms.saveError"));
+      return;
+    }
     let events: Array<{ id: string }>;
     try {
       events = await log.mutateAsync(
@@ -256,7 +264,7 @@ export function SymptomEntryForm({
           id={`${formId}-occurred-at`}
           value={occurredAt}
           onChange={setOccurredAt}
-          max={nowFieldValue()}
+          max={nowFieldValue(timeZone)}
           required
           aria-required="true"
         />

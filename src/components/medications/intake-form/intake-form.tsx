@@ -25,14 +25,18 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Segmented } from "@/components/ui/segmented";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { MedicationNote } from "@/components/medications/medication-note";
-import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import {
+  useDisplayTimezone,
+  useFormatters,
+  useTranslations,
+} from "@/lib/i18n/context";
 import { formatDose } from "@/lib/medications/format-dose";
 import { DOSE_STATE_TERM } from "@/lib/medications/dose-state/terms";
 import {
   describeInjectionSite,
   type InjectionSiteKey,
 } from "@/lib/medications/injection-sites";
-import { nowFieldValue } from "@/lib/tz/instant-field";
+import { instantFromField, nowFieldValue } from "@/lib/tz/instant-field";
 import {
   attributeIntake,
   slotFieldsOf,
@@ -77,9 +81,11 @@ export function useIntakeFormState({
   medication: IntakeFormMedication | undefined;
   initialTakenAt?: string;
 }) {
+  const timeZone = useDisplayTimezone();
   const [takenAt, setTakenAt] = useState(
-    () => initialTakenAt ?? nowFieldValue(),
+    () => initialTakenAt ?? nowFieldValue(timeZone),
   );
+  const takenAtInstant = instantFromField(takenAt, timeZone) ?? "";
   const [outcome, setOutcome] = useState<IntakeOutcome>("taken");
   const [doseOverride, setDoseOverride] = useState<string | null>(null);
   const [countNear, setCountNear] = useState(true);
@@ -87,7 +93,7 @@ export function useIntakeFormState({
 
   const { status: slotsStatus, slots } = useIntakeDaySlots({
     medicationId: medication?.id,
-    takenAtLocal: takenAt,
+    takenAt: takenAtInstant,
   });
   // A skip names the slot it skips; a day without an open slot (or one not
   // read yet) has nothing to skip, so the outcome reads taken there.
@@ -96,8 +102,9 @@ export function useIntakeFormState({
     outcome === "skipped" && canSkip ? "skipped" : "taken";
   const skipped = effectiveOutcome === "skipped";
   const attribution = useMemo(
-    () => attributeIntake({ takenAtLocal: takenAt, slots, skipped, countNear }),
-    [takenAt, slots, skipped, countNear],
+    () =>
+      attributeIntake({ takenAt: takenAtInstant, slots, skipped, countNear }),
+    [takenAtInstant, slots, skipped, countNear],
   );
   // The configured dose: the dose of the schedule the take counts for, when
   // it names one (titration schedules differ per slot), else the medication's.
@@ -127,6 +134,8 @@ export function useIntakeFormState({
   return {
     takenAt,
     setTakenAt,
+    /** The chosen time as an instant (ISO), "" while it does not read. */
+    takenAtInstant,
     outcome: effectiveOutcome,
     setOutcome,
     canSkip,
@@ -165,7 +174,7 @@ export function intakeWriteOf(form: IntakeFormState): {
     !skipped && trimmed.length > 0 && trimmed !== form.configuredDose.trim();
   return {
     skipped,
-    takenAt: new Date(form.takenAt).toISOString(),
+    takenAt: form.takenAtInstant,
     ...slotFieldsOf(form.attribution),
     ...(deviates ? { doseTaken: trimmed } : {}),
     ...(!skipped && form.injectionSite
@@ -273,6 +282,7 @@ export function IntakeFormFields({
   error?: string | null;
 }) {
   const { t, locale } = useTranslations();
+  const timeZone = useDisplayTimezone();
   const skipped = form.outcome === "skipped";
   // A day without an open slot has no dose to skip.
   const canSkip = form.canSkip;
@@ -335,7 +345,7 @@ export function IntakeFormFields({
           id={`${idPrefix}-taken-at`}
           data-testid={testIdPrefix ? `${testIdPrefix}-taken-at` : undefined}
           value={form.takenAt}
-          max={maxTakenAt ?? nowFieldValue()}
+          max={maxTakenAt ?? nowFieldValue(timeZone)}
           onChange={(value) => form.setTakenAt(value)}
           required
         />

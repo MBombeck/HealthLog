@@ -56,6 +56,7 @@ const querySchema = z
     to: isoDateTime()
       .transform((s) => new Date(s))
       .optional(),
+    earlierSlots: z.enum(["true", "false"]).optional(),
   })
   .refine((q) => !q.from || !q.to || q.to.getTime() >= q.from.getTime(), {
     message: "`to` must be on or after `from`",
@@ -205,6 +206,23 @@ export const GET = apiHandler(
       return serializeRow(row, wire);
     });
 
+    // The rows leave out a slot from before the medication was added that no
+    // dose answers, so it never reads as missed. A dose can still be logged
+    // for it, and a form that offers a day's slots has to know them, or it
+    // files a dose taken exactly on time as an extra one (#2279).
+    const slotRows = new Set(
+      rows.filter((r) => r.kind === "slot").map((r) => r.at.getTime()),
+    );
+    const earlierSlots =
+      parsed.data.earlierSlots === "true"
+        ? bands
+            .filter(
+              (b) =>
+                b.at >= from && b.at <= to && !slotRows.has(b.at.getTime()),
+            )
+            .map((b) => ({ at: b.at.toISOString(), timeOfDay: b.timeOfDay }))
+        : undefined;
+
     annotate({
       action: {
         name: "medication.dose_history",
@@ -223,6 +241,7 @@ export const GET = apiHandler(
       family,
       hasExpectedSlots: bands.length > 0,
       rows: serialized,
+      ...(earlierSlots && { earlierSlots }),
     });
   },
 );

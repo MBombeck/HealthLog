@@ -70,7 +70,7 @@ function renderForm(over?: {
     <QueryClientProvider client={queryClient}>
       <I18nProvider initialLocale="en">
         <EncounterForm
-          draft={emptyDraft({ occurredAt: "2026-08-08T10:00" })}
+          draft={emptyDraft("UTC", { occurredAt: "2026-08-08T10:00" })}
           onChange={() => {}}
           isEdit={over?.isEdit ?? false}
         />
@@ -83,15 +83,15 @@ describe("nothing but the date is required", () => {
   it("admits a draft carrying only a date", () => {
     // `instantFromField(...) !== null` is the sheet's ONLY save gate, so a draft
     // with no practitioner, no reason, no outcome and no link is saveable.
-    const draft = emptyDraft({ occurredAt: "2026-08-08T10:00" });
+    const draft = emptyDraft("UTC", { occurredAt: "2026-08-08T10:00" });
     expect(draft.practitioner).toBeNull();
     expect(draft.reason).toBe("");
     expect(draft.documentIds).toEqual([]);
-    expect(instantFromField(draft.occurredAt)).not.toBeNull();
+    expect(instantFromField(draft.occurredAt, "UTC")).not.toBeNull();
   });
 
   it("refuses only when the date itself cannot be read", () => {
-    expect(instantFromField("not a date")).toBeNull();
+    expect(instantFromField("not a date", "UTC")).toBeNull();
   });
 
   it("marks the date field required and nothing else", () => {
@@ -102,9 +102,13 @@ describe("nothing but the date is required", () => {
   });
 
   it("turns a date-only draft into a complete write body", () => {
-    const body = draftToBody(emptyDraft({ occurredAt: "2026-08-08T10:00" }), {
-      isEdit: false,
-    });
+    const body = draftToBody(
+      emptyDraft("UTC", { occurredAt: "2026-08-08T10:00" }),
+      {
+        isEdit: false,
+        timeZone: "UTC",
+      },
+    );
     expect(body).not.toBeNull();
     expect(body?.practitionerId).toBeNull();
     expect(body?.reason).toBeNull();
@@ -114,7 +118,10 @@ describe("nothing but the date is required", () => {
 
   it("refuses to build a body from a date that does not parse", () => {
     expect(
-      draftToBody(emptyDraft({ occurredAt: "not a date" }), { isEdit: false }),
+      draftToBody(emptyDraft("UTC", { occurredAt: "not a date" }), {
+        isEdit: false,
+        timeZone: "UTC",
+      }),
     ).toBeNull();
   });
 });
@@ -124,30 +131,37 @@ describe("editing never unfiles what the visit already collected", () => {
     // The defect this pins: an edit seeded from a row that did not know its
     // links would save a replace-set of three EMPTY arrays and silently
     // unfile everything. The list carries the links so this cannot happen.
-    const draft = draftFromEncounter({
-      id: "e1",
-      occurredAt: "2026-08-01T09:00:00.000Z",
-      status: "DONE",
-      kind: "ROUTINE",
-      practitioner: null,
-      reason: null,
-      outcome: null,
-      bodySite: null,
-      laterality: null,
-      reminderNextDueAt: null,
-      links: {
-        documents: [{ id: "d1", label: "Letter", date: null, redacted: false }],
-        labResults: [{ id: "l1", label: "LDL", date: null, redacted: false }],
-        conditions: [{ id: "c1", label: "Knee", date: null, redacted: false }],
+    const draft = draftFromEncounter(
+      {
+        id: "e1",
+        occurredAt: "2026-08-01T09:00:00.000Z",
+        status: "DONE",
+        kind: "ROUTINE",
+        practitioner: null,
+        reason: null,
+        outcome: null,
+        bodySite: null,
+        laterality: null,
+        reminderNextDueAt: null,
+        links: {
+          documents: [
+            { id: "d1", label: "Letter", date: null, redacted: false },
+          ],
+          labResults: [{ id: "l1", label: "LDL", date: null, redacted: false }],
+          conditions: [
+            { id: "c1", label: "Knee", date: null, redacted: false },
+          ],
+        },
+        createdAt: "2026-08-01T09:00:00.000Z",
+        updatedAt: "2026-08-01T09:00:00.000Z",
       },
-      createdAt: "2026-08-01T09:00:00.000Z",
-      updatedAt: "2026-08-01T09:00:00.000Z",
-    });
+      "UTC",
+    );
     expect(draft.documentIds).toEqual(["d1"]);
     expect(draft.labResultIds).toEqual(["l1"]);
     expect(draft.episodeIds).toEqual(["c1"]);
 
-    const body = draftToBody(draft, { isEdit: true });
+    const body = draftToBody(draft, { isEdit: true, timeZone: "UTC" });
     expect(body?.documentIds).toEqual(["d1"]);
     expect(body?.labResultIds).toEqual(["l1"]);
     expect(body?.episodeIds).toEqual(["c1"]);
@@ -158,11 +172,11 @@ describe("the status follows the date on a new visit", () => {
   const now = Date.parse("2026-08-08T12:00:00.000Z");
 
   it("reads a future instant as a booked appointment", () => {
-    expect(derivedStatus("2026-08-09T09:00", now)).toBe("PLANNED");
+    expect(derivedStatus("2026-08-09T09:00", "UTC", now)).toBe("PLANNED");
   });
 
   it("reads a past instant as a visit that happened", () => {
-    expect(derivedStatus("2026-08-07T09:00", now)).toBe("DONE");
+    expect(derivedStatus("2026-08-07T09:00", "UTC", now)).toBe("DONE");
   });
 
   it("never asks for the status on a new visit", () => {
@@ -172,16 +186,19 @@ describe("the status follows the date on a new visit", () => {
 
   it("carries the derived status into the body rather than the draft default", () => {
     const body = draftToBody(
-      emptyDraft({ occurredAt: "2999-01-01T09:00", status: "DONE" }),
-      { isEdit: false },
+      emptyDraft("UTC", { occurredAt: "2999-01-01T09:00", status: "DONE" }),
+      { isEdit: false, timeZone: "UTC" },
     );
     expect(body?.status).toBe("PLANNED");
   });
 
   it("uses the draft's own status on an edit, where it is editable", () => {
     const body = draftToBody(
-      emptyDraft({ occurredAt: "2999-01-01T09:00", status: "CANCELLED" }),
-      { isEdit: true },
+      emptyDraft("UTC", {
+        occurredAt: "2999-01-01T09:00",
+        status: "CANCELLED",
+      }),
+      { isEdit: true, timeZone: "UTC" },
     );
     expect(body?.status).toBe("CANCELLED");
   });
@@ -230,7 +247,7 @@ describe("the link pickers follow the modules that own their targets", () => {
  *   - send `bodySite` untrimmed → the whitespace case goes red.
  */
 describe("the body site", () => {
-  function renderDraft(over: Parameters<typeof emptyDraft>[0]) {
+  function renderDraft(over: Parameters<typeof emptyDraft>[1]) {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -238,7 +255,10 @@ describe("the body site", () => {
       <QueryClientProvider client={queryClient}>
         <I18nProvider initialLocale="en">
           <EncounterForm
-            draft={emptyDraft({ occurredAt: "2026-08-08T10:00", ...over })}
+            draft={emptyDraft("UTC", {
+              occurredAt: "2026-08-08T10:00",
+              ...over,
+            })}
             onChange={() => {}}
             isEdit
           />
@@ -273,40 +293,43 @@ describe("the body site", () => {
 
   it("sends the site trimmed and the side, and null for an empty site", () => {
     const withSite = draftToBody(
-      emptyDraft({
+      emptyDraft("UTC", {
         occurredAt: "2026-08-08T10:00",
         kind: "PROCEDURE",
         bodySite: "  Knee ",
         laterality: "LEFT",
       }),
-      { isEdit: false },
+      { isEdit: false, timeZone: "UTC" },
     );
     expect(withSite?.bodySite).toBe("Knee");
     expect(withSite?.laterality).toBe("LEFT");
 
     const empty = draftToBody(
-      emptyDraft({ occurredAt: "2026-08-08T10:00", bodySite: "   " }),
-      { isEdit: false },
+      emptyDraft("UTC", { occurredAt: "2026-08-08T10:00", bodySite: "   " }),
+      { isEdit: false, timeZone: "UTC" },
     );
     expect(empty?.bodySite).toBeNull();
     expect(empty?.laterality).toBeNull();
   });
 
   it("seeds the site and the side from the row being edited", () => {
-    const draft = draftFromEncounter({
-      id: "e1",
-      occurredAt: "2026-08-01T09:00:00.000Z",
-      status: "DONE",
-      kind: "PROCEDURE",
-      practitioner: null,
-      reason: null,
-      outcome: null,
-      bodySite: "Knee",
-      laterality: "RIGHT",
-      reminderNextDueAt: null,
-      createdAt: "2026-08-01T09:00:00.000Z",
-      updatedAt: "2026-08-01T09:00:00.000Z",
-    });
+    const draft = draftFromEncounter(
+      {
+        id: "e1",
+        occurredAt: "2026-08-01T09:00:00.000Z",
+        status: "DONE",
+        kind: "PROCEDURE",
+        practitioner: null,
+        reason: null,
+        outcome: null,
+        bodySite: "Knee",
+        laterality: "RIGHT",
+        reminderNextDueAt: null,
+        createdAt: "2026-08-01T09:00:00.000Z",
+        updatedAt: "2026-08-01T09:00:00.000Z",
+      },
+      "UTC",
+    );
     expect(draft.bodySite).toBe("Knee");
     expect(draft.laterality).toBe("RIGHT");
   });

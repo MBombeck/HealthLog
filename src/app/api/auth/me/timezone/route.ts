@@ -16,6 +16,11 @@
  * Rejecting unknown zones at the API surface stops a malformed
  * client from poisoning the column with a value the resolver
  * would later have to defend against.
+ *
+ * `onlyIfUnset: true` fills a profile that holds no usable zone and never
+ * replaces one: a client that offers its device's zone unasked sends it. The
+ * answer is the zone the profile has afterwards. Refused inside a managed
+ * profile: the device there is the guardian's, not the record's.
  */
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
@@ -32,7 +37,7 @@ import { isValidTimezone } from "@/lib/tz/resolver";
 import { afterIdentityFieldsChanged } from "@/lib/auth/identity-change";
 
 export const PUT = apiHandler(async (request: NextRequest) => {
-  const { user } = await requireAuth();
+  const { user, actor } = await requireAuth();
   annotate({ action: { name: "user.timezone.update" } });
 
   const { data: body, error: jsonError } = await safeJson(request, {
@@ -54,10 +59,30 @@ export const PUT = apiHandler(async (request: NextRequest) => {
     select: { timezone: true },
   });
 
-  await prisma.user.update({
-    where: { id: user.id },
-    data: { timezone: tz },
-  });
+  if ((body as { onlyIfUnset?: unknown }).onlyIfUnset === true) {
+    if (actor.id !== user.id) {
+      return apiError("A device's zone fills only its owner's profile.", 403);
+    }
+    const stored = before?.timezone ?? "";
+    if (isValidTimezone(stored)) return apiSuccess({ timezone: stored });
+    // On the value just read, so a zone chosen meanwhile stays.
+    const { count } = await prisma.user.updateMany({
+      where: { id: user.id, timezone: stored },
+      data: { timezone: tz },
+    });
+    if (count === 0) {
+      const now = await prisma.user.findUniqueOrThrow({
+        where: { id: user.id },
+        select: { timezone: true },
+      });
+      return apiSuccess({ timezone: now.timezone });
+    }
+  } else {
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { timezone: tz },
+    });
+  }
 
   // The zone cache, the medication day grid and the supplement nutrient
   // rows keyed by the local day of the dose: the same refresh every writer

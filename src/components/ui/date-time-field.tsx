@@ -5,11 +5,13 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import { DateField, type DateFieldRange } from "@/components/ui/date-field";
 import { TimeField } from "@/components/ui/time-field";
+import { useZoneNote } from "@/components/ui/use-zone-note";
 
 /**
  * Datetime input that composes a native-calendar `<DateField>` (date part)
  * with the app-controlled `<TimeField>` (time part). The committed VALUE is a
- * local `yyyy-MM-ddTHH:mm` string — identical to the native
+ * `yyyy-MM-ddTHH:mm` string on the profile's wall clock (`instant-field.ts`
+ * turns it into an instant and back) — identical to the native
  * `<input type="datetime-local">` contract the original `<DateTimeField>`
  * shipped — so this stays a drop-in for existing form wiring.
  *
@@ -18,6 +20,10 @@ import { TimeField } from "@/components/ui/time-field";
  * preference — an English-language browser showed AM/PM even under H24. The
  * date half keeps the familiar native calendar (no AM/PM there); the time half
  * routes through `<TimeField>`, whose hour cycle always follows the preference.
+ *
+ * On a device whose clock differs from the profile's, the field names the
+ * profile's zone and its present time under itself ("New York, 12:05"). On
+ * every other device it says nothing.
  *
  * `min` / `max` are honoured two ways: their date portion gates the calendar,
  * and the recombined value is clamped to `[min, max]` on every change. The
@@ -80,6 +86,12 @@ export const DateTimeField = React.forwardRef<
   const seed = value ?? defaultValue ?? "";
   const [internal, setInternal] = React.useState(seed);
   const current = value ?? internal;
+
+  const zoneNoteId = React.useId();
+  const zoneNote = useZoneNote(current);
+  const describedBy =
+    [ariaDescribedBy, zoneNote ? zoneNoteId : null].filter(Boolean).join(" ") ||
+    undefined;
 
   // Split state so a half-filled field (date but no time yet) keeps both parts
   // visible even while the combined value is still empty.
@@ -155,7 +167,7 @@ export const DateTimeField = React.forwardRef<
         range={range}
         className="min-w-40 flex-1"
         aria-label={ariaLabel}
-        aria-describedby={ariaDescribedBy}
+        aria-describedby={describedBy}
         aria-invalid={ariaInvalid}
         data-testid={dataTestId}
       />
@@ -168,8 +180,18 @@ export const DateTimeField = React.forwardRef<
         // size; 14 px under a desktop pointer needs a little less.
         className="w-36 shrink-0 md:pointer-fine:w-32"
         aria-label={ariaLabel}
+        aria-describedby={zoneNote ? zoneNoteId : undefined}
         aria-required={ariaRequired}
       />
+      {zoneNote ? (
+        <p
+          id={zoneNoteId}
+          data-slot="date-time-field-zone"
+          className="text-muted-foreground w-full text-xs"
+        >
+          {zoneNote}
+        </p>
+      ) : null}
     </div>
   );
 });

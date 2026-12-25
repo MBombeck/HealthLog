@@ -21,11 +21,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 import { localDayWindow } from "@/lib/tz/local-day";
 
-import {
-  openSlotsOf,
-  type DayLedgerRow,
-  type DaySlot,
-} from "./slot-attribution";
+import { openSlotsOf, type DayLedger, type DaySlot } from "./slot-attribution";
 
 export type DaySlotsStatus = "loading" | "error" | "ready";
 
@@ -33,14 +29,15 @@ const NO_SLOTS: DaySlot[] = [];
 
 export function useIntakeDaySlots({
   medicationId,
-  takenAtLocal,
+  takenAt,
 }: {
   medicationId: string | undefined;
-  takenAtLocal: string;
+  /** The chosen time as an instant (ISO). */
+  takenAt: string;
 }): { status: DaySlotsStatus; slots: DaySlot[] } {
   const { user } = useAuth();
   const timeZone = user?.timezone || DEFAULT_TIMEZONE;
-  const taken = new Date(takenAtLocal);
+  const taken = new Date(takenAt);
   const dayKey = Number.isNaN(taken.getTime())
     ? null
     : userDayKey(taken, timeZone);
@@ -63,8 +60,10 @@ export function useIntakeDaySlots({
       const search = new URLSearchParams({
         from: window.dayStart.toISOString(),
         to: new Date(window.dayEnd.getTime() - 1).toISOString(),
+        // A dose may be logged for a slot from before the medication was added.
+        earlierSlots: "true",
       });
-      return apiGet<{ rows: DayLedgerRow[] }>(
+      return apiGet<DayLedger>(
         `/api/medications/${medicationId}/dose-history?${search.toString()}`,
       );
     },
@@ -72,8 +71,7 @@ export function useIntakeDaySlots({
   });
 
   const slots = useMemo(
-    () =>
-      query.data && window ? openSlotsOf(query.data.rows, window) : NO_SLOTS,
+    () => (query.data && window ? openSlotsOf(query.data, window) : NO_SLOTS),
     [query.data, window],
   );
 

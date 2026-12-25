@@ -51,7 +51,7 @@ import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import { localizedApiError } from "@/lib/api/localized-error";
-import { useTranslations } from "@/lib/i18n/context";
+import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
 import { useEncounterMutations, type Encounter } from "@/hooks/use-encounters";
 import type { TreatmentSeries } from "@/hooks/use-treatment-series";
 import {
@@ -62,7 +62,7 @@ import {
   type EncounterDraft,
 } from "./encounter-form";
 import { EncounterRelatedLinks } from "./encounter-related-links";
-import { instantFromField, nowFieldValue } from "@/lib/tz/instant-field";
+import { instantFromField } from "@/lib/tz/instant-field";
 
 export function EncounterSheet({
   open,
@@ -89,6 +89,7 @@ export function EncounterSheet({
   onSaved?: (saved: Encounter) => void;
 }) {
   const { t } = useTranslations();
+  const timeZone = useDisplayTimezone();
   const { create, update, remove, restore } = useEncounterMutations();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   // Seeded once, at mount. The caller remounts this component on every open by
@@ -97,9 +98,8 @@ export function EncounterSheet({
   // into state and briefly renders the stale pair.
   const [seed] = useState<EncounterDraft>(() =>
     encounter
-      ? draftFromEncounter(encounter)
-      : emptyDraft({
-          occurredAt: nowFieldValue(),
+      ? draftFromEncounter(encounter, timeZone)
+      : emptyDraft(timeZone, {
           episodeIds: episodeId ? [episodeId] : [],
           ...(kind ? { kind } : {}),
           ...(series
@@ -118,10 +118,10 @@ export function EncounterSheet({
   const pending = create.isPending || update.isPending;
   // The one gate. A date that does not parse is not a visit; everything else
   // on this form is optional by design.
-  const dateUsable = instantFromField(draft.occurredAt) !== null;
+  const dateUsable = instantFromField(draft.occurredAt, timeZone) !== null;
 
   const submit = async () => {
-    const body = draftToBody(draft, { isEdit, reminderId });
+    const body = draftToBody(draft, { isEdit, timeZone, reminderId });
     if (!body) return;
     try {
       const saved = isEdit

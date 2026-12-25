@@ -9,7 +9,7 @@ import {
 describe("seriesDraftToBody", () => {
   it("saves with a title and a start day and nothing else", () => {
     const body = seriesDraftToBody({
-      ...emptySeriesDraft(),
+      ...emptySeriesDraft("2026-11-24"),
       title: "  Physiotherapy  ",
       startsOn: "2026-11-24",
     });
@@ -26,7 +26,11 @@ describe("seriesDraftToBody", () => {
   });
 
   it("refuses no title, a count outside 1 to 500 and a window ending early", () => {
-    const base = { ...emptySeriesDraft(), title: "x", startsOn: "2026-11-24" };
+    const base = {
+      ...emptySeriesDraft("2026-11-24"),
+      title: "x",
+      startsOn: "2026-11-24",
+    };
     expect(seriesDraftToBody({ ...base, title: " " })).toBeNull();
     expect(seriesDraftToBody({ ...base, plannedSessions: "0" })).toBeNull();
     expect(seriesDraftToBody({ ...base, plannedSessions: "501" })).toBeNull();

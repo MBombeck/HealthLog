@@ -25,7 +25,13 @@ import { join } from "node:path";
 
 import { getMissFreeDayKeys } from "@/lib/gamification/care-metrics";
 import { runIntakeAutoSkipPass } from "@/lib/jobs/intake-auto-skip";
-import { localHmAsUtc } from "@/lib/tz/local-day";
+import {
+  attributeIntake,
+  openSlotsOf,
+  slotFieldsOf,
+} from "@/components/medications/intake-form/slot-attribution";
+import { localDayWindow, localHmAsUtc } from "@/lib/tz/local-day";
+import { instantFromField } from "@/lib/tz/instant-field";
 import { userDayKey } from "@/lib/tz/format";
 
 vi.mock("next/headers", async () => {
@@ -86,6 +92,27 @@ async function postIntake(medicationId: string, body: unknown) {
     }),
     { params: Promise.resolve({ id: medicationId }) },
   );
+}
+
+/** The day's ledger the way the intake form reads it. */
+async function getFormDay(medicationId: string, day: Date, tz: string) {
+  const { GET } = await import("@/app/api/medications/[id]/dose-history/route");
+  const { dayStart, dayEnd } = localDayWindow(userDayKey(day, tz), tz);
+  const query = new URLSearchParams({
+    from: dayStart.toISOString(),
+    to: new Date(dayEnd.getTime() - 1).toISOString(),
+    earlierSlots: "true",
+  });
+  const response = await (GET as Handler)(
+    new NextRequest(
+      `http://localhost/api/medications/${medicationId}/dose-history?${query}`,
+      { method: "GET" },
+    ),
+    { params: Promise.resolve({ id: medicationId }) },
+  );
+  expect(response.status).toBe(200);
+  const ledger = (await response.json()).data;
+  return { ledger, slots: openSlotsOf(ledger, { dayStart, dayEnd }) };
 }
 
 async function getJson(path: string, medicationId: string) {
@@ -288,4 +315,84 @@ describe("placeholders on slots before the medication existed (#1028)", () => {
     expect((await read(carried.id)).autoMissed).toBe(true);
     expect((await read(afterCreation.id)).autoMissed).toBe(true);
   });
+});
+
+/**
+ * #2279 — a course entered late: it began two days ago, the medication was
+ * added today, and the doses since are logged afterwards. The ledger holds no
+ * row for a slot from before the medication was added, so the form found no
+ * slot on those days and said "extra dose" at the scheduled minute itself.
+ * The profile's zone differs from the device's (the suite runs in UTC), so
+ * the typed time goes through the field's own conversion.
+ */
+describe("a past dose logged for a slot before the medication was added (#2279)", () => {
+  for (const tz of ["America/New_York", "Etc/GMT+4"]) {
+    it(`counts for its slot (${tz})`, async () => {
+      const prisma = getPrismaClient();
+      const user = await signedInUser(tz);
+      const day = new Date(Date.now() - 2 * DAY_MS);
+      const dayKey = userDayKey(day, tz);
+      const med = await prisma.medication.create({
+        data: {
+          userId: user.id,
+          name: "Amoxicillin",
+          dose: "500mg",
+          active: true,
+          startsOn: new Date(`${dayKey}T00:00:00.000Z`),
+          schedules: {
+            create: {
+              windowStart: "08:00",
+              windowEnd: "08:00",
+              timesOfDay: ["08:00", "20:00"],
+              scheduleType: "SCHEDULED",
+            },
+          },
+        },
+      });
+
+      // On time in the morning, two hours early in the evening.
+      for (const [time, slotHm, kind] of [
+        ["08:10", "08:00", "slot"],
+        ["18:00", "20:00", "late"],
+      ] as const) {
+        const { ledger, slots } = await getFormDay(med.id, day, tz);
+        // Nobody was expected to record these: no row, never a miss.
+        expect(
+          (ledger.rows as Array<{ timeOfDay: string }>).filter(
+            (r) => r.timeOfDay === slotHm,
+          ),
+        ).toEqual([]);
+        const takenAt = instantFromField(`${dayKey}T${time}`, tz)!;
+        const attribution = attributeIntake({
+          takenAt,
+          slots,
+          skipped: false,
+          countNear: true,
+        });
+        expect(attribution).toMatchObject({ kind, slot: { slotHm } });
+        const response = await postIntake(med.id, {
+          skipped: false,
+          takenAt,
+          ...slotFieldsOf(attribution),
+        });
+        expect(response.status).toBe(201);
+      }
+
+      const { ledger, slots } = await getFormDay(med.id, day, tz);
+      expect(slots).toEqual([]);
+      expect(
+        (ledger.rows as Array<{ kind: string; timeOfDay: string }>).map((r) => [
+          r.kind,
+          r.timeOfDay,
+        ]),
+      ).toEqual([
+        ["slot", "08:00"],
+        ["slot", "20:00"],
+      ]);
+
+      // The day before the course began has no slot to offer.
+      const before = new Date(day.getTime() - DAY_MS);
+      expect((await getFormDay(med.id, before, tz)).slots).toEqual([]);
+    });
+  }
 });

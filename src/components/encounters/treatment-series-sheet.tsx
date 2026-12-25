@@ -38,17 +38,17 @@ import {
 } from "@/hooks/use-treatment-series";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { showErrorToast } from "@/lib/errors/error-toast";
-import { useTranslations } from "@/lib/i18n/context";
+import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
 
 import {
   draftFromSeries,
   emptySeriesDraft,
   seriesDraftToBody,
-  todayKey,
   type TreatmentSeriesDraft,
 } from "./treatment-series-draft";
 import { TreatmentSeriesFields } from "./treatment-series-fields";
 import { TreatmentSeriesSessions } from "./treatment-series-sessions";
+import { todayFieldValue } from "@/lib/tz/instant-field";
 
 export function TreatmentSeriesSheet({
   open,
@@ -67,6 +67,7 @@ export function TreatmentSeriesSheet({
   onOpenSession?: (visit: Encounter) => void;
 }) {
   const { t } = useTranslations();
+  const timeZone = useDisplayTimezone();
   const { create, update, remove, restore } = useTreatmentSeriesMutations();
   const isEdit = series !== null;
   const detail = useTreatmentSeries(open && series ? series.id : null);
@@ -74,7 +75,9 @@ export function TreatmentSeriesSheet({
 
   // Seeded once, at mount; the caller remounts the sheet on every open.
   const [seed] = useState<TreatmentSeriesDraft>(() =>
-    series ? draftFromSeries(series) : emptySeriesDraft(),
+    series
+      ? draftFromSeries(series)
+      : emptySeriesDraft(todayFieldValue(timeZone)),
   );
   const [draft, setDraft] = useState<TreatmentSeriesDraft>(seed);
   const [error, setError] = useState<string | null>(null);
@@ -178,7 +181,9 @@ export function TreatmentSeriesSheet({
               className="min-h-11"
               data-slot="treatment-series-end"
               disabled={update.isPending}
-              onClick={() => void setEnded(ended ? null : todayKey())}
+              onClick={() =>
+                void setEnded(ended ? null : todayFieldValue(timeZone))
+              }
             >
               {t(ended ? "treatmentSeries.reopen" : "treatmentSeries.end")}
             </Button>

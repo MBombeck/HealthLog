@@ -37,7 +37,7 @@ import {
   type LifeEventPrecision,
 } from "@/lib/day/contract";
 import { resolveIntlLocale } from "@/lib/format-locale";
-import { useTranslations } from "@/lib/i18n/context";
+import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 
 import {
@@ -56,8 +56,9 @@ import {
   LIFE_EVENT_PRECISION_KEY,
 } from "./label-keys";
 import { Segmented } from "@/components/ui/segmented";
-import { formatMonthLong, todayKeyIn } from "./timeline-dates";
+import { formatMonthLong } from "./timeline-dates";
 import { useLifeEventMutations } from "./use-timeline";
+import { todayFieldValue } from "@/lib/tz/instant-field";
 
 export interface LifeEventFormProps {
   /** The event being edited, or null to add one. */
@@ -225,7 +226,7 @@ export function LifeEventForm({
     end: useId(),
     note: useId(),
   };
-  const today = todayKeyIn(undefined);
+  const today = todayFieldValue(useDisplayTimezone());
   const [seed] = useState<LifeEventDraft>(() =>
     event ? draftFromEvent(event) : emptyDraft(defaultDate ?? today),
   );

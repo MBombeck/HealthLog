@@ -30,7 +30,7 @@ import {
   useRecordCapabilities,
 } from "@/hooks/use-record-capabilities";
 import { removeSavedMoodEntry } from "@/components/forms/entry-undo";
-import { useTranslations } from "@/lib/i18n/context";
+import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
 import { useRovingRadioGroup } from "@/hooks/use-roving-radio-group";
 import {
   invalidateKeys,
@@ -56,7 +56,7 @@ import {
   moodContextPayload,
   type MoodContextState,
 } from "./mood-context-fields";
-import { dayOfLocalInput, useLinkedDayContext } from "./use-linked-day-context";
+import { useLinkedDayContext } from "./use-linked-day-context";
 import { MoodQuickTags } from "./mood-quick-tags";
 import { useRecentTags } from "./recent-tags";
 import {
@@ -68,7 +68,11 @@ import { moodFaceIcon } from "./mood-tag-icons";
 // writes. Split apart, the write side gained a locale and the read side did
 // not notice for four of them.
 import { GLP1_SIDE_EFFECT_TAGS } from "@/lib/medications/glp1-side-effect-tags";
-import { nowFieldValue } from "@/lib/tz/instant-field";
+import {
+  instantFromField,
+  nowFieldValue,
+  todayFieldValue,
+} from "@/lib/tz/instant-field";
 
 // v1.12.0 — best-on-the-left face order for the "How are you?" hero,
 // mirroring the iOS `Mood1…Mood5` imageset order. The numeric `score`
@@ -113,6 +117,7 @@ export function MoodForm({
   defaultDate,
 }: MoodFormProps) {
   const { t } = useTranslations();
+  const timeZone = useDisplayTimezone();
   const recordName = useActiveRecordName();
   const { canManageDomain } = useRecordCapabilities();
   const queryClient = useQueryClient();
@@ -139,7 +144,7 @@ export function MoodForm({
   // The free-text note.
   const [note, setNote] = useState("");
   const [moodLoggedAt, setMoodLoggedAt] = useState(() =>
-    localDateTimeValue(defaultDate),
+    localDateTimeValue(timeZone, defaultDate),
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -196,7 +201,7 @@ export function MoodForm({
     setTagsInput("");
     setTagKeys([]);
     setNote("");
-    setMoodLoggedAt(localDateTimeValue(defaultDate));
+    setMoodLoggedAt(localDateTimeValue(timeZone, defaultDate));
     setError(null);
   }
 
@@ -218,7 +223,11 @@ export function MoodForm({
     setLoading(true);
 
     try {
-      const timestamp = new Date(moodLoggedAt).toISOString();
+      const timestamp = instantFromField(moodLoggedAt, timeZone);
+      if (timestamp === null) {
+        setError(t("mood.invalidTimestamp"));
+        return;
+      }
       const tags = tagsInput
         .split(",")
         .map((t) => t.trim())
@@ -301,7 +310,10 @@ export function MoodForm({
   // has no stored zone. It will be anchored to the browser's, which is the
   // zone the hook falls back to — the figures shown here are the figures the
   // saved row will sit beside.
-  const linked = useLinkedDayContext(dayOfLocalInput(moodLoggedAt), moodPicked);
+  const linked = useLinkedDayContext(
+    moodLoggedAt.slice(0, 10) || todayFieldValue(timeZone),
+    moodPicked,
+  );
 
   // v1.17.0 — the "Note & details" badge counts the free-text tags entered
   // plus the note (when present), so a collapsed section communicates what
@@ -388,7 +400,7 @@ export function MoodForm({
               value={moodLoggedAt}
               onChange={setMoodLoggedAt}
               // v1.17 — match the server bound: no future instant.
-              max={nowFieldValue()}
+              max={nowFieldValue(timeZone)}
               required
               aria-required="true"
               aria-invalid={!!error || undefined}

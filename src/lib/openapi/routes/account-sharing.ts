@@ -562,6 +562,11 @@ const accountPayload = z
       .describe(
         "The account's chosen glucose display unit, as stored. `null` means the person never chose one (or the stored value is neither unit), and the server then shows glucose in mg/dL.",
       ),
+    timezoneSet: z
+      .boolean()
+      .describe(
+        "Since v1.51.0. `false` when the profile holds no time zone the server can use; `timezone` is then the instance default standing in. A client may fill it with the device's zone, in the caller's own record only: `PUT /api/auth/me/timezone` with `onlyIfUnset: true`.",
+      ),
     // #1430 — enumerated: the medication surfaces and the settings read it.
     medicineRegistry: medicineRegistryField,
     showNavCounts: z

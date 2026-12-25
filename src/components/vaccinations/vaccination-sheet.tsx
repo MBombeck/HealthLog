@@ -38,7 +38,7 @@ import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import { localizedApiError } from "@/lib/api/localized-error";
-import { useTranslations } from "@/lib/i18n/context";
+import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
 import { RelatedRecordsBlock } from "@/components/links/related-records";
 import type { RelatedLink } from "@/lib/links/related";
 import {
@@ -55,6 +55,7 @@ import {
   emptyDraft,
   type VaccinationDraft,
 } from "./vaccination-form";
+import { todayFieldValue } from "@/lib/tz/instant-field";
 
 export function VaccinationSheet({
   open,
@@ -70,6 +71,7 @@ export function VaccinationSheet({
   onCreated?: (created: Vaccination) => void;
 }) {
   const { t } = useTranslations();
+  const timeZone = useDisplayTimezone();
   const { create, update, remove, restore } = useVaccinationMutations();
   // The list row carries no document links; the detail read does. Until it
   // answers, the draft's links stay "untouched" and Save leaves them alone.
@@ -77,7 +79,9 @@ export function VaccinationSheet({
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   // Seeded once at mount; the caller remounts on every open by varying `key`.
   const [seed] = useState<VaccinationDraft>(() =>
-    vaccination ? draftFromVaccination(vaccination) : emptyDraft(),
+    vaccination
+      ? draftFromVaccination(vaccination)
+      : emptyDraft(todayFieldValue(timeZone)),
   );
   const [draft, setDraft] = useState<VaccinationDraft>(seed);
   const [error, setError] = useState<string | null>(null);

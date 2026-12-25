@@ -21,6 +21,7 @@ import type {
 } from "@/lib/format-locale";
 import { isTimeFormatPreference, storeTimeFormat } from "@/lib/time-format";
 import { isDateFormatPreference, storeDateFormat } from "@/lib/date-format";
+import { withDeviceZoneIfUnset } from "@/hooks/device-zone-if-unset";
 import { storeTimezone } from "@/lib/timezone-mirror";
 import {
   isMedicineRegistryChoice,
@@ -92,6 +93,8 @@ export interface AuthUser extends WeekStartFields {
   dateOfBirth: string | null;
   gender: string | null;
   timezone: string;
+  /** False when the profile holds no usable zone and `timezone` stands in. */
+  timezoneSet?: boolean;
   onboardingCompletedAt: string | null;
   /**
    * v1.4.15: whether the user has finished or dismissed
@@ -444,7 +447,7 @@ async function getCurrentMe(): Promise<MePayload> {
 }
 
 export async function fetchMe(): Promise<AuthUser> {
-  return adoptMePayload(await getCurrentMe());
+  return adoptMePayload(await withDeviceZoneIfUnset(await getCurrentMe()));
 }
 
 /**
