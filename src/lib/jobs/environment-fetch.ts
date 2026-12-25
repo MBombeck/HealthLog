@@ -46,15 +46,8 @@ import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { enumerateDayCount } from "@/lib/environment/day-span";
 import { recordError } from "@/lib/jobs/worker-status";
 import { jobDone, jobFailed, type JobOutcome } from "@/lib/jobs/job-outcome";
+import { ENVIRONMENT_FETCH_QUEUE } from "./environment-queues";
 import { workerLog } from "./reminder/shared";
-
-export const ENVIRONMENT_FETCH_QUEUE = "environment-fetch";
-
-/** Daily 01:10 Europe/Berlin — early, before the maintenance window so
- * the night's weather rows exist before any briefing/insight pre-gen reads. */
-export const ENVIRONMENT_FETCH_CRON = "10 1 * * *";
-
-export const ENVIRONMENT_FETCH_CONCURRENCY = 1;
 
 /**
  * Per-user fetch payload. An empty payload (no `userId`) is the daily discovery

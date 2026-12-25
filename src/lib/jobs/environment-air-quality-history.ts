@@ -50,12 +50,8 @@ import {
   runAirQualityHistory,
   type EntryDaysSnapshot,
 } from "@/lib/environment/air-quality-history";
+import { ENVIRONMENT_AQ_HISTORY_QUEUE } from "./environment-queues";
 import { workerLog } from "./reminder/shared";
-
-export const ENVIRONMENT_AQ_HISTORY_QUEUE = "environment-aq-history";
-
-/** Daily 01:40 Europe/Berlin, after the nightly environment fetch. */
-export const ENVIRONMENT_AQ_HISTORY_CRON = "40 1 * * *";
 
 /** Delay before a run's follow-up, in seconds. */
 export const AQ_HISTORY_CONTINUATION_DELAY_SECONDS = 30;

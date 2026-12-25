@@ -19,7 +19,6 @@ const PRINTED_NAME_ON_PURPOSE: Record<string, string> = {
     "Links readings that have no marker yet, by their printed name.",
   "lib/labs/reading-keys.ts":
     "A reading's identity key is built from what its report printed.",
-  "lib/mcp/prompts.ts": "Known: the assistant's trend prompt groups by it.",
   "lib/mcp/resources.ts":
     "Reads only readings without a marker; the marked ones are listed by marker.",
   "lib/mcp/tools/search.ts":

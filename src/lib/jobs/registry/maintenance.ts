@@ -97,12 +97,10 @@ import {
 import {
   ENVIRONMENT_AQ_HISTORY_CRON,
   ENVIRONMENT_AQ_HISTORY_QUEUE,
-} from "@/lib/jobs/environment-air-quality-history";
-import {
   ENVIRONMENT_FETCH_CONCURRENCY,
   ENVIRONMENT_FETCH_CRON,
   ENVIRONMENT_FETCH_QUEUE,
-} from "@/lib/jobs/environment-fetch";
+} from "@/lib/jobs/environment-queues";
 import {
   FREE_TEXT_ENCRYPTION_BACKFILL_CONCURRENCY,
   FREE_TEXT_ENCRYPTION_BACKFILL_QUEUE,
