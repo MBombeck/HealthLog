@@ -292,9 +292,11 @@ describe("a night read from a file", () => {
     const { payload } = await buildFullBackupPayload(prisma, user.id, {
       purpose: "disaster-recovery",
     });
-    expect(
-      payload.measurements.map((m) => [m.type, m.externalId]).sort(),
-    ).toEqual(
+    const saved = payload.measurements as {
+      type: string;
+      externalId: string;
+    }[];
+    expect(saved.map((m) => [m.type, m.externalId]).sort()).toEqual(
       ["PAP_AHI", "PAP_LEAK", "PAP_PRESSURE", "PAP_USAGE"].map((type) => [
         type,
         "pap-night:2026-12-20",

@@ -70,7 +70,7 @@ describe("GET /api/measurement-categories", () => {
     expect(body.data.categories.at(-1)).toEqual({
       id: "metabolic",
       labelKey: "categories.metabolic",
-      order: 7,
+      order: 8,
     });
     // Every category carries a `categories.<id>` translation key.
     for (const entry of body.data.categories) {

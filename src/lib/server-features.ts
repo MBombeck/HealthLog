@@ -90,6 +90,7 @@ export const SERVER_FEATURES = [
   "care.treatment-series-conditions",
   "practitioners.suggestions",
   "sleep.night-rating",
+  "sleep.pap-nights",
   "nutrients.meal-codes",
 ] as const;
 
