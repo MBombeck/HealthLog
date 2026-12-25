@@ -16,6 +16,7 @@ import type {
   ReadinessComponent,
   ReadinessComponentKey,
 } from "@/lib/insights/derived/readiness";
+import type { SleepSubScore } from "@/lib/insights/derived/sleep-score";
 import type {
   DerivedCoverage,
   DerivedProvenance,
@@ -70,8 +71,9 @@ const READINESS_BLENDS: ReadonlySet<string> = new Set([
 
 /**
  * The parts of a derived answer: `value.components` of readiness and of the
- * recovery score blended from it, `coverage.missing` and `provenance.inputs`.
- * Every other metric passes unchanged.
+ * recovery score blended from it, `coverage.missing` and `provenance.inputs`,
+ * and the sleep score's `value.subScores`. Every other metric passes
+ * unchanged.
  */
 export function derivedForClient<
   T extends {
@@ -80,6 +82,12 @@ export function derivedForClient<
     provenance: DerivedProvenance;
   },
 >(metric: string, answer: T, client: ScoreClient): T {
+  if (metric === "SLEEP_SCORE") {
+    const value = answer.value as { subScores?: SleepSubScore[] } | null;
+    if (!value?.subScores) return answer;
+    const subScores = named("SLEEP_SCORE", value.subScores, client);
+    return { ...answer, value: { ...value, subScores } };
+  }
   if (!READINESS_BLENDS.has(metric)) return answer;
   const names = (list: string[]) =>
     client.newerParts ? list : list.filter((name) => !HELD.has(name));

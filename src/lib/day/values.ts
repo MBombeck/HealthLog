@@ -140,6 +140,8 @@ export async function readDayBands(args: {
   types: readonly MeasurementType[];
   priorityJson: unknown;
   floor: Date | null;
+  /** The caller's grant does not open the stored readiness. */
+  withoutReadiness?: boolean;
 }): Promise<Map<MeasurementType, DayValue["band"]>> {
   const out = new Map<MeasurementType, DayValue["band"]>();
   // What a sleep apnea device reports stands without a usual range: beside a
@@ -159,6 +161,7 @@ export async function readDayBands(args: {
     to,
     tz: args.tz,
     priorityJson: args.priorityJson,
+    withoutReadiness: args.withoutReadiness,
   });
   for (const type of types) {
     const days = stats.get(type);

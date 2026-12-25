@@ -12,6 +12,8 @@ import {
   HERO_ITEM_KINDS_HEADER,
   namedByClient,
 } from "@/lib/dashboard/widgets/held-kinds";
+import { SCREEN_TIME_FIGURES } from "@/lib/screen-time/day-rule";
+import { PAP_TYPES } from "@/lib/sleep/pap-nights";
 import type { ServerFeature } from "@/lib/server-features";
 
 /** The feature keys a client names to get the newer rows of each list. */
@@ -34,4 +36,22 @@ export function readsNewerNames(
   return namedByClient(request.headers.get(HERO_ITEM_KINDS_HEADER)).has(
     feature,
   );
+}
+
+/**
+ * The measurement types the caller has no word for: it would list them as
+ * "Unknown metric", several rows a day. The list, its aggregate and "delete
+ * all matching" leave the same ones out, so a delete takes only what was
+ * shown.
+ */
+export function heldMeasurementTypes(
+  auth: { authMethod: "cookie" | "bearer" },
+  request: Request,
+): ((typeof SCREEN_TIME_FIGURES)[number] | (typeof PAP_TYPES)[number])[] {
+  return [
+    ...(readsNewerNames(auth, request, "health-connect.screen-time")
+      ? []
+      : SCREEN_TIME_FIGURES),
+    ...(readsNewerNames(auth, request, "sleep.pap-nights") ? [] : PAP_TYPES),
+  ];
 }

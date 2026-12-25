@@ -15,6 +15,7 @@ import {
   DELETE as deleteOne,
   PUT as editOne,
 } from "@/app/api/measurements/[id]/route";
+import { POST as deleteMatching } from "@/app/api/measurements/delete-matching/route";
 import { GET as list, POST as create } from "@/app/api/measurements/route";
 import type { User } from "@/generated/prisma/client";
 import { buildFullBackupPayload } from "@/lib/export/full-backup-payload";
@@ -328,6 +329,23 @@ describe("who reads the figures", () => {
     expect((await read(app, {}, "sleep.pap-nights")).meta.total).toBe(4);
     expect((await read(app, { type: "PAP_AHI" })).meta.total).toBe(1);
     expect((await read(web)).meta.total).toBe(4);
+  });
+
+  it("an app that was not shown them does not delete them with a filter", async () => {
+    await post(web, night("2026-12-20T05:40:00Z", 400));
+    const app = await makeToken(user);
+    const preview = async (kinds?: string) =>
+      (
+        await callRoute<{ count: number }>(deleteMatching, {
+          method: "POST",
+          route: "/api/measurements/delete-matching",
+          body: { source: "MANUAL", preview: true },
+          auth: app,
+          headers: kinds ? { "X-HealthLog-Hero-Item-Kinds": kinds } : {},
+        })
+      ).data.count;
+    expect(await preview()).toBe(0);
+    expect(await preview("sleep.pap-nights")).toBe(4);
   });
 
   it("FHIR carries them once the person released them, usage and index by LOINC, leak and pressure in words", async () => {
