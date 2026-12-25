@@ -27,9 +27,14 @@ import {
   loadUserSourcePriority,
   utcBucketEnd,
 } from "@/lib/rollups/measurement-read";
-import { classifyAgainstEffectiveRange } from "@/lib/labs/reference-range";
 import { calendarDaysUntil } from "@/lib/measurement-reminders/due-day";
-import { resolveLabFields } from "@/lib/labs/serialise";
+import {
+  LAB_READING_SELECT,
+  resolveLabReading,
+  type ResolvedLabReading,
+} from "@/lib/labs/serialise";
+import { withMarkerUnits } from "@/lib/labs/biomarker-units";
+import { sameLabUnit } from "@/lib/labs/unit-normalise";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { ROLLUP_FOLD_WINDOW_MS } from "@/lib/rollups/measurement-rollups";
 import { readRollupBuckets } from "@/lib/rollups/measurement-rollup-reads";
@@ -457,29 +462,11 @@ export async function readLabsBriefingBlock(
     orderBy: { takenAt: "desc" },
     take: LABS_MAX_FLAGGED * 16,
     select: {
-      analyte: true,
-      panel: true,
-      unit: true,
-      value: true,
+      ...LAB_READING_SELECT,
       valueText: true,
-      referenceLow: true,
-      referenceHigh: true,
-      sourceReferenceLow: true,
-      sourceReferenceHigh: true,
-      sourceReferenceText: true,
-      sourceUnit: true,
       takenAt: true,
-      biomarkerId: true,
       biomarker: {
-        select: {
-          id: true,
-          name: true,
-          unit: true,
-          lowerBound: true,
-          upperBound: true,
-          panel: true,
-          hidden: true,
-        },
+        select: { ...LAB_READING_SELECT.biomarker.select, hidden: true },
       },
     },
   });
@@ -488,31 +475,36 @@ export async function readLabsBriefingBlock(
   // Group rows per biomarker identity (linked id, else lower-cased analyte),
   // newest-first, so we can read the latest reading + the immediately prior one
   // for a trend. Hidden markers are dropped entirely.
-  const byMarker = new Map<string, typeof rows>();
-  for (const row of rows) {
+  const byMarker = new Map<
+    string,
+    Array<{ row: (typeof rows)[number]; reading: ResolvedLabReading }>
+  >();
+  for (const row of await withMarkerUnits(prisma, userId, rows)) {
     if (row.biomarker?.hidden) continue;
-    const resolved = resolveLabFields(row, row.biomarker);
-    const key = row.biomarkerId ?? `analyte:${resolved.analyte.toLowerCase()}`;
+    const reading = resolveLabReading(row, row.biomarker);
+    const key = row.biomarkerId ?? `analyte:${reading.analyte.toLowerCase()}`;
     const list = byMarker.get(key) ?? [];
-    list.push(row);
+    list.push({ row, reading });
     byMarker.set(key, list);
   }
 
   const flagged: NonNullable<AggregatedFeatures["labs"]>["flagged"] = [];
   for (const list of byMarker.values()) {
-    const latest = list[0];
-    const resolved = resolveLabFields(latest, latest.biomarker);
-    const rangeStatus = classifyAgainstEffectiveRange(
-      latest.value,
-      resolved.effectiveRange,
-    );
+    const { row: latest, reading: resolved } = list[0];
+    const rangeStatus = resolved.rangeStatus;
 
-    // Trend = latest numeric reading vs the immediately prior numeric reading.
+    // Trend = latest numeric reading vs the immediately prior numeric reading
+    // in the same unit.
     let trend: "rising" | "falling" | "flat" | null = null;
-    if (latest.value !== null) {
-      const prior = list.find((r, i) => i > 0 && r.value !== null);
+    if (resolved.value !== null) {
+      const prior = list.find(
+        ({ reading }, i) =>
+          i > 0 &&
+          reading.value !== null &&
+          sameLabUnit(reading.unit, resolved.unit),
+      )?.reading;
       if (prior?.value != null) {
-        const delta = latest.value - prior.value;
+        const delta = resolved.value - prior.value;
         const eps = Math.max(Math.abs(prior.value) * 0.02, 1e-9);
         trend = delta > eps ? "rising" : delta < -eps ? "falling" : "flat";
       }
@@ -524,7 +516,7 @@ export async function readLabsBriefingBlock(
 
     flagged.push({
       analyte: resolved.analyte,
-      value: latest.value,
+      value: resolved.value,
       valueText: latest.valueText ? sanitizeLabel(latest.valueText, 60) : null,
       unit: labUnitDisplay(resolved.unit),
       rangeStatus,

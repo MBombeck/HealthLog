@@ -955,6 +955,9 @@
     "staleHintMonthsOne": "Letzter Wert vor 1 Monat",
     "staleHintMonthsOther": "Letzter Wert vor {count} Monaten",
     "staleHintMonthsFew": "Letzter Wert vor {count} Monaten",
+    "staleHintYearsOne": "Letzter Wert vor 1 Jahr",
+    "staleHintYearsOther": "Letzter Wert vor {count} Jahren",
+    "staleHintYearsFew": "Letzter Wert vor {count} Jahren",
     "recentWorkouts": {
       "title": "Letzte Trainings",
       "viewAll": "Alle anzeigen"
@@ -3177,7 +3180,7 @@
           "surprising": "Tage mit besserer Stimmung gehen in deinen Daten mit höherem Ruhepuls einher, das ist überraschend.",
           "none": "Stimmung und Ruhepuls bewegen sich in diesem Zeitraum nicht deutlich gemeinsam."
         },
-        "weightWeekday": "Das Gewicht am {weekday} liegt {delta} kg {direction} deinem Durchschnitt der übrigen Tage, ein Muster, das Beachtung verdient."
+        "weightWeekday": "Das Gewicht am {weekday} liegt {delta} {unit} {direction} deinem Durchschnitt der übrigen Tage, ein Muster, das Beachtung verdient."
       },
       "dailySameDay": {
         "high": "Mehr {behaviour} am selben Tag und am Vortag geht in deinen Daten tendenziell mit {direction} {outcome} einher. Das ist ein Muster, das sich zu beobachten lohnt, keine Ursache.",
@@ -3839,7 +3842,7 @@
     },
     "bodyTemperature": {
       "title": "Körpertemperatur",
-      "description": "Verlauf der Körperkerntemperatur in Celsius. Hauttemperaturwerte von Withings laufen über eine separate Metrik.",
+      "description": "Verlauf der Körperkerntemperatur in {unit}. Hauttemperaturwerte von Withings laufen über eine separate Metrik.",
       "chartTitle": "Körpertemperatur",
       "emptyState": {
         "title": "Noch keine Körpertemperatur",
@@ -4359,7 +4362,7 @@
     },
     "totalBodyWater": {
       "title": "Gesamtkörperwasser",
-      "description": "Dein Gesamtkörperwasser im Zeitverlauf, in Kilogramm.",
+      "description": "Dein Gesamtkörperwasser im Zeitverlauf, in {unit}.",
       "chartTitle": "Gesamtkörperwasser",
       "emptyState": {
         "title": "Noch keine Körperwasserdaten"
@@ -4367,7 +4370,7 @@
     },
     "extracellularWater": {
       "title": "Extrazelluläres Wasser",
-      "description": "Dein extrazelluläres Wasser im Zeitverlauf, in Kilogramm.",
+      "description": "Dein extrazelluläres Wasser im Zeitverlauf, in {unit}.",
       "chartTitle": "Extrazelluläres Wasser",
       "emptyState": {
         "title": "Noch keine Daten"
@@ -4375,7 +4378,7 @@
     },
     "intracellularWater": {
       "title": "Intrazelluläres Wasser",
-      "description": "Dein intrazelluläres Wasser im Zeitverlauf, in Kilogramm.",
+      "description": "Dein intrazelluläres Wasser im Zeitverlauf, in {unit}.",
       "chartTitle": "Intrazelluläres Wasser",
       "emptyState": {
         "title": "Noch keine Daten"
@@ -4395,7 +4398,7 @@
     "navNerveResponseScore": "Nervenreaktion",
     "boneMass": {
       "title": "Knochenmasse",
-      "description": "Deine Knochenmasse im Zeitverlauf, in Kilogramm.",
+      "description": "Deine Knochenmasse im Zeitverlauf, in {unit}.",
       "chartTitle": "Knochenmasse",
       "emptyState": {
         "title": "Noch keine Knochenmassedaten"
@@ -4413,7 +4416,7 @@
     "navFlightsClimbed": "Stockwerke",
     "walkingRunningDistance": {
       "title": "Geh- + Laufstrecke",
-      "description": "Geh- und Laufstrecke pro Tag, in Kilometern.",
+      "description": "Geh- und Laufstrecke pro Tag, in {unit}.",
       "chartTitle": "Strecke pro Tag",
       "emptyState": {
         "title": "Noch keine Streckendaten"
@@ -4422,7 +4425,7 @@
     "navWalkingRunningDistance": "Strecke",
     "fatFreeMass": {
       "title": "Fettfreie Masse",
-      "description": "Deine fettfreie Masse im Zeitverlauf, in Kilogramm.",
+      "description": "Deine fettfreie Masse im Zeitverlauf, in {unit}.",
       "chartTitle": "Fettfreie Masse",
       "emptyState": {
         "title": "Noch keine Daten zur fettfreien Masse"
@@ -4431,7 +4434,7 @@
     "navFatFreeMass": "Fettfreie Masse",
     "fatMass": {
       "title": "Fettmasse",
-      "description": "Deine Fettmasse im Zeitverlauf, in Kilogramm.",
+      "description": "Deine Fettmasse im Zeitverlauf, in {unit}.",
       "chartTitle": "Fettmasse",
       "emptyState": {
         "title": "Noch keine Fettmassedaten"
@@ -4450,7 +4453,7 @@
     "navBodyFat": "Körperfett",
     "muscleMass": {
       "title": "Muskelmasse",
-      "description": "Deine Muskelmasse im Zeitverlauf, in Kilogramm.",
+      "description": "Deine Muskelmasse im Zeitverlauf, in {unit}.",
       "chartTitle": "Muskelmasse",
       "emptyState": {
         "title": "Noch keine Muskelmassedaten"
@@ -4459,7 +4462,7 @@
     "navMuscleMass": "Muskelmasse",
     "skinTemperature": {
       "title": "Hauttemperatur",
-      "description": "Deine Handgelenk-Hauttemperatur im Zeitverlauf, in Grad Celsius.",
+      "description": "Deine Handgelenk-Hauttemperatur im Zeitverlauf, in {unit}.",
       "chartTitle": "Hauttemperatur",
       "emptyState": {
         "title": "Noch keine Hauttemperaturdaten"
@@ -4549,7 +4552,7 @@
     "navRespiratoryRate": "Atemfrequenz",
     "leanBodyMass": {
       "title": "Magermasse",
-      "description": "Deine Magermasse im Zeitverlauf, in Kilogramm.",
+      "description": "Deine Magermasse im Zeitverlauf, in {unit}.",
       "chartTitle": "Magermasse",
       "emptyState": {
         "title": "Noch keine Magermassedaten"
@@ -4585,7 +4588,7 @@
     "navWalkingDoubleSupport": "Doppelstandphase",
     "walkingStepLength": {
       "title": "Schrittlänge",
-      "description": "Deine durchschnittliche Schrittlänge im Zeitverlauf, in Metern.",
+      "description": "Deine durchschnittliche Schrittlänge im Zeitverlauf, in {unit}.",
       "chartTitle": "Schrittlänge",
       "emptyState": {
         "title": "Noch keine Schrittlängendaten"
@@ -4594,7 +4597,7 @@
     "navWalkingStepLength": "Schrittlänge",
     "walkingSpeed": {
       "title": "Gehgeschwindigkeit",
-      "description": "Deine durchschnittliche Gehgeschwindigkeit im Zeitverlauf, in km/h.",
+      "description": "Deine durchschnittliche Gehgeschwindigkeit im Zeitverlauf, in {unit}.",
       "chartTitle": "Gehgeschwindigkeit",
       "emptyState": {
         "title": "Noch keine Gehgeschwindigkeitsdaten"
@@ -4992,7 +4995,7 @@
     "sixMinuteWalk": {
       "title": "6-Minuten-Gehtest",
       "description": "Apples Schätzung, wie weit du in sechs Minuten gehen könntest.",
-      "chartTitle": "6-Minuten-Gehstrecke (m)",
+      "chartTitle": "6-Minuten-Gehstrecke",
       "emptyState": {
         "title": "Noch keine 6-Minuten-Gehtest-Daten"
       }
@@ -5001,7 +5004,7 @@
     "stairAscentSpeed": {
       "title": "Treppensteig-Tempo",
       "description": "Wie schnell du Treppen hinaufgehst, gemessen von iPhone oder Watch.",
-      "chartTitle": "Treppensteig-Tempo (m/s)",
+      "chartTitle": "Treppensteig-Tempo",
       "emptyState": {
         "title": "Noch keine Daten zum Treppensteig-Tempo"
       }
@@ -5010,7 +5013,7 @@
     "stairDescentSpeed": {
       "title": "Treppab-Tempo",
       "description": "Wie schnell du Treppen hinabgehst, gemessen von iPhone oder Watch.",
-      "chartTitle": "Treppab-Tempo (m/s)",
+      "chartTitle": "Treppab-Tempo",
       "emptyState": {
         "title": "Noch keine Daten zum Treppab-Tempo"
       }
@@ -14107,7 +14110,7 @@
       },
       "mind": {
         "label": "Stimmung und Psyche",
-        "detail": "Stimmungseinträge und der Verlauf der psychologischen Fragebögen. Ein ausgefüllter Fragebogen legt seinen Summenwert zusätzlich als Messwert ab."
+        "detail": "Stimmungseinträge und der Verlauf der psychologischen Fragebögen."
       },
       "cycle": {
         "label": "Zyklus",
@@ -16070,6 +16073,12 @@
     "metricLabels": {
       "systolicBloodPressure": "Systolischer Blutdruck",
       "diastolicBloodPressure": "Diastolischer Blutdruck"
+    },
+    "bmiStatus": {
+      "noHeight": "Für die BMI-Einschätzung fehlt die Größe im Profil.",
+      "pregnancy": "Während der Schwangerschaft und in den Wochen danach gibt es keine BMI-Einschätzung.",
+      "notAdult": "Die BMI-Einschätzung nach WHO gilt nur für Erwachsene.",
+      "noDateOfBirth": "Für die BMI-Einschätzung fehlt das Geburtsdatum im Profil."
     },
     "efficacyResult": {
       "lower": "Seit dem Start liegt der Mittelwert {amount} niedriger.",

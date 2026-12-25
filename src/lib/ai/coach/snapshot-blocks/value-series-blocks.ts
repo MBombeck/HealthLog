@@ -272,13 +272,15 @@ export const VALUE_SERIES_SOURCES: ReadonlySet<CoachScopeSource> = new Set(
   VALUE_BLOCKS.map((block) => block.source),
 );
 
+// No BODY_MASS_INDEX: the BMI the grounding names is the latest weight over
+// the profile height (`features.weight.bmi`, none where the adult cut-offs do
+// not grade the record), never the value a scale stored with its own height.
 const TYPE_TO_REFERENCE_METRIC: Readonly<Record<string, ReferenceMetric>> = {
   RESTING_HEART_RATE: "RESTING_HEART_RATE",
   OXYGEN_SATURATION: "OXYGEN_SATURATION",
   RESPIRATORY_RATE: "RESPIRATORY_RATE",
   PULSE_WAVE_VELOCITY: "PULSE_WAVE_VELOCITY",
   BODY_TEMPERATURE: "BODY_TEMPERATURE",
-  BODY_MASS_INDEX: "BMI",
   VISCERAL_FAT: "VISCERAL_FAT",
   ACTIVITY_STEPS: "STEPS",
 };

@@ -2,10 +2,11 @@
  * v1.37.0 — the vocabulary a scoped grant is written in.
  *
  * A grant may open the whole record, or it may open some of it. This file
- * holds the closed set of names the second case is allowed to use, and it
- * holds nothing else: no predicate, no storage, no route knowledge. The
- * predicates live in `grants.ts` beside the rest of what a grant means, and
- * the per-route classification lives on the call sites, frozen by
+ * holds the closed set of names the second case is allowed to use and the one
+ * table that says which section a kind of measurement belongs to, and
+ * nothing else: no predicate, no storage, no route knowledge. The predicates
+ * live in `grant-access.ts` beside the rest of what a grant means, and the
+ * per-route classification lives on the call sites, frozen by
  * `src/__tests__/sharing-surface-guard.test.ts`.
  *
  * Two properties are the whole reason the file exists separately.
@@ -31,6 +32,7 @@
  * when they ticked cannot be in it. That is why a new domain is a consent
  * question rather than a schema question.
  */
+import type { MeasurementType } from "@/generated/prisma/enums";
 
 /**
  * The sections of a record a grant can be narrowed to.
@@ -40,7 +42,11 @@
  * meaning anything.
  */
 export const SHARE_DOMAINS = [
-  /** Readings: weight, blood pressure, pulse, glucose, sleep, workouts, nutrients, tracked values. */
+  /**
+   * Readings: weight, blood pressure, pulse, glucose, sleep, workouts,
+   * nutrients, tracked values. Not every row of the measurement table: see
+   * {@link MEASUREMENT_TYPE_SHARE_DOMAIN}.
+   */
   "measurements",
   /** The medication list, its schedules, doses, side effects and inventory. */
   "medications",
@@ -87,12 +93,14 @@ export const SHARE_DOMAINS = [
   /**
    * Mood entries and mental-health screener history.
    *
-   * One write in this section lands outside it, and the consent copy names it:
-   * completing a screener also files the instrument's total as a `COMPUTED`
+   * One write in this section lands in the measurement table: completing a
+   * screener also files the instrument's total as a `COMPUTED`
    * measurement, so the trend reads through the chart and rollup tier without
    * the encrypted item content going anywhere. It is a projection of the
    * administration rather than a second reading, and withholding it would file
-   * a screener whose own total is missing from the record.
+   * a screener whose own total is missing from the record. The row is read
+   * under this section too, not under the readings
+   * ({@link MEASUREMENT_TYPE_SHARE_DOMAIN}).
    */
   "mind",
   /** Cycle tracking. */
@@ -133,3 +141,40 @@ const DOMAIN_SET: ReadonlySet<string> = new Set<string>(SHARE_DOMAINS);
 export function isShareDomain(value: unknown): value is ShareDomain {
   return typeof value === "string" && DOMAIN_SET.has(value);
 }
+
+/**
+ * The kinds of measurement that belong to another section than the readings.
+ *
+ * Sections are route families, and the measurement table is the one table
+ * where that does not decide a row's section: the questionnaire totals, the
+ * State of Mind valence and mindful minutes are stored beside weight and
+ * pulse, and so are the menopause states. A grant that opens the readings and
+ * not the section named here does not see, count or write these kinds; every
+ * other kind is a reading.
+ *
+ * `measurement-type-share-domain-guard.test.ts` holds this table to the report
+ * catalogue's fenced kinds, and every route that answers from the table to it.
+ */
+export const MEASUREMENT_TYPE_SHARE_DOMAIN: Readonly<
+  Partial<Record<MeasurementType, Exclude<ShareDomain, "measurements">>>
+> = Object.freeze({
+  PHQ9_SCORE: "mind",
+  GAD7_SCORE: "mind",
+  WHO5_SCORE: "mind",
+  SCI_SCORE: "mind",
+  STATE_OF_MIND_VALENCE: "mind",
+  MINDFUL_MINUTES: "mind",
+  MENOPAUSAL_STATE: "cycle",
+  BLEEDING_AFTER_MENOPAUSE: "cycle",
+});
+
+/**
+ * HealthLog's own readiness, stored nightly among the readings. It blends the
+ * mood with resting pulse, HRV and sleep, so it belongs to no single section
+ * and only a grant over the whole record opens it, like the readiness score
+ * itself. The same kind from a device (WHOOP, Oura, Polar) is a reading.
+ */
+export const COMPUTED_READINESS = Object.freeze({
+  type: "RECOVERY_SCORE",
+  source: "COMPUTED",
+} as const);
