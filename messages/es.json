@@ -5906,6 +5906,7 @@
               "marker_unit_unset": "el marcador tiene valores sin unidad, define primero su unidad",
               "text_too_long": "texto demasiado largo",
               "write_failed": "no se pudo guardar",
+              "unwritable": "no se pudo guardar",
               "over_limit": "por encima del límite del archivo",
               "bad_reference": "referencia de archivo ilegible",
               "member_too_large": "archivo demasiado grande",
