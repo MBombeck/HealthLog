@@ -14,6 +14,8 @@ import { prisma } from "@/lib/db";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { apiSuccess, apiError, returnAllZodIssues } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
+import { reminderKindNotIn } from "@/lib/measurement-reminders/kind-where";
+import { actingHiddenMeasurementTypes } from "@/lib/sharing/acting-domains";
 import { listReminderHistorySchema } from "@/lib/validations/measurement-reminders";
 
 type RouteParams = { params: Promise<{ id: string }> };
@@ -21,7 +23,7 @@ type RouteParams = { params: Promise<{ id: string }> };
 export const GET = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
     // READ — the same level as the reminder list this history hangs off.
-    const { user } = await requireRecordAuth("read", "measurements");
+    const { user, grantId } = await requireRecordAuth("read", "measurements");
     const { id } = await params;
 
     const searchParams = Object.fromEntries(request.nextUrl.searchParams);
@@ -34,7 +36,14 @@ export const GET = apiHandler(
     // An appointment reminder is not addressable by this family — 404, the
     // same refusal every by-id sibling makes.
     const existing = await prisma.measurementReminder.findFirst({
-      where: { id, deletedAt: null, origin: { not: "ENCOUNTER" } },
+      where: {
+        id,
+        deletedAt: null,
+        origin: { not: "ENCOUNTER" },
+        ...reminderKindNotIn(
+          await actingHiddenMeasurementTypes(prisma, grantId),
+        ),
+      },
       select: { id: true, userId: true },
     });
     if (!existing || existing.userId !== user.id) {
