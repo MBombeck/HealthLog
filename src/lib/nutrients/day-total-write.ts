@@ -14,10 +14,9 @@
  * and existing ones, compared and updated in one transaction that holds the
  * rows' locks: a total another device writes meanwhile is the one compared
  * with. A pair another request inserted first joins the existing ones. A
- * write failure marks its WHOLE group
- * `skipped upsert_failed` rather than isolating the one entry that would have
- * caused it (unavoidable once the write is batched); the request itself never
- * fails.
+ * write failure marks its WHOLE group `failed`, for the caller to have it sent
+ * again, except a row the database refuses, which is left out by itself
+ * ({@link settleFailedGroup}).
  *
  * When a total was computed decides which of two stands
  * (`@/lib/measurements/computed-at`), so one sent again unchanged takes the
@@ -32,6 +31,7 @@ import {
   type ReplacedTotal,
 } from "@/lib/measurements/day-total-replaces";
 import { annotate } from "@/lib/logging/context";
+import { isContentRefusal } from "@/lib/prisma-errors";
 import type { NutrientCode } from "@/lib/nutrients/catalog";
 import { NUTRIENT_SOURCE, type NutrientSource } from "@/lib/nutrients/sources";
 import { noteDataChanged } from "@/lib/push-relay/data-changed";
@@ -58,11 +58,13 @@ export interface NutrientWriteOutcome {
   updated: number;
   /**
    * Per entry: `inserted`, `updated` (a removal too), why the stored total
-   * stays (`dayTotalRefusal`), or a failed write.
+   * stays (`dayTotalRefusal`), or a failed write; `refused` when the database
+   * does not take the row (`isContentRefusal`), so no other try will.
    */
   statuses: Array<{
     index: number;
     status: "inserted" | "updated" | "failed" | DayTotalRefusal;
+    refused?: true;
   }>;
 }
 
@@ -184,6 +186,40 @@ export async function confirmTotals(
          OR n."computed_at" > ${horizon}::timestamptz(3))`;
 }
 
+function addOutcome(to: NutrientWriteOutcome, from: NutrientWriteOutcome) {
+  to.inserted += from.inserted;
+  to.updated += from.updated;
+  to.statuses.push(...from.statuses);
+}
+
+/**
+ * Answer a group whose one write failed. A row the database refuses costs
+ * only itself: each entry is written again alone, unless the write ran in
+ * the caller's transaction, which has failed with it (`writeAlone` null). Any
+ * other failure is the whole group's, and the caller has it sent again.
+ */
+async function settleFailedGroup(
+  outcome: NutrientWriteOutcome,
+  group: readonly ValidNutrientEntry[],
+  err: unknown,
+  writeAlone: ((e: ValidNutrientEntry) => Promise<NutrientWriteOutcome>) | null,
+): Promise<void> {
+  const refused = isContentRefusal(err);
+  if (!refused || group.length === 1 || !writeAlone) {
+    for (const { index } of group) {
+      outcome.statuses.push({
+        index,
+        status: "failed",
+        ...(refused && { refused }),
+      });
+    }
+    return;
+  }
+  for (const e of group) {
+    addOutcome(outcome, await writeAlone(e));
+  }
+}
+
 /**
  * `db` is the client to write through; a caller passes its transaction so the
  * totals land or roll back with the write they derive from.
@@ -200,6 +236,11 @@ export async function writeNutrientDayTotals(
     statuses: [],
   };
   if (entries.length === 0) return outcome;
+  const writeAlone =
+    "$transaction" in db
+      ? (e: ValidNutrientEntry) =>
+          writeNutrientDayTotals(userId, source, [e], db)
+      : null;
 
   const existing = await db.nutrientIntakeDay.findMany({
     where: {
@@ -257,9 +298,7 @@ export async function writeNutrientDayTotals(
       }
     } catch (err: unknown) {
       console.error("[nutrient-batch] bulk insert failed", err);
-      for (const e of toInsert) {
-        outcome.statuses.push({ index: e.index, status: "failed" });
-      }
+      await settleFailedGroup(outcome, toInsert, err, writeAlone);
     }
   }
 
@@ -273,15 +312,21 @@ export async function writeNutrientDayTotals(
             )
           : // Already inside the caller's transaction.
             await overwriteStored(db, userId, source, toUpdate);
-      outcome.statuses.push(...statuses);
-      outcome.updated += statuses.filter((s) => s.status === "updated").length;
+      for (const [i, status] of statuses.entries()) {
+        // The row this entry was to meet is not there: the database refused
+        // the entry before it for the same day. This one is written as new.
+        if (status.status === "failed" && writeAlone && entries.length > 1) {
+          addOutcome(outcome, await writeAlone(toUpdate[i]!));
+          continue;
+        }
+        outcome.statuses.push(status);
+        if (status.status === "updated") outcome.updated += 1;
+      }
     } catch (err: unknown) {
       // Logged server-side only; the client sees the closed `upsert_failed`
       // reason, never raw exception text.
       console.error("[nutrient-batch] bulk update failed", err);
-      for (const e of toUpdate) {
-        outcome.statuses.push({ index: e.index, status: "failed" });
-      }
+      await settleFailedGroup(outcome, toUpdate, err, writeAlone);
     }
   }
   // A bridge's day totals wake the owner's iOS devices (DATA_CHANGED); the

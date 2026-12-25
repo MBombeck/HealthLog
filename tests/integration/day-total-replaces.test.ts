@@ -273,6 +273,23 @@ describe("nutrient day totals", () => {
     expect(await waiting.sent).toEqual([LOWER, LOWER]);
     expect(await storedProtein(user.id)).toEqual([80]);
   });
+
+  it("a day sent twice whose first total the database refuses takes the second", async () => {
+    const p = await person();
+    await prisma.$executeRawUnsafe(
+      "ALTER TABLE nutrient_intake_days ADD CONSTRAINT test_refuse_777 CHECK (amount <> 777)",
+    );
+    try {
+      expect(
+        await sendNutrients(p.session, [protein(777), protein(60)]),
+      ).toEqual(["unwritable", "inserted"]);
+      expect(await storedProtein(p.user.id)).toEqual([60]);
+    } finally {
+      await prisma.$executeRawUnsafe(
+        "ALTER TABLE nutrient_intake_days DROP CONSTRAINT test_refuse_777",
+      );
+    }
+  });
 });
 
 describe("Health Connect day totals", () => {
@@ -615,6 +632,58 @@ describe("Health Connect day totals of two phones", () => {
       expect(await figures()).toBe(1);
     },
   );
+
+  it.each([
+    ["for the moment", "40001", 500],
+    ["for good", "23514", 200],
+  ])("a day row the database refuses %s", async (_, sqlstate, status) => {
+    const { userId, a } = await two();
+    const entry = steps(777, null);
+    const post = (key: string) =>
+      callRoute<{ results: Array<{ status: string; reason?: string }> }>(
+        postHealthConnect,
+        {
+          method: "POST",
+          route: "/api/health-connect/batch",
+          auth: a,
+          headers: { "Idempotency-Key": key },
+          body: { phase: "live", aggregates: [entry] },
+          // Which statuses the route declares is not the point here.
+          contract: { skip: "a failed batch" },
+        },
+      );
+    await prisma.$executeRawUnsafe(`
+        CREATE FUNCTION test_refuse_day() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+          IF NEW.value = 777 THEN
+            RAISE EXCEPTION 'refused' USING ERRCODE = '${sqlstate}';
+          END IF;
+          RETURN NEW;
+        END $$`);
+    await prisma.$executeRawUnsafe(`
+        CREATE TRIGGER test_refuse_day BEFORE INSERT OR UPDATE ON measurements
+        FOR EACH ROW EXECUTE FUNCTION test_refuse_day()`);
+    try {
+      const res = await post(`refused-${sqlstate}`);
+      expect(res.status).toBe(status);
+      if (status === 200) {
+        expect(res.data.results[0]).toMatchObject({
+          status: "skipped",
+          reason: "unwritable",
+        });
+      }
+    } finally {
+      await prisma.$executeRawUnsafe(
+        "DROP TRIGGER test_refuse_day ON measurements",
+      );
+      await prisma.$executeRawUnsafe("DROP FUNCTION test_refuse_day()");
+    }
+    if (status === 500) {
+      const again = await post(`refused-${sqlstate}`);
+      expect(again.data.results[0]!.status).toBe("inserted");
+      expect(await shownSteps(userId)).toEqual([777]);
+    }
+  });
 
   it("a batch whose day total failed still brings the days of its readings up to date", async () => {
     const { userId, a } = await two();

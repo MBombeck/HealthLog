@@ -104,7 +104,9 @@ export function summarizeHealthConnectResult(
     if (app.leftOut) leftOutRecords += app.records ?? 0;
   }
   for (const [reason, count] of Object.entries(result?.skipped ?? {})) {
-    if (/::(out_of_range|write_failed|unreadable_record)$/.test(reason)) {
+    if (
+      /::(out_of_range|write_failed|unwritable|unreadable_record)$/.test(reason)
+    ) {
       refused += count;
     }
   }

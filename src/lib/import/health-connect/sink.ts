@@ -30,7 +30,10 @@ import type {
 } from "@/generated/prisma/client";
 import { encryptNote } from "@/lib/crypto/note-cipher";
 import { insertNewMeasurementRows } from "@/lib/export/measurement-bulk-insert";
-import { underMeasurementLock } from "@/lib/export/restore-lock";
+import {
+  FOLD_TRANSACTION_OPTIONS,
+  underMeasurementLock,
+} from "@/lib/export/restore-lock";
 import {
   measuredAtMatch,
   MEASURED_AT_TOLERANCE_MS,
@@ -48,9 +51,12 @@ import {
   recordRangeRejections,
   type MeasurementRangeRejection,
 } from "@/lib/measurements/plausibility-gate";
+import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
+import { refusedAmong } from "@/lib/stored-or-refused";
 import type { SendingPhone } from "@/lib/health-connect/phone-figures";
 import { getEvent } from "@/lib/logging/context";
 import { writeDayTotalRows } from "./day-total-rows";
+import { newReading } from "./new-reading";
 import { PhoneRows, type DayTotal } from "./phone-rows";
 import { updateValues, type ValueChange } from "./value-updates";
 import { noteRefusedValues } from "./refused-values";
@@ -73,7 +79,6 @@ import {
   mapHealthConnectSportType,
   type HcExerciseTypeScheme,
 } from "./exercise-types";
-import { hcUnit } from "./mapper";
 import { HC_SOURCE } from "./pending";
 import { settleResentExerciseTypes } from "./exercise-type-resend";
 
@@ -170,34 +175,27 @@ export class HealthConnectSink {
     }
     if (batch.length === 0) return outcomes;
 
-    const fresh = batch.map((i) => {
-      const row = rows[i]!;
-      return {
-        userId: this.userId,
-        type: row.type,
-        value: row.value,
-        valueMin: row.valueMin ?? null,
-        valueMax: row.valueMax ?? null,
-        unit: hcUnit(row.type),
-        source: HC_SOURCE,
-        measuredAt: row.measuredAt,
-        externalId: row.externalId,
-        externalSourceVersion: row.origin ?? null,
-        glucoseContext: row.glucoseContext ?? null,
-        sleepStage: row.sleepStage,
-        deviceType: row.deviceType,
-        recordingMethod: row.recordingMethod ?? null,
-        notesEncrypted: encryptNote(row.note),
-      };
-    });
-    const inserted = await underMeasurementLock(
-      this.prisma,
-      this.userId,
-      (tx) => insertNewMeasurementRows(tx, fresh, { exclusionsApplied: true }),
+    const landed = new Set<string>();
+    // A row the database refuses is left out by itself, or it would hold its
+    // whole batch back for good.
+    const unwritable = new Set(
+      await underMeasurementLock(this.prisma, this.userId, (tx) =>
+        refusedAmong(tx, batch, async (some) => {
+          const inserted = await insertNewMeasurementRows(
+            tx,
+            some.map((i) => newReading(this.userId, rows[i]!)),
+            { exclusionsApplied: true },
+          );
+          for (const r of inserted) landed.add(`${r.type}|${r.externalId}`);
+        }),
+      ),
     );
-    const landed = new Set(inserted.map((r) => `${r.type}|${r.externalId}`));
+    for (const i of unwritable) {
+      outcomes[i] = { status: "skipped", reason: UNWRITABLE_REASON };
+    }
     const rest: number[] = [];
     for (const i of batch) {
+      if (unwritable.has(i)) continue;
       const row = rows[i]!;
       if (landed.has(`${row.type}|${row.externalId}`)) {
         outcomes[i] = { status: "inserted" };
@@ -594,12 +592,12 @@ export class HealthConnectSink {
   }
 
   private async writeLiveWorkouts(
-    sessions: readonly PendingWorkout[],
+    sent: readonly PendingWorkout[],
     scheme: HcExerciseTypeScheme,
   ): Promise<RowOutcome[]> {
-    if (sessions.length === 0) return [];
-    const keepRoutes = await keepsRoutes(this.prisma, this.userId, sessions);
-    const data: Prisma.WorkoutCreateManyInput[] = sessions.map((s) => ({
+    if (sent.length === 0) return [];
+    const keepRoutes = await keepsRoutes(this.prisma, this.userId, sent);
+    const rowOf = (s: PendingWorkout): Prisma.WorkoutCreateManyInput => ({
       ...workoutTotalsColumns(s.detail, keepRoutes),
       userId: this.userId,
       sportType: mapHealthConnectSportType(s.exerciseType, scheme),
@@ -615,13 +613,24 @@ export class HealthConnectSink {
       },
       titleEncrypted: encryptNote(clipText(s.title, WORKOUT_TITLE_MAX)),
       notesEncrypted: encryptNote(clipText(s.notes, WORKOUT_NOTES_MAX)),
-    }));
-    const created = await this.prisma.workout.createManyAndReturn({
-      data,
-      skipDuplicates: true,
-      select: { externalId: true },
     });
-    const landed = new Set(created.map((w) => w.externalId));
+    const landed = new Set<string | null>();
+    // A session the database refuses is left out by itself, as in `writeRows`.
+    const refused = new Set(
+      await this.prisma.$transaction(
+        (tx) =>
+          refusedAmong(tx, sent, async (some) => {
+            const created = await tx.workout.createManyAndReturn({
+              data: some.map(rowOf),
+              skipDuplicates: true,
+              select: { externalId: true },
+            });
+            for (const w of created) landed.add(w.externalId);
+          }),
+        FOLD_TRANSACTION_OPTIONS,
+      ),
+    );
+    const sessions = sent.filter((s) => !refused.has(s));
     const retitled = await updateWorkoutText(
       this.prisma,
       this.userId,
@@ -676,14 +685,16 @@ export class HealthConnectSink {
         });
       }
     }
-    return sessions.map((s) =>
-      landed.has(s.externalId)
-        ? { status: "inserted" as const }
-        : retitled.has(s.externalId) ||
-            detailed.has(s.externalId) ||
-            resported.has(s.externalId)
-          ? { status: "updated" as const }
-          : { status: "unchanged" as const },
+    return sent.map((s) =>
+      refused.has(s)
+        ? { status: "skipped" as const, reason: UNWRITABLE_REASON }
+        : landed.has(s.externalId)
+          ? { status: "inserted" as const }
+          : retitled.has(s.externalId) ||
+              detailed.has(s.externalId) ||
+              resported.has(s.externalId)
+            ? { status: "updated" as const }
+            : { status: "unchanged" as const },
     );
   }
 }

@@ -178,7 +178,7 @@ const batchEntryResult = z
     status: z
       .enum(["inserted", "updated", "duplicate", "skipped", "failed"])
       .describe(
-        "`inserted`/`duplicate` — the row landed (advance the cursor). `updated` — a `stats:` aggregate overwrote an existing row. `skipped` — validation no-op; see `reason`. `failed` — retryable database failure that must not advance the entry cursor; the response is not replayed for its `Idempotency-Key`.",
+        "`inserted`/`duplicate` — the row landed (advance the cursor). `updated` — a `stats:` aggregate overwrote an existing row. `skipped` — final for the entry as sent; see `reason` (`unwritable`: the database refused the row). `failed` — retryable database failure that must not advance the entry cursor; the response is not replayed for its `Idempotency-Key`.",
       ),
     reason: z
       .string()

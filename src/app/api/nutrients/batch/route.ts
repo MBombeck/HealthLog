@@ -22,11 +22,10 @@
  * either field the last writer wins; a bridge corrects a day by posting 0. Per-entry status
  * is `updated` then, never `duplicate`. Validation failures (`unit_mismatch` |
  * `value_out_of_range` | `day_invalid`) are always isolated per entry. The
- * write (`writeNutrientDayTotals`) runs as two batched groups; a write failure
- * marks its WHOLE group `skipped upsert_failed` — the request itself never
- * fails. That reason is transient, unlike the validation skips: the client
- * sends those entries again, and the response is marked not replayable so an
- * idempotent retry is not answered from the cache.
+ * write (`writeNutrientDayTotals`) runs as two batched groups. A row the
+ * database refuses is `skipped unwritable` by itself; any other write failure
+ * (a lock, a timeout, a lost connection) fails the request with a 500, which
+ * every app sends again, and which is never replayed under its key.
  *
  * Module gate FIRST: the opt-in `nutrients` module (default off)
  * refuses ingest with the 403 `module.disabled` envelope, so a phone or a
@@ -45,10 +44,11 @@ import {
   returnAllZodIssues,
   safeJson,
 } from "@/lib/api-response";
-import { markNotReplayable, withIdempotency } from "@/lib/idempotency";
+import { withIdempotency } from "@/lib/idempotency";
 import { withIngestAdmission } from "@/lib/ingest/admission";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { requireModuleEnabled } from "@/lib/modules/gate";
+import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
 import { invalidateUserHealthContext } from "@/lib/cache/invalidate";
 import { sentComputedAt } from "@/lib/measurements/computed-at";
 import { MEASUREMENTS_WRITE_SCOPE } from "@/lib/measurements/scopes";
@@ -220,11 +220,13 @@ async function postBatch(request: NextRequest): Promise<Response> {
   const written = await writeNutrientDayTotals(user.id, source, validEntries);
   inserted += written.inserted;
   updated += written.updated;
-  for (const { index, status } of written.statuses) {
+  for (const { index, status, refused } of written.statuses) {
     if (status === "inserted" || status === "updated") {
       results[index] = { index, status };
+    } else if (status === "failed") {
+      skip(index, refused ? UNWRITABLE_REASON : "upsert_failed");
     } else {
-      skip(index, status === "failed" ? "upsert_failed" : status);
+      skip(index, status);
     }
   }
 
@@ -284,17 +286,16 @@ async function postBatch(request: NextRequest): Promise<Response> {
     },
   });
 
-  const response = apiSuccess({
+  // The phone gives a skipped total up after a few sweeps, never a failed one.
+  if (skippedByReason.upsert_failed) {
+    throw new Error("Nutrient day totals could not be written");
+  }
+
+  return apiSuccess({
     processed: entries.length,
     inserted,
     updated,
     skipped,
     entries: results,
   });
-  // `upsert_failed` is transient: nothing was stored for those entries and the
-  // client sends them again. Marked so the idempotency layer does not cache
-  // this answer, and a retry under the same key writes instead of replaying
-  // the failure. The measurement batch does the same for `failed`.
-  if (skippedByReason.upsert_failed) markNotReplayable(response);
-  return response;
 }

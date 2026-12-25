@@ -18,11 +18,13 @@ import {
   recordRangeRejections,
   type MeasurementRangeRejection,
 } from "@/lib/measurements/plausibility-gate";
-import type {
-  ExternalMeasurementWrite,
-  MeasurementReconciliationVerdict,
+import {
+  MeasurementReconciliationError,
+  type ExternalMeasurementWrite,
+  type MeasurementReconciliationVerdict,
 } from "@/lib/measurements/reconcile-contract";
 import { reconcileExternalMeasurements } from "@/lib/measurements/reconcile-external-measurement";
+import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
 import { SYNC_EXCLUDED_REASON } from "@/lib/sync-exclusions/filter";
 import type { RecordWriteOrigin } from "@/lib/sync/tombstone-repost";
 
@@ -127,6 +129,11 @@ export async function writeDayTotalRows(
   return outcomes;
 }
 
+/**
+ * A row the database refuses is answered by itself, the savepoint it was
+ * written under rolled back. Any other failure may pass, so it ends the call:
+ * a phone sends the batch again, and the file import counts its rows.
+ */
 function outcomeOf(verdict: MeasurementReconciliationVerdict): RowOutcome {
   switch (verdict.status) {
     case "duplicate":
@@ -138,7 +145,10 @@ function outcomeOf(verdict: MeasurementReconciliationVerdict): RowOutcome {
     case "rejected_range":
       return { status: "skipped", reason: "out_of_range" };
     case "failed":
-      return { status: "skipped", reason: "write_failed" };
+      if (verdict.error.kind === "refused") {
+        return { status: "skipped", reason: UNWRITABLE_REASON };
+      }
+      throw new MeasurementReconciliationError(verdict);
     case "inserted":
       return { status: "inserted" };
     default:

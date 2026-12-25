@@ -53,6 +53,7 @@ import {
   hcRecordSchema,
   type HcItemStatus,
 } from "@/lib/validations/health-connect-sync";
+import { isContentRefusal, UNWRITABLE_REASON } from "@/lib/prisma-errors";
 import { ownValue } from "@/lib/own-key";
 import type { MealWriteEntry } from "@/lib/nutrition/meals/write";
 import { isCycleAvailableForUser } from "@/lib/cycle/gate";
@@ -538,8 +539,9 @@ async function writeCycleRecords(
         else outcomes.push({ status: "unchanged" });
         if (!written.existed || written.changed) wrote = true;
       } catch (err: unknown) {
-        console.error("[health-connect] cycle day write failed", err);
-        outcomes.push({ status: "skipped", reason: "write_failed" });
+        if (!isContentRefusal(err)) throw err;
+        console.error("[health-connect] cycle day refused", err);
+        outcomes.push({ status: "skipped", reason: UNWRITABLE_REASON });
       }
     }
     run.results.push({
