@@ -2408,7 +2408,7 @@
         "reminderOff": "Uit",
         "supplyLabel": "Voorraad",
         "supplyRunway": "Nog genoeg voor ongeveer {days, plural, one {# dag} other {# dagen}}",
-        "supplyBelowMinimum": "onder je minimum van {minimum}",
+        "supplyBelowMinimum": "{doses, plural, one {# dosis} other {# doses}}, minimum {minimum}",
         "complianceTitle": "Therapietrouw"
       },
       "bestand": {

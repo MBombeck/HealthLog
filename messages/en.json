@@ -2408,7 +2408,7 @@
         "reminderOff": "Off",
         "supplyLabel": "Supply",
         "supplyRunway": "Lasts about {days, plural, one {# more day} other {# more days}}",
-        "supplyBelowMinimum": "below your minimum of {minimum}",
+        "supplyBelowMinimum": "{doses, plural, one {# dose} other {# doses}}, minimum {minimum}",
         "complianceTitle": "Adherence"
       },
       "bestand": {

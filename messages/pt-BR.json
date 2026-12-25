@@ -2408,7 +2408,7 @@
         "reminderOff": "Desligado",
         "supplyLabel": "Estoque",
         "supplyRunway": "Dura cerca de {days, plural, one {# dia} other {# dias}} a mais",
-        "supplyBelowMinimum": "abaixo do seu mínimo de {minimum}",
+        "supplyBelowMinimum": "{doses, plural, one {# dose} other {# doses}}, mínimo {minimum}",
         "complianceTitle": "Adesão"
       },
       "bestand": {

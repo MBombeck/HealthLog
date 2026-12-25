@@ -2408,7 +2408,7 @@
         "reminderOff": "Aus",
         "supplyLabel": "Bestand",
         "supplyRunway": "Reicht noch ca. {days, plural, one {# Tag} other {# Tage}}",
-        "supplyBelowMinimum": "unter deiner Mindestmenge von {minimum}",
+        "supplyBelowMinimum": "{doses, plural, one {# Dosis} other {# Dosen}}, Mindestmenge {minimum}",
         "complianceTitle": "Therapietreue"
       },
       "bestand": {

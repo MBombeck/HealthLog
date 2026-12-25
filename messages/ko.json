@@ -2408,7 +2408,7 @@
         "reminderOff": "꺼짐",
         "supplyLabel": "재고",
         "supplyRunway": "약 {days, plural, other {#일}} 더 쓸 수 있어요",
-        "supplyBelowMinimum": "최소 재고 {minimum}회분 미만",
+        "supplyBelowMinimum": "{doses, plural, other {#회분}}, 최소 {minimum}회분",
         "complianceTitle": "복약 순응도"
       },
       "bestand": {

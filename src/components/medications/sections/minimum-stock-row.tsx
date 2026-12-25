@@ -120,7 +120,7 @@ function MinimumStockSheet({
       open
       onOpenChange={(next) => !next && onClose()}
       title={t("medications.detail.bestand.minimumTitle")}
-      description={t("medications.detail.bestand.minimumHelper")}
+      note={t("medications.detail.bestand.minimumHelper")}
       footer={
         <>
           <Button

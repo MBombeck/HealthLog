@@ -2408,7 +2408,7 @@
         "reminderOff": "Disattivo",
         "supplyLabel": "Scorta",
         "supplyRunway": "Copre ancora circa {days, plural, one {# giorno} other {# giorni}}",
-        "supplyBelowMinimum": "sotto il tuo minimo di {minimum}",
+        "supplyBelowMinimum": "{doses, plural, one {# dose} other {# dosi}}, minimo {minimum}",
         "complianceTitle": "Aderenza"
       },
       "bestand": {

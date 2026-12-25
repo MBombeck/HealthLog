@@ -2408,7 +2408,7 @@
         "reminderOff": "Désactivé",
         "supplyLabel": "Stock",
         "supplyRunway": "Couvre encore environ {days, plural, one {# jour} other {# jours}}",
-        "supplyBelowMinimum": "en dessous de votre minimum de {minimum}",
+        "supplyBelowMinimum": "{doses, plural, one {# dose} other {# doses}}, minimum {minimum}",
         "complianceTitle": "Observance"
       },
       "bestand": {

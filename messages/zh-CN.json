@@ -2408,7 +2408,7 @@
         "reminderOff": "关",
         "supplyLabel": "库存",
         "supplyRunway": "约可用 {days, plural, other {#天}}",
-        "supplyBelowMinimum": "低于最低库存 {minimum} 剂",
+        "supplyBelowMinimum": "{doses, plural, other {# 剂}}，最低 {minimum} 剂",
         "complianceTitle": "依从性"
       },
       "bestand": {

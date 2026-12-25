@@ -2408,7 +2408,7 @@
         "reminderOff": "Desactivado",
         "supplyLabel": "Existencias",
         "supplyRunway": "Alcanza para unos {days, plural, one {# día} other {# días}} más",
-        "supplyBelowMinimum": "por debajo de tu mínimo de {minimum}",
+        "supplyBelowMinimum": "{doses, plural, one {# dosis} other {# dosis}}, mínimo {minimum}",
         "complianceTitle": "Adherencia"
       },
       "bestand": {

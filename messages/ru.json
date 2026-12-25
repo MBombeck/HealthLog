@@ -2408,7 +2408,7 @@
         "reminderOff": "Выкл.",
         "supplyLabel": "Запас",
         "supplyRunway": "Хватит примерно ещё на {days, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
-        "supplyBelowMinimum": "меньше вашего минимума ({minimum})",
+        "supplyBelowMinimum": "{doses, plural, one {# доза} few {# дозы} many {# доз} other {# дозы}}, минимум {minimum}",
         "complianceTitle": "Приверженность"
       },
       "bestand": {

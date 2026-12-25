@@ -104,7 +104,17 @@ export function PlanCard({
       ? onEdit
       : undefined;
 
-  const rows: { key: string; label: string; value: string }[] = [
+  // #2248: the standing notice of the person's own minimum, first in the row
+  // so that a phone does not cut it off.
+  const short =
+    medication.belowMinimumStock === true &&
+    medication.minimumStockDoses != null;
+  const rows: {
+    key: string;
+    label: string;
+    value: string;
+    warn?: boolean;
+  }[] = [
     ...(period
       ? [
           {
@@ -127,12 +137,18 @@ export function PlanCard({
       ? [
           {
             key: "supply",
+            warn: short,
             label: t("medications.detail.uebersicht.supplyLabel"),
             value: [
-              t("medications.detail.bestand.summary", {
-                remaining: summary.dosesRemaining,
-                total: summary.dosesTotal,
-              }),
+              short
+                ? t("medications.detail.uebersicht.supplyBelowMinimum", {
+                    doses: summary.dosesRemaining,
+                    minimum: medication.minimumStockDoses!,
+                  })
+                : t("medications.detail.bestand.summary", {
+                    remaining: summary.dosesRemaining,
+                    total: summary.dosesTotal,
+                  }),
               summary.expiredUnits > 0
                 ? t("medications.detail.bestand.expiredSuffix", {
                     units: summary.expiredUnits,
@@ -141,11 +157,6 @@ export function PlanCard({
               runway !== null
                 ? t("medications.detail.uebersicht.supplyRunway", {
                     days: runway,
-                  })
-                : null,
-              medication.belowMinimumStock && medication.minimumStockDoses
-                ? t("medications.detail.uebersicht.supplyBelowMinimum", {
-                    minimum: medication.minimumStockDoses,
                   })
                 : null,
             ]
@@ -191,7 +202,15 @@ export function PlanCard({
               className={PLAN_ROW}
               data-slot={`medication-overview-plan-${row.key}`}
               title={row.label}
-              trailing={<RowValue title={row.value}>{row.value}</RowValue>}
+              trailing={
+                <RowValue title={row.value}>
+                  {row.warn ? (
+                    <span className="text-warning">{row.value}</span>
+                  ) : (
+                    row.value
+                  )}
+                </RowValue>
+              }
             />
           ))}
           {medication.note ? (

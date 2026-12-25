@@ -2408,7 +2408,7 @@
         "reminderOff": "Wyłączone",
         "supplyLabel": "Zapas",
         "supplyRunway": "Wystarczy jeszcze na około {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
-        "supplyBelowMinimum": "poniżej Twojego minimum ({minimum})",
+        "supplyBelowMinimum": "{doses, plural, one {# dawka} few {# dawki} many {# dawek} other {# dawki}}, minimum {minimum}",
         "complianceTitle": "Przestrzeganie"
       },
       "bestand": {
