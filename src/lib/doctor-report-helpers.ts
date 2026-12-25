@@ -21,7 +21,7 @@ import {
   keepOneExternalWriterPerHour,
   metricKeyForType,
 } from "@/lib/measurements/cumulative-day-sum";
-import { userDayKey } from "@/lib/tz/resolver";
+import { readingDayKeyIn } from "@/lib/tz/reading-zone";
 import { wallClockInTz, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 import {
   recoveryRank,
@@ -101,8 +101,9 @@ interface RecoveryMeasurementRow {
  * day would average two readings), while the dashboard / insights aggregator
  * already collapse to the ladder-canonical source per day. This routes the rows
  * through the SAME picker (`pickCanonicalSourceRows`, keyed by
- * `metricKeyForType` + the user's day key + source-priority ladder), so the two
- * surfaces report identical numbers.
+ * `metricKeyForType` + the reading's local day + source-priority ladder), so the
+ * two surfaces report identical numbers. The day is read in the reading's own
+ * zone when it has one, as the day view reads it (`reading-zone.ts`).
  *
  * SLEEP_DURATION is passed through untouched: it carries per-stage rows that
  * `reconstructSleepNights` resolves with its own source de-dup downstream, so a
@@ -115,7 +116,7 @@ export function collapseMeasurementsToCanonical<T extends CanonicalCollapseRow>(
   timezone: string,
   sourcePriorityJson: unknown,
 ): T[] {
-  const dayKey = (d: Date) => userDayKey(d, timezone);
+  const dayKey = readingDayKeyIn(timezone);
   const byType = new Map<string, T[]>();
   for (const m of measurements) {
     const slot = byType.get(m.type);
