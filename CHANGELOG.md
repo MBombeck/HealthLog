@@ -232,6 +232,9 @@
 - A lab value called "Tg", "GFR" or just "Apolipoprotein" leaves in the FHIR export and on a health card without a LOINC code. They were sent as triglycerides, estimated GFR and apolipoprotein B, and "Tg" is thyroglobulin in many reports.
 - A search without a hit says that nothing matches your words, no longer that nothing is in your records: allergies, reminders and a few others are not searched.
 - `POST /api/insights/generate` says why it has no text: `meta.errorCode` is `ai.failure.provider_empty` when the provider answered without one and `ai.failure.provider_timeout` when it did not answer in time.
+- The Coach's nudge comes at seven in the morning and the warning about a medication running low at nine, each by your own clock. Both went out at a fixed hour in Berlin: "Good morning" rang there at a quarter past five and in New York the evening before.
+- The page that shows where values come from, the saved Coach conversations and the Coach's plans have a link back. In the installed app the way back led only through the menu.
+- A section is called what its page is called wherever you choose it: Medical history and Vaccinations when you share a record, pick the parts of a report or read one, Location & weather and Nutrients among the modules. In German the training load of a workout no longer goes by the name of its strain.
 
 ### Security
 
@@ -253,6 +256,8 @@
 - The page security policy now allows no `<base>` element at all (`base-uri 'none'`) instead of one pointing at this origin; nothing in the app uses one.
 - The browser's security policy no longer lists Withings, WHOOP and Strava. Only the server talks to them.
 - An admin no longer reads the medication in other people's access tokens ("API Endpoint: Sertraline") or its name and dose in the reminder check; both show whose it is.
+- The browser keeps no copy of your start page on the device. It held the date of birth, mood and glucose readable for up to a day, longer on a phone nobody opened again. The copy an earlier version left is deleted the next time HealthLog opens.
+- Connecting Dawarich at a public address needs `https://`; over plain `http://` the API key could be read on the way. A connection you already have keeps working, and so does a server in your own network that the operator listed.
 
 ### Updating
 
