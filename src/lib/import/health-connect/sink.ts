@@ -187,17 +187,18 @@ export class HealthConnectSink {
     const landed = new Set<string>();
     // A row the database refuses is left out by itself, or it would hold its
     // whole batch back for good.
-    const refused = await underMeasurementLock(this.prisma, this.userId, (tx) =>
-      refusedAmong(tx, batch, async (some) => {
-        const inserted = await insertNewMeasurementRows(
-          tx,
-          some.map((i) => newReading(this.userId, rows[i]!)),
-          { exclusionsApplied: true },
-        );
-        for (const r of inserted) landed.add(`${r.type}|${r.externalId}`);
-      }),
+    const unwritable = new Set(
+      await underMeasurementLock(this.prisma, this.userId, (tx) =>
+        refusedAmong(tx, batch, async (some) => {
+          const inserted = await insertNewMeasurementRows(
+            tx,
+            some.map((i) => newReading(this.userId, rows[i]!)),
+            { exclusionsApplied: true },
+          );
+          for (const r of inserted) landed.add(`${r.type}|${r.externalId}`);
+        }),
+      ),
     );
-    const unwritable = new Set(refused);
     for (const i of unwritable) {
       outcomes[i] = { status: "skipped", reason: UNWRITABLE_REASON };
     }
