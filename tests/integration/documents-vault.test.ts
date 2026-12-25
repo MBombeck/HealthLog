@@ -328,6 +328,34 @@ describe("document vault — dedupe + idempotency", () => {
     expect(await getPrismaClient().inboundDocument.count()).toBe(1);
   });
 
+  it("keeps a date the person set when the same file arrives with another", async () => {
+    await seedVaultUser("vault-dedupe-date");
+    const { post, patch } = await routes();
+
+    const first = await post(
+      uploadRequest(PNG_1X1, "scan.png", { documentDate: "2025-03-04" }),
+    );
+    expect(first.status).toBe(201);
+    const id = (await first.json()).data.id as string;
+    const edited = await patch(
+      jsonRequest(`http://localhost/api/documents/inbound/${id}`, "PATCH", {
+        documentDate: "2025-03-01",
+      }),
+      ctx(id),
+    );
+    expect(edited.status).toBe(200);
+
+    const again = await post(
+      uploadRequest(PNG_1X1, "scan.png", { documentDate: "2025-03-04" }),
+    );
+    expect(again.status).toBe(200);
+    const body = await again.json();
+    expect(body.meta.duplicate).toBe(true);
+    expect(body.data.id).toBe(id);
+    const row = await getPrismaClient().inboundDocument.findFirstOrThrow();
+    expect(row.documentDate?.toISOString().slice(0, 10)).toBe("2025-03-01");
+  });
+
   it("collapses two racing identical uploads onto one row", async () => {
     // Same bytes fired twice in parallel: the fast-path dedupe check misses
     // (neither row exists yet), so the partial unique index must close the

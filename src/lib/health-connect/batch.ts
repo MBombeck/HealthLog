@@ -50,6 +50,7 @@ import {
   type HcItemStatus,
 } from "@/lib/validations/health-connect-sync";
 import { deleteSourceWorkouts } from "@/lib/workouts/delete-by-external-ids";
+import { isContentRefusal, UNWRITABLE_REASON } from "@/lib/prisma-errors";
 import { ownValue } from "@/lib/own-key";
 import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
 import {
@@ -154,6 +155,47 @@ export async function ingestHealthConnectBatch(
     delivered: false,
     timer: new StageTimer(),
   };
+  // The phone takes every item answer as final and only sends a failed request
+  // again, so a write that may land on the next try fails the batch. What did
+  // land is settled first: sent again, it reads `unchanged`, and nothing would
+  // recompute its days.
+  let failure: { cause: unknown } | null = null;
+  try {
+    await writeParts(run);
+    if (run.sink.failure) failure = { cause: run.sink.failure };
+  } catch (cause: unknown) {
+    failure = { cause };
+  }
+  const { results, touched, delivered } = run;
+
+  if (touched.length > 0) {
+    await run.timer.time("rollup", () =>
+      afterMeasurementMutation(input.userId, touched, { source: "sync" }),
+    );
+  }
+  if (failure) {
+    invalidateUserHealthContext(input.userId);
+    throw failure.cause;
+  }
+
+  const order = { record: 0, aggregate: 1, delete: 2 } as const;
+  results.sort((a, b) => order[a.kind] - order[b.kind] || a.index - b.index);
+  const rejected = results.filter((r) => r.status === "rejected").length;
+  return {
+    results,
+    accepted: results.length - rejected,
+    rejected,
+    delivered,
+    stats: {
+      timingsMs: run.timer.timings,
+      rowsWritten: touched.length,
+      typeDaysTouched: collapseToTypeDayKeys(touched).length,
+    },
+  };
+}
+
+async function writeParts(run: BatchRun): Promise<void> {
+  const { prisma, input } = run;
   await writeRecords(run);
   await run.timer.time("aggregates", () =>
     input.aggregates.length === 0
@@ -176,28 +218,6 @@ export async function ingestHealthConnectBatch(
     );
     if (changed > 0) invalidateUserHealthContext(input.userId);
   }
-  const { results, touched, delivered } = run;
-
-  if (touched.length > 0) {
-    await run.timer.time("rollup", () =>
-      afterMeasurementMutation(input.userId, touched, { source: "sync" }),
-    );
-  }
-
-  const order = { record: 0, aggregate: 1, delete: 2 } as const;
-  results.sort((a, b) => order[a.kind] - order[b.kind] || a.index - b.index);
-  const rejected = results.filter((r) => r.status === "rejected").length;
-  return {
-    results,
-    accepted: results.length - rejected,
-    rejected,
-    delivered,
-    stats: {
-      timingsMs: run.timer.timings,
-      rowsWritten: touched.length,
-      typeDaysTouched: collapseToTypeDayKeys(touched).length,
-    },
-  };
 }
 
 async function writeRecords(run: BatchRun): Promise<void> {
@@ -507,8 +527,9 @@ async function writeCycleRecords(
         else outcomes.push({ status: "unchanged" });
         if (!written.existed || written.changed) wrote = true;
       } catch (err: unknown) {
-        console.error("[health-connect] cycle day write failed", err);
-        outcomes.push({ status: "skipped", reason: "write_failed" });
+        if (!isContentRefusal(err)) throw err;
+        console.error("[health-connect] cycle day refused", err);
+        outcomes.push({ status: "skipped", reason: UNWRITABLE_REASON });
       }
     }
     run.results.push({
