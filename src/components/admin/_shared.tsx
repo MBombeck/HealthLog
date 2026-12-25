@@ -333,6 +333,18 @@ export function SettingsToggle({
   );
 }
 
+/**
+ * The props of a config or secret field (a DSN, a key, a site id): no browser
+ * autofill and no password manager offers or saves it.
+ */
+export const NO_AUTOFILL = {
+  autoComplete: "new-password",
+  spellCheck: false,
+  "data-lpignore": "true",
+  "data-1p-ignore": "true",
+  "data-bwignore": "true",
+} as const;
+
 export function useAdminSettings() {
   return useQuery({
     queryKey: queryKeys.adminSettings(),

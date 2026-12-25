@@ -10,15 +10,25 @@
  * a future wording change lands once.
  */
 
+/**
+ * Whole hours and minutes of a minute total. The total is rounded first, so
+ * 479.6 minutes is 8 h 0 min, never 7 h 60 min.
+ */
+export function splitHoursMinutes(total: number): {
+  hours: number;
+  minutes: number;
+} {
+  const rounded = Math.round(total);
+  const hours = Math.floor(rounded / 60);
+  return { hours, minutes: rounded - hours * 60 };
+}
+
 /** Minutes total → localised duration label. Pass `t` from `useTranslations()`. */
 export function formatDurationMinutes(
   total: number,
   t: (key: string, params?: Record<string, string | number>) => string,
 ): string {
-  // Round once, then split: 479.6 is 8h 0m, never 7h 60m.
-  const rounded = Math.round(total);
-  const hours = Math.floor(rounded / 60);
-  const minutes = rounded - hours * 60;
+  const { hours, minutes } = splitHoursMinutes(total);
   return hours > 0
     ? t("common.durationHoursMinutes", { hours, minutes })
     : t("common.durationMinutes", { minutes });

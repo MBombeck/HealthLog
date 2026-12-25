@@ -861,7 +861,7 @@ describe("GET /api/insights/comprehensive — mood × metric local-day pairing (
     expect(body.data.moodBpScatterData).toEqual([{ mood: 4, sysBP: 122 }]);
   });
 
-  it("metric × metric guard: weight × BP and BP-med continuity are byte-identical across timezones (UTC joins untouched)", async () => {
+  it("metric × metric guard: weight × BP is byte-identical across timezones (UTC join untouched)", async () => {
     // R1 must NOT re-key the two internally-consistent UTC joins
     // (weight × BP, BP-med continuity) — those migrate with the rollup
     // tier in R12. Both read the UTC `dailyByType` / UTC `scheduledFor`
@@ -869,7 +869,7 @@ describe("GET /api/insights/comprehensive — mood × metric local-day pairing (
     // Run the SAME fixture under UTC then America/New_York and deep-equal.
     // 25 days: a correlation has to clear n >= 20 and p < 0.05 to exist.
     const days = Array.from({ length: 25 }, (_, i) =>
-      new Date(Date.UTC(2026, 4, 1 + i)).toISOString().slice(0, 10),
+      new Date(Date.now() - (30 - i) * 86_400_000).toISOString().slice(0, 10),
     );
     const aggregate = {
       summaries: {},
@@ -911,21 +911,20 @@ describe("GET /api/insights/comprehensive — mood × metric local-day pairing (
       scheduleRevisions: [],
       pauseEras: [],
     };
-    // Intake taken on the first fifteen days, logged as skipped on the
-    // last ten → a non-degenerate continuity series. The skips used to be absent
-    // rows: a day with no record read as a measured 0 % continuity, which is
-    // the fabrication the route no longer makes, and a fixture that relies on
-    // it would be pinning the defect rather than the timezone question this
-    // test asks. Recording the days as skips keeps every day paired AND
-    // keeps every one of them a thing the person actually logged.
-    const intakeEvents = days.map((d, i) => ({
-      medicationId: "med-bp",
-      userId: "user-comp-1",
-      deletedAt: null,
-      scheduledFor: new Date(`${d}T07:00:00Z`),
-      takenAt: i < 15 ? new Date(`${d}T07:05:00Z`) : null,
-      skipped: i >= 15,
-    }));
+    // Intake taken on the first fifteen days and on two of the last ten, so
+    // the continuity series is not flat: a due dose nobody recorded between
+    // two recorded days is missed, as on the medication card.
+    const intakeEvents = days
+      .map((d, i) => ({
+        medicationId: "med-bp",
+        userId: "user-comp-1",
+        deletedAt: null,
+        scheduledFor: new Date(`${d}T07:00:00Z`),
+        takenAt:
+          i < 15 || i === 19 || i === 24 ? new Date(`${d}T07:05:00Z`) : null,
+        skipped: false,
+      }))
+      .filter((e) => e.takenAt !== null);
 
     function primeMocks() {
       (
@@ -958,11 +957,10 @@ describe("GET /api/insights/comprehensive — mood × metric local-day pairing (
     expect(nyBody.data.weightBpCorrelation).toEqual(
       utcBody.data.weightBpCorrelation,
     );
-    expect(nyBody.data.bpMedicationCorrelation).toEqual(
-      utcBody.data.bpMedicationCorrelation,
-    );
     // And the guard is meaningful only if these joins actually produced
-    // output to compare.
+    // output to compare. The BP-medication continuity reads each dose in
+    // the person's own zone (a 07:00 dose is 07:00 where they live), so the
+    // local-plan test below pins it instead.
     expect(utcBody.data.scatterData).toHaveLength(25);
     expect(utcBody.data.weightBpCorrelation).not.toBeNull();
     expect(utcBody.data.bpMedicationCorrelation).not.toBeNull();
@@ -1061,13 +1059,19 @@ describe("GET /api/insights/comprehensive — no adherence without an expectatio
   });
 });
 
-// The medication-continuity correlation joined every day that had a systolic
-// reading against `takenByDay.get(day) ?? 0`. A day the reader simply never
-// logged an intake for therefore entered the scatter and the coefficient as a
-// measured 0 % continuity. Absence is not zero anywhere else in this project
-// and it is not zero here: a day with a logged skip is a real zero and stays,
-// a day with no record at all drops out.
-describe("GET /api/insights/comprehensive — an unlogged day is not a zero", () => {
+// BP-medication continuity is the medication card's rule per day: the doses
+// due under the cadence, taken over taken plus missed. A due dose nobody
+// recorded is missed (0 %), a deliberate skip is not counted, and a day with
+// nothing due has no point. A stretch without any record has none either: a
+// week away from the app is not a week off the medication.
+describe("GET /api/insights/comprehensive — BP-medication continuity from the ledger", () => {
+  function sessionWithTz(tz: string) {
+    vi.mocked(getSession).mockResolvedValue({
+      ...SESSION_OK,
+      user: { ...SESSION_OK.user, timezone: tz },
+    } as never);
+  }
+
   type BpBody = {
     data: {
       bpMedicationScatterData: Array<{ continuityPct: number; sysBP: number }>;
@@ -1075,13 +1079,10 @@ describe("GET /api/insights/comprehensive — an unlogged day is not a zero", ()
     };
   };
 
-  const DAYS = [
-    "2026-05-01",
-    "2026-05-02",
-    "2026-05-03",
-    "2026-05-04",
-    "2026-05-05",
-  ];
+  // Five consecutive days well inside the 90-day window, ending a week ago.
+  const DAYS = Array.from({ length: 5 }, (_, i) =>
+    new Date(Date.now() - (12 - i) * 86_400_000).toISOString().slice(0, 10),
+  );
 
   const MEDICATION = {
     id: "med-bp",
@@ -1089,7 +1090,7 @@ describe("GET /api/insights/comprehensive — an unlogged day is not a zero", ()
     dose: "5mg",
     active: true,
     asNeeded: false,
-    createdAt: new Date("2026-04-01T00:00:00Z"),
+    createdAt: new Date(Date.now() - 60 * 86_400_000),
     schedules: [
       {
         id: "sch-1",
@@ -1112,6 +1113,7 @@ describe("GET /api/insights/comprehensive — an unlogged day is not a zero", ()
 
   function primeBp(
     events: Array<{ day: string; takenAt: Date | null; skipped: boolean }>,
+    zoneOffsetHours = 0,
   ) {
     (buildComprehensiveAggregate as ReturnType<typeof vi.fn>).mockResolvedValue(
       {
@@ -1138,7 +1140,10 @@ describe("GET /api/insights/comprehensive — an unlogged day is not a zero", ()
         medicationId: "med-bp",
         userId: "user-comp-1",
         deletedAt: null,
-        scheduledFor: new Date(`${e.day}T07:00:00Z`),
+        scheduledFor: new Date(
+          new Date(`${e.day}T07:00:00Z`).getTime() +
+            zoneOffsetHours * 3_600_000,
+        ),
         takenAt: e.takenAt,
         skipped: e.skipped,
       })),
@@ -1148,9 +1153,29 @@ describe("GET /api/insights/comprehensive — an unlogged day is not a zero", ()
     });
   }
 
-  it("keeps only the days that carry an intake record", async () => {
-    vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
-    // Three days logged; the last two were never touched.
+  it("counts a due dose nobody recorded as missed", async () => {
+    sessionWithTz("UTC");
+    primeBp(
+      [0, 1, 2, 4].map((i) => ({
+        day: DAYS[i],
+        takenAt: new Date(`${DAYS[i]}T07:05:00Z`),
+        skipped: false,
+      })),
+    );
+
+    const body = (await (await callGet(makeReq())).json()) as BpBody;
+
+    expect(body.data.bpMedicationScatterData).toEqual([
+      { continuityPct: 100, sysBP: 120 },
+      { continuityPct: 100, sysBP: 122 },
+      { continuityPct: 100, sysBP: 124 },
+      { continuityPct: 0, sysBP: 126 },
+      { continuityPct: 100, sysBP: 128 },
+    ]);
+  });
+
+  it("has no point for the days after the last record", async () => {
+    sessionWithTz("UTC");
     primeBp(
       DAYS.slice(0, 3).map((day) => ({
         day,
@@ -1161,19 +1186,15 @@ describe("GET /api/insights/comprehensive — an unlogged day is not a zero", ()
 
     const body = (await (await callGet(makeReq())).json()) as BpBody;
 
-    expect(body.data.bpMedicationScatterData).toHaveLength(3);
-    // The two unlogged days would have entered as 0 % against their own
-    // systolic reading; both are gone.
-    expect(body.data.bpMedicationScatterData.map((p) => p.sysBP)).not.toContain(
-      126,
-    );
-    expect(
-      body.data.bpMedicationScatterData.every((p) => p.continuityPct === 100),
-    ).toBe(true);
+    expect(body.data.bpMedicationScatterData).toEqual([
+      { continuityPct: 100, sysBP: 120 },
+      { continuityPct: 100, sysBP: 122 },
+      { continuityPct: 100, sysBP: 124 },
+    ]);
   });
 
-  it("keeps a logged skip, which is a real zero", async () => {
-    vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
+  it("leaves a skipped dose out of the day", async () => {
+    sessionWithTz("UTC");
     primeBp([
       ...DAYS.slice(0, 3).map((day) => ({
         day,
@@ -1181,14 +1202,55 @@ describe("GET /api/insights/comprehensive — an unlogged day is not a zero", ()
         skipped: false,
       })),
       { day: DAYS[3], takenAt: null, skipped: true },
+      {
+        day: DAYS[4],
+        takenAt: new Date(`${DAYS[4]}T07:05:00Z`),
+        skipped: false,
+      },
     ]);
 
     const body = (await (await callGet(makeReq())).json()) as BpBody;
 
     expect(body.data.bpMedicationScatterData).toHaveLength(4);
-    expect(body.data.bpMedicationScatterData).toContainEqual({
-      continuityPct: 0,
-      sysBP: 126,
-    });
+    expect(body.data.bpMedicationScatterData.map((p) => p.sysBP)).not.toContain(
+      126,
+    );
+  });
+
+  it("reads a dose at the person's own 07:00", async () => {
+    // The same plan taken at 07:05 local reads the same in New York as in
+    // UTC, although the instants are hours apart. December keeps New York
+    // on UTC-5.
+    const takenAt = (day: string, zoneOffsetHours: number) =>
+      new Date(
+        new Date(`${day}T07:05:00Z`).getTime() + zoneOffsetHours * 3_600_000,
+      );
+    sessionWithTz("UTC");
+    primeBp(
+      DAYS.map((day) => ({ day, takenAt: takenAt(day, 0), skipped: false })),
+    );
+    const utc = (await (await callGet(makeReq())).json()) as BpBody;
+    __resetAllCachesForTests();
+    const offset = -new Date(`${DAYS[0]}T12:00:00Z`)
+      .toLocaleString("en-US", {
+        timeZone: "America/New_York",
+        timeZoneName: "shortOffset",
+      })
+      .split("GMT")[1]
+      .replace(/[^0-9-]/g, "");
+    sessionWithTz("America/New_York");
+    primeBp(
+      DAYS.map((day) => ({
+        day,
+        takenAt: takenAt(day, offset),
+        skipped: false,
+      })),
+      offset,
+    );
+    const ny = (await (await callGet(makeReq())).json()) as BpBody;
+    expect(utc.data.bpMedicationScatterData).toHaveLength(5);
+    expect(ny.data.bpMedicationScatterData).toEqual(
+      utc.data.bpMedicationScatterData,
+    );
   });
 });

@@ -70,7 +70,7 @@ export interface ResolvedBiomarker {
   upperBound: number | null;
   panel: string | null;
   /** Which analyte the marker is (catalog slug or registry-only key), if known. */
-  analyteKey?: string | null;
+  analyteKey: string | null;
   /**
    * The further units the person gave the marker, each with its factor
    * (`withMarkerUnits`).
@@ -160,11 +160,11 @@ export interface ResolvedLabFields {
  *  2. The window in force: the reading's printed source range wins over the
  *     catalog band, through `resolveEffectiveReferenceRange`.
  *
- * The unit it names is the marker's, and the stored number is not always in
- * it. A surface that shows or judges the number goes through
- * `resolveLabReading`, which returns the two together.
+ * Not exported: the unit it names is the marker's, and the stored number is
+ * not always in it. Every reader goes through `resolveLabReading`, which
+ * returns the number together with the unit and the window it belongs to.
  */
-export function resolveLabFields(
+function resolveLabFields(
   row: LabFieldRow,
   biomarker: ResolvedBiomarker | null | undefined,
 ): ResolvedLabFields {
@@ -374,19 +374,18 @@ export function serialiseLabResult(
   row: LabRow,
   biomarker?: ResolvedBiomarker | null,
 ) {
-  const resolved = resolveLabFields(row, biomarker);
-  const conversion = conversionFields(row);
+  const resolved = resolveLabReading(row, biomarker);
   return {
     id: row.id,
     biomarkerId: row.biomarkerId,
     panel: resolved.panel,
     analyte: resolved.analyte,
-    value: row.value,
+    value: resolved.value,
     valueText: row.valueText,
     unit: resolved.unit,
-    converted: conversion.converted,
-    sourceValue: conversion.sourceValue,
-    sourceUnit: conversion.sourceUnit,
+    converted: resolved.converted,
+    sourceValue: resolved.sourceValue,
+    sourceUnit: resolved.sourceUnit,
     referenceLow: resolved.referenceLow,
     referenceHigh: resolved.referenceHigh,
     catalogReferenceLow: resolved.catalogReferenceLow,
@@ -402,10 +401,7 @@ export function serialiseLabResult(
     hasNote: row.noteEncrypted !== null,
     // A qualitative row has no number to place against bounds, so it reports
     // the neutral "unknown" rather than a fabricated in/out verdict.
-    rangeStatus: classifyAgainstEffectiveRange(
-      row.value,
-      resolved.effectiveRange,
-    ),
+    rangeStatus: resolved.rangeStatus,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -434,19 +430,18 @@ export function serialiseLabResultDetail(
   biomarker: ResolvedBiomarker | null | undefined,
   note: string | null,
 ) {
-  const resolved = resolveLabFields(row, biomarker);
-  const conversion = conversionFields(row);
+  const resolved = resolveLabReading(row, biomarker);
   return {
     id: row.id,
     biomarkerId: row.biomarkerId,
     panel: resolved.panel,
     analyte: resolved.analyte,
-    value: row.value,
+    value: resolved.value,
     valueText: row.valueText,
     unit: resolved.unit,
-    converted: conversion.converted,
-    sourceValue: conversion.sourceValue,
-    sourceUnit: conversion.sourceUnit,
+    converted: resolved.converted,
+    sourceValue: resolved.sourceValue,
+    sourceUnit: resolved.sourceUnit,
     referenceLow: resolved.referenceLow,
     referenceHigh: resolved.referenceHigh,
     catalogReferenceLow: resolved.catalogReferenceLow,
@@ -460,10 +455,7 @@ export function serialiseLabResultDetail(
     takenAt: row.takenAt.toISOString(),
     source: row.source,
     note,
-    rangeStatus: classifyAgainstEffectiveRange(
-      row.value,
-      resolved.effectiveRange,
-    ),
+    rangeStatus: resolved.rangeStatus,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
