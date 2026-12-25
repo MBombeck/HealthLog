@@ -11,6 +11,7 @@ vi.mock("@/lib/auth/audit", () => ({ auditLog: vi.fn() }));
 vi.mock("@/lib/db", () => ({
   prisma: {
     inboundDocument: { updateMany: vi.fn(async () => ({ count: 1 })) },
+    $transaction: vi.fn(async () => ({ id: "doc-1", facts: [] })),
   },
 }));
 vi.mock("@/lib/documents/ai-route-support", () => ({
@@ -37,6 +38,14 @@ vi.mock("@/lib/documents/describe", async (importOriginal) => ({
   transcribeDocument: vi.fn(),
   runDocumentSummary: vi.fn(),
 }));
+vi.mock("@/lib/documents/extract", () => ({
+  planInboundReads: vi.fn(async () => ({
+    ok: true,
+    partial: false,
+    args: { chunks: ["Hemoglobin 13.9 g/dL"] },
+  })),
+  runInboundExtraction: vi.fn(),
+}));
 vi.mock("../store", () => ({
   RUN_STOPPED: { status: 409, errorCode: "aiRuns.stopped", message: "stopped" },
   settleAiRunBudget: vi.fn(),
@@ -52,8 +61,14 @@ import {
 } from "@/lib/documents/describe";
 import { recordIndexAttempt } from "@/lib/documents/index-document";
 
+import {
+  runInboundExtraction,
+  type InboundExtractionResult,
+} from "@/lib/documents/extract";
+
+import { executeDocumentExtract } from "../extract-run";
 import { executeDocumentIndex } from "../index-run";
-import type { DocumentVisionPick } from "../run-support";
+import type { DocumentTextPick, DocumentVisionPick } from "../run-support";
 import { settleAiRunBudget } from "../store";
 import { executeDocumentSummary } from "../summary-run";
 
@@ -185,5 +200,42 @@ describe("a stopped summary", () => {
       900,
       "codex",
     );
+  });
+});
+
+describe("a stopped extraction", () => {
+  const extract = () =>
+    executeDocumentExtract({
+      userId: "user-1",
+      document,
+      input: {
+        mode: "stored",
+        text: "Hemoglobin 13.9 g/dL",
+        pick: pick as unknown as DocumentTextPick,
+        budget,
+      },
+      origin,
+    });
+  const read = {
+    facts: [],
+    incomplete: false,
+    providerType: "codex",
+    reportDate: null,
+  } as unknown as InboundExtractionResult;
+
+  it("stages no values when the stop came during the read", async () => {
+    vi.mocked(runInboundExtraction).mockImplementation(async () => {
+      stopped = true;
+      return read;
+    });
+    expect(await extract()).toMatchObject(STOPPED);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    nothingWritten();
+  });
+
+  it("stages them when nobody stopped it", async () => {
+    vi.mocked(runInboundExtraction).mockResolvedValue(read);
+    expect(await extract()).toMatchObject({ ok: true });
+    expect(prisma.$transaction).toHaveBeenCalledOnce();
   });
 });

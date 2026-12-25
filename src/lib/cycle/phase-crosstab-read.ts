@@ -45,6 +45,7 @@ export async function readPhaseCrosstabMeasurements(opts: {
             ingestTokenId: true,
             externalId: true,
             sleepStage: true,
+            timeZone: true,
           },
         })
       : Promise.resolve([]),
@@ -56,6 +57,7 @@ export async function readPhaseCrosstabMeasurements(opts: {
     value: m.sum,
     count: m.n,
     measuredAt: m.firstAt,
+    day: m.day,
     source: m.source,
     deviceType: m.deviceType,
   }));

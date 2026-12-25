@@ -87,6 +87,13 @@ describe("ApiTokenOverviewSection — the shared token list", () => {
     expect(html).not.toContain("—");
   });
 
+  it("names both dates on a phone, where the columns are hidden", () => {
+    query = { data: sampleTokens, isLoading: false, isError: false };
+    const html = render();
+    expect(html).toContain(">Last used: Never<");
+    expect(html.match(/>Created: [^<]+</g)).toHaveLength(2);
+  });
+
   it("says a failed read as one, not as an empty list", () => {
     query = {
       data: undefined,

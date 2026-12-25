@@ -11,7 +11,7 @@ import { SettingsCardHeader } from "@/components/settings/_card-header";
 import {
   AccessTable,
   ScopeChips,
-  accessMeta,
+  tokenDates,
   tokenColumns,
   type AccessRow,
 } from "@/components/settings/access-table";
@@ -83,8 +83,7 @@ export function ApiTokenOverviewSection() {
     name: formatTokenName(token.name, fmt),
     owner: token.user.username,
     access: <ScopeChips permissions={token.permissions} />,
-    date: fmt.date(token.createdAt),
-    meta: accessMeta(token.state, token.lastUsedAt, t, instant),
+    ...tokenDates(token, t, fmt.date, instant),
     closed: token.state === "revoked",
   }));
 

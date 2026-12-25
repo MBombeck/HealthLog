@@ -80,6 +80,8 @@ test.describe("Coach conversation delete", () => {
   test("the row does not come back when the window runs out", async ({
     page,
   }) => {
+    // The undo window alone is 15 s.
+    test.setTimeout(60_000);
     // A slow DELETE holds the refetch back, which is when the row used to
     // reappear.
     const state = await serveConversations(page, 2_000);
@@ -94,7 +96,8 @@ test.describe("Coach conversation delete", () => {
     await expect(items).toHaveCount(1);
 
     await expect
-      .poll(() => state.deletes, { timeout: 15_000 })
+      // The delete leaves 15 s after the tap (`COACH_DELETE_WINDOW_MS`).
+      .poll(() => state.deletes, { timeout: 25_000 })
       .toEqual([DROP_ID]);
     // Sampled while the DELETE is still in flight.
     for (let i = 0; i < 6; i += 1) {
