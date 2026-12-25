@@ -19,28 +19,30 @@
  * population screen, not a body-composition measure — `BODY_FAT` /
  * `MUSCLE_MASS` are richer where available.
  *
- * Server-only — reads the latest `WEIGHT` row via Prisma; height comes from
- * the caller's profile. The classification helper is exported pure for the
+ * Server-only — reads the weight card's headline and daily means; height
+ * comes from the caller's profile. The classification helper is exported pure for the
  * unit tests.
  */
 import type { MeasurementType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
-import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { pregnancyContextActive } from "@/lib/cycle/pregnancy-context";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/resolver";
 import {
   bmiOf,
   classifyBMI,
+  whoWeightBandsApply,
   type BmiClassification,
 } from "@/lib/analytics/classifications";
+import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
+import { probeRollupCoverage } from "@/lib/rollups/measurement-coverage";
+import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import {
   buildInsufficient,
   buildOk,
   deriveCoverage,
   nowProvenanceTimestamp,
 } from "./coverage";
-import type { BaselineProfile } from "./baseline";
+import { readDayMeanSeries, type BaselineProfile } from "./baseline";
 import { SPARKLINE_MAX_POINTS, type Derived } from "./types";
 import { roundTo } from "@/lib/stats/central";
 
@@ -57,18 +59,21 @@ export type BmiCategory = "underweight" | "normal" | "overweight" | "obese";
 export interface BmiValue {
   /** Body-mass index (kg/m²). */
   bmi: number;
-  /** WHO weight-status category. */
-  category: BmiCategory;
-  /** Band placement for the colour grammar. */
-  band: BmiBand;
+  /**
+   * WHO weight-status category; null where the adult cut-offs do not
+   * describe the record (`whoWeightBandsApply`: a child's record).
+   */
+  category: BmiCategory | null;
+  /** Band placement for the colour grammar; null with the category. */
+  band: BmiBand | null;
   /** The weight that backed the value (kg). */
   weightKg: number;
   /** The height used (cm). */
   heightCm: number;
   /**
    * Trailing BMI series (oldest → newest), capped to the last
-   * `SPARKLINE_MAX_POINTS`. Derived from the recent weight readings at the
-   * fixed profile height — a bounded read, not a per-day rollup.
+   * `SPARKLINE_MAX_POINTS`: the weight card's daily means at the fixed
+   * profile height.
    */
   series: number[];
 }
@@ -166,27 +171,19 @@ export async function computeBmi(
   }
 
   const since = new Date(now.getTime() - windowDays * 24 * 60 * 60 * 1000);
-  // Bounded read of the recent weights — the latest backs the BMI value, the
-  // trailing set backs the inline sparkline (a small cap, not a per-day walk).
-  // The value is the weight tile's headline (`readLatestCanonical`): of the
-  // latest day, the reading of the source the person's order puts first.
-  const [weights, [latest = null]] = await Promise.all([
-    // dense-take: WEIGHT_TYPE is the scale, a few readings a day; the newest few back the sparkline only.
-    prisma.measurement.findMany({
-      where: {
-        userId,
-        type: WEIGHT_TYPE,
-        deletedAt: null,
-        measuredAt: { gte: since },
-      },
-      orderBy: { measuredAt: "desc" },
-      take: SPARKLINE_MAX_POINTS,
-      select: { value: true },
-    }),
+  // The weight card's own reads: its headline (the latest day, then the
+  // source ladder) and its daily means. A read of single rows of its own
+  // put a different BMI beside the weight card whenever two sources wrote
+  // the same day, and a sparkline of single readings beside daily means.
+  const [canonical, days] = await Promise.all([
     loadUserSourcePriority(userId).then((priority) =>
       readLatestCanonical(userId, priority, since, [WEIGHT_TYPE]),
     ),
+    probeRollupCoverage(userId).then((coverage) =>
+      readDayMeanSeries(userId, WEIGHT_TYPE, windowDays, now, coverage),
+    ),
   ]);
+  const latest = canonical[0] ?? null;
 
   if (!latest) {
     // Height present but no recent weight → missing the weight input only.
@@ -211,13 +208,20 @@ export async function computeBmi(
 
   const weightKg = latest.value;
   const bmi = bmiOf(weightKg, heightCm);
-  const { category, band } = classifyBmi(bmi);
+  // The value stays on a child's record; only the adult grading goes (a
+  // pregnancy has no BMI at all, above).
+  const graded = whoWeightBandsApply({
+    ageYears: profile.ageYears,
+    managedProfile: profile.managedProfile ?? false,
+    pregnancy: false,
+  })
+    ? classifyBmi(bmi)
+    : { category: null, band: null };
 
-  // BMI series from the recent weights at the fixed height; rows are
-  // newest-first, the sparkline wants oldest → newest.
-  const series = weights
-    .map((w) => roundTo(bmiOf(w.value, heightCm), 1))
-    .reverse();
+  // BMI series from the daily means at the fixed height, oldest → newest.
+  const series = days.points
+    .slice(-SPARKLINE_MAX_POINTS)
+    .map((day) => roundTo(bmiOf(day.mean, heightCm), 1));
 
   const { coverage, confidence } = deriveCoverage({
     requiredInputs: 2,
@@ -230,8 +234,7 @@ export async function computeBmi(
   return buildOk<BmiValue>({
     value: {
       bmi: Math.round(bmi * 10) / 10,
-      category,
-      band,
+      ...graded,
       weightKg,
       heightCm,
       series,

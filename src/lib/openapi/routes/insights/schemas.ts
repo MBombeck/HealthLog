@@ -43,6 +43,14 @@ import {
 } from "@/lib/insights/score-history-ids";
 import { isoDateTime } from "@/lib/validations/datetime";
 
+/** The `?locale=` override the narrated reads accept. */
+const localeOverride = z
+  .enum(locales)
+  .optional()
+  .describe(
+    "Optional UI-locale override, any language the app ships; defaults to the session locale.",
+  );
+
 /** The retrospective periods the narrative route accepts, read off the engine. */
 const NARRATIVE_PERIOD_VALUES = Object.keys(PERIOD_DAYS);
 
@@ -58,12 +66,7 @@ export const metricStatusQuery = z
       .describe(
         "HealthKit metric id to assess (e.g. RESTING_HEART_RATE, SLEEP_DURATION). Closed enum: an unknown id 422s. The seven specialised metrics are served by their own routes and are not accepted here.",
       ),
-    locale: z
-      .enum(locales)
-      .optional()
-      .describe(
-        "Optional UI-locale override, any language the app ships; defaults to the session locale.",
-      ),
+    locale: localeOverride,
   })
   .meta({ id: "MetricStatusQuery" });
 
@@ -206,8 +209,18 @@ export const derivedMetricQuery = z
       .describe(
         "1.50 (`insights.score-detail-v2`) — the local calendar day (`YYYY-MM-DD`, the account's zone) a score page shows, for READINESS, SLEEP_SCORE, HEALTH_SCORE, STRESS_SCORE and STRAIN_SCORE: `detail` then describes that day. Absent: the newest scored day. A day outside the page's 30-day window (today and the 29 days before it), or on another metric, is a 422. The rest of the response is the score as it stands now either way.",
       ),
+    locale: localeOverride,
   })
   .meta({ id: "DerivedMetricQuery" });
+
+/** 1.51 — the name of a score part, added per request (`for-client.ts`). */
+const scorePartLabel = z
+  .string()
+  .nullable()
+  .optional()
+  .describe(
+    "1.51 — the part's name in the response language. Show it as given, never `key`; null only for a part the server itself has no name for.",
+  );
 
 /**
  * The `RECOVERY_SCORE` / `STRESS_SCORE` / `STRAIN_SCORE` value object.
@@ -268,7 +281,12 @@ export const wellnessScoreValue = z
     components: z
       .array(
         z.object({
-          key: z.string().describe("Contributor id, e.g. rhr / hrv / sleep."),
+          key: z
+            .string()
+            .describe(
+              "Contributor id, e.g. rhr / hrv / sleep: the parts of `ReadinessValue`, held back from older apps by the same rule.",
+            ),
+          label: scorePartLabel,
           value: z
             .number()
             .nullable()
@@ -351,6 +369,7 @@ export const sleepScoreValue = z
               "composition",
             ])
             .describe("Sub-score id."),
+          label: scorePartLabel,
           value: z
             .number()
             .nullable()
@@ -428,8 +447,9 @@ export const readinessValue = z
               "spo2",
             ])
             .describe(
-              "Contributor id. 1.51 adds `load` (the 7-day against the 42-day training load), `sleepDebt` (the five-night balance) and the two dampers `temperature` and `spo2`, which carry weight 0 and only take points off the blend when outside the person's band. A client renders an id it does not know with a plain glyph.",
+              "Contributor id. 1.51 adds `load` (the 7-day against the 42-day training load), `sleepDebt` (the five-night balance) and the two dampers `temperature` and `spo2`, which carry weight 0 and only take points off the blend when outside the person's band. Over Bearer these four come only to a client that names `insights.readiness-night-parts` in `X-HealthLog-Hero-Item-Kinds`; the score and every `weight` stay the ones of the full blend, so the weights of the others then add up to less than 1.",
             ),
+          label: scorePartLabel,
           value: z
             .number()
             .nullable()
@@ -803,7 +823,9 @@ export const scoreDetail = z
         present: z.number().int().describe("Parts that counted that day."),
         required: z.number().int().describe("Parts the score knows."),
       })
-      .describe("How many parts made the day's score."),
+      .describe(
+        "How many parts made the day's score, counted over the whole blend also when parts are held back from an older app.",
+      ),
     comparison: z
       .object({
         mean30: z
@@ -824,8 +846,9 @@ export const scoreDetail = z
           key: z
             .string()
             .describe(
-              "The part: a readiness contributor (`rhr`, `hrv`, `sleep`, `respiratory`, `mood`), a sleep sub-score, or a health score pillar id.",
+              "The part: a readiness contributor (as in `ReadinessValue`), a sleep sub-score, or a health score pillar id.",
             ),
+          label: scorePartLabel,
           value: z
             .number()
             .nullable()
@@ -874,6 +897,7 @@ export const scoreDetail = z
           .array(
             z.object({
               key: z.string().describe("The part, as in `components[].key`."),
+              label: scorePartLabel,
               weight: z
                 .number()
                 .nullable()
@@ -1007,6 +1031,7 @@ export const derivedBatchQuery = z
       .describe(
         "Comma-separated derived-metric tokens. Each is a `<DERIVED_METRIC_ID>` or `<DERIVED_METRIC_ID>:<MeasurementType>` (the colon sub-targets the single measurement type a baseline metric works over — a vital for `VITALS_BASELINE`, a cumulative day metric for `SAME_TIME_BASELINE`; see the `type` parameter on `GET /api/insights/derived`). An unknown id 422s; a `type` outside the MeasurementType enum 422s; at most 24 tokens; duplicates collapse.",
       ),
+    locale: localeOverride,
   })
   .meta({ id: "DerivedBatchQuery" });
 
@@ -1307,12 +1332,7 @@ export const glp1PlateauResponse = z
 // metric-status route which carries it as a query field).
 export const insightStatusQuery = z
   .object({
-    locale: z
-      .enum(locales)
-      .optional()
-      .describe(
-        "Optional UI-locale override, any language the app ships; defaults to the session locale.",
-      ),
+    locale: localeOverride,
   })
   .meta({ id: "InsightStatusQuery" });
 
@@ -1373,12 +1393,7 @@ export const biomarkerAssessmentQuery = z
       .describe(
         "User-scoped biomarker id to assess. A cross-user or unknown id returns an `insufficient` envelope, not a 404 (existence sealed).",
       ),
-    locale: z
-      .enum(locales)
-      .optional()
-      .describe(
-        "Optional UI-locale override, any language the app ships; defaults to the session locale.",
-      ),
+    locale: localeOverride,
   })
   .meta({ id: "BiomarkerAssessmentQuery" });
 
@@ -2862,8 +2877,22 @@ export const insightsComprehensiveResponse = z
             .number()
             .int()
             .describe(
-              "Since v1.49.0: the doses the 30-day rate counts (taken plus missed).",
+              "Since v1.49.0: the doses the 30-day rate counts, `taken30` + `missed30`.",
             ),
+          taken30: z
+            .number()
+            .int()
+            .describe("Since v1.51.0: doses taken in the 30-day window."),
+          skipped30: z
+            .number()
+            .int()
+            .describe(
+              "Since v1.51.0: doses skipped in the 30-day window, outside the rate.",
+            ),
+          missed30: z
+            .number()
+            .int()
+            .describe("Since v1.51.0: doses missed in the 30-day window."),
         }),
       )
       .describe("Cadence-aware compliance per active medication."),
@@ -4111,6 +4140,7 @@ export const scoreHistoryQuery = z
       .describe(
         `Trailing window in local calendar days ending today (1–${SCORE_HISTORY_MAX_DAYS}). The score page's "All values" sends 30, 90, or ${SCORE_HISTORY_MAX_DAYS} for "All". Out of range is a 422, never a silent clamp.`,
       ),
+    locale: localeOverride,
   })
   .meta({ id: "ScoreHistoryQuery" });
 

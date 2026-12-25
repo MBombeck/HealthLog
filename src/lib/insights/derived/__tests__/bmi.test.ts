@@ -1,17 +1,36 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const findMany = vi.fn();
-vi.mock("@/lib/db", () => ({
-  prisma: { measurement: { findMany: (...a: unknown[]) => findMany(...a) } },
-}));
-
+// The weight card's own reads: its headline (`readLatestCanonical`) and its
+// daily means (`readDayMeanSeries`). A database without the cycle model reads
+// as no pregnancy.
 const readLatestCanonical = vi.fn();
+const readDayMeanSeries = vi.fn();
+vi.mock("@/lib/db", () => ({ prisma: {} }));
 vi.mock("@/lib/measurements/latest-canonical", () => ({
   readLatestCanonical: (...a: unknown[]) => readLatestCanonical(...a),
 }));
 vi.mock("@/lib/rollups/measurement-read", () => ({
-  loadUserSourcePriority: vi.fn(async () => null),
+  loadUserSourcePriority: async () => null,
 }));
+vi.mock("@/lib/rollups/measurement-coverage", () => ({
+  probeRollupCoverage: async () => new Map(),
+}));
+vi.mock("../baseline", () => ({
+  readDayMeanSeries: (...a: unknown[]) => readDayMeanSeries(...a),
+}));
+
+/** The weight card's headline and its daily means, in kg. */
+function weightCard(latest: number | null, dayMeans: number[] = []) {
+  readLatestCanonical.mockResolvedValueOnce(
+    latest === null
+      ? []
+      : [{ type: "WEIGHT", value: latest, measured_at: NOW }],
+  );
+  readDayMeanSeries.mockResolvedValueOnce({
+    points: dayMeans.map((mean, i) => ({ day: `2026-05-${10 + i}`, mean })),
+    source: "DAY",
+  });
+}
 
 import { computeBmi, classifyBmi } from "../bmi";
 
@@ -53,12 +72,11 @@ describe("computeBmi", () => {
     expect(r.status).toBe("insufficient");
     if (r.status === "insufficient")
       expect(r.reason).toBe("no_height_on_profile");
-    expect(findMany).not.toHaveBeenCalled();
+    expect(readLatestCanonical).not.toHaveBeenCalled();
   });
 
   it("insufficient when height present but no recent weight", async () => {
-    findMany.mockResolvedValueOnce([]);
-    readLatestCanonical.mockResolvedValueOnce([]);
+    weightCard(null);
     const r = await computeBmi(
       "u1",
       { ageYears: 40, sex: "MALE", heightCm: 180 },
@@ -70,10 +88,7 @@ describe("computeBmi", () => {
   });
 
   it("ok exact BMI from weight + height", async () => {
-    findMany.mockResolvedValueOnce([{ value: 80 }]);
-    readLatestCanonical.mockResolvedValueOnce([
-      { type: "WEIGHT", value: 80, measured_at: NOW },
-    ]);
+    weightCard(80, [80]);
     const r = await computeBmi(
       "u1",
       { ageYears: 40, sex: "MALE", heightCm: 180 },
@@ -91,16 +106,11 @@ describe("computeBmi", () => {
     }
   });
 
-  it("derives a trailing BMI series from the recent weights (oldest → newest)", async () => {
-    // Weights are read newest-first; the series trails oldest → newest.
-    findMany.mockResolvedValueOnce([
-      { value: 80 },
-      { value: 81 },
-      { value: 82 },
-    ]);
-    readLatestCanonical.mockResolvedValueOnce([
-      { type: "WEIGHT", value: 80, measured_at: NOW },
-    ]);
+  it("follows the weight card: its headline and its daily means", async () => {
+    // Two sources wrote the same day: the card's headline is the ladder's
+    // pick (80), not the newest single row, and the series is the card's
+    // daily means rather than single readings.
+    weightCard(80, [82, 81, 80]);
     const r = await computeBmi(
       "u1",
       { ageYears: 40, sex: "MALE", heightCm: 180 },
@@ -108,26 +118,9 @@ describe("computeBmi", () => {
     );
     expect(r.status).toBe("ok");
     if (r.status === "ok") {
-      // 82,81,80 kg / 1.8² → 25.3, 25.0, 24.7, reversed to oldest → newest.
-      expect(r.value.series).toEqual([25.3, 25, 24.7]);
-    }
-  });
-
-  it("takes the value from the weight tile's headline, not the newest row of any source", async () => {
-    // The newest row is a second device's; the ladder's source read 80 kg.
-    findMany.mockResolvedValueOnce([{ value: 90 }, { value: 80 }]);
-    readLatestCanonical.mockResolvedValueOnce([
-      { type: "WEIGHT", value: 80, measured_at: NOW },
-    ]);
-    const r = await computeBmi(
-      "u1",
-      { ageYears: 40, sex: "MALE", heightCm: 180 },
-      { now: NOW },
-    );
-    expect(r.status).toBe("ok");
-    if (r.status === "ok") {
-      expect(r.value.weightKg).toBe(80);
       expect(r.value.bmi).toBe(24.7);
+      // 82, 81, 80 kg / 1.8², oldest → newest.
+      expect(r.value.series).toEqual([25.3, 25, 24.7]);
     }
     expect(readLatestCanonical).toHaveBeenCalledWith(
       "u1",
@@ -135,5 +128,32 @@ describe("computeBmi", () => {
       expect.any(Date),
       ["WEIGHT"],
     );
+  });
+
+  it("keeps a child's BMI but names no adult category", async () => {
+    // 21 kg at 118 cm is BMI 15.1: an ordinary eight-year-old, and
+    // "underweight" on the adult WHO ladder.
+    weightCard(21, [21]);
+    const r = await computeBmi(
+      "u1",
+      { ageYears: 8, sex: "FEMALE", heightCm: 118 },
+      { now: NOW },
+    );
+    expect(r.status).toBe("ok");
+    if (r.status === "ok") {
+      expect(r.value.bmi).toBe(15.1);
+      expect(r.value.category).toBeNull();
+      expect(r.value.band).toBeNull();
+    }
+  });
+
+  it("names no category on a managed record without a date of birth", async () => {
+    weightCard(21, [21]);
+    const r = await computeBmi(
+      "u1",
+      { ageYears: null, sex: null, heightCm: 118, managedProfile: true },
+      { now: NOW },
+    );
+    expect(r.status === "ok" && r.value.category).toBeNull();
   });
 });

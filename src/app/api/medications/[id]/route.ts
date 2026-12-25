@@ -12,6 +12,10 @@ import {
   deleteMedication,
   findMedicationForDelete,
 } from "@/lib/medications/delete-medication";
+import {
+  archiveForOlderApp,
+  archivesByDelete,
+} from "@/lib/medications/archive-for-older-app";
 import { NextRequest } from "next/server";
 import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
 
@@ -95,13 +99,33 @@ export const DELETE = apiHandler(
     // level, MANAGE included, because the delete takes the dose history and
     // the ingest tokens with it. The audit row names the guardian as the
     // actor.
-    const { user } = await requireAuth();
+    const { user, actor, authMethod, grantId } = await requireAuth();
 
     const { id } = await params;
     // Ownership via the shared helper. The delete needs the medication name
     // for the audit-row detail; it is read after the guard passes.
     const guard = await assertMedicationOwnership(id, user.id);
     if (guard) return guard;
+
+    const userAgent = request.headers.get("user-agent");
+    if (archivesByDelete(userAgent)) {
+      const outcome = await archiveForOlderApp({
+        user,
+        grantId,
+        authMethod,
+        id,
+        ipAddress: getClientIp(request),
+        leafletRegistry: resolveMedicineRegistry(actor),
+        userAgent,
+      });
+      if (!outcome) return apiError("Medication not found", 404);
+      if (!outcome.ok) {
+        return apiError(outcome.message, outcome.status, outcome.meta);
+      }
+      await enqueueWalletRefresh(user.id);
+      return apiSuccess({ deleted: true });
+    }
+
     const existing = await findMedicationForDelete(id);
     if (!existing) {
       return apiError("Medication not found", 404);

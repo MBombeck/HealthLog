@@ -52,14 +52,14 @@ const commit = (...rows: Array<Record<string, unknown>>) =>
     auth: owner,
   });
 
-const scanned = (analyte: string) =>
+const scanned = (analyte: string, unit = "pH") =>
   annotateRow(
     userId,
     {
       analyte,
       value: 7.4,
       valueText: null,
-      unit: "pH",
+      unit,
       referenceLow: null,
       referenceHigh: null,
       referenceText: null,
@@ -127,8 +127,47 @@ describe("the lab scan", () => {
   });
 });
 
+/**
+ * "Bilirubin" arrives at the total one through the catalog. Moving one value
+ * to the direct one (a line read too short) must not move the next report's.
+ */
+async function bilirubinMarkers() {
+  const total = await marker("Bilirubin gesamt", "mg/dL");
+  const direct = await marker("Bilirubin direkt", "mg/dL");
+  return { total, direct };
+}
+
+const nextBilirubinGoesTo = async (id: string) => {
+  expect(await aliases()).toEqual([]);
+  expect(await scanned("Bilirubin", "mg/dL")).toMatchObject({
+    biomarkerId: id,
+    matchKind: "catalog",
+  });
+  const next = await commit({
+    analyte: "Bilirubin",
+    value: 0.9,
+    unit: "mg/dL",
+    takenAt: "2026-07-01",
+  });
+  expect(next.data.inserted).toMatchObject([{ biomarkerId: id }]);
+};
+
+describe("a value moved away from the marker its name belongs to", () => {
+  it("in the lab scan leaves the name where it was", async () => {
+    const { total, direct } = await bilirubinMarkers();
+    const res = await commit({
+      analyte: "Bilirubin",
+      value: 0.2,
+      unit: "mg/dL",
+      biomarkerId: direct.id,
+    });
+    expect(res.data.inserted).toMatchObject([{ biomarkerId: direct.id }]);
+    await nextBilirubinGoesTo(total.id);
+  });
+});
+
 describe("the review of a stored document", () => {
-  async function stagedPh() {
+  async function stagedPh(label = "pH", unit = "pH") {
     const document = await prisma.inboundDocument.create({
       data: {
         userId,
@@ -140,12 +179,12 @@ describe("the review of a stored document", () => {
       },
     });
     const data = {
-      label: "pH",
+      label,
       code: null,
       codeSystem: null,
       value: 5.5,
       valueText: null,
-      unit: "pH",
+      unit,
       referenceLow: null,
       referenceHigh: null,
       referenceText: null,
@@ -209,5 +248,13 @@ describe("the review of a stored document", () => {
     const res = await confirm(documentId, { factId });
     expect(res.data.approved).toHaveLength(1);
     expect(await aliases()).toEqual([]);
+  });
+
+  it("leaves the name where it was when a value is moved to another marker", async () => {
+    const { total, direct } = await bilirubinMarkers();
+    const { documentId, factId } = await stagedPh("Bilirubin", "mg/dL");
+    const res = await confirm(documentId, { factId, biomarkerId: direct.id });
+    expect(res.data.approved).toHaveLength(1);
+    await nextBilirubinGoesTo(total.id);
   });
 });

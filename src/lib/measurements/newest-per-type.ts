@@ -42,10 +42,11 @@ import { liveTypeDescent } from "@/lib/measurements/live-type-descent";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { isSourceRankedType } from "@/lib/analytics/source-rank-sql";
 import {
+  isCumulativeDaySumType,
   keepOneExternalWriterPerHour,
   metricKeyForType,
 } from "@/lib/measurements/cumulative-day-sum";
-import { userDayKey } from "@/lib/tz/resolver";
+import { readingDayKeyIn } from "@/lib/tz/reading-zone";
 import {
   Prisma,
   type GlucoseContext,
@@ -70,7 +71,7 @@ export interface NewestPerTypeRow {
   externalId: string | null;
   glucoseContext: GlucoseContext | null;
   /** The reading's own zone (`reading-zone.ts`), or null for the profile's. */
-  timeZone?: string | null;
+  timeZone: string | null;
 }
 
 export interface NewestPerTypeRead {
@@ -208,8 +209,12 @@ export interface SourceLadder {
  * keeps every source, a summed one only one `EXTERNAL` token an hour (#1940),
  * and the input order is kept. Two devices reporting the same day are two
  * estimates of one value: without this a mean blends them and the newest row
- * is whichever synced last. Sleep stage rows pass untouched, since the night
- * reconstruction resolves their source itself.
+ * is whichever synced last. A point value is picked by source alone, as the
+ * tile's headline and window means are, so one source with two devices reads
+ * the same here; a step-like day also drops its lower-ranked devices, whose
+ * pieces would add up. Sleep stage rows pass untouched, since the night
+ * reconstruction resolves their source itself. The day is the reading's own
+ * (`readingDayKeyIn`), the one the day values file it under.
  *
  * A `capped` type's oldest day is cut by the row cap, not by the day, so the
  * winner's earlier rows may be missing while the loser's later ones are not;
@@ -224,6 +229,8 @@ export function narrowToSourceLadder<
     /** The writer columns the one-token-an-hour pick reads (#1940). */
     ingestTokenId: string | null;
     externalId: string | null;
+    /** The reading's own zone; the day it is picked on is that zone's. */
+    timeZone: string | null;
   },
 >(
   rows: readonly T[],
@@ -238,7 +245,7 @@ export function narrowToSourceLadder<
     else byType.set(row.type, [row]);
   }
   const kept = new Set<T>();
-  const dayKey = (d: Date) => userDayKey(d, timeZone);
+  const dayKey = readingDayKeyIn(timeZone);
   for (const [type, list] of byType) {
     const metricKey =
       type === "SLEEP_DURATION"
@@ -251,7 +258,7 @@ export function narrowToSourceLadder<
       }
       continue;
     }
-    const days = list.map((row) => dayKey(row.measuredAt));
+    const days = list.map((row) => dayKey(row.measuredAt, row));
     const oldest = days.reduce((a, b) => (b < a ? b : a));
     const whole =
       capped.has(type) && days.some((d) => d !== oldest)
@@ -263,6 +270,7 @@ export function narrowToSourceLadder<
       metricKey,
       priorityJson,
       dayKey,
+      { sourceOnly: !isCumulativeDaySumType(type) },
     );
     for (const row of canonicalRows) kept.add(row);
   }

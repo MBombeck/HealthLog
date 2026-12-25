@@ -56,7 +56,7 @@ import {
   minMaxOf,
   sanitisePracticeName,
   summariseWellnessScores,
-  withoutRecovery,
+  withoutRestatedRows,
 } from "@/lib/doctor-report-helpers";
 import {
   excludedMeasurementTypes,
@@ -89,8 +89,7 @@ import { pauseErasInCourse } from "@/lib/medications/medication-active";
 import { PATIENT_NAME_SELECT, patientName } from "@/lib/account-name";
 import { readingsMean } from "@/lib/measurements/day-mean";
 import { loadScreenerUnvalidatedTranslations } from "./screener-translations";
-import { bmiOf } from "@/lib/analytics/classifications";
-import { pregnancyContextActive } from "@/lib/cycle/pregnancy-context";
+import { reportBmi } from "./report-bmi";
 import {
   findReportIntakeEvents,
   findReportMedications,
@@ -129,6 +128,18 @@ const DENSE_STAT_TYPES = [
  * a watch sampling every few minutes stays under the cap and stays raw.
  */
 const DENSE_REPORT_RAW_ROW_CAP = 10_000;
+
+/**
+ * The report's measurement columns. Narrow: a full-width read pulled every
+ * column, notes included. The zone lets the source pick file each reading on
+ * its own local day.
+ */
+const REPORT_MEASUREMENT_SELECT = {
+  ...SLEEP_STAGE_ROW_SELECT,
+  type: true,
+  glucoseContext: true,
+  timeZone: true,
+} as const;
 
 /** No medication row is read unless at least one medication leaf is admitted. */
 const MEDICATION_LEAVES = [
@@ -191,6 +202,7 @@ export async function collectDoctorReportData(
     select: {
       ...PATIENT_NAME_SELECT,
       dateOfBirth: true,
+      managedProfileAt: true,
       gender: true,
       heightCm: true,
       glucoseUnit: true,
@@ -255,12 +267,7 @@ export async function collectDoctorReportData(
           ...(rawExcluded.length > 0 ? { type: { notIn: rawExcluded } } : {}),
         },
         orderBy: { measuredAt: "asc" },
-        // Narrow: a full-width read pulled every column, notes included.
-        select: {
-          ...SLEEP_STAGE_ROW_SELECT,
-          type: true,
-          glucoseContext: true,
-        },
+        select: REPORT_MEASUREMENT_SELECT,
       }),
       wantsMedications
         ? findReportMedications(userId, { start, end, firstDay, lastDay })
@@ -423,14 +430,8 @@ export async function collectDoctorReportData(
       : null;
 
   // BMI from the latest weight and the profile height, gated by the leaf that
-  // gates the BODY_MASS_INDEX rows too; none at the end of a pregnancy period.
-  const weightStats = stats.WEIGHT;
-  const pregnant = await pregnancyContextActive(prisma, userId, reportTz, end);
-  const bmiRaw =
-    weightStats && userProfile?.heightCm && !pregnant
-      ? bmiOf(weightStats.latest, userProfile.heightCm)
-      : null;
-  const bmi = bmiRaw !== null ? Math.round(bmiRaw * 10) / 10 : null;
+  // gates the BODY_MASS_INDEX rows too.
+  const bmi = await reportBmi(userId, userProfile, stats.WEIGHT, reportTz, end);
 
   // Per-context glucose stats + effective ranges (canonical mg/dL). The whole
   // panel rides the GLUCOSE_PANEL leaf: stats, ranges and clinical metrics
@@ -504,8 +505,10 @@ export async function collectDoctorReportData(
   const practiceName = sanitisePracticeName(options.practiceName);
 
   // The output half of the query gate, reading the same gate object.
-  const filteredByType = withoutRecovery(filterMeasurementKeys(byType, gate));
-  const filteredStats = withoutRecovery(filterMeasurementKeys(stats, gate));
+  const admitted = <T>(map: Record<string, T>) =>
+    withoutRestatedRows(filterMeasurementKeys(map, gate), bmi.keepStored);
+  const filteredByType = admitted(byType);
+  const filteredStats = admitted(stats);
 
   const glp1 = gate.admits("GLP1_THERAPY")
     ? buildGlp1Block({
@@ -653,7 +656,7 @@ export async function collectDoctorReportData(
     glucoseClinical,
     glucoseKetoneIndex: await readReportGki(gate, stats, userId, start, end),
     glucoseUnit: resolveGlucoseUnit(userProfile?.glucoseUnit ?? null),
-    bmi: gate.admits("BODY_MASS_INDEX") ? bmi : null,
+    bmi: gate.admits("BODY_MASS_INDEX") ? bmi.value : null,
     compliance: gate.admits("MEDICATION_COMPLIANCE") ? compliance : {},
     medications: gate.admits("MEDICATION_LIST")
       ? toReportMedicationRows(medications, firstDay, lastDay)

@@ -307,6 +307,29 @@ ask for this schema:
   (`pg_basebackup`, incremental backups) that you run yourself beside them:
   start a new full one after the update.
 
+### v1.50.3 notes
+
+- `0585` adds the function `audit_logs_erase_all`, which the admin's "Delete
+  all data" uses to clear the audit log. It changes no row.
+- `0586` puts back the built-in mood tags, their groups and the cycle
+  symptoms on an install where an admin's "Delete all data" took them, which
+  v1.37.1 to v1.49.1 did, and later versions where the app runs as the
+  database owner. It inserts missing rows only (71 at most) and leaves every
+  existing one as it is.
+- On an HTTPS install a remembered device asks for the second factor once
+  more, because its cookie has a new name.
+- Rollback to v1.50.2: switch the image back; it runs on the migrated
+  database. It also runs its old cleanups again. The step cleanup on its
+  first start folds each imported step day (Gadgetbridge, CSV, JSON) into a
+  typed-in total and deletes the original, and the nightly dose cleanup can
+  delete one of two real doses. The nightly tombstone cleanup also goes back
+  to 75 days for a deleted dose that was taken or skipped, so its first run
+  removes for good the ones v1.50.3 was still holding past that. Importing
+  the same file again later does not bring a folded day back: the importer
+  takes the deleted row for one you deleted and counts it as a duplicate.
+  And archiving a medication in the iPhone app up to 1.7.3 deletes it again,
+  with every dose; pause it on the web instead.
+
 ### v1.50.0 notes
 
 - `0566` names each Live Activity start by its own row. It adds
@@ -763,6 +786,24 @@ and the job-queue upgrade on the first boot.
   nothing: a migration cut off by the stop is marked rolled back and applied
   again on the next start, since every migration from 0585 on is written to
   be run again (see "A migration failed").
+
+### Job queue schema 48 to 49 (v1.51.0)
+
+The job queue library (pg-boss 12.43) moves its own schema from version 48
+to 49. The start runs it as the owner before the app starts, like every queue
+upgrade since 1.46 (see "The app's database role" above).
+
+- **What changes.** One function is replaced, and one index, `job_common_i18`
+  on `pgboss.job_common`, is built without blocking the table. It covers only
+  waiting jobs that belong to a group (the history imports), so it is small,
+  but the build reads the job table once. No row is rewritten. The boot log
+  says `HealthLog: queue schema migrated as the owner` once.
+- **Order.** Stop the old container, and a separate worker or web container,
+  before the new one starts. A new web container refuses a queue schema that
+  is still at 48, so in a web/worker split the worker starts first.
+- **Going back** means restoring the dump taken before the update, as for
+  every release with migrations ([disaster-recovery.md](disaster-recovery.md),
+  "Going back to before a migration").
 
 ### Job queue schema 46 to 48 (the release after v1.49.1)
 

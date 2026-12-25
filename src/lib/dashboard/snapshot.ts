@@ -554,6 +554,7 @@ export interface SnapshotUserInput {
   timezone: string | null;
   heightCm: number | null;
   dateOfBirth: Date | null;
+  managedProfileAt: Date | null;
   gender: string | null;
   glucoseUnit: string | null;
   onboardingTourCompleted: boolean;
@@ -1223,7 +1224,7 @@ export async function buildDashboardSnapshot(
       ),
     ).catch(() => [] as DashboardScoreRing[]),
     // The nutrient strip tiles (water, opt-in energy): see `./nutrient-tiles`.
-    time("nutrientTiles", () => buildNutrientTileBlocks(prisma, user.id)),
+    time("nutrientTiles", () => buildNutrientTileBlocks(prisma, user, userTz)),
     // A held-back phase reads its score live beside the rest, not after it.
     warm
       ? null
@@ -1330,12 +1331,11 @@ export async function buildDashboardSnapshot(
       dateOfBirth: user.dateOfBirth,
       gender,
       heightCm: user.heightCm ?? null,
-      // The user's own targets, where set, replace the computed default on
-      // every tile and chart band (weight, blood pressure, resting pulse,
-      // body fat). Resolved off the same `thresholdsJson` blob the health
-      // score and the tile directions read.
+      // The user's own targets replace the computed default on every tile
+      // and chart band; weight follows the framing the trend reads too.
       thresholdsJson: user.thresholdsJson,
       timezone: userTz,
+      weightFraming: framing,
     }),
     tiles: {
       summaries: slim.summaries,

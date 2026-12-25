@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 // Nothing is kept from models on this record (`model-exclusions.ts`); the
 // exclusion rule has its own guard.
@@ -74,6 +74,9 @@ vi.mock("@/lib/insights/memory", () => ({
 
 import { prisma } from "@/lib/db";
 import { runStatusCompletion } from "@/lib/insights/status-provider";
+import { locales } from "@/lib/i18n/config";
+import { resolveKey } from "@/lib/i18n/resolve-key";
+import { allMessages } from "@/lib/i18n/shared-resolve";
 import { generateBmiStatusForUser } from "../bmi-status";
 import { noteRow, upsertedNotes, writtenNotes } from "./status-note-fixtures";
 
@@ -115,12 +118,17 @@ beforeEach(() => {
   vi.mocked(prisma.measurement.groupBy).mockResolvedValue([] as never);
 });
 
+/** The record facts the card asks for before anything else. */
+function mockRecord(row: object) {
+  vi.mocked(prisma.user.findUnique).mockResolvedValue(row as never);
+}
+
 /** The profile height and the weight rows the BMI snapshot reads. */
 function mockBmiInputs(
   heightCm: number,
   weights: Array<{ value: number; measuredAt: Date }>,
 ) {
-  vi.mocked(prisma.user.findUnique).mockResolvedValue({ heightCm } as never);
+  mockRecord({ heightCm });
   vi.mocked(prisma.measurement.findMany).mockResolvedValue(weights as never);
 }
 
@@ -165,8 +173,13 @@ describe("generateBmiStatusForUser — graded payload", () => {
   it("dates the latest day the way the weight snapshot does", async () => {
     // Without the day the assessment could only say "the latest value", and
     // read next to a headline dated by its reading that looked like a third
-    // BMI.
-    const now = new Date();
+    // BMI. The clock is fixed: in the first minute after midnight a reading
+    // one minute old is yesterday's.
+    const now = new Date("2026-06-20T12:00:00.000Z");
+    vi.useFakeTimers({ toFake: ["Date"], now });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     mockBmiInputs(180, [
       { value: 81, measuredAt: new Date(now.getTime() - 60_000) },
       { value: 82, measuredAt: new Date(now.getTime() - dayMs) },
@@ -342,4 +355,39 @@ describe("generateBmiStatusForUser — token-leak hardening (v1.4.27 F16)", () =
     expect(notes.length).toBeGreaterThan(0);
     expect(notes[0].text).not.toContain("metric:");
   });
+});
+
+describe("generateBmiStatusForUser — a record without an assessment", () => {
+  const user = { heightCm: 175, dateOfBirth: null, managedProfileAt: null };
+  const childBirth = new Date(Date.now() - 8 * 365 * dayMs);
+
+  it.each([
+    ["noHeight", { ...user, heightCm: null }],
+    ["notAdult", { ...user, dateOfBirth: childBirth }],
+    ["noDateOfBirth", { ...user, managedProfileAt: new Date() }],
+  ])(
+    "says why (%s) in every language, without a model call",
+    async (reason, row) => {
+      mockRecord(row);
+      const texts = new Set<string>();
+      for (const locale of locales) {
+        // The page visit (`readOnly`) and the generation say the same, and
+        // neither asks for a stored note.
+        for (const readOnly of [true, false]) {
+          const result = await generateBmiStatusForUser("user-1", {
+            locale,
+            readOnly,
+          });
+          expect(result.preparing).toBeFalsy();
+          expect(result.text).toBe(
+            resolveKey(allMessages[locale], `serverText.bmiStatus.${reason}`),
+          );
+          texts.add(result.text!);
+        }
+      }
+      expect(prisma.insightStatusCache.findUnique).not.toHaveBeenCalled();
+      expect(texts.size).toBe(locales.length);
+      expect(runStatusCompletion).not.toHaveBeenCalled();
+    },
+  );
 });

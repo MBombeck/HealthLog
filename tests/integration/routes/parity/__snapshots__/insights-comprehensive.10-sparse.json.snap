@@ -305,12 +305,7 @@
           "sysBP": 134
         }
       ],
-      "bpMedicationCorrelation": {
-        "r": -0.941,
-        "strength": "stark",
-        "n": 28,
-        "medicationCount": 1
-      },
+      "bpMedicationCorrelation": null,
       "bpMedicationScatterData": [
         {
           "continuityPct": 100,
@@ -326,7 +321,7 @@
         },
         {
           "continuityPct": 0,
-          "sysBP": 159
+          "sysBP": 140
         },
         {
           "continuityPct": 100,
@@ -337,12 +332,20 @@
           "sysBP": 131
         },
         {
+          "continuityPct": 0,
+          "sysBP": 139
+        },
+        {
           "continuityPct": 100,
           "sysBP": 136
         },
         {
           "continuityPct": 100,
           "sysBP": 141
+        },
+        {
+          "continuityPct": 0,
+          "sysBP": 138
         },
         {
           "continuityPct": 100,
@@ -354,7 +357,7 @@
         },
         {
           "continuityPct": 0,
-          "sysBP": 162
+          "sysBP": 137
         },
         {
           "continuityPct": 100,
@@ -367,6 +370,10 @@
         {
           "continuityPct": 100,
           "sysBP": 139
+        },
+        {
+          "continuityPct": 0,
+          "sysBP": 158
         },
         {
           "continuityPct": 100,
@@ -382,7 +389,7 @@
         },
         {
           "continuityPct": 0,
-          "sysBP": 154
+          "sysBP": 135
         },
         {
           "continuityPct": 100,
@@ -393,16 +400,20 @@
           "sysBP": 137
         },
         {
+          "continuityPct": 0,
+          "sysBP": 134
+        },
+        {
           "continuityPct": 100,
           "sysBP": 131
         },
         {
-          "continuityPct": 0,
-          "sysBP": 161
-        },
-        {
           "continuityPct": 100,
           "sysBP": 136
+        },
+        {
+          "continuityPct": 0,
+          "sysBP": 133
         },
         {
           "continuityPct": 100,
@@ -410,7 +421,7 @@
         },
         {
           "continuityPct": 0,
-          "sysBP": 157
+          "sysBP": 132
         },
         {
           "continuityPct": 100,
@@ -806,7 +817,10 @@
           "taken7": 4,
           "skipped7": 1,
           "missed7": 2,
-          "expected30": 26
+          "expected30": 26,
+          "taken30": 17,
+          "skipped30": 4,
+          "missed30": 9
         }
       ],
       "alerts": [

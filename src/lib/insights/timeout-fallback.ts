@@ -93,7 +93,7 @@ export function returnTimeoutFallback(input: {
 } {
   annotate({
     action: { name: "insights.status.fallback_served" },
-    meta: { cacheAction: input.cacheAction, reason: input.reason },
+    meta: { cache_action: input.cacheAction, reason: input.reason },
   });
   const { userId, todayKey } = input;
   if (userId && todayKey) {

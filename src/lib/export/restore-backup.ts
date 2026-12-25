@@ -54,7 +54,7 @@ import {
   RESTORE_FAILURE_CAUSE_MESSAGES,
   isPrimaryKeyConflict,
 } from "@/lib/export/restore-failure-cause";
-import { takeRestoreLock } from "@/lib/export/restore-lock";
+import { lockAccountReadings } from "@/lib/export/restore-lock";
 import {
   checkBackupBeforeRestore,
   openAndReadBackup,
@@ -84,6 +84,7 @@ import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
 import { annotate } from "@/lib/logging/context";
 import { recomputeUserRollups } from "@/lib/rollups/measurement-rollups";
 import { recomputeUserMoodRollups } from "@/lib/rollups/mood-rollups";
+import { askAfterRestore } from "@/lib/health-connect/rereads";
 import { stampSyncReset } from "@/lib/sync/reset";
 import {
   summarizeBackup,
@@ -280,7 +281,7 @@ async function replaceAccount(
   return prisma.$transaction(
     async (tx) => {
       await tx.$executeRaw`SELECT set_config('statement_timeout', ${String(transactionTimeoutMs)}, true), set_config('idle_in_transaction_session_timeout', ${String(transactionTimeoutMs)}, true)`;
-      await takeRestoreLock(tx, ownerId);
+      await lockAccountReadings(tx, ownerId);
       const tenantEdges = await listTenantEdges(tx);
       const foreignBefore = await countForeignReferences(
         tx,
@@ -327,6 +328,9 @@ async function replaceAccount(
       // the data, and stamped again right after the commit to cover a cursor
       // issued while this transaction was still running.
       await stampSyncReset(tx, ownerId);
+      // What the Android phones brought after the backup went with the
+      // restore, and they take it for delivered.
+      await askAfterRestore(tx, ownerId, new Date(read.payload.exportedAt));
       tracker.progress.sectionsDone = RESTORE_SECTION_STEPS.length;
       tracker.report("sections", true);
       return {

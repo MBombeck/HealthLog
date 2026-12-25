@@ -202,9 +202,9 @@ export async function runPeriodNarrativeWarm(
       break;
     }
     // The nightly pass exists for the model-written narrative. Unavailable,
-    // it skips the user before the context build and the budget write; the
-    // deterministic narrative is written on the next read instead (the
-    // single-user warm below runs whatever the capability says).
+    // it skips the user before the context build and the budget write; a
+    // missing or stale deterministic narrative is written on the next read
+    // instead (the single-user warm below runs whatever the capability says).
     const capability = await aiCapabilityForJob(
       candidate.id,
       "periodNarrative",

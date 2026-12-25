@@ -240,6 +240,12 @@ export const nutrientOverviewSchema = z
     nutrients: z.array(
       z.object({
         nutrient: nutrientCodeEnum,
+        label: z
+          .string()
+          .optional()
+          .describe(
+            "v1.51 — the nutrient's name in the response language. Show it as given, never the code.",
+          ),
         unit: z.string(),
         latestDay: z.string(),
         latestAmount: z.number(),
@@ -443,6 +449,13 @@ export const nutrientDailySeriesSchema = z
         bySource: nutrientBySourceSchema
           .optional()
           .describe("v1.43 — the day's amount split by source."),
+        sourceApp: z
+          .string()
+          .nullable()
+          .optional()
+          .describe(
+            "v1.51: the app the day's `HEALTH_CONNECT` amount was summed from, by name (its package where the name is unknown). Null where another source counted, and for water from the sync, which Health Connect adds up over its apps itself.",
+          ),
         aboveUpperLimit: z
           .boolean()
           .nullable()

@@ -8,6 +8,7 @@
 import { z } from "zod/v4";
 
 import { renderErrorCodeCatalogue } from "../error-codes";
+import { readsSessionOnly } from "./transport";
 import {
   createMeasurementSchema as createMeasurementSchemaBase,
   listMeasurementsSchema as listMeasurementsSchemaBase,
@@ -304,6 +305,24 @@ export function conflictResponse409(resource: string, errorCode: string) {
 }
 
 /**
+ * The 404 a handler answers when the record in the path, or one the body
+ * points at, is missing or not the caller's. The two are not told apart.
+ * `errorCodes` are the `meta.errorCode` values the handler sends, if any.
+ */
+export function notFoundResponse(what: string, ...errorCodes: string[]) {
+  const codes =
+    errorCodes.length === 0
+      ? ""
+      : ` \`meta.errorCode\` = ${errorCodes.map((code) => `\`${code}\``).join(" or ")}.`;
+  return {
+    "404": {
+      description: `${what} not found.${codes}`,
+      content: { "application/json": { schema: errorEnvelope } },
+    },
+  };
+}
+
+/**
  * The 422 a malformed `baseUpdatedAt` earns, for the write endpoints that
  * accept the token in their body.
  *
@@ -453,7 +472,9 @@ const OUTSIDE_THE_GENERIC_GATE = new Set([
  * Declare the gate's 403 on every operation that passes the generic auth
  * gate: one that declares a 401 and does not opt out of authentication with
  * `security: []`. Under `/api/admin/` the gate is `requireAdmin`, everywhere
- * else `requireAuth`. An operation without a 403 of its own gets the shared
+ * else `requireAuth`, except on the operations that read the session alone
+ * (`readsSessionOnly` in `./transport`): a token is answered 401 there and no
+ * scope is checked. An operation without a 403 of its own gets the shared
  * response; one with its own keeps it, and its description is prefixed with
  * the gate's code, because a client branching on that 403 has to tell a
  * module-off refusal from a gate refusal. Prefixed, not appended: the sharing
@@ -482,6 +503,7 @@ export function withScopeRefusal<T extends Record<string, unknown>>(
       const op = item[method];
       if (!isPlainRecord(op) || !isPlainRecord(op.responses)) continue;
       if (Array.isArray(op.security) && op.security.length === 0) continue;
+      if (readsSessionOnly(path, method)) continue;
       if (!op.responses["401"]) continue;
       const own = op.responses["403"];
       let forbidden: unknown =
@@ -699,6 +721,14 @@ export const SHARING_NOT_PERMITTED_DESCRIPTION =
   "Refused: the request was made while the session is acting on another account (`meta.errorCode` = `sharing.not_permitted`). This operation resolves the CALLER and never a named record, so under a switch it refuses instead of quietly answering with the caller's own — leave the shared record first. No grant at any level opens it.";
 
 /**
+ * What a grant over some sections reads of the measurement table, for every
+ * operation that answers from it (`MEASUREMENT_TYPE_SHARE_DOMAIN`). One
+ * sentence for the reason the refusals above are one.
+ */
+export const SHARED_KINDS_DESCRIPTION =
+  "Under a grant over some sections, the kinds of measurement that belong to another section are answered as if the record held none, unless the grant opens that section too: `PHQ9_SCORE`, `GAD7_SCORE`, `WHO5_SCORE`, `SCI_SCORE`, `STATE_OF_MIND_VALENCE` and `MINDFUL_MINUTES` belong to `mind`, `MENOPAUSAL_STATE` and `BLEEDING_AFTER_MENOPAUSE` to `cycle`. HealthLog's own stored readiness (`RECOVERY_SCORE` with the source `COMPUTED`) blends in the mood and is answered the same way unless the grant covers the whole record; a device's `RECOVERY_SCORE` is a reading.";
+
+/**
  * The 403 above, optionally sharing the status with the reasons a route already
  * refuses for.
  *
@@ -831,7 +861,7 @@ export function newerNamesHeader(feature: NewerNameFeature, rows: string) {
       .string()
       .optional()
       .describe(
-        `Bearer only. Comma-separated names the client knows. Without \`${feature}\` among them the answer leaves out ${rows}, which apps released before 1.51 cannot name. The web always gets them.`,
+        `Bearer only. Comma-separated names the client knows. Without \`${feature}\` among them this route leaves out ${rows}, which apps released before 1.51 cannot name. The web always gets them.`,
       ),
   });
 }

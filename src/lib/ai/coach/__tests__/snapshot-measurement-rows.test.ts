@@ -47,6 +47,7 @@ const base = {
   externalId: null,
   sleepStage: null,
   glucoseContext: null,
+  timeZone: null,
 };
 
 describe("readSnapshotMeasurementRows", () => {

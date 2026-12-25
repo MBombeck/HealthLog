@@ -152,6 +152,12 @@ export const WIPE_MODELS = [
   // The day breakdown beside the SCREEN_TIME measurements, app names sealed.
   "ScreenTimeDay",
 
+  // ── Android phones ──────────────────────────────────────────────────────
+  // What each phone counted for a day, beside the figure shown, and what the
+  // phones are asked to read again: after a wipe they are asked for nothing.
+  "HealthConnectPhoneFigure",
+  "HealthConnectReread",
+
   // ── Imaging exams ───────────────────────────────────────────────────────
   // The document link cascades from the exam and from the stored document,
   // so it goes first for a truthful count.
@@ -679,6 +685,23 @@ export const ADMIN_WIPE_EXEMPT: Readonly<Record<string, string>> = {
 export const ADMIN_WIPE_MODELS: readonly string[] = WIPE_MODELS.filter(
   (model) => !(model in ADMIN_WIPE_EXEMPT),
 );
+
+/**
+ * Wiped models that also hold rows of no account: the built-in catalogue the
+ * migrations seed (owner NULL), which every account shares. The admin wipe
+ * deletes only their owned rows, since a migration runs once and nothing else
+ * would ever put a seeded row back; the per-account wipe selects by owner and
+ * never reaches them.
+ *
+ * `src/__tests__/admin-data-wipe-completeness.test.ts` derives the candidates
+ * from the schema: a wiped model whose owner columns are all optional stands
+ * here, or has an eraser of its own that takes the ownerless rows on purpose.
+ */
+export const WIPE_CATALOGUE_MODELS: readonly string[] = [
+  "MoodTag",
+  "MoodTagCategory",
+  "CycleSymptom",
+];
 
 /**
  * Budget for a wipe transaction.

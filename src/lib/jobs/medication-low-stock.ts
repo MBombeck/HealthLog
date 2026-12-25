@@ -71,7 +71,7 @@ import {
   classifyLowStockState,
   effectiveUnitsPerDose,
   estimateDailyDoseCount,
-  estimateRunwayDays,
+  runwayDaysFromDoses,
   lowStockTriggerDays,
   supplyRunwayDates,
   type RunwaySchedule,
@@ -191,10 +191,7 @@ export function evaluateMedicationRunway(
       asNeeded: schedules.some((sched) => sched.scheduleType === "PRN"),
     };
   }
-  const runwayDays =
-    supply.dosesRemaining > 0
-      ? (estimateRunwayDays(supply.dosesRemaining, schedules) ?? 0)
-      : 0;
+  const runwayDays = runwayDaysFromDoses(supply.dosesRemaining, schedules) ?? 0;
   return {
     runwayDays,
     dosesRemaining: supply.dosesRemaining,

@@ -203,6 +203,7 @@ function baseUser(
     timezone: "Europe/Berlin",
     heightCm: 180,
     dateOfBirth: new Date("1990-01-01T00:00:00.000Z"),
+    managedProfileAt: null,
     gender: "MALE",
     glucoseUnit: "mg/dL",
     onboardingTourCompleted: true,
@@ -332,6 +333,7 @@ describe("buildDashboardSnapshot — the shared summaries cell", () => {
         nutrient: "water",
         day: new Date().toISOString().slice(0, 10),
         amount: 1500,
+        source: "MANUAL",
       },
     ]);
 
@@ -1277,6 +1279,7 @@ describe("buildDashboardSnapshot — module gating (v1.18.0)", () => {
         nutrient: "water",
         day: new Date().toISOString().slice(0, 10),
         amount: 1500,
+        source: "MANUAL",
       },
     ]);
   });

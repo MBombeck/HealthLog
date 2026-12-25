@@ -417,8 +417,9 @@ describe("POST /api/labs/ocr/commit remembers the printed name", () => {
   it("not when one printed name goes to two markers", async () => {
     expect(
       await commit(
-        row({ analyte: "pH", value: 7.4, biomarkerId: "bm-blood" }),
-        row({ analyte: "pH", value: 5.5, biomarkerId: "bm-urine" }),
+        // Neither marker names a specimen, and the catalog knows neither.
+        row({ analyte: "Combur 3", value: 7.4, biomarkerId: "bm-rdw" }),
+        row({ analyte: "Combur 3", value: 5.5, biomarkerId: "bm-ph" }),
       ),
     ).toEqual([]);
   });

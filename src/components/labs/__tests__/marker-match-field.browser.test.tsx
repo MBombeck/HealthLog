@@ -139,8 +139,11 @@ describe("choosing the marker of a scanned value (#2231)", () => {
     ).toEqual(["pH (Blut)", "RDW-CV (%)", "Zink (µmol/L)"]);
   });
 
-  it("moves a value whose printed name fits two markers", async () => {
-    const [blood, urine] = ["pH", "pH (urine)"].map((name) => ({
+  it.each([
+    ["pH", "pH (urine)"],
+    ["Kreatinin", "Urinkreatinin"],
+  ])("moves a value printed %s to the marker %s", async (...pair) => {
+    const [blood, urine] = pair.map((name) => ({
       ...index.markers[1],
       id: name,
       name,
@@ -149,7 +152,7 @@ describe("choosing the marker of a scanned value (#2231)", () => {
       <Row
         dto={{
           ...scanned,
-          analyte: "pH",
+          analyte: blood.name,
           biomarkerId: blood.id,
           matchKind: "name",
           biomarkerMatch: "existing",
@@ -161,7 +164,7 @@ describe("choosing the marker of a scanned value (#2231)", () => {
     await screen.getByRole("combobox", { name: "Belongs to" }).click();
     await page
       .getByRole("group", { name: "Suggestions" })
-      .getByRole("button", { name: "pH (urine)" })
+      .getByRole("button", { name: urine.name })
       .click();
     expect(row.chosenBiomarkerId).toBe(urine.id);
   });

@@ -19,8 +19,10 @@ import type {
   MeasurementType,
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import { underMeasurementLock } from "@/lib/export/restore-lock";
 import { isP2002 } from "@/lib/prisma-errors";
 import { canonicalDailyTimestamp } from "@/lib/measurements/consolidation-tz";
+import { askAfterExclusion } from "@/lib/health-connect/rereads";
 import { listLiveMeasurementTypes } from "@/lib/measurements/live-types";
 import { collapseToTypeDayKeys } from "@/lib/rollups/measurement-rollups";
 import {
@@ -292,10 +294,12 @@ async function hideStoredReadings(
     )) {
       touched.set(key.measuredAt.toISOString(), key);
     }
-    const { count } = await prisma.measurement.updateMany({
-      where: { id: { in: batch.map((r) => r.id) }, userId, deletedAt: null },
-      data: { ...deletion, syncVersion: { increment: 1 } },
-    });
+    const { count } = await underMeasurementLock(prisma, userId, (tx) =>
+      tx.measurement.updateMany({
+        where: { id: { in: batch.map((r) => r.id) }, userId, deletedAt: null },
+        data: { ...deletion, syncVersion: { increment: 1 } },
+      }),
+    );
     hidden += count;
     if (count === 0) break;
   }
@@ -309,9 +313,23 @@ export async function removeSyncExclusion(
 ): Promise<{ source: MeasurementSource; type: MeasurementType } | null> {
   const rule = await prisma.syncExclusion.findFirst({
     where: { id, userId },
-    select: { id: true, source: true, type: true },
+    select: {
+      id: true,
+      source: true,
+      type: true,
+      fromAt: true,
+      toAt: true,
+      createdAt: true,
+    },
   });
   if (!rule) return null;
-  await prisma.syncExclusion.delete({ where: { id: rule.id } });
+  await prisma.$transaction(async (tx) => {
+    await tx.syncExclusion.delete({ where: { id: rule.id } });
+    // The phone counts what it was refused as settled; it has to be asked,
+    // and nothing asks later if the rule went without it.
+    if (rule.source === "HEALTH_CONNECT") {
+      await askAfterExclusion(tx, userId, rule);
+    }
+  });
   return { source: rule.source, type: rule.type };
 }

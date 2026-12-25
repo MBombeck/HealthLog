@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { I18nProvider } from "@/lib/i18n/context";
-import { ComplianceHeatmap } from "../compliance-heatmap";
+import { ComplianceHeatmap, complianceDayColor } from "../compliance-heatmap";
 
 /**
  * Medication-compliance heatmap day cells are
@@ -22,6 +22,7 @@ const dayKey = (offset: number) =>
   new Date(Date.now() - offset * 86_400_000).toISOString().slice(0, 10);
 const D0 = dayKey(0);
 const D1 = dayKey(1);
+const D2 = dayKey(2);
 
 function render() {
   return renderToStaticMarkup(
@@ -30,6 +31,7 @@ function render() {
         dailyCompliance={{
           [D0]: { expected: 2, taken: 2, skipped: 0 },
           [D1]: { expected: 2, taken: 1, skipped: 1 },
+          [D2]: { expected: 2, taken: 1, skipped: 0 },
         }}
         days={14}
       />
@@ -58,13 +60,50 @@ describe("<ComplianceHeatmap> — keyboard-reachable day values", () => {
       /<div[^>]*data-slot="chart-data-table"[^>]*>([\s\S]*?)<\/table>/,
     );
     expect(table).not.toBeNull();
-    // One row per day that had a scheduled or taken dose — the two seeded.
+    // One row per day that had a scheduled or taken dose — the three seeded.
     const rows = table![1].match(/data-slot="chart-data-table-row"/g) ?? [];
-    expect(rows.length).toBe(2);
-    // Taken, expected and the rate, per day.
-    expect(table![1]).toContain("100 %");
+    expect(rows.length).toBe(3);
+    // Taken, expected and the rate, per day. A skipped dose is not in the
+    // rate, as on the medication card: D1 (one taken, one skipped) is 100 %.
+    expect(table![1].match(/100 %/g)?.length).toBe(2);
     expect(table![1]).toContain("50 %");
+    // The expected column is the rate's own denominator: D1 reads 1 of 1,
+    // not 1 of 2 beside its 100 %.
+    const d1Row = table![1]
+      .split("chart-data-table-row")
+      .find((row) => row.includes(`data-day="${D1}"`));
+    expect(d1Row?.match(/>(\d+)</g)).toEqual([">1<", ">1<"]);
     expect(table![1]).toContain(`data-day="${D0}"`);
     expect(table![1]).toContain(`data-day="${D1}"`);
+  });
+});
+
+describe("complianceDayColor — missed means missed", () => {
+  it("does not paint a day of skipped doses as missed", () => {
+    expect(complianceDayColor({ expected: 2, taken: 0, skipped: 2 })).toBe(
+      "var(--secondary)",
+    );
+    expect(
+      complianceDayColor({
+        expected: 1,
+        taken: 0,
+        skipped: 1,
+        onTime: 0,
+        late: 0,
+        veryLate: 0,
+      }),
+    ).toBe("var(--secondary)");
+  });
+
+  it("paints a day with a dose neither taken nor skipped as missed", () => {
+    expect(complianceDayColor({ expected: 2, taken: 0, skipped: 1 })).toBe(
+      "var(--scale-low)",
+    );
+  });
+
+  it("rates a taken-and-skipped day on the taken dose alone", () => {
+    expect(complianceDayColor({ expected: 2, taken: 1, skipped: 1 })).toBe(
+      "var(--scale-good)",
+    );
   });
 });

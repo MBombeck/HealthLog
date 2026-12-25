@@ -8,9 +8,11 @@
  * the scan review can follow a name the person retyped with the very rule the
  * commit applies, instead of showing what the scan found for the old one.
  *
- * Client-safe: imports only the folds and a type.
+ * Client-safe: imports only the folds, the specimen words and a type.
  */
 import { foldForMatch } from "@/lib/i18n/fold-for-match";
+
+import { leavesSpecimenOut } from "./specimen";
 
 import type { MarkerUnitFactor } from "./unit-conversion/convert";
 
@@ -156,28 +158,45 @@ export function nameSimilarity(a: string, b: string): number {
   return Math.max(words, diceSimilarity(x, y));
 }
 
+/** Names that are written without word boundaries. */
+const HAN_OR_HANGUL = /[\p{Script=Han}\p{Script=Hangul}]/u;
+
 /**
- * The other visible markers that carry a printed name with something added:
- * "pH (urine)" for "pH". The report does not say which of them it means, so a
- * match on the shorter name is worth a choice; an unambiguous one is not.
+ * Whether `other` is the name with something added: every word of it and more
+ * ("Bilirubin direkt" for "Bilirubin", "pH (urine)" for "pH"), or a compound
+ * that ends in it and names a specimen the name leaves out ("Urinkreatinin"
+ * for "Kreatinin", "尿蛋白" for "蛋白"). `other` is then narrower than the name.
+ */
+export function addsToName(name: string, other: string): boolean {
+  const x = loose(name);
+  const y = loose(other);
+  if (!x || x === y) return false;
+  if (wordsWithin(x, y, true)) return true;
+  const within = HAN_OR_HANGUL.test(x)
+    ? y.includes(x)
+    : `${y} `.includes(`${x} `);
+  return within && leavesSpecimenOut(other, name);
+}
+
+/**
+ * The other visible markers that carry a printed name with something added
+ * ({@link addsToName}): "pH (urine)" for "pH". The report does not say which
+ * of them it means, so a match on the shorter name is worth a choice; an
+ * unambiguous one is not.
  */
 export function qualifiedNamesakes(
   index: MarkerIndex,
   rawName: string,
   matchedId: string,
 ): IndexedMarker[] {
-  const name = loose(rawName);
-  if (!name) return [];
-  const adds = (other: string) => {
-    const candidate = loose(other);
-    return candidate !== name && wordsWithin(name, candidate, true);
-  };
   return index.markers.filter(
     (marker) =>
       marker.id !== matchedId &&
       !marker.hidden &&
-      (adds(marker.name) ||
-        index.aliases.some((a) => a.biomarkerId === marker.id && adds(a.name))),
+      (addsToName(rawName, marker.name) ||
+        index.aliases.some(
+          (a) => a.biomarkerId === marker.id && addsToName(rawName, a.name),
+        )),
   );
 }
 
