@@ -653,6 +653,8 @@ export interface CanonicalCollapseRow {
   /** The access token of an `EXTERNAL` row: a summed hour keeps one (#1940). */
   ingestTokenId: string | null;
   externalId: string | null;
+  /** The reading's own zone; its local day is read there when present. */
+  timeZone?: string | null;
 }
 
 export interface DoctorReportRange {

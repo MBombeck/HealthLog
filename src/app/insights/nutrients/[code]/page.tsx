@@ -13,6 +13,7 @@ import {
   useNutrientAmount,
   useNutrientDaily,
 } from "@/components/insights/nutrients/nutrient-series";
+import { nutrientDaySources } from "@/components/insights/nutrients/day-sources";
 import { rangeFromParam } from "@/components/insights/nutrients/range-param";
 import type { NutrientDailySeries } from "@/components/insights/nutrients/types";
 import { nutrientUnitLabel } from "@/components/insights/nutrients/unit-label";
@@ -27,7 +28,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useWeekBucketStart } from "@/hooks/use-week-start";
 import type { ChartRangePoints } from "@/lib/dashboard/chart-overlay-prefs";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
-import { NUTRIENT_SOURCE_LABEL_KEYS } from "@/lib/i18n/source-labels";
 import { nutrientsHref } from "@/lib/links/hrefs";
 import { nutrientChartPoints } from "@/lib/nutrients/chart-points";
 import {
@@ -36,7 +36,6 @@ import {
   type NutrientCode,
 } from "@/lib/nutrients/catalog";
 import { NUTRIENT_SHARE_MIN_DAYS } from "@/lib/nutrients/period-summary";
-import { isNutrientSource } from "@/lib/nutrients/sources";
 
 /**
  * `/insights/nutrients/[code]` — one nutrient over a range, in the score
@@ -258,7 +257,7 @@ function GroupTitle({
 /**
  * "All values": every finished logged day of the range, newest first, with
  * the source that counted for it (a tracker's day total, a manual entry, a
- * supplement).
+ * supplement), and behind Health Connect the app whose meals were summed.
  */
 function ValuesSheet({
   open,
@@ -287,10 +286,7 @@ function ValuesSheet({
             key={d.day}
             data-day={d.day}
             title={fmt.dateWithWeekdaySmart(d.day)}
-            meta={Object.keys(d.bySource ?? {})
-              .filter(isNutrientSource)
-              .map((source) => t(NUTRIENT_SOURCE_LABEL_KEYS[source]))
-              .join(", ")}
+            meta={nutrientDaySources(d, t)}
             trailing={amount(code, d.amount)}
           />
         ))}
