@@ -31,6 +31,12 @@ vi.mock("@/lib/notifications/medication-intake-sync", () => ({
 vi.mock("@/lib/cache/invalidate", () => ({
   invalidateUserMedications: vi.fn(),
 }));
+const modules = vi.hoisted(() => ({ medications: true }));
+vi.mock("@/lib/modules/gate", () => ({
+  isModuleEnabled: async () => modules.medications,
+  accountsWithModule: async (ids: Iterable<string>) =>
+    new Set(modules.medications ? ids : []),
+}));
 vi.mock("@/lib/medications/lifecycle", () => ({
   reconcileOneShotState: vi.fn(async () => "noop"),
 }));
@@ -653,6 +659,25 @@ describe("runIntakeAutoTakePass — over a fake client", () => {
     expect(second.recordedCount).toBe(0);
     expect(consumeForIntake).not.toHaveBeenCalled();
     expect(rows).toHaveLength(3);
+  });
+
+  it("keeps recording while the Medications module is off", async () => {
+    // Left out, the doses would read as missed and stay in the stock once the
+    // module is back on.
+    modules.medications = false;
+    const med = medication({
+      autoMarkTakenSince: new Date("2026-06-10T10:00:00Z"),
+    });
+    const rows: FakeRow[] = [];
+    const result = await runIntakeAutoTakePass(fakeClient([med], rows), {
+      nowMs: Date.parse("2026-06-10T17:20:00Z"),
+    });
+    modules.medications = true;
+    expect(result.recordedCount).toBe(1);
+    expect(rows.map((r) => r.takenAt?.toISOString())).toEqual([
+      "2026-06-10T17:00:00.000Z",
+    ]);
+    expect(consumeForIntake).toHaveBeenCalledTimes(1);
   });
 
   it("does not touch history before the option was switched on", async () => {
