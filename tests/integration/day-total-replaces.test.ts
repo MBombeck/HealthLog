@@ -295,8 +295,9 @@ describe("Health Connect day totals", () => {
         steps(300, null),
         hc("DISTANCE_TOTAL", 1200, null),
       ]),
-    ).toEqual([LOWER, "inserted"]);
+    ).toEqual(["unchanged", "inserted"]);
     expect(await sendPhone(fresh, [steps(0, null)])).toEqual([LOWER]);
+    expect(await sendPhone(fresh, [steps(0, 300)])).toEqual(["unchanged"]);
     expect(await live(p.user.id, "ACTIVITY_STEPS")).toEqual([9123]);
   });
 
@@ -520,15 +521,50 @@ describe("Health Connect day totals of two phones", () => {
   );
 
   it.each(kinds)(
+    "%s: a phone without a figure of its own keeps its smaller one beside another's",
+    async (_, metric, unit, shown) => {
+      const { userId, a, b } = await two();
+      const day = async () => (await shown(userId)).map((v) => v / unit);
+      await sendPhone(a, [hc(metric, 9 * unit, null)]);
+      expect(await sendPhone(b, [hc(metric, 3 * unit, null)])).toEqual([
+        "unchanged",
+      ]);
+      expect(await day()).toEqual([9]);
+      // The larger one goes, and the day still knows the smaller.
+      expect(await sendPhone(a, [hc(metric, 0, 9 * unit)])).toEqual([
+        "updated",
+      ]);
+      expect(await day()).toEqual([3]);
+    },
+  );
+
+  it.each(kinds)(
     "%s: a refused figure is not kept as the phone's own",
     async (_, metric, unit, shown) => {
       const { userId, a, b } = await two();
-      await sendPhone(a, [hc(metric, 4 * unit, null)]);
-      expect(await sendPhone(b, [hc(metric, unit, null)])).toEqual([LOWER]);
-      expect(await prisma.healthConnectPhoneFigure.count()).toBe(1);
-      // Without the refused one the day is empty once the first takes its own.
-      await sendPhone(a, [hc(metric, 0, 4 * unit)]);
-      expect(await shown(userId)).toEqual([]);
+      await sendPhone(a, [hc(metric, 9 * unit, null)]);
+      await sendPhone(b, [hc(metric, 5 * unit, null)]);
+      expect(await sendPhone(b, [hc(metric, unit, 9 * unit)])).toEqual([LOWER]);
+      await sendPhone(a, [hc(metric, 0, 9 * unit)]);
+      expect((await shown(userId)).map((v) => v / unit)).toEqual([5]);
+    },
+  );
+
+  it.each([
+    ["with the field", null],
+    ["an old app", undefined],
+  ])(
+    "a day one phone emptied takes what the other counted before (%s)",
+    async (_, replaces) => {
+      const { userId, a, b } = await two();
+      await sendPhone(a, [steps(9000, null, T1)]);
+      expect(await sendPhone(a, [steps(0, 9000, T3)])).toEqual(["updated"]);
+      expect(await sendPhone(b, [steps(300, replaces, T2)])).toEqual([
+        "updated",
+      ]);
+      expect(await shownSteps(userId)).toEqual([300]);
+      // Its own time still counts against the phone that emptied it.
+      expect(await sendPhone(a, [steps(8000, null, T2)])).toEqual(["stale"]);
     },
   );
 

@@ -239,9 +239,10 @@ function latest(times: ReadonlyArray<Date | null>): Date | null {
 }
 
 /**
- * Why a phone's figure is not taken. Against its own figure first. Where the
- * slot shows one that no phone is known for, or this phone has none of its
- * own, the figure shown is what it would lower.
+ * Why a phone's figure is not taken. A phone lowers its own figure only by
+ * naming it. What the slot shows from another phone is no reason: this one's
+ * smaller figure is kept beside it, for the day that one is taken back. Only a
+ * total no phone is known for stands against a phone, which has to name it.
  */
 function refusalOf(
   { own, others, shown }: SlotState,
@@ -252,21 +253,21 @@ function refusalOf(
     if (refusal) return refusal;
   }
   if (!shown) return null;
+  if (!shown.live) {
+    // Whoever emptied the day has a figure of 0, with a time of its own.
+    const counted = own !== null || others !== null;
+    return !counted && computedLater(shown.computedAt, sent.computedAt)
+      ? "stale"
+      : null;
+  }
   const counted = [own?.total, others].some(
     (total) =>
       total != null &&
       (total >= shown.total || valuesMatch(total, shown.total)),
   );
-  if (own && (counted || !shown.live)) return null;
-  // Another phone's time says nothing about when this one counted.
-  if (!counted && computedLater(shown.computedAt, sent.computedAt)) {
-    return "stale";
-  }
-  if (!shown.live) return null;
-  // Beside another phone's figure this one may be small: the day keeps the
-  // larger. Without one, or without a figure of its own to name, it lowers.
-  const reads =
-    own || !counted ? Math.max(sent.value, others ?? -Infinity) : sent.value;
+  if (counted) return null;
+  if (!own && computedLater(shown.computedAt, sent.computedAt)) return "stale";
+  const reads = Math.max(sent.value, others ?? -Infinity);
   return isLowerThanStored(shown.total, reads, sent.replaces)
     ? LOWER_THAN_STORED_REASON
     : null;
