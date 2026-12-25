@@ -102,11 +102,9 @@ export function SameTimeBaselineTile({
         icon={Icon}
         title={name}
         messageSlot="same-time-tile-learning"
-        message={t("insights.derived.sameTime.learning", {
-          count: data.coverage.historyDays,
-          target,
-        })}
+        messageKey="insights.derived.sameTime.learning"
         coverage={data.coverage}
+        target={target}
       />
     );
   }

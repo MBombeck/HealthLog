@@ -8,10 +8,16 @@ import {
 } from "@/lib/daily/priority-item";
 
 /**
- * The request header a native client names the ask-only categories it knows
- * in (`feature_offer`, `sleep_rating`, comma-separated).
+ * The request header a native client names what it knows in, comma-separated:
+ * the ask-only categories (`feature_offer`, `sleep_rating`) and, since 1.51,
+ * the feature keys of the newer names it can show (`http/newer-names.ts`).
  */
 export const HERO_ITEM_KINDS_HEADER = "x-healthlog-hero-item-kinds";
+
+/** The names a client put into {@link HERO_ITEM_KINDS_HEADER}. */
+export function namedByClient(declared: string | null): ReadonlySet<string> {
+  return new Set((declared ?? "").split(",").map((entry) => entry.trim()));
+}
 
 /**
  * The `enabledHeroItemKinds` entries a save may not change: on a Bearer
@@ -26,8 +32,6 @@ export function heldHeroItemKinds(
   declared: string | null,
 ): HeroItemKind[] {
   if (authMethod === "cookie") return [];
-  const named = new Set(
-    (declared ?? "").split(",").map((entry) => entry.trim()),
-  );
+  const named = namedByClient(declared);
   return ASK_ONLY_CATEGORIES.filter((kind) => !named.has(kind));
 }

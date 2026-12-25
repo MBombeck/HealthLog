@@ -13,6 +13,7 @@ import {
   recordRefusal,
   stdResponses,
   listEnvelope,
+  newerNamesHeader,
 } from "../shared";
 import {
   aiCheckFailedResponse,
@@ -90,6 +91,11 @@ const insightsFeedbackRequest = recommendationFeedbackRequestSchema.meta({
   description:
     "A thumbs-up / thumbs-down on one recommendation. The body carries the rec id AND a snapshot of the text as rendered, because deduplication is on the pair: a regeneration that rewrites the same id with new text is a genuinely different rating, which is the signal the aggregator wants. `providerType` and `promptVersion` are NOT accepted — the server fills both from the account's own attribution, so a client cannot tamper with the slice the quality dashboard reports on.",
 });
+
+const scorePartsHeader = newerNamesHeader(
+  "insights.readiness-night-parts",
+  "the parts `load`, `sleepDebt`, `temperature`, `spo2` and the strain input `effort`",
+);
 
 export const insightsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   "/api/dashboard/snapshot": {
@@ -911,6 +917,7 @@ export const insightsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         "v1.10.0 — the compute-once `Derived<T>` value for any registered derived wellness metric (personal typical-range vitals baseline, cardio-fitness band, vascular-age delta, sleep score, readiness, coincident-deviation flag). One generic route over a closed registry enum; an unknown `metric` 422s. Pure compute over the rollup tier with a per-type live fallback on a coverage miss — no LLM call, no narrative, no cache table. Returns the flat `Derived<T>` union so the native client can decode one stable shape and combine values across metrics. `windowDays` widens or narrows the trailing window a metric summarises; `provenance.windowDays` always reports the window actually used and `coverage.historyDays` the days that actually backed it. Never refused for an AI reason and not gated on the `insights` module (the AI analysis opt-out). The one AI part is the warmer model-written `assessment` text, served (and warmed) only while the `statusText` capability is available; otherwise the deterministic assessment stands and `ai` says why. Auth via cookie or Bearer.",
       requestParams: {
         query: derivedMetricQuery,
+        header: scorePartsHeader,
       },
       responses: {
         ...recordRefusal(),
@@ -954,6 +961,7 @@ export const insightsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         "v1.10.0 — resolve several derived wellness metrics in ONE request. The `metrics` CSV names the metrics (a `metric:type` token sub-targets a VITALS_BASELINE vital); the server fans out under a bounded limiter with the profile loaded once and returns a map keyed by the per-request token. Collapses the Insights cold-mount fan-out of 14+ independent single-metric requests — the pool-starvation class that surfaces as a hang-then-recover. The single-metric route stays for the per-score detail pages. Deterministic assessments only, so no AI gate and no `insights` module gate; each metric keeps its own owning module. Auth via cookie or Bearer.",
       requestParams: {
         query: derivedBatchQuery,
+        header: scorePartsHeader,
       },
       responses: {
         ...recordRefusal(),

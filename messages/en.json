@@ -955,6 +955,9 @@
     "staleHintMonthsOne": "Last reading 1 month ago",
     "staleHintMonthsOther": "Last reading {count} months ago",
     "staleHintMonthsFew": "Last reading {count} months ago",
+    "staleHintYearsOne": "Last reading 1 year ago",
+    "staleHintYearsOther": "Last reading {count} years ago",
+    "staleHintYearsFew": "Last reading {count} years ago",
     "recentWorkouts": {
       "title": "Recent workouts",
       "viewAll": "View all"
