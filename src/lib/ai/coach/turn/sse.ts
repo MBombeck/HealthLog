@@ -11,6 +11,10 @@ import { prisma } from "@/lib/db";
 import { PROMPT_VERSION } from "@/lib/ai/prompts/insight-generator";
 import type { AiUnavailableReason } from "@/lib/ai/capabilities/types";
 import type { CoachStreamEvent } from "@/lib/ai/coach/types";
+import {
+  withoutHeldMetrics,
+  type CoachProvenanceMetric,
+} from "@/lib/ai/coach/provenance-metric";
 import { appendMessage, createConversation } from "@/lib/ai/coach/persistence";
 import { createSseStream, type SseController } from "@/lib/sse/create-stream";
 
@@ -50,10 +54,30 @@ export function startHeartbeat(controller: SseController): () => void {
   return () => clearInterval(heartbeat);
 }
 
-/** The frame channel of one turn, over one stream controller. */
-export function createTurnEmitter(controller: SseController): TurnEmitter {
+/**
+ * The frame channel of one turn, over one stream controller. `heldMetrics`
+ * are the topics the reader's app cannot name; the evidence frame leaves
+ * them out, the stored message does not.
+ */
+export function createTurnEmitter(
+  controller: SseController,
+  heldMetrics: readonly CoachProvenanceMetric[] = [],
+): TurnEmitter {
   return {
-    emit: (frame) => controller.enqueue(encodeFrame(frame)),
+    emit: (frame) =>
+      controller.enqueue(
+        encodeFrame(
+          frame.type === "provenance"
+            ? {
+                ...frame,
+                metricSource: withoutHeldMetrics(
+                  frame.metricSource,
+                  heldMetrics,
+                ),
+              }
+            : frame,
+        ),
+      ),
     aborted: () => controller.signal.aborted,
   };
 }

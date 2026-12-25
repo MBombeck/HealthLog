@@ -6,6 +6,8 @@
  * this list grows with every source the scan learns to read.
  */
 
+import { NEWER_NUTRIENT_CODES } from "@/lib/nutrients/catalog";
+
 /** Namespace prefix for a RATED-mood-factor discovery channel (v1.14.0). */
 export const FACTOR_CHANNEL_PREFIX = "FACTOR:";
 
@@ -104,16 +106,25 @@ const SERVER_NAMED_CHANNELS: ReadonlySet<string> = new Set([
   MOVEMENT_DISTANCE_CHANNEL_KEY,
   "SCREEN_TIME",
   "SCREEN_TIME_EVENING",
+  ...NEWER_NUTRIENT_CODES.map((code) => `${NUTRIENT_CHANNEL_PREFIX}${code}`),
 ]);
 
-/** The name a pair publishes for `key`, or undefined when apps have one. */
+/**
+ * The name a pair publishes for `key`, worded as the sentence words it, or
+ * undefined when apps have one.
+ */
 export function publishedChannelName(
   key: string,
-  t: (key: string) => string,
+  t: (key: string, params?: Record<string, string>) => string,
 ): string | undefined {
-  return SERVER_NAMED_CHANNELS.has(key)
-    ? t(`insights.correlation.channel.${key}`)
-    : undefined;
+  if (!SERVER_NAMED_CHANNELS.has(key)) return undefined;
+  if (!key.startsWith(NUTRIENT_CHANNEL_PREFIX)) {
+    return t(`insights.correlation.channel.${key}`);
+  }
+  const code = key.slice(NUTRIENT_CHANNEL_PREFIX.length);
+  return t("insights.correlation.channelNutrient", {
+    nutrient: t(`nutrients.names.${code}`),
+  });
 }
 
 /** Apple Health readings read as outcomes. */

@@ -14116,6 +14116,17 @@ paths:
         Requires the `coach` AI capability, checked right after auth: an unavailable Coach is refused with the
         capability envelope before the stream opens, except a missing provider, which keeps its `coach.provider.none`
         error frame and adds `reason: "no_provider"`. Budget- and rate-limited. Auth via cookie or Bearer.'
+      parameters:
+        - in: header
+          name: x-healthlog-hero-item-kinds
+          schema:
+            description: Bearer only. Comma-separated names the client knows. Without `health-connect.screen-time` among them this
+              route leaves out `screen_time` and `screen_time_evening` from `metricSource.metrics` and
+              `metricSource.counts`, which apps released before 1.51 cannot name. The web always gets them.
+            type: string
+          description: Bearer only. Comma-separated names the client knows. Without `health-connect.screen-time` among them this
+            route leaves out `screen_time` and `screen_time_evening` from `metricSource.metrics` and
+            `metricSource.counts`, which apps released before 1.51 cannot name. The web always gets them.
       requestBody:
         required: true
         content:
@@ -14267,12 +14278,23 @@ paths:
         involved. A foreign / unknown id maps to 404 (never 403) so the existence channel does not leak across accounts.
         Never AI-gated: a stored conversation stays readable while the Coach is unavailable. Auth via cookie or Bearer."
       parameters:
-        - name: id
-          in: path
-          required: true
+        - in: path
+          name: id
           schema:
             type: string
+            description: Conversation id.
+          required: true
           description: Conversation id.
+        - in: header
+          name: x-healthlog-hero-item-kinds
+          schema:
+            description: Bearer only. Comma-separated names the client knows. Without `health-connect.screen-time` among them this
+              route leaves out `screen_time` and `screen_time_evening` from `metricSource.metrics` and
+              `metricSource.counts`, which apps released before 1.51 cannot name. The web always gets them.
+            type: string
+          description: Bearer only. Comma-separated names the client knows. Without `health-connect.screen-time` among them this
+            route leaves out `screen_time` and `screen_time_evening` from `metricSource.metrics` and
+            `metricSource.counts`, which apps released before 1.51 cannot name. The web always gets them.
       responses:
         "200":
           description: The conversation with all decrypted messages.
@@ -56453,24 +56475,26 @@ components:
             PHONE_UNLOCKS; GET /api/screen-time?days= serves the days with their categories and, to the record's owner
             only, the apps. Over Bearer GET /api/measurements without a type leaves these three types out of its rows,
             its total and its aggregates, POST /api/measurements/delete-matching out of what it matches, GET
-            /api/insights/correlations out of its pairs and GET /api/timeline out of availableSeries, unless the request
-            names this key in the X-HealthLog-Hero-Item-Kinds header; asked for by type they always come.
-            `insights.vital-intraday`: GET /api/insights/intraday?kind=spo2|hrv&date=YYYY-MM-DD answers one local day of
-            SpO2 or HRV readings in ten-minute buckets (hourly outside the dense raw window, resolution says which),
-            from one source, the one the account's source order ranks first, with type and source named. HRV is the
-            measure with more samples that day, the account's measure on a tie, never both; type names it. Draw the
-            series as given. `environment.homes`: Several saved homes, one active: GET /api/environment carries homes,
-            activeHomeId and firstHomeDay; POST /api/environment/homes saves one, DELETE /api/environment/homes/{id}
-            removes an inactive one, PUT /api/environment/homes/active switches (for the whole UTC day; earlier days
-            keep theirs); POST /api/tokens/environment-home mints a token that can only switch.
-            `records.smart-health-card`: GET /api/health-cards says whether the instance can issue SMART Health Cards
-            (issuer, refusal); POST /api/health-cards issues one over the caller's own lab results and vaccinations
-            (labResultIds, vaccinationIds, 1 to 30) and answers the JWS and its shc:/ QR strings. Owner only; the key
-            set is /.well-known/jwks.json. `insights.score-activity-parts`: The health score's ACTIVITY pillar value
-            (GET /api/analytics healthScore.pillars, GET /api/insights/derived HEALTH_SCORE pillars) carries
-            activityParts: decidedBy (steps | exercise), capped, steps { score, stepsPerDay, plateau } or null, exercise
-            { score, aerobicScore, strengthScore, moderateMinPerWeek, vigorousMinPerWeek, strengthDaysPerWeek } or null.
-            The pillar score is the higher part, exercise held to 50 points above steps; observed and reference are the
+            /api/insights/correlations out of its pairs, GET /api/timeline out of availableSeries, and POST
+            /api/insights/chat and GET /api/insights/chat/{id} leave screen_time and screen_time_evening out of
+            metricSource.metrics and metricSource.counts, unless the request names this key in the
+            X-HealthLog-Hero-Item-Kinds header; asked for by type they always come. `insights.vital-intraday`: GET
+            /api/insights/intraday?kind=spo2|hrv&date=YYYY-MM-DD answers one local day of SpO2 or HRV readings in
+            ten-minute buckets (hourly outside the dense raw window, resolution says which), from one source, the one
+            the account's source order ranks first, with type and source named. HRV is the measure with more samples
+            that day, the account's measure on a tie, never both; type names it. Draw the series as given.
+            `environment.homes`: Several saved homes, one active: GET /api/environment carries homes, activeHomeId and
+            firstHomeDay; POST /api/environment/homes saves one, DELETE /api/environment/homes/{id} removes an inactive
+            one, PUT /api/environment/homes/active switches (for the whole UTC day; earlier days keep theirs); POST
+            /api/tokens/environment-home mints a token that can only switch. `records.smart-health-card`: GET
+            /api/health-cards says whether the instance can issue SMART Health Cards (issuer, refusal); POST
+            /api/health-cards issues one over the caller's own lab results and vaccinations (labResultIds,
+            vaccinationIds, 1 to 30) and answers the JWS and its shc:/ QR strings. Owner only; the key set is
+            /.well-known/jwks.json. `insights.score-activity-parts`: The health score's ACTIVITY pillar value (GET
+            /api/analytics healthScore.pillars, GET /api/insights/derived HEALTH_SCORE pillars) carries activityParts:
+            decidedBy (steps | exercise), capped, steps { score, stepsPerDay, plateau } or null, exercise { score,
+            aerobicScore, strengthScore, moderateMinPerWeek, vigorousMinPerWeek, strengthDaysPerWeek } or null. The
+            pillar score is the higher part, exercise held to 50 points above steps; observed and reference are the
             deciding part's. Show the parts as given, never recompute them. `insights.readiness-night-parts`: READINESS
             reads resting pulse and HRV from the night (the main sleep session) against the device's own last 60 nights
             when it has seven, HRV the account's one measure (hrvMeasure: RMSSD whenever it has any, SDNN only without),

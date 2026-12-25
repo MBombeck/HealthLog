@@ -16,7 +16,9 @@ import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { apiSuccess, apiError, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { annotate } from "@/lib/logging/context";
+import { heldCoachMetrics } from "@/lib/http/newer-names";
 import { auditLog } from "@/lib/auth/audit";
+import { withoutHeldMetrics } from "@/lib/ai/coach/provenance-metric";
 import { COACH_CONVERSATION_TITLE_MAX } from "@/lib/ai/coach/types";
 
 import {
@@ -35,7 +37,7 @@ const renameConversationSchema = z
   })
   .strict();
 
-export const GET = apiHandler(async (_request: NextRequest, ctx: RouteCtx) => {
+export const GET = apiHandler(async (request: NextRequest, ctx: RouteCtx) => {
   const auth = await requireAuth();
   // Never AI-gated: a stored conversation is the person's own data. Reading,
   // renaming and deleting it keep working while the Coach is unavailable for
@@ -62,7 +64,17 @@ export const GET = apiHandler(async (_request: NextRequest, ctx: RouteCtx) => {
     meta: { conversationId: id, messageCount: detail.messageCount },
   });
 
-  return apiSuccess(detail);
+  // Every topic stays on the stored message; only this copy leaves out the
+  // ones the caller's app cannot name.
+  const held = heldCoachMetrics(auth, request);
+  return apiSuccess({
+    ...detail,
+    messages: detail.messages.map((message) => ({
+      ...message,
+      metricSource:
+        message.metricSource && withoutHeldMetrics(message.metricSource, held),
+    })),
+  });
 });
 
 export const PATCH = apiHandler(async (request: NextRequest, ctx: RouteCtx) => {

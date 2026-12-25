@@ -90,10 +90,15 @@ describe("<MoodDiscoveredRelations>", () => {
     const html = renderWith([
       pair({ behaviour: "SCREEN_TIME_EVENING" }),
       pair({ behaviour: "MOVEMENT_AWAY", behaviourLabel: "from the server" }),
+      pair({
+        behaviour: "NUTRIENT:trans_fat",
+        behaviourLabel: "from the server",
+      }),
       pair({ behaviour: "CUSTOM_METRIC:x", behaviourLabel: "Cold showers" }),
     ]);
     expect(html).toContain("Screen time after 21:00");
     expect(html).toContain("Time away from home");
+    expect(html).toContain("Trans fat");
     expect(html).toContain("Cold showers");
     expect(html).not.toMatch(/SCREEN_TIME|from the server/);
   });

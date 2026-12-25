@@ -33,6 +33,7 @@ import { annotate } from "@/lib/logging/context";
 import { checkRateLimit, refundRateLimit } from "@/lib/rate-limit";
 import { requireAiCapability } from "@/lib/ai/capabilities/gate";
 import { AiUnavailableError } from "@/lib/ai/capabilities/refusal";
+import { heldCoachMetrics } from "@/lib/http/newer-names";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import { coachChatRequestSchema } from "@/lib/ai/coach/types";
 import { listConversations } from "@/lib/ai/coach/persistence";
@@ -246,6 +247,7 @@ async function handleChatRequest(request: NextRequest): Promise<Response> {
     planDecision,
     reasoningLevel,
     releaseSlot,
+    heldMetrics: heldCoachMetrics(auth, request),
     recheckCapability: coachCapabilityRefusal,
   });
 }

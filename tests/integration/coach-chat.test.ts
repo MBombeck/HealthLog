@@ -22,6 +22,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 process.env.ENCRYPTION_KEY ??=
   "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
+import { callRoute, type RouteAuth } from "../kit/call-route";
+import { makeSession, makeToken } from "../kit/factories";
 import { cookieJar, headerJar } from "./mock-next-headers";
 import { getPrismaClient, truncateAllTables } from "./setup";
 import { USER_PLAN_CAP } from "@/lib/ai/coach/budget";
@@ -377,6 +379,128 @@ describe("POST /api/insights/chat — integration", () => {
       unit: "mmHg",
       window: "last7days",
     });
+  });
+
+  it("leaves the screen-time topics out for an app that cannot name them, live and on reload", async () => {
+    const { userId } = await seedUserWithSession();
+    const prisma = getPrismaClient();
+    const now = Date.now();
+    await prisma.measurement.createMany({
+      data: Array.from({ length: 20 }, (_, i) => i + 1).flatMap((i) =>
+        (
+          [
+            ["SCREEN_TIME", 200 + i, "minutes"],
+            ["SCREEN_TIME_EVENING", 40 + i, "minutes"],
+            ["ACTIVITY_STEPS", 7000 + i, "steps"],
+          ] as const
+        ).map(([type, value, unit]) => ({
+          userId,
+          type,
+          value,
+          unit,
+          source: "HEALTH_CONNECT" as const,
+          externalId: `coach-${type}-${i}`,
+          measuredAt: new Date(now - i * 24 * 60 * 60 * 1000),
+        })),
+      ),
+    });
+    runProviderMock.mockResolvedValue({
+      result: {
+        content: "Your days look steady.",
+        tokensUsed: 10,
+        model: "mock",
+        providerType: "openai",
+      },
+      workingProvider: { providerType: "openai", instance: {} },
+      fallbackHops: [],
+      tokensSpent: 0,
+    });
+    const { POST } = await import("@/app/api/insights/chat/route");
+    const { GET } = await import("@/app/api/insights/chat/[id]/route");
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const app = await makeToken(user);
+    const older = { "X-HealthLog-Hero-Item-Kinds": "feature_offer" };
+    const current = {
+      "X-HealthLog-Hero-Item-Kinds": "feature_offer,health-connect.screen-time",
+    };
+    interface Evidence {
+      metrics: string[];
+      counts?: Record<string, number>;
+    }
+    const topics = (evidence: Evidence | null | undefined) => [
+      ...new Set([
+        ...(evidence?.metrics ?? []),
+        ...Object.keys(evidence?.counts ?? {}),
+      ]),
+    ];
+    const SCREEN = ["screen_time", "screen_time_evening"];
+
+    const turn = async (headers: Record<string, string>) => {
+      const res = await callRoute<never>(POST, {
+        method: "POST",
+        route: "/api/insights/chat",
+        body: {
+          message: "How is my blood pressure trending this month?",
+          scope: { sources: ["steps", ...SCREEN], window: "last30days" },
+        },
+        auth: app,
+        headers,
+      });
+      expect(res.status).toBe(200);
+      const frames = String(res.body)
+        .split("\n\n")
+        .filter((line) => line.startsWith("data: "))
+        .map(
+          (line) =>
+            JSON.parse(line.slice(6)) as {
+              type: string;
+              metricSource?: Evidence;
+              conversationId?: string;
+            },
+        );
+      return {
+        evidence: frames.find((f) => f.metricSource)?.metricSource,
+        id: frames.find((f) => f.type === "done")?.conversationId ?? "",
+      };
+    };
+    const reload = async (
+      id: string,
+      auth: RouteAuth,
+      headers: Record<string, string>,
+    ) => {
+      const res = await callRoute<{
+        messages: Array<{ role: string; metricSource: Evidence | null }>;
+      }>(GET, {
+        method: "GET",
+        route: "/api/insights/chat/{id}",
+        params: { id },
+        auth,
+        headers,
+      });
+      expect(res.status).toBe(200);
+      return res.data.messages.find((m) => m.role === "assistant")
+        ?.metricSource;
+    };
+
+    const seen = await turn(older);
+    expect(topics(seen.evidence)).toContain("steps");
+    expect(topics(seen.evidence)).not.toContain("screen_time");
+    expect(topics(seen.evidence)).not.toContain("screen_time_evening");
+    expect(topics((await turn(current)).evidence)).toEqual(
+      expect.arrayContaining(SCREEN),
+    );
+
+    // The older app's own turn, read again: stored whole, served by reader.
+    expect(await reload(seen.id, app, older)).toEqual(seen.evidence);
+    for (const evidence of [
+      await reload(seen.id, app, current),
+      await reload(seen.id, await makeSession(user), {}),
+    ]) {
+      expect(evidence?.metrics).toEqual(expect.arrayContaining(SCREEN));
+      expect(Object.keys(evidence?.counts ?? {})).toEqual(
+        expect.arrayContaining(SCREEN),
+      );
+    }
   });
 
   it("falls through gracefully when the provider returns prose-only (no sentinel)", async () => {

@@ -180,13 +180,13 @@ const CHANNEL_LABELS: Record<string, string> = {
  * key: prettifying that key would put a database id into the Coach's prose.
  */
 function humanise(key: string, label?: string): string {
-  // A fixed channel keeps the tool's own English phrase: its `label` is the
+  // A fixed channel or nutrient keeps the tool's own English phrase: its `label` is the
   // translated name for the apps.
   if (CHANNEL_LABELS[key]) return CHANNEL_LABELS[key];
-  if (label && label.trim().length > 0) return label.trim().toLowerCase();
   if (key.startsWith(NUTRIENT_CHANNEL_PREFIX)) {
     return `${key.slice(NUTRIENT_CHANNEL_PREFIX.length).replace(/_/g, " ")} intake`;
   }
+  if (label && label.trim().length > 0) return label.trim().toLowerCase();
   return key.replace(/_/g, " ").toLowerCase();
 }
 

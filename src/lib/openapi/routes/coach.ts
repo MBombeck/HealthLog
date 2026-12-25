@@ -69,6 +69,7 @@ import {
   idempotencyKeyParameter,
   idempotentWrite,
   invalidBaseTokenResponse,
+  newerNamesHeader,
   recordRefusal,
   stdResponses,
   notFoundResponse,
@@ -801,6 +802,12 @@ export const coachPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       summary: "Send a Coach turn (streaming reply)",
       description:
         'v1.18.0 — sends a user turn and streams the assistant reply as Server-Sent Events. The response is `text/event-stream`, not JSON: one `data: <json>\\n\\n` frame per event, each a `CoachStreamEvent` dispatched on `type`. Frames, in the order they arrive: `step` (v1.39.4, live progress while the Coach reads the record: `{ type, step }`, upserted by `step.id` from `running` to `done` / `empty` / `failed`; catalog labels, domains, windows and counts only), `token` (a chunk of reply text: `{ type, token }`), `provenance` (the evidence envelope: `{ type, metricSource }`), `result` (v1.39.4, a table of the values the turn read: `{ type, result }`, zero or more, sent only to the account that owns the conversation), `suggestion` (a cadence-suggestion card: `{ type, suggestion }`), `suggestedAction` (v1.22, a confirm-to-apply action card: `{ type, suggestedAction }`; nothing is created until the person confirms it through `POST /api/coach/suggested-actions`), `clarification` (v1.39.4, the choices when the reply is a clarifying question: `{ type, clarification }`; answer with `clarification` on the next request), `followUps` (v1.39.4, up to three chips under the reply: `{ type, followUps }`; send one back with `followUp` on the next request), `reasoning` (v1.18.9, optional reasoning-summary text: `{ type, text }` — emitted only by reasoning-capable providers; absent otherwise), and `done` (`{ type, conversationId, messageId, usage? }` — v1.18.9 adds the optional `usage` envelope `{ totalTokens, promptTokens?, completionTokens?, model? }`, server-authoritative; clients display it, never recompute), or a single `error` (`{ type, code, message, reason? }`). No frame added after v1.18.9 carries a top-level key an older frame uses, so a client decoding every frame into one flat struct is safe. The HTTP status is 200 even for a provider/refusal outcome — clients dispatch on the `error` frame, not the status. Clients ignore unknown frame types (additive evolution). Omitting `conversationId` starts a new conversation. Requires the `coach` AI capability, checked right after auth: an unavailable Coach is refused with the capability envelope before the stream opens, except a missing provider, which keeps its `coach.provider.none` error frame and adds `reason: "no_provider"`. Budget- and rate-limited. Auth via cookie or Bearer.',
+      requestParams: {
+        header: newerNamesHeader(
+          "health-connect.screen-time",
+          "`screen_time` and `screen_time_evening` from `metricSource.metrics` and `metricSource.counts`",
+        ),
+      },
       requestBody: {
         required: true,
         content: {
@@ -937,15 +944,15 @@ export const coachPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       summary: "Read one Coach conversation with all messages",
       description:
         "v1.18.0 — returns one conversation with every message decrypted server-side and ordered oldest-first, plus the rolling `summary` when one is on file. The client renders the bodies directly; no decryption key is involved. A foreign / unknown id maps to 404 (never 403) so the existence channel does not leak across accounts. Never AI-gated: a stored conversation stays readable while the Coach is unavailable. Auth via cookie or Bearer.",
-      parameters: [
-        {
-          name: "id",
-          in: "path",
-          required: true,
-          schema: { type: "string" },
-          description: "Conversation id.",
-        },
-      ],
+      requestParams: {
+        path: z.object({
+          id: z.string().describe("Conversation id."),
+        }),
+        header: newerNamesHeader(
+          "health-connect.screen-time",
+          "`screen_time` and `screen_time_evening` from `metricSource.metrics` and `metricSource.counts`",
+        ),
+      },
       responses: {
         "200": {
           description: "The conversation with all decrypted messages.",

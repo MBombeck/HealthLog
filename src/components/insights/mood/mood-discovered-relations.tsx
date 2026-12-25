@@ -154,10 +154,10 @@ export function MoodDiscoveredRelations({
           const dynamicLabel = moodIsOutcome
             ? pair.behaviourLabel
             : pair.outcomeLabel;
-          // The page's own name first: the server also names a few fixed
+          // The page's own name first: the server also names a few
           // channels, for the apps.
           const factorLabel =
-            CHANNEL_LABEL_KEY[channelKey] === undefined && dynamicLabel
+            dynamicLabel && channelLabelKey(channelKey) === channelKey
               ? dynamicLabel
               : t(channelLabelKey(channelKey));
           if (
