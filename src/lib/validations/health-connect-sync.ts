@@ -15,6 +15,11 @@
 import { z } from "zod/v4";
 
 import { isoDateTime } from "@/lib/validations/datetime";
+import {
+  hcHourlyHeartRateSchema,
+  hcHourlyOxygenSaturationSchema,
+  hcHourlyRespiratoryRateSchema,
+} from "@/lib/validations/health-connect-hourly";
 import { hcScreenTimeDaySchema } from "@/lib/validations/screen-time-sync";
 import {
   HC_SESSION_PARTS,
@@ -508,43 +513,6 @@ export const hcDailyAggregateSchema = z
   .strict()
   .meta({ id: "HealthConnectDailyAggregate" });
 
-export const hcHourlyHeartRateSchema = z
-  .object({
-    metric: z.literal("HEART_RATE_BPM"),
-    hour: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}T\d{2}$/)
-      .meta({ description: "The local hour, `YYYY-MM-DDTHH`." }),
-    zoneOffsetSeconds: zoneOffset,
-    avg: z.number().min(0).max(1000),
-    min: z.number().min(0).max(1000),
-    max: z.number().min(0).max(1000),
-  })
-  .strict()
-  .meta({ id: "HealthConnectHourlyHeartRate" });
-
-/**
- * SpO2 of one local hour, before `rawDenseFrom`, computed on the phone from
- * the hour's readings (Health Connect has no SpO2 aggregate). Written as the
- * hourly row the nightly fold writes for raw readings of that age.
- */
-export const hcHourlyOxygenSaturationSchema = z
-  .object({
-    metric: z.literal("OXYGEN_SATURATION_PCT"),
-    hour: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}T\d{2}$/)
-      .meta({ description: "The local hour, `YYYY-MM-DDTHH`." }),
-    zoneOffsetSeconds: zoneOffset,
-    avg: z.number().min(0).max(100).meta({
-      description: "Mean of the hour's readings, in percent.",
-    }),
-    min: z.number().min(0).max(100),
-    max: z.number().min(0).max(100),
-  })
-  .strict()
-  .meta({ id: "HealthConnectHourlyOxygenSaturation" });
-
 export const hcAggregateSchema = z
   .discriminatedUnion("metric", [
     hcDailyAggregateSchema.extend({ metric: z.literal("STEPS_COUNT_TOTAL") }),
@@ -566,6 +534,7 @@ export const hcAggregateSchema = z
     }),
     hcHourlyHeartRateSchema,
     hcHourlyOxygenSaturationSchema,
+    hcHourlyRespiratoryRateSchema,
     hcScreenTimeDaySchema,
   ])
   .meta({ id: "HealthConnectAggregate" });
@@ -745,7 +714,7 @@ export const hcStateResultSchema = z
     }),
     wantedAggregates: z.array(z.string()).meta({
       description:
-        "Day-total metrics the server takes now. `HYDRATION_VOLUME_TOTAL` is listed only while the account's nutrients module is on. `SCREEN_TIME_DAY` is listed by a server that takes phone usage. `OXYGEN_SATURATION_PCT` (hourly SpO2 before `rawDenseFrom`) is listed whenever `OxygenSaturationRecord` is a wanted type.",
+        "Day-total metrics the server takes now. `HYDRATION_VOLUME_TOTAL` is listed only while the account's nutrients module is on. `SCREEN_TIME_DAY` is listed by a server that takes phone usage. `OXYGEN_SATURATION_PCT` and `RESPIRATORY_RATE_PER_MIN` (hourly SpO2 and respiratory rate before `rawDenseFrom`) are listed whenever `OxygenSaturationRecord` and `RespiratoryRateRecord` are wanted types.",
     }),
     skipPackages: z.array(z.string()).meta({
       description:
@@ -758,7 +727,7 @@ export const hcStateResultSchema = z
     }),
     rawDenseFrom: isoDateTime().meta({
       description:
-        "SpO2 before this instant is sent as `OXYGEN_SATURATION_PCT` hourly aggregates, from it on as raw records: the boundary the nightly fold folds older readings at. Read only by an app that sends that aggregate.",
+        "SpO2 and respiratory rate before this instant are sent as `OXYGEN_SATURATION_PCT` and `RESPIRATORY_RATE_PER_MIN` hourly aggregates, from it on as raw records: the boundary the nightly fold folds older readings at. Read only by an app that sends those aggregates.",
     }),
     historyFrom: isoDateTime().nullable().meta({
       description: "How far back to read; null is the whole history.",
@@ -779,6 +748,27 @@ export const hcStateResultSchema = z
       .meta({
         description:
           "Per record type, the newest reading the server holds from Health Connect, null when it holds none.",
+      }),
+    rereads: z
+      .record(
+        z.string(),
+        z
+          .object({
+            key: z.string().meta({
+              description:
+                "Changes with every request. The app remembers the last key it acted on, per entry.",
+            }),
+            from: isoDateTime().nullable().meta({
+              description:
+                "Read records from this instant on; null is the whole history.",
+            }),
+          })
+          .strict(),
+      )
+      .optional()
+      .meta({
+        description:
+          "v1.51: what the server asks the phone to read again from Health Connect, by record type or aggregate metric; usually empty. An entry whose `key` the app has not acted on yet is read once from `from` and sent as `backfill`, and the type's change token stays where it is. The server names a kind after it turned its readings away or lost them (a sync exclusion was removed, a backup was restored) and only what it takes now; an app may ignore it.",
       }),
     limits: z
       .object({
