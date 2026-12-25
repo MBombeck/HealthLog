@@ -16,7 +16,17 @@ import type { CorrelationResult } from "@/lib/insights/correlations";
 
 vi.mock("next/dynamic", () => ({
   default: () => {
-    const Stub = () => <div data-slot="scatter-stub">scatter</div>;
+    const Stub = ({
+      xAxis,
+      yAxis,
+    }: {
+      xAxis?: { ticks?: number[]; tickFormatter?: (v: number) => string };
+      yAxis?: { unit?: string };
+    }) => (
+      <div data-slot="scatter-stub" data-y-unit={yAxis?.unit}>
+        {xAxis?.ticks?.map((v) => xAxis.tickFormatter?.(v)).join(" ")}
+      </div>
+    );
     Stub.displayName = "ScatterStub";
     return Stub;
   },
@@ -90,6 +100,31 @@ describe("<CorrelationCard>", () => {
   it("renders the empty-state when status=insufficient", () => {
     const html = render(<CorrelationCard result={insufficient} />);
     expect(html).toContain("Need more data to see this relationship");
+  });
+
+  it("puts the unit the payload names on the value axis", () => {
+    const weight: CorrelationResult = {
+      ...okResult,
+      kind: "weight-weekday",
+      yLabel: "Weight (lb)",
+    };
+    expect(render(<CorrelationCard result={weight} />)).toContain(
+      'data-y-unit="lb"',
+    );
+    expect(render(<CorrelationCard result={okResult} />)).toContain(
+      'data-y-unit="mmHg"',
+    );
+  });
+
+  it("names the weekdays on the weekday axis", () => {
+    const weight: CorrelationResult = {
+      ...okResult,
+      kind: "weight-weekday",
+      points: [{ x: 0, y: 80 }],
+    };
+    expect(render(<CorrelationCard result={weight} />)).toContain(
+      "Mon Tue Wed Thu Fri Sat Sun",
+    );
   });
 
   it("tags the wrapper with the correlation kind", () => {
