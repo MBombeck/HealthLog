@@ -15,10 +15,14 @@
  * is the fail-closed direction. `record` answers true only for a grant over
  * the whole record, as `grantCoversDomain` decides.
  */
-import type { Prisma } from "@/generated/prisma/client";
+import type { MeasurementType, Prisma } from "@/generated/prisma/client";
 
 import { grantAllows, grantCoversDomain } from "@/lib/sharing/grant-access";
-import type { ShareScope } from "@/lib/sharing/scope";
+import {
+  ENTIRE_RECORD,
+  MEASUREMENT_TYPE_SHARE_DOMAIN,
+  type ShareScope,
+} from "@/lib/sharing/scope";
 
 export async function actingDomainVisibility(
   tx: Prisma.TransactionClient,
@@ -31,6 +35,60 @@ export async function actingDomainVisibility(
   });
   if (!grant) return () => false;
   return (domain) => grantCoversDomain(grant, domain);
+}
+
+/**
+ * The kinds of measurement that belong to a section `domainVisible` does not
+ * open. Empty for the owner and for a grant over the whole record.
+ */
+export function measurementTypesOutside(
+  domainVisible: (domain: ShareScope) => boolean,
+): readonly MeasurementType[] {
+  return (
+    Object.entries(MEASUREMENT_TYPE_SHARE_DOMAIN) as Array<
+      [MeasurementType, ShareScope]
+    >
+  )
+    .filter(([, domain]) => !domainVisible(domain))
+    .map(([type]) => type);
+}
+
+/** What of the measurement table a grant does not open. */
+export interface HiddenMeasurements {
+  /** The kinds of a section it does not cover. */
+  types: readonly MeasurementType[];
+  /** `COMPUTED_READINESS`: hidden unless the grant covers the whole record. */
+  readiness: boolean;
+}
+
+/**
+ * What this request must not learn anything about, for a route under
+ * `measurements` that answers with rows or values of the table.
+ *
+ * A read answers as if the record held none of it: no row, no count, no date,
+ * and a 404 for a row by its id.
+ */
+export async function actingHiddenMeasurements(
+  tx: Prisma.TransactionClient,
+  grantId: string | null,
+): Promise<HiddenMeasurements> {
+  const domainVisible = await actingDomainVisibility(tx, grantId);
+  return {
+    types: measurementTypesOutside(domainVisible),
+    readiness: !domainVisible(ENTIRE_RECORD),
+  };
+}
+
+/**
+ * The kinds alone, for a route that names kinds but never a stored value of
+ * one (a check-up's kind, a personal record's, the kind of a write). A write
+ * refuses them.
+ */
+export async function actingHiddenMeasurementTypes(
+  tx: Prisma.TransactionClient,
+  grantId: string | null,
+): Promise<readonly MeasurementType[]> {
+  return measurementTypesOutside(await actingDomainVisibility(tx, grantId));
 }
 
 /**

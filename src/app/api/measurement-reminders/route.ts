@@ -21,6 +21,7 @@ import {
 } from "@/lib/measurement-reminders/scheduling";
 import { toMeasurementReminderDto } from "@/lib/measurement-reminders/dto";
 import { listMeasurementReminders } from "@/lib/measurement-reminders/list-read";
+import { actingHiddenMeasurementTypes } from "@/lib/sharing/acting-domains";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
@@ -33,11 +34,14 @@ async function resolveTimezone(userId: string): Promise<string> {
 }
 
 export const GET = apiHandler(async () => {
-  const { user } = await requireRecordAuth("read", "measurements");
+  const { user, grantId } = await requireRecordAuth("read", "measurements");
 
   // The query (with its ENCOUNTER-origin exclusion) lives in the shared
   // list read so this route and the `/care` SSR prefetch cannot drift.
-  const reminders = await listMeasurementReminders(user.id);
+  const reminders = await listMeasurementReminders(
+    user.id,
+    await actingHiddenMeasurementTypes(prisma, grantId),
+  );
 
   annotate({
     action: { name: "measurement-reminders.list" },

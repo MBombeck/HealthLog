@@ -16,7 +16,10 @@
  */
 import pLimit from "p-limit";
 
-import type { MeasurementType } from "@/generated/prisma/enums";
+import type {
+  MeasurementSource,
+  MeasurementType,
+} from "@/generated/prisma/enums";
 
 import {
   readDayEnvironment,
@@ -32,10 +35,11 @@ import {
   type SectionPart,
 } from "@/lib/day/records";
 import { DAY_SCORE_MEASUREMENT_TYPES, readDayScores } from "@/lib/day/scores";
-import { measurementTypeVisible, type DayAccess } from "@/lib/day/sections";
+import { dayReadingVisible, type DayAccess } from "@/lib/day/sections";
 import { withDoseOffsets } from "@/lib/day/dose-offsets";
 import { storedSeriesFor } from "@/lib/measurements/bmi-read";
 import { readDayBands, shapeDayValues } from "@/lib/day/values";
+import { isComputedReadiness } from "@/lib/measurements/computed-readiness";
 import { readGlucoseKetoneIndex } from "@/lib/measurements/read-glucose-ketone-index";
 import {
   resolveDayReadings,
@@ -104,11 +108,17 @@ export async function loadDay(args: LoadDayArgs): Promise<DayResponse> {
     (await storedSeriesFor(recordId, "BODY_MASS_INDEX")).type !==
       "BODY_MASS_INDEX";
 
-  const typeVisible = (type: MeasurementType): boolean => {
+  const typeVisible = (
+    type: MeasurementType,
+    source?: MeasurementSource,
+  ): boolean => {
     if (storedBmiIsRestated && type === "BODY_MASS_INDEX") return false;
-    if (!measurementTypeVisible(type, access.modules)) return false;
-    // A stored score is shown with the scores, on the day it describes.
+    if (!dayReadingVisible(type, access)) return false;
+    // A stored score is shown with the scores, on the day it describes. With
+    // the scores not shared a device's own stays a reading; the readiness is
+    // as closed as the scores are.
     if (scoresReadable && DAY_SCORE_MEASUREMENT_TYPES.has(type)) return false;
+    if (source && isComputedReadiness({ type, source })) return false;
     return type === "SLEEP_DURATION" ? sleepReadable : valuesReadable;
   };
 
@@ -119,6 +129,7 @@ export async function loadDay(args: LoadDayArgs): Promise<DayResponse> {
     dayStart,
     dayEnd,
     documentsReadable: access.readable.has("documents"),
+    hiddenTypes: access.hiddenTypes,
   };
 
   const priority =
@@ -213,6 +224,7 @@ export async function loadDay(args: LoadDayArgs): Promise<DayResponse> {
             types: presentTypes,
             priorityJson: priority,
             floor: args.floor ?? null,
+            withoutReadiness: !scoresReadable,
           }),
           loadNotableRange({
             userId: recordId,
@@ -225,6 +237,7 @@ export async function loadDay(args: LoadDayArgs): Promise<DayResponse> {
             extremeTypes: presentTypes,
             firstValueTypes: presentTypes,
             floor: args.floor ?? null,
+            withoutReadiness: !scoresReadable,
           }),
         ]);
 
