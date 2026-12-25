@@ -401,10 +401,7 @@ export async function collectDoctorReportData(
       courses: m.courses,
     })),
     [...rollingAnchors, ...intakeEvents].map((e) => ({
-      medicationId: e.medicationId,
-      scheduledFor: e.scheduledFor,
-      takenAt: e.takenAt,
-      skipped: e.skipped,
+      ...e,
       autoMissed: e.autoMissed ?? false,
       attributionSource: e.attributionSource ?? undefined,
     })),

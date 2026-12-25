@@ -56,6 +56,8 @@ const INTAKE_READ =
  * them is an adherence rate, an expected-dose count or a due dose.
  */
 const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
+  "app/api/admin/notifications/reminder-check/route.ts":
+    "today's rows of the medications loadRemindableMedications chose",
   "app/api/admin/status/route.ts": "instance row counts",
   "lib/dashboard/summary/build.ts":
     "engagement streak of days with any logged action, no rate",
