@@ -15,6 +15,10 @@ const reconcileSpend = vi.fn();
 vi.mock("@/lib/ai/coach/budget", () => ({
   reconcileSpend: (...a: unknown[]) => reconcileSpend(...a),
 }));
+const refundRateLimit = vi.fn();
+vi.mock("@/lib/rate-limit", () => ({
+  refundRateLimit: (...a: unknown[]) => refundRateLimit(...a),
+}));
 
 const { stopAiRun } = await import("../stop");
 const { isRunWanted, liveDocumentRuns } = await import("../store");
@@ -65,12 +69,24 @@ describe("stopAiRun", () => {
     );
   });
 
+  it.each([
+    ["DOCUMENT_EXTRACT", "documents-inbound:user-1"],
+    ["LABS_OCR_EXTRACT", "labs-ocr:user-1"],
+    ["SUPPLEMENT_LABEL_EXTRACT", "supplement-label:user-1"],
+  ])("gives a queued %s its hourly slot back", async (kind, bucket) => {
+    findMany.mockResolvedValue([{ ...RUN, kind }]);
+    updateMany.mockResolvedValue({ count: 1 });
+    await stopAiRun("user-1", "run-1");
+    expect(refundRateLimit).toHaveBeenCalledExactlyOnceWith(bucket);
+  });
+
   it("ends a running run and leaves its spend to the worker", async () => {
     updateMany
       .mockResolvedValueOnce({ count: 0 })
       .mockResolvedValueOnce({ count: 1 });
     expect(await stopAiRun("user-1", "run-1")).toEqual({ stopped: true });
     expect(reconcileSpend).not.toHaveBeenCalled();
+    expect(refundRateLimit).not.toHaveBeenCalled();
   });
 
   it("answers stopped: false for a run that had ended, and touches nothing", async () => {
