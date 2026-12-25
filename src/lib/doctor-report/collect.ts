@@ -376,11 +376,9 @@ export async function collectDoctorReportData(
   }
   Object.assign(stats, denseSummary.stats);
 
-  // Medication compliance through the dose-ledger authority — the same engine
-  // the detail page uses, not a raw-row tally. As-needed medications are
-  // excluded: no schedule, no expected dose, no fabricated 100 % on a
-  // clinical report. The medication itself stays on the list. A medication
-  // with intake tracking off is excluded the same way (`expectsDoses`).
+  // Medication compliance through the detail page's own ledger, not a raw-row
+  // tally. As-needed medications and ones with intake tracking off expect no
+  // dose (`expectsDoses`): no rate for them, but they stay on the list.
   const rollingAnchors = wantsIntakeEvents
     ? await readRollingAnchors(userId, medications, start)
     : [];

@@ -47,9 +47,12 @@ function withoutProjections(text: string): string {
   }
 }
 
-/** A medication query, a relation filter on one, or a named where constant. */
+/**
+ * A medication query, a relation filter on one, or a named where constant. A
+ * constant that only names columns filters nothing.
+ */
 const MEDICATION_READ =
-  /\bmedication\s*\.\s*(?:findMany|findFirst|findFirstOrThrow|count|groupBy|aggregate)\s*\(|\bmedication\s*:\s*\{|\bconst\s+\w*MEDICATION\w*\s*(?::[^=]+)?=\s*\{/g;
+  /\bmedication\s*\.\s*(?:findMany|findFirst|findFirstOrThrow|count|groupBy|aggregate)\s*\(|\bmedication\s*:\s*\{|\bconst\s+(?!\w*_(?:SELECT|INCLUDE)\b)\w*MEDICATION\w*\s*(?::[^=]+)?=\s*\{/g;
 const SWITCH_FILTER = /\bactive\s*:\s*true\b/;
 const ASKS_THE_RULE = /\b(?:isMedicationActiveAt|medicationActiveWhere)\s*\(/;
 
