@@ -115,6 +115,19 @@ export const SYNCABLE_NUTRIENT_CODES = [
 ] as const;
 
 /**
+ * The codes 1.51 added. An app released before it shows them raw, so
+ * `GET /api/nutrients` sends their rows to an app only when it names
+ * `nutrients.meal-codes` (`http/newer-names.ts`).
+ */
+export const NEWER_NUTRIENT_CODES = [
+  "chloride",
+  "folic_acid",
+  "trans_fat",
+  "unsaturated_fat",
+  "energy_from_fat",
+] as const satisfies readonly (typeof SYNCABLE_NUTRIENT_CODES)[number][];
+
+/**
  * v1.43 — codes that come only from a supplement's composition. No HealthKit
  * quantity type carries them, so the batch never accepts them and they appear
  * in responses only.
