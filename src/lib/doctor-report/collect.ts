@@ -85,6 +85,7 @@ import {
 } from "./clinical-records";
 import { loadSeizureReport } from "@/lib/seizures/report";
 import { dateOfBirthKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import { readRollingAnchors } from "@/lib/medications/adherence";
 import { pauseErasInCourse } from "@/lib/medications/medication-active";
 import { PATIENT_NAME_SELECT, patientName } from "@/lib/account-name";
 import { readingsMean } from "@/lib/measurements/day-mean";
@@ -373,6 +374,9 @@ export async function collectDoctorReportData(
   // excluded: no schedule, no expected dose, no fabricated 100 % on a
   // clinical report. The medication itself stays on the list. A medication
   // with intake tracking off is excluded the same way (`expectsDoses`).
+  const rollingAnchors = wantsIntakeEvents
+    ? await readRollingAnchors(userId, medications, start)
+    : [];
   const compliance = buildLedgerCompliance(
     medications.map((m) => ({
       id: m.id,
@@ -384,10 +388,12 @@ export async function collectDoctorReportData(
       createdAt: m.createdAt,
       schedules: m.schedules,
       scheduleRevisions: m.scheduleRevisions,
+      active: m.active,
+      pausedAt: m.pausedAt,
       pauseEras: pauseErasInCourse(m.pauseEras, m, reportTz),
       courses: m.courses,
     })),
-    intakeEvents.map((e) => ({
+    [...rollingAnchors, ...intakeEvents].map((e) => ({
       medicationId: e.medicationId,
       scheduledFor: e.scheduledFor,
       takenAt: e.takenAt,

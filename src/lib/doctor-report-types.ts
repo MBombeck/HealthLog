@@ -692,8 +692,10 @@ export interface DoctorReportComplianceMedication {
   createdAt: Date;
   schedules: ComplianceSchedule[];
   scheduleRevisions?: ScheduleRevisionLike[];
+  active: boolean;
+  pausedAt: Date | null;
   /** v1.25 — pause eras so paused days drop out of the denominator. */
-  pauseEras?: MedicationPauseEraLike[];
+  pauseEras: MedicationPauseEraLike[];
   /** v1.40 (#1024) — the courses, so a gap between two expects nothing. */
   courses?: { startsOn: Date; endsOn: Date | null; endedAt: Date | null }[];
 }

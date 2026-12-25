@@ -112,6 +112,53 @@ export async function readAdherence(input: {
 }
 
 /**
+ * The last take before `before` of each medication on a rolling plan. The plan
+ * counts from it, so a reader of a shorter window needs it beside the
+ * window's own rows: without it the first dose due inside the window is not
+ * known. The ledger takes a row before the window for an anchor and counts it
+ * nowhere. No read without such a plan.
+ */
+export async function readRollingAnchors(
+  userId: string,
+  medications: ReadonlyArray<{
+    id: string;
+    schedules: ReadonlyArray<{ rollingIntervalDays?: number | null }>;
+  }>,
+  before: Date,
+): Promise<ComplianceEvent[]> {
+  const ids = medications
+    .filter((m) => m.schedules.some((s) => s.rollingIntervalDays))
+    .map((m) => m.id);
+  if (ids.length === 0) return [];
+  const rows = await prisma.medicationIntakeEvent.groupBy({
+    by: ["medicationId"],
+    where: {
+      userId,
+      medicationId: { in: ids },
+      deletedAt: null,
+      skipped: false,
+      scheduledFor: { lt: before },
+      takenAt: { lt: before },
+    },
+    _max: { takenAt: true },
+  });
+  return rows.flatMap(({ medicationId, _max: { takenAt } }) =>
+    takenAt
+      ? [
+          {
+            medicationId,
+            scheduledFor: takenAt,
+            takenAt,
+            skipped: false,
+            autoMissed: false,
+            attributionSource: "AUTO" as const,
+          },
+        ]
+      : [],
+  );
+}
+
+/**
  * The decided doses of every medication over the trailing `days`, counted
  * together: the ledger's taken and missed, without the year a streak needs.
  */

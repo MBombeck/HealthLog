@@ -73,7 +73,6 @@ const SWITCH_ONLY = [
   "src/lib/navigation/nav-counts.ts",
   "src/lib/push-relay/activity-slot.ts",
   "src/lib/push-relay/capability.ts",
-  "src/lib/targets/build-response.ts",
 ].sort();
 
 /** The readers that answer "active now" and must ask the rule. */

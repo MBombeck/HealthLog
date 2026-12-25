@@ -9,18 +9,19 @@ import { describe, expect, it } from "vitest";
 import { readSource } from "@/__tests__/helpers/source-files";
 import {
   buildComplianceMedicationContext,
+  buildMedicationComplianceBundle,
   lastNonSkippedTakenAt,
+  type ComplianceSchedule,
+  type IntakeEvent,
 } from "@/lib/analytics/compliance";
 import { complianceOver } from "@/lib/analytics/compliance/__tests__/ledger-questions";
 import { buildMedicationTarget } from "../medication-builder";
-import type { TargetIntakeEvent, TargetMedication } from "../types";
 
 const DAY = 86_400_000;
 const NOW = new Date("2026-07-21T12:00:00.000Z");
 const TZ = "UTC";
 
-const medication: TargetMedication = {
-  id: "med-1",
+const medication = {
   name: "Daily",
   createdAt: new Date(NOW.getTime() - 60 * DAY),
   startsOn: null,
@@ -34,8 +35,27 @@ const medication: TargetMedication = {
       daysOfWeek: null,
       timesOfDay: ["08:00"],
     },
-  ],
+  ] satisfies ComplianceSchedule[],
 };
+
+/** The goal over the ledger the card is built from. */
+function goalOf(events: IntakeEvent[]) {
+  const { ledgerRows } = buildMedicationComplianceBundle(
+    events,
+    medication.schedules,
+    buildComplianceMedicationContext(
+      medication,
+      lastNonSkippedTakenAt(events),
+      TZ,
+    ),
+    NOW,
+  );
+  return buildMedicationTarget({
+    medications: [{ name: medication.name, ledgerRows }],
+    timezone: TZ,
+    now: NOW,
+  });
+}
 
 /** The 08:00 UTC dose `n` days before NOW. */
 const slot = (n: number) => {
@@ -44,9 +64,8 @@ const slot = (n: number) => {
   return d;
 };
 
-function event(n: number, kind: "taken" | "skipped"): TargetIntakeEvent {
+function event(n: number, kind: "taken" | "skipped"): IntakeEvent {
   return {
-    medicationId: medication.id,
     scheduledFor: slot(n),
     takenAt: kind === "taken" ? slot(n) : null,
     skipped: kind === "skipped",
@@ -58,7 +77,7 @@ function event(n: number, kind: "taken" | "skipped"): TargetIntakeEvent {
 describe("medication goal from the compliance ledger", () => {
   // Today's dose (day 0) is taken; days 1 and 2 skipped; days 3 to 6
   // taken; nothing recorded on day 7 and before, so those doses are missed.
-  const events: TargetIntakeEvent[] = [
+  const events: IntakeEvent[] = [
     event(0, "taken"),
     event(1, "skipped"),
     event(2, "skipped"),
@@ -67,12 +86,7 @@ describe("medication goal from the compliance ledger", () => {
     event(5, "taken"),
     event(6, "taken"),
   ];
-  const target = buildMedicationTarget({
-    activeMedications: [medication],
-    intakeEvents: events,
-    timezone: TZ,
-    now: NOW,
-  });
+  const target = goalOf(events);
 
   it("reads the card's 7- and 30-day rates for a single medication", () => {
     const ctx = buildComplianceMedicationContext(
@@ -103,7 +117,7 @@ describe("medication goal from the compliance ledger", () => {
     // to missed by the auto-miss job.
     const pinnedAt = slot(8);
     pinnedAt.setUTCHours(14, 0, 0, 0);
-    const withPinAndMiss: TargetIntakeEvent[] = [
+    const withPinAndMiss: IntakeEvent[] = [
       ...events,
       {
         ...event(8, "taken"),
@@ -117,12 +131,7 @@ describe("medication goal from the compliance ledger", () => {
       lastNonSkippedTakenAt(withPinAndMiss),
       TZ,
     );
-    const goal = buildMedicationTarget({
-      activeMedications: [medication],
-      intakeEvents: withPinAndMiss,
-      timezone: TZ,
-      now: NOW,
-    });
+    const goal = goalOf(withPinAndMiss);
     const card = complianceOver(
       withPinAndMiss,
       medication.schedules,
@@ -133,19 +142,13 @@ describe("medication goal from the compliance ledger", () => {
     expect(goal?.average30).toBe(card.rate);
   });
 
-  it("reads the intake rows with the card's select", () => {
-    // Without the pin and auto-miss fields the ledger reads a pinned take as
-    // ad hoc plus a missed slot, under the card beside it.
+  it("reads its doses where the card's readers do", () => {
+    // A read of its own lost the dose a rolling plan counts from.
     const source = readSource("src/lib/targets/build-response.ts", [
       "export async function buildTargetsResponse",
-      "prisma.medicationIntakeEvent.findMany(",
+      "readAdherence(",
     ]);
-    const read = source.slice(
-      source.indexOf("prisma.medicationIntakeEvent.findMany("),
-    );
-    expect(read.slice(0, read.indexOf("});"))).toMatch(
-      /select:\s*COMPLIANCE_EVENT_SELECT\b/,
-    );
+    expect(source).not.toMatch(/medicationIntakeEvent/);
   });
 
   it("builds no rate or band of its own", () => {

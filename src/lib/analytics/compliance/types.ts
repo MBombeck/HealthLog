@@ -1,6 +1,7 @@
 /** The shapes, the shared selects and the context the compliance ledger reads. */
 import type { ScheduleRevisionLike } from "@/lib/medications/scheduling/schedule-eras";
 import type { ScheduleType } from "@/lib/medications/scheduling/recurrence";
+import { pauseErasOf } from "@/lib/medications/scheduling/pause-eras";
 import {
   isInsideCourses,
   type CourseSpan,
@@ -265,11 +266,20 @@ export function buildComplianceMedicationContext(
     createdAt: Date;
     /** v1.16.3 — thread the archived eras when the bundle carries them. */
     scheduleRevisions?: ScheduleRevisionLike[];
-    /** v1.25 — thread the pause eras when the caller carries them. */
-    pauseEras?: MedicationPauseEraLike[];
     /** v1.40 (#1024) — thread the courses when the caller carries them. */
     courses?: CourseSpan[];
-  },
+  } & (
+    | { pauseEras?: undefined }
+    /**
+     * v1.25 — the pause eras, and with them the row's own marker: a pause
+     * from before the eras stands on it alone (`pauseErasOf`).
+     */
+    | {
+        pauseEras: MedicationPauseEraLike[];
+        active: boolean;
+        pausedAt: Date | null;
+      }
+  ),
   lastIntakeAt: Date | null,
   timeZone: string,
 ): ComplianceMedicationContext {
@@ -282,7 +292,7 @@ export function buildComplianceMedicationContext(
     lastIntakeAt,
     timeZone,
     ...(med.scheduleRevisions && { scheduleRevisions: med.scheduleRevisions }),
-    ...(med.pauseEras && { pauseEras: med.pauseEras }),
+    ...(med.pauseEras && { pauseEras: pauseErasOf(med) }),
     ...(med.courses && { courses: med.courses }),
   };
 }

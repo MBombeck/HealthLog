@@ -1,25 +1,17 @@
 import { adherenceGrade } from "@/lib/medications/adherence-grade";
 import { shownRate } from "@/lib/medications/shown-adherence";
 import {
-  buildComplianceLedgerRows,
-  buildComplianceMedicationContext,
   dailyComplianceRatesFromLedger,
-  lastNonSkippedTakenAt,
   tallyLedgerRows,
 } from "@/lib/analytics/compliance";
 import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
 import { userDayKey } from "@/lib/tz/resolver";
 import { rollupFromDayMap } from "./consistency";
-import type {
-  DayBand,
-  TargetIntakeEvent,
-  TargetItem,
-  TargetMedication,
-} from "./types";
+import type { DayBand, TargetItem } from "./types";
 
 interface MedicationTargetInput {
-  activeMedications: TargetMedication[];
-  intakeEvents: TargetIntakeEvent[];
+  /** The medications that expect doses, each with the card's own ledger. */
+  medications: ReadonlyArray<{ name: string; ledgerRows: DoseHistoryRow[] }>;
   timezone: string;
   now: Date;
 }
@@ -44,44 +36,24 @@ function pooledRate(taken: number, missed: number): number | null {
 }
 
 export function buildMedicationTarget({
-  activeMedications,
-  intakeEvents,
+  medications,
   timezone,
   now,
 }: MedicationTargetInput): TargetItem | null {
-  if (activeMedications.length === 0) return null;
+  if (medications.length === 0) return null;
 
-  // One ledger per medication over the trailing 30 days; the 7-day figures
-  // and the day strip are carved out of the same rows, so the goal, its
-  // days and each card read one set of doses.
+  // The 7- and 30-day figures and the day strip are carved out of the rows
+  // the card reads, so the goal, its days and each card count the same doses.
   const from30 = new Date(now.getTime() - 30 * DAY_MS);
   const from7 = new Date(now.getTime() - 7 * DAY_MS);
   const allRows: DoseHistoryRow[] = [];
-  const medicationStats = activeMedications.map((medication) => {
-    const events = intakeEvents.filter(
-      (event) => event.medicationId === medication.id,
-    );
-    const medicationContext = buildComplianceMedicationContext(
-      medication,
-      lastNonSkippedTakenAt(events),
-      timezone,
-    );
-    const rows =
-      medication.schedules.length === 0
-        ? []
-        : buildComplianceLedgerRows(
-            events,
-            medication.schedules,
-            medicationContext,
-            from30,
-            now,
-            now,
-          );
+  const medicationStats = medications.map(({ name, ledgerRows }) => {
+    const rows = ledgerRows.filter((row) => row.at >= from30);
     allRows.push(...rows);
     const tally7 = tallyLedgerRows(rows, { from: from7, to: now });
     const tally30 = tallyLedgerRows(rows);
     return {
-      name: medication.name,
+      name,
       compliance7: shownRate(tally7),
       compliance30: shownRate(tally30),
       taken7: tally7.taken,

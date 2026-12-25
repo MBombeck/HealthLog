@@ -12,6 +12,7 @@
 import { prisma } from "@/lib/db";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { MEDICATION_WINDOW_SELECT } from "@/lib/medications/course-window";
+import { readRollingAnchors } from "@/lib/medications/adherence";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import {
   COURSES_COMPLIANCE_SELECT,
@@ -189,8 +190,8 @@ export interface SnapshotReadsContext {
 }
 
 /** The compliance ledger read: each medication's schedules, eras and events. */
-function readComplianceMedications(userId: string, cutoff: Date) {
-  return prisma.medication.findMany({
+async function readComplianceMedications(userId: string, cutoff: Date) {
+  const medications = await prisma.medication.findMany({
     // As-needed (PRN) medications are read too: they expect no dose and
     // enter no rate, and the block states how often and when they were
     // taken. Intake notes are not selected.
@@ -214,7 +215,9 @@ function readComplianceMedications(userId: string, cutoff: Date) {
           supersededByRevisionId: true,
         },
       },
-      // Pause eras so paused days drop out of the denominator.
+      // Pause eras so paused days drop out of the denominator, and the
+      // marker a pause from before the eras stands on.
+      pausedAt: true,
       pauseEras: { select: { pausedAt: true, resumedAt: true } },
       // The courses (#1024), so a gap between two expects nothing.
       courses: COURSES_COMPLIANCE_SELECT,
@@ -232,6 +235,16 @@ function readComplianceMedications(userId: string, cutoff: Date) {
       },
     },
   });
+  // A rolling plan counts from the last take, also when it lies before the
+  // window: with it the block names the card's rate.
+  const anchors = Map.groupBy(
+    await readRollingAnchors(userId, medications, cutoff),
+    (anchor) => anchor.medicationId,
+  );
+  return medications.map((m) => ({
+    ...m,
+    intakeEvents: [...(anchors.get(m.id) ?? []), ...m.intakeEvents],
+  }));
 }
 
 /** The per-source table reads: mood, compliance, sleep, workouts, glucose. */
