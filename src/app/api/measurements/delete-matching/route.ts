@@ -82,7 +82,7 @@ async function postDeleteMatching(request: NextRequest): Promise<Response> {
     valueMin: body.valueMin,
     valueMax: body.valueMax,
     // What this app's list left out is not part of "all matching".
-    heldTypes: heldMeasurementTypes(auth, request),
+    hidden: { types: heldMeasurementTypes(auth, request), readiness: false },
   };
   const filterMeta = {
     type: body.type ?? null,

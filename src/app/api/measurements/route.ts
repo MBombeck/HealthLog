@@ -39,6 +39,11 @@ import {
 import { SYNC_EXCLUDED_REASON } from "@/lib/sync-exclusions/filter";
 import { NextRequest } from "next/server";
 import { auditLog } from "@/lib/auth/audit";
+import { prisma } from "@/lib/db";
+import {
+  actingHiddenMeasurements,
+  actingHiddenMeasurementTypes,
+} from "@/lib/sharing/acting-domains";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 const DUPLICATE_MESSAGE = "A measurement with this data already exists";
@@ -53,7 +58,7 @@ const EXCLUDED_META = {
 
 export const GET = apiHandler(async (request: NextRequest) => {
   const auth = await requireRecordAuth("read", "measurements");
-  const { user } = auth;
+  const { user, grantId } = auth;
 
   const params = Object.fromEntries(request.nextUrl.searchParams);
   const parsed = listMeasurementsSchema.safeParse(params);
@@ -91,9 +96,37 @@ export const GET = apiHandler(async (request: NextRequest) => {
   return measurementListResponse(
     user,
     parsed.data,
+    await actingHiddenMeasurements(prisma, grantId),
     heldMeasurementTypes(auth, request),
   );
 });
+
+/**
+ * The refusal for a kind of measurement the caller's grant does not open, or
+ * null. Asked before anything is looked up, so the answer is the same whether
+ * or not such a value exists. `sharing.not_permitted` rather than
+ * `sharing.access.denied`: clients answer the latter by leaving the record,
+ * and the grant is alive.
+ */
+async function refuseHiddenType(
+  grantId: string | null,
+  types: readonly string[],
+): Promise<Response | null> {
+  const hidden: readonly string[] = await actingHiddenMeasurementTypes(
+    prisma,
+    grantId,
+  );
+  if (!types.some((type) => hidden.includes(type))) return null;
+  annotate({
+    action: { name: "measurements.create.refused" },
+    meta: { sharing_refusal: "out_of_scope" },
+  });
+  return apiError(
+    "This kind of measurement is not part of the shared access",
+    403,
+    { errorCode: "sharing.not_permitted" },
+  );
+}
 
 /**
  * Does this body attribute a source to any reading — any source at all?
@@ -139,7 +172,7 @@ async function postMeasurement(request: NextRequest) {
   const auth = await requireRecordAuth("write", "measurements", {
     scope: MEASUREMENTS_WRITE_SCOPE,
   });
-  const { user } = auth;
+  const { user, grantId } = auth;
   const scoped = isScopedCredential(auth);
 
   const { data: body, error: jsonError } = await safeJson(request, {
@@ -223,6 +256,12 @@ async function postMeasurement(request: NextRequest) {
       });
     }
 
+    const refused = await refuseHiddenType(
+      grantId,
+      parsed.data.measurements.map((m) => m.type),
+    );
+    if (refused) return refused;
+
     const created = await createReadings(writer, parsed.data);
     if ("duplicate" in created) {
       return apiError(DUPLICATE_MESSAGE, 409, DUPLICATE_META);
@@ -262,6 +301,9 @@ async function postMeasurement(request: NextRequest) {
       errorCode: "measurement.create.invalid",
     });
   }
+
+  const refused = await refuseHiddenType(grantId, [parsed.data.type]);
+  if (refused) return refused;
 
   const created = await createReading(writer, parsed.data);
   if ("duplicate" in created) {

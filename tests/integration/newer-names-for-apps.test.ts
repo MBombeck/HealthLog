@@ -18,7 +18,7 @@ import { NEWER_NAME_FEATURES } from "@/lib/http/newer-names";
 import { settleBackgroundTasks } from "@/lib/logging/background-tasks";
 
 import { callRoute, type RouteAuth } from "../kit/call-route";
-import { makeSession, makeToken, makeUser } from "../kit/factories";
+import { makeGrant, makeSession, makeToken, makeUser } from "../kit/factories";
 import { FIXED_ANCHOR_DAY } from "../kit/parity";
 import { parityId, seedParityRecord } from "./routes/parity/record-fixture";
 import { getPrismaClient, truncateAllTables } from "./setup";
@@ -306,6 +306,80 @@ it("folds no screen time into an older app's aggregate over every type", async (
   expect(await types("olderApp", { type: "PHONE_UNLOCKS" })).toEqual([
     "PHONE_UNLOCKS",
   ]);
+});
+
+it("leaves out for a guest on an older app what the grant hides and what the app cannot name", async () => {
+  await prisma.measurement.create({
+    data: {
+      userId: USER_ID,
+      type: "PHQ9_SCORE",
+      value: 7,
+      unit: "score",
+      source: "MANUAL",
+      measuredAt: NOW,
+    },
+  });
+  const guest = await makeUser({ timezone: "UTC", locale: "en" });
+  await makeGrant(
+    { id: USER_ID },
+    { id: guest.id },
+    { access: "READ", scope: ["measurements"] },
+  );
+  const guestAuth = await makeToken(guest);
+  const window = {
+    from: new Date(NOW.getTime() - 26 * 60 * 60 * 1000).toISOString(),
+    to: NOW.toISOString(),
+    limit: "1000",
+  };
+  const list = async (
+    query: Record<string, string>,
+    who: { auth: RouteAuth; app: Reader; guest?: boolean },
+  ) => {
+    const res = await callRoute<{
+      measurements: { type: string }[];
+      meta: { total: number };
+    }>(readMeasurements, {
+      method: "GET",
+      route: "/api/measurements",
+      query: { ...window, ...query },
+      auth: who.auth,
+      headers: {
+        ...headersOf(who.app),
+        ...(who.guest && { "X-HealthLog-Account": USER_ID }),
+      },
+    });
+    expect(res.status).toBe(200);
+    return {
+      types: new Set(res.data.measurements.map((r) => r.type)),
+      total: res.data.meta.total,
+    };
+  };
+  const owner = { auth: auth.web, app: "web" } as const;
+  const olderGuest = { auth: guestAuth, app: "olderApp", guest: true } as const;
+  const currentGuest = { ...olderGuest, app: "currentApp" } as const;
+
+  for (const mode of [{}, { aggregate: "daily" }] as Record<string, string>[]) {
+    const all = await list(mode, owner);
+    // The nightly readiness is a RECOVERY_SCORE of the server's own.
+    const fenced = ["PHQ9_SCORE", "RECOVERY_SCORE"];
+    expect([...all.types]).toEqual(
+      expect.arrayContaining([...fenced, ...SCREEN_TYPES]),
+    );
+    const without = (gone: string[]) =>
+      [...all.types].filter((t) => !gone.includes(t)).sort();
+    const older = await list(mode, olderGuest);
+    const current = await list(mode, currentGuest);
+    expect([...older.types].sort()).toEqual(
+      without([...fenced, ...SCREEN_TYPES]),
+    );
+    expect([...current.types].sort()).toEqual(without(fenced));
+    expect(older.total).toBe(all.total - 5);
+    expect(current.total).toBe(all.total - 2);
+  }
+
+  // By type: the grant's fence holds, the app's own question is answered.
+  expect((await list({ type: "PHQ9_SCORE" }, olderGuest)).total).toBe(0);
+  expect((await list({ type: "SCREEN_TIME" }, olderGuest)).total).toBe(1);
 });
 
 it("deletes for an older app only what its list showed", async () => {
