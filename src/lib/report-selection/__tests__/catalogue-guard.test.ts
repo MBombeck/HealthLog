@@ -16,6 +16,8 @@
  *     assertion goes red.
  */
 import { describe, it, expect } from "vitest";
+import { locales } from "@/lib/i18n/config";
+import { allMessages, resolveKey } from "@/lib/i18n/shared-resolve";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -84,6 +86,25 @@ describe("report selection catalogue", () => {
       (group) => !resolves(REPORT_GROUP_LABEL_KEYS[group]),
     );
     expect(unlabelled).toEqual([]);
+  });
+
+  // `GET /api/meta/capabilities` sends these names to the apps, which have no
+  // word of their own for a leaf added after them. FEV1 is the clinical name
+  // itself in most languages.
+  it.each(locales)("names every leaf and group in %s", (locale) => {
+    const nameOf = (key: string) => resolveKey(allMessages[locale], key);
+    const names = [
+      ...ALL_LEAF_IDS.map((leaf) => [leaf, nameOf(leafLabelKey(leaf))]),
+      ...REPORT_GROUP_ORDER.map((group) => [
+        group,
+        nameOf(REPORT_GROUP_LABEL_KEYS[group]),
+      ]),
+    ];
+    expect(
+      names.filter(
+        ([id, name]) => !name?.trim() || (name === id && id !== "FEV1"),
+      ),
+    ).toEqual([]);
   });
 
   it("orders the groups the way the panel and the PDF read them", () => {
