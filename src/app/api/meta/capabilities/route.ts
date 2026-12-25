@@ -21,7 +21,7 @@ import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { apiSuccess } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
 
-import packageJson from "../../../../../package.json";
+import { appVersion } from "@/lib/build-info";
 
 import {
   DERIVED_METRIC_IDS,
@@ -66,11 +66,9 @@ export const GET = apiHandler(async () => {
   await requireAuth();
   annotate({ action: { name: "meta.capabilities.read" } });
 
-  // Mirror the /api/version source so the contract version cannot drift from
-  // the running build's reported version (build-arg env wins over the
-  // package.json fallback for local dev).
-  const apiContractVersion =
-    process.env.NEXT_PUBLIC_APP_VERSION?.trim() || packageJson.version;
+  // The /api/version source, so the contract version cannot drift from the
+  // running build's reported version.
+  const apiContractVersion = appVersion();
 
   const mappings = Object.values(APPLE_HEALTH_TYPE_MAP);
 
