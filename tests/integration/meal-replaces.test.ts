@@ -448,6 +448,7 @@ describe("a meal that cannot be written", () => {
     for (const body of [
       { meals: [meal(FULL, undefined, { externalId: "a\u0000b" })] },
       { deletes: ["a\u0000b"] },
+      { meals: [meal(FULL, undefined, { externalId: "a\ud800b" })] },
     ]) {
       const res = await callRoute(postMeals, {
         method: "POST",
@@ -609,6 +610,60 @@ describe("replaces on a Health Connect meal", () => {
     expect(await total(user.id)).toEqual([["energy", 350]]);
   });
 
+  it.each(["deleted", "moved to another day"])(
+    "the day total follows a meal that was %s, also when adding it up failed once",
+    async (change) => {
+      const { user, auth } = await phone();
+      const meals = [
+        record({ energy: 350_000 }),
+        record({ energy: 100_000 }, undefined, other),
+      ];
+      await sendRecords(auth, "both", meals);
+      const post = () =>
+        callRoute<{ results: MealResult[] }>(postHealthConnect, {
+          method: "POST",
+          route: "/api/health-connect/batch",
+          auth,
+          headers: { "Idempotency-Key": "the-change" },
+          body: {
+            phase: "live",
+            ...(change === "deleted"
+              ? { deletes: [other] }
+              : {
+                  records: [
+                    {
+                      ...meals[1],
+                      start: "2026-12-18T12:30:00.000Z",
+                      end: "2026-12-18T12:40:00.000Z",
+                    },
+                  ],
+                }),
+          },
+        });
+      await prisma.$executeRaw`
+        CREATE FUNCTION test_busy_days() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN RAISE EXCEPTION 'busy' USING ERRCODE = '55P03'; END $$`;
+      await prisma.$executeRaw`
+        CREATE TRIGGER test_busy_days BEFORE INSERT OR UPDATE
+        ON nutrient_intake_days FOR EACH ROW EXECUTE FUNCTION test_busy_days()`;
+      try {
+        expect((await post()).status).toBe(500);
+      } finally {
+        await prisma.$executeRaw`DROP TRIGGER test_busy_days ON nutrient_intake_days`;
+        await prisma.$executeRaw`DROP FUNCTION test_busy_days()`;
+      }
+      const again = await post();
+      expect(again.status).toBe(200);
+      expect(again.data.results[0]!.status).toBe(
+        change === "deleted" ? "deleted" : "updated",
+      );
+      const day = await prisma.nutrientIntakeDay.findFirstOrThrow({
+        where: { userId: user.id, day: "2026-12-19", nutrient: "energy" },
+      });
+      expect(day.amount).toBe(350);
+    },
+  );
+
   it("a record no try could store is malformed by itself, and its neighbour lands", async () => {
     const { auth } = await phone();
     const broken = record({ energy: 100 });
@@ -616,6 +671,7 @@ describe("replaces on a Health Connect meal", () => {
       { ...broken, package: "com.\u0000example" },
       { ...broken, device: { model: "Pixel\u00008" } },
       { ...broken, device: { manufacturer: "\u0000" } },
+      { ...broken, package: "com.\ud800example" },
       record(
         { energy: 350_000 },
         undefined,
@@ -624,6 +680,7 @@ describe("replaces on a Health Connect meal", () => {
     ]);
     expect(res.status).toBe(200);
     expect(res.data.results.map((r) => r.reason ?? r.status)).toEqual([
+      "malformed",
       "malformed",
       "malformed",
       "malformed",

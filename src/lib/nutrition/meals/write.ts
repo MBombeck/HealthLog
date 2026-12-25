@@ -241,6 +241,15 @@ interface WriteOptions {
    * any answer as final and repeats only a failed request.
    */
   onFailure?: "answer" | "throw";
+  /**
+   * What belongs to the same moment as the meals, run in their transaction
+   * with the results: a day total added up from them. If it fails, no meal is
+   * stored, so the next send finds the same change to make.
+   */
+  alongside?: (
+    tx: Prisma.TransactionClient,
+    results: readonly MealWriteResult[],
+  ) => Promise<void>;
 }
 
 /**
@@ -259,6 +268,7 @@ export async function writeMeals(
     now = new Date(),
     origin = "sync",
     onFailure = "answer",
+    alongside,
   }: WriteOptions = {},
 ): Promise<MealWriteResult[]> {
   const results: MealWriteResult[] = new Array(entries.length);
@@ -272,25 +282,24 @@ export async function writeMeals(
   });
   if (checked.length === 0) return results;
 
-  let written: MealWriteResult[];
+  const settle = (written: readonly MealWriteResult[]) => {
+    checked.forEach(({ index }, i) => {
+      results[index] = written[i]!;
+    });
+  };
   try {
-    written = await underMeasurementLock(db, userId, async (tx) => {
+    await underMeasurementLock(db, userId, async (tx) => {
       const slots = await storedSlots(tx, userId, source, checked, origin);
       const verdicts = judge(slots, checked);
       await writeSlots(tx, userId, source, slots);
-      return verdicts.map(answer);
+      settle(verdicts.map(answer));
+      await alongside?.(tx, results);
     });
   } catch (err: unknown) {
     if (onFailure === "throw") throw err;
     console.error("[meals] batch write failed", err);
-    written = checked.map(() => ({
-      status: "skipped",
-      reason: "upsert_failed",
-    }));
+    settle(checked.map(() => ({ status: "skipped", reason: "upsert_failed" })));
   }
-  checked.forEach(({ index }, i) => {
-    results[index] = written[i]!;
-  });
   return results;
 }
 

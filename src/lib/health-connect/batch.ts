@@ -45,7 +45,6 @@ import {
   invalidateUserHealthContext,
   invalidateUserMeasurements,
 } from "@/lib/cache/invalidate";
-import { refreshHealthConnectDayTotals } from "@/lib/nutrition/meals/day-totals";
 import {
   HC_SYNC_RECORD_TYPES,
   hcAggregateSchema,
@@ -145,8 +144,6 @@ function sentTotal(
 /** One batch's shared state while its three parts are written. */
 export interface BatchRun {
   prisma: PrismaClient;
-  /** Local days whose Health Connect meals changed, for their day totals. */
-  mealDays: Set<string>;
   sink: HealthConnectSink;
   input: HcBatchInput;
   results: HcItemResult[];
@@ -161,7 +158,6 @@ export async function ingestHealthConnectBatch(
 ): Promise<HcBatchOutcome> {
   const run: BatchRun = {
     prisma,
-    mealDays: new Set(),
     sink: new HealthConnectSink(prisma, input.userId, "sync", input.phone),
     input,
     results: [],
@@ -178,19 +174,6 @@ export async function ingestHealthConnectBatch(
         ),
   );
   await run.timer.time("deletes", () => writeDeletes(run, prisma));
-  // The sync sends meals, not nutrient day totals: derive those from the
-  // meals (`@/lib/nutrition/meals/day-totals`).
-  if (run.mealDays.size > 0) {
-    const changed = await run.timer.time("dayTotals", () =>
-      refreshHealthConnectDayTotals(
-        prisma,
-        input.userId,
-        input.timezone,
-        run.mealDays,
-      ),
-    );
-    if (changed > 0) invalidateUserHealthContext(input.userId);
-  }
   const { results, touched, delivered } = run;
 
   if (touched.length > 0) {
@@ -683,7 +666,7 @@ async function writeDeletes(
       run.input.userId,
       ids.map((d) => d.id),
       run.touched,
-      { mealDays: run.mealDays, timezone: run.input.timezone },
+      run.input.timezone,
     );
     for (const { index, id } of ids) {
       run.results.push({

@@ -3,7 +3,10 @@
  * deleted, beside `batch.ts`.
  */
 import type { MeasurementType, PrismaClient } from "@/generated/prisma/client";
-import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
+import {
+  invalidateUserHealthContext,
+  invalidateUserMeasurements,
+} from "@/lib/cache/invalidate";
 import {
   releaseHcCycleDetails,
   retireHcFlowDays,
@@ -12,6 +15,7 @@ import { underMeasurementLock } from "@/lib/export/restore-lock";
 import { hcExternalId } from "@/lib/import/health-connect/mapper";
 import { HC_SOURCE } from "@/lib/import/health-connect/sink";
 import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
+import { refreshHealthConnectDayTotals } from "@/lib/nutrition/meals/day-totals";
 import { deleteMealsByExternalId } from "@/lib/nutrition/meals/write";
 import { userDayKey } from "@/lib/tz/format";
 import { deleteSourceWorkouts } from "@/lib/workouts/delete-by-external-ids";
@@ -27,9 +31,8 @@ export async function deleteRecords(
   userId: string,
   uuids: readonly string[],
   touched: Array<{ type: MeasurementType; measuredAt: Date }>,
-  meals: { mealDays: Set<string>; timezone: string },
+  timezone: string,
 ): Promise<Set<string>> {
-  const { mealDays, timezone } = meals;
   const unique = [...new Set(uuids)];
   const where = {
     userId,
@@ -60,16 +63,14 @@ export async function deleteRecords(
       if (uuid) hit.add(uuid);
     }
   }
-  const mealIds = await deleteMealsByExternalId(
+  for (const externalId of await deleteMeals(
     prisma,
     userId,
-    MEAL_SOURCE.HEALTH_CONNECT,
+    timezone,
     unique.map((uuid) => hcExternalId(uuid)),
-  );
-  for (const [externalId, occurredAt] of mealIds) {
+  )) {
     const uuid = externalId.split(":")[1];
     if (uuid) hit.add(uuid);
-    mealDays.add(userDayKey(occurredAt, timezone));
   }
   const days = await prisma.cycleDayLog.findMany({
     where: {
@@ -105,4 +106,41 @@ export async function deleteRecords(
     if (uuid) hit.add(uuid);
   }
   return hit;
+}
+
+/**
+ * The meals among `externalIds`, and the totals of their days without them, in
+ * one transaction: a delete that landed alone would answer `not_found` on the
+ * next try, and nothing would take the meal out of its day.
+ */
+async function deleteMeals(
+  prisma: PrismaClient,
+  userId: string,
+  timezone: string,
+  externalIds: readonly string[],
+): Promise<string[]> {
+  const { gone, changed } = await underMeasurementLock(
+    prisma,
+    userId,
+    async (tx) => {
+      const gone = await deleteMealsByExternalId(
+        tx,
+        userId,
+        MEAL_SOURCE.HEALTH_CONNECT,
+        externalIds,
+      );
+      const days = new Set(
+        [...gone.values()].map((at) => userDayKey(at, timezone)),
+      );
+      const changed = await refreshHealthConnectDayTotals(
+        tx,
+        userId,
+        timezone,
+        days,
+      );
+      return { gone: [...gone.keys()], changed };
+    },
+  );
+  if (changed > 0) invalidateUserHealthContext(userId);
+  return gone;
 }
