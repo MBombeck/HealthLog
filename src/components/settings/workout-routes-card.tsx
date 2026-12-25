@@ -58,21 +58,23 @@ export function WorkoutRoutesCard() {
           icon={MapPinned}
           title={t("settings.privacy.workoutRoutes.title")}
           status={
-            <Switch
-              checked={pref.data?.storeWorkoutRoutes ?? false}
-              disabled={pref.isLoading || pref.isError || update.isPending}
-              onCheckedChange={(checked) =>
-                update.mutate(checked, {
-                  onSuccess: () =>
-                    toastWrittenOutcome("success", t("settings.saved")),
-                  onError: (failure) =>
-                    showErrorToast(t("settings.savingError"), {
-                      cause: failure,
-                    }),
-                })
-              }
-              aria-label={t("settings.privacy.workoutRoutes.title")}
-            />
+            pref.data ? (
+              <Switch
+                checked={pref.data.storeWorkoutRoutes}
+                disabled={update.isPending}
+                onCheckedChange={(checked) =>
+                  update.mutate(checked, {
+                    onSuccess: () =>
+                      toastWrittenOutcome("success", t("settings.saved")),
+                    onError: (failure) =>
+                      showErrorToast(t("settings.savingError"), {
+                        cause: failure,
+                      }),
+                  })
+                }
+                aria-label={t("settings.privacy.workoutRoutes.title")}
+              />
+            ) : null
           }
         />
         {pref.isError ? (

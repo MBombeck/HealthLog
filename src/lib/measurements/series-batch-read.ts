@@ -42,6 +42,8 @@ export async function readSeriesBatch(
   types: readonly MeasurementType[],
   from: Date,
   to: Date,
+  /** The caller's grant does not open the stored readiness. */
+  withoutReadiness = false,
 ): Promise<SeriesBatchResult> {
   const uniqueTypes = Array.from(new Set(types)) as MeasurementType[];
 
@@ -61,6 +63,7 @@ export async function readSeriesBatch(
             from,
             to,
             priorityJson,
+            withoutReadiness,
           });
           return [type, rows] as const;
         } catch {

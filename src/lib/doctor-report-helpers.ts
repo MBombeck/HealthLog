@@ -241,14 +241,23 @@ export function summariseRecoveryBySource(
 }
 
 /**
- * A report's measurement map without RECOVERY_SCORE. Recovery is reported
- * one row per source in the wellness summary (`summariseRecoveryBySource`);
- * as a measurement row, and as its chart, it would average a device's
- * nights with the computed proxy's under one name. Every renderer (PDF,
- * clinician view, FHIR) reads the maps this filters.
+ * A report's measurement map without the rows the report states once
+ * elsewhere. RECOVERY_SCORE is reported one row per source in the wellness
+ * summary (`summariseRecoveryBySource`); as a measurement row, and as its
+ * chart, it would average a device's nights with the computed proxy's under
+ * one name. BODY_MASS_INDEX, the BMI a scale stored with its own height, is
+ * not the report's BMI: that is the latest weight over the profile height
+ * (`DoctorReportData.bmi`), and a second BMI row beside it read as two
+ * values for one figure. It stays where the report has no BMI of its own to
+ * state (`reportBmi`). Every renderer (PDF, clinician view, FHIR) reads the
+ * maps this filters. The stored rows stay in the list, export and backup.
  */
-export function withoutRecovery<T>(map: Record<string, T>): Record<string, T> {
+export function withoutRestatedRows<T>(
+  map: Record<string, T>,
+  keepStoredBmi: boolean,
+): Record<string, T> {
   const { RECOVERY_SCORE: _recovery, ...rest } = map;
+  if (!keepStoredBmi) delete rest.BODY_MASS_INDEX;
   return rest;
 }
 

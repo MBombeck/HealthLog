@@ -9,6 +9,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useTranslations, useFormatters } from "@/lib/i18n/context";
+import { formatStaleHint } from "@/lib/i18n/relative-time";
 import type { ComparisonBaseline } from "@/lib/dashboard/chart-overlay-prefs";
 import {
   getTrendSentiment,
@@ -152,19 +153,6 @@ interface TrendCardProps {
    * insights page uses.
    */
   fractionDigits?: number;
-}
-
-/** The stale caption's words, bucketed by how old the last reading is. */
-function staleHintText(
-  staleDays: number,
-  t: (key: string, params?: Record<string, string | number>) => string,
-  tCount: (key: string, count: number) => string,
-): string {
-  if (staleDays <= 30) return t("dashboard.staleHint", { count: staleDays });
-  if (staleDays <= 60) {
-    return tCount("dashboard.staleHintWeeks", Math.floor(staleDays / 7));
-  }
-  return tCount("dashboard.staleHintMonths", Math.floor(staleDays / 30));
 }
 
 export function TrendCard({
@@ -427,17 +415,15 @@ export function TrendCard({
 
             v1.4.34 — bucket-aware copy. Days under a week stay
             silent (the tile reads as fresh); 8-30 days surfaces as
-            "vor Xd"; 31-60 days collapses to "vor X Wochen"; beyond
-            two months collapses to "vor X Monaten". One key per
-            bucket plus a singular/plural pair so locales with
-            non-English plural rules read naturally. */}
+            "vor Xd"; 31-60 days collapses to "vor X Wochen", then
+            months, then years (`formatStaleHint`). */}
         {staleDays != null && staleDays > 7 && (
           <span
             className="text-muted-foreground line-clamp-1 inline-block max-w-full text-xs leading-snug tabular-nums sm:line-clamp-none"
             data-slot="tile-stale-hint"
             data-stale-days={staleDays}
           >
-            {staleHintText(staleDays, t, tCount)}
+            {formatStaleHint(staleDays, t, tCount)}
           </span>
         )}
       </div>

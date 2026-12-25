@@ -67,7 +67,11 @@ import { wallClockInTz } from "@/lib/tz/wall-clock";
 import { defaultLocale, type Locale } from "@/lib/i18n/config";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { TRACKED_INTAKE_EVENT_WHERE } from "@/lib/medications/intake-tracking";
+import { COMPLIANCE_EVENT_SELECT } from "@/lib/medications/compliance-payload";
+import { bpContinuityByDay } from "@/lib/insights/bp-continuity";
+import { readScheduledMedications } from "@/lib/insights/comprehensive-overview/medication-compliance";
 import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import type { UnitPreference } from "@/lib/measurements/display-transform";
 
 /**
  * v1.4.37 — cold-path correlation window. Trim from 30 to 28 days
@@ -87,12 +91,6 @@ interface ChunkedRow {
 interface MoodRow {
   score: number;
   moodLoggedAt: Date;
-}
-
-interface IntakeRow {
-  scheduledFor: Date;
-  takenAt: Date | null;
-  skipped: boolean;
 }
 
 export interface CorrelationHypothesesResult {
@@ -131,6 +129,8 @@ export interface CorrelationsFastPathInput {
    * to English.
    */
   locale?: Locale;
+  /** Reader's mass unit system for the weight × weekday figures and sentence. */
+  unitSystem: UnitPreference;
 }
 
 export async function computeCorrelationHypothesesFastPath(
@@ -270,7 +270,7 @@ export async function computeCorrelationHypothesesFastPath(
 
   // Mood + intake — always live. Both reads are small (28-day window,
   // narrow projections) and neither has a rollup equivalent today.
-  const [moodRows, intakeRows] = await Promise.all([
+  const [moodRows, intakeRows, scheduledMedications] = await Promise.all([
     prisma.moodEntry.findMany({
       // v1.7.0 sync — exclude tombstoned rows.
       where: { userId, deletedAt: null, moodLoggedAt: { gte: since } },
@@ -285,22 +285,22 @@ export async function computeCorrelationHypothesesFastPath(
         // v1.39.1 (#1033) — compliance counts tracked medications only.
         ...TRACKED_INTAKE_EVENT_WHERE,
       },
-      select: { scheduledFor: true, takenAt: true, skipped: true },
-    }) as Promise<IntakeRow[]>,
+      select: COMPLIANCE_EVENT_SELECT,
+    }),
+    readScheduledMedications(userId),
   ]);
 
   // ── Hypothesis 1: BP × medication compliance ────────────────
-  const dailyCompliance = new Map<
-    string,
-    { expected: number; taken: number }
-  >();
-  for (const event of intakeRows) {
-    const key = userDayKey(event.scheduledFor, userTz);
-    const slot = dailyCompliance.get(key) ?? { expected: 0, taken: 0 };
-    slot.expected += 1;
-    if (event.takenAt && !event.skipped) slot.taken += 1;
-    dailyCompliance.set(key, slot);
-  }
+  // Each day's doses from the card's ledger, without the days nothing was
+  // due and the stretches nobody recorded (`bpContinuityByDay`).
+  const dailyCompliance = bpContinuityByDay({
+    medications: scheduledMedications,
+    events: intakeRows,
+    from: since,
+    now,
+    timeZone: userTz,
+    dayZone: userTz,
+  });
 
   const bpCompliancePairs: Array<{
     date: Date;
@@ -308,9 +308,9 @@ export async function computeCorrelationHypothesesFastPath(
     compliancePct: number;
   }> = [];
   for (const [key, meanSys] of dailySysMean.entries()) {
-    const slot = dailyCompliance.get(key);
-    if (!slot || slot.expected === 0) continue;
-    const compliancePct = (slot.taken / slot.expected) * 100;
+    const continuity = dailyCompliance.get(key);
+    if (continuity === undefined) continue;
+    const compliancePct = continuity * 100;
     bpCompliancePairs.push({
       date: dateFromDayKey(key),
       systolic: meanSys,
@@ -348,15 +348,13 @@ export async function computeCorrelationHypothesesFastPath(
   const weightWeekdayPairs: Array<{ weekday: number; weight: number }> = [];
   for (const row of weightRows) {
     const isoWeekday = isoWeekdayInTz(row.measuredAt, userTz);
-    weightWeekdayPairs.push({
-      weekday: isoWeekday - 1,
-      weight: row.value,
-    });
+    weightWeekdayPairs.push({ weekday: isoWeekday - 1, weight: row.value });
   }
   const weightWeekday = correlateWeightWeekday(
     { daily: weightWeekdayPairs },
     t,
     input.locale ?? defaultLocale,
+    input.unitSystem,
   );
 
   annotate({
