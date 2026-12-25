@@ -24,6 +24,7 @@ import {
   type MeasurementWithMirrorInput,
   withAppleHealthMirror,
 } from "@/lib/measurements/apple-health-mirror";
+import { heldMeasurementTypes } from "@/lib/http/newer-names";
 import { measurementListResponse } from "@/lib/measurements/list/measurement-list";
 import {
   createReading,
@@ -56,7 +57,8 @@ const EXCLUDED_META = {
 };
 
 export const GET = apiHandler(async (request: NextRequest) => {
-  const { user, grantId } = await requireRecordAuth("read", "measurements");
+  const auth = await requireRecordAuth("read", "measurements");
+  const { user, grantId } = auth;
 
   const params = Object.fromEntries(request.nextUrl.searchParams);
   const parsed = listMeasurementsSchema.safeParse(params);
@@ -95,6 +97,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
     user,
     parsed.data,
     await actingHiddenMeasurements(prisma, grantId),
+    heldMeasurementTypes(auth, request),
   );
 });
 
