@@ -17,6 +17,7 @@ import type { AggregatedFeatures } from "@/lib/insights/features";
 /** Max chars of the free-text medication name / dose that may enter the Coach prompt. */
 const MED_NAME_MAX_CHARS = 60;
 const MED_DOSE_MAX_CHARS = 40;
+const DAY_MS = 86_400_000;
 
 export async function readMedicationFeatures(
   userId: string,
@@ -30,6 +31,11 @@ export async function readMedicationFeatures(
     resolveUserTimezone(userId),
   ]);
   const adherence = await readAdherence({ userId, userTz, now, medications });
+  // The days the model may see. The streak runs over a year of doses, so it
+  // is counted up to there and no further.
+  const reachDays = historyFloor
+    ? Math.floor((now.getTime() - historyFloor.getTime()) / DAY_MS)
+    : Infinity;
 
   return medications.map((med) => {
     const { compliance7, compliance30, reportWindows } = adherence.get(med.id)!;
@@ -38,10 +44,7 @@ export async function readMedicationFeatures(
     const rate = (
       result: typeof compliance7,
       days: 7 | ComplianceReportDays,
-    ) =>
-      historyFloor && now.getTime() - days * 86_400_000 < historyFloor.getTime()
-        ? null
-        : shownRate(result);
+    ) => (days > reachDays ? null : shownRate(result));
 
     return {
       // `name` / `dose` are free text and this struct lands in
@@ -55,7 +58,7 @@ export async function readMedicationFeatures(
       compliance7: rate(compliance7, 7),
       compliance30: rate(compliance30, 30),
       compliance90: rate(reportWindows[90], 90),
-      streak: compliance7.streak,
+      streak: Math.min(compliance7.streak, reachDays),
       missedLast7: compliance7.missed,
     };
   });
