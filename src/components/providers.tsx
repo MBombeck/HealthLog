@@ -43,16 +43,11 @@ import {
   getRecordScope,
   subscribeToRecordScope,
 } from "@/lib/query-keys/record-scope";
-import {
-  restorePersistedQueryCache,
-  startPersistingQueryCache,
-} from "@/lib/pwa/query-persister";
+import { deleteOldDashboardCopy } from "@/lib/pwa/session-caches";
 import {
   createAppQueryClient,
   subscribeToMeaningfulVisibilityRefresh,
 } from "@/lib/pwa/query-client-options";
-
-const SHELL_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "";
 
 // ── Dashboard snapshot preloader ─────────────────────
 //
@@ -170,37 +165,6 @@ function QueryVisibilityRefreshBridge() {
         : undefined,
     [queryClient, transition.phase],
   );
-  return null;
-}
-
-// ── Dashboard snapshot persistence ───────────────────
-//
-// Fill the dashboard reads from the IndexedDB snapshot as a warm start, then
-// debounce-persist them back. The restore waits for `/api/auth/me`: the
-// snapshot belongs to one account, and only a known account can be compared
-// with its owner. Build-version + age gated; cleared at every session end.
-function QueryPersistenceBridge() {
-  const queryClient = useQueryClient();
-  const transition = useRecordSessionTransition();
-  const userId = useAuth().user?.id ?? null;
-  useEffect(() => {
-    if (transition.phase !== "ready" || userId === null) return;
-    let stop: (() => void) | undefined;
-    let cancelled = false;
-    void restorePersistedQueryCache(
-      queryClient,
-      SHELL_VERSION,
-      () => !cancelled,
-    ).finally(() => {
-      if (!cancelled) {
-        stop = startPersistingQueryCache(queryClient, SHELL_VERSION);
-      }
-    });
-    return () => {
-      cancelled = true;
-      stop?.();
-    };
-  }, [queryClient, transition.phase, userId]);
   return null;
 }
 
@@ -355,12 +319,12 @@ export function Providers({
   // On the server this client lives for one render; `createAppQueryClient`
   // keeps its entries from holding that render past the response.
   const [queryClient] = useState(createAppQueryClient);
+  useEffect(deleteOldDashboardCopy, []);
 
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <I18nProvider initialLocale={initialLocale}>
-          <QueryPersistenceBridge />
           <RecordSessionTransitionBridge />
           <QueryVisibilityRefreshBridge />
           <DashboardSnapshotPreloader />

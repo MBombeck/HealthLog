@@ -25,27 +25,21 @@
  * Switching records is a full page reload (design §2), so the in-memory cache
  * is empty on the other side of it and this hash can only matter if that ever
  * stops being true. The primary control for the layers that DO survive a
- * reload — the IndexedDB snapshot and the service worker's data cache — is the
+ * reload — the service worker's caches — is the
  * wipe the switch performs before reloading, in `switchRecord()`. Both are
  * cheap; only one of them is the reason the feature is safe.
  *
  * ## Why the mirror is in localStorage
  *
  * The scope has to be known synchronously at boot, before `/api/auth/me`
- * answers, because the persister decides whether to restore from disk in the
- * first effect after mount. A switch is a property of the SESSION — it is
+ * answers, because the first reads after mount take their key hash from it. A switch is a property of the SESSION — it is
  * carried on the session row, not per tab — so every tab of the browser is
  * switched at once, which is what localStorage models and sessionStorage does
  * not.
  *
- * A mirror can go stale, and the honest question is what a stale one costs.
- * Nothing, because the disk layers are wiped on every switch in both
- * directions: a mirror claiming a record the session has left points the
- * persister at a store that was emptied when it left, and a mirror claiming
- * "own" while the session is inside a record points it at a store that was
- * emptied on the way in and never written to since (the persister refuses to
- * write while switched — see `isPersistableKey`'s caller). Either way the
- * worst case is an empty restore and a skeleton, never another person's data.
+ * A mirror can go stale, and it costs nothing: no answer is kept on disk and
+ * a switch reloads the page, so the worst case is a skeleton, never another
+ * person's data.
  * `fetchMe` re-stamps the mirror from the server's resolved answer on every
  * boot, so the staleness window is one round trip.
  */
@@ -157,11 +151,6 @@ export function subscribeToRecordScope(listener: () => void): () => void {
  */
 export function setRefusedRecordScope(): void {
   setRecordScope(REFUSED_RECORD_SCOPE);
-}
-
-/** True while this browser is reading somebody else's record. */
-export function isReadingSharedRecord(): boolean {
-  return getRecordScope() !== null;
 }
 
 /**

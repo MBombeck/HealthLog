@@ -35,7 +35,7 @@ vi.mock("@/lib/i18n/context", () => ({
 vi.mock("@/lib/errors/error-toast", () => ({
   showErrorToast: (...args: unknown[]) => showErrorToast(...args),
 }));
-vi.mock("@/lib/pwa/query-persister", () => ({
+vi.mock("@/lib/pwa/session-caches", () => ({
   clearOfflineCachesForSessionEnd: vi.fn().mockResolvedValue(undefined),
 }));
 

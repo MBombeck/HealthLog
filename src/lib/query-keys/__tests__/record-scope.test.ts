@@ -19,7 +19,6 @@ import { queryKeys } from "@/lib/query-keys";
 import {
   __resetRecordScopeForTests,
   getRecordScope,
-  isReadingSharedRecord,
   recordScopedQueryKeyHashFn,
   setRefusedRecordScope,
   setRecordScope,
@@ -36,17 +35,17 @@ beforeEach(() => {
 describe("the record scope", () => {
   it("starts in the caller's own record", () => {
     expect(getRecordScope()).toBeNull();
-    expect(isReadingSharedRecord()).toBe(false);
+    expect(getRecordScope()).toBeNull();
   });
 
   it("moves, and comes back", () => {
     setRecordScope("acct-owner");
     expect(getRecordScope()).toBe("acct-owner");
-    expect(isReadingSharedRecord()).toBe(true);
+    expect(getRecordScope()).not.toBeNull();
 
     setRecordScope(null);
     expect(getRecordScope()).toBeNull();
-    expect(isReadingSharedRecord()).toBe(false);
+    expect(getRecordScope()).toBeNull();
   });
 });
 
@@ -108,7 +107,7 @@ describe("the cache cannot serve one record's data while reading another", () =>
 
     setRefusedRecordScope();
 
-    expect(isReadingSharedRecord()).toBe(true);
+    expect(getRecordScope()).not.toBeNull();
     expect(client.getQueryData(queryKeys.dashboardSnapshot())).toBeUndefined();
   });
 

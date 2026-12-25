@@ -24,7 +24,7 @@ import {
   noteWebPushAccount,
   noteWebPushSignedOut,
 } from "@/lib/notifications/web-push-subscription";
-import { clearOfflineCachesForSessionEnd } from "@/lib/pwa/query-persister";
+import { clearOfflineCachesForSessionEnd } from "@/lib/pwa/session-caches";
 import { anchorOf, scrollToAnchorWhenReady } from "@/lib/dom/scroll-to-anchor";
 // The leaf module, not the `@/lib/record-settings` barrel. This shell wraps
 // every authenticated route, and the barrel also re-exports the managed

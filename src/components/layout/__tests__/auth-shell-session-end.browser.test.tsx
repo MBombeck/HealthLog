@@ -20,9 +20,8 @@ import { stubFetch } from "../../../../tests/browser/fetch-stub";
 
 const clearOffline = vi.hoisted(() => vi.fn(async () => {}));
 
-vi.mock("@/lib/pwa/query-persister", () => ({
+vi.mock("@/lib/pwa/session-caches", () => ({
   clearOfflineCachesForSessionEnd: clearOffline,
-  clearOfflineCachesForRecordSwitch: vi.fn(async () => {}),
 }));
 
 // Chrome that is not the subject.
