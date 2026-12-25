@@ -3,6 +3,8 @@ import { personDeletion } from "@/lib/sync/tombstone-repost";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
+import { isHiddenMeasurement } from "@/lib/measurements/computed-readiness";
+import { actingHiddenMeasurements } from "@/lib/sharing/acting-domains";
 import { overwriteDetails } from "@/lib/sharing/audit-details";
 import {
   apiSuccess,
@@ -35,7 +37,7 @@ type RouteParams = { params: Promise<{ id: string }> };
 
 export const GET = apiHandler(
   async (_request: NextRequest, { params }: RouteParams) => {
-    const { user } = await requireRecordAuth("read", "measurements");
+    const { user, grantId } = await requireRecordAuth("read", "measurements");
 
     const { id } = await params;
 
@@ -48,7 +50,17 @@ export const GET = apiHandler(
       include: APPLE_HEALTH_MIRROR_INCLUDE,
     });
 
-    if (!measurement || measurement.userId !== user.id) {
+    // A row the grant does not open is not found either: a refusal would say
+    // that the row exists. PUT and DELETE need no such line, because a MANAGE
+    // grant always covers the whole record.
+    if (
+      !measurement ||
+      measurement.userId !== user.id ||
+      isHiddenMeasurement(
+        measurement,
+        await actingHiddenMeasurements(prisma, grantId),
+      )
+    ) {
       return apiError("Measurement not found", 404);
     }
 

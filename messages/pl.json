@@ -14100,7 +14100,7 @@
       },
       "mind": {
         "label": "Nastrój i zdrowie psychiczne",
-        "detail": "Wpisy o nastroju i historia kwestionariuszy zdrowia psychicznego. Wypełniony kwestionariusz zapisuje też swój wynik łączny jako pomiar."
+        "detail": "Wpisy o nastroju i historia kwestionariuszy zdrowia psychicznego."
       },
       "cycle": {
         "label": "Cykl",
