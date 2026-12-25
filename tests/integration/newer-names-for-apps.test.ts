@@ -11,6 +11,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { GET as readBatch } from "@/app/api/insights/derived/batch/route";
 import { GET as readDerived } from "@/app/api/insights/derived/route";
+import { POST as deleteMatching } from "@/app/api/measurements/delete-matching/route";
 import { GET as readMeasurements } from "@/app/api/measurements/route";
 import { GET as readNutrients } from "@/app/api/nutrients/route";
 import { NEWER_NAME_FEATURES } from "@/lib/http/newer-names";
@@ -102,6 +103,18 @@ afterAll(() => {
   vi.useRealTimers();
 });
 
+/** What a reader says it knows. */
+function headersOf(reader: Reader): Record<string, string> {
+  if (reader === "web") return {};
+  return {
+    "X-HealthLog-Hero-Item-Kinds":
+      reader === "currentApp"
+        ? `feature_offer,${NEWER_NAME_FEATURES.join(",")}`
+        : // What 1.7.3 sends where it sends the header at all.
+          "feature_offer,sleep_rating",
+  };
+}
+
 async function read<T>(
   handler: Parameters<typeof callRoute>[0],
   route: string,
@@ -113,15 +126,7 @@ async function read<T>(
     route,
     query,
     auth: auth[reader],
-    headers:
-      reader === "currentApp"
-        ? {
-            "X-HealthLog-Hero-Item-Kinds": `feature_offer,${NEWER_NAME_FEATURES.join(",")}`,
-          }
-        : reader === "olderApp"
-          ? // What 1.7.3 sends where it sends the header at all.
-            { "X-HealthLog-Hero-Item-Kinds": "feature_offer,sleep_rating" }
-          : {},
+    headers: headersOf(reader),
   });
   await settleBackgroundTasks();
   expect(res.status).toBe(200);
@@ -275,4 +280,81 @@ it("leaves screen time out of an older app's list and total, unless asked for by
   expect(older.meta.total).toBe(web.meta.total - 3);
   const asked = await list("olderApp", { type: "SCREEN_TIME" });
   expect(asked.measurements).toHaveLength(1);
+});
+
+it("folds no screen time into an older app's aggregate over every type", async () => {
+  const types = async (reader: Reader, query: Record<string, string> = {}) => {
+    const { measurements } = await read<{ measurements: { type: string }[] }>(
+      readMeasurements,
+      "/api/measurements",
+      {
+        aggregate: "daily",
+        from: new Date(NOW.getTime() - 60 * 60 * 1000).toISOString(),
+        to: NOW.toISOString(),
+        ...query,
+      },
+      reader,
+    );
+    return measurements.map((r) => r.type);
+  };
+  const web = await types("web");
+  expect(web).toEqual(expect.arrayContaining(SCREEN_TYPES));
+  expect((await types("currentApp")).sort()).toEqual([...web].sort());
+  expect((await types("olderApp")).sort()).toEqual(
+    web.filter((t) => !SCREEN_TYPES.includes(t)).sort(),
+  );
+  expect(await types("olderApp", { type: "PHONE_UNLOCKS" })).toEqual([
+    "PHONE_UNLOCKS",
+  ]);
+});
+
+it("deletes for an older app only what its list showed", async () => {
+  const day = {
+    sourceEq: "HEALTH_CONNECT",
+    from: new Date(NOW.getTime() - 24 * 60 * 60 * 1000).toISOString(),
+    to: NOW.toISOString(),
+  };
+  // One reading of the same source and day that every app can name.
+  await prisma.measurement.create({
+    data: {
+      userId: USER_ID,
+      type: "WEIGHT",
+      value: 80,
+      unit: "kg",
+      source: "HEALTH_CONNECT",
+      externalId: "hc-weight",
+      measuredAt: NOW,
+    },
+  });
+  const send = async <T>(reader: Reader, body: Record<string, unknown>) => {
+    const res = await callRoute<T>(deleteMatching, {
+      method: "POST",
+      route: "/api/measurements/delete-matching",
+      body: { ...day, ...body },
+      auth: auth[reader],
+      headers: headersOf(reader),
+    });
+    expect(res.status).toBe(200);
+    return res.data;
+  };
+  const counts: Partial<Record<Reader, number>> = {};
+  for (const reader of ["web", "currentApp", "olderApp"] as const) {
+    const list = await read<{ meta: { total: number } }>(
+      readMeasurements,
+      "/api/measurements",
+      day,
+      reader,
+    );
+    const preview = await send<{ count: number }>(reader, { preview: true });
+    expect(preview.count, reader).toBe(list.meta.total);
+    counts[reader] = preview.count;
+  }
+  expect(counts).toEqual({ web: 4, currentApp: 4, olderApp: 1 });
+
+  await send("olderApp", { expectedCount: 1 });
+  const left = await prisma.measurement.findMany({
+    where: { userId: USER_ID, source: "HEALTH_CONNECT", deletedAt: null },
+    select: { type: true },
+  });
+  expect(left.map((r) => r.type).sort()).toEqual([...SCREEN_TYPES].sort());
 });

@@ -853,7 +853,7 @@ export function newerNamesHeader(feature: NewerNameFeature, rows: string) {
       .string()
       .optional()
       .describe(
-        `Bearer only. Comma-separated names the client knows. Without \`${feature}\` among them the answer leaves out ${rows}, which apps released before 1.51 cannot name. The web always gets them.`,
+        `Bearer only. Comma-separated names the client knows. Without \`${feature}\` among them this route leaves out ${rows}, which apps released before 1.51 cannot name. The web always gets them.`,
       ),
   });
 }

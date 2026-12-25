@@ -369,6 +369,7 @@ export const sleepScoreValue = z
               "composition",
             ])
             .describe("Sub-score id."),
+          label: scorePartLabel,
           value: z
             .number()
             .nullable()

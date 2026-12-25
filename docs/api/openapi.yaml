@@ -6498,14 +6498,15 @@ paths:
         - in: header
           name: x-healthlog-hero-item-kinds
           schema:
-            description: Bearer only. Comma-separated names the client knows. Without `health-connect.screen-time` among them the
-              answer leaves out the types `SCREEN_TIME`, `SCREEN_TIME_EVENING` and `PHONE_UNLOCKS` when no `type` is
-              given (from the rows and `meta.total`), which apps released before 1.51 cannot name. The web always gets
-              them.
+            description: Bearer only. Comma-separated names the client knows. Without `health-connect.screen-time` among them this
+              route leaves out the types `SCREEN_TIME`, `SCREEN_TIME_EVENING` and `PHONE_UNLOCKS` when no `type` is
+              given (from the rows, an `aggregate` and `meta.total`), which apps released before 1.51 cannot name. The
+              web always gets them.
             type: string
-          description: Bearer only. Comma-separated names the client knows. Without `health-connect.screen-time` among them the
-            answer leaves out the types `SCREEN_TIME`, `SCREEN_TIME_EVENING` and `PHONE_UNLOCKS` when no `type` is given
-            (from the rows and `meta.total`), which apps released before 1.51 cannot name. The web always gets them.
+          description: Bearer only. Comma-separated names the client knows. Without `health-connect.screen-time` among them this
+            route leaves out the types `SCREEN_TIME`, `SCREEN_TIME_EVENING` and `PHONE_UNLOCKS` when no `type` is given
+            (from the rows, an `aggregate` and `meta.total`), which apps released before 1.51 cannot name. The web
+            always gets them.
       responses:
         "200":
           description: Measurement page.
@@ -6871,6 +6872,18 @@ paths:
         deletion; a delegate keeps `POST /api/measurements/bulk-delete`. A narrow token is refused. Idempotent via the
         `Idempotency-Key` header; rate-limited `measurements:delete-matching:<actorId>`."
       parameters:
+        - in: header
+          name: x-healthlog-hero-item-kinds
+          schema:
+            description: "Bearer only. Comma-separated names the client knows. Without `health-connect.screen-time` among them this
+              route leaves out readings of `SCREEN_TIME`, `SCREEN_TIME_EVENING` and `PHONE_UNLOCKS` when no `type` is
+              given (never counted, never deleted: the list did not show them), which apps released before 1.51 cannot
+              name. The web always gets them."
+            type: string
+          description: "Bearer only. Comma-separated names the client knows. Without `health-connect.screen-time` among them this
+            route leaves out readings of `SCREEN_TIME`, `SCREEN_TIME_EVENING` and `PHONE_UNLOCKS` when no `type` is
+            given (never counted, never deleted: the list did not show them), which apps released before 1.51 cannot
+            name. The web always gets them."
         - *a9
       requestBody:
         required: true
@@ -17579,11 +17592,11 @@ paths:
           name: x-healthlog-hero-item-kinds
           schema:
             description: Bearer only. Comma-separated names the client knows. Without `insights.readiness-night-parts` among them
-              the answer leaves out the parts `load`, `sleepDebt`, `temperature`, `spo2` and the strain input `effort`,
+              this route leaves out the parts `load`, `sleepDebt`, `temperature`, `spo2` and the strain input `effort`,
               which apps released before 1.51 cannot name. The web always gets them.
             type: string
           description: Bearer only. Comma-separated names the client knows. Without `insights.readiness-night-parts` among them
-            the answer leaves out the parts `load`, `sleepDebt`, `temperature`, `spo2` and the strain input `effort`,
+            this route leaves out the parts `load`, `sleepDebt`, `temperature`, `spo2` and the strain input `effort`,
             which apps released before 1.51 cannot name. The web always gets them.
       responses:
         "200":
@@ -17840,11 +17853,11 @@ paths:
           name: x-healthlog-hero-item-kinds
           schema:
             description: Bearer only. Comma-separated names the client knows. Without `insights.readiness-night-parts` among them
-              the answer leaves out the parts `load`, `sleepDebt`, `temperature`, `spo2` and the strain input `effort`,
+              this route leaves out the parts `load`, `sleepDebt`, `temperature`, `spo2` and the strain input `effort`,
               which apps released before 1.51 cannot name. The web always gets them.
             type: string
           description: Bearer only. Comma-separated names the client knows. Without `insights.readiness-night-parts` among them
-            the answer leaves out the parts `load`, `sleepDebt`, `temperature`, `spo2` and the strain input `effort`,
+            this route leaves out the parts `load`, `sleepDebt`, `temperature`, `spo2` and the strain input `effort`,
             which apps released before 1.51 cannot name. The web always gets them.
       responses:
         "200":
@@ -27166,11 +27179,11 @@ paths:
         - in: header
           name: x-healthlog-hero-item-kinds
           schema:
-            description: Bearer only. Comma-separated names the client knows. Without `nutrients.meal-codes` among them the answer
+            description: Bearer only. Comma-separated names the client knows. Without `nutrients.meal-codes` among them this route
               leaves out the rows of `chloride`, `folic_acid`, `trans_fat`, `unsaturated_fat` and `energy_from_fat`,
               which apps released before 1.51 cannot name. The web always gets them.
             type: string
-          description: Bearer only. Comma-separated names the client knows. Without `nutrients.meal-codes` among them the answer
+          description: Bearer only. Comma-separated names the client knows. Without `nutrients.meal-codes` among them this route
             leaves out the rows of `chloride`, `folic_acid`, `trans_fat`, `unsaturated_fat` and `energy_from_fat`, which
             apps released before 1.51 cannot name. The web always gets them.
       responses:
@@ -56275,29 +56288,30 @@ components:
             per local day (totalMinutes, eveningMinutes, unlocks, categories, partial, computedAt, appLevel, and apps
             only with appLevel true). The day figures are the measurement types SCREEN_TIME, SCREEN_TIME_EVENING and
             PHONE_UNLOCKS; GET /api/screen-time?days= serves the days with their categories and, to the record's owner
-            only, the apps. Over Bearer GET /api/measurements without a type leaves these three types out of its rows
-            and its total unless the request names this key in the X-HealthLog-Hero-Item-Kinds header; asked for by type
-            they always come. `insights.vital-intraday`: GET /api/insights/intraday?kind=spo2|hrv&date=YYYY-MM-DD
-            answers one local day of SpO2 or HRV readings in ten-minute buckets (hourly outside the dense raw window,
-            resolution says which), from one source, the one the account's source order ranks first, with type and
-            source named. HRV is the measure with more samples that day, the account's measure on a tie, never both;
-            type names it. Draw the series as given. `environment.homes`: Several saved homes, one active: GET
-            /api/environment carries homes, activeHomeId and firstHomeDay; POST /api/environment/homes saves one, DELETE
-            /api/environment/homes/{id} removes an inactive one, PUT /api/environment/homes/active switches (for the
-            whole UTC day; earlier days keep theirs); POST /api/tokens/environment-home mints a token that can only
-            switch. `records.smart-health-card`: GET /api/health-cards says whether the instance can issue SMART Health
-            Cards (issuer, refusal); POST /api/health-cards issues one over the caller's own lab results and
-            vaccinations (labResultIds, vaccinationIds, 1 to 30) and answers the JWS and its shc:/ QR strings. Owner
-            only; the key set is /.well-known/jwks.json. `insights.score-activity-parts`: The health score's ACTIVITY
-            pillar value (GET /api/analytics healthScore.pillars, GET /api/insights/derived HEALTH_SCORE pillars)
-            carries activityParts: decidedBy (steps | exercise), capped, steps { score, stepsPerDay, plateau } or null,
-            exercise { score, aerobicScore, strengthScore, moderateMinPerWeek, vigorousMinPerWeek, strengthDaysPerWeek }
-            or null. The pillar score is the higher part, exercise held to 50 points above steps; observed and reference
-            are the deciding part's. Show the parts as given, never recompute them. `insights.readiness-night-parts`:
-            READINESS reads resting pulse and HRV from the night (the main sleep session) against the device's own last
-            60 nights when it has seven, HRV the account's one measure (hrvMeasure: RMSSD whenever it has any, SDNN only
-            without), else the day's value as before. components adds load (7-day against 42-day training load),
-            sleepDebt (five-night balance) and the dampers temperature and spo2 (weight 0, they only take points off).
+            only, the apps. Over Bearer GET /api/measurements without a type leaves these three types out of its rows,
+            its total and its aggregates, and POST /api/measurements/delete-matching out of what it matches, unless the
+            request names this key in the X-HealthLog-Hero-Item-Kinds header; asked for by type they always come.
+            `insights.vital-intraday`: GET /api/insights/intraday?kind=spo2|hrv&date=YYYY-MM-DD answers one local day of
+            SpO2 or HRV readings in ten-minute buckets (hourly outside the dense raw window, resolution says which),
+            from one source, the one the account's source order ranks first, with type and source named. HRV is the
+            measure with more samples that day, the account's measure on a tie, never both; type names it. Draw the
+            series as given. `environment.homes`: Several saved homes, one active: GET /api/environment carries homes,
+            activeHomeId and firstHomeDay; POST /api/environment/homes saves one, DELETE /api/environment/homes/{id}
+            removes an inactive one, PUT /api/environment/homes/active switches (for the whole UTC day; earlier days
+            keep theirs); POST /api/tokens/environment-home mints a token that can only switch.
+            `records.smart-health-card`: GET /api/health-cards says whether the instance can issue SMART Health Cards
+            (issuer, refusal); POST /api/health-cards issues one over the caller's own lab results and vaccinations
+            (labResultIds, vaccinationIds, 1 to 30) and answers the JWS and its shc:/ QR strings. Owner only; the key
+            set is /.well-known/jwks.json. `insights.score-activity-parts`: The health score's ACTIVITY pillar value
+            (GET /api/analytics healthScore.pillars, GET /api/insights/derived HEALTH_SCORE pillars) carries
+            activityParts: decidedBy (steps | exercise), capped, steps { score, stepsPerDay, plateau } or null, exercise
+            { score, aerobicScore, strengthScore, moderateMinPerWeek, vigorousMinPerWeek, strengthDaysPerWeek } or null.
+            The pillar score is the higher part, exercise held to 50 points above steps; observed and reference are the
+            deciding part's. Show the parts as given, never recompute them. `insights.readiness-night-parts`: READINESS
+            reads resting pulse and HRV from the night (the main sleep session) against the device's own last 60 nights
+            when it has seven, HRV the account's one measure (hrvMeasure: RMSSD whenever it has any, SDNN only without),
+            else the day's value as before. components adds load (7-day against 42-day training load), sleepDebt
+            (five-night balance) and the dampers temperature and spo2 (weight 0, they only take points off).
             ScoreDetail.method carries references (one row per input with its own study). STRAIN_SCORE counts a workout
             without a heart-rate series by its rated effort. Over Bearer the rows of the new parts (load, sleepDebt,
             temperature, spo2, and effort in the strain method), in GET /api/insights/derived and /derived/batch for
@@ -125587,6 +125601,12 @@ components:
                   - timing
                   - composition
                 description: Sub-score id.
+              label:
+                description: 1.51 — the part's name in the response language. Show it as given, never `key`; null only for a part the
+                  server itself has no name for.
+                type:
+                  - string
+                  - "null"
               value:
                 description: 0–100 sub-score; null when the data cannot support it (dropped from the blend, never 0).
                 type:

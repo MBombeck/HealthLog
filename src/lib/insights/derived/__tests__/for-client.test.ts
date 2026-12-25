@@ -110,9 +110,33 @@ describe("derivedForClient", () => {
     expect(out.coverage.missing).toEqual(["respiratory", "load"]);
   });
 
+  it("names the sleep score's sub-scores for every client", () => {
+    const keys = [
+      "sufficiency",
+      "efficiency",
+      "consistency",
+      "timing",
+      "composition",
+    ];
+    const asleep = {
+      ...answer(),
+      value: {
+        score: 80,
+        subScores: keys.map((key) => ({ key, value: 80, weight: 0.2 })),
+      },
+    };
+    const out = derivedForClient("SLEEP_SCORE", asleep, older);
+    const { subScores } = out.value as unknown as { subScores: Part[] };
+    expect(subScores.map((s) => s.key)).toEqual(keys);
+    for (const s of subScores) {
+      expect(s.label, s.key).toBeTruthy();
+      expect(s.label, s.key).not.toBe(s.key);
+    }
+  });
+
   it("leaves every other metric and an answer without parts alone", () => {
     const other = answer();
-    expect(derivedForClient("SLEEP_SCORE", other, older)).toBe(other);
+    expect(derivedForClient("STRESS_SCORE", other, older)).toBe(other);
     const none = { ...answer(), value: null };
     expect(derivedForClient("RECOVERY_SCORE", none, older).value).toBeNull();
   });

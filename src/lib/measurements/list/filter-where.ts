@@ -16,13 +16,18 @@ export interface MeasurementListFilter {
   to?: Date;
   valueMin?: number;
   valueMax?: number;
+  /**
+   * Types the calling app cannot name (`heldMeasurementTypes`): left out of a
+   * filter over every type. A filter on one type is that type's.
+   */
+  heldTypes?: readonly MeasurementType[];
 }
 
 export function measurementFilterWhere(
   userId: string,
   filter: MeasurementListFilter,
 ) {
-  const { type, sourceEq, from, to, valueMin, valueMax } = filter;
+  const { type, sourceEq, from, to, valueMin, valueMax, heldTypes } = filter;
   return {
     userId,
     // Soft-deleted readings are invisible to every list / count / aggregate
@@ -30,7 +35,9 @@ export function measurementFilterWhere(
     // own filter so iOS can reconcile tombstones; every other consumer (list
     // view, analytics fan-out, dashboard read paths) must never include them.
     deletedAt: null,
-    ...(type && { type }),
+    ...(type
+      ? { type }
+      : heldTypes?.length && { type: { notIn: [...heldTypes] } }),
     // Management-list source filter. Distinct from the `source=rollup`
     // opt-in (which selects the rollup read tier); `sourceEq` narrows the
     // plain list to one ingest source.

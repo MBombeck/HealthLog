@@ -29,6 +29,7 @@ import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
 import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
+import { heldMeasurementTypes } from "@/lib/http/newer-names";
 import { withIdempotency } from "@/lib/idempotency";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
@@ -47,9 +48,8 @@ export const POST = apiHandler(
 );
 
 async function postDeleteMatching(request: NextRequest): Promise<Response> {
-  const { user, actor } = await requireAuth(undefined, {
-    auditSessionRefusal: true,
-  });
+  const auth = await requireAuth(undefined, { auditSessionRefusal: true });
+  const { user, actor } = auth;
 
   // Keyed on the actor, like the selection delete: a guardian spends their
   // own allowance, not the profile's.
@@ -81,6 +81,8 @@ async function postDeleteMatching(request: NextRequest): Promise<Response> {
     to: body.to,
     valueMin: body.valueMin,
     valueMax: body.valueMax,
+    // What this app's list left out is not part of "all matching".
+    heldTypes: heldMeasurementTypes(auth, request),
   };
   const filterMeta = {
     type: body.type ?? null,

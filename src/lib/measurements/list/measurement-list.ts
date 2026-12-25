@@ -88,8 +88,8 @@ type ListQuery = z.output<typeof listMeasurementsSchema>;
 type ListUser = { id: string; timezone: string | null };
 
 /**
- * `heldTypes`: types the calling app cannot name. They stay out of the page
- * over every type, and out of its total; a list of one type is that type's.
+ * `heldTypes`: types the calling app cannot name. They stay out of a page and
+ * an aggregate over every type; a list of one type is that type's.
  */
 export async function measurementListResponse(
   user: ListUser,
@@ -183,7 +183,11 @@ export async function measurementListResponse(
   }
 
   if (aggregate && aggregate !== "raw" && from && to) {
-    return liveAggregateResponse(user.id, query, aggregate, { from, to });
+    return liveAggregateResponse(user.id, query, aggregate, {
+      from,
+      to,
+      heldTypes,
+    });
   }
 
   return plainPageResponse(user.id, query, heldTypes);
@@ -286,7 +290,7 @@ async function liveAggregateResponse(
   userId: string,
   query: ListQuery,
   aggregate: Exclude<AggregateGrain, "raw">,
-  window: { from: Date; to: Date },
+  window: { from: Date; to: Date; heldTypes: readonly MeasurementType[] },
 ): Promise<Response> {
   const { type, limit } = query;
   const grain: Exclude<AggregateGrain, "raw"> = aggregate;
@@ -299,6 +303,7 @@ async function liveAggregateResponse(
   const measurements = await readLiveBuckets({
     userId,
     type: (type as MeasurementType | undefined) ?? null,
+    heldTypes: window.heldTypes,
     from: window.from,
     to: window.to,
     cap,
@@ -336,8 +341,8 @@ async function plainPageResponse(
       to,
       valueMin,
       valueMax,
+      heldTypes,
     }),
-    ...(!type && heldTypes.length > 0 && { type: { notIn: [...heldTypes] } }),
     // The rows the app mirrors into Apple Health, by the same rule the
     // field is resolved with (`apple-health-mirror.ts`).
     ...(appleHealthMirror === "true" && { AND: [APPLE_HEALTH_MIRROR_WHERE] }),

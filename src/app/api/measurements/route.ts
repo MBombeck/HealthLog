@@ -24,8 +24,7 @@ import {
   type MeasurementWithMirrorInput,
   withAppleHealthMirror,
 } from "@/lib/measurements/apple-health-mirror";
-import { readsNewerNames } from "@/lib/http/newer-names";
-import { SCREEN_TIME_FIGURES } from "@/lib/screen-time/day-rule";
+import { heldMeasurementTypes } from "@/lib/http/newer-names";
 import { measurementListResponse } from "@/lib/measurements/list/measurement-list";
 import {
   createReading,
@@ -89,12 +88,11 @@ export const GET = apiHandler(async (request: NextRequest) => {
     return returnAllZodIssues(parsed.error, 422);
   }
 
-  // An app that has no word for the screen-time figures would list them as
-  // "Unknown metric", three rows a day.
-  const heldTypes = readsNewerNames(auth, request, "health-connect.screen-time")
-    ? []
-    : SCREEN_TIME_FIGURES;
-  return measurementListResponse(user, parsed.data, heldTypes);
+  return measurementListResponse(
+    user,
+    parsed.data,
+    heldMeasurementTypes(auth, request),
+  );
 });
 
 /**
