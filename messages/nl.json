@@ -5886,6 +5886,7 @@
               "marker_unit_unset": "marker heeft waarden zonder eenheid, stel eerst de eenheid in",
               "text_too_long": "tekst te lang",
               "write_failed": "kon niet worden opgeslagen",
+              "unwritable": "kon niet worden opgeslagen",
               "over_limit": "boven de limiet van het archief",
               "bad_reference": "onleesbare bestandsverwijzing",
               "member_too_large": "bestand te groot",
