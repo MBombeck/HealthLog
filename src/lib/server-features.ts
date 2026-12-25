@@ -90,6 +90,7 @@ export const SERVER_FEATURES = [
   "care.treatment-series-conditions",
   "practitioners.suggestions",
   "sleep.night-rating",
+  "nutrients.meal-codes",
   "day.weather",
   "vaccinations.lot-expiry",
   "workouts.delete-any-source",
@@ -98,7 +99,6 @@ export const SERVER_FEATURES = [
   "profile.week-start",
   "settings.vaccinations-group-by",
   "labs.marker-units",
-  "nutrients.codes-2026-12",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -194,7 +194,7 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
   "insights.score-activity-parts":
     "The health score's ACTIVITY pillar value (GET /api/analytics healthScore.pillars, GET /api/insights/derived HEALTH_SCORE pillars) carries activityParts: decidedBy (steps | exercise), capped, steps { score, stepsPerDay, plateau } or null, exercise { score, aerobicScore, strengthScore, moderateMinPerWeek, vigorousMinPerWeek, strengthDaysPerWeek } or null. The pillar score is the higher part, exercise held to 50 points above steps; observed and reference are the deciding part's. Show the parts as given, never recompute them.",
   "insights.readiness-night-parts":
-    "READINESS reads resting pulse and HRV from the night (the main sleep session) against the device's own last 60 nights when it has seven, HRV the account's one measure (hrvMeasure: RMSSD whenever it has any, SDNN only without), else the day's value as before. components adds load (7-day against 42-day training load), sleepDebt (five-night balance) and the dampers temperature and spo2 (weight 0, they only take points off). ScoreDetail.method carries references (one row per input with its own study). STRAIN_SCORE counts a workout without a heart-rate series by its rated effort.",
+    "READINESS reads resting pulse and HRV from the night (the main sleep session) against the device's own last 60 nights when it has seven, HRV the account's one measure (hrvMeasure: RMSSD whenever it has any, SDNN only without), else the day's value as before. components adds load (7-day against 42-day training load), sleepDebt (five-night balance) and the dampers temperature and spo2 (weight 0, they only take points off). ScoreDetail.method carries references (one row per input with its own study). STRAIN_SCORE counts a workout without a heart-rate series by its rated effort. Over Bearer the rows of the new parts (load, sleepDebt, temperature, spo2, and effort in the strain method), in GET /api/insights/derived and /derived/batch for READINESS, STRAIN_SCORE and the components of RECOVERY_SCORE, come only when the request names this key in the X-HealthLog-Hero-Item-Kinds header; without it score, coverage counts, minimum and weights stay the true ones, so the weights listed add up to less than 1. Every part and method input carries label, its name in the response language: show it as given, never the key.",
   "dashboard.hero-rings":
     "The start page's score row holds the rings the person chose, in their order: three by default (HEALTH_SCORE, SLEEP_SCORE, READINESS), any number of rings may be chosen, from one up to every ring (no cap on selectedScoreRings or heroRingOrder, each id once; HEALTH_SCORE is in heroRingOrder only when chosen). A layout last saved with heroRingOrder before 1.51 (no heroRingsVersion) that holds HEALTH_SCORE and three rings more shows its first three; a PUT carrying heroRingOrder marks the choice as made under these rules. GET /api/daily/morning heroRings carries chosen (the full choice in order), shown (the chosen rings with a value today, in order, filled to three with the next rings that have one: HEALTH_SCORE, SLEEP_SCORE, READINESS, RECOVERY_SCORE, MED_COMPLIANCE, never CYCLE, which shows only when chosen; so a choice of one or two still shows three; more than three only when chosen) and choices (the rings a picker offers: those with a value, the chosen ones, and CYCLE while the cycle module is on and a cycle profile exists; never CYCLE under the cycle's discreet mode); scores adds recovery (the device's own score of today; ring.band from the vendor's own zones, WHOOP green from 67, yellow 34 to 66, red up to 33, null for other sources), medications (today's doses, line is the tally) and cycle (the CYCLE ring: ring.score the progress through the cycle, band null, line the cycle day, cycle { day, phase, nextStart }). The snapshot's scoreRings keeps resolving at most three known rings for builds that predate this. Draw shown and offer choices as given.",
   "practitioners.suggestions":
@@ -242,7 +242,9 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
   "health-connect.sync":
     "The Android Health Connect sync: POST /api/health-connect/pairing mints a one-time code (QR healthlog-sync://pair?server=…&code=…), POST /api/health-connect/pair exchanges it for a health-connect:write token bound to a Device, GET /api/health-connect/state answers the wanted types and limits, and POST /api/health-connect/batch takes records, aggregates and deletes with one result per item. Early preview.",
   "health-connect.screen-time":
-    "Screen time from the Android sync: GET /api/health-connect/state lists SCREEN_TIME_DAY in wantedAggregates, and POST /api/health-connect/batch takes one SCREEN_TIME_DAY aggregate per local day (totalMinutes, eveningMinutes, unlocks, categories, partial, computedAt, appLevel, and apps only with appLevel true). The day figures are the measurement types SCREEN_TIME, SCREEN_TIME_EVENING and PHONE_UNLOCKS; GET /api/screen-time?days= serves the days with their categories and, to the record's owner only, the apps.",
+    "Screen time from the Android sync: GET /api/health-connect/state lists SCREEN_TIME_DAY in wantedAggregates, and POST /api/health-connect/batch takes one SCREEN_TIME_DAY aggregate per local day (totalMinutes, eveningMinutes, unlocks, categories, partial, computedAt, appLevel, and apps only with appLevel true). The day figures are the measurement types SCREEN_TIME, SCREEN_TIME_EVENING and PHONE_UNLOCKS; GET /api/screen-time?days= serves the days with their categories and, to the record's owner only, the apps. Over Bearer GET /api/measurements without a type leaves these three types out of its rows, its total and its aggregates, and POST /api/measurements/delete-matching out of what it matches, unless the request names this key in the X-HealthLog-Hero-Item-Kinds header; asked for by type they always come.",
+  "nutrients.meal-codes":
+    "The nutrient codes a Health Connect meal or a token can bring since 1.51: chloride (mg), folic_acid (ug), trans_fat (g), unsaturated_fat (g) and energy_from_fat (kcal). POST /api/nutrients/batch takes them; a server without the key refuses the whole batch for one of them. Over Bearer GET /api/nutrients sends their rows only when the request names this key in the X-HealthLog-Hero-Item-Kinds header. Every row carries label, the nutrient's name in the response language: show it as given, never the code.",
   "insights.score-detail-v2":
     "GET /api/insights/derived for READINESS, SLEEP_SCORE, HEALTH_SCORE, STRESS_SCORE and STRAIN_SCORE carries detail (ScoreDetail): the day's score, band and coverage, comparison.mean30, the 30-day window's daily values (days), the day's parts (components: key, value, weight, observed { value, unit, asOf, label }, usual { value }, valuesRoute) and the method as criteria rows (method: origin, inputs with weight and window, criteria with range and band, minimum, standard); a day=YYYY-MM-DD within the window picks the day. READINESS components and SLEEP_SCORE subScores carry observed and usual too. Render only these values; the method replaces the explanation prose.",
   "daily.ask-emergency-wallet":
@@ -270,7 +272,7 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
   "dashboard.saved-tile-order":
     "GET /api/dashboard/snapshot tiles.order is every switched-on tile in the layout's saved order (widgets[].order), nothing else: no tile moves up for tiles.attention, and widgets[].pinned is gone (never stored or served; a PUT that still sends it has it dropped, and it switches nothing). The chart row follows the same saved order. Show the tiles in tiles.order.",
   "care.treatment-series-conditions":
-    "A treatment series links any number of conditions: POST and PATCH /api/treatment-series take episodeIds (replace semantics, up to 100, every id a live condition of the caller or a 404), and every series read carries conditions[] in link order. The single episodeId on writes and condition on reads remain for one minor, deprecated, and go in 1.52.",
+    "A treatment series links any number of conditions: POST and PATCH /api/treatment-series take episodeIds (replace semantics, up to 100, every id a live condition of the caller or a 404), and every series read carries conditions[] in link order. The single episodeId on writes and condition on reads are deprecated and stay until 1.53 at the earliest.",
   "day.weather":
     "GET /api/day/{date} carries weather (DayWeather) for the record's owner while the environment module is on and the day has a stored row: temperature { unit, min, max }, precipitation { unit, total }, pressureSwingHpa and flags { hotNight, veryPoorAir, highPollen }, in the account's units. Absent otherwise; hide a null figure, never show it as zero.",
   "vaccinations.lot-expiry":
@@ -287,6 +289,4 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "GET and PUT /api/settings/module-list-layout know the vaccinations list with groupBy: category (by vaccine, the default) or none (every dose by date, newest first). A server without the key refuses the list, so send it only when the key is listed.",
   "labs.marker-units":
     "A lab marker takes readings in further units: PUT /api/biomarkers/{id} takes units [{ unit, factor }] (at most 10, replaces the whole set; factor is how much of the marker's own unit one of it is), and the marker reads and the scan's rows (markerUnits) carry them. A reading in such a unit is stored converted. A server without the key drops units without an error.",
-  "nutrients.codes-2026-12":
-    "POST /api/nutrients/batch takes the codes chloride (mg), folic_acid (ug), trans_fat (g), unsaturated_fat (g) and energy_from_fat (kcal). A server without the key refuses the whole batch for one of them.",
 };

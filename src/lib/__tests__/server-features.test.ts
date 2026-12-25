@@ -91,7 +91,7 @@ describe("keys of 1.51 without a path of their own", () => {
           units: [{ unit: "mil/mm3", factor: 1 }],
         }),
       ).toEqual({ units: [{ unit: "mil/mm3", factor: 1 }] }),
-    "nutrients.codes-2026-12": () => {
+    "nutrients.meal-codes": () => {
       for (const [nutrient, unit] of [
         ["chloride", "mg"],
         ["folic_acid", "ug"],
