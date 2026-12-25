@@ -51,6 +51,17 @@ export function useNutrientCatalog(enabled: boolean) {
   });
 }
 
+/**
+ * The name of a composition line: the server's, else the code as words. The
+ * line is part of what the person takes, so it never goes blank.
+ */
+export function nutrientName(
+  label: string | null | undefined,
+  code: string,
+): string {
+  return label ?? code.replace(/_/g, " ");
+}
+
 /** The nutrients a composition may name, by their name in the reader's language. */
 export function ingredientOptions(
   entries: ReadonlyArray<NutrientCatalogEntryDto> | undefined,
@@ -60,10 +71,11 @@ export function ingredientOptions(
     .filter((entry) => entry.ingredient)
     .sort((a, b) =>
       // `numeric` puts B2 before B12.
-      a.label.localeCompare(b.label, locale, {
-        sensitivity: "base",
-        numeric: true,
-      }),
+      nutrientName(a.label, a.code).localeCompare(
+        nutrientName(b.label, b.code),
+        locale,
+        { sensitivity: "base", numeric: true },
+      ),
     );
 }
 

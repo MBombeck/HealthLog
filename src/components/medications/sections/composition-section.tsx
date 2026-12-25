@@ -35,6 +35,7 @@ import { parseDecimalEntry } from "@/lib/measurements/entry-units";
 
 import {
   ingredientOptions,
+  nutrientName,
   readSupplementLabel,
   saveComposition,
   useNutrientCatalog,
@@ -96,14 +97,6 @@ export function IngredientAmount({
       )}
     </span>
   );
-}
-
-/**
- * The name of a composition line: the server's, else the code as words. The
- * line is part of what the person takes, so it never goes blank.
- */
-function nutrientName(label: string | null | undefined, code: string): string {
-  return label ?? code.replace(/_/g, " ");
 }
 
 function rowsFromIngredients(
