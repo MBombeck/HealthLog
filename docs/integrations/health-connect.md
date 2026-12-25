@@ -378,6 +378,30 @@ A height fills the profile's height when it has none and never replaces one
 (`profile_height_set`); BMI and the waist-to-height ratio read it from
 there. Deleting a height record leaves the profile as it is.
 
+### Several phones on one account
+
+Each phone counts its own day. Of their totals the largest is the day's:
+steps, energy, distance, floors, wheelchair pushes and water are never added
+up, because two phones usually see the same watch and the same apps. A phone
+that counts less answers `unchanged` and changes nothing; a phone that
+corrects its own total, up or down, or sends 0, changes its own count only,
+and the other phone's stands again if it is now the larger. An hourly mean
+stays as the first phone sent it; with a second phone on the account an hour
+already stored answers `skipped`, reason `same_instant_exists`. A day's screen
+time is that of the phone used more, with its unlocks, categories and apps,
+and is not added up either. If that phone later corrects the day below the
+other's minutes, the correction stands until the other phone sends the day
+again, because the server keeps the breakdown of one phone only.
+
+The app installed again on the same phone, or paired again, is the same phone:
+what it sends replaces what the earlier install counted, up or down, and its
+app switch is the one that counts. The server knows it by the model and by the
+earlier install having gone quiet, so two phones of one model are told apart
+only once both have synced since the second was paired. What a removed phone
+sent stays. A total that came from an export import, or that a restore brought
+to a server the phone was not paired with, belongs to no phone, and the next
+one to send that day replaces it.
+
 ### Screen time
 
 Screen time does not come from Health Connect but from Android's usage data,
@@ -399,10 +423,11 @@ it is off by default. Then a day carries `appLevel: true` and `apps` with
 package, label, category and minutes. The server stores that list encrypted
 at rest, shows it only to the account's owner (never to someone reading a
 shared record) and keeps it out of its logs. A day sent with `appLevel:
-false` deletes every app list the server holds for the account, so turning
-the switch off cleans up on the next sync. A batch in which any day says
+false` deletes every app list this phone sent, so turning the switch off
+cleans up on the next sync; the lists of another phone follow that phone's
+switch. A batch in which any day says
 `appLevel: false` stores no app names on any of its days. Removing the phone
-under Settings, Devices deletes them too, without the phone.
+under Settings, Devices deletes its lists too, without the phone.
 
 Limits worth knowing:
 
@@ -418,12 +443,12 @@ Limits worth knowing:
 
 The QR code holds `healthlog-sync://pair?server=<origin>&code=hcp_<32 hex>`.
 
-| Route                              | Auth                                     | What it does                                                                                                                           |
-| ---------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/health-connect/pairing` | session, recent sign-in                  | mints the code, answers `{ code, expiresAt, link }`                                                                                    |
-| `POST /api/health-connect/pair`    | the code in the body                     | answers `{ token, tokenExpiresAt, deviceId, server: { version } }`                                                                     |
-| `GET /api/health-connect/state`    | device token                             | wanted types and aggregates, apps to leave out, `rawHeartRateFrom` and `rawDenseFrom`, newest reading per type, limits, `capabilities` |
-| `POST /api/health-connect/batch`   | device token, `Idempotency-Key` required | records, aggregates, deletes; one result per item                                                                                      |
+| Route                              | Auth                                     | What it does                                                                                                                                      |
+| ---------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/health-connect/pairing` | session, recent sign-in                  | mints the code, answers `{ code, expiresAt, link }`                                                                                               |
+| `POST /api/health-connect/pair`    | the code in the body                     | answers `{ token, tokenExpiresAt, deviceId, server: { version } }`                                                                                |
+| `GET /api/health-connect/state`    | device token                             | wanted types and aggregates, apps to leave out, `rawHeartRateFrom` and `rawDenseFrom`, newest reading per type, `rereads`, limits, `capabilities` |
+| `POST /api/health-connect/batch`   | device token, `Idempotency-Key` required | records, aggregates, deletes; one result per item                                                                                                 |
 
 Every record may name its origin: `package` (`metadata.dataOrigin.packageName`),
 `deviceType` (`metadata.device.type`) and `device` with `manufacturer` and
@@ -555,15 +580,31 @@ a minute, or too many heavy batches at once on the server, answer 429 with
 401 means the phone was disconnected and has to be paired again. The full
 contract is in the OpenAPI document under these four paths.
 
-SpO2 older than `rawDenseFrom` in `state` (the same instant as
-`rawHeartRateFrom`) is sent as one `OXYGEN_SATURATION_PCT` aggregate per local
-hour: the mean, minimum and maximum of the hour's readings, which the phone
-computes itself because Health Connect has no SpO2 aggregate. The server
+SpO2 and respiratory rate older than `rawDenseFrom` in `state` (the same
+instant as `rawHeartRateFrom`) are sent as one `OXYGEN_SATURATION_PCT` or
+`RESPIRATORY_RATE_PER_MIN` aggregate per local hour, when `state` lists it
+under `wantedAggregates`: the mean, minimum and maximum of the hour's
+readings, which the phone computes itself because Health Connect has no such
+aggregate. Respiratory rates outside 3 to 60 a minute are left out before the
+mean is taken, as the server refuses them when they arrive raw. The server
 stores it as exactly the hourly row its nightly fold writes when the readings
 arrive raw, so an older app that still sends every reading ends up with the
 same row, minus the hour's minimum and maximum, which the fold keeps on the
 day's figures instead. An hour that already holds raw readings keeps them,
 and the aggregate is answered `skipped`, reason `hour_already_raw`.
+
+An answer in a 200 is final for the app, so a record the server turned away
+does not come again by itself. When the server wants it after all, `state`
+says so under `rereads`: per record type or aggregate metric a `key` and
+`from`, the instant to read from (null for the whole history). The app reads
+that type once per key and sends it as `backfill`; its change token stays
+where it is. The server asks after a Health Connect exclusion is removed
+(what it kept out), after a backup is restored (what arrived since the backup)
+and, once with the update to 1.51, for the meals sent before it took all of
+their nutrients. Old meals are asked for 75 days back at most, because
+HealthLog remembers a deleted meal no longer than that. It never asks a phone for something from before it was
+paired, because that phone reads its whole history anyway, and an app that
+does not know the field ignores it.
 
 When `state` lists `gzip` under `capabilities`, the app may send a batch with
 `Content-Encoding: gzip`. The 4 MiB cap then holds for the decompressed body,

@@ -465,9 +465,8 @@ export async function fetchMeasurementWindowSeries(
   tz: string,
 ): Promise<MeasurementWindowFetch> {
   // #1398: the cap is shared fairly across the types (each keeps at least its
-  // share, a sparse one all of its window). Newest-first across all of them,
-  // a dense pulse stream filled it within days and starved every sparse
-  // channel out of the window.
+  // share, a sparse one all of its window), so a dense pulse stream cannot
+  // starve every sparse channel out of the window.
   const { rows, cappedTypes } = await readNewestRowsPerType(userId, types, {
     perTypeCap: MEASUREMENT_READ_CAP,
     totalCap: MEASUREMENT_READ_CAP,
@@ -486,6 +485,7 @@ export async function fetchMeasurementWindowSeries(
       ingestTokenId: m.ingestTokenId,
       sleepStage: m.sleepStage,
       externalId: m.externalId ?? null,
+      timeZone: m.timeZone ?? null,
     });
     byType.set(m.type, list);
   }

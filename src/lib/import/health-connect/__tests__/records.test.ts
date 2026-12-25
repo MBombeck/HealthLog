@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  mapHourlyOxygenSaturation,
-  mapHourlyPulse,
-  mapLiveRecord,
-} from "../records";
+import { mapPhoneFoldedHour, mapHourlyPulse, mapLiveRecord } from "../records";
 import {
   hcFlowLevel,
   hcHydrationMl,
@@ -343,9 +339,9 @@ describe("types added after the first contract", () => {
   });
 });
 
-describe("mapHourlyOxygenSaturation", () => {
+describe("mapPhoneFoldedHour", () => {
   it("writes the fold's hourly row: its id, the mean unrounded, mid-hour", () => {
-    const row = mapHourlyOxygenSaturation({
+    const row = mapPhoneFoldedHour({
       metric: "OXYGEN_SATURATION_PCT",
       hour: "2026-07-14T03",
       zoneOffsetSeconds: 7200,
@@ -363,6 +359,33 @@ describe("mapHourlyOxygenSaturation", () => {
       externalId:
         "stats:HKQuantityTypeIdentifierOxygenSaturation:2026-07-14T03",
     });
+  });
+
+  it("writes an hour of respiratory rate the same way", () => {
+    const hour = {
+      metric: "RESPIRATORY_RATE_PER_MIN" as const,
+      hour: "2026-07-14T03",
+      zoneOffsetSeconds: 7200,
+      avg: 14.25,
+      min: 12,
+      max: 17,
+    };
+    expect(mapPhoneFoldedHour(hour)).toMatchObject({
+      type: "RESPIRATORY_RATE",
+      value: 14.25,
+      valueMin: 12,
+      valueMax: 17,
+      measuredAt: new Date("2026-07-14T01:30:00Z"),
+      externalId: "stats:HKQuantityTypeIdentifierRespiratoryRate:2026-07-14T03",
+    });
+    // An outlier the phone should have left out is not taken in the mean.
+    expect(hcAggregateSchema.safeParse(hour).success).toBe(true);
+    expect(hcAggregateSchema.safeParse({ ...hour, max: 240 }).success).toBe(
+      false,
+    );
+    expect(hcAggregateSchema.safeParse({ ...hour, min: 0 }).success).toBe(
+      false,
+    );
   });
 
   it("takes percent only, and the aggregate's fields only", () => {
