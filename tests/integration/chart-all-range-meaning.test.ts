@@ -258,6 +258,42 @@ describe("chart All range: one quantity on both sides of the rollups' start", ()
       6,
     );
   });
+
+  it("steps up by the history a grant opens, not by the readiness it hides", async () => {
+    // Two years of stored readiness behind a week from a device: a guest who
+    // may read the device alone gets its days, not weeks.
+    const user = await seedUser();
+    const at = (daysAgo: number) =>
+      new Date(Date.parse("2026-09-19T18:00:00.000Z") - daysAgo * DAY_MS);
+    await getPrismaClient().measurement.createMany({
+      data: [
+        ...Array.from({ length: 7 }, (_, i) => ({
+          source: "WHOOP" as const,
+          measuredAt: at(i),
+        })),
+        { source: "COMPUTED" as const, measuredAt: at(3) },
+        { source: "COMPUTED" as const, measuredAt: at(700) },
+      ].map((row, i) => ({
+        ...row,
+        userId: user.id,
+        type: "RECOVERY_SCORE" as const,
+        value: row.source === "WHOOP" ? 50 + i : 99,
+        unit: "%",
+      })),
+    });
+    const series = await readDailySeries({
+      userId: user.id,
+      type: "RECOVERY_SCORE",
+      from: new Date(NOW.getTime() - 3_650 * DAY_MS),
+      to: NOW,
+      priorityJson: null,
+      timeZone: TZ,
+      withoutReadiness: true,
+    });
+    expect(series.map((row) => row.value).sort()).toEqual([
+      50, 51, 52, 53, 54, 55, 56,
+    ]);
+  });
 });
 
 /** Readings the served rows were folded from, added up. */
