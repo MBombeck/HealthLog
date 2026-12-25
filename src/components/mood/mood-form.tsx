@@ -249,7 +249,7 @@ export function MoodForm({
           // context row rather than a row of NULLs.
           ...(contextIsEmpty(context)
             ? {}
-            : { context: moodContextPayload(context) }),
+            : { context: moodContextPayload(context, timeZone) }),
           moodLoggedAt: timestamp,
         },
       );
