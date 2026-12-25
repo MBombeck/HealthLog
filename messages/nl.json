@@ -16231,7 +16231,7 @@
       },
       "data": {
         "title": "Hoe lang blijft elke meting bewaard?",
-        "body": "Daarna worden hartslag, zuurstofsaturatie en HRV uurgemiddelden.",
+        "body": "Daarna worden hartslag, zuurstofsaturatie, HRV en ademhalingsfrequentie uurgemiddelden.",
         "forever": "Elke meting bewaren"
       },
       "recovery": {

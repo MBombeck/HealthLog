@@ -67,6 +67,7 @@ export function newestPerTypeMock() {
         externalId: null,
         sleepStage: r.sleepStage ?? null,
         glucoseContext: r.glucoseContext ?? null,
+        timeZone: r.timeZone ?? null,
       })),
     );
     lastServed = served;
