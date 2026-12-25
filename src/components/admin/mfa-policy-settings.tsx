@@ -18,7 +18,8 @@ const GRACE_DAY_CHOICES = [0, 7, 14, 30, 60, 90];
  * account a policy newly covers gets before it is confined to enrolment.
  * The server answers in `docs/ops/mfa-enforcement.md`.
  *
- * Renders three rows for the caller's `SettingRows`.
+ * Renders three rows for the caller's `SettingRows`, and nothing until the
+ * stored settings are in hand.
  */
 export function MfaPolicySettings({
   settings,
@@ -28,7 +29,8 @@ export function MfaPolicySettings({
   update: ReturnType<typeof useUpdateSettings>;
 }) {
   const { t } = useTranslations();
-  const graceDays = settings?.mfaGraceDays ?? 14;
+  if (!settings) return null;
+  const graceDays = settings.mfaGraceDays;
   const choices = GRACE_DAY_CHOICES.includes(graceDays)
     ? GRACE_DAY_CHOICES
     : [...GRACE_DAY_CHOICES, graceDays].sort((a, b) => a - b);
@@ -37,7 +39,7 @@ export function MfaPolicySettings({
     <>
       <SettingsToggle
         label={t("admin.mfaRequiredForAdmins")}
-        checked={settings?.mfaRequiredForAdmins ?? true}
+        checked={settings.mfaRequiredForAdmins}
         onCheckedChange={(checked) =>
           update.mutate({ mfaRequiredForAdmins: checked })
         }
@@ -45,7 +47,7 @@ export function MfaPolicySettings({
       />
       <SettingsToggle
         label={t("admin.mfaRequired")}
-        checked={settings?.mfaRequired ?? false}
+        checked={settings.mfaRequired}
         onCheckedChange={(checked) => update.mutate({ mfaRequired: checked })}
         disabled={update.isPending}
       />
