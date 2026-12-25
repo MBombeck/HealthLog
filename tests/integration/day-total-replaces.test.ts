@@ -615,4 +615,53 @@ describe("Health Connect day totals of two phones", () => {
       expect(await figures()).toBe(1);
     },
   );
+
+  it("a batch whose day total failed still brings the days of its readings up to date", async () => {
+    const { userId, a } = await two();
+    const post = (weight: number, key: string) =>
+      callRoute(postHealthConnect, {
+        method: "POST",
+        route: "/api/health-connect/batch",
+        auth: a,
+        headers: { "Idempotency-Key": key },
+        body: {
+          phase: "live",
+          records: [
+            {
+              id: "6b1f0000-0000-4000-8000-0000000000bb",
+              type: "WeightRecord",
+              time: `${DAY}T06:00:00.000Z`,
+              fields: { weight },
+            },
+          ],
+          aggregates: [steps(weight / 100, null)],
+        },
+        contract: { skip: "a failed batch, which the route does not declare" },
+      });
+    const shown = async () =>
+      (
+        await prisma.measurementRollup.findMany({
+          where: { userId, type: "WEIGHT", granularity: "DAY" },
+          select: { mean: true },
+        })
+      ).map((r) => r.mean);
+    expect((await post(80_000, "weight-first")).status).toBe(200);
+    expect(await shown()).toEqual([80]);
+
+    await prisma.$executeRaw`
+      CREATE FUNCTION test_busy_figure() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN RAISE EXCEPTION 'busy' USING ERRCODE = '55P03'; END $$`;
+    await prisma.$executeRaw`
+      CREATE TRIGGER test_busy_figure BEFORE INSERT OR UPDATE
+      ON health_connect_phone_figures
+      FOR EACH ROW EXECUTE FUNCTION test_busy_figure()`;
+    try {
+      expect((await post(90_000, "weight-second")).status).toBe(500);
+    } finally {
+      await prisma.$executeRaw`DROP TRIGGER test_busy_figure ON health_connect_phone_figures`;
+      await prisma.$executeRaw`DROP FUNCTION test_busy_figure()`;
+    }
+    // Sent again, the weight reads `unchanged` and touches no day.
+    expect(await shown()).toEqual([90]);
+  });
 });

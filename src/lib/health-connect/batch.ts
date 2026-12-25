@@ -165,21 +165,26 @@ export async function ingestHealthConnectBatch(
     delivered: false,
     timer: new StageTimer(),
   };
-  await writeRecords(run);
-  await run.timer.time("aggregates", () =>
-    input.aggregates.length === 0
-      ? Promise.resolve()
-      : inPhoneTurn(prisma, input.userId, input.phone, () =>
-          writeAggregates(run),
-        ),
-  );
-  await run.timer.time("deletes", () => writeDeletes(run, prisma));
+  // The phone takes every item answer as final and only sends a failed request
+  // again, so a write that may land on the next try fails the batch. What did
+  // land is settled first: sent again, it reads `unchanged`, and nothing would
+  // recompute its days.
+  let failure: { cause: unknown } | null = null;
+  try {
+    await writeParts(run);
+  } catch (cause: unknown) {
+    failure = { cause };
+  }
   const { results, touched, delivered } = run;
 
   if (touched.length > 0) {
     await run.timer.time("rollup", () =>
       afterMeasurementMutation(input.userId, touched, { source: "sync" }),
     );
+  }
+  if (failure) {
+    invalidateUserHealthContext(input.userId);
+    throw failure.cause;
   }
 
   const order = { record: 0, aggregate: 1, delete: 2 } as const;
@@ -196,6 +201,19 @@ export async function ingestHealthConnectBatch(
       typeDaysTouched: collapseToTypeDayKeys(touched).length,
     },
   };
+}
+
+async function writeParts(run: BatchRun): Promise<void> {
+  const { prisma, input } = run;
+  await writeRecords(run);
+  await run.timer.time("aggregates", () =>
+    input.aggregates.length === 0
+      ? Promise.resolve()
+      : inPhoneTurn(prisma, input.userId, input.phone, () =>
+          writeAggregates(run),
+        ),
+  );
+  await run.timer.time("deletes", () => writeDeletes(run, prisma));
 }
 
 async function writeRecords(run: BatchRun): Promise<void> {
