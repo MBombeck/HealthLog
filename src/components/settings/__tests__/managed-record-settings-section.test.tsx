@@ -64,16 +64,6 @@ describe("managed record settings forms", () => {
       { disableCoach: false, preferences: { tone: "warm" } },
       "managed-coach-tone",
     ],
-    [
-      "insights",
-      {
-        layout: {
-          version: 2,
-          tiles: [{ id: "weight", visible: true, order: 0 }],
-        },
-      },
-      "tile-order-weight",
-    ],
   ] as const)(
     "renders labeled %s controls without an internal JSON editor",
     (family, settings, control) => {
@@ -156,7 +146,7 @@ describe("managed record settings forms", () => {
     expect(thresholds).toContain('value="20"');
   });
 
-  it("uses localized display inventories instead of raw Coach and Insight IDs", () => {
+  it("uses localized display inventories instead of raw Coach IDs", () => {
     for (const locale of LOCALES) {
       const coach = render(
         "coach",
@@ -168,23 +158,9 @@ describe("managed record settings forms", () => {
         },
         locale,
       );
-      const insights = render(
-        "insights",
-        {
-          layout: {
-            version: 2,
-            sections: [{ id: "unknown-section", visible: true, order: 0 }],
-            tiles: [{ id: "unknown-tile", visible: true, order: 0 }],
-          },
-        },
-        locale,
-      );
 
       expect(coach).not.toContain(">bp<");
       expect(coach).not.toContain(">cardio<");
-      expect(insights).not.toContain(">unknown-section<");
-      expect(insights).not.toContain(">unknown-tile<");
-      expect(insights).not.toContain("settings.sharedRecord");
     }
   });
 
@@ -197,18 +173,9 @@ describe("managed record settings forms", () => {
           dataClusters: [id],
         },
       });
-      const insights = render("insights", {
-        layout: {
-          version: 2,
-          sections: [{ id, visible: true, order: 0 }],
-          tiles: [{ id, visible: true, order: 0 }],
-        },
-      });
 
       expect(coach).not.toContain(`>${id}<`);
-      expect(insights).toContain("Unavailable insight");
-      expect(insights).not.toContain(`>${id}<`);
-      expect(insights).not.toContain("settings.sharedRecord");
+      expect(coach).not.toContain("settings.sharedRecord");
     },
   );
 });

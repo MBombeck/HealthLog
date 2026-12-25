@@ -12,10 +12,8 @@ import { isRecordSurfacePagePresentable } from "@/lib/sharing/record-page-surfac
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { ManagedIntegrationStatus } from "@/components/settings/managed-integration-status";
 import { SettingsCard } from "@/components/settings/settings-card";
+import type { ManagedSettingsFamily } from "@/components/settings/managed-record-settings-section";
 import type { SettingsSectionSlug } from "@/lib/settings/section-slugs";
-import type { ManagedRecordSettingsFamily } from "@/lib/record-settings/configuration";
-
-type ManagedSettingsFamily = ManagedRecordSettingsFamily;
 
 // The two record-scoped surfaces load on demand. Both are forms that validate
 // with Zod (the managed settings patch, the allergy and family-history
