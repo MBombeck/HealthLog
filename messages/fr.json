@@ -1771,7 +1771,6 @@
       "notesLabelRequired": "Notes",
       "notesPlaceholder": "Ce qui vaut la peine d'être noté, 280 caractères max.",
       "submitCta": "Enregistrer",
-      "cancelCta": "Annuler",
       "emptyState": "Rien de consigné ces 30 derniers jours",
       "recentTitle": "30 derniers jours",
       "loading": "Chargement…",
@@ -2357,7 +2356,7 @@
           "helper": "Supprime le médicament et tous les enregistrements associés.",
           "button": "Supprimer",
           "dialogTitle": "Supprimer {name} ?",
-          "dialogBody": "Le médicament, ses horaires, l’historique des prises, les jetons API, la configuration des phases et les rappels seront supprimés définitivement.",
+          "dialogBody": "Le médicament, ses horaires, l’historique des prises, les effets secondaires, les jetons API, la configuration des phases et les rappels seront supprimés définitivement.",
           "toast": "Médicament supprimé",
           "failed": "Impossible de supprimer le médicament."
         }
@@ -13653,7 +13652,7 @@
     "leafMedicationList": "Liste des médicaments",
     "leafMedicationAdministrations": "Chaque prise enregistrée",
     "leafMedicationCompliance": "Observance",
-    "leafGlp1Therapy": "Traitement GLP-1 (historique des doses, effets indésirables)",
+    "leafGlp1Therapy": "Traitement GLP-1 (historique des doses, poids)",
     "leafAllergies": "Allergies et intolérances",
     "leafIllnessEpisodes": "Épisodes de maladie",
     "leafFamilyHistory": "Antécédents familiaux",

@@ -1771,7 +1771,6 @@
       "notesLabelRequired": "Notas",
       "notesPlaceholder": "Qualquer coisa que valha lembrar, máx. 280 caracteres",
       "submitCta": "Salvar",
-      "cancelCta": "Cancelar",
       "emptyState": "Nada registrado nos últimos 30 dias",
       "recentTitle": "Últimos 30 dias",
       "loading": "Carregando…",
@@ -2357,7 +2356,7 @@
           "helper": "Remove o medicamento e todos os registros relacionados.",
           "button": "Excluir",
           "dialogTitle": "Excluir {name}?",
-          "dialogBody": "O medicamento, seus cronogramas, histórico de tomadas, tokens de API, configuração de fases e lembretes serão removidos permanentemente.",
+          "dialogBody": "O medicamento, seus cronogramas, histórico de tomadas, efeitos colaterais, tokens de API, configuração de fases e lembretes serão removidos permanentemente.",
           "toast": "Medicamento excluído",
           "failed": "Não foi possível excluir o medicamento."
         }
@@ -13653,7 +13652,7 @@
     "leafMedicationList": "Lista de medicamentos",
     "leafMedicationAdministrations": "Cada dose registrada",
     "leafMedicationCompliance": "Taxa de adesão",
-    "leafGlp1Therapy": "Terapia com GLP-1 (histórico de doses, efeitos colaterais)",
+    "leafGlp1Therapy": "Terapia com GLP-1 (histórico de doses, peso)",
     "leafAllergies": "Alergias e intolerâncias",
     "leafIllnessEpisodes": "Episódios de doença",
     "leafFamilyHistory": "Histórico familiar",

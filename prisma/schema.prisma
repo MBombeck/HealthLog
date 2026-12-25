@@ -4328,13 +4328,11 @@ model MedicationInventoryItem {
   @@map("medication_inventory_items")
 }
 
-/// v1.4.25 — structured GLP-1 side-effect log.
+/// v1.4.25 — structured side-effect log, for every medication.
 ///
-/// Categorical 21-entry × 5-category taxonomy derived from EMA EPAR
-/// §4.8 ("Undesirable effects") clustered into the five surfaces the
-/// HealthLog UI uses (GI / METABOLIC / INJECTION_SITE / COGNITIVE /
-/// GLP1_SPECIFIC). Severity is a 1-5 Likert — chosen over the EMA
-/// 3-level (mild / moderate / severe) convention to give the user
+/// Categorical taxonomy derived from EMA EPAR §4.8 ("Undesirable
+/// effects"), plus GENERAL for what no other category holds. Severity
+/// is a 1-5 Likert — chosen over the EMA 3-level (mild / moderate / severe) convention to give the user
 /// finer-grained signal for trend charting; the UI maps each integer
 /// to a translated semantic label (mild → moderate → significant →
 /// severe → very-severe).
@@ -4346,11 +4344,9 @@ model MedicationInventoryItem {
 /// to surface patterns ("nausea has clustered around day 2-3 post-shot
 /// for the last 4 weeks") without making a clinical claim.
 ///
-/// Surface gating: the medication detail page mounts the logbook only
-/// for `Medication.treatmentClass = GLP1`. The schema deliberately
-/// allows non-GLP-1 medications to carry side-effect rows for future
-/// drug classes (e.g. insulin hypoglycaemia symptoms) without a
-/// migration; UI gating keeps the v1.4.25 release scope tight.
+/// Every medication has the log. Which entries it offers follows its
+/// treatment class and delivery form (`resolveSideEffectTaxonomy`); the
+/// POST takes every entry for every medication.
 ///
 /// Indexes:
 ///   - (userId, medicationId, occurredAt DESC) — drug-detail timeline

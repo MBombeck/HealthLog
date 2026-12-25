@@ -1771,7 +1771,6 @@
       "notesLabelRequired": "Notas",
       "notesPlaceholder": "Lo que merezca la pena anotar, máx. 280 caracteres",
       "submitCta": "Guardar",
-      "cancelCta": "Cancelar",
       "emptyState": "Nada registrado en los últimos 30 días",
       "recentTitle": "Últimos 30 días",
       "loading": "Cargando…",
@@ -2357,7 +2356,7 @@
           "helper": "Elimina el medicamento y todos los registros relacionados.",
           "button": "Eliminar",
           "dialogTitle": "¿Eliminar {name}?",
-          "dialogBody": "El medicamento, sus horarios, el historial de tomas, los tokens de API, la configuración de fases y los recordatorios se eliminarán de forma permanente.",
+          "dialogBody": "El medicamento, sus horarios, el historial de tomas, los efectos secundarios, los tokens de API, la configuración de fases y los recordatorios se eliminarán de forma permanente.",
           "toast": "Medicamento eliminado",
           "failed": "No se pudo eliminar el medicamento."
         }
@@ -13653,7 +13652,7 @@
     "leafMedicationList": "Lista de medicamentos",
     "leafMedicationAdministrations": "Cada dosis registrada",
     "leafMedicationCompliance": "Adherencia",
-    "leafGlp1Therapy": "Terapia GLP-1 (historial de dosis, efectos secundarios)",
+    "leafGlp1Therapy": "Terapia GLP-1 (historial de dosis, peso)",
     "leafAllergies": "Alergias e intolerancias",
     "leafIllnessEpisodes": "Episodios de enfermedad",
     "leafFamilyHistory": "Antecedentes familiares",

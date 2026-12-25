@@ -40,7 +40,7 @@ function render(
   };
   const context = {
     doc,
-    data: { compliance: {}, medicationSideEffects, glp1 },
+    data: { medications: [], compliance: {}, medicationSideEffects, glp1 },
     t: getServerTranslator(locale).t,
     num: String,
     fmtDate: (iso: string) => iso.slice(0, 10),

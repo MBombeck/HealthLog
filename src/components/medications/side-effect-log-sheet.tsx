@@ -203,7 +203,7 @@ export function SideEffectLogSheet({
                 variant="outline"
                 onClick={() => onOpenChange(false)}
               >
-                {t("medications.sideEffects.cancelCta")}
+                {t("common.cancel")}
               </Button>
               <Button type="submit" form={formId} disabled={create.isPending}>
                 {create.isPending && (

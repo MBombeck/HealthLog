@@ -107,6 +107,19 @@ describe("report selection catalogue", () => {
     ).toEqual([]);
   });
 
+  // Ticked alone, the GLP-1 leaf prints doses and the weight. The side effects
+  // a person noted are the leaf beside it.
+  it.each(locales)(
+    "does not promise side effects on the GLP-1 leaf in %s",
+    (locale) => {
+      const nameOf = (key: string) =>
+        resolveKey(allMessages[locale], key)!.toLowerCase();
+      const glp1 = nameOf(leafLabelKey("GLP1_THERAPY"));
+      expect(glp1).toContain(nameOf(leafLabelKey("WEIGHT")));
+      expect(glp1).not.toContain(nameOf("medications.sideEffects.section"));
+    },
+  );
+
   it("orders the groups the way the panel and the PDF read them", () => {
     expect(REPORT_GROUPS.map((g) => g.id)).toEqual([...REPORT_GROUP_ORDER]);
     // The fenced tier is last, so it sits below every group control rather

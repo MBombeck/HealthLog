@@ -1771,7 +1771,6 @@
       "notesLabelRequired": "Notatka",
       "notesPlaceholder": "Cokolwiek warto zapamiętać, maks. 280 znaków",
       "submitCta": "Zapisz",
-      "cancelCta": "Anuluj",
       "emptyState": "Brak wpisów z ostatnich 30 dni",
       "recentTitle": "Ostatnie 30 dni",
       "loading": "Ładowanie…",
@@ -2357,7 +2356,7 @@
           "helper": "Usuwa lek i wszystkie powiązane rekordy.",
           "button": "Usuń",
           "dialogTitle": "Usunąć {name}?",
-          "dialogBody": "Lek, jego harmonogramy, historia przyjęć, tokeny API, konfiguracja faz i przypomnienia zostaną trwale usunięte.",
+          "dialogBody": "Lek, jego harmonogramy, historia przyjęć, skutki uboczne, tokeny API, konfiguracja faz i przypomnienia zostaną trwale usunięte.",
           "toast": "Lek usunięty",
           "failed": "Nie udało się usunąć leku."
         }
@@ -13653,7 +13652,7 @@
     "leafMedicationList": "Lista leków",
     "leafMedicationAdministrations": "Każda zarejestrowana dawka",
     "leafMedicationCompliance": "Przestrzeganie zaleceń",
-    "leafGlp1Therapy": "Terapia GLP-1 (historia dawek, działania niepożądane)",
+    "leafGlp1Therapy": "Terapia GLP-1 (historia dawek, waga)",
     "leafAllergies": "Alergie i nietolerancje",
     "leafIllnessEpisodes": "Epizody chorobowe",
     "leafFamilyHistory": "Wywiad rodzinny",

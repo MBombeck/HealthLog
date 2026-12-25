@@ -14,6 +14,8 @@ and a note.
 - **What the page shows.** The entries of the last 30 days, newest first.
   Older ones are kept, and a report over a longer period shows them.
 - **A wrong entry** is deleted and logged again; there is no editing.
+- **Deleting the medication** deletes its log too, and later reports no longer
+  show it. Ending the medication keeps it.
 
 The log records what you noted and when. HealthLog does not rate it or say that
 a medication caused it.

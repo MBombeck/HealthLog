@@ -1771,7 +1771,6 @@
       "notesLabelRequired": "메모",
       "notesPlaceholder": "기억해 둘 내용, 최대 280자",
       "submitCta": "저장",
-      "cancelCta": "취소",
       "emptyState": "최근 30일 동안 기록이 없어요",
       "recentTitle": "최근 30일",
       "loading": "불러오는 중…",
@@ -2357,7 +2356,7 @@
           "helper": "약과 관련된 모든 기록을 삭제해요.",
           "button": "삭제",
           "dialogTitle": "{name}: 삭제할까요?",
-          "dialogBody": "약과 일정, 복용 기록, API 토큰, 단계 설정, 알림이 모두 영구히 삭제돼요.",
+          "dialogBody": "약과 일정, 복용 기록, 부작용, API 토큰, 단계 설정, 알림이 모두 영구히 삭제돼요.",
           "toast": "약을 삭제했어요",
           "failed": "약을 삭제하지 못했어요."
         }
@@ -13653,7 +13652,7 @@
     "leafMedicationList": "약 목록",
     "leafMedicationAdministrations": "기록된 모든 복용",
     "leafMedicationCompliance": "복약 순응도",
-    "leafGlp1Therapy": "GLP-1 치료 (용량 이력, 부작용)",
+    "leafGlp1Therapy": "GLP-1 치료 (용량 이력, 체중)",
     "leafAllergies": "알레르기와 불내성",
     "leafIllnessEpisodes": "아픈 날 기록",
     "leafFamilyHistory": "가족력",

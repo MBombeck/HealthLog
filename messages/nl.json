@@ -1771,7 +1771,6 @@
       "notesLabelRequired": "Notities",
       "notesPlaceholder": "Alles wat het onthouden waard is, max. 280 tekens",
       "submitCta": "Opslaan",
-      "cancelCta": "Annuleren",
       "emptyState": "Niets vastgelegd in de afgelopen 30 dagen",
       "recentTitle": "Afgelopen 30 dagen",
       "loading": "Laden…",
@@ -2357,7 +2356,7 @@
           "helper": "Verwijdert het medicijn en alle bijbehorende gegevens.",
           "button": "Verwijderen",
           "dialogTitle": "{name} verwijderen?",
-          "dialogBody": "Het medicijn, de schema's, de innamegeschiedenis, API-tokens, faseninstellingen en herinneringen worden definitief verwijderd.",
+          "dialogBody": "Het medicijn, de schema's, de innamegeschiedenis, bijwerkingen, API-tokens, faseninstellingen en herinneringen worden definitief verwijderd.",
           "toast": "Medicijn verwijderd",
           "failed": "Het medicijn kon niet worden verwijderd."
         }
@@ -13653,7 +13652,7 @@
     "leafMedicationList": "Medicatielijst",
     "leafMedicationAdministrations": "Elke geregistreerde dosis",
     "leafMedicationCompliance": "Therapietrouw",
-    "leafGlp1Therapy": "GLP-1-therapie (dosisgeschiedenis, bijwerkingen)",
+    "leafGlp1Therapy": "GLP-1-therapie (dosisgeschiedenis, gewicht)",
     "leafAllergies": "Allergieën en intoleranties",
     "leafIllnessEpisodes": "Ziekte-episodes",
     "leafFamilyHistory": "Familiegeschiedenis",

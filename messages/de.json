@@ -1771,7 +1771,6 @@
       "notesLabelRequired": "Notiz",
       "notesPlaceholder": "Was du dir merken willst, max. 280 Zeichen",
       "submitCta": "Speichern",
-      "cancelCta": "Abbrechen",
       "emptyState": "In den letzten 30 Tagen nichts erfasst",
       "recentTitle": "Letzte 30 Tage",
       "loading": "Wird geladen…",
@@ -2357,7 +2356,7 @@
           "helper": "Entfernt das Medikament und alle zugehörigen Daten.",
           "button": "Löschen",
           "dialogTitle": "{name} löschen?",
-          "dialogBody": "Medikament, Zeitpläne, Verlauf, API-Tokens, Phasen-Konfiguration und Erinnerungen werden unwiderruflich gelöscht.",
+          "dialogBody": "Medikament, Zeitpläne, Verlauf, Nebenwirkungen, API-Tokens, Phasen-Konfiguration und Erinnerungen werden unwiderruflich gelöscht.",
           "toast": "Medikament gelöscht",
           "failed": "Medikament konnte nicht gelöscht werden."
         }
@@ -13653,7 +13652,7 @@
     "leafMedicationList": "Medikamentenliste",
     "leafMedicationAdministrations": "Jede erfasste Einnahme",
     "leafMedicationCompliance": "Einnahmetreue",
-    "leafGlp1Therapy": "GLP-1-Therapie (Dosisverlauf, Nebenwirkungen)",
+    "leafGlp1Therapy": "GLP-1-Therapie (Dosisverlauf, Gewicht)",
     "leafAllergies": "Allergien und Unverträglichkeiten",
     "leafIllnessEpisodes": "Krankheitsepisoden",
     "leafFamilyHistory": "Familienanamnese",

@@ -1771,7 +1771,6 @@
       "notesLabelRequired": "备注",
       "notesPlaceholder": "值得记住的内容，最多 280字",
       "submitCta": "保存",
-      "cancelCta": "取消",
       "emptyState": "最近 30天没有记录",
       "recentTitle": "最近 30天",
       "loading": "正在加载……",
@@ -2357,7 +2356,7 @@
           "helper": "移除该药物及所有相关记录。",
           "button": "删除",
           "dialogTitle": "删除 {name}？",
-          "dialogBody": "该药物、其计划、服药历史、API 令牌、阶段配置和提醒都将被永久移除。",
+          "dialogBody": "该药物、其计划、服药历史、副作用、API 令牌、阶段配置和提醒都将被永久移除。",
           "toast": "药物已删除",
           "failed": "无法删除该药物。"
         }
@@ -13653,7 +13652,7 @@
     "leafMedicationList": "用药清单",
     "leafMedicationAdministrations": "每一次已记录的服药",
     "leafMedicationCompliance": "依从率",
-    "leafGlp1Therapy": "GLP-1 治疗（剂量史、副作用）",
+    "leafGlp1Therapy": "GLP-1 治疗（剂量史、体重）",
     "leafAllergies": "过敏与不耐受",
     "leafIllnessEpisodes": "疾病发作",
     "leafFamilyHistory": "家族史",
