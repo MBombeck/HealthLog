@@ -339,7 +339,7 @@ describe("who reads the figures", () => {
         await callRoute<{ count: number }>(deleteMatching, {
           method: "POST",
           route: "/api/measurements/delete-matching",
-          body: { source: "MANUAL", preview: true },
+          body: { sourceEq: "MANUAL", preview: true },
           auth: app,
           headers: kinds ? { "X-HealthLog-Hero-Item-Kinds": kinds } : {},
         })
