@@ -32,6 +32,7 @@ const DELEGATE_PROFILE = {
   heightCm: 165,
   thresholdsJson: { WEIGHT: { min: 55, max: 62 } },
   timezone: "Europe/Berlin",
+  weightFraming: { whoBands: true, pregnancy: false },
 };
 
 describe("viewerBandProfile", () => {
@@ -48,6 +49,7 @@ describe("viewerBandProfile", () => {
       heightCm: null,
       thresholdsJson: null,
       timezone: "Europe/Berlin",
+      weightFraming: null,
     });
   });
 });

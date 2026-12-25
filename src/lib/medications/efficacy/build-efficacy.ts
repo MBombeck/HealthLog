@@ -35,6 +35,7 @@ import {
   detectChangepoints,
 } from "@/lib/mcp/rich-reads";
 import { markerScope, resolveLabReadScope } from "@/lib/labs/lab-read-scope";
+import { labReadingsOnOneScale } from "@/lib/medications/efficacy/lab-series";
 import { resolveEffectiveTargets } from "@/lib/medications/efficacy/effective-targets";
 import type {
   MedTarget,
@@ -416,13 +417,11 @@ async function buildLabTarget(
     scope.kind === "one" && scope.by === "text"
       ? (hist.analyte ?? target.label)
       : target.label;
-  const readings = (hist.present ? (hist.readings ?? []) : [])
-    .filter((r) => r.value !== null)
-    .slice()
-    // getLabHistory returns newest-first; the view + before/after want oldest-first.
-    .sort((a, b) => Date.parse(a.takenAt) - Date.parse(b.takenAt));
+  const readings = labReadingsOnOneScale(
+    hist.present ? (hist.readings ?? []) : [],
+  );
 
-  const unit = readings[0]?.unit ?? null;
+  const unit = readings.at(-1)?.unit ?? null;
   const withBounds = readings.find(
     (r) => r.referenceLow !== null || r.referenceHigh !== null,
   );

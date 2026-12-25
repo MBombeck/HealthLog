@@ -6,7 +6,7 @@
  * SERVER-AUTHORITATIVE and GROUNDED: each biomarker carries the canonical
  * name, value, unit, resolved reference bounds, the in/out-of-range verdict,
  * and the measured date — all computed from the DB via the same resolver the
- * Labs API + doctor-report PDF use (`resolveLabFields` / `classifyReferenceRange`),
+ * Labs API + doctor-report PDF use (`resolveLabReading` / `classifyReferenceRange`),
  * never re-derived. The Coach reads these numbers verbatim and must not invent
  * a lab value the block does not carry.
  *
@@ -75,8 +75,11 @@ import {
   reachFloor,
   type CoachHistoryReach,
 } from "./history-reach";
-import { classifyAgainstEffectiveRange } from "@/lib/labs/reference-range";
-import { resolveLabFields } from "@/lib/labs/serialise";
+import {
+  LAB_READING_SELECT,
+  resolveLabReading,
+  type ResolvedLabReading,
+} from "@/lib/labs/serialise";
 import { sanitizeForPrompt } from "@/lib/insights/sanitize";
 import { prisma } from "@/lib/db";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
@@ -84,6 +87,7 @@ import { isModuleEnabled } from "@/lib/modules/gate";
 import { labUnitDisplay } from "@/lib/labs/dimensionless";
 import { labReadingDay, labReadingsUntil } from "@/lib/labs/reading-day";
 import { resolveMarkerForRead } from "@/lib/labs/biomarker-resolve";
+import { withMarkerUnits } from "@/lib/labs/biomarker-units";
 
 /** Cap on distinct biomarkers in the block (newest reading first). */
 const MAX_BIOMARKERS = 24;
@@ -306,41 +310,21 @@ export function shapeLabHistory(
 }
 
 /** What a reading is shaped from; `noteEncrypted` is never selected. */
-const LAB_READING_SELECT = {
+const COACH_LAB_SELECT = {
+  ...LAB_READING_SELECT,
   id: true,
-  analyte: true,
-  panel: true,
-  value: true,
   valueText: true,
-  unit: true,
-  referenceLow: true,
-  referenceHigh: true,
-  sourceReferenceLow: true,
-  sourceReferenceHigh: true,
-  sourceReferenceText: true,
-  sourceUnit: true,
   takenAt: true,
-  biomarkerId: true,
-  biomarker: {
-    select: {
-      id: true,
-      name: true,
-      unit: true,
-      lowerBound: true,
-      upperBound: true,
-      panel: true,
-    },
-  },
 } as const satisfies Prisma.LabResultSelect;
 
-type LabReadingRow = Prisma.LabResultGetPayload<{
-  select: typeof LAB_READING_SELECT;
+type CoachLabRow = Prisma.LabResultGetPayload<{
+  select: typeof COACH_LAB_SELECT;
 }>;
 
 /** One stored row as a reading, without its id. */
 function labReading(
-  row: LabReadingRow,
-  resolved: ReturnType<typeof resolveLabFields>,
+  row: CoachLabRow,
+  resolved: ResolvedLabReading,
 ): CoachLabReading {
   return {
     // v1.30.25 — analyte / panel / unit are NOT server-authored. A lab row
@@ -356,7 +340,7 @@ function labReading(
     panel: resolved.panel
       ? sanitizeForPrompt(resolved.panel, MAX_ANALYTE_CHARS)
       : null,
-    value: row.value,
+    value: resolved.value,
     valueText: row.valueText ? sanitizeValueText(row.valueText) : null,
     // A value without a unit is stored as "1"; the model is shown none,
     // so it never writes "3.6 1".
@@ -368,10 +352,7 @@ function labReading(
     // classifies against the window in force for it — the report's own
     // range when it carries one, the catalog band otherwise. Same rule as
     // every other lab surface.
-    rangeStatus: classifyAgainstEffectiveRange(
-      row.value,
-      resolved.effectiveRange,
-    ),
+    rangeStatus: resolved.rangeStatus,
     takenAt: row.takenAt.toISOString(),
   };
 }
@@ -454,7 +435,7 @@ export async function buildLabsSnapshotBlock(
   // and the asked-for marker lost its older readings (or vanished) without a
   // word. A row's resolved name is its biomarker's when it is linked, its own
   // otherwise; the in-memory check below stays the final word.
-  const rows = await prisma.labResult.findMany({
+  const stored = await prisma.labResult.findMany({
     where: {
       userId,
       deletedAt: null,
@@ -477,10 +458,11 @@ export async function buildLabsSnapshotBlock(
     // so the same one is the latest on every read.
     orderBy: [{ takenAt: "desc" }, { id: "desc" }],
     take: MAX_ROWS,
-    select: LAB_READING_SELECT,
+    select: COACH_LAB_SELECT,
   });
 
-  if (rows.length === 0) return null;
+  if (stored.length === 0) return null;
+  const rows = await withMarkerUnits(prisma, userId, stored);
 
   // De-dup to the most-recent reading per biomarker. Key on the linked
   // biomarker id when present (the canonical identity); fall back to the
@@ -497,7 +479,7 @@ export async function buildLabsSnapshotBlock(
     }
   >();
   for (const row of rows) {
-    const resolved = resolveLabFields(row, row.biomarker);
+    const resolved = resolveLabReading(row, row.biomarker);
     if (
       wanted &&
       !(marker && row.biomarkerId === marker.id) &&
@@ -512,16 +494,13 @@ export async function buildLabsSnapshotBlock(
       // One unit written two ways ("mg/dl", "mg/dL") is one series.
       if (
         named &&
-        row.value !== null &&
+        resolved.value !== null &&
         sameLabUnit(resolved.unit, existing.unit)
       ) {
         existing.earlier.push({
-          value: row.value,
+          value: resolved.value,
           takenAt: row.takenAt,
-          rangeStatus: classifyAgainstEffectiveRange(
-            row.value,
-            resolved.effectiveRange,
-          ),
+          rangeStatus: resolved.rangeStatus,
           ...id,
         });
       }
@@ -574,12 +553,13 @@ export async function readLabReading(
   labResultId: string,
 ): Promise<CoachLabReading | null> {
   if (!(await isModuleEnabled(userId, "labs"))) return null;
-  const row = await prisma.labResult.findFirst({
+  const stored = await prisma.labResult.findFirst({
     where: { id: labResultId, userId, deletedAt: null },
-    select: LAB_READING_SELECT,
+    select: COACH_LAB_SELECT,
   });
-  if (!row) return null;
-  return labReading(row, resolveLabFields(row, row.biomarker));
+  if (!stored) return null;
+  const [row] = await withMarkerUnits(prisma, userId, [stored]);
+  return labReading(row, resolveLabReading(row, row.biomarker));
 }
 
 /**
