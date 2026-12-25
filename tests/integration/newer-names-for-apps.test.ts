@@ -323,7 +323,7 @@ it("leaves out for a guest on an older app what the grant hides and what the app
   await makeGrant(
     { id: USER_ID },
     { id: guest.id },
-    { access: "READ", scope: ["measurements"] },
+    { access: "READ", scopeJson: ["measurements"] },
   );
   const guestAuth = await makeToken(guest);
   const window = {
