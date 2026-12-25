@@ -10,10 +10,7 @@
  * identity with another entry and hold none in the store, the set reconciler
  * (`reconcileExternalMeasurementsInChunks`) for the rest.
  */
-import {
-  SYNC_EXCLUDED_REASON,
-  withoutExcludedReadings,
-} from "@/lib/sync-exclusions/filter";
+import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
 import { prisma } from "@/lib/db";
 import {
   MEASURED_AT_TOLERANCE_MS,
@@ -31,9 +28,18 @@ import {
   statsWriteUnchanged,
   type StoredSampleIdentity,
 } from "@/lib/measurements/batch-stored-rows";
-import { lockMeasurementUser } from "@/lib/export/restore-lock";
+import { computedLater } from "@/lib/measurements/computed-at";
+import {
+  confirmComputedAt,
+  type ConfirmedTotal,
+} from "@/lib/measurements/confirm-computed-at";
+import {
+  lockMeasurementUser,
+  underMeasurementLock,
+} from "@/lib/export/restore-lock";
 import { type MeasurementReconciliationVerdict } from "@/lib/measurements/reconcile-contract";
 import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-in-chunks";
+import type { ReplacedTotal } from "@/lib/measurements/day-total-replaces";
 import { classifyRangeRejection } from "@/lib/measurements/plausibility-gate";
 import {
   FOLDED_WINDOW_REASON,
@@ -46,6 +52,11 @@ import type {
   Prisma,
 } from "@/generated/prisma/client";
 
+import {
+  EXCLUDED_ENTRY,
+  LOWER_TOTAL_ENTRY,
+  STALE_STATS_ENTRY,
+} from "./refusal-entries";
 import {
   isStatsExternalId,
   outOfRangeResult,
@@ -73,29 +84,9 @@ type Verdict = Pick<MeasurementReconciliationVerdict, "status"> &
     error: { code?: string };
     tombstoned: boolean;
     stale: boolean;
+    lower: boolean;
     unchanged: boolean;
   }>;
-
-/**
- * The `reason` of a `stats:` write refused because the stored total was
- * computed later than the entry's (`computedAt`).
- */
-export const STALE_STATS_REASON = "stale" as const;
-
-/**
- * The answer to that write: `skipped`, final like every skip, so an older
- * replay is dropped from the outbox and the newer total stays.
- */
-const STALE_STATS_ENTRY = {
-  status: "skipped",
-  reason: STALE_STATS_REASON,
-} as const;
-
-/** The answer to a reading the person keeps out of the integration's sync. */
-const EXCLUDED_ENTRY = {
-  status: "skipped",
-  reason: SYNC_EXCLUDED_REASON,
-} as const;
 
 /** What the reads before the write loop found for this batch. */
 interface StoredState {
@@ -294,6 +285,8 @@ export class MeasurementBatchWriter {
    */
   unchangedStatsCount = 0;
   readonly unchangedStatsRows = new Set<PreparedEntry>(); // #1259: not an arrival
+  /** Those re-posts, for the later time each may carry. */
+  private readonly confirmed: ConfirmedTotal[] = [];
   duplicateCount = 0;
   failedCount = 0;
   /** Subset of `insertedCount` written by the set-based insert. */
@@ -370,6 +363,11 @@ export class MeasurementBatchWriter {
     }
     await this.flushPendingInserts();
     await this.flushPendingReconciles();
+    if (this.confirmed.some((c) => c.sent)) {
+      await underMeasurementLock(prisma, this.userId, (tx) =>
+        confirmComputedAt(tx, this.userId, this.confirmed),
+      );
+    }
     ({ contextsFilled: this.contextsFilled } = await completeDuplicates(
       prisma,
       this.userId,
@@ -413,6 +411,9 @@ export class MeasurementBatchWriter {
     }
 
     if (statsRow && this.isUnchangedStatsRow(p)) {
+      const { id, value, statsComputedAt } = this.storedStatsRow(p)!;
+      const sent = p.row.statsComputedAt as Date | null;
+      this.confirmed.push({ id, value, stored: statsComputedAt, sent });
       this.results[p.index] = { index: p.index, status: "updated" };
       this.unchangedStatsCount++;
       this.unchangedStatsRows.add(p);
@@ -540,14 +541,15 @@ export class MeasurementBatchWriter {
   }
 
   private isStaleStatsRow(p: PreparedEntry): boolean {
-    const incoming = p.row.statsComputedAt;
-    const stored = this.stored.storedStats.get(
+    return computedLater(
+      this.storedStatsRow(p)?.statsComputedAt,
+      p.row.statsComputedAt as Date | null | undefined,
+    );
+  }
+
+  private storedStatsRow(p: PreparedEntry) {
+    return this.stored.storedStats.get(
       externalKeyOf(p.row.type, p.row.source, p.row.externalId),
-    )?.statsComputedAt;
-    return (
-      incoming instanceof Date &&
-      stored instanceof Date &&
-      stored.getTime() > incoming.getTime()
     );
   }
 
@@ -558,12 +560,7 @@ export class MeasurementBatchWriter {
         p.row.type as MeasurementType,
         p.row.value as number,
       ) === null &&
-      statsWriteUnchanged(
-        this.stored.storedStats.get(
-          externalKeyOf(p.row.type, p.row.source, p.row.externalId),
-        ),
-        desiredFor(this.userId, p),
-      )
+      statsWriteUnchanged(this.storedStatsRow(p), desiredFor(this.userId, p))
     );
   }
 
@@ -610,8 +607,9 @@ export class MeasurementBatchWriter {
         );
         break;
       case "duplicate":
-        // The reconciler's `duplicate` covers two refusals the wire answers
-        // `skipped`: a sample deleted in HealthLog and an older total.
+        // The reconciler's `duplicate` covers the refusals the wire answers
+        // `skipped`: a sample deleted in HealthLog, an older total, and a
+        // lower one that does not name the stored.
         if (verdict.tombstoned) {
           this.results[p.index] = {
             index: p.index,
@@ -619,6 +617,8 @@ export class MeasurementBatchWriter {
           };
         } else if (verdict.stale) {
           this.results[p.index] = { index: p.index, ...STALE_STATS_ENTRY };
+        } else if (verdict.lower) {
+          this.results[p.index] = { index: p.index, ...LOWER_TOTAL_ENTRY };
         } else if (verdict.unchanged) {
           // A `stats:` overwrite answers `updated` on the wire whether or
           // not it changed anything, exactly as the prefilter above does.
@@ -683,10 +683,15 @@ export class MeasurementBatchWriter {
       .splice(0, this.pendingReconciles.length)
       .sort((x, y) => x.index - y.index);
     if (batch.length === 0) return;
+    const writes = batch.map((p) => desiredFor(this.userId, p));
+    const replaces = new Map<object, ReplacedTotal>(
+      writes.map((write, i) => [write, batch[i]!.replaces]),
+    );
     const verdicts = await reconcileExternalMeasurementsInChunks(
       prisma,
-      batch.map((p) => desiredFor(this.userId, p)),
+      writes,
       {
+        replaces: (desired) => replaces.get(desired),
         exactExternalMatch: (desired) =>
           isStatsExternalId(desired.externalId) ? "update" : "duplicate",
       },

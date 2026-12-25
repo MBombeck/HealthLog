@@ -40,6 +40,10 @@ import {
   OriginCompletions,
 } from "@/lib/measurements/origin-completions";
 import { completedHealthConnectOrigin } from "@/lib/measurements/reading-origin";
+import {
+  confirmComputedAt,
+  type ConfirmedTotal,
+} from "@/lib/measurements/confirm-computed-at";
 import type { ExternalMeasurementWrite } from "@/lib/measurements/reconcile-contract";
 import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-in-chunks";
 import {
@@ -55,6 +59,12 @@ import {
   type MeasurementRangeRejection,
 } from "@/lib/measurements/plausibility-gate";
 import { noteRefusedValues } from "./refused-values";
+import {
+  LOWER_THAN_STORED_REASON,
+  type ReplacedTotal,
+} from "@/lib/measurements/day-total-replaces";
+import { updateValues, type ValueChange } from "./value-updates";
+import { takeBackDayTotal } from "@/lib/health-connect/emptied-days";
 import type { PendingRow, PendingWorkout, RowOutcome } from "./pending";
 
 import {
@@ -451,11 +461,18 @@ export class HealthConnectSink {
   /**
    * Write day totals as `stats:<id>:<day>` rows, overwriting a stored total
    * of another value. `tz` anchors the day's instant. A total carrying
-   * `computedAt` is refused (`stale`) when the stored one was computed later.
+   * `computedAt` is refused (`stale`) when the stored one was computed later,
+   * one that lowers the stored total without naming it in `replaces` is too
+   * (`lower_than_stored`), and with `replaces` a total of 0 takes the row back.
    */
   async writeDayTotals(
     type: MeasurementType,
-    days: ReadonlyArray<{ dayKey: string; value: number; computedAt?: Date }>,
+    days: ReadonlyArray<{
+      dayKey: string;
+      value: number;
+      computedAt?: Date;
+      replaces?: ReplacedTotal;
+    }>,
     tz: string,
   ): Promise<{ outcomes: RowOutcome[]; measuredAt: Date[] }> {
     const outcomes: RowOutcome[] = new Array(days.length);
@@ -471,21 +488,34 @@ export class HealthConnectSink {
             source: HC_SOURCE,
             externalId: { in: ids },
           },
-          select: { externalId: true, value: true, deletedAt: true },
+          select: {
+            id: true,
+            externalId: true,
+            value: true,
+            deletedAt: true,
+            statsComputedAt: true,
+          },
         })
       ).map((row) => [row.externalId, row]),
     );
+    const confirmed: ConfirmedTotal[] = [];
     const writes: ExternalMeasurementWrite[] = [];
     const writeIndex: number[] = [];
     const refused: MeasurementRangeRejection[] = [];
     const refusedValues: Array<{ type: string; value: number }> = [];
     for (let i = 0; i < days.length; i++) {
-      const { value, computedAt } = days[i]!;
+      const { value, computedAt, replaces } = days[i]!;
       const rejection = classifyRangeRejection(type, value);
       if (rejection) {
         refused.push(rejection);
         refusedValues.push({ type, value });
         outcomes[i] = { status: "skipped", reason: "out_of_range" };
+        continue;
+      }
+      if (value === 0 && replaces !== undefined) {
+        const row = { userId: this.userId, type, externalId: ids[i]! };
+        const sent = { computedAt, replaces };
+        outcomes[i] = await takeBackDayTotal(this.prisma, row, sent);
         continue;
       }
       const prior = existing.get(ids[i]);
@@ -495,6 +525,8 @@ export class HealthConnectSink {
         valuesMatch(prior.value, value)
       ) {
         outcomes[i] = { status: "unchanged" };
+        const { id, statsComputedAt: stored } = prior;
+        confirmed.push({ id, value: prior.value, stored, sent: computedAt });
         continue;
       }
       writes.push({
@@ -514,13 +546,29 @@ export class HealthConnectSink {
     }
     recordRangeRejections(HC_SOURCE, refused);
     noteRefusedValues(refusedValues);
+    if (confirmed.some((c) => c.sent)) {
+      await underMeasurementLock(this.prisma, this.userId, (tx) =>
+        confirmComputedAt(tx, this.userId, confirmed),
+      );
+    }
+    const replaces = new Map(
+      writes.map((write, at) => [write, days[writeIndex[at]!]!.replaces]),
+    );
     const verdicts = await reconcileExternalMeasurementsInChunks(
       this.prisma,
       writes,
-      { exactExternalMatch: "update", origin: this.origin },
+      {
+        exactExternalMatch: "update",
+        origin: this.origin,
+        replaces: (write) => replaces.get(write),
+      },
     );
     verdicts.forEach((verdict, at) => {
       const i = writeIndex[at]!;
+      if ("lower" in verdict && verdict.lower) {
+        outcomes[i] = { status: "skipped", reason: LOWER_THAN_STORED_REASON };
+        return;
+      }
       if (verdict.status === "duplicate") {
         outcomes[i] =
           "stale" in verdict && verdict.stale
@@ -661,60 +709,6 @@ export class HealthConnectSink {
             resported.has(s.externalId)
           ? { status: "updated" as const }
           : { status: "unchanged" as const },
-    );
-  }
-}
-
-/** A stored row's new value, for {@link updateValues}. */
-interface ValueChange {
-  id: string;
-  value: number;
-  valueMin: number | null;
-  valueMax: number | null;
-}
-
-/** Rows per value-update statement. */
-const VALUE_UPDATE_ROWS = 500;
-
-/**
- * Move every changed row to its new value in one statement per
- * {@link VALUE_UPDATE_ROWS}, as column arrays, rather than one round trip per
- * row: a re-sent week of hourly means whose values moved took about four
- * milliseconds a row that way, seconds for one batch. Each row's
- * `sync_version` moves by one, and `updated_at` is stamped from the client
- * clock as Prisma's `@updatedAt` stamps it (raw SQL bypasses it), since the
- * phone's delta feed pages on both. Every value travels as a bound parameter;
- * the statement text is fixed. Each statement runs under the account's
- * measurement lock.
- */
-async function updateValues(
-  prisma: PrismaClient,
-  userId: string,
-  changes: readonly ValueChange[],
-): Promise<void> {
-  if (changes.length === 0) return;
-  const now = new Date().toISOString();
-  for (let at = 0; at < changes.length; at += VALUE_UPDATE_ROWS) {
-    const chunk = changes.slice(at, at + VALUE_UPDATE_ROWS);
-    await underMeasurementLock(prisma, userId, (tx) =>
-      tx.$executeRawUnsafe(
-        `UPDATE measurements AS m
-            SET value = u.value,
-                value_min = u.value_min,
-                value_max = u.value_max,
-                sync_version = m.sync_version + 1,
-                updated_at = $6::timestamp(3)
-           FROM unnest($2::text[], $3::float8[], $4::float8[], $5::float8[])
-                AS u(id, value, value_min, value_max)
-          WHERE m.id = u.id
-            AND m.user_id = $1`,
-        userId,
-        chunk.map((c) => c.id),
-        chunk.map((c) => c.value),
-        chunk.map((c) => c.valueMin),
-        chunk.map((c) => c.valueMax),
-        now,
-      ),
     );
   }
 }

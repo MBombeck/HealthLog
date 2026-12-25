@@ -141,6 +141,9 @@ export const WIPE_MODELS = [
 
   // ── Meal entries ────────────────────────────────────────────────────────
   "MealEntry",
+  // The keys of deleted meals. Kept, they would refuse meals after the wipe
+  // for a decision about a record that no longer exists.
+  "MealImportKey",
 
   // ── Workout tombstones (deleted workouts' keys) ──────────────────────────
   "WorkoutTombstone",
@@ -193,6 +196,7 @@ export const WIPE_MODELS = [
   "LifeEvent",
   "EcgRecording",
   "NutrientIntakeDay",
+  "NutrientDayRemoval",
 
   // ── Activity ────────────────────────────────────────────────────────────
   "WorkoutInsight",

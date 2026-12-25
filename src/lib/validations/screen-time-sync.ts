@@ -33,7 +33,7 @@ export const hcScreenTimeDaySchema = z
     }),
     computedAt: isoDateTime().meta({
       description:
-        "When the phone computed the day. A day computed earlier than the stored one is answered `skipped`, reason `stale`.",
+        "When the phone computed the day. A day computed earlier than the stored one is answered `skipped`, reason `stale`. A time more than five minutes ahead of the server's clock counts as the moment it arrives. More than a day ahead is refused, reason `out_of_range`.",
     }),
     totalMinutes: z.number().int().min(0).max(1440).meta({
       description:

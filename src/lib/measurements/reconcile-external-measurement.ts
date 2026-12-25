@@ -14,6 +14,11 @@ import {
   recordRangeRejections,
 } from "@/lib/measurements/plausibility-gate";
 import {
+  confirmComputedAt,
+  type ConfirmedTotal,
+} from "@/lib/measurements/confirm-computed-at";
+import { isLowerThanStored } from "@/lib/measurements/day-total-replaces";
+import {
   aggregationAuthority,
   exactMatchFor,
   foreignTokenRow,
@@ -255,19 +260,20 @@ async function reconcileOne(
           : externalHit
         : undefined;
     const exactExternalMatch = externalHit?.id === naturalHit?.id;
+    // A refused entry clears the second row away only beside a live one: next
+    // to a tombstone that row is the day's one figure.
+    const cleared = canonical.deletedAt === null ? redundant : undefined;
     if (
       desired.aggregationProvenance != null &&
       aggregationAuthority(desired.aggregationProvenance) <
         aggregationAuthority(canonical.aggregationProvenance)
     ) {
-      if (redundant) {
-        await retireCollision(tx, redundant, true);
-      }
+      if (cleared) await retireCollision(tx, cleared, true);
       await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
       return {
         status: "duplicate",
         row: reconciledRow(canonical),
-        ...(redundant ? { retiredCollisionId: redundant.id } : {}),
+        ...(cleared ? { retiredCollisionId: cleared.id } : {}),
       };
     }
 
@@ -290,19 +296,17 @@ async function reconcileOne(
       return { status: "duplicate", row: kept, tombstoned: true };
     }
 
-    // A newer `stats:` total stays: the entry was computed before the stored
-    // one (an out-of-order replay). Only an entry that states when it was
-    // computed is compared; one without behaves as before.
-    if (isStaleStatsWrite(canonical, desired)) {
-      if (redundant) {
-        await retireCollision(tx, redundant, true);
-      }
+    // A newer `stats:` total stays, and so does a higher one the entry does
+    // not name; an entry that states neither time nor total overwrites.
+    const refused = refusedTotal(canonical, desired, options);
+    if (refused) {
+      if (cleared) await retireCollision(tx, cleared, true);
       await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
       return {
         status: "duplicate",
         row: reconciledRow(canonical),
-        stale: true,
-        ...(redundant ? { retiredCollisionId: redundant.id } : {}),
+        ...refused,
+        ...(cleared ? { retiredCollisionId: cleared.id } : {}),
       };
     }
 
@@ -317,8 +321,13 @@ async function reconcileOne(
             keepingSampleDetail(canonical, desired),
           ))
     ) {
-      await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
       const unchanged = exactMatch !== "duplicate";
+      if (unchanged) {
+        await confirmComputedAt(tx, desired.userId, [
+          confirmation(canonical, desired),
+        ]);
+      }
+      await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
       const kept = reconciledRow(canonical);
       return {
         status: "duplicate",
@@ -393,6 +402,34 @@ function naturalKey(desired: ExternalMeasurementWrite): string {
 }
 
 type Entry = { desired: ExternalMeasurementWrite; index: number };
+
+/** An entry its row already holds, for `confirmComputedAt`. */
+const confirmation = (
+  row: Pick<Measurement, "id" | "value" | "statsComputedAt">,
+  desired: ExternalMeasurementWrite,
+): ConfirmedTotal => ({
+  id: row.id,
+  value: row.value,
+  stored: row.statsComputedAt,
+  sent: desired.statsComputedAt,
+});
+
+/**
+ * Why the stored total stays, as the verdict says it: it was computed later
+ * than the entry's, or it is live, higher, and not named by the entry.
+ */
+function refusedTotal(
+  stored: Pick<Measurement, "deletedAt" | "value" | "statsComputedAt">,
+  desired: ExternalMeasurementWrite,
+  options: MeasurementReconciliationOptions,
+): { stale: true } | { lower: true } | null {
+  if (isStaleStatsWrite(stored, desired)) return { stale: true };
+  const replaces = options.replaces?.(desired);
+  return stored.deletedAt === null &&
+    isLowerThanStored(stored.value, desired.value, replaces)
+    ? { lower: true }
+    : null;
+}
 
 /**
  * Run `write` under a savepoint and hand back its verdicts, or none when it
@@ -529,6 +566,7 @@ async function settleExactMatches(
         })
       ).map((row) => [externalKey(row), row]),
     );
+    const confirmed: ConfirmedTotal[] = [];
     for (const { desired, index } of list) {
       const row = held.get(externalKey(desired));
       if (!row || !sameNaturalIdentity(row, desired)) continue;
@@ -543,22 +581,23 @@ async function settleExactMatches(
         (exactMatchFor(options, desired) === "duplicate" &&
           (row.deletedAt === null || deletedInHealthLog(row))) ||
         deletionKeepsOut(row, options.origin);
-      const stale = isStaleStatsWrite(row, desired);
+      const refused = refusedTotal(row, desired, options);
       const weaker =
         desired.aggregationProvenance != null &&
         aggregationAuthority(desired.aggregationProvenance) <
           aggregationAuthority(row.aggregationProvenance);
       const write = keepingSampleDetail(row, desired);
       const unchanged =
-        !weaker && !stale && !keeps && measurementWriteUnchanged(row, write);
-      if (weaker || stale || keeps || unchanged) {
+        !weaker && !refused && !keeps && measurementWriteUnchanged(row, write);
+      if (unchanged) confirmed.push(confirmation(row, desired));
+      if (weaker || refused || keeps || unchanged) {
         settled.push([
           index,
           {
             status: "duplicate",
             row: reconciled,
             ...(keeps && row.deletedAt !== null ? { tombstoned: true } : {}),
-            ...(stale && !keeps ? { stale: true } : {}),
+            ...(refused && !keeps ? refused : {}),
             ...(unchanged && { unchanged }),
           },
         ]);
@@ -587,6 +626,7 @@ async function settleExactMatches(
         row.id,
       ]);
     }
+    await confirmComputedAt(tx, userId, confirmed);
   }
   // A statement per hundred rows, not per row (#2174).
   const written = await overwriteMeasurementRows(tx, overwrites);

@@ -15,6 +15,7 @@ import {
   SYNCABLE_NUTRIENT_CODES,
 } from "@/lib/nutrients/catalog";
 import { isoDateTime } from "@/lib/validations/datetime";
+import { dayTotalReplacesSchema } from "@/lib/validations/day-total-replaces";
 
 export const MAX_NUTRIENT_ENTRIES_PER_BATCH = 500;
 
@@ -50,6 +51,12 @@ export const nutrientEntrySchema = z
     unit: z.string().min(1).max(10),
     amount: z.number().finite().min(0),
     externalSourceVersion: z.string().min(1).max(120).optional(),
+    computedAt: isoDateTime().optional().meta({
+      description:
+        "When the client computed the total. An entry computed earlier than the stored total is answered `skipped`, reason `stale`, and the later total stays; without it the last write wins. A time more than five minutes ahead of the server's clock counts as the moment it arrives. Server feature `nutrients.computed-at`; an older server ignores the field.",
+    }),
+    // Server feature `nutrients.replaces`; an older server ignores the field.
+    replaces: dayTotalReplacesSchema.optional(),
   })
   .meta({
     id: "NutrientIntakeEntry",
@@ -67,7 +74,7 @@ export const nutrientBatchSchema = z
   .meta({
     id: "NutrientBatchRequest",
     description:
-      "Bulk day-total upsert, max 500 entries. Upsert key is the composite primary key (userId, day, nutrient, source). The credential decides the source, never the body: a cookie session or a native-login token writes the APPLE_HEALTH row, a `measurements:write` token the EXTERNAL row. A manual water entry is never clobbered. A re-post replaces the stored total (last-writer-wins day-total contract); post 0 to correct a day.",
+      "Bulk day-total upsert, max 500 entries. Upsert key is the composite primary key (userId, day, nutrient, source). The credential decides the source, never the body: a cookie session or a native-login token writes the APPLE_HEALTH row, a `measurements:write` token the EXTERNAL row. A manual water entry is never clobbered. A re-post replaces the stored total, unless both carry `computedAt` and the stored one is later, or the entry carries `replaces`, is lower and does not name it; post 0 to correct a day.",
   });
 
 /** Per-entry outcome — a re-post is by definition an update, never a duplicate. */
@@ -80,7 +87,7 @@ export const nutrientEntryResultSchema = z
   .meta({
     id: "NutrientEntryResult",
     description:
-      "Per-entry ingest outcome. skipped reasons: unit_mismatch | value_out_of_range | day_invalid | upsert_failed. The first three are verdicts on the entry itself and terminal: resending it unchanged is skipped again, so log and drop it. `upsert_failed` is a write failure on the server's side, not a verdict on the entry: nothing was stored for it, and it should be sent again on a later sync. A write failure takes out the whole group it was written in (every new day total, or every existing one), so several entries can carry it at once. A response carrying it is marked `Cache-Control: no-store` and is not kept for `Idempotency-Key` replay, so the retry writes again rather than replaying the failure.",
+      "Per-entry ingest outcome. skipped reasons: unit_mismatch | value_out_of_range | day_invalid | stale | lower_than_stored | upsert_failed. `stale`: the stored total was computed later than this one (`computedAt`) and stays; drop the entry. `lower_than_stored`: the stored total is higher and the entry's `replaces` does not name it; drop the entry. The first three are verdicts on the entry itself and terminal: resending it unchanged is skipped again, so log and drop it. `upsert_failed` is a write failure on the server's side, not a verdict on the entry: nothing was stored for it, and it should be sent again on a later sync. A write failure takes out the whole group it was written in (every new day total, or every existing one), so several entries can carry it at once. A response carrying it is marked `Cache-Control: no-store` and is not kept for `Idempotency-Key` replay, so the retry writes again rather than replaying the failure.",
   });
 
 export const nutrientBatchResponseSchema = z

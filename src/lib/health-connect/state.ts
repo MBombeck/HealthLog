@@ -37,6 +37,7 @@ export const HC_SYNC_CAPABILITIES = [
   "record-detail",
   "workout-detail",
   "gzip",
+  "day-total-replaces",
 ] as const;
 
 /** Batches per account per minute, the bucket the batch route enforces. */
@@ -125,6 +126,7 @@ export async function buildHealthConnectState(
     workout,
     meal,
     cycleDay,
+    account,
   ] = await Promise.all([
     wantedNow(input.userId),
     connectedDirectIntegrations(prisma, input.userId),
@@ -161,6 +163,10 @@ export async function buildHealthConnectState(
       },
       orderBy: { date: "desc" },
       select: { date: true },
+    }),
+    prisma.user.findUnique({
+      where: { id: input.userId },
+      select: { storeWorkoutRoutes: true },
     }),
   ]);
   // A cycle day is a calendar date; its newest is that day's local start.
@@ -200,6 +206,9 @@ export async function buildHealthConnectState(
     rawHeartRateFrom: rawFrom,
     rawDenseFrom: rawFrom,
     historyFrom: null,
+    // The batch drops a route while this is off (`keepsRoutes` in
+    // `import/health-connect/workout-detail.ts`), so the phone need not send it.
+    storesRoutes: account?.storeWorkoutRoutes === true,
     capabilities: [...HC_SYNC_CAPABILITIES],
     types: typesOut,
     limits: {

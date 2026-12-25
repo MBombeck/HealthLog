@@ -9,6 +9,7 @@ import type {
   Prisma as PrismaTypes,
 } from "@/generated/prisma/client";
 import type { MeasurementRangeRejection } from "@/lib/measurements/plausibility-gate";
+import type { ReplacedTotal } from "@/lib/measurements/day-total-replaces";
 import type { RecordWriteOrigin } from "@/lib/sync/tombstone-repost";
 
 export type ExternalMeasurementWrite = Omit<
@@ -48,6 +49,11 @@ export type MeasurementReconciliationVerdict =
        * the entry's (`statsComputedAt`), so the newer one stays.
        */
       stale?: boolean;
+      /**
+       * On a `duplicate`: the entry's total is lower than the stored one and
+       * does not name it (`day-total-replaces.ts`), so the stored one stays.
+       */
+      lower?: boolean;
       /** On a `duplicate`: the overwrite would have written nothing. */
       unchanged?: boolean;
       retiredCollisionId?: string;
@@ -109,6 +115,11 @@ export interface MeasurementReconciliationOptions {
    * deleted is written again (`personDeletionHolds`). A sync by default.
    */
   origin?: RecordWriteOrigin;
+  /**
+   * What the device says it last sent for a day total, as the row stores it
+   * (`day-total-replaces.ts`); undefined for every entry that does not say.
+   */
+  replaces?: (desired: ExternalMeasurementWrite) => ReplacedTotal;
 }
 
 export type ExactExternalMatch = "update" | "duplicate";

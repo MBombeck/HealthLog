@@ -7,13 +7,14 @@
  * The emitted set is read from the write path's source: `reason:` literals in
  * the batch, its cycle-detail and height writes, and the sink, the `skipped`
  * lists of the record mapper, the sleep stage skips, the meal write's reasons
- * and the folded-window, same-reading and sync-exclusion constants.
+ * and the folded-window, same-reading, sync-exclusion and day-total constants.
  */
 import { describe, expect, it } from "vitest";
 import { readSource } from "@/__tests__/helpers/source-files";
 import { HC_SKIP_REASONS } from "@/lib/validations/health-connect-sync";
 import { MEAL_SKIP_REASONS } from "@/lib/validations/nutrition-meals";
 import { FOLDED_WINDOW_REASON } from "@/lib/measurements/folded-window";
+import { LOWER_THAN_STORED_REASON } from "@/lib/measurements/day-total-replaces";
 import { SAME_READING_REASON } from "@/lib/measurements/same-reading";
 import { SYNC_EXCLUDED_REASON } from "@/lib/sync-exclusions/filter";
 
@@ -57,6 +58,7 @@ function emittedReasons(): Set<string> {
     FOLDED_WINDOW_REASON,
     SAME_READING_REASON,
     SYNC_EXCLUDED_REASON,
+    LOWER_THAN_STORED_REASON,
   ]);
 }
 

@@ -25,12 +25,18 @@
  *     and return `deletedCount: 0`.
  *   - Empty arrays return `{ deletedCount: 0 }` with 200 — the iOS
  *     client should not consider that a failure.
+ *   - `computedAt` (optional) says when the phone found the `stats:` rows of
+ *     the list empty. It stays on their tombstones, so a day total or a
+ *     heart-rate window computed before it and delivered late is refused
+ *     (`stale`) instead of bringing the row back, and a row computed after it
+ *     is not deleted. Samples in the list have no computation and ignore it.
  *   - The batch cap mirrors the ingest path (`/api/measurements/batch`)
  *     so the two surfaces share the same operational ceiling.
  */
 import { NextRequest } from "next/server";
 import { z } from "zod/v4";
 
+import type { MeasurementType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
@@ -47,6 +53,9 @@ import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { underMeasurementLock } from "@/lib/export/restore-lock";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
 import { appleHealthDeletion } from "@/lib/sync/tombstone-repost";
+import { isStatsExternalId } from "@/lib/measurements/batch-ingest/entries";
+import { clockHorizon, sentComputedAt } from "@/lib/measurements/computed-at";
+import { isoDateTime } from "@/lib/validations/datetime";
 
 const MAX_BATCH_ENTRIES = 500;
 
@@ -56,8 +65,35 @@ const payloadSchema = z
       .array(z.string().min(1).max(120))
       .min(0)
       .max(MAX_BATCH_ENTRIES),
+    computedAt: isoDateTime().optional(),
   })
   .strict();
+
+/**
+ * The rows to delete and what their tombstones carry. With `computedAt` the
+ * `stats:` rows go by themselves: only those computed no later, and stamped.
+ */
+function deletions(externalIds: string[], computedAt: Date | null) {
+  if (!computedAt) return [{ ids: externalIds, only: {}, stamp: {} }];
+  return [
+    {
+      ids: externalIds.filter((id) => isStatsExternalId(id)),
+      only: {
+        OR: [
+          { statsComputedAt: null },
+          { statsComputedAt: { lte: computedAt } },
+          { statsComputedAt: { gt: clockHorizon() } },
+        ],
+      },
+      stamp: { statsComputedAt: computedAt },
+    },
+    {
+      ids: externalIds.filter((id) => !isStatsExternalId(id)),
+      only: {},
+      stamp: {},
+    },
+  ].filter((d) => d.ids.length > 0);
+}
 
 export const DELETE = apiHandler(deleteByExternalIds);
 
@@ -129,33 +165,43 @@ async function deleteByExternalIds(request: NextRequest): Promise<Response> {
   // delete is a no-op for it rather than tombstoning a foreign-origin row.
   const APP_MINTED_SOURCE = "APPLE_HEALTH" as const;
 
-  const affectedRows = await prisma.measurement.findMany({
-    where: {
-      userId: user.id,
-      source: APP_MINTED_SOURCE,
-      externalId: { in: externalIds },
-      deletedAt: null,
-    },
-    select: { type: true, measuredAt: true },
-  });
-
-  const result = await underMeasurementLock(prisma, user.id, (tx) =>
-    tx.measurement.updateMany({
-      where: {
-        userId: user.id,
-        source: APP_MINTED_SOURCE,
-        externalId: { in: externalIds },
-        deletedAt: null,
-      },
-      // Stamped as Apple Health's deletion: a re-post of the sample (it came
-      // back in HealthKit) may write it again, unlike one deleted in HealthLog
-      // (`tombstone-repost.ts`).
-      data: {
-        ...appleHealthDeletion(),
-        syncVersion: { increment: 1 },
-      },
-    }),
+  const affectedRows: Array<{ type: MeasurementType; measuredAt: Date }> = [];
+  const result = { count: 0 };
+  // Stamped as Apple Health's deletion: a re-post of the sample (it came
+  // back in HealthKit) may write it again, unlike one deleted in HealthLog
+  // (`tombstone-repost.ts`).
+  const deletion = appleHealthDeletion();
+  const groups = deletions(
+    externalIds,
+    parsed.data.computedAt ? sentComputedAt(parsed.data.computedAt) : null,
   );
+  for (const { ids, only, stamp } of groups) {
+    affectedRows.push(
+      ...(await prisma.measurement.findMany({
+        where: {
+          userId: user.id,
+          source: APP_MINTED_SOURCE,
+          externalId: { in: ids },
+          deletedAt: null,
+          ...only,
+        },
+        select: { type: true, measuredAt: true },
+      })),
+    );
+    const { count } = await underMeasurementLock(prisma, user.id, (tx) =>
+      tx.measurement.updateMany({
+        where: {
+          userId: user.id,
+          source: APP_MINTED_SOURCE,
+          externalId: { in: ids },
+          deletedAt: null,
+          ...only,
+        },
+        data: { ...deletion, ...stamp, syncVersion: { increment: 1 } },
+      }),
+    );
+    result.count += count;
+  }
 
   await auditLog("measurement.delete.by_external_ids", {
     userId: user.id,

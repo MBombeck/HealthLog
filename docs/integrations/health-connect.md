@@ -153,7 +153,7 @@ Every row is keyed by the record's Health Connect ID (`hc:<uuid>`),
 day totals and hourly means by their `stats:` ID. Importing the same
 export again writes nothing; a newer export that overlaps an older one
 adds only what is new. A value that changed on the phone is updated.
-A value or workout you deleted in HealthLog comes back with an export
+A value, workout or meal you deleted in HealthLog comes back with an export
 that holds it, since you chose to import that file; the sync from the
 phone leaves it deleted.
 
@@ -330,7 +330,8 @@ points) and its route (`route`, at most 2,500 points with latitude, longitude
 and altitude). The totals fill the workout's own figures, the curve becomes
 its heart-rate series, and the route is stored encrypted, only while
 "Store workout routes" is on; otherwise it is dropped and the workout lands
-without it. A session sent again with changed figures, curve or route
+without it. `state` says which under `storesRoutes`, so an app sends a route
+only while that is true, and none to a server without the field. A session sent again with changed figures, curve or route
 updates them and answers `updated`. Curve and route points count toward the
 batch's 5,000 samples. Deleting the session in Health Connect takes the curve
 and route with it. The export import does not read routes or totals yet. A meal keeps every nutrient Health Connect has, chloride, folic
@@ -563,6 +564,45 @@ arrive raw, so an older app that still sends every reading ends up with the
 same row, minus the hour's minimum and maximum, which the fold keeps on the
 day's figures instead. An hour that already holds raw readings keeps them,
 and the aggregate is answered `skipped`, reason `hour_already_raw`.
+
+A phone's total says what that phone knows. A new phone whose Health Connect
+is only partly filled has a small figure for a day the old phone counted whole,
+and Health Connect answers nothing for a day it does not let the app read, as
+for a day without a record. When `state` lists `day-total-replaces` under
+`capabilities`, every day total carries `replaces`:
+
+```json
+{
+  "metric": "STEPS_COUNT_TOTAL",
+  "day": "2026-11-29",
+  "value": 700,
+  "replaces": 9123,
+  "computedAt": "…Z"
+}
+```
+
+`replaces` is the total this phone last sent for the day, or `null` when it
+never sent one. When the answer to a total never came, the phone sends both
+that one and the last confirmed one as a list, at most four, and either may
+match. A total at least as high as the stored one is taken as before.
+A lower one is taken only when `replaces` equals the stored total, in the unit
+and rounding it is stored in; otherwise it is answered `skipped`, reason
+`lower_than_stored`, and the phone neither sends it again nor remembers it as
+sent. A 0 that carries `replaces` takes the day's total back: the day then has
+no figure, not a figure of 0. A total sent for the day afterwards is stored
+again, unless it was computed before that. Without the field the last total
+stands, and a 0 is stored as 0.
+
+`computedAt` decides which of two totals is the newer one, whatever the value:
+one sent again unchanged takes the later time, and a day taken back keeps the
+time it was found empty, so nothing computed before that and delivered late
+gets in. A time more than five minutes ahead of the server's clock counts as
+the moment it arrives, so a phone with a wrong clock does not hold a day
+against the totals after it.
+
+The remembered totals belong to the phone that sent them. The app keeps them
+out of every backup and device transfer; on a new or restored phone there are
+none, and it sends `null`.
 
 When `state` lists `gzip` under `capabilities`, the app may send a batch with
 `Content-Encoding: gzip`. The 4 MiB cap then holds for the decompressed body,

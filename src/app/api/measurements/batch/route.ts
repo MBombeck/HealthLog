@@ -58,6 +58,7 @@ import { HEALTHKIT_REQUEST_SYNC_TRIGGERS } from "@/lib/integrations/healthkit-ty
 import { deviceTypeEnum } from "@/lib/validations/source-priority";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { isoDateTime } from "@/lib/validations/datetime";
+import { dayTotalReplacesSchema } from "@/lib/validations/day-total-replaces";
 
 const MAX_BATCH_ENTRIES = 500;
 
@@ -131,6 +132,11 @@ const batchEntrySchema = z.object({
   // replaces a newer total. Ignored on every other entry; absent, the write
   // overwrites as before.
   computedAt: isoDateTime().optional(),
+  // The total or few totals this device last sent for a `stats:` day total,
+  // null when it never sent one; a total that lowers the stored one without naming it is
+  // refused (`skipped`, reason `lower_than_stored`, `day-total-replaces.ts`).
+  // Ignored on every other entry; absent, the write overwrites as before.
+  replaces: dayTotalReplacesSchema.optional(),
   // v1.8.6 — optional per-entry source tag. Defaults to
   // `APPLE_HEALTH` so every pre-W6 caller (web + current iOS) stays
   // byte-for-byte unchanged. The iOS standalone adopt-on-pair backfill

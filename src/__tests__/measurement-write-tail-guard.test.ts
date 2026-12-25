@@ -114,8 +114,10 @@ const WRITE_SITES: Record<string, string> = {
   ),
   "lib/import/health-connect/sink.ts":
     "the shared Health Connect write path: the export import's worker refolds the import's span and re-warms every imported type, and the live batch runs the tail over the rows it wrote",
-  "lib/health-connect/batch.ts":
-    "runs afterMeasurementMutation over every row the batch wrote or deleted",
+  "lib/health-connect/batch-deletes.ts":
+    "hands every row it deletes to the batch (batch.ts), which runs afterMeasurementMutation over all it wrote or deleted",
+  "lib/health-connect/emptied-days.ts":
+    "answers `updated` for the day total it takes back, which the batch (lib/health-connect/batch.ts) hands to afterMeasurementMutation",
   "lib/import/file-import/write-measurements.ts":
     "the record-file import worker refolds the import's span and re-warms every imported type (afterBulkImport)",
   "lib/export/measurements-restore.ts":

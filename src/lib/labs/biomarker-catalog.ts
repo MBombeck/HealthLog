@@ -589,6 +589,9 @@ export const ANALYTE_ALIASES: readonly AnalyteAliases[] = [
       "glucosio",
       "glukoza",
       "glikemia",
+      // The seed's Russian name until 1.51, on markers made from it.
+      "глюкоза",
+      "глюкоза крови",
     ],
   },
   {
@@ -908,6 +911,8 @@ export const LAB_NAME_ALIASES: readonly AnalyteAliases[] = [
       "proteina c reattiva",
       "białko c reaktywne",
       "c 반응성 단백",
+      "срб",
+      "с реактивныи белок",
     ],
   },
   {
@@ -931,7 +936,18 @@ export const LAB_NAME_ALIASES: readonly AnalyteAliases[] = [
       "crp wysoko czułe",
       "crp ultra czułe",
       "wysoko czułe białko c reaktywne",
+      "вчсрб",
+      "hs срб",
+      "высокочувствительныи срб",
+      "с реактивныи белок высокочувствительныи",
+      // The seed's Russian name until 1.51, on markers made from it.
+      "срб (с реактивныи белок)",
     ],
+  },
+  {
+    // The seed's Russian name until 1.51, on markers made from it.
+    key: "fasting-insulin",
+    names: ["инсулин"],
   },
   {
     key: "tsh",
