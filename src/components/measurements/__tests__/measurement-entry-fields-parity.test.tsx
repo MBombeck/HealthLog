@@ -37,6 +37,7 @@ function body(idPrefix: string, value = "88"): string {
         onValueChange={() => {}}
         measuredAt="2026-11-27T09:00"
         onMeasuredAtChange={() => {}}
+        timeZone="Europe/Berlin"
         maxMeasuredAt="2026-11-27T10:00"
         notes=""
         onNotesChange={() => {}}
