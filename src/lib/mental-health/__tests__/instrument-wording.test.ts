@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { locales, type Locale } from "@/lib/i18n/config";
 import type { InstrumentWording } from "../wording/types";
 
-import { INSTRUMENT_ORDER, isSafetyFlagged } from "../instruments";
+import { INSTRUMENT_ORDER, INSTRUMENTS, isSafetyFlagged } from "../instruments";
 import { anchorText, stemText } from "../instrument-wording";
 import { WORDING } from "../wording";
 import { loadLocaleWording } from "../wording/load";
@@ -65,8 +65,11 @@ describe("one language as the apps read it", () => {
     for (const id of INSTRUMENT_ORDER) {
       // The registry's own entry, for the language asked for and for the one
       // the file names: a text can never travel under another language's name.
-      expect(file.instruments[id], id).toBe(WORDING[id][locale]);
-      expect(file.instruments[id], id).toBe(WORDING[id][file.language]);
+      // Beside it the attribution the licence asks for, in every language.
+      const { attribution, ...text } = file.instruments[id];
+      expect(text, id).toEqual(WORDING[id][locale]);
+      expect(text, id).toEqual(WORDING[id][file.language]);
+      expect(attribution, id).toBe(INSTRUMENTS[id].attribution);
     }
     expect(Object.keys(file.instruments).sort()).toEqual(
       [...INSTRUMENT_ORDER].sort(),
@@ -107,6 +110,14 @@ describe("the wording an administration records", () => {
 
   it("records the English original for a language the app does not ship", () => {
     expect(presentedWording("PHQ9", "ja", false)).toBe("original_en");
+  });
+
+  it("records the English original for a shipped language that still shows it", () => {
+    for (const id of INSTRUMENT_ORDER) {
+      expect(presentedWording(id, "zh-CN", false), id).toBe("original_en");
+      expect(presentedWording(id, "zh-Hans", false), id).toBe("original_en");
+      expect(presentedWording(id, "zh-Hans-CN", false), id).toBe("original_en");
+    }
   });
 
   it("leaves the item-9 crisis flag to the answers alone", () => {

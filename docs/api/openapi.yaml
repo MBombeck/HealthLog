@@ -24478,11 +24478,19 @@ paths:
       tags:
         - Mental health
       summary: Read the questionnaires' text in one language
-      description: "The stems, items and answers of the PHQ-9, GAD-7, WHO-5 and SCI, the same text the web check-in shows, so
-        a client can offer the check-in without carrying the questionnaires itself. Each entry says whether it is
+      description: >-
+        The stems, items and answers of the PHQ-9, GAD-7, WHO-5 and SCI, the same text the web check-in shows, so a
+        client can offer the check-in without carrying the questionnaires itself. Each entry says whether it is
         validated and names its source. `locale` is required and must be an app language; anything else is a 422. Access
         is that of the screener history: the mental-health module of the record, and READ on `mind` for a shared record.
-        The text holds nothing of the record and changes only with the server version."
+        The text holds nothing of the record and changes only with the server version.
+
+
+        SAFETY: any answer above 0 on the PHQ-9's `items[8]` must show the crisis card, whatever the total and ahead of
+        the result. Its data is `crisis` in the answer to `POST /api/mental-health/assessments`; offline, or when that
+        request fails, the client shows the numbers it carries itself. Send the app language with its region as `locale`
+        on that POST, never this answer's `language`: it says `en` to a Chinese reader and names no country, so the
+        wrong numbers would come back.
       parameters:
         - in: query
           name: locale
@@ -46839,9 +46847,10 @@ components:
       description: "Record one completed screener administration: PHQ-9 (9 items, 0–3), GAD-7 (7 items, 0–3), WHO-5 (5 items,
         0–5) or SCI (8 items, 0–4). The array length and per-item ceiling must match the instrument. The item answers
         are encrypted at rest and never returned. The server computes the total (WHO-5 reports raw-sum × 4 as 0–100) +
-        severity band + item-9 safety flag. `locale` is the reader's app language; set `englishOriginal` when the reader
-        answered in the English original instead of their language's text, and the server records the resulting
-        `wording`. Opt-in, beside mood tracking — this is a screening surface, not a diagnosis."
+        severity band + item-9 safety flag. `locale` is the reader's app language, with the region when the client knows
+        it (`de-AT`, `zh-Hans-CN`): the region picks the crisis numbers. Set `englishOriginal` when the reader answered
+        in the English original instead of their language's text, and the server records the resulting `wording`.
+        Opt-in, beside mood tracking — this is a screening surface, not a diagnosis."
     CreateAllergyRequest:
       type: object
       properties:
@@ -56546,10 +56555,11 @@ components:
             X-HealthLog-Hero-Item-Kinds header. Every row carries label, the nutrient's name in the response language:
             show it as given, never the code. `mental-health.wording`: GET /api/mental-health/wording?locale= (an app
             language, required; 422 otherwise) answers { language, instruments }: the text of PHQ9, GAD7, WHO5 and SCI
-            word for word, each with validated, source (validated entries only), stems, items, anchors (by group, then
-            by score) and, for PHQ9, functional. language is the language the text is in, not the one asked for: zh-CN
-            answers en. Behind the mentalHealth module, READ on mind for a shared record. Show the text as given with
-            the instrument's attribution, and say so beside an entry with validated false."
+            word for word, each with validated, source (validated entries only), attribution, stems, items, anchors (by
+            group, then by score) and, for PHQ9, functional. language is the language the text is in, not the one asked
+            for: zh-CN answers en. Behind the mentalHealth module, READ on mind for a shared record. Show the text and
+            the attribution as given, and say so beside an entry with validated false. An answer above 0 on PHQ9
+            items[8] shows the crisis card whatever the total."
       required:
         - version
         - buildSha
@@ -104917,8 +104927,8 @@ components:
           description: "Which text the answers were given in. `validated`: the published validated version for `locale` (the
             original for English). `unvalidated_translation`: a translation written for HealthLog where no validated
             version exists; clients show that the result is orientation only. `original_en`: the English original,
-            chosen by a reader of another language (`englishOriginal` on create). Null on administrations recorded
-            before v1.46."
+            chosen by a reader of another language (`englishOriginal` on create) or shown because that language has no
+            text yet (`zh-CN`; recorded as `validated` before v1.51). Null on administrations recorded before v1.46."
         version:
           type: string
         totalScore:
@@ -105111,8 +105121,8 @@ components:
           description: "Which text the answers were given in. `validated`: the published validated version for `locale` (the
             original for English). `unvalidated_translation`: a translation written for HealthLog where no validated
             version exists; clients show that the result is orientation only. `original_en`: the English original,
-            chosen by a reader of another language (`englishOriginal` on create). Null on administrations recorded
-            before v1.46."
+            chosen by a reader of another language (`englishOriginal` on create) or shown because that language has no
+            text yet (`zh-CN`; recorded as `validated` before v1.51). Null on administrations recorded before v1.46."
         version:
           type: string
         totalScore:
@@ -105242,14 +105252,19 @@ components:
           description: The published version reproduced, where it was read from and its terms of use. Present exactly when
             `validated` is true.
           type: string
+        attribution:
+          type: string
+          description: The credit and licence line the instrument requires, on a validated text and on HealthLog's own translation
+            alike. A client must show it unchanged with the questionnaire and with its result; it stays in English in
+            every language.
         stems:
           type: object
           propertyNames:
             type: string
           additionalProperties:
             type: string
-          description: "The text the form prints above its items: `period` for PHQ9, GAD7 and WHO5; `night` (items 1 to 4),
-            `impact` (5 to 7) and `finally` (8) for SCI."
+          description: "The text the form prints above its items: `period` for PHQ9, GAD7 and WHO5; for SCI `night` (items 1 to
+            4), `impact` (items 5 to 7) and `finally` (item 8)."
         items:
           type: array
           items:
@@ -105266,8 +105281,10 @@ components:
             additionalProperties:
               type: string
             description: Answer labels, keyed by the score each one carries.
-          description: "Answer labels per anchor group: `all` for PHQ9, GAD7 and WHO5; for SCI `duration` (items 1 and 2),
-            `nights` (3), `quality` (4), `impact` (5 to 7) and `problemDuration` (8)."
+          description: "Answer labels per anchor group: `all` for PHQ9, GAD7 and WHO5; for SCI `duration` (items 1 to 2), `nights`
+            (item 3), `quality` (item 4), `impact` (items 5 to 7) and `problemDuration` (item 8). Show the answers of
+            WHO5 and SCI from the highest score down, those of PHQ9 and GAD7 from 0 up, as the source forms do. Submit
+            the key of the chosen answer, which is its score, never the position on screen."
         functional:
           description: The unscored follow-up question. PHQ9 only.
           type: object
@@ -105287,6 +105304,7 @@ components:
           additionalProperties: false
       required:
         - validated
+        - attribution
         - stems
         - items
         - anchors
@@ -105342,8 +105360,8 @@ components:
           description: "Which text the answers were given in. `validated`: the published validated version for `locale` (the
             original for English). `unvalidated_translation`: a translation written for HealthLog where no validated
             version exists; clients show that the result is orientation only. `original_en`: the English original,
-            chosen by a reader of another language (`englishOriginal` on create). Null on administrations recorded
-            before v1.46."
+            chosen by a reader of another language (`englishOriginal` on create) or shown because that language has no
+            text yet (`zh-CN`; recorded as `validated` before v1.51). Null on administrations recorded before v1.46."
         version:
           type: string
         totalScore:

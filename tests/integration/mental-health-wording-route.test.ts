@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { GET as listAssessments } from "@/app/api/mental-health/assessments/route";
 import { GET as readWording } from "@/app/api/mental-health/wording/route";
 import { locales, type Locale } from "@/lib/i18n/config";
-import { INSTRUMENT_ORDER } from "@/lib/mental-health/instruments";
+import { INSTRUMENT_ORDER, INSTRUMENTS } from "@/lib/mental-health/instruments";
 import { WORDING } from "@/lib/mental-health/wording";
 import type { LocaleWording } from "@/lib/mental-health/wording/types";
 
@@ -48,7 +48,10 @@ describe("GET /api/mental-health/wording", () => {
       });
       expect(result.status, locale).toBe(200);
       const registry = Object.fromEntries(
-        INSTRUMENT_ORDER.map((id) => [id, WORDING[id][locale]]),
+        INSTRUMENT_ORDER.map((id) => [
+          id,
+          { ...WORDING[id][locale], attribution: INSTRUMENTS[id].attribution },
+        ]),
       );
       expect(result.data, locale).toEqual({
         language: locale === "zh-CN" ? "en" : locale,
@@ -71,6 +74,11 @@ describe("GET /api/mental-health/wording", () => {
     });
     expect(data.instruments.SCI.validated).toBe(false);
     expect(data.instruments.SCI).not.toHaveProperty("source");
+    // HealthLog's own translation still carries the licence's attribution.
+    expect(data.instruments.SCI).toHaveProperty(
+      "attribution",
+      INSTRUMENTS.SCI.attribution,
+    );
   });
 
   it.each([
