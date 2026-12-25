@@ -434,8 +434,8 @@ export function InventorySection({
       {/* v1.16.11 — packaging economics surfaced where the stock lives:
           the wizard's dose step owns these on create/edit, but a
           manufacturer switch (a different blister size) happens while
-          looking at the supply, so the supply tab carries them too. Neither exists for an
-          application. */}
+          looking at the supply, so the supply tab carries them too.
+          Neither exists for an application. */}
       {!unmeasured && (
         <SettingsGroup
           label={t("medications.detail.bestand.packagingTitle")}

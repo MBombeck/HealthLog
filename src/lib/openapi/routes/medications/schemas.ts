@@ -640,7 +640,7 @@ export const medicationInventoryItemResource = z
       .number()
       .nullable()
       .describe(
-        'Units left in the container. v1.16.12 — fractional (a ½-tablet dose leaves 29.5 of 30). Decremented by the intake consumption hook (FEFO with spillover across containers); refunded when a taken dose is skipped, edited away, or deleted. v1.18.3 (iOS#31) — NULL when the count is unknown (a corrupt or legacy row); v1.51 — also NULL, until the pack is used up (0), while the medication is dosed in `applications` or the pack's `unitsTotal` is unknown; the client renders "unknown", never a fabricated 0 it could decrement into negatives.',
+        'Units left in the container. v1.16.12 — fractional (a ½-tablet dose leaves 29.5 of 30). Decremented by the intake consumption hook (FEFO with spillover across containers); refunded when a taken dose is skipped, edited away, or deleted. v1.18.3 (iOS#31) — NULL when the count is unknown (a corrupt or legacy row); v1.51 — also NULL, until the pack is used up (0), while the medication is dosed in `applications` or the `unitsTotal` of the pack is unknown; the client renders "unknown", never a fabricated 0 it could decrement into negatives.',
       ),
     firstUseAt: isoDateTime()
       .nullable()
