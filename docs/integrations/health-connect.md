@@ -617,8 +617,10 @@ A lower one is taken only when `replaces` equals the total stored for this
 phone, in the unit and rounding it is stored in; otherwise it is answered `skipped`, reason
 `lower_than_stored`, and the phone neither sends it again nor remembers it as
 sent. With several phones on the account each lowers its own total only, and
-the day keeps showing the largest. A phone that never counted the day compares
-with the total shown. A 0 that carries `replaces` takes this phone's total
+the day keeps showing the largest. A phone that never counted the day sends its
+own total, which is kept beside the larger one (`unchanged`). Only a total no
+phone is known for, from an import or a restored backup, has to be named to be
+lowered. A 0 that carries `replaces` takes this phone's total
 back; when no other phone has one, the day has no figure, not a figure of 0. A total sent for the day afterwards is stored
 again, unless it was computed before that. Without the field the last total
 stands, and a 0 is stored as 0.
