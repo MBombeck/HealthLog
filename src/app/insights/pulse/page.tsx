@@ -7,6 +7,7 @@ import { Gauge, Heart } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useInsightsAnalytics } from "@/hooks/use-insights-analytics";
 import { useTranslations } from "@/lib/i18n/context";
+import { useChartOverlayPrefs } from "@/hooks/use-chart-overlay-prefs";
 import { useInsightsLayoutPrefs } from "@/hooks/use-insights-layout-prefs";
 import { useChartDomainStats } from "@/hooks/use-chart-domain-stats";
 import { Button } from "@/components/ui/button";
@@ -85,6 +86,11 @@ export default function InsightsPulsPage() {
   // band.
   const hasRestingHr =
     (analytics?.summaries?.RESTING_HEART_RATE?.count ?? 0) > 0;
+  // Leaving the type out takes its line, legend, table column and pull on the
+  // axis with it (#1943).
+  const { prefs: pulseChartPrefs } = useChartOverlayPrefs("pulse");
+  const drawsRestingHr =
+    hasRestingHr && pulseChartPrefs.showRestingHeartRate !== false;
 
   // v1.12.8 — visible-range stats shared between the pulse chart and the
   // strip (the VO2 chart-row below keeps its own full-range read).
@@ -142,7 +148,8 @@ export default function InsightsPulsPage() {
     >
       <HealthChartDynamic
         chartKey="pulse"
-        types={hasRestingHr ? ["PULSE", "RESTING_HEART_RATE"] : ["PULSE"]}
+        types={drawsRestingHr ? ["PULSE", "RESTING_HEART_RATE"] : ["PULSE"]}
+        restingLineToggle={hasRestingHr}
         title={t("charts.pulse")}
         titleIcon={Heart}
         unit="bpm"

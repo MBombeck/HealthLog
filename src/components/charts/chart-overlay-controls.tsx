@@ -86,6 +86,8 @@ export interface ChartOverlayControlsProps {
    * flag (or compute it asynchronously) keep their existing behaviour.
    */
   hasComparisonData?: boolean;
+  /** Offers the switch for the resting line; only the pulse page draws one. */
+  restingLineToggle?: boolean;
 }
 
 export function ChartOverlayControls({
@@ -93,6 +95,7 @@ export function ChartOverlayControls({
   onChange,
   triggerClassName,
   hasComparisonData = true,
+  restingLineToggle = false,
 }: ChartOverlayControlsProps): ReactElement | null {
   const { t } = useTranslations();
   // The cog is gated here rather than at each of the eight charts that mount
@@ -132,6 +135,7 @@ export function ChartOverlayControls({
           prefs={prefs}
           onChange={onChange}
           hasComparisonData={hasComparisonData}
+          restingLineToggle={restingLineToggle}
         />
       </DropdownMenuContent>
     </DropdownMenu>
@@ -149,17 +153,17 @@ export interface ChartOverlayControlsBodyProps {
   prefs: ChartOverlayPrefs;
   onChange: (next: ChartOverlayPrefs) => void;
   hasComparisonData?: boolean;
+  restingLineToggle?: boolean;
 }
 
 export function ChartOverlayControlsBody({
   prefs,
   onChange,
   hasComparisonData = true,
+  restingLineToggle = false,
 }: ChartOverlayControlsBodyProps): ReactElement {
   const { t } = useTranslations();
-  const trendIndicatorId = useId();
-  const trendArrowId = useId();
-  const targetRangeId = useId();
+  const idPrefix = useId();
 
   // v1.4.25 — when the underlying prior-period series is empty for
   // BOTH lastMonth and lastYear (we only know about the currently
@@ -174,12 +178,42 @@ export function ChartOverlayControlsBody({
     prefs.comparisonBaseline !== "none" && !hasComparisonData;
   const disabledTooltip = t("chart.overlay.controls.comparisonUnavailable");
 
-  const setToggle = (
-    key: "showTrendIndicator" | "showTrendArrow" | "showTargetRange",
-    value: boolean,
-  ): void => {
-    onChange({ ...prefs, [key]: value });
-  };
+  // The id is the switch's `data-slot` suffix, which the e2e suite reads.
+  const toggles: Array<{
+    id: string;
+    key: keyof ChartOverlayPrefs;
+    label: string;
+    checked: boolean;
+  }> = [
+    {
+      id: "trend-indicator",
+      key: "showTrendIndicator",
+      label: t("chart.overlay.controls.trendIndicator"),
+      checked: prefs.showTrendIndicator,
+    },
+    {
+      id: "trend-arrow",
+      key: "showTrendArrow",
+      label: t("chart.overlay.controls.trendArrow"),
+      checked: prefs.showTrendArrow,
+    },
+    {
+      id: "target-range",
+      key: "showTargetRange",
+      label: t("chart.overlay.controls.targetRange"),
+      checked: prefs.showTargetRange,
+    },
+    ...(restingLineToggle
+      ? [
+          {
+            id: "resting-line",
+            key: "showRestingHeartRate",
+            label: t("measurements.typeRestingHeartRate"),
+            checked: prefs.showRestingHeartRate !== false,
+          },
+        ]
+      : []),
+  ];
 
   const setComparisonBaseline = (value: ComparisonBaseline): void => {
     onChange({ ...prefs, comparisonBaseline: value });
@@ -192,54 +226,24 @@ export function ChartOverlayControlsBody({
       </DropdownMenuLabel>
       <DropdownMenuSeparator />
       <div className="flex flex-col gap-2.5 pt-1">
-        <div className="flex items-center justify-between gap-3">
-          <Label
-            htmlFor={trendIndicatorId}
-            className="cursor-pointer text-xs font-normal"
-          >
-            {t("chart.overlay.controls.trendIndicator")}
-          </Label>
-          <Switch
-            id={trendIndicatorId}
-            checked={prefs.showTrendIndicator}
-            onCheckedChange={(value) =>
-              setToggle("showTrendIndicator", Boolean(value))
-            }
-            data-slot="chart-overlay-toggle-trend-indicator"
-          />
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <Label
-            htmlFor={trendArrowId}
-            className="cursor-pointer text-xs font-normal"
-          >
-            {t("chart.overlay.controls.trendArrow")}
-          </Label>
-          <Switch
-            id={trendArrowId}
-            checked={prefs.showTrendArrow}
-            onCheckedChange={(value) =>
-              setToggle("showTrendArrow", Boolean(value))
-            }
-            data-slot="chart-overlay-toggle-trend-arrow"
-          />
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <Label
-            htmlFor={targetRangeId}
-            className="cursor-pointer text-xs font-normal"
-          >
-            {t("chart.overlay.controls.targetRange")}
-          </Label>
-          <Switch
-            id={targetRangeId}
-            checked={prefs.showTargetRange}
-            onCheckedChange={(value) =>
-              setToggle("showTargetRange", Boolean(value))
-            }
-            data-slot="chart-overlay-toggle-target-range"
-          />
-        </div>
+        {toggles.map(({ id, key, label, checked }) => (
+          <div key={id} className="flex items-center justify-between gap-3">
+            <Label
+              htmlFor={`${idPrefix}-${id}`}
+              className="cursor-pointer text-xs font-normal"
+            >
+              {label}
+            </Label>
+            <Switch
+              id={`${idPrefix}-${id}`}
+              checked={checked}
+              onCheckedChange={(value) =>
+                onChange({ ...prefs, [key]: Boolean(value) })
+              }
+              data-slot={`chart-overlay-toggle-${id}`}
+            />
+          </div>
+        ))}
       </div>
       <DropdownMenuSeparator />
       <div className="flex flex-col gap-1.5 pt-1">

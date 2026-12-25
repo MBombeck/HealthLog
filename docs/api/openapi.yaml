@@ -49274,6 +49274,10 @@ components:
                   - spo2
                   - skinTemperature
                   - roomTemperature
+            showRestingHeartRate:
+              description: "Whether the pulse page (`chartKey: pulse`) draws the resting heart rate beside the pulse. Never chosen, it
+                does. Omitting it keeps the stored choice."
+              type: boolean
           required:
             - showTrendIndicator
             - showTrendArrow
@@ -49485,6 +49489,10 @@ components:
                     - spo2
                     - skinTemperature
                     - roomTemperature
+              showRestingHeartRate:
+                description: Whether the pulse page (`pulse`) draws the resting heart rate beside the pulse. Absent means it does.
+                  Preserved when a PUT omits it.
+                type: boolean
             required:
               - showTrendIndicator
               - showTrendArrow
@@ -113772,6 +113780,10 @@ components:
                     - spo2
                     - skinTemperature
                     - roomTemperature
+              showRestingHeartRate:
+                description: Whether the pulse page (`pulse`) draws the resting heart rate beside the pulse. Absent means it does.
+                  Preserved when a PUT omits it.
+                type: boolean
             required:
               - showTrendIndicator
               - showTrendArrow
@@ -114096,6 +114108,10 @@ components:
                     - spo2
                     - skinTemperature
                     - roomTemperature
+              showRestingHeartRate:
+                description: Whether the pulse page (`pulse`) draws the resting heart rate beside the pulse. Absent means it does.
+                  Preserved when a PUT omits it.
+                type: boolean
             required:
               - showTrendIndicator
               - showTrendArrow
