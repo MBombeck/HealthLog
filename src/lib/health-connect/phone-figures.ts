@@ -266,7 +266,7 @@ function refusalOf(
       (total >= shown.total || valuesMatch(total, shown.total)),
   );
   if (counted) return null;
-  if (!own && computedLater(shown.computedAt, sent.computedAt)) return "stale";
+  if (computedLater(shown.computedAt, sent.computedAt)) return "stale";
   const reads = Math.max(sent.value, others ?? -Infinity);
   return isLowerThanStored(shown.total, reads, sent.replaces)
     ? LOWER_THAN_STORED_REASON
