@@ -18,7 +18,10 @@ import {
   figuresForPersistence,
   LEDGER_SOURCES,
 } from "@/lib/ai/coach/grounding-ledger";
-import type { LedgerSource } from "@/lib/ai/coach/coach-prose-grounding";
+import {
+  findUnverifiedCoachNumbersInLedger,
+  type LedgerSource,
+} from "@/lib/ai/coach/coach-prose-grounding";
 
 /**
  * One numeric fixture per source, chosen so every sentinel is distinct — the
@@ -135,5 +138,36 @@ describe("figuresForPersistence — cross-turn recall boundary (D3)", () => {
     for (const v of [95, 77, 85, 7.5, 63, 99, 33]) {
       expect(figures).not.toContain(v);
     }
+  });
+
+  describe("a time of day over two turns", () => {
+    const first = buildGroundingLedger({
+      toolPayloads: [
+        { metric: "sleep", latest: 467 },
+        { type: "PULSE", value: 61, at: "2026-12-25T05:15:00+01:00" },
+      ],
+    });
+    const next = buildGroundingLedger({
+      priorToolFigures: figuresForPersistence(first),
+    });
+    const flagged = (reply: string, ledger = next) =>
+      findUnverifiedCoachNumbersInLedger(reply, ledger).map((f) => f.source);
+
+    it("grounds no length of sleep in the next one", () => {
+      expect(flagged("You slept 5:12.")).toEqual(["5:12"]);
+      expect(flagged("You slept 5 h 15 min.")).toEqual(["5 h 15 min"]);
+      expect(flagged("You slept 7:47.")).toEqual([]);
+    });
+
+    it("still lets a reply repeat the time as a time", () => {
+      expect(flagged("That pulse of 61 was at 5:15.")).toEqual([]);
+      expect(flagged("You slept badly; the pulse at 5:15 was 61.")).toEqual([]);
+    });
+
+    it("withholds it where only the record could tell it from a length", () => {
+      const reply = "Your sleep broke off, 5:15 was a pulse of 61.";
+      expect(flagged(reply, first)).toEqual([]);
+      expect(flagged(reply)).toEqual(["5:15"]);
+    });
   });
 });

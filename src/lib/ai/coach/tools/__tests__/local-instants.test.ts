@@ -68,7 +68,6 @@ describe("withLocalInstants", () => {
           { kind: "checkup", at: noon },
           { kind: "intake", at: midnight },
         ],
-        illness: { onsetAt: noon },
         drawn: { takenAt: "2026-12-25T07:30:00.000Z" },
       },
     });
@@ -79,9 +78,42 @@ describe("withLocalInstants", () => {
         { kind: "checkup", at: "2026-12-25T13:00:00+01:00" },
         { kind: "intake", at: "2026-12-25T01:00:00+01:00" },
       ],
-      illness: { onsetAt: "2026-12-25T13:00:00+01:00" },
       drawn: { takenAt: "2026-12-25T08:30:00+01:00" },
     });
+  });
+
+  it.each(["Europe/Berlin", "Pacific/Auckland"])(
+    "names the day alone for an illness date without a time, in %s",
+    async (tz) => {
+      resolveUserTimezone.mockResolvedValueOnce(tz);
+      const noon = "2026-12-25T12:00:00.000Z";
+      const { data } = await withLocalInstants("u1", {
+        present: true,
+        data: {
+          illness: { onsetAt: noon, resolvedAt: noon },
+          events: [
+            { kind: "illnessOnset", at: noon },
+            { kind: "illnessResolved", at: noon },
+          ],
+        },
+      });
+      const day = "2026-12-25";
+      expect(data).toEqual({
+        illness: { onsetAt: day, resolvedAt: day },
+        events: [
+          { kind: "illnessOnset", at: day },
+          { kind: "illnessResolved", at: day },
+        ],
+      });
+    },
+  );
+
+  it("keeps the hour of an illness that began at any other instant", async () => {
+    const { data } = await withLocalInstants("u1", {
+      present: true,
+      data: { onsetAt: "2026-12-25T11:00:00.000Z" },
+    });
+    expect(data).toEqual({ onsetAt: "2026-12-25T12:00:00+01:00" });
   });
 
   it("writes a Date like the string it would become", async () => {
