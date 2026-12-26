@@ -1902,6 +1902,7 @@ describe("weather", () => {
         precipSum: 4.2499,
         pressureDelta: 7.34,
         eaqiMax: 85,
+        usaqiMax: 132,
         pollenBirchMax: 150,
         pollenGrassMax: 10,
         aqFetchedAt: new Date("2026-07-11T01:00:00.000Z"),
@@ -1919,6 +1920,10 @@ describe("weather", () => {
       temperature: { unit: "celsius", min: 21.4, max: 30.2 },
       precipitation: { unit: "mm", total: 4.2 },
       pressureSwingHpa: 7.3,
+      airQuality: {
+        european: { value: 85, band: "very_poor" },
+        us: { value: 132, band: "unhealthy_for_sensitive_groups" },
+      },
       // A lone night has no reference at its place yet, so it is not a warm
       // night (the place rule; the hot-night tests cover a flagged one).
       flags: { hotNight: false, veryPoorAir: true, highPollen: ["birch"] },
@@ -1945,6 +1950,30 @@ describe("weather", () => {
     expect(day.weather?.precipitation).toEqual({ unit: "in", total: 0.17 });
   });
 
+  it("names the one air index the day has, and none on a day not fetched", async () => {
+    const owner = await makeUser("wx-air", { environment: true });
+    await seedWeather(owner.id, "2026-07-10");
+    await seedWeather(owner.id, "2026-07-11");
+    const prisma = getPrismaClient();
+    await prisma.environmentContext.update({
+      where: { userId_date: { userId: owner.id, date: "2026-07-10" } },
+      data: { usaqiMax: null },
+    });
+    await prisma.environmentContext.update({
+      where: { userId_date: { userId: owner.id, date: "2026-07-11" } },
+      data: { aqFetchedAt: null },
+    });
+    await signIn(owner.id);
+    const one = await json<Day>(await getDay("2026-07-10"));
+    expect(one.weather?.airQuality).toEqual({
+      european: { value: 85, band: "very_poor" },
+      us: null,
+    });
+    const unfetched = await json<Day>(await getDay("2026-07-11"));
+    expect(unfetched.weather).toBeDefined();
+    expect(unfetched.weather).not.toHaveProperty("airQuality");
+  });
+
   it("raises no air flag while air quality is off for the account", async () => {
     const owner = await makeUser("wx-noair", { environment: true });
     await getPrismaClient().user.update({
@@ -1959,6 +1988,7 @@ describe("weather", () => {
       veryPoorAir: false,
       highPollen: [],
     });
+    expect(day.weather).not.toHaveProperty("airQuality");
   });
 
   it("never shows another account's row", async () => {

@@ -24558,6 +24558,53 @@ paths:
         "415": *a5
         "422": *a7
         "429": *a8
+  /api/mental-health/wording:
+    get:
+      tags:
+        - Mental health
+      summary: Read the questionnaires' text in one language
+      description: >-
+        The stems, items and answers of the PHQ-9, GAD-7, WHO-5 and SCI, the same text the web check-in shows, so a
+        client can offer the check-in without carrying the questionnaires itself. Each entry says whether it is
+        validated and names its source. `locale` is required and must be an app language; anything else is a 422. Access
+        is that of the screener history: the mental-health module of the record, and READ on `mind` for a shared record.
+        The text holds nothing of the record and changes only with the server version.
+
+
+        SAFETY: any answer above 0 on the PHQ-9's `items[8]` must show the crisis card, whatever the total and ahead of
+        the result. Its data is `crisis` in the answer to `POST /api/mental-health/assessments`; offline, or when that
+        request fails, the client shows the numbers it carries itself. Send the app language with its region as `locale`
+        on that POST, never this answer's `language`: it says `en` to a Chinese reader and names no country, so the
+        wrong numbers would come back.
+      parameters:
+        - in: query
+          name: locale
+          schema:
+            type: string
+            enum:
+              - de
+              - en
+              - fr
+              - es
+              - it
+              - pl
+              - ko
+              - nl
+              - pt-BR
+              - ru
+              - zh-CN
+          required: true
+      responses:
+        "200":
+          description: The questionnaires in one language.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GetQuestionnaireWordingEnvelope"
+        "401": *a1
+        "403": *a22
+        "422": *a7
+        "429": *a8
   /api/mental-health/assessments/{id}:
     get:
       tags:
@@ -46897,9 +46944,10 @@ components:
       description: "Record one completed screener administration: PHQ-9 (9 items, 0–3), GAD-7 (7 items, 0–3), WHO-5 (5 items,
         0–5) or SCI (8 items, 0–4). The array length and per-item ceiling must match the instrument. The item answers
         are encrypted at rest and never returned. The server computes the total (WHO-5 reports raw-sum × 4 as 0–100) +
-        severity band + item-9 safety flag. `locale` is the reader's app language; set `englishOriginal` when the reader
-        answered in the English original instead of their language's text, and the server records the resulting
-        `wording`. Opt-in, beside mood tracking — this is a screening surface, not a diagnosis."
+        severity band + item-9 safety flag. `locale` is the reader's app language, with the region when the client knows
+        it (`de-AT`, `zh-Hans-CN`): the region picks the crisis numbers. Set `englishOriginal` when the reader answered
+        in the English original instead of their language's text, and the server records the resulting `wording`.
+        Opt-in, beside mood tracking — this is a screening surface, not a diagnosis."
     CreateAllergyRequest:
       type: object
       properties:
@@ -49518,6 +49566,10 @@ components:
                   - spo2
                   - skinTemperature
                   - roomTemperature
+            showRestingHeartRate:
+              description: "Whether the pulse page (`chartKey: pulse`) draws the resting heart rate beside the pulse. Never chosen, it
+                does. Omitting it keeps the stored choice."
+              type: boolean
           required:
             - showTrendIndicator
             - showTrendArrow
@@ -49730,6 +49782,10 @@ components:
                     - spo2
                     - skinTemperature
                     - roomTemperature
+              showRestingHeartRate:
+                description: Whether the pulse page (`pulse`) draws the resting heart rate beside the pulse. Absent means it does.
+                  Preserved when a PUT omits it.
+                type: boolean
             required:
               - showTrendIndicator
               - showTrendArrow
@@ -56254,6 +56310,7 @@ components:
               - sleep.night-rating
               - sleep.pap-nights
               - nutrients.meal-codes
+              - mental-health.wording
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -56611,7 +56668,13 @@ components:
             Connect meal or a token can bring since 1.51: chloride (mg), folic_acid (ug), trans_fat (g), unsaturated_fat
             (g) and energy_from_fat (kcal). Over Bearer GET /api/nutrients sends their rows only when the request names
             this key in the X-HealthLog-Hero-Item-Kinds header. Every row carries label, the nutrient's name in the
-            response language: show it as given, never the code."
+            response language: show it as given, never the code. `mental-health.wording`: GET
+            /api/mental-health/wording?locale= (an app language, required; 422 otherwise) answers { language,
+            instruments }: the text of PHQ9, GAD7, WHO5 and SCI word for word, each with validated, source (validated
+            entries only), attribution, stems, items, anchors (by group, then by score) and, for PHQ9, functional.
+            language is the language the text is in, not the one asked for: zh-CN answers en. Behind the mentalHealth
+            module, READ on mind for a shared record. Show the text and the attribution as given, and say so beside an
+            entry with validated false. An answer above 0 on PHQ9 items[8] shows the crisis card whatever the total."
       required:
         - version
         - buildSha
@@ -73952,9 +74015,9 @@ components:
             - snoozed
           description: "Resolved in that precedence order. `missed` is TERMINAL — the nightly cron closed a never-acted slot — and
             is not a `pending` that can still be answered. `snoozed` means the medication's running deferral holds THIS
-            slot: the slot whose reminder window was open when the snooze was set, or, set while none was open, the next
-            slot to open. It is the same rule the reminder worker applies, so another slot of the same medication stays
-            `pending` and is still reminded."
+            slot: the slot that was due or overdue when the snooze was set, or, set while none was, the next slot. It is
+            the same rule the reminder worker applies, so another slot of the same medication stays `pending` and is
+            still reminded."
         snoozedUntil:
           anyOf:
             - type: string
@@ -105112,8 +105175,8 @@ components:
           description: "Which text the answers were given in. `validated`: the published validated version for `locale` (the
             original for English). `unvalidated_translation`: a translation written for HealthLog where no validated
             version exists; clients show that the result is orientation only. `original_en`: the English original,
-            chosen by a reader of another language (`englishOriginal` on create). Null on administrations recorded
-            before v1.46."
+            chosen by a reader of another language (`englishOriginal` on create) or shown because that language has no
+            text yet (`zh-CN`; recorded as `validated` before v1.51). Null on administrations recorded before v1.46."
         version:
           type: string
         totalScore:
@@ -105306,8 +105369,8 @@ components:
           description: "Which text the answers were given in. `validated`: the published validated version for `locale` (the
             original for English). `unvalidated_translation`: a translation written for HealthLog where no validated
             version exists; clients show that the result is orientation only. `original_en`: the English original,
-            chosen by a reader of another language (`englishOriginal` on create). Null on administrations recorded
-            before v1.46."
+            chosen by a reader of another language (`englishOriginal` on create) or shown because that language has no
+            text yet (`zh-CN`; recorded as `validated` before v1.51). Null on administrations recorded before v1.46."
         version:
           type: string
         totalScore:
@@ -105369,6 +105432,132 @@ components:
         - id
         - contacts
       additionalProperties: false
+    GetQuestionnaireWordingEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/QuestionnaireWordingFile"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    QuestionnaireWordingFile:
+      type: object
+      properties:
+        language:
+          type: string
+          enum:
+            - de
+            - en
+            - fr
+            - es
+            - it
+            - pl
+            - ko
+            - nl
+            - pt-BR
+            - ru
+            - zh-CN
+          description: "The language the text is in. It differs from the requested `locale` where HealthLog has no text for that
+            language yet: `zh-CN` answers `en`."
+        instruments:
+          type: object
+          properties:
+            PHQ9:
+              $ref: "#/components/schemas/QuestionnaireWording"
+            GAD7:
+              $ref: "#/components/schemas/QuestionnaireWording"
+            WHO5:
+              $ref: "#/components/schemas/QuestionnaireWording"
+            SCI:
+              $ref: "#/components/schemas/QuestionnaireWording"
+          required:
+            - PHQ9
+            - GAD7
+            - WHO5
+            - SCI
+          additionalProperties: false
+      required:
+        - language
+        - instruments
+      additionalProperties: false
+    QuestionnaireWording:
+      type: object
+      properties:
+        validated:
+          type: boolean
+          description: True for a published validated version (or the original), reproduced word for word. False for HealthLog's
+            own translation; say so beside it and offer the English original.
+        source:
+          description: The published version reproduced, where it was read from and its terms of use. Present exactly when
+            `validated` is true.
+          type: string
+        attribution:
+          type: string
+          description: The credit and licence line the instrument requires, on a validated text and on HealthLog's own translation
+            alike. A client must show it unchanged with the questionnaire and with its result; it stays in English in
+            every language.
+        stems:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties:
+            type: string
+          description: "The text the form prints above its items: `period` for PHQ9, GAD7 and WHO5; for SCI `night` (items 1 to
+            4), `impact` (items 5 to 7) and `finally` (item 8)."
+        items:
+          type: array
+          items:
+            type: string
+          description: The scored items, in the order the answers are submitted.
+        anchors:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties:
+            type: object
+            propertyNames:
+              type: string
+            additionalProperties:
+              type: string
+            description: Answer labels, keyed by the score each one carries.
+          description: "Answer labels per anchor group: `all` for PHQ9, GAD7 and WHO5; for SCI `duration` (items 1 to 2), `nights`
+            (item 3), `quality` (item 4), `impact` (items 5 to 7) and `problemDuration` (item 8). Show the answers of
+            WHO5 and SCI from the highest score down, those of PHQ9 and GAD7 from 0 up, as the source forms do. Submit
+            the key of the chosen answer, which is its score, never the position on screen."
+        functional:
+          description: The unscored follow-up question. PHQ9 only.
+          type: object
+          properties:
+            title:
+              type: string
+            anchors:
+              type: object
+              propertyNames:
+                type: string
+              additionalProperties:
+                type: string
+              description: Answer labels, keyed by the score each one carries.
+          required:
+            - title
+            - anchors
+          additionalProperties: false
+      required:
+        - validated
+        - attribution
+        - stems
+        - items
+        - anchors
+      additionalProperties: false
+      description: "The text of one questionnaire in one language. Show it unchanged: a reworded item measures something else."
     GetMentalHealthAssessmentEnvelope:
       type: object
       properties:
@@ -105419,8 +105608,8 @@ components:
           description: "Which text the answers were given in. `validated`: the published validated version for `locale` (the
             original for English). `unvalidated_translation`: a translation written for HealthLog where no validated
             version exists; clients show that the result is orientation only. `original_en`: the English original,
-            chosen by a reader of another language (`englishOriginal` on create). Null on administrations recorded
-            before v1.46."
+            chosen by a reader of another language (`englishOriginal` on create) or shown because that language has no
+            text yet (`zh-CN`; recorded as `validated` before v1.51). Null on administrations recorded before v1.46."
         version:
           type: string
         totalScore:
@@ -114201,6 +114390,10 @@ components:
                     - spo2
                     - skinTemperature
                     - roomTemperature
+              showRestingHeartRate:
+                description: Whether the pulse page (`pulse`) draws the resting heart rate beside the pulse. Absent means it does.
+                  Preserved when a PUT omits it.
+                type: boolean
             required:
               - showTrendIndicator
               - showTrendArrow
@@ -114526,6 +114719,10 @@ components:
                     - spo2
                     - skinTemperature
                     - roomTemperature
+              showRestingHeartRate:
+                description: Whether the pulse page (`pulse`) draws the resting heart rate beside the pulse. Absent means it does.
+                  Preserved when a PUT omits it.
+                type: boolean
             required:
               - showTrendIndicator
               - showTrendArrow
@@ -121516,6 +121713,56 @@ components:
           type:
             - number
             - "null"
+        airQuality:
+          description: The day's highest hourly value of both indices. Absent while air quality is off or the day was not covered.
+          type: object
+          properties:
+            european:
+              anyOf:
+                - type: object
+                  properties:
+                    value:
+                      type: number
+                    band:
+                      type: string
+                      enum:
+                        - good
+                        - fair
+                        - moderate
+                        - poor
+                        - very_poor
+                        - extremely_poor
+                  required:
+                    - value
+                    - band
+                  additionalProperties: false
+                - type: "null"
+              description: European air quality index with its EEA level.
+            us:
+              anyOf:
+                - type: object
+                  properties:
+                    value:
+                      type: number
+                    band:
+                      type: string
+                      enum:
+                        - good
+                        - moderate
+                        - unhealthy_for_sensitive_groups
+                        - unhealthy
+                        - very_unhealthy
+                        - hazardous
+                  required:
+                    - value
+                    - band
+                  additionalProperties: false
+                - type: "null"
+              description: US air quality index with its EPA category.
+          required:
+            - european
+            - us
+          additionalProperties: false
         flags:
           type: object
           properties:

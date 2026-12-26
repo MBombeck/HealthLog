@@ -1,6 +1,7 @@
 /**
  * OpenAPI route table for the opt-in mental-health screeners
- * (`/api/mental-health/assessments`). PHQ-9 / GAD-7 / WHO-5 / SCI.
+ * (`/api/mental-health/assessments`) and their text
+ * (`/api/mental-health/wording`). PHQ-9 / GAD-7 / WHO-5 / SCI.
  *
  * Part of the OpenAPI route table; aggregated in `./index.ts`. The request body
  * reuses the runtime Zod schema from `@/lib/validations/mental-health` so the
@@ -17,7 +18,9 @@ import { z } from "zod/v4";
 import {
   createAssessmentSchema,
   listAssessmentsSchema,
+  questionnaireWordingQuerySchema,
 } from "@/lib/validations/mental-health";
+import { locales } from "@/lib/i18n/config";
 import { ASSESSMENT_WORDINGS } from "@/lib/mental-health/wording/types";
 
 import {
@@ -36,7 +39,7 @@ import {
 const createMentalHealthAssessmentRequest = createAssessmentSchema.meta({
   id: "CreateMentalHealthAssessmentRequest",
   description:
-    "Record one completed screener administration: PHQ-9 (9 items, 0–3), GAD-7 (7 items, 0–3), WHO-5 (5 items, 0–5) or SCI (8 items, 0–4). The array length and per-item ceiling must match the instrument. The item answers are encrypted at rest and never returned. The server computes the total (WHO-5 reports raw-sum × 4 as 0–100) + severity band + item-9 safety flag. `locale` is the reader's app language; set `englishOriginal` when the reader answered in the English original instead of their language's text, and the server records the resulting `wording`. Opt-in, beside mood tracking — this is a screening surface, not a diagnosis.",
+    "Record one completed screener administration: PHQ-9 (9 items, 0–3), GAD-7 (7 items, 0–3), WHO-5 (5 items, 0–5) or SCI (8 items, 0–4). The array length and per-item ceiling must match the instrument. The item answers are encrypted at rest and never returned. The server computes the total (WHO-5 reports raw-sum × 4 as 0–100) + severity band + item-9 safety flag. `locale` is the reader's app language, with the region when the client knows it (`de-AT`, `zh-Hans-CN`): the region picks the crisis numbers. Set `englishOriginal` when the reader answered in the English original instead of their language's text, and the server records the resulting `wording`. Opt-in, beside mood tracking — this is a screening surface, not a diagnosis.",
 });
 
 const listMentalHealthAssessmentsQuery = listAssessmentsSchema.meta({
@@ -54,7 +57,7 @@ const assessmentRow = z
       .enum(ASSESSMENT_WORDINGS)
       .nullable()
       .describe(
-        "Which text the answers were given in. `validated`: the published validated version for `locale` (the original for English). `unvalidated_translation`: a translation written for HealthLog where no validated version exists; clients show that the result is orientation only. `original_en`: the English original, chosen by a reader of another language (`englishOriginal` on create). Null on administrations recorded before v1.46.",
+        "Which text the answers were given in. `validated`: the published validated version for `locale` (the original for English). `unvalidated_translation`: a translation written for HealthLog where no validated version exists; clients show that the result is orientation only. `original_en`: the English original, chosen by a reader of another language (`englishOriginal` on create) or shown because that language has no text yet (`zh-CN`; recorded as `validated` before v1.51). Null on administrations recorded before v1.46.",
       ),
     version: z.string(),
     totalScore: z.number(),
@@ -180,6 +183,73 @@ const detailResponse = z
   .object({ assessment: assessmentDetail })
   .meta({ id: "GetMentalHealthAssessmentResponse" });
 
+const questionnaireWordingQuery = questionnaireWordingQuerySchema.meta({
+  id: "GetQuestionnaireWordingQuery",
+  description: "The app language to read the questionnaires in.",
+});
+
+const answerLabels = z
+  .record(z.string(), z.string())
+  .describe("Answer labels, keyed by the score each one carries.");
+
+const questionnaireWording = z
+  .object({
+    validated: z
+      .boolean()
+      .describe(
+        "True for a published validated version (or the original), reproduced word for word. False for HealthLog's own translation; say so beside it and offer the English original.",
+      ),
+    source: z
+      .string()
+      .optional()
+      .describe(
+        "The published version reproduced, where it was read from and its terms of use. Present exactly when `validated` is true.",
+      ),
+    attribution: z
+      .string()
+      .describe(
+        "The credit and licence line the instrument requires, on a validated text and on HealthLog's own translation alike. A client must show it unchanged with the questionnaire and with its result; it stays in English in every language.",
+      ),
+    stems: z
+      .record(z.string(), z.string())
+      .describe(
+        "The text the form prints above its items: `period` for PHQ9, GAD7 and WHO5; for SCI `night` (items 1 to 4), `impact` (items 5 to 7) and `finally` (item 8).",
+      ),
+    items: z
+      .array(z.string())
+      .describe("The scored items, in the order the answers are submitted."),
+    anchors: z
+      .record(z.string(), answerLabels)
+      .describe(
+        "Answer labels per anchor group: `all` for PHQ9, GAD7 and WHO5; for SCI `duration` (items 1 to 2), `nights` (item 3), `quality` (item 4), `impact` (items 5 to 7) and `problemDuration` (item 8). Show the answers of WHO5 and SCI from the highest score down, those of PHQ9 and GAD7 from 0 up, as the source forms do. Submit the key of the chosen answer, which is its score, never the position on screen.",
+      ),
+    functional: z
+      .object({ title: z.string(), anchors: answerLabels })
+      .optional()
+      .describe("The unscored follow-up question. PHQ9 only."),
+  })
+  .meta({
+    id: "QuestionnaireWording",
+    description:
+      "The text of one questionnaire in one language. Show it unchanged: a reworded item measures something else.",
+  });
+
+const questionnaireWordingFile = z
+  .object({
+    language: z
+      .enum(locales)
+      .describe(
+        "The language the text is in. It differs from the requested `locale` where HealthLog has no text for that language yet: `zh-CN` answers `en`.",
+      ),
+    instruments: z.object({
+      PHQ9: questionnaireWording,
+      GAD7: questionnaireWording,
+      WHO5: questionnaireWording,
+      SCI: questionnaireWording,
+    }),
+  })
+  .meta({ id: "QuestionnaireWordingFile" });
+
 export const mentalHealthPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   "/api/mental-health/assessments": {
     get: {
@@ -226,6 +296,31 @@ export const mentalHealthPaths: NonNullable<ZodOpenApiObject["paths"]> = {
               schema: dataEnvelope(
                 createResponse,
                 "CreateMentalHealthAssessmentEnvelope",
+              ),
+            },
+          },
+        },
+        ...stdResponses,
+      },
+    },
+  },
+  "/api/mental-health/wording": {
+    get: {
+      tags: ["Mental health"],
+      summary: "Read the questionnaires' text in one language",
+      description:
+        "The stems, items and answers of the PHQ-9, GAD-7, WHO-5 and SCI, the same text the web check-in shows, so a client can offer the check-in without carrying the questionnaires itself. Each entry says whether it is validated and names its source. `locale` is required and must be an app language; anything else is a 422. Access is that of the screener history: the mental-health module of the record, and READ on `mind` for a shared record. The text holds nothing of the record and changes only with the server version.\n\n" +
+        "SAFETY: any answer above 0 on the PHQ-9's `items[8]` must show the crisis card, whatever the total and ahead of the result. Its data is `crisis` in the answer to `POST /api/mental-health/assessments`; offline, or when that request fails, the client shows the numbers it carries itself. Send the app language with its region as `locale` on that POST, never this answer's `language`: it says `en` to a Chinese reader and names no country, so the wrong numbers would come back.",
+      requestParams: { query: questionnaireWordingQuery },
+      responses: {
+        ...recordRefusal(),
+        "200": {
+          description: "The questionnaires in one language.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                questionnaireWordingFile,
+                "GetQuestionnaireWordingEnvelope",
               ),
             },
           },
