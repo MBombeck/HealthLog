@@ -79,7 +79,7 @@ notes, and machine-readable specs that ship alongside the source:
   [`using/sync-stalled-notification.md`](./using/sync-stalled-notification.md)
   covers the notification about a daily source that has gone quiet.
   [`using/sleep-apnea-therapy.md`](./using/sleep-apnea-therapy.md) covers
-  the four figures of a CPAP, APAP or bilevel device,
+  the four figures of a CPAP, APAP or bilevel device.
   [`using/seizure-diary.md`](./using/seizure-diary.md) covers the seizure
   diary.
   [`using/treatment-series.md`](./using/treatment-series.md) covers courses

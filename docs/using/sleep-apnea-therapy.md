@@ -31,11 +31,16 @@ you enter, the end of the therapy. A device that names the night after the
 evening it began is one day behind that.
 
 Each figure has one value per night. Entering or sending the same night again
-replaces the value. A nap with the mask belongs to the day's figure, so send
+replaces the value and keeps your note. A night keeps its day when you change
+your time zone later. A nap with the mask belongs to the day's figure, so send
 the total your device shows for the day.
 
 A night without a value is **unknown**, never a night without the mask. Enter
 a usage of 0 only when the device itself reports no use.
+
+If a night is typed in and also sent by a script or read from a file, it counts
+once. The value you typed in wins; under Settings, Sources you can put the
+script or the file first.
 
 ## Where they show
 
@@ -69,7 +74,12 @@ curl -X POST https://healthlog.example.com/api/measurements \
 ```
 
 Leave out what the device does not report. A first send answers 201, the same
-night again 200. A night you deleted in HealthLog stays deleted and answers 409.
+night again 200.
+
+What you change in HealthLog stays. A value you corrected is not overwritten;
+the request answers 200 with your value. A value you deleted stays deleted: the
+others of the request are written and `meta.skipped` names the one left out. If
+nothing is left to write, the answer is 409.
 
 From a spreadsheet, use the [CSV import](../integrations/data-import.md). It
 also takes hours (`h`), a leak in `L/s` and a pressure in `hPa` or `mbar`.
