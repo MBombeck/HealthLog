@@ -149,6 +149,7 @@ export const BACKED_UP_MODELS = [
   "WorkoutTombstone", // Deleted workouts' keys: `workouts-backup.ts`.
   "NutrientIntakeDay",
   "MealEntry",
+  "MealImportKey", // Deleted meals' keys: `nutrients-backup.ts`.
   "SyncExclusion", // What an integration keeps out: `sync-exclusions-backup.ts`.
   // The folders documents are read from (#1617), without their keys:
   // `document-folders-backup.ts`.
@@ -426,6 +427,7 @@ export const TWO_ENDED_MODELS = [
   "WorkoutTombstone",
   "NutrientIntakeDay",
   "MealEntry",
+  "MealImportKey",
   "SyncExclusion",
   "DocumentFolderSource",
   "ScreenTimeDay",

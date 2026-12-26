@@ -30,7 +30,9 @@ of this needs the Nutrients module.
 ## Deleting a meal
 
 Delete a meal from its sheet. It stays deleted even when your tracker sends
-it again. Day totals your tracker reported do not change; a day total
+it again, however much later; only a file you import yourself (a Health Connect
+export) brings it back. A meal your tracker deleted disappears too, and comes back when the
+tracker sends it again. Day totals your tracker reported do not change; a day total
 HealthLog added up from Health Connect meals is added up again without it. Meal names are encrypted at rest and
 travel with your backups, deleted meals included, so a restore keeps them
 deleted.
@@ -56,8 +58,10 @@ correlation UUID, `hkg:<sha256 hex>` for a group of loose samples, a bridge's
 own key), `occurredAt`, optional `endedAt`, an optional `name` (trimmed, at
 most 200 characters), `mealType` and `nutrients` keyed by catalog code as
 `{ amount, unit }` in the catalog's unit. The same `externalId` again replaces
-the meal and answers `updated`, or `unchanged` when nothing differs; a deleted
-id answers `skipped deleted` for good. A body over 2 MB is refused 413, a
+the meal and answers `updated`, or `unchanged` when nothing differs. An id the
+source had deleted through `deletes` comes back the same way
+(`nutrition.meal-source-deletions`); one deleted in HealthLog answers
+`skipped deleted` for good. A body over 2 MB is refused 413, a
 malformed one or more than 500 items 422, and nothing of a refused batch is
 stored, so a client may halve the batch and send again.
 `GET /api/nutrition/meals`, `DELETE /api/nutrition/meals/{id}` and

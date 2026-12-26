@@ -7,7 +7,7 @@
  *   - the credential picks the source (session or wildcard → APPLE_HEALTH,
  *     `measurements:write` → EXTERNAL), every other narrow token is 403;
  *   - inserted, updated (fewer nutrients included), unchanged, and the
- *     tombstone: a meal deleted here or through `deletes` stays deleted;
+ *     tombstone of a meal deleted here or through `deletes`;
  *   - the name is sealed at rest and opened on read;
  *   - an Idempotency-Key replays the first answer;
  *   - the nutrients module refuses while off;
@@ -234,18 +234,18 @@ describe("POST /api/nutrition/meals/batch", () => {
     expect(res.data.skipped).toBe(5);
   });
 
-  it("keeps a deleted meal deleted when the source posts it again", async () => {
+  it("deletes by external id and answers an id it never saw", async () => {
+    // Whether the meal may come back: `source-deletions.test.ts`.
     const user = await mealUser();
     const session = await makeSession(user);
     await post({ meals: [lunch()] }, session);
     const del = await post({ deletes: [lunch().externalId] }, session);
     expect(del.data.deletes).toEqual([{ index: 0, status: "deleted" }]);
-    const again = await post({ meals: [lunch()] }, session);
-    expect(again.data.meals[0]).toEqual({
-      index: 0,
-      status: "skipped",
-      reason: "deleted",
-    });
+    expect(
+      await prisma.mealEntry.count({
+        where: { userId: user.id, deletedAt: null },
+      }),
+    ).toBe(0);
     const missing = await post({ deletes: ["never-sent"] }, session);
     expect(missing.data.deletes).toEqual([{ index: 0, status: "not_found" }]);
   });

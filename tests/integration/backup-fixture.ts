@@ -959,6 +959,7 @@ export async function seedEveryTwoEndedModel(
       amount: 2100,
       unit: "ml",
       source: "MANUAL",
+      computedAt: AT("2026-07-01T20:00:00.000Z"),
     },
   });
   // A workout the person deleted (#1815): a restore that dropped it would
@@ -1020,6 +1021,29 @@ export async function seedEveryTwoEndedModel(
       externalId: "hc:0d9e8f7a-1111-2222-3333-444455556666",
       nutrients: { energy: 610 },
       deletedAt: AT("2026-07-02T08:00:00.000Z"),
+      sourceDeletedAt: AT("2026-07-02T08:00:00.000Z"),
+    },
+  });
+  // One the person deleted, and one whose tombstone is purged: a restore that
+  // dropped either would let the tracker write the meal back.
+  await prisma.mealEntry.create({
+    data: {
+      userId: OWNER_ID,
+      occurredAt: AT("2026-07-02T12:00:00.000Z"),
+      mealType: "lunch",
+      source: "APPLE_HEALTH",
+      externalId: "7a2d3e4f-1b2c-4d5e-9f00-112233445566",
+      nutrients: { energy: 300 },
+      deletedAt: AT("2026-07-03T08:00:00.000Z"),
+      deletedByPersonAt: AT("2026-07-03T08:00:00.000Z"),
+    },
+  });
+  await prisma.mealImportKey.create({
+    data: {
+      userId: OWNER_ID,
+      source: "APPLE_HEALTH",
+      externalId: "0c1b2a39-4857-4665-9788-99aabbccddee",
+      createdAt: AT("2026-04-01T08:00:00.000Z"),
     },
   });
   // Screen time: one day with a sealed app level, one without, so a restore

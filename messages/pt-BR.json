@@ -6078,6 +6078,7 @@
             "busy": "Uma importação já está em andamento para sua conta. Espere ela terminar.",
             "rowsSoFar": "{count, plural, one {# valor salvo} other {# valores salvos}} até agora",
             "doneNothing": "A importação terminou, mas não havia nada novo para adicionar.",
+            "unsaved": "{count, plural, one {Não foi possível salvar # valor.} other {Não foi possível salvar # valores.}} Importe o arquivo novamente.",
             "workouts": "Treinos",
             "leftOutConnected": "{count, plural, one {# registro de aplicativos que você já conecta diretamente foi deixado de fora.} other {# registros de aplicativos que você já conecta diretamente foram deixados de fora.}}",
             "nutrientsModuleOff": "Os totais de água e nutrientes não foram importados porque o módulo Nutrientes está desligado.",

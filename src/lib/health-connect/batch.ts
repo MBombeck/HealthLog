@@ -10,7 +10,6 @@
  */
 import type { MeasurementType, PrismaClient } from "@/generated/prisma/client";
 import { prisma as defaultPrisma } from "@/lib/db";
-import { underMeasurementLock } from "@/lib/export/restore-lock";
 import {
   HealthConnectSink,
   HC_SOURCE,
@@ -27,8 +26,14 @@ import {
   type HcCycleDetail,
 } from "@/lib/import/health-connect/records";
 import { importValue } from "@/lib/integrations/import-value";
+import { sentComputedAt } from "@/lib/measurements/computed-at";
+import {
+  storedReplaces,
+  type ReplacedTotal,
+} from "@/lib/measurements/day-total-replaces";
 import {
   hcExternalId,
+  hcHydrationMl,
   hcMealNutrients,
   hcMealType,
   isHeavierFlow,
@@ -43,7 +48,6 @@ import {
   invalidateUserMeasurements,
 } from "@/lib/cache/invalidate";
 import { refreshHealthConnectDayTotals } from "@/lib/nutrition/meals/day-totals";
-import { userDayKey } from "@/lib/tz/format";
 import {
   HC_SYNC_RECORD_TYPES,
   hcAggregateSchema,
@@ -52,21 +56,14 @@ import {
   hcRecordSchema,
   type HcItemStatus,
 } from "@/lib/validations/health-connect-sync";
-import { deleteSourceWorkouts } from "@/lib/workouts/delete-by-external-ids";
 import { isContentRefusal, UNWRITABLE_REASON } from "@/lib/prisma-errors";
 import { ownValue } from "@/lib/own-key";
-import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
-import {
-  deleteMealsByExternalId,
-  type MealWriteEntry,
-} from "@/lib/nutrition/meals/write";
+import type { MealWriteEntry } from "@/lib/nutrition/meals/write";
 import { isCycleAvailableForUser } from "@/lib/cycle/gate";
 import { DELETED_IN_HEALTHLOG_ENTRY } from "@/lib/sync/tombstone-repost";
 import { HcCycleWriter } from "@/lib/import/health-connect/cycle-days";
-import {
-  releaseHcCycleDetails,
-  retireHcFlowDays,
-} from "@/lib/cycle/health-connect-details";
+import { retireHcFlowDays } from "@/lib/cycle/health-connect-details";
+import { deleteRecords } from "./batch-deletes";
 import {
   writeCycleDetailRecords,
   writeHeights,
@@ -127,6 +124,22 @@ function combine(outcomes: readonly RowOutcome[], extraSkips: string[]) {
   return { status: "skipped" as const, reason };
 }
 
+/** What a day total says besides its figure, `replaces` as the row stores it. */
+interface SentTotal {
+  computedAt?: Date;
+  replaces?: ReplacedTotal;
+}
+
+function sentTotal(
+  agg: { computedAt?: string; replaces?: ReplacedTotal },
+  stored: (total: number) => number,
+): SentTotal {
+  return {
+    ...(agg.computedAt && { computedAt: sentComputedAt(agg.computedAt) }),
+    replaces: storedReplaces(agg.replaces, stored),
+  };
+}
+
 /** One batch's shared state while its three parts are written. */
 export interface BatchRun {
   prisma: PrismaClient;
@@ -161,7 +174,6 @@ export async function ingestHealthConnectBatch(
   let failure: { cause: unknown } | null = null;
   try {
     await writeParts(run);
-    if (run.sink.failure) failure = { cause: run.sink.failure };
   } catch (cause: unknown) {
     failure = { cause };
   }
@@ -545,7 +557,7 @@ async function writeAggregates(run: BatchRun): Promise<void> {
   // ── Aggregates ────────────────────────────────────────────────────────
   const days = new Map<
     MeasurementType,
-    Array<{ index: number; dayKey: string; value: number; computedAt?: Date }>
+    Array<{ index: number; dayKey: string; value: number } & SentTotal>
   >();
   const hourly: Array<{ index: number; row: PendingRow }> = [];
   const hydration: SentWaterDay[] = [];
@@ -597,7 +609,7 @@ async function writeAggregates(run: BatchRun): Promise<void> {
         index,
         dayKey: agg.day,
         litres: agg.value,
-        ...(agg.computedAt ? { computedAt: new Date(agg.computedAt) } : {}),
+        ...sentTotal(agg, hcHydrationMl),
       });
       return;
     }
@@ -611,7 +623,7 @@ async function writeAggregates(run: BatchRun): Promise<void> {
       index,
       dayKey: agg.day,
       value: importValue(agg.value * factor),
-      ...(agg.computedAt ? { computedAt: new Date(agg.computedAt) } : {}),
+      ...sentTotal(agg, (total) => importValue(total * factor)),
     });
     days.set(type, list);
   });
@@ -698,94 +710,4 @@ async function writeDeletes(
       });
     }
   }
-}
-
-/**
- * Soft-delete the rows the listed records became: `hc:<uuid>` and every
- * `hc:<uuid>:<n>` row (heart-rate samples, sleep stages) of this source, the
- * cycle days of a flow or period record, and the workout of that id. Answers the ids that removed anything; pushes the
- * removed rows' identities onto `touched` for the rollup tail.
- */
-async function deleteRecords(
-  prisma: PrismaClient,
-  userId: string,
-  uuids: readonly string[],
-  touched: Array<{ type: MeasurementType; measuredAt: Date }>,
-  { mealDays, timezone }: { mealDays: Set<string>; timezone: string },
-): Promise<Set<string>> {
-  const unique = [...new Set(uuids)];
-  const where = {
-    userId,
-    source: HC_SOURCE,
-    deletedAt: null,
-    OR: unique.flatMap((uuid) => [
-      { externalId: hcExternalId(uuid) },
-      { externalId: { startsWith: `${hcExternalId(uuid)}:` } },
-    ]),
-  };
-  const rows = await prisma.measurement.findMany({
-    where,
-    select: { id: true, type: true, measuredAt: true, externalId: true },
-  });
-  const hit = new Set<string>();
-  if (rows.length > 0) {
-    await underMeasurementLock(prisma, userId, (tx) =>
-      tx.measurement.updateMany({
-        where: { userId, id: { in: rows.map((r) => r.id) }, deletedAt: null },
-        data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
-      }),
-    );
-    invalidateUserMeasurements(userId);
-    for (const r of rows) {
-      touched.push({ type: r.type, measuredAt: r.measuredAt });
-      // `hc:<uuid>` or `hc:<uuid>:<n>`: the uuid is the second segment.
-      const uuid = r.externalId?.split(":")[1];
-      if (uuid) hit.add(uuid);
-    }
-  }
-  const mealIds = await deleteMealsByExternalId(
-    prisma,
-    userId,
-    MEAL_SOURCE.HEALTH_CONNECT,
-    unique.map((uuid) => hcExternalId(uuid)),
-  );
-  for (const [externalId, occurredAt] of mealIds) {
-    const uuid = externalId.split(":")[1];
-    if (uuid) hit.add(uuid);
-    mealDays.add(userDayKey(occurredAt, timezone));
-  }
-  const days = await prisma.cycleDayLog.findMany({
-    where: {
-      userId,
-      source: HC_SOURCE,
-      deletedAt: null,
-      OR: where.OR,
-    },
-    select: { id: true, date: true, externalId: true, hcRecordRefs: true },
-  });
-  if (days.length > 0) {
-    await retireHcFlowDays(prisma, userId, timezone, days);
-    for (const d of days) {
-      const uuid = d.externalId?.split(":")[1];
-      if (uuid) hit.add(uuid);
-    }
-  }
-  for (const uuid of await releaseHcCycleDetails(
-    prisma,
-    userId,
-    timezone,
-    unique,
-  )) {
-    hit.add(uuid);
-  }
-  const workouts = await deleteSourceWorkouts(
-    userId,
-    unique.map((uuid) => hcExternalId(uuid)),
-    HC_SOURCE,
-  );
-  for (const externalId of workouts.deletedExternalIds) {
-    const uuid = externalId.split(":")[1];
-    if (uuid) hit.add(uuid);
-  }
-  return hit;
 }

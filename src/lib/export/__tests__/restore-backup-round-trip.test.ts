@@ -117,6 +117,7 @@ function sourceClient() {
     moodTag: empty,
     nutrientIntakeDay: empty,
     mealEntry: empty,
+    mealImportKey: empty,
     syncExclusion: {
       findMany: vi.fn().mockResolvedValue([
         {

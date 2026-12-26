@@ -6078,6 +6078,7 @@
             "busy": "An import is already running for your account. Wait until it has finished.",
             "rowsSoFar": "{count, plural, one {# value saved so far} other {# values saved so far}}",
             "doneNothing": "The import finished, but there was nothing new to add.",
+            "unsaved": "{count, plural, one {# value could not be saved.} other {# values could not be saved.}} Import the file again.",
             "workouts": "Workouts",
             "leftOutConnected": "{count, plural, one {# record from apps you already connect directly was left out.} other {# records from apps you already connect directly were left out.}}",
             "nutrientsModuleOff": "Water and nutrient totals were not imported because the Nutrients module is switched off.",

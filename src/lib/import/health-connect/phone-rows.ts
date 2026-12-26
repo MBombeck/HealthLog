@@ -3,13 +3,22 @@
  * beside `sink.ts`: which day totals and hourly means it writes, by the rule
  * in `@/lib/health-connect/phone-figures`.
  */
-import type { MeasurementType, PrismaClient } from "@/generated/prisma/client";
+import type {
+  MeasurementType,
+  Prisma,
+  PrismaClient,
+} from "@/generated/prisma/client";
 import {
   otherPhones,
   settlePhoneFigures,
   type PhoneFigure,
   type SendingPhone,
+  type ShownFigure,
 } from "@/lib/health-connect/phone-figures";
+import type {
+  DayTotalRefusal,
+  ReplacedTotal,
+} from "@/lib/measurements/day-total-replaces";
 import { classifyRangeRejection } from "@/lib/measurements/plausibility-gate";
 import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
 
@@ -20,8 +29,23 @@ export interface DayTotal {
   dayKey: string;
   value: number;
   computedAt?: Date;
+  /** The total this phone last sent for the day (`day-total-replaces.ts`). */
+  replaces?: ReplacedTotal;
   /** Whose figure stands was decided before (`screen-time/write.ts`). */
   settled?: boolean;
+}
+
+/** What a day's row takes. */
+export interface ReadTotal extends DayTotal {
+  /** The day loses its figure. */
+  emptied?: boolean;
+}
+
+/** The columns of a day's stored row the phones are weighed against. */
+export interface StoredDayTotal {
+  value: number;
+  deletedAt: Date | null;
+  statsComputedAt: Date | null;
 }
 
 export class PhoneRows {
@@ -52,19 +76,22 @@ export class PhoneRows {
 
   /**
    * Of a phone's day totals, what each day reads over all the account's
-   * phones (`phone-figures.ts`), null for a total this phone computed before
-   * the one it sent last. A total the server does not take (out of range, or
-   * kept out by the person) passes through as sent and is refused below.
+   * phones (`phone-figures.ts`), or why the day keeps what it holds. A total
+   * the server does not take (out of range, or kept out by the person) passes
+   * through as sent and is refused below. `stored` is each day's row, a
+   * tombstone included.
    */
   async settledDayTotals(
+    tx: Prisma.TransactionClient,
     type: MeasurementType,
     days: readonly DayTotal[],
     measuredAt: readonly Date[],
-  ): Promise<Array<DayTotal | null>> {
-    const out: Array<DayTotal | null> = [...days];
+    stored: ReadonlyArray<StoredDayTotal | undefined>,
+  ): Promise<Array<ReadTotal | { reason: DayTotalRefusal }>> {
+    const out: Array<ReadTotal | { reason: DayTotalRefusal }> = [...days];
     if (days.every((d) => d.settled)) return out;
     const { excluded } = await withoutExcludedReadings(
-      this.prisma,
+      tx,
       measuredAt,
       (at) => ({
         userId: this.userId,
@@ -78,18 +105,37 @@ export class PhoneRows {
         ? []
         : [i],
     );
+    const shown = new Map<string, ShownFigure>();
+    for (const i of taken) {
+      const row = stored[i];
+      if (!row) continue;
+      shown.set(days[i]!.dayKey, {
+        total: row.value,
+        computedAt: row.statsComputedAt,
+        live: row.deletedAt === null,
+      });
+    }
     const settled = await settlePhoneFigures(
-      this.prisma,
+      tx,
       this.userId,
       this.phone,
       type,
       taken.map((i): PhoneFigure => ({ ...days[i]!, slot: days[i]!.dayKey })),
+      shown,
     );
     taken.forEach((i, at) => {
-      const { value, computedAt, stale } = settled[at]!;
-      out[i] = stale
-        ? null
-        : { dayKey: days[i]!.dayKey, value, ...(computedAt && { computedAt }) };
+      const { value, computedAt, refusal } = settled[at]!;
+      const { dayKey, replaces } = days[i]!;
+      out[i] = refusal
+        ? { reason: refusal }
+        : {
+            dayKey,
+            value,
+            ...(computedAt && { computedAt }),
+            // Found without a record, and no other phone counted one: the day
+            // has no figure, rather than a figure of 0.
+            emptied: value === 0 && replaces !== undefined,
+          };
     });
     return out;
   }

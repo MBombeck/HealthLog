@@ -1051,11 +1051,10 @@ describe("batch", () => {
     ]);
     // The deleted meal leaves the day's total.
     expect((await totals()).every((t) => t.amount === 0)).toBe(true);
+    // Health Connect deleted it, so Health Connect may bring it back.
     const back = await send(p, { phase: "live", records: [meal] });
-    expect(back.data.results[0]).toMatchObject({
-      status: "skipped",
-      reason: "deleted",
-    });
+    expect(back.data.results[0]).toMatchObject({ status: "updated" });
+    expect(await totals()).toContainEqual({ nutrient: "energy", amount: 350 });
   });
 
   it("puts a day total right on the retry of a batch whose refresh failed", async () => {

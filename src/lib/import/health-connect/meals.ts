@@ -5,6 +5,8 @@
  * how many meals it wrote new or changed, and the local days of every stored
  * meal, whose nutrient day totals the caller derives from the meals
  * (`@/lib/nutrition/meals/day-totals`), the same way the Android sync does.
+ * A meal deleted in HealthLog comes back with the file, as its readings and
+ * workouts do.
  */
 import type { PrismaClient } from "@/generated/prisma/client";
 import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
@@ -68,6 +70,7 @@ export async function importHealthConnectMeals(
       run.userId,
       MEAL_SOURCE.HEALTH_CONNECT,
       pending,
+      { origin: "file-import" },
     );
     const batch = pending;
     pending = [];
@@ -82,9 +85,7 @@ export async function importHealthConnectMeals(
         if (r.status === "updated" && r.previousOccurredAt) {
           days.add(userDayKey(r.previousOccurredAt, run.timezone));
         }
-      }
-      // A meal deleted in HealthLog stays deleted; that is not a skip.
-      else if (r.status === "skipped" && r.reason !== "deleted") {
+      } else if (r.status === "skipped") {
         run.skip(r.reason);
       }
     });

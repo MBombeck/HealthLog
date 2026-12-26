@@ -6078,6 +6078,7 @@
             "busy": "Er loopt al een import voor je account. Wacht tot die klaar is.",
             "rowsSoFar": "Tot nu toe {count, plural, one {# waarde} other {# waarden}} opgeslagen",
             "doneNothing": "De import is voltooid, maar er was niets nieuws om toe te voegen.",
+            "unsaved": "{count, plural, one {# waarde kon niet worden opgeslagen.} other {# waarden konden niet worden opgeslagen.}} Importeer het bestand opnieuw.",
             "workouts": "Trainingen",
             "leftOutConnected": "{count, plural, one {# record van een app die je al rechtstreeks koppelt, is overgeslagen.} other {# gegevens van apps die je al rechtstreeks koppelt, zijn overgeslagen.}}",
             "nutrientsModuleOff": "Totalen voor water en voedingsstoffen zijn niet geïmporteerd, omdat de module Voedingsstoffen is uitgeschakeld.",
