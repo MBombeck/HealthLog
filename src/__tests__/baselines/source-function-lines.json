@@ -119,7 +119,7 @@
     "components/medications/detail/efficacy/efficacy-chart.tsx :: EfficacyChart": 364,
     "components/medications/detail/medication-detail-tabs.tsx :: MedicationDetailTabs": 434,
     "components/medications/dose-strength-curve.tsx :: DoseStrengthCurve": 266,
-    "components/medications/glp1-medication-card.tsx :: Glp1MedicationCard": 255,
+    "components/medications/glp1-medication-card.tsx :: Glp1MedicationCard": 241,
     "components/medications/injection-site-picker.tsx :: InjectionSitePicker": 287,
     "components/medications/intake-history-list-v2.tsx :: IntakeHistoryListV2": 401,
     "components/medications/medication-card.tsx :: MedicationCard": 257,

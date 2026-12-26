@@ -12,8 +12,11 @@
  * here only when it names the medication; for a dose that is due, taken or
  * missed read `slotDose` and say it with `slotDoseText`.
  *
+ * `Medication.unitsPerDose` has the same limit and a list of its own: what one
+ * dose takes from the supply is `SlotDoses.units`.
+ *
  * The limit: it knows the usual names of the variable (`medication`, `med`,
- * `m`), not every one.
+ * `m`, `row`), not every one.
  */
 import { describe, expect, it } from "vitest";
 
@@ -22,7 +25,9 @@ import {
   stripComments,
 } from "@/__tests__/helpers/source-files";
 
-const OWN_DOSE_RE = /(?<![\w."'`-])(?:medication|med|m)\??\.dose\b(?![-.\w])/;
+const OWN_DOSE_RE = /(?<![\w."'`-])(?:medication|med|m|row)\??\.dose\b(?![-.\w])/;
+const OWN_UNITS_RE =
+  /(?<![\w."'`-])(?:medication|med|m)\??\.unitsPerDose\b(?![-\w])/;
 
 /** Files that name a medication, not a dose of it. */
 const NAMES_THE_MEDICATION = [
@@ -67,10 +72,38 @@ const NAMES_THE_MEDICATION = [
   "lib/mcp/tools/get-medication-schedule.ts",
   "lib/mcp/tools/search.ts",
   "lib/medications/leaflet-registries.ts",
+  "lib/medications/plan-amount.ts",
+  "lib/medications/scheduled-doses.ts",
+  "lib/medications/schedule-input.ts",
+  "lib/medications/scheduling/schedule-eras.ts",
   "lib/medications/scheduling/slot-dose.ts",
   "lib/medications/update-medication/update-medication.ts",
-  "lib/telegram-webhook-handlers.ts",
+  "lib/medications/update-medication/write.ts",
+  "lib/links/link-service.ts",
+  "lib/links/related.ts",
+  "lib/search/search-records.ts",
+  "lib/telegram-dose-medications.ts",
   "lib/timeline/lanes.ts",
+];
+
+/** Files that name the medication's default units, or resolve from them. */
+const NAMES_THE_UNITS = [
+  "app/api/medications/[id]/inventory/route.ts",
+  "app/medications/page-client.tsx",
+  "components/medications/detail/medication-detail-tabs.tsx",
+  "components/medications/detail/settings/settings-tab.tsx",
+  "components/medications/detail/snapshot-wizard-payload.ts",
+  "components/medications/use-card-intake.tsx",
+  "lib/export/medications-backup.ts",
+  "lib/export/medications-restore.ts",
+  "lib/jobs/medication-low-stock.ts",
+  "lib/medications/inventory/consumption.ts",
+  "lib/medications/list-read.ts",
+  "lib/medications/plan-amount.ts",
+  "lib/medications/read-medication.ts",
+  "lib/medications/scheduling/slot-dose.ts",
+  "lib/medications/supply-runway.ts",
+  "lib/openapi/routes/medications/schemas.ts",
 ];
 
 const FILES = readSourceFolder("src", {
@@ -88,6 +121,13 @@ describe("a dose reads its amount from its own plan", () => {
       .sort();
     expect(readers.length).toBeGreaterThan(20);
     expect(readers).toEqual([...NAMES_THE_MEDICATION].sort());
+  });
+
+  it("reads the medication's units only where no dose is booked", () => {
+    const readers = FILES.filter(([, text]) => OWN_UNITS_RE.test(text))
+      .map(([rel]) => rel)
+      .sort();
+    expect(readers).toEqual([...NAMES_THE_UNITS].sort());
   });
 
   it("never falls back from a plan's dose to the medication's", () => {

@@ -107,6 +107,8 @@ const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
     "whether the slot a Live Activity shows was answered, to end it, no rate; open doses come from openActivityDoses, which filters by tracking",
   "lib/medications/ingredients/recompute.ts":
     "sums the nutrients of doses that were taken; a recorded dose counts whatever the switch says",
+  "lib/medications/rolling-takes.ts":
+    "the takes that place a plan counted from the last dose, to name an amount, no rate",
 };
 
 /**
@@ -125,6 +127,8 @@ const MAY_READ_EVERY_ROW: Record<string, string> = {
   // ingredient sums ask only about doses already recorded.
   "lib/medications/scheduling/slot-dose.ts":
     "the amount of a slot its caller names, derives nothing due",
+  "lib/medications/scheduled-doses.ts":
+    "the amounts the plans of active medications name, derives nothing due",
   "app/api/export/route.ts": "data export of the stored record",
   "app/api/export/medications/route.ts": "medication CSV export of the record",
   // Intake WRITE helpers: they run only when a dose is being recorded, bind
