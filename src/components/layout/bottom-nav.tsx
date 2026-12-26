@@ -23,8 +23,12 @@ import {
   captureKindForPath,
   visibleCaptureKinds,
 } from "@/components/layout/capture-kinds";
-import { CapturePicker } from "@/components/layout/capture-picker.lazy";
-import { MoreSheet } from "@/components/layout/more-sheet.lazy";
+import {
+  CapturePicker,
+  capturePickerPart,
+} from "@/components/layout/capture-picker.lazy";
+import { useLoaded, type OnDemand } from "@/components/layout/on-demand";
+import { MoreSheet, moreSheetPart } from "@/components/layout/more-sheet.lazy";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "@/lib/i18n/context";
 
@@ -78,6 +82,27 @@ function TabBarCapture(props: {
   return <CapturePicker {...props} direct={captureKindForPath(pathname)} />;
 }
 
+/**
+ * One of the bar's sheets and the props of the button that opens it: pressing
+ * or focusing the button already asks for the sheet's code, and it reads as
+ * expanded only once there is a sheet.
+ */
+function useBarSheet<P>(part: OnDemand<P>) {
+  const [open, setOpen] = useState(false);
+  const loaded = useLoaded(part) !== null;
+  return {
+    open,
+    setOpen,
+    trigger: {
+      "aria-haspopup": "dialog",
+      "aria-expanded": open && loaded,
+      onPointerDown: part.preload,
+      onFocus: part.preload,
+      onClick: () => setOpen(true),
+    } as const,
+  };
+}
+
 export function BottomNav() {
   const pathname = usePathname();
   const { t } = useTranslations();
@@ -86,8 +111,8 @@ export function BottomNav() {
   // v1.16.7 — touch intent on the medications tab starts the list
   // request before the navigation commits (see sidebar-nav).
   const medsIntent = medicationsPrefetchIntentProps(queryClient);
-  const [moreOpen, setMoreOpen] = useState(false);
-  const [captureOpen, setCaptureOpen] = useState(false);
+  const more = useBarSheet(moreSheetPart);
+  const capture = useBarSheet(capturePickerPart);
 
   // The module map rides the client-only `/api/auth/me` query, so it is not
   // settled on SSR or the first client paint. Gating the module filter behind
@@ -228,9 +253,7 @@ export function BottomNav() {
               <button
                 type="button"
                 aria-label={t("nav.capture.title")}
-                aria-haspopup="dialog"
-                aria-expanded={captureOpen}
-                onClick={() => setCaptureOpen(true)}
+                {...capture.trigger}
                 data-testid="bottom-nav-capture"
                 data-tour-id="dashboard-quick-add"
                 className="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring/70 ring-card -mt-5 flex h-14 w-14 items-center justify-center rounded-full shadow-lg ring-4 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
@@ -245,10 +268,8 @@ export function BottomNav() {
           <button
             type="button"
             aria-label={t("nav.more")}
-            aria-haspopup="dialog"
-            aria-expanded={moreOpen}
             aria-current={moreActive ? "page" : undefined}
-            onClick={() => setMoreOpen(true)}
+            {...more.trigger}
             className={cn(
               "focus-visible:ring-ring/50 relative flex min-h-11 min-w-11 flex-1 items-center justify-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
               moreActive
@@ -265,11 +286,11 @@ export function BottomNav() {
         </div>
       </nav>
 
-      <TabBarCapture open={captureOpen} onOpenChange={setCaptureOpen} />
+      <TabBarCapture open={capture.open} onOpenChange={capture.setOpen} />
 
       <MoreSheet
-        open={moreOpen}
-        onOpenChange={setMoreOpen}
+        open={more.open}
+        onOpenChange={more.setOpen}
         entries={moreHub}
         isActive={isActiveLink}
       />

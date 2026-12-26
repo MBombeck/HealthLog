@@ -12,6 +12,19 @@ import { cn } from "@/lib/utils";
 import { returnFocus } from "./day-layer-controller";
 import type { DayViewProps } from "./day-view";
 
+export interface DaySheetProps {
+  shell: "sheet" | "bottom";
+  panelRef: React.RefObject<HTMLElement | null>;
+  /** Focus the day's heading, now or as soon as it has loaded. */
+  focusTitle: () => void;
+  /** The person closed the sheet (a swipe down, Escape, the overlay). */
+  onDismiss: () => void;
+  render: (
+    Title: DayViewProps["Title"],
+    extra: Partial<DayViewProps>,
+  ) => React.ReactNode;
+}
+
 /**
  * The modal frames. On a phone the bottom sheet opens at a bit over half the
  * height, so the chart stays in view above it, and grows to the full 90 dvh
@@ -24,18 +37,7 @@ export function DaySheet({
   focusTitle,
   onDismiss,
   render,
-}: {
-  shell: "sheet" | "bottom";
-  panelRef: React.RefObject<HTMLElement | null>;
-  /** Focus the day's heading, now or as soon as it has loaded. */
-  focusTitle: () => void;
-  /** The person closed the sheet (a swipe down, Escape, the overlay). */
-  onDismiss: () => void;
-  render: (
-    Title: DayViewProps["Title"],
-    extra: Partial<DayViewProps>,
-  ) => React.ReactNode;
-}) {
+}: DaySheetProps) {
   const { t } = useTranslations();
   const bottom = shell === "bottom";
 
