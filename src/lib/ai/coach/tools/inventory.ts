@@ -57,7 +57,8 @@ import {
 export interface InventoryAvailability {
   /**
    * `outside_window`, `unavailable_in_scope`, `no_summary` or `outside_reach`
-   * — see `availability.ts`. An `outside_reach` row carries no figures at all.
+   * — see `availability.ts`. An `outside_reach` or `unavailable_in_scope` row
+   * carries no figures at all.
    */
   state: string;
   count?: number;
@@ -282,10 +283,8 @@ export async function buildCoachDataInventory(
     reach,
     (entry) => {
       if (entry.tool === "get_labs") return labsEnabled;
-      const source = entry.metric ?? TOOL_SOURCE[entry.tool];
-      return source === undefined
-        ? true
-        : scopeAdmits(sections, source as CoachScopeSource);
+      const source = inventoryRowSource(entry);
+      return source === undefined || scopeAdmits(sections, source);
     },
   );
 
@@ -315,6 +314,15 @@ const TOOL_SOURCE: Readonly<Record<string, CoachScopeSource>> = {
   get_medication_compliance: "compliance",
   get_workouts: "workouts",
 };
+
+/** The source an inventory row is gated on; undefined for a row without one. */
+export function inventoryRowSource(
+  entry: InventoryEntry,
+): CoachScopeSource | undefined {
+  return (
+    (entry.metric as CoachScopeSource | undefined) ?? TOOL_SOURCE[entry.tool]
+  );
+}
 
 /**
  * Whether the account's environment days exist: null when the module is off
@@ -358,13 +366,14 @@ export async function attachInventoryAvailability(
   userId: string,
   entries: InventoryEntry[],
   window: CoachScopeWindow | undefined,
-  reach: CoachHistoryReach = UNBOUNDED_REACH,
+  reach: CoachHistoryReach,
   /**
    * Whether the builder admitted the row's domain. False only for a module
    * that is off or an area the person excluded: the one case the manifest
-   * may put down to a setting.
+   * may put down to a setting, and the one whose figures it withholds. Every
+   * caller has to say.
    */
-  admitted: (entry: InventoryEntry) => boolean = () => true,
+  admitted: (entry: InventoryEntry) => boolean,
 ): Promise<void> {
   const subjects = new Map<string, CoachAvailabilitySubject>();
   const keyed = new Map<string, InventoryEntry>();
@@ -415,8 +424,14 @@ export async function attachInventoryAvailability(
   for (const [key, available] of probed) {
     const entry = keyed.get(key);
     if (!entry) continue;
+    const shared = admitted(entry);
+    const state = classifyAvailability(available, window, shared);
+    if (!shared) {
+      entry.availability = { state, reachableWithWindow: null };
+      continue;
+    }
     entry.availability = {
-      state: classifyAvailability(available, window, admitted(entry)),
+      state,
       count: available.count,
       firstDate: available.firstDate,
       lastDate: available.lastDate,
@@ -504,13 +519,11 @@ function renderState(entry: InventoryEntry): string {
   const a = entry.availability;
   if (!a) return "absent";
   if (a.state === OUTSIDE_REACH_REASON) return "BEYOND LOOKBACK";
+  if (a.state === "unavailable_in_scope") return "EXCLUDED";
   // Terse by design: the preamble states once what these states mean and
   // that none of them is absence. Repeating that per row would double a manifest
   // that rides every single turn.
   const range = `${a.count} readings, ${a.firstDate} to ${a.lastDate}`;
-  if (a.state === "unavailable_in_scope") {
-    return `EXCLUDED [${range}, inside the window]`;
-  }
   if (a.state === "no_summary") {
     return `NO SUMMARY [${range}, inside the window]`;
   }

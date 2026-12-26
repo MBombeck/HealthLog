@@ -335,7 +335,7 @@ function ctxFor(id: string): McpAuthContext {
 }
 
 async function connect(id: string) {
-  const server = createMcpServer(ctxFor(id));
+  const server = createMcpServer(ctxFor(id), "UTC");
   const client = new Client({ name: "conformance", version: "1.0.0" });
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(serverSide), client.connect(clientSide)]);
@@ -395,6 +395,8 @@ const CASES: Record<string, Array<Record<string, unknown>>> = {
     { query: "LDL" },
     { query: "pain" },
     { query: "ramipril" },
+    // Everything the record holds, so `fetch` is asked for every kind of id.
+    { query: "" },
   ],
   fetch: [],
   log_measurement: [
@@ -513,13 +515,39 @@ describe("MCP tool outputs against their advertised schemas", () => {
       const fetchTool = tools.find((t) => t.name === "fetch")!;
       const distinct = [...new Set(fetchIds)];
       expect(distinct.length).toBeGreaterThan(3);
+      const texts = new Map<string, string>();
       for (const id of distinct) {
-        await check(
+        const hit = (await check(
           "fetch",
           fetchTool.outputSchema as Record<string, unknown>,
           { id },
-        );
+        )) as { title: string; text: string } | undefined;
+        // "Not found" is schema-valid, so it has to be refused by name.
+        if (hit?.title === "Not found")
+          failures.push(`fetch(${id}): not found`);
+        texts.set(id, (hit?.text ?? "").replace(/\u00A0/g, " "));
       }
+      // What holds a measured value quotes it with its unit.
+      for (const [id, figure] of Object.entries({
+        "metric:weight": /: \d+(\.\d)? kg on \d{4}-\d{2}-\d{2}/,
+        "metric:bp": /systolic \d+ mmHg, diastolic \d+ mmHg on/,
+        "metric:pulse": /: \d+ bpm on/,
+        "metric:hrv": /: sdnn \d+ ms on/,
+        "metric:resting_hr": /: \d+ bpm on/,
+        "metric:body_fat": /: \d+(\.\d)? % on/,
+        "metric:steps": /: \d+ steps on/,
+        "metric:mood": /: \d(\.\d)? of 5 on/,
+        "domain:sleep": /asleep \d+ min on/,
+        "domain:glucose": /\d+ mg\/dL on \d{4}-\d{2}-\d{2}/,
+        "domain:workouts & training": /1 session in.*40 min on/,
+        "domain:medication compliance": /: \d+% of the doses due/,
+        "domain:lab results": /LDL: 2.8 mmol\/L/,
+        "lab:LDL": /2.8 mmol\/L/,
+      })) {
+        expect(texts.get(id), id).toMatch(figure);
+      }
+      // And none carries the Coach's own instructions.
+      expect([...texts.values()].join(" ")).not.toMatch(/REFERENCE GROUNDING/);
 
       expect(failures).toEqual([]);
       expect(validated).toBeGreaterThan(Object.keys(CASES).length);

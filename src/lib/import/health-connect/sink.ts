@@ -39,8 +39,6 @@ import {
   MEASURED_AT_TOLERANCE_MS,
   valuesMatch,
 } from "@/lib/measurements/cross-source-merge";
-import type { ExternalMeasurementWrite } from "@/lib/measurements/reconcile-contract";
-import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-in-chunks";
 import {
   FOLDED_WINDOW_REASON,
   findFoldedWindowDuplicates,
@@ -53,10 +51,11 @@ import {
   recordRangeRejections,
   type MeasurementRangeRejection,
 } from "@/lib/measurements/plausibility-gate";
-import { MeasurementReconciliationError } from "@/lib/measurements/reconcile-contract";
 import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
 import { refusedAmong } from "@/lib/stored-or-refused";
 import type { SendingPhone } from "@/lib/health-connect/phone-figures";
+import { getEvent } from "@/lib/logging/context";
+import { writeDayTotalRows } from "./day-total-rows";
 import { newReading } from "./new-reading";
 import { PhoneRows, type DayTotal } from "./phone-rows";
 import { updateValues, type ValueChange } from "./value-updates";
@@ -80,7 +79,6 @@ import {
   mapHealthConnectSportType,
   type HcExerciseTypeScheme,
 } from "./exercise-types";
-import { hcDailyStatsExternalId, hcUnit } from "./mapper";
 import { HC_SOURCE } from "./pending";
 import { settleResentExerciseTypes } from "./exercise-type-resend";
 
@@ -97,24 +95,17 @@ export {
 /** One account's writer. Holds the fold zone once it was needed. */
 export class HealthConnectSink {
   private foldTz: string | undefined;
-  /**
-   * The first `write_failed`: a write that may land on the next try. The file
-   * import counts its rows and goes on. The phone takes every `skipped` as
-   * final, so the live sync fails the batch with it, and the phone sends the
-   * batch again.
-   */
-  failure: Error | undefined;
-  private readonly phoneRows: PhoneRows | null;
+  readonly phoneRows: PhoneRows | null;
 
   constructor(
     private readonly prisma: PrismaClient,
-    private readonly userId: string,
+    readonly userId: string,
     /**
      * `file-import` for the person's own Health Connect export: it lifts the
      * deletions of what it holds (`personDeletionHolds`); `sync` for the
      * phone's. No default, so every writer says which it is.
      */
-    private readonly origin: RecordWriteOrigin,
+    readonly origin: RecordWriteOrigin,
     /**
      * The phone a sync came from. Day totals and hourly means of several
      * phones on one account are weighed against each other through it
@@ -521,119 +512,45 @@ export class HealthConnectSink {
 
   /**
    * Write day totals as `stats:<id>:<day>` rows, overwriting a stored total
-   * of another value. `tz` anchors the day's instant. A total carrying
-   * `computedAt` is refused (`stale`) when the stored one was computed later.
-   * With several phones on the account the day holds the largest of their
-   * totals, not the last one sent.
+   * of another value (`day-total-rows.ts`). `tz` anchors the day's instant. A
+   * total carrying `computedAt` is refused (`stale`) when the stored one was
+   * computed later, and one that lowers what this phone counted without naming
+   * it in `replaces` is too (`lower_than_stored`). With several phones on the
+   * account the day holds the largest of their totals, not the last one sent.
+   *
+   * One transaction under the account's measurement lock, or the caller's
+   * (`within`), which holds that lock already. A phone's failed write fails
+   * its batch, so the phone sends it again; an import counts it and goes on.
    */
   async writeDayTotals(
     type: MeasurementType,
     sent: readonly DayTotal[],
     tz: string,
+    within?: Prisma.TransactionClient,
   ): Promise<{ outcomes: RowOutcome[]; measuredAt: Date[] }> {
-    const outcomes: RowOutcome[] = new Array(sent.length);
     const measuredAt = sent.map((d) => canonicalDailyTimestamp(d.dayKey, tz));
-    if (sent.length === 0) return { outcomes, measuredAt };
-    // The live sync has failed already: the next total would wait as long.
-    if (this.failure && this.origin === "sync") throw this.failure;
-    const ids = sent.map((d) => hcDailyStatsExternalId(type, d.dayKey));
-    const existing = new Map(
-      (
-        await this.prisma.measurement.findMany({
-          where: {
-            userId: this.userId,
-            type,
-            source: HC_SOURCE,
-            externalId: { in: ids },
-          },
-          select: { externalId: true, value: true, deletedAt: true },
-        })
-      ).map((row) => [row.externalId, row]),
-    );
-    const days = this.phoneRows
-      ? await this.phoneRows.settledDayTotals(type, sent, measuredAt)
-      : sent;
-    const writes: ExternalMeasurementWrite[] = [];
-    const writeIndex: number[] = [];
-    const refused: MeasurementRangeRejection[] = [];
-    const refusedValues: Array<{ type: string; value: number }> = [];
-    for (let i = 0; i < days.length; i++) {
-      const day = days[i];
-      if (!day) {
-        outcomes[i] = { status: "skipped", reason: "stale" };
-        continue;
-      }
-      const { value, computedAt } = day;
-      const rejection = classifyRangeRejection(type, value);
-      if (rejection) {
-        refused.push(rejection);
-        refusedValues.push({ type, value });
-        outcomes[i] = { status: "skipped", reason: "out_of_range" };
-        continue;
-      }
-      const prior = existing.get(ids[i]);
-      if (
-        prior &&
-        prior.deletedAt === null &&
-        valuesMatch(prior.value, value)
-      ) {
-        outcomes[i] = { status: "unchanged" };
-        continue;
-      }
-      writes.push({
-        userId: this.userId,
-        type,
-        value,
-        unit: hcUnit(type),
-        source: HC_SOURCE,
-        measuredAt: measuredAt[i]!,
-        externalId: ids[i],
-        externalSourceVersion: null,
-        sleepStage: null,
-        deviceType: null,
-        ...(computedAt ? { statsComputedAt: computedAt } : {}),
-      });
-      writeIndex.push(i);
+    if (sent.length === 0) return { outcomes: [], measuredAt };
+    const write = (tx: Prisma.TransactionClient) =>
+      writeDayTotalRows(tx, this, type, sent, measuredAt);
+    if (within) return { outcomes: await write(within), measuredAt };
+    try {
+      const outcomes = await underMeasurementLock(
+        this.prisma,
+        this.userId,
+        write,
+      );
+      return { outcomes, measuredAt };
+    } catch (err) {
+      if (this.phoneRows) throw err;
+      getEvent()?.addWarning(
+        `health connect day totals failed: ${sent.length} entries`,
+      );
+      const outcomes = sent.map((): RowOutcome => ({
+        status: "skipped",
+        reason: "write_failed",
+      }));
+      return { outcomes, measuredAt };
     }
-    recordRangeRejections(HC_SOURCE, refused);
-    noteRefusedValues(refusedValues);
-    const verdicts = await reconcileExternalMeasurementsInChunks(
-      this.prisma,
-      writes,
-      { exactExternalMatch: "update", origin: this.origin },
-      { onChunkFailure: this.origin === "sync" ? "per-entry" : "fail" },
-    );
-    verdicts.forEach((verdict, at) => {
-      const i = writeIndex[at]!;
-      if (verdict.status === "duplicate") {
-        outcomes[i] =
-          "stale" in verdict && verdict.stale
-            ? { status: "skipped", reason: "stale" }
-            : { status: "unchanged" };
-        return;
-      }
-      if (verdict.status === "excluded") {
-        outcomes[i] = { status: "skipped", reason: SYNC_EXCLUDED_REASON };
-        return;
-      }
-      if (verdict.status === "rejected_range") {
-        outcomes[i] = { status: "skipped", reason: "out_of_range" };
-        return;
-      }
-      if (verdict.status === "failed") {
-        if (verdict.error.kind === "refused") {
-          outcomes[i] = { status: "skipped", reason: UNWRITABLE_REASON };
-          return;
-        }
-        outcomes[i] = { status: "skipped", reason: "write_failed" };
-        this.failure ??= new MeasurementReconciliationError(verdict);
-        return;
-      }
-      outcomes[i] = {
-        status: verdict.status === "inserted" ? "inserted" : "updated",
-      };
-    });
-    return { outcomes, measuredAt };
   }
 
   /**

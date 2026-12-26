@@ -26,7 +26,7 @@
  * window states the number the purge job acts on.
  */
 
-const DEFAULT_ACCOUNT_DELETION_GRACE_DAYS = 14;
+export const DEFAULT_ACCOUNT_DELETION_GRACE_DAYS = 14;
 const MAX_ACCOUNT_DELETION_GRACE_DAYS = 30;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -47,7 +47,22 @@ export function accountDeletionPurgeAt(
   return new Date(requestedAt.getTime() + graceDays * DAY_MS);
 }
 
-/** The oldest creation time a `PRE_WIPE_<ms>` copy may have and still be kept. */
+/**
+ * How many days the copy a restore takes first is kept: the window, or its
+ * default where erasures are immediate. `0` says that what the person asked to
+ * erase goes at once. A restore is no such request, and a copy deleted within
+ * the hour would undo nothing.
+ */
+export function preRestoreCopyDays(
+  graceDays: number = accountDeletionGraceDays(),
+): number {
+  return graceDays > 0 ? graceDays : DEFAULT_ACCOUNT_DELETION_GRACE_DAYS;
+}
+
+/**
+ * The oldest creation time a copy taken before a wipe (or, with
+ * {@link preRestoreCopyDays}, before a restore) may have and still be kept.
+ */
 export function preWipeCopyCutoff(
   now: Date,
   graceDays: number = accountDeletionGraceDays(),

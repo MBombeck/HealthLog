@@ -203,7 +203,7 @@ import { MedicationIntakeActions } from "@/components/medications/card-parts/med
 import {
   admittedCaptureKind,
   visibleCaptureKinds,
-} from "@/components/layout/capture-picker";
+} from "@/components/layout/capture-kinds";
 import { admittedQuickEntry } from "@/components/dashboard/quick-entry-sheets";
 import { TodayAsks } from "@/components/dashboard/today-asks";
 import { VorsorgeDashboardCard } from "@/components/measurement-reminders/vorsorge-dashboard-card";

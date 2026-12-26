@@ -100,6 +100,8 @@ function failureText(
       return t("admin.section.backups.restoreFailureForeignReference");
     case "backup.restore.rows_exist_elsewhere":
       return t("admin.section.backups.restoreFailureRowsElsewhere");
+    case "copy_failed":
+      return t("admin.section.backups.restoreFailureCopy");
     case "time_budget":
       return t("admin.section.backups.restoreFailureTimeBudget");
     case "transaction_failed":

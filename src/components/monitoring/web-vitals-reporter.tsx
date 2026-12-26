@@ -1,9 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { useReportWebVitals } from "next/web-vitals";
-
-import { apiFetchRaw } from "@/lib/api/api-fetch";
+import { useEffect, useState, type ComponentType } from "react";
 
 /**
  * v1.4.28 — client-side mount that pipes Web Vitals measurements
@@ -23,7 +20,7 @@ import { apiFetchRaw } from "@/lib/api/api-fetch";
  * was self-throttled.
  *
  * Switch to client-side sampling at SAMPLE_RATE: each page-load
- * decides ONCE (memoised via `useMemo`) whether to report and either
+ * decides ONCE whether to report and either
  * sends every metric for that load or sends none. Per-load all-or-
  * none keeps a sampled session's vitals coherent (the LCP from one
  * page must be comparable to the CLS from the same page) while
@@ -39,54 +36,23 @@ import { apiFetchRaw } from "@/lib/api/api-fetch";
 const SAMPLE_RATE = 0.1;
 
 export function WebVitalsReporter() {
-  // Decide once per mount whether this page-load reports its vitals.
-  // Math.random() is impure, so we deferred the draw to `useEffect`
-  // (React's purity contract forbids running impure work inside
-  // useMemo / the render body). The ref keeps the decision stable
-  // across every metric callback inside the same navigation —
-  // partial sampling would mix LCP-without-CLS noise into the wide-
-  // event aggregates. SSR initialises the ref to `null` (no sample
-  // decision yet); the first reportWebVitals callback fires post-
-  // hydration once the effect has filled the slot.
-  const sampledRef = useRef<boolean | null>(null);
+  const [Beacon, setBeacon] = useState<ComponentType | null>(null);
+  // Drawn after hydration: `Math.random()` is impure. The library is about
+  // 3 KB gz that nine page loads in ten have no use for. Not `next/dynamic`:
+  // this sits in the root layout, where a file that does not arrive would
+  // replace the whole app with the error screen. A lost sample is no loss.
   useEffect(() => {
-    sampledRef.current = Math.random() < SAMPLE_RATE;
+    if (Math.random() >= SAMPLE_RATE) return;
+    let live = true;
+    import("./web-vitals-beacon").then(
+      (m) => {
+        if (live) setBeacon(() => m.WebVitalsBeacon);
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
   }, []);
-
-  useReportWebVitals((metric) => {
-    // If the effect hasn't yet seeded the sample decision (very first
-    // pre-hydration measurement), drop the beacon — over-sampling at
-    // first paint would defeat the rate-limit relief.
-    if (sampledRef.current !== true) return;
-
-    const body = JSON.stringify({
-      id: metric.id,
-      name: metric.name,
-      value: metric.value,
-      delta: metric.delta,
-      rating: metric.rating,
-      navigationType: metric.navigationType,
-    });
-    const url = "/api/internal/web-vitals";
-
-    if (
-      typeof navigator !== "undefined" &&
-      typeof navigator.sendBeacon === "function"
-    ) {
-      navigator.sendBeacon(url, new Blob([body], { type: "application/json" }));
-      return;
-    }
-
-    // Fallback for non-`sendBeacon` browsers — `keepalive` keeps the
-    // request alive past navigation. We deliberately ignore the
-    // response (it's a beacon, not a transaction).
-    void apiFetchRaw(url, {
-      method: "POST",
-      body,
-      headers: { "Content-Type": "application/json" },
-      keepalive: true,
-    }).catch(() => undefined);
-  });
-
-  return null;
+  return Beacon ? <Beacon /> : null;
 }

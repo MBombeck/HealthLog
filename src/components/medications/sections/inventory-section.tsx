@@ -58,7 +58,11 @@ import { DeleteButton } from "@/components/data-list/delete-button";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SettingsGroup } from "@/components/medications/settings-group";
-import { useDateFormatPreference, useTranslations } from "@/lib/i18n/context";
+import {
+  useDisplayTimezone,
+  useDateFormatPreference,
+  useTranslations,
+} from "@/lib/i18n/context";
 import { formatDate } from "@/lib/date-format";
 import { queryKeys } from "@/lib/query-keys";
 import { formatUnitCount } from "@/components/medications/units-per-dose";
@@ -203,6 +207,7 @@ export function InventorySection({
   dose?: string | null;
 }) {
   const { t, locale } = useTranslations();
+  const timeZone = useDisplayTimezone();
   const { inSharedRecord } = useRecordCapabilities();
   const dateFormatPref = useDateFormatPreference();
   const queryClient = useQueryClient();
@@ -234,9 +239,8 @@ export function InventorySection({
       );
     },
     staleTime: 30_000,
-    // v1.16.12 (#316) — fresh on every mount so reopening the supply tab
-    // reflects stock changed elsewhere (a dose on another device, a
-    // refill) without a manual reload.
+    // Fresh on every mount, so reopening the tab shows stock changed
+    // elsewhere (#316).
     refetchOnMount: "always",
   });
 
@@ -497,7 +501,7 @@ export function InventorySection({
                     <span>
                       {t("medications.detail.bestand.openedOn", {
                         date: formatDate(
-                          toLocalDayInput(item.firstUseAt),
+                          toLocalDayInput(item.firstUseAt, timeZone),
                           dateFormatPref,
                           locale,
                         ),
@@ -509,7 +513,7 @@ export function InventorySection({
                     <span>
                       {t("medications.detail.bestand.expiresOn", {
                         date: formatDate(
-                          toLocalDayInput(item.printedExpiry),
+                          toLocalDayInput(item.printedExpiry, timeZone),
                           dateFormatPref,
                           locale,
                         ),

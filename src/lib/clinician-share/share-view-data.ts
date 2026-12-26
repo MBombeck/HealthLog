@@ -18,6 +18,7 @@ import {
   type DoctorReportData,
   type DoctorReportRange,
 } from "@/lib/doctor-report-data";
+import { pastReportEnd } from "@/lib/doctor-report-range";
 import { resolveModuleMap } from "@/lib/modules/gate";
 import { servingClassFor } from "@/lib/documents/upload-policy";
 import type { DocumentServingClass } from "@/lib/documents/upload-policy";
@@ -95,11 +96,16 @@ export interface ShareViewData {
 /**
  * Resolve the frozen reporting window from the share context. `rangeEnd` null
  * means "rolling up to now"; the start is always the absolute instant the
- * owner froze, so a rolling share can never reach data older than chosen.
+ * owner froze, so a rolling share can never reach data older than chosen. An
+ * end frozen ahead of time is read as now until it has passed
+ * (`pastReportEnd`), the rule the owner's own export follows.
  */
 function frozenRange(context: ShareContext): DoctorReportRange {
   const start = context.rangeStart;
-  const end = context.rangeEnd ?? new Date();
+  const now = new Date();
+  const end = context.rangeEnd
+    ? pastReportEnd({ start, end: context.rangeEnd }, now)
+    : now;
   const spanDays = Math.max(
     1,
     Math.ceil((end.getTime() - start.getTime()) / 86_400_000),

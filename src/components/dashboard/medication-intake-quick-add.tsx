@@ -8,7 +8,11 @@ import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { Loader2, Pill } from "lucide-react";
 import Link from "next/link";
-import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import {
+  useDisplayTimezone,
+  useFormatters,
+  useTranslations,
+} from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import {
   resolveMedicationSelectionId,
@@ -157,14 +161,8 @@ export function MedicationIntakeQuickAdd({
     queryFn: async () => {
       return apiGet<MedicationOption[]>("/api/medications");
     },
-    // v1.4.38 — share the parent dashboard's medications cache.
-    // `queryKeys.medications()` resolves to `["medications"]` — the
-    // same key the dashboard's onboarding checklist subscriber holds.
-    // Without a staleTime the sheet-mount triggers a fresh
-    // `/api/medications` GET on every open even when the parent cache
-    // already has current data. Match the dashboard's 60s window and
-    // skip the refetch-on-mount so opening the sheet inside the TTL
-    // reads straight from the React-Query cache.
+    // The dashboard holds the same key. Its 60 s window and no refetch on
+    // mount, so opening the sheet reads the cache instead of asking again.
     staleTime: 60_000,
     refetchOnMount: false,
     refetchOnWindowFocus: false,
@@ -200,6 +198,7 @@ export function MedicationIntakeQuickAdd({
   const [selectionNow] = useState(() => new Date());
   const formId = useId();
   const fmt = useFormatters();
+  const timeZone = useDisplayTimezone();
 
   const medicationId = intakeSelectionId(medications, selectionNow, userTz, {
     override: medicationOverride,
@@ -212,12 +211,12 @@ export function MedicationIntakeQuickAdd({
   // medications page and the dose history show.
   const form = useIntakeFormState({
     medication: selectedMedication,
-    initialTakenAt: localDateTimeValue(defaultDate),
+    initialTakenAt: localDateTimeValue(timeZone, defaultDate),
   });
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!selectedMedication || loading) return;
+    if (!selectedMedication || loading || !form.takenAtInstant) return;
     setLoading(true);
     setError(null);
     const med = { id: selectedMedication.id, name: selectedMedication.name };
