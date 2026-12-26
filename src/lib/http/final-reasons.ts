@@ -14,69 +14,84 @@
  * so a dose a person confirmed must never be answered this way.
  */
 import { namedByClient } from "@/lib/dashboard/widgets/held-kinds";
-import { annotate } from "@/lib/logging/context";
-import { ownRecord } from "@/lib/own-key";
+import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
 
 import { clientBuildOf } from "./deprecation";
 
 /** The skip reasons a client settles, comma-separated, in any case. */
 export const FINAL_REASONS_HEADER = "x-healthlog-final-reasons";
 
-interface BatchAnswer<
-  E extends { index: number; status: string; reason?: string },
-> {
-  duplicates: number;
-  skipped: Array<{ index: number; reason: string }>;
-  entries: E[];
+interface Skip {
+  index: number;
+  reason: string;
 }
 
-/** Whether the caller is an iPhone app that does not settle `reason`. */
-function holdsOn(request: Request, reason: string): boolean {
-  const build = clientBuildOf(request.headers.get("user-agent"));
-  if (!build?.startsWith("ios/")) return false;
-  const named = request.headers.get(FINAL_REASONS_HEADER)?.toLowerCase();
-  return !namedByClient(named ?? null).has(reason);
+/** Who sent a batch, and which of its skips it hears as `duplicate`. */
+export interface BatchCaller {
+  build: string | null;
+  hearsDuplicate: (skip: Skip) => boolean;
 }
 
 /**
- * The batch answer as this caller can settle it. `newReasons` are the skip
- * reasons of the route that came after released apps; `mayTell` leaves an
- * entry `skipped` whatever its reason. The caller logs the skips before; this
- * adds how many of them went out as `duplicate`.
+ * `newReasons` are the skip reasons of the route that came after released
+ * apps; `mayTell` leaves an entry `skipped` whatever its reason.
  */
-export function settledForOlderApps<
-  E extends { index: number; status: string; reason?: string },
-  B extends BatchAnswer<E>,
->(
+export function batchCaller(
   request: Request,
-  answer: B & BatchAnswer<E>,
   newReasons: readonly string[],
   mayTell: (index: number) => boolean = () => true,
-) {
-  const held = new Set(newReasons.filter((reason) => holdsOn(request, reason)));
-  const told = answer.skipped.filter(
-    (skip) => held.has(skip.reason) && mayTell(skip.index),
+): BatchCaller {
+  const build = clientBuildOf(request.headers.get("user-agent"));
+  const named = namedByClient(
+    request.headers.get(FINAL_REASONS_HEADER)?.toLowerCase() ?? null,
   );
-  if (told.length === 0) return answer;
-  annotate({ meta: { told_duplicate_by_reason: skipsByReason(told) } });
-  const indexes = new Set(told.map((skip) => skip.index));
+  const held = build?.startsWith("ios/")
+    ? newReasons.filter((reason) => !named.has(reason))
+    : [];
+  return {
+    build,
+    hearsDuplicate: ({ index, reason }) =>
+      held.includes(reason) && mayTell(index),
+  };
+}
+
+/** The batch answer as `caller` can settle it. */
+export function answerFor<
+  E extends { index: number; status: string; reason?: string },
+  A extends { duplicates: number; skipped: Skip[]; entries: E[] },
+>(caller: BatchCaller, answer: A & { entries: E[] }) {
+  const told = new Set(
+    answer.skipped.filter(caller.hearsDuplicate).map((skip) => skip.index),
+  );
   return {
     ...answer,
-    duplicates: answer.duplicates + told.length,
-    skipped: answer.skipped.filter((skip) => !indexes.has(skip.index)),
+    duplicates: answer.duplicates + told.size,
+    skipped: answer.skipped.filter((skip) => !told.has(skip.index)),
     entries: answer.entries.map((entry) =>
-      indexes.has(entry.index)
+      told.has(entry.index)
         ? { ...entry, status: "duplicate" as const }
         : entry,
     ),
   };
 }
 
-/** How many entries each skip reason took, for the wide event. */
-export function skipsByReason(
-  skipped: ReadonlyArray<{ reason: string }>,
-): Record<string, number> {
-  const counts = ownRecord<number>();
-  for (const { reason } of skipped) counts[reason] = (counts[reason] ?? 0) + 1;
-  return counts;
+/**
+ * What the audit row and the wide event of a batch say about its refused
+ * entries: how many the database refused, which build sent them, and how many
+ * it heard as `duplicate`. Nothing for a batch without any.
+ */
+export function refusalFigures(
+  caller: BatchCaller | undefined,
+  skipped: readonly Skip[],
+) {
+  const unwritable = skipped.filter(
+    (skip) => skip.reason === UNWRITABLE_REASON,
+  ).length;
+  const told = caller ? skipped.filter(caller.hearsDuplicate).length : 0;
+  if (unwritable + told === 0) return {};
+  return {
+    unwritable,
+    client_build: caller?.build ?? null,
+    told_duplicate: told,
+  };
 }

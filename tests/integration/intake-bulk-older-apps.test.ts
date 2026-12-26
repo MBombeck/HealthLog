@@ -108,6 +108,15 @@ const logged = () =>
     ...vi.mocked(annotate).mock.calls.map(([fields]) => fields.meta ?? {}),
   ) as Record<string, unknown>;
 
+const audited = async () =>
+  JSON.parse(
+    (
+      await prisma.auditLog.findFirstOrThrow({
+        where: { action: "medications.intake.bulk.ingest" },
+      })
+    ).details!,
+  ) as Record<string, unknown>;
+
 const skippedEntry = (index: number) => ({
   index,
   status: "skipped",
@@ -134,8 +143,15 @@ describe("a dose the database refuses", () => {
     });
     expect(logged()).toMatchObject({
       skipped: 2,
-      skipped_by_reason: { unwritable: 2 },
-      told_duplicate_by_reason: { unwritable: 1 },
+      unwritable: 2,
+      client_build: "ios/1.7.4",
+      told_duplicate: 1,
+    });
+    expect(await audited()).toMatchObject({
+      skipped: 2,
+      unwritable: 2,
+      client_build: "ios/1.7.4",
+      told_duplicate: 1,
     });
   });
 
@@ -167,8 +183,9 @@ describe("a dose the database refuses", () => {
         { index: 0, reason: "unwritable" },
         { index: 2, reason: "unwritable" },
       ]);
-      expect(logged()).toMatchObject({ skipped_by_reason: { unwritable: 2 } });
-      expect(logged()).not.toHaveProperty("told_duplicate_by_reason");
+      const figures = { skipped: 2, unwritable: 2, told_duplicate: 0 };
+      expect(logged()).toMatchObject(figures);
+      expect(await audited()).toMatchObject(figures);
     },
   );
 });

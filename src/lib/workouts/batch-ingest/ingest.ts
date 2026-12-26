@@ -10,7 +10,7 @@ import type { RecordWriteOrigin } from "@/lib/sync/tombstone-repost";
 import type { MeasurementSource, Prisma } from "@/generated/prisma/client";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
-import { skipsByReason } from "@/lib/http/final-reasons";
+import { refusalFigures, type BatchCaller } from "@/lib/http/final-reasons";
 import { enqueuePrDetection } from "@/lib/jobs/pr-detection";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
@@ -70,6 +70,8 @@ export interface WorkoutBatchInput {
   /** The parts the parse left out of an entry, for its answer to name. */
   omittedParts?: OmittedParts;
   ipAddress: string | null;
+  /** The client behind the request, for the figures of refused entries. */
+  caller?: BatchCaller;
   /**
    * Server-side importers only. The source every entry is written under;
    * see `prepareWorkouts`.
@@ -301,6 +303,7 @@ async function ingestBatch(
   const skipped = results
     .filter((r) => r.status === "skipped")
     .map((r) => ({ index: r.index, reason: r.reason ?? "unknown" }));
+  const refusals = refusalFigures(input.caller, skipped);
 
   await auditLog(auditAction, {
     userId,
@@ -312,6 +315,7 @@ async function ingestBatch(
       enriched: enrichedCount,
       updated: updatedCount,
       skipped: skipped.length,
+      ...refusals,
     },
   });
 
@@ -347,7 +351,7 @@ async function ingestBatch(
       enriched: enrichedCount,
       updated: updatedCount,
       skipped: skipped.length,
-      skipped_by_reason: skipsByReason(skipped),
+      ...refusals,
       // HealthKit workouts that took over an export row of their session.
       export_rows_folded: written.foldedExportIndices.size,
       // Tracks the body carried but the opt-in told us not to keep.

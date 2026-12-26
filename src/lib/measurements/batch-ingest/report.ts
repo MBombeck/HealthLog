@@ -65,6 +65,8 @@ export async function reportBatchOutcome(args: {
   results: EntryResult[];
   tallies: BatchTallies;
   skipped: SkippedEntry[];
+  /** Of `refusalFigures`. */
+  refusals: object;
 }): Promise<void> {
   const { userId, ipAddress, entries, results, tallies, skipped } = args;
   await auditLog("measurement.batch.ingest", {
@@ -77,6 +79,7 @@ export async function reportBatchOutcome(args: {
       duplicates: tallies.duplicateCount,
       skipped: skipped.length,
       failed: tallies.failedCount,
+      ...args.refusals,
     },
   });
 

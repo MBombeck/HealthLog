@@ -1,12 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-vi.mock("@/lib/logging/context", () => ({ annotate: vi.fn() }));
-
-import { annotate } from "@/lib/logging/context";
-
-import { settledForOlderApps, skipsByReason } from "../final-reasons";
-
-beforeEach(() => vi.mocked(annotate).mockClear());
+import { answerFor, batchCaller, refusalFigures } from "../final-reasons";
 
 const IPHONE = "HealthLog-iOS/1.8.0 (dev.healthlog.app)";
 const request = (userAgent?: string, reasons?: string) =>
@@ -33,11 +27,11 @@ const answer = {
   ],
 };
 const firstStatus = (req: Request, mayTell?: (index: number) => boolean) =>
-  settledForOlderApps(req, answer, ["new"], mayTell).entries[0]?.status;
+  answerFor(batchCaller(req, ["new"], mayTell), answer).entries[0]?.status;
 
-describe("settledForOlderApps()", () => {
+describe("answerFor()", () => {
   it("tells an iPhone app `duplicate` for a reason it does not name", () => {
-    expect(settledForOlderApps(request(IPHONE), answer, ["new"])).toEqual({
+    expect(answerFor(batchCaller(request(IPHONE), ["new"]), answer)).toEqual({
       processed: 3,
       inserted: 0,
       duplicates: 2,
@@ -48,16 +42,12 @@ describe("settledForOlderApps()", () => {
         { index: 2, status: "skipped", reason: "old" },
       ],
     });
-    expect(annotate).toHaveBeenCalledWith({
-      meta: { told_duplicate_by_reason: { new: 1 } },
-    });
   });
 
   it.each(["new", "NEW", " other ,New,", "unheard-of,new"])(
     "keeps `skipped` when the header names it as %j",
     (named) => {
       expect(firstStatus(request(IPHONE, named))).toBe("skipped");
-      expect(annotate).not.toHaveBeenCalled();
     },
   );
 
@@ -77,14 +67,39 @@ describe("settledForOlderApps()", () => {
 
   it("keeps `skipped` for an entry the route holds back", () => {
     expect(firstStatus(request(IPHONE), () => false)).toBe("skipped");
-    expect(annotate).not.toHaveBeenCalled();
   });
 });
 
-describe("skipsByReason()", () => {
-  it("counts each reason", () => {
-    expect(
-      skipsByReason([{ reason: "a" }, { reason: "b" }, { reason: "a" }]),
-    ).toEqual({ a: 2, b: 1 });
+describe("refusalFigures()", () => {
+  const skipped = [
+    { index: 0, reason: "unwritable" },
+    { index: 1, reason: "unwritable" },
+    { index: 2, reason: "old" },
+  ];
+
+  it("counts the refused entries, and those told as `duplicate`", () => {
+    const caller = batchCaller(
+      request(IPHONE),
+      ["unwritable"],
+      (index) => index === 0,
+    );
+    expect(refusalFigures(caller, skipped)).toEqual({
+      unwritable: 2,
+      client_build: "ios/1.8.0",
+      told_duplicate: 1,
+    });
+  });
+
+  it("counts them without a client, for an import on the server", () => {
+    expect(refusalFigures(undefined, skipped)).toEqual({
+      unwritable: 2,
+      client_build: null,
+      told_duplicate: 0,
+    });
+  });
+
+  it("says nothing when no entry was refused", () => {
+    const caller = batchCaller(request(IPHONE), ["unwritable"]);
+    expect(refusalFigures(caller, skipped.slice(2))).toEqual({});
   });
 });

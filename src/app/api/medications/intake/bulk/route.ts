@@ -54,7 +54,7 @@ import {
   safeJson,
   sanitiseZodIssues,
 } from "@/lib/api-response";
-import { settledForOlderApps } from "@/lib/http/final-reasons";
+import { answerFor, batchCaller } from "@/lib/http/final-reasons";
 import { withIdempotency } from "@/lib/idempotency";
 import { withIngestAdmission } from "@/lib/ingest/admission";
 import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
@@ -221,6 +221,13 @@ async function postBulk(request: NextRequest): Promise<Response> {
 
   const { entries, syncTrigger } = parsed.data;
 
+  // Only a dose Apple Health still holds. The app counts a `duplicate` as
+  // taken, so one the person confirmed is `skipped` for every client.
+  const caller = batchCaller(
+    request,
+    [UNWRITABLE_REASON],
+    (index) => entries[index]?.source === "APPLE_HEALTH",
+  );
   const outcome = await ingestBulkIntake({
     user,
     scoped,
@@ -229,18 +236,10 @@ async function postBulk(request: NextRequest): Promise<Response> {
     ipAddress: getClientIp(request),
     originDeviceToken: request.headers.get("x-device-id"),
     requestKey: request.headers.get("idempotency-key"),
+    caller,
   });
   if (outcome.kind === "refused") {
     return apiError(outcome.message, 422, { errorCode: outcome.errorCode });
   }
-  // Only a dose Apple Health still holds. The app counts a `duplicate` as
-  // taken, so one the person confirmed is `skipped` for every client.
-  return apiSuccess(
-    settledForOlderApps(
-      request,
-      outcome.body,
-      [UNWRITABLE_REASON],
-      (index) => entries[index]?.source === "APPLE_HEALTH",
-    ),
-  );
+  return apiSuccess(answerFor(caller, outcome.body));
 }

@@ -144,6 +144,15 @@ const logged = () =>
     ...vi.mocked(annotate).mock.calls.map(([fields]) => fields.meta ?? {}),
   ) as Record<string, unknown>;
 
+/** The figures of the request's audit row. */
+async function audited() {
+  const row = await prisma.auditLog.findFirstOrThrow({
+    where: { action: "workout.batch.ingest" },
+    orderBy: { createdAt: "desc" },
+  });
+  return JSON.parse(row.details!) as Record<string, unknown>;
+}
+
 /** `WorkoutBatchAcceptance.isSettled` up to 1.7.4 and 1.8.0 build 368. */
 const settledForReleasedApps = (entry: Entry) =>
   ["inserted", "duplicate", "enriched"].includes(entry.status) ||
@@ -174,8 +183,16 @@ describe("a workout the database refuses", () => {
     expect(await prisma.workout.count()).toBe(1);
     expect(logged()).toMatchObject({
       skipped: 1,
-      skipped_by_reason: { unwritable: 1 },
-      told_duplicate_by_reason: { unwritable: 1 },
+      unwritable: 1,
+      client_build: "ios/1.7.3",
+      told_duplicate: 1,
+    });
+    expect(await audited()).toMatchObject({
+      inserted: 1,
+      skipped: 1,
+      unwritable: 1,
+      client_build: "ios/1.7.3",
+      told_duplicate: 1,
     });
   });
 
@@ -208,9 +225,14 @@ describe("a workout the database refuses", () => {
     });
     expect(logged()).toMatchObject({
       skipped: 1,
-      skipped_by_reason: { unwritable: 1 },
+      unwritable: 1,
+      told_duplicate: 0,
     });
-    expect(logged()).not.toHaveProperty("told_duplicate_by_reason");
+    expect(await audited()).toMatchObject({
+      skipped: 1,
+      unwritable: 1,
+      told_duplicate: 0,
+    });
   });
 
   it("is a duplicate for an app whose header names other reasons only", async () => {

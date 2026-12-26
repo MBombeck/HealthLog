@@ -8,6 +8,7 @@
  * the other so the compiler holds them together.
  */
 import type { Prisma } from "@/generated/prisma/client";
+import type { BatchCaller } from "@/lib/http/final-reasons";
 import type { HealthKitRequestSyncTrigger } from "@/lib/integrations/healthkit-type-sync";
 import { getUnitForType, VALUE_RANGES } from "@/lib/validations/measurement";
 import type { DeviceType } from "@/lib/validations/source-priority";
@@ -61,6 +62,8 @@ export interface BatchIngestInput {
    * delivering (`recordDeviceHealthIngest`). Not a credential.
    */
   deviceToken?: string | null;
+  /** The client behind the request, for the figures of refused entries. */
+  caller?: BatchCaller;
 }
 
 /**

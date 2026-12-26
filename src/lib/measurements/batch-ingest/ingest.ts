@@ -9,6 +9,7 @@
  * the arrival spine hear last. The route owns authentication, the rate
  * limit, the body and the response envelope.
  */
+import { refusalFigures } from "@/lib/http/final-reasons";
 import { annotate } from "@/lib/logging/context";
 import { writeAppleHealthAssessments } from "@/lib/mental-health/apple-health-assessment";
 import { unstableExternalIdMeta } from "@/lib/validations/external-id";
@@ -93,6 +94,7 @@ export async function ingestMeasurementBatch(
 
   const tallies: BatchTallies = writer;
   const { skipped, skippedByReason } = summariseSkips(results);
+  const refusals = refusalFigures(input.caller, skipped);
   await reportBatchOutcome({
     userId: user.id,
     ipAddress,
@@ -100,7 +102,9 @@ export async function ingestMeasurementBatch(
     results,
     tallies,
     skipped,
+    refusals,
   });
+  annotate({ meta: refusals });
   await enqueueRecordJobs({
     userId: user.id,
     processed: entries.length,

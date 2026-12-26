@@ -85,7 +85,7 @@ import {
   getClientIp,
   safeJson,
 } from "@/lib/api-response";
-import { settledForOlderApps } from "@/lib/http/final-reasons";
+import { answerFor, batchCaller } from "@/lib/http/final-reasons";
 import { withIdempotency } from "@/lib/idempotency";
 import { withIngestAdmission } from "@/lib/ingest/admission";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -263,6 +263,7 @@ async function postBatch(request: NextRequest): Promise<Response> {
   }
 
   const { workouts } = parsed.data;
+  const caller = batchCaller(request, [UNWRITABLE_REASON]);
   const result = await ingestWorkoutBatch({
     userId: user.id,
     scoped,
@@ -271,9 +272,10 @@ async function postBatch(request: NextRequest): Promise<Response> {
     workouts,
     omittedParts: parsed.omittedParts,
     ipAddress: getClientIp(request),
+    caller,
   });
 
-  return apiSuccess(settledForOlderApps(request, result, [UNWRITABLE_REASON]));
+  return apiSuccess(answerFor(caller, result));
 }
 
 /** Whether any entry of a raw batch body names a `source` at all. */
