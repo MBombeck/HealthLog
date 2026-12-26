@@ -16,6 +16,7 @@ import {
   type UnstableExternalIdShape,
 } from "@/lib/validations/external-id";
 import { routeClimbM } from "@/lib/workouts/route-climb";
+import type { OmittedParts } from "@/lib/workouts/batch-ingest-parse";
 import type { WorkoutPart } from "@/lib/workouts/omit-invalid-parts";
 
 export type WorkoutEntry = CreateBatchWorkoutInput["workouts"][number];
@@ -65,6 +66,8 @@ export type PreparedWorkout = {
    *  as "inserted" because the NULL-distinct unique index can never
    *  collide them. */
   dedupKey: { source: string; externalId: string } | null;
+  /** The parts the entry was sent with that could not be read. */
+  omitted: readonly WorkoutPart[];
 };
 
 /**
@@ -78,6 +81,8 @@ export function prepareWorkouts(args: {
   scoped: boolean;
   keepRoutes: boolean;
   workouts: WorkoutEntry[];
+  /** The parts the parse left out, by the index of their entry. */
+  omittedParts?: OmittedParts;
   /**
    * The source a server-side importer writes under (the FIT import's
    * `IMPORT`, the Garmin activity file's `GARMIN`). Never set from a request
@@ -114,7 +119,10 @@ export function prepareWorkouts(args: {
       return [];
     }
 
-    return [preparedFor(userId, sourceOf(w), keepRoutes, w, index)];
+    const omitted = args.omittedParts?.get(index) ?? [];
+    return [
+      { ...preparedFor(userId, sourceOf(w), keepRoutes, w, index), omitted },
+    ];
   });
   return { prepared, results, unstableShapes };
 }
@@ -125,7 +133,7 @@ function preparedFor(
   keepRoutes: boolean,
   w: WorkoutEntry,
   index: number,
-): PreparedWorkout {
+): Omit<PreparedWorkout, "omitted"> {
   const durationSec = Math.max(
     0,
     Math.round((w.endedAt.getTime() - w.startedAt.getTime()) / 1000),

@@ -274,7 +274,7 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
   "care.treatment-series-conditions":
     "A treatment series links any number of conditions: POST and PATCH /api/treatment-series take episodeIds (replace semantics, up to 100, every id a live condition of the caller or a 404), and every series read carries conditions[] in link order. The single episodeId on writes and condition on reads are deprecated and stay until 1.53 at the earliest.",
   "day.weather":
-    "GET /api/day/{date} carries weather (DayWeather) for the record's owner while the environment module is on and the day has a stored row: temperature { unit, min, max }, precipitation { unit, total }, pressureSwingHpa and flags { hotNight, veryPoorAir, highPollen }, in the account's units. Absent otherwise; hide a null figure, never show it as zero.",
+    "GET /api/day/{date} carries weather (DayWeather) for the record's owner while the environment module is on and the day has a stored row: temperature { unit, min, max }, precipitation { unit, total }, pressureSwingHpa, airQuality { european, us } (each { value, band } or null; absent while air quality is off or the day was not covered) and flags { hotNight, veryPoorAir, highPollen }, in the account's units. Absent otherwise; hide a null figure, never show it as zero.",
   "vaccinations.lot-expiry":
     "The vaccination routes take and return lotExpiresOn, the expiry date of the batch as printed beside the lot number (YYYY-MM-DD, null clears it; an expired batch is accepted). A server without the key refuses the request with 422.",
   "workouts.delete-any-source":

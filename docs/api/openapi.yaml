@@ -7265,17 +7265,20 @@ paths:
         Per-entry status (`inserted | duplicate | enriched | updated | skipped`) lets the iOS sync cursor checkpoint
         accurately. An entry matching a stored workout is first-write-wins for the workout row, except a hand-entered
         one (`source: MANUAL` with a `manual:` externalId), which a resend with other values overwrites and reports
-        `updated`; when it carries a `samples` array and the stored workout has no heart-rate series, the series is
-        attached and the entry reports `enriched` (repeatable: a workout that already has a series is a no-op). The same
-        holds for a `route` while the account keeps tracks (`storeWorkoutRoutes`): a stored workout without a track gets
-        the one the entry carries, sealed like any other, and the entry reports `enriched`; a workout that already has a
-        track keeps it. An entry that attaches both reports one `enriched`. Since v1.51.0 a `samples` array or a `route`
-        that fails validation costs only itself: the workout is stored without that part, answers `inserted`, `enriched`
-        or `duplicate` as usual, and carries `omitted` and `reason` (`invalid_samples`, `invalid_route`). The part is
-        left out whole, not thinned to its valid points, and can be sent again. An entry whose workout the person
-        deleted in HealthLog is refused on its own with `reason: "deleted_in_healthlog"` — the rest of the batch still
-        lands. The request body ceiling is 5 MB enforced at the HTTP layer — clients above the ceiling receive a 413
-        with `workout.batch.payload_too_large`.
+        `updated` (since v1.51.0 it takes a missing `samples` or `route` like any other, `enriched` when nothing else
+        changed, and a `route` that cannot be read leaves the stored climb alone); when it carries a `samples` array and
+        the stored workout has no heart-rate series, the series is attached and the entry reports `enriched`
+        (repeatable: a workout that already has a series is a no-op). The same holds for a `route` while the account
+        keeps tracks (`storeWorkoutRoutes`): a stored workout without a track gets the one the entry carries, sealed
+        like any other, and the entry reports `enriched`; a workout that already has a track keeps it. An entry that
+        attaches both reports one `enriched`. Since v1.51.0 a `samples` array or a `route` that fails validation costs
+        only itself: the workout is stored without that part, answers `inserted`, `enriched` or `duplicate` as usual,
+        and carries `omitted` and `reason` (`invalid_samples`, `invalid_route`). The part is left out whole, not thinned
+        to its valid points, and can be sent again under the same `externalId`; an entry without one would be stored a
+        second time. When two entries of a batch are the same workout and one lost a part, the stored workout takes the
+        valid part from either. An entry whose workout the person deleted in HealthLog is refused on its own with
+        `reason: "deleted_in_healthlog"` — the rest of the batch still lands. The request body ceiling is 5 MB enforced
+        at the HTTP layer — clients above the ceiling receive a 413 with `workout.batch.payload_too_large`.
 
 
         **Narrow token.** Also reachable with a `workouts:write` Bearer (minted at `POST /api/tokens/workouts`), the
@@ -56517,13 +56520,14 @@ components:
             X-HealthLog-Hero-Item-Kinds header. Every row carries label, the nutrient's name in the response language:
             show it as given, never the code. `day.weather`: GET /api/day/{date} carries weather (DayWeather) for the
             record's owner while the environment module is on and the day has a stored row: temperature { unit, min, max
-            }, precipitation { unit, total }, pressureSwingHpa and flags { hotNight, veryPoorAir, highPollen }, in the
-            account's units. Absent otherwise; hide a null figure, never show it as zero. `vaccinations.lot-expiry`: The
-            vaccination routes take and return lotExpiresOn, the expiry date of the batch as printed beside the lot
-            number (YYYY-MM-DD, null clears it; an expired batch is accepted). A server without the key refuses the
-            request with 422. `workouts.delete-any-source`: DELETE /api/workouts/{id} removes a workout of any source
-            and HealthLog remembers it: a later sync or batch of the same workout answers skipped with reason
-            deleted_in_healthlog. A server without the key refuses a synced workout with 409
+            }, precipitation { unit, total }, pressureSwingHpa, airQuality { european, us } (each { value, band } or
+            null; absent while air quality is off or the day was not covered) and flags { hotNight, veryPoorAir,
+            highPollen }, in the account's units. Absent otherwise; hide a null figure, never show it as zero.
+            `vaccinations.lot-expiry`: The vaccination routes take and return lotExpiresOn, the expiry date of the batch
+            as printed beside the lot number (YYYY-MM-DD, null clears it; an expired batch is accepted). A server
+            without the key refuses the request with 422. `workouts.delete-any-source`: DELETE /api/workouts/{id}
+            removes a workout of any source and HealthLog remembers it: a later sync or batch of the same workout
+            answers skipped with reason deleted_in_healthlog. A server without the key refuses a synced workout with 409
             workout.delete.synced_source. `workouts.healthkit-activity-type`: POST /api/workouts/batch entries take
             healthKitActivityType (HKWorkoutActivityType.rawValue); the server derives the sport from it, and sportType
             counts only for a type it does not know. A stored Apple Health workout sent earlier without it learns its
@@ -70567,8 +70571,10 @@ components:
           type: string
         omitted:
           description: "Since v1.51.0: the parts of this entry that failed validation and were left out, each as a whole; absent
-            when none were. What is stored of them stays. Sent again with a part that can be read, a workout that has
-            none takes it (`enriched`)."
+            when none were. What is stored of them stays. Sent again under the same `externalId` with a part that can be
+            read, a workout that has none takes it (`enriched`); without an `externalId` the resend is stored as a
+            second workout. Only this route and the Health Connect batch name omitted parts; the FIT import does not.
+            When another entry of the batch is the same workout, the stored one takes the valid part from it."
           type: array
           items:
             type: string

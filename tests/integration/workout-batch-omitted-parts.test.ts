@@ -292,3 +292,194 @@ describe("a workout with a part that cannot be read", () => {
     });
   });
 });
+
+/**
+ * Before the omission rule a workout with a broken part never reached the
+ * duplicate pick. It does now, so it must not cost its twin what the twin
+ * brought: the phone takes `duplicate` as settled and never sends it again.
+ */
+describe("a twin in the same batch", () => {
+  const BAD_CURVE = curve(11, 131, 310);
+  const GOOD_CURVE = curve(11, 131, 139);
+  const BAD_TRACK = track([
+    [7.2162, 51.4818],
+    [7.2171, 151.4822],
+  ]);
+
+  /** Every stored workout of the day the lists show, with its parts. */
+  const rows = () =>
+    prisma.workout.findMany({ include: { samples: true, route: true } });
+
+  it("keeps its curve beside a re-sent session whose curve is broken", async () => {
+    const res = await post(
+      [
+        run("hk-a", 11, { samples: BAD_CURVE }),
+        run("hk-b", 11, { samples: GOOD_CURVE }),
+      ],
+      "workouts-batch.invalid-samples-beside-twin",
+    );
+    // The whole one is the one stored.
+    expect(res.data.entries).toEqual([
+      {
+        index: 0,
+        status: "duplicate",
+        reason: "invalid_samples",
+        omitted: ["samples"],
+      },
+      { index: 1, status: "inserted" },
+    ]);
+    const all = await rows();
+    expect(all.map((w) => w.externalId)).toEqual(["hk-b"]);
+    expect(all[0]!.samples?.samples).toEqual(GOOD_CURVE);
+  });
+
+  it("keeps its curve under the same external id", async () => {
+    await post([
+      run("hk-same", 11, { samples: BAD_CURVE }),
+      run("hk-same", 11, { samples: GOOD_CURVE }),
+    ]);
+    const all = await rows();
+    expect(all).toHaveLength(1);
+    expect(all[0]!.samples?.samples).toEqual(GOOD_CURVE);
+  });
+
+  it("keeps its curve under the same external id with another end", async () => {
+    // Another duration is another session to the pick, so both reach the
+    // write and the unique key drops the second.
+    await post([
+      run("hk-same", 11, { samples: BAD_CURVE }),
+      run("hk-same", 11, {
+        endedAt: "2026-05-11T07:16:00.000Z",
+        samples: GOOD_CURVE,
+      }),
+    ]);
+    const all = await rows();
+    expect(all).toHaveLength(1);
+    expect(all[0]!.samples?.samples).toEqual(GOOD_CURVE);
+  });
+
+  it("gives its curve and track to the source that stays canonical", async () => {
+    await post([
+      run("hk-ladder", 11, { samples: BAD_CURVE }),
+      run("hand-ladder", 11, {
+        source: "MANUAL",
+        startedAt: "2026-05-11T06:31:00.000Z",
+        samples: GOOD_CURVE,
+        route: TRACK,
+      }),
+    ]);
+    const all = await rows();
+    expect(all.map((w) => w.externalId)).toEqual(["hk-ladder"]);
+    expect(all[0]!.samples?.samples).toEqual(GOOD_CURVE);
+    expect(all[0]!.route).not.toBeNull();
+    // The climb the track shows comes with it.
+    expect(all[0]!.elevationM).toBe(6);
+  });
+
+  it.each([
+    ["two ids", "hk-1", "hk-2"],
+    ["one id", "hk-1", "hk-1"],
+  ])("makes one whole workout of two halves (%s)", async (_, a, b) => {
+    await post([
+      run(a, 11, { samples: BAD_CURVE, route: TRACK }),
+      run(b, 11, { samples: GOOD_CURVE, route: BAD_TRACK }),
+    ]);
+    const all = await rows();
+    expect(all).toHaveLength(1);
+    expect(all[0]!.samples?.samples).toEqual(GOOD_CURVE);
+    expect(all[0]!.route).not.toBeNull();
+  });
+
+  it("gives both halves to a stored workout that has neither", async () => {
+    await post([run("hk-stored", 11)]);
+    await post([
+      run("hk-stored", 11, { samples: BAD_CURVE, route: TRACK }),
+      run("hk-stored", 11, { samples: GOOD_CURVE, route: BAD_TRACK }),
+    ]);
+    const workout = await stored("hk-stored");
+    expect(workout.samples?.samples).toEqual(GOOD_CURVE);
+    expect(workout.route).not.toBeNull();
+  });
+
+  it("leaves two sessions of one source apart", async () => {
+    await post([
+      run("hk-first", 11, {
+        endedAt: "2026-05-11T06:33:00.000Z",
+        samples: BAD_CURVE,
+      }),
+      run("hk-second", 11, {
+        startedAt: "2026-05-11T06:34:00.000Z",
+        samples: GOOD_CURVE,
+      }),
+    ]);
+    expect((await stored("hk-first")).samples).toBeNull();
+    expect((await stored("hk-second")).samples?.samples).toEqual(GOOD_CURVE);
+  });
+});
+
+describe("a hand-entered workout sent again", () => {
+  const ID = "manual:0f9e8d7c-1111-4222-8333-444455556667";
+  const hand = (extra: object = {}) =>
+    run(ID, 11, { source: "MANUAL", ...extra });
+  const BAD_TRACK = track([
+    [7.2162, 51.4818],
+    [7.2171, 151.4822],
+  ]);
+
+  it("keeps the climb of its stored track when the new one is broken", async () => {
+    await post([hand({ route: TRACK })]);
+    expect((await stored(ID)).elevationM).toBe(6);
+
+    const same = await post([hand({ route: BAD_TRACK })]);
+    expect(same.data.entries).toEqual([
+      {
+        index: 0,
+        status: "duplicate",
+        reason: "invalid_route",
+        omitted: ["route"],
+      },
+    ]);
+    expect((await stored(ID)).elevationM).toBe(6);
+
+    // An edit beside the broken track still lands, without the climb.
+    const edited = await post([
+      hand({ route: BAD_TRACK, totalDistanceM: 7000 }),
+    ]);
+    expect(edited.data.entries[0]).toMatchObject({ status: "updated" });
+    expect(await stored(ID)).toMatchObject({
+      elevationM: 6,
+      totalDistanceM: 7000,
+    });
+
+    // A climb the sender names itself is an edit like any other.
+    await post([
+      hand({ route: BAD_TRACK, totalDistanceM: 7000, elevationM: 9 }),
+    ]);
+    expect((await stored(ID)).elevationM).toBe(9);
+  });
+
+  it("takes the curve and the track it was stored without", async () => {
+    await post([hand({ samples: curve(11, 131, 310), route: BAD_TRACK })]);
+    const again = await post([
+      hand({ samples: curve(11, 131, 139), route: TRACK }),
+    ]);
+    expect(again.data.entries).toEqual([{ index: 0, status: "enriched" }]);
+    expect(again.data).toMatchObject({ inserted: 0, duplicates: 1 });
+    const workout = await stored(ID);
+    expect(workout.samples?.samples).toEqual(curve(11, 131, 139));
+    expect(workout.route).not.toBeNull();
+    expect(workout.elevationM).toBe(6);
+  });
+
+  it("takes them beside an edit, as one updated entry", async () => {
+    await post([hand({ samples: curve(11, 131, 310) })]);
+    const again = await post([
+      hand({ samples: curve(11, 131, 139), totalDistanceM: 7000 }),
+    ]);
+    expect(again.data.entries).toEqual([{ index: 0, status: "updated" }]);
+    expect(again.data).toMatchObject({ inserted: 0, duplicates: 1 });
+    const workout = await stored(ID);
+    expect(workout.totalDistanceM).toBe(7000);
+    expect(workout.samples?.samples).toEqual(curve(11, 131, 139));
+  });
+});

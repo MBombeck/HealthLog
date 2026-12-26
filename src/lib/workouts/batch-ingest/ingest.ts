@@ -17,7 +17,7 @@ import { unstableExternalIdMeta } from "@/lib/validations/external-id";
 import { prisma } from "@/lib/db";
 import type { OmittedParts } from "@/lib/workouts/batch-ingest-parse";
 import { omittedAnswer } from "@/lib/workouts/omit-invalid-parts";
-import { batchWorkoutIndicesToKeep } from "@/lib/workouts/batch-dedup";
+import { batchWorkoutTwins } from "@/lib/workouts/batch-dedup";
 import {
   adoptExportTypes,
   isHealthKitWorkout,
@@ -39,6 +39,7 @@ import {
   type PreparedWorkout,
   type WorkoutEntry,
 } from "./entries";
+import { handOverParts } from "./hand-over";
 import { planWorkoutWrites } from "./plan";
 import { adoptStoredTwins } from "./twins";
 import { writeWorkoutPlan, type WriteOutcome } from "./write";
@@ -213,22 +214,21 @@ async function ingestBatch(
   let duplicateCount = 0;
 
   // Write-time cross-source dedup through the one workout clustering the
-  // reads use (see `batchWorkoutIndicesToKeep`): one logical workout from two
+  // reads use (see `batchWorkoutTwins`): one logical workout from two
   // sources in one batch, or one HealthKit session re-sent under a new id,
   // lands once. Rows hidden here surface to the client as `duplicate`, so the
   // sync cursor advances past them like the externalId case below.
-  const survivingIndices = await batchWorkoutIndicesToKeep(
+  const twinOf = await batchWorkoutTwins(
     userId,
     prepared,
     input.sourcePriorityJson ?? null,
   );
-  for (const p of prepared) {
-    if (!survivingIndices.has(p.index)) {
-      results[p.index] = { index: p.index, status: "duplicate" };
-      duplicateCount += 1;
-    }
+  for (const index of twinOf.keys()) {
+    results[index] = { index, status: "duplicate" };
   }
-  const survivors = prepared.filter((p) => survivingIndices.has(p.index));
+  duplicateCount += twinOf.size;
+  handOverParts(prepared, twinOf);
+  const survivors = prepared.filter((p) => !twinOf.has(p.index));
 
   let written = NOTHING_WRITTEN;
   if (survivors.length > 0) {

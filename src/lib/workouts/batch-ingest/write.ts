@@ -116,18 +116,22 @@ export async function writeWorkoutPlan(
   }
 
   // Like an enrichment, an edit inserts no row, so it counts towards
-  // `duplicates`; the per-entry status says the stored row changed.
+  // `duplicates`; the per-entry status says the stored row changed. An edit
+  // that attached a part as well was counted there and answers `updated`.
+  const attached = new Set(toEnrich.map((e) => e.index));
   for (const o of toOverwrite) {
     const landed = overwritten.has(o.index);
-    results[o.index] = {
-      index: o.index,
-      status: landed ? "updated" : "duplicate",
-    };
+    if (landed || !attached.has(o.index)) {
+      results[o.index] = {
+        index: o.index,
+        status: landed ? "updated" : "duplicate",
+      };
+    }
     if (landed) {
       outcome.updatedCount += 1;
       outcome.overwrittenIdByIndex.set(o.index, o.workoutId);
     }
-    outcome.duplicates += 1;
+    if (!attached.has(o.index)) outcome.duplicates += 1;
   }
   return outcome;
 }
