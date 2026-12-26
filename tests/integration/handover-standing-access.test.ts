@@ -47,6 +47,11 @@ import {
   createHandover,
   readPendingHandoverDecision,
 } from "@/lib/managed-profiles/handover";
+import {
+  FAKE_FOLDER_ID,
+  makeServiceAccount,
+} from "@/lib/documents/folders/__tests__/fake-drive";
+import { DriveClient } from "@/lib/documents/folders/drive-client";
 import { resolveShareToken } from "@/lib/clinician-share/resolve-share-token";
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
 import {
@@ -717,6 +722,34 @@ describe("what a guardian stored on the profile that sends or feeds data", () =>
       }),
     ).toEqual({ telegramBotToken: null, telegramChatId: null });
     expect(await getPrismaClient().notificationChannel.count()).toBe(0);
+  });
+
+  it("a Drive folder saved while the profile changes hands is not written", async () => {
+    const { first, profile } = await household();
+    await signIn(first.id, profile.id);
+    const { PUT } = await import("@/app/api/documents/folders/[kind]/route");
+    // The claim lands while the server waits for Google's answer.
+    const check = vi
+      .spyOn(DriveClient.prototype, "checkFolder")
+      .mockImplementation(async () => {
+        await handOver(profile.id, first.id);
+        return { name: "Letters" };
+      });
+    try {
+      const res = await call(
+        PUT,
+        jsonRequest("/api/documents/folders/drive", "PUT", {
+          folder: FAKE_FOLDER_ID,
+          serviceAccountKey: makeServiceAccount().json,
+          enabled: true,
+        }),
+        { kind: "drive" },
+      );
+      expect(res.status).toBe(403);
+    } finally {
+      check.mockRestore();
+    }
+    expect(await getPrismaClient().documentFolderSource.count()).toBe(0);
   });
 
   it("does not follow the guardian's browser into the claimed record", async () => {
