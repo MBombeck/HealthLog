@@ -65,4 +65,17 @@ describe("summarizeHealthConnectResult", () => {
     });
     expect(summary.refused).toBe(5);
   });
+
+  it("counts what a failed write left out, apart from what was refused", () => {
+    const summary = summarizeHealthConnectResult({
+      totals: { rowsUpserted: 0 },
+      cycle: { failed: 2 },
+      skipped: {
+        "ACTIVITY_STEPS::write_failed": 3,
+        "WEIGHT::unwritable": 1,
+      },
+    });
+    expect(summary.unsaved).toBe(5);
+    expect(summary.refused).toBe(1);
+  });
 });

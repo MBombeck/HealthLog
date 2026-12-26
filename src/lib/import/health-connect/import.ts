@@ -1014,7 +1014,7 @@ class ImportRun {
       this.prisma,
       this.userId,
       entries,
-      { zeroRemoves: true }, // A day without water has no figure, not 0.
+      { zeroRemoves: true, fromExport: true }, // No water: no figure, not 0.
     );
     outcomes.forEach((o, i) => {
       if (o.status === "skipped") {

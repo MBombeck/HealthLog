@@ -231,7 +231,8 @@ export type HcDayTotalOutcome =
  * sends 0 only when no record is left for the day, and a day with no record
  * has no figure rather than a figure of 0: the read then falls back to the
  * other sources, or shows none. A figure above the catalog's plausible daily
- * maximum is refused, never clamped. Of two entries for one day and nutrient
+ * maximum is refused, never clamped. A total from an export (`fromExport`)
+ * never lowers one a phone computed: it answers `unchanged`. Of two entries for one day and nutrient
  * the last stands. The write goes through `writeNutrientDayTotals` on `db`,
  * so a caller's transaction holds it, and it throws when a row could not be
  * written rather than leave a stale total behind a success.
@@ -240,7 +241,7 @@ export async function writeHealthConnectDayTotals(
   db: PrismaClient | Prisma.TransactionClient,
   userId: string,
   totals: readonly HcDayTotal[],
-  options: { zeroRemoves?: boolean } = {},
+  options: { zeroRemoves?: boolean; fromExport?: boolean } = {},
 ): Promise<HcDayTotalOutcome[]> {
   const outcomes: HcDayTotalOutcome[] = new Array(totals.length);
   if (totals.length === 0) return outcomes;
@@ -295,6 +296,7 @@ export async function writeHealthConnectDayTotals(
         externalSourceVersion: t.origin,
         computedAt: t.computedAt,
         removes: amount === 0 && options.zeroRemoves === true,
+        fromExport: options.fromExport,
       });
     }
   }
@@ -313,7 +315,9 @@ export async function writeHealthConnectDayTotals(
     outcomes[index] =
       status === "inserted" || status === "updated"
         ? { status }
-        : { status: "skipped", reason: status };
+        : options.fromExport
+          ? { status: "unchanged" }
+          : { status: "skipped", reason: status };
   }
   totals.forEach((t, i) => {
     outcomes[i] ??= outcomes[last.get(`${t.day}|${t.code}`)!]!;

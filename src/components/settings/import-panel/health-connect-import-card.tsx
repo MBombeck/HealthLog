@@ -51,7 +51,7 @@ export interface HealthConnectJob {
     perType?: Record<string, TypeStat>;
     perApp?: Record<string, { records?: number; leftOut?: boolean }>;
     workouts?: { inserted?: number };
-    cycle?: { written?: number; moduleOff?: boolean };
+    cycle?: { written?: number; failed?: number; moduleOff?: boolean };
     nutrients?: { written?: number; moduleOff?: boolean };
     totals?: { rowsUpserted?: number; recordsRead?: number };
     warnings?: string[];
@@ -85,19 +85,23 @@ export function healthConnectFailureKind(
 
 /** The skips that mean a record was not usable, not one left out on purpose. */
 const REFUSED =
-  /::(out_of_range|value_out_of_range|time_invalid|unreadable_record|unwritable|write_failed)$/;
+  /::(out_of_range|value_out_of_range|time_invalid|unreadable_record|unwritable)$/;
 
 /** What the result line and the per-type list show. */
 export function summarizeHealthConnectResult(
   result: HealthConnectJob["result"],
 ): {
   written: number;
+  /** Left out for what they are; importing again changes nothing. */
   refused: number;
+  /** Lost to a write that failed; importing again brings them. */
+  unsaved: number;
   types: Array<{ type: string; written: number }>;
   leftOutRecords: number;
 } {
   const types: Array<{ type: string; written: number }> = [];
   let refused = 0;
+  let unsaved = result?.cycle?.failed ?? 0;
   for (const [type, stat] of Object.entries(result?.perType ?? {})) {
     const written = (stat.inserted ?? 0) + (stat.updated ?? 0);
     if (written > 0) types.push({ type, written });
@@ -108,6 +112,7 @@ export function summarizeHealthConnectResult(
     if (app.leftOut) leftOutRecords += app.records ?? 0;
   }
   for (const [reason, count] of Object.entries(result?.skipped ?? {})) {
+    if (reason.endsWith("::write_failed")) unsaved += count;
     if (REFUSED.test(reason)) {
       refused += count;
     }
@@ -115,9 +120,33 @@ export function summarizeHealthConnectResult(
   return {
     written: result?.totals?.rowsUpserted ?? 0,
     refused,
+    unsaved,
     types,
     leftOutRecords,
   };
+}
+
+/** What a finished import wrote, and what it is worth importing again for. */
+export function ImportOutcome({
+  written,
+  refused,
+  unsaved,
+}: Pick<
+  ReturnType<typeof summarizeHealthConnectResult>,
+  "written" | "refused" | "unsaved"
+>) {
+  const { t } = useTranslations();
+  const k = "settings.sections.export.import.healthConnect";
+  const lines: string[] = [];
+  if (written > 0) lines.push(t(`${k}.doneSummary`, { count: written }));
+  if (unsaved > 0) lines.push(t(`${k}.unsaved`, { count: unsaved }));
+  return (
+    <WrittenOutcomeLine
+      outcome={classifyWrittenOutcome({ written, skipped: refused + unsaved })}
+      message={lines.join(" ") || t(`${k}.doneNothing`)}
+      testId="import-health-connect-result"
+    />
+  );
 }
 
 export function HealthConnectImportSource() {
@@ -230,20 +259,7 @@ export function HealthConnectImportSource() {
             )}
       </span>
     ) : isDone ? (
-      <WrittenOutcomeLine
-        outcome={classifyWrittenOutcome({
-          written: summary.written,
-          skipped: summary.refused,
-        })}
-        message={
-          summary.written > 0
-            ? t("settings.sections.export.import.healthConnect.doneSummary", {
-                count: summary.written,
-              })
-            : t("settings.sections.export.import.healthConnect.doneNothing")
-        }
-        testId="import-health-connect-result"
-      />
+      <ImportOutcome {...summary} />
     ) : (
       t("settings.sections.export.import.healthConnect.fileHint")
     );

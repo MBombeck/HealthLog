@@ -418,6 +418,75 @@ describe("Health Connect import, day totals", () => {
     expect(again.result.perType.ACTIVITY_STEPS.updated).toBe(steps.count);
     expect(perReading(again.statements)).toBe(0);
   });
+
+  it("only raises what the phone counted, for steps and water", async () => {
+    const prisma = getPrismaClient();
+    const user = await createUser("hc-phone-totals");
+    const { path } = fixtureDb("phone-totals", { days: 3, endUtc: today });
+    const args = {
+      prisma,
+      dbPath: path,
+      userId: user.id,
+      userTimezone: "Europe/Berlin",
+      connectedIntegrations: [],
+    } as const;
+    const steps = async () =>
+      (
+        await prisma.measurement.findMany({
+          where: { userId: user.id, type: "ACTIVITY_STEPS", deletedAt: null },
+          orderBy: { measuredAt: "asc" },
+        })
+      ).map((row) => row.value);
+    const water = async () =>
+      (
+        await prisma.nutrientIntakeDay.findMany({
+          where: { userId: user.id, nutrient: "water" },
+          orderBy: { day: "asc" },
+        })
+      ).map((row) => row.amount);
+    const phoneCounts = async (by: number, ml: number) => {
+      await prisma.measurement.updateMany({
+        where: { userId: user.id, type: "ACTIVITY_STEPS" },
+        data: { value: { increment: by }, statsComputedAt: new Date() },
+      });
+      await prisma.nutrientIntakeDay.updateMany({
+        where: { userId: user.id, nutrient: "water" },
+        data: { amount: { increment: ml }, computedAt: new Date() },
+      });
+    };
+    await importHealthConnectExport(args);
+    const exported = { steps: await steps(), water: await water() };
+    expect(exported.steps.length).toBeGreaterThan(1);
+    expect(exported.water.length).toBeGreaterThan(1);
+
+    // The phone went on counting after the export was written.
+    await phoneCounts(5_000, 500);
+    const later = await importHealthConnectExport(args);
+    expect(await steps()).toEqual(exported.steps.map((v) => v + 5_000));
+    expect(await water()).toEqual(exported.water.map((v) => v + 500));
+    expect(later.perType.ACTIVITY_STEPS.updated).toBe(0);
+    expect(later.nutrients.outOfRange).toBe(0);
+
+    // A day the export holds more of is raised, and stays the phone's.
+    await phoneCounts(-5_500, -750);
+    await importHealthConnectExport(args);
+    expect(await steps()).toEqual(exported.steps);
+    expect(await water()).toEqual(exported.water);
+    expect(
+      await prisma.nutrientIntakeDay.count({
+        where: { userId: user.id, nutrient: "water", computedAt: null },
+      }),
+    ).toBe(0);
+    expect(
+      await prisma.measurement.count({
+        where: {
+          userId: user.id,
+          type: "ACTIVITY_STEPS",
+          statsComputedAt: null,
+        },
+      }),
+    ).toBe(0);
+  });
 });
 
 describe("Health Connect import, duplicates from other paths", () => {
