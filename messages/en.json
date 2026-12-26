@@ -16007,6 +16007,10 @@
     "relayConsentMissing": "A medication has a Live Activity, but the relay lost this iPhone's consent."
   },
   "serverText": {
+    "alreadyCreated": {
+      "shareLink": "A link has already been created, but its address cannot be shown again. Reload the list and revoke the link if you do not need it.",
+      "token": "A token has already been created, but it cannot be shown again. Reload the list and revoke the token if you do not need it."
+    },
     "alerts": {
       "bmiBelowNormal": {
         "title": "BMI below normal range",

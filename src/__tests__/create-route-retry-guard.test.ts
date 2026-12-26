@@ -42,9 +42,8 @@ const HANDLED_OTHERWISE: Readonly<Record<string, string>> = {
   "emergency-card/link": "One live link per record (409).",
   "health-connect/pair": "The pairing code is spent once.",
   "health-connect/pairing": "The code is short-lived and single-use.",
-  // Known gap: a repeat leaves a second live credential.
+  // Known gap: a repeat leaves a second live invite.
   "admin/invites": "Open: the invite of the lost answer stays valid.",
-  "share-links": "Open: the link of the lost answer stays valid.",
 };
 
 const root = "src/app/api";

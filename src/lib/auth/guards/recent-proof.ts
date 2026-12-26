@@ -86,7 +86,7 @@ export async function requireRecentProof(options: {
    * identity and credential surface wants.
    */
   record?: "owner";
-}): Promise<ErasureAuthContext> {
+}): Promise<ErasureAuthContext & { actor?: SessionUser }> {
   const resolved: AuthContext & { actor?: SessionUser } =
     options.record === "owner" ? await requireAuth() : await requireSelfAuth();
   // The account whose proof counts: the actor, who is the caller either way.

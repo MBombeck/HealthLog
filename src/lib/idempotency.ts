@@ -41,11 +41,18 @@ import { hashToken } from "@/lib/auth/hmac";
 import { annotate } from "@/lib/logging/context";
 import { isP2002 } from "@/lib/prisma-errors";
 import { findActiveGrant } from "@/lib/sharing/grant-access";
-import { decrypt, encrypt } from "@/lib/crypto";
+import {
+  ClaimLostError,
+  decryptCachedBody,
+  encryptCachedBody,
+  PENDING_STATUS,
+  registerClaim,
+  TTL_MS,
+  type IdempotencyContext,
+} from "@/lib/idempotency-claim";
 import { createHash } from "node:crypto";
 import { looksSecretShaped } from "@/lib/secret-shape";
 
-const TTL_MS = 24 * 60 * 60 * 1000;
 /**
  * Claim TTL — how long an in-flight "pending" row is honoured before a
  * retry is allowed to re-run the handler. Bounds the blast radius of a
@@ -55,13 +62,6 @@ const TTL_MS = 24 * 60 * 60 * 1000;
  */
 const PENDING_TTL_MS = 2 * 60 * 1000;
 const SUPPORTED_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
-
-/**
- * Sentinel `responseStatus` for a claimed-but-not-yet-completed row. A
- * real HTTP status is never 0, so `findCached` can distinguish an
- * in-flight claim from a cached response without a schema change.
- */
-const PENDING_STATUS = 0;
 
 const KEY_REGEX = /^[A-Za-z0-9_\-:.]{8,128}$/;
 
@@ -117,15 +117,6 @@ function cellKey(
     clientKey,
   ];
   return parts.join(RECORD_SEPARATOR);
-}
-
-export interface IdempotencyContext {
-  userId: string;
-  key: string;
-  method: string;
-  path: string;
-  /** See `requestFingerprint`. Never the body itself. */
-  fingerprint: string;
 }
 
 /**
@@ -317,9 +308,10 @@ async function findCached(ctx: IdempotencyContext): Promise<CacheLookup> {
   if (!row) return null;
   if (row.expiresAt <= new Date()) {
     // Stale (completed row past its TTL, or a crashed claim past the
-    // pending window) — purge and fall through so the retry re-runs.
+    // pending window) — purge and fall through so the retry re-runs. Matched
+    // on the expiry read above, so a claim completed meanwhile stays.
     await prisma.idempotencyKey
-      .delete({ where: { id: row.id } })
+      .delete({ where: { id: row.id, expiresAt: row.expiresAt } })
       .catch(() => {});
     return null;
   }
@@ -415,46 +407,6 @@ async function releaseClaim(ctx: IdempotencyContext): Promise<void> {
     .catch(() => {});
 }
 
-/**
- * Encrypt a cached response body at rest.
- *
- * The replay cache stores the response verbatim, and the PHI-returning creates
- * echo their own decrypted DTO — cycle day-log free text, reproductive-intent
- * fields, mood notes, allergy reactions. That is exactly what the `*Encrypted`
- * columns exist to protect, and it was sitting in cleartext for 24 hours in a
- * column that lands in every backup. The secret-shaped-body guard did not catch
- * it because health data is not secret-SHAPED.
- */
-function encryptCachedBody(body: string): string | null {
-  if (body.length === 0) return body;
-  try {
-    return encrypt(body);
-  } catch {
-    // The crypto loader is deliberately fail-closed: no key, malformed key map
-    // or unknown key id all throw rather than silently writing plaintext. The
-    // replay cache is an accelerator, not a correctness guarantee, so the right
-    // response is to skip caching — never to store the body unprotected, and
-    // never to fail the caller's write over a cache we could not populate.
-    return null;
-  }
-}
-
-/**
- * Read a cached body back, tolerating rows written before encryption.
- *
- * `decrypt` throws on anything that is not a well-formed envelope, so a legacy
- * plaintext row falls through to being returned as-is. Those rows age out
- * within the 24h replay window.
- */
-function decryptCachedBody(stored: string): string {
-  if (stored.length === 0) return stored;
-  try {
-    return decrypt(stored);
-  } catch {
-    return stored;
-  }
-}
-
 async function persistCached(
   ctx: IdempotencyContext,
   response: Response,
@@ -489,6 +441,8 @@ async function persistCached(
         method: ctx.method,
         path: ctx.path,
         requestFingerprint: ctx.fingerprint,
+        // A key `createOncePerKey` used up keeps the answer written there.
+        responseStatus: PENDING_STATUS,
       },
       data: {
         responseStatus: response.status,
@@ -698,6 +652,20 @@ export function markNotReplayable<T extends Response>(response: T): T {
   return response;
 }
 
+/**
+ * For a create that goes through `createOncePerKey`: only the created row uses
+ * the key up. A refusal, a 422 included, is not stored, so the same key works
+ * once the cause is gone.
+ */
+export function refusalsKeepKey<Args extends unknown[]>(
+  handler: (...args: Args) => Promise<Response>,
+): (...args: Args) => Promise<Response> {
+  return async (...args) => {
+    const response = await handler(...args);
+    return response.ok ? response : markNotReplayable(response);
+  };
+}
+
 export function withIdempotency<
   Args extends [Request | NextRequest, ...unknown[]],
 >(
@@ -833,6 +801,8 @@ export function withIdempotency<
       if (raced?.kind === "mismatch") {
         return runUncached(ctx, handler, args);
       }
+      // The racing request is already through: its answer, not "in flight".
+      if (raced?.kind === "replay") return raced.response;
       annotate({
         action: { name: "idempotency.inflight_conflict" },
         meta: { method: ctx.method, path: ctx.path },
@@ -840,10 +810,12 @@ export function withIdempotency<
       return inflightConflictResponse();
     }
 
+    registerClaim(request, ctx);
     let response: Response;
     try {
       response = await handler(...args);
     } catch (err) {
+      if (err instanceof ClaimLostError) return inflightConflictResponse();
       // Handler threw — release the claim so a retry isn't locked out for
       // the full pending window, then re-throw to the error envelope.
       await releaseClaim(ctx);
@@ -866,8 +838,8 @@ export function withIdempotency<
       if (!looksSecretShaped(text)) {
         await persistCached(ctx, response, text);
       } else {
-        // Secret-shaped body — drop the claim so the key isn't left
-        // pending (it was never going to cache).
+        // Secret-shaped body — drop the claim so the key isn't left pending.
+        // A key used up by `createOncePerKey` is no longer pending and stays.
         await releaseClaim(ctx);
       }
     } else {

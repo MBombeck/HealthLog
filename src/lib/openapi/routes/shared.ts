@@ -681,6 +681,24 @@ export function idempotentWrite(): IdempotentConflictResponse {
   return idempotentConflictCache;
 }
 
+/**
+ * The 409 of a create whose answer carries a secret (`createOncePerKey`). The
+ * answer is never stored, so a repeat names the row that exists instead.
+ */
+export function onceOnlyCreate(what: "share link" | "token") {
+  return {
+    "409": {
+      description: `One of two cases, told apart by \`meta.errorCode\`. \`idempotency.already_created\`: an earlier request under this \`Idempotency-Key\` created the ${what}. This call created nothing and the secret cannot be shown again; \`meta.id\` is the id of the existing ${what}, and \`error\` says so in the reader's language. Do not send the key again: load the list, and revoke the ${what} if it is not needed. The response carries \`X-Idempotent-Replay: true\`. Any other code: the earlier request is still in progress. Retry after a short delay; the response carries \`X-Idempotent-Replay: false\`.`,
+      content: { "application/json": { schema: errorEnvelope } },
+      headers: idempotentReplayHeaders,
+    },
+  };
+}
+
+/** Appended to the description of such a create. */
+export const ONCE_ONLY_CREATE_NOTE =
+  " Since v1.51.0 the route honours `Idempotency-Key`: a repeat with the same key and body within 24 hours creates nothing and answers 409 `idempotency.already_created` instead of replaying the secret. Only a create that succeeded uses the key up; after a 401, 403, 422, 429 or 5xx that created nothing the same key works again.";
+
 // ── The delegated-record refusal (v1.37.0) ───────────────────────────
 
 /**

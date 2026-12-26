@@ -33,6 +33,10 @@ import { auditLog } from "@/lib/auth/audit";
 import { issueApiToken } from "@/lib/auth/issue-token";
 import { isApiGloballyEnabled } from "@/lib/app-settings";
 import { prisma } from "@/lib/db";
+import { getServerTranslator } from "@/lib/i18n/server-translator";
+import { resolveServerLocale } from "@/lib/i18n/server-locale";
+import { refusalsKeepKey, withIdempotency } from "@/lib/idempotency";
+import { createOncePerKey } from "@/lib/idempotency-claim";
 import { SCOPE_HEALTH_READ, SCOPE_HEALTH_WRITE } from "@/lib/mcp/oauth/config";
 // The ONLY two scope shapes this endpoint will mint. `read` (default) is the
 // least-privilege read token; `read_write` adds `health:write` so the confirmed
@@ -72,52 +76,71 @@ export const GET = apiHandler(async () => {
   return apiSuccess(tokens);
 });
 
-export const POST = apiHandler(async (request: NextRequest) => {
-  // A connector token outlives the session that mints it, so the cookie path
-  // needs a fresh proof. On the app's token, an account holding a second
-  // factor or a passkey presents an `X-Step-Up` elevation proved with it; an
-  // account holding neither (most SSO-only accounts) has nothing it could
-  // prove in the app and mints on its token. The shipped app reads
-  // `auth.stepup.required` here as a request for proof, not a dead session.
-  const auth = await requireRecentProof({ bearer: "elevation-if-possession" });
-  const { user } = auth;
-  annotate({ action: { name: "mcp.tokens.create" } });
+// The answer carries the only copy of the token, so it is never stored: a
+// repeat under the same key gets a 409 naming the token that exists.
+export const POST = apiHandler(
+  withIdempotency<[NextRequest]>(
+    refusalsKeepKey(async (request: NextRequest) => {
+      // A connector token outlives the session that mints it, so the cookie path
+      // needs a fresh proof. On the app's token, an account holding a second
+      // factor or a passkey presents an `X-Step-Up` elevation proved with it; an
+      // account holding neither (most SSO-only accounts) has nothing it could
+      // prove in the app and mints on its token. The shipped app reads
+      // `auth.stepup.required` here as a request for proof, not a dead session.
+      const auth = await requireRecentProof({
+        bearer: "elevation-if-possession",
+      });
+      const { user } = auth;
+      annotate({ action: { name: "mcp.tokens.create" } });
 
-  if (!(await isApiGloballyEnabled())) {
-    return apiError("API is globally disabled", 403);
-  }
+      if (!(await isApiGloballyEnabled())) {
+        return apiError("API is globally disabled", 403);
+      }
 
-  const parsed = await parseJsonBody(request, createMcpTokenSchema, {
-    maxBytes: 16 * 1024,
-  });
-  if (!parsed.ok) return parsed.error;
+      const parsed = await parseJsonBody(request, createMcpTokenSchema, {
+        maxBytes: 16 * 1024,
+      });
+      if (!parsed.ok) return parsed.error;
 
-  // Build the permission array explicitly from the closed scope choice —
-  // never spread, never wildcard. `read` → read-only; `read_write` → read plus
-  // the `/mcp`-audience-bound write scope.
-  const permissions =
-    parsed.data.scope === "read_write"
-      ? [SCOPE_HEALTH_READ, SCOPE_HEALTH_WRITE]
-      : [SCOPE_HEALTH_READ];
+      // Build the permission array explicitly from the closed scope choice —
+      // never spread, never wildcard. `read` → read-only; `read_write` → read plus
+      // the `/mcp`-audience-bound write scope.
+      const permissions =
+        parsed.data.scope === "read_write"
+          ? [SCOPE_HEALTH_READ, SCOPE_HEALTH_WRITE]
+          : [SCOPE_HEALTH_READ];
 
-  // Spend the elevation right before minting: a refused body never burns it.
-  await auth.commitElevation();
+      // Spend the elevation right before minting: a refused body never burns it.
+      await auth.commitElevation();
 
-  const issued = await issueApiToken({
-    userId: user.id,
-    name: parsed.data.name,
-    permissions,
-    expiresInDays: parsed.data.expiresInDays ?? 90,
-  });
+      const issued = await createOncePerKey(request, {
+        create: (db) =>
+          issueApiToken(
+            {
+              userId: user.id,
+              name: parsed.data.name,
+              permissions,
+              expiresInDays: parsed.data.expiresInDays ?? 90,
+            },
+            db,
+          ),
+        idOf: (row) => row.tokenId,
+        message: async () =>
+          getServerTranslator(
+            await resolveServerLocale({ request, userLocale: user.locale }),
+          ).t("serverText.alreadyCreated.token"),
+      });
 
-  await auditLog("mcp.tokens.create", {
-    userId: user.id,
-    details: { tokenId: issued.tokenId, scope: permissions.join(" ") },
-  });
+      await auditLog("mcp.tokens.create", {
+        userId: user.id,
+        details: { tokenId: issued.tokenId, scope: permissions.join(" ") },
+      });
 
-  // Return the raw token ONCE — it can never be retrieved again.
-  return apiSuccess(
-    { token: issued.token, name: issued.name, expiresAt: issued.expiresAt },
-    201,
-  );
-});
+      // Return the raw token ONCE — it can never be retrieved again.
+      return apiSuccess(
+        { token: issued.token, name: issued.name, expiresAt: issued.expiresAt },
+        201,
+      );
+    }),
+  ),
+);

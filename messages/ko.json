@@ -16007,6 +16007,10 @@
     "relayConsentMissing": "약에 실시간 현황이 켜져 있지만 릴레이에 이 iPhone의 동의가 없습니다."
   },
   "serverText": {
+    "alreadyCreated": {
+      "shareLink": "링크가 이미 만들어졌지만 주소는 다시 표시할 수 없어요. 목록을 새로 고치고 필요 없으면 링크를 해지하세요.",
+      "token": "토큰이 이미 만들어졌지만 다시 표시할 수 없어요. 목록을 새로 고치고 필요 없으면 토큰을 해지하세요."
+    },
     "alerts": {
       "bmiBelowNormal": {
         "title": "BMI 정상 범위 미만",

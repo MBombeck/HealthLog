@@ -25,7 +25,14 @@ import { z } from "zod/v4";
 import type { ZodOpenApiObject } from "zod-openapi";
 
 import { createMcpTokenSchema } from "@/lib/validations/mcp";
-import { dataEnvelope, errorEnvelope, stdResponses } from "./shared";
+import {
+  dataEnvelope,
+  errorEnvelope,
+  idempotencyKeyParameter,
+  ONCE_ONLY_CREATE_NOTE,
+  onceOnlyCreate,
+  stdResponses,
+} from "./shared";
 import { isoDateTime } from "@/lib/validations/datetime";
 
 /**
@@ -196,7 +203,9 @@ export const mcpPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["MCP"],
       summary: "Mint an MCP connector token",
       description:
-        "Mints a `health:read` (optionally read+write) Bearer for the manual / stdio path and audits the mint. THE RESPONSE CARRIES THE RAW TOKEN — this is the only place it ever exists, and it cannot be retrieved again. Body capped at 16 KiB. Auth via cookie or Bearer. A browser session needs a fresh proof as well as a live one: a sign-in or `POST /api/auth/reproof` within the last five minutes (with a second factor, on an account that has one). Without it the answer is 401 `auth.reproof.required`, with `meta.methods` naming the proofs the account can give. A Bearer caller on an account that holds a second factor or a passkey sends an `X-Step-Up` elevation minted from a second-factor or passkey proof (`POST /api/auth/step-up`); without one the answer is 401 `auth.stepup.required` and no token is minted. The elevation is spent right before the mint. A Bearer caller on an account holding neither (an SSO-only account, typically) has nothing to prove in the app and mints on its token.",
+        "Mints a `health:read` (optionally read+write) Bearer for the manual / stdio path and audits the mint. THE RESPONSE CARRIES THE RAW TOKEN — this is the only place it ever exists, and it cannot be retrieved again. Body capped at 16 KiB. Auth via cookie or Bearer. A browser session needs a fresh proof as well as a live one: a sign-in or `POST /api/auth/reproof` within the last five minutes (with a second factor, on an account that has one). Without it the answer is 401 `auth.reproof.required`, with `meta.methods` naming the proofs the account can give. A Bearer caller on an account that holds a second factor or a passkey sends an `X-Step-Up` elevation minted from a second-factor or passkey proof (`POST /api/auth/step-up`); without one the answer is 401 `auth.stepup.required` and no token is minted. The elevation is spent right before the mint. A Bearer caller on an account holding neither (an SSO-only account, typically) has nothing to prove in the app and mints on its token." +
+        ONCE_ONLY_CREATE_NOTE,
+      parameters: [idempotencyKeyParameter],
       requestBody: {
         required: true,
         content: { "application/json": { schema: createMcpTokenRequest } },
@@ -228,6 +237,7 @@ export const mcpPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           content: { "application/json": { schema: errorEnvelope } },
         },
         ...stdResponses,
+        ...onceOnlyCreate("token"),
         "422": {
           description:
             "Validation failed. The envelope carries every offending issue, not just the first.",

@@ -16007,6 +16007,10 @@
     "relayConsentMissing": "有用药设置了实时活动，但中继已失去这台 iPhone 的授权。"
   },
   "serverText": {
+    "alreadyCreated": {
+      "shareLink": "链接已创建，但无法再次显示其地址。请重新加载列表，如果不需要该链接，请将其撤销。",
+      "token": "令牌已创建，但无法再次显示。请重新加载列表，如果不需要该令牌，请将其撤销。"
+    },
     "alerts": {
       "bmiBelowNormal": {
         "title": "BMI 低于正常范围",
