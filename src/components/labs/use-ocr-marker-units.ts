@@ -18,7 +18,7 @@ import { normaliseLabUnit, sameLabUnit } from "@/lib/labs/unit-normalise";
 import { queryKeys } from "@/lib/query-keys";
 
 import { parseMarkerFactor } from "./biomarker-units";
-import type { OcrReviewRow } from "./ocr-review-types";
+import { duplicateStands, type OcrReviewRow } from "./ocr-review-types";
 import type { BiomarkerDto } from "./types";
 
 /** A factor as typed, for one unit of one marker. */
@@ -153,7 +153,7 @@ export function confirmSameUnit(
   return rows.map((r) =>
     id !== null &&
     filedUnder(r) === id &&
-    r.duplicateOf === null &&
+    !duplicateStands(r) &&
     sameLabUnit(r.unit ?? "", row.unit ?? "")
       ? { ...r, confirmed: true }
       : r,

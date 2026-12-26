@@ -6,14 +6,41 @@
  */
 
 /**
+ * Sachets (#2233). A bag of tea is not a dose, so the word stands down in
+ * front of one: "2 sachets of green tea", "2 Beutel Kräutertee". Spanish and
+ * Portuguese "sobre" is also "over", as in "120 sobre 80" and "3 sobre 10", so
+ * the singular counts only after a one that no number follows.
+ */
+const TEA_NEXT =
+  "\\s+(?:(?:of|de|di|da)\\s+)?(?:(?:green|black|herbal|grüne[rnm]?|schwarze[rnm]?|groene|zwarte|zielonej|czarnej|зел[её]ного|ч[её]рного)\\s+)?(?:tea|[a-zäöü]*tee|thé|té|tè|[a-z]*thee|herbat[ay]|chá|чая)(?![\\w\\u00C0-\\u024F\\u0400-\\u04FF])";
+const SACHET = `(?:(?:sachets?|beutel|sobres|(?<=(?<![\\d.,])1\\s+)sobre(?!\\s*\\d)|bustin[ae]|saszetk[aęi]|saszetek|zakjes?|sach[êe]s?)(?!${TEA_NEXT}))`;
+
+/**
+ * Pumps (#2233). Three of the words mean something else to a person who tracks
+ * their pulse, blood pressure or training: "pulsaciones" are heartbeats,
+ * "pressions artérielles" blood pressures and "pompki" push-ups. A pump dose is
+ * a handful, so those count only below ten, and heartbeats and push-ups never
+ * beside a word that says so.
+ */
+const FEW = "(?<![\\d.,]\\d\\s*)";
+const besides = (words: string, unit: string) =>
+  `(?<!(?:${words})[^.?!]*)${FEW}${unit}(?![\\w\\u00C0-\\u024F])(?![^.?!]*(?:${words}))`;
+const PUMP = `(?:pumps?(?!\\s+(?:class|workout|session|exercise|set)(?:e?s)?\\b)|pumpstöße|pumpstoß|erogazion[ei]|pompjes?|acionamentos?|${FEW}pressions?(?!\\s+(?:art[ée]rielles?|sanguines?|par\\s+minute))|${besides(
+  "puls[oa](?!c)|frecuencia|card[ií]ac|coraz[óo]n|latid|reposo|ritmo|por\\s+min|\\/\\s*min|lpm",
+  "pulsaci[óo]n(?:es)?",
+)}|${besides(
+  "ćwicz|trening|seri[aięe]|powtórz|przysiad|brzusz|mięśni",
+  "pomp(?:k[aęi]|ek)",
+)})`;
+
+/**
  * Count units — a dose expressed as a number of dosage forms ("2 tablets",
  * "zwei Hübe" written as "2 Hübe", "1 comprimé"). The same forms the
  * medication wizard offers (`src/lib/medications/dose-units.ts`), in every
  * locale the banks cover. Without them "take 3 tablets a day" carried no unit
  * the screen recognised and passed every pattern.
  */
-export const COUNT_UNIT =
-  "(?:tablets?|pills?|capsules?|drops?|puffs?|sprays?|tabletten?|kapseln?|tropfen|hübe|hub|sprühstöße|comprimés?|gélules?|gouttes?|bouffées?|comprimidos?|pastillas?|c[áa]psulas?|gotas?|compress[ae]|pastigli[ae]|gocce|goccia|tabletk[aęiy]|tabletek|kapsułk[aęiy]|kapsułek|krople|kropli|druppels?|pillen|pufjes?|pastilhas?|dr[áa]geas?|jatos?|borrifadas?)";
+export const COUNT_UNIT = `(?:tablets?|pills?|capsules?|drops?|puffs?|sprays?|tabletten?|kapseln?|tropfen|hübe|hub|sprühstöße|sprühstoß|comprimés?|gélules?|gouttes?|bouffées?|comprimidos?|pastillas?|c[áa]psulas?|gotas?|compress[ae]|pastigli[ae]|gocce|goccia|tabletk[aęiy]|tabletek|kapsułk[aęiy]|kapsułek|krople|kropli|druppels?|pillen|pufjes?|pastilhas?|dr[áa]geas?|jatos?|borrifadas?|${SACHET}|${PUMP})`;
 
 /**
  * Dose units for a target dose a model must never name. Mass and insulin

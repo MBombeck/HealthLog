@@ -1928,9 +1928,11 @@
             "g": "g",
             "tablets": "정",
             "capsules": "캡슐",
+            "sachets": "포",
             "drops": "방울",
             "puffs": "흡입",
             "sprays": "분무",
+            "pumps": "펌프",
             "pieces": "개",
             "other": "기타"
           },
@@ -11116,7 +11118,6 @@
       "refLowLabel": "참고 하한",
       "refHighLabel": "참고 상한",
       "newBiomarker": "새 바이오마커: 새로 만들어요",
-      "linksExisting": "기존 {name} 항목에 연결돼요",
       "duplicateWarning": "같은 측정값이 이미 있어요",
       "lowConfidence": "이 값은 다시 확인해 주세요",
       "lowConfidenceBadge": "확신 낮음",
@@ -11182,6 +11183,7 @@
     },
     "match": {
       "chooseLabel": "연결할 항목",
+      "suggestionsTitle": "제안",
       "suggestionOption": "{name} ({unit})",
       "newMarkerOption": "새 바이오마커"
     },

@@ -1928,9 +1928,11 @@
             "g": "g",
             "tablets": "compressa/e",
             "capsules": "capsula/e",
+            "sachets": "bustina/e",
             "drops": "gocce",
             "puffs": "spruzzo",
             "sprays": "spruzzo",
+            "pumps": "erogazione/i",
             "pieces": "pezzi",
             "other": "altro"
           },
@@ -11116,7 +11118,6 @@
       "refLowLabel": "Riferimento inferiore",
       "refHighLabel": "Riferimento superiore",
       "newBiomarker": "Nuovo biomarcatore, verrà creato",
-      "linksExisting": "Collegato a {name} esistente",
       "duplicateWarning": "Esiste già un valore corrispondente",
       "lowConfidence": "Controlla questo valore",
       "lowConfidenceBadge": "Bassa attendibilità",
@@ -11182,6 +11183,7 @@
     },
     "match": {
       "chooseLabel": "Appartiene a",
+      "suggestionsTitle": "Proposte",
       "suggestionOption": "{name} ({unit})",
       "newMarkerOption": "Un nuovo biomarcatore"
     },

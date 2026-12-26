@@ -113,7 +113,7 @@ export function TreatmentSeriesFields({
           selected={draft.prescriber}
           onChange={(next) => patch({ prescriber: next })}
           label={t("treatmentSeries.prescriber")}
-          slot="series-prescriber-trigger"
+          slot="series-prescriber"
         />
       </FieldGroup>
       <FieldGroup
@@ -125,7 +125,7 @@ export function TreatmentSeriesFields({
           selected={draft.performer}
           onChange={(next) => patch({ performer: next })}
           label={t("treatmentSeries.performer")}
-          slot="series-performer-trigger"
+          slot="series-performer"
         />
       </FieldGroup>
 

@@ -18,10 +18,12 @@ import { parseJsonBody } from "@/lib/api/body";
 import { auditLog } from "@/lib/auth/audit";
 import { prisma } from "@/lib/db";
 import {
+  decryptFactData,
   encryptFactData,
   markerIndexForFacts,
   serialiseFact,
 } from "@/lib/documents/store";
+import { foldForMatch } from "@/lib/i18n/fold-for-match";
 import { annotate } from "@/lib/logging/context";
 import { requireModuleEnabled } from "@/lib/modules/gate";
 import {
@@ -37,8 +39,22 @@ type RouteParams = { params: Promise<{ id: string; factId: string }> };
 
 export const dynamic = "force-dynamic";
 
+/**
+ * The name the document prints, once a person retyped it: kept from the first
+ * rename on, and dropped again when the printed name is typed back.
+ */
+function printedLabel(
+  stored: ObservationFactData,
+  label: string,
+): Pick<ObservationFactData, "printedLabel"> {
+  const printed = stored.printedLabel ?? stored.label;
+  return foldForMatch(printed) === foldForMatch(label)
+    ? {}
+    : { printedLabel: printed };
+}
+
 /** Build the persisted FHIR-staged payload from a validated edit. */
-function editToFactData(edit: InboundFactEdit): FactData {
+function editToFactData(edit: InboundFactEdit, stored: FactData): FactData {
   if (edit.factType === "CONDITION") {
     const data: ConditionFactData = {
       label: edit.label,
@@ -53,6 +69,7 @@ function editToFactData(edit: InboundFactEdit): FactData {
   if (edit.factType === "OBSERVATION") {
     const data: ObservationFactData = {
       label: edit.label,
+      ...printedLabel(stored as ObservationFactData, edit.label),
       code: edit.code ?? null,
       codeSystem: edit.codeSystem ?? null,
       value: edit.value ?? null,
@@ -86,7 +103,12 @@ export const PATCH = apiHandler(
 
     const fact = await prisma.extractedFact.findFirst({
       where: { id: factId, documentId: id, userId: user.id },
-      select: { id: true, factType: true, status: true },
+      select: {
+        id: true,
+        factType: true,
+        status: true,
+        dataEncrypted: true,
+      },
     });
     if (!fact) {
       return apiError("Fact not found", 404, {
@@ -114,7 +136,9 @@ export const PATCH = apiHandler(
     const updated = await prisma.extractedFact.update({
       where: { id: fact.id },
       data: {
-        dataEncrypted: encryptFactData(editToFactData(parsed.data)),
+        dataEncrypted: encryptFactData(
+          editToFactData(parsed.data, decryptFactData(fact.dataEncrypted)),
+        ),
         // The values are now user-asserted — the fail-closed gate is cleared.
         needsReview: false,
       },

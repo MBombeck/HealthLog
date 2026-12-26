@@ -12,6 +12,7 @@ import {
   markerUnitFor,
   type MarkerUnitFactor,
 } from "@/lib/labs/unit-conversion/convert";
+import { foldForMatch } from "@/lib/i18n/fold-for-match";
 import { sameLabUnit } from "@/lib/labs/unit-normalise";
 import {
   OCR_ANALYTE_MAX,
@@ -202,9 +203,24 @@ function printedRange(
   };
 }
 
-/** The marker the person picked, which the commit then files the row under. */
-function chosen(row: OcrReviewRow): { biomarkerId?: string } {
-  return row.chosenBiomarkerId ? { biomarkerId: row.chosenBiomarkerId } : {};
+/**
+ * The marker the person picked, which the commit then files the row under, and
+ * the printed name of a row they retyped, which that marker remembers. A
+ * printed name past the bound could not be stored whole, so it is left out
+ * rather than failing the save.
+ */
+function chosen(
+  row: OcrReviewRow,
+): Pick<OcrCommitRowInput, "biomarkerId" | "printedName"> {
+  const printed = row.scanned?.analyte.trim() ?? "";
+  const retyped =
+    printed !== "" &&
+    printed.length <= OCR_ANALYTE_MAX &&
+    foldForMatch(printed) !== foldForMatch(row.analyte.trim());
+  return {
+    ...(row.chosenBiomarkerId ? { biomarkerId: row.chosenBiomarkerId } : {}),
+    ...(retyped ? { printedName: printed } : {}),
+  };
 }
 
 /** Blocking fields per CONFIRMED row, keyed by the row's key; writable rows are absent. */
