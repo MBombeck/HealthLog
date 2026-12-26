@@ -20,7 +20,11 @@ import { ConfirmButton } from "@/components/ui/confirm-button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { apiDelete, apiGet, apiPost } from "@/lib/api/api-fetch";
 import { showErrorToast } from "@/lib/errors/error-toast";
-import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import {
+  useDisplayTimezone,
+  useFormatters,
+  useTranslations,
+} from "@/lib/i18n/context";
 import type { HealthProfileFactsPayload } from "@/lib/profile/health-facts";
 import type { LifeCircumstancesDto } from "@/lib/profile/life-circumstances";
 import { queryKeys } from "@/lib/query-keys";
@@ -36,6 +40,7 @@ export function AuditCPanel({
 }) {
   const { t, locale } = useTranslations();
   const fmt = useFormatters();
+  const timeZone = useDisplayTimezone();
   const [open, setOpen] = useState(false);
   const [answers, setAnswers] = useState<Array<number | null>>([
     null,
@@ -52,7 +57,7 @@ export function AuditCPanel({
         // The language of the wording actually answered; the cut-off follows it.
         locale: instrument.locale,
         source: "WEB",
-        tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        tz: timeZone,
       }),
     onSuccess: () => {
       toastWrittenOutcome("success", t("records.life.auditC.savedToast"));
@@ -77,9 +82,8 @@ export function AuditCPanel({
 
   const complete = answers.every((answer) => answer !== null);
 
-  // The one-word alcohol pattern asked before AUDIT-C. It still lives in the
-  // record, so it is shown here, where alcohol now lives, with a way out.
-  // The Coach stops reading it once an AUDIT-C entry exists.
+  // The one-word alcohol pattern asked before AUDIT-C, with a way out. The
+  // Coach stops reading it once an AUDIT-C entry exists.
   const queryClient = useQueryClient();
   const facts = useQuery({
     queryKey: queryKeys.healthProfileFacts(),

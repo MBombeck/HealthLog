@@ -45,6 +45,7 @@ import { CustomVaccineSheet } from "./custom-vaccine-sheet";
 import { VaccinationDocumentPicker } from "./vaccination-document-picker";
 import { dayKeyAsUtcMidnight, isCalendarDateKey } from "@/lib/tz/date-only";
 import { InlineAction } from "@/components/ui/inline-action";
+import { useTodayKey } from "@/components/day/use-today-key";
 
 /** The seven anatomical sites, mirroring the Prisma `VaccinationSite` enum. */
 export const VACCINATION_SITES = [
@@ -83,20 +84,13 @@ export interface VaccinationDraft {
   documentIds: string[] | null;
 }
 
-/** Today as a local `YYYY-MM-DD`, the DateField default and max. */
-export function todayLocal(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
+/** `today` is the profile's calendar day (`useTodayKey`). */
 export function emptyDraft(
+  today: string,
   overrides?: Partial<VaccinationDraft>,
 ): VaccinationDraft {
   return {
-    occurredAt: todayLocal(),
+    occurredAt: today,
     antigenSlug: null,
     customVaccineId: null,
     vaccineName: "",
@@ -237,14 +231,14 @@ export function VaccinationForm({
           range="past"
           value={draft.occurredAt}
           onChange={(value) => patch({ occurredAt: value })}
-          max={todayLocal()}
+          max={useTodayKey()}
           required
           data-testid="vaccination-occurred-at"
         />
       </FieldGroup>
 
       <FieldGroup
-        htmlFor="vaccination-catalog-trigger"
+        htmlFor="vaccination-catalog"
         label={t("vaccinations.form.catalogLabel")}
       >
         <CatalogPicker
@@ -351,7 +345,7 @@ export function VaccinationForm({
       </FieldGroup>
 
       <FieldGroup
-        htmlFor="vaccination-practitioner"
+        htmlFor="encounter-practitioner"
         label={t("vaccinations.form.practitioner")}
       >
         <PractitionerCombobox

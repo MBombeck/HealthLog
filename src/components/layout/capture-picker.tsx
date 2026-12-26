@@ -1,6 +1,5 @@
 "use client";
 
-import { WORKOUTS_HREF } from "@/lib/links/pages";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -31,14 +30,14 @@ import {
 } from "@/components/measurements/measurement-form-types";
 import { useRecentEntryTypes } from "@/components/measurements/entry/use-entry-recall";
 import { useTranslations } from "@/lib/i18n/context";
-import { isSurfaceVisible, type SurfaceModuleMap } from "@/lib/modules/surface";
-import type { ShareDomain } from "@/lib/sharing/scope";
 import { useAuth } from "@/hooks/use-auth";
+import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import {
-  useRecordCapabilities,
-  type RecordCapabilities,
-  holdsOwnerRights,
-} from "@/hooks/use-record-capabilities";
+  admittedCaptureKind,
+  CAPTURE_KIND_ORDER,
+  visibleCaptureKinds,
+  type CaptureKind,
+} from "@/components/layout/capture-kinds";
 
 /**
  * The center "Log" capture action (iOS parity — the bottom bar's
@@ -64,110 +63,10 @@ import {
  * The form sheet asks before a swipe-down, backdrop tap, Escape or Back
  * drops a half-filled form (`ResponsiveSheet`'s `dirty`), the same way the
  * dashboard quick-entry sheets do.
+ *
+ * The shell loads this module on demand (`capture-picker.lazy.tsx`). Which
+ * kinds are offered is decided in `capture-kinds.ts`, which every page reads.
  */
-
-export type CaptureKind =
-  | "measurement"
-  | "medication"
-  | "mood"
-  | "symptom"
-  | "seizure"
-  | "workout"
-  | "lifeEvent";
-
-/**
- * The section each capture surface writes to.
- *
- * One question per kind, asked of that kind's own section. The picker used to
- * ask a coarse one as well — a closed list of kinds a WRITE grant admits,
- * offered whenever the grant could write anywhere — and that answer is the
- * grant's LEVEL with no scope term at all. A WRITE grant scoped to `["labs"]`
- * read as true and got a weight form the server refuses; one scoped to
- * `["documents"]`, which takes no delegated write at any level, got both.
- *
- * `writableDomains` is already the level × scope × route-table intersection,
- * so asking it per section answers both cases and the mood entry's
- * MANAGE-only create as well.
- */
-const CAPTURE_KIND_DOMAIN: Readonly<Record<CaptureKind, ShareDomain | null>> = {
-  measurement: "measurements",
-  medication: "medications",
-  mood: "mind",
-  // A symptom occurrence is an illness-section write, admitted at WRITE.
-  symptom: "illness",
-  // A seizure is an illness-section write too (#1368), admitted at WRITE.
-  seizure: "illness",
-  // A workout goes through the batch ingest, which resolves the caller:
-  // no grant reaches it, so it is offered in one's own record only.
-  workout: null,
-  // v1.42 — life events are written by the record's owner only until their
-  // writes join the audited delegable list; a delegate is never offered one.
-  lifeEvent: null,
-};
-
-/** The order the chooser lists them in. */
-export const CAPTURE_KIND_ORDER: ReadonlyArray<CaptureKind> = [
-  "measurement",
-  "medication",
-  "mood",
-  "symptom",
-  "seizure",
-  "workout",
-  "lifeEvent",
-];
-
-/**
- * The kind whose form may actually be on screen.
- *
- * Gating the chooser is not enough, and the gap is widest exactly when it
- * matters. `resolveRecordCapabilities(undefined)` answers "your own record"
- * until `/api/auth/me` settles — deliberately, so no add button blanks on
- * every cold load — and the switch flow ends in a hard reload that wipes the
- * persisted query cache. So a delegate's first paint offers all kinds for
- * as long as that query takes. `chooseKind` refused an unoffered kind at tap
- * time and then never asked again, so a tap landing inside that window opened
- * a form and left it open once the answer arrived: the delegate ends up
- * standing on a form posting to a route the server refuses.
- *
- * Re-deriving the open form from the CURRENT offer is what closes it. Same
- * shape `/measurements` and the medication wizard already use (`open={x &&
- * capability}`) — a control that appears and withdraws is a much smaller lie
- * than one that stays and 403s.
- *
- * Pure and exported so the rule can be pinned without a click; an SSR test
- * cannot tap the button that opens the sheet.
- */
-export function admittedCaptureKind(
-  kind: CaptureKind | null,
-  offered: ReadonlyArray<CaptureKind>,
-): CaptureKind | null {
-  return kind !== null && offered.includes(kind) ? kind : null;
-}
-
-/**
- * The capture kinds to offer, given what the record allows and which of its
- * modules are on. Exported pure so both rules can be pinned without opening a
- * sheet: an SSR test cannot tap the button that opens it.
- *
- * A kind whose module is off (`capture:<kind>` in the surface map) is not
- * offered: a Mood entry with the mood module off would post to a route that
- * refuses it. An absent module map (the account still loading) offers every
- * kind the record allows, the gate's default-on contract.
- */
-export function visibleCaptureKinds(
-  caps: Pick<RecordCapabilities, "canWriteDomain" | "inSharedRecord"> &
-    Parameters<typeof holdsOwnerRights>[0],
-  kinds: ReadonlyArray<CaptureKind>,
-  modules?: SurfaceModuleMap | null,
-): CaptureKind[] {
-  return kinds.filter((kind) => {
-    const domain = CAPTURE_KIND_DOMAIN[kind];
-    // A kind outside every section takes the owner rule (#1615).
-    const writable =
-      domain === null ? holdsOwnerRights(caps) : caps.canWriteDomain(domain);
-    return writable && isSurfaceVisible(`capture:${kind}`, modules);
-  });
-}
 
 const OPTION_CLASS =
   "border-border hover:bg-accent/40 focus-visible:ring-ring/50 flex min-h-14 items-center gap-3 rounded-lg border px-4 py-3 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none";
@@ -308,7 +207,7 @@ function captureOptions(
   ];
 }
 
-interface CapturePickerProps {
+export interface CapturePickerProps {
   /** Whether the picker chooser sheet is open. */
   open: boolean;
   /** Open-state setter for the chooser sheet. */
@@ -324,20 +223,6 @@ interface CapturePickerProps {
    * the record does not offer falls back to the chooser.
    */
   direct?: CaptureKind | null;
-}
-
-/**
- * The domain pages whose own form the tab bar's plus opens directly (domain
- * page template, rule 2). Every other page opens the chooser.
- */
-const CAPTURE_KIND_FOR_PATH: Readonly<Record<string, CaptureKind>> = {
-  [WORKOUTS_HREF]: "workout",
-};
-
-export function captureKindForPath(
-  pathname: string | null | undefined,
-): CaptureKind | null {
-  return pathname ? (CAPTURE_KIND_FOR_PATH[pathname] ?? null) : null;
 }
 
 /**

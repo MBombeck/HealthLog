@@ -13,6 +13,7 @@ import {
   findReportIntakeEvents,
   findReportMedications,
   reportCompliance,
+  reportPauseEras,
 } from "@/lib/doctor-report/collect-medications";
 import type { DoctorReportData } from "@/lib/doctor-report-types";
 import { NBSP } from "@/lib/format/unit-join";
@@ -48,8 +49,6 @@ async function medicinesOf(
     firstDay: dayKeyAsUtcMidnight(week.startDay),
     lastDay: dayKeyAsUtcMidnight(week.endDay),
     timeZone: week.timeZone,
-    // The week names what was taken in it, also when it was stopped since.
-    stoppedSince: true,
   };
   const [found, intakes] = await Promise.all([
     findReportMedications(userId, window),
@@ -63,7 +62,7 @@ async function medicinesOf(
   const medications = found.filter(
     (m) =>
       answered.has(m.id) ||
-      !m.pauseEras.some(
+      !reportPauseEras(m, week.timeZone).some(
         (era) =>
           era.pausedAt <= start &&
           (era.resumedAt === null || era.resumedAt >= end),
@@ -102,7 +101,7 @@ async function medicinesOf(
 
 export async function loadBpHomeWeekReport(
   userId: string,
-  window: { firstDay: Date; lastDay: Date; timezone: string },
+  window: { firstDay: Date; lastDay: Date; timeZone: string },
   gate: LeafGate,
   now: Date = new Date(),
 ): Promise<DoctorReportData["bpHomeWeeks"]> {
@@ -145,7 +144,7 @@ export async function loadBpHomeWeekReport(
       progress: week.progress,
       summary: week.summary,
       medications: withMedicines
-        ? await medicinesOf(userId, week, window.timezone, now, withDoses)
+        ? await medicinesOf(userId, week, window.timeZone, now, withDoses)
         : [],
     });
   }

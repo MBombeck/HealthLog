@@ -6,8 +6,9 @@
  * changes to the admins. Each fact comes from where its own surface already
  * reads it, so the tile can never disagree with the backups page about a copy:
  *
- *   - the weekly copy: the `WEEKLY_AUTO` row per account, which never ages out
- *     of any retention window (pg-boss forgets a run after seven days);
+ *   - the weekly copy: the newest copy the backup pass wrote per account, by
+ *     schedule or on "Backup now", which never ages out of any retention
+ *     window (pg-boss forgets a run after seven days);
  *   - the off-host copies: the per-account ledger the nightly run writes, and
  *     the same "configured" rule the backups page uses (the environment, or a
  *     ledger row as proof that an upload happened);
@@ -23,6 +24,7 @@ import {
   offhostBackupConfigured,
   probeOffhostLifecycle,
 } from "@/lib/jobs/offhost-backup";
+import { PASS_COPY_TYPES } from "@/lib/jobs/data-backup-policy";
 import {
   readDatabaseBackupHealth,
   type DatabaseBackupHealthProvider,
@@ -33,9 +35,6 @@ import {
   type ReadinessInputs,
   type RecoveryReadiness,
 } from "@/lib/recovery/readiness-model";
-
-/** The type the weekly worker writes; anything else was uploaded by hand. */
-const SCHEDULED_BACKUP_TYPE = "WEEKLY_AUTO";
 
 export interface ReadRecoveryReadinessOptions {
   now?: Date;
@@ -62,8 +61,10 @@ export async function readReadinessInputs(
         select: {
           createdAt: true,
           dataBackups: {
-            where: { type: SCHEDULED_BACKUP_TYPE },
+            where: { type: { in: [...PASS_COPY_TYPES] } },
             select: { createdAt: true },
+            orderBy: { createdAt: "desc" },
+            take: 1,
           },
           offhostBackupState: {
             select: { lastAttemptAt: true, lastSuccessAt: true },

@@ -1071,6 +1071,19 @@ describe("the doctor report", () => {
         startsOn: dayKeyAsUtcMidnight(shiftDateKey(START_KEY(), -21)),
       },
     });
+    // Its course was over by itself; it was only put away later (#1952).
+    await prisma.medication.create({
+      data: {
+        userId: OWNER,
+        name: "Course over",
+        dose: "1 mg",
+        createdAt: at(1, "00:30"),
+        startsOn: dayKeyAsUtcMidnight(START_KEY()),
+        endsOn: dayKeyAsUtcMidnight(shiftDateKey(START_KEY(), 4)),
+        trackIntake: false,
+      },
+    });
+    await stop("Course over");
     await stop("Examplopril");
     await stop("Untracked");
     await stop("Stopped before");
@@ -1089,11 +1102,12 @@ describe("the doctor report", () => {
       "MEDICATION_COMPLIANCE",
     ]);
     const listed = data.bpHomeWeeks![0].medications;
-    expect(listed).toHaveLength(2);
+    expect(listed).toHaveLength(3);
     expect(listed).toEqual(
       expect.arrayContaining([
         { name: "Examplopril", dose: "5\u00a0mg", taken: 5, planned: 7 },
         { name: "Untracked", dose: null },
+        { name: "Course over", dose: null },
       ]),
     );
   });

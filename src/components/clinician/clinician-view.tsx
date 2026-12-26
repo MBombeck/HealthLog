@@ -10,9 +10,10 @@
  * the picker a person ticked, the page their doctor opens and the file that
  * doctor files all describe the record in the same sequence: the emergency
  * sheet first (it is page one of the PDF for the same reason) → personal
- * details → the measurement groups → glucose → lab values → medications, GLP-1
- * and the dose log → conditions, visits, immunizations, allergies → family
- * history, health profile, mood, cycle → a FENCED, muted wellness card
+ * details → the measurement groups → glucose → lab values → medications,
+ * GLP-1, the noted side effects and the dose log → conditions, visits,
+ * immunizations, allergies → family history, health profile, mood, cycle → a
+ * FENCED, muted wellness card
  * carrying the load-bearing "descriptive, not a clinical assessment"
  * disclaimer → the attached documents.
  *
@@ -43,7 +44,7 @@ import type { ReportLeafId } from "@/lib/report-selection/catalogue";
 import type { ReportSelection } from "@/lib/report-selection/selection";
 import { PageHeader } from "@/components/ui/page-header";
 import { BpHomeWeekSection } from "./bp-home-week-section";
-import { DocumentEntry } from "./documents-list";
+import { SharedDocuments } from "./documents-list";
 import { ShareDownloadActions } from "./download-actions";
 import { EmergencySection, PatientIdentitySection } from "./identity-sections";
 import {
@@ -55,7 +56,7 @@ import {
   LabResultsSection,
   VisitsSection,
 } from "./history-sections";
-import { DoseLogSection, Glp1Section } from "./therapy-sections";
+import { Glp1Section, MedicationLogSections } from "./therapy-sections";
 import {
   MedicationEffectSection,
   WorkoutsSection,
@@ -72,7 +73,6 @@ import {
   MeasurementGroups,
   MedicationsSection,
   BmiSection,
-  Section,
   WellnessSection,
   makeLeafScope,
 } from "./report-sections";
@@ -209,7 +209,12 @@ export function ClinicianView({
         {report ? (
           <>
             {/* ── identity ─────────────────────────────────────────── */}
-            <EmergencySection t={t} report={report} scope={scope} />
+            <EmergencySection
+              t={t}
+              report={report}
+              scope={scope}
+              locale={locale}
+            />
             <PatientIdentitySection
               t={t}
               report={report}
@@ -265,6 +270,7 @@ export function ClinicianView({
               t={t}
               report={report}
               scope={scope}
+              locale={locale}
               fmtDate={fmtDate}
               fmtPct={fmtPct}
             />
@@ -283,10 +289,11 @@ export function ClinicianView({
               fmtNum={fmtNum}
               fmtRecorded={fmtRecorded}
             />
-            <DoseLogSection
+            <MedicationLogSections
               t={t}
               report={report}
               scope={scope}
+              locale={locale}
               fmtDateTime={fmtDateTime}
               fmtRecorded={fmtRecorded}
             />
@@ -353,24 +360,12 @@ export function ClinicianView({
         ) : null}
 
         {/* ── Shared documents ────────────────────────────────────── */}
-        {documents.length > 0 && token ? (
-          <Section title={t("clinicianView.documents.title")}>
-            <p className="text-muted-foreground mb-3 text-xs">
-              {t("clinicianView.documents.exifNote")}
-            </p>
-            <ul className="space-y-3">
-              {documents.map((doc) => (
-                <DocumentEntry
-                  key={doc.id}
-                  t={t}
-                  doc={doc}
-                  token={token}
-                  locale={locale}
-                />
-              ))}
-            </ul>
-          </Section>
-        ) : null}
+        <SharedDocuments
+          t={t}
+          documents={documents}
+          token={token}
+          locale={locale}
+        />
       </div>
 
       <footer className="border-border text-muted-foreground mt-8 border-t pt-4 text-center text-xs">

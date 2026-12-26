@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { useTableSort } from "@/hooks/use-table-sort";
 import { useUrlFilterSync } from "@/hooks/use-url-filter-sync";
+import { useDisplayTimezone } from "@/lib/i18n/context";
 
 import {
   measurementListFiltersToSearch,
@@ -155,8 +156,9 @@ export function useMeasurementListFilters(lockedType: string | undefined) {
   const isSleepFilter = typeFilter === "SLEEP_DURATION";
   const isDayGroupedFilter = isCumulativeFilter || isSleepFilter;
 
-  const fromIso = dayBoundaryIso(fromDay, "start");
-  const toIso = dayBoundaryIso(toDay, "end");
+  const timeZone = useDisplayTimezone();
+  const fromIso = dayBoundaryIso(fromDay, "start", timeZone);
+  const toIso = dayBoundaryIso(toDay, "end", timeZone);
   const sourceEq = sourceFilter === "ALL" ? undefined : sourceFilter;
   // The value range applies to the raw per-sample list only: a day sum or a
   // night total is not a raw `value`, so its pill is hidden for those types.

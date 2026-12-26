@@ -153,9 +153,11 @@ Every row is keyed by the record's Health Connect ID (`hc:<uuid>`),
 day totals and hourly means by their `stats:` ID. Importing the same
 export again writes nothing; a newer export that overlaps an older one
 adds only what is new. A value that changed on the phone is updated.
-A value or workout you deleted in HealthLog comes back with an export
+A value, workout or meal you deleted in HealthLog comes back with an export
 that holds it, since you chose to import that file; the sync from the
-phone leaves it deleted.
+phone leaves it deleted. A day's total the phone has
+synced is never lowered by an export, which may have been written before
+the day was over.
 
 Heart rate imported per minute ages the way Apple Health heart rate
 does: once a minute is older than 90 days, the nightly pass folds its
@@ -353,8 +355,11 @@ sources (Apple Health, Health Connect, a bridge) the largest counts.
 A flow record writes the cycle day it falls on (in its own zone offset), a
 period record every day it covers, at most 15, as light flow unless a flow
 record names that day. A day you or another source already logged stays as
-it is (`day_logged_elsewhere`); of two flow records on one day the heavier
-flow stands (`heavier_flow_same_day`). Sending a record again changes
+it is (`day_logged_elsewhere`), and a day Health Connect wrote becomes yours
+once you change or add anything to it in HealthLog: neither a later record nor a deletion on the
+phone touches it again. Of two flow records on one day the heavier
+flow stands (`heavier_flow_same_day`), unless the same batch deletes the
+other one. Sending a record again changes
 nothing; a period sent again with a shorter span takes its dropped days back
 out, and deleting a record removes the days it wrote. A day you deleted in
 HealthLog stays deleted when its record is sent again (`deleted_in_healthlog`);
@@ -599,6 +604,57 @@ same row, minus the hour's minimum and maximum, which the fold keeps on the
 day's figures instead. An hour that already holds raw readings keeps them,
 and the aggregate is answered `skipped`, reason `hour_already_raw`.
 
+A phone's total says what that phone knows. A new phone whose Health Connect
+is only partly filled has a small figure for a day the old phone counted whole,
+and Health Connect answers nothing for a day it does not let the app read, as
+for a day without a record. When `state` lists `day-total-replaces` under
+`capabilities`, every day total carries `replaces`:
+
+```json
+{
+  "metric": "STEPS_COUNT_TOTAL",
+  "day": "2026-11-29",
+  "value": 700,
+  "replaces": 9123,
+  "computedAt": "…Z"
+}
+```
+
+`replaces` is the total this phone last sent for the day, or `null` when it
+never sent one. When the answer to a total never came, the phone sends both
+that one and the last confirmed one as a list, at most four, and either may
+match. A total at least as high as the stored one is taken as before.
+A lower one is taken only when `replaces` equals the total stored for this
+phone, in the unit and rounding it is stored in; otherwise it is answered `skipped`, reason
+`lower_than_stored`, and the phone neither sends it again nor remembers it as
+sent. With several phones on the account each lowers its own total only, and
+the day keeps showing the largest. A phone that never counted the day sends its
+own total, which is kept beside the larger one (`unchanged`). Only a total no
+phone is known for, from an import or a restored backup, has to be named to be
+lowered. A 0 that carries `replaces` takes this phone's total
+back; when no other phone has one, the day has no figure, not a figure of 0. A total sent for the day afterwards is stored
+again, unless it was computed before that. Without the field the last total
+stands, and a 0 is stored as 0.
+
+`computedAt` decides which of two totals is the newer one, whatever the value:
+one sent again unchanged takes the later time, and a day taken back keeps the
+time it was found empty, so nothing computed before that and delivered late
+gets in. A time more than five minutes ahead of the server's clock counts as
+the moment it arrives, so a phone with a wrong clock does not hold a day
+against the totals after it.
+
+The remembered totals belong to the phone that sent them. The app keeps them
+out of every backup and device transfer; on a new or restored phone there are
+none, and it sends `null`.
+
+A meal follows the same thought. When `state` lists `meal-replaces`, every
+`NutritionRecord` carries `replaces`, and the result of a stored one then
+carries the meal's `state`, an opaque name for what it holds. `replaces` is the
+`state` this phone last got for the record, a list of at most four after a lost
+answer, or `null`. A record that would take a nutrient or part of one out of
+the stored meal without naming its state is answered `skipped`, reason
+`would_lose_nutrients`, and the meal and the day's total stay as they are.
+
 An answer in a 200 is final for the app, so a record the server turned away
 does not come again by itself. When the server wants it after all, `state`
 says so under `rereads`: per record type or aggregate metric a `key` and
@@ -608,7 +664,7 @@ where it is. The server asks after a Health Connect exclusion is removed
 (what it kept out), after a backup is restored (what arrived since the backup)
 and, once with the update to 1.51, for the meals sent before it took all of
 their nutrients. Old meals are asked for 75 days back at most, because
-HealthLog remembers a deleted meal no longer than that. It never asks a phone for something from before it was
+until 1.51 HealthLog remembered a deleted meal no longer than that. It never asks a phone for something from before it was
 paired, because that phone reads its whole history anyway, and an app that
 does not know the field ignores it.
 

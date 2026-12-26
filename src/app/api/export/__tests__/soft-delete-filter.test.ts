@@ -35,6 +35,7 @@ vi.mock("@/lib/db", () => ({
     nutrientIntakeDay: { findMany: vi.fn().mockResolvedValue([]) },
     mealEntry: { findMany: vi.fn().mockResolvedValue([]) },
     bpHomeWeek: { findMany: async () => [] },
+    mealImportKey: { findMany: vi.fn().mockResolvedValue([]) },
     syncExclusion: { findMany: async () => [] },
     documentFolderSource: { findMany: async () => [] },
     screenTimeDay: { findMany: vi.fn().mockResolvedValue([]) },

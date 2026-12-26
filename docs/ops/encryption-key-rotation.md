@@ -143,7 +143,9 @@ under `v1` (the synthetic id assigned to the existing `ENCRYPTION_KEY`).
 > dump taken under it is on this server, and until the bucket's rule for
 > `database/` has expired the off-host copies. Keep the old key in
 > `ENCRYPTION_KEYS` until it is no longer listed there (the weekly copy
-> replaces itself within a week; delete old uploaded copies you no longer
+> replaces itself within a week; press **Backup now** once, since a manual copy
+> is replaced only by the next one; a copy taken before a restore or a data
+> wipe goes when its window ends; delete old uploaded copies you no longer
 > want, and wait out the dump and off-host retention), or accept that those
 > copies cannot be restored. Copies written before v1.39.3
 > did not record their keys and are listed as such: treat them as needing
