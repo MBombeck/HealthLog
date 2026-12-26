@@ -227,7 +227,6 @@ export function findReportIntakeEvents(userId: string, start: Date, end: Date) {
         select: {
           id: true,
           name: true,
-          dose: true,
           atcCode: true,
           rxNormCode: true,
           deliveryForm: true,

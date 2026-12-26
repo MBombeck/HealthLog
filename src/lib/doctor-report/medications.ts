@@ -18,11 +18,14 @@ import type {
 import { resolveMaxMedicationAdministrations } from "@/lib/doctor-report-helpers";
 import { matchGlp1SideEffectTags } from "@/lib/medications/glp1-side-effect-tag-match";
 import type { Glp1SideEffectTag } from "@/lib/medications/glp1-side-effect-tags";
+import {
+  slotDosesOf,
+  type SlotDoseMedication,
+} from "@/lib/medications/scheduling/slot-dose";
 import type { stoppedMedications } from "./collect-medications";
 
 /** The medication columns the ledger and the GLP-1 block read. */
-export interface MedicationRowForReport {
-  id: string;
+export interface MedicationRowForReport extends SlotDoseMedication {
   name: string;
   dose: string | null;
   treatmentClass: string | null;
@@ -42,11 +45,12 @@ export interface IntakeEventRowForReport {
   scheduledFor: Date;
   takenAt: Date | null;
   skipped: boolean;
+  /** The amount written with the dose; null when none was. */
+  doseTaken: string | null;
   injectionSite: string | null;
   medication: {
     id: string;
     name: string;
-    dose: string | null;
     atcCode: string | null;
     rxNormCode: string | null;
     deliveryForm: string | null;
@@ -58,19 +62,33 @@ export interface AdministrationLedger {
   truncation: DoctorReportData["medicationAdministrationsTruncation"];
 }
 
+const WRITTEN_DOSE_RE = /^(\d+(?:[.,]\d+)?)\s*([\p{L}%][^\s\d]*)$/u;
+
+/** A written amount as value and unit ("2,5 mg"), or null for free text. */
+function structuredDose(text: string): { value: number; unit: string } | null {
+  const match = WRITTEN_DOSE_RE.exec(text);
+  return match
+    ? { value: Number(match[1]!.replace(",", ".")), unit: match[2]! }
+    : null;
+}
+
 /**
  * One entry per ACTED intake — a taken dose (completed) or an explicit skip
  * (not-done). A scheduled-but-unconfirmed slot is not an administration event
  * and is omitted entirely, so the export never asserts an administration that
  * did not happen.
  *
- * The structured dose is resolved from the medication's dose-change history —
- * the latest change effective at or before the administration instant — when
- * one exists. A skip records no dose consumed.
+ * An amount written with the dose is what was taken, and goes before all
+ * else. Then comes the medication's dose-change history (the latest change
+ * effective at or before the administration, as a structured dose), then the
+ * text the plan of that time recorded (`slot-dose.ts`). None is ever filled
+ * in from today's dose, because no amount is better than a wrong one here. A
+ * skip records no dose consumed.
  */
 export function buildAdministrationLedger(
   medications: readonly MedicationRowForReport[],
   intakeEvents: readonly IntakeEventRowForReport[],
+  timeZone: string,
 ): AdministrationLedger {
   const doseChangesByMedId = new Map<
     string,
@@ -106,19 +124,37 @@ export function buildAdministrationLedger(
     return inEffect;
   };
 
+  // `intakeEvents` is ordered by slot, so its ends are the span to expand.
+  const range = {
+    from: intakeEvents[0]?.scheduledFor ?? new Date(0),
+    to: intakeEvents.at(-1)?.scheduledFor ?? new Date(0),
+  };
+  const slotDosesById = new Map(
+    medications.map((m) => [m.id, slotDosesOf(m, timeZone, range)]),
+  );
+
   const all: NonNullable<DoctorReportData["medicationAdministrations"]> = [];
   for (const event of intakeEvents) {
     const isTaken = event.takenAt !== null;
     if (!isTaken && !event.skipped) continue;
+    const written = isTaken ? event.doseTaken?.trim() || null : null;
     const effectiveAt = isTaken ? (event.takenAt as Date) : event.scheduledFor;
+    const dose = !isTaken
+      ? null
+      : written
+        ? structuredDose(written)
+        : resolveDoseInEffect(event.medication.id, effectiveAt);
     all.push({
       medicationName: event.medication.name,
       effectiveAt: effectiveAt.toISOString(),
       status: isTaken ? "completed" : "not-done",
-      doseText: event.medication.dose || null,
-      dose: isTaken
-        ? resolveDoseInEffect(event.medication.id, effectiveAt)
-        : null,
+      doseText:
+        written ??
+        (dose
+          ? null
+          : (slotDosesById.get(event.medication.id)?.publish(event.scheduledFor)
+              ?.dose ?? null)),
+      dose,
       injectionSite: event.injectionSite ?? null,
       atcCode: event.medication.atcCode ?? null,
       rxNormCode: event.medication.rxNormCode ?? null,
