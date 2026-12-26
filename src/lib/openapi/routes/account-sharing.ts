@@ -51,8 +51,10 @@ import { aiAccountBlock, moduleAccessMap } from "./profile";
 import {
   dataEnvelope,
   errorEnvelope,
-  stdResponses,
+  idempotencyKeyParameter,
+  idempotentWrite,
   listEnvelope,
+  stdResponses,
 } from "./shared";
 import { isoDateTime } from "@/lib/validations/datetime";
 
@@ -1122,10 +1124,11 @@ export const accountSharingPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   },
   "/api/managed-profiles": {
     post: {
+      parameters: [idempotencyKeyParameter],
       tags: ["Account sharing"],
       summary: "Create a record somebody looks after",
       description:
-        "The one way a managed profile comes into existence. It has no password, no passkey and no second factor of its own, and it never gains one: an account with no self is reachable only through its Guardians, which is what makes the step-up below a boundary rather than a formality. The creator's own Guardian grant is minted in the same transaction, so the record is switchable immediately and the caller is never left holding a profile nobody administers. Cookie transport only — `requireFreshMfa` resolves through the session cookie, so a Bearer caller is refused as unauthenticated; a native client sends the person to a browser rather than surfacing that as an error.",
+        "The one way a managed profile comes into existence. It has no password, no passkey and no second factor of its own, and it never gains one: an account with no self is reachable only through its Guardians, which is what makes the step-up below a boundary rather than a formality. The creator's own Guardian grant is minted in the same transaction, so the record is switchable immediately and the caller is never left holding a profile nobody administers. Cookie transport only — `requireFreshMfa` resolves through the session cookie, so a Bearer caller is refused as unauthenticated; a native client sends the person to a browser rather than surfacing that as an error. Since v1.51.0 a repeat under the same `Idempotency-Key` returns the first answer; an older server ignores the header and writes a second time.",
       requestBody: {
         required: true,
         content: {
@@ -1133,6 +1136,7 @@ export const accountSharingPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
       },
       responses: {
+        ...idempotentWrite(),
         ...stdResponses,
         "201": {
           description: "The new record.",

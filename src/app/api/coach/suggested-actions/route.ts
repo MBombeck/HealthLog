@@ -28,6 +28,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
+import { withIdempotency } from "@/lib/idempotency";
 import { annotate } from "@/lib/logging/context";
 import { requireModuleEnabled } from "@/lib/modules/gate";
 import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
@@ -175,6 +176,6 @@ async function postAction(request: NextRequest): Promise<Response> {
   );
 }
 
-export const POST = apiHandler(postAction);
+export const POST = apiHandler(withIdempotency<[NextRequest]>(postAction));
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";

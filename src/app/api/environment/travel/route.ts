@@ -16,6 +16,7 @@ import { NextRequest } from "next/server";
 import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { apiSuccess } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
+import { withIdempotency } from "@/lib/idempotency";
 import { annotate } from "@/lib/logging/context";
 import { requireModuleEnabled } from "@/lib/modules/gate";
 import { prisma } from "@/lib/db";
@@ -24,7 +25,9 @@ import { roundCoarse } from "@/lib/environment/open-meteo";
 import { sealLocation } from "@/lib/environment/location-cipher";
 import { enqueueEnvironmentFetch } from "@/lib/jobs/environment-fetch";
 
-export const POST = apiHandler(async (request: NextRequest) => {
+export const POST = apiHandler(withIdempotency<[NextRequest]>(postTravel));
+
+async function postTravel(request: NextRequest): Promise<Response> {
   const { user } = await requireAuth();
 
   const gate = await requireModuleEnabled(user.id, "environment");
@@ -71,4 +74,4 @@ export const POST = apiHandler(async (request: NextRequest) => {
   });
 
   return apiSuccess(created, 201);
-});
+}

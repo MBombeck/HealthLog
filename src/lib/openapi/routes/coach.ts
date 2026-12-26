@@ -1973,10 +1973,11 @@ export const coachReminderPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       },
     },
     post: {
+      parameters: [idempotencyKeyParameter],
       tags: ["Insights"],
       summary: "Create a Coach reminder manually",
       description:
-        "v1.22 — create a reminder from the ledger. `note` is the only writable content; `when` is the closed grammar (ISO date | +Nd / +Nw | a context cue) resolved into the trigger server-side; `metric` optional. The per-user cap returns 409 when the non-terminal set is full. Coach-gated. Auth via cookie or Bearer; the owner is narrowed from the session.",
+        "v1.22 — create a reminder from the ledger. `note` is the only writable content; `when` is the closed grammar (ISO date | +Nd / +Nw | a context cue) resolved into the trigger server-side; `metric` optional. The per-user cap returns 409 when the non-terminal set is full. Coach-gated. Auth via cookie or Bearer; the owner is narrowed from the session. Since v1.51.0 a repeat under the same `Idempotency-Key` returns the first answer; an older server ignores the header and writes a second time.",
       requestBody: {
         required: true,
         content: {
@@ -2000,7 +2001,8 @@ export const coachReminderPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           content: { "application/json": { schema: errorEnvelope } },
         },
         "409": {
-          description: "The per-user reminder cap is full.",
+          description:
+            "The per-user reminder cap is full, or a request with this `Idempotency-Key` is still in progress (`X-Idempotent-Replay: false`; retry shortly).",
           content: { "application/json": { schema: errorEnvelope } },
         },
         ...stdResponses,
@@ -2088,10 +2090,11 @@ export const coachSuggestedActionPaths: NonNullable<ZodOpenApiObject["paths"]> =
   {
     "/api/coach/suggested-actions": {
       post: {
+        parameters: [idempotencyKeyParameter],
         tags: ["Insights"],
         summary: "Confirm a Coach action card",
         description:
-          'v1.22 (F6) — the confirm half of the generalised propose→confirm moat. `actionType` is from the CLOSED allowlist (checkup.create | reminder.note) — NEVER a medication or clinical change. `checkup.create` builds a preventive-care Vorsorge `MeasurementReminder` (free-text label + a closed interval id resolved to an RRULE server-side); `reminder.note` builds a `CoachReminder`. Nothing is created without this explicit confirm. Coach-gated (`requireModuleEnabled("coach")`); per-user rate-limited (429). Auth via cookie or Bearer; the owner is narrowed from the session, built field-by-field — no mass assignment, no IDOR.',
+          'v1.22 (F6) — the confirm half of the generalised propose→confirm moat. `actionType` is from the CLOSED allowlist (checkup.create | reminder.note) — NEVER a medication or clinical change. `checkup.create` builds a preventive-care Vorsorge `MeasurementReminder` (free-text label + a closed interval id resolved to an RRULE server-side); `reminder.note` builds a `CoachReminder`. Nothing is created without this explicit confirm. Coach-gated (`requireModuleEnabled("coach")`); per-user rate-limited (429). Auth via cookie or Bearer; the owner is narrowed from the session, built field-by-field — no mass assignment, no IDOR. Since v1.51.0 a repeat under the same `Idempotency-Key` returns the first answer; an older server ignores the header and writes a second time.',
         requestBody: {
           required: true,
           content: {
@@ -2115,7 +2118,8 @@ export const coachSuggestedActionPaths: NonNullable<ZodOpenApiObject["paths"]> =
             content: { "application/json": { schema: errorEnvelope } },
           },
           "409": {
-            description: "The per-user reminder cap is full (reminder.note).",
+            description:
+              "The per-user reminder cap is full (reminder.note), or a request with this `Idempotency-Key` is still in progress (`X-Idempotent-Replay: false`; retry shortly).",
             content: { "application/json": { schema: errorEnvelope } },
           },
           ...stdResponses,
