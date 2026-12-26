@@ -1,7 +1,6 @@
 /**
- * What the report says a past dose was: the amount written with it, else what
- * the record of that time says, and never today's dose. A wrong amount is
- * worse than none here.
+ * What the report says a past dose was: the amount written with it, and never
+ * one of the medication or a plan. A wrong amount is worse than none here.
  */
 import { describe, expect, it } from "vitest";
 
@@ -10,8 +9,6 @@ import {
   type IntakeEventRowForReport,
   type MedicationRowForReport,
 } from "../medications";
-
-const TZ = "Europe/Berlin";
 
 function medication(
   over: Partial<MedicationRowForReport> = {},
@@ -79,7 +76,6 @@ const report = (
   const { administrations } = buildAdministrationLedger(
     [medication(over)],
     [event],
-    TZ,
   );
   const { dose, doseText } = administrations![0]!;
   return { dose, doseText };
@@ -99,14 +95,18 @@ describe("the amount of a past dose in the report", () => {
     }
   });
 
-  it("is the one of the plan that was in force", () => {
-    expect(report(taken("2026-01-09"))).toEqual({
-      doseText: "2 tablets",
-      dose: null,
-    });
+  it("is no number where a thousands separator is possible", () => {
+    for (const words of ["1,000 IU", "1.000 IE"]) {
+      expect(report(taken("2026-01-09", words))).toEqual({
+        doseText: words,
+        dose: null,
+      });
+    }
   });
 
-  it("is left out when only today's plan is known", () => {
-    expect(report(taken("2026-01-11"))).toEqual({ doseText: null, dose: null });
+  it("is left out when only a plan knows one, archived or today's", () => {
+    for (const day of ["2026-01-09", "2026-01-11"]) {
+      expect(report(taken(day))).toEqual({ doseText: null, dose: null });
+    }
   });
 });

@@ -408,11 +408,7 @@ export async function collectDoctorReportData(
     new Date(),
   );
 
-  const ledger = buildAdministrationLedger(
-    medications,
-    intakeEvents,
-    reportTz,
-  );
+  const ledger = buildAdministrationLedger(medications, intakeEvents);
 
   const moodScores = moodEntries.map((e) => e.score);
   const mood: DoctorReportMood | null =
