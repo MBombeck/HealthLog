@@ -60,6 +60,7 @@ vi.mock("@/lib/db", () => ({
     user: { findUnique: vi.fn() },
     appSettings: { findUnique: vi.fn(async () => null) },
     $queryRaw: vi.fn(),
+    $queryRawUnsafe: vi.fn(),
   },
 }));
 vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }));
@@ -178,6 +179,7 @@ describe.each(EDGES)("day paths with the host in $zone", (edge) => {
       vi.resetAllMocks();
       __resetAllCachesForTests();
       vi.mocked(prisma.$queryRaw).mockResolvedValue([] as never);
+      vi.mocked(prisma.$queryRawUnsafe).mockResolvedValue([]);
       vi.mocked(prisma.measurement.groupBy).mockResolvedValue([] as never);
       vi.mocked(prisma.measurement.findMany).mockResolvedValue([] as never);
       vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue(

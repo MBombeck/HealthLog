@@ -248,6 +248,9 @@
     },
     "medications": {
       "notFound": "这种药物已不存在。",
+      "scheduleRevision": {
+        "timesNotEditable": "该计划段的服药时间无法更改。"
+      },
       "ingredients": {
         "invalid": "请检查成分后重试。",
         "unitMismatch": "该单位不适用于此营养素。",
@@ -2516,6 +2519,7 @@
           "editAria": "编辑计划段",
           "editEraTitle": "编辑计划段",
           "editEraDescription": "调整该计划段的服药时间与日期范围。",
+          "editEraDatesDescription": "调整该计划段的日期范围。服药时间保持不变。",
           "archivedEditHint": "该计划段是自动记录的。你的修改会更正已记录的历史；原始记录在内部保留备查。",
           "updatedToast": "计划段已更新",
           "updateError": "无法更新该计划段。它不得与其他计划段重叠，且必须早于当前计划结束。",
@@ -15142,7 +15146,8 @@
     "pass": {
       "lower_on_ladder": "在你的来源优先级中更靠后。",
       "not_on_ladder": "不在该指标的来源优先级中。",
-      "name_tiebreak": "与所用来源同等级；按名称决定。"
+      "name_tiebreak": "与所用来源同等级；按名称决定。",
+      "counted_nothing": "这一天没有计数。"
     },
     "used": "已使用",
     "readings": "{count, plural, other {#条读数}}，设备：{devices}",

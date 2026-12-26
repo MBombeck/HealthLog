@@ -17,7 +17,10 @@
  * unqualified `"type"` / `"source"` columns.
  */
 import { boundInstantSql } from "@/lib/analytics/request-clock-sql";
-import { oneExternalWriterPerHourText } from "@/lib/analytics/source-rank-sql";
+import {
+  oneExternalWriterPerHourText,
+  canonicalSourceOrderSql,
+} from "@/lib/analytics/source-rank-sql";
 
 /** One cell of readings: a value, how often it occurs, in one source's hour. */
 export interface CanonicalCellRow {
@@ -94,7 +97,7 @@ export function closedWindowSql(rankUnqualified: string): string {
           SELECT c.*,
             FIRST_VALUE(c."source") OVER (
               PARTITION BY c."type", date_trunc('day', c.h)
-              ORDER BY (${rank}), c."source"::text
+              ORDER BY ${canonicalSourceOrderSql({ rank, alias: "c", value: 'c."value"' })}
             ) AS pick
           FROM cells c
         ) r
@@ -161,7 +164,7 @@ export function edgeWindowSql(rankUnqualified: string): string {
         (CASE WHEN c.h < ${b90End} OR c.h >= ${today} THEN
           FIRST_VALUE(c."source") OVER (
             PARTITION BY c."type", date_trunc('day', c.h), (c.h < ${b90End} OR c.h >= ${today})
-            ORDER BY (${rank}), c."source"::text
+            ORDER BY ${canonicalSourceOrderSql({ rank, alias: "c", value: 'c."value"' })}
           )::text
         END) AS pick
       FROM cells c`;

@@ -15,15 +15,19 @@ export const dayProvenanceQuerySchema = z.object({
   date: z.iso
     .date()
     .describe(
-      "The UTC day (`YYYY-MM-DD`). The source ladder picks one source per UTC day, so this is the day the pick is explained for.",
+      "The day (`YYYY-MM-DD`) the pick is explained for. A summed metric (steps, energy, distance) is picked per local day, the day its totals are named by: the day of the zone a reading was taken in, else of the profile. Every other metric is picked per UTC day.",
     ),
 });
 
 export const sourceComparisonQuerySchema = z
   .object({
     type: measurementTypeEnum.describe("The metric."),
-    from: z.iso.date().describe("First UTC day, inclusive."),
-    to: z.iso.date().describe("Last UTC day, inclusive."),
+    from: z.iso
+      .date()
+      .describe(
+        "First day, inclusive, cut as in `GET /api/measurements/provenance`.",
+      ),
+    to: z.iso.date().describe("Last day, inclusive."),
     a: measurementSourceEnum
       .optional()
       .describe("First source. Defaults to the source covering the most days."),
@@ -45,13 +49,15 @@ export const sourceComparisonQuerySchema = z
 const pickReasonEnum = z
   .enum(["only_source", "highest_on_ladder", "name_tiebreak", "not_ranked"])
   .describe(
-    "`only_source`: one source that day. `highest_on_ladder`: it stands highest on the ladder among the day's sources. `name_tiebreak`: none of them is on the ladder, the source name decided. `not_ranked`: this metric has no ladder, every source counts.",
+    "Why `picked` was picked, among the day's sources that counted something: on a summed metric (steps, energy, distance) a source whose day adds up to 0 stands behind every source above 0 and takes no part. `only_source`: one source counted that day; `sources` may still list others whose day is 0. `highest_on_ladder`: it stands highest on the ladder among them. `name_tiebreak`: none of them is on the ladder, the source name decided. `not_ranked`: this metric has no ladder, every source counts.",
   );
 
 const passReasonEnum = z
   .enum(["lower_on_ladder", "not_on_ladder", "name_tiebreak"])
   .nullable()
-  .describe("Why this source was not the one picked; null for the picked one.");
+  .describe(
+    "Why this source was not the one picked. Null for the picked one, for a source passed over because its summed day is 0 while another counted something, and for every source of a metric without a ladder. Read the picked source off `picked`, never off a null here.",
+  );
 
 const sourceRowSchema = z.object({
   source: measurementSourceEnum,
@@ -84,7 +90,11 @@ export const dayProvenanceResponseSchema = z
     ranked: z.boolean(),
     metricKey: z.string().nullable(),
     ladder: z.array(measurementSourceEnum),
-    picked: measurementSourceEnum.nullable(),
+    picked: measurementSourceEnum
+      .nullable()
+      .describe(
+        "The source the day is read from: the first of `sources`. It can stand below another on the ladder when that one's summed day is 0. Null on a day without readings and for a metric without a ladder.",
+      ),
     pickReason: pickReasonEnum.nullable(),
     sources: z.array(sourceRowSchema.extend({ pass: passReasonEnum })),
   })

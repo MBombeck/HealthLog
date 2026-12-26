@@ -20,6 +20,7 @@ import {
   pickCumulativeDaySum,
 } from "@/lib/measurements/cumulative-day-sum";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
+import { readingDayKeyIn } from "@/lib/tz/reading-zone";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 import { WORKOUT_DUPLICATE_WINDOW_MS } from "@/lib/measurements/pick-canonical-workout-rows";
 import {
@@ -67,6 +68,7 @@ interface MinuteRow {
   deviceType: string | null;
   ingestTokenId: string | null;
   externalId: string | null;
+  timeZone: string | null;
 }
 
 export async function readActivityDays(args: {
@@ -78,7 +80,9 @@ export async function readActivityDays(args: {
   /** The workouts module; off leaves workouts out of the exercise part. */
   workouts?: boolean;
 }): Promise<ActivityRead> {
-  const dayOf = (date: Date) => userDayKey(date, args.timezone);
+  // A reading counts on the local day of its own zone, a workout on the
+  // profile's.
+  const dayOf = readingDayKeyIn(args.timezone);
   const window = activityWindowKeys(args.asOf, args.timezone);
   const read = await readActivityRows(args, window);
   const workouts = read.workouts;
@@ -99,17 +103,17 @@ export async function readActivityDays(args: {
   const inWindow = (day: string) =>
     day >= window.startDay && day <= window.endDay;
   return {
-    days: pickCumulativeDaySum(canonical, dayOf).map((point) => ({
-      day: dayOf(point.date),
-      value: point.value,
+    days: pickCumulativeDaySum(canonical, dayOf).map(({ day, value }) => ({
+      day,
+      value,
     })),
     sources: uniqueSources(
       canonical
-        .filter((row) => inWindow(dayOf(row.measuredAt)))
+        .filter((row) => inWindow(dayOf(row.measuredAt, row)))
         .map((row) => row.source),
     ),
     sourceDays: canonical.map((row) => ({
-      day: dayOf(row.measuredAt),
+      day: dayOf(row.measuredAt, row),
       source: row.source,
     })),
     path: "live",
@@ -117,6 +121,7 @@ export async function readActivityDays(args: {
       minutes: canonicalDeviceMinuteRows(rows, args.priority, dayOf),
       workouts: workouts ?? [],
       dayOf,
+      timezone: args.timezone,
       inWindow,
     }),
   };
@@ -138,6 +143,7 @@ interface UnionRow {
   deviceType: string | null;
   ingestTokenId: string | null;
   externalId: string | null;
+  timeZone: string | null;
   sportType: string | null;
   durationSec: number | null;
   pauseDurationSec: number | null;
@@ -195,7 +201,7 @@ async function readActivityRows(
     SELECT 'm' AS kind, m.id, m.type::text AS type, m.value,
            m.source::text AS source, m.measured_at AS at,
            m.device_type AS "deviceType", m.ingest_token_id AS "ingestTokenId",
-           m.external_id AS "externalId",
+           m.external_id AS "externalId", m.time_zone AS "timeZone",
            NULL::text AS "sportType",
            NULL::int AS "durationSec", NULL::int AS "pauseDurationSec",
            NULL::int AS "avgHeartRate"
@@ -205,7 +211,7 @@ async function readActivityRows(
        AND m.measured_at >= ${since}
        AND m.deleted_at IS NULL
     UNION ALL
-    SELECT 'w', w.id, NULL, NULL, w.source::text, w.started_at, NULL, NULL, NULL,
+    SELECT 'w', w.id, NULL, NULL, w.source::text, w.started_at, NULL, NULL, NULL, NULL,
            w.sport_type, w.duration_sec, w.pause_duration_sec, w.avg_heart_rate
       FROM workouts w
      WHERE ${withWorkouts}
@@ -226,6 +232,7 @@ async function readActivityRows(
         deviceType: row.deviceType,
         ingestTokenId: row.ingestTokenId,
         externalId: row.externalId,
+        timeZone: row.timeZone,
       });
     } else {
       prefetched.push({
@@ -268,14 +275,17 @@ async function readActivityRows(
 function exerciseInput(args: {
   minutes: MinuteRow[];
   workouts: WorkoutRow[];
-  dayOf: (date: Date) => string;
+  dayOf: (date: Date, row: MinuteRow) => string;
+  timezone: string;
   inWindow: (day: string) => boolean;
 }): ActivityExerciseInput | null {
-  const { dayOf, inWindow } = args;
+  const { dayOf, timezone, inWindow } = args;
   const devices: ExerciseDay[] = deviceExerciseDays(args.minutes, dayOf);
   const deviceDays = devices.map((d) => d.day);
   if (args.workouts.length === 0 && !deviceDays.some(inWindow)) return null;
-  const workoutDays = args.workouts.map((w) => dayOf(w.startedAt));
+  const workoutDays = args.workouts.map((w) =>
+    userDayKey(w.startedAt, timezone),
+  );
   return {
     devices: devices.filter((d) => inWindow(d.day)),
     workouts: args.workouts.map((w) => ({
@@ -288,10 +298,10 @@ function exerciseInput(args: {
     earliestDay: [...deviceDays, ...workoutDays].sort()[0]!,
     sources: uniqueSources([
       ...args.minutes
-        .filter((row) => inWindow(dayOf(row.measuredAt)))
+        .filter((row) => inWindow(dayOf(row.measuredAt, row)))
         .map((row) => row.source),
       ...args.workouts
-        .filter((w) => inWindow(dayOf(w.startedAt)))
+        .filter((w) => inWindow(userDayKey(w.startedAt, timezone)))
         .map((w) => w.source),
     ]),
   };

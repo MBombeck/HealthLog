@@ -33,6 +33,7 @@ import {
   derivedMetricResponse,
   readinessValue,
 } from "@/lib/openapi/routes/insights/schemas";
+import { startOfLocalDayKey } from "@/lib/tz/local-day";
 
 describe("published response examples", () => {
   it("the daily_total example is what buildDailyTotalBaseline returns", () => {
@@ -42,14 +43,19 @@ describe("published response examples", () => {
         dateKey,
         total,
         source: INPUT.source,
+        // A phone stamps the day's total on its local midnight.
+        measuredAt: startOfLocalDayKey(dateKey, INPUT.timezone),
         lastUpdatedAt: new Date(`${dateKey}${INPUT.historyUpdatedAt}`),
+        running: false,
       };
     });
     totals.push({
       dateKey: INPUT.dateKey,
       total: INPUT.today.total,
       source: INPUT.source,
+      measuredAt: startOfLocalDayKey(INPUT.dateKey, INPUT.timezone),
       lastUpdatedAt: new Date(INPUT.today.updatedAt),
+      running: true,
     });
     const built = buildDailyTotalBaseline({
       type: INPUT.type,

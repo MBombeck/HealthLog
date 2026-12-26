@@ -74,6 +74,8 @@ export interface PeriodPoint {
 export interface PeriodReadKnown {
   timezone?: string;
   priorityJson?: unknown;
+  /** The read's instant (ms), for which days are still running; now if absent. */
+  now?: number;
 }
 
 /**
@@ -110,7 +112,9 @@ export function dailyTotalsEndKey(now: number, timezone: string): string {
  * per-day chart shows (`readCanonicalCumulativeDayTotals`). They are not read
  * from the DAY rollups, whose buckets are UTC days: a total stamped at local
  * midnight, as the iPhone stamps every one, lies in the previous UTC day east
- * of UTC, so today's running total stood there as yesterday's.
+ * of UTC, so today's running total stood there as yesterday's. A day that has
+ * ended in the profile's zone but still runs where its readings were taken
+ * does not count yet either.
  */
 export async function readDailyTotals(
   userId: string,
@@ -128,12 +132,15 @@ export async function readDailyTotals(
     fromDateKey: fromKey,
     toDateKey: toKey,
     priorityJson,
+    ...(known.now !== undefined && { now: new Date(known.now) }),
   });
-  return totals.map((t) => ({
-    day: t.dateKey,
-    at: dayKeyAsUtcMidnight(t.dateKey),
-    value: t.total,
-  }));
+  return totals
+    .filter((t) => !t.running)
+    .map((t) => ({
+      day: t.dateKey,
+      at: dayKeyAsUtcMidnight(t.dateKey),
+      value: t.total,
+    }));
 }
 
 /** The user's zone and source order, read unless the caller holds them. */
@@ -217,7 +224,7 @@ export async function readPeriodValues(
   type: MeasurementType,
   fromMs: number,
   toMs: number,
-  opts: PeriodReadKnown & { now?: number } = {},
+  opts: PeriodReadKnown = {},
 ): Promise<{ kind: PeriodKind; points: PeriodPoint[] } | null> {
   const kind = periodKindOf(type);
   if (kind === null) return null;

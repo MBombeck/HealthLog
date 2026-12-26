@@ -118,6 +118,7 @@ import { buildCoachReadStrip } from "@/lib/insights/derived/coach-read";
 import { readBestGranularityRollups } from "@/lib/rollups/measurement-read-wmy";
 import { readCanonicalCumulativeDayTotals } from "@/lib/measurements/cumulative-day-totals";
 import { DEFAULT_TIMEZONE, shiftDateKey, userDayKey } from "@/lib/tz/format";
+import { startOfLocalDayKey } from "@/lib/tz/local-day";
 
 const USER = "user-1";
 
@@ -903,7 +904,12 @@ describe("sleep and step-like totals are read per night and per day", () => {
           dateKey: shiftDateKey(today, -i),
           total: i === 0 ? 2000 : 8000,
           source: "APPLE_HEALTH" as const,
+          measuredAt: startOfLocalDayKey(
+            shiftDateKey(today, -i),
+            DEFAULT_TIMEZONE,
+          ),
           lastUpdatedAt: new Date(),
+          running: i === 0,
         })).filter((d) => d.dateKey >= fromDateKey && d.dateKey <= toDateKey),
     );
     const res = await compareMetric(USER, {

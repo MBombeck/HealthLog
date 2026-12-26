@@ -61,6 +61,7 @@ vi.mock("@/lib/analytics/source-rank-sql", () => {
           }`;
   return {
     buildSourceRankCase: vi.fn(() => "90"),
+    canonicalSourceOrderSql: vi.fn(() => "90"),
     canonicalMeasurementsCte: vi.fn(cte),
     // The one-token pick (#1940) has its own suites; here it keeps every row.
     oneExternalWriterPerHourSql: vi.fn(() => ({
@@ -75,6 +76,16 @@ vi.mock("@/lib/analytics/source-rank-sql", () => {
 // is one stubbed read, so each case queues its rows on `WINDOW`.
 vi.mock("@/lib/analytics/canonical-window", () => ({
   readCanonicalWindow: vi.fn(),
+}));
+
+// The day totals of the summed types are their own reads, run against
+// Postgres in `tests/integration/steps-day-one-rule.test.ts`.
+vi.mock("@/lib/measurements/cumulative-day-totals", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/lib/measurements/cumulative-day-totals")
+  >()),
+  readCompletedDayMeans: vi.fn(async () => new Map()),
+  readNewestDayTotals: vi.fn(async () => []),
 }));
 
 import { prisma } from "@/lib/db";

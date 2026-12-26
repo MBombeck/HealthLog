@@ -17,21 +17,17 @@ const upBad = resolveTrendVerdict("RESTING_HEART_RATE", {
 });
 
 describe("seriesDayValues", () => {
-  it("sums a summed type per local day and averages the rest", () => {
+  it("averages the readings of a local day", () => {
     const points = [
       { at: "2026-09-01T06:00:00.000Z", value: 1000 },
       { at: "2026-09-01T20:00:00.000Z", value: 2000 },
       // 23:30 UTC is already the next day in Berlin.
       { at: "2026-09-01T23:30:00.000Z", value: 500 },
     ];
-    expect(seriesDayValues("ACTIVITY_STEPS", points, TZ)).toEqual([
-      { day: "2026-09-01", value: 3000 },
+    expect(seriesDayValues("WEIGHT", points, TZ)).toEqual([
+      { day: "2026-09-01", value: 1500 },
       { day: "2026-09-02", value: 500 },
     ]);
-    expect(seriesDayValues("WEIGHT", points, TZ)[0]).toEqual({
-      day: "2026-09-01",
-      value: 1500,
-    });
   });
 });
 

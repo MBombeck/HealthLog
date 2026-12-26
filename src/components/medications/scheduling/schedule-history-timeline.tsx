@@ -56,18 +56,22 @@ import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { DateField } from "@/components/ui/date-field";
 import { Label } from "@/components/ui/label";
 import { TimesOfDayChips } from "@/components/medications/scheduling/times-of-day-chips";
-import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api-fetch";
+import {
+  ApiError,
+  apiDelete,
+  apiGet,
+  apiPatch,
+  apiPost,
+} from "@/lib/api/api-fetch";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import type { RevisionEntrySummary } from "@/lib/medications/scheduling/revision-entries";
+import {
+  editableTimesMax,
+  REVISION_TIMES_NOT_EDITABLE,
+} from "@/lib/medications/scheduling/revision-times";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
-
-interface RevisionEntrySummary {
-  timesOfDay: string[];
-  label: string | null;
-  dose: string | null;
-  scheduleType: string;
-}
 
 export interface ScheduleRevisionRow {
   id: string;
@@ -100,17 +104,39 @@ export function eraTimes(entries: RevisionEntrySummary[]): string[] {
   return [...new Set(all)].sort((a, b) => a.localeCompare(b));
 }
 
-export function ScheduleHistoryTimeline({
-  medicationId,
-  currentTimes,
-  defaultExpanded = false,
-}: {
+/** The refusal's own sentence where it has one, else what an era must keep to. */
+export function eraSaveErrorKey(failure: unknown, editing: boolean) {
+  if (!editing) return "medications.detail.zeitplan.history.createError";
+  return failure instanceof ApiError &&
+    failure.meta?.errorCode === REVISION_TIMES_NOT_EDITABLE
+    ? "apiErrors.medications.scheduleRevision.timesNotEditable"
+    : "medications.detail.zeitplan.history.updateError";
+}
+
+/** What the dialog says it adjusts: the times only where they can be set. */
+export function eraDialogDescriptionKey(editing: boolean, timesMax: number) {
+  if (!editing) return "medications.detail.zeitplan.history.addEraDescription";
+  return timesMax === 0
+    ? "medications.detail.zeitplan.history.editEraDatesDescription"
+    : "medications.detail.zeitplan.history.editEraDescription";
+}
+
+interface ScheduleHistoryTimelineProps {
   medicationId: string;
   /** Live-plan dose times the parent already holds (deduped here). */
   currentTimes: string[];
+  /** A one-time medication: its eras hold a single time. */
+  oneShot?: boolean;
   /** Start with the predecessor eras unfolded (default collapsed). */
   defaultExpanded?: boolean;
-}) {
+}
+
+export function ScheduleHistoryTimeline({
+  medicationId,
+  currentTimes,
+  oneShot = false,
+  defaultExpanded = false,
+}: ScheduleHistoryTimelineProps) {
   const { t } = useTranslations();
   const fmt = useFormatters();
   const queryClient = useQueryClient();
@@ -311,6 +337,7 @@ export function ScheduleHistoryTimeline({
         key={editTarget?.id ?? "add"}
         medicationId={medicationId}
         target={editTarget}
+        oneShot={oneShot}
         open={addOpen || editTarget !== null}
         onOpenChange={(next) => {
           if (!next) {
@@ -391,6 +418,28 @@ function TimelineRow({
   );
 }
 
+/** The dose times of the era dialog; nothing when they cannot be set. */
+function EraTimes({
+  max,
+  value,
+  onChange,
+}: {
+  max: number;
+  value: string[];
+  onChange: (next: string[]) => void;
+}) {
+  const { t } = useTranslations();
+  if (max === 0) return null;
+  return (
+    <div className="space-y-1.5">
+      <p className="text-sm font-medium">
+        {t("medications.detail.zeitplan.history.timesLabel")}
+      </p>
+      <TimesOfDayChips value={value} onChange={onChange} maxChips={max} />
+    </div>
+  );
+}
+
 /** ISO instant → the local calendar date a `DateInput` understands. */
 function toLocalDateInput(iso: string): string {
   const d = new Date(iso);
@@ -413,6 +462,7 @@ function toLocalDateInput(iso: string): string {
 function EraDialog({
   medicationId,
   target,
+  oneShot,
   open,
   onOpenChange,
   onSaved,
@@ -420,6 +470,7 @@ function EraDialog({
   medicationId: string;
   /** Era being edited; null = the add flow. */
   target: ScheduleRevisionRow | null;
+  oneShot: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSaved: () => void;
@@ -432,6 +483,7 @@ function EraDialog({
   // native `form` attribute rather than nesting inside `<form>` — the same
   // pattern `log-intake-dialog.tsx` uses.
   const formId = useId();
+  const timesMax = editableTimesMax(target?.entries, { oneShot });
   const [times, setTimes] = useState<string[]>(() =>
     target ? eraTimes(target.entries) : [],
   );
@@ -456,7 +508,7 @@ function EraDialog({
     mutationFn: async (input: {
       validFrom: string;
       validUntil: string;
-      timesOfDay: string[];
+      timesOfDay?: string[];
     }) =>
       target
         ? apiPatch<ScheduleRevisionRow>(
@@ -481,17 +533,14 @@ function EraDialog({
       onSaved();
     },
     onError: (failure) => {
-      showErrorToast(
-        target
-          ? t("medications.detail.zeitplan.history.updateError")
-          : t("medications.detail.zeitplan.history.createError"),
-        { cause: failure },
-      );
+      showErrorToast(t(eraSaveErrorKey(failure, target !== null)), {
+        cause: failure,
+      });
     },
   });
 
   function submit() {
-    if (times.length === 0) {
+    if (timesMax > 0 && times.length === 0) {
       setValidationKey("timesMissing");
       return;
     }
@@ -511,7 +560,7 @@ function EraDialog({
     create.mutate({
       validFrom: from.toISOString(),
       validUntil: until.toISOString(),
-      timesOfDay: times,
+      timesOfDay: timesMax > 0 ? times : undefined,
     });
   }
 
@@ -527,11 +576,7 @@ function EraDialog({
           ? t("medications.detail.zeitplan.history.editEraTitle")
           : t("medications.detail.zeitplan.history.addEraTitle")
       }
-      description={
-        target
-          ? t("medications.detail.zeitplan.history.editEraDescription")
-          : t("medications.detail.zeitplan.history.addEraDescription")
-      }
+      description={t(eraDialogDescriptionKey(target !== null, timesMax))}
       footer={
         <>
           <Button
@@ -578,12 +623,7 @@ function EraDialog({
         }}
         className="space-y-4"
       >
-        <div className="space-y-1.5">
-          <p className="text-sm font-medium">
-            {t("medications.detail.zeitplan.history.timesLabel")}
-          </p>
-          <TimesOfDayChips value={times} onChange={setTimes} />
-        </div>
+        <EraTimes max={timesMax} value={times} onChange={setTimes} />
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <Label htmlFor="zeitplan-history-from">

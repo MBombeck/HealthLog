@@ -29,6 +29,8 @@ import {
   type SleepStageRow,
 } from "@/lib/analytics/sleep-night";
 import { dayValue, type DayReading } from "@/lib/measurements/day-mean";
+import { canonicalDailyTimestamp } from "@/lib/measurements/consolidation-tz";
+import { userDayKey } from "@/lib/tz/format";
 import { readingDayKey, readingDayKeyIn } from "@/lib/tz/reading-zone";
 
 /**
@@ -197,7 +199,10 @@ export interface DayValueSourceRow {
 
 /**
  * One type's readings as one row per local day, the day's value by the
- * definition above, stamped at the day's last reading. For a reader that
+ * definition above, stamped at the day's last reading, or at the day's noon
+ * in the profile zone when that reading's own zone files it under another
+ * profile day: who reads the day back off the stamp gets the same day. For a
+ * reader that
  * averages rows per day or week (a summary, a report row, a prompt block):
  * an average of day values is a day value, an average of raw steps chunks is
  * not.
@@ -238,8 +243,14 @@ export function dayValueReadings(
     priorityJson,
   )
     .filter((point) => lastAt.has(point.day))
-    .map((point) => ({
-      value: point.value,
-      measuredAt: lastAt.get(point.day)!,
-    }));
+    .map((point) => {
+      const last = lastAt.get(point.day)!;
+      return {
+        value: point.value,
+        measuredAt:
+          userDayKey(last, tz) === point.day
+            ? last
+            : canonicalDailyTimestamp(point.day, tz),
+      };
+    });
 }

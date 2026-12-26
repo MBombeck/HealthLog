@@ -27,6 +27,7 @@ import {
   RANKED_TYPES,
   buildSourceRankCase,
   canonicalMeasurementsCte,
+  canonicalSourceOrderSql,
 } from "@/lib/analytics/source-rank-sql";
 import { measurementSourceEnum } from "@/lib/validations/measurement";
 import type { MeasurementType } from "@/generated/prisma/client";
@@ -107,25 +108,30 @@ describe("the provenance query orders like the canonical pick", () => {
       type: "SLEEP_DURATION",
       date: "2026-10-01",
     });
-    const [sql, userId, from, to] = mocks.queryRawUnsafe.mock.calls[0];
+    const [sql, userId, from, to, first, last] =
+      mocks.queryRawUnsafe.mock.calls[0];
     const rank = buildSourceRankCase(priority, '"type"', '"source"');
     const squash = (s: string) => s.replace(/\s+/g, " ");
     expect(squash(sql)).toContain(
       squash(
-        `ORDER BY date_trunc('day', "measured_at"), (${rank}), "source"::text`,
+        `GROUP BY 1, "type", "source" ORDER BY 1, (${rank}), "source"::text`,
       ),
+    );
+    expect(squash(sql)).toContain(
+      `SELECT to_char(m."measured_at", 'YYYY-MM-DD') AS day`,
     );
     // The shared pick partitions by type and UTC day and orders each day's
     // rows by the same keys.
     expect(squash(canonicalMeasurementsCte(rank))).toContain(
       squash(
-        `PARTITION BY mm."type", date_trunc('day', mm."measured_at") ORDER BY (${rank}), mm."source"::text`,
+        `PARTITION BY mm."type", date_trunc('day', mm."measured_at") ORDER BY ${canonicalSourceOrderSql({ rank, alias: "mm", value: 'mm."value"' })}`,
       ),
     );
     // Values are bound, never spliced.
     expect(userId).toBe("u1");
     expect((from as Date).toISOString()).toBe("2026-10-01T00:00:00.000Z");
     expect((to as Date).toISOString()).toBe("2026-10-02T00:00:00.000Z");
+    expect([first, last]).toEqual(["2026-10-01", "2026-10-01"]);
     expect(sql).not.toContain("u1");
   });
 });
@@ -171,6 +177,40 @@ describe("explainPick", () => {
     expect(unranked.picked).toBeNull();
     expect(unranked.pickReason).toBe("not_ranked");
     expect(explainPick(true, []).picked).toBeNull();
+  });
+});
+
+describe("explainPick on a summed day", () => {
+  it("passes over a source that counted nothing, without a ladder reason", () => {
+    const out = explainPick(
+      true,
+      [row("GARMIN", 1, 8000), row("FITBIT", 90, 500), row("PHONE", 0, 0)],
+      true,
+    );
+    expect(out.picked).toBe("GARMIN");
+    expect(out.pickReason).toBe("highest_on_ladder");
+    expect(out.passes).toEqual([null, "not_on_ladder", null]);
+    expect(
+      explainPick(true, [row("GARMIN", 1, 8000), row("PHONE", 0, 0)], true)
+        .pickReason,
+    ).toBe("only_source");
+  });
+
+  it("explains a day of nothing but zeros by the ladder", () => {
+    const zeros = [row("PHONE", 0, 0), row("GARMIN", 1, 0)];
+    expect(explainPick(true, zeros, true)).toEqual({
+      picked: "PHONE",
+      pickReason: "highest_on_ladder",
+      passes: [null, "lower_on_ladder"],
+    });
+  });
+
+  it("keeps the ladder's reason for a type that is not summed", () => {
+    // Sleep: a source that only knows the time in bed has 0 asleep, and the
+    // ladder still decides.
+    const out = explainPick(true, [row("WHOOP", 0, 420), row("PHONE", 1, 0)]);
+    expect(out.pickReason).toBe("highest_on_ladder");
+    expect(out.passes).toEqual([null, "lower_on_ladder"]);
   });
 });
 

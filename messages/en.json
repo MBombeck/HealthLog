@@ -248,6 +248,9 @@
     },
     "medications": {
       "notFound": "This medication is no longer available.",
+      "scheduleRevision": {
+        "timesNotEditable": "The dose times of this era cannot be changed."
+      },
       "ingredients": {
         "invalid": "Check the composition and try again.",
         "unitMismatch": "This unit is not offered for the nutrient.",
@@ -2516,6 +2519,7 @@
           "editAria": "Edit era",
           "editEraTitle": "Edit era",
           "editEraDescription": "Adjust the dose times and the date range of this era.",
+          "editEraDatesDescription": "Adjust the date range of this era. Its dose times stay.",
           "archivedEditHint": "This era was recorded automatically. Your change corrects the recorded history; the original is kept internally as a record.",
           "updatedToast": "Era updated",
           "updateError": "Could not update the era. It must not overlap other eras and must end before the current plan.",
@@ -15142,7 +15146,8 @@
     "pass": {
       "lower_on_ladder": "Lower in your source priority.",
       "not_on_ladder": "Not in your source priority for this metric.",
-      "name_tiebreak": "Same rank as the source used; the name decided."
+      "name_tiebreak": "Same rank as the source used; the name decided.",
+      "counted_nothing": "Counted nothing that day."
     },
     "used": "Used",
     "readings": "{count, plural, one {# reading} other {# readings}}, devices: {devices}",

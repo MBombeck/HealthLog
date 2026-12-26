@@ -1,6 +1,7 @@
 /**
  * The rows a metric series reads, restricted to the source the user's priority
- * ladder picks for each day.
+ * ladder picks for each day: the UTC day, or for a summed type (steps) the
+ * local day its totals are named by, so the points of a day add up to them.
  *
  * The rollup tier and sleep already resolve every (type, day) to the
  * ladder-winning source before they aggregate. The dense and raw reads of
@@ -33,6 +34,8 @@ export function seriesRowsFrom(
   priorityJson: unknown,
   type: MeasurementType,
   since: Date,
+  /** The account's zone: a summed type is picked per local day. */
+  timeZone: string,
 ): string {
   if (!ENUM_RE.test(type)) {
     throw new Error(`unsafe enum literal for SQL splice: ${type}`);
@@ -51,13 +54,14 @@ export function seriesRowsFrom(
           })}
       ) m`;
   }
-  // One day wider than the request: the caller trims to its exact `since`, so
-  // the edge day's source is picked from all of its readings, not from the
-  // slice the window happens to include. The window counts from the caller's
-  // `since`, its own clock, never from the database's.
+  // Two days wider than the request: the caller trims to its exact `since`, so
+  // the edge day's source is picked from all of its readings, a 25-hour day's
+  // too, not from the slice the window happens to include. The window counts
+  // from the caller's `since`, its own clock, never from the database's.
   return canonicalMeasurementsFrom(
     buildSourceRankCase(priorityJson, '"type"', '"source"'),
-    { from: instantLiteralSql(since), interval: "1 day" },
+    { from: instantLiteralSql(since), interval: "2 days" },
     type,
+    timeZone,
   );
 }

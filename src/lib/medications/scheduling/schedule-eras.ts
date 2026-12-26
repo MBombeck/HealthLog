@@ -105,7 +105,7 @@ export interface ScheduleEra {
  * on a read path.
  */
 export function canonicalSchedulesFromRevision(
-  revision: ScheduleRevisionLike,
+  revision: Pick<ScheduleRevisionLike, "id" | "payload">,
   options?: { oneShot?: boolean },
 ): CanonicalSchedule[] {
   if (!Array.isArray(revision.payload)) return [];

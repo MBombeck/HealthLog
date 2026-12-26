@@ -248,6 +248,9 @@
     },
     "medications": {
       "notFound": "Dit medicijn is niet meer beschikbaar.",
+      "scheduleRevision": {
+        "timesNotEditable": "De innametijden van deze periode kunnen niet worden gewijzigd."
+      },
       "ingredients": {
         "invalid": "Controleer de samenstelling en probeer het opnieuw.",
         "unitMismatch": "Deze eenheid is niet beschikbaar voor deze voedingsstof.",
@@ -2516,6 +2519,7 @@
           "editAria": "Periode bewerken",
           "editEraTitle": "Periode bewerken",
           "editEraDescription": "Pas de innametijden en de datums van deze periode aan.",
+          "editEraDatesDescription": "Pas de datums van deze periode aan. De innametijden blijven.",
           "archivedEditHint": "Deze periode is automatisch vastgelegd. Je wijziging corrigeert de vastgelegde geschiedenis; het origineel blijft intern bewaard als registratie.",
           "updatedToast": "Periode bijgewerkt",
           "updateError": "De periode kan niet worden bijgewerkt. Ze mag niet overlappen met andere periodes en moet eindigen vóór het huidige schema.",
@@ -15142,7 +15146,8 @@
     "pass": {
       "lower_on_ladder": "Lager in je bronprioriteit.",
       "not_on_ladder": "Staat voor deze meting niet in je bronprioriteit.",
-      "name_tiebreak": "Zelfde rang als de gebruikte bron; de naam besliste."
+      "name_tiebreak": "Zelfde rang als de gebruikte bron; de naam besliste.",
+      "counted_nothing": "Telde die dag niets."
     },
     "used": "Gebruikt",
     "readings": "{count, plural, one {# meting} other {# metingen}}, apparaten: {devices}",

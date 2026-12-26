@@ -38,6 +38,7 @@ function dayTotal(daysAgo: number, total: number) {
     total,
     source: "APPLE_HEALTH",
     lastUpdatedAt: at,
+    running: daysAgo === 0,
   };
 }
 

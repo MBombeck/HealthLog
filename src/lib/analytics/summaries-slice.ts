@@ -76,12 +76,7 @@ import {
 } from "@/lib/analytics/request-clock-sql";
 import { measurementTypeEnum } from "@/lib/validations/measurement";
 import { annotate } from "@/lib/logging/context";
-import {
-  caches,
-  type ServerCache,
-  dayCellKey,
-  type DayCellKey,
-} from "@/lib/cache/server-cache";
+import { caches, type ServerCache } from "@/lib/cache/server-cache";
 import { readPreFoldRemainder } from "@/lib/analytics/pre-fold-remainder";
 import { ROLLUP_FOLD_WINDOW_MS } from "@/lib/rollups/measurement-rollups";
 import { ensureUserRollupsFresh } from "@/lib/rollups/measurement-rollup-reads";
@@ -95,10 +90,12 @@ import {
 // The warm read and the live fallback sum the same readings in different
 // orders, so a served figure must not turn on the last bits.
 import { roundStable2 as round2 } from "@/lib/stats/central";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { startOfUtcDay } from "@/lib/tz/start-of-utc-day";
 import {
   buildSourceRankCase,
   canonicalMeasurementsCte,
+  canonicalSourceOrderSql,
 } from "@/lib/analytics/source-rank-sql";
 import { readCanonicalWindow } from "@/lib/analytics/canonical-window";
 import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
@@ -110,6 +107,7 @@ import {
 import type { SleepSourceDiscrepancy } from "@/lib/analytics/sleep-night";
 import {
   startSlicePasses,
+  summariesSliceCacheKey,
   type SlicePasses,
 } from "@/lib/analytics/summaries-slice-passes";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
@@ -328,18 +326,13 @@ export async function readSummariesSlice(
   options: { coverage?: RollupCoverageMap; serveStale?: boolean } = {},
 ): Promise<SummariesSlice> {
   const cache = caches.analytics as ServerCache<SummariesSlice>;
-  const key = summariesSliceCacheKey(userId);
+  const key = summariesSliceCacheKey(userId, await resolveUserTimezone(userId));
   const build = () => computeSummariesSlice(userId, options.coverage);
   const { value, outcome } = options.serveStale
     ? await cache.wrapSwr(key, build)
     : await cache.wrap(key, build);
   annotate({ meta: { "cache.summaries_slice.outcome": outcome } });
   return value;
-}
-
-/** The windows are cut at UTC midnight, so the cell's day is the UTC day. */
-export function summariesSliceCacheKey(userId: string): DayCellKey {
-  return dayCellKey(`${userId}|summaries`, "UTC");
 }
 
 /**
@@ -413,9 +406,8 @@ async function computeFromRollups(
       // round-trip.
       //
       // v1.11.1 — rows are now per source. Collapse each (type, day) to the
-      // ladder-canonical source via DISTINCT ON before the all-time aggregate,
-      // so a dual-source vital is counted once. Still one server-side pass —
-      // the DISTINCT ON + GROUP BY runs in Postgres and returns one row/type.
+      // canonical source via DISTINCT ON before the all-time aggregate, so a
+      // dual-source vital is counted once, still in one server-side pass.
       prisma.$queryRawUnsafe<RollupAggregateRow[]>(
         `
       WITH collapsed AS (
@@ -429,7 +421,7 @@ async function computeFromRollups(
         WHERE "user_id" = $1
           AND "granularity" = 'DAY'
           AND "bucket_start" >= $2
-        ORDER BY "type", "bucket_start", (${rankUnqualified}), "source"::text
+        ORDER BY "type", "bucket_start", ${canonicalSourceOrderSql({ rank: rankUnqualified, value: '"mean"' })}
       )
       SELECT
         "type"::text                                       AS type,

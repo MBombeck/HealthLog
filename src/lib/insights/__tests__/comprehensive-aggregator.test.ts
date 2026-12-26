@@ -63,6 +63,7 @@ vi.mock("@/lib/analytics/source-rank-sql", () => {
               : ""
           }`;
   return {
+    canonicalSourceOrderSql: () => '90, "source"::text',
     buildSourceRankCase: vi.fn(() => "90"),
     // v1.18.11 perf#3a — the aggregator now folds the canonical-source
     // self-join into a single `WITH cm AS (…)` CTE referenced twice, so the
@@ -79,6 +80,16 @@ vi.mock("@/lib/analytics/source-rank-sql", () => {
 // it replaced (`tests/integration/canonical-window-parity.test.ts`).
 vi.mock("@/lib/analytics/canonical-window", () => ({
   readCanonicalWindow: vi.fn(async () => []),
+}));
+
+// The day totals of the summed types are their own reads, run against
+// Postgres in `tests/integration/steps-day-one-rule.test.ts`.
+vi.mock("@/lib/measurements/cumulative-day-totals", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/lib/measurements/cumulative-day-totals")
+  >()),
+  readCompletedDayMeans: vi.fn(async () => new Map()),
+  readNewestDayTotals: vi.fn(async () => []),
 }));
 
 import { prisma } from "@/lib/db";

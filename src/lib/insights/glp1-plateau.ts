@@ -10,13 +10,21 @@
  * rule of the insight prompt (#13 after the v1.4.28 renumber; defer
  * dose decisions to the clinician, observational tone).
  *
+ * At most one finding: of several running GLP-1 medications the one whose
+ * dose changed last is judged (the smaller id on a tie), and
+ * `medicationId` says which it is.
+ *
  * Returns `null` when:
- *   - the user has no GLP-1 medications,
+ *   - the user takes no GLP-1 medication (a course that is over counts as
+ *     none, whatever its switch says),
  *   - the current dose has been in place < 21 days,
  *   - weight has dropped by more than 0.5 kg in the same window,
  *   - or there are fewer than two weight readings to compare.
  */
 import { prisma } from "@/lib/db";
+import { medicationActiveWhere } from "@/lib/medications/medication-active";
+import { userDayKey } from "@/lib/tz/format";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 import type { Locale } from "@/lib/i18n/config";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
@@ -37,6 +45,11 @@ export const PLATEAU_WINDOW_DAYS = 21;
 const PLATEAU_THRESHOLD_KG = 0.5;
 
 export interface Glp1PlateauContext {
+  /**
+   * The medication the finding is about, for a client to show it on that
+   * medication's page. Never part of the prompt.
+   */
+  medicationId: string;
   /** Display drug name ("Mounjaro", "Ozempic"). */
   drug: string;
   /** Current dose value (e.g. 7.5). */
@@ -63,19 +76,35 @@ export async function detectGlp1Plateau(
   // production behaviour for accounts without an active GLP-1 row.
   if (typeof prisma?.medication?.findMany !== "function") return null;
   const meds = await prisma.medication.findMany({
-    where: { userId, treatmentClass: "GLP1", active: true },
+    where: {
+      userId,
+      treatmentClass: "GLP1",
+      ...medicationActiveWhere(
+        now,
+        userDayKey(now, await resolveUserTimezone(userId)),
+      ),
+    },
     include: {
       doseChanges: {
+        // The dose in effect; a step planned ahead has not happened yet.
+        where: { effectiveFrom: { lte: now } },
         orderBy: [{ effectiveFrom: "desc" }, { id: "desc" }],
         take: 1,
       },
     },
   });
-  if (meds.length === 0) return null;
-
-  const med = meds[0];
-  const latestDose = med.doseChanges[0];
-  if (!latestDose) return null;
+  const [judged] = meds
+    .flatMap((med) =>
+      med.doseChanges.map((latestDose) => ({ med, latestDose })),
+    )
+    .sort(
+      (a, b) =>
+        b.latestDose.effectiveFrom.getTime() -
+          a.latestDose.effectiveFrom.getTime() ||
+        (a.med.id < b.med.id ? -1 : 1),
+    );
+  if (!judged) return null;
+  const { med, latestDose } = judged;
 
   const daysOnDose = Math.floor(
     (now.getTime() - latestDose.effectiveFrom.getTime()) /
@@ -129,6 +158,7 @@ export async function detectGlp1Plateau(
   const drug = med.name.trim().split(/[\s_]/)[0] || med.name.trim();
 
   return {
+    medicationId: med.id,
     drug,
     doseValue: latestDose.doseValue,
     doseUnit: latestDose.doseUnit,

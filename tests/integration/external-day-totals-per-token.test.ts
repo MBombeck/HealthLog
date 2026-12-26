@@ -21,7 +21,10 @@ import {
 } from "@/lib/analytics/source-rank-sql";
 import { readActivityDays } from "@/lib/analytics/score/activity-read";
 import { readLocalDailyStats } from "@/lib/day/daily-stats";
-import { readCanonicalCumulativeDayTotals } from "@/lib/measurements/cumulative-day-totals";
+import {
+  readCanonicalCumulativeDayTotals,
+  readNewestDayTotals,
+} from "@/lib/measurements/cumulative-day-totals";
 import { readHourCells } from "@/lib/measurements/dense-bucket-read";
 import { localDayWindow } from "@/lib/tz/local-day";
 import { readDayAggregates } from "@/lib/measurements/day-aggregates";
@@ -137,7 +140,7 @@ async function dayTotals(): Promise<Record<string, number>> {
   const rank = buildSourceRankCase(null, '"type"', '"source"');
   const [canonical] = await prisma.$queryRawUnsafe<Array<{ total: number }>>(
     `SELECT SUM(m."value")::double precision AS total
-       FROM ${canonicalMeasurementsFrom(rank, undefined, "ACTIVITY_STEPS")}
+       FROM ${canonicalMeasurementsFrom(rank, undefined, "ACTIVITY_STEPS", "UTC")}
       WHERE date_trunc('day', m."measured_at") = $2`,
     userId,
     DAY_START,
@@ -180,6 +183,14 @@ async function dayTotals(): Promise<Record<string, number>> {
     priorityJson: null,
   });
 
+  const newest = await readNewestDayTotals({
+    userId,
+    types: ["ACTIVITY_STEPS"],
+    timeZone: "UTC",
+    priorityJson: null,
+    days: 7,
+  });
+
   const cells = await readHourCells({
     userId,
     type: "ACTIVITY_STEPS",
@@ -200,6 +211,7 @@ async function dayTotals(): Promise<Record<string, number>> {
 
   return {
     cumulativeDayTotals: dayTotals[0]?.total ?? NaN,
+    newestDayTotals: newest.find((d) => d.dateKey === DAY)?.total ?? NaN,
     hourCells: cells.reduce((t, c) => t + c.value, 0),
     activityPillar: activity.days.find((d) => d.day === DAY)?.value ?? NaN,
     rollupDay: rollupDay[0]?.sumValue ?? NaN,

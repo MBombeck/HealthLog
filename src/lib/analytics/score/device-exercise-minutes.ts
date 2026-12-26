@@ -42,7 +42,11 @@ export function isDeviceExerciseMinuteType(type: string): boolean {
  */
 export function canonicalDeviceMinuteRows<
   T extends SourcePickerRow & { type: MeasurementType; value: number },
->(rows: readonly T[], priority: unknown, dayOf: (date: Date) => string): T[] {
+>(
+  rows: readonly T[],
+  priority: unknown,
+  dayOf: (date: Date, row: T) => string,
+): T[] {
   return pickCanonicalSourceRows(
     rows.filter((row) => isDeviceExerciseMinuteType(row.type)),
     "steps",
@@ -52,17 +56,15 @@ export function canonicalDeviceMinuteRows<
 }
 
 /** Each local day's moderate and vigorous minutes from canonical rows. */
-export function deviceExerciseDays(
-  canonical: ReadonlyArray<{
-    type: MeasurementType;
-    value: number;
-    measuredAt: Date;
-  }>,
-  dayOf: (date: Date) => string,
+export function deviceExerciseDays<
+  T extends { type: MeasurementType; value: number; measuredAt: Date },
+>(
+  canonical: readonly T[],
+  dayOf: (date: Date, row: T) => string,
 ): ExerciseDay[] {
   const days = new Map<string, ExerciseDay>();
   for (const row of canonical) {
-    const day = dayOf(row.measuredAt);
+    const day = dayOf(row.measuredAt, row);
     const slot = days.get(day) ?? { day, moderate: 0, vigorous: 0 };
     if (row.type === "VIGOROUS_ACTIVITY_MINUTES") slot.vigorous += row.value;
     // Apple does not split its exercise minutes; they count as moderate.

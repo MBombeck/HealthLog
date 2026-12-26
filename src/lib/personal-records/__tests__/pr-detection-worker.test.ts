@@ -15,6 +15,48 @@ import { describe, expect, it, vi } from "vitest";
 
 // The account's HRV measure is read through the one rule (global client);
 // these fixtures carry no HRV.
+// The day totals are one SQL statement, pinned against Postgres in
+// `tests/integration/steps-day-one-rule.test.ts`; here a UTC day is the sum
+// of its first source.
+vi.mock("@/lib/measurements/cumulative-day-totals", async (original) => ({
+  ...(await original<
+    typeof import("@/lib/measurements/cumulative-day-totals")
+  >()),
+  readCanonicalCumulativeDayTotals: async ({
+    db,
+    userId,
+    type,
+  }: {
+    db: PrismaClient;
+    userId: string;
+    type: MeasurementType;
+  }) => {
+    const rows = await db.measurement.findMany({ where: { userId, type } });
+    const days = Map.groupBy(rows, (row) =>
+      row.measuredAt.toISOString().slice(0, 10),
+    );
+    return [...days]
+      .map(([dateKey, list]) => {
+        const source = list[0]!.source;
+        return {
+          dateKey,
+          source,
+          rows: list.filter((r) => r.source === source),
+        };
+      })
+      .map(({ dateKey, source, rows }) => ({
+        dateKey,
+        total: rows.reduce((sum, row) => sum + row.value, 0),
+        source,
+        measuredAt: new Date(
+          Math.max(...rows.map((row) => row.measuredAt.getTime())),
+        ),
+        lastUpdatedAt: new Date(0),
+        running: false,
+      }))
+      .sort((a, b) => a.dateKey.localeCompare(b.dateKey));
+  },
+}));
 vi.mock("@/lib/measurements/hrv-measure-read", () => ({
   readPrimaryHrvMeasure: vi.fn(async () => null),
 }));

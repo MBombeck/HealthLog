@@ -32,7 +32,10 @@ import { closedBlockKeyPart } from "@/lib/cache/closed-block";
 import { caches, type ServerCache } from "@/lib/cache/server-cache";
 import { prisma } from "@/lib/db";
 import { dayWeightedRowsSql, foldMeanSql } from "@/lib/measurements/day-mean";
-import { oneExternalWriterPerHourSql } from "@/lib/analytics/source-rank-sql";
+import {
+  oneExternalWriterPerHourSql,
+  canonicalSourceOrderSql,
+} from "@/lib/analytics/source-rank-sql";
 
 export type PreFoldRemainderRow = {
   type: string;
@@ -82,7 +85,13 @@ export function readPreFoldRemainderLive(
         SELECT DISTINCT ON (p."type", p.day)
           p."type", p.cnt, p.total, p.min_value, p.max_value, p.wsum, p.wdays
         FROM per_source p
-        ORDER BY p."type", p.day, (${Prisma.raw(rankPerSource)}), p."source"::text
+        ORDER BY p."type", p.day, ${Prisma.raw(
+          canonicalSourceOrderSql({
+            rank: rankPerSource,
+            alias: "p",
+            value: "p.total",
+          }),
+        )}
       )
       SELECT
         c."type"::text                                  AS type,

@@ -95,7 +95,12 @@ const BUDGET = {
   // 37 → 38: the sleep card reads a device's own sleep debt
   // (`loadNativeSleepDebt`, one bounded read of the two once-a-night types)
   // so the summary shows the figure the sleep page shows.
-  dashboardSummary: 38,
+  // 38 → 40, snapshot 87 → 89, digest 134 → 136, targets 23 → 25 (1.51.0): the
+  // summed types' headline is the newest local day's total and not a reading
+  // of the UTC day, one statement for all of them; the second is the
+  // sparkline's day totals here, and the averages over finished days in the
+  // slice and the targets.
+  dashboardSummary: 40,
   // 101 → 89 (1.49.0): the summaries slice reads the source ladder and the
   // zone once instead of four and two times, and the year-ago baseline of
   // every type in one statement instead of one per type.
@@ -105,7 +110,7 @@ const BUDGET = {
   // 88 → 86: one read of the source order per GET request (see the summary).
   // 86 → 87: the account's HRV measure (`readPrimaryHrvMeasure`), one
   // statement per read, so no client picks between RMSSD and SDNN.
-  dashboardSnapshot: 87,
+  dashboardSnapshot: 89,
   // The digest composes the snapshot (its own cell, rebuilt here) and adds
   // its rail's reads; 143 before the slice change above.
   // 133 → 134, targets 21 → 22 (1.49.0): the 90-day window aggregate folds
@@ -136,7 +141,7 @@ const BUDGET = {
   // indexed prefix read of the dismiss ledger) and whether a dose snooze
   // runs (a bare count; the full snooze read only when one does).
   // 133 → 134: the snapshot's HRV measure (`readPrimaryHrvMeasure`).
-  dailyDigest: 134,
+  dailyDigest: 136,
   // The morning read (1.50.0): the snapshot (its own cell, rebuilt here, 88
   // of them), the coincident engine, readiness and the sleep score in one day
   // cell, the floor ledger, the quiet-source stamps and the day's first
@@ -170,7 +175,9 @@ const BUDGET = {
   // without TOTP. It reads the operator row and, for a covered account, its
   // factor presence, and holds both for a minute in the process (dropped on
   // any write of either), so a warm route pays nothing for it.
-  insightsTargets: 23,
+  // 25 → 26: the step card's strip and trend read thirty day totals, one
+  // statement, in place of the step rows.
+  insightsTargets: 26,
   // 6/5/5 → 5/4/4 (1.50.0): the source ladder comes with the record's
   // profile read instead of a read of its own.
   series30: 5,

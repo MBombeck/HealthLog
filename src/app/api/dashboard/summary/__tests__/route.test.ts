@@ -115,6 +115,8 @@ vi.mock("@/lib/rollups/measurement-read", () => ({
 vi.mock("@/lib/dashboard/summary-reads", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/dashboard/summary-reads")>()),
   readAllTimeCounts: vi.fn(),
+  readLatestEver: vi.fn(),
+  readSparkBuckets: vi.fn(),
 }));
 
 vi.mock("@/lib/analytics/mood-series", () => ({
@@ -141,7 +143,11 @@ import { getSession } from "@/lib/auth/session";
 import { __resetAllCachesForTests } from "@/lib/cache/server-cache";
 import { buildMoodDailySeries } from "@/lib/analytics/mood-series";
 import { userDayKey } from "@/lib/tz/format";
-import { readAllTimeCounts } from "@/lib/dashboard/summary-reads";
+import {
+  readAllTimeCounts,
+  readLatestEver,
+  readSparkBuckets,
+} from "@/lib/dashboard/summary-reads";
 
 const SESSION_OK = {
   session: { id: "sess-1", expiresAt: new Date(Date.now() + 3_600_000) },
@@ -164,16 +170,15 @@ function makeReq(): NextRequest {
 beforeEach(() => {
   bmiWeights.rows = [];
   vi.resetAllMocks();
-  // v1.4.38 — three `$queryRaw` invocations land inside the
-  // Promise.all in the order [latest7d, sparkline, streakDays]. The
-  // analytics-cache wrap is also process-local, so we must reset it
-  // between tests to keep cross-test isolation.
+  // The analytics-cache wrap is process-local, so it is reset between tests.
   __resetAllCachesForTests();
   vi.mocked(prisma.$queryRaw).mockResolvedValue([] as never);
   // The per-type all-time counts (`readAllTimeCounts`). Default to none so
   // legacy tests keep their "no data" expectations; the newest reading per
   // type, which `lastSeenAt` carries, comes from the latest-reading read.
   vi.mocked(readAllTimeCounts).mockResolvedValue([] as never);
+  vi.mocked(readLatestEver).mockResolvedValue([]);
+  vi.mocked(readSparkBuckets).mockResolvedValue([]);
   // v1.11.4 — the sleep tile reads the raw per-stage SLEEP_DURATION rows
   // via `measurement.findMany` to reconstruct the night total. Default to
   // no rows so legacy tests keep their "no sleep" expectation.
@@ -301,11 +306,10 @@ describe("GET /api/dashboard/summary", () => {
         count: 312,
       },
     ] as never);
-    // The newest reading, which `lastSeenAt` carries (first `$queryRaw` of
-    // the round: the latest-reading read).
-    vi.mocked(prisma.$queryRaw).mockResolvedValueOnce([
+    // The newest reading, which `lastSeenAt` carries.
+    vi.mocked(readLatestEver).mockResolvedValue([
       { type: "WEIGHT", value: 81.2, measured_at: twoWeeksAgo },
-    ] as never);
+    ]);
     const res = await callGet(makeReq());
     const body = (await res.json()) as {
       data: {
@@ -349,37 +353,30 @@ describe("GET /api/dashboard/summary", () => {
         count: 14,
       },
     ] as never);
-    // Promise.all order: [latestEver, sparkline, streakDays].
-    vi.mocked(prisma.$queryRaw)
-      .mockResolvedValueOnce([
-        {
-          type: "BLOOD_PRESSURE_SYS",
-          value: 132,
-          measured_at: sixtyDaysAgo,
-        },
-        {
-          type: "BLOOD_PRESSURE_DIA",
-          value: 84,
-          measured_at: sixtyDaysAgo,
-        },
-      ] as never)
-      .mockResolvedValueOnce([
-        {
-          type: "BLOOD_PRESSURE_SYS",
-          bucket_start: sixtyOneDaysAgo,
-          mean: 130,
-          count: 1,
-          sum_value: null,
-        },
-        {
-          type: "BLOOD_PRESSURE_SYS",
-          bucket_start: sixtyDaysAgo,
-          mean: 132,
-          count: 1,
-          sum_value: null,
-        },
-      ] as never)
-      .mockResolvedValueOnce([] as never);
+    vi.mocked(readLatestEver).mockResolvedValue([
+      {
+        type: "BLOOD_PRESSURE_SYS",
+        value: 132,
+        measured_at: sixtyDaysAgo,
+      },
+      {
+        type: "BLOOD_PRESSURE_DIA",
+        value: 84,
+        measured_at: sixtyDaysAgo,
+      },
+    ]);
+    vi.mocked(readSparkBuckets).mockResolvedValue([
+      {
+        type: "BLOOD_PRESSURE_SYS",
+        bucket_start: sixtyOneDaysAgo,
+        value: 130,
+      },
+      {
+        type: "BLOOD_PRESSURE_SYS",
+        bucket_start: sixtyDaysAgo,
+        value: 132,
+      },
+    ]);
 
     const res = await callGet(makeReq());
     expect(res.status).toBe(200);
@@ -450,20 +447,16 @@ describe("GET /api/dashboard/summary", () => {
         count: 200,
       },
     ] as never);
-    vi.mocked(prisma.$queryRaw)
-      .mockResolvedValueOnce([
-        { type: "WEIGHT", value: 82.4, measured_at: twoDaysAgo },
-      ] as never)
-      .mockResolvedValueOnce([
-        {
-          type: "WEIGHT",
-          bucket_start: twoDaysAgo,
-          mean: 82.4,
-          count: 1,
-          sum_value: null,
-        },
-      ] as never)
-      .mockResolvedValueOnce([] as never);
+    vi.mocked(readLatestEver).mockResolvedValue([
+      { type: "WEIGHT", value: 82.4, measured_at: twoDaysAgo },
+    ]);
+    vi.mocked(readSparkBuckets).mockResolvedValue([
+      {
+        type: "WEIGHT",
+        bucket_start: twoDaysAgo,
+        value: 82.4,
+      },
+    ]);
 
     const res = await callGet(makeReq());
     expect(res.status).toBe(200);
@@ -500,62 +493,46 @@ describe("GET /api/dashboard/summary", () => {
         count: 42,
       },
     ] as never);
-    vi.mocked(prisma.$queryRaw)
-      .mockResolvedValueOnce([
-        { type: "PULSE", value: 71, measured_at: days(30) },
-      ] as never)
-      .mockResolvedValueOnce([
-        {
-          type: "PULSE",
-          bucket_start: days(36),
-          mean: 68,
-          count: 3,
-          sum_value: null,
-        },
-        {
-          type: "PULSE",
-          bucket_start: days(35),
-          mean: 70,
-          count: 3,
-          sum_value: null,
-        },
-        {
-          type: "PULSE",
-          bucket_start: days(34),
-          mean: 69,
-          count: 3,
-          sum_value: null,
-        },
-        {
-          type: "PULSE",
-          bucket_start: days(33),
-          mean: 71,
-          count: 3,
-          sum_value: null,
-        },
-        {
-          type: "PULSE",
-          bucket_start: days(32),
-          mean: 73,
-          count: 3,
-          sum_value: null,
-        },
-        {
-          type: "PULSE",
-          bucket_start: days(31),
-          mean: 72,
-          count: 3,
-          sum_value: null,
-        },
-        {
-          type: "PULSE",
-          bucket_start: days(30),
-          mean: 71,
-          count: 3,
-          sum_value: null,
-        },
-      ] as never)
-      .mockResolvedValueOnce([] as never);
+    vi.mocked(readLatestEver).mockResolvedValue([
+      { type: "PULSE", value: 71, measured_at: days(30) },
+    ]);
+    vi.mocked(readSparkBuckets).mockResolvedValue([
+      {
+        type: "PULSE",
+        bucket_start: days(36),
+        value: 68,
+      },
+      {
+        type: "PULSE",
+        bucket_start: days(35),
+        value: 70,
+      },
+      {
+        type: "PULSE",
+        bucket_start: days(34),
+        value: 69,
+      },
+      {
+        type: "PULSE",
+        bucket_start: days(33),
+        value: 71,
+      },
+      {
+        type: "PULSE",
+        bucket_start: days(32),
+        value: 73,
+      },
+      {
+        type: "PULSE",
+        bucket_start: days(31),
+        value: 72,
+      },
+      {
+        type: "PULSE",
+        bucket_start: days(30),
+        value: 71,
+      },
+    ]);
 
     const res = await callGet(makeReq());
     expect(res.status).toBe(200);
@@ -589,9 +566,9 @@ describe("GET /api/dashboard/summary", () => {
         count: 4,
       },
     ] as never);
-    vi.mocked(prisma.$queryRaw).mockResolvedValueOnce([
+    vi.mocked(readLatestEver).mockResolvedValue([
       { type: "BLOOD_GLUCOSE", value: 104, measured_at: tenDaysAgo },
-    ] as never);
+    ]);
     const res = await callGet(makeReq());
     const body = (await res.json()) as {
       data: {
@@ -809,7 +786,7 @@ describe("GET /api/dashboard/summary", () => {
     expect(typeof chronotype.freeNightsUntilReady).toBe("number");
   });
 
-  it("paints the steps sparkline from rollup sum_value, not mean (v1.4.39 W-SUM)", async () => {
+  it("paints the steps sparkline from the points it is handed", async () => {
     // The ACTIVITY_STEPS tile renders the per-day SUM, not the
     // per-bucket MEAN. The sparkline query feeds the SQL aggregate
     // directly off the `measurement_rollups` row; pinning the
@@ -822,31 +799,20 @@ describe("GET /api/dashboard/summary", () => {
         count: 7,
       },
     ] as never);
-    // First call: latest7d. Second call: sparkline. Third call:
-    // streakDays. Matches the Promise.all order documented in the
-    // route's perf-comment.
-    vi.mocked(prisma.$queryRaw)
-      .mockResolvedValueOnce([
-        {
-          type: "ACTIVITY_STEPS",
-          value: 9999,
-          measured_at: new Date(),
-        },
-      ] as never)
-      .mockResolvedValueOnce([
-        {
-          type: "ACTIVITY_STEPS",
-          bucket_start: new Date(),
-          mean: 2000,
-          count: 4,
-          // 8000 ≠ mean × count (4 × 2000 = 8000) but the SUM is the
-          // direct rollup column; the fallback path would also hit
-          // 8000 here. Use 8120 to prove the route did NOT reconstruct
-          // from mean × count.
-          sum_value: 8120,
-        },
-      ] as never)
-      .mockResolvedValueOnce([] as never);
+    vi.mocked(readLatestEver).mockResolvedValue([
+      {
+        type: "ACTIVITY_STEPS",
+        value: 9999,
+        measured_at: new Date(),
+      },
+    ]);
+    vi.mocked(readSparkBuckets).mockResolvedValue([
+      {
+        type: "ACTIVITY_STEPS",
+        bucket_start: new Date(),
+        value: 8120,
+      },
+    ]);
 
     const res = await callGet(makeReq());
     expect(res.status).toBe(200);
@@ -855,43 +821,6 @@ describe("GET /api/dashboard/summary", () => {
     };
     const steps = body.data.metrics.find((m) => m.id === "steps");
     expect(steps?.sparkline).toEqual([8120]);
-  });
-
-  it("falls back to mean * count when the legacy sum_value is null (v1.4.39 W-SUM)", async () => {
-    vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
-    vi.mocked(readAllTimeCounts).mockResolvedValue([
-      {
-        type: "ACTIVITY_STEPS",
-        count: 7,
-      },
-    ] as never);
-    vi.mocked(prisma.$queryRaw)
-      .mockResolvedValueOnce([
-        {
-          type: "ACTIVITY_STEPS",
-          value: 9999,
-          measured_at: new Date(),
-        },
-      ] as never)
-      .mockResolvedValueOnce([
-        {
-          type: "ACTIVITY_STEPS",
-          bucket_start: new Date(),
-          mean: 2000,
-          count: 4,
-          sum_value: null,
-        },
-      ] as never)
-      .mockResolvedValueOnce([] as never);
-
-    const res = await callGet(makeReq());
-    const body = (await res.json()) as {
-      data: { metrics: Array<{ id: string; sparkline: number[] }> };
-    };
-    const steps = body.data.metrics.find((m) => m.id === "steps");
-    // 4 × 2000 — legacy fallback for the boot-backfill convergence
-    // window keeps the chart non-empty for pre-v1.4.39 rows.
-    expect(steps?.sparkline).toEqual([8000]);
   });
 
   it("backfills today's intakes for daily meds (v1.4.39 W-SERVER-FIX-2)", async () => {
@@ -1292,7 +1221,7 @@ describe("GET /api/dashboard/summary — mood + BMI cards", () => {
       { value: 81, measuredAt: new Date("2026-07-03T08:00:00.000Z") },
     ]);
     // The card's figure is the weight card's latest reading.
-    vi.mocked(prisma.$queryRaw).mockResolvedValueOnce([
+    vi.mocked(readLatestEver).mockResolvedValue([
       {
         type: "WEIGHT",
         value: 81,
@@ -1325,27 +1254,21 @@ describe("GET /api/dashboard/summary — mood + BMI cards", () => {
     vi.mocked(readAllTimeCounts).mockResolvedValue([
       { type: "WEIGHT", count: 3 },
     ]);
-    vi.mocked(prisma.$queryRaw)
-      .mockResolvedValueOnce([
-        { type: "WEIGHT", value: 81, measured_at: today },
-      ])
-      .mockResolvedValueOnce([
-        {
-          type: "WEIGHT",
-          bucket_start: yesterday,
-          mean: 81,
-          count: 2,
-          sum_value: null,
-        },
-        {
-          type: "WEIGHT",
-          bucket_start: today,
-          mean: 81,
-          count: 1,
-          sum_value: null,
-        },
-      ])
-      .mockResolvedValueOnce([]);
+    vi.mocked(readLatestEver).mockResolvedValue([
+      { type: "WEIGHT", value: 81, measured_at: today },
+    ]);
+    vi.mocked(readSparkBuckets).mockResolvedValue([
+      {
+        type: "WEIGHT",
+        bucket_start: yesterday,
+        value: 81,
+      },
+      {
+        type: "WEIGHT",
+        bucket_start: today,
+        value: 81,
+      },
+    ]);
 
     const res = await callGet(makeReq());
     expect(res.status).toBe(200);

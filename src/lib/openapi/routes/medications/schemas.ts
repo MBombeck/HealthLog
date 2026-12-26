@@ -1168,7 +1168,9 @@ export const scheduleRevisionEntrySummary = z
   .object({
     timesOfDay: z
       .array(z.string())
-      .describe("Daily dose times (HH:mm, user local) the era ran at."),
+      .describe(
+        "Dose times (HH:mm, user local) the era ran at. An old row that names none carries its window start, the time its doses were expected at.",
+      ),
     label: z.string().nullable(),
     dose: z.string().nullable(),
     scheduleType: z
@@ -1176,11 +1178,46 @@ export const scheduleRevisionEntrySummary = z
       .describe(
         "Schedule-type discriminator of the archived row (SCHEDULED / PRN / CYCLIC).",
       ),
+    rrule: z
+      .string()
+      .nullable()
+      .describe(
+        "Calendar rule (RFC 5545) as stored, e.g. `FREQ=WEEKLY;INTERVAL=2;BYDAY=WE`; an old row may carry a part the schedule form does not write (`WKST`, `BYDAY=1MO`). Null when not set.",
+      ),
+    rollingIntervalDays: z
+      .number()
+      .int()
+      .min(1)
+      .nullable()
+      .describe("Days after the last intake. Null when not set."),
+    daysOfWeek: z
+      .string()
+      .nullable()
+      .describe(
+        "Weekdays in the encoding of `MedicationSchedule.daysOfWeek`: `1,3,5`, or `i2;1,3,5` for every second week (0 = Sunday). It may stand beside `rrule`, which wins.",
+      ),
+    cyclicOnWeeks: z
+      .number()
+      .int()
+      .min(1)
+      .nullable()
+      .describe("Weeks on; only with `scheduleType` CYCLIC, else null."),
+    cyclicOffWeeks: z
+      .number()
+      .int()
+      .min(0)
+      .nullable()
+      .describe("Weeks off; only with `scheduleType` CYCLIC, else null."),
+    rhythmUnreadable: z
+      .boolean()
+      .describe(
+        "True when the archive holds a rhythm that cannot be read. Say so then and show no rhythm; every field null means `every day` only while this is false.",
+      ),
   })
   .meta({
     id: "ScheduleRevisionEntry",
     description:
-      "Display summary of one archived schedule row inside an era. The full snapshot (windows, rrule, doseWindows, …) stays server-side; this projection carries what the timeline renders.",
+      "Summary of one archived schedule row inside an era: its times and its rhythm, in the names and encoding of the medication's own schedule. Read the rhythm in this order: PRN and a one-shot medication have none; `rollingIntervalDays`; `rrule`; `daysOfWeek`; all null means every day, but only while `rhythmUnreadable` is false. CYCLIC adds the weeks on and off. The rows of one era may differ. Do not derive dose dates from it: the day the count starts from is not part of the answer. The dose windows stay server-side.",
   });
 
 export const scheduleRevisionResource = z

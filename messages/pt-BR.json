@@ -248,6 +248,9 @@
     },
     "medications": {
       "notFound": "Este medicamento não está mais disponível.",
+      "scheduleRevision": {
+        "timesNotEditable": "Os horários das doses desta era não podem ser alterados."
+      },
       "ingredients": {
         "invalid": "Verifique a composição e tente novamente.",
         "unitMismatch": "Esta unidade não é oferecida para o nutriente.",
@@ -2516,6 +2519,7 @@
           "editAria": "Editar era",
           "editEraTitle": "Editar era",
           "editEraDescription": "Ajuste os horários das doses e a faixa de datas desta era.",
+          "editEraDatesDescription": "Ajuste a faixa de datas desta era. Os horários das doses permanecem.",
           "archivedEditHint": "Esta era foi registrada automaticamente. Sua alteração corrige o histórico registrado; o original é mantido internamente como registro.",
           "updatedToast": "Era atualizada",
           "updateError": "Não foi possível atualizar a era. Ela não deve sobrepor outras eras e deve terminar antes do plano atual.",
@@ -15142,7 +15146,8 @@
     "pass": {
       "lower_on_ladder": "Mais abaixo na sua prioridade de fontes.",
       "not_on_ladder": "Fora da sua prioridade de fontes para esta métrica.",
-      "name_tiebreak": "Mesma posição da fonte usada; o nome decidiu."
+      "name_tiebreak": "Mesma posição da fonte usada; o nome decidiu.",
+      "counted_nothing": "Não contou nada nesse dia."
     },
     "used": "Usada",
     "readings": "{count, plural, one {# medição} other {# medições}}, dispositivos: {devices}",

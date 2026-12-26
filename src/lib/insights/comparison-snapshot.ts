@@ -9,12 +9,14 @@ import pLimit from "p-limit";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { Prisma as PrismaSql } from "@/generated/prisma/client";
 import type { ComparisonSnapshot } from "@/lib/ai/prompts/insight-system-prompt";
+import { readDailyTotals } from "@/lib/analytics/period-values";
 import { reconstructSleepNights } from "@/lib/analytics/sleep-night";
-import { buildSourceRankCase } from "@/lib/analytics/source-rank-sql";
+import { canonicalSourceOrderSql } from "@/lib/analytics/source-rank-sql";
 import { summarize, type DataPoint } from "@/lib/analytics/trends";
 import { type ComparisonBaseline } from "@/lib/dashboard/chart-overlay-prefs";
 import { resolveDashboardLayout } from "@/lib/dashboard-layout";
 import { prisma } from "@/lib/db";
+import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
 import { dayWeightedRowsSql, windowMeanSql } from "@/lib/measurements/day-mean";
 import {
   applyDisplayTransform,
@@ -24,7 +26,8 @@ import {
 } from "@/lib/measurements/display-transform";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
-import { roundStable2 } from "@/lib/stats/central";
+import { mean, roundStable2 } from "@/lib/stats/central";
+import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { startOfUtcDay } from "@/lib/tz/start-of-utc-day";
 
@@ -33,8 +36,10 @@ import { startOfUtcDay } from "@/lib/tz/start-of-utc-day";
  * statistic. Each UTC day keeps the source the person's order puts first, so a
  * second scale that joined this month moves no average. Pulse (an hourly-mean
  * type, see `day-mean.ts`) weighs each local day once as the mean of its
- * hours' means, so a workout does not tip it; every other type averages its
- * readings.
+ * hours' means, so a workout does not tip it. A summed type averages the totals
+ * of the local days that have ended, from the day `gt` falls on to the day
+ * before `lte`'s, as the tile's thirty-day mean does. Every other type averages
+ * its readings.
  */
 export async function canonicalWindowAverage(
   userId: string,
@@ -46,6 +51,24 @@ export async function canonicalWindowAverage(
     loadUserSourcePriority(userId),
   ]);
   const { gt, lte } = measuredAt;
+  if (CUMULATIVE_HK_TYPES.has(type)) {
+    // Counted back in calendar days, so a clock change inside the window
+    // neither adds nor drops one.
+    const now = new Date();
+    const dayOf = (at: Date) =>
+      shiftDateKey(
+        userDayKey(now, tz),
+        -Math.round((now.getTime() - at.getTime()) / 86_400_000),
+      );
+    const totals = await readDailyTotals(
+      userId,
+      type,
+      dayOf(gt),
+      shiftDateKey(dayOf(lte ?? now), -1),
+      { timezone: tz, priorityJson },
+    );
+    return mean(totals.map((day) => day.value));
+  }
   // The source is picked over whole days, then the window cuts the readings.
   const upperDay = lte
     ? PrismaSql.sql`AND mm."measured_at" < ${new Date(startOfUtcDay(lte).getTime() + 86_400_000)}`
@@ -53,16 +76,21 @@ export async function canonicalWindowAverage(
   const upper = lte
     ? PrismaSql.sql`AND p."measured_at" <= ${lte}`
     : PrismaSql.empty;
-  // Code-built CASE over closed enum literals (`assertEnumLiteral` inside).
-  const rank = PrismaSql.raw(
-    buildSourceRankCase(priorityJson, 'mm."type"', 'mm."source"'),
+  // Code-built SQL over closed enum literals (`assertEnumLiteral` inside).
+  const pickOrder = PrismaSql.raw(
+    canonicalSourceOrderSql({
+      priorityJson,
+      alias: "mm",
+      value: 'mm."value"',
+      onlyType: type,
+    }),
   );
   const [row] = await prisma.$queryRaw<Array<{ mean: number | null }>>`
     WITH picked AS (
       SELECT mm."type", mm."source", mm."measured_at", mm."value",
         FIRST_VALUE(mm."source") OVER (
           PARTITION BY date_trunc('day', mm."measured_at")
-          ORDER BY (${rank}), mm."source"::text
+          ORDER BY ${pickOrder}
         ) AS canonical_source
       FROM measurements mm
       WHERE mm."user_id" = ${userId}

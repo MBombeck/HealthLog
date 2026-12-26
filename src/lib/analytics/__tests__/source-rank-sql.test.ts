@@ -26,6 +26,7 @@ import {
   isSourceRankedType,
   sourceLadderOfType,
   sourceRankOfTypeSql,
+  canonicalSourceOrderSql,
 } from "../source-rank-sql";
 import {
   getSourceLadder,
@@ -227,5 +228,44 @@ describe("buildSourceRankCase", () => {
     expect(buildSourceRankCase(MANUAL_FIRST, "t", "s")).toContain(
       "WHEN t = 'PULSE' THEN (CASE s WHEN 'MANUAL' THEN 0 WHEN 'WITHINGS' THEN 1 ",
     );
+  });
+});
+
+describe("canonicalSourceOrderSql", () => {
+  it("puts an empty day of a summed type behind the ladder", () => {
+    const order = canonicalSourceOrderSql({
+      rank: "R",
+      alias: "p",
+      value: "p.total",
+    });
+    expect(order).toMatch(
+      /^\(CASE WHEN p\."type" IN \((?:'[A-Z0-9_]+'::"measurement_type",?)+\) AND p\.total = 0 THEN 1 ELSE 0 END\), \(R\), p\."source"::text$/,
+    );
+    expect(order).toContain("'ACTIVITY_STEPS'");
+    expect(order).not.toContain("'WEIGHT'");
+  });
+
+  it("leaves the check on the type out when the rows are of one type", () => {
+    const value = '"value"';
+    expect(
+      canonicalSourceOrderSql({ rank: "R", value, onlyType: "ACTIVITY_STEPS" }),
+    ).toBe('(CASE WHEN "value" = 0 THEN 1 ELSE 0 END), (R), "source"::text');
+    expect(
+      canonicalSourceOrderSql({ rank: "R", value, onlyType: "WEIGHT" }),
+    ).toBe('(R), "source"::text');
+  });
+
+  it("builds the ladder itself from the person's priority", () => {
+    const rank = buildSourceRankCase(MANUAL_FIRST, 'r."type"', 'r."source"');
+    const rows = { alias: "r", value: 'r."mean"' };
+    expect(
+      canonicalSourceOrderSql({ priorityJson: MANUAL_FIRST, ...rows }),
+    ).toBe(canonicalSourceOrderSql({ rank, ...rows }));
+  });
+
+  it("refuses an alias that is no alias", () => {
+    expect(() =>
+      canonicalSourceOrderSql({ rank: "R", alias: "p; --", value: "1" }),
+    ).toThrow("invalid alias");
   });
 });

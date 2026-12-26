@@ -90,6 +90,9 @@ export const SERVER_FEATURES = [
   "care.treatment-series-conditions",
   "practitioners.suggestions",
   "sleep.night-rating",
+  "insights.glp1-plateau-medication",
+  "medication.schedule-revision-rhythm",
+  "measurements.series-day-totals",
   "nutrients.meal-codes",
   "mental-health.wording",
 ] as const;
@@ -268,4 +271,10 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "A treatment series links any number of conditions: POST and PATCH /api/treatment-series take episodeIds (replace semantics, up to 100, every id a live condition of the caller or a 404), and every series read carries conditions[] in link order. The single episodeId on writes and condition on reads are deprecated and stay until 1.53 at the earliest.",
   "mental-health.wording":
     "GET /api/mental-health/wording?locale= (an app language, required; 422 otherwise) answers { language, instruments }: the text of PHQ9, GAD7, WHO5 and SCI word for word, each with validated, source (validated entries only), attribution, stems, items, anchors (by group, then by score) and, for PHQ9, functional. language is the language the text is in, not the one asked for: zh-CN answers en. Behind the mentalHealth module, READ on mind for a shared record. Show the text and the attribution as given, and say so beside an entry with validated false. An answer above 0 on PHQ9 items[8] shows the crisis card whatever the total.",
+  "insights.glp1-plateau-medication":
+    "GET /api/insights/glp1-plateau names the medication the finding is about as plateau.medicationId (never null while plateau is not): show it on that medication's page only. At most one finding, for the GLP-1 medication whose dose changed last; a medication whose course is over has none.",
+  "medication.schedule-revision-rhythm":
+    "Every entries[] element of GET and POST /api/medications/{id}/schedule-revisions and PATCH .../{revisionId} carries the phase's rhythm beside its times: rrule, rollingIntervalDays, daysOfWeek, cyclicOnWeeks and cyclicOffWeeks, each present and null when not set, in the names and encoding of the medication's schedules, and rhythmUnreadable: every field null means every day only while it is false; when true say the rhythm cannot be read. PATCH keeps the phase's rhythm, dose and label and takes the period alone when timesOfDay is left out; POST adds a daily phase.",
+  "measurements.series-day-totals":
+    "GET /api/measurements/series with kind steps (or steps among kinds) carries dayTotals: { day, value, source } per local day, oldest first, exactly days local days with today included, one source per day by the person's source order, a day without a reading absent, a source whose day adds up to 0 giving way to one that counted something. Build day values from it, never by adding up points. change compares the first and the last finished day, today left out.",
 };

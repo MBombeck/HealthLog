@@ -115,8 +115,8 @@ const ALLOWED: Record<string, string> = {
     "Cross-source merge probe: one ±tolerance window around each posted reading's instant, so the rows found are bounded by the batch size.",
   "lib/measurements/create/create-sleep-stage.ts::(shorthand)":
     "Cross-source merge probe for one posted sleep segment: SLEEP_DURATION in a ±tolerance window around its end.",
-  "lib/targets/build-response.ts::{ in: recentTypes":
-    "Thirty days of weight, blood pressure, resting heart rate, body fat and steps (drained to one row per day). PULSE is filtered out of `recentTypes` and folds in SQL.",
+  "lib/targets/build-response.ts::{ in: types.filter(isReadAsRows)":
+    "Thirty days of weight, blood pressure, resting heart rate and body fat. `isReadAsRows` leaves out PULSE and ACTIVITY_STEPS, which fold in SQL.",
   "lib/import/health-connect/sink.ts::{ in: spotTypes":
     "The Health Connect import's same-reading check: the spot types of one 500-row batch (weight, blood pressure, vitals) in that batch's time window, ±2 s. Heart rate and sleep never take the check.",
   "lib/analytics/intraday-vital-io.ts::(shorthand)":
@@ -125,6 +125,8 @@ const ALLOWED: Record<string, string> = {
     "One local day of PULSE `stats:` rows only (`externalId` starts with `stats:`): uploaded ten-minute buckets and folded hours, at most 144 + 24 a day per source. The day's raw readings fold in SQL (`readLocalDayMinuteBuckets`).",
   "lib/insights/recent-readings.ts::(shorthand)":
     "Thirty days of one type, read as rows only after `countReadingsUpTo` has shown they number at most `DENSE_READ_CAP`; beyond it the window is read as hour cells in SQL.",
+  "lib/doctor-report/collect.ts::{ in: types":
+    "The rest of the range's first day for the summed types only (steps, energy, distance), at most 50 hours of them.",
   "lib/doctor-report/collect.ts::{ notIn: rawExcluded":
     "The report window's sparse types. Pulse, heart-rate variability and blood oxygen over 10 000 readings or any window over 90 days, and glucose over 90 days, are in `rawExcluded` and read as day buckets; glucose inside 90 days stays raw for the clinical panel (per-reading metrics), below 26 000 rows at a sensor's rate.",
 };

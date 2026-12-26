@@ -31,40 +31,12 @@ import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { assertMedicationOwnership } from "@/lib/medications/route-guards";
 import { scheduleRevisionCreateSchema } from "@/lib/validations/schedule-revision";
-import {
-  toRevisionPayloadEntry,
-  type ScheduleRevisionEntry,
-} from "@/lib/medications/scheduling/schedule-eras";
+import { summariseRevisionEntries } from "@/lib/medications/scheduling/revision-entries";
+import { dailyRevisionEntry } from "@/lib/medications/scheduling/revision-correction";
 import { afterMedicationChange } from "@/lib/medications/after-dose-change";
 import type { Prisma } from "@/generated/prisma/client";
 
 type RouteParams = { params: Promise<{ id: string }> };
-
-/**
- * Display projection of one archived schedule row. Defensive parsing —
- * a malformed payload entry degrades to an empty summary instead of
- * throwing on a read path (mirrors `canonicalSchedulesFromRevision`).
- */
-function summariseEntries(payload: unknown): Array<{
-  timesOfDay: string[];
-  label: string | null;
-  dose: string | null;
-  scheduleType: string;
-}> {
-  if (!Array.isArray(payload)) return [];
-  return payload.map((raw) => {
-    const e = (raw ?? {}) as Partial<ScheduleRevisionEntry>;
-    return {
-      timesOfDay: Array.isArray(e.timesOfDay)
-        ? e.timesOfDay.filter((t): t is string => typeof t === "string")
-        : [],
-      label: typeof e.label === "string" ? e.label : null,
-      dose: typeof e.dose === "string" ? e.dose : null,
-      scheduleType:
-        typeof e.scheduleType === "string" ? e.scheduleType : "SCHEDULED",
-    };
-  });
-}
 
 export const GET = apiHandler(
   async (_request: NextRequest, { params }: RouteParams) => {
@@ -122,7 +94,7 @@ export const GET = apiHandler(
         validFrom: r.validFrom.toISOString(),
         validUntil: r.validUntil.toISOString(),
         source: r.source,
-        entries: summariseEntries(r.payload),
+        entries: summariseRevisionEntries(r.payload),
       })),
     });
   },
@@ -164,22 +136,7 @@ export const POST = apiHandler(
     // Snapshot entry shaped exactly like the write-path archive: daily
     // recurrence at the given times, window pulled to their min/max.
     // The schema already deduped + sorted the times.
-    const times = parsed.data.timesOfDay;
-    const entry = toRevisionPayloadEntry({
-      timesOfDay: times,
-      windowStart: times[0],
-      windowEnd: times[times.length - 1],
-      daysOfWeek: null,
-      rrule: "FREQ=DAILY",
-      rollingIntervalDays: null,
-      scheduleType: "SCHEDULED",
-      cyclicOnWeeks: null,
-      cyclicOffWeeks: null,
-      doseWindows: null,
-      label: null,
-      dose: null,
-      reminderGraceMinutes: null,
-    });
+    const entry = dailyRevisionEntry(parsed.data.timesOfDay);
 
     // Validate-then-write under a per-medication row lock: two
     // concurrent era writes used to both pass the overlap check against
@@ -283,7 +240,7 @@ export const POST = apiHandler(
         validFrom: revision.validFrom.toISOString(),
         validUntil: revision.validUntil.toISOString(),
         source: revision.source,
-        entries: summariseEntries(revision.payload),
+        entries: summariseRevisionEntries(revision.payload),
       },
       201,
     );

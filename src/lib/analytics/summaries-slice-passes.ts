@@ -2,10 +2,11 @@
  * The passes of the summaries slice that run beside its aggregate reads.
  *
  * The slice is one aggregate round (`computeFromRollups` or the live
- * aggregate) followed by three passes: the year-ago baseline of each type,
- * sleep summarised per night, and the latest day of each hourly-mean type.
+ * aggregate) followed by four passes: the year-ago baseline of each type,
+ * sleep summarised per night, the means of a step-like total over the days
+ * that have ended, and the latest day of each hourly-mean type.
  * The passes used to wait for the round and then for each other, and each
- * read the user's ladder and zone again. Two of them need nothing the round
+ * read the user's ladder and zone again. Three of them need nothing the round
  * computes: the night walk needs only to know that the account has sleep,
  * which the coverage map already says, and the latest-day read needs only the
  * latest-per-type read, one statement of the round. They start with the
@@ -28,21 +29,42 @@ import {
   usesHourlyMeanDay,
   windowWeighting,
 } from "@/lib/measurements/day-statistic";
+import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
+import {
+  applyCompletedDayMeans,
+  type CompletedDayMeans,
+  readCompletedDayMeans,
+  summedTypesOf,
+} from "@/lib/measurements/cumulative-day-totals";
 import { dayValue } from "@/lib/measurements/day-mean";
 import type { LatestCanonicalRow } from "@/lib/measurements/latest-canonical";
 import { canonicalRowsOfDay } from "@/lib/mood/linked-context";
 import {
   aggregateBuckets,
   collapseRollupRowsBySource,
-  loadUserSourcePriority,
 } from "@/lib/rollups/measurement-read";
 import type { RollupCoverageMap } from "@/lib/rollups/measurement-coverage";
+import { dayCellKey, type DayCellKey } from "@/lib/cache/server-cache";
+import { dateOnlyKey } from "@/lib/tz/date-only";
 import { userDayKey } from "@/lib/tz/format";
 import { localDayWindow } from "@/lib/tz/local-day";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { startOfUtcDay } from "@/lib/tz/start-of-utc-day";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The windows over readings are cut at UTC midnight and the day totals of the
+ * summed types at the person's own, so the cell names both days.
+ */
+export function summariesSliceCacheKey(
+  userId: string,
+  timeZone: string,
+  now: Date = new Date(),
+): DayCellKey {
+  const utcDay = dateOnlyKey(startOfUtcDay(now));
+  return dayCellKey(`${userId}|summaries|${utcDay}`, timeZone, now);
+}
 
 type Settled<T> = { ok: true; value: T } | { ok: false; error: unknown };
 
@@ -91,11 +113,29 @@ export function startSlicePasses(
     tz().then((z) => readNightHistory(userId, z, priorityJson));
   // The coverage map names every type with a live reading.
   const nights = coverage.has("SLEEP_DURATION") ? settle(walkNights()) : null;
+  const summed = summedTypesOf([...coverage.keys()]) as MeasurementType[];
+  const dayMeans =
+    summed.length > 0
+      ? settle(
+          tz().then((timeZone) =>
+            readCompletedDayMeans({
+              userId,
+              types: summed,
+              timeZone,
+              priorityJson,
+              now: new Date(),
+              yearAgo: true,
+            }),
+          ),
+        )
+      : null;
   let dayValues: Promise<Settled<Map<string, number | null>>> | null = null;
 
   return {
     yearAgo: (types, nowMs) =>
-      computeAvg30LastYearMap(userId, types, nowMs, priorityJson),
+      computeAvg30LastYearMap(userId, types, nowMs, priorityJson, async () =>
+        dayMeans ? unwrap(await dayMeans) : new Map(),
+      ),
     withLatests(latests) {
       dayValues = settle(
         latests.then((rows) =>
@@ -112,6 +152,10 @@ export function startSlicePasses(
       if (existing && existing.count > 0) {
         const walked = nights ? unwrap(await nights) : await walkNights();
         if (walked.nightCount > 0) applyNightSummary(slice, walked);
+      }
+      // A step-like total is averaged over the days that have ended.
+      if (dayMeans) {
+        applyCompletedDayMeans(slice.summaries, unwrap(await dayMeans));
       }
       // The latest day of an hourly-mean type: for a type whose slice entry
       // carries a latest reading and a last-seen instant.
@@ -231,6 +275,9 @@ function applyNightSummary(
  * time last year". The window is exactly those 30 UTC days (the DAY-tier
  * grain), read as canonical-source DAY buckets and composed count-weighted,
  * so it is the same per-reading mean `avg30` reports for the last 30 days.
+ * A summed type is not read from the tier, whose buckets are UTC days: its
+ * figure is the mean of its local day totals, as its `avg30` and the
+ * briefing's comparison are, and comes from the same read (`summedMeans`).
  * One read covers every type asked for; each type's buckets then collapse to
  * its canonical source and compose exactly as the per-type read did
  * (`readCanonicalRollupBuckets`, `aggregateBuckets`).
@@ -242,11 +289,44 @@ export async function computeAvg30LastYearMap(
   userId: string,
   types: ReadonlyArray<string>,
   now: number,
-  userPriorityJson?: unknown,
+  priority: unknown,
+  summedMeans: () => Promise<ReadonlyMap<string, CompletedDayMeans>>,
 ): Promise<Map<string, number | null>> {
-  const out = new Map<string, number | null>();
-  if (types.length === 0) return out;
-  const rows = await prisma.measurementRollup.findMany({
+  const out = new Map<string, number | null>(types.map((type) => [type, null]));
+  const summed = summedTypesOf(types);
+  const averaged = types.filter(
+    (type) => !CUMULATIVE_HK_TYPES.has(type as MeasurementType),
+  );
+  const [means, buckets] = await Promise.all([
+    summed.length === 0 ? null : summedMeans(),
+    averaged.length === 0 ? [] : readYearAgoBuckets(userId, averaged, now),
+  ]);
+  for (const type of summed) {
+    out.set(type, means?.get(type)?.avg30LastYear ?? null);
+  }
+  for (const [type, rows] of Map.groupBy(buckets, (row) => row.type)) {
+    const composed = aggregateBuckets(
+      collapseRollupRowsBySource(rows, type, priority).map((r) => ({
+        day: r.bucketStart,
+        count: r.count,
+        mean: r.mean,
+        minValue: r.minValue,
+        maxValue: r.maxValue,
+      })),
+      windowWeighting(type),
+    );
+    if (composed.count > 0) out.set(type, composed.mean);
+  }
+  return out;
+}
+
+/** The DAY buckets of the thirty UTC days that start 395 days ago. */
+function readYearAgoBuckets(
+  userId: string,
+  types: ReadonlyArray<string>,
+  now: number,
+) {
+  return prisma.measurementRollup.findMany({
     where: {
       userId,
       type: { in: [...types] as MeasurementType[] },
@@ -265,37 +345,7 @@ export async function computeAvg30LastYearMap(
       mean: true,
       minValue: true,
       maxValue: true,
+      sumValue: true,
     },
   });
-  const byType = new Map<string, typeof rows>();
-  for (const row of rows) {
-    const list = byType.get(row.type);
-    if (list) list.push(row);
-    else byType.set(row.type, [row]);
-  }
-  const priority =
-    byType.size === 0
-      ? null
-      : userPriorityJson !== undefined
-        ? userPriorityJson
-        : await loadUserSourcePriority(userId);
-  for (const type of types) {
-    const typeRows = byType.get(type) ?? [];
-    const composed = aggregateBuckets(
-      collapseRollupRowsBySource(
-        typeRows,
-        type as MeasurementType,
-        priority,
-      ).map((r) => ({
-        day: r.bucketStart,
-        count: r.count,
-        mean: r.mean,
-        minValue: r.minValue,
-        maxValue: r.maxValue,
-      })),
-      windowWeighting(type),
-    );
-    out.set(type, composed.count > 0 ? composed.mean : null);
-  }
-  return out;
 }

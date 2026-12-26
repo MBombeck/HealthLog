@@ -103,7 +103,15 @@ function dayTotal(
   source: MeasurementSource = "GARMIN",
   lastUpdatedAt = new Date(`${dateKey}T19:05:00Z`),
 ) {
-  return { dateKey, total, source, lastUpdatedAt };
+  return {
+    dateKey,
+    total,
+    source,
+    // Garmin stamps a day's total on its local noon; the zone here is UTC.
+    measuredAt: new Date(`${dateKey}T12:00:00Z`),
+    lastUpdatedAt,
+    running: false,
+  };
 }
 
 /** `days` complete days before today, oldest first, all at `total`. */

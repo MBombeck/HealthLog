@@ -3,17 +3,19 @@
  * item 3).
  *
  * A chart's change is read off day values, not off single points: the first
- * reading of a window can be an outlier minute of a dense series, and a day
- * of steps is its total, not its last sample. Each local day of the window is
- * reduced with the type's own day statistic (the total for a summed type, the
- * mean of the hours' means for pulse, the mean otherwise), and the change is
- * the last day against the first. Under two days there is no change to show.
+ * reading of a window can be an outlier minute of a dense series. Each local
+ * day of the window is reduced with the type's own day statistic (the mean of
+ * the hours' means for pulse, the mean otherwise), and the change is the last
+ * day against the first. Under two days there is no change to show.
+ *
+ * A summed type (steps) never comes through `seriesDayValues`: its day values
+ * are the finished days of `series/read-day-totals.ts`, one source per whole
+ * local day; today is still running and stays out.
  *
  * Pure: the series route hands over the points it already serves, in the
  * unit it serves them in.
  */
 import { dayValue } from "@/lib/measurements/day-mean";
-import { isCumulativeDaySumType } from "@/lib/measurements/cumulative-day-sum";
 import {
   trendSentimentOf,
   type TrendSentiment,
@@ -35,7 +37,7 @@ export interface SeriesDayValue {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-/** One value per local day, oldest first. */
+/** One value per local day, oldest first. Not for a summed type, see above. */
 export function seriesDayValues(
   type: string,
   points: ReadonlyArray<{ at: string; value: number }>,
@@ -52,12 +54,9 @@ export function seriesDayValues(
     if (list) list.push({ value: point.value, measuredAt });
     else byDay.set(day, [{ value: point.value, measuredAt }]);
   }
-  const summed = isCumulativeDaySumType(type);
   const out: SeriesDayValue[] = [];
   for (const [day, rows] of byDay) {
-    const value = summed
-      ? rows.reduce((sum, r) => sum + r.value, 0)
-      : dayValue(type, rows, timezone);
+    const value = dayValue(type, rows, timezone);
     if (value !== null) out.push({ day, value });
   }
   return out.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));

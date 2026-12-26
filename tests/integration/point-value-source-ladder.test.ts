@@ -91,7 +91,85 @@ describe("a point value reads the headline rule", () => {
 
   it("ends the summary's sparkline on one point per day, the ladder's source", async () => {
     const spark = await readSparkBuckets(prisma, USER, ["WEIGHT"], 7, PRIORITY);
-    expect(spark.map((r) => Number(r.mean))).toEqual([80]);
+    expect(spark.map((r) => r.value)).toEqual([80]);
+  });
+});
+
+describe("a day one source counted nothing on", () => {
+  const id = "point-value-empty-day";
+  const PHONE_FIRST = {
+    metricPriority: { steps: ["APPLE_HEALTH", "GARMIN"] },
+  };
+  const at = (h: number) => new Date(Date.UTC(2026, 9, 26, h));
+  type Row = ["APPLE_HEALTH" | "GARMIN" | "MANUAL", number, number];
+
+  /** Every headline reader's steps, and the sparkline's point for the day. */
+  async function headlines(rows: Row[], type: "ACTIVITY_STEPS" | "FALL_COUNT") {
+    await prisma.user.deleteMany({ where: { id } });
+    await prisma.user.create({
+      data: { id, username: id, sourcePriorityJson: PHONE_FIRST },
+    });
+    await prisma.measurement.createMany({
+      data: rows.map(([source, hour, value]) => ({
+        userId: id,
+        type,
+        value,
+        unit: "count",
+        source,
+        measuredAt: at(hour),
+      })),
+    });
+    await recomputeUserRollups(id, { granularities: ["DAY"] });
+    const [tile] = await readLatestCanonical(id, PHONE_FIRST, null, [type]);
+    const [card] = await readLatestEver(prisma, id, [type], null, {
+      priorityJson: PHONE_FIRST,
+    });
+    const [spark] = await readSparkBuckets(prisma, id, [type], 7, PHONE_FIRST);
+    return {
+      tile: Number(tile.value),
+      card: Number(card.value),
+      spark: spark.value,
+    };
+  }
+
+  it("reads the other source on the tile and the card, as the sparkline does", async () => {
+    // The phone lay in a drawer and reported last.
+    expect(
+      await headlines(
+        [
+          ["GARMIN", 12, 8_000],
+          ["APPLE_HEALTH", 20, 0],
+        ],
+        "ACTIVITY_STEPS",
+      ),
+    ).toEqual({ tile: 8_000, card: 8_000, spark: 8_000 });
+  });
+
+  it("goes by the source's whole day, not by one reading of 0", async () => {
+    // The preferred source counted in the morning: it keeps the day, and the
+    // headline is its total, not the evening's reading of 0.
+    expect(
+      await headlines(
+        [
+          ["APPLE_HEALTH", 8, 300],
+          ["APPLE_HEALTH", 20, 0],
+          ["GARMIN", 12, 8_000],
+        ],
+        "ACTIVITY_STEPS",
+      ),
+    ).toEqual({ tile: 300, card: 300, spark: 300 });
+  });
+
+  it("is from the chart's source where no ladder tells two apart", async () => {
+    expect(
+      await headlines(
+        [
+          ["APPLE_HEALTH", 8, 1],
+          ["MANUAL", 20, 3],
+        ],
+        "FALL_COUNT",
+      ),
+    ).toEqual({ tile: 1, card: 1, spark: 1 });
   });
 });
 
