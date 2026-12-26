@@ -88,26 +88,34 @@ export async function readActivityDays(args: {
   const workouts = read.workouts;
   // Two bridges sending one day's steps keep one of them (#1940), the pick
   // the SQL day readers and the rollup tier make.
-  const kept = keepOneExternalWriterPerHour(read.rows, dayOf);
-  // The window ends yesterday on the profile's clock. After a flight west
-  // that day may still run where it is counted: a part of a total, left out.
-  const running = new Set(
-    kept
-      .filter((row) => dayOf(row.measuredAt, row) === dayOf(args.asOf, row))
-      .map((row) => dayOf(args.asOf, row)),
-  );
-  const rows = kept.filter((row) => !running.has(dayOf(row.measuredAt, row)));
+  const rows = keepOneExternalWriterPerHour(read.rows, dayOf);
 
   // DAY rollups are UTC buckets and have already summed all devices for a
   // source. Neither the user's local-day boundary nor Watch/phone
   // canonicalisation can be recovered from that aggregate, so score parity
   // requires the raw canonical path for every timezone.
-  const canonical = pickCanonicalSourceRows(
+  const picked = pickCanonicalSourceRows(
     rows.filter((row) => row.type === "ACTIVITY_STEPS"),
     "steps",
     args.priority,
     dayOf,
   ).canonicalRows;
+  // The window ends yesterday on the profile's clock. After a flight west
+  // that day may still run where its source counts it: a part of a total,
+  // left out of the average as the tile does. Exercise minutes are added up,
+  // so they keep the day.
+  const running = new Set(
+    picked
+      .map((row) => ({
+        day: dayOf(row.measuredAt, row),
+        today: dayOf(args.asOf, row),
+      }))
+      .filter(({ day, today }) => day === today)
+      .map(({ day }) => day),
+  );
+  const canonical = picked.filter(
+    (row) => !running.has(dayOf(row.measuredAt, row)),
+  );
   const inWindow = (day: string) =>
     day >= window.startDay && day <= window.endDay;
   return {

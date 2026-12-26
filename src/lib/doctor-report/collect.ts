@@ -776,7 +776,7 @@ async function foldSummedDays(
     const rows = [...beside, ...measurements].filter(
       (m) => m.type === type && inRange(m),
     );
-    byType[type] = dayValueReadings(
+    const days = dayValueReadings(
       type,
       rows,
       tz,
@@ -785,5 +785,8 @@ async function foldSummedDays(
       value: day.value,
       measuredAt: day.measuredAt.toISOString(),
     }));
+    // Every reading belonged to a day beside the range: no line of zeros.
+    if (days.length > 0) byType[type] = days;
+    else delete byType[type];
   }
 }

@@ -206,12 +206,16 @@ async function expectReaders(
     timezone: zone,
     asOf: now,
   });
-  // A day still running where it was counted is part of a total.
+  // A day still running where its source counted is part of a total.
+  const sourceOf = new Map(expected.map(({ day, source }) => [day, source]));
   const running = new Set(
     live
       .filter((row) => {
         const there = row.zone ?? zone;
-        return userDayKey(row.at, there) === userDayKey(now, there);
+        const day = userDayKey(row.at, there);
+        return (
+          day === userDayKey(now, there) && sourceOf.get(day) === row.source
+        );
       })
       .map((row) => userDayKey(row.at, row.zone ?? zone)),
   );
@@ -801,6 +805,65 @@ describe("after a journey", () => {
   });
 });
 
+/** 04:07 on the 18th in Berlin, the evening of the 17th in Los Angeles. */
+describe("the day that still runs in the score", () => {
+  const zone = "Europe/Berlin";
+  const there = "America/Los_Angeles";
+  const now = new Date("2026-12-18T03:07:00.000Z");
+  const days = ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17"];
+  const scoreOf = (user: User) =>
+    readScoreDays({
+      db: prisma,
+      userId: user.id,
+      priority: user.sourcePriorityJson,
+      timezone: zone,
+      asOf: now,
+    });
+
+  it("is that of the source that counts, as in the average", async () => {
+    const user = await seed({
+      zone,
+      order: WATCH_FIRST,
+      now,
+      rows: days.flatMap((day, i) => [
+        watch(day, zone, 10_000 + i),
+        phone(day, there, 5_000 + i, true),
+      ]),
+    });
+    const score = await scoreOf(user);
+    expect(score.days.map(({ day }) => day).sort()).toEqual(days);
+    const { ACTIVITY_STEPS } = await readWindowMeans(user.id);
+    expect(meanOf(score.days.map(({ value }) => value))).toBe(
+      ACTIVITY_STEPS?.avg7,
+    );
+  });
+
+  it("keeps its exercise minutes: they are added up, not averaged", async () => {
+    const user = await seed({
+      zone,
+      order: PHONE_FIRST,
+      now,
+      rows: days.map((day) => phone(day, there, 5_000, true)),
+    });
+    await prisma.measurement.createMany({
+      data: days.map((day) => ({
+        userId: user.id,
+        type: "EXERCISE_MINUTES" as const,
+        unit: "min",
+        value: 60,
+        source: "APPLE_HEALTH" as const,
+        measuredAt: startOfLocalDayKey(day, there),
+        timeZone: there,
+      })),
+    });
+    const score = await scoreOf(user);
+    expect(score.days.map(({ day }) => day).sort()).toEqual(days.slice(0, 3));
+    expect(
+      score.exercise?.devices.map(({ day, moderate }) => [day, moderate]),
+    ).toEqual(days.map((day) => [day, 60]));
+  });
+});
+
 /** The Coach's rolling window and the report's begin at the clock's hour. */
 describe("the first day of a window", () => {
   it.each(ZONES)(
@@ -976,6 +1039,40 @@ describe("the edges of a chosen range", () => {
       timeZone: zone,
     });
     expect.soft(byDay(chart), "chart").toEqual(whole(20, 21, 22, 23, 24));
+  });
+
+  it("leaves the type out when its only reading is of the day before", async () => {
+    const zone = "Europe/Berlin";
+    const user = await seed({
+      zone,
+      order: PHONE_FIRST,
+      now: new Date("2026-12-27T18:00:00.000Z"),
+      rows: [
+        {
+          source: "APPLE_HEALTH",
+          // 02:00 on the 20th in Berlin, 20:00 on the 19th in New York.
+          at: new Date("2026-12-20T01:00:00.000Z"),
+          value: 900,
+          zone: "America/New_York",
+        },
+      ],
+    });
+    const report = await collectDoctorReportData(
+      user.id,
+      normaliseDateRange(
+        {
+          startDate: startOfLocalDayKey("2026-12-20", zone).toISOString(),
+          endDate: new Date(
+            startOfLocalDayKey("2026-12-24", zone).getTime() - 1,
+          ).toISOString(),
+        },
+        undefined,
+        zone,
+      ),
+      selectionFromLeaves(["ACTIVITY_STEPS"]),
+    );
+    expect(report.measurements).not.toHaveProperty("ACTIVITY_STEPS");
+    expect(report.stats).not.toHaveProperty("ACTIVITY_STEPS");
   });
 });
 
