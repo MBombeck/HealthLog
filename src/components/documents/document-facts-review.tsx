@@ -71,6 +71,8 @@ function commitFailureKey(reason: string): string {
       return "documents.review.failUnitMismatch";
     case "observation.unknownBiomarker":
       return "documents.review.failUnknownBiomarker";
+    case "observation.nameTaken":
+      return "recordImport.reason.name_taken";
     default:
       return "documents.review.failGeneric";
   }

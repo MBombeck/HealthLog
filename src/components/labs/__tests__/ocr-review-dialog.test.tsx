@@ -10,15 +10,38 @@ import { ApiError } from "@/lib/api/api-fetch";
 
 import {
   extractErrorMessage,
+  commitOutcomeMessage,
   handleFilePickerChange,
   OcrPageCoverageNote,
   OcrReadNotes,
   OcrReviewDialog,
-  unitSkippedAnalytes,
+  skippedAnalytes,
 } from "../ocr-review-dialog";
 import { primeLocales } from "@/__tests__/helpers/prime-locales";
+import { getServerTranslator } from "@/lib/i18n/server-translator";
 
 primeLocales("de");
+
+describe("a name collision after OCR save", () => {
+  it.each(["partial", "failed"] as const)(
+    "explains the distinct-name action for %s instead of calling it a duplicate",
+    (outcome) => {
+      const result = {
+        outcome,
+        inserted: outcome === "partial" ? [{}] : [],
+        skipped: [{ analyte: "Glucose", reason: "name_taken" as const }],
+      };
+      const en = commitOutcomeMessage(result, getServerTranslator("en").t);
+      expect(en).toContain("Glucose");
+      expect(en).toContain("distinct name");
+      expect(en).not.toMatch(/duplicates|already recorded/);
+      const de = commitOutcomeMessage(result, getServerTranslator("de").t);
+      expect(de).toContain("Glucose");
+      expect(de).toContain("eigenen Namen");
+      expect(de).not.toContain("Dubletten");
+    },
+  );
+});
 
 const hookState = vi.hoisted(() => ({
   extractPending: false,
@@ -321,22 +344,22 @@ describe("<OcrReadNotes> — what a read could not give", () => {
   });
 });
 
-describe("unitSkippedAnalytes", () => {
+describe("skippedAnalytes", () => {
   const unit = (analyte: string) => ({
     analyte,
     reason: "unit_mismatch" as const,
   });
 
   it("is null when nothing was skipped for a unit", () => {
-    expect(unitSkippedAnalytes([])).toBeNull();
+    expect(skippedAnalytes([])).toBeNull();
     expect(
-      unitSkippedAnalytes([{ analyte: "LDL", reason: "duplicate" }]),
+      skippedAnalytes([{ analyte: "LDL", reason: "duplicate" }]),
     ).toBeNull();
   });
 
   it("names the analytes skipped for a unit, ignoring duplicates", () => {
     expect(
-      unitSkippedAnalytes([
+      skippedAnalytes([
         { analyte: "LDL", reason: "duplicate" },
         unit("Glucose"),
         unit("Creatinine"),
@@ -346,7 +369,7 @@ describe("unitSkippedAnalytes", () => {
 
   it("lists three and counts the rest, once each", () => {
     expect(
-      unitSkippedAnalytes([
+      skippedAnalytes([
         unit("A"),
         unit("A"),
         unit("B"),

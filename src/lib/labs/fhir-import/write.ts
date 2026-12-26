@@ -37,6 +37,7 @@ import {
   type MarkerIndex,
 } from "@/lib/labs/biomarker-resolve";
 import { resolveOrMintBiomarker } from "@/lib/labs/biomarker-store";
+import { BiomarkerNameTakenError } from "@/lib/labs/biomarker-name-taken";
 import { readingInMarkerUnit } from "@/lib/labs/reading-conversion";
 import {
   labReadingDay,
@@ -168,12 +169,10 @@ export async function writeFhirLabReadings(args: {
         duplicate(at);
         continue;
       }
-      const hit = resolveInIndex(
-        index,
-        reading.analyte,
-        reading.valueText === null ? reading.unit : null,
-        { catalogKey: reading.catalogKey },
-      );
+      const hit = resolveInIndex(index, reading.analyte, reading.unit, {
+        catalogKey: reading.catalogKey,
+        resultKind: reading.valueText === null ? "numeric" : "qualitative",
+      });
       const unitFits =
         !hit ||
         reading.value === null ||
@@ -230,7 +229,14 @@ export async function writeFhirLabReadings(args: {
         continue;
       }
 
-      const built = await buildRow(client, userId, reading, index, source);
+      let built: Awaited<ReturnType<typeof buildRow>>;
+      try {
+        built = await buildRow(client, userId, reading, index, source);
+      } catch (error) {
+        if (!(error instanceof BiomarkerNameTakenError)) throw error;
+        failed(plan.at, "name_taken");
+        continue;
+      }
       if (!built.ok) {
         failed(plan.at, built.reason);
         continue;
@@ -330,6 +336,7 @@ async function buildRow(
     userId,
     {
       analyte: reading.analyte,
+      resultKind: reading.valueText === null ? "numeric" : "qualitative",
       unit: reading.unit ?? "",
       referenceLow: reading.sourceReferenceLow,
       referenceHigh: reading.sourceReferenceHigh,

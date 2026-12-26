@@ -7,6 +7,7 @@
 - Lab readings in IU/L link to markers tracked in U/L, and the reverse, with the value and reference range kept at 1:1.
 - An eGFR reading printed in mL/min/1.73 matches a marker in mL/min/1.73m², including plain m2 and UCUM spellings of the surface area.
 - Lab scans recognise more US names for free T4, calculated LDL cholesterol, red and white blood cell counts and platelet counts, so those readings join existing markers instead of being offered as new ones.
+- A text lab result with no unit, such as a urine glucose reported as negative, offers a blood marker as a suggestion instead of linking to it automatically. The scan review, document review and their writes use the same guard; an alias saved by the account still wins. A reading whose new marker name is already used is skipped with a note to give it a distinct name; the other readings still save.
 
 ## [1.50.3] - 2026-12-26
 

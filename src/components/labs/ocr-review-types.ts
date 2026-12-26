@@ -195,7 +195,10 @@ export function renameReviewRow(
     foldForMatch(analyte.trim()) === foldForMatch(scanned.analyte.trim());
   const match = printed
     ? scannedMatch(index, scanned)
-    : resolveByOwnNames(index, analyte);
+    : resolveByOwnNames(index, analyte, {
+        unit: row.unit,
+        resultKind: row.valueText !== null ? "qualitative" : "numeric",
+      });
   const base = { ...row, scanned, analyte, chosenBiomarkerId: null };
   if (match) {
     return {

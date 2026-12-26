@@ -168,6 +168,111 @@ interface FactDto {
 }
 
 describe("a scanned lab report with no AI", () => {
+  it("keeps a colliding middle fact pending and approves the surrounding facts", async () => {
+    const user = await seedUser();
+    const prisma = getPrismaClient();
+    const marker = await prisma.biomarker.create({
+      data: {
+        userId: user.id,
+        name: "Glucose",
+        unit: "mg/dL",
+        analyteKey: "fasting-glucose",
+      },
+    });
+    const { encryptDocumentContent, encryptFactData } =
+      await import("@/lib/documents/store");
+    const content = Buffer.from("Synthetic lab report");
+    const encrypted = encryptDocumentContent(content);
+    const document = await prisma.inboundDocument.create({
+      data: {
+        userId: user.id,
+        kind: "LAB_RESULT",
+        mimeType: "text/plain",
+        byteSize: content.length,
+        contentEncrypted: encrypted.content,
+        contentCodec: encrypted.codec,
+        status: "EXTRACTED",
+      },
+    });
+    const facts = [];
+    for (const value of [90, null, 100]) {
+      facts.push(
+        await prisma.extractedFact.create({
+          data: {
+            userId: user.id,
+            documentId: document.id,
+            factType: "OBSERVATION",
+            status: "PENDING",
+            confidence: 1,
+            needsReview: false,
+            dataEncrypted: encryptFactData({
+              label: "Glucose",
+              code: null,
+              codeSystem: null,
+              value,
+              valueText: value === null ? "Negative" : null,
+              unit: value === null ? null : "mg/dL",
+              referenceLow: null,
+              referenceHigh: null,
+              effectiveDate: "2026-01-01",
+            }),
+            provenanceEncrypted: new Uint8Array(),
+          },
+        }),
+      );
+    }
+    const result = await confirm(
+      document.id,
+      facts.map((fact) => fact.id),
+    );
+    expect(result).toMatchObject({
+      approved: [
+        { factId: facts[0].id, recordType: "labResult" },
+        { factId: facts[2].id, recordType: "labResult" },
+      ],
+      failed: [{ factId: facts[1].id, reason: "observation.nameTaken" }],
+    });
+    for (const [index, fact] of facts.entries()) {
+      expect(
+        await prisma.extractedFact.findUniqueOrThrow({
+          where: { id: fact.id },
+        }),
+      ).toMatchObject({
+        status: index === 1 ? "PENDING" : "APPROVED",
+        committedRecordId: index === 1 ? null : expect.any(String),
+        committedRecordType: index === 1 ? null : "labResult",
+      });
+    }
+    expect(
+      await prisma.inboundDocument.findUniqueOrThrow({
+        where: { id: document.id },
+      }),
+    ).toMatchObject({ status: "EXTRACTED" });
+    const written = await prisma.labResult.findMany({
+      where: { userId: user.id },
+      orderBy: { value: "asc" },
+      select: { id: true, value: true, valueText: true, biomarkerId: true },
+    });
+    expect(written).toEqual([
+      {
+        id: expect.any(String),
+        value: 90,
+        valueText: null,
+        biomarkerId: marker.id,
+      },
+      {
+        id: expect.any(String),
+        value: 100,
+        valueText: null,
+        biomarkerId: marker.id,
+      },
+    ]);
+    expect(result.approved).toEqual([
+      { factId: facts[0].id, recordType: "labResult", recordId: written[0].id },
+      { factId: facts[2].id, recordType: "labResult", recordId: written[1].id },
+    ]);
+  });
+
   it("is read by OCR, staged by rule, and confirmed into lab results", async () => {
     const user = await seedUser();
     const { syntheticLabScanPdf } =

@@ -13,9 +13,11 @@
  *                reading's unit is that marker's or converts to it;
  *   4. nothing   the caller mints a marker, or the review offers suggestions.
  *
- * Steps 1 and 2 are the account's own decisions and win regardless of the
- * unit; a unit that does not fit is then refused by the write, exactly as it
- * is for a marker picked by hand. Step 3 is the app's guess, so it steps aside
+ * A unitless text result skips markers with units in steps 1 and 3, leaving
+ * them as suggestions. Step 2 is the account's own decision and still wins.
+ * Otherwise steps 1 and 2 win regardless of the unit; a unit that does not
+ * fit is then refused by the write, exactly as it is for a marker picked by
+ * hand. Step 3 is the app's guess, so it steps aside
  * for a unit it cannot reconcile and the reading keeps its own marker.
  *
  * The matching is pure over a {@link MarkerIndex} loaded once per request, so
@@ -31,6 +33,7 @@ import { foldForMatch } from "@/lib/i18n/fold-for-match";
 import { catalogKeyForName, catalogNamesForKey } from "./analyte-match";
 import {
   BIOMARKER_SUGGESTION_LIMIT,
+  canAutoMatchMarker,
   preferred,
   resolveByOwnNames,
   similarMarkers,
@@ -38,6 +41,7 @@ import {
   type IndexedMarker,
   type MarkerIndex,
   type MarkerMatch,
+  type MarkerReading,
 } from "./marker-name-match";
 import { convertLabValue } from "./unit-conversion/convert";
 import { sameLabUnit } from "./unit-normalise";
@@ -153,19 +157,25 @@ export function unitFitsMarker(
  * `options.catalogKey` names the catalog analyte when the source says which
  * one it is (a LOINC code on a FHIR result): the catalog step then uses it in
  * place of the analyte the name alone would suggest. The account's own names
- * and aliases still win first.
+ * and aliases still win first, subject to the unitless-text guard on names.
+ * `options.resultKind` carries that guard's context; read-only name lookups
+ * omit it because they have no reading to classify.
  */
 export function resolveInIndex(
   index: MarkerIndex,
   rawName: string,
   unit?: string | null,
-  options: { catalogKey?: string | null } = {},
+  options: { catalogKey?: string | null } & Pick<
+    MarkerReading,
+    "resultKind"
+  > = {},
 ): MarkerMatch | null {
   const name = rawName.trim();
   if (!name) return null;
 
   // 1. and 2. The marker's own name, then an alias of the account.
-  const own = resolveByOwnNames(index, name);
+  const reading = { unit, resultKind: options.resultKind };
+  const own = resolveByOwnNames(index, name, reading);
   if (own) return own;
 
   // 3. The catalog: a marker of the same analyte that can take the unit.
@@ -173,7 +183,9 @@ export function resolveInIndex(
   if (key) {
     const candidates = index.markers.filter(
       (m) =>
-        markerCatalogKeys(index, m).has(key) && unitFitsMarker(m, unit, key),
+        canAutoMatchMarker(m, reading) &&
+        markerCatalogKeys(index, m).has(key) &&
+        unitFitsMarker(m, unit, key),
     );
     const marker = preferred(candidates);
     if (marker) return { marker, matchKind: "catalog" };
@@ -243,11 +255,12 @@ export function matchForReview(
   index: MarkerIndex,
   name: string,
   unit?: string | null,
+  options: Pick<MarkerReading, "resultKind"> = {},
 ): {
   match: MarkerMatch | null;
   suggestions: MarkerSuggestion[];
 } {
-  const match = resolveInIndex(index, name, unit);
+  const match = resolveInIndex(index, name, unit, options);
   return {
     match,
     suggestions: match ? [] : suggestInIndex(index, name),

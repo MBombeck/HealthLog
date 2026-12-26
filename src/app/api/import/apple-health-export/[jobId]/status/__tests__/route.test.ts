@@ -113,6 +113,7 @@ describe("GET /api/import/apple-health-export/[jobId]/status", () => {
             reasons: {
               leaked: "content",
               unit_mismatch: 103,
+              name_taken: 2,
               not_lab: -2,
               missing_unit: 1.5,
               no_value: 0,
@@ -135,7 +136,7 @@ describe("GET /api/import/apple-health-export/[jobId]/status", () => {
       skipped: 0,
       failed: 0,
       markersCreated: 4,
-      reasons: { unit_mismatch: 103 },
+      reasons: { unit_mismatch: 103, name_taken: 2 },
     });
   });
 

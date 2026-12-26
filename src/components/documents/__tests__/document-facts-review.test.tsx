@@ -260,6 +260,14 @@ describe("<FactRow>", () => {
     expect(html).toContain("A numeric value needs a unit");
   });
 
+  it("shows the distinct-name action for a colliding qualitative fact", () => {
+    const html = render(
+      <FactRow {...rowProps} fact={fact()} failure="observation.nameTaken" />,
+    );
+    expect(html).toContain("distinct name");
+    expect(html).toContain('data-slot="document-fact-verify-open"');
+  });
+
   it("says that the value is missing when it is", () => {
     const html = render(
       <FactRow

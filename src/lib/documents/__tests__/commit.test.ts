@@ -12,6 +12,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/db", () => ({
   prisma: {
     labResult: { create: vi.fn() },
+    biomarker: { findMany: vi.fn(), create: vi.fn(), findFirst: vi.fn() },
+    biomarkerAlias: { findMany: vi.fn() },
     illnessEpisode: { create: vi.fn() },
     medication: { create: vi.fn() },
   },
@@ -31,6 +33,10 @@ vi.mock("@/lib/documents/store", () => ({
 
 import { commitApprovedFact, FactCommitError } from "@/lib/documents/commit";
 import { prisma } from "@/lib/db";
+import {
+  biomarkerFixture,
+  labResultFixture,
+} from "@/lib/labs/__tests__/fixtures";
 import { resolveOrMintBiomarker } from "@/lib/labs/biomarker-store";
 import { decryptFactData } from "@/lib/documents/store";
 import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
@@ -59,6 +65,105 @@ beforeEach(() => {
 });
 
 describe("commitApprovedFact — OBSERVATION unit integrity", () => {
+  it("refuses the colliding middle text fact while the surrounding facts can be committed", async () => {
+    const actual = await vi.importActual<
+      typeof import("@/lib/labs/biomarker-store")
+    >("@/lib/labs/biomarker-store");
+    vi.mocked(resolveOrMintBiomarker).mockImplementation(
+      actual.resolveOrMintBiomarker,
+    );
+    const blood = biomarkerFixture();
+    vi.mocked(prisma.biomarker.findMany).mockResolvedValue([blood]);
+    vi.mocked(prisma.biomarkerAlias.findMany).mockResolvedValue([]);
+    vi.mocked(prisma.biomarker.create).mockRejectedValue(
+      new Error("unique constraint"),
+    );
+    vi.mocked(prisma.biomarker.findFirst).mockResolvedValue(blood);
+    vi.mocked(prisma.labResult.create)
+      .mockResolvedValueOnce(labResultFixture({ id: "lab-90" }))
+      .mockResolvedValueOnce(labResultFixture({ id: "lab-100", value: 100 }));
+
+    const results = [];
+    for (const [index, value] of [90, null, 100].entries()) {
+      vi.mocked(decryptFactData).mockReturnValue({
+        label: "Glucose",
+        code: null,
+        codeSystem: null,
+        value,
+        valueText: value === null ? "Negative" : null,
+        unit: value === null ? null : "mg/dL",
+        referenceLow: null,
+        referenceHigh: null,
+        effectiveDate: "2026-01-01",
+      });
+      const fact = { ...observationFact(), id: `fact-${index}` };
+      try {
+        const ref = await commitApprovedFact("user-1", fact);
+        results.push({ factId: fact.id, ...ref });
+      } catch (error) {
+        expect(error).toBeInstanceOf(FactCommitError);
+        if (!(error instanceof FactCommitError)) throw error;
+        results.push({ factId: fact.id, reason: error.code });
+      }
+    }
+    expect(results).toEqual([
+      { factId: "fact-0", recordType: "labResult", recordId: "lab-90" },
+      { factId: "fact-1", reason: "observation.nameTaken" },
+      { factId: "fact-2", recordType: "labResult", recordId: "lab-100" },
+    ]);
+    expect(
+      vi
+        .mocked(prisma.labResult.create)
+        .mock.calls.map(([args]) => args.data.value),
+    ).toEqual([90, 100]);
+  });
+
+  it("keeps a unitless text observation out of a numeric marker's history", async () => {
+    const actual = await vi.importActual<
+      typeof import("@/lib/labs/biomarker-store")
+    >("@/lib/labs/biomarker-store");
+    vi.mocked(resolveOrMintBiomarker).mockImplementation(
+      actual.resolveOrMintBiomarker,
+    );
+    vi.mocked(decryptFactData).mockReturnValue({
+      label: "Blood glucose",
+      code: null,
+      codeSystem: null,
+      value: null,
+      valueText: "Negative",
+      unit: null,
+      referenceLow: null,
+      referenceHigh: null,
+      effectiveDate: "2026-01-01",
+    });
+    const blood = biomarkerFixture();
+    vi.mocked(prisma.biomarker.findMany).mockResolvedValue([blood]);
+    vi.mocked(prisma.biomarkerAlias.findMany).mockResolvedValue([]);
+    vi.mocked(prisma.biomarker.create).mockResolvedValue(
+      biomarkerFixture({
+        ...blood,
+        id: "bm-text",
+        name: "Blood glucose",
+        unit: "",
+        analyteKey: null,
+      }),
+    );
+    vi.mocked(prisma.labResult.create).mockResolvedValue({
+      id: "lab-text",
+    } as LabResult);
+    await commitApprovedFact("user-1", observationFact());
+    expect(prisma.labResult.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          biomarkerId: "bm-text",
+          unit: "",
+          value: null,
+          valueText: "Negative",
+        }),
+      }),
+    );
+  });
+
   it("rejects a numeric observation whose stated unit differs from an existing marker's unit", async () => {
     // A pair the registry has no conversion for: ferritin in pmol/L against a
     // marker stored in ng/mL (protein molecular weights vary by source).
