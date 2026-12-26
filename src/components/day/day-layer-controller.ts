@@ -276,3 +276,20 @@ export function closeDay(): void {
   }
   writeUrlState((params) => params.delete(DAY_QUERY_PARAM));
 }
+
+/**
+ * Return focus to whatever opened the day; failing that, to `fallback` (the
+ * collapsed edge's control), or to the page.
+ */
+export function returnFocus(fallback?: HTMLElement | null) {
+  const trigger = takeDayTrigger();
+  if (trigger && trigger.isConnected) {
+    trigger.focus({ preventScroll: true });
+    return;
+  }
+  if (fallback && fallback.isConnected) {
+    fallback.focus({ preventScroll: true });
+    return;
+  }
+  document.getElementById("main-content")?.focus({ preventScroll: true });
+}
