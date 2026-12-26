@@ -39,6 +39,7 @@ interface FakeEvent {
   skipped: boolean;
   deletedAt: Date | null;
   inventoryConsumption: unknown;
+  attributionSource?: string;
 }
 
 /** #219 — a schedule row the per-slot units resolver reads. */
@@ -46,6 +47,8 @@ interface FakeSchedule {
   timesOfDay: string[];
   windowStart: string;
   unitsPerDose: number | null;
+  rollingIntervalDays?: number | null;
+  scheduleType?: string;
 }
 
 interface FakeItem {
@@ -709,6 +712,32 @@ describe("consumeForIntake", () => {
     });
     expect($transaction).toHaveBeenCalledTimes(1);
     expect(state.items[0].unitsRemaining).toBe(9);
+  });
+});
+
+describe("a dose on no slot", () => {
+  it.each([
+    ["the medication's units beside a scheduled plan", "SCHEDULED", 1],
+    ["the as-needed plan's own", "PRN", 2],
+  ])("takes %s", async (_name, scheduleType, units) => {
+    const state: FakeState = {
+      unitsPerDose: 1,
+      schedules: [
+        {
+          timesOfDay: ["08:00"],
+          windowStart: "08:00",
+          unitsPerDose: 2,
+          rollingIntervalDays: null,
+          scheduleType,
+        },
+      ],
+      events: [
+        takenEvent({ takenAt: NOW, attributionSource: "USER_PIN" }),
+      ],
+      items: [item({ id: "open", state: "IN_USE", unitsRemaining: 5 })],
+    };
+    await consumeForIntake(consumeArgs(makeClient(state)));
+    expect(state.items[0].unitsRemaining).toBe(5 - units);
   });
 });
 

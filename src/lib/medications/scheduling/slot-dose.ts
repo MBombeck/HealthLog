@@ -12,10 +12,12 @@
  * Two plans with different amounts on one instant are reported as ambiguous:
  * nothing is added up and none is dropped.
  *
- * An edit of an amount alone archives no era, so today's plan says nothing
- * about a dose of the past: only an archived plan with a dose text of its own
- * does, and the published amount is null otherwise. A dose that is still open
- * is for what the plan says now.
+ * A dose on no slot (as needed, or an extra one) is for the as-needed plan's
+ * amount, else for the medication's own, never for a scheduled plan's.
+ *
+ * An edit of an amount alone archives no era, so no amount is published for a
+ * dose of the past: neither today's plan nor an archived one says what applied
+ * then. A dose still to be recorded is for what the plan says now.
  *
  * Pure: no database access.
  */
@@ -23,7 +25,10 @@ import {
   complianceMintWindow,
   type ComplianceMedicationContext,
 } from "@/lib/analytics/compliance/types";
-import { occurrencesBetween } from "@/lib/medications/scheduling/recurrence";
+import {
+  occurrencesBetween,
+  type CanonicalSchedule,
+} from "@/lib/medications/scheduling/recurrence";
 import {
   segmentRangeIntoEras,
   withStartAsTimeOfDay,
@@ -35,10 +40,13 @@ import {
   type WorkerScheduleRow,
 } from "@/lib/medications/scheduling/worker-helpers";
 import {
-  countInText,
-  countedUnitOf,
-  type SlotDose,
-} from "@/lib/medications/slot-dose-text";
+  amountOfPlan,
+  comparePlans,
+  offSlotPlan,
+  oneAmount,
+  type PlanAmount,
+} from "@/lib/medications/plan-amount";
+import type { SlotDose } from "@/lib/medications/slot-dose-text";
 import { secondPassOf, wallClockInTz } from "@/lib/tz/wall-clock";
 
 /** A Decimal, a number, or null; read with `Number`. */
@@ -62,6 +70,12 @@ export interface SlotDoseMedication {
   schedules: readonly SlotDoseScheduleRow[];
   scheduleRevisions?: ScheduleRevisionLike[];
   courses?: ComplianceMedicationContext["courses"];
+  /**
+   * The recorded takes, for a plan counted from the last dose
+   * (`withRollingTakes`). Left out, such a plan may stand at its time of day
+   * on any day.
+   */
+  rollingTakes?: readonly Date[];
 }
 
 /** The columns of {@link SlotDoseMedication}, for a reader that selects. */
@@ -87,38 +101,27 @@ export const SLOT_DOSE_MEDICATION_SELECT = {
   courses: { select: { startsOn: true, endsOn: true, endedAt: true } },
 } as const;
 
-/** What one plan says about its amount. */
-interface PlanAmount {
-  dose: string | null;
-  /** Its own units; null takes the medication's. */
-  units: number | null;
-  /** The archived plan did not record whether it had units of its own. */
-  unitsUnrecorded: boolean;
-  archived: boolean;
-  /** The medication's text may speak for the plans without one (below). */
-  shared: boolean;
-  /** None of those plans has units of its own: the text always does. */
-  inherits: boolean;
+/** What a stored take says about the slot it is on. */
+export interface DoseRow {
+  takenAt?: Date | null;
+  /** `USER_PIN` on the take's own instant is a dose recorded as an extra. */
+  attributionSource?: string;
 }
 
 export interface SlotDoses {
   /**
-   * The published amount of the slot at `at`. `open` marks a dose still to be
-   * taken, for which the plan in force is what counts. Null when no plan has
-   * a slot there, or when the amount of that time is not known.
+   * The published amount of a dose still to be recorded for the slot at `at`:
+   * what the plan in force says. Null on no slot, and for a slot of an
+   * archived plan with an amount of its own: an edit of an amount alone
+   * archives nothing, so nobody knows when that amount applied.
    */
-  publish(
-    at: Date,
-    options?: { open?: boolean; scheduleId?: string | null },
-  ): SlotDose | null;
+  publish(at: Date, scheduleId?: string | null): SlotDose | null;
   /**
-   * The units a dose recorded on `at` takes, as far as the plans tell. When
-   * two plans disagree, and for a dose on no slot, they are the medication's.
-   * `takenAt` tells the two kinds of row off the plans' times apart: an extra
-   * dose is stored on its own take, while a slot whose time moved (the profile
-   * zone changed) still belongs to one of the plans of its era.
+   * The units a dose recorded on `at` takes. On a slot they are its plan's; on
+   * none the as-needed plan's, else the medication's, never a scheduled
+   * plan's. When the plans do not settle it, they are the medication's.
    */
-  units(at: Date, takenAt?: Date | null): { units: number; ambiguous: boolean };
+  units(at: Date, row?: DoseRow): { units: number; ambiguous: boolean };
 }
 
 const EPSILON_MS = 60_000;
@@ -131,57 +134,74 @@ function positive(value: Units): number | null {
   return n > 0 ? n : null;
 }
 
+/** What a plan says, with where it comes from. */
+interface KnownPlan extends PlanAmount {
+  archived: boolean;
+  /** The archived plan did not record whether it had units of its own. */
+  unitsUnrecorded: boolean;
+}
+
 /** The amounts of every plan, live and archived, by schedule id. */
 function planAmounts(
   medication: SlotDoseMedication,
   ownUnits: number,
-): Map<string, PlanAmount> {
-  type Said = Omit<PlanAmount, "shared" | "inherits">;
-  const groups: Array<Array<[string, Said]>> = [
-    medication.schedules.map((row) => [
-      row.id,
-      {
-        dose: row.dose || null,
-        units: positive(row.unitsPerDose),
-        unitsUnrecorded: false,
-        archived: false,
-      },
-    ]),
-  ];
+): Map<string, KnownPlan> {
+  const out = new Map<string, KnownPlan>();
+  const add = (
+    plans: Array<
+      { id: string } & Omit<KnownPlan, "shared" | "inherits" | "asNeeded"> & {
+          scheduleType: unknown;
+        }
+    >,
+  ) => {
+    const compared = comparePlans(
+      plans.map((p) => ({ ...p, asNeeded: p.scheduleType === "PRN" })),
+      ownUnits,
+    );
+    for (const plan of compared) out.set(plan.id, plan);
+  };
+  add(
+    medication.schedules.map((row) => ({
+      id: row.id,
+      dose: row.dose || null,
+      units: positive(row.unitsPerDose),
+      scheduleType: row.scheduleType,
+      unitsUnrecorded: false,
+      archived: false,
+    })),
+  );
   for (const revision of medication.scheduleRevisions ?? []) {
     if (!Array.isArray(revision.payload)) continue;
-    groups.push(
+    add(
       revision.payload.map((raw, index) => {
-        const entry = (raw ?? {}) as { dose?: unknown; unitsPerDose?: unknown };
-        return [
-          `rev:${revision.id}:${index}`,
-          {
-            dose:
-              typeof entry.dose === "string" && entry.dose ? entry.dose : null,
-            units: positive(entry.unitsPerDose as Units),
-            unitsUnrecorded: entry.unitsPerDose === undefined,
-            archived: true,
-          },
-        ];
+        const entry = (raw ?? {}) as Record<string, unknown>;
+        return {
+          id: `rev:${revision.id}:${index}`,
+          dose:
+            typeof entry.dose === "string" && entry.dose ? entry.dose : null,
+          units: positive(entry.unitsPerDose as Units),
+          scheduleType: entry.scheduleType,
+          unitsUnrecorded: entry.unitsPerDose === undefined,
+          archived: true,
+        };
       }),
     );
   }
-  const out = new Map<string, PlanAmount>();
-  for (const group of groups) {
-    // The plans without a text take one count, and it is the medication's or
-    // every plan's. "5 mg" on a plan of one tablet says that one tablet is
-    // 5 mg, so it does not name the two of the plan beside it.
-    const count = (p: { units: number | null }) => p.units ?? ownUnits;
-    const all = new Set(group.map(([, p]) => count(p)));
-    const plain = group.filter(([, p]) => p.dose === null);
-    const textless = new Set(plain.map(([, p]) => count(p)));
-    const inherits = plain.every(([, p]) => p.units === null);
-    const shared =
-      textless.size === 1 && (textless.has(ownUnits) || all.size === 1);
-    for (const [id, plan] of group) out.set(id, { ...plan, shared, inherits });
-  }
   return out;
 }
+
+/** The rhythm of a plan, without its times. */
+const rhythmOf = (s: CanonicalSchedule) =>
+  JSON.stringify([
+    s.scheduleType,
+    s.rrule,
+    s.daysOfWeek,
+    s.rollingIntervalDays,
+    s.cyclicOnWeeks,
+    s.cyclicOffWeeks,
+  ]);
+const timesOf = (s: CanonicalSchedule) =>
+  s.timesOfDay.length > 0 ? s.timesOfDay : [s.windowStart];
 
 /** Which plans have a slot at an instant, over `range`. */
 function planFinder(
@@ -189,30 +209,37 @@ function planFinder(
   timeZone: string,
   range: { from: Date; to: Date },
 ): {
-  at: (at: Date, scheduleId?: string | null) => Set<string>;
-  ofEra: (at: Date) => string[];
+  /** The plans whose slot the dose is on; none for a dose on no slot. */
+  at: (at: Date, scheduleId?: string | null, row?: DoseRow) => string[];
+  /** The as-needed plans in force at that time. */
+  asNeeded: (at: Date) => string[];
+  /** Today's plans that stand for an archived one, for a slot at `at`. */
+  todaysFor: (id: string, at: Date) => string[];
 } {
   const window = complianceMintWindow(medication);
-  const ctx = buildRecurrenceContext({
-    medication: {
-      id: medication.id,
-      ...window,
-      endedAt: medication.endedAt,
-      oneShot: medication.oneShot,
-      createdAt: medication.createdAt,
-    },
-    userTz: timeZone,
-    lastIntakeAt: null,
-  });
+  const contextAfter = (lastIntakeAt: Date | null) =>
+    buildRecurrenceContext({
+      medication: {
+        id: medication.id,
+        ...window,
+        endedAt: medication.endedAt,
+        oneShot: medication.oneShot,
+        createdAt: medication.createdAt,
+      },
+      userTz: timeZone,
+      lastIntakeAt,
+    });
+  const ctx = contextAfter(null);
+  const live = medication.schedules.map((s) =>
+    withStartAsTimeOfDay(buildCanonicalSchedule(s), medication.oneShot),
+  );
   const eras = segmentRangeIntoEras(
     {
       from: new Date(range.from.getTime() - CHANGE_MS),
       to: new Date(range.to.getTime() + CHANGE_MS),
     },
     medication.scheduleRevisions ?? [],
-    medication.schedules.map((s) =>
-      withStartAsTimeOfDay(buildCanonicalSchedule(s), medication.oneShot),
-    ),
+    live,
     { oneShot: medication.oneShot },
   );
   const occurrences = eras
@@ -245,54 +272,104 @@ function planFinder(
     }
     return out;
   };
+  /** The occurrences nearest to `t`: 08:00 and 08:01 are two slots. */
+  const near = (t: number) => {
+    const here = between(t - EPSILON_MS, t + EPSILON_MS);
+    const gap = Math.min(...here.map((o) => Math.abs(o.at - t)));
+    return here.filter((o) => Math.abs(o.at - t) === gap);
+  };
   const onCalendar = (at: Date): string[] => {
     const t = at.getTime();
-    const here = between(t - EPSILON_MS, t + EPSILON_MS);
+    const here = near(t);
     // A row stored on the second pass of a repeated hour is the same slot.
     const found =
       here.length > 0
         ? here
         : between(t - CHANGE_MS, t - 1).filter((o) => {
             const second = secondPassOf(new Date(o.at), timeZone);
-            return second && Math.abs(second.getTime() - t) <= EPSILON_MS;
+            return second && Math.abs(second.getTime() - t) < EPSILON_MS;
           });
     return found.map((o) => o.scheduleId);
   };
-  /**
-   * A rolling cadence stands wherever the last take put it, so its slot has
-   * no clock time to match: the only rolling plan of the era has it, and of
-   * several the one with that time of day.
-   */
-  const onRolling = (at: Date): string[] => {
-    const rolling = schedulesAt(at).filter(
-      (s) => s.rollingIntervalDays !== null && s.scheduleType !== "PRN",
-    );
-    if (rolling.length < 2) return rolling.map((s) => s.id);
+  const clockOf = (at: Date) => {
     const p = wallClockInTz(at, timeZone);
-    const hhmm = `${String(p.hour).padStart(2, "0")}:${String(p.minute).padStart(2, "0")}`;
-    const timed = rolling.filter(
-      (s) => (s.timesOfDay[0] ?? s.windowStart) === hhmm,
-    );
-    return (timed.length > 0 ? timed : rolling).map((s) => s.id);
+    return `${String(p.hour).padStart(2, "0")}:${String(p.minute).padStart(2, "0")}`;
   };
+  /**
+   * The plans of `rolling` with a slot at `at`. It stands where the take
+   * before it put it, or at the start of the course. Without the takes every
+   * plan with that time of day may be meant.
+   */
+  const dueRolling = (
+    rolling: readonly CanonicalSchedule[],
+    at: Date,
+    row?: DoseRow,
+  ) => {
+    const clock = clockOf(at);
+    const timed = rolling.filter((s) => timesOf(s)[0] === clock);
+    const { rollingTakes } = medication;
+    if (timed.length === 0 || !rollingTakes) return timed;
+    let before: Date | null = null;
+    for (const take of rollingTakes) {
+      if (take.getTime() === row?.takenAt?.getTime()) continue;
+      if (take < at && (!before || take > before)) before = take;
+    }
+    const after = contextAfter(before);
+    const from = new Date(at.getTime() - EPSILON_MS + 1);
+    const to = new Date(at.getTime() + EPSILON_MS - 1);
+    return timed.filter((s) => occurrencesBetween(s, from, to, after).length);
+  };
+
+  const ids = (plans: readonly CanonicalSchedule[]) => plans.map((s) => s.id);
+
   return {
-    at: (at, scheduleId) => {
-      const ids = new Set(onCalendar(at));
-      if (scheduleId) ids.add(scheduleId);
-      return ids.size > 0 ? ids : new Set(onRolling(at));
+    at: (at, scheduleId, row) => {
+      const era = schedulesAt(at);
+      const scheduled = era.filter((s) => s.scheduleType !== "PRN");
+      const rolling = scheduled.filter((s) => s.rollingIntervalDays !== null);
+      // A dose on no slot is stored on its own take (`ad-hoc-intake.ts`).
+      const ownInstant = row?.takenAt?.getTime() === at.getTime();
+      // A plan counted from the last dose has no fixed slots to find it by.
+      // While no other plan could have been meant the dose is its own, one
+      // stored on its take included, for its slot stands there and the plan
+      // counts on from it.
+      const onlyRolling = rolling.length === era.length ? rolling : [];
+      if (ownInstant && row?.attributionSource === "USER_PIN") {
+        return ids(onlyRolling);
+      }
+      const found = new Set([
+        ...onCalendar(at),
+        ...ids(dueRolling(rolling, at, row)),
+      ]);
+      if (scheduleId) found.add(scheduleId);
+      if (found.size > 0) return [...found];
+      if (ownInstant) return ids(onlyRolling);
+      if (!row?.takenAt) {
+        const clock = clockOf(at);
+        const timed = rolling.filter((s) => timesOf(s)[0] === clock);
+        return ids(timed.length > 0 ? timed : onlyRolling);
+      }
+      // The time of a slot moved (the profile zone changed): it still belongs
+      // to one of the plans that have slots.
+      return ids(scheduled);
     },
-    ofEra: (at) => schedulesAt(at).map((s) => s.id),
+    asNeeded: (at) =>
+      ids(schedulesAt(at).filter((s) => s.scheduleType === "PRN")),
+    todaysFor: (id, at) => {
+      const then = schedulesAt(at).find((s) => s.id === id);
+      if (!then) return [];
+      const times = timesOf(then).length > 1 ? [clockOf(at)] : timesOf(then);
+      const kind = live.filter(
+        (s) => (s.scheduleType === "PRN") === (then.scheduleType === "PRN"),
+      );
+      const timed = kind.filter((s) =>
+        timesOf(s).some((time) => times.includes(time)),
+      );
+      const same = timed.filter((s) => rhythmOf(s) === rhythmOf(then));
+      return ids([same, timed, kind].find((group) => group.length > 0) ?? []);
+    },
   };
 }
-
-const UNNAMED: SlotDose = {
-  dose: null,
-  units: null,
-  unit: null,
-  differs: true,
-  ambiguous: false,
-};
-const AMBIGUOUS: SlotDose = { ...UNNAMED, ambiguous: true };
 
 /**
  * The amounts of a medication's slots over `[range.from, range.to]`. Every
@@ -309,76 +386,54 @@ export function slotDosesOf(
   };
   const amounts = planAmounts(medication, own.units);
   const plans = planFinder(medication, timeZone, range);
-  const plansAt = (at: Date, scheduleId?: string | null) =>
-    [...plans.at(at, scheduleId)].flatMap((id) => amounts.get(id) ?? []);
+  const known = (ids: readonly string[]) =>
+    ids.flatMap((id) => amounts.get(id) ?? []);
 
-  const publishOne = (plan: PlanAmount, open: boolean): SlotDose | null => {
-    if (!open && !(plan.archived && plan.dose)) return null;
-    const units =
-      plan.unitsUnrecorded || (!open && plan.units === null)
-        ? null
-        : (plan.units ?? own.units);
-    if (plan.dose) {
-      // "1 tablets" on a plan that takes two: one of them is out of date, and
-      // nothing says which.
-      const named = countInText(plan.dose);
-      if (named && plan.units !== null && named.count !== plan.units) {
-        return open ? { ...UNNAMED, units: plan.units } : null;
+  /**
+   * The plans of a slot with the units they took. An archived plan that did
+   * not record them took those of today's plan at that time; `null` when
+   * today's plans do not agree on them.
+   */
+  const withUnits = (ids: readonly string[], at: Date): KnownPlan[] | null => {
+    const out: KnownPlan[] = [];
+    for (const id of ids) {
+      const plan = amounts.get(id);
+      if (!plan) continue;
+      if (!plan.unitsUnrecorded) {
+        out.push(plan);
+        continue;
       }
-      return {
-        dose: plan.dose,
-        units,
-        unit: countedUnitOf(plan.dose, units),
-        differs: plan.dose !== own.dose,
-        ambiguous: false,
-      };
+      const today = known(plans.todaysFor(id, at));
+      const counts = new Set(today.map((p) => p.units ?? own.units));
+      if (counts.size > 1) return null;
+      out.push({ ...plan, units: today.find((p) => p.units)?.units ?? null });
     }
-    if (units === null) return null;
-    const unit = countedUnitOf(own.dose, own.units);
-    // Where the unit is certain the count is named. Otherwise the
-    // medication's text stands when its plans take the same count: "10 mg" is
-    // right for two tablets of 5 mg every time, and for neither slot when one
-    // takes a tablet and the other two. A text that names another count than
-    // the slot takes never does, unless no plan was given units at all: then
-    // nobody said anything but the text.
-    const counted = countInText(own.dose);
-    const named = unit
-      ? units === own.units
-      : plan.inherits ||
-        (plan.shared && (!counted || counted.count === units));
-    return {
-      dose: named ? own.dose : null,
-      units,
-      unit,
-      differs: !named,
-      ambiguous: false,
-    };
+    return out;
   };
 
   return {
-    publish(at, { open = false, scheduleId } = {}) {
-      const published = plansAt(at, scheduleId).map((p) => publishOne(p, open));
-      const [first] = published;
-      if (!first || published.includes(null)) return null;
-      return published.every(
-        (a) => a!.dose === first.dose && a!.units === first.units,
-      )
-        ? first
-        : AMBIGUOUS;
+    publish(at, scheduleId) {
+      const on = withUnits(plans.at(at, scheduleId), at);
+      if (!on || on.some((p) => p.archived && (p.dose || p.units))) return null;
+      return oneAmount(on.map((plan) => amountOfPlan(plan, own)));
     },
-    units(at, takenAt) {
-      const here = plansAt(at);
-      const moved =
-        here.length === 0 && takenAt && takenAt.getTime() !== at.getTime();
-      const counts = new Set(
-        (moved
-          ? plans.ofEra(at).flatMap((id) => amounts.get(id) ?? [])
-          : here
-        ).map((p) => p.units ?? own.units),
-      );
+    units(at, row) {
+      const unsettled = { units: own.units, ambiguous: true };
+      const slot = plans.at(at, null, row);
+      if (slot.length === 0) {
+        const asNeeded = withUnits(plans.asNeeded(at), at);
+        const plan = asNeeded ? offSlotPlan(asNeeded, own) : "unclear";
+        if (plan === "unclear") return unsettled;
+        return {
+          units: (plan === "own" ? null : plan.units) ?? own.units,
+          ambiguous: false,
+        };
+      }
+      const on = withUnits(slot, at);
+      const counts = new Set(on?.map((p) => p.units ?? own.units));
       return counts.size === 1
         ? { units: [...counts][0]!, ambiguous: false }
-        : { units: own.units, ambiguous: counts.size > 1 };
+        : unsettled;
     },
   };
 }
@@ -396,18 +451,4 @@ export function slotDosesAt(
     if (at > to) to = at;
   }
   return slotDosesOf(medication, timeZone, { from, to });
-}
-
-/**
- * The amount a reminder names: the one of the plan in force that owes the
- * slot, so a dose with a clock time of its own keeps the plan it came from.
- */
-export function reminderSlotDose(
-  medication: Omit<SlotDoseMedication, "scheduleRevisions">,
-  timeZone: string,
-  slot: { slotInstant: Date; scheduleId: string },
-): SlotDose | null {
-  return slotDosesAt({ ...medication, scheduleRevisions: [] }, timeZone, [
-    slot.slotInstant,
-  ]).publish(slot.slotInstant, { open: true, scheduleId: slot.scheduleId });
 }

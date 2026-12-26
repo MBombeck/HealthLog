@@ -21,7 +21,7 @@ import {
   reminderSlotKey,
 } from "@/lib/medications/scheduling/reminder-slots";
 import { loadRemindableMedications } from "@/lib/medications/scheduling/remindable-medications";
-import { reminderSlotDose } from "@/lib/medications/scheduling/slot-dose";
+import { reminderSlotDose } from "@/lib/medications/rolling-takes";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import type { Locale } from "@/lib/i18n/config";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
@@ -219,7 +219,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
           try {
             await sendDoseReminder({
               medication: med,
-              slotDose: reminderSlotDose(med, userTz, dose),
+              slotDose: await reminderSlotDose(prisma, med, userTz, dose),
               recipient: med.user,
               timeZone: userTz,
               slotInstant: dose.slotInstant,

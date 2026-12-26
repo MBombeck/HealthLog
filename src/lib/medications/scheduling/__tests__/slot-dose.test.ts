@@ -51,9 +51,22 @@ function medication(
 }
 
 const openDose = (med: SlotDoseMedication, slot: Date, tz = TZ) =>
-  slotDosesAt(med, tz, [slot]).publish(slot, { open: true });
+  slotDosesAt(med, tz, [slot]).publish(slot);
 const units = (med: SlotDoseMedication, slot: Date, tz = TZ) =>
   slotDosesAt(med, tz, [slot]).units(slot);
+/** A dose on no slot, stored on its own take. */
+const adHoc = (med: SlotDoseMedication, taken: Date, pinned = false) =>
+  slotDosesAt(med, TZ, [taken]).units(taken, {
+    takenAt: taken,
+    attributionSource: pinned ? "USER_PIN" : "AUTO",
+  });
+const prn = (id: string, over: Partial<SlotDoseScheduleRow> = {}) =>
+  plan(id, { rrule: null, scheduleType: "PRN", ...over });
+const rolling = (
+  id: string,
+  days: number,
+  over: Partial<SlotDoseScheduleRow> = {},
+) => plan(id, { rrule: null, rollingIntervalDays: days, ...over });
 
 describe("a weekday split at one time of day", () => {
   const med = medication([
@@ -263,27 +276,43 @@ describe("the past", () => {
   const before = at("2026-01-09T07:00:00Z");
   const after = at("2026-01-11T07:00:00Z");
 
-  it("reads the amount of the plan that was in force", () => {
+  it("counts by the plan that was in force and names no amount for it", () => {
     const med = medication(live, {
       scheduleRevisions: [revision({ dose: "2 tablets", unitsPerDose: 2 })],
     });
     const doses = slotDosesAt(med, TZ, [before, after]);
-    expect(doses.publish(before)).toMatchObject({
-      dose: "2 tablets",
-      units: 2,
-    });
+    // The archived plan may have been edited since: only its units count.
+    expect(doses.publish(before)).toBeNull();
     expect(doses.units(before).units).toBe(2);
     expect(doses.units(after).units).toBe(3);
   });
 
-  it("claims nothing for today's plan or an archived one without a text", () => {
-    const med = medication(live, {
-      scheduleRevisions: [revision({ dose: null })],
+  it("names the medication's amount for an archived plan without its own", () => {
+    const med = medication([plan("a", { timesOfDay: ["09:00"] })], {
+      scheduleRevisions: [revision({ dose: null, unitsPerDose: null })],
     });
-    const doses = slotDosesAt(med, TZ, [before, after]);
-    expect(doses.publish(before)).toBeNull();
-    expect(doses.publish(after)).toBeNull();
-    expect(doses.publish(after, { open: true })?.dose).toBe("3 tablets");
+    expect(openDose(med, before)?.dose).toBe("1 tablets");
+  });
+
+  it("counts by today's plan where the archived one recorded no units", () => {
+    // Only the evening moved, before the units were archived with a plan.
+    const evening = { timesOfDay: ["20:00"], windowStart: "20:00" };
+    const archived = revision({ dose: "2 tablets" });
+    archived.payload.push({ ...archived.payload[0]!, ...evening });
+    const med = medication(
+      [
+        plan("a", { dose: "2 tablets", unitsPerDose: 2 }),
+        plan("b", { timesOfDay: ["21:00"], unitsPerDose: 0.5 }),
+        plan("mo", { rrule: "FREQ=WEEKLY;BYDAY=MO", unitsPerDose: 4 }),
+      ],
+      { scheduleRevisions: [archived] },
+    );
+    expect(units(med, before)).toEqual({ units: 2, ambiguous: false });
+    // Nothing today stands for 20:00, and the plans differ: said, not hidden.
+    expect(units(med, at("2026-01-09T19:00:00Z"))).toEqual({
+      units: 1,
+      ambiguous: true,
+    });
   });
 });
 
@@ -322,19 +351,122 @@ describe("a dose on no slot", () => {
   });
 
   it("stays with its plan when only its time moved", () => {
-    const med = medication([plan("a", { unitsPerDose: 2 })]);
     // Stored for 08:00 in Berlin, read after the profile zone changed.
     const slot = at("2026-01-13T07:00:00Z");
     const taken = at("2026-01-13T07:10:00Z");
+    for (const asNeeded of [[], [prn("p", { unitsPerDose: 0.5 })]]) {
+      const med = medication([plan("a", { unitsPerDose: 2 }), ...asNeeded]);
+      const doses = slotDosesAt(med, "America/New_York", [slot]);
+      expect(doses.units(slot, { takenAt: taken }).units).toBe(2);
+    }
+    const med = medication([plan("a", { unitsPerDose: 2 })]);
     const doses = slotDosesAt(med, "America/New_York", [slot]);
-    expect(doses.units(slot, taken).units).toBe(2);
-    expect(doses.units(slot, slot).units).toBe(1);
+    expect(doses.units(slot, { takenAt: slot }).units).toBe(1);
   });
 
-  it("belongs to a rolling plan, whose slots stand at the takes", () => {
-    const med = medication([
-      plan("a", { rrule: null, rollingIntervalDays: 3, unitsPerDose: 2 }),
-    ]);
-    expect(units(med, at("2026-01-13T12:17:00Z")).units).toBe(2);
+  const taken = at("2026-01-13T12:17:00Z");
+
+  it("takes the as-needed plan's units, whatever stands beside it", () => {
+    const asNeeded = prn("p", { dose: "2 tablets", unitsPerDose: 2 });
+    for (const beside of [
+      [],
+      [plan("a", { unitsPerDose: 3 })],
+      [rolling("r", 3, { unitsPerDose: 4 })],
+    ]) {
+      const med = medication([asNeeded, ...beside]);
+      expect(adHoc(med, taken)).toEqual({ units: 2, ambiguous: false });
+    }
+    // The take was corrected and its anchor kept.
+    const later = at("2026-01-13T12:47:00Z");
+    expect(
+      slotDosesAt(medication([asNeeded]), TZ, [taken]).units(taken, {
+        takenAt: later,
+      }).units,
+    ).toBe(2);
   });
+
+  it("takes the medication's units beside scheduled plans only", () => {
+    const fixed = medication([plan("a", { unitsPerDose: 2 })]);
+    expect(adHoc(fixed, taken).units).toBe(1);
+    // An extra dose at the very minute of a slot is still an extra one.
+    expect(adHoc(fixed, at("2026-01-13T07:00:00Z"), true).units).toBe(1);
+    const weekly = medication([
+      plan("a", { unitsPerDose: 1 }),
+      rolling("r", 7, { timesOfDay: ["20:00"], unitsPerDose: 4 }),
+    ]);
+    expect(adHoc(weekly, taken).units).toBe(1);
+  });
+
+  it("takes the medication's units when as-needed plans disagree", () => {
+    const med = medication([
+      prn("p", { unitsPerDose: 2 }),
+      prn("q", { unitsPerDose: 3 }),
+    ]);
+    expect(adHoc(med, taken)).toEqual({ units: 1, ambiguous: true });
+  });
+
+  it("belongs to a plan counted from the last dose when it stands alone", () => {
+    const med = medication([rolling("a", 3, { unitsPerDose: 2 })]);
+    expect(units(med, taken).units).toBe(2);
+    expect(adHoc(med, taken).units).toBe(2);
+    // The intake form cannot tell its dose from an extra one.
+    expect(adHoc(med, taken, true).units).toBe(2);
+  });
+
+  it("counts an as-needed dose by the plan of its time", () => {
+    const med = medication([prn("p", { unitsPerDose: 3 })], {
+      scheduleRevisions: [
+        {
+          id: "r",
+          validFrom: at("2025-01-01T00:00:00Z"),
+          validUntil: at("2026-01-20T12:00:00Z"),
+          payload: [{ scheduleType: "PRN", dose: null, unitsPerDose: 2 }],
+        },
+      ],
+    });
+    expect(adHoc(med, taken).units).toBe(2);
+    expect(adHoc(med, at("2026-01-21T12:17:00Z")).units).toBe(3);
+  });
+});
+
+describe("a plan counted from the last dose beside another", () => {
+  const slot = at("2026-01-13T07:00:00Z");
+  const both = (rollingTakes?: Date[]) =>
+    medication(
+      [
+        plan("d", { dose: "1 tablets", unitsPerDose: 1 }),
+        rolling("r", 3, { dose: "3 tablets", unitsPerDose: 3 }),
+      ],
+      { rollingTakes },
+    );
+
+  it("is ambiguous where both have a slot, asked for either plan", () => {
+    const med = both([at("2026-01-10T07:05:00Z")]);
+    const doses = slotDosesAt(med, TZ, [slot]);
+    for (const id of [undefined, "d", "r"]) {
+      expect(doses.publish(slot, id)?.ambiguous).toBe(true);
+    }
+    expect(doses.units(slot, { takenAt: at("2026-01-13T07:05:00Z") })).toEqual({
+      units: 1,
+      ambiguous: true,
+    });
+  });
+
+  it("is the daily plan's on a day the other is not due", () => {
+    const med = both([at("2026-01-12T07:05:00Z")]);
+    expect(openDose(med, slot)).toMatchObject({ dose: "1 tablets" });
+  });
+
+  it("is never settled without the takes", () => {
+    expect(openDose(both(), slot)?.ambiguous).toBe(true);
+  });
+});
+
+it("keeps plans one minute apart apart", () => {
+  const med = medication([
+    plan("a", { dose: "2 tablets", unitsPerDose: 2 }),
+    plan("b", { timesOfDay: ["08:01"], unitsPerDose: 1 }),
+  ]);
+  expect(openDose(med, at("2026-01-13T07:00:00Z"))?.dose).toBe("2 tablets");
+  expect(openDose(med, at("2026-01-13T07:01:00Z"))?.dose).toBe("1 tablets");
 });

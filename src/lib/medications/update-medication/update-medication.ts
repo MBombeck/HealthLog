@@ -15,6 +15,10 @@ import {
   type ReadUser,
 } from "@/lib/medications/read-medication";
 import { prisma } from "@/lib/db";
+import {
+  enqueueSupplementNutrientRecompute,
+  medicationHasComposition,
+} from "@/lib/medications/ingredients/recompute-job";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
 import { overwriteDetails } from "@/lib/sharing/audit-details";
@@ -389,9 +393,13 @@ export async function updateMedication(input: {
 
   await writeCategory(id, write.input.category, input.authMethod);
 
-  // The nutrient sums of past days stay as they are: a changed amount counts
-  // from the doses taken after it, and the plan of an earlier day may have
-  // had another one.
+  // A changed units-per-dose (on the medication or on a slot) corrects what
+  // the taken doses added, so a medication with a composition has them
+  // recomputed. That includes past days: an edit of an amount alone archives
+  // no plan, so a dose of last year counts with today's amount as well.
+  if (await medicationHasComposition(user.id, id)) {
+    await enqueueSupplementNutrientRecompute(user.id);
+  }
 
   await auditMedicationEdit(write, medication, input.ipAddress);
 

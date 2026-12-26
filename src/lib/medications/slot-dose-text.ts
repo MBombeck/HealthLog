@@ -31,7 +31,8 @@ type Translate = (
   params?: Record<string, string | number>,
 ) => string;
 
-const COUNTED_DOSE_RE = /^\s*(\d+(?:[.,]\d+)?)\s+([a-z]+)\s*$/i;
+// Three digits after the separator may be thousands ("1,000 tablets"): no count.
+const COUNTED_DOSE_RE = /^\s*(\d+(?:[.,]\d{1,2})?)\s+([a-z]+)\s*$/i;
 
 /**
  * The count a dose text names ("2 tablets"), or null for any other text. A
@@ -111,46 +112,4 @@ export function slotDoseValue(
     ? // An editable text keeps plain spaces.
       countText(slot.units, slot.unit, t, locale).replaceAll("\u00a0", " ")
     : null;
-}
-
-/** A medication's own dose with its plans, as the medication reads serve it. */
-export interface OwnDose {
-  dose?: string | null;
-  unitsPerDose?: number | null;
-  schedules: ReadonlyArray<{
-    dose?: string | null;
-    unitsPerDose?: number | null;
-  }>;
-}
-
-/**
- * The amount a take is offered with: the one of its slot, else the one every
- * plan of the medication shares. Null when the plans differ and the slot does
- * not say which applies, so nothing is offered as if it were certain.
- */
-export function doseToOffer(
-  slot: SlotDose | null | undefined,
-  { dose, unitsPerDose, schedules }: OwnDose,
-): SlotDose | null {
-  if (slot) return slot;
-  const amounts = new Set(
-    schedules.map(
-      (s) => `${s.dose || ""}|${s.unitsPerDose ?? unitsPerDose ?? ""}`,
-    ),
-  );
-  if (amounts.size > 1) return null;
-  const [plan] = schedules;
-  const shared = plan?.dose || dose;
-  if (!shared) return null;
-  // A count that the plan's own units contradict is not one to offer.
-  const named = countInText(shared);
-  const units = plan?.unitsPerDose ?? null;
-  if (named && units !== null && named.count !== units) return null;
-  return {
-    dose: shared,
-    units: null,
-    unit: null,
-    differs: false,
-    ambiguous: false,
-  };
 }

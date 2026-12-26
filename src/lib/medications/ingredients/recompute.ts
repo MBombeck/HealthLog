@@ -32,6 +32,7 @@ import {
   SLOT_DOSE_MEDICATION_SELECT,
   type SlotDoseMedication,
 } from "@/lib/medications/scheduling/slot-dose";
+import { withRollingTakes } from "@/lib/medications/rolling-takes";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { NUTRIENT_CATALOG, isNutrientCode } from "@/lib/nutrients/catalog";
 import { NUTRIENT_SOURCE } from "@/lib/nutrients/sources";
@@ -53,6 +54,7 @@ export interface TakenSupplementSlot {
   medicationId: string;
   scheduledFor: Date;
   takenAt?: Date | null;
+  attributionSource?: string;
 }
 
 /** What the pass needs to know about each medication with a composition. */
@@ -107,7 +109,7 @@ export function supplementNutrientRows(
 
     const { units } = dosesById
       .get(slot.medicationId)!
-      .units(slot.scheduledFor, slot.takenAt);
+      .units(slot.scheduledFor, slot);
     if (!(units > 0)) continue;
     const day = userDayKey(slot.scheduledFor, timezone);
 
@@ -144,13 +146,14 @@ async function loadSupplementMedications(
   tx: Tx,
   userId: string,
 ): Promise<SupplementMedication[]> {
-  return tx.medication.findMany({
+  const medications = await tx.medication.findMany({
     where: { userId, ingredients: { some: {} } },
     select: {
       ...SLOT_DOSE_MEDICATION_SELECT,
       ingredients: { select: { nutrient: true, amountPerUnit: true } },
     },
   });
+  return withRollingTakes(tx, userId, medications);
 }
 
 async function loadTakenSlots(
@@ -172,7 +175,12 @@ async function loadTakenSlots(
         ? { scheduledFor: { gte: window.start, lt: window.end } }
         : {}),
     },
-    select: { medicationId: true, scheduledFor: true, takenAt: true },
+    select: {
+      medicationId: true,
+      scheduledFor: true,
+      takenAt: true,
+      attributionSource: true,
+    },
   });
 }
 

@@ -41,6 +41,7 @@ import {
   slotDosesAt,
   SLOT_DOSE_MEDICATION_SELECT,
 } from "@/lib/medications/scheduling/slot-dose";
+import { withRollingTakes } from "@/lib/medications/rolling-takes";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import {
   drawDose,
@@ -308,19 +309,20 @@ async function consumeClaimedEvents(
   }
   // Each dose binds to its slot by `scheduledFor`, and the plan that has that
   // slot says how many units it takes (`slot-dose.ts`). Load the anchors once.
-  const scheduledForById = new Map<string, Date>(
+  const rowById = new Map(
     (
       await tx.medicationIntakeEvent.findMany({
         where: { id: { in: events.map(({ eventId }) => eventId) }, userId },
-        select: { id: true, scheduledFor: true },
+        select: { id: true, scheduledFor: true, attributionSource: true },
       })
-    ).map((row) => [row.id, row.scheduledFor]),
+    ).map((row) => [row.id, row]),
   );
 
+  const [withTakes] = await withRollingTakes(tx, userId, [medication]);
   const doses = slotDosesAt(
-    medication,
+    withTakes ?? medication,
     medication.user.timezone || DEFAULT_TIMEZONE,
-    [...scheduledForById.values()],
+    [...rowById.values()].map((row) => row.scheduledFor),
   );
   let ambiguous = 0;
 
@@ -329,11 +331,14 @@ async function consumeClaimedEvents(
   const nowMs = Date.now();
   let autoOpened = 0;
   for (const event of events) {
-    const scheduledFor = scheduledForById.get(event.eventId);
+    const row = rowById.get(event.eventId);
     // Two plans that disagree about one instant take the medication's own
     // units: neither their sum nor a pick between them.
-    const amount = scheduledFor
-      ? doses.units(scheduledFor, event.intakeAt)
+    const amount = row
+      ? doses.units(row.scheduledFor, {
+          takenAt: event.intakeAt,
+          attributionSource: row.attributionSource,
+        })
       : null;
     if (amount?.ambiguous) ambiguous += 1;
     const { stamp, opened } = drawDose(items, {

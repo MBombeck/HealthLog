@@ -316,8 +316,8 @@ export interface ScheduleSnapshotRow {
   doseWindows: unknown;
   label: string | null;
   dose: string | null;
-  /** Undefined when nobody said how many units a dose took. */
-  unitsPerDose: { toString(): string } | number | null | undefined;
+  /** Left out when nobody said how many units a dose took. */
+  unitsPerDose?: { toString(): string } | number | null;
   reminderGraceMinutes: number | null;
 }
 

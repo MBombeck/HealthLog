@@ -37,6 +37,7 @@ import {
   type SlotDoseMedication,
 } from "@/lib/medications/scheduling/slot-dose";
 import { drawDose } from "@/lib/medications/inventory/draw";
+import { withRollingTakes } from "@/lib/medications/rolling-takes";
 import { reconcileOneShotState } from "@/lib/medications/lifecycle";
 import { writeIntake } from "@/lib/medications/record-intake/write";
 import { localDayWindow } from "@/lib/tz/local-day";
@@ -178,7 +179,10 @@ async function stockUnitsFor(
 ): Promise<number | null> {
   if (slots.length === 0) return null;
   const stock = await loadOpenStock(prisma, medication.userId, medication.id);
-  const doses = slotDosesAt(medication, userTz, slots);
+  const [withTakes] = await withRollingTakes(prisma, medication.userId, [
+    medication,
+  ]);
+  const doses = slotDosesAt(withTakes ?? medication, userTz, slots);
   const nowMs = Date.now();
   let units = 0;
   for (const at of slots) {

@@ -111,6 +111,27 @@ describe("supplementNutrientRows", () => {
     expect(rows[0].amount).toBe(12.5);
   });
 
+  it("counts a dose on no slot with the medication's own units", () => {
+    const taken = at("2026-07-10T12:17:00Z");
+    const [row] = supplementNutrientRows(
+      [{ medicationId: "med-1", scheduledFor: taken, takenAt: taken }],
+      [
+        medication({
+          schedules: [
+            {
+              timesOfDay: ["12:00"],
+              windowStart: "12:00",
+              rollingIntervalDays: null,
+              unitsPerDose: new Prisma.Decimal(0.5),
+            },
+          ],
+        }),
+      ],
+      TZ,
+    );
+    expect(row.amount).toBe(50);
+  });
+
   it("skips a code the catalogue does not know and a medication without a composition", () => {
     const rows = supplementNutrientRows(
       [

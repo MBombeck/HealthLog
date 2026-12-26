@@ -8,12 +8,10 @@ import { locales, type Locale } from "@/lib/i18n/config";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { getPhaseMessage } from "@/lib/jobs/reminder-phases";
 import { COUNT_UNITS } from "@/lib/medications/dose-units";
+import { reminderSlotDose } from "@/lib/medications/rolling-takes";
+import type { SlotDoseScheduleRow } from "@/lib/medications/scheduling/slot-dose";
 import {
-  reminderSlotDose,
-  type SlotDoseScheduleRow,
-} from "@/lib/medications/scheduling/slot-dose";
-import {
-  doseToOffer,
+  countInText,
   slotDoseText,
   type SlotDose,
 } from "@/lib/medications/slot-dose-text";
@@ -54,9 +52,21 @@ function plan(
 }
 
 /** The reminder of Tuesday's 08:00 dose, owed by the last of `schedules`. */
-function reminded(dose: string, schedules: SlotDoseScheduleRow[]): string {
-  const slotDose = reminderSlotDose(
+async function reminded(
+  dose: string,
+  schedules: SlotDoseScheduleRow[],
+  lastTake = "2026-01-12T07:00:00Z",
+): Promise<string> {
+  const slotDose = await reminderSlotDose(
     {
+      medicationIntakeEvent: {
+        findMany: async () => [
+          { medicationId: "m", takenAt: new Date(lastTake) },
+        ],
+      },
+    } as unknown as Parameters<typeof reminderSlotDose>[0],
+    {
+      user: { id: "u" },
       id: "m",
       dose,
       unitsPerDose: 1,
@@ -110,63 +120,74 @@ describe("the amount in words", () => {
 });
 
 describe("the reminder names the plan's amount", () => {
-  it("of the weekday the dose is on", () => {
-    const text = reminded("1 tablets", [
+  it("of the weekday the dose is on", async () => {
+    const text = await reminded("1 tablets", [
       plan("mo", { rrule: "FREQ=WEEKLY;BYDAY=MO", dose: "1 tablets" }),
       plan("tu", { rrule: "FREQ=WEEKLY;BYDAY=TU", dose: "0.5 tablets" }),
     ]);
     expect(text).toContain("(½ tablet,");
   });
 
-  it("two tablets for a plan that takes two", () => {
-    expect(reminded("1 tablets", [plan("a", { unitsPerDose: 2 })])).toContain(
+  it("two tablets for a plan that takes two", async () => {
+    expect(await reminded("1 tablets", [plan("a", { unitsPerDose: 2 })])).toContain(
       "(2 tablets,",
     );
   });
 
-  it("the medication's text where all plans take the same count", () => {
-    expect(reminded("10 mg", [plan("a", { unitsPerDose: 2 })])).toContain(
+  it("the medication's text where all plans take the same count", async () => {
+    expect(await reminded("10 mg", [plan("a", { unitsPerDose: 2 })])).toContain(
       "(10 mg,",
     );
-    expect(reminded("2 tablets", [plan("a")])).toContain("(2 tablets,");
+    expect(await reminded("2 tablets", [plan("a")])).toContain("(2 tablets,");
   });
 
-  it("the plan, not a strength, where one plan takes another count", () => {
+  it("the plan, not a strength, where one plan takes another count", async () => {
     const evening = plan("a", { dose: "5 mg", timesOfDay: ["20:00"] });
     expect(
-      reminded("5 mg", [evening, plan("b", { unitsPerDose: 2 })]),
+      await reminded("5 mg", [evening, plan("b", { unitsPerDose: 2 })]),
     ).toContain("(different amount than usual, see the plan,");
   });
 
-  it("the plan where its own text and units disagree", () => {
+  it("the plan where its own text and units disagree", async () => {
     expect(
-      reminded("5 mg", [plan("a", { dose: "1 tablets", unitsPerDose: 2 })]),
+      await reminded("5 mg", [plan("a", { dose: "1 tablets", unitsPerDose: 2 })]),
     ).toContain("(different amount than usual, see the plan,");
   });
 
-  it("no sum and no pick where two plans disagree", () => {
-    const text = reminded("1 tablets", [
+  it("no sum and no pick where two plans disagree", async () => {
+    const text = await reminded("1 tablets", [
       plan("a", { dose: "2 tablets" }),
       plan("b", { dose: "3 tablets" }),
     ]);
     expect(text).toContain("(amount unclear, see the plan,");
     expect(text).not.toMatch(/[235] tablets/);
   });
+
+  it("both reminders of one minute alike where a rolling plan is due", async () => {
+    const daily = plan("d", { dose: "1 tablets", unitsPerDose: 1 });
+    const every3 = plan("r", {
+      rrule: null,
+      rollingIntervalDays: 3,
+      dose: "3 tablets",
+      unitsPerDose: 3,
+    });
+    for (const plans of [
+      [daily, every3],
+      [every3, daily],
+    ]) {
+      expect(
+        await reminded("1 tablets", plans, "2026-01-10T07:00:00Z"),
+      ).toContain("(amount unclear, see the plan,");
+    }
+    expect(await reminded("1 tablets", [every3, daily])).toContain(
+      "(1 tablet,",
+    );
+  });
 });
 
-describe("the amount a form offers", () => {
-  const offer = (
-    slot: SlotDose | null,
-    schedules: { dose?: string | null; unitsPerDose?: number | null }[],
-  ) => doseToOffer(slot, { dose: "5 mg", unitsPerDose: 1, schedules });
-
-  it("is the slot's, else the one all plans share, else none", () => {
-    expect(offer(count(2), [])).toEqual(count(2));
-    expect(offer(null, [])?.dose).toBe("5 mg");
-    expect(offer(null, [{ dose: null }, { unitsPerDose: 1 }])?.dose).toBe(
-      "5 mg",
-    );
-    expect(offer(null, [{ dose: null }, { unitsPerDose: 2 }])).toBeNull();
-    expect(offer(null, [{ dose: "1 tablets", unitsPerDose: 2 }])).toBeNull();
+describe("a thousands separator", () => {
+  it("is never read as a decimal", () => {
+    expect(countInText("1,000 tablets")).toBeNull();
+    expect(countInText("1,5 tablets")?.count).toBe(1.5);
   });
 });
