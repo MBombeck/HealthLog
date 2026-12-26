@@ -38,6 +38,7 @@ import {
   readLabsNamedIn,
 } from "@/lib/ai/coach/lab-question-match";
 import { MAX_SNAPSHOT_CHARS } from "@/lib/ai/coach/snapshot-prelude";
+import { localInstants } from "@/lib/ai/coach/tools/local-instants";
 import type { CoachLabsBlock } from "@/lib/ai/coach/labs-snapshot";
 import {
   getScheduledDosePlan,
@@ -121,6 +122,20 @@ async function readLabsAskedWithinBound(
   return { labsAsked, snapshotChars: bound - chars };
 }
 
+/**
+ * The snapshot a chain without tools answers from, its times on the person's
+ * clock. A tool result gets the same in the executor. Prompt text and graded
+ * sections stay one record.
+ */
+async function onLocalClock(
+  userId: string,
+  snapshot: CoachSnapshotResult,
+): Promise<CoachSnapshotResult> {
+  const sections = await localInstants(userId, snapshot.sections);
+  if (sections === snapshot.sections) return snapshot;
+  return { ...snapshot, sections, snapshotJson: JSON.stringify(sections) };
+}
+
 export async function assembleTurnContext(args: {
   userId: string;
   locale: Locale;
@@ -176,16 +191,13 @@ export async function assembleTurnContext(args: {
       ? { window: clampWindow(requestedWindow, reach) }
       : {}),
   };
-  const { labsAsked, snapshotChars } = await readLabsAskedWithinBound(
-    userId,
-    message,
+  const asked = await readLabsAskedWithinBound(userId, message, reach, args);
+  const labsAsked = await localInstants(userId, asked.labsAsked);
+  const built = await buildCoachSnapshot(userId, effectiveScope, {
     reach,
-    args,
-  );
-  const snapshot = await buildCoachSnapshot(userId, effectiveScope, {
-    reach,
-    maxChars: snapshotChars,
+    maxChars: asked.snapshotChars,
   });
+  const snapshot = args.toolMode ? built : await onLocalClock(userId, built);
   // v1.15.20 — the user-authored "about me" self-description (Settings →
   // AI) rides the system prompt as a delimited, user-provided context
   // block. Fail-open: a missing / undecryptable text yields null and the

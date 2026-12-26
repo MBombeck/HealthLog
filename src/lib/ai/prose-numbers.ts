@@ -6,6 +6,7 @@
  * separators and ranges are read the way the language writes them.
  */
 import { isLength, type TimeFigure } from "@/lib/ai/clock-or-duration";
+import { tableCellAround } from "@/lib/ai/prose-table-cells";
 import { DECIMAL_POINT_LOCALES, type Locale } from "@/lib/i18n/config";
 
 /* ──────────────────────────────────────────────────────────────────────────
@@ -441,12 +442,13 @@ function takeDates({ prose, locale, claim, runPass, benign }: ProseScan): void {
   // (1b) Numeric day-month dates — "3.5.2026", "am 21.12." — where "." is not
   //      the decimal point. A pair without a year reads as a date only after a
   //      word that introduces one: "6.1." closing a sentence is a decimal
-  //      written the English way ("Dein HbA1c lag bei 6.1.").
+  //      written the English way ("Dein HbA1c lag bei 6.1."). Alone in a
+  //      table cell nothing but a date ends in that point.
   if (!DECIMAL_POINT_LOCALES.has(locale)) {
     const dayMonth = String.raw`(?:0?[1-9]|[12]\d|3[01])\.(?:0?[1-9]|1[0-2])\.`;
     runPass(
       new RegExp(
-        String.raw`(?<![\d.,])${dayMonth}(?:19|20)?\d{2}(?!\d|,\d)|(?<=(?<![\w\u00C0-\u024F])(?:am|vom|zum|bis|seit|ab|dem|den|le|du|au|el|al|il|dal|op|sinds|tot|em|do|od|dnia)\s+)${dayMonth}(?!\d|,\d)`,
+        String.raw`(?<![\d.,])${dayMonth}(?:19|20)?\d{2}(?!\d|,\d)|(?<=(?<![\w\u00C0-\u024F])(?:am|vom|zum|bis|seit|ab|dem|den|le|du|au|el|al|il|dal|op|sinds|tot|em|do|od|dnia)\s+)${dayMonth}(?!\d|,\d)|(?<=(?:^|\n|\|)[ \t]*)${dayMonth}(?=[ \t]*\|)`,
         "gi",
       ),
       benign,
@@ -485,6 +487,18 @@ function takeDates({ prose, locale, claim, runPass, benign }: ProseScan): void {
   );
 }
 
+/** A unit a table states once for a column or row: "Pulse (bpm)", "Weight, kg". */
+const LABEL_UNIT = new RegExp(String.raw`[(\[,/]\s*(${UNIT})\s*[)\]]?$`, "iu");
+
+/** The kind of a figure without a unit of its own, from its table's labels. */
+function kindFromTable(prose: string, start: number, end: number) {
+  for (const label of tableCellAround(prose, start, end)?.labels ?? []) {
+    const unit = LABEL_UNIT.exec(label)?.[1];
+    if (unit) return unitToKind(unit);
+  }
+  return null;
+}
+
 /** Every "h:mm" in the prose without a minute unit, and its sentence. */
 function timeFigures(prose: string): TimeFigure[] {
   const figure = new RegExp(
@@ -495,14 +509,15 @@ function timeFigures(prose: string): TimeFigure[] {
     const start = m.index;
     const end = start + m[0].length;
     const sentence = sentenceSpanAt(prose, start);
+    const cell = tableCellAround(prose, start, end);
     return {
       hours: Number(m[1]),
       minutes: Number(m[2]),
       unit: m[3] ?? "",
       start,
       end,
-      before: prose.slice(sentence.start, start),
-      after: prose.slice(end, Math.max(end, sentence.end)),
+      before: cell?.before ?? prose.slice(sentence.start, start),
+      after: cell?.after ?? prose.slice(end, Math.max(end, sentence.end)),
     };
   });
 }
@@ -630,8 +645,14 @@ export function tokenizeMagnitudes(
       const at = m[0].indexOf(raw, from);
       from = at + raw.length;
       const value = parseLocaleNumber(raw, locale);
-      if (value !== null)
-        out.push({ value: Math.abs(value), raw, kind, index: m.index + at });
+      if (value === null) continue;
+      const index = m.index + at;
+      out.push({
+        value: Math.abs(value),
+        raw,
+        kind: kind ?? kindFromTable(prose, index, index + raw.length),
+        index,
+      });
     }
   };
   runPass(dashRange, pushRange);
@@ -667,7 +688,12 @@ export function tokenizeMagnitudes(
     if (!claim(m.index, m.index + m[0].length)) return;
     const value = parseLocaleNumber(m[0], locale);
     if (value !== null)
-      out.push({ value, raw: m[0], kind: null, index: m.index });
+      out.push({
+        value,
+        raw: m[0],
+        kind: kindFromTable(prose, m.index, m.index + m[0].length),
+        index: m.index,
+      });
   });
 
   return out;

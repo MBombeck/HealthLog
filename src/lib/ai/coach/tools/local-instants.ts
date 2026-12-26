@@ -1,10 +1,10 @@
 /**
- * The times in a tool result, on the person's own clock.
+ * The times a Coach turn hands the model, on the person's own clock.
  *
  * The readers hand out stored instants ("2026-12-25T08:30:00.000Z"). A model
  * that repeats such a time to someone in Berlin names the wrong hour, and one
  * that converts it writes a figure the number check finds nowhere in the
- * result. With the offset in it, the time reads as the person knows it.
+ * record. With the offset in it, the time reads as the person knows it.
  */
 import { formatInUserTz } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
@@ -35,11 +35,16 @@ function localised(value: unknown, tz: string): unknown {
   );
 }
 
+/** The same record with its times on the person's clock. */
+export async function localInstants<T>(userId: string, record: T): Promise<T> {
+  if (!holdsInstant(record)) return record;
+  return localised(record, await resolveUserTimezone(userId)) as T;
+}
+
 export async function withLocalInstants(
   userId: string,
   result: CoachToolResult,
 ): Promise<CoachToolResult> {
-  if (!holdsInstant(result.data)) return result;
-  const tz = await resolveUserTimezone(userId);
-  return { ...result, data: localised(result.data, tz) };
+  const data = await localInstants(userId, result.data);
+  return data === result.data ? result : { ...result, data };
 }

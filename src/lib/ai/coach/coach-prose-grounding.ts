@@ -63,6 +63,7 @@
  * prompt-level grounding rule remains the backstop, exactly like the briefing's
  * "no signals → skip".
  */
+import { tableCellAround } from "@/lib/ai/prose-table-cells";
 import { extractNumbers } from "@/lib/ai/briefing-grounding";
 import type { Locale } from "@/lib/i18n/config";
 import {
@@ -528,13 +529,20 @@ export function findUnverifiedCoachNumbersInLedger(
     )
       continue;
     // Rung 2 — a reference-framed sentence cites a population norm, not a
-    // claim about the user's data. Exempt, never stripped.
-    if (hasPopulationNormFraming(sentenceAt(token.index), locale)) continue;
+    // claim about the user's data. Exempt, never stripped. In a table the
+    // cell's own labels frame it, so a norm in the next cell exempts nothing.
+    const start = token.index;
+    const end = start + token.raw.length;
+    const cell = tableCellAround(prose, start, end);
+    const framing = cell
+      ? `${cell.before}${token.raw}${cell.after}`
+      : sentenceAt(start);
+    if (hasPopulationNormFraming(framing, locale)) continue;
     findings.push({
       value: token.value,
       source: token.raw.slice(0, 32),
-      start: token.index,
-      end: token.index + token.raw.length,
+      start,
+      end,
     });
   }
   return findings;
