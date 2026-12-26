@@ -19,7 +19,8 @@ import type { LeafletSearch } from "@/lib/medications/leaflet-registries";
 import { formatTimeWindowRange } from "@/lib/time-window-format";
 import { formatTime } from "@/lib/format";
 import { formatDose } from "@/lib/medications/format-dose";
-import { formatUnitsPerDose } from "@/lib/medications/units-per-dose";
+import type { SlotDose } from "@/lib/medications/slot-dose-text";
+import { NextDoseAmount } from "@/components/medications/card-parts/next-dose-amount";
 import {
   liveDoseState,
   cardTakeSlot,
@@ -88,6 +89,8 @@ interface Medication {
    * cadences that the legacy daysOfWeek-only walker ignored.
    */
   nextDueAt?: string | null;
+  /** The amount of the dose at `nextDueAt`, resolved by the server. */
+  nextDose?: SlotDose | null;
   /**
    * v1.16.4 — true when `nextDueAt` is an OPEN overdue slot (its anchor
    * passed but "now" is still inside the slot's catch-up band and no
@@ -232,8 +235,8 @@ export function MedicationCard({
       a.windowEnd.localeCompare(b.windowEnd),
   );
   // The next-due instant is the server's (`nextDueAt`, the recurrence engine
-  // anchored on the last intake); dose and label come from the earliest
-  // configured schedule.
+  // anchored on the last intake); the window fallback comes from the
+  // earliest configured schedule.
   const nextDueMs = medication.nextDueAt
     ? new Date(medication.nextDueAt).getTime()
     : NaN;
@@ -350,19 +353,10 @@ export function MedicationCard({
                     locale,
                     fmt.wallTime,
                   )}
-              {s.dose && (
-                <span className="text-dose-accent hidden font-medium sm:inline">
-                  , {formatDose(s.dose, t, locale)}
-                </span>
-              )}
-              {typeof s.unitsPerDose === "number" && s.unitsPerDose > 0 && (
-                <span className="text-muted-foreground hidden sm:inline">
-                  ,{" "}
-                  {t("medications.perSlotUnits", {
-                    units: formatUnitsPerDose(s.unitsPerDose, locale),
-                  })}
-                </span>
-              )}
+              <NextDoseAmount
+                slotDose={medication.nextDose}
+                schedules={medication.schedules}
+              />
             </>
           );
         })()

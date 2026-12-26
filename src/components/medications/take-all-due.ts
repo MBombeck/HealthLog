@@ -52,6 +52,7 @@ import { apiDelete, apiPost } from "@/lib/api/api-fetch";
 import { intakeToastOptions } from "@/components/medications/use-medication-intake";
 import { intakeRemovedMessage } from "@/components/medications/intake-dose-label";
 import { invalidateMedicationReads } from "@/lib/query-keys";
+import { doseToOffer, type SlotDose } from "@/lib/medications/slot-dose-text";
 import {
   cardDisplayedSlot,
   cardWindowPill,
@@ -59,7 +60,6 @@ import {
   type ResolvedDoseWire,
 } from "@/lib/medications/dose-state/pill";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
-import { wallClockInTz } from "@/lib/tz/wall-clock";
 
 type Translator = (
   key: string,
@@ -68,9 +68,8 @@ type Translator = (
 
 /** Schedule shape the derivation needs — the list payload is a superset. */
 export interface DueDerivationSchedule {
-  windowStart: string;
-  timesOfDay?: string[];
   dose: string | null;
+  unitsPerDose?: number | null;
 }
 
 /** Medication shape the derivation needs — the list payload is a superset. */
@@ -78,6 +77,7 @@ export interface DueDerivationMedication {
   id: string;
   name: string;
   dose: string;
+  unitsPerDose?: number | null;
   /** #1371 — the person's own note; null or absent = none. */
   note?: string | null;
   active: boolean;
@@ -97,8 +97,8 @@ export interface DueDerivationMedication {
 export interface DueMedication {
   id: string;
   name: string;
-  /** Matched schedule dose, falling back to the medication-level dose. */
-  dose: string;
+  /** The amount of the slot the take records; null when it is not known. */
+  dose: SlotDose | null;
   /** #1371 — the person's own note, listed under the name; null = none. */
   note?: string | null;
   /** HH:mm bounds of the matched dose band, for the dialog's window line. */
@@ -109,23 +109,6 @@ export interface DueMedication {
    * unscheduled now-snap path.
    */
   scheduledFor: Date | null;
-}
-
-/** The dose of the schedule whose dose time is the slot's, if any. */
-function slotDose(
-  schedules: DueDerivationSchedule[],
-  slot: Date | null,
-  tz: string,
-): string | null {
-  if (!slot) return null;
-  const p = wallClockInTz(slot, tz);
-  const hm = `${String(p.hour).padStart(2, "0")}:${String(p.minute).padStart(2, "0")}`;
-  const match = schedules.find((s) =>
-    s.timesOfDay && s.timesOfDay.length > 0
-      ? s.timesOfDay.includes(hm)
-      : s.windowStart === hm,
-  );
-  return match?.dose ?? null;
 }
 
 /**
@@ -176,7 +159,8 @@ export function deriveDueMedications(
     due.push({
       id: m.id,
       name: m.name,
-      dose: slotDose(m.schedules, scheduledFor, tz) ?? m.dose,
+      // The state is due, overdue or missed, so the slot is `targetAt`'s.
+      dose: doseToOffer(dose?.slotDose, m),
       note: m.note ?? null,
       window: pill ? { start: pill.windowStart, end: pill.windowEnd } : null,
       scheduledFor,

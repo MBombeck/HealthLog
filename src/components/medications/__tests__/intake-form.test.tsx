@@ -419,7 +419,7 @@ const MED: IntakeFormMedication = {
   id: "m1",
   name: "Ramipril",
   dose: "5 mg",
-  schedules: [{ timesOfDay: ["09:00"], windowStart: "09:00" }],
+  schedules: [{ dose: null }],
 };
 
 /** The day ledger the form reads, as the server sends it. */
@@ -544,6 +544,55 @@ describe("IntakeFormFields", () => {
     expect(html).toContain('data-can-save="false"');
     expect(html).toContain('data-slot="intake-form-outcome"');
     expect(html).toContain("No open dose found to skip");
+  });
+
+  describe("the dose it starts on", () => {
+    // Monday a whole tablet, Tuesday half a one, both at 09:00.
+    const split: IntakeFormMedication = {
+      ...MED,
+      dose: "1 tablets",
+      schedules: [
+        { dose: "1 tablets", unitsPerDose: 1 },
+        { dose: "0.5 tablets", unitsPerDose: 0.5 },
+      ],
+    };
+    const formOn = (slotDose: DayLedgerRow["slotDose"]) =>
+      render(
+        { takenAt: "2026-06-01T07:10:00.000Z", medication: split },
+        { rows: [{ ...SLOT_0900, slotDose }] },
+      );
+    const NONE = {
+      dose: null,
+      units: null,
+      unit: null,
+      differs: true,
+      ambiguous: false,
+    };
+
+    it("is the amount of the slot, not of the first plan at its time", () => {
+      expect(
+        formOn({ ...NONE, dose: "0.5 tablets", units: 0.5, unit: "tablets" }),
+      ).toContain('data-seed="0.5 tablets"');
+    });
+
+    it("is the count where the slot has one and no text", () => {
+      expect(formOn({ ...NONE, units: 2, unit: "tablets" })).toContain(
+        'data-seed="2 tablets"',
+      );
+    });
+
+    it("is empty with a word on why when the amount cannot be named", () => {
+      const differs = formOn(NONE);
+      expect(differs).toContain('data-seed=""');
+      expect(differs).toContain("different amount than usual, see the plan");
+      const ambiguous = formOn({ ...NONE, ambiguous: true });
+      expect(ambiguous).toContain('data-seed=""');
+      expect(ambiguous).toContain("amount unclear, see the plan");
+    });
+
+    it("is empty when the plans differ and the slot's amount is not known", () => {
+      expect(formOn(null)).toContain('data-seed=""');
+    });
   });
 
   it("shows the same fields everywhere: outcome, time, dose, where it counts", () => {
@@ -732,7 +781,7 @@ describe("IntakeFormFields on a weekly medication", () => {
   const WEEKLY: IntakeFormMedication = {
     ...MED,
     id: "weekly",
-    schedules: [{ timesOfDay: ["08:00"], windowStart: "08:00" }],
+    schedules: [{ dose: null }],
   };
   // Monday 2026-06-01 is the dose day; Tuesday is not.
   const MONDAY_SLOT: DayLedgerRow = {

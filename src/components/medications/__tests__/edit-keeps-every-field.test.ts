@@ -232,6 +232,16 @@ describe("the stored schedule as a write", () => {
       doseWindows: row.doseWindows ?? [],
     });
   });
+
+  it.each(CASES)("another time keeps the plan's own amount: %s", (_, row) => {
+    const body = scheduleBody(row, { timesOfDay: ["10:15"], doseWindows: [] });
+    expect(stored(body)).toMatchObject({
+      timesOfDay: ["10:15"],
+      dose: row.dose,
+      unitsPerDose: row.unitsPerDose,
+      label: row.label,
+    });
+  });
 });
 
 describe("the wizard on an edit", () => {

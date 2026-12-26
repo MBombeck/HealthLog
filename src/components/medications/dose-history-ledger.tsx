@@ -61,6 +61,7 @@ export interface LedgerSchedule {
   windowStart: string;
   label: string | null;
   dose: string | null;
+  unitsPerDose?: number | null;
   timesOfDay?: string[];
 }
 

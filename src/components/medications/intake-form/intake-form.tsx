@@ -33,6 +33,11 @@ import {
   useTranslations,
 } from "@/lib/i18n/context";
 import { formatDose } from "@/lib/medications/format-dose";
+import {
+  doseToOffer,
+  slotDoseText,
+  slotDoseValue,
+} from "@/lib/medications/slot-dose-text";
 import { DOSE_STATE_TERM } from "@/lib/medications/dose-state/terms";
 import {
   describeInjectionSite,
@@ -48,19 +53,20 @@ import {
 import { useIntakeDaySlots, type DaySlotsStatus } from "./use-intake-day-slots";
 
 /**
- * A schedule as the form reads it: only to find the dose a slot names. Which
- * slots a day has comes from the server's ledger (`useIntakeDaySlots`).
+ * A schedule as the form reads it: only to tell whether all of them take one
+ * amount. Which slots a day has, and the amount of each, comes from the
+ * server's ledger (`useIntakeDaySlots`).
  */
 export interface IntakeFormSchedule {
-  timesOfDay?: string[] | null;
-  windowStart?: string | null;
   dose?: string | null;
+  unitsPerDose?: number | null;
 }
 
 export interface IntakeFormMedication {
   id: string;
   name: string;
   dose: string;
+  unitsPerDose?: number | null;
   note?: string | null;
   schedules: IntakeFormSchedule[];
   /** The sites the server offers for this medication (#1784); none hides the field. */
@@ -94,6 +100,7 @@ export function useIntakeFormState({
    */
   initialSlotAt?: string;
 }) {
+  const { t, locale } = useTranslations();
   const timeZone = useFormTimezone();
   const [takenAt, setTakenAt] = useState(
     () => initialTakenAt ?? nowFieldValue(timeZone),
@@ -136,24 +143,21 @@ export function useIntakeFormState({
       }),
     [takenAtInstant, slots, skipped, countNear, chosen],
   );
-  // The configured dose: the dose of the schedule the take counts for, when
-  // it names one (titration schedules differ per slot), else the medication's.
-  const configuredDose = useMemo(() => {
-    if (!medication) return "";
-    const slotHm =
+  // The configured dose: the amount of the slot the take counts for, as the
+  // server resolved it. Empty when it cannot be named: a guess would be
+  // recorded as if the person had read it off the plan.
+  const { configuredDose, doseHint } = useMemo(() => {
+    const slot =
       attribution.kind === "slot" || attribution.kind === "late"
-        ? attribution.slot.slotHm
+        ? attribution.slot.slotDose
         : null;
-    if (slotHm) {
-      const schedule = medication.schedules.find((s) =>
-        s.timesOfDay && s.timesOfDay.length > 0
-          ? s.timesOfDay.includes(slotHm)
-          : s.windowStart === slotHm,
-      );
-      if (schedule?.dose) return schedule.dose;
-    }
-    return medication.dose ?? "";
-  }, [medication, attribution]);
+    const offered = medication ? doseToOffer(slot, medication) : null;
+    const value = slotDoseValue(offered, t, locale);
+    return {
+      configuredDose: value ?? "",
+      doseHint: value === null ? slotDoseText(offered, t, locale) : "",
+    };
+  }, [medication, attribution, t, locale]);
   const dose = doseOverride ?? configuredDose;
   // A site only counts while the medication offers it.
   const site =
@@ -182,6 +186,8 @@ export function useIntakeFormState({
     dose,
     setDose: setDoseOverride,
     configuredDose,
+    /** Why the dose starts empty, when the plan names another amount. */
+    doseHint,
     countNear,
     setCountNear,
     attribution,
@@ -427,7 +433,19 @@ export function IntakeFormFields({
             onChange={(e) => form.setDose(e.target.value)}
             placeholder={form.configuredDose}
             autoComplete="off"
+            aria-describedby={
+              form.doseHint ? `${idPrefix}-dose-hint` : undefined
+            }
           />
+          {form.doseHint && (
+            <p
+              id={`${idPrefix}-dose-hint`}
+              className="text-muted-foreground text-xs first-letter:uppercase"
+              data-slot="intake-form-dose-hint"
+            >
+              {form.doseHint}
+            </p>
+          )}
         </div>
       )}
 

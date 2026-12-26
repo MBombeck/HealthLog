@@ -85,6 +85,15 @@ function todayAtUtc(hours: number, minutes = 0): Date {
 const t = (key: string, params?: Record<string, string | number>) =>
   params ? `${key}:${JSON.stringify(params)}` : key;
 
+/** A slot whose amount is the given text. */
+const text = (dose: string) => ({
+  dose,
+  units: null,
+  unit: null,
+  differs: false,
+  ambiguous: false,
+});
+
 const formatTime = (at: Date) => at.toISOString().slice(11, 16);
 
 function fakeQueryClient(): QueryClientType {
@@ -102,7 +111,7 @@ function makeMed(
     dose: "10 mg",
     active: true,
     pausedAt: null,
-    schedules: [{ windowStart: "12:00", timesOfDay: ["12:00"], dose: null }],
+    schedules: [{ dose: null }],
     ...overrides,
   };
 }
@@ -150,7 +159,7 @@ describe("deriveDueMedications — the server-resolved open dose, active and unp
     expect(due[0]).toMatchObject({
       id: "a",
       name: "Med a",
-      dose: "10 mg",
+      dose: { dose: "10 mg", differs: false },
       window: { start: "11:00", end: "13:00" },
     });
     expect(due[0].scheduledFor?.toISOString()).toBe(
@@ -183,20 +192,41 @@ describe("deriveDueMedications — the server-resolved open dose, active and unp
     ]);
   });
 
-  it("includes an overdue dose, with the dose of the schedule on that slot", () => {
+  it("lists the amount the server resolved for the slot, never one by its time", () => {
+    // Monday a whole tablet, Tuesday half a one, both at 08:00.
+    const schedules = [
+      { dose: "1 tablets", unitsPerDose: 1 },
+      { dose: "0.5 tablets", unitsPerDose: 0.5 },
+    ];
+    const half = {
+      dose: "0.5 tablets",
+      units: 0.5,
+      unit: "tablets",
+      differs: true,
+      ambiguous: false,
+    };
+    const doseOf = (slotDose: typeof half | null) =>
+      deriveDueMedications([makeMed({ id: "a", schedules })], {
+        ...opts,
+        currentDoseById: new Map([["a", { ...openDose(12), slotDose }]]),
+      })[0].dose;
+    expect(doseOf(half)).toEqual(half);
+    // Without an answer the plans differ, so none is named.
+    expect(doseOf(null)).toBeNull();
+  });
+
+  it("includes an overdue dose, with the dose of its only schedule", () => {
     const due = deriveDueMedications(
       [
         makeMed({
           id: "b",
-          schedules: [
-            { windowStart: "08:00", timesOfDay: ["08:00"], dose: "5 mg" },
-          ],
+          schedules: [{ dose: "5 mg" }],
         }),
       ],
       opts,
     );
     expect(due).toHaveLength(1);
-    expect(due[0].dose).toBe("5 mg");
+    expect(due[0].dose?.dose).toBe("5 mg");
     expect(due[0].scheduledFor?.toISOString()).toBe(
       todayAtUtc(8, 0).toISOString(),
     );
@@ -259,11 +289,17 @@ describe("runTakeAllDue — per-medication loop with failure isolation", () => {
     {
       id: "med-a",
       name: "A",
-      dose: "10 mg",
+      dose: text("10 mg"),
       window: null,
       scheduledFor: slotA,
     },
-    { id: "med-b", name: "B", dose: "5 mg", window: null, scheduledFor: slotB },
+    {
+      id: "med-b",
+      name: "B",
+      dose: text("5 mg"),
+      window: null,
+      scheduledFor: slotB,
+    },
   ];
 
   function okResponse(id: string) {
@@ -397,7 +433,7 @@ describe("runTakeAllDue — per-medication loop with failure isolation", () => {
 
     await runTakeAllDue({
       medications: [
-        { id: "med-p", name: "P", dose: "", window: null, scheduledFor: null },
+        { id: "med-p", name: "P", dose: null, window: null, scheduledFor: null },
       ],
       t,
       formatTime,
@@ -544,14 +580,14 @@ describe("<TakeAllDueDialog> — confirm dialog lists the due medications", () =
     {
       id: "med-a",
       name: "Metoprolol",
-      dose: "47,5 mg",
+      dose: text("47,5 mg"),
       window: { start: "07:00", end: "09:00" },
       scheduledFor: new Date(Date.now() - 60 * 60 * 1000),
     },
     {
       id: "med-b",
       name: "Vitamin D",
-      dose: "20 000 IE",
+      dose: text("20 000 IE"),
       window: { start: "11:00", end: "13:00" },
       scheduledFor: new Date(Date.now() - 5 * 60 * 1000),
     },

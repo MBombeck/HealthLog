@@ -30,6 +30,7 @@
  * Pure.
  */
 
+import type { SlotDose } from "@/lib/medications/slot-dose-text";
 import {
   NEAR_SLOT_CEILING_MINUTES,
   ON_TIME_MINUTES,
@@ -46,6 +47,8 @@ export interface DayLedgerRow {
   state?: string | null;
   /** The last instant the dose can be taken; missed from there on. */
   missedAfter?: string;
+  /** The amount the slot is for; null when it is not known. */
+  slotDose?: SlotDose | null;
 }
 
 /** What the form reads of a day's ledger. */
@@ -56,7 +59,9 @@ export interface DayLedger {
    * answers. The ledger leaves them out of `rows`, a dose can fill them.
    */
   earlierSlots?: ReadonlyArray<
-    Pick<DayLedgerRow, "at" | "missedAfter"> & { timeOfDay: string }
+    Pick<DayLedgerRow, "at" | "missedAfter" | "slotDose"> & {
+      timeOfDay: string;
+    }
   >;
   /** When the medication was added; sent beside `earlierSlots`. */
   addedAt?: string;
@@ -71,6 +76,8 @@ export interface DaySlot {
    * added, for a take from after it, or last evening's dose once missed.
    */
   standsBehind?: true;
+  /** The amount the slot is for, when the ledger knows it. */
+  slotDose?: SlotDose;
 }
 
 /** A local day, `[dayStart, dayEnd)`. */
@@ -139,6 +146,7 @@ export function openSlotsOf(
       slotHm: row.timeOfDay,
       instant,
       ...(standsBehind && { standsBehind: true }),
+      ...(row.slotDose && { slotDose: row.slotDose }),
     });
   }
   return slots.sort((a, b) => a.instant.getTime() - b.instant.getTime());
@@ -168,6 +176,7 @@ export interface SlotForTake {
   gapMinutes: number;
   /** The take lies before the slot. */
   early: boolean;
+  slotDose?: SlotDose;
 }
 
 /**
@@ -201,9 +210,18 @@ export function slotForTake(
 }
 
 /** A slot with its distance from the take. */
-function measured(taken: number, { slotHm, instant }: DaySlot): SlotForTake {
+function measured(
+  taken: number,
+  { slotHm, instant, slotDose }: DaySlot,
+): SlotForTake {
   const ahead = (instant.getTime() - taken) / 60_000;
-  return { slotHm, instant, gapMinutes: Math.abs(ahead), early: ahead > 0 };
+  return {
+    slotHm,
+    instant,
+    gapMinutes: Math.abs(ahead),
+    early: ahead > 0,
+    ...(slotDose && { slotDose }),
+  };
 }
 
 function meantSlot(

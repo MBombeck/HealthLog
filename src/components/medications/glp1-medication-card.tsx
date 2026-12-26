@@ -26,7 +26,8 @@ import { queryKeys } from "@/lib/query-keys";
 import { apiGet } from "@/lib/api/api-fetch";
 import { formatTime } from "@/lib/format";
 import { formatDose } from "@/lib/medications/format-dose";
-import { formatUnitsPerDose } from "@/lib/medications/units-per-dose";
+import type { SlotDose } from "@/lib/medications/slot-dose-text";
+import { NextDoseAmount } from "@/components/medications/card-parts/next-dose-amount";
 import { getDayOfWeekInTz } from "@/lib/tz/local-day";
 import { type InjectionSiteKey } from "@/lib/medications/injection-sites";
 import {
@@ -128,6 +129,8 @@ export interface Glp1Medication {
    * walked a single hardcoded weekly day-of-week.
    */
   nextDueAt?: string | null;
+  /** The amount of the dose at `nextDueAt`, resolved by the server. */
+  nextDose?: SlotDose | null;
   /**
    * v1.16.4 — true when `nextDueAt` is an OPEN overdue slot (anchor
    * passed, "now" still inside its catch-up band, unresolved). The card
@@ -286,7 +289,6 @@ export function Glp1MedicationCard({
     return () => clearInterval(interval);
   }, []);
 
-  const schedule = medication.schedules[0] ?? null;
   const now = new Date();
   const next = nextInjectionFromServer(medication.nextDueAt, now, userTz);
   // v1.8.6 — the two compliance windows scale with the dosing cadence. When
@@ -397,20 +399,10 @@ export function Glp1MedicationCard({
       ) : (
         <>
           {nextInjectionLabel()}
-          {schedule?.dose && (
-            <span className="text-dose-accent hidden font-medium sm:inline">
-              , {formatDose(schedule.dose, t, locale)}
-            </span>
-          )}
-          {typeof schedule?.unitsPerDose === "number" &&
-            schedule.unitsPerDose > 0 && (
-              <span className="text-muted-foreground hidden sm:inline">
-                ,{" "}
-                {t("medications.perSlotUnits", {
-                  units: formatUnitsPerDose(schedule.unitsPerDose, locale),
-                })}
-              </span>
-            )}
+          <NextDoseAmount
+            slotDose={medication.nextDose}
+            schedules={medication.schedules}
+          />
         </>
       )
     ) : null;

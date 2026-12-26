@@ -98,10 +98,12 @@ interface Schedule {
   id: string;
   label: string | null;
   dose: string | null;
+  unitsPerDose?: number | null;
 }
 
 export interface MedicationOption extends DefaultMedicationOption {
   dose: string;
+  unitsPerDose?: number | null;
   schedules: Schedule[];
   /** #1784 — the sites the server offers for the medication. */
   offeredInjectionSites?: string[];
