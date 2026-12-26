@@ -1370,7 +1370,7 @@ export const moodPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Mood"],
       summary: "Bulk mood backfill (iOS SyncMode)",
       description:
-        "Drains the iOS local mood log in one shot: up to 500 entries per call with per-entry UPSERT semantics keyed by `externalId`, so an adopt-on-pair backfill or a retried batch is idempotent. Idempotent via the `Idempotency-Key` header too. Per-entry status (`inserted` / `duplicate` / `skipped`) advances the client cursor. Rate-limited 60/min/user. An over-size batch 422s (`meta.errorCode = mood.bulk.too_large`); a malformed body 422s (`mood.bulk.invalid`).",
+        "Drains the iOS local mood log in one shot: up to 500 entries per call with per-entry UPSERT semantics keyed by `externalId`, so an adopt-on-pair backfill or a retried batch is idempotent. Idempotent via the `Idempotency-Key` header too. Per-entry status (`inserted` / `duplicate` / `skipped`) advances the client cursor. `skipped` is final (`unwritable`: the database refused the entry). A write that fails for a reason that may pass (a lock, a timeout, a lost connection) fails the whole request with a 500: send it again, under the same `Idempotency-Key`; what had landed by then is recognised and not stored twice. Rate-limited 60/min/user. An over-size batch 422s (`meta.errorCode = mood.bulk.too_large`); a malformed body 422s (`mood.bulk.invalid`).",
       requestBody: {
         required: true,
         content: { "application/json": { schema: bulkMoodPayload } },
