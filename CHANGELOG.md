@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.50.3] - 2026-12-26
+
 ### Fixed
 
 - Archiving a medication in the iPhone app no longer deletes it. Up to and including version 1.7.3 the app said that the history is kept and can be restored, but the request it sent made the server delete the medication for good, with its schedule and every recorded dose, and "Undo" then found nothing to bring back. The server now archives the medication when such an app asks, so undo and restoring it from the archive work without an app update. Deleting on the web still deletes. A medication that was already lost this way comes back only from a backup made before, and the weekly copy is overwritten every Sunday: [Getting back a deleted medication](docs/ops/backup-restore.md#getting-back-a-deleted-medication) says which copies help and what each one replaces.
