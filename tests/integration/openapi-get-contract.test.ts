@@ -199,6 +199,9 @@ function queriesFor(
         { kind: "hrv", date: day(2) },
         { kind: "spo2", date: day(4000) },
       ];
+    case "/api/mental-health/wording":
+      // A language with its own text, and one that reads the English.
+      return [{ locale: "de" }, { locale: "zh-CN" }];
     case "/api/insights/coach-read":
       return [{ metric: "WEIGHT" }];
     case "/api/insights/narrative":

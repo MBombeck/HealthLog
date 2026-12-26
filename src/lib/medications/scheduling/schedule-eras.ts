@@ -90,6 +90,8 @@ export interface ScheduleEra {
   from: Date;
   to: Date;
   schedules: CanonicalSchedule[];
+  /** The last instant an archived era was in force; absent on the live one. */
+  planEnd?: Date;
   /** True for the era backed by the live `medication_schedules` rows. */
   live: boolean;
 }
@@ -189,14 +191,14 @@ export function segmentRangeIntoEras(
     // Inclusive sub-range capped 1 ms short of `validUntil` — the anchor
     // boundary rule: a slot exactly at the boundary belongs to the era
     // that begins there, never to the one ending there.
-    const to = new Date(
-      Math.min(revision.validUntil.getTime() - 1, range.to.getTime()),
-    );
+    const planEnd = new Date(revision.validUntil.getTime() - 1);
+    const to = new Date(Math.min(planEnd.getTime(), range.to.getTime()));
     if (from.getTime() > to.getTime()) continue;
     eras.push({
       from,
       to,
       schedules: canonicalSchedulesFromRevision(revision, options),
+      planEnd,
       live: false,
     });
   }
@@ -262,6 +264,7 @@ export function buildBandsForSchedulesWithEras(input: {
         now: input.now,
         windowConfig: input.windowConfig,
         intakeInstants: input.intakeInstants,
+        planEnd: era.planEnd,
       }),
     );
   }

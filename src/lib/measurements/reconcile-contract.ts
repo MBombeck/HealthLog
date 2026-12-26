@@ -9,6 +9,7 @@ import type {
   Prisma as PrismaTypes,
 } from "@/generated/prisma/client";
 import type { MeasurementRangeRejection } from "@/lib/measurements/plausibility-gate";
+import type { WriteFailureKind } from "@/lib/prisma-errors";
 import type { RecordWriteOrigin } from "@/lib/sync/tombstone-repost";
 
 export type ExternalMeasurementWrite = Omit<
@@ -55,7 +56,12 @@ export type MeasurementReconciliationVerdict =
     }
   | {
       status: "failed";
-      error: { message: string; code?: string };
+      error: {
+        message: string;
+        code?: string;
+        /** `writeFailureKind`; absent for `other`. */
+        kind?: Exclude<WriteFailureKind, "other">;
+      };
     }
   | {
       /**
