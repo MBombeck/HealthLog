@@ -245,7 +245,7 @@ export function CadencePicker({
 
   const onSubChange = useCallback(
     (patch: Partial<CadenceSubControls>) => {
-      emit(value.kind, { ...sub, ...patch });
+      if (value.kind !== "custom") emit(value.kind, { ...sub, ...patch });
     },
     [emit, sub, value.kind],
   );

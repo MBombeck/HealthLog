@@ -137,14 +137,22 @@ export async function buildFullBackupPayload(
     purpose: disasterRecovery ? "disaster-recovery" : "portable-export",
     deferBulk: options.deferBulk === true,
   };
+  // Before the first section is read: a profile claimed while a long copy is
+  // being read is still in the file as its guardians left it.
+  const exportedAt = options.exportedAt ?? new Date();
+  const owner = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { managedProfileAt: true },
+  });
   const parts = await Promise.all(
     BACKUP_EXPORT_SECTIONS.map((section) => section.build(ctx)),
   );
 
   const payload = ownRecord<unknown>();
   payload.schemaVersion = BACKUP_SCHEMA_VERSION;
-  payload.exportedAt = (options.exportedAt ?? new Date()).toISOString();
+  payload.exportedAt = exportedAt.toISOString();
   payload.userId = userId;
+  payload.managedProfile = Boolean(owner?.managedProfileAt);
   for (const part of parts) {
     for (const [key, value] of Object.entries(part.section)) {
       payload[key] =

@@ -15,6 +15,7 @@ import { NextRequest } from "next/server";
 import { z } from "zod/v4";
 import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { isChannelGloballyEnabled } from "@/lib/app-settings";
+import { assertStillActing } from "@/lib/sharing/guardian-minted";
 import { annotate } from "@/lib/logging/context";
 
 /**
@@ -120,7 +121,8 @@ async function registerTelegramWebhook(botToken: string) {
  * Update Telegram notification settings.
  */
 export const PUT = apiHandler(async (request: NextRequest) => {
-  const { user } = await requireAuth();
+  const auth = await requireAuth();
+  const { user } = auth;
 
   const current = await prisma.user.findUnique({
     where: { id: user.id },
@@ -171,6 +173,7 @@ export const PUT = apiHandler(async (request: NextRequest) => {
       if (webhookError) return webhookError;
     }
 
+    await assertStillActing(auth);
     await prisma.user.update({
       where: { id: user.id },
       data: { telegramEnabled: enabled },
@@ -248,6 +251,7 @@ export const PUT = apiHandler(async (request: NextRequest) => {
     data.telegramChatId = trimmedChatId || null;
   }
 
+  await assertStillActing(auth);
   await prisma.user.update({
     where: { id: user.id },
     data,

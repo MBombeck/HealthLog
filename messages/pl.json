@@ -6707,10 +6707,6 @@
         "modelOptionCustom": "Niestandardowy slug…",
         "modelCustomLabel": "Slug niestandardowego modelu",
         "modelCustomPlaceholder": "gpt-5",
-        "baseUrlLabel": "Adres URL bazowy (zaawansowane)",
-        "baseUrlPlaceholder": "https://api.openai.com/v1",
-        "showAdvanced": "Pokaż zaawansowane",
-        "hideAdvanced": "Ukryj zaawansowane",
         "apiKey": "Klucz API",
         "apiKeyPlaceholder": "sk-…"
       },
@@ -13943,6 +13939,7 @@
       "medicationEfficacyTargetSet": "{name} wybrał, czym mierzyć działanie leku",
       "medicationEfficacyTargetClear": "{name} przywrócił domyślny pomiar działania leku",
       "medicationDelete": "{name} usunął lek",
+      "medicationArchive": "{name} zarchiwizował lek",
       "medicationGlp1Update": "{name} zmienił terapię GLP-1",
       "medicationGlp1DoseChangeDelete": "{name} usunął etap dawki GLP-1",
       "medicationScheduleCreate": "{name} dodał schemat dawkowania",

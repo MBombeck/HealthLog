@@ -56,16 +56,30 @@ chosen when the invitation is written:
 | Lab results       | Lab results and the analytes behind them                                                                                     |
 | Health background | Allergies, family history, the facts in the health profile, visits and the practices behind them, and the vaccination record |
 | Illness           | Illness episodes and the day logs kept under them                                                                            |
-| Mood and mind     | Mood entries and the mental-health questionnaire history                                                                     |
-| Cycle             | Cycle tracking                                                                                                               |
+| Mood and mind     | Mood entries, the mental-health questionnaire history and the values listed below                                            |
+| Cycle             | Cycle tracking and the values listed below                                                                                   |
 | Documents         | Everything in the document vault                                                                                             |
 
 A section that was not shared is refused exactly the way a record nobody
 shared is, so the shape of what was held back is not readable from
-outside. Sections are route families and nothing finer: there is no row
-filtering, no field filtering and no redaction inside a section that WAS
-shared. The invitation screen says this in as many words, because a note
-or a document name inside one section can be about any other.
+outside. Inside a section that WAS shared nothing is redacted. The
+invitation screen says this in as many words, because a note or a document
+name inside one section can be about any other.
+
+Some values are stored among the readings and belong to another section.
+They are shared with that section, not with Readings:
+
+| Value                                                                              | Shared with   |
+| ---------------------------------------------------------------------------------- | ------------- |
+| Questionnaire totals (PHQ-9, GAD-7, WHO-5, SCI), State of Mind and mindful minutes | Mood and mind |
+| Menopausal state and bleeding after menopause                                      | Cycle         |
+
+Somebody who was given Readings alone does not find them in the list, the
+charts, the day, the personal records or the source comparison, does not see
+a check-up that watches one of them, and cannot add one. To see them the
+other person needs both sections, Readings and the one in the table. Before
+1.50.3 Readings alone opened them too; a grant written then follows the table
+as well, with nothing to change.
 
 Aggregate surfaces (the dashboard overview, the health score, the daily
 digest, every insight) read across sections, so a grant naming sections
@@ -215,6 +229,14 @@ as something to log in as.
   refused, with a message naming the two ways out: add another guardian,
   or delete the profile under a fresh second factor. Deleting the profile
   deletes everything recorded for it.
+- **A guardian's share links leave with them.** A clinician share link a
+  guardian made for the profile rests on their access: it stops working when
+  they are removed, step away, or delete their account or its data. It also
+  ends when that guardian changes their password or has their account reset,
+  like every link they made for themselves. Links the other guardians made
+  keep working. The update that introduced this also revoked the links of
+  guardians who had left before it, and any link on a managed profile whose
+  maker the audit log no longer names; a guardian makes a new one.
 - **A guardian can do everything the profile's owner could.** Inside the
   profile, every setting, every entry and its correction or deletion, imports,
   exports, share links for a doctor, the profile's AI setup and its activity
@@ -346,6 +368,47 @@ managed marker, and stops fanning reminders out to its guardians.
   invitations the record offered are withdrawn, and the disclaimer,
   onboarding and AI consent are reset so the person gives them themselves.
   After the first sign-in they confirm or change each guardian's access.
+- **What a guardian set up does not come along.** Everything that opens the
+  record, sends something out of it or holds a guardian's key to an archive
+  or folder ends in the same transaction, whoever made it and whichever
+  access the guardian keeps. The person sets up again what they want.
+
+  | On the profile                                                                                                 | At the claim |
+  | -------------------------------------------------------------------------------------------------------------- | ------------ |
+  | Clinician share links, calendar feeds, the emergency card's link and its Wallet pass                           | End          |
+  | Notification channels (Telegram, ntfy, webhook, e-mail)                                                        | Removed      |
+  | The AI setup: provider, address, keys, chains, automatic document reading                                      | Removed      |
+  | Document sources: Paperless-ngx, Papra and the folder a Health Connect export is fetched from                  | Disconnected |
+  | The scheduled doctor report                                                                                    | Switched off |
+  | Device and data connections: Withings, WHOOP, Google Health, Oura, Polar, Strava, Garmin, Nightscout, Dawarich | Stay         |
+  | Everything recorded, imported or filed so far, and settings such as units, targets and modules                 | Stay         |
+
+  Device and data connections stay because they only bring readings in: a
+  former guardian sees nothing of the record through them, and stopping them
+  would silently end a sync the person relies on. They are listed under
+  **Settings > Integrations**; the person should look there once and
+  disconnect any that runs on somebody else's account or server. A connection
+  that uses a provider app a guardian lent asks for a reconnect once that
+  guardian no longer manages the record.
+
+  Restoring a copy of the record from before the claim does not undo this. No
+  copy carries links, channels or keys, and the restore leaves out the AI
+  setup, the report schedule, the AI consent and the disclaimer and setup a
+  guardian confirmed, and names the settings in its report. A copy says
+  whether the record was a managed profile when it was written, so this also
+  holds after everything was deleted in between, and in another account.
+
+  Copies written before v1.50.3 do not say it and are recognised by the date
+  of the claim. That date is missing once an admin has deleted all data on
+  the server, when the person deleted all their data before the update, and
+  in any other account. In those cases an older copy brings a guardian's
+  settings back, so after such a restore look through the AI settings and
+  consent, the scheduled report and automatic document reading.
+
+  That the account began as a managed profile, and when it was claimed, stays
+  with the account when its person deletes all their data, like the day it was
+  created. Who took part and what access they were given does not.
+
 - How the person signs in depends on the instance:
 
   | Instance                          | Ways in                    |
@@ -379,7 +442,12 @@ Audit rows: `managed_profile.handover.created` and `.revoked` on the record,
 `managed_profile.claim_sso.started` when a single-sign-on claim starts,
 `managed_profile.claimed` and `auth.claim` (with `method: "password"` or
 `"sso"`) when it lands, and `managed_profile.handed_over` on each guardian's
-own account.
+own account. What ended with the claim is on the record too:
+`share-link.revoke.handover`, `cycle.feed.revoke.handover`,
+`care.feed.revoke.handover` and `emergency-card.link.revoke.handover` with
+their number, and `managed_profile.handover.connections_ended` with the names
+of the channels, connections and settings that were removed, never a value. A
+guardian who leaves without a handover writes `share-link.revoke.guardian_left`.
 
 ## Seeing what happened
 

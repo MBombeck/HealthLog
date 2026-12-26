@@ -3,6 +3,7 @@
     "schemaVersion": "2",
     "exportedAt": "2026-08-01T00:00:00.000Z",
     "userId": "round-trip-owner",
+    "managedProfile": false,
     "appSettings": null,
     "accountSettings": {
       "heightCm": 2.5,
@@ -2079,6 +2080,7 @@
     "schemaVersion": "2",
     "exportedAt": "2026-08-01T00:00:00.000Z",
     "userId": "round-trip-owner",
+    "managedProfile": false,
     "appSettings": null,
     "accountSettings": {
       "heightCm": 2.5,

@@ -50,6 +50,15 @@ export type RecentProofBearerRule =
   "elevation" | "elevation-if-enrolled" | "elevation-if-possession" | "token";
 
 /**
+ * What the gate answers: the caller, and `actor`, the person at the keyboard.
+ * They differ only for a guardian inside a managed profile, where `user` is
+ * the profile. A route that stores who made something stores the actor.
+ */
+export type RecentProofContext = ErasureAuthContext & {
+  readonly actor: SessionUser;
+};
+
+/**
  * The fresh-proof gate in front of the actions that hand the record, or a
  * standing credential to it, to somebody: exporting the whole record, making a
  * clinician share link, minting a token, and the admin backup, restore, wipe
@@ -86,14 +95,13 @@ export async function requireRecentProof(options: {
    * identity and credential surface wants.
    */
   record?: "owner";
-}): Promise<ErasureAuthContext> {
-  const resolved: AuthContext & { actor?: SessionUser } =
+}): Promise<RecentProofContext> {
+  const caller: AuthContext & { actor?: SessionUser } =
     options.record === "owner" ? await requireAuth() : await requireSelfAuth();
   // The account whose proof counts: the actor, who is the caller either way.
-  const auth: AuthContext = {
-    ...resolved,
-    user: resolved.actor ?? resolved.user,
-  };
+  const actor = caller.actor ?? caller.user;
+  const resolved = { ...caller, actor };
+  const auth: AuthContext = { ...caller, user: actor };
   const noop = async () => {};
 
   if (auth.authMethod === "cookie") {

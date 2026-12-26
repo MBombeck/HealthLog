@@ -33,8 +33,22 @@ import {
 
 const DAY_MS = 86_400_000;
 
-function tombstoneCutoff(now: Date): Date {
-  return new Date(now.getTime() - TOMBSTONE_RETENTION_DAYS * DAY_MS);
+/**
+ * How long the tombstone of a dose that was taken or skipped is kept: longer
+ * than the feed's horizon, and never without end.
+ *
+ * Until 1.50.2 the nightly duplicate cleanup could delete one of two real
+ * doses (`intake-slot-dedup.ts`). Those rows are all that is left of them,
+ * and nothing puts them back yet, so on the feed's horizon every night took
+ * another day of them for good. They cannot be told apart from a dose the
+ * person deleted, which therefore stays hidden for the same longer time; that
+ * is why this is a longer horizon and not an exemption. Goes back to
+ * `TOMBSTONE_RETENTION_DAYS` once a repair has shipped.
+ */
+export const LOGGED_DOSE_TOMBSTONE_DAYS = 180;
+
+function tombstoneCutoff(now: Date, days = TOMBSTONE_RETENTION_DAYS): Date {
+  return new Date(now.getTime() - days * DAY_MS);
 }
 
 /** A purge run, plus the accounts it left for the next run. */
@@ -214,18 +228,26 @@ export async function cleanupExpiredMoodTombstones(
 
 /**
  * Hard-delete soft-deleted medication-intake-event rows past the retention
- * horizon.
+ * horizon: an open entry on the feed's, a taken or skipped dose on
+ * {@link LOGGED_DOSE_TOMBSTONE_DAYS}.
  */
 export async function cleanupExpiredIntakeTombstones(
   prisma: PrismaClient,
   now: Date = new Date(),
 ): Promise<TombstonePurgeOutcome> {
   const cutoff = tombstoneCutoff(now);
+  const loggedCutoff = tombstoneCutoff(now, LOGGED_DOSE_TOMBSTONE_DAYS);
   return purgeTombstonesByAccount({
     prisma,
     findRows: (take, skipUserIds) =>
       prisma.medicationIntakeEvent.findMany({
-        where: expiredTombstones(cutoff, skipUserIds),
+        where: {
+          ...expiredTombstones(cutoff, skipUserIds),
+          OR: [
+            { takenAt: null, skipped: false },
+            { deletedAt: { lt: loggedCutoff } },
+          ],
+        },
         select: { id: true, userId: true },
         take,
       }),

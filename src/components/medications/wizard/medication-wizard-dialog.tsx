@@ -50,6 +50,7 @@ import { NaturalLanguageExtractor } from "@/components/medications/scheduling/na
 import {
   addSchedule,
   buildCreateBody,
+  buildEditBody,
   commitActiveDraft,
   emptyWizardPayload,
   firstInvalidIndex,
@@ -101,21 +102,29 @@ type StepNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
  */
 const STEPS_WITH_SUBLINE: ReadonlySet<number> = new Set([1, 2, 3, 4, 7]);
 
+/** The steps this payload walks; the same list until its rhythm changes. */
+const pathOf = ({ mode, cadence, optional }: WizardPayload) =>
+  progressIndices(mode, cadence.kind, optional?.plan);
+
+/** An edit sends what the person changed, a create the whole medication. */
+function saveBody(
+  seed: WizardPayload,
+  payload: WizardPayload,
+  mode: MedicationWizardDialogProps["mode"],
+) {
+  return mode === "edit"
+    ? buildEditBody(seed, payload)
+    : buildCreateBody(payload);
+}
+
 /**
  * Whether closing would lose input: what a save would send now against what
  * it would have sent on opening. Moving between steps or schedules is not
  * input.
  */
-function wizardHasInput(
-  seed: WizardPayload,
-  payload: WizardPayload,
-  mode: MedicationWizardDialogProps["mode"],
-): boolean {
+function wizardHasInput(seed: WizardPayload, payload: WizardPayload): boolean {
   try {
-    return (
-      JSON.stringify(buildCreateBody(payload, mode)) !==
-      JSON.stringify(buildCreateBody(seed, mode))
-    );
+    return Object.keys(buildEditBody(seed, payload)).length > 0;
   } catch {
     return true;
   }
@@ -173,10 +182,7 @@ function WizardDialogShell({
     setPayload((prev) => ({ ...prev, ...partial }));
   }, []);
 
-  const stepList = useMemo(
-    () => progressIndices(payload.mode, payload.cadence.kind),
-    [payload.mode, payload.cadence.kind],
-  );
+  const stepList = useMemo(() => pathOf(payload), [payload]);
   const totalSteps = stepList.length;
   // The displayed counter prefers the slot the current step lives
   // in. When the step pointer drifts off-path (e.g. picking
@@ -234,13 +240,12 @@ function WizardDialogShell({
 
   const goNext = useCallback(() => {
     if (!canContinue) return;
-    const list = progressIndices(payload.mode, payload.cadence.kind);
     // Step the user forward to the next path step that's strictly
     // greater than the current step. If the current step is on the
     // path, that's just the slot after it; if it's off-path (Step 5
     // after picking "Einmalig"), we still land on the first higher
     // step in the path, which is the one-shot summary at step 8.
-    const forward = list.find((n) => n > step);
+    const forward = stepList.find((n) => n > step);
     if (forward !== undefined) {
       // Crossing into Step 8 commits the active per-schedule draft so
       // the schedule-list view renders the user's just-edited cadence
@@ -251,15 +256,14 @@ function WizardDialogShell({
       }
       setStep(forward as StepNumber);
     }
-  }, [canContinue, payload.mode, payload.cadence.kind, step]);
+  }, [canContinue, stepList, step]);
 
   const goBack = useCallback(() => {
-    const list = progressIndices(payload.mode, payload.cadence.kind);
-    const backward = [...list].reverse().find((n) => n < step);
+    const backward = [...stepList].reverse().find((n) => n < step);
     if (backward !== undefined) {
       setStep(backward as StepNumber);
     }
-  }, [payload.mode, payload.cadence.kind, step]);
+  }, [stepList, step]);
 
   // Jump to a raw step, from a phase segment of the band. Backward jumps
   // are always allowed; a forward jump is gated on EVERY intervening path
@@ -270,19 +274,18 @@ function WizardDialogShell({
   // every gate passes, and Review is one tap away.
   const goToStep = useCallback(
     (target: number) => {
-      const list = progressIndices(payload.mode, payload.cadence.kind);
-      const j = list.indexOf(target);
+      const j = stepList.indexOf(target);
       // `fallbackIndex` is also what `reachableUntil` starts from, so the
       // jump gate and the band's tappable segments never drift.
       const from = fallbackIndex;
       if (j < 0 || j === from) return;
-      if (j > from && firstInvalidIndex(payload, list, from) < j) return;
+      if (j > from && firstInvalidIndex(payload, stepList, from) < j) return;
       if (target === 8) {
         setPayload((prev) => commitActiveDraft(prev));
       }
       setStep(target as StepNumber);
     },
-    [payload, fallbackIndex],
+    [payload, stepList, fallbackIndex],
   );
 
   // The step heading takes focus on each step change, so the new step is
@@ -330,15 +333,14 @@ function WizardDialogShell({
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const body = buildCreateBody(payload, mode);
+      const body = saveBody(seed, payload, mode);
       const url =
         mode === "edit" && initial
           ? `/api/medications/${initial.id}`
           : "/api/medications";
-      const method = mode === "edit" ? "PUT" : "POST";
 
       const res = await apiFetchRaw(url, {
-        method,
+        method: mode === "edit" ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
@@ -372,6 +374,7 @@ function WizardDialogShell({
     payload,
     queryClient,
     router,
+    seed,
     t,
   ]);
 
@@ -410,7 +413,7 @@ function WizardDialogShell({
       <ResponsiveSheet
         open={open}
         onOpenChange={onOpenChange}
-        dirty={() => wizardHasInput(seed, payload, mode)}
+        dirty={() => wizardHasInput(seed, payload)}
         title={headerTitle}
         showCloseButton
         subheader={

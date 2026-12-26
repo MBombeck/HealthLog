@@ -26,14 +26,16 @@ import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { returnAllZodIssues } from "@/lib/api-response";
 import { apiSuccess } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
+import { prisma } from "@/lib/db";
 import { readSeriesBatch } from "@/lib/measurements/series-batch-read";
+import { actingHiddenMeasurementTypes } from "@/lib/sharing/acting-domains";
 import {
   seriesBatchQuerySchema,
   SERIES_BATCH_MAX_TYPES,
 } from "@/lib/validations/series-batch";
 
 export const GET = apiHandler(async (request: NextRequest) => {
-  const { user } = await requireRecordAuth("read", "measurements");
+  const { user, grantId } = await requireRecordAuth("read", "measurements");
 
   const params = Object.fromEntries(request.nextUrl.searchParams);
   const parsed = seriesBatchQuerySchema.safeParse(params);
@@ -43,15 +45,20 @@ export const GET = apiHandler(async (request: NextRequest) => {
 
   const { types, from, to } = parsed.data;
 
+  // A kind the grant does not open is not read, and its key answers `[]` like
+  // a kind with no rows.
+  const hidden = await actingHiddenMeasurementTypes(prisma, grantId);
+
   // Shared core: priority ladder once, `p-limit(4)` per-type fan-out, per-type
   // fault isolation to `[]`. The RSC dashboard prefetch calls the same
   // function so the two paths never drift.
   const { series, degradedTypes } = await readSeriesBatch(
     user.id,
-    types,
+    types.filter((type) => !hidden.includes(type)),
     from,
     to,
   );
+  for (const type of types) series[type] ??= [];
 
   const seriesLists = Object.values(series);
   annotate({

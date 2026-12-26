@@ -6707,10 +6707,6 @@
         "modelOptionCustom": "Eigener Slug…",
         "modelCustomLabel": "Eigener Modell-Slug",
         "modelCustomPlaceholder": "gpt-5",
-        "baseUrlLabel": "Base URL (erweitert)",
-        "baseUrlPlaceholder": "https://api.openai.com/v1",
-        "showAdvanced": "Erweitert anzeigen",
-        "hideAdvanced": "Erweitert ausblenden",
         "apiKey": "API-Key",
         "apiKeyPlaceholder": "sk-…"
       },
@@ -13943,6 +13939,7 @@
       "medicationEfficacyTargetSet": "{name} hat festgelegt, woran die Wirkung eines Medikaments gemessen wird",
       "medicationEfficacyTargetClear": "{name} hat zurückgesetzt, woran die Wirkung eines Medikaments gemessen wird",
       "medicationDelete": "{name} hat ein Medikament gelöscht",
+      "medicationArchive": "{name} hat ein Medikament archiviert",
       "medicationGlp1Update": "{name} hat eine GLP-1-Therapie geändert",
       "medicationGlp1DoseChangeDelete": "{name} hat eine GLP-1-Dosisstufe gelöscht",
       "medicationScheduleCreate": "{name} hat einen Einnahmeplan angelegt",

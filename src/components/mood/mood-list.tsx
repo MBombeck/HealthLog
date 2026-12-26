@@ -114,6 +114,11 @@ import {
   droppedAnyLinkKeys,
   type DroppedLinkKeysWire,
 } from "@/lib/mood/dropped-link-keys";
+import {
+  instantFieldValue,
+  instantFromField,
+  nowFieldValue,
+} from "@/lib/tz/instant-field";
 
 // The score map under its local name; `@/lib/mood/labels` owns it.
 const MOOD_SCORES = MOOD_SCORE_BY_ENUM as Record<string, number>;
@@ -125,13 +130,6 @@ const MOOD_LEVELS_LIST = [
   "SCHLECHT",
   "LAUSIG",
 ] as const;
-
-function toDateTimeLocalValue(isoString: string): string {
-  const date = new Date(isoString);
-  const offset = date.getTimezoneOffset();
-  const local = new Date(date.getTime() - offset * 60 * 1000);
-  return local.toISOString().slice(0, 16);
-}
 
 interface MoodListProps {
   /**
@@ -450,7 +448,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
       tagKeys: string[];
       ratedFactors: RatedFactor[];
       levelA: LevelAState;
-      context: MoodContextState;
+      context: ReturnType<typeof moodContextPayload>;
       note: string | null;
       moodLoggedAt: string;
     }) => {
@@ -466,7 +464,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
         // Always stated on this path, and `null` when every section is empty:
         // the dialog shows the whole context, so an omission here would leave
         // a context the person just cleared sitting on the row.
-        context: moodContextPayload(context),
+        context,
         note,
         moodLoggedAt,
       });
@@ -538,7 +536,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
       levelA: levelAFromEntry(entry),
       context: moodContextFromEntry(entry.context),
       note: entry.note ?? "",
-      moodLoggedAt: toDateTimeLocalValue(entry.moodLoggedAt),
+      moodLoggedAt: instantFieldValue(entry.moodLoggedAt),
     };
     setEditing(entry);
     setEditMood(seed.mood);
@@ -579,8 +577,8 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
     e.preventDefault();
     if (!editing || !editMood) return;
 
-    const measuredDate = new Date(editMoodLoggedAt);
-    if (Number.isNaN(measuredDate.getTime())) {
+    const at = instantFromField(editMoodLoggedAt, editing.moodLoggedAt);
+    if (at === null) {
       setEditError(t("mood.invalidTimestamp"));
       return;
     }
@@ -600,9 +598,9 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
       tagKeys: editTagKeys,
       ratedFactors: editRatedFactors,
       levelA: editLevelA,
-      context: editContext,
+      context: moodContextPayload(editContext, editing.context?.eventAt),
       note: trimmedNote.length > 0 ? trimmedNote : null,
-      moodLoggedAt: measuredDate.toISOString(),
+      moodLoggedAt: at,
     });
   }
 
@@ -940,7 +938,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
                 value={editMoodLoggedAt}
                 onChange={setEditMoodLoggedAt}
                 // v1.17 — match the server bound: no future instant.
-                max={toDateTimeLocalValue(new Date().toISOString())}
+                max={nowFieldValue()}
                 required
               />
             </div>

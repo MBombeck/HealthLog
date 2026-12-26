@@ -6707,10 +6707,6 @@
         "modelOptionCustom": "Свой идентификатор…",
         "modelCustomLabel": "Свой идентификатор модели",
         "modelCustomPlaceholder": "gpt-5",
-        "baseUrlLabel": "Базовый URL (расширенно)",
-        "baseUrlPlaceholder": "https://api.openai.com/v1",
-        "showAdvanced": "Показать расширенные",
-        "hideAdvanced": "Скрыть расширенные",
         "apiKey": "API-ключ",
         "apiKeyPlaceholder": "sk-…"
       },
@@ -13943,6 +13939,7 @@
       "medicationEfficacyTargetSet": "{name} выбрал(а), по чему оценивать действие лекарства",
       "medicationEfficacyTargetClear": "{name} сбросил(а) показатель действия лекарства",
       "medicationDelete": "{name} убрал(а) лекарство",
+      "medicationArchive": "{name} архивировал(а) лекарство",
       "medicationGlp1Update": "{name} изменил(а) курс GLP-1",
       "medicationGlp1DoseChangeDelete": "{name} удалил(а) шаг дозы GLP-1",
       "medicationScheduleCreate": "{name} добавил(а) расписание приёма",

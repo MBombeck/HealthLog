@@ -6707,10 +6707,6 @@
         "modelOptionCustom": "Custom slug…",
         "modelCustomLabel": "Custom model slug",
         "modelCustomPlaceholder": "gpt-5",
-        "baseUrlLabel": "Base URL (advanced)",
-        "baseUrlPlaceholder": "https://api.openai.com/v1",
-        "showAdvanced": "Show advanced",
-        "hideAdvanced": "Hide advanced",
         "apiKey": "API key",
         "apiKeyPlaceholder": "sk-…"
       },
@@ -13943,6 +13939,7 @@
       "medicationEfficacyTargetSet": "{name} chose what a medication's effect is measured by",
       "medicationEfficacyTargetClear": "{name} reset what a medication's effect is measured by",
       "medicationDelete": "{name} removed a medication",
+      "medicationArchive": "{name} archived a medication",
       "medicationGlp1Update": "{name} changed a GLP-1 course",
       "medicationGlp1DoseChangeDelete": "{name} removed a GLP-1 dose step",
       "medicationScheduleCreate": "{name} added a dosing schedule",

@@ -27,6 +27,7 @@
 import { hashToken } from "@/lib/auth/hmac";
 import { prisma } from "@/lib/db";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
+import { guardianMintRefusal } from "@/lib/sharing/guardian-minted";
 
 /** The `hls_<48 hex>` shape the lifecycle route mints (192-bit body). */
 export const SHARE_TOKEN_PATTERN = /^hls_[0-9a-f]{48}$/;
@@ -62,27 +63,28 @@ export interface ShareContext {
 }
 
 /**
- * Resolve a raw `hls_` token to a {@link ShareContext}, or `null` when the
- * token is malformed, unknown, revoked, or expired.
+ * The live link behind a raw token, or `null`: the one place that decides it.
+ * Both entries below go through here, so the gate, the unlock, the view, its
+ * documents and its downloads refuse the same links at the same moment, and a
+ * browser that unlocked a link earlier gains nothing from its cookie.
  *
- * This is the single trust boundary for the share surface. It never reads or
- * writes a session and never mints a cookie; it only proves "this raw token
- * hashes to a live, in-window share link" and returns the owner scope.
+ * A link a guardian made for a managed profile rests on their access: it is
+ * read again on every request, so it ends when they leave or the profile is
+ * handed over, even if nothing revoked the row.
  */
-export async function resolveShareToken(
-  rawToken: string | null | undefined,
-): Promise<ShareContext | null> {
+async function findLiveShareLink(rawToken: string | null | undefined) {
   if (!rawToken || !SHARE_TOKEN_PATTERN.test(rawToken)) return null;
 
   // Hash with the same HMAC scheme the lifecycle route stored — never compare
   // plaintext. A non-matching hash simply finds no row.
   const tokenHash = hashToken(rawToken);
-
   const row = await prisma.clinicianShareLink.findUnique({
     where: { tokenHash },
     select: {
       id: true,
       userId: true,
+      createdById: true,
+      passphraseHash: true,
       label: true,
       rangeStart: true,
       rangeEnd: true,
@@ -93,10 +95,27 @@ export async function resolveShareToken(
     },
   });
 
-  if (!row) return null;
-  // Revoked and expired both collapse to the same blunt null → 404.
-  if (row.revokedAt !== null) return null;
+  // Unknown, revoked, expired and refused all collapse to the same blunt null.
+  if (!row || row.revokedAt !== null) return null;
   if (row.expiresAt.getTime() <= Date.now()) return null;
+  if ((await guardianMintRefusal(row)) !== null) return null;
+  return { ...row, tokenHash };
+}
+
+/**
+ * Resolve a raw `hls_` token to a {@link ShareContext}, or `null` when the
+ * token is malformed, unknown, revoked, expired, or made by a guardian who no
+ * longer manages the record.
+ *
+ * This is the single trust boundary for the share surface. It never reads or
+ * writes a session and never mints a cookie; it only proves "this raw token
+ * hashes to a live, in-window share link" and returns the owner scope.
+ */
+export async function resolveShareToken(
+  rawToken: string | null | undefined,
+): Promise<ShareContext | null> {
+  const row = await findLiveShareLink(rawToken);
+  if (!row) return null;
 
   // Fire-and-forget access bump — a counter write must never block or fail the
   // read. (`void` the promise; swallow any error.)
@@ -144,14 +163,8 @@ export interface ShareGateState {
 export async function resolveShareGateState(
   rawToken: string | null | undefined,
 ): Promise<ShareGateState | null> {
-  if (!rawToken || !SHARE_TOKEN_PATTERN.test(rawToken)) return null;
-  const tokenHash = hashToken(rawToken);
-  const row = await prisma.clinicianShareLink.findUnique({
-    where: { tokenHash },
-    select: { passphraseHash: true, revokedAt: true, expiresAt: true },
-  });
-  if (!row) return null;
-  if (row.revokedAt !== null) return null;
-  if (row.expiresAt.getTime() <= Date.now()) return null;
-  return { tokenHash, passphraseHash: row.passphraseHash };
+  const row = await findLiveShareLink(rawToken);
+  return (
+    row && { tokenHash: row.tokenHash, passphraseHash: row.passphraseHash }
+  );
 }

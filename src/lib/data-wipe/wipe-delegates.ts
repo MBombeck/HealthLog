@@ -9,11 +9,23 @@ import {
 } from "@/lib/account-deletion/audit-erasure";
 import type { Prisma } from "@/generated/prisma/client";
 import {
+  WIPE_CATALOGUE_MODELS,
   WIPE_KEPT_ROWS,
   WIPE_OWNER_FIELDS,
   wipeDelegateKey,
   wipeWhere,
 } from "./wipe-plan";
+import { stripClaimedHandovers } from "./claimed-handovers";
+
+/**
+ * What a per-account wipe takes out of the rows {@link WIPE_KEPT_ROWS} leaves
+ * in place, for the models whose kept rows name somebody.
+ */
+const WIPE_STRIPPERS: Readonly<
+  Record<string, (client: object, userId: string) => Promise<void>>
+> = {
+  ManagedProfileHandover: stripClaimedHandovers,
+};
 
 /** The narrow slice of a Prisma delegate the wipe loop uses. */
 export interface UserScopedDeleteDelegate {
@@ -95,19 +107,22 @@ export function resolveWipeDelegate(
     return delegate as UserScopedDeleteDelegate;
   }
   return {
-    deleteMany: ({ where }) =>
-      delegate.deleteMany({ where: wipeWhere(model, where.userId) }),
+    deleteMany: async ({ where }) => {
+      await WIPE_STRIPPERS[model]?.(client, where.userId);
+      return delegate.deleteMany({ where: wipeWhere(model, where.userId) });
+    },
   };
 }
 
 /**
- * Resolve a model name to a delegate that deletes every row of it.
+ * Resolve a model name to a delegate that deletes every account's rows of it.
  *
  * The admin wipe asks a different question from the per-account one — "every
- * row of this model" rather than "this account's rows" — so it gets its own
+ * account's rows" rather than "this account's rows" — so it gets its own
  * resolver instead of a `where` the caller has to remember to leave out.
  * {@link WIPE_OWNER_FIELDS} is irrelevant here by construction: with no
- * account to select, a row that belongs to two of them is deleted once.
+ * account to select, a row that belongs to two of them is deleted once. A
+ * model in {@link WIPE_CATALOGUE_MODELS} keeps the rows that belong to nobody.
  */
 export function resolveGlobalWipeDelegate(
   client: object,
@@ -119,5 +134,8 @@ export function resolveGlobalWipeDelegate(
     return { deleteMany: async () => ({ count: await eraser.all(tx) }) };
   }
   const delegate = rawDelegate(client, model);
-  return { deleteMany: () => delegate.deleteMany({}) };
+  const where = WIPE_CATALOGUE_MODELS.includes(model)
+    ? { userId: { not: null } }
+    : {};
+  return { deleteMany: () => delegate.deleteMany({ where }) };
 }

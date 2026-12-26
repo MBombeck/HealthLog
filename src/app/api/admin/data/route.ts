@@ -21,6 +21,7 @@ import {
   WIPE_TRANSACTION_TIMEOUT_MS,
 } from "@/lib/data-wipe/wipe-plan";
 import { resolveGlobalWipeDelegate } from "@/lib/data-wipe/wipe-delegates";
+import { lockAccountReadings } from "@/lib/export/restore-lock";
 import { ownRecord } from "@/lib/own-key";
 
 export const dynamic = "force-dynamic";
@@ -112,6 +113,11 @@ export const DELETE = apiHandler(async (request: NextRequest) => {
 
   const counts = await prisma.$transaction(
     async (tx) => {
+      const accounts = await tx.user.findMany({
+        select: { id: true },
+        orderBy: { id: "asc" },
+      });
+      for (const { id } of accounts) await lockAccountReadings(tx, id);
       // Every device row goes: queue their relay unbinds first, as account
       // deletion does (`delete-devices.ts`); the unbind queue is kept.
       await queueRelayUnbindsWhere(tx, {});

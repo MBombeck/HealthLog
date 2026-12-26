@@ -41,7 +41,10 @@ import { prisma } from "@/lib/db";
 import { liveTypeDescent } from "@/lib/measurements/live-type-descent";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { isSourceRankedType } from "@/lib/analytics/source-rank-sql";
-import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
+import {
+  isCumulativeDaySumType,
+  metricKeyForType,
+} from "@/lib/measurements/cumulative-day-sum";
 import { userDayKey } from "@/lib/tz/resolver";
 import {
   Prisma,
@@ -204,7 +207,10 @@ export interface SourceLadder {
  * ladder-winning source (`pickCanonicalSourceRows`); every other row is kept,
  * and the input order is kept. Two devices reporting the same day are two
  * estimates of one value: without this a mean blends them and the newest row
- * is whichever synced last. Sleep stage rows pass untouched, since the night
+ * is whichever synced last. A point value is picked by source alone, as the
+ * tile's headline and window means are, so one source with two devices reads
+ * the same here; a step-like day also drops its lower-ranked devices, whose
+ * pieces would add up. Sleep stage rows pass untouched, since the night
  * reconstruction resolves their source itself.
  *
  * A `capped` type's oldest day is cut by the row cap, not by the day, so the
@@ -253,6 +259,7 @@ export function narrowToSourceLadder<
       metricKey,
       priorityJson,
       dayKey,
+      { sourceOnly: !isCumulativeDaySumType(type) },
     );
     for (const row of canonicalRows) kept.add(row);
   }
