@@ -1267,8 +1267,9 @@
         "sensitiveCategoryEncryption": false,
         "pregnancyEncrypted": "<sealed:v1:{\"state\":\"POSTPARTUM\",\"startDate\":\"2025-03-02\",\"dueDate\":\"2025-12-07\",\"deliveryDate\":\"2025-11-23\",\"ownerDecided\":true}>",
         "postpartumWeeks": 3,
-        "createdAt": "2026-05-03T20:14:00.000Z",
-        "updatedAt": "2026-05-03T20:15:00.000Z"
+        "dataDeletedAt": "2026-06-30T12:34:56.789Z",
+        "createdAt": "2026-05-03T20:15:00.000Z",
+        "updatedAt": "2026-05-03T20:16:00.000Z"
       }
     ],
     "MenstrualCycle": [
