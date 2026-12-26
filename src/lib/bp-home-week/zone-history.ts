@@ -12,11 +12,12 @@ import { z } from "zod/v4";
 
 import type { Prisma } from "@/generated/prisma/client";
 import { isValidTimezone, shiftDateKey, userDayKey } from "@/lib/tz/format";
+import { isoDateTime } from "@/lib/validations/datetime";
 
 import { BP_WEEK_DAYS, type BpWeekZoneChange } from "./rule";
 
 const storedChange = z.object({
-  at: z.iso.datetime(),
+  at: isoDateTime({ offset: false }),
   timeZone: z.string().refine(isValidTimezone),
 });
 
