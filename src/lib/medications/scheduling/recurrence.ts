@@ -57,6 +57,7 @@ import { RRule } from "rrule";
 
 import { parseScheduleRecurrence } from "@/lib/medication-schedule";
 import { alignedRruleStart } from "@/lib/medications/scheduling/aligned-rrule-start";
+import { distinctInstants } from "@/lib/medications/scheduling/distinct-instants";
 import { wallClockInTz } from "@/lib/tz/wall-clock";
 import { startOfLocalDayInTz } from "@/lib/tz/local-day";
 import { tzOffsetMinutes } from "@/lib/tz/format";
@@ -242,10 +243,9 @@ export function occurrencesBetween(
     slots = expandLegacy(schedule, ctx, from, to);
   }
 
-  // v1.7.0 — CYCLIC gate. Drop any slot that lands in an "off" week of
-  // the N-on / M-off cycle. The inner cadence (rrule / legacy / rolling
-  // / one-shot) still decides which days emit within an "on" week; this
-  // only suppresses the off-week slots. Composes with `intervalWeeks`
+  // v1.7.0 — CYCLIC gate. Drop any slot in an "off" week of the N-on / M-off
+  // cycle. The inner cadence (rrule / legacy / rolling / one-shot) still
+  // decides which days emit within an "on" week. Composes with `intervalWeeks`
   // (the inner legacy stride) because the two phase computations are
   // independent: the legacy stride filters weeks first, the cyclic gate
   // filters the surviving slots second.
@@ -253,7 +253,7 @@ export function occurrencesBetween(
     slots = slots.filter((s) => isInCyclicOnWeek(s.at, schedule, ctx));
   }
   // #1280 — a course ended with "End course" stops at that instant.
-  return slots.filter((s) => beforeCourseEnded(s.at, ctx));
+  return distinctInstants(slots.filter((s) => beforeCourseEnded(s.at, ctx)));
 }
 
 /**
