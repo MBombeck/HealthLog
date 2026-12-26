@@ -30,9 +30,9 @@
  * clock.
  *
  * Slots are the medication's live rows in that reach whose anchor is a real
- * slot of its schedule; those from today on are projected first so a slot
- * nobody has opened yet still counts. An as-needed medication has no slots, so the
- * rules are inert for it.
+ * slot of its schedule, and those from today on the schedule expects without
+ * a row yet. Asking writes nothing: only the dose the take answers gets a row.
+ * An as-needed medication has no slots, so the rules are inert for it.
  */
 import type {
   IntakeTakenVia,
@@ -40,7 +40,7 @@ import type {
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
-import { projectUpcomingIntakes } from "@/lib/medications/scheduling/project-today-intakes";
+import { expectedSlots } from "@/lib/medications/scheduling/project-today-intakes";
 import { resolveForcedSlotForWrite } from "@/lib/medications/scheduling/slot-upsert";
 import { claimTake } from "@/lib/medications/scheduling/slot-move";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
@@ -92,15 +92,18 @@ async function findSlotsForTake(input: {
   });
   if (!medication || medication.schedules.length === 0) return [];
   const day = getUserTodayBounds(takenAt, userTz);
-  const now = new Date();
-  if (day.start.getTime() === getUserTodayBounds(now, userTz).start.getTime()) {
-    await projectUpcomingIntakes({
-      userId,
-      userTz,
-      now,
-      aheadMs: TAKE_AHEAD_REACH_MS,
-    });
-  }
+  const until = new Date(takenAt.getTime() + TAKE_AHEAD_REACH_MS);
+  const today = getUserTodayBounds(new Date(), userTz);
+  const expected =
+    day.start.getTime() === today.start.getTime()
+      ? await expectedSlots({
+          userId,
+          medicationId,
+          userTz,
+          todayStart: day.start,
+          todayEnd: new Date(until.getTime() + 1),
+        })
+      : [];
   const rows = await prisma.medicationIntakeEvent.findMany({
     where: {
       userId,
@@ -108,12 +111,14 @@ async function findSlotsForTake(input: {
       deletedAt: null,
       scheduledFor: {
         gte: day.start,
-        lte: new Date(takenAt.getTime() + TAKE_AHEAD_REACH_MS),
+        lte: until,
       },
     },
     orderBy: [{ scheduledFor: "asc" }, { createdAt: "asc" }, { id: "asc" }],
   });
-  const byInstant = new Map<number, MedicationIntakeEvent[]>();
+  const byInstant = new Map<number, MedicationIntakeEvent[]>(
+    expected.map((slot) => [slot.scheduledFor.getTime(), []]),
+  );
   for (const row of rows) {
     const key = row.scheduledFor.getTime();
     byInstant.set(key, [...(byInstant.get(key) ?? []), row]);

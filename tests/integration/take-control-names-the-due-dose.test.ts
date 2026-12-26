@@ -297,6 +297,8 @@ describe("a take that names no dose is filed by the server", () => {
     expect(await record({ skipped: false })).toEqual([
       berlin(`2026-12-${slot}`).toISOString(),
     ]);
+    // Finding the dose writes no other: no row for the later ones.
+    expect(await prisma.medicationIntakeEvent.count()).toBe(1);
   });
 
   describe("after the 08:00 dose was taken at 12:30", () => {

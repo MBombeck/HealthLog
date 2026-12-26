@@ -93,22 +93,36 @@ export function projectTodayIntakesAndRecompute(
   return run;
 }
 
-async function projectToday(
-  input: ProjectTodayInput,
-): Promise<ProjectTodayIntakesResult> {
-  const { userId, userTz, todayStart, todayEnd, until } = input;
+interface ExpectedSlot {
+  medicationId: string;
+  scheduledFor: Date;
+}
+
+/**
+ * The slots the schedules in force expect from `todayStart` to `todayEnd`,
+ * without writing anything: of every medication, or of `medicationId` alone.
+ */
+export async function expectedSlots(
+  input: ProjectTodayInput & { medicationId?: string },
+): Promise<ExpectedSlot[]> {
+  const { userId, userTz, todayStart, todayEnd, until, medicationId } = input;
 
   // With the Medications module off no dose is expected, whoever asks. The
   // dashboard is a second caller beside the reminder worker, and used to mint
   // the day's doses, which the hourly pass then stamped as missed.
   if (!(await isModuleEnabled(userId, "medications"))) {
-    return { projected: 0, backfilled: 0, slotKeys: new Set() };
+    return [];
   }
 
   // v1.39.1 (#1033) — a medication with intake tracking off keeps its
   // schedule rows as a record; nothing is projected from them.
   const activeMedications = await prisma.medication.findMany({
-    where: { userId, active: true, ...TRACKED_INTAKE_WHERE },
+    where: {
+      userId,
+      active: true,
+      ...TRACKED_INTAKE_WHERE,
+      ...(medicationId !== undefined && { id: medicationId }),
+    },
     select: {
       id: true,
       ...MEDICATION_WINDOW_SELECT,
@@ -142,7 +156,7 @@ async function projectToday(
     },
   });
 
-  const projected: Array<{ medicationId: string; scheduledFor: Date }> = [];
+  const projected: ExpectedSlot[] = [];
 
   // Rolling cadence anchors off the last logged intake, scoped to
   // `takenAt IS NOT NULL`: byte-identical to the reminder worker's baseline
@@ -209,6 +223,14 @@ async function projectToday(
     }
   }
 
+  return projected;
+}
+
+async function projectToday(
+  input: ProjectTodayInput,
+): Promise<ProjectTodayIntakesResult> {
+  const { userId, todayStart, todayEnd } = input;
+  const projected = await expectedSlots(input);
   const slotKeys = new Set(
     projected.map((p) => `${p.medicationId}|${p.scheduledFor.toISOString()}`),
   );

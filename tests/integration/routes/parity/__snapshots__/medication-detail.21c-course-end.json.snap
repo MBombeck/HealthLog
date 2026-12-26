@@ -89,6 +89,7 @@
       "nextDueAt": "2026-10-16T06:00:00.000Z",
       "remindersActive": true,
       "nextDueOverdue": false,
+      "lastTakenAt": null,
       "courseStatus": "CURRENT",
       "intakeActionable": true,
       "canEndCourse": true,

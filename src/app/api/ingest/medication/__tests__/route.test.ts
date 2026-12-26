@@ -328,6 +328,14 @@ describe("POST /api/ingest/medication — slot attribution + convergence (v1.16.
     // 02:30 Berlin — more than six hours before the 09:00 dose, with no
     // earlier dose that day.
     const offWindow = new Date("2026-06-10T00:30:00.000Z");
+    vi.mocked(prisma.medicationIntakeEvent.findMany).mockImplementation(((q: {
+      where: { scheduledFor: { lte: Date } };
+    }) =>
+      Promise.resolve(
+        pendingReminderRow.scheduledFor <= q.where.scheduledFor.lte
+          ? [pendingReminderRow]
+          : [],
+      )) as unknown as typeof prisma.medicationIntakeEvent.findMany);
     vi.mocked(prisma.medicationIntakeEvent.create).mockResolvedValue({
       id: "evt-adhoc",
       scheduledFor: offWindow,
