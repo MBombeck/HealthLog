@@ -105,14 +105,10 @@ vi.mock("@/lib/modules/gate", () => ({
 vi.mock("@/lib/notifications/reminder-dedup", () => ({
   claimNotificationEvent: vi.fn().mockResolvedValue(true),
   medicationReminderDedupKey: vi.fn(() => "dedup-key"),
-  REMINDER_DEDUP_LOOKBACK_MS: 48 * 60 * 60 * 1000,
 }));
 
-import {
-  handleReminderCheck,
-  nextSlotHeldBySnooze,
-  slotClock,
-} from "@/lib/jobs/reminder/medication-reminder-check";
+import { handleReminderCheck } from "@/lib/jobs/reminder/medication-reminder-check";
+import { slotClock } from "@/lib/jobs/reminder-phases";
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
 import { isModuleEnabled } from "@/lib/modules/gate";
 
@@ -1050,28 +1046,5 @@ describe("handleReminderCheck — a snooze holds only the slot it answered", () 
         metadata: expect.objectContaining({ timeOfDay: "18:00" }),
       }),
     );
-  });
-});
-
-describe("nextSlotHeldBySnooze", () => {
-  const w = (start: string, end: string) => ({
-    start: new Date(`2026-07-28T${start}:00.000Z`),
-    end: new Date(`2026-07-28T${end}:00.000Z`),
-  });
-  const windows = [w("18:00", "19:00"), w("08:00", "09:00")];
-
-  it("is nothing while a window is open at the snooze", () => {
-    expect(
-      nextSlotHeldBySnooze(windows, new Date("2026-07-28T08:30:00.000Z")),
-    ).toBeNull();
-  });
-
-  it("is the next window to open when none is", () => {
-    expect(
-      nextSlotHeldBySnooze(windows, new Date("2026-07-28T06:00:00.000Z")),
-    ).toEqual(new Date("2026-07-28T08:00:00.000Z"));
-    expect(
-      nextSlotHeldBySnooze(windows, new Date("2026-07-28T12:00:00.000Z")),
-    ).toEqual(new Date("2026-07-28T18:00:00.000Z"));
   });
 });

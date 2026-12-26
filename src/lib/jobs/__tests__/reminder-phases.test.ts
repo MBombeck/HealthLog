@@ -1,35 +1,134 @@
 import { describe, it, expect } from "vitest";
 
 import {
-  determinePhase,
-  getPhaseKeyboard,
-  openingPhase,
-  getPhaseMessage,
-  resolvePhaseThresholds,
   DEFAULT_PHASE_CONFIG,
+  type PhaseConfig,
+} from "@/lib/medications/reminder-phase-config";
+import {
+  getPhaseKeyboard,
+  getPhaseMessage,
+  openingPhase,
+  reminderPhaseAt,
+  resolvePhaseThresholds,
+  type ReminderPhaseSlot,
 } from "../reminder-phases";
 
-describe("determinePhase", () => {
-  const thresholds = resolvePhaseThresholds(DEFAULT_PHASE_CONFIG, 60);
+const at = (iso: string) => new Date(`2026-07-${iso}:00.000Z`);
 
-  it("returns RED past the red threshold", () => {
-    expect(determinePhase(-300, 360, thresholds)).toBe("RED");
+/** A daily 08:00 dose on the default windows, reminders 08:00 to 09:00. */
+const DAILY: ReminderPhaseSlot = {
+  dueAt: at("27T07:00"),
+  overdueSince: at("27T09:00"),
+  missedAfter: at("27T12:00"),
+  announceFrom: at("27T08:00"),
+  announceUntil: at("27T09:00"),
+  overdueFrom: at("27T09:00"),
+  missedFrom: at("27T12:00"),
+};
+/** A Monday 08:00 weekly dose: due to Tuesday, overdue to Saturday. */
+const WEEKLY: ReminderPhaseSlot = {
+  ...DAILY,
+  dueAt: at("26T08:00"),
+  overdueSince: at("28T08:00"),
+  missedAfter: at("31T08:00"),
+  overdueFrom: at("28T08:00"),
+  missedFrom: at("31T08:00"),
+};
+
+describe("reminderPhaseAt", () => {
+  const phase = (
+    slot: ReminderPhaseSlot,
+    iso: string,
+    config: Partial<PhaseConfig> = {},
+    snoozedAt: Date | null = null,
+  ) =>
+    reminderPhaseAt(
+      slot,
+      { ...DEFAULT_PHASE_CONFIG, ...config },
+      at(iso),
+      snoozedAt,
+    )?.phase ?? null;
+
+  it("walks a daily dose along the card's own states", () => {
+    expect(phase(DAILY, "27T07:45")).toBeNull();
+    expect(phase(DAILY, "27T08:00")).toBe("GREEN");
+    expect(phase(DAILY, "27T08:30")).toBe("YELLOW");
+    expect(phase(DAILY, "27T09:15")).toBe("ORANGE");
+    expect(phase(DAILY, "27T12:00")).toBe("ORANGE");
+    expect(phase(DAILY, "27T12:15")).toBe("RED");
   });
 
-  it("returns ORANGE between window end and red", () => {
-    expect(determinePhase(-30, 90, thresholds)).toBe("ORANGE");
+  it("keeps a weekly dose due on its day and says missed only when it is", () => {
+    expect(phase(WEEKLY, "26T09:00")).toBeNull();
+    expect(phase(WEEKLY, "27T08:00")).toBe("GREEN");
+    expect(phase(WEEKLY, "27T13:00")).toBe("YELLOW");
+    expect(phase(WEEKLY, "28T08:15")).toBe("ORANGE");
+    expect(phase(WEEKLY, "31T08:00")).toBe("ORANGE");
+    expect(phase(WEEKLY, "31T08:15")).toBe("RED");
   });
 
-  it("returns YELLOW within yellowMinBefore of window end", () => {
-    expect(determinePhase(20, 40, thresholds)).toBe("YELLOW");
+  it("says missed for a day at most, not for every old dose", () => {
+    expect(phase(DAILY, "28T11:45")).toBe("RED");
+    expect(phase(DAILY, "28T12:15")).toBeNull();
   });
 
-  it("returns GREEN inside green window when at/after window start", () => {
-    expect(determinePhase(50, 10, thresholds)).toBe("GREEN");
+  it("lets the settings delay a reminder, never move it ahead of the state", () => {
+    const late = { orangeValue: 60, redValue: 240 };
+    expect(phase(DAILY, "27T09:15", late)).toBeNull();
+    expect(phase(DAILY, "27T10:00", late)).toBe("ORANGE");
+    expect(phase(DAILY, "27T12:15", late)).toBeNull();
+    expect(phase(DAILY, "27T13:00", late)).toBe("RED");
+    expect(phase(DAILY, "27T10:15", { redValue: 30 })).toBe("ORANGE");
+    // A reminder duration of two hours holds the overdue reminder back.
+    const patient = { ...DAILY, overdueFrom: at("27T10:00") };
+    expect(phase(patient, "27T09:45")).toBeNull();
+    expect(phase(patient, "27T10:00")).toBe("ORANGE");
   });
 
-  it("returns null before window start", () => {
-    expect(determinePhase(80, -20, thresholds)).toBe(null);
+  it("answers a snooze that ran out at once, in the state the dose is in", () => {
+    const late = { orangeValue: 60, redValue: 240 };
+    const put = at("27T08:05");
+    expect(phase(DAILY, "27T09:15", late, put)).toBe("ORANGE");
+    expect(phase(DAILY, "27T12:15", late, put)).toBe("RED");
+    expect(
+      reminderPhaseAt(DAILY, DEFAULT_PHASE_CONFIG, at("27T08:15"), put),
+    ).toEqual({ phase: "GREEN", followUp: true, again: true });
+    expect(
+      reminderPhaseAt(DAILY, DEFAULT_PHASE_CONFIG, at("27T08:15")),
+    ).toEqual({ phase: "GREEN", followUp: false, again: false });
+  });
+
+  it("answers a snooze set before the dose time, and still announces the dose once", () => {
+    const after = (slot: ReminderPhaseSlot, iso: string) =>
+      reminderPhaseAt(slot, DEFAULT_PHASE_CONFIG, at(iso), at("27T07:05"));
+    // Due since 07:00, nothing said yet: the snooze brings the first word.
+    expect(after(DAILY, "27T07:15")).toEqual({
+      phase: "YELLOW",
+      followUp: true,
+      again: true,
+    });
+    // The announcement at 08:00 is the one a phone plans itself, and is
+    // claimed as if there had been no snooze, on every later tick too.
+    expect(after(DAILY, "27T08:00")).toEqual({
+      phase: "GREEN",
+      followUp: false,
+      again: false,
+    });
+    // Held past 08:00, it comes as a follow-up: the phone's own one has rung.
+    expect(after(DAILY, "27T08:15")).toEqual({
+      phase: "GREEN",
+      followUp: true,
+      again: false,
+    });
+    // A window of the person's own, 07:00 to 12:00, announced from 11:00.
+    const own = {
+      ...DAILY,
+      overdueSince: at("27T12:00"),
+      missedAfter: at("27T15:00"),
+      announceFrom: at("27T07:00"),
+      announceUntil: at("27T12:00"),
+    };
+    expect(after(own, "27T08:45")?.phase).toBe("YELLOW");
   });
 });
 
@@ -77,6 +176,16 @@ describe("getPhaseMessage — localised", () => {
     );
     expect(result.title).toBe("🟠 Overdue: Aspirin");
     expect(result.message).toContain("Overdue by 90\u00a0min.");
+  });
+
+  it("names a day-long window in hours, one period at the end", () => {
+    const line = (locale: string) =>
+      getPhaseMessage("GREEN", "Weekly", "1", "08:00", 1440, locale)
+        .message.split("\n")
+        .at(-1);
+    expect(line("en")).toBe("The window closes in 24\u00a0hr.");
+    expect(line("de")).toBe("Das Zeitfenster endet in 24\u00a0Std.");
+    expect(line("pl")).toBe("Okno zamyka się za 24\u00a0godz.");
   });
 
   it("RED phase template suppresses the per-message minutes count", () => {
@@ -177,8 +286,21 @@ describe("openingPhase", () => {
     const t = resolvePhaseThresholds(DEFAULT_PHASE_CONFIG, 0);
     expect(openingPhase(t, 0)).toBe("YELLOW");
     // The same window walked tick by tick reaches YELLOW before anything else.
-    expect(determinePhase(30, -30, t)).toBe("YELLOW");
-    expect(determinePhase(45, -45, t)).toBeNull();
+    const point: ReminderPhaseSlot = {
+      ...DAILY,
+      dueAt: at("27T08:00"),
+      overdueSince: at("27T08:00"),
+      announceUntil: at("27T08:00"),
+      overdueFrom: at("27T08:00"),
+    };
+    const first = (iso: string) =>
+      reminderPhaseAt(point, DEFAULT_PHASE_CONFIG, at(iso));
+    expect(first("27T07:15")).toBeNull();
+    expect(first("27T07:30")).toEqual({
+      phase: "YELLOW",
+      followUp: false,
+      again: false,
+    });
   });
 
   it("is YELLOW when the GREEN lead is not longer than the YELLOW lead", () => {

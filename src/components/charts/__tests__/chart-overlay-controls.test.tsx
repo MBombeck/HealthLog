@@ -304,4 +304,45 @@ describe("<ChartOverlayControls>", () => {
       expect(html).not.toContain('data-comparison-disabled="true"');
     });
   });
+
+  describe("resting line switch (#1943)", () => {
+    const body = (props: {
+      prefs?: ChartOverlayPrefs;
+      restingLineToggle?: boolean;
+    }) =>
+      renderToStaticMarkup(
+        withProvider(
+          <ChartOverlayControlsBody
+            prefs={DEFAULT_CHART_OVERLAY_PREFS}
+            onChange={vi.fn()}
+            {...props}
+          />,
+        ),
+      );
+    const SWITCH = "chart-overlay-toggle-resting-line";
+    const state = (html: string) =>
+      html
+        .match(/<button[^>]*>/g)
+        ?.find((tag) => tag.includes(SWITCH))
+        ?.match(/aria-checked="(\w+)"/)?.[1];
+
+    it("stays out of every chart that does not offer it", () => {
+      expect(body({})).not.toContain(SWITCH);
+    });
+
+    it("is on until the person switches it off", () => {
+      expect(state(body({ restingLineToggle: true }))).toBe("true");
+      expect(
+        state(
+          body({
+            restingLineToggle: true,
+            prefs: {
+              ...DEFAULT_CHART_OVERLAY_PREFS,
+              showRestingHeartRate: false,
+            },
+          }),
+        ),
+      ).toBe("false");
+    });
+  });
 });
