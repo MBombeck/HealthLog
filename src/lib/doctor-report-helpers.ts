@@ -22,7 +22,11 @@ import {
   metricKeyForType,
 } from "@/lib/measurements/cumulative-day-sum";
 import { readingDayKeyIn } from "@/lib/tz/reading-zone";
-import { wallClockInTz, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
+import {
+  secondPassOf,
+  wallClockInTz,
+  zonedWallClockToUtc,
+} from "@/lib/tz/wall-clock";
 import {
   recoveryRank,
   resolveCanonicalRecovery,
@@ -414,7 +418,9 @@ function localDaysBefore(end: Date, days: number, tz: string): Date {
     },
     tz,
   );
-  return new Date(start.getTime() + end.getUTCMilliseconds() + 1);
+  // "After" a wall clock that repeats means after its second pass.
+  const last = secondPassOf(start, tz) ?? start;
+  return new Date(last.getTime() + end.getUTCMilliseconds() + 1);
 }
 
 /**

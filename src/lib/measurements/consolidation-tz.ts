@@ -148,13 +148,9 @@ export function hourOfDayForUserTz(date: Date, tz: string): number {
  * so it round-trips back to the same (day, hour) through
  * `userDayKey` + `hourOfDayForUserTz` for every zone.
  *
- * DST: the offset is read at the first-guess instant and re-read once at
- * the candidate — a transition between the two shifts the offset by at
- * most one step, so the second read converges for every wall-clock time
- * that exists. On a fall-back day the ambiguous repeated HH:30 resolves
- * deterministically to one of its two instants (whichever the re-read
- * lands on), which is all the fold needs — the hourly externalId, not the
- * instant, is the row's identity.
+ * DST: on a fall-back day the repeated HH:30 is its first instant (see
+ * `zonedWallClockToUtc`). The hourly externalId, not the instant, is the
+ * row's identity.
  */
 export function canonicalHourlyTimestamp(
   dateKey: string,
