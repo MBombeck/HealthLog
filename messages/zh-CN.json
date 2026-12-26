@@ -1632,6 +1632,20 @@
       "logIntake": "记录服药",
       "newMedication": "新药物"
     },
+    "slotDose": {
+      "count": {
+        "tablets": "{amount} 片",
+        "capsules": "{amount} 粒",
+        "sachets": "{amount} 袋",
+        "drops": "{amount} 滴",
+        "puffs": "{amount} 喷",
+        "sprays": "{amount} 揿",
+        "pumps": "{amount} 泵",
+        "pieces": "{amount} 支"
+      },
+      "differs": "与平常用量不同，请查看计划",
+      "ambiguous": "用量不明确，请查看计划"
+    },
     "takeAllDue": {
       "button": "全部服用",
       "dialogTitle": "服用到期的药物",

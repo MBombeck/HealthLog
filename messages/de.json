@@ -1632,6 +1632,20 @@
       "logIntake": "Einnahme erfassen",
       "newMedication": "Neues Medikament"
     },
+    "slotDose": {
+      "count": {
+        "tablets": "{count, plural, one {{amount} Tablette} other {{amount} Tabletten}}",
+        "capsules": "{count, plural, one {{amount} Kapsel} other {{amount} Kapseln}}",
+        "sachets": "{count, plural, one {{amount} Beutel} other {{amount} Beutel}}",
+        "drops": "{count, plural, one {{amount} Tropfen} other {{amount} Tropfen}}",
+        "puffs": "{count, plural, one {{amount} Hub} other {{amount} Hübe}}",
+        "sprays": "{count, plural, one {{amount} Sprühstoß} other {{amount} Sprühstöße}}",
+        "pumps": "{count, plural, one {{amount} Pumpstoß} other {{amount} Pumpstöße}}",
+        "pieces": "{count, plural, one {{amount} Stück} other {{amount} Stück}}"
+      },
+      "differs": "andere Menge als sonst, siehe Plan",
+      "ambiguous": "Menge nicht eindeutig, siehe Plan"
+    },
     "takeAllDue": {
       "button": "Alle fälligen einnehmen",
       "dialogTitle": "Fällige Medikamente einnehmen",

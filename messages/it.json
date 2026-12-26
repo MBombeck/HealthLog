@@ -1632,6 +1632,20 @@
       "logIntake": "Registra assunzione",
       "newMedication": "Nuovo farmaco"
     },
+    "slotDose": {
+      "count": {
+        "tablets": "{count, plural, one {{amount} compressa} other {{amount} compresse}}",
+        "capsules": "{count, plural, one {{amount} capsula} other {{amount} capsule}}",
+        "sachets": "{count, plural, one {{amount} bustina} other {{amount} bustine}}",
+        "drops": "{count, plural, one {{amount} goccia} other {{amount} gocce}}",
+        "puffs": "{count, plural, one {{amount} spruzzo} other {{amount} spruzzi}}",
+        "sprays": "{count, plural, one {{amount} spruzzo} other {{amount} spruzzi}}",
+        "pumps": "{count, plural, one {{amount} erogazione} other {{amount} erogazioni}}",
+        "pieces": "{count, plural, one {{amount} pezzo} other {{amount} pezzi}}"
+      },
+      "differs": "quantità diversa dal solito, vedi il piano",
+      "ambiguous": "quantità non chiara, vedi il piano"
+    },
     "takeAllDue": {
       "button": "Assumi tutte le dosi in scadenza",
       "dialogTitle": "Assumi i farmaci in scadenza",

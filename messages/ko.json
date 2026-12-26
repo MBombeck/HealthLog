@@ -1632,6 +1632,20 @@
       "logIntake": "복용 기록",
       "newMedication": "새 약"
     },
+    "slotDose": {
+      "count": {
+        "tablets": "{amount}정",
+        "capsules": "{amount}캡슐",
+        "sachets": "{amount}포",
+        "drops": "{amount}방울",
+        "puffs": "{amount}회 흡입",
+        "sprays": "{amount}회 분무",
+        "pumps": "{amount}회 펌프",
+        "pieces": "{amount}개"
+      },
+      "differs": "평소와 다른 양, 계획을 확인하세요",
+      "ambiguous": "양이 분명하지 않음, 계획을 확인하세요"
+    },
     "takeAllDue": {
       "button": "예정된 약 모두 복용",
       "dialogTitle": "예정된 약 복용",

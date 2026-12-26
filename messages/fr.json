@@ -1632,6 +1632,20 @@
       "logIntake": "Saisir une prise",
       "newMedication": "Nouveau médicament"
     },
+    "slotDose": {
+      "count": {
+        "tablets": "{count, plural, one {{amount} comprimé} other {{amount} comprimés}}",
+        "capsules": "{count, plural, one {{amount} gélule} other {{amount} gélules}}",
+        "sachets": "{count, plural, one {{amount} sachet} other {{amount} sachets}}",
+        "drops": "{count, plural, one {{amount} goutte} other {{amount} gouttes}}",
+        "puffs": "{count, plural, one {{amount} bouffée} other {{amount} bouffées}}",
+        "sprays": "{count, plural, one {{amount} pulvérisation} other {{amount} pulvérisations}}",
+        "pumps": "{count, plural, one {{amount} pression} other {{amount} pressions}}",
+        "pieces": "{count, plural, one {{amount} pièce} other {{amount} pièces}}"
+      },
+      "differs": "quantité différente de d’habitude, voir le plan",
+      "ambiguous": "quantité incertaine, voir le plan"
+    },
     "takeAllDue": {
       "button": "Prendre toutes les doses dues",
       "dialogTitle": "Prendre les médicaments dus",

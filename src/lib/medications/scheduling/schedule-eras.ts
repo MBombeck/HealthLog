@@ -64,8 +64,9 @@ export interface ScheduleRevisionLike {
 /**
  * One archived schedule row inside a revision's `payload` array. The write
  * path snapshots every cadence-relevant column so the era splitter can
- * rebuild a full `CanonicalSchedule`; `label` / `dose` ride along for
- * display-only consumers but never participate in the material-change
+ * rebuild a full `CanonicalSchedule`; `label`, `dose` and
+ * `unitsPerDose` ride along for the readers that name or book a dose
+ * (`slot-dose.ts`) but never participate in the material-change
  * compare.
  */
 export interface ScheduleRevisionEntry {
@@ -81,6 +82,8 @@ export interface ScheduleRevisionEntry {
   doseWindows: unknown;
   label: string | null;
   dose: string | null;
+  /** Its own units; null took the medication's, absent was not recorded. */
+  unitsPerDose?: number | null;
   reminderGraceMinutes: number | null;
 }
 
@@ -313,6 +316,8 @@ export interface ScheduleSnapshotRow {
   doseWindows: unknown;
   label: string | null;
   dose: string | null;
+  /** Undefined when nobody said how many units a dose took. */
+  unitsPerDose: { toString(): string } | number | null | undefined;
   reminderGraceMinutes: number | null;
 }
 
@@ -333,6 +338,9 @@ export function toRevisionPayloadEntry(
     doseWindows: row.doseWindows ?? null,
     label: row.label,
     dose: row.dose,
+    ...(row.unitsPerDose !== undefined && {
+      unitsPerDose: row.unitsPerDose === null ? null : Number(row.unitsPerDose),
+    }),
     reminderGraceMinutes: row.reminderGraceMinutes,
   };
 }

@@ -1632,6 +1632,20 @@
       "logIntake": "Inname vastleggen",
       "newMedication": "Nieuw medicijn"
     },
+    "slotDose": {
+      "count": {
+        "tablets": "{count, plural, one {{amount} tablet} other {{amount} tabletten}}",
+        "capsules": "{count, plural, one {{amount} capsule} other {{amount} capsules}}",
+        "sachets": "{count, plural, one {{amount} zakje} other {{amount} zakjes}}",
+        "drops": "{count, plural, one {{amount} druppel} other {{amount} druppels}}",
+        "puffs": "{count, plural, one {{amount} puf} other {{amount} pufs}}",
+        "sprays": "{count, plural, one {{amount} spray} other {{amount} sprays}}",
+        "pumps": "{count, plural, one {{amount} pompje} other {{amount} pompjes}}",
+        "pieces": "{count, plural, one {{amount} stuk} other {{amount} stuks}}"
+      },
+      "differs": "andere hoeveelheid dan normaal, zie het schema",
+      "ambiguous": "hoeveelheid onduidelijk, zie het schema"
+    },
     "takeAllDue": {
       "button": "Alle geplande innemen",
       "dialogTitle": "Geplande medicatie innemen",

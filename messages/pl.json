@@ -1632,6 +1632,20 @@
       "logIntake": "Zarejestruj przyjęcie",
       "newMedication": "Nowy lek"
     },
+    "slotDose": {
+      "count": {
+        "tablets": "{count, plural, one {{amount} tabletka} few {{amount} tabletki} many {{amount} tabletek} other {{amount} tabletki}}",
+        "capsules": "{count, plural, one {{amount} kapsułka} few {{amount} kapsułki} many {{amount} kapsułek} other {{amount} kapsułki}}",
+        "sachets": "{count, plural, one {{amount} saszetka} few {{amount} saszetki} many {{amount} saszetek} other {{amount} saszetki}}",
+        "drops": "{count, plural, one {{amount} kropla} few {{amount} krople} many {{amount} kropli} other {{amount} kropli}}",
+        "puffs": "{count, plural, one {{amount} wziew} few {{amount} wziewy} many {{amount} wziewów} other {{amount} wziewu}}",
+        "sprays": "{count, plural, one {{amount} rozpylenie} few {{amount} rozpylenia} many {{amount} rozpyleń} other {{amount} rozpylenia}}",
+        "pumps": "{count, plural, one {{amount} pompka} few {{amount} pompki} many {{amount} pompek} other {{amount} pompki}}",
+        "pieces": "{count, plural, one {{amount} sztuka} few {{amount} sztuki} many {{amount} sztuk} other {{amount} sztuki}}"
+      },
+      "differs": "inna ilość niż zwykle, zobacz plan",
+      "ambiguous": "ilość niejednoznaczna, zobacz plan"
+    },
     "takeAllDue": {
       "button": "Przyjmij wszystkie zaległe",
       "dialogTitle": "Przyjmij zaległe leki",
