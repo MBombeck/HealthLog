@@ -31,7 +31,7 @@ import {
   type DoseHistoryRow,
   type HistoryIntake,
 } from "@/lib/medications/scheduling/dose-history";
-import { isInPauseEra } from "@/lib/medications/scheduling/pause-eras";
+import { pauseTookSlot } from "@/lib/medications/scheduling/pause-eras";
 import {
   buildBandsForSchedulesWithEras,
   withStartAsTimeOfDay,
@@ -90,8 +90,9 @@ export function buildExpectedLedger(
     withStartAsTimeOfDay(buildCanonicalSchedule(s), plan.oneShot),
   );
 
-  const pauseEras = plan.pauseEras ?? [];
-  const paused = (at: Date) => isInPauseEra(at, pauseEras, now);
+  const pauses = { oneShot: plan.oneShot, pauseEras: plan.pauseEras ?? [] };
+  const paused = (at: Date) =>
+    pauseTookSlot(at, pauses, { rolling: false, timeZone: plan.timeZone, now });
   const expected = (band: SlotBand) =>
     slotInsideCourses(plan, band.at) && !paused(band.at);
 

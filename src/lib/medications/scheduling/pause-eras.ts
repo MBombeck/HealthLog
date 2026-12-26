@@ -1,3 +1,5 @@
+import { userDayKey } from "@/lib/tz/format";
+
 /** True when `at` falls inside a `[pausedAt, resumedAt ?? now)` pause era. */
 export function isInPauseEra(
   at: Date,
@@ -31,19 +33,27 @@ export function pauseErasOf<
 }
 
 /**
- * Whether a dose of the live plan fell into a pause, so nobody asks for it
- * once the medication is back on: the ledger expects nothing there. The open
- * dose of a rolling cadence is still asked for, as the card does. It hangs on
- * the last take and not on a clock time, and without it nothing would ever
- * follow.
+ * Whether a pause took a dose, so nobody asks for it once the medication is
+ * back on and the ledger expects nothing there. Two doses outlast a pause,
+ * because without them nothing would ever follow: the open dose of a rolling
+ * cadence, which hangs on the last take and not on a clock time, and a
+ * one-time dose whose medication is on again before its day is over. After
+ * that day there is nothing left to take.
  */
 export function pauseTookSlot(
   at: Date,
   medication: {
+    oneShot: boolean;
     pauseEras: readonly { pausedAt: Date; resumedAt: Date | null }[];
   },
-  rolling: boolean,
-  now: Date,
+  opts: { rolling: boolean; timeZone: string; now: Date },
 ): boolean {
-  return !rolling && isInPauseEra(at, medication.pauseEras, now);
+  if (opts.rolling) return false;
+  const dayOf = (instant: Date) => userDayKey(instant, opts.timeZone);
+  const eras = medication.oneShot
+    ? medication.pauseEras.filter(
+        ({ resumedAt }) => !resumedAt || dayOf(resumedAt) > dayOf(at),
+      )
+    : medication.pauseEras;
+  return isInPauseEra(at, eras, opts.now);
 }

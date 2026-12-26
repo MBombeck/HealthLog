@@ -322,6 +322,57 @@ describe("a dose that fell into a pause", () => {
       }),
     );
   });
+
+  describe("and is the only one of its medication", () => {
+    // Monday the 27th at 08:00 in Berlin, paused from 07:50.
+    async function seedOneShot(resumedAt: string) {
+      const id = await seed({ timesOfDay: ["08:00"] }, "2026-07-27");
+      await getPrismaClient().medication.update({
+        where: { id },
+        data: {
+          oneShot: true,
+          endsOn: new Date("2026-07-27T00:00:00Z"),
+          pauseEras: {
+            create: {
+              userId: USER_ID,
+              pausedAt: new Date("2026-07-27T05:50:00Z"),
+              resumedAt: new Date(resumedAt),
+            },
+          },
+        },
+      });
+      return id;
+    }
+
+    it("is asked for once the medication is back on that day", async () => {
+      const id = await seedOneShot("2026-07-27T07:30:00Z");
+      const now = new Date("2026-07-27T07:45:00Z");
+      vi.setSystemTime(now);
+      expect(
+        await buildMedsTodayBlock(getPrismaClient(), USER_ID, TZ, now),
+      ).toMatchObject({
+        scheduledToday: 1,
+        nextDueAt: "2026-07-27T06:00:00.000Z",
+      });
+      expect(await stateOnCard(id, new Date("2026-07-27T06:00:00Z"), now)).toBe(
+        "due",
+      );
+      expect(
+        await walk(id, "2026-07-27T07:30:00Z", "2026-07-27T21:45:00Z"),
+      ).not.toEqual([]);
+    });
+
+    it("is not held against a pause that outlasted its day", async () => {
+      const id = await seedOneShot("2026-07-28T07:30:00Z");
+      expect(
+        await stateOnCard(
+          id,
+          new Date("2026-07-27T06:00:00Z"),
+          new Date("2026-07-28T07:45:00Z"),
+        ),
+      ).toBeUndefined();
+    });
+  });
 });
 
 describe("the take on a missed reminder counts for the dose it names", () => {

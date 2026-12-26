@@ -201,7 +201,11 @@ async function projectToday(
         if (until && scheduledFor > until) continue;
         if (isBeforeLiveEra(scheduledFor, eraStart)) continue;
         if (predatesMedication(scheduledFor, med, rolling)) continue;
-        if (pauseTookSlot(scheduledFor, med, rolling, now)) continue;
+        if (
+          pauseTookSlot(scheduledFor, med, { rolling, timeZone: userTz, now })
+        ) {
+          continue;
+        }
         projected.push({ medicationId: schedule.medicationId, scheduledFor });
       }
     }

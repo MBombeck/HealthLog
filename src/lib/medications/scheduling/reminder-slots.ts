@@ -253,7 +253,11 @@ export async function loadReminderSlots(
     });
     for (const band of bands) {
       if (era !== null && band.at.getTime() < era) continue;
-      if (pauseTookSlot(band.at, medication, rolling, now)) continue;
+      if (
+        pauseTookSlot(band.at, medication, { rolling, timeZone: userTz, now })
+      ) {
+        continue;
+      }
       owned.push({ scheduleId: schedule.id, band });
       const slot = reminderSlotOf(band, schedule, {
         ownWindow: (canonical.doseWindows ?? []).some(
