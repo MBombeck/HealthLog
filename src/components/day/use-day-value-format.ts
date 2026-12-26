@@ -9,7 +9,7 @@ import { formatDurationMinutes } from "@/lib/i18n/duration";
 import { metricName } from "@/lib/measurements/type-label-keys";
 import { measurementUnitLabel } from "@/lib/measurements/unit-label";
 import { getUnitForType } from "@/lib/measurements/unit-map";
-import { isWholeNumberType } from "@/lib/measurements/vital-precision";
+import { isWholeNumberMetric } from "@/lib/measurements/value-domain";
 
 import type { DayValueTile } from "./day-values-model";
 
@@ -65,7 +65,7 @@ export function useDayValueFormat() {
       if (row.type === "SLEEP_DURATION" && canonical) {
         return formatDurationMinutes(shown, t);
       }
-      if (isWholeNumberType(row.type)) {
+      if (isWholeNumberMetric(row.type)) {
         return fmt.number(Math.round(shown), 0);
       }
       const decimals =

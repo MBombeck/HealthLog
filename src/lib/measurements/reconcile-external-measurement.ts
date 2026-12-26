@@ -36,7 +36,9 @@ import {
   deletionKeepsOut,
 } from "@/lib/sync/tombstone-repost";
 import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
+import { writeFailureKind, type WriteFailureKind } from "@/lib/prisma-errors";
 import {
+  MeasurementReconciliationError,
   type ExternalMeasurementWrite,
   type MeasurementReconciliationVerdict,
   type MeasurementReconciliationOptions,
@@ -69,11 +71,14 @@ type StoredRow = PrismaTypes.MeasurementGetPayload<{
 }>;
 
 export function errorVerdict(err: unknown): MeasurementReconciliationVerdict {
+  if (err instanceof MeasurementReconciliationError) return err.verdict;
   const message = err instanceof Error ? err.message : String(err);
+  const failure = writeFailureKind(err);
+  const kind = failure === "other" ? {} : { kind: failure };
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
-    return { status: "failed", error: { message, code: err.code } };
+    return { status: "failed", error: { message, code: err.code, ...kind } };
   }
-  return { status: "failed", error: { message } };
+  return { status: "failed", error: { message, ...kind } };
 }
 
 async function lockAndReloadCandidates(
@@ -375,6 +380,11 @@ async function reconcileOne(
 
 const SET_SAVEPOINT = "measurement_identity_set_write";
 
+/** Whether no other entry of the transaction could be written either. */
+function endsTheBatch(kind: WriteFailureKind | undefined): boolean {
+  return kind === "busy" || kind === "unreachable";
+}
+
 function externalKey(row: {
   userId: string;
   type: Measurement["type"];
@@ -427,7 +437,9 @@ function refusedTotal(
 /**
  * Run `write` under a savepoint and hand back its verdicts, or none when it
  * failed: the savepoint is rolled back and the entries go through the
- * reconciler, which turns a real fault into its `failed` verdict.
+ * reconciler, which turns a real fault into its `failed` verdict. A database
+ * that is busy or gone ends the batch instead: each entry would wait as long
+ * again.
  */
 async function underSavepoint(
   tx: PrismaTypes.TransactionClient,
@@ -438,7 +450,8 @@ async function underSavepoint(
     const out = await write();
     await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SET_SAVEPOINT}`);
     return out;
-  } catch {
+  } catch (err) {
+    if (endsTheBatch(writeFailureKind(err))) throw err;
     await tx.$executeRawUnsafe(`ROLLBACK TO SAVEPOINT ${SET_SAVEPOINT}`);
     await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SET_SAVEPOINT}`);
     return [];
@@ -666,6 +679,9 @@ async function settleExactMatches(
  * reconcile, so settling it first changes nothing. The per-account lock
  * every reconciler takes first is taken here first, so the set writes
  * serialise with other writers as another reconciler would.
+ *
+ * A database that is busy or gone (`writeFailureKind`) throws rather than answering: the
+ * caller's transaction ends, and no entry after it waits for the same lock.
  */
 export async function reconcileExternalMeasurements(
   tx: PrismaTypes.TransactionClient,
@@ -732,7 +748,14 @@ async function reconcileBatch(
   }
 
   for (let index = 0; index < batch.length; index++) {
-    verdicts[index] ??= await reconcileOne(tx, batch[index]!, options);
+    const verdict = (verdicts[index] ??= await reconcileOne(
+      tx,
+      batch[index]!,
+      options,
+    ));
+    if (verdict.status === "failed" && endsTheBatch(verdict.error.kind)) {
+      throw new MeasurementReconciliationError(verdict);
+    }
   }
   return verdicts as MeasurementReconciliationVerdict[];
 }

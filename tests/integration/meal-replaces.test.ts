@@ -597,7 +597,7 @@ describe("replaces on a Health Connect meal", () => {
     ]);
   });
 
-  it("a record the database refuses is rejected alone, and never blocks the rest", async () => {
+  it("a record the database refuses is left out alone, and never blocks the rest", async () => {
     const { user, auth } = await phone();
     const res = await withRefusedMeals("23514", () =>
       sendRecords(auth, `refused-${Date.now()}`, twoRecords()),
@@ -605,7 +605,7 @@ describe("replaces on a Health Connect meal", () => {
     expect(res.status).toBe(200);
     expect(res.data.results).toEqual([
       { kind: "record", index: 0, status: "inserted" },
-      { kind: "record", index: 1, status: "rejected", reason: "unwritable" },
+      { kind: "record", index: 1, status: "skipped", reason: "unwritable" },
     ]);
     expect(await total(user.id)).toEqual([["energy", 350]]);
   });

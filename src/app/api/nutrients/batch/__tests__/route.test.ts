@@ -47,7 +47,6 @@ vi.mock("@/lib/idempotency", async () => {
       "@/lib/idempotency",
     );
   return {
-    NOT_REPLAYABLE_HEADER: actual.NOT_REPLAYABLE_HEADER,
     markNotReplayable: actual.markNotReplayable,
     withIdempotency:
       <Args extends unknown[]>(fn: (...args: Args) => Promise<Response>) =>
@@ -69,7 +68,6 @@ vi.mock("next/headers", () => ({
 }));
 
 import { POST } from "../route";
-import { NOT_REPLAYABLE_HEADER } from "@/lib/idempotency";
 import { prisma } from "@/lib/db";
 import { apiError } from "@/lib/api-response";
 import { getSession } from "@/lib/auth/session";
@@ -444,9 +442,7 @@ describe("POST /api/nutrients/batch — write semantics", () => {
     expect(auditLog).toHaveBeenCalledTimes(2);
   });
 
-  it("a failed bulk insert marks only the insert group skipped, without touching the update group", async () => {
-    // The exception message must never reach the client — the per-entry
-    // `reason` is a closed set.
+  it("a write that may pass fails the request, so the phone sends it again, and still lands the other group", async () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     const day = recentDay();
     // `zinc` is new (insert path); `iron` already exists (update path).
@@ -465,55 +461,31 @@ describe("POST /api/nutrients/batch — write semantics", () => {
         ],
       }),
     );
-    const body = (await res.json()) as BatchResponse;
-    expect(body.data.entries[0].status).toBe("skipped");
-    expect(body.data.entries[0].reason).toBe("upsert_failed");
-    expect(body.data.skipped[0].reason).toBe("upsert_failed");
+    expect(res.status).toBe(500);
     // The raw exception text is logged server-side only, never echoed.
-    expect(JSON.stringify(body)).not.toContain("sensitive db detail");
+    expect(await res.text()).not.toContain("sensitive db detail");
     expect(spy).toHaveBeenCalled();
-    // The independent update group still lands.
-    expect(body.data.entries[1].status).toBe("updated");
-    expect(body.data.updated).toBe(1);
+    expect(prisma.nutrientIntakeDay.update).toHaveBeenCalledTimes(1);
+    expect(auditLog).toHaveBeenCalledWith(
+      "nutrient.batch.ingest",
+      expect.objectContaining({
+        details: expect.objectContaining({
+          updated: 1,
+          skippedByReason: { upsert_failed: 1 },
+        }),
+      }),
+    );
     spy.mockRestore();
   });
 
-  it("marks a response carrying upsert_failed not replayable, so a retry with the same Idempotency-Key writes again", async () => {
-    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.mocked(prisma.nutrientIntakeDay.createManyAndReturn).mockRejectedValue(
-      new Error("connection reset"),
-    );
-    const failed = await POST(
-      postReq({
-        entries: [
-          { day: recentDay(), nutrient: "zinc", unit: "mg", amount: 10 },
-        ],
-      }),
-    );
-    expect(failed.status).toBe(200);
-    expect(failed.headers.get(NOT_REPLAYABLE_HEADER)).toBe("1");
-    spy.mockRestore();
-
-    insertLandsOnly("zinc");
-    const clean = await POST(
-      postReq({
-        entries: [
-          { day: recentDay(), nutrient: "zinc", unit: "mg", amount: 10 },
-        ],
-      }),
-    );
-    expect(clean.headers.get(NOT_REPLAYABLE_HEADER)).toBeNull();
-  });
-
-  it("documents upsert_failed as a transient write failure to retry, and the validation skips as terminal", () => {
+  it("documents every skip as terminal and a transient failure as a failed request", () => {
     const description = String(
       (nutrientEntryResultSchema.meta() as { description?: string })
         .description,
     );
-    expect(description).toMatch(/`upsert_failed` is a write failure/);
-    expect(description).toMatch(/sent again on a later sync/);
-    expect(description).not.toMatch(/log and drop a skipped entry/i);
     expect(description).toMatch(/unit_mismatch/);
+    expect(description).toMatch(/unwritable/);
+    expect(description).toMatch(/answers the whole request with a 500/);
   });
 
   it("overwrites a day another request inserted first, and says so", async () => {

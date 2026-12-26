@@ -15,6 +15,7 @@ import { HC_SKIP_REASONS } from "@/lib/validations/health-connect-sync";
 import { MEAL_SKIP_REASONS } from "@/lib/validations/nutrition-meals";
 import { FOLDED_WINDOW_REASON } from "@/lib/measurements/folded-window";
 import { LOWER_THAN_STORED_REASON } from "@/lib/measurements/day-total-replaces";
+import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
 import { SYNC_EXCLUDED_REASON } from "@/lib/sync-exclusions/filter";
 
 function all(text: string, pattern: RegExp): string[] {
@@ -62,6 +63,7 @@ function emittedReasons(): Set<string> {
     FOLDED_WINDOW_REASON,
     SYNC_EXCLUDED_REASON,
     LOWER_THAN_STORED_REASON,
+    UNWRITABLE_REASON,
   ]);
 }
 

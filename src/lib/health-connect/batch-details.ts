@@ -14,6 +14,7 @@ import {
 import { HcCycleWriter } from "@/lib/import/health-connect/cycle-days";
 import type { HcCycleDetail } from "@/lib/import/health-connect/records";
 import { isModuleEnabled } from "@/lib/modules/gate";
+import { isContentRefusal, UNWRITABLE_REASON } from "@/lib/prisma-errors";
 import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
 import { refreshHealthConnectDayTotals } from "@/lib/nutrition/meals/day-totals";
 import { writeMeals, type MealWriteEntry } from "@/lib/nutrition/meals/write";
@@ -83,7 +84,7 @@ export async function writeMealRecords(
       run.results.push({
         kind: "record",
         index,
-        status: o.reason === "unwritable" ? "rejected" : "skipped",
+        status: "skipped",
         reason: o.reason,
       });
       return;
@@ -184,12 +185,13 @@ export async function writeCycleDetailRecords(
       if (status !== "unchanged") wrote = true;
       run.results.push({ kind: "record", index, status });
     } catch (err: unknown) {
-      console.error("[health-connect] cycle detail write failed", err);
+      if (!isContentRefusal(err)) throw err;
+      console.error("[health-connect] cycle detail refused", err);
       run.results.push({
         kind: "record",
         index,
         status: "skipped",
-        reason: "write_failed",
+        reason: UNWRITABLE_REASON,
       });
     }
   }

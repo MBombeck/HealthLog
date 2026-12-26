@@ -31,9 +31,10 @@ import {
   SYNCABLE_NUTRIENT_CODES,
   type NutrientCode,
 } from "@/lib/nutrients/catalog";
-import { classifyRestoreFailure } from "@/lib/export/restore-failure-cause";
 import { underMeasurementLock } from "@/lib/export/restore-lock";
 import { ownRecord } from "@/lib/own-key";
+import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
+import { refusedAmong } from "@/lib/stored-or-refused";
 import { ENTRY_INSTANT_FAR_PAST } from "@/lib/validations/entry-instant";
 import {
   MEAL_NAME_MAX,
@@ -216,8 +217,6 @@ interface Slot {
   refused: boolean;
 }
 
-const SAVEPOINT = "meal_write";
-
 interface CheckedEntry {
   index: number;
   externalId: string;
@@ -309,7 +308,7 @@ export async function writeMeals(
 function answer(verdict: Verdict): MealWriteResult {
   if (verdict.status === "skipped") return verdict;
   const { slot, ...rest } = verdict;
-  if (slot.refused) return { status: "skipped", reason: "unwritable" };
+  if (slot.refused) return { status: "skipped", reason: UNWRITABLE_REASON };
   const id = slot.id!;
   return { ...rest, id, state: mealState(id, slot.value.nutrients) };
 }
@@ -418,9 +417,9 @@ function judge(
 type PendingSlot = readonly [externalId: string, slot: Slot];
 
 /**
- * Write the new and the changed meals, together. Where the database refuses
- * what one of them holds, each is written by itself, so only that one is left
- * out (`refused`) and its neighbours land. Any other failure (a timeout, a
+ * Write the new and the changed meals, together. One the database refuses
+ * because of what it holds is left out (`refused`) and its neighbours land
+ * (`refusedAmong`). Any other failure (a timeout, a
  * deadlock, a lost connection) goes to the caller and undoes the batch: the
  * same meals may well be stored on the next try.
  */
@@ -434,35 +433,14 @@ async function writeSlots(
     (entry): entry is [string, Slot] =>
       entry[1] !== "deleted" && entry[1].pending !== null,
   );
-  if (pending.length === 0) return;
-  const write = (some: readonly PendingSlot[]) =>
-    storedOrRefused(tx, () => writeTogether(tx, userId, source, some));
-  if (await write(pending)) return;
-  for (const one of pending) one[1].refused = !(await write([one]));
-}
-
-/**
- * Run `write` under a savepoint. False when the database refused its content;
- * the transaction and the lock it holds are as they were before it.
- */
-async function storedOrRefused(
-  tx: Prisma.TransactionClient,
-  write: () => Promise<void>,
-): Promise<boolean> {
-  await tx.$executeRawUnsafe(`SAVEPOINT ${SAVEPOINT}`);
-  try {
-    await write();
-  } catch (err: unknown) {
-    const { cause, code } = classifyRestoreFailure(err);
-    // 23505 is a row that landed meanwhile, which the next try reads.
-    if (cause !== "constraint" || code === "23505") throw err;
-    console.error("[meals] the database refused a meal's content", code);
-    await tx.$executeRawUnsafe(`ROLLBACK TO SAVEPOINT ${SAVEPOINT}`);
-    await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
-    return false;
-  }
-  await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
-  return true;
+  const refused = await refusedAmong(tx, pending, (some) =>
+    writeTogether(tx, userId, source, some),
+  );
+  if (refused.length === 0) return;
+  console.error("[meals] the database refused a meal's content", {
+    refused: refused.length,
+  });
+  for (const [, slot] of refused) slot.refused = true;
 }
 
 /** Write these slots in one go; a new meal gets its id. */

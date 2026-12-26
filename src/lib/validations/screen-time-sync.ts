@@ -10,9 +10,7 @@ import {
   SCREEN_TIME_DAY_METRIC,
   SCREEN_TIME_MAX_APPS,
 } from "@/lib/screen-time/categories";
-import { isoDateTime } from "@/lib/validations/datetime";
-
-const dayKey = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+import { hcDay, hcInstant } from "@/lib/validations/health-connect-values";
 
 /**
  * One local day of phone usage, from the phone's usage access (not from
@@ -24,14 +22,14 @@ const dayKey = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const hcScreenTimeDaySchema = z
   .object({
     metric: z.literal(SCREEN_TIME_DAY_METRIC),
-    day: dayKey.meta({
+    day: hcDay().meta({
       description: "The phone's local calendar day, `YYYY-MM-DD`.",
     }),
     partial: z.boolean().meta({
       description:
         "True for the running day. It is sent again on every run and overwrites the stored figures; a later complete send replaces it.",
     }),
-    computedAt: isoDateTime().meta({
+    computedAt: hcInstant().meta({
       description:
         "When the phone computed the day. A day computed earlier than the stored one is answered `skipped`, reason `stale`. A time more than five minutes ahead of the server's clock counts as the moment it arrives. More than a day ahead is refused, reason `out_of_range`.",
     }),
