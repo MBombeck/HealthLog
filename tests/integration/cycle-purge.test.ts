@@ -93,7 +93,7 @@ async function purge(): Promise<Response> {
 
 async function hasCycleData(): Promise<unknown> {
   const { GET } = await import("@/app/api/auth/me/cycle-prefs/route");
-  const res = await GET(request("/api/auth/me/cycle-prefs", "GET"));
+  const res = await GET();
   expect(res.status).toBe(200);
   return (await res.json()).data.hasCycleData;
 }
