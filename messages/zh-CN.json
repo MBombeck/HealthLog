@@ -6090,6 +6090,7 @@
             "busy": "你的账户已有一个导入在进行中，请等它结束。",
             "rowsSoFar": "{count, plural, other {目前已保存 #个值}}",
             "doneNothing": "导入已完成，但没有可新增的内容。",
+            "unsaved": "{count, plural, other {有 #个值未能保存。}}请重新导入该文件。",
             "workouts": "运动",
             "leftOutConnected": "{count, plural, other {#条来自你已直接连接的来源的记录被略过。}}",
             "nutrientsModuleOff": "水分与营养素总量未被导入，因为营养素模块已关闭。",

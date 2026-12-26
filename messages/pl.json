@@ -6090,6 +6090,7 @@
             "busy": "Dla Twojego konta trwa już import. Poczekaj, aż się zakończy.",
             "rowsSoFar": "Do tej pory zapisano {count, plural, one {# wartość} few {# wartości} many {# wartości} other {# wartości}}",
             "doneNothing": "Import się zakończył, ale nie było nic nowego do dodania.",
+            "unsaved": "Nie udało się zapisać {count, plural, one {# wartości} few {# wartości} many {# wartości} other {# wartości}}. Zaimportuj plik ponownie.",
             "workouts": "Treningi",
             "leftOutConnected": "Pominięto {count, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}} z aplikacji, które łączysz już bezpośrednio.",
             "nutrientsModuleOff": "Sumy wody i składników odżywczych nie zostały zaimportowane, bo moduł Składniki odżywcze jest wyłączony.",

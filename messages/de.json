@@ -6090,6 +6090,7 @@
             "busy": "Für dein Konto läuft schon ein Import. Warte, bis er fertig ist.",
             "rowsSoFar": "Bisher {count, plural, one {# Wert} other {# Werte}} gespeichert",
             "doneNothing": "Der Import ist fertig, es gab aber nichts Neues.",
+            "unsaved": "{count, plural, one {# Wert konnte nicht gespeichert werden.} other {# Werte konnten nicht gespeichert werden.}} Importiere die Datei noch einmal.",
             "workouts": "Trainings",
             "leftOutConnected": "{count, plural, one {# Eintrag von Apps, die du schon direkt verbunden hast, wurde ausgelassen.} other {# Einträge von Apps, die du schon direkt verbunden hast, wurden ausgelassen.}}",
             "nutrientsModuleOff": "Wasser- und Nährstoffsummen wurden nicht importiert, weil das Modul Nährstoffe ausgeschaltet ist.",
