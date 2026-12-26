@@ -154,9 +154,12 @@ export default function InsightsSchlafPage() {
       */}
       <SleepQualitySection enabled={!isEmpty} />
 
+      <MetricTargetSummary slug="sleep" />
+
+      {/* After the target card: seven to nine hours is a goal for sleep, not
+          for the hours the device ran. */}
       <SleepApneaSection />
 
-      <MetricTargetSummary slug="sleep" />
       {/* v1.44 (#1204) — where these values come from. */}
       <SourceProvenanceLink type="SLEEP_DURATION" />
     </SubPageShell>
