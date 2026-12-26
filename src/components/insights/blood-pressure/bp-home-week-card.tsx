@@ -5,6 +5,8 @@ import { CalendarDays, CalendarX, RotateCcw } from "lucide-react";
 
 import { TileHeader } from "@/components/insights/tile-header";
 import { ValueRow, type ValueRowItem } from "@/components/insights/value-row";
+import { onDemand, OnDemandPart } from "@/components/layout/on-demand";
+import { SheetLoading } from "@/components/layout/sheet-loading";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -27,7 +29,14 @@ import {
   useBpHomeWeekMutations,
 } from "@/lib/queries/use-bp-home-week";
 
-import { BpHomeWeekSheet } from "./bp-home-week-sheet";
+// Asked for once the start is pressed or focused, not with the page.
+const startSheet = onDemand(() =>
+  import("./bp-home-week-sheet").then((m) => m.BpHomeWeekSheet),
+);
+const asksForSheet = {
+  onPointerDown: startSheet.preload,
+  onFocus: startSheet.preload,
+};
 
 const SLOT_KEYS: Record<BpWeekSlotState, string> = {
   upcoming: "insights.bpHomeWeek.slot.upcoming",
@@ -85,6 +94,7 @@ export function BpHomeWeekCard() {
                   type="button"
                   variant="outline"
                   size="sm"
+                  {...asksForSheet}
                   onClick={() => setStarting(true)}
                 >
                   {t("daily.action.start")}
@@ -98,7 +108,14 @@ export function BpHomeWeekCard() {
         </Card>
       )}
       {/* Mounted per opening, so a sheet never opens on the last answers. */}
-      {starting ? <BpHomeWeekSheet open onOpenChange={setStarting} /> : null}
+      {starting ? (
+        <OnDemandPart
+          part={startSheet}
+          props={{ open: true, onOpenChange: setStarting }}
+          loading={<SheetLoading />}
+          onFailed={() => setStarting(false)}
+        />
+      ) : null}
     </>
   );
 }
