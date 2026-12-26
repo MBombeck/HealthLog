@@ -255,6 +255,48 @@ describe("the wizard on an edit", () => {
     expect(save(seed, { name: "Renamed" })).toEqual({ name: "Renamed" });
   });
 
+  it("keeps an as-needed plan's own amount whatever the medication is filed as", () => {
+    const prn = ROWS["as needed"];
+    for (const asNeeded of [false, true]) {
+      const seed = open({ asNeeded, schedules: [prn] });
+      expect(save(seed, { name: "Renamed" })).toEqual({ name: "Renamed" });
+    }
+    // An edit that does write the plan carries the amount along.
+    const seed = open({ schedules: [prn] });
+    const body = save(seed, { timesOfDay: ["10:00"] });
+    expect(body.schedules!.map(stored)).toMatchObject([
+      { scheduleType: "PRN", dose: "2 puffs", unitsPerDose: 0.5 },
+    ]);
+  });
+
+  it("keeps two plans counted from the last dose as two", () => {
+    const rolling = ROWS.rolling;
+    const pair: Row[] = [
+      { ...rolling, id: "a", dose: "1 tablet", unitsPerDose: 1 },
+      { ...rolling, id: "b", dose: "2 tablets", rollingIntervalDays: 21 },
+    ];
+    const seed = open({ schedules: pair });
+    expect(save(seed, { name: "Renamed" })).toEqual({ name: "Renamed" });
+
+    // Each of them edited in turn; the other comes back as it was.
+    for (const [index, other] of [
+      [0, 1],
+      [1, 0],
+    ] as const) {
+      const active = setActiveSchedule(seed, index);
+      const body = save(seed, { ...active, timesOfDay: ["10:00"] });
+      const rows = body.schedules!.map(stored);
+      expect(rows).toHaveLength(2);
+      expect(rows[other]).toEqual(columns(pair[other]!));
+      expect(rows[index]).toMatchObject({
+        timesOfDay: ["10:00"],
+        dose: pair[index]!.dose,
+        unitsPerDose: pair[index]!.unitsPerDose,
+        rollingIntervalDays: pair[index]!.rollingIntervalDays,
+      });
+    }
+  });
+
   it("saves a change to a plan of as-needed slots alone, as slots", () => {
     const prn = ROWS["as needed"];
     const seed = open({
