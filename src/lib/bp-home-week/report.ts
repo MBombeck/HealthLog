@@ -48,6 +48,8 @@ async function medicinesOf(
     firstDay: dayKeyAsUtcMidnight(week.startDay),
     lastDay: dayKeyAsUtcMidnight(week.endDay),
     timeZone: week.timeZone,
+    // The week names what was taken in it, also when it was stopped since.
+    stoppedSince: true,
   };
   const [medications, intakes] = await Promise.all([
     findReportMedications(userId, window),

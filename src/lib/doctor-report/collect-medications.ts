@@ -2,6 +2,7 @@
  * The doctor report's two medication reads and the list rows made from them,
  * apart from the collector that assembles the report around them.
  */
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { buildLedgerCompliance } from "@/lib/doctor-report-helpers";
 import {
@@ -18,12 +19,38 @@ import {
 /**
  * The medications the report window holds: active, and with a course, a
  * logged dose or (without courses) their own dates overlapping the window.
+ *
+ * `active` is today's switch. With `stoppedSince` a medication that is off
+ * now belongs too when it was still in use inside the window: its running
+ * pause began after the window did, or a dose was taken or skipped in it.
  */
 export function findReportMedications(
   userId: string,
-  window: { start: Date; end: Date; firstDay: Date; lastDay: Date },
+  window: {
+    start: Date;
+    end: Date;
+    firstDay: Date;
+    lastDay: Date;
+    stoppedSince?: boolean;
+  },
 ) {
-  const { start, end, firstDay, lastDay } = window;
+  const { start, end, firstDay, lastDay, stoppedSince } = window;
+  const inUse: Prisma.MedicationWhereInput[] = [
+    { active: true },
+    { pausedAt: { gte: start } },
+    {
+      pauseEras: { some: { resumedAt: null, pausedAt: { gte: start } } },
+    },
+    {
+      intakeEvents: {
+        some: {
+          deletedAt: null,
+          scheduledFor: { gte: start, lte: end },
+          OR: [{ takenAt: { not: null } }, { skipped: true }],
+        },
+      },
+    },
+  ];
   return prisma.medication.findMany({
     // The report describes its window, and a link can pin that window
     // in the past: a medication whose course had not begun by the
@@ -39,7 +66,7 @@ export function findReportMedications(
     // the rule above.
     where: {
       userId,
-      active: true,
+      AND: [stoppedSince ? { OR: inUse } : { active: true }],
       OR: [
         {
           courses: {
