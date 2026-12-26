@@ -15,6 +15,7 @@ const WEEK: BpHomeWeekFacts = {
   startDay: "2027-01-04",
   plannedDays: 7,
   timeZone: TZ,
+  zoneChanges: [],
   morningHour: 7,
   eveningHour: 20,
   reminders: true,
@@ -598,6 +599,28 @@ describe("the day a reading belongs to", () => {
       AFTER,
     );
     expect(view.days[2].morning.state).toBe("complete");
+  });
+
+  it("a reading without a zone is read in the one the profile had when it was taken", () => {
+    const moved = new Date("2027-01-06T12:00:00Z");
+    const zoneChanges = [
+      { at: moved, timeZone: "America/New_York" },
+      { at: new Date("2027-01-08T12:00:00Z"), timeZone: TZ },
+    ];
+    const parts = (at: string) => {
+      const view = compute([reading(at)], AFTER, { zoneChanges });
+      return view.days.flatMap((d) => [
+        ...(d.morning.readings.length ? [`${d.dayIndex} morning`] : []),
+        ...(d.evening.readings.length ? [`${d.dayIndex} evening`] : []),
+      ]);
+    };
+    // 07:00 at home the day before; 07:00 there; 07:00 back home.
+    expect(parts("2027-01-05T07:00:00+01:00")).toEqual(["2 morning"]);
+    expect(parts("2027-01-07T07:00:00-05:00")).toEqual(["4 morning"]);
+    expect(parts("2027-01-09T07:00:00+01:00")).toEqual(["6 morning"]);
+    // 12:59 in Berlin is midday, 07:00 in New York the morning.
+    expect(parts(new Date(moved.getTime() - 1).toISOString())).toEqual([]);
+    expect(parts(moved.toISOString())).toEqual(["3 morning"]);
   });
 
   it("what is due now follows the profile's zone, a cancelled week its own", () => {

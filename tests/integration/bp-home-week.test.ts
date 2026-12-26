@@ -26,7 +26,13 @@ import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { invalidateUserTimezone } from "@/lib/tz/resolver";
 import { zonedWallClockToUtc } from "@/lib/tz/wall-clock";
+import { fetchMeasurements } from "@/lib/withings/client";
+import { syncUserMeasurements } from "@/lib/withings/sync";
 
+vi.mock("@/lib/withings/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/withings/client")>()),
+  fetchMeasurements: vi.fn(),
+}));
 vi.mock("next/headers", async () => {
   const { cookieJar, headerJar } = await import("./mock-next-headers");
   return {
@@ -179,13 +185,23 @@ const MEANS = {
   },
 };
 
+// Noon, whenever the suite runs: the week's day changes at 04:00, the calendar
+// day of `today()` at midnight.
 beforeEach(async () => {
+  const [year, month, day] = userDayKey(new Date(), TZ).split("-").map(Number);
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(
+    zonedWallClockToUtc({ year, month, day, hour: 12, minute: 0 }, TZ),
+  );
   await truncateAllTables(prisma);
   for (const id of [OWNER, OTHER]) {
     await prisma.user.create({ data: { id, username: id, timezone: TZ } });
     invalidateUserTimezone(id);
   }
   await signIn(OWNER);
+});
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("starting and ending", () => {
@@ -431,13 +447,6 @@ describe("on a set clock", () => {
     return week;
   };
 
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   it("walks a week from its start to its end", async () => {
     await clock(berlin("04", "19:00:00"));
     expect(await get("get-none")).toBeNull();
@@ -521,10 +530,17 @@ describe("on a set clock", () => {
     expect(next.body.data.week.startDay).toBe("2027-01-04");
   });
 
-  /** The profile moves to another zone, as the settings write it. */
+  /** The profile moves to another zone, over the settings' route. */
   const moveTo = async (timezone: string) => {
-    await prisma.user.update({ where: { id: OWNER }, data: { timezone } });
-    invalidateUserTimezone(OWNER);
+    const { PUT } = await import("@/app/api/auth/me/timezone/route");
+    const res = await PUT(
+      new NextRequest("http://localhost/api/auth/me/timezone", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ timezone }),
+      }),
+    );
+    expect(res.status).toBe(200);
   };
   const newYork = (day: string, time: string) => `2027-01-${day}T${time}-05:00`;
 
@@ -565,8 +581,8 @@ describe("on a set clock", () => {
     expect(sent).toHaveBeenCalledTimes(2);
 
     // And back home nothing moves again.
-    await moveTo(TZ);
     await clock(berlin("08", "12:00:00"));
+    await moveTo(TZ);
     const home = (await getWeek())!;
     expect(home.days[2].morning.state).toBe("complete");
     expect(home.progress.countedReadings).toBe(4);
@@ -587,49 +603,144 @@ describe("on a set clock", () => {
     expect(week.summary.evening.count).toBe(0);
   });
 
-  it("keeps the zone of a cuff that syncs abroad, and only inside the week", async () => {
-    await clock(berlin("04", "06:00:00"));
-    await startWeek();
-    await moveTo("America/New_York");
-    await clock(newYork("06", "07:10:00"));
-    const { POST } = await import("@/app/api/measurements/batch/route");
-    const sample = (
-      kind: "Systolic" | "Diastolic",
-      time: string,
-      value: number,
-    ) => ({
-      hkIdentifier: `HKQuantityTypeIdentifierBloodPressure${kind}`,
-      value,
-      unit: "mmHg",
-      startDate: new Date(time).toISOString(),
-      endDate: new Date(time).toISOString(),
-      externalId: `uuid-${kind}-${time}`,
-    });
-    const res = await POST(
-      post("http://localhost/api/measurements/batch", {
-        entries: [
-          sample("Systolic", newYork("06", "07:00:00"), 128),
-          sample("Diastolic", newYork("06", "07:00:00"), 82),
-          sample("Systolic", newYork("06", "07:02:00"), 126),
-          sample("Diastolic", newYork("06", "07:02:00"), 80),
-          sample("Systolic", "2026-11-06T07:00:00-05:00", 126),
-          sample("Diastolic", "2026-11-06T07:00:00-05:00", 80),
-        ],
-      }),
-    );
-    expect(res.status).toBe(200);
-    expect((await getWeek())?.days[2].morning.state).toBe("complete");
-    const stored = await prisma.measurement.findMany({
-      where: { userId: OWNER, type: "BLOOD_PRESSURE_SYS" },
-      orderBy: { measuredAt: "asc" },
-      select: { timeZone: true },
-    });
-    expect(stored.map((row) => row.timeZone)).toEqual([
-      null,
-      "America/New_York",
-      "America/New_York",
-    ]);
-  });
+  /** Two readings two minutes apart, delivered now over one of the ways in. */
+  const DELIVERIES: Record<string, (first: string) => Promise<void>> = {
+    "a Withings sync": async (first) => {
+      await prisma.withingsConnection.upsert({
+        where: { userId: OWNER },
+        create: {
+          userId: OWNER,
+          withingsUserId: "wu-bpweek",
+          accessToken: encrypt("access"),
+          refreshToken: encrypt("refresh"),
+          tokenExpiresAt: new Date(Date.now() + 30 * 86_400_000),
+          scope: "user.metrics",
+        },
+        update: {},
+      });
+      vi.mocked(fetchMeasurements).mockResolvedValue(
+        [0, 120_000].flatMap((after) => {
+          const measuredAt = new Date(new Date(first).getTime() + after);
+          return [
+            { type: "BLOOD_PRESSURE_SYS", value: 128, measuredAt },
+            { type: "BLOOD_PRESSURE_DIA", value: 82, measuredAt },
+          ];
+        }),
+      );
+      expect(await syncUserMeasurements(OWNER, { fullSync: true })).toEqual({
+        imported: 4,
+        failed: false,
+      });
+    },
+    "the batch route": async (first) => {
+      const { POST } = await import("@/app/api/measurements/batch/route");
+      const entries = [0, 120_000].flatMap((after) => {
+        const at = new Date(new Date(first).getTime() + after).toISOString();
+        return (["Systolic", "Diastolic"] as const).map((kind) => ({
+          hkIdentifier: `HKQuantityTypeIdentifierBloodPressure${kind}`,
+          value: kind === "Systolic" ? 128 : 82,
+          unit: "mmHg",
+          startDate: at,
+          endDate: at,
+          externalId: `uuid-${kind}-${at}`,
+        }));
+      });
+      const res = await POST(
+        post("http://localhost/api/measurements/batch", { entries }),
+      );
+      expect(res.status).toBe(200);
+    },
+    "the web form": async (first) => {
+      for (const after of [0, 120_000]) {
+        await enter(new Date(new Date(first).getTime() + after), 128, 82);
+      }
+    },
+    "single readings": async (first) => {
+      const { POST } = await import("@/app/api/measurements/route");
+      for (const after of [0, 120_000]) {
+        const measuredAt = new Date(
+          new Date(first).getTime() + after,
+        ).toISOString();
+        for (const [type, value] of [
+          ["BLOOD_PRESSURE_SYS", 128],
+          ["BLOOD_PRESSURE_DIA", 82],
+        ]) {
+          const res = await POST(
+            post("http://localhost/api/measurements", {
+              type,
+              value,
+              measuredAt,
+            }),
+          );
+          expect(res.status).toBe(201);
+        }
+      }
+    },
+    "a CSV import": async (first) => {
+      const { POST } = await import("@/app/api/import/csv/route");
+      const lines = [0, 120_000].map((after) => {
+        const at = new Date(new Date(first).getTime() + after).toISOString();
+        return [
+          `BLOOD_PRESSURE_SYS,128,mmHg,${at}`,
+          `BLOOD_PRESSURE_DIA,82,mmHg,${at}`,
+        ].join("\n");
+      });
+      const res = await POST(
+        new NextRequest("http://localhost/api/import/csv", {
+          method: "POST",
+          headers: { "content-type": "text/csv" },
+          body: ["type,value,unit,measuredAt", ...lines].join("\n"),
+        }),
+      );
+      expect((await res.json()).data.inserted).toBe(4);
+    },
+  };
+
+  it.each(Object.keys(DELIVERIES))(
+    "%s files a late reading by the zone it was taken in",
+    async (way) => {
+      const deliver = DELIVERIES[way];
+      const counted = async () => {
+        const week = (await getWeek())!;
+        return week.days.flatMap((d) =>
+          (["morning", "evening"] as const).flatMap((part) =>
+            d[part].readings.length > 0
+              ? [`${d.dayIndex} ${part} ${d[part].state}`]
+              : [],
+          ),
+        );
+      };
+      await clock(berlin("04", "06:00:00"));
+      await startWeek();
+      // Measured at home on day 2, delivered after the flight.
+      await clock(berlin("05", "12:00:00"));
+      await moveTo("America/New_York");
+      await clock(newYork("05", "20:00:00"));
+      await deliver(berlin("05", "07:00:00"));
+      expect(await counted()).toEqual(["2 morning complete"]);
+      // Measured there on day 3, delivered there.
+      await clock(newYork("06", "07:10:00"));
+      await deliver(newYork("06", "07:00:00"));
+      const both = ["2 morning complete", "3 morning complete"];
+      expect(await counted()).toEqual(both);
+      // Measured there on day 4, delivered after the flight home.
+      await clock(newYork("07", "12:00:00"));
+      await moveTo(TZ);
+      await clock(berlin("08", "06:30:00"));
+      await deliver(newYork("07", "07:00:00"));
+      await clock(berlin("08", "07:10:00"));
+      await deliver(berlin("08", "07:00:00"));
+      const all = [...both, "4 morning complete", "5 morning complete"];
+      expect(await counted()).toEqual(all);
+
+      // Over for good: a later move does not touch the finished week, nor a
+      // reading of it that arrives after that.
+      await clock(berlin("12", "12:00:00"));
+      await moveTo("Asia/Tokyo");
+      await deliver(berlin("09", "07:00:00"));
+      expect(await counted()).toEqual([...all, "6 morning complete"]);
+    },
+  );
 
   it("a week stays over once a newer one has begun", async () => {
     await clock(berlin("04", "06:00:00"));
@@ -921,6 +1032,70 @@ describe("the doctor report", () => {
       },
     });
     expect(await doses()).toEqual([{ name: "Examplopril", dose: null }]);
+  });
+
+  it("keeps a medicine that was stopped after the week, not one stopped before", async () => {
+    const stop = async (name: string) => {
+      const { id } = await prisma.medication.findFirstOrThrow({
+        where: { name },
+      });
+      const { PUT } = await import("@/app/api/medications/[id]/route");
+      const res = await PUT(
+        new NextRequest(`http://localhost/api/medications/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ active: false }),
+        }),
+        { params: Promise.resolve({ id }) },
+      );
+      expect(res.status).toBe(200);
+      return id;
+    };
+    // No dose of this one was ever logged; the pause alone dates its stop.
+    await prisma.medication.create({
+      data: {
+        userId: OWNER,
+        name: "Untracked",
+        dose: "1 mg",
+        trackIntake: false,
+        createdAt: at(1, "00:30"),
+        startsOn: dayKeyAsUtcMidnight(START_KEY()),
+      },
+    });
+    const before = await prisma.medication.create({
+      data: {
+        userId: OWNER,
+        name: "Stopped before",
+        dose: "1 mg",
+        createdAt: at(-20, "08:00"),
+        startsOn: dayKeyAsUtcMidnight(shiftDateKey(START_KEY(), -21)),
+      },
+    });
+    await stop("Examplopril");
+    await stop("Untracked");
+    await stop("Stopped before");
+    await prisma.medicationPauseEra.updateMany({
+      where: { medicationId: before.id },
+      data: { pausedAt: at(-3, "08:00") },
+    });
+    await prisma.medication.update({
+      where: { id: before.id },
+      data: { pausedAt: at(-3, "08:00") },
+    });
+
+    const data = await report([
+      ...BP,
+      "MEDICATION_LIST",
+      "MEDICATION_COMPLIANCE",
+    ]);
+    const listed = data.bpHomeWeeks![0].medications;
+    expect(listed).toHaveLength(2);
+    expect(listed).toEqual(
+      expect.arrayContaining([
+        { name: "Examplopril", dose: "5\u00a0mg", taken: 5, planned: 7 },
+        { name: "Untracked", dose: null },
+      ]),
+    );
   });
 
   it("needs both halves of the reading and leaves a cancelled week out", async () => {

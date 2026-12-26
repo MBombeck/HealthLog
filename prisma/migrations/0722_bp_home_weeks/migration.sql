@@ -1,7 +1,7 @@
 -- The guided home blood pressure week.
 --
--- One table: when a week runs, in which zone, and the hours its reminders go
--- out in. The readings stay ordinary measurements, and status, progress and
+-- One table: when a week runs, in which zone, when the profile moved to
+-- another one meanwhile, and the hours its reminders go out in. The readings stay ordinary measurements, and status, progress and
 -- means are computed on every read, so nothing derived is stored and nothing
 -- existing changes.
 --
@@ -20,6 +20,7 @@ BEGIN
         "start_day" DATE NOT NULL,
         "planned_days" INTEGER NOT NULL DEFAULT 7,
         "time_zone" TEXT NOT NULL,
+        "zone_changes" JSONB NOT NULL DEFAULT '[]',
         "morning_hour" INTEGER NOT NULL,
         "evening_hour" INTEGER NOT NULL,
         "reminders" BOOLEAN NOT NULL,

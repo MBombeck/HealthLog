@@ -974,6 +974,9 @@ export async function seedEveryTwoEndedModel(
       startDay: AT("2026-06-01T00:00:00.000Z"),
       plannedDays: 7,
       timeZone: "Europe/Berlin",
+      zoneChanges: [
+        { at: "2026-06-03T10:00:00.000Z", timeZone: "America/New_York" },
+      ],
       morningHour: 7,
       eveningHour: 20,
       reminders: true,

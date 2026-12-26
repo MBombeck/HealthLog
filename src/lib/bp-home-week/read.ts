@@ -23,6 +23,7 @@ import {
   type BpHomeWeekView,
   type BpWeekRow,
 } from "./rule";
+import { bpWeekZoneChanges } from "./zone-history";
 
 export type BpWeekDb = Pick<
   PrismaClient,
@@ -40,6 +41,7 @@ export function bpWeekFacts(row: BpHomeWeek): BpHomeWeekFacts {
     startDay: dateOnlyKey(row.startDay),
     plannedDays: row.plannedDays,
     timeZone: row.timeZone,
+    zoneChanges: bpWeekZoneChanges(row.zoneChanges),
     morningHour: row.morningHour,
     eveningHour: row.eveningHour,
     reminders: row.reminders,

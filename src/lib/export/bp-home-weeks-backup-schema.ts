@@ -14,6 +14,12 @@ export const bpHomeWeekBackupSchema = z.object({
   startDay: z.string().refine(isCalendarDateKey),
   plannedDays: z.number().int().min(1).max(7),
   timeZone: z.string().refine(isValidTimezone),
+  zoneChanges: z.array(
+    z.object({
+      at: isoDateTime,
+      timeZone: z.string().refine(isValidTimezone),
+    }),
+  ),
   morningHour: z.number().int().min(0).max(23),
   eveningHour: z.number().int().min(0).max(23),
   reminders: z.boolean(),

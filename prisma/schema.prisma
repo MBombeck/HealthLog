@@ -2437,6 +2437,10 @@ model BpHomeWeek {
   /// The profile's zone when the week was started, fixed for the week, so a
   /// move does not shift a finished one.
   timeZone    String    @map("time_zone")
+  /// `[{ at, timeZone }]`, oldest first: when the profile moved to another
+  /// zone during the week. A reading without a zone of its own is read in the
+  /// one that held when it was taken (`bp-home-week/zone-history.ts`).
+  zoneChanges Json      @default("[]") @map("zone_changes")
   /// Local hours the two reminders go out in.
   morningHour Int       @map("morning_hour")
   eveningHour Int       @map("evening_hour")

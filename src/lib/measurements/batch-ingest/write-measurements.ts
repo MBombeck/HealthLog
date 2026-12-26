@@ -14,7 +14,6 @@ import {
   SYNC_EXCLUDED_REASON,
   withoutExcludedReadings,
 } from "@/lib/sync-exclusions/filter";
-import { withBpWeekZone } from "@/lib/bp-home-week/entry-zone";
 import { prisma } from "@/lib/db";
 import {
   MEASURED_AT_TOLERANCE_MS,
@@ -680,22 +679,13 @@ export class MeasurementBatchWriter {
     const batch = this.pendingInserts.splice(0, this.pendingInserts.length);
     const landed = new Set<PreparedEntry>();
     try {
-      const rowOf = new Map(
-        (
-          await withBpWeekZone(
-            prisma,
-            this.userId,
-            batch.map((p) => desiredFor(this.userId, p)),
-          )
-        ).map((row, i) => [batch[i], row]),
-      );
       for (let i = 0; i < batch.length; i += SET_INSERT_CHUNK) {
         const slice = batch.slice(i, i + SET_INSERT_CHUNK);
         const rows = await prisma.$transaction(async (tx) => {
           await lockMeasurementUser(tx, this.userId);
           return tx.measurement.createManyAndReturn({
             data: slice.map((p) => ({
-              ...rowOf.get(p)!,
+              ...desiredFor(this.userId, p),
               sleepStage: (p.row.sleepStage ??
                 null) as Prisma.MeasurementUncheckedCreateInput["sleepStage"],
               deletedAt: null,

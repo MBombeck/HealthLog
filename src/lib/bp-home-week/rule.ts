@@ -13,8 +13,10 @@
  *
  *  1. A window is the morning (04:00 to 11:59) or the evening (18:00 to
  *     03:59) of `bp-time-of-day.ts`, on the clock of the reading's own zone
- *     when it has one, else of the week's. A day starts at 04:00, so a
- *     reading at 01:00 is the evening before. Midday readings are not here.
+ *     when it has one, else of the zone the profile was set to when it was
+ *     taken: the week's, until a change it notes (`zone-history.ts`). A day
+ *     starts at 04:00, so a reading at 01:00 is the evening before. Midday
+ *     readings are not here.
  *     What is due now (a window's state, today, the end) follows the clock
  *     the person lives by today: the profile's, which a journey moves.
  *  2. A reading is a systolic row with the nearest diastolic row of the same
@@ -109,6 +111,12 @@ export const BP_WEEK_REFERENCE = {
   citationId: CITATIONS.ESH_2021_HBPM.id,
 } as const;
 
+/** The profile moved to another zone while the week was planned or running. */
+export interface BpWeekZoneChange {
+  at: Date;
+  timeZone: string;
+}
+
 /** The stored week. */
 export interface BpHomeWeekFacts {
   id: string;
@@ -116,6 +124,8 @@ export interface BpHomeWeekFacts {
   startDay: string;
   plannedDays: number;
   timeZone: string;
+  /** Oldest first. */
+  zoneChanges: readonly BpWeekZoneChange[];
   morningHour: number;
   eveningHour: number;
   reminders: boolean;
@@ -248,6 +258,12 @@ export function bpWeekBounds(
   };
 }
 
+/** The zone the profile was set to at `at`, as the week knows it. */
+function zoneAt(week: BpHomeWeekFacts, at: Date): string {
+  const last = week.zoneChanges.findLast((change) => change.at <= at);
+  return last?.timeZone ?? week.timeZone;
+}
+
 export function bpWeekEndDay(
   week: Pick<BpHomeWeekFacts, "startDay" | "plannedDays">,
 ): string {
@@ -286,7 +302,7 @@ function isCuffless(row: BpWeekRow): boolean {
 function readingsOf(
   rows: readonly BpWeekRow[],
   pulseBySystolicId: ReadonlyMap<string, number>,
-  weekZone: string,
+  week: BpHomeWeekFacts,
 ): Reading[] {
   const party = (row: BpWeekRow) => `${row.source}|${isCuffless(row)}`;
   const diastolic = new Map<string, BpWeekRow[]>();
@@ -321,7 +337,7 @@ function readingsOf(
     readings.push({
       id: sys.id,
       at: sys.measuredAt.getTime(),
-      zone: readingZone(sys.timeZone, weekZone),
+      zone: readingZone(sys.timeZone, zoneAt(week, sys.measuredAt)),
       systolic: sys.value,
       diastolic: dia.value,
       pulse: pulseBySystolicId.get(sys.id) ?? null,
@@ -518,7 +534,7 @@ export function computeBpHomeWeek(input: {
     : input.rows;
 
   const bySlot = new Map<string, Reading[]>();
-  for (const reading of readingsOf(rows, pulseBySystolicId, week.timeZone)) {
+  for (const reading of readingsOf(rows, pulseBySystolicId, week)) {
     const at = new Date(reading.at);
     const part = bpPartOfDayForHour(wallClockInTz(at, reading.zone).hour);
     if (part === "midday") continue;

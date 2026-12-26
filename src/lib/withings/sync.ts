@@ -2,7 +2,6 @@
  * Withings sync service — handles fetching and storing measurements,
  * and token refresh. Webhook subscriptions live in `webhook-subscription.ts`.
  */
-import { withBpWeekZone } from "@/lib/bp-home-week/entry-zone";
 import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
 import { deletedByPerson } from "@/lib/sync/tombstone-repost";
 import { prisma } from "@/lib/db";
@@ -103,27 +102,6 @@ export async function getValidToken(
  * the skew to Withings' clock and a group committed while that run read.
  */
 export const WITHINGS_INCREMENTAL_OVERLAP_MS = 10 * 60 * 1000;
-
-/** A reading the store does not hold yet, as the row to insert. */
-function newMeasureRow(
-  userId: string,
-  m: {
-    type: string;
-    value: number;
-    measuredAt: Date;
-    timeZone?: string | null;
-  },
-) {
-  return {
-    userId,
-    type: m.type as MeasurementType,
-    value: m.value,
-    unit: getUnitForType(m.type),
-    measuredAt: m.measuredAt,
-    source: "WITHINGS" as const,
-    timeZone: m.timeZone ?? null,
-  };
-}
 
 /**
  * Sync measurements from Withings for a given user.
@@ -349,12 +327,18 @@ export async function syncUserMeasurements(
   // idempotent-write race the unique index serialises (a concurrent webhook
   // run inserting the same reading): that row is present and nothing is lost,
   // exactly the P2002 the per-row path caught and ignored.
-  const toInsert = await withBpWeekZone(prisma, userId, toCreate);
-  for (let i = 0; i < toInsert.length; i += 1_000) {
-    const chunk = toInsert.slice(i, i + 1_000);
+  for (let i = 0; i < toCreate.length; i += 1_000) {
+    const chunk = toCreate.slice(i, i + 1_000);
     try {
       const created = await prisma.measurement.createManyAndReturn({
-        data: chunk.map((m) => newMeasureRow(userId, m)),
+        data: chunk.map((m) => ({
+          userId,
+          type: m.type as MeasurementType,
+          value: m.value,
+          unit: getUnitForType(m.type),
+          measuredAt: m.measuredAt,
+          source: "WITHINGS" as const,
+        })),
         skipDuplicates: true,
         select: { id: true, type: true, measuredAt: true },
       });

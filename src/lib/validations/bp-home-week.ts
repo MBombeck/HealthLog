@@ -136,7 +136,7 @@ export const bpHomeWeekSchema = z
     }),
     timeZone: z.string().meta({
       description:
-        "IANA zone, taken from the profile when the week started: the clock of every reading that carries no zone of its own. Slot states, dayIndexToday, the end of the week and the reminders follow the zone the profile is set to now.",
+        "IANA zone, taken from the profile when the week started: the clock of every reading that carries no zone of its own, until the profile moves to another zone; from then on such a reading is read in the zone the profile was set to when it was taken, whenever it arrives. Slot states, dayIndexToday, the end of the week and the reminders follow the zone the profile is set to now.",
     }),
     morningHour: z.number().int(),
     eveningHour: z.number().int(),

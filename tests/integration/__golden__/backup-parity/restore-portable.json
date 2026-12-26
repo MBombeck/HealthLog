@@ -1824,12 +1824,13 @@
         "startDay": "2026-04-06T00:00:00.000Z",
         "plannedDays": 3,
         "timeZone": "America/New_York",
+        "zoneChanges": [],
         "morningHour": 6,
         "eveningHour": 21,
         "reminders": false,
         "cancelledAt": "2026-04-08T09:30:00.000Z",
         "createdAt": "2026-04-05T18:00:00.000Z",
-        "updatedAt": "2026-05-04T17:50:00.000Z"
+        "updatedAt": "2026-05-04T17:51:00.000Z"
       },
       {
         "id": "bp-week-ran",
@@ -1837,12 +1838,18 @@
         "startDay": "2026-06-01T00:00:00.000Z",
         "plannedDays": 7,
         "timeZone": "Europe/Berlin",
+        "zoneChanges": [
+          {
+            "at": "2026-06-03T10:00:00.000Z",
+            "timeZone": "America/New_York"
+          }
+        ],
         "morningHour": 7,
         "eveningHour": 20,
         "reminders": true,
         "cancelledAt": null,
         "createdAt": "2026-05-31T18:00:00.000Z",
-        "updatedAt": "2026-05-04T17:50:01.000Z"
+        "updatedAt": "2026-05-04T17:51:01.000Z"
       }
     ],
     "SyncExclusion": [
@@ -5111,24 +5118,31 @@
         "startDay": "2026-06-01",
         "plannedDays": 7,
         "timeZone": "Europe/Berlin",
+        "zoneChanges": [
+          {
+            "at": "2026-06-03T10:00:00.000Z",
+            "timeZone": "America/New_York"
+          }
+        ],
         "morningHour": 7,
         "eveningHour": 20,
         "reminders": true,
         "cancelledAt": null,
         "createdAt": "2026-05-31T18:00:00.000Z",
-        "updatedAt": "2026-05-04T17:50:01.000Z"
+        "updatedAt": "2026-05-04T17:51:01.000Z"
       },
       {
         "id": "bp-week-cancelled",
         "startDay": "2026-04-06",
         "plannedDays": 3,
         "timeZone": "America/New_York",
+        "zoneChanges": [],
         "morningHour": 6,
         "eveningHour": 21,
         "reminders": false,
         "cancelledAt": "2026-04-08T09:30:00.000Z",
         "createdAt": "2026-04-05T18:00:00.000Z",
-        "updatedAt": "2026-05-04T17:50:00.000Z"
+        "updatedAt": "2026-05-04T17:51:00.000Z"
       }
     ]
   }

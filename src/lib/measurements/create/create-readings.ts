@@ -8,7 +8,6 @@
  */
 import type { z } from "zod/v4";
 
-import { withBpWeekZone } from "@/lib/bp-home-week/entry-zone";
 import { prisma } from "@/lib/db";
 import { EXTERNAL_SOURCE } from "@/lib/measurements/external-source";
 import {
@@ -95,8 +94,6 @@ type ReadingData = {
   notesEncrypted: ReturnType<typeof encryptNote>;
   glucoseContext: GlucoseContext | null;
   deviceType: string | null;
-  /** Set only by `withBpWeekZone`: the body names no zone. */
-  timeZone?: string | null;
 };
 
 type ReadingClient = Pick<typeof prisma, "measurement">;
@@ -142,7 +139,6 @@ async function writeReading(
           notesEncrypted: data.notesEncrypted,
           glucoseContext: data.glucoseContext,
           deviceType: data.deviceType,
-          timeZone: data.timeZone ?? null,
           deletedAt: null,
           syncVersion: { increment: 1 },
         },
@@ -196,11 +192,7 @@ export async function createReadings(
   }));
   // A reading kept out of its source's sync is left out; the rest are
   // written and answered in request order.
-  const kept = await withBpWeekZone(
-    prisma,
-    user.id,
-    await keptReadings(user.id, data),
-  );
+  const kept = await keptReadings(user.id, data);
   if (kept.length === 0) return EXCLUDED_READING;
   // The caller has to be told which condition the batch hit. Untouched, a
   // duplicate escaped as an unhandled error and the batch answered 500,
@@ -295,8 +287,7 @@ export async function createReading(
 
   let measurement;
   try {
-    const [row] = await withBpWeekZone(prisma, user.id, [data]);
-    measurement = await writeReading(prisma, row);
+    measurement = await writeReading(prisma, data);
   } catch (err) {
     // `isP2002` rather than `instanceof Prisma.PrismaClientKnownRequestError`.
     // The helper's own docblock says why it exists: the structural check

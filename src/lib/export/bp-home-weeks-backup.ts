@@ -3,6 +3,10 @@
  * The readings travel with the measurements and the means are worked out from
  * them again, so a restored week shows what it showed before.
  */
+import {
+  bpWeekZoneChanges,
+  noteBpWeekZone,
+} from "@/lib/bp-home-week/zone-history";
 import type {
   BackupExportContext,
   BackupExportPart,
@@ -24,6 +28,10 @@ export async function buildBpHomeWeeksBackupPart(
         startDay: dateOnlyKey(w.startDay),
         plannedDays: w.plannedDays,
         timeZone: w.timeZone,
+        zoneChanges: bpWeekZoneChanges(w.zoneChanges).map((change) => ({
+          at: change.at.toISOString(),
+          timeZone: change.timeZone,
+        })),
         morningHour: w.morningHour,
         eveningHour: w.eveningHour,
         reminders: w.reminders,
@@ -63,6 +71,10 @@ export async function restoreBpHomeWeeks(ctx: RestoreContext): Promise<void> {
       startDay: dayKeyAsUtcMidnight(w.startDay),
       plannedDays: w.plannedDays,
       timeZone: w.timeZone,
+      zoneChanges: w.zoneChanges.map((change) => ({
+        at: new Date(change.at).toISOString(),
+        timeZone: change.timeZone,
+      })),
       morningHour: w.morningHour,
       eveningHour: w.eveningHour,
       reminders: w.reminders,
@@ -71,4 +83,6 @@ export async function restoreBpHomeWeeks(ctx: RestoreContext): Promise<void> {
       ...(w.updatedAt ? { updatedAt: new Date(w.updatedAt) } : {}),
     })),
   });
+  // The profile may have moved since the file was written.
+  await noteBpWeekZone(tx, ownerId, new Date());
 }
