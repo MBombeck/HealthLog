@@ -85,6 +85,7 @@ vi.mock("next/headers", () => ({
 
 import { GET, POST } from "../route";
 import { auditLog } from "@/lib/auth/audit";
+import { buildCompliancePayload } from "@/lib/medications/compliance-payload";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import {
@@ -241,6 +242,94 @@ describe("GET /api/medications/intake", () => {
       differs: true,
       ambiguous: false,
     });
+  });
+
+  it("gives today's open row the amount the current dose has", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.mocked(getSession).mockResolvedValue({
+      ...SESSION_OK,
+      session: { id: "sess-1", expiresAt: new Date("2026-02-01T00:00:00Z") },
+      user: { ...SESSION_OK.user, timezone: "Europe/Berlin" },
+    } as never);
+    const slot = new Date("2026-01-13T07:00:00.000Z");
+    const plan = (id: string, dose: string | null, unitsPerDose: number) => ({
+      id,
+      medicationId: "m1",
+      windowStart: "08:00",
+      windowEnd: "09:00",
+      daysOfWeek: null,
+      timesOfDay: ["08:00"],
+      reminderGraceMinutes: null,
+      rrule: "FREQ=DAILY",
+      rollingIntervalDays: null,
+      scheduleType: "SCHEDULED",
+      cyclicOnWeeks: null,
+      cyclicOffWeeks: null,
+      dose,
+      unitsPerDose,
+    });
+    const two = { dose: "2 tablets", units: 2, ambiguous: false };
+    const cases = [
+      // Due, and missed for hours: both are still to be recorded.
+      ["07:10", [plan("a", "2 tablets", 2)], null, two],
+      ["15:00", [plan("a", "2 tablets", 2)], null, two],
+      [
+        "15:00",
+        [plan("a", "2 tablets", 2), plan("b", "3 tablets", 3)],
+        null,
+        { dose: null, ambiguous: true },
+      ],
+      ["15:00", [plan("a", "2 tablets", 2)], slot, null],
+    ] as const;
+    for (const [time, schedules, takenAt, expected] of cases) {
+      vi.setSystemTime(new Date(`2026-01-13T${time}:00.000Z`));
+      const medication = {
+        id: "m1",
+        dose: "1 tablets",
+        unitsPerDose: 1,
+        startsOn: null,
+        endsOn: null,
+        endedAt: null,
+        oneShot: false,
+        asNeeded: false,
+        trackIntake: true,
+        createdAt: new Date("2026-01-12T12:00:00Z"),
+        schedules: [...schedules],
+      };
+      vi.mocked(prisma.medication.findMany).mockResolvedValue([
+        medication,
+      ] as never);
+      vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue([
+        {
+          id: "e1",
+          medicationId: "m1",
+          scheduledFor: slot,
+          takenAt,
+          skipped: false,
+          autoMissed: false,
+          attributionSource: "AUTO",
+          medication: { id: "m1", snoozedUntil: null },
+        },
+      ] as never);
+      const res = await GET(
+        new NextRequest("http://localhost/api/medications/intake?scope=today"),
+      );
+      const { slotDose } = (await res.json()).data[0];
+      const { complianceDisplay } = await buildCompliancePayload(
+        medication as never,
+        "user-1",
+        "Europe/Berlin",
+      );
+      const current = complianceDisplay!.currentDose;
+      if (!expected) {
+        expect(slotDose).toBeNull();
+        continue;
+      }
+      expect(slotDose).toMatchObject(expected);
+      // Once missed it is the dose to catch up; the next one is of this plan.
+      expect(current.pastOpenAt).toEqual(slot);
+      expect(current.slotDose).toEqual(slotDose);
+    }
   });
 
   it("backfills missing today rows for daily meds (daysOfWeek=null)", async () => {

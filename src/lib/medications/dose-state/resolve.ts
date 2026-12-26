@@ -32,6 +32,8 @@
 import type { SlotBand } from "@/lib/medications/scheduling/attribution";
 import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
 
+import { NEAR_SLOT_CEILING_MINUTES } from "./take-rule";
+
 export const DOSE_STATES = [
   "pending",
   "due",
@@ -202,8 +204,33 @@ export function legacyDoseStatus(
 }
 
 /** Still to be taken: neither answered nor past its miss cutoff. */
-export function isOpenDoseState(state: DoseState | null | undefined): boolean {
-  return state === "pending" || state === "due" || state === "overdue";
+function isOpenDoseState(
+  state: DoseState | WireDoseState | null | undefined,
+): boolean {
+  return (
+    state === "pending" ||
+    state === "upcoming" ||
+    state === "due" ||
+    state === "overdue"
+  );
+}
+
+/**
+ * Whether a dose is still one to record, so its `slotDose` names what today's
+ * plan says: an open one, and a missed one of today or of the evening before
+ * (the reach of the take rule), which can be caught up. A taken, skipped or
+ * older dose has no amount but the one written with it.
+ */
+export function isDoseToRecord(
+  dose: { state: DoseState | WireDoseState | null | undefined; at: Date },
+  todayStart: Date,
+): boolean {
+  return (
+    isOpenDoseState(dose.state) ||
+    (dose.state === "missed" &&
+      dose.at.getTime() >=
+        todayStart.getTime() - NEAR_SLOT_CEILING_MINUTES * 60_000)
+  );
 }
 
 /** ISO form of a resolved dose for the wire. */

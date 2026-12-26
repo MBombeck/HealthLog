@@ -16,7 +16,7 @@ export const slotDoseSchema = z
       .number()
       .nullable()
       .describe(
-        "How many units the slot takes from stock (halves and quarters included). Null when `ambiguous`, or when a past plan did not record it.",
+        "How many units the slot takes from stock (halves and quarters included). Null when `ambiguous`.",
       ),
     unit: z
       .string()
@@ -44,7 +44,7 @@ export const slotDoseSchema = z
 export const slotDoseField = slotDoseSchema
   .nullable()
   .describe(
-    "Since v1.51.0. The amount this dose is for (see `SlotDose`). An open or coming dose reads the plan in force. Null means one of two things, and neither lets a client show the medication's `dose` instead: the row is on no slot, or the amount of that time is not known (a past dose, answered or missed, whose plan of that time is not archived with a dose text). Announced by the key `medication.slot-dose` in `features` on `GET /api/version`.",
+    "Since v1.51.0. The amount of a dose still to be recorded (see `SlotDose`): one coming, due or overdue, or one missed today or in the last six hours of the day before. The day list, the dose history and the current dose give the same answer for the same slot. Null means the amount is not known, and never lets a client show the medication's `dose` instead: the row is on no slot, the dose is answered (only `doseTaken` says what was taken) or too old to be caught up on, or it belongs to an earlier version of the plan that had an amount of its own. A dose on no slot counts as the as-needed plan's when the medication has one (or several alike), else as the medication's own `dose` and `unitsPerDose`, never as a scheduled plan's; when the as-needed plans differ, name no amount. Announced by the key `medication.slot-dose` in `features` on `GET /api/version`.",
   );
 
 export const nextDoseField = slotDoseSchema

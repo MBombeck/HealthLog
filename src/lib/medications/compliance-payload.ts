@@ -28,7 +28,10 @@ import {
   slotDosesAt,
   type SlotDoseMedication,
 } from "@/lib/medications/scheduling/slot-dose";
+import { isDoseToRecord } from "@/lib/medications/dose-state/resolve";
+import { withRollingTakes } from "@/lib/medications/rolling-takes";
 import type { SlotDose } from "@/lib/medications/slot-dose-text";
+import { getUserTodayBounds } from "@/lib/tz/local-day";
 import { userDayKey } from "@/lib/tz/format";
 import { dayCellKey, type DayCellKey } from "@/lib/cache/server-cache";
 import { isRecordOnly } from "@/lib/medications/intake-tracking";
@@ -48,16 +51,23 @@ type ComplianceDisplayWire = Omit<ComplianceDisplay, "currentDose"> & {
   currentDose: ComplianceDisplay["currentDose"] & { slotDose: SlotDose | null };
 };
 
-function withSlotDose(
+async function withSlotDose(
   display: ComplianceDisplay,
   medication: SlotDoseMedication,
+  userId: string,
   userTz: string,
-): ComplianceDisplayWire {
+  now: Date,
+): Promise<ComplianceDisplayWire> {
   const { currentDose } = display;
   const at = currentDose.targetAt;
-  const slotDose = at
-    ? slotDosesAt(medication, userTz, [at]).publish(at, { open: true })
-    : null;
+  const { start } = getUserTodayBounds(now, userTz);
+  if (!at || !isDoseToRecord({ state: currentDose.state, at }, start)) {
+    return { ...display, currentDose: { ...currentDose, slotDose: null } };
+  }
+  const [withTakes] = await withRollingTakes(prisma, userId, [medication]);
+  const slotDose = slotDosesAt(withTakes ?? medication, userTz, [at]).publish(
+    at,
+  );
   return { ...display, currentDose: { ...currentDose, slotDose } };
 }
 
@@ -413,7 +423,13 @@ export async function buildCompliancePayload(
     dailyCompliance,
     complianceDisplay:
       bundle.complianceDisplay &&
-      withSlotDose(bundle.complianceDisplay, medication, userTz),
+      (await withSlotDose(
+        bundle.complianceDisplay,
+        medication,
+        userId,
+        userTz,
+        now,
+      )),
     reportWindows: bundle.reportWindows,
   };
 }

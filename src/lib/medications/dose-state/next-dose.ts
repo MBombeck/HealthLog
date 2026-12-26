@@ -31,6 +31,7 @@ import {
   toResolvedSlotMark,
 } from "@/lib/medications/scheduling/next-due";
 import { slotDosesAt } from "@/lib/medications/scheduling/slot-dose";
+import { withRollingTakes } from "@/lib/medications/rolling-takes";
 import type { SlotDose } from "@/lib/medications/slot-dose-text";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
 
@@ -77,7 +78,11 @@ export async function loadNextDoses(input: {
     userTz,
     lastIntakeAt: (id) => ledgers.get(id)?.lastIntakeAt ?? null,
   });
-  for (const medication of medications) {
+  for (const medication of await withRollingTakes(
+    prisma,
+    userId,
+    medications,
+  )) {
     const ledger = ledgers.get(medication.id);
     if (!ledger) continue;
     const dose =
@@ -89,7 +94,7 @@ export async function loadNextDoses(input: {
     if (!dose) continue;
     const slotDose = slotDosesAt(medication, userTz, [
       dose.slotInstant,
-    ]).publish(dose.slotInstant, { open: true, scheduleId: dose.scheduleId });
+    ]).publish(dose.slotInstant, dose.scheduleId);
     out.set(medication.id, { ...dose, slotDose });
   }
   return out;

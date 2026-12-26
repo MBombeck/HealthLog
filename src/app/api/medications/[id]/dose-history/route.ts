@@ -29,10 +29,12 @@ import { assertMedicationOwnership } from "@/lib/medications/route-guards";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { isoDateTime } from "@/lib/validations/datetime";
 import { slotDosesOf } from "@/lib/medications/scheduling/slot-dose";
+import { withRollingTakes } from "@/lib/medications/rolling-takes";
 import type { SlotDose } from "@/lib/medications/slot-dose-text";
+import { getUserTodayBounds } from "@/lib/tz/local-day";
 import {
   doseInstantsOfBand,
-  isOpenDoseState,
+  isDoseToRecord,
   resolveLedgerSlot,
   wireDoseState,
   type WireDoseState,
@@ -83,7 +85,7 @@ interface SerializedDoseHistoryRow {
   takenLate: boolean;
   /**
    * The amount the slot is for (`scheduling/slot-dose.ts`). Null on an ad-hoc
-   * row, and for a past dose whose amount is not on record.
+   * row, and for a dose answered or no longer to be caught up.
    */
   slotDose: SlotDose | null;
   /** The last instant the slot's dose can be taken; with `earlierSlots`. */
@@ -215,7 +217,12 @@ export const GET = apiHandler(
 
     // A form that logs a dose for an earlier time needs to know how the slot
     // stood then; `state` is the one of now.
-    const slotDoses = slotDosesOf(medication, userTz, { from, to: horizon });
+    const [withTakes] = await withRollingTakes(prisma, user.id, [medication]);
+    const slotDoses = slotDosesOf(withTakes ?? medication, userTz, {
+      from,
+      to: horizon,
+    });
+    const { start: todayStart } = getUserTodayBounds(now, userTz);
     const withEarlier = parsed.data.earlierSlots === "true";
     const serialized: SerializedDoseHistoryRow[] = rows.map((row) => {
       const resolved = resolveLedgerSlot(row, now);
@@ -225,11 +232,9 @@ export const GET = apiHandler(
       return serializeRow(
         row,
         wire,
-        row.kind === "slot"
-          ? slotDoses.publish(row.at, {
-              open: isOpenDoseState(resolved?.state),
-              scheduleId: row.band?.scheduleId,
-            })
+        row.kind === "slot" &&
+          isDoseToRecord({ state: resolved?.state, at: row.at }, todayStart)
+          ? slotDoses.publish(row.at, row.band?.scheduleId)
           : null,
         withEarlier ? resolved?.missedAfter : undefined,
       );
@@ -247,14 +252,17 @@ export const GET = apiHandler(
           .filter(
             (b) => b.at >= from && b.at <= to && !slotRows.has(b.at.getTime()),
           )
-          .map((b) => ({
+          .map((b) => ({ b, missedAfter: doseInstantsOfBand(b).missedAfter }))
+          .map(({ b, missedAfter }) => ({
             at: b.at.toISOString(),
             timeOfDay: b.timeOfDay,
-            missedAfter: doseInstantsOfBand(b).missedAfter.toISOString(),
-            slotDose: slotDoses.publish(b.at, {
-              open: doseInstantsOfBand(b).missedAfter > now,
-              scheduleId: b.scheduleId,
-            }),
+            missedAfter: missedAfter.toISOString(),
+            slotDose: isDoseToRecord(
+              { state: missedAfter > now ? "due" : "missed", at: b.at },
+              todayStart,
+            )
+              ? slotDoses.publish(b.at, b.scheduleId)
+              : null,
           }))
       : undefined;
 

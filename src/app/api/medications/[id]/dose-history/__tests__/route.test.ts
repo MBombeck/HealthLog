@@ -201,45 +201,62 @@ describe("GET /api/medications/[id]/dose-history", () => {
     expect(adHoc?.intake?.id).toBe("evt-adhoc");
   });
 
-  it("names a past slot's amount from the plan of that time only", async () => {
+  it("names the amount of a dose still to record, and of no other", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
     const medication = await prisma.medication.findUnique({
       where: { id: "med-1" },
     });
+    vi.mocked(getSession).mockResolvedValue({
+      ...SESSION_OK,
+      session: { id: "sess-1", expiresAt: new Date("2100-01-01T00:00:00Z") },
+    } as never);
     const [live] = (medication as unknown as { schedules: object[] }).schedules;
     vi.mocked(prisma.medication.findUnique).mockResolvedValue({
       ...medication,
       dose: "10 mg",
       unitsPerDose: 1,
       schedules: [{ ...live, dose: "3 tablets" }],
-      scheduleRevisions: [
-        {
-          id: "r1",
-          validFrom: new Date("2026-01-01T00:00:00Z"),
-          validUntil: at(DAY, 12, 0),
-          payload: [
-            {
-              timesOfDay: ["07:00", "19:00"],
-              windowStart: "07:00",
-              windowEnd: "07:00",
-              dose: "2 tablets",
-            },
-          ],
-        },
-      ],
+      scheduleRevisions: [],
     } as never);
+    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue([
+      {
+        id: "e1",
+        scheduledFor: at(DAY, 7, 0),
+        takenAt: at(DAY, 7, 5),
+        skipped: false,
+        autoMissed: false,
+      },
+    ] as never);
     const query = new URLSearchParams({
       from: at(DAY, 0, 0).toISOString(),
       to: at(DAY, 23, 59).toISOString(),
     });
-    const res = await GET(getReq(`?${query}`), ROUTE_PARAMS);
-    const { rows } = (await res.json()).data as {
-      rows: { timeOfDay: string; slotDose: { dose: string } | null }[];
+    const amounts = async (now: Date) => {
+      vi.setSystemTime(now);
+      const res = await GET(getReq(`?${query}`), ROUTE_PARAMS);
+      const { rows } = (await res.json()).data as {
+        rows: { timeOfDay: string; slotDose: { dose: string } | null }[];
+      };
+      return ["07:00", "19:00"].map(
+        (time) => rows.find((r) => r.timeOfDay === time)!.slotDose?.dose,
+      );
     };
-    const amount = (time: string) =>
-      rows.find((r) => r.timeOfDay === time)!.slotDose;
-    expect(amount("07:00")?.dose).toBe("2 tablets");
-    // Today's plan was in force by then, and may have been edited since.
-    expect(amount("19:00")).toBeNull();
+    try {
+      // The evening dose is missed: that day, the night after, two days on.
+      const day = 24 * 60 * 60 * 1000;
+      const evening = at(DAY, 23, 30);
+      expect(await amounts(evening)).toEqual([undefined, "3 tablets"]);
+      expect(await amounts(new Date(evening.getTime() + day / 4))).toEqual([
+        undefined,
+        "3 tablets",
+      ]);
+      expect(await amounts(new Date(evening.getTime() + 2 * day))).toEqual([
+        undefined,
+        undefined,
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("returns each intake's write provenance in `source` (iOS #64)", async () => {
