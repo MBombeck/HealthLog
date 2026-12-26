@@ -605,12 +605,17 @@ says so under `rereads`: per record type or aggregate metric a `key` and
 `from`, the instant to read from (null for the whole history). The app reads
 that type once per key and sends it as `backfill`; its change token stays
 where it is. The server asks after a Health Connect exclusion is removed
-(what it kept out), after a backup is restored (what arrived since the backup)
+(what it kept out), after a backup is restored (what arrived since the backup),
+after a reading of another source is hidden by an ignored range or withdrawn by
+its provider (the phone may hold the same reading, which was left out beside it)
 and, once with the update to 1.51, for the meals sent before it took all of
 their nutrients. Old meals are asked for 75 days back at most, because
-HealthLog remembers a deleted meal no longer than that. It never asks a phone for something from before it was
-paired, because that phone reads its whole history anyway, and an app that
-does not know the field ignores it.
+HealthLog remembers a deleted meal no longer than that. Records of an app whose
+maker is connected directly are left out as a whole and are not kept, so an
+ignored range of that integration shows nothing from that app in its place. It
+never asks a phone for something from before it was paired, because that phone
+reads its whole history anyway, and an app that does not know the field ignores
+it.
 
 When `state` lists `gzip` under `capabilities`, the app may send a batch with
 `Content-Encoding: gzip`. The 4 MiB cap then holds for the decompressed body,

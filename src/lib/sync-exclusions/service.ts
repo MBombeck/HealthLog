@@ -14,7 +14,8 @@
  * The rule speaks about its source only. Where a hidden reading had replaced
  * its Apple Health copy, the copy comes back with it
  * (`measurements/relayed-copies.ts`), and it stays the one that counts when
- * the rule goes: what a range hid stays deleted.
+ * the rule goes: what a range hid stays deleted. An Android phone's record of
+ * a hidden reading was never kept, so the phone is asked for it again.
  *
  * An account holds at most `MAX_SYNC_EXCLUSIONS` rules, and one rule per
  * source, metric and range (a unique index, migration 0703).
@@ -27,7 +28,7 @@ import { prisma } from "@/lib/db";
 import { underMeasurementLock } from "@/lib/export/restore-lock";
 import { isP2002 } from "@/lib/prisma-errors";
 import { canonicalDailyTimestamp } from "@/lib/measurements/consolidation-tz";
-import { askAfterExclusion } from "@/lib/health-connect/rereads";
+import { askAfterExclusion, askForLeftOut } from "@/lib/health-connect/rereads";
 import { reviveRelayedCopies } from "@/lib/measurements/relayed-copies";
 import { listLiveMeasurementTypes } from "@/lib/measurements/live-types";
 import { collapseToTypeDayKeys } from "@/lib/rollups/measurement-rollups";
@@ -310,6 +311,7 @@ async function hideStoredReadings(
           select: { type: true, measuredAt: true },
         });
         const back = await reviveRelayedCopies(tx, userId, source, readings);
+        await askForLeftOut(tx, userId, source, readings);
         return { readings, back };
       },
     );
