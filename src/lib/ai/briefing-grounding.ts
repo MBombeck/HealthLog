@@ -38,6 +38,7 @@ import {
   isStructuralInteger,
   refusedProseNumbers,
   sentenceAt,
+  type NumKind,
   type ProseMagnitude,
 } from "@/lib/ai/prose-numbers";
 import { GUIDELINE_TARGET_VALUES } from "@/lib/ai/prompts/guideline-targets";
@@ -252,12 +253,59 @@ const TARGET_FRAMING = new RegExp(
 );
 
 /**
+ * What a sentence is about, for a number without a unit: 70 is a diastolic
+ * target, never a pulse. BMI and glucose stand here so that a target of
+ * another measure does not cover them; BMI targets carry no kind.
+ */
+const MEASURE_WORDS: ReadonlyArray<[NumKind | null, RegExp]> = [
+  [
+    "pulse",
+    /pulse|puls(?!\p{L}{3})|heart rate|herzfrequenz|fréquence cardiaque|frecuencia cardíaca|frequência cardíaca|frequenza cardiaca|pouls|pulso|polso|tętn|hartslag|пульс|чсс|맥박|심박|脉搏|心率/iu,
+  ],
+  [
+    "pressure",
+    /blood pressure|systol|diastol|blutdruck|tension|presión|pressão|pressione|ciśnieni|bloeddruk|давлени|혈압|血压|收缩压|舒张压/iu,
+  ],
+  [
+    "mass",
+    /weight(?!\p{L})|gewicht|(?<!\p{L})poids|(?<!\p{L})peso(?!\p{L})|(?<!\p{L})wag[aięą](?!\p{L})|(?<!\p{L})вес(?!\p{L})|체중|体重/iu,
+  ],
+  [
+    "glucose",
+    /glucose|blood sugar|glukos|blutzucker|glycémie|glucosa|glicemi|glukoz|bloedsuiker|глюкоз|сахар|혈당|血糖/iu,
+  ],
+  [null, /(?<!\p{L})(?:bmi|imc|имт)(?!\p{L})|체질량|体质/iu],
+];
+
+/** "120-129/70-79": two figures over a slash are a blood pressure. */
+function isPressurePair(text: string, index: number): boolean {
+  return (
+    /^[\d.,]+(?:\s*[-–—]\s*[\d.,]+)?\s*\/\s*\d/.test(text.slice(index)) ||
+    /\d\s*\/\s*$/.test(text.slice(0, index))
+  );
+}
+
+/** Whether a number may be a figure of `kind`: by its unit, else its sentence. */
+function mayBeOfKind(
+  token: ProseMagnitude,
+  kind: NumKind | null,
+  text: string,
+): boolean {
+  if (token.kind !== null) return token.kind === kind;
+  if (isPressurePair(text, token.index)) return kind === "pressure";
+  const sentence = sentenceAt(text, token.index);
+  const named = MEASURE_WORDS.filter(([, word]) => word.test(sentence));
+  return named.length === 0 || named.some(([measure]) => measure === kind);
+}
+
+/**
  * True when the number is a guideline target the system prompt states, which
  * it asks the model to compare against ("below the 140/90 target"), as written
  * or rounded to a whole number (24.9 as 25). It must be of the target's kind,
- * or carry no unit, and its sentence must name a target, limit or reference:
- * "your blood pressure averaged 140/90" is a reading. No tolerance: around a
- * clinical threshold a figure two percent off is a different statement.
+ * by its unit or, without one, by the measure its sentence names, and that
+ * sentence must name a target, limit or reference: "your blood pressure
+ * averaged 140/90" is a reading. No tolerance: around a clinical threshold a
+ * figure two percent off is a different statement.
  * Trade-off: a reading invented at exactly a target passes in a sentence that
  * also names the target.
  */
@@ -266,7 +314,7 @@ function isGuidelineTarget(token: ProseMagnitude, text: string): boolean {
     !token.parts &&
     GUIDELINE_TARGET_VALUES.some(
       (target) =>
-        (token.kind === null || token.kind === target.kind) &&
+        mayBeOfKind(token, target.kind, text) &&
         (token.value === target.value ||
           token.value === Math.round(target.value)),
     ) &&

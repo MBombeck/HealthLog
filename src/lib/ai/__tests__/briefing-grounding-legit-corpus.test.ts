@@ -137,6 +137,11 @@ const LEGIT: Array<[Locale, string]> = [
   ["ko", "혈압은 기준치 140/90 mmHg보다 낮아요."],
   ["zh-CN", "你的血压低于目标值 140/90 mmHg。"],
   ["en", "A BMI of 24.9 kg/m² is the end of the reference band."],
+  // Without a unit the measure the sentence names decides.
+  ["en", "Your resting pulse stays inside the 60-100 reference window."],
+  ["en", "As your weight falls, 126/84 nears the 120-129/70-79 target band."],
+  ["de", "Bei deinem Gewicht liegt der BMI unter der Grenze von 25."],
+  ["nl", "Je polsslag blijft onder de grens van 100."],
 ];
 
 const INVENTED: Array<[Locale, string, string]> = [
@@ -209,6 +214,16 @@ const INVENTED: Array<[Locale, string, string]> = [
   ["en", "Your resting pulse averaged 100 bpm.", "100"],
   // 70 is the lower edge of the diastolic target, never a pulse.
   ["en", "Your pulse of 70 bpm is on target.", "70"],
+  // The same without a unit: the sentence names the measure.
+  ["en", "Your resting pulse was 70, right on target.", "70"],
+  ["en", "Your weight hit 120, over your goal.", "120"],
+  ["de", "Dein Ruhepuls lag mit 70 genau im Zielbereich.", "70"],
+  ["fr", "Votre poids atteint 120, au-dessus de l'objectif.", "120"],
+  ["ko", "맥박은 70으로 목표 범위예요.", "70"],
+  ["en", "Your glucose was 100, right on target.", "100"],
+  // A month and a count.
+  ["en", "In May 28 workouts were logged.", "28"],
+  ["fr", "En mars 28 séances.", "28"],
   ["en", "With limited data, your pulse averaged 100 bpm.", "100"],
   ["en", "Your weight is 100 kg.", "100"],
   ["en", "Your weight is 100 kg, outside your target range.", "100"],

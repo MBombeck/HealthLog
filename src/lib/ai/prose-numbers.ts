@@ -5,6 +5,7 @@
  * markers are typed benign and never graded; thousands groups, decimal
  * separators and ranges are read the way the language writes them.
  */
+import { isLength, type TimeFigure } from "@/lib/ai/clock-or-duration";
 import { DECIMAL_POINT_LOCALES, type Locale } from "@/lib/i18n/config";
 
 /* ──────────────────────────────────────────────────────────────────────────
@@ -311,17 +312,26 @@ export function isStructuralInteger(
   return abs <= 3 || windows.has(abs);
 }
 
-/** The sentence around `index`. "18.5" and "ca. 140" do not end one. */
-export function sentenceAt(text: string, index: number): string {
+/** Where the sentence around `index` runs. "18.5" and "ca. 140" do not end one. */
+function sentenceSpanAt(
+  text: string,
+  index: number,
+): { start: number; end: number } {
   let start = 0;
   for (const end of text.matchAll(
     /[.?!]+(?=\s+[^\p{Ll}\d\s]|\s*$)|[。？！]|\n/gu,
   )) {
     const next = end.index + end[0].length;
-    if (index < next) return text.slice(start, next);
+    if (index < next) return { start, end: next };
     start = next;
   }
-  return text.slice(start);
+  return { start, end: text.length };
+}
+
+/** The sentence around `index`. */
+export function sentenceAt(text: string, index: number): string {
+  const { start, end } = sentenceSpanAt(text, index);
+  return text.slice(start, end);
 }
 
 /**
@@ -455,14 +465,15 @@ function takeDates({ prose, locale, claim, runPass, benign }: ProseScan): void {
   //     through to the plain-magnitude pass and got stripped out of a
   //     perfectly correct sentence. A day is 1 to 31 and no part of a decimal,
   //     and a number after the month that a unit follows is a value ("In May
-  //     12 kg"). The English "may" and "march" are verbs unless capitalised or
-  //     followed by a year: "a pulse of 20 may reflect stress".
+  //     12 kg"), as is one after "in" ("In May 28 workouts"). The English
+  //     "may" and "march" are verbs unless capitalised or followed by a year:
+  //     "a pulse of 20 may reflect stress".
   const day = String.raw`(?:0?[1-9]|[12]\d|3[01])`;
   runPass(
     new RegExp(
       // Cyrillic-safe edges: `\b` is ASCII-only, so «21 июля» has no
       // boundary after the month name.
-      String.raw`(?<![\w\u0400-\u04FF]|\d[.,])(?:(?:${MONTHS})\s+${day}(?:st|nd|rd|th)?(?!\d|[.,:]\d|\s*${UNIT})|${day}\.?\s+(?:de|di|del|dell'|d')?\s*(?:${MONTHS}))(?![\w\u0400-\u04FF])`,
+      String.raw`(?<![\w\u0400-\u04FF]|\d[.,])(?:(?<!(?<!\p{L})(?:in|im|en|em)\s+)(?:${MONTHS})\s+${day}(?:st|nd|rd|th)?(?!\d|[.,:]\d|\s*${UNIT})|${day}\.?\s+(?:de|di|del|dell'|d')?\s*(?:${MONTHS}))(?![\w\u0400-\u04FF])`,
       "giu",
     ),
     (m) => {
@@ -474,14 +485,35 @@ function takeDates({ prose, locale, claim, runPass, benign }: ProseScan): void {
   );
 }
 
+/** Every "h:mm" in the prose without a minute unit, and its sentence. */
+function timeFigures(prose: string): TimeFigure[] {
+  const figure = new RegExp(
+    String.raw`(?<![\d.,:])(\d{1,3}):([0-5]\d)(?![\d:/]|\s*/|[\s-]*${MINUTES})(?:[\s-]*(${HOURS}|Uhr(?!\p{L})))?`,
+    "giu",
+  );
+  return [...prose.matchAll(figure)].map((m) => {
+    const start = m.index;
+    const end = start + m[0].length;
+    const sentence = sentenceSpanAt(prose, start);
+    return {
+      hours: Number(m[1]),
+      minutes: Number(m[2]),
+      unit: m[3] ?? "",
+      start,
+      end,
+      before: prose.slice(sentence.start, start),
+      after: prose.slice(end, Math.max(end, sentence.end)),
+    };
+  });
+}
+
 /** Clock times, benign, and the durations that share their shape. */
-function takeTimes({ out, claim, runPass, benign }: ProseScan): void {
-  // (2) Clock times a unit follows or a word names: "um 22:45 h", "a las
-  //     22:45 horas", "7.45 Uhr", "7시 45분", "7点45分". Before the durations,
-  //     which share the shape.
+function takeTimes({ prose, out, claim, runPass, benign }: ProseScan): void {
+  // (2) Clock times only a clock time is written like: "7.45 Uhr",
+  //     "7시 45분", "7点45分".
   runPass(
     new RegExp(
-      String.raw`(?<=(?<![\p{L}\p{N}_])(?:las|às|alle|ore|om|vers|в)\s+)\d{1,2}:\d{2}(?!\d)|(?<=(?<![\p{L}\p{N}_])(?:um|gegen|ab)\s+)\d{1,2}:\d{2}(?=\s*h(?![\p{L}\p{N}_]))|(?<![\d.,:])\d{1,2}[.:]\d{2}(?=\s*Uhr(?!\p{L}))|(?<![\d.,])(?:[01]?\d|2[0-4])(?:시(?!간)(?:\s*[0-5]?\d분)?|点(?:[0-5]?\d分)?)`,
+      String.raw`(?<![\d.,:])\d{1,2}[.:]\d{2}(?=\s*Uhr(?!\p{L}))|(?<![\d.,])(?:[01]?\d|2[0-4])(?:시(?!간)(?:\s*[0-5]?\d분)?|点(?:[0-5]?\d分)?)`,
       "giu",
     ),
     benign,
@@ -491,18 +523,19 @@ function takeTimes({ out, claim, runPass, benign }: ProseScan): void {
   //      "7시간 47분", the French "7 h 47", and "7:47 hours", "45:30 minutes".
   //      One magnitude in minutes. A running pace ("5:12 min/km") is none.
   const pushDuration = (
-    m: RegExpExecArray,
-    first: string,
-    second: string,
-    minutes: number,
+    index: number,
+    raw: string,
+    first: number,
+    second: number,
+    minutes = first * 60 + second,
   ): void => {
-    if (!claim(m.index, m.index + m[0].length)) return;
+    if (!claim(index, index + raw.length)) return;
     out.push({
       value: minutes,
-      raw: m[0],
+      raw,
       kind: "duration",
-      index: m.index,
-      parts: [Number(first), Number(second)],
+      index,
+      parts: [first, second],
     });
   };
   runPass(
@@ -510,28 +543,26 @@ function takeTimes({ out, claim, runPass, benign }: ProseScan): void {
       String.raw`(?<!\d|\d[.,])(\d{1,3})(?:[\s-]*(?:${alternation(HOUR_WORDS)})\.?[\s,]*(?:(?:and|und|et|y|e|i|en|и)\s+)?([0-5]?\d)[\s-]*(?:${MINUTES}|分)|\s*h\s*([0-5]\d)(?![\d%]|[.,:]\d|\s*${UNIT}))`,
       "giu",
     ),
-    (m) => {
-      const minutes = m[2] ?? m[3];
-      pushDuration(m, m[1], minutes, Number(m[1]) * 60 + Number(minutes));
-    },
+    (m) => pushDuration(m.index, m[0], Number(m[1]), Number(m[2] ?? m[3])),
   );
   runPass(
     new RegExp(
-      String.raw`(?<![\d.,:])(\d{1,3}):([0-5]\d)(?=[\s-]*(?:(${HOURS})|${MINUTES}(?!\s*/)))`,
+      String.raw`(?<![\d.,:])(\d{1,3}):([0-5]\d)(?=[\s-]*${MINUTES}(?!\s*/))`,
       "giu",
     ),
-    (m) =>
-      pushDuration(
-        m,
-        m[1],
-        m[2],
-        m[3]
-          ? Number(m[1]) * 60 + Number(m[2])
-          : Number(m[1]) + Number(m[2]) / 60,
-      ),
+    (m) => {
+      const [first, second] = [Number(m[1]), Number(m[2])];
+      pushDuration(m.index, m[0], first, second, first + second / 60);
+    },
   );
+  const figures = timeFigures(prose);
+  figures.forEach(({ hours, minutes, start }, i) => {
+    if (!isLength(prose, figures, i)) return;
+    const raw = /^\d+:\d+/.exec(prose.slice(start))![0];
+    pushDuration(start, raw, hours, minutes);
+  });
 
-  // (2b) Every other clock time: "22:45", "7:30:00".
+  // (2b) Every other one is a clock time: "22:45", "9:15 uur", "7:30:00".
   runPass(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, benign);
 }
 
