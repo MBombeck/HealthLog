@@ -7263,8 +7263,9 @@ paths:
         workouts per call; nested route geometry (GeoJSON LineString) is capped at 20 000 points and stored in a 1:1
         `WorkoutRoute` row keyed by `workoutId`. Idempotent via the `Idempotency-Key` header (replay window 24h).
         Per-entry status (`inserted | duplicate | enriched | updated | skipped`) lets the iOS sync cursor checkpoint
-        accurately. An entry matching a stored workout is first-write-wins for the workout row, except a hand-entered
-        one (`source: MANUAL` with a `manual:` externalId), which a resend with other values overwrites and reports
+        accurately. `skipped` with reason `unwritable` is a workout the database refused; the others of the batch are
+        stored. An entry matching a stored workout is first-write-wins for the workout row, except a hand-entered one
+        (`source: MANUAL` with a `manual:` externalId), which a resend with other values overwrites and reports
         `updated`; when it carries a `samples` array and the stored workout has no heart-rate series, the series is
         attached and the entry reports `enriched` (repeatable: a workout that already has a series is a no-op). The same
         holds for a `route` while the account keeps tracks (`storeWorkoutRoutes`): a stored workout without a track gets
@@ -9662,13 +9663,15 @@ paths:
       tags:
         - Medications
       summary: Bulk medication-intake backfill (iOS SyncMode)
-      description: Up to 500 intake entries per call, mirroring the mood-entries bulk envelope so the iOS sync engine reuses
+      description: "Up to 500 intake entries per call, mirroring the mood-entries bulk envelope so the iOS sync engine reuses
         one retry/cursor path. Idempotent via the `Idempotency-Key` header plus per-entry `idempotencyKey` /
         `externalId`. Per-entry status (`inserted` / `updated` / `duplicate` / `skipped`) lets the client advance its
-        cursor. Rate-limited 60/min/user. An `APPLE_HEALTH` entry must carry `externalId` and target a medication
-        mirrored from Apple Health, else the whole batch 422s (`meta.errorCode =
-        medications.intake.bulk.apple_health_not_mirrored`); an over-size batch 422s
-        (`medications.intake.bulk.too_large`); a malformed body 422s (`medications.intake.bulk.invalid`).
+        cursor. `skipped` is final (`unwritable`: the database refused the dose). A write that fails for a reason that
+        may pass (a lock, a timeout, a lost connection) fails the whole request with a 500: send it again, under the
+        same `Idempotency-Key`; what had landed by then is recognised and not stored twice. Rate-limited 60/min/user. An
+        `APPLE_HEALTH` entry must carry `externalId` and target a medication mirrored from Apple Health, else the whole
+        batch 422s (`meta.errorCode = medications.intake.bulk.apple_health_not_mirrored`); an over-size batch 422s
+        (`medications.intake.bulk.too_large`); a malformed body 422s (`medications.intake.bulk.invalid`)."
       parameters:
         - *a9
       requestBody:
@@ -18381,8 +18384,10 @@ paths:
       description: "Drains the iOS local mood log in one shot: up to 500 entries per call with per-entry UPSERT semantics
         keyed by `externalId`, so an adopt-on-pair backfill or a retried batch is idempotent. Idempotent via the
         `Idempotency-Key` header too. Per-entry status (`inserted` / `duplicate` / `skipped`) advances the client
-        cursor. Rate-limited 60/min/user. An over-size batch 422s (`meta.errorCode = mood.bulk.too_large`); a malformed
-        body 422s (`mood.bulk.invalid`)."
+        cursor. `skipped` is final (`unwritable`: the database refused the entry). A write that fails for a reason that
+        may pass (a lock, a timeout, a lost connection) fails the whole request with a 500: send it again, under the
+        same `Idempotency-Key`; what had landed by then is recognised and not stored twice. Rate-limited 60/min/user. An
+        over-size batch 422s (`meta.errorCode = mood.bulk.too_large`); a malformed body 422s (`mood.bulk.invalid`)."
       parameters:
         - *a9
       requestBody:
@@ -53250,10 +53255,10 @@ components:
                       stays deleted, and resending gives the same answer. A day the phone reported deleted through
                       `DELETE /api/cycle/day-logs/by-external-ids` is written again from empty fields.
                       `unstable_external_id` is a verdict on the entry and terminal: resending it unchanged is skipped
-                      again. `constraint` means the write met a database constraint (a key another write claimed at the
-                      same moment, or a reference that no longer exists). `upsert_failed` is a write failure on the
-                      server's side: nothing was stored, the entry should be sent again, and the response carrying it is
-                      not replayed, so a retry under the same `Idempotency-Key` writes again rather than replaying the
+                      again. `constraint` means the database refused the row, for good. `upsert_failed` is carried by
+                      every entry from the first failed write on. `upsert_failed` is a write failure on the server's
+                      side: nothing was stored, the entry should be sent again, and the response carrying it is not
+                      replayed, so a retry under the same `Idempotency-Key` writes again rather than replaying the
                       failure."
                     type: string
                 required:
@@ -68631,8 +68636,9 @@ components:
             - skipped
             - failed
           description: "`inserted`/`duplicate` — the row landed (advance the cursor). `updated` — a `stats:` aggregate overwrote
-            an existing row. `skipped` — validation no-op; see `reason`. `failed` — retryable database failure that must
-            not advance the entry cursor; the response is not replayed for its `Idempotency-Key`."
+            an existing row. `skipped` — final for the entry as sent; see `reason` (`unwritable`: the database refused
+            the row). `failed` — retryable database failure that must not advance the entry cursor; the response is not
+            replayed for its `Idempotency-Key`."
         reason:
           description: "Why a row was `skipped` or a `duplicate`. On a `skipped`: `deleted_in_healthlog` (since v1.49.0), an
             immutable sample whose `(type, source, externalId)` names a row the person deleted in HealthLog (web, app or
@@ -99560,7 +99566,8 @@ components:
                   `heavier_flow_same_day`, `deleted_in_healthlog`, `excluded`, `deleted`, `type_not_wanted`,
                   `cycle_module_off`, `nutrients_module_off`, `skipped_package`, `out_of_range`, `malformed`,
                   `no_value`, `unknown_stage`, `out_of_bed`, `unmapped_stage`, `meal_record`, `unit_mismatch`,
-                  `unknown_nutrient`, `value_out_of_range`, `time_invalid`, `empty`, `write_failed`, `upsert_failed`."
+                  `unknown_nutrient`, `value_out_of_range`, `time_invalid`, `empty`, `unwritable`, `write_failed`,
+                  `upsert_failed`."
                 type: string
             required:
               - kind
@@ -100275,6 +100282,7 @@ components:
             - marker_unit_unset
             - text_too_long
             - write_failed
+            - unwritable
       required:
         - index
         - status
@@ -100290,7 +100298,8 @@ components:
         stored, with `reason` `missing_unit` (a number without a unit; a specific gravity, a pH or an INR, known by its
         LOINC code, is read as the unity `1` instead) | `unit_mismatch` (the account's marker is in a unit this one does
         not convert into) | `marker_unit_unset` (the account's marker has no unit and already holds numbers; set the
-        marker's unit, then send it again) | `text_too_long` | `write_failed` (transient: send it again)."
+        marker's unit, then send it again) | `text_too_long` | `unwritable` (the database refused the reading) |
+        `write_failed` (transient: send it again)."
     LabOverviewEnvelope:
       type: object
       properties:
@@ -108132,7 +108141,8 @@ components:
         - skipped
         - entries
       additionalProperties: false
-      description: Always 200 when the envelope parses; per-entry failures surface as skipped entries, never a batch failure.
+      description: "An entry that cannot be stored surfaces as skipped. A write that fails for a reason that may pass fails
+        the request with a 500: send it again."
     NutrientEntryResult:
       type: object
       properties:
@@ -108152,13 +108162,10 @@ components:
         - index
         - status
       additionalProperties: false
-      description: "Per-entry ingest outcome. skipped reasons: unit_mismatch | value_out_of_range | day_invalid |
-        upsert_failed. The first three are verdicts on the entry itself and terminal: resending it unchanged is skipped
-        again, so log and drop it. `upsert_failed` is a write failure on the server's side, not a verdict on the entry:
-        nothing was stored for it, and it should be sent again on a later sync. A write failure takes out the whole
-        group it was written in (every new day total, or every existing one), so several entries can carry it at once. A
-        response carrying it is marked `Cache-Control: no-store` and is not kept for `Idempotency-Key` replay, so the
-        retry writes again rather than replaying the failure."
+      description: "Per-entry ingest outcome. skipped reasons: unit_mismatch | value_out_of_range | day_invalid | unwritable
+        (the database refused the row). All are verdicts on the entry itself and terminal: resending it unchanged is
+        skipped again, so log and drop it. Servers before v1.51 also sent `upsert_failed`, a write failure on the
+        server's side to send again; since v1.51 such a failure answers the whole request with a 500."
     NutrientOverviewEnvelope:
       type: object
       properties:
@@ -120315,8 +120322,9 @@ components:
             - skipped
             - failed
           description: "`inserted` and `duplicate` landed (advance the cursor); `updated` is never sent here but is part of the
-            shared batch shape. `skipped` is permanent for the entry as sent, see `reason`. `failed` is transient: keep
-            the entry and send it again; the response is then not replayed for its `Idempotency-Key`."
+            shared batch shape. `skipped` is permanent for the entry as sent, see `reason` (`unwritable`: the database
+            refused it). `failed` is transient: keep the entry and send it again; the response is then not replayed for
+            its `Idempotency-Key`."
         reason:
           description: "Why an entry was `skipped`: `unsupported_source` (source other than `APPLE_HEALTH`),
             `unstable_external_id`, `unknown_code`, `value_out_of_range` (intensity not an integer 0-10),
