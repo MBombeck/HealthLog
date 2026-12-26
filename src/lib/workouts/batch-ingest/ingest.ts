@@ -10,6 +10,7 @@ import type { RecordWriteOrigin } from "@/lib/sync/tombstone-repost";
 import type { MeasurementSource, Prisma } from "@/generated/prisma/client";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
+import { skipsByReason } from "@/lib/http/final-reasons";
 import { enqueuePrDetection } from "@/lib/jobs/pr-detection";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
@@ -346,6 +347,7 @@ async function ingestBatch(
       enriched: enrichedCount,
       updated: updatedCount,
       skipped: skipped.length,
+      skipped_by_reason: skipsByReason(skipped),
       // HealthKit workouts that took over an export row of their session.
       export_rows_folded: written.foldedExportIndices.size,
       // Tracks the body carried but the opt-in told us not to keep.

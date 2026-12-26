@@ -19,6 +19,7 @@ import {
   recordRefusal,
   stdResponses,
 } from "./shared";
+import { finalReasonsHeader } from "./final-reasons";
 import { aiCapabilityState } from "./profile";
 import { isoDateTime } from "@/lib/validations/datetime";
 
@@ -42,7 +43,7 @@ const workoutBatchEntryResult = z
     status: z
       .enum(["inserted", "duplicate", "enriched", "updated", "skipped"])
       .describe(
-        '`inserted`: a new workout row. `duplicate`: the workout was already stored and nothing was written. From v1.48.2 to v1.48.x also an `APPLE_HEALTH` workout whose externalId was deleted through `DELETE /api/workouts/by-external-ids`; since v1.49.0 such a re-post is written again (`inserted`): one the phone posts again is back in Apple Health. A workout the person deleted in HealthLog is the other case: since v1.51.0 its re-post answers `skipped` with `reason: "deleted_in_healthlog"`. `enriched`: the workout was already stored and the heart-rate series or GPS track this entry carried (or both) was attached because the stored workout had none; no workout row was inserted, and the entry also counts towards the top-level `duplicates`. A track is attached only while the account keeps tracks (`storeWorkoutRoutes`), and when the stored workout had no elevation, the climb derived from the attached track fills `elevationM`; no other column of the workout row is written. `updated` (since v1.40.0): a workout entered by hand (`source: MANUAL`, `externalId` starting `manual:`) was sent again with different values and the stored row now carries them; no row was inserted, so it also counts towards `duplicates`. `skipped`: the server refused the entry, see `reason`.',
+        '`inserted`: a new workout row. `duplicate`: the workout was already stored and nothing was written; with `reason: "unwritable"` it is not stored, see `X-HealthLog-Final-Reasons`. From v1.48.2 to v1.48.x also an `APPLE_HEALTH` workout whose externalId was deleted through `DELETE /api/workouts/by-external-ids`; since v1.49.0 such a re-post is written again (`inserted`): one the phone posts again is back in Apple Health. A workout the person deleted in HealthLog is the other case: since v1.51.0 its re-post answers `skipped` with `reason: "deleted_in_healthlog"`. `enriched`: the workout was already stored and the heart-rate series or GPS track this entry carried (or both) was attached because the stored workout had none; no workout row was inserted, and the entry also counts towards the top-level `duplicates`. A track is attached only while the account keeps tracks (`storeWorkoutRoutes`), and when the stored workout had no elevation, the climb derived from the attached track fills `elevationM`; no other column of the workout row is written. `updated` (since v1.40.0): a workout entered by hand (`source: MANUAL`, `externalId` starting `manual:`) was sent again with different values and the stored row now carries them; no row was inserted, so it also counts towards `duplicates`. `skipped`: the server refused the entry, see `reason`.',
       ),
     reason: z
       .string()
@@ -509,6 +510,7 @@ export const workoutPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   "/api/workouts/batch": {
     post: {
       parameters: [idempotencyKeyParameter],
+      requestParams: { header: finalReasonsHeader(["unwritable"]) },
       tags: ["Measurements"],
       summary: "Typed workout batch ingest (v1.4.25 W16b)",
       description:

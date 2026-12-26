@@ -59,6 +59,10 @@
  * workout, which is stored and settled as usual; the entry names it in
  * `omitted` and `reason`, and the part can be sent again.
  *
+ * A workout the database refuses is `skipped` with `unwritable`. An iPhone app
+ * that does not name that reason hears `duplicate` instead, or it would send
+ * the page again without end (`@/lib/http/final-reasons`).
+ *
  * Race reconciliation uses PostgreSQL's `INSERT ... RETURNING` through
  * Prisma's `createManyAndReturn`. The returned composite keys identify the
  * exact rows this request inserted, so per-entry statuses, child rows, and
@@ -72,6 +76,7 @@
 import { NextRequest } from "next/server";
 
 import { prisma } from "@/lib/db";
+import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
 import { apiHandler, isScopedCredential, requireAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import {
@@ -80,6 +85,7 @@ import {
   getClientIp,
   safeJson,
 } from "@/lib/api-response";
+import { settledForOlderApps } from "@/lib/http/final-reasons";
 import { withIdempotency } from "@/lib/idempotency";
 import { withIngestAdmission } from "@/lib/ingest/admission";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -267,7 +273,7 @@ async function postBatch(request: NextRequest): Promise<Response> {
     ipAddress: getClientIp(request),
   });
 
-  return apiSuccess(result);
+  return apiSuccess(settledForOlderApps(request, result, [UNWRITABLE_REASON]));
 }
 
 /** Whether any entry of a raw batch body names a `source` at all. */

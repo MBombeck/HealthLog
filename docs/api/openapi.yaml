@@ -7290,6 +7290,21 @@ paths:
         gives those writes their own `(userId, source, externalId)` namespace, so a bridge's ids can never collide with
         the phone's. Every other narrow token, `measurements:write` included, is refused 403.
       parameters:
+        - in: header
+          name: x-healthlog-final-reasons
+          schema:
+            description: "Since v1.51.0. Comma-separated skip reasons the client settles, in any case; names the server does not
+              know are ignored. Released iPhone apps hold a page for a `skipped` reason they do not know and send it
+              again without end, so an iPhone app (`User-Agent: HealthLog-iOS/…`) that does not name a reason of
+              `unwritable` here is answered `duplicate` with that `reason`: nothing is stored, the entry carries no id,
+              and it counts towards `duplicates` instead of `skipped`. Named here, and for every other client, the entry
+              is `skipped`."
+            type: string
+          description: "Since v1.51.0. Comma-separated skip reasons the client settles, in any case; names the server does not
+            know are ignored. Released iPhone apps hold a page for a `skipped` reason they do not know and send it again
+            without end, so an iPhone app (`User-Agent: HealthLog-iOS/…`) that does not name a reason of `unwritable`
+            here is answered `duplicate` with that `reason`: nothing is stored, the entry carries no id, and it counts
+            towards `duplicates` instead of `skipped`. Named here, and for every other client, the entry is `skipped`."
         - *a9
       requestBody:
         required: true
@@ -70618,19 +70633,19 @@ components:
             - enriched
             - updated
             - skipped
-          description: '`inserted`: a new workout row. `duplicate`: the workout was already stored and nothing was written. From
-            v1.48.2 to v1.48.x also an `APPLE_HEALTH` workout whose externalId was deleted through `DELETE
-            /api/workouts/by-external-ids`; since v1.49.0 such a re-post is written again (`inserted`): one the phone
-            posts again is back in Apple Health. A workout the person deleted in HealthLog is the other case: since
-            v1.51.0 its re-post answers `skipped` with `reason: "deleted_in_healthlog"`. `enriched`: the workout was
-            already stored and the heart-rate series or GPS track this entry carried (or both) was attached because the
-            stored workout had none; no workout row was inserted, and the entry also counts towards the top-level
-            `duplicates`. A track is attached only while the account keeps tracks (`storeWorkoutRoutes`), and when the
-            stored workout had no elevation, the climb derived from the attached track fills `elevationM`; no other
-            column of the workout row is written. `updated` (since v1.40.0): a workout entered by hand (`source:
-            MANUAL`, `externalId` starting `manual:`) was sent again with different values and the stored row now
-            carries them; no row was inserted, so it also counts towards `duplicates`. `skipped`: the server refused the
-            entry, see `reason`.'
+          description: '`inserted`: a new workout row. `duplicate`: the workout was already stored and nothing was written; with
+            `reason: "unwritable"` it is not stored, see `X-HealthLog-Final-Reasons`. From v1.48.2 to v1.48.x also an
+            `APPLE_HEALTH` workout whose externalId was deleted through `DELETE /api/workouts/by-external-ids`; since
+            v1.49.0 such a re-post is written again (`inserted`): one the phone posts again is back in Apple Health. A
+            workout the person deleted in HealthLog is the other case: since v1.51.0 its re-post answers `skipped` with
+            `reason: "deleted_in_healthlog"`. `enriched`: the workout was already stored and the heart-rate series or
+            GPS track this entry carried (or both) was attached because the stored workout had none; no workout row was
+            inserted, and the entry also counts towards the top-level `duplicates`. A track is attached only while the
+            account keeps tracks (`storeWorkoutRoutes`), and when the stored workout had no elevation, the climb derived
+            from the attached track fills `elevationM`; no other column of the workout row is written. `updated` (since
+            v1.40.0): a workout entered by hand (`source: MANUAL`, `externalId` starting `manual:`) was sent again with
+            different values and the stored row now carries them; no row was inserted, so it also counts towards
+            `duplicates`. `skipped`: the server refused the entry, see `reason`.'
         reason:
           description: "On a `skipped` entry, why it was refused: `unstable_external_id` for an id that does not survive a client
             restart, `deleted_in_healthlog` for a workout the person deleted in HealthLog (a resend of it is dropped for
