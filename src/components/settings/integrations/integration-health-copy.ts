@@ -15,7 +15,8 @@ import type {
   UnavailableItem,
 } from "@/lib/integrations/connection-health";
 import { pluralKey } from "@/lib/i18n/plural";
-import { previousDayLabel } from "@/lib/tz/format";
+import { formatInstant } from "@/lib/i18n/relative-time";
+import type { Formatters } from "@/lib/format-locale";
 import type { Locale } from "@/lib/i18n/config";
 import type { StatusChipTone } from "@/components/ui/status-chip";
 
@@ -24,39 +25,9 @@ type Translate = (
   params?: Record<string, string | number>,
 ) => string;
 
-interface InstantFormatters {
-  dateShortSmart: (value: Date) => string;
-  time: (value: Date) => string;
-}
-
 /** The status chip's tone: a limited connection still works, a degraded one does not. */
 export function healthStatusTone(state: ConnectionHealthState): StatusChipTone {
   return state === "ok" || state === "limited" ? "active" : "error";
-}
-
-/**
- * An instant as a person reads it: "today, 07:12", "yesterday, 18:40", or the
- * date with its time. The day comparison goes through the same zone-aware
- * formatter that prints the date, so the boundary and the printed day can
- * never disagree.
- */
-export function formatHealthInstant(
-  iso: string,
-  t: Translate,
-  fmt: InstantFormatters,
-  now: Date = new Date(),
-): string {
-  const at = new Date(iso);
-  if (Number.isNaN(at.getTime())) return "";
-  const day = fmt.dateShortSmart(at);
-  const time = fmt.time(at);
-  if (day === fmt.dateShortSmart(now)) {
-    return t("settings.integrationCard.when.today", { time });
-  }
-  if (day === previousDayLabel(now, fmt.dateShortSmart)) {
-    return t("settings.integrationCard.when.yesterday", { time });
-  }
-  return t("settings.integrationCard.when.date", { date: day, time });
 }
 
 /**
@@ -179,7 +150,7 @@ export interface HealthSentenceOptions {
   /** Apple Health: data only moves when the iPhone app runs. */
   appleHealth?: boolean;
   locale: Locale;
-  fmt: InstantFormatters;
+  fmt: Pick<Formatters, "dateShortSmart" | "time">;
   now?: Date;
 }
 
@@ -191,7 +162,7 @@ export function healthSentence(
 ): string {
   const { provider, locale, fmt } = options;
   const since = health.since
-    ? formatHealthInstant(health.since, t, fmt, options.now)
+    ? formatInstant(health.since, t, fmt, options.now)
     : null;
   const ofCause = (cause: UnavailableItem["cause"]) =>
     namedItemList(

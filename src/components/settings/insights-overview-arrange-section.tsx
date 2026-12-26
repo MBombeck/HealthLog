@@ -20,11 +20,8 @@ import { isSurfaceVisible } from "@/lib/modules/surface";
 /**
  * v1.15.18 — overview-arrange block for the Insights settings section.
  *
- * Embeds the existing v1.15.11 `<InsightsEditMode>` (section show/hide + order,
- * persisted to `insightsLayoutJson.sections`) as an always-open surface. There
- * is no "Anpassen" toggle here — Settings IS the customise surface — so `onClose`
- * is a no-op (after a "Fertig" save the layout query has already settled into the
- * shared cache; the editor simply stays mounted).
+ * Embeds `<InsightsEditMode>` (section show/hide + order, persisted to
+ * `insightsLayoutJson.sections`) as an always-open surface.
  *
  * `gatedOffSectionIds` mirrors the mother page's gate logic so a section whose
  * feature flag or owning module is off renders its row disabled-with-a-hint
@@ -79,10 +76,8 @@ export function InsightsOverviewArrangeSection({ id }: { id?: string }) {
         </SettingsCard>
       ) : (
         <InsightsEditMode
-          variant="settings"
           layout={layout}
           gatedOffSectionIds={gatedOffSectionIds}
-          onClose={() => {}}
         />
       )}
     </section>

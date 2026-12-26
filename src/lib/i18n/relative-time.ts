@@ -21,6 +21,7 @@
 import {
   DEFAULT_TIMEZONE,
   isValidTimezone,
+  previousDayLabel,
   shiftDateKey,
 } from "@/lib/tz/format";
 import { resolveIntlLocale, type Formatters } from "@/lib/format-locale";
@@ -211,6 +212,34 @@ export function formatDateOrRelative(
     );
   }
   return fmt.dateTime(iso);
+}
+
+/**
+ * A past instant as a person reads it: "today, 07:12", "yesterday, 18:40", or
+ * the date with its time. The one form for every past instant the interface
+ * shows (UI standards §7: never "20 days ago" beside a date). Lower-case, for
+ * use inside a sentence; `useInstant()` writes it as a label of its own.
+ *
+ * The day comparison goes through the same zone-aware formatter that prints
+ * the date, so the boundary and the printed day can never disagree.
+ */
+export function formatInstant(
+  iso: Date | string,
+  t: (key: string, params?: Record<string, string | number>) => string,
+  fmt: Pick<Formatters, "dateShortSmart" | "time">,
+  now: Date = new Date(),
+): string {
+  const at = iso instanceof Date ? iso : new Date(iso);
+  if (Number.isNaN(at.getTime())) return "";
+  const day = fmt.dateShortSmart(at);
+  const time = fmt.time(at);
+  if (day === fmt.dateShortSmart(now)) {
+    return t("settings.integrationCard.when.today", { time });
+  }
+  if (day === previousDayLabel(now, fmt.dateShortSmart)) {
+    return t("settings.integrationCard.when.yesterday", { time });
+  }
+  return t("settings.integrationCard.when.date", { date: day, time });
 }
 
 /**

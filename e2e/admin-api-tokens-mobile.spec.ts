@@ -3,11 +3,10 @@ import { expect, test } from "./setup/test";
 import { STORAGE_STATE_PATH } from "./setup/global-setup";
 
 /**
- * v1.4.16 — `/admin/api-tokens` must not produce horizontal page
- * overflow on a Pixel-5 viewport (393 CSS px). v1.4.15 added column-
- * hide breakpoints + tighter card padding, but the maintainer still saw a
- * scrollbar on prod. The v1.4.16 fix swaps the desktop `<table>` for a
- * mobile card-list at <md, mirroring `<UserManagementSection>`.
+ * `/admin/api-tokens` must not produce horizontal page overflow on a
+ * Pixel-5 viewport (393 CSS px). The overview renders through the shared
+ * `AccessTable`, which folds its date columns into one line under the name
+ * below md, so the table itself fits the phone.
  *
  * Mobile-only spec — the desktop project skips it.
  */
@@ -38,6 +37,7 @@ test.describe("/admin/api-tokens mobile no-overflow", () => {
               expiresAt: null,
               createdAt: "2026-05-01T08:00:00Z",
               revoked: false,
+              state: "active",
               user: { id: "u1", username: "user-the-very-long-username" },
             },
             {
@@ -48,6 +48,7 @@ test.describe("/admin/api-tokens mobile no-overflow", () => {
               expiresAt: "2026-08-01T00:00:00Z",
               createdAt: "2026-04-15T08:00:00Z",
               revoked: false,
+              state: "active",
               user: { id: "u1", username: "user-the-very-long-username" },
             },
           ],
@@ -59,9 +60,8 @@ test.describe("/admin/api-tokens mobile no-overflow", () => {
     await page.goto("/admin/api-tokens", { waitUntil: "domcontentloaded" });
     await page.waitForLoadState("networkidle");
 
-    // The mobile card-list must be visible and the desktop table must
-    // be display:none at this viewport.
-    await expect(page.getByTestId("admin-tokens-mobile-list")).toBeVisible({
+    // The one table renders at this viewport too.
+    await expect(page.getByTestId("admin-api-tokens-table")).toBeVisible({
       timeout: 10_000,
     });
 
@@ -154,6 +154,7 @@ test.describe("/admin/api-tokens mobile no-overflow", () => {
               expiresAt: null,
               createdAt: "2026-05-01T08:00:00Z",
               revoked: false,
+              state: "active",
               user: {
                 id: "u1",
                 username: "user-the-very-long-username-that-overflows",
@@ -167,11 +168,11 @@ test.describe("/admin/api-tokens mobile no-overflow", () => {
 
     await page.goto("/admin/api-tokens", { waitUntil: "domcontentloaded" });
     await page.waitForLoadState("networkidle");
-    await expect(page.getByTestId("admin-tokens-mobile-list")).toBeVisible({
+    await expect(page.getByTestId("admin-api-tokens-table")).toBeVisible({
       timeout: 10_000,
     });
 
-    // Walk every element inside the mobile card-list and assert no
+    // Walk every element inside the table and assert no
     // child has a wider scrollWidth than its container. This is the
     // Pixel-5 worst-case the maintainer kept hitting.
     //
@@ -184,7 +185,7 @@ test.describe("/admin/api-tokens mobile no-overflow", () => {
     // wider). The page-level `dims.scrollWidth <= dims.innerWidth + 1`
     // assertion below remains the authoritative no-scrollbar guard.
     const culprits = await page
-      .getByTestId("admin-tokens-mobile-list")
+      .getByTestId("admin-api-tokens-table")
       .evaluate((root) => {
         const isTruncated = (el: Element): boolean => {
           const cs = window.getComputedStyle(el);

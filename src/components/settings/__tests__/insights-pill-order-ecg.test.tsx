@@ -3,10 +3,10 @@
  *
  * ECG has no `MeasurementType` and therefore no sub-page tile; its overview
  * presence is the `"ecg"` SECTION. The manager surfaces it as a Heart-group
- * row so hiding the ECG surface is reversible from the same place. The eye
+ * row so hiding the ECG surface is reversible from the same place. The switch
  * reflects (and toggles) the `"ecg"` section's `visible` flag.
  *
- * SSR-only suite per project convention: static markup pins the rendered eye
+ * SSR-only suite per project convention: static markup pins the rendered switch
  * state.
  */
 import React from "react";
@@ -74,23 +74,25 @@ function render(): string {
   );
 }
 
+/** `aria-checked` of the switch in the ECG row. */
+function ecgSwitch(html: string): string | undefined {
+  const row = html.slice(html.indexOf('data-tile="ecg"'));
+  return row.match(/role="switch" aria-checked="(true|false)"/)?.[1];
+}
+
 describe("<InsightsPillOrderSection> — ECG row (H1)", () => {
   it("lists an ECG row inside the Heart group", () => {
     const html = render();
-    // The ECG row rides the Heart group and carries an eye toggle.
+    // The ECG row rides the Heart group and carries a switch.
     expect(html).toContain('data-group="heart"');
     expect(html).toMatch(
-      /data-tile="ecg"[\s\S]*?data-slot="insights-pill-order-eye"/,
+      /data-tile="ecg"[\s\S]*?data-slot="insights-pill-order-switch"/,
     );
   });
 
   it("reflects the ECG section visible (default layout)", () => {
     const html = render();
-    const ecgRow = html.match(
-      /<div[^>]*data-tile="ecg"[\s\S]*?<\/div>\s*<\/div>/,
-    );
-    expect(ecgRow).not.toBeNull();
-    expect(ecgRow![0]).toContain('data-visible="true"');
+    expect(ecgSwitch(html)).toBe("true");
   });
 
   it("reflects a hidden ECG section from the saved layout", () => {
@@ -100,10 +102,6 @@ describe("<InsightsPillOrderSection> — ECG row (H1)", () => {
       isSuccess: true,
     }));
     const html = render();
-    const ecgRow = html.match(
-      /<div[^>]*data-tile="ecg"[\s\S]*?<\/div>\s*<\/div>/,
-    );
-    expect(ecgRow).not.toBeNull();
-    expect(ecgRow![0]).toContain('data-visible="false"');
+    expect(ecgSwitch(html)).toBe("false");
   });
 });

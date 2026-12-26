@@ -7,6 +7,7 @@
 import { hasOwnKey, ownValue } from "@/lib/own-key";
 import { EXTERNAL_SOURCE } from "@/lib/measurements/external-source";
 import { annotate } from "@/lib/logging/context";
+import { isTokenExpired } from "@/lib/auth/token-state";
 import { isStatsExternalId } from "@/lib/measurements/batch-ingest/entries";
 import type {
   Prisma,
@@ -125,9 +126,7 @@ export function heldByAnotherToken(
     return false;
   }
   if (token?.revoked) return false;
-  if (token?.expiresAt && token.expiresAt.getTime() <= now.getTime()) {
-    return false;
-  }
+  if (token && isTokenExpired(token.expiresAt, now)) return false;
   const lastUsed = token?.lastUsedAt?.getTime();
   if (lastUsed !== undefined && now.getTime() - lastUsed > SILENT_TOKEN_MS) {
     return false;

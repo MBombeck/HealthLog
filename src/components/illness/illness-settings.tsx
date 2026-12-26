@@ -68,7 +68,7 @@ export function IllnessSettings() {
             ))}
           </div>
         ) : (
-          <ModuleOrderEditor items={reorderItems} onChange={setOrder} />
+          <ModuleOrderEditor items={reorderItems} onSave={setOrder} />
         )}
       </SettingsCard>
     </div>

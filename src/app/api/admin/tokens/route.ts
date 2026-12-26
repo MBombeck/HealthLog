@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { apiHandler, requireAdmin } from "@/lib/api-handler";
+import { tokenState } from "@/lib/auth/token-state";
 import { apiSuccess } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
 
@@ -25,5 +26,7 @@ export const GET = apiHandler(async () => {
     orderBy: { createdAt: "desc" },
   });
 
-  return apiSuccess(tokens);
+  return apiSuccess(
+    tokens.map((token) => ({ ...token, state: tokenState(token) })),
+  );
 });

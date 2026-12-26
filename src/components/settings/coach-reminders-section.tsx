@@ -5,8 +5,8 @@
  *
  * The user-facing ledger for the durable "remind me about X" memory the Coach
  * captures inline (the `---REMEMBER---` sentinel) and the sweep resurfaces. The
- * due / surfaced reminders stand first under their own heading (the in-app
- * surface of the sweep output); the rest are listed with view + lifecycle controls so the user
+ * due / surfaced reminders stand first (the in-app surface of the sweep
+ * output); every row carries its lifecycle controls in one menu, so the user
  * stays in control of their stored memory:
  *
  *   GET    /api/coach/reminders                 → { data: { reminders: [...] } }
@@ -25,14 +25,14 @@
  * mounts it through `<StoredCoachMemory>` with `hideWhenEmpty`.
  */
 import { useMemo } from "react";
-import { BellRing, Check, Trash2, X } from "lucide-react";
+import { BellRing, Check, X } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
-import { ConfirmButton } from "@/components/ui/confirm-button";
-import { formatDateOrRelative } from "@/lib/i18n/relative-time";
+import { AccessRowMenu } from "@/components/settings/access-table";
+import { formatInstant } from "@/lib/i18n/relative-time";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { useAiCapability } from "@/hooks/use-ai-capability";
 import { planMetricLabel } from "@/lib/ai/coach/plan-metric";
@@ -60,15 +60,14 @@ export function CoachRemindersSection({
   const query = useCoachReminders({ enabled: isAuthenticated });
   const { setStatus, remove } = useCoachReminderMutations();
 
-  const reminders = useMemo(() => query.data ?? [], [query.data]);
-  const { due, rest } = useMemo(() => {
-    const due: CoachReminderDTO[] = [];
-    const rest: CoachReminderDTO[] = [];
-    for (const r of reminders) {
-      (DUE_STATUSES.has(r.status) ? due : rest).push(r);
-    }
-    return { due, rest };
-  }, [reminders]);
+  // What is due stands first; the row's status says so.
+  const reminders = useMemo(() => {
+    const all = query.data ?? [];
+    return [
+      ...all.filter((r) => DUE_STATUSES.has(r.status)),
+      ...all.filter((r) => !DUE_STATUSES.has(r.status)),
+    ];
+  }, [query.data]);
 
   const pendingId =
     (setStatus.isPending && setStatus.variables?.id) ||
@@ -77,90 +76,77 @@ export function CoachRemindersSection({
 
   const row = (r: CoachReminderDTO) => {
     const busy = pendingId === r.id;
-    const isProposed = r.status === "proposed";
     return (
       <li
         key={r.id}
         data-testid="settings-coach-reminder"
         data-status={r.status}
-        className="flex flex-col gap-2 py-3"
+        className="flex items-start justify-between gap-3 py-2"
       >
-        <p className="text-sm break-words">{r.note}</p>
-        <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-          {r.metric && <span>{planMetricLabel(r.metric, t)}</span>}
-          {r.dueAt && (
-            <span>
-              {t("settings.ai.coachReminders.duePrefix", {
-                when: formatDateOrRelative(r.dueAt, t, fmt),
-              })}
-            </span>
-          )}
-          <span>{t(`settings.ai.coachReminders.status.${r.status}`)}</span>
+        <div className="min-w-0">
+          <p className="text-sm break-words">{r.note}</p>
+          <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+            {r.metric && <span>{planMetricLabel(r.metric, t)}</span>}
+            {r.dueAt && (
+              <span>
+                {t("settings.ai.coachReminders.duePrefix", {
+                  when: formatInstant(r.dueAt, t, fmt),
+                })}
+              </span>
+            )}
+            <span>{t(`settings.ai.coachReminders.status.${r.status}`)}</span>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {!readOnly && isProposed && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={!isAuthenticated || busy}
+        <AccessRowMenu
+          label={t("settings.tokenList.menuLabel", { name: r.note })}
+          slot="settings-coach-reminder"
+          revoke={{
+            label: t("settings.ai.coachReminders.deleteConfirmAction"),
+            title: t("settings.ai.coachReminders.deleteConfirmTitle"),
+            body: t("settings.ai.coachReminders.deleteConfirmBody"),
+            pending: busy,
+            onConfirm: () => remove.mutate(r.id),
+          }}
+        >
+          {!readOnly && r.status === "proposed" ? (
+            <DropdownMenuItem
+              disabled={busy}
               data-testid="settings-coach-reminder-confirm"
-              onClick={() => setStatus.mutate({ id: r.id, status: "active" })}
+              onSelect={() => setStatus.mutate({ id: r.id, status: "active" })}
             >
-              <Check className="size-3.5" aria-hidden />
+              <BellRing aria-hidden="true" />
               {t("settings.ai.coachReminders.confirm")}
-            </Button>
-          )}
-          {!readOnly && r.status !== "done" && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={!isAuthenticated || busy}
+            </DropdownMenuItem>
+          ) : null}
+          {!readOnly && r.status !== "done" ? (
+            <DropdownMenuItem
+              disabled={busy}
               data-testid="settings-coach-reminder-done"
-              onClick={() => setStatus.mutate({ id: r.id, status: "done" })}
+              onSelect={() => setStatus.mutate({ id: r.id, status: "done" })}
             >
-              <Check className="size-3.5" aria-hidden />
+              <Check aria-hidden="true" />
               {t("settings.ai.coachReminders.markDone")}
-            </Button>
-          )}
-          {!readOnly && (r.status === "due" || r.status === "surfaced") && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={!isAuthenticated || busy}
+            </DropdownMenuItem>
+          ) : null}
+          {!readOnly && DUE_STATUSES.has(r.status) ? (
+            <DropdownMenuItem
+              disabled={busy}
               data-testid="settings-coach-reminder-dismiss"
-              onClick={() =>
+              onSelect={() =>
                 setStatus.mutate({ id: r.id, status: "dismissed" })
               }
             >
-              <X className="size-3.5" aria-hidden />
+              <X aria-hidden="true" />
               {t("settings.ai.coachReminders.dismiss")}
-            </Button>
-          )}
-          <ConfirmButton
-            slot="coach-reminder-delete"
-            destructive
-            variant="ghost"
-            size="sm"
-            className="text-muted-foreground hover:text-foreground"
-            disabled={!isAuthenticated}
-            pending={busy}
-            ariaLabel={t("settings.ai.coachReminders.deleteAria")}
-            label=""
-            icon={<Trash2 className="size-3.5" aria-hidden />}
-            title={t("settings.ai.coachReminders.deleteConfirmTitle")}
-            body={t("settings.ai.coachReminders.deleteConfirmBody")}
-            confirmLabel={t("settings.ai.coachReminders.deleteConfirmAction")}
-            onConfirm={() => remove.mutate(r.id)}
-          />
-        </div>
+            </DropdownMenuItem>
+          ) : null}
+        </AccessRowMenu>
       </li>
     );
   };
 
-  if (hideWhenEmpty && (query.isPending || query.isError)) return null;
+  // A failed read is not an empty one: it shows its error (UI standards §6).
+  if (hideWhenEmpty && query.isPending) return null;
   // No reminder: no card (`src/lib/data/shown.ts`).
   if (query.isSuccess && reminders.length === 0) return null;
 
@@ -191,24 +177,7 @@ export function CoachRemindersSection({
       )}
 
       {reminders.length === 0 ? null : (
-        <div className="space-y-4">
-          {due.length > 0 && (
-            <div className="space-y-2">
-              <h3 className="text-muted-foreground text-xs font-medium">
-                {t("settings.ai.coachReminders.dueHeading")}
-              </h3>
-              <ul className="divide-border/70 divide-y">{due.map(row)}</ul>
-            </div>
-          )}
-          {rest.length > 0 && (
-            <div className="space-y-2">
-              <h3 className="text-muted-foreground text-xs font-medium">
-                {t("settings.ai.coachReminders.allHeading")}
-              </h3>
-              <ul className="divide-border/70 divide-y">{rest.map(row)}</ul>
-            </div>
-          )}
-        </div>
+        <ul className="divide-border/70 divide-y">{reminders.map(row)}</ul>
       )}
     </SettingsCard>
   );
