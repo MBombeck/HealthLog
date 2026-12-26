@@ -44,7 +44,11 @@ describe("the unit application", () => {
   });
 
   it("does the same for a dose read from a sentence", () => {
-    const read = { name: "Test cream", dose: "1", doseUnit: "applications" };
+    const read = {
+      name: "Test cream",
+      dose: "1",
+      doseUnit: "applications",
+    } as const;
     expect(extractorToWizardPartial(read, base())).toMatchObject({
       doseAmount: "1",
       doseUnit: "applications",

@@ -55,6 +55,12 @@ const STANDALONE: Record<string, string> = {
   "admin.section.encryption.columnsShow": "'N with rows' inside brackets",
 };
 
+/**
+ * A dose unit is the word alone: `formatDose` writes the amount before it in
+ * the reader's decimals, so a branch has no number to name.
+ */
+const WORD_ALONE = "medications.wizard.steps.step3.unit.";
+
 /** Countable nouns a number has to agree with, singular and plural. */
 const COUNTED_NOUNS = [
   ...["day", "hour", "minute", "second", "week", "month", "year", "night"],
@@ -312,7 +318,12 @@ describe("count strings agree with their number", () => {
           const out = formatMessage(value, values, locale);
           if (/plural\s*,|#/.test(out)) broken.push(`${key}: renders ${out}`);
           const exact = new RegExp(`=${n}\\s*\\{`).test(value);
-          if (n !== 1 && !exact && !out.includes(String(n))) {
+          if (
+            n !== 1 &&
+            !exact &&
+            !key.startsWith(WORD_ALONE) &&
+            !out.includes(String(n))
+          ) {
             broken.push(`${key}: ${param}=${n} reads "${out}"`);
           }
         }

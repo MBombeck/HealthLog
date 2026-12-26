@@ -11,7 +11,7 @@ import type { MedicationDeliveryForm as StoredForm } from "@/generated/prisma/cl
 import type { MedicationDeliveryForm } from "@/lib/validations/medication";
 
 /** SNOMED CT "Cutaneous route": what `TOPICAL` is in a FHIR export. */
-export const CUTANEOUS_ROUTE_CODE = "448598008";
+export const SNOMED_CUTANEOUS_ROUTE = "448598008";
 
 interface StoredDelivery {
   deliveryForm: StoredForm;

@@ -1234,6 +1234,17 @@ paths:
         conditions, current medications, the pregnancy or postpartum state, implants, contacts, the declarations, the
         note and the birth date. The caller's own record, or the managed profile a guardian switched into; a delegate on
         an adult's record is refused with 403 at every grant level."
+      parameters:
+        - in: header
+          name: x-healthlog-hero-item-kinds
+          schema:
+            description: Bearer only. Comma-separated names the client knows. Without `medication.topical` among them this route
+              leaves out the dose unit `applications` (worded in the response language), which apps released before 1.51
+              cannot name. The web always gets them.
+            type: string
+          description: Bearer only. Comma-separated names the client knows. Without `medication.topical` among them this route
+            leaves out the dose unit `applications` (worded in the response language), which apps released before 1.51
+            cannot name. The web always gets them.
       responses:
         "200":
           description: The card.
@@ -10447,7 +10458,8 @@ paths:
         (iOS#25) — also returns a server-computed `summary` (the canonical {`unitsRemaining`, `unitsTotal`,
         `dosesRemaining`, `dosesTotal`, `expiredUnits`}); clients render it directly rather than re-deriving the Bestand
         headline, so web and iOS agree. Since v1.51 `summary` is null for a medication dosed in `applications`: its
-        packs are listed, what is left in them is not known."
+        packs are listed, what is left in them is not known. The same goes while the contents of an unused or open pack
+        are unknown."
       parameters:
         - in: path
           name: id
@@ -10486,7 +10498,8 @@ paths:
         - Medications
       summary: Register a new supply container
       description: Creates an ACTIVE inventory item with `unitsRemaining = unitsTotal`. The request's `unitsTotal` field
-        carries UNITS (1–1000). Rate-limited 30/min/user. Audits as `medication.inventory.create`.
+        carries UNITS (1–1000); only for a medication dosed in `applications` it may be left out, and the contents stay
+        unknown. Rate-limited 30/min/user. Audits as `medication.inventory.create`.
       parameters:
         - in: path
           name: id
@@ -16359,6 +16372,17 @@ paths:
         briefing and the status notes that decorate the overview can be shown, resolved per request. Served
         stale-while-revalidate; `revalidating` marks a stale body. Delegable at MANAGE level over the whole record.
         Cookie or Bearer auth."
+      parameters:
+        - in: header
+          name: x-healthlog-hero-item-kinds
+          schema:
+            description: Bearer only. Comma-separated names the client knows. Without `medication.topical` among them this route
+              leaves out the dose unit `applications` (worded in the response language), which apps released before 1.51
+              cannot name. The web always gets them.
+            type: string
+          description: Bearer only. Comma-separated names the client knows. Without `medication.topical` among them this route
+            leaves out the dose unit `applications` (worded in the response language), which apps released before 1.51
+            cannot name. The web always gets them.
       responses:
         "200":
           description: The overview read.
@@ -39695,11 +39719,13 @@ components:
       type: object
       properties:
         unitsTotal:
+          description: "Units the container ships with (tablets / ampoules / puffs; 1–1000, fractional allowed for split-pill
+            packs). Dose-derived readouts divide by the medication's `unitsPerDose`. Required, except for a medication
+            dosed in `applications`: leave it out there, and the pack's contents stay unknown (null) until a PATCH sends
+            `unitsRemaining` under a dose that counts. A 422 answers any other request without it."
           type: number
           minimum: 1
           maximum: 1000
-          description: Units the container ships with (tablets / ampoules / puffs; 1–1000, fractional allowed for split-pill
-            packs). Dose-derived readouts divide by the medication's `unitsPerDose`.
         containerType:
           description: Kind of physical container (PEN / AMPOULE / BLISTER / INHALER / BOTTLE / OTHER). Defaults to OTHER. PEN and
             AMPOULE are the sealed reservoirs the first dose breaches, so they carry a 30-day post-opening window; every
@@ -39742,8 +39768,6 @@ components:
             - type: string
               maxLength: 200
             - type: "null"
-      required:
-        - unitsTotal
       description: Register a new supply container (pen / blister pack / bottle). `unitsTotal` counts UNITS (1–1000); the item
         starts ACTIVE with `unitsRemaining = unitsTotal` and the intake consumption hook decrements it per taken dose.
     UpdateMedicationInventoryItemRequest:
@@ -39770,7 +39794,8 @@ components:
             - type: "null"
         unitsRemaining:
           description: Absolute remaining-unit correction (0–1000, fractional allowed). Clamped server-side to the item's
-            `unitsTotal`; the canonical state machine re-derives the state (0 ⇒ USED_UP).
+            `unitsTotal`, or, for a pack of unknown contents (`unitsTotal` null) under a dose that counts, taken as
+            both; the canonical state machine re-derives the state (0 ⇒ USED_UP).
           type: number
           minimum: 0
           maximum: 1000
@@ -56580,10 +56605,13 @@ components:
             /api/medications and every medication read, and the dose unit applications means an amount nobody weighed:
             such a medication takes nothing from the supply, stockUnitsRemaining, stockDosesRemaining and runwayDays are
             null, GET /api/medications/{id}/inventory carries summary null and items with unitsRemaining null until the
-            pack is used up (0; send markAsUsedUp true), unitsTotal is what the pack held when new. Over Bearer all of
-            this comes only when the request names this key in the X-HealthLog-Hero-Item-Kinds header: without it
-            deliveryForm is OTHER, dose and the dose of each schedule are worded in the response language, unitsTotal is
-            null too, and a PUT that sends deliveryForm OTHER back keeps TOPICAL."
+            pack is used up (0; send markAsUsedUp true). A pack is recorded without unitsTotal, and its contents stay
+            unknown (unitsTotal null, and no stock figure, no days, no notice) also once the dose counts again, until a
+            PATCH sends unitsRemaining, which then counts as both; unitsTotal is served only where a request gave it.
+            Over Bearer all of this comes only when the request names this key in the X-HealthLog-Hero-Item-Kinds
+            header: without it deliveryForm is OTHER, dose (also in GET /api/emergency-card and GET
+            /api/insights/comprehensive) and the dose of each schedule are worded in the response language, unitsTotal
+            is null too, and a PUT that sends deliveryForm OTHER back keeps TOPICAL."
       required:
         - version
         - buildSha
@@ -76908,8 +76936,8 @@ components:
         unitsTotal:
           description: Units the container shipped with (tablets / ampoules / puffs; 1–1000). v1.16.12 — fractional, so a
             split-pill remainder reads cleanly. Dose-derived readouts divide by the medication's `unitsPerDose`. v1.18.3
-            (iOS#31) — NULL when the unit count is unknown (a corrupt or legacy row); the client renders "unknown",
-            never a fabricated 0.
+            (iOS#31) — NULL when the unit count is unknown (a corrupt or legacy row, or, since v1.51, a pack recorded
+            without it under a dose in `applications`); the client renders "unknown", never a fabricated 0.
           type:
             - number
             - "null"
@@ -76917,8 +76945,9 @@ components:
           description: Units left in the container. v1.16.12 — fractional (a ½-tablet dose leaves 29.5 of 30). Decremented by the
             intake consumption hook (FEFO with spillover across containers); refunded when a taken dose is skipped,
             edited away, or deleted. v1.18.3 (iOS#31) — NULL when the count is unknown (a corrupt or legacy row); v1.51
-            — also NULL, until the pack is used up (0), while the medication is dosed in `applications`; the client
-            renders "unknown", never a fabricated 0 it could decrement into negatives.
+            — also NULL, until the pack is used up (0), while the medication is dosed in `applications` or the
+            `unitsTotal` of the pack is unknown; the client renders "unknown", never a fabricated 0 it could decrement
+            into negatives.
           type:
             - number
             - "null"

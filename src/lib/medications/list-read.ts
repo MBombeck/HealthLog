@@ -12,7 +12,7 @@
  * write-invalidation semantics (`invalidateUserMedications`) cover both
  * readers. Mirrors `src/lib/dashboard/snapshot-read.ts` for the dashboard.
  */
-import { hasUnknownContents } from "@/lib/medications/inventory/unknown-contents";
+import { medicationsWithKnownStock } from "@/lib/medications/inventory/unknown-contents";
 import { sendsMedicationReminders } from "@/lib/medications/auto-mark-taken";
 import { medicationWindow } from "@/lib/medications/course-window";
 import { loadAutoTakeRollingAnchors } from "@/lib/medications/auto-take";
@@ -224,12 +224,7 @@ export async function buildMedicationsList(
       Number(entry._sum.unitsRemaining ?? 0),
     );
   }
-  const trackedMedIds = new Set(inventoryCounts.map((e) => e.medicationId));
-  for (const { medicationId, state, _min } of inventoryCounts) {
-    if (hasUnknownContents({ state, unitsTotal: _min.unitsTotal })) {
-      trackedMedIds.delete(medicationId);
-    }
-  }
+  const trackedMedIds = medicationsWithKnownStock(inventoryCounts);
 
   let categoryMap: Record<string, ResolvedMedicationCategory> = {};
   try {

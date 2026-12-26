@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
-  "count": 281,
-  "total": 86521,
+  "count": 279,
+  "total": 86091,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 275,
     "app/api/admin/notifications/reminder-check/route.ts :: apiHandler(arg)": 207,
@@ -22,7 +22,6 @@
     "app/api/mcp/oauth/token/route.ts :: POST": 252,
     "app/api/mcp/oauth/token/route.ts :: POST > withBackgroundEvent(arg)": 248,
     "app/api/measurement-reminders/[id]/route.ts :: apiHandler(arg) #2": 239,
-    "app/api/medications/[id]/inventory/[itemId]/route.ts :: apiHandler(arg)": 204,
     "app/api/medications/[id]/schedule-revisions/[revisionId]/route.ts :: apiHandler(arg)": 250,
     "app/api/mental-health/assessments/route.ts :: postAssessment": 223,
     "app/api/mood-entries/[id]/route.ts :: apiHandler(arg) #2": 296,
@@ -131,7 +130,6 @@
     "components/medications/scheduling/schedule-history-timeline.tsx :: ScheduleHistoryTimeline": 254,
     "components/medications/sections/api-tokens-row.tsx :: ApiTokensRow": 293,
     "components/medications/sections/composition-section.tsx :: CompositionEditor": 359,
-    "components/medications/sections/inventory-dialogs.tsx :: AddInventoryDialog": 226,
     "components/medications/sections/inventory-section.tsx :: InventorySection": 363,
     "components/medications/side-effects-section.tsx :: SideEffectsSection": 517,
     "components/medications/wizard/medication-wizard-dialog.tsx :: WizardDialogShell": 425,

@@ -350,7 +350,7 @@ describe("the supply of a medication dosed in applications", () => {
   });
 
   it("wants the contents of a pack that is counted", async () => {
-    const { id } = await createCream({ dose: "2 g", schedules: [] });
+    const { id } = await createCream({ dose: "2 g" });
     const res = await call(addPack, "POST", PACKS, "web", { id }, {});
     expect(res.status).toBe(422);
   });

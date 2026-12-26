@@ -78,6 +78,7 @@ export function useIntakeFormState({
   medication: IntakeFormMedication | undefined;
   initialTakenAt?: string;
 }) {
+  const { t, locale } = useTranslations();
   const [takenAt, setTakenAt] = useState(
     () => initialTakenAt ?? nowFieldValue(),
   );

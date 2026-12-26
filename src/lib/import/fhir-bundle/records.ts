@@ -29,7 +29,7 @@ import { decryptFromBytes, encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import { prisma } from "@/lib/db";
 import { setMedicationCategory } from "@/lib/medication-category";
 import {
-  CUTANEOUS_ROUTE_CODE,
+  SNOMED_CUTANEOUS_ROUTE,
   storedDeliveryForm,
 } from "@/lib/medications/delivery-form";
 import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
@@ -266,7 +266,7 @@ function buildMedication(
           name,
           dose,
           ...(conceptCode(dosage?.route, "snomed.info/sct") ===
-            CUTANEOUS_ROUTE_CODE && storedDeliveryForm("TOPICAL")),
+            SNOMED_CUTANEOUS_ROUTE && storedDeliveryForm("TOPICAL")),
           asNeeded: dosage?.asNeededBoolean === true,
           notificationsEnabled: false,
           active: !ended,

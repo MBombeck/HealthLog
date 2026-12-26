@@ -45,6 +45,21 @@ import { encryptNote, shapeInventoryItemNotes } from "@/lib/crypto/note-cipher";
 
 type RouteParams = { params: Promise<{ id: string; itemId: string }> };
 
+/** What a correction can change on a pack, as the audit row records it. */
+function correctable(item: {
+  unitsRemaining: unknown;
+  unitsTotal: unknown;
+  firstUseAt: Date | null;
+  printedExpiry: Date | null;
+}) {
+  return {
+    unitsRemaining: Number(item.unitsRemaining),
+    unitsTotal: Number(item.unitsTotal),
+    firstUseAt: item.firstUseAt,
+    printedExpiry: item.printedExpiry,
+  };
+}
+
 export const PATCH = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
     // MANAGE: correcting a stock item's state or count.
@@ -196,12 +211,7 @@ export const PATCH = apiHandler(
       return {
         prevState: existing.state,
         // v1.37.0 — the pre-image the audit row carries.
-        previous: {
-          unitsRemaining: Number(existing.unitsRemaining),
-          unitsTotal: Number(existing.unitsTotal),
-          firstUseAt: existing.firstUseAt,
-          printedExpiry: existing.printedExpiry,
-        },
+        previous: correctable(existing),
         updated,
       };
     });
@@ -220,18 +230,8 @@ export const PATCH = apiHandler(
         prevState,
         nextState: updated.state,
         ...overwriteDetails({
-          before: {
-            unitsRemaining: previous.unitsRemaining,
-            unitsTotal: previous.unitsTotal,
-            firstUseAt: previous.firstUseAt,
-            printedExpiry: previous.printedExpiry,
-          },
-          after: {
-            unitsRemaining: Number(updated.unitsRemaining),
-            unitsTotal: Number(updated.unitsTotal),
-            firstUseAt: updated.firstUseAt,
-            printedExpiry: updated.printedExpiry,
-          },
+          before: previous,
+          after: correctable(updated),
         }),
       },
     });

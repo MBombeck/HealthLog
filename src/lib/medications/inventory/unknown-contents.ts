@@ -22,6 +22,26 @@ export function hasUnknownContents(item: {
   );
 }
 
+/**
+ * The medications whose stock is a figure: some pack recorded, and none in use
+ * of unknown contents. Takes the packs grouped by medication and state.
+ */
+export function medicationsWithKnownStock(
+  groups: ReadonlyArray<{
+    medicationId: string;
+    state: string;
+    _min: { unitsTotal: unknown };
+  }>,
+): Set<string> {
+  const ids = new Set(groups.map((group) => group.medicationId));
+  for (const { medicationId, state, _min } of groups) {
+    if (hasUnknownContents({ state, unitsTotal: _min.unitsTotal })) {
+      ids.delete(medicationId);
+    }
+  }
+  return ids;
+}
+
 /** A pack's counts after somebody says how many units are left in it. */
 export function correctedUnits(
   stored: { unitsTotal: number; unitsRemaining: number },

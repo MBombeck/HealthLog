@@ -12,7 +12,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { shownDeliveryForm } from "./delivery-form";
 import { wordUnmeasuredDose } from "./dose-wording";
 
-type Body = Record<string, unknown>;
+type Body = object;
 
 function wordedDose<T>(row: T, locale: Locale): T {
   const dose = (row as { dose?: unknown }).dose;
@@ -22,23 +22,27 @@ function wordedDose<T>(row: T, locale: Locale): T {
 }
 
 /** One medication body for an app without the newer names. */
-export function medicationForOlderApp(body: Body, locale: Locale): Body {
-  const out = wordedDose(body, locale);
+export function medicationForOlderApp<T extends Body>(
+  body: T,
+  locale: Locale,
+): T {
+  const source = body as Record<string, unknown>;
+  const out: Record<string, unknown> = { ...wordedDose(source, locale) };
   for (const key of ["schedules", "recordedSchedules"]) {
-    const rows = body[key];
+    const rows = source[key];
     if (Array.isArray(rows)) {
       out[key] = rows.map((row) => wordedDose(row, locale));
     }
   }
-  if (body.deliveryForm === "TOPICAL") out.deliveryForm = "OTHER";
-  return out;
+  if (source.deliveryForm === "TOPICAL") out.deliveryForm = "OTHER";
+  return out as T;
 }
 
 /** The shaping the caller of this request needs, resolved once per answer. */
 export async function medicationShaper(
   auth: { authMethod: "cookie" | "bearer"; actor: Pick<SessionUser, "locale"> },
   request: Request,
-): Promise<(body: Body) => Body> {
+): Promise<<T extends Body>(body: T) => T> {
   if (readsNewerNames(auth, request, "medication.topical")) {
     return (body) => body;
   }
