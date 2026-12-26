@@ -24,9 +24,12 @@
  *
  * Writes go in chunks of `CHUNK` through `createManyAndReturn` with
  * `skipDuplicates`, so a concurrent writer of the same identity loses
- * quietly and is reported as a duplicate. A chunk that fails to write is
- * reported as `write_failed` and the next chunk still runs.
+ * quietly and is reported as a duplicate. A reading the database refuses is
+ * `unwritable`; a chunk that fails to write for any other reason is reported
+ * as `write_failed`, which the phone sends again, and the next chunk still
+ * runs.
  */
+import { describeError } from "@/lib/logging/describe-error";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { prisma as defaultPrisma } from "@/lib/db";
 import { matchAnalyteKey } from "@/lib/labs/analyte-match";
@@ -44,6 +47,7 @@ import {
 } from "@/lib/labs/reading-day";
 import { READING_KEY_SELECT, readingKeys } from "@/lib/labs/reading-keys";
 import { encryptNoteToBytes } from "@/lib/labs/store";
+import { isContentRefusal, UNWRITABLE_REASON } from "@/lib/prisma-errors";
 
 import { heldLabImportKeys } from "./import-keys";
 import {
@@ -142,26 +146,7 @@ export async function writeFhirLabReadings(args: {
       fresh.push({ at, reading });
     }
     const freshIds = fresh.map((f) => f.reading.externalId);
-    const held = new Set<string | null>(
-      (
-        await client.labResult.findMany({
-          where: {
-            userId,
-            source,
-            externalId: { in: freshIds },
-          },
-          select: { externalId: true },
-        })
-      ).map((row) => row.externalId),
-    );
-    for (const id of await heldLabImportKeys(
-      client,
-      userId,
-      source,
-      freshIds,
-    )) {
-      held.add(id);
-    }
+    const held = await heldIdentities(client, userId, source, freshIds);
 
     // 2. The marker, and whether the unit fits it. A misfit is refused only
     //    after the live-record check below, so a reading already held under
@@ -250,33 +235,65 @@ export async function writeFhirLabReadings(args: {
       }
     }
 
-    if (rows.length === 0) continue;
-    try {
-      const written = await client.labResult.createManyAndReturn({
-        data: rows,
-        skipDuplicates: true,
-        select: { externalId: true },
-      });
-      const landed = new Set(written.map((w) => w.externalId));
-      for (const [externalId, plan] of rowAt) {
-        if (landed.has(externalId)) {
-          statuses[plan.at] = { status: "inserted" };
-          result.inserted += 1;
-          const t = plan.reading.takenAt;
-          if (!result.newestTakenAt || t > result.newestTakenAt) {
-            result.newestTakenAt = t;
+    const insertTogether = async (
+      data: Prisma.LabResultCreateManyInput[],
+    ): Promise<void> => {
+      const plans = data.map((row) => rowAt.get(row.externalId!)!);
+      try {
+        const written = await client.labResult.createManyAndReturn({
+          data,
+          skipDuplicates: true,
+          select: { externalId: true },
+        });
+        const landed = new Set(written.map((w) => w.externalId));
+        for (const plan of plans) {
+          if (landed.has(plan.reading.externalId)) {
+            statuses[plan.at] = { status: "inserted" };
+            result.inserted += 1;
+            const t = plan.reading.takenAt;
+            if (!result.newestTakenAt || t > result.newestTakenAt) {
+              result.newestTakenAt = t;
+            }
+          } else {
+            // A concurrent write of the same identity won.
+            duplicate(plan.at);
           }
-        } else {
-          // A concurrent write of the same identity won.
-          duplicate(plan.at);
+        }
+      } catch (err: unknown) {
+        const refused = isContentRefusal(err);
+        if (refused && data.length > 1) {
+          // One of them is refused: each by itself, so only that one stays out.
+          for (const row of data) await insertTogether([row]);
+          return;
+        }
+        console.error("[labs-fhir] insert failed", describeError(err));
+        for (const plan of plans) {
+          failed(plan.at, refused ? UNWRITABLE_REASON : "write_failed");
         }
       }
-    } catch {
-      for (const plan of rowAt.values()) failed(plan.at, "write_failed");
-    }
+    };
+    if (rows.length > 0) await insertTogether(rows);
   }
   result.markersCreated = index.markers.length - markersBefore;
   return result;
+}
+
+/** The identities the record or the import ledger already holds. */
+async function heldIdentities(
+  client: LabWriteClient,
+  userId: string,
+  source: string,
+  ids: string[],
+): Promise<Set<string | null>> {
+  const rows = await client.labResult.findMany({
+    where: { userId, source, externalId: { in: ids } },
+    select: { externalId: true },
+  });
+  const held = new Set(rows.map((row) => row.externalId));
+  for (const id of await heldLabImportKeys(client, userId, source, ids)) {
+    held.add(id);
+  }
+  return held;
 }
 
 /** Duplicate keys of the live readings a chunk could collide with. */

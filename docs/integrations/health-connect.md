@@ -582,7 +582,13 @@ seconds; instants carry `zoneOffsetSeconds`, sessions and series
 
 The answer has one result per item, `inserted`, `updated`, `unchanged`,
 `skipped` (with a reason such as `same_reading_other_source` or
-`type_not_wanted`), `rejected` (malformed), `deleted` or `not_found`. A batch
+`type_not_wanted`), `rejected` (malformed), `deleted` or `not_found`. An item
+no database could hold (a time before 1900 or more than ten years ahead, a day
+that is not on the calendar, a NUL character or half a surrogate pair in the
+app's or the device's name)
+is `rejected` by itself, and one the database refuses is `skipped` with
+`unwritable`; the others of the batch are stored. When the database is busy or
+unreachable the request fails, and the app sends the batch again. A batch
 holds at most 500 items, 5,000 heart-rate samples and 4 MiB. Too many batches
 a minute, or too many heavy batches at once on the server, answer 429 with
 `Retry-After`; the app waits and sends the same batch with the same key. Any
