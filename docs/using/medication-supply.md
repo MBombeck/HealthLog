@@ -24,12 +24,21 @@ With fewer doses left than that:
 
 - the medication shows it on its card, in its overview and under **Supply**,
   until you have entered a new pack or corrected the count;
-- you get one notification, on the channels you use for low stock. The next
-  one comes only after you have restocked and run low again.
+- you get one notification, on the channels you use for low stock, and no
+  daily repeat.
+
+Exactly your minimum is enough; only fewer doses count as low.
+
+A new pack, or a count you correct upwards, starts over. If you are still
+below your minimum after that, you get one notification for that refill too.
+Correcting the count downwards, undoing a dose or restoring a backup does not
+start over.
 
 For a medication taken as needed, your minimum replaces the two doses. For one
-on a schedule it is an addition: whichever comes first, the days or your
-minimum, sends the one notification.
+on a schedule it is an addition to the days. If your minimum is reached first,
+you get a second notification once the days run short, with the date to
+reorder by. If the days run short first, that one notification is all. So
+there are at most two per refill.
 
 If you have switched the low-stock notification off, none is sent. The notice
 on the medication stays.

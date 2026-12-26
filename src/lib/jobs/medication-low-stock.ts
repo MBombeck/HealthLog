@@ -66,9 +66,11 @@
  *
  * #2248: a minimum stock of the person's own (`Medication.minimumStockDoses`)
  * takes the place of that floor, and gives a scheduled medication a second
- * way to be low beside its days. Either way it is one errand, told once until
- * the stock is refilled; the standing notice is `belowMinimumStock` on the
- * reads.
+ * way to be low beside its days. It is told once per refill: added stock
+ * clears the stamp (`inventory/service.ts`), whether or not it reaches the
+ * minimum. The days rule names the dates, so it is still told after a
+ * notification for the minimum alone; that makes two per refill at most. The
+ * standing notice is `belowMinimumStock` on the reads.
  */
 import { activeAccount } from "@/lib/account-deletion/active-account";
 import type { PrismaClient } from "@/generated/prisma/client";
@@ -253,8 +255,9 @@ export type LowStockDecision =
  *
  * #2248: with a minimum stock of the person's own (`belowMinimum` not null)
  * the medication is low when either rule says so, and whatever was told stands
- * until neither does. Raising the minimum or crossing the second rule sends
- * nothing again.
+ * until neither does or stock is added. A stamp without a threshold was
+ * written for the minimum alone: the days rule still notifies once after it,
+ * with its dates. Raising the minimum sends nothing again.
  */
 export function decideLowStockAction(input: {
   runwayDays: number | null;
@@ -266,11 +269,13 @@ export function decideLowStockAction(input: {
 }): LowStockDecision {
   const told = input.notifiedAt !== null;
   if (input.belowMinimum != null) {
-    const low =
-      input.belowMinimum ||
-      (input.runwayDays !== null && input.runwayDays <= input.triggerDays);
-    if (!low) return told ? "rearm" : "skip_above_threshold";
-    return told ? "skip_already_notified" : "notify";
+    const byDays =
+      input.runwayDays !== null && input.runwayDays <= input.triggerDays;
+    if (!byDays && !input.belowMinimum) {
+      return told ? "rearm" : "skip_above_threshold";
+    }
+    const datesUntold = byDays && input.notifiedThresholdDays === null;
+    return told && !datesUntold ? "skip_already_notified" : "notify";
   }
   if (input.runwayDays === null) {
     // A stamp without a threshold was written for a minimum since removed.
@@ -430,8 +435,8 @@ function applyOwnMinimum(
     },
     // The dates of the days rule say more where it applies too.
     minimum: hasOwn && !byDays ? { dosesRemaining, minimumStockDoses } : null,
-    // Null: no rule but the person's own minimum applies.
-    stampedThreshold: onDoseFloor || runwayDays !== null ? triggerDays : null,
+    // Null: told for the person's own minimum alone.
+    stampedThreshold: onDoseFloor || byDays ? triggerDays : null,
   };
 }
 

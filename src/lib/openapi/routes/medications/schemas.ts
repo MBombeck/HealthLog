@@ -298,7 +298,7 @@ export const medicationResource = z
       .nullable()
       .optional()
       .describe(
-        "When the low-stock alert last fired for this medication; null when it has not since the stock was last topped up. Server-written.",
+        "When the low-stock alert last fired for this medication; null when it has not since the stock was last topped up. With a `minimumStockDoses`, every new pack and every count corrected upwards sets it back to null. Server-written.",
       ),
     lowStockNotifiedThresholdDays: z
       .number()
@@ -306,7 +306,7 @@ export const medicationResource = z
       .nullable()
       .optional()
       .describe(
-        "The runway threshold, in days, that alert fired at. Server-written.",
+        "The runway threshold, in days, that alert fired at; null when it fired for `minimumStockDoses` alone. Server-written.",
       ),
     dosesPerUnit: z
       .number()

@@ -39062,7 +39062,7 @@ components:
           maximum: 60
         minimumStockDoses:
           description: The minimum stock to keep on hand, in whole doses (1 to 1000). With fewer left the medication reads
-            `belowMinimumStock` until it is refilled, and one notification is sent. Omitted or null = none.
+            `belowMinimumStock` until it is refilled, and one notification is sent per refill. Omitted or null = none.
           anyOf:
             - type: integer
               minimum: 1
@@ -75366,14 +75366,16 @@ components:
             - "null"
         lowStockNotifiedAt:
           description: When the low-stock alert last fired for this medication; null when it has not since the stock was last
-            topped up. Server-written.
+            topped up. With a `minimumStockDoses`, every new pack and every count corrected upwards sets it back to
+            null. Server-written.
           anyOf:
             - type: string
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             - type: "null"
         lowStockNotifiedThresholdDays:
-          description: The runway threshold, in days, that alert fired at. Server-written.
+          description: The runway threshold, in days, that alert fired at; null when it fired for `minimumStockDoses` alone.
+            Server-written.
           anyOf:
             - type: integer
               minimum: -9007199254740991
@@ -75949,14 +75951,16 @@ components:
             - "null"
         lowStockNotifiedAt:
           description: When the low-stock alert last fired for this medication; null when it has not since the stock was last
-            topped up. Server-written.
+            topped up. With a `minimumStockDoses`, every new pack and every count corrected upwards sets it back to
+            null. Server-written.
           anyOf:
             - type: string
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             - type: "null"
         lowStockNotifiedThresholdDays:
-          description: The runway threshold, in days, that alert fired at. Server-written.
+          description: The runway threshold, in days, that alert fired at; null when it fired for `minimumStockDoses` alone.
+            Server-written.
           anyOf:
             - type: integer
               minimum: -9007199254740991
@@ -125691,14 +125695,16 @@ components:
             - "null"
         lowStockNotifiedAt:
           description: When the low-stock alert last fired for this medication; null when it has not since the stock was last
-            topped up. Server-written.
+            topped up. With a `minimumStockDoses`, every new pack and every count corrected upwards sets it back to
+            null. Server-written.
           anyOf:
             - type: string
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             - type: "null"
         lowStockNotifiedThresholdDays:
-          description: The runway threshold, in days, that alert fired at. Server-written.
+          description: The runway threshold, in days, that alert fired at; null when it fired for `minimumStockDoses` alone.
+            Server-written.
           anyOf:
             - type: integer
               minimum: -9007199254740991

@@ -7,7 +7,8 @@
  * Fewer doses left than the minimum is low, exactly the minimum is enough.
  * The notice on the card, in the supply view and in the apps reads
  * {@link readsBelowMinimumStock} and stands until the stock is back; the
- * daily pass (`medication-low-stock.ts`) sends one notification for it.
+ * daily pass (`medication-low-stock.ts`) sends one notification for it per
+ * refill.
  */
 import type { CourseStatus } from "@/lib/medications/course-window";
 import { isMedicationActive } from "@/lib/medications/medication-active";

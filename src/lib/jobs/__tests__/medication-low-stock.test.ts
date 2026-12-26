@@ -158,8 +158,8 @@ describe("decideLowStockAction — boundary / dedupe / re-arm", () => {
     ).toBe("notify");
   });
 
-  it("a minimum of the person's own: low by either rule, told once until neither is", () => {
-    const told = {
+  it("a minimum of the person's own: low by either rule, the days still told after the minimum", () => {
+    const told: { notifiedAt: Date; notifiedThresholdDays: number | null } = {
       notifiedAt: new Date("2026-06-01T09:00:00Z"),
       notifiedThresholdDays: null,
     };
@@ -179,8 +179,15 @@ describe("decideLowStockAction — boundary / dedupe / re-arm", () => {
     expect(decide(5, false, armed)).toBe("notify");
     expect(decide(30, false, armed)).toBe("skip_above_threshold");
     expect(decide(null, true, told)).toBe("skip_already_notified");
-    // Told against another threshold: still the same errand.
-    expect(decide(5, true, told)).toBe("skip_already_notified");
+    // Told for the minimum alone: the days rule still has its dates to say.
+    expect(decide(5, true, told)).toBe("notify");
+    // Told by the days rule, against whatever threshold: nothing is left.
+    const dated = { ...told, notifiedThresholdDays: 7 };
+    expect(decide(5, true, dated)).toBe("skip_already_notified");
+    expect(decide(30, true, dated)).toBe("skip_already_notified");
+    expect(decide(5, true, { ...told, notifiedThresholdDays: 11 })).toBe(
+      "skip_already_notified",
+    );
     expect(decide(30, false, told)).toBe("rearm");
   });
 

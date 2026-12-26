@@ -7,15 +7,20 @@
  *
  * v1.16.10 — the per-intake consumption hook moved to
  * `./consumption.ts` (multi-unit, FEFO, spillover, stamped on the
- * intake event); this module keeps the expire cron and the
- * create-input builder.
+ * intake event); this module keeps the expire cron, the
+ * create-input builder and the two writes that can add stock.
  */
 
 import { prisma } from "@/lib/db";
-import type { MedicationContainerType } from "@/generated/prisma/client";
+import type {
+  MedicationContainerType,
+  MedicationInventoryItem,
+  Prisma,
+} from "@/generated/prisma/client";
 import { encryptNote } from "@/lib/crypto/note-cipher";
 import { computeExpiresAt } from "./state-machine";
 import {
+  isAvailableSupply,
   summariseSupply,
   type SupplyItemState,
   type SupplySummary,
@@ -177,4 +182,73 @@ export function buildCreateInventoryInput(input: {
     notesEncrypted: encryptNote(input.notes),
     notes: null,
   };
+}
+
+/**
+ * #2248: added stock starts a new refill cycle for a medication with a
+ * minimum of its own. The low-stock pass tells such a medication once per
+ * cycle, and a refill that stays below the minimum never lets it re-arm by
+ * itself. Without a minimum the pass keeps its own rule, so nothing is
+ * touched.
+ */
+async function startRefillCycle(
+  tx: Prisma.TransactionClient,
+  medicationId: string,
+): Promise<void> {
+  await tx.medication.updateMany({
+    where: {
+      id: medicationId,
+      minimumStockDoses: { not: null },
+      lowStockNotifiedAt: { not: null },
+    },
+    data: { lowStockNotifiedAt: null, lowStockNotifiedThresholdDays: null },
+  });
+}
+
+/** Register a new container. The only way to create one outside a restore. */
+export async function registerContainer(
+  input: Parameters<typeof buildCreateInventoryInput>[0],
+): Promise<MedicationInventoryItem> {
+  return prisma.$transaction(async (tx) => {
+    const created = await tx.medicationInventoryItem.create({
+      data: buildCreateInventoryInput(input),
+    });
+    await startRefillCycle(tx, input.medicationId);
+    return created;
+  });
+}
+
+function usableUnits(
+  item: Pick<
+    MedicationInventoryItem,
+    "state" | "unitsTotal" | "unitsRemaining"
+  >,
+): number {
+  const supply = {
+    state: item.state,
+    unitsTotal: Number(item.unitsTotal),
+    unitsRemaining: Number(item.unitsRemaining),
+  };
+  return isAvailableSupply(supply) ? supply.unitsRemaining : 0;
+}
+
+/**
+ * Write a person's correction of a container. It counts as a refill when more
+ * units are usable afterwards than before: a higher count, or a pack no
+ * longer expired. A lower count, a label or a note does not. The caller holds
+ * the inventory lock and read `existing` under it.
+ */
+export async function correctContainer(
+  tx: Prisma.TransactionClient,
+  existing: MedicationInventoryItem,
+  data: Prisma.MedicationInventoryItemUpdateInput,
+): Promise<MedicationInventoryItem> {
+  const updated = await tx.medicationInventoryItem.update({
+    where: { id: existing.id },
+    data,
+  });
+  if (usableUnits(updated) > usableUnits(existing)) {
+    await startRefillCycle(tx, existing.medicationId);
+  }
+  return updated;
 }
