@@ -17,9 +17,9 @@ import {
 import { useTodayKey } from "@/components/day/use-today-key";
 import {
   CAPTURE_KIND_ORDER,
-  CapturePicker,
   visibleCaptureKinds,
-} from "@/components/layout/capture-picker";
+} from "@/components/layout/capture-kinds";
+import { CapturePicker } from "@/components/layout/capture-picker.lazy";
 import { openCommandPalette } from "@/components/command-palette/palette-store";
 import dynamic from "next/dynamic";
 import {

@@ -146,6 +146,43 @@ describe("the app shell", () => {
     expect(closure.has("src/components/layout/full-bleed.ts")).toBe(true);
     expect([...closure].filter((f) => f === SUB_PAGE_TABLE)).toEqual([]);
   });
+
+  // What the shell only needs on a tap loads on demand (`*.lazy.tsx`,
+  // `use-idle-preload.ts`), and what it needs one constant of comes from an
+  // import-free module. Each entry sat in the first load of every page.
+  const ON_DEMAND = [
+    // The add menu, the "More" sheet and the day's sheet frame, and with
+    // them the sheet primitives.
+    "src/components/layout/capture-picker.tsx",
+    "src/components/layout/more-sheet.tsx",
+    "src/components/day/day-sheet.tsx",
+    "src/components/measurements/measurement-form-types.ts",
+    "src/components/ui/responsive-sheet.tsx",
+    "src/components/ui/sheet.tsx",
+    // The Settings half of the theme choice; the menus list it as rows.
+    "src/components/layout/theme-segmented.tsx",
+    "src/components/ui/segmented.tsx",
+    // Read for one check each: the stored registry, "is this the setup flow".
+    "src/lib/medications/leaflet-registries.ts",
+    "src/lib/onboarding/needs.ts",
+    // The web-vitals library, used by one page load in ten.
+    "src/components/monitoring/web-vitals-beacon.tsx",
+  ];
+  it("keeps what opens on a tap out of every page's first load", () => {
+    const shell = [
+      "src/components/providers.tsx",
+      "src/components/layout/auth-shell.tsx",
+      "src/components/monitoring/web-vitals-reporter.tsx",
+    ].flatMap((entry) => [...staticClosure(entry)]);
+    expect(shell).toContain("src/components/layout/capture-picker.lazy.tsx");
+    expect(shell).toContain("src/components/layout/capture-kinds.ts");
+    expect(
+      ON_DEMAND.filter((file) => shell.includes(file)),
+      "Import it through its .lazy module, or move the constant the shell needs into an import-free module.",
+    ).toEqual([]);
+    // A renamed file would pass above for the wrong reason.
+    expect(ON_DEMAND.filter((f) => !existsSync(join(ROOT, f)))).toEqual([]);
+  });
 });
 
 describe("client routes without the schema library", () => {

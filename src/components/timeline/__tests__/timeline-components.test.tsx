@@ -11,7 +11,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   CAPTURE_KIND_ORDER,
   visibleCaptureKinds,
-} from "@/components/layout/capture-picker";
+} from "@/components/layout/capture-kinds";
 import { I18nProvider, useTranslations } from "@/lib/i18n/context";
 
 import { ReadinessCard } from "../readiness-card";

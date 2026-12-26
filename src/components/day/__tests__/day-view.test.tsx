@@ -136,9 +136,11 @@ vi.mock("@/hooks/use-record-capabilities", () => ({
     canWriteDomain: () => canWrite,
   }),
 }));
-vi.mock("@/components/layout/capture-picker", () => ({
-  CAPTURE_KIND_ORDER: ["measurement", "mood"],
+vi.mock("@/components/layout/capture-picker.lazy", () => ({
   CapturePicker: () => null,
+}));
+vi.mock("@/components/layout/capture-kinds", () => ({
+  CAPTURE_KIND_ORDER: ["measurement", "mood"],
   visibleCaptureKinds: (caps: { canWriteDomain: () => boolean }) =>
     caps.canWriteDomain() ? ["measurement"] : [],
 }));

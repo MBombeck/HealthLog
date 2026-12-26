@@ -25,7 +25,7 @@ import { storeTimezone } from "@/lib/timezone-mirror";
 import {
   isMedicineRegistryChoice,
   type MedicineRegistryChoice,
-} from "@/lib/medications/leaflet-registries";
+} from "@/lib/medications/medicine-registry-choices";
 import type { ModuleKey } from "@/lib/modules/registry";
 import type { AiCapabilities } from "@/lib/ai/capabilities/types";
 import type { CoachReasoningState } from "@/lib/ai/reasoning/resolve";
