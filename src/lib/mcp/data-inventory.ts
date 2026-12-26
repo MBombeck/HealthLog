@@ -28,7 +28,8 @@
  *
  * An absent row then goes through the same availability probe the Coach
  * inventory uses (`attachInventoryAvailability`), so a history older than
- * the window is named as such and not as absence. The rows keep the Coach
+ * the window is named as such and not as absence; an area that is switched
+ * off or excluded is named as that, without a count or a date. The rows keep the Coach
  * inventory's shape and tools, so a host sees the same manifest it always
  * did; `count` is the readings in the window, every source counted.
  */
@@ -50,6 +51,7 @@ import {
 } from "@/lib/ai/coach/tools/source-keys";
 import {
   attachInventoryAvailability,
+  inventoryRowSource,
   probeEnvironment,
   type InventoryEntry,
 } from "@/lib/ai/coach/tools/inventory";
@@ -57,6 +59,7 @@ import { cycleRecorded } from "@/lib/ai/coach/tools/availability";
 import { buildIllnessSnapshotBlock } from "@/lib/ai/coach/illness-snapshot";
 import { DEFAULT_WINDOW } from "@/lib/ai/coach/snapshot-cache";
 import { windowToDays } from "@/lib/ai/coach/snapshot-series";
+import { UNBOUNDED_REACH } from "@/lib/ai/coach/history-reach";
 import type { CoachScopeSource } from "@/lib/ai/coach/types";
 
 export interface McpDataInventory {
@@ -124,6 +127,7 @@ export async function buildMcpDataInventory(
   }
 
   const windowed = { userId, deletedAt: null };
+  const labsEnabled = await isModuleEnabled(userId, "labs");
   const [counts, mood, intakes, workouts, labs, cycle, illness, environment] =
     await Promise.all([
       countLiveReadings(userId, [...measured], since, now),
@@ -144,14 +148,12 @@ export async function buildMcpDataInventory(
       sources.has("workouts")
         ? prisma.workout.count({ where: { userId, startedAt: { gte: since } } })
         : 0,
-      isModuleEnabled(userId, "labs").then((on) =>
-        on
-          ? prisma.labResult.findFirst({
-              where: windowed,
-              select: { id: true },
-            })
-          : null,
-      ),
+      labsEnabled
+        ? prisma.labResult.findFirst({
+            where: windowed,
+            select: { id: true },
+          })
+        : null,
       cycleEnabled ? cycleKnown(userId, now) : false,
       buildIllnessSnapshotBlock(userId, now),
       probeEnvironment(userId),
@@ -236,7 +238,17 @@ export async function buildMcpDataInventory(
   });
 
   if (options.availability !== false) {
-    await attachInventoryAvailability(userId, entries, window);
+    await attachInventoryAvailability(
+      userId,
+      entries,
+      window,
+      UNBOUNDED_REACH,
+      (entry) => {
+        if (entry.tool === "get_labs") return labsEnabled;
+        const source = inventoryRowSource(entry);
+        return source === undefined || sources.has(source);
+      },
+    );
   }
 
   return {

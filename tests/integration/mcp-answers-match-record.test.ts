@@ -525,12 +525,13 @@ describe("a stated range older than the daily summaries", () => {
 });
 
 describe("a module that is switched off", () => {
-  async function seedEverything(modules: Record<string, boolean>) {
+  async function seedEverything(modules: Record<string, boolean>, age = 0) {
     const user = await makeUser("Europe/Berlin", {
       gender: "FEMALE",
       modulePreferencesJson: modules,
     });
-    const at = (days: number) => new Date(Date.now() - days * 86_400_000);
+    const at = (days: number) =>
+      new Date(Date.now() - (days + age) * 86_400_000);
     const medication = await db().medication.create({
       data: {
         userId: user.id,
@@ -606,6 +607,36 @@ describe("a module that is switched off", () => {
     expect(hit.text).toContain("not shared");
     expect(hit.text).not.toMatch(figure);
     expect(hit.metadata.present).toBe(false);
+  });
+
+  it.each(ROWS)(
+    "(%s) says of %s that it is not shared when the newest record is older than the window",
+    async (module, id) => {
+      const off = await seedEverything({ [module]: false }, 40);
+      const { text } = await fetchId(off.id, id);
+      expect(text).toContain("not shared");
+      expect(text).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+    },
+  );
+
+  it("gives neither a count nor a date of older records in the inventory", async () => {
+    const off = await seedEverything(
+      { medications: false, workouts: false, glucose: false },
+      40,
+    );
+    const { metrics } = await call<{
+      metrics: Array<{ tool: string; availability?: unknown }>;
+    }>(off.id, "list_metrics");
+    for (const tool of [
+      "get_medication_compliance",
+      "get_workouts",
+      "get_glucose_panel",
+    ]) {
+      const row = metrics.find((m) => m.tool === tool);
+      expect(JSON.stringify(row?.availability ?? null)).not.toMatch(
+        /count|Date/,
+      );
+    }
   });
 
   it("does not count its records in the inventory either", async () => {

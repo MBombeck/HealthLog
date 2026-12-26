@@ -303,8 +303,9 @@ describe("the reported case: a metric whose whole history is outside the window"
     // snapshot's scope does not list it): a module is off or the person
     // excluded it. Widening would not help, and neither would telling the
     // person they have no pulse readings.
+    // Not shared: neither how many there are nor when.
     expect(result.reason).toBe("unavailable_in_scope");
-    expect(result.available?.count).toBe(42);
+    expect(result.available).toBeUndefined();
   });
 
   it("says no_summary, not a switched-off module, for an admitted source with rows and no block", async () => {
@@ -477,37 +478,44 @@ describe("classifyAvailability", () => {
   const base = { count: 10, firstDate: "2024-01-01", lastDate: "2024-01-31" };
 
   it("splits on whether the searched window already covered the rows", () => {
-    for (const admitted of [true, false]) {
-      expect(
-        classifyAvailability(
-          { ...base, reachableWithWindow: null },
-          "allTime",
-          admitted,
-        ),
-      ).toBe("outside_window");
-      expect(
-        classifyAvailability(
-          { ...base, reachableWithWindow: "lastYear" },
-          "last30days",
-          admitted,
-        ),
-      ).toBe("outside_window");
-    }
     expect(
       classifyAvailability(
-        { ...base, reachableWithWindow: "last7days" },
-        "last30days",
-        false,
+        { ...base, reachableWithWindow: null },
+        "allTime",
+        true,
       ),
-    ).toBe("unavailable_in_scope");
+    ).toBe("outside_window");
+    expect(
+      classifyAvailability(
+        { ...base, reachableWithWindow: "lastYear" },
+        "last30days",
+        true,
+      ),
+    ).toBe("outside_window");
     // `allTime` is capped at a year, so `lastYear` rows are already inside it.
     expect(
       classifyAvailability(
         { ...base, reachableWithWindow: "lastYear" },
         "allTime",
-        false,
+        true,
       ),
-    ).toBe("unavailable_in_scope");
+    ).toBe("no_summary");
+  });
+
+  it("names an area that is not shared as such, however old its rows", () => {
+    for (const reachableWithWindow of [
+      "last7days",
+      "lastYear",
+      null,
+    ] as const) {
+      expect(
+        classifyAvailability(
+          { ...base, reachableWithWindow },
+          "last30days",
+          false,
+        ),
+      ).toBe("unavailable_in_scope");
+    }
   });
 
   it("blames a setting only when the builder did not admit the domain", () => {
@@ -685,9 +693,11 @@ describe("DATA INVENTORY — the manifest the model reads before it fetches", ()
       sources: [],
       window: "last30days",
     });
-    expect(renderDataInventory(inventory)).toContain(
-      "- medication compliance: EXCLUDED [288 readings",
-    );
+    const line = renderDataInventory(inventory)
+      .split("\n")
+      .find((l) => l.startsWith("- medication compliance:"));
+    expect(line).toContain("EXCLUDED");
+    expect(line).not.toMatch(/288|2025-04-10/);
   });
 });
 
