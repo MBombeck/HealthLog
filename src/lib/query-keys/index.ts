@@ -545,6 +545,28 @@ export async function refetchInactiveDailyReads(
 }
 
 /**
+ * After "delete all cycle data". Every read that shows the cycle or the
+ * pregnancy state is evicted: the cycle's own, the insights, an open day, the
+ * timeline, the emergency card, and the start page's two reads even while
+ * unmounted. The cycle reads nobody is looking at are dropped outright, so
+ * the page does not open on a deleted calendar while it refetches.
+ */
+export async function invalidateCycleDataPurge(
+  queryClient: QueryClient,
+): Promise<void> {
+  queryClient.removeQueries({ queryKey: queryKeys.cycle(), type: "inactive" });
+  await Promise.all([
+    invalidateKeys(queryClient, [
+      ...cycleDependentKeys,
+      queryKeys.dashboardSnapshot(),
+      queryKeys.dailyDigest(),
+      queryKeys.emergencyCard(),
+    ]),
+    refetchInactiveDailyReads(queryClient),
+  ]);
+}
+
+/**
  * The ONE blessed entry point for any intake-affecting medication write. It
  * pairs the dependent-key bundle invalidation with the forced inactive
  * refetch so a taken / skipped / edited / deleted / imported dose clears the

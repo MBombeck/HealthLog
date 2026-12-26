@@ -1,0 +1,76 @@
+/**
+ * What "delete all cycle data" needs to know: whether anything is stored, and
+ * what a sync may still bring back afterwards.
+ *
+ * The purge (`DELETE /api/cycle/all`) removes the rows outright and leaves no
+ * tombstone, because a tombstone would keep the dated trace it exists to
+ * remove. What stays is one instant, `CycleProfile.dataDeletedAt`. A source
+ * is held against it only where that cannot cost a new entry:
+ *
+ *   - Health Connect says when a record was last changed. One unchanged since
+ *     before the purge is an old one, whichever day it names
+ *     ({@link predatesCyclePurge}).
+ *   - Garmin and Oura are asked by the server every hour and repeat the days
+ *     of the running cycle, so days before the purge day stay out
+ *     (`createSubordinatePeriodDays`).
+ *
+ * The iPhone's and the app's own entries carry no such instant: `loggedAt` is
+ * the day that was picked, not the moment of capture, so an old entry still
+ * waiting on a phone looks exactly like a new one for a past day. It is
+ * written; only the app can drop it from its queue. A file the person imports
+ * is written too.
+ */
+import type { PrismaClient } from "@/generated/prisma/client";
+
+import { pregnancyFieldsOf, type StoredPregnancyRow } from "./pregnancy-store";
+
+/** When the person last deleted all cycle data, or null. */
+export async function cycleDataDeletedAt(
+  db: Pick<PrismaClient, "cycleProfile">,
+  userId: string,
+): Promise<Date | null> {
+  const profile = await db.cycleProfile.findUnique({
+    where: { userId },
+    select: { dataDeletedAt: true },
+  });
+  return profile?.dataDeletedAt ?? null;
+}
+
+/**
+ * The record was last changed before the purge, so the purge covered it. A
+ * record without that instant may be new and is not held back.
+ */
+export function predatesCyclePurge(
+  lastModified: string | undefined,
+  deletedAt: Date | null,
+): boolean {
+  if (deletedAt === null || lastModified === undefined) return false;
+  return new Date(lastModified) <= deletedAt;
+}
+
+/**
+ * Whether the record holds cycle data a person would recognise as theirs: a
+ * day, a cycle, a symptom of their own, or a pregnancy or postpartum state.
+ */
+export async function hasStoredCycleData(
+  db: Pick<PrismaClient, "cycleDayLog" | "menstrualCycle" | "cycleSymptom">,
+  userId: string,
+  profile: StoredPregnancyRow,
+): Promise<boolean> {
+  const state = pregnancyFieldsOf(profile);
+  if (
+    state.reproductiveState ||
+    state.pregnancyStartDate ||
+    state.pregnancyDueDate ||
+    state.deliveryDate
+  ) {
+    return true;
+  }
+  const select = { id: true } as const;
+  const found = await Promise.all([
+    db.cycleDayLog.findFirst({ where: { userId, deletedAt: null }, select }),
+    db.menstrualCycle.findFirst({ where: { userId, deletedAt: null }, select }),
+    db.cycleSymptom.findFirst({ where: { userId, isActive: true }, select }),
+  ]);
+  return found.some((row) => row !== null);
+}

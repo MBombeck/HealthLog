@@ -10243,6 +10243,13 @@
     }
   },
   "cycle": {
+    "deleteAll": {
+      "title": "Elimina tutti i dati del ciclo",
+      "confirmTitle": "Eliminare tutti i dati del ciclo?",
+      "confirmBody": "Vengono eliminati tutti i giorni, i cicli, le previsioni, le note, i tuoi sintomi personali e i dati sulla gravidanza. I backup e le conversazioni con il Coach restano. Non può essere annullato.",
+      "success": "Dati del ciclo eliminati",
+      "error": "Impossibile eliminare i dati del ciclo."
+    },
     "symptomCategory": {
       "physical": "Fisico",
       "emotional": "Emotivo",

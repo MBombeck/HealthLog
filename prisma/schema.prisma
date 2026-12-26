@@ -9132,6 +9132,11 @@ model CycleProfile {
   /// the ordinary cycle (and its forecast) resumes on its own.
   postpartumWeeks    Int     @default(12) @map("postpartum_weeks")
 
+  /// When the person last deleted all their cycle data
+  /// (`DELETE /api/cycle/all`). The purge keeps no per-day trace, so this is
+  /// what a sync is held against (`src/lib/cycle/stored-data.ts`).
+  dataDeletedAt DateTime? @map("data_deleted_at")
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 

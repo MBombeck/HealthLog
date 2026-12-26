@@ -54,6 +54,7 @@ import {
   CYCLE_GOALS,
   severityOrNull,
   enumOrNull,
+  restoredProfileInstants,
 } from "@/lib/cycle/restore-values";
 import type { BackupPayload } from "@/lib/validations/backup";
 import {
@@ -91,6 +92,7 @@ export interface CycleBackupSection {
     postpartumWeeks: number;
     pregnancyOwnerDecided?: boolean;
     pregnancyEncrypted?: string | null;
+    dataDeletedAt?: string | null;
     createdAt?: string;
     updatedAt?: string;
   } | null;
@@ -300,6 +302,7 @@ export async function buildCycleBackupSection(
           discreetNotifications: profile.discreetNotifications,
           sensitiveCategoryEncryption: profile.sensitiveCategoryEncryption,
           ...pregnancyBackupFields(profile, disasterRecovery),
+          dataDeletedAt: profile.dataDeletedAt?.toISOString() ?? null,
         }
       : null,
     cycles: cycles.map((c) => ({
@@ -537,8 +540,7 @@ export async function restoreCycleData(
         discreetNotifications: p.discreetNotifications ?? false,
         sensitiveCategoryEncryption: p.sensitiveCategoryEncryption ?? true,
         ...restoredPregnancyColumns(p),
-        ...(p.createdAt ? { createdAt: new Date(p.createdAt) } : {}),
-        ...(p.updatedAt ? { updatedAt: new Date(p.updatedAt) } : {}),
+        ...restoredProfileInstants(p),
       },
     });
   }

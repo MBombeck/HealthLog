@@ -18,6 +18,7 @@
  */
 import { prisma } from "@/lib/db";
 import { getEvent } from "@/lib/logging/context";
+import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 import type { FlowLevel } from "@/generated/prisma/client";
 
 import { ensureCycleForBleedingDay } from "./cycle-boundaries";
@@ -44,7 +45,9 @@ function isUniqueViolation(err: unknown): boolean {
 /**
  * Create the period days no row covers yet, oldest first, each attributed to
  * its cycle, and open the cycle a first bleeding day starts. Returns how many
- * rows were created.
+ * rows were created. Days before the day the person deleted all cycle data
+ * stay out: the wearable repeats the running cycle on every poll, and the
+ * purge would be undone within the hour (`stored-data.ts`).
  */
 export async function createSubordinatePeriodDays(
   userId: string,
@@ -54,11 +57,19 @@ export async function createSubordinatePeriodDays(
   if (days.length === 0) return 0;
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { timezone: true },
+    select: {
+      timezone: true,
+      cycleProfile: { select: { dataDeletedAt: true } },
+    },
   });
   const tz = user?.timezone ?? null;
+  const deletedAt = user?.cycleProfile?.dataDeletedAt;
+  const firstDay = deletedAt
+    ? userDayKey(deletedAt, tz ?? DEFAULT_TIMEZONE)
+    : null;
   let created = 0;
   for (const day of [...new Set(days)].sort()) {
+    if (firstDay !== null && day < firstDay) continue;
     try {
       await prisma.cycleDayLog.create({
         data: {

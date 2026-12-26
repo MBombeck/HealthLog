@@ -605,6 +605,14 @@ const REGISTRY: DestructiveEntry[] = [
     confirm: ["ConfirmDialog"],
   },
   {
+    file: "components/cycle/use-cycle-data-delete.ts",
+    destroys:
+      "every cycle day, cycle, prediction and custom symptom, the pregnancy state, and the AI text written from them",
+    recovery: "permanent",
+    confirm: ["ConfirmDialog"],
+    triggers: ["components/cycle/cycle-data-delete-card.tsx"],
+  },
+  {
     file: "components/cycle/use-cycle-feed.ts",
     destroys:
       "the record's calendar-feed link (#1350); calendars subscribed to it stop updating, and turning it on again issues a new link",

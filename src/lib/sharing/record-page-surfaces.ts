@@ -149,6 +149,10 @@ export const RECORD_PAGE_SURFACES = {
       rule: GUARDIAN_RULE,
       routes: ["cycle/feed-subscription", "cycle/feed-subscription/rotate"],
     },
+    deleteData: {
+      rule: OWNER_RULE,
+      routes: ["cycle/all", "auth/me/cycle-prefs"],
+    },
   },
 } as const satisfies Record<string, Record<string, RecordSurfacePart>>;
 

@@ -10243,6 +10243,13 @@
     }
   },
   "cycle": {
+    "deleteAll": {
+      "title": "Excluir todos os dados do ciclo",
+      "confirmTitle": "Excluir todos os dados do ciclo?",
+      "confirmBody": "Todos os dias, ciclos, previsões, notas, seus próprios sintomas e os dados da gravidez são excluídos. Os backups e as conversas com o Coach permanecem. Não é possível desfazer.",
+      "success": "Dados do ciclo excluídos",
+      "error": "Não foi possível excluir os dados do ciclo."
+    },
     "symptomCategory": {
       "physical": "Físico",
       "emotional": "Emocional",

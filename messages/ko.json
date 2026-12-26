@@ -10243,6 +10243,13 @@
     }
   },
   "cycle": {
+    "deleteAll": {
+      "title": "모든 주기 데이터 삭제",
+      "confirmTitle": "모든 주기 데이터를 삭제할까요?",
+      "confirmBody": "모든 날짜, 주기, 예측, 메모, 직접 만든 증상, 임신 정보가 삭제돼요. 백업과 코치와의 대화는 남아요. 이 작업은 되돌릴 수 없어요.",
+      "success": "주기 데이터를 삭제했어요",
+      "error": "주기 데이터를 삭제하지 못했어요."
+    },
     "symptomCategory": {
       "physical": "신체",
       "emotional": "감정",

@@ -10,12 +10,18 @@
  * `CycleProfile` row is left in place (gate + settings keep working) but its
  * intent-revealing fields — goal + cycle/period/luteal priors, and the
  * pregnancy or postpartum state — are reset to neutral defaults, so no
- * reproductive intent survives either.
+ * reproductive intent survives either. Model-written text whose prompt read the
+ * cycle (status notes, the cached briefing, written period summaries) goes too;
+ * it is written again without it. Coach conversations are the person's own
+ * record and stay, as do backups; the dialog says so.
  *
  * The feed is reset in the same transaction (`stampSyncReset`), so a paired
- * client drops its mirror of the purged rows on its next pull.
+ * client drops its mirror of the purged rows on its next pull. The instant of
+ * the purge stays on the profile, so a sync does not bring the days back
+ * where the source allows telling (`stored-data.ts`).
  *
- * Gated (`cycle.disabled` 403) and owner-scoped. The purge action itself IS
+ * NOT gated: switching cycle tracking off leaves the data stored, and that is
+ * when a person wants it gone. Owner-scoped. The purge action itself IS
  * audited (written after the transaction, so it survives) — its `details`
  * carry only counts, no reproductive content.
  */
@@ -27,15 +33,13 @@ import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
 import { apiSuccess, getClientIp } from "@/lib/api-response";
-import { requireCycleEnabled } from "@/lib/cycle/gate";
+import { purgeHealthContextAiText } from "@/lib/consent/withdrawal";
 import { PREGNANCY_CLEARED } from "@/lib/cycle/pregnancy-store";
+import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
 import { stampSyncReset } from "@/lib/sync/reset";
 
 export const DELETE = apiHandler(async (request: NextRequest) => {
   const { user } = await requireAuth();
-
-  const gate = await requireCycleEnabled(user.id, user.gender);
-  if (!gate.enabled) return gate.response;
 
   // Hard delete in a transaction. Symptom links cascade off the day-log
   // delete (the schema's onDelete: Cascade). Order child-before-parent for
@@ -84,16 +88,20 @@ export const DELETE = apiHandler(async (request: NextRequest) => {
     // state, while keeping the row so the gate + settings keep working. The
     // pregnancy or postpartum state goes with it: left behind it kept the
     // emergency card, the report and the Coach saying "pregnant".
-    await tx.cycleProfile.updateMany({
+    const dataDeletedAt = new Date();
+    await tx.cycleProfile.upsert({
       where: { userId: user.id },
-      data: {
+      create: { userId: user.id, dataDeletedAt },
+      update: {
         goal: "GENERAL_HEALTH",
         typicalCycleLength: null,
         typicalPeriodLength: null,
         lutealPhaseLength: null,
         ...PREGNANCY_CLEARED,
+        dataDeletedAt,
       },
     });
+    const aiText = await purgeHealthContextAiText(tx, user.id);
     // The rows are gone without tombstones (a tombstone would keep the dated
     // trace the purge exists to remove), so a paired client that mirrored
     // them could never learn of it from the feed. Reset the feed in the same
@@ -107,6 +115,7 @@ export const DELETE = apiHandler(async (request: NextRequest) => {
       cycles: cycles.count,
       auditRows: auditRows.count,
       pushRows: pushRows.count,
+      aiTexts: aiText.statusNotes + aiText.briefing + aiText.narratives,
     };
   });
 
@@ -119,6 +128,9 @@ export const DELETE = apiHandler(async (request: NextRequest) => {
   // The purge removes every row the cached cycle context was built on —
   // evict the analytics bucket.
   invalidateUserHealthContext(user.id);
+
+  // The emergency card names a pregnancy.
+  await enqueueWalletRefresh(user.id);
 
   annotate({
     action: { name: "cycle.purge" },

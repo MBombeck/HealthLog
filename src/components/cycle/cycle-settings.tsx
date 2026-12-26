@@ -252,11 +252,6 @@ export function CycleSettings({ profile }: { profile: CycleProfileDTO }) {
           />
         ) : null}
 
-        {/* Cycle data export + delete live with the main Settings → Export and
-            Account surfaces (cycle rows ride the full-backup export and the
-            account-level delete), so the standalone affordances are not
-            duplicated here. */}
-
         {update.isSuccess ? (
           <p className="text-muted-foreground text-right text-sm" role="status">
             {t("cycle.settings.saved")}
