@@ -9,7 +9,7 @@
  * sent again.
  */
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 process.env.ENCRYPTION_KEY =
   "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
@@ -481,5 +481,184 @@ describe("a hand-entered workout sent again", () => {
     const workout = await stored(ID);
     expect(workout.totalDistanceM).toBe(7000);
     expect(workout.samples?.samples).toEqual(curve(11, 131, 139));
+  });
+});
+
+/**
+ * One entry the database refuses sends the whole batch down the one-by-one
+ * write (`writeWorkoutPlan`). The rules above hold there too.
+ */
+describe("a batch written one by one", () => {
+  const ID = "manual:0f9e8d7c-1111-4222-8333-444455556668";
+  const BAD_CURVE = curve(11, 131, 310);
+  const GOOD_CURVE = curve(11, 131, 139);
+  const BAD_TRACK = track([
+    [7.2162, 51.4818],
+    [7.2171, 151.4822],
+  ]);
+  const hand = (extra: object = {}) =>
+    run(ID, 11, { source: "MANUAL", ...extra });
+
+  /** The database refuses rows of `table` that match `when`. */
+  async function refuse(table: string, when: string, sqlstate = "23514") {
+    await prisma.$executeRawUnsafe(`
+      CREATE OR REPLACE FUNCTION test_refuse_part() RETURNS trigger
+      LANGUAGE plpgsql AS $fn$
+      BEGIN
+        IF ${when} THEN
+          RAISE EXCEPTION 'refused' USING ERRCODE = '${sqlstate}';
+        END IF;
+        RETURN NEW;
+      END $fn$`);
+    await prisma.$executeRawUnsafe(
+      `CREATE TRIGGER test_refuse_part BEFORE INSERT OR UPDATE ON "${table}"
+         FOR EACH ROW EXECUTE FUNCTION test_refuse_part()`,
+    );
+  }
+  const allow = () =>
+    prisma.$executeRawUnsafe(
+      `DROP FUNCTION IF EXISTS test_refuse_part, test_refuse_any CASCADE`,
+    );
+  afterEach(async () => {
+    await allow();
+  });
+
+  const unwritable = { status: "skipped", reason: "unwritable" };
+
+  it("hands parts over and attaches them beside a refused workout", async () => {
+    await post([run("hk-lacks", 13), hand({ route: BAD_TRACK })]);
+    await refuse("workouts", "NEW.external_id = 'hk-refused'");
+    const res = await post([
+      run("hk-refused", 12),
+      run("hk-ladder", 14, {
+        samples: curve(14, 131, 310),
+        route: TRACK,
+      }),
+      run("hand-ladder", 14, {
+        source: "MANUAL",
+        samples: curve(14, 131, 139),
+      }),
+      run("hk-lacks", 13, { samples: curve(13, 131, 139) }),
+      hand({ samples: GOOD_CURVE, route: TRACK, totalDistanceM: 7000 }),
+    ]);
+    expect(res.data.entries).toEqual([
+      { index: 0, ...unwritable },
+      {
+        index: 1,
+        status: "inserted",
+        reason: "invalid_samples",
+        omitted: ["samples"],
+      },
+      { index: 2, status: "duplicate" },
+      { index: 3, status: "enriched" },
+      { index: 4, status: "updated" },
+    ]);
+    expect(res.data).toMatchObject({
+      processed: 5,
+      inserted: 1,
+      duplicates: 3,
+      skipped: [{ index: 0, reason: "unwritable" }],
+    });
+    expect((await stored("hk-ladder")).samples?.samples).toEqual(
+      curve(14, 131, 139),
+    );
+    expect((await stored("hk-ladder")).route).not.toBeNull();
+    expect((await stored("hk-lacks")).samples?.sampleCount).toBe(2);
+    const entered = await stored(ID);
+    expect(entered).toMatchObject({ totalDistanceM: 7000, elevationM: 6 });
+    expect(entered.samples?.sampleCount).toBe(2);
+    expect(entered.route).not.toBeNull();
+  });
+
+  it("stores the twin when the workout kept in its place is refused", async () => {
+    await refuse("workouts", "NEW.external_id = 'hk-ladder'");
+    const res = await post([
+      run("hk-ladder", 11, { samples: BAD_CURVE }),
+      run("hand-ladder", 11, { source: "MANUAL", samples: GOOD_CURVE }),
+    ]);
+    expect(res.data.entries).toEqual([
+      { index: 0, ...unwritable },
+      { index: 1, status: "inserted" },
+    ]);
+    expect(res.data).toMatchObject({ inserted: 1, duplicates: 0 });
+    expect((await stored("hand-ladder")).samples?.samples).toEqual(GOOD_CURVE);
+  });
+
+  it("keeps the attached curve of an entry whose edit is refused", async () => {
+    await post([hand({ samples: BAD_CURVE })]);
+    await refuse("workouts", "NEW.total_distance_m = 7000");
+    const res = await post([
+      hand({ samples: GOOD_CURVE, totalDistanceM: 7000 }),
+    ]);
+    expect(res.data.entries).toEqual([
+      { index: 0, status: "enriched", reason: "unwritable" },
+    ]);
+    expect(res.data).toMatchObject({ inserted: 0, duplicates: 1, skipped: [] });
+    const workout = await stored(ID);
+    expect(workout.samples?.samples).toEqual(GOOD_CURVE);
+    expect(workout.totalDistanceM).toBeNull();
+  });
+
+  it("keeps the edit of an entry whose curve is refused", async () => {
+    await post([hand({ samples: BAD_CURVE })]);
+    await refuse("workout_samples", "true");
+    const res = await post([
+      hand({ samples: GOOD_CURVE, route: BAD_TRACK, totalDistanceM: 7000 }),
+    ]);
+    // The refusal is the reason; the part left out is still named.
+    expect(res.data.entries).toEqual([
+      {
+        index: 0,
+        status: "updated",
+        reason: "unwritable",
+        omitted: ["route"],
+      },
+    ]);
+    expect(res.data).toMatchObject({ inserted: 0, duplicates: 1, skipped: [] });
+    const workout = await stored(ID);
+    expect(workout.totalDistanceM).toBe(7000);
+    expect(workout.samples).toBeNull();
+  });
+
+  it("answers an entry once when both of its changes are refused", async () => {
+    await post([hand({ samples: BAD_CURVE })]);
+    await refuse("workouts", "NEW.total_distance_m = 7000");
+    await prisma.$executeRawUnsafe(
+      `CREATE OR REPLACE FUNCTION test_refuse_any() RETURNS trigger
+       LANGUAGE plpgsql AS $fn$
+       BEGIN RAISE EXCEPTION 'refused' USING ERRCODE = '23514'; END $fn$`,
+    );
+    await prisma.$executeRawUnsafe(
+      `CREATE TRIGGER test_refuse_curve BEFORE INSERT ON "workout_samples"
+         FOR EACH ROW EXECUTE FUNCTION test_refuse_any()`,
+    );
+    const res = await post([
+      hand({ samples: GOOD_CURVE, totalDistanceM: 7000 }),
+    ]);
+    expect(res.data.entries).toEqual([{ index: 0, ...unwritable }]);
+    expect(res.data).toMatchObject({
+      duplicates: 0,
+      skipped: [{ index: 0, reason: "unwritable" }],
+    });
+  });
+
+  it("fails the whole batch when the fault may pass, and stores nothing", async () => {
+    await post([hand({ samples: BAD_CURVE })]);
+    await refuse("workout_samples", "true", "40P01");
+    const batch = [
+      hand({ samples: GOOD_CURVE, totalDistanceM: 7000 }),
+      run("hk-new", 12),
+    ];
+    expect((await post(batch)).status).toBeGreaterThanOrEqual(500);
+    expect((await stored(ID)).totalDistanceM).toBeNull();
+    expect(await prisma.workout.count()).toBe(1);
+
+    await allow();
+    const again = await post(batch);
+    expect(again.data.entries.map((e) => e.status)).toEqual([
+      "updated",
+      "inserted",
+    ]);
+    expect((await stored(ID)).samples?.sampleCount).toBe(2);
   });
 });

@@ -6,6 +6,8 @@
 import { prisma } from "@/lib/db";
 import { Prisma } from "@/generated/prisma/client";
 import { lockPersonalRecordsForUser } from "@/lib/personal-records/pr-detection-worker";
+import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
+import { storedOrRefused } from "@/lib/stored-or-refused";
 import { encryptRouteGeometry } from "@/lib/workouts/route-geometry-cipher";
 import { routeClimbM } from "@/lib/workouts/route-climb";
 import { workoutSessionKey } from "@/lib/measurements/pick-canonical-workout-rows";
@@ -60,37 +62,39 @@ export async function writeWorkoutPlan(
   if (!(toInsert.length > 0 || toEnrich.length > 0 || toOverwrite.length > 0)) {
     return outcome;
   }
-  const { insertedIdByIndex } = outcome;
-  /** Workout ids whose series row this request actually wrote. */
-  const seriesLanded = new Set<string>();
-  /** Workout ids whose track row this request actually wrote. */
-  const routesLanded = new Set<string>();
-  /** Workout ids whose performance figures this request actually merged. */
-  const figuresLanded = new Set<string>();
-  /** Batch indices whose manual edit this request actually wrote. */
-  const overwritten = new Set<number>();
 
+  const landed = nothingLanded();
+  /** Batch indices the database refused: a manual edit, or anything else. */
+  const refused = new Set<number>();
+  const refusedEdits = new Set<number>();
   await prisma.$transaction(async (tx) => {
-    await overwriteManualWorkouts(tx, userId, toOverwrite, overwritten);
-    await insertWorkouts(tx, toInsert, insertedIdByIndex);
-    await insertChildren(tx, plan, insertedIdByIndex, {
-      seriesLanded,
-      routesLanded,
-    });
-    await fillClimbFromAttachedRoutes(tx, userId, toEnrich, routesLanded);
-    await mergePerformanceFigures(tx, userId, toEnrich, figuresLanded);
-    await foldExportCopiesIntoInserted(
-      tx,
-      userId,
-      toInsert,
-      insertedIdByIndex,
-      outcome.foldedExportIndices,
-    );
+    if (await writeTogether(tx, userId, plan, landed)) return;
+    // The database refused one of them: each is written by itself, in the
+    // same transaction, so only that one is left out.
+    for (const { index, alone } of eachAlone(plan)) {
+      if (await writeTogether(tx, userId, alone, landed)) continue;
+      (alone.toOverwrite.length > 0 ? refusedEdits : refused).add(index);
+    }
   });
+  const {
+    insertedIdByIndex,
+    seriesLanded,
+    routesLanded,
+    figuresLanded,
+    overwritten,
+  } = landed;
+  outcome.insertedIdByIndex = insertedIdByIndex;
+  outcome.foldedExportIndices = landed.foldedExportIndices;
 
   outcome.insertedCount = insertedIdByIndex.size;
   for (const p of toInsert) {
-    if (insertedIdByIndex.has(p.index)) {
+    if (refused.has(p.index)) {
+      results[p.index] = {
+        index: p.index,
+        status: "skipped",
+        reason: UNWRITABLE_REASON,
+      };
+    } else if (insertedIdByIndex.has(p.index)) {
       results[p.index] = { index: p.index, status: "inserted" };
     } else {
       results[p.index] = { index: p.index, status: "duplicate" };
@@ -98,42 +102,132 @@ export async function writeWorkoutPlan(
     }
   }
 
-  // An enriched entry is still a duplicate of the workout row: the
-  // top-level counters count rows, and no row was inserted for it.
-  // The per-entry status carries what happened to the series and the
-  // track: one `enriched` when either (or both) landed.
+  // What a stored workout gained: a part it lacked, a manual edit, or both
+  // from one entry, which is answered and counted once. No row was inserted,
+  // so it is still a duplicate for the top-level counters. When only one of
+  // the two landed, the status names it and the reason says the other was
+  // refused.
+  const attached = new Set<number>();
   for (const e of toEnrich) {
-    const landed =
+    if (
       seriesLanded.has(e.workoutId) ||
       routesLanded.has(e.workoutId) ||
-      figuresLanded.has(e.workoutId);
-    results[e.index] = {
-      index: e.index,
-      status: landed ? "enriched" : "duplicate",
-    };
-    if (landed) outcome.enrichedCount += 1;
-    outcome.duplicates += 1;
-  }
-
-  // Like an enrichment, an edit inserts no row, so it counts towards
-  // `duplicates`; the per-entry status says the stored row changed. An edit
-  // that attached a part as well was counted there and answers `updated`.
-  const attached = new Set(toEnrich.map((e) => e.index));
-  for (const o of toOverwrite) {
-    const landed = overwritten.has(o.index);
-    if (landed || !attached.has(o.index)) {
-      results[o.index] = {
-        index: o.index,
-        status: landed ? "updated" : "duplicate",
-      };
+      figuresLanded.has(e.workoutId)
+    ) {
+      attached.add(e.index);
     }
-    if (landed) {
-      outcome.updatedCount += 1;
+  }
+  for (const o of toOverwrite) {
+    if (overwritten.has(o.index)) {
       outcome.overwrittenIdByIndex.set(o.index, o.workoutId);
     }
-    if (!attached.has(o.index)) outcome.duplicates += 1;
+  }
+  for (const index of new Set(
+    [...toEnrich, ...toOverwrite].map((change) => change.index),
+  )) {
+    const left = refused.has(index) || refusedEdits.has(index);
+    const status = overwritten.has(index)
+      ? "updated"
+      : attached.has(index)
+        ? "enriched"
+        : left
+          ? "skipped"
+          : "duplicate";
+    results[index] = {
+      index,
+      status,
+      ...(left && { reason: UNWRITABLE_REASON }),
+    };
+    if (status === "updated") outcome.updatedCount += 1;
+    if (status === "enriched") outcome.enrichedCount += 1;
+    if (status !== "skipped") outcome.duplicates += 1;
   }
   return outcome;
+}
+
+/** What a write of the plan, or of a part of it, actually put down. */
+interface Landed {
+  insertedIdByIndex: Map<number, string>;
+  /** Workout ids whose series row this request actually wrote. */
+  seriesLanded: Set<string>;
+  /** Workout ids whose track row this request actually wrote. */
+  routesLanded: Set<string>;
+  /** Workout ids whose performance figures this request actually merged. */
+  figuresLanded: Set<string>;
+  /** Batch indices whose manual edit this request actually wrote. */
+  overwritten: Set<number>;
+  foldedExportIndices: Set<number>;
+}
+
+function nothingLanded(): Landed {
+  return {
+    insertedIdByIndex: new Map(),
+    seriesLanded: new Set(),
+    routesLanded: new Set(),
+    figuresLanded: new Set(),
+    overwritten: new Set(),
+    foldedExportIndices: new Set(),
+  };
+}
+
+/** The plan as plans of one entry each. */
+function eachAlone(
+  plan: WritePlan,
+): Array<{ index: number; alone: WritePlan }> {
+  const none = { ...plan, toInsert: [], toEnrich: [], toOverwrite: [] };
+  return [
+    ...plan.toOverwrite.map((o) => ({
+      index: o.index,
+      alone: { ...none, toOverwrite: [o] },
+    })),
+    ...plan.toInsert.map((p) => ({
+      index: p.index,
+      alone: { ...none, toInsert: [p] },
+    })),
+    ...plan.toEnrich.map((e) => ({
+      index: e.index,
+      alone: { ...none, toEnrich: [e] },
+    })),
+  ];
+}
+
+/**
+ * Write these entries in one go and note what landed. False, with nothing
+ * written, when the database refused one of them (`storedOrRefused`).
+ */
+async function writeTogether(
+  tx: Tx,
+  userId: string,
+  plan: WritePlan,
+  landed: Landed,
+): Promise<boolean> {
+  const { toInsert, toEnrich, toOverwrite } = plan;
+  const now = nothingLanded();
+  const { insertedIdByIndex, routesLanded } = now;
+  const stored = await storedOrRefused(tx, async () => {
+    await overwriteManualWorkouts(tx, userId, toOverwrite, now.overwritten);
+    await insertWorkouts(tx, toInsert, insertedIdByIndex);
+    await insertChildren(tx, plan, insertedIdByIndex, now);
+    await fillClimbFromAttachedRoutes(tx, userId, toEnrich, routesLanded);
+    await mergePerformanceFigures(tx, userId, toEnrich, now.figuresLanded);
+    await foldExportCopiesIntoInserted(
+      tx,
+      userId,
+      toInsert,
+      insertedIdByIndex,
+      now.foldedExportIndices,
+    );
+  });
+  if (!stored) return false;
+  for (const [index, id] of insertedIdByIndex) {
+    landed.insertedIdByIndex.set(index, id);
+  }
+  for (const id of now.seriesLanded) landed.seriesLanded.add(id);
+  for (const id of routesLanded) landed.routesLanded.add(id);
+  for (const id of now.figuresLanded) landed.figuresLanded.add(id);
+  for (const index of now.overwritten) landed.overwritten.add(index);
+  for (const i of now.foldedExportIndices) landed.foldedExportIndices.add(i);
+  return true;
 }
 
 /**
