@@ -264,11 +264,3 @@ export function questionsToPassBeforeConfirm(
     (id) => !shown.has(id) && status(state, id) === "pending",
   );
 }
-
-/**
- * Whether a pathname is the setup flow's. The auth shell paints these screens
- * without the app chrome.
- */
-export function isOnboardingPathname(pathname: string): boolean {
-  return pathname === "/onboarding" || pathname.startsWith("/onboarding/");
-}

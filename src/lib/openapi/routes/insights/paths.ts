@@ -1151,6 +1151,12 @@ export const insightsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       summary: "Correlation discovery (FDR-controlled)",
       description:
         "v1.10.0 — scans a curated behaviour × outcome matrix (daylight / mood / glucose / BP / steps × sleep / HRV / resting HR / weight), lag-joins each behaviour day to the next day's outcome, runs Pearson with the exact Student-t p-value, and applies Benjamini-Hochberg FDR control across every tested pair. Only statistically-defensible pairs surface, each carrying n, r, p, and the BH-adjusted q. Descriptive, never causal. Statistics, not model output: no AI switch, opt-out or `insights` module gate refuses them. Auth via cookie or Bearer.",
+      requestParams: {
+        header: newerNamesHeader(
+          "health-connect.screen-time",
+          "the pairs with `SCREEN_TIME` or `SCREEN_TIME_EVENING` (`pairsTested` still counts them)",
+        ),
+      },
       responses: {
         ...recordRefusal(),
         "200": {

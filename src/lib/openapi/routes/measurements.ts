@@ -225,6 +225,10 @@ const batchResponse = z
 const deleteByExternalIdsRequest = z
   .object({
     externalIds: z.array(z.string().min(1).max(120)).min(0).max(500),
+    computedAt: isoDateTime().optional().meta({
+      description:
+        "When the phone found the `stats:` rows of the list (day totals, heart-rate windows) empty. A total sent afterwards with an earlier `computedAt` is answered `skipped`, reason `stale`, instead of bringing the row back, and a row computed later than this is not deleted. A time more than five minutes ahead of the server's clock counts as the moment it arrives. Samples in the list ignore it. Send it only to a server that lists `measurements.stats-deletion-computed-at`; an older one refuses the field with 422.",
+    }),
   })
   .meta({
     id: "MeasurementsDeleteByExternalIdsRequest",

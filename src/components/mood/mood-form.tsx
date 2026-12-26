@@ -30,6 +30,7 @@ import {
   useRecordCapabilities,
 } from "@/hooks/use-record-capabilities";
 import { removeSavedMoodEntry } from "@/components/forms/entry-undo";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
 import { useTranslations } from "@/lib/i18n/context";
 import { useRovingRadioGroup } from "@/hooks/use-roving-radio-group";
 import {
@@ -56,7 +57,7 @@ import {
   moodContextPayload,
   type MoodContextState,
 } from "./mood-context-fields";
-import { dayOfLocalInput, useLinkedDayContext } from "./use-linked-day-context";
+import { useLinkedDayContext } from "./use-linked-day-context";
 import { MoodQuickTags } from "./mood-quick-tags";
 import { useRecentTags } from "./recent-tags";
 import {
@@ -68,7 +69,11 @@ import { moodFaceIcon } from "./mood-tag-icons";
 // writes. Split apart, the write side gained a locale and the read side did
 // not notice for four of them.
 import { GLP1_SIDE_EFFECT_TAGS } from "@/lib/medications/glp1-side-effect-tags";
-import { nowFieldValue } from "@/lib/tz/instant-field";
+import {
+  instantFromField,
+  nowFieldValue,
+  todayFieldValue,
+} from "@/lib/tz/instant-field";
 
 // v1.12.0 — best-on-the-left face order for the "How are you?" hero,
 // mirroring the iOS `Mood1…Mood5` imageset order. The numeric `score`
@@ -113,6 +118,7 @@ export function MoodForm({
   defaultDate,
 }: MoodFormProps) {
   const { t } = useTranslations();
+  const timeZone = useFormTimezone();
   const recordName = useActiveRecordName();
   const { canManageDomain } = useRecordCapabilities();
   const queryClient = useQueryClient();
@@ -124,32 +130,26 @@ export function MoodForm({
     selectedIndex: MOOD_LEVELS.findIndex((l) => l.value === mood),
     onSelect: (index) => pickMood(MOOD_LEVELS[index]!.value),
   });
-  // v1.37 — the five level-A values. Pleasantness follows the picked face
-  // until the user moves it themselves; the other four start and stay empty
-  // unless somebody answers them.
+  // The five level-A values. Pleasantness follows the picked face until it is
+  // moved; the other four stay empty until answered.
   const [levelA, setLevelA] = useState<LevelAState>(EMPTY_LEVEL_A);
   const [a1Touched, setA1Touched] = useState(false);
   const [levelAOpen, setLevelAOpen] = useState(false);
-  // v1.38 — the day's context. Four closed sections; nothing here is required
-  // and an entry that never opens one stores no context row at all.
+  // The day's context, optional: never opened, it stores no row.
   const [context, setContext] = useState<MoodContextState>(EMPTY_MOOD_CONTEXT);
   const [tagsInput, setTagsInput] = useState("");
   // v1.8.5 — structured-tag keys picked from the taxonomy catalog.
   const [tagKeys, setTagKeys] = useState<string[]>([]);
-  // The free-text note.
   const [note, setNote] = useState("");
   const [moodLoggedAt, setMoodLoggedAt] = useState(() =>
-    localDateTimeValue(defaultDate),
+    localDateTimeValue(timeZone, defaultDate),
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // v1.11.5 — confirm before Reset wipes typed input. Only the content
-  // fields the user actively fills count toward "dirty"; the timestamp
-  // always carries an auto-populated default, so it is excluded.
+  // Confirm before Reset wipes typed input. The prefilled time does not
+  // count as typed.
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
-  // v1.17.0 — MRU tag history powers the always-open Quick row; tapping the
-  // Quick row's "+" expands the full "More tags" section (controlled so the
-  // chip can open it).
+  // Recently used tags fill the Quick row; its "+" opens "More tags".
   const { recent, recordUse } = useRecentTags();
   const [moreTagsOpen, setMoreTagsOpen] = useState(false);
   const isDirty =
@@ -164,9 +164,8 @@ export function MoodForm({
     !contextIsEmpty(context) ||
     note.trim() !== "";
 
-  // v1.37 — picking a face suggests a pleasantness value; the suggestion
-  // stands until the user moves that slider, after which the two are
-  // independent. Moving the slider never changes which face is lit.
+  // Suggests a pleasantness value until that slider is moved; moving it never
+  // changes which face is lit.
   function pickMood(value: string) {
     setMood(value);
     setLevelA((prev) => seedA1FromMood(prev, value, a1Touched));
@@ -182,9 +181,7 @@ export function MoodForm({
   const errorId = useId();
   const errorDescriptor = error ? errorId : undefined;
 
-  // v1.4.27 — stable form id so the portalled Save button can
-  // associate with this `<form>` element via the HTML `form` attribute
-  // even when DOM-mounted inside the `<ResponsiveSheet>` footer slot.
+  // Ties the Save button in the sheet's footer to this form.
   const formId = useId();
 
   function resetForm() {
@@ -196,13 +193,11 @@ export function MoodForm({
     setTagsInput("");
     setTagKeys([]);
     setNote("");
-    setMoodLoggedAt(localDateTimeValue(defaultDate));
+    setMoodLoggedAt(localDateTimeValue(timeZone, defaultDate));
     setError(null);
   }
 
-  // v1.11.5 — Reset confirms first when the form holds typed input, so a
-  // mis-tap can't silently discard a half-written entry. A pristine form
-  // resets immediately (nothing to lose).
+  // Reset asks first when the form holds typed input.
   function requestReset() {
     if (isDirty) {
       setResetConfirmOpen(true);
@@ -218,7 +213,11 @@ export function MoodForm({
     setLoading(true);
 
     try {
-      const timestamp = new Date(moodLoggedAt).toISOString();
+      const timestamp = instantFromField(moodLoggedAt, timeZone);
+      if (timestamp === null) {
+        setError(t("mood.invalidTimestamp"));
+        return;
+      }
       const tags = tagsInput
         .split(",")
         .map((t) => t.trim())
@@ -240,7 +239,7 @@ export function MoodForm({
           // context row rather than a row of NULLs.
           ...(contextIsEmpty(context)
             ? {}
-            : { context: moodContextPayload(context) }),
+            : { context: moodContextPayload(context, timeZone) }),
           moodLoggedAt: timestamp,
         },
       );
@@ -301,7 +300,8 @@ export function MoodForm({
   // has no stored zone. It will be anchored to the browser's, which is the
   // zone the hook falls back to — the figures shown here are the figures the
   // saved row will sit beside.
-  const linked = useLinkedDayContext(dayOfLocalInput(moodLoggedAt), moodPicked);
+  const loggedDay = moodLoggedAt.slice(0, 10) || todayFieldValue(timeZone);
+  const linked = useLinkedDayContext(loggedDay, moodPicked);
 
   // v1.17.0 — the "Note & details" badge counts the free-text tags entered
   // plus the note (when present), so a collapsed section communicates what
@@ -384,11 +384,12 @@ export function MoodForm({
 
           <FieldGroup htmlFor="mood-logged-at" label={t("mood.timestamp")}>
             <DateTimeField
+              timeZone={timeZone}
               id="mood-logged-at"
               value={moodLoggedAt}
               onChange={setMoodLoggedAt}
               // v1.17 — match the server bound: no future instant.
-              max={nowFieldValue()}
+              max={nowFieldValue(timeZone)}
               required
               aria-required="true"
               aria-invalid={!!error || undefined}
@@ -431,7 +432,11 @@ export function MoodForm({
           {/* v1.38 — the day around the entry: work, contacts, leisure and a
               notable event. Four closed sections; opening none of them is a
               complete entry. */}
-          <MoodContextSections value={context} onChange={setContext} />
+          <MoodContextSections
+            timeZone={timeZone}
+            value={context}
+            onChange={setContext}
+          />
 
           {/* v1.38 — read-only, and read from the modules that own it. Sleep,
               activity and vitals are never asked for a second time here; the

@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import type { OcrExtractedRowDto } from "@/lib/validations/labs-ocr";
-
 import {
-  markerIndexFromList,
+  OCR_ANALYTE_MAX,
+  type OcrExtractedRowDto,
+} from "@/lib/validations/labs-ocr";
+
+import { markerIndexFromList } from "../marker-index";
+import {
+  chooseMarker,
   renameReviewRow,
   seedReviewRows,
 } from "../ocr-review-types";
+import { toCommitRow } from "../ocr-review-validation";
 import type { BiomarkerDto } from "../types";
 
 function dto(name: string, id: string, extra: Partial<BiomarkerDto> = {}) {
@@ -108,6 +113,54 @@ describe("a renamed scan row follows its new name (#2231)", () => {
 
   it("only edits the text while the account's markers are not loaded", () => {
     const next = renameReviewRow(row, "RDW-CV", null);
-    expect(next).toEqual({ ...row, analyte: "RDW-CV" });
+    expect(next).toMatchObject({ ...row, analyte: "RDW-CV" });
+    // The printed name survives a rename made before the markers arrived.
+    expect(renameReviewRow(next, "RDW-CV", index).scanned?.analyte).toBe(
+      scanned.analyte,
+    );
+  });
+});
+
+describe("a retyped row says what the report prints (#2231)", () => {
+  const [row] = seedReviewRows([scanned], null);
+
+  it("sends the printed name beside the typed one", () => {
+    expect(toCommitRow(renameReviewRow(row, "RDW-CV", index))).toMatchObject({
+      analyte: "RDW-CV",
+      printedName: scanned.analyte,
+    });
+  });
+
+  it("sends it with a marker picked after the rename too", () => {
+    const renamed = renameReviewRow(row, "Verteilung", index);
+    const picked = chooseMarker(
+      renamed,
+      { biomarkerId: "bm-rdw", unit: "%" },
+      () => null,
+    );
+    expect(toCommitRow(picked)).toMatchObject({
+      biomarkerId: "bm-rdw",
+      printedName: scanned.analyte,
+    });
+  });
+
+  it("sends none while the name is the printed one, spelling aside", () => {
+    expect(toCommitRow(row)).not.toHaveProperty("printedName");
+    const back = renameReviewRow(
+      renameReviewRow(row, "RDW-CV", index),
+      "red cell distribution width (rdw)",
+      index,
+    );
+    expect(toCommitRow(back)).not.toHaveProperty("printedName");
+  });
+
+  it("leaves out a printed name too long to store", () => {
+    const [long] = seedReviewRows(
+      [{ ...scanned, analyte: "x".repeat(OCR_ANALYTE_MAX + 1) }],
+      null,
+    );
+    expect(
+      toCommitRow(renameReviewRow(long, "RDW-CV", index)),
+    ).not.toHaveProperty("printedName");
   });
 });

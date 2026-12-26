@@ -123,8 +123,12 @@ export function buildBriefingIllnessCyclePrompt(
 
   // A pregnancy or the weeks after a birth: the same rule every model
   // surface carries (`pregnancy-context.ts`), from the cycle block's state.
+  // Without the week: it is in neither payload the grounding gate admits, so
+  // a briefing that named it was sent back and could be withheld.
   const pregnancy = ctx.cycle?.pregnancy
-    ? pregnancyContextPromptBlock(ctx.cycle.pregnancy, de ? "de" : "en")
+    ? pregnancyContextPromptBlock(ctx.cycle.pregnancy, de ? "de" : "en", {
+        withWeek: false,
+      })
     : "";
 
   if (lines.length === 0) return pregnancy;

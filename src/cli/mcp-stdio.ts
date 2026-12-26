@@ -24,6 +24,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 
 import { createMcpServer } from "@/lib/mcp/server";
 import { resolveMcpAuthContext } from "@/lib/mcp/auth";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 
 function readToken(): string | null {
   const fromEnv = process.env.HEALTHLOG_MCP_TOKEN?.trim();
@@ -51,7 +52,7 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  const server = createMcpServer(ctx);
+  const server = createMcpServer(ctx, await resolveUserTimezone(ctx.userId));
   const transport = new StdioServerTransport();
   await server.connect(transport);
   console.error(

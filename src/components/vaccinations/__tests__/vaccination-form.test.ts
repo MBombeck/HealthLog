@@ -17,7 +17,10 @@ import {
 describe("vaccination form draft", () => {
   it("saves with a date and a catalogue pick alone", () => {
     const body = draftToBody(
-      emptyDraft({ occurredAt: "2020-03-04", antigenSlug: "tetanus" }),
+      emptyDraft("2026-06-01", {
+        occurredAt: "2020-03-04",
+        antigenSlug: "tetanus",
+      }),
     );
     expect(body).not.toBeNull();
     expect(body!.antigenSlug).toBe("tetanus");
@@ -33,7 +36,10 @@ describe("vaccination form draft", () => {
 
   it("saves with a date and free text alone", () => {
     const body = draftToBody(
-      emptyDraft({ occurredAt: "1987-06-01", vaccineName: "  Old brand  " }),
+      emptyDraft("2026-06-01", {
+        occurredAt: "1987-06-01",
+        vaccineName: "  Old brand  ",
+      }),
     );
     expect(body).not.toBeNull();
     expect(body!.antigenSlug).toBeNull();
@@ -41,7 +47,7 @@ describe("vaccination form draft", () => {
   });
 
   it("refuses a draft with neither identity arm", () => {
-    const draft = emptyDraft({ occurredAt: "2020-01-01" });
+    const draft = emptyDraft("2026-06-01", { occurredAt: "2020-01-01" });
     expect(draftHasIdentity(draft)).toBe(false);
     expect(draftToBody(draft)).toBeNull();
   });
@@ -50,13 +56,15 @@ describe("vaccination form draft", () => {
     expect(draftInstant("")).toBeNull();
     expect(draftInstant("not-a-date")).toBeNull();
     expect(
-      draftToBody(emptyDraft({ occurredAt: "", antigenSlug: "tetanus" })),
+      draftToBody(
+        emptyDraft("2026-06-01", { occurredAt: "", antigenSlug: "tetanus" }),
+      ),
     ).toBeNull();
   });
 
   it("carries the optional fields through when present", () => {
     const body = draftToBody(
-      emptyDraft({
+      emptyDraft("2026-06-01", {
         occurredAt: "2021-09-09",
         antigenSlug: "tdap",
         doseNumber: "3",

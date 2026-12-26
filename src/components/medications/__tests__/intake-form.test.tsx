@@ -19,7 +19,9 @@ vi.mock("@/hooks/use-record-capabilities", () => ({
 
 import { I18nProvider } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
+import { useIntakeDaySlots } from "@/components/medications/intake-form/use-intake-day-slots";
 import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
+import { instantFieldValue } from "@/lib/tz/instant-field";
 import {
   IntakeFormFields,
   intakeWriteOf,
@@ -29,9 +31,10 @@ import {
 import {
   attributeIntake,
   classifyTake,
-  nearestSlotForTake,
+  slotForTake,
   openSlotsOf,
   slotFieldsOf,
+  slotsForTake,
   type DayLedgerRow,
   type DaySlot,
 } from "@/components/medications/intake-form/slot-attribution";
@@ -86,16 +89,205 @@ describe("openSlotsOf", () => {
         state: "upcoming",
       },
     ];
-    expect(openSlotsOf(rows, window).map((s) => s.slotHm)).toEqual([
+    // The next day's midnight dose is within reach of a take before it.
+    expect(openSlotsOf({ rows }, window).map((s) => s.slotHm)).toEqual([
       "09:00",
       "19:00",
+      "00:00",
     ]);
+  });
+
+  it("offers the day's slots from before the medication was added (#2279)", () => {
+    const ledger = {
+      rows: [],
+      earlierSlots: [
+        { at: "2026-06-01T07:00:00Z", timeOfDay: "07:00" },
+        { at: "2026-05-31T07:00:00Z", timeOfDay: "07:00" },
+      ],
+    };
+    const slots = openSlotsOf(ledger, window);
+    expect(slots.map((s) => s.slotHm)).toEqual(["07:00"]);
+    expect(
+      attributeIntake({
+        takenAt: "2026-06-01T07:10:00Z",
+        slots,
+        skipped: false,
+        countNear: true,
+      }).kind,
+    ).toBe("slot");
   });
 });
 
-describe("nearestSlotForTake / classifyTake", () => {
-  it("finds the closest slot on the take's own day with the gap in minutes", () => {
-    const near = nearestSlotForTake("2026-06-01T08:30", [
+describe("a take across midnight (#2279)", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const dayOf = (key: string) => {
+    const dayStart = new Date(`${key}T00:00:00Z`);
+    return { dayStart, dayEnd: new Date(dayStart.getTime() + DAY) };
+  };
+  const row = (at: string, state: string): DayLedgerRow => ({
+    kind: "slot",
+    at,
+    timeOfDay: at.slice(11, 16),
+    state,
+  });
+  const decide = (
+    takenAt: string,
+    rows: DayLedgerRow[],
+    over: { skipped?: boolean } = {},
+  ) => {
+    const day = dayOf(takenAt.slice(0, 10));
+    const slots = slotsForTake(openSlotsOf({ rows }, day), day, takenAt);
+    return attributeIntake({
+      takenAt,
+      slots,
+      skipped: over.skipped ?? false,
+      countNear: true,
+    });
+  };
+
+  it("answers the evening before just after midnight", () => {
+    const rows = [
+      row("2026-06-01T23:30:00Z", "missed"),
+      row("2026-06-02T23:30:00Z", "upcoming"),
+    ];
+    expect(slotFieldsOf(decide("2026-06-02T00:10:00Z", rows))).toEqual({
+      scheduledFor: "2026-06-01T23:30:00.000Z",
+    });
+  });
+
+  it("answers the next day's midnight dose just before it", () => {
+    const rows = [
+      row("2026-06-01T00:00:00Z", "taken"),
+      row("2026-06-02T00:00:00Z", "upcoming"),
+    ];
+    expect(slotFieldsOf(decide("2026-06-01T23:50:00Z", rows))).toEqual({
+      scheduledFor: "2026-06-02T00:00:00.000Z",
+    });
+  });
+
+  it("never offers an evening dose again that has its answer", () => {
+    const rows = [
+      row("2026-06-01T23:30:00Z", "taken"),
+      row("2026-06-02T23:30:00Z", "upcoming"),
+    ];
+    expect(decide("2026-06-02T00:10:00Z", rows)).toEqual({
+      kind: "extra",
+      nearSlot: null,
+    });
+  });
+
+  it("does not skip last night's dose at noon", () => {
+    const rows = [row("2026-06-01T23:30:00Z", "missed")];
+    expect(decide("2026-06-02T12:00:00Z", rows, { skipped: true })).toEqual({
+      kind: "none",
+    });
+    expect(
+      decide("2026-06-02T00:10:00Z", rows, { skipped: true }),
+    ).toMatchObject({ kind: "skip", slot: { slotHm: "23:30" } });
+  });
+});
+
+describe("the form's pick, shared with the card and the apps", () => {
+  const pick = (
+    times: string[],
+    at: string,
+    skipped: boolean,
+    earlier: string[] = [],
+    missedAfter?: string,
+    wantDay = false,
+  ) => {
+    const day = {
+      dayStart: new Date("2026-06-02T00:00:00Z"),
+      dayEnd: new Date("2026-06-03T00:00:00Z"),
+    };
+    // A leading "-" is the day before.
+    const instantOf = (t: string) =>
+      t.startsWith("-")
+        ? `2026-06-01T${t.slice(1)}:00Z`
+        : `2026-06-02T${t}:00Z`;
+    const ledger = {
+      rows: times.map((t): DayLedgerRow => ({
+        kind: "slot",
+        at: instantOf(t),
+        timeOfDay: t.slice(-5),
+        state: "missed",
+        ...(missedAfter && { missedAfter: instantOf(missedAfter) }),
+      })),
+      earlierSlots: earlier.map((t) => ({ at: instantOf(t), timeOfDay: t })),
+      addedAt: instantOf("16:00"),
+    };
+    const takenAt = instantOf(at);
+    const slots = slotsForTake(openSlotsOf(ledger, day, takenAt), day, takenAt);
+    const a = attributeIntake({ takenAt, slots, skipped, countNear: true });
+    if (!("slot" in a)) return a.kind;
+    return wantDay ? a.slot.instant.toISOString().slice(0, 10) : a.slot.slotHm;
+  };
+
+  it.each([
+    [["-22:00", "08:00"], "07:30", "08:00"],
+    [["08:00", "12:00"], "10:30", "08:00"],
+    [["08:00", "12:00"], "11:05", "12:00"],
+    [["08:00", "18:00"], "12:30", "08:00"],
+    [["08:00", "18:00"], "13:30", "08:00"],
+    [["08:00", "18:00"], "14:30", "08:00"],
+    [["08:00", "18:00"], "16:30", "08:00"],
+    [["08:00", "18:00"], "17:05", "18:00"],
+    // 08:00 answered.
+    [["18:00"], "14:30", "18:00"],
+    [["08:00", "14:00"], "12:30", "08:00"],
+    [["08:00", "14:00"], "13:05", "14:00"],
+    [["08:00", "20:00"], "14:30", "08:00"],
+    [["-23:30", "23:30"], "00:10", "23:30"],
+  ])("%s at %s answers %s, taken or skipped", (times, at, expected) => {
+    expect(pick(times, at, false)).toBe(expected);
+    expect(pick(times, at, true)).toBe(expected);
+  });
+
+  // Last evening's dose goes first only while it could still be taken at the
+  // typed time: [slots], at, its `missedAfter`, answer. Every row reads missed
+  // by now, whatever the time says.
+  it.each([
+    [["-23:00", "07:00"], "05:00", "05:00", "23:00"],
+    [["-23:00", "07:00"], "05:00", "03:00", "07:00"],
+    [["-23:00", "23:00"], "04:30", "03:00", "23:00"],
+    [["-23:30", "06:00"], "00:10", "03:30", "23:30"],
+    // Own windows, 21:00 to 23:59 and 21:00 to 21:10.
+    [["-21:00", "07:00"], "01:30", "02:59", "21:00"],
+    [["-21:00", "06:00"], "00:45", "00:10", "06:00"],
+  ])("%s at %s, missed after %s: %s", (times, at, missedAfter, expected) => {
+    const lastEvening = times[0] === `-${expected}`;
+    for (const skipped of [false, true]) {
+      expect(pick(times, at, skipped, [], missedAfter)).toBe(expected);
+      const day = pick(times, at, skipped, [], missedAfter, true);
+      expect(day).toBe(lastEvening ? "2026-06-01" : "2026-06-02");
+    }
+  });
+
+  it("skips no dose more than six hours ahead", () => {
+    expect(pick(["21:15"], "10:20", true)).toBe("none");
+    expect(pick(["21:15"], "10:20", false)).toBe("extra");
+    expect(pick(["21:15"], "15:15", true)).toBe("21:15");
+  });
+
+  // Added at 16:00: [regular], [from before], at, answer.
+  it.each([
+    [["18:00"], ["08:00"], "16:05", "18:00"],
+    [["18:00"], ["12:00"], "12:05", "12:00"],
+    [["18:00"], ["08:00"], "14:30", "08:00"],
+    [[], ["08:00"], "16:05", "08:00"],
+    [["23:30"], ["08:00"], "16:05", "08:00"],
+  ])(
+    "%s, before it was added %s, at %s: %s",
+    (times, earlier, at, expected) => {
+      expect(pick(times, at, false, earlier)).toBe(expected);
+      expect(pick(times, at, true, earlier)).toBe(expected);
+    },
+  );
+});
+
+describe("slotForTake / classifyTake", () => {
+  it("finds the open slot behind the take with the gap in minutes", () => {
+    const near = slotForTake("2026-06-01T08:30", [
       slot("07:00"),
       slot("19:00"),
     ]);
@@ -104,27 +296,66 @@ describe("nearestSlotForTake / classifyTake", () => {
   });
 
   it("returns null for a day without an open slot", () => {
-    expect(nearestSlotForTake("2026-06-01T08:30", [])).toBeNull();
+    expect(slotForTake("2026-06-01T08:30", [])).toBeNull();
   });
 
   it("classifies exact, near and extra takes", () => {
-    expect(
-      classifyTake(nearestSlotForTake("2026-06-01T07:30", [slot("07:00")])),
-    ).toBe("exact");
-    expect(
-      classifyTake(nearestSlotForTake("2026-06-01T09:00", [slot("07:00")])),
-    ).toBe("near");
-    expect(
-      classifyTake(nearestSlotForTake("2026-06-01T14:00", [slot("07:00")])),
-    ).toBe("extra");
+    expect(classifyTake(slotForTake("2026-06-01T07:30", [slot("07:00")]))).toBe(
+      "exact",
+    );
+    expect(classifyTake(slotForTake("2026-06-01T09:00", [slot("07:00")]))).toBe(
+      "near",
+    );
+    expect(classifyTake(slotForTake("2026-06-01T12:00", [slot("19:00")]))).toBe(
+      "extra",
+    );
+    // Behind the take it is that dose however late, as on the server.
+    expect(classifyTake(slotForTake("2026-06-01T14:00", [slot("07:00")]))).toBe(
+      "near",
+    );
     expect(classifyTake(null)).toBe("extra");
+  });
+});
+
+describe("a form opened from one dose", () => {
+  const morning = slot("08:00");
+  const evening = slot("21:15");
+  const decide = (at: string, chosen: DaySlot, skipped: boolean) =>
+    attributeIntake({
+      takenAt: `2026-06-01T${at}`,
+      slots: [morning, evening],
+      skipped,
+      countNear: true,
+      chosen,
+    });
+
+  it("skips that dose, however far ahead", () => {
+    expect(decide("10:20", evening, true)).toMatchObject({
+      kind: "skip",
+      slot: { slotHm: "21:15" },
+    });
+  });
+
+  it("takes that dose over another, up to six hours ahead of it", () => {
+    expect(decide("15:15", evening, false)).toMatchObject({
+      kind: "late",
+      early: true,
+      slot: { slotHm: "21:15" },
+    });
+    expect(slotFieldsOf(decide("15:14", evening, false))).toEqual({
+      extraDose: true,
+    });
+    expect(decide("21:10", morning, false)).toMatchObject({
+      kind: "late",
+      slot: { slotHm: "08:00" },
+    });
   });
 });
 
 describe("attributeIntake", () => {
   it("binds a take in the window to its slot", () => {
     const a = attributeIntake({
-      takenAtLocal: "2026-06-01T07:20",
+      takenAt: "2026-06-01T07:20",
       slots: [slot("07:00")],
       skipped: false,
       countNear: true,
@@ -135,7 +366,7 @@ describe("attributeIntake", () => {
 
   it("pins a near take to the slot as late, unless switched off", () => {
     const late = attributeIntake({
-      takenAtLocal: "2026-06-01T09:30",
+      takenAt: "2026-06-01T09:30",
       slots: [slot("07:00")],
       skipped: false,
       countNear: true,
@@ -143,7 +374,7 @@ describe("attributeIntake", () => {
     expect(late.kind).toBe("late");
     expect(Object.keys(slotFieldsOf(late))).toEqual(["forceSlotInstant"]);
     const extra = attributeIntake({
-      takenAtLocal: "2026-06-01T09:30",
+      takenAt: "2026-06-01T09:30",
       slots: [slot("07:00")],
       skipped: false,
       countNear: false,
@@ -156,7 +387,7 @@ describe("attributeIntake", () => {
 
   it("measures early and late takes alike, by the server's six-hour reach", () => {
     const early = attributeIntake({
-      takenAtLocal: "2026-06-01T14:00",
+      takenAt: "2026-06-01T14:00",
       slots: [slot("19:00")],
       skipped: false,
       countNear: true,
@@ -164,7 +395,7 @@ describe("attributeIntake", () => {
     expect(early).toMatchObject({ kind: "late", early: true });
     expect(Object.keys(slotFieldsOf(early))).toEqual(["forceSlotInstant"]);
     const far = attributeIntake({
-      takenAtLocal: "2026-06-01T12:30",
+      takenAt: "2026-06-01T12:30",
       slots: [slot("19:00")],
       skipped: false,
       countNear: true,
@@ -174,7 +405,7 @@ describe("attributeIntake", () => {
 
   it("names the slot a skip skips", () => {
     const a = attributeIntake({
-      takenAtLocal: "2026-06-01T18:00",
+      takenAt: "2026-06-01T18:00",
       slots: [slot("07:00"), slot("19:00")],
       skipped: true,
       countNear: true,
@@ -188,16 +419,17 @@ const MED: IntakeFormMedication = {
   id: "m1",
   name: "Ramipril",
   dose: "5 mg",
-  schedules: [{ timesOfDay: ["07:00"], windowStart: "07:00" }],
+  schedules: [{ timesOfDay: ["09:00"], windowStart: "09:00" }],
 };
 
 /** The day ledger the form reads, as the server sends it. */
 type Ledger = { rows: DayLedgerRow[] } | "error" | "loading";
 
-const SLOT_0700: DayLedgerRow = {
+/** 09:00 in the profile's zone. */
+const SLOT_0900: DayLedgerRow = {
   kind: "slot",
   at: "2026-06-01T07:00:00.000Z",
-  timeOfDay: "07:00",
+  timeOfDay: "09:00",
   state: "due",
 };
 
@@ -222,16 +454,24 @@ function clientWith(takenAt: string, ledger: Ledger, medId = MED.id) {
   return client;
 }
 
+interface HarnessProps {
+  takenAt: string;
+  picker?: boolean;
+  medication?: IntakeFormMedication;
+  initialSlotAt?: string;
+}
+
 function Harness({
   takenAt,
   picker,
   medication = MED,
-}: {
-  takenAt: string;
-  picker?: boolean;
-  medication?: IntakeFormMedication;
-}) {
-  const form = useIntakeFormState({ medication, initialTakenAt: takenAt });
+  initialSlotAt,
+}: HarnessProps) {
+  const form = useIntakeFormState({
+    medication,
+    initialTakenAt: instantFieldValue(takenAt, DEFAULT_TIMEZONE),
+    initialSlotAt,
+  });
   const write = intakeWriteOf(form);
   return (
     <>
@@ -264,14 +504,7 @@ function writeOf(html: string): {
   };
 }
 
-function render(
-  props: {
-    takenAt: string;
-    picker?: boolean;
-    medication?: IntakeFormMedication;
-  },
-  ledger: Ledger = { rows: [SLOT_0700] },
-) {
+function render(props: HarnessProps, ledger: Ledger = { rows: [SLOT_0900] }) {
   return renderToStaticMarkup(
     <QueryClientProvider
       client={clientWith(props.takenAt, ledger, props.medication?.id)}
@@ -295,7 +528,7 @@ describe("IntakeFormFields", () => {
       expect(html).toContain(`data-slot="${slot}"`);
     }
     expect(html).toContain(">Time<");
-    expect(html).toContain("Counts for the 07:00 AM dose");
+    expect(html).toContain("Counts for the 09:00 AM dose");
   });
 
   it("drops the picker when opened from one medication", () => {
@@ -308,7 +541,133 @@ describe("IntakeFormFields", () => {
     const html = render({ takenAt: "2026-06-01T09:30" });
     expect(html).toContain('data-slot="intake-form-count-near"');
     expect(html).toContain('data-kind="late"');
-    expect(writeOf(html).forceSlotInstant).toBe(SLOT_0700.at);
+    expect(writeOf(html).forceSlotInstant).toBe(SLOT_0900.at);
+  });
+});
+
+describe("IntakeFormFields naming the day of a dose", () => {
+  const eveningBefore: DayLedgerRow = {
+    kind: "slot",
+    // 23:30 on 1 June in the profile's zone.
+    at: "2026-06-01T21:30:00.000Z",
+    timeOfDay: "23:30",
+    state: "missed",
+  };
+
+  it("adds the date when the dose lies on another day than the chosen time", () => {
+    // 00:10 on 2 June.
+    const html = render(
+      { takenAt: "2026-06-01T22:10:00.000Z" },
+      { rows: [eveningBefore] },
+    );
+    expect(html).toContain("Counts for the 06/01/2026, 11:30 PM dose.");
+  });
+
+  it("names day and time by the clock of the typed time in a record kept in another zone", () => {
+    // 23:50 on 2 June here; the 23:30 dose in New York is 05:30 on 3 June.
+    const html = render(
+      { takenAt: "2026-06-02T21:50:00.000Z" },
+      {
+        rows: [
+          {
+            kind: "slot",
+            at: "2026-06-03T03:30:00.000Z",
+            timeOfDay: "23:30",
+            state: "upcoming",
+          },
+        ],
+      },
+    );
+    expect(html).toContain("06/03/2026, 05:30 AM");
+    expect(html).not.toContain("11:30 PM");
+  });
+
+  it("offers no skip when the only open dose is far ahead", () => {
+    // 10:20 with 21:15 to come.
+    const html = render(
+      { takenAt: "2026-06-01T08:20:00.000Z" },
+      {
+        rows: [
+          {
+            kind: "slot",
+            at: "2026-06-01T19:15:00.000Z",
+            timeOfDay: "21:15",
+            state: "upcoming",
+          },
+        ],
+      },
+    );
+    expect(html).toContain('data-kind="extra"');
+    expect(html).not.toContain('data-slot="intake-form-outcome"');
+  });
+
+  it("offers the skip of the dose the form was opened from, tomorrow's too", () => {
+    const tomorrow = "2026-06-02T19:15:00.000Z";
+    const props = {
+      takenAt: "2026-06-01T08:20:00.000Z",
+      initialSlotAt: tomorrow,
+    };
+    const client = clientWith(props.takenAt, { rows: [] });
+    client.setQueryData(
+      queryKeys.medicationDoseHistoryDay(
+        MED.id,
+        "2026-06-02",
+        DEFAULT_TIMEZONE,
+      ),
+      {
+        rows: [
+          {
+            kind: "slot",
+            at: tomorrow,
+            timeOfDay: "21:15",
+            state: "upcoming",
+          },
+        ],
+      },
+    );
+    const html = renderToStaticMarkup(
+      <QueryClientProvider client={client}>
+        <I18nProvider initialLocale="en">
+          <Harness {...props} />
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+    expect(html).toContain('data-slot="intake-form-outcome"');
+    // A take now is no early take of tomorrow's dose.
+    expect(html).toContain('data-kind="extra"');
+  });
+
+  it("reads the day in the zone the open form holds", () => {
+    const timeZone = "America/New_York";
+    const takenAt = "2026-06-02T03:40:00.000Z";
+    const client = new QueryClient();
+    client.setQueryData(
+      queryKeys.medicationDoseHistoryDay("m1", "2026-06-01", timeZone),
+      { rows: [{ ...eveningBefore, at: "2026-06-02T03:30:00.000Z" }] },
+    );
+    function Probe() {
+      const { status, slots } = useIntakeDaySlots({
+        medicationId: "m1",
+        takenAt,
+        timeZone,
+      });
+      return `${status} ${slots.map((s) => s.slotHm).join()}`;
+    }
+    expect(
+      renderToStaticMarkup(
+        <QueryClientProvider client={client}>
+          <Probe />
+        </QueryClientProvider>,
+      ),
+    ).toBe("ready 23:30");
+  });
+
+  it("names the time alone on the chosen day", () => {
+    const html = render(
+      { takenAt: "2026-06-01T21:20:00.000Z" },
+      { rows: [eveningBefore] },
+    );
+    expect(html).toContain("Counts for the 11:30 PM dose.");
   });
 });
 

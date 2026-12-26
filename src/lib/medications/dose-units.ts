@@ -19,9 +19,14 @@ export const DOSE_UNIT_KEYS = [
   "g",
   "tablets",
   "capsules",
+  "sachets",
   "drops",
   "puffs",
   "sprays",
+  "pumps",
   "pieces",
   "other",
 ] as const;
+
+/** The `dose` contract, printed on every schema that carries the field. */
+export const DOSE_DESCRIPTION = `Free text, at most 50 characters. HealthLog's own forms write "{amount} {unit}" with the unit as a key: ${DOSE_UNIT_KEYS.join(", ")}. The list grows (\`sachets\` and \`pumps\` since v1.51), so a client that does not know a unit shows and keeps it as it stands: leave \`dose\` out of an update that does not change it, or send the stored text back.`;

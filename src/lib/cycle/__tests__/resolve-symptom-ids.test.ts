@@ -17,7 +17,7 @@ vi.mock("@/lib/cycle/profile", () => ({
   getOrCreateCycleProfile: vi.fn(),
 }));
 
-import { resolveSymptomIds } from "@/lib/cycle/day-log-write";
+import { resolveSymptomIds } from "@/lib/cycle/day-log-links";
 
 beforeEach(() => {
   vi.clearAllMocks();

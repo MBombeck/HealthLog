@@ -1064,7 +1064,9 @@ export const discoveredCorrelation = z
     behaviourLabel: z
       .string()
       .optional()
-      .describe("Display label for a dynamic behaviour channel."),
+      .describe(
+        "The behaviour channel's name: the person's own for a custom metric, translated for `SCREEN_TIME`, `SCREEN_TIME_EVENING`, `MOVEMENT_AWAY` and `MOVEMENT_DISTANCE`. Absent for the channels a client names itself.",
+      ),
     outcomeLabel: z
       .string()
       .optional()
