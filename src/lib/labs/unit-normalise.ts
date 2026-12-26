@@ -119,6 +119,12 @@ function foldPowerOfTen(text: string): string {
 export function normaliseLabUnit(raw: string): string {
   const spaced = foldSpacing(withoutLabUnitAnnotation(raw));
 
+  // eGFR reports may omit the surface-area suffix or use a plain/UCUM m2.
+  // Match the whole unit so no other rate or surface area is changed.
+  if (/^mL\/min\/(?:1\.73(?: ?m2|\.m2)?|\{1\.73_m2\})$/u.test(spaced)) {
+    return "mL/min/1.73m²";
+  }
+
   const hasLowercase = /[a-zµμ]/.test(spaced);
   const hasUppercase = /[A-Z]/.test(spaced);
   if (hasUppercase && !hasLowercase) {

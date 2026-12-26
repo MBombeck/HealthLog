@@ -187,6 +187,9 @@
 - Importing an Apple Health export again keeps what the integration's sheet keeps out. Readings of an ignored range, which the range had deleted, came back from the export, and a metric switched off for Apple Health was overwritten with the export's values. The import now leaves both alone, as every sync does.
 - The hourly sums the iPhone sends for steps, active energy, distance and flights follow the integration's sheet too. A metric switched off for Apple Health kept filling the hourly profile behind the same-time comparison, which then drew a curve for a metric that was off, and an ignored range left its days in that profile, pulling the four-week median. Those hours are now answered `skipped` with reason `excluded`, and saving a range removes the profile of every day it touches.
 - Two buttons that do not fit beside each other also stack when the app's font loads after the page, and when the device asks for reduced motion. In the German day view on a desktop, "Für diesen Tag erfassen" ran past the panel's edge.
+- Lab readings in IU/L link to markers tracked in U/L, and the reverse, with the value and reference range kept at 1:1.
+- An eGFR reading printed in mL/min/1.73 matches a marker in mL/min/1.73m², including plain m2 and UCUM spellings of the surface area.
+- Lab scans recognise more US names for free T4, calculated LDL cholesterol, red and white blood cell counts and platelet counts, so those readings join existing markers instead of being offered as new ones.
 
 ### Security
 
@@ -223,6 +226,7 @@
 - @VocAddict for pointing out that an archive should not thin out its own readings, which made the fold a setting. ([#1956](https://github.com/MBombeck/HealthLog/discussions/1956))
 - @2q2code for the LAN-only setup that made a send-only Telegram worth doing properly. (#2085)
 - @2q2code for noticing that sachets and pumps were missing from the dose units. (#2233)
+- @michael-bohr for the US lab units and test names that now find their markers, sent as a finished pull request with tests. (#2245)
 
 ## [1.50.3] - 2026-12-26
 

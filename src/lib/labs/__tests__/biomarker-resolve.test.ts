@@ -80,6 +80,20 @@ describe("the catalog's shorthand (D1223)", () => {
     ["25(OH)D", "vitamin-d"],
     ["Ferr", "ferritin"],
     ["B12", "vitamin-b12"],
+    ["T4 free", "ft4"],
+    ["T4, FREE", "ft4"],
+    ["Free thyroxine", "ft4"],
+    ["Thyroxine free", "ft4"],
+    ["ft4", "ft4"],
+    ["T4,Free(Direct)", "ft4"],
+    ["T4,Free (Direct)", "ft4"],
+    ["LDL Chol Calc", "ldl"],
+    ["LDL Chol Calc (NIH)", "ldl"],
+    ["LDL Cholesterol Calc", "ldl"],
+    ["Red blood cells", "rbc"],
+    ["RED BLOOD CELL COUNT", "rbc"],
+    ["WHITE BLOOD CELL COUNT", "wbc"],
+    ["PLATELET COUNT", "platelets"],
   ])("%s is %s", (name, key) => {
     expect(catalogKeyForName(name)).toBe(key);
   });
@@ -103,6 +117,8 @@ describe("the catalog's shorthand (D1223)", () => {
     ["Calcium (ionisiert)"],
     ["Glucose (urine)"],
     ["GPT (AST)"],
+    ["Bilirubin (Direct)"],
+    ["T4 (Total)"],
   ])("%s is no catalog name (ambiguous or another test)", (name) => {
     expect(catalogKeyForName(name)).toBeNull();
   });
@@ -346,6 +362,25 @@ describe("a catalog hint from the source (#1400)", () => {
 });
 
 describe("unitFitsMarker", () => {
+  it("accepts the truncated eGFR unit in matching", () => {
+    const egfr = marker("eGFR", "mL/min/1.73m²");
+    expect(unitFitsMarker(egfr, "mL/min/1.73", "egfr")).toBe(true);
+    expect(
+      resolveInIndex(index([egfr]), "estimated gfr", "mL/min/1.73")?.marker,
+    ).toBe(egfr);
+  });
+
+  it.each([
+    ["IU/L", "U/L"],
+    ["U/L", "IU/L"],
+  ])("accepts %s for a marker in %s without an analyte key", (unit, target) => {
+    expect(unitFitsMarker({ unit: target, analyteKey: null }, unit, null)).toBe(
+      true,
+    );
+    const alt = marker("ALT", target);
+    expect(resolveInIndex(index([alt]), "GPT", unit)?.marker).toBe(alt);
+  });
+
   it("lets the first number give a text-only marker its unit", () => {
     // A marker minted from a text result has no unit yet; the first numeric
     // reading sets it, whatever unit it states.

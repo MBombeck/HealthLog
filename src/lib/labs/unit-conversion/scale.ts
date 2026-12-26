@@ -71,8 +71,9 @@ const SCALE_UNITS: ReadonlyMap<string, readonly [FamilyName, number]> = new Map<
   ...AMOUNT_PREFIX.map(
     ([prefix, power]) => [`${prefix}/L`, ["amount", power - VOLUME.L]] as const,
   ),
-  // Base: IU/L. `µIU/mL` is `mIU/L`.
+  // Base: IU/L, also printed U/L. `µIU/mL` is `mIU/L`.
   ["IU/L", ["activity", 0]] as const,
+  ["U/L", ["activity", 0]] as const,
   ["mIU/L", ["activity", -3]] as const,
   ["µIU/mL", ["activity", -6 - VOLUME.mL]] as const,
   // Base: 10^9/L. A blood count is printed either way.
