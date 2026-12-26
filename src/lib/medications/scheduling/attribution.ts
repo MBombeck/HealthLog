@@ -31,6 +31,11 @@ import { DOSE_WINDOW_DEFAULTS } from "@/lib/medications/scheduling/dose-window-d
 export interface SlotWindowInput {
   /** Canonical anchor instant for the slot (labelling / next-due / pairing). */
   at: Date;
+  /**
+   * The second instant that reads the slot's clock time, on the night the
+   * clocks go back. An earlier version stored rows there.
+   */
+  secondPass?: Date | null;
   /** "HH:mm" the slot represents (for the history label + dedup key). */
   timeOfDay: string;
   /** On-time band lower bound (inclusive). */

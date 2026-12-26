@@ -16,7 +16,7 @@
  */
 import { importValue } from "@/lib/integrations/import-value";
 import { canonicalDailyTimestamp } from "@/lib/measurements/consolidation-tz";
-import { zonedWallClockToUtc } from "@/lib/tz/wall-clock";
+import { secondPassOf, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 import { ownValue } from "@/lib/own-key";
 
 /**
@@ -325,14 +325,11 @@ const OFFSET_LESS_LOCAL_ISO =
 
 /**
  * Parse a Google timestamp into a UTC instant. Sleep segments + exercise
- * sessions can emit LOCAL wall-clock strings WITHOUT an offset — the night /
- * session belongs to the user's local clock, so an offset-less string is
- * resolved against the USER'S timezone, not the process zone (a bare
- * `new Date(iso)` parses an offset-less string in the host zone, which shifts a
- * non-UTC user by their offset and can flip a near-midnight wake-day). When `tz`
- * is omitted the host-local fallback preserves the prior behaviour. Strings that
- * DO carry an offset/`Z` are absolute and parsed as-is. Mirrors the Fitbit
- * `parseLocalInstant`. Returns null on a miss.
+ * sessions can emit LOCAL wall-clock strings WITHOUT an offset: those resolve
+ * against the USER'S timezone, not the process zone (a bare `new Date(iso)`
+ * would shift a non-UTC user by their offset and can flip a near-midnight
+ * wake-day). When `tz` is omitted they read on the host's clock. Strings that
+ * DO carry an offset/`Z` are absolute and parsed as-is. Null on a miss.
  */
 function parseLocalInstant(iso: string, tz?: string): Date | null {
   const m = OFFSET_LESS_LOCAL_ISO.exec(iso.trim());
@@ -1030,7 +1027,10 @@ export function mapSleepSessionDetailed(
     const end = parseLocalInstant(seg.endTime as string, tz);
     if (!start || !end) continue;
     if (!windowStart || start < windowStart) windowStart = start;
-    if (!windowEnd || end > windowEnd) windowEnd = end;
+    // An offset-less end in a repeated hour may be stored on its second pass.
+    const offsetLess = tz && OFFSET_LESS_LOCAL_ISO.test(seg.endTime as string);
+    const reach = (offsetLess && secondPassOf(end, tz)) || end;
+    if (!windowEnd || reach > windowEnd) windowEnd = reach;
     rows.push({
       type: "SLEEP_DURATION",
       value: importValue(mins),
