@@ -129,9 +129,10 @@ async function deleteMeals(
         MEAL_SOURCE.HEALTH_CONNECT,
         externalIds,
       );
-      const days = new Set(
-        [...gone.values()].map((at) => userDayKey(at, timezone)),
-      );
+      // A meal has no zone of its own: its day is the profile's, as when it
+      // was written.
+      const days = new Set<string>();
+      for (const at of gone.values()) days.add(userDayKey(at, timezone));
       const changed = await refreshHealthConnectDayTotals(
         tx,
         userId,
