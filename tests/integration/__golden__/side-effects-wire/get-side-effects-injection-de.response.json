@@ -1,0 +1,126 @@
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "items": [],
+      "meta": {
+        "total": 0
+      },
+      "taxonomy": {
+        "set": "general",
+        "groups": [
+          {
+            "key": "COMMON",
+            "label": null,
+            "entries": [
+              {
+                "entry": "NAUSEA",
+                "label": "Übelkeit",
+                "noteRequired": false
+              },
+              {
+                "entry": "VOMITING",
+                "label": "Erbrechen",
+                "noteRequired": false
+              },
+              {
+                "entry": "DIARRHEA",
+                "label": "Durchfall",
+                "noteRequired": false
+              },
+              {
+                "entry": "CONSTIPATION",
+                "label": "Verstopfung",
+                "noteRequired": false
+              },
+              {
+                "entry": "ABDOMINAL_PAIN",
+                "label": "Bauchschmerzen",
+                "noteRequired": false
+              },
+              {
+                "entry": "DIZZINESS",
+                "label": "Schwindel",
+                "noteRequired": false
+              },
+              {
+                "entry": "LOW_ENERGY",
+                "label": "Energielosigkeit",
+                "noteRequired": false
+              },
+              {
+                "entry": "HEADACHE",
+                "label": "Kopfschmerzen",
+                "noteRequired": false
+              },
+              {
+                "entry": "SKIN_REACTION",
+                "label": "Hautreaktion",
+                "noteRequired": false
+              },
+              {
+                "entry": "OTHER",
+                "label": "Sonstiges",
+                "noteRequired": true
+              }
+            ]
+          },
+          {
+            "key": "INJECTION_SITE",
+            "label": "Injektionsstelle",
+            "entries": [
+              {
+                "entry": "INJECTION_REDNESS",
+                "label": "Rötung Einstichstelle",
+                "noteRequired": false
+              },
+              {
+                "entry": "INJECTION_SWELLING",
+                "label": "Schwellung Einstichstelle",
+                "noteRequired": false
+              },
+              {
+                "entry": "INJECTION_BRUISING",
+                "label": "Bluterguss Einstichstelle",
+                "noteRequired": false
+              },
+              {
+                "entry": "INJECTION_INDURATION",
+                "label": "Verhärtung Einstichstelle",
+                "noteRequired": false
+              }
+            ]
+          }
+        ],
+        "severity": [
+          {
+            "value": 1,
+            "label": "Leicht"
+          },
+          {
+            "value": 2,
+            "label": "Mittel"
+          },
+          {
+            "value": 3,
+            "label": "Deutlich"
+          },
+          {
+            "value": 4,
+            "label": "Stark"
+          },
+          {
+            "value": 5,
+            "label": "Sehr stark"
+          }
+        ],
+        "noteMaxLength": 280
+      }
+    },
+    "error": null,
+    "meta": {
+      "truncated": false,
+      "limit": 50
+    }
+  }
+}

@@ -30,7 +30,7 @@
  * backup surface at all and is refused by every route behind it.
  *
  * One act reaches past this account, and by design: "Backup now" enqueues the
- * `data-backup` pass, which writes a `WEEKLY_AUTO` row for EVERY account on the
+ * `data-backup` pass, which writes a `MANUAL` row for EVERY account on the
  * instance. The journey reads only its own row and deletes only its own rows,
  * but it is not true that it touches nothing else. The restore is the other
  * direction and is confined: the transaction is scoped to the snapshot's owner,
@@ -252,7 +252,7 @@ function seedRecord(page: Page): Promise<SeededRecord> {
   );
 }
 
-/** This account's scheduled snapshot as the console's endpoint reports it. */
+/** This account's "Backup now" snapshot as the console's endpoint reports it. */
 function readConsoleRow(page: Page): Promise<ConsoleRow | null> {
   return page.evaluate(async (username: string) => {
     const res = await fetch("/api/admin/backups", { credentials: "include" });
@@ -260,7 +260,7 @@ function readConsoleRow(page: Page): Promise<ConsoleRow | null> {
       data: { rows: ConsoleRow[] } | null;
     };
     const mine = (body.data?.rows ?? []).filter(
-      (row) => row.username === username && row.type === "WEEKLY_AUTO",
+      (row) => row.username === username && row.type === "MANUAL",
     );
     return mine[0] ?? null;
   }, E2E_BACKUP_ADMIN.username);

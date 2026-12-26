@@ -41,6 +41,7 @@ import { lockVisitsOfReminders } from "@/lib/encounters/visit-lock";
 import { getCoachMessageRetentionDays } from "@/lib/jobs/coach-message-cleanup";
 import { DOCUMENT_PURGE_GRACE_DAYS } from "@/lib/jobs/document-purge-queue";
 import { retireLabImportKeys } from "@/lib/labs/fhir-import/import-keys";
+import { retireMealKeys } from "@/lib/nutrition/meals/import-keys";
 import {
   purgeTombstonesByAccount,
   type TombstonePurgeOutcome,
@@ -195,7 +196,13 @@ export const SOFT_DELETE_RETENTION: Readonly<
     live("vaccination_records", "custom_vaccine_id"),
   ]),
   LifeEvent: standard("life_events"),
-  MealEntry: standard("meal_entries"),
+  MealEntry: {
+    kind: "purge",
+    table: "meal_entries",
+    days: () => TOMBSTONE_RETENTION_DAYS,
+    beforePurge: retireMealKeys,
+    why: "A meal the person deleted is refused by its tombstone when its source sends it again; the purge moves its key into the import ledger (`MealImportKey`) before the row goes. A meal the source deleted leaves none.",
+  },
 };
 
 const TABLE = /^[a-z_]+$/;

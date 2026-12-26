@@ -9,7 +9,8 @@
  *                  and the plan; then the composition, the related records
  *                  and the leaflet.
  *   Verlauf        the dose history, one row per day, or the full intake
- *                  list.
+ *                  list; below it the side effects, except on an injectable
+ *                  GLP-1 medication, whose log sits in Injektion.
  *   Wirkung        the effect view: the result sentence first, the chart,
  *                  the method behind a fold.
  *   Einstellungen  every setting in one line each; the schedule, supply and
@@ -403,8 +404,6 @@ export function MedicationDetailTabs({
       />
     ) : null;
 
-  const threeCards = hasEfficacyTarget;
-
   const historyToggle = (
     <div data-slot="chart-header-controls">
       <Segmented
@@ -477,7 +476,7 @@ export function MedicationDetailTabs({
         <TabsContent value="overview" className="space-y-6 pt-2">
           <div
             className={
-              threeCards
+              hasEfficacyTarget
                 ? "grid gap-4 lg:grid-cols-3"
                 : "grid gap-4 md:grid-cols-2"
             }
@@ -505,7 +504,7 @@ export function MedicationDetailTabs({
               }
               onHistory={jumpTo("history")}
             />
-            {threeCards && (
+            {hasEfficacyTarget && (
               <EffectCard
                 query={efficacy}
                 mayRetarget={mayRetarget}
@@ -569,6 +568,9 @@ export function MedicationDetailTabs({
                 <IntakeHistoryListV2 medicationId={id} />
               </>
             )}
+            {!(isGlp1 && isInjectable) && (
+              <SideEffectsSection medicationId={id} />
+            )}
           </div>
         </TabsContent>
 
@@ -576,12 +578,9 @@ export function MedicationDetailTabs({
         {isInjectable && (
           <TabsContent value="injection" className="space-y-6 pt-2">
             <TitrationTimeline medicationId={id} />
-            {isGlp1 && <SideEffectsSection medicationId={id} />}
             {isGlp1 && (
-              <div
-                className="space-y-6"
-                data-slot="injektion-drug-level-section"
-              >
+              <div className="space-y-6">
+                <SideEffectsSection medicationId={id} />
                 <DrugLevelChart
                   medication={{
                     id: medication.id,

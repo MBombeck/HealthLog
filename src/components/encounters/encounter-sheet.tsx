@@ -51,6 +51,7 @@ import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import { localizedApiError } from "@/lib/api/localized-error";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
 import { useTranslations } from "@/lib/i18n/context";
 import { useEncounterMutations, type Encounter } from "@/hooks/use-encounters";
 import { useQuestionsStored } from "@/hooks/use-encounter-questions";
@@ -64,7 +65,10 @@ import {
 } from "./encounter-form";
 import { EncounterRelatedLinks } from "./encounter-related-links";
 import { VisitQuestionsCard } from "./visit-questions-card";
-import { instantFromField, nowFieldValue } from "@/lib/tz/instant-field";
+import { instantFromField } from "@/lib/tz/instant-field";
+
+const changed = (draft: EncounterDraft, seed: EncounterDraft) =>
+  JSON.stringify(draft) !== JSON.stringify(seed);
 
 export function EncounterSheet({
   open,
@@ -91,17 +95,15 @@ export function EncounterSheet({
   onSaved?: (saved: Encounter) => void;
 }) {
   const { t } = useTranslations();
+  const timeZone = useFormTimezone();
   const { create, update, remove, restore } = useEncounterMutations();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   // Seeded once, at mount. The caller remounts this component on every open by
-  // varying its `key`, so a second edit never shows the first one's values and
-  // a create after an edit starts empty — without an effect that copies props
-  // into state and briefly renders the stale pair.
+  // varying its `key`, so an edit never shows the values of the one before.
   const [seed] = useState<EncounterDraft>(() =>
     encounter
-      ? draftFromEncounter(encounter)
-      : emptyDraft({
-          occurredAt: nowFieldValue(),
+      ? draftFromEncounter(encounter, timeZone)
+      : emptyDraft(timeZone, {
           episodeIds: episodeId ? [episodeId] : [],
           ...(kind ? { kind } : {}),
           ...(series
@@ -121,10 +123,10 @@ export function EncounterSheet({
   const pending = questions.waiting || create.isPending || update.isPending;
   // The one gate. A date that does not parse is not a visit; everything else
   // on this form is optional by design.
-  const dateUsable = instantFromField(draft.occurredAt) !== null;
+  const dateUsable = instantFromField(draft.occurredAt, timeZone) !== null;
 
   const submit = async () => {
-    const body = draftToBody(draft, { isEdit, reminderId });
+    const body = draftToBody(draft, { isEdit, timeZone, reminderId });
     // A refused question keeps the sheet open over its text; its card said why.
     if (!body || !(await questions.stored())) return;
     try {
@@ -155,9 +157,7 @@ export function EncounterSheet({
     <ResponsiveSheet
       open={open}
       onOpenChange={onOpenChange}
-      dirty={() =>
-        questions.unsaved() || JSON.stringify(draft) !== JSON.stringify(seed)
-      }
+      dirty={() => questions.unsaved() || changed(draft, seed)}
       title={t(isEdit ? "encounters.editTitle" : "encounters.createTitle")}
       footer={
         <>
@@ -182,7 +182,12 @@ export function EncounterSheet({
     >
       <div className="space-y-4">
         {isEdit ? <VisitQuestionsCard encounter={encounter} /> : null}
-        <EncounterForm draft={draft} onChange={setDraft} isEdit={isEdit} />
+        <EncounterForm
+          draft={draft}
+          onChange={setDraft}
+          isEdit={isEdit}
+          timeZone={timeZone}
+        />
         {isEdit ? (
           <EncounterRelatedLinks
             encounterId={encounter.id}

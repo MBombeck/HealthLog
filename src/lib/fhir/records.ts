@@ -1,9 +1,13 @@
 /**
  * v1.25 — FHIR R4 emitters for the structured health records.
  *
- * Pure functions over the server-authoritative DTOs (`@/lib/records/dto`):
- *   - Allergy            → `AllergyIntolerance`
- *   - FamilyHistoryEntry → `FamilyMemberHistory`
+ * Pure functions over the report payload, the one the PDF and the clinician
+ * view render, so all three carry the same records and withhold the same:
+ *   - `allergies`     → `AllergyIntolerance`
+ *   - `familyHistory` → `FamilyMemberHistory`
+ *
+ * The person's free-text note on either is not in that payload and therefore
+ * never in a bundle.
  *
  * Vendor-blind + non-diagnostic, matching the illness `Condition` stance in
  * `./resources`: the user's own label rides `code.text` (NEVER a
@@ -17,7 +21,7 @@
  * project's "hand-rolled over the documented wire" convention. All text is
  * plain text; never user-supplied HTML.
  */
-import type { AllergyDTO, FamilyHistoryEntryDTO } from "@/lib/records/dto";
+import type { DoctorReportData } from "@/lib/doctor-report-types";
 import { PATIENT_RESOURCE_ID } from "@/lib/fhir/resources";
 import type {
   FhirAllergyIntolerance,
@@ -71,11 +75,12 @@ const ALLERGY_TYPE: Record<string, "allergy" | "intolerance"> = {
  * substance rides `code.text`; the broad category + clinical/verification
  * status carry their FHIR-fixed codings. `verificationStatus` is always
  * `unconfirmed` (patient-reported). The decrypted reaction free-text rides
- * `reaction[].manifestation.text` with the graded severity; an explicit note
- * marks the record as self-recorded.
+ * `reaction[].manifestation.text` with the graded severity; a stored reaction
+ * that could not be read is named in a note, so its absence is no "none". An
+ * explicit note marks the record as self-recorded.
  */
 export function allergyIntoleranceResources(
-  allergies: AllergyDTO[],
+  allergies: NonNullable<DoctorReportData["allergies"]>,
 ): FhirAllergyIntolerance[] {
   const out: FhirAllergyIntolerance[] = [];
   let seq = 0;
@@ -122,7 +127,9 @@ export function allergyIntoleranceResources(
         {
           text: "Self-recorded allergy/intolerance; patient-reported, not a clinical diagnosis.",
         },
-        ...(a.note ? [{ text: a.note }] : []),
+        ...(a.reactionUnreadable
+          ? [{ text: "A reaction is recorded but could not be read." }]
+          : []),
       ],
     };
     if (a.reaction) {
@@ -172,7 +179,7 @@ const RELATIONSHIP_ROLE: Record<string, { code: string; display: string }> = {
  * code) with an optional `onsetAge` in years (UCUM `a`). `status: "completed"`.
  */
 export function familyMemberHistoryResources(
-  entries: FamilyHistoryEntryDTO[],
+  entries: NonNullable<DoctorReportData["familyHistory"]>,
 ): FhirFamilyMemberHistory[] {
   const out: FhirFamilyMemberHistory[] = [];
   let seq = 0;
@@ -211,7 +218,6 @@ export function familyMemberHistoryResources(
         {
           text: "Self-recorded family history; patient-reported, not a clinical diagnosis.",
         },
-        ...(e.note ? [{ text: e.note }] : []),
       ],
     });
   }

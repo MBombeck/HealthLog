@@ -53,3 +53,8 @@ export interface MealEntryDTO {
   source: MealSource;
   nutrients: Record<string, MealNutrientAmount>;
 }
+
+/** Why a part of a meal does not replace it (`./state`). */
+export const WOULD_LOSE_NUTRIENTS = "would_lose_nutrients";
+/** Stored states an entry's `replaces` may name at most. */
+export const MAX_NAMED_STATES = 4;

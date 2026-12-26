@@ -206,6 +206,16 @@ function seed() {
       },
     },
   ];
+  rows.medicationSideEffect = [
+    {
+      occurredAt: new Date("2026-02-11T18:00:00.000Z"),
+      entry: "NAUSEA",
+      severity: 2,
+      notes: null,
+      notesEncrypted: null,
+      medication: { id: "m1", name: "Sample drug" },
+    },
+  ];
   rows.moodEntry = [{ score: 4, tags: '["nausea"]' }];
   rows.labResult = [
     {
@@ -378,6 +388,7 @@ describe("per-leaf gating sweep", () => {
     expect(allPayload.visits).not.toBeNull();
     expect(allPayload.surgicalHistory).not.toBeNull();
     expect(allPayload.seizureDiary).not.toBeNull();
+    expect(allPayload.medicationSideEffects).not.toBeNull();
     expect(allPayload.mood).not.toBeNull();
     expect(allPayload.cycle).not.toBeNull();
     expect(allPayload.anamnesis).not.toBeNull();
@@ -636,6 +647,7 @@ describe("zero read for unchosen leaves", () => {
     ["IMMUNIZATIONS", "vaccinationRecord"],
     ["IMAGING_EXAMS", "imagingExam"],
     ["SEIZURES", "seizureEvent"],
+    ["MEDICATION_SIDE_EFFECTS", "medicationSideEffect"],
     ["ANAMNESIS", "userHealthProfile"],
     ["EMERGENCY", "userHealthProfile"],
     ["ANAMNESIS", "healthProfileFactRevision"],

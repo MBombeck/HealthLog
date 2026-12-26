@@ -1,5 +1,5 @@
 /**
- * `MedicationStatement` (one per active medication) and
+ * `MedicationStatement` (one per medication of the period) and
  * `MedicationAdministration` (one per acted intake), with their additive
  * ATC / RxNorm codings and the dose / route / site SNOMED anchors.
  */
@@ -146,7 +146,8 @@ function siteConcept(injectionSite: string): FhirCodeableConcept {
 }
 
 /**
- * Emit one `MedicationStatement` per active medication. Ids run `med-1..N`.
+ * Emit one `MedicationStatement` per medication of the period. Ids run
+ * `med-1..N`.
  */
 export function medicationStatementsFromReportData(
   data: DoctorReportData,
@@ -159,7 +160,9 @@ export function medicationStatementsFromReportData(
   // course inside the window, each with its `effectivePeriod` and a status
   // read against the window's last day: `completed` once it has ended,
   // `intended` before it starts, `active` otherwise. A medication taken
-  // continuously stays one `active` statement, as before.
+  // continuously stays one `active` statement, as before. How it stood at
+  // the window's end (`state`) replaces `active`: `on-hold` while paused,
+  // `completed` once its one dose was taken.
   for (const med of data.medications) {
     const concept = medicationConcept(
       med.name,
@@ -167,20 +170,26 @@ export function medicationStatementsFromReportData(
       med.rxNormCode,
       germanAtc,
     );
+    const running: FhirMedicationStatement["status"] =
+      med.state?.kind === "PAUSED"
+        ? "on-hold"
+        : med.state?.kind === "ONE_TIME_TAKEN"
+          ? "completed"
+          : "active";
     const courses = med.courses ?? [];
     const spans: Array<{
       status: FhirMedicationStatement["status"];
       effectivePeriod?: { start: string; end?: string };
     }> =
       courses.length === 0
-        ? [{ status: "active" }]
+        ? [{ status: running }]
         : courses.map((c) => ({
             status:
               c.status === "ENDED"
                 ? "completed"
                 : c.status === "UPCOMING"
                   ? "intended"
-                  : "active",
+                  : running,
             effectivePeriod: {
               start: c.startsOn,
               ...(c.endsOn ? { end: c.endsOn } : {}),

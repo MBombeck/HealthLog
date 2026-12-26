@@ -111,6 +111,20 @@ function makeData(overrides?: Partial<DoctorReportData>): DoctorReportData {
         laterality: "LEFT",
       },
     ],
+    allergies: [
+      {
+        substance: "Penicillin",
+        category: "MEDICATION",
+        type: "ALLERGY",
+        status: "ACTIVE",
+        severity: "SEVERE",
+        reaction: "Rash",
+        onsetAt: null,
+      },
+    ],
+    familyHistory: [
+      { relationship: "MOTHER", condition: "Hypertension", ageAtOnset: 50 },
+    ],
     mood: { avg: 3.8, count: 20 },
     glp1: null,
     ...overrides,
@@ -122,31 +136,6 @@ function fullBundle(overrides?: Partial<DoctorReportData>): FhirBundle {
     makeData(overrides),
     { insuranceNumber: "A123456780" },
     FIXED_NOW,
-    {},
-    {
-      allergies: [
-        {
-          id: "a1",
-          substance: "Penicillin",
-          category: "MEDICATION",
-          type: "ALLERGY",
-          status: "ACTIVE",
-          severity: "SEVERE",
-          reaction: "Rash",
-          onsetAt: null,
-          note: null,
-        },
-      ] as never,
-      familyHistory: [
-        {
-          id: "f1",
-          relationship: "MOTHER",
-          condition: "Hypertension",
-          ageAtOnset: 50,
-          note: null,
-        },
-      ] as never,
-    },
   );
 }
 

@@ -6,7 +6,8 @@
  * identity, and emits a `Bundle` of `type: "document"` — a leading
  * `Composition` "cover page", the `Device` that authored it, the `Patient`,
  * then one `Observation` per selected vital / glucose context / lab / mood,
- * one `MedicationStatement` per active medication, and the structured records.
+ * one `MedicationStatement` per medication of the period, and the structured
+ * records.
  *
  * Because it reuses the PDF aggregator, the FHIR export and the PDF describe
  * identical numbers by construction (the source-of-truth property the two
@@ -24,7 +25,6 @@
 import { randomUUID } from "node:crypto";
 
 import type { DoctorReportData } from "@/lib/doctor-report-data";
-import type { AllergyDTO, FamilyHistoryEntryDTO } from "@/lib/records/dto";
 import {
   allergyIntoleranceResources,
   familyMemberHistoryResources,
@@ -46,6 +46,8 @@ import {
   seizureCompositionSection,
   imagingCompositionSection,
   imagingReportsFromReportData,
+  sideEffectCompositionSection,
+  sideEffectObservationsFromReportData,
   medicationStatementsFromReportData,
   medicationAdministrationsFromReportData,
   visitQuestionsCompositionSection,
@@ -85,17 +87,6 @@ function escapeXml(value: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
-}
-
-/**
- * v1.25 — the structured records folded into the document bundle.
- * Passed separately from `DoctorReportData` (they are always-available
- * reference records, not part of the time-windowed report aggregation).
- * Empty arrays emit nothing.
- */
-export interface FhirRecordInputs {
-  allergies?: AllergyDTO[];
-  familyHistory?: FamilyHistoryEntryDTO[];
 }
 
 /**
@@ -156,7 +147,6 @@ export function buildFhirDocumentBundle(
   identity: FhirPatientIdentity,
   now: Date = new Date(),
   options: FhirBuildOptions = {},
-  records: FhirRecordInputs = {},
 ): FhirBundle {
   const patientRef: FhirReference = {
     reference: `Patient/${PATIENT_RESOURCE_ID}`,
@@ -179,6 +169,7 @@ export function buildFhirDocumentBundle(
   const coverageRefs: FhirReference[] = [];
   const seizureRefs: FhirReference[] = [];
   const imagingRefs: FhirReference[] = [];
+  const sideEffectRefs: FhirReference[] = [];
 
   /**
    * Mint the entry identity. `fullUrl` is a fresh RFC-4122 UUID per entry —
@@ -239,7 +230,7 @@ export function buildFhirDocumentBundle(
   }
   const anamnesisNarrative = anamnesisNarrativeFromReportData(data);
 
-  // --- MedicationStatement per active medication -------------------------
+  // --- MedicationStatement per medication of the period ------------------
   for (const stmt of medicationStatementsFromReportData(data, options)) {
     push(stmt);
     medicationRefs.push({ reference: `MedicationStatement/${stmt.id}` });
@@ -253,30 +244,17 @@ export function buildFhirDocumentBundle(
     });
   }
 
+  // Three sections of the PDF are absent here by decision, not by oversight.
+  // Visits: FHIR splits the future from the past across `Appointment` and
+  // `Encounter`, a serialisation question written up at the `Encounter` model
+  // in `prisma/schema.prisma`. Vaccinations (`Immunization`) and the surgical
+  // history (`Procedure`) would map cleanly, but a resource type in the Bundle
+  // without its REST route module and its entry in `FHIR_REST_RESOURCE_TYPES`
+  // is a half-shipped state: the capability statement would lie. The PDF and
+  // the clinician view carry all three.
+  //
   // --- Condition + Encounter per illness/condition episode (opt-in) ------
   // v1.18.1 — present only when the illness module is enabled AND the window
-  // No visits section, and the absence is a decision written at the
-  // `Encounter` model in `prisma/schema.prisma`: FHIR splits the future from
-  // the past across `Appointment` and `Encounter`, which is a serialisation
-  // question this release does not answer. `FHIR_REST_RESOURCE_TYPES` stays
-  // untouched for the same reason — a capability statement naming a type with
-  // no route module lies. The PDF carries the visits; the Bundle does not.
-  //
-  // No vaccinations either, on the same terms. FHIR has
-  // `Immunization` and the model would map cleanly, but a resource type in
-  // the Bundle without its REST route module and capability entry is the
-  // exact half-shipped state the visits paragraph refuses; emitting it is a
-  // deliberate follow-up, not an oversight. The Impfpass PDF and the backup
-  // both carry the doses; the Bundle does not, and this comment is where a
-  // reader who notices should land.
-  //
-  // The surgical history (v1.39.1) rides the same decision. A procedure is a
-  // visit of kind PROCEDURE, and FHIR's `Procedure` resource would map it
-  // cleanly (`code.text` from the reason, `bodySite.text` from the site), but
-  // emitting one without its REST route and capability entry is the same
-  // half-shipped state. The PDF and the clinician view carry the section; the
-  // Bundle does not.
-  //
   // held an episode (the aggregator gates `data.illnessEpisodes`). Each
   // episode emits a patient-reported Condition (generic SNOMED root, label on
   // `code.text`) plus a bounding Encounter that references it.
@@ -302,16 +280,22 @@ export function buildFhirDocumentBundle(
     imagingRefs.push({ reference: `DiagnosticReport/${report.id}` });
   }
 
+  // --- An Observation per noted side effect -------------------------------
+  for (const obs of sideEffectObservationsFromReportData(data)) {
+    push(obs);
+    sideEffectRefs.push({ reference: `Observation/${obs.id}` });
+  }
+
   // --- AllergyIntolerance per recorded allergy (v1.25) -------------------
   // Always-available structured records (not time-windowed). Patient-reported
   // (verificationStatus unconfirmed); the substance rides `code.text`.
-  for (const allergy of allergyIntoleranceResources(records.allergies ?? [])) {
+  for (const allergy of allergyIntoleranceResources(data.allergies ?? [])) {
     push(allergy);
     allergyRefs.push({ reference: `AllergyIntolerance/${allergy.id}` });
   }
 
   // --- FamilyMemberHistory per recorded entry (v1.25) -------------------
-  for (const fmh of familyMemberHistoryResources(records.familyHistory ?? [])) {
+  for (const fmh of familyMemberHistoryResources(data.familyHistory ?? [])) {
     push(fmh);
     familyHistoryRefs.push({ reference: `FamilyMemberHistory/${fmh.id}` });
   }
@@ -408,7 +392,7 @@ export function buildFhirDocumentBundle(
         // its narrative, which satisfies `cmp-2`.
         ...(vitalSignsEntries.length > 0 ? { entry: vitalSignsEntries } : {}),
       },
-      // Medications section carries both the active-medication
+      // Medications section carries both the medication
       // statements and the per-dose administration records (v1.9.0).
       ...(medicationRefs.length > 0 || administrationRefs.length > 0
         ? [
@@ -464,6 +448,7 @@ export function buildFhirDocumentBundle(
         : []),
       ...seizureCompositionSection(seizureRefs),
       ...imagingCompositionSection(imagingRefs),
+      ...sideEffectCompositionSection(data, sideEffectRefs),
       // v1.25 — structured allergy records (AllergyIntolerance). Present only
       // when the account recorded at least one allergy.
       ...(allergyRefs.length > 0

@@ -84,6 +84,8 @@ notes, and machine-readable specs that ship alongside the source:
   of several visits, such as a physiotherapy prescription.
   [`using/visit-questions.md`](./using/visit-questions.md) covers writing
   down what to ask at a visit, and the report that opens with it.
+  [`using/side-effects.md`](./using/side-effects.md) covers the side-effect log
+  of every medication and its section in the doctor report.
   [`using/medication-leaflets.md`](./using/medication-leaflets.md) covers
   finding a medication's official leaflet and saving its link or its PDF.
   [`using/documents-without-ai.md`](./using/documents-without-ai.md) covers
