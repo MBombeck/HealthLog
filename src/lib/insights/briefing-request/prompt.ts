@@ -29,6 +29,7 @@ import {
   buildBriefingIllnessCycleContext,
   buildBriefingIllnessCyclePrompt,
 } from "@/lib/insights/illness-cycle-briefing";
+import { pregnancyStateFingerprint } from "@/lib/ai/pregnancy-context";
 import { toProfileSex } from "@/lib/profile/sex";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 
@@ -140,6 +141,9 @@ export async function buildBriefingPrompt(
     comparisonSnapshot,
     aboutMe,
     briefingForm,
+    pregnancyFingerprint: pregnancyStateFingerprint(
+      illnessCycleCtx?.cycle?.pregnancy,
+    ),
     referenceMetrics,
   };
 }

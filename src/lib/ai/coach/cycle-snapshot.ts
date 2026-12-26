@@ -40,6 +40,7 @@ import {
   pregnancyFieldsOf,
 } from "@/lib/cycle/pregnancy-store";
 import {
+  loadPregnancySnapshotBlock,
   pregnancySnapshotBlock,
   type PregnancySnapshotBlock,
 } from "@/lib/ai/pregnancy-context";
@@ -209,9 +210,60 @@ function snapshotPregnancy(
 }
 
 /**
+ * The next predicted event: period range, confidence and method, the fertile
+ * window only when the goal surfaces it.
+ */
+function nextEventBlock(
+  prediction: ReturnType<typeof gatedPrediction>,
+  today: string,
+  goalAllowsFertile: boolean,
+): NextEventBlock | null {
+  if (!prediction) return null;
+  const daysUntilPeriod = Math.max(
+    0,
+    Math.round(
+      (Date.parse(`${prediction.nextPeriodStart}T12:00:00Z`) -
+        Date.parse(`${today}T12:00:00Z`)) /
+        86_400_000,
+    ),
+  );
+  return {
+    nextPeriodStart: prediction.nextPeriodStart,
+    nextPeriodStartLow: prediction.nextPeriodStartLow,
+    nextPeriodStartHigh: prediction.nextPeriodStartHigh,
+    daysUntilPeriod,
+    method: prediction.method,
+    confidence: prediction.confidence,
+    stillLearning: prediction.stillLearning,
+    ...(goalAllowsFertile && prediction.fertileWindowStart
+      ? { fertileWindowStart: prediction.fertileWindowStart }
+      : {}),
+    ...(goalAllowsFertile && prediction.fertileWindowEnd
+      ? { fertileWindowEnd: prediction.fertileWindowEnd }
+      : {}),
+  };
+}
+
+/**
+ * What a read under a lookback limit still carries of the cycle: the recorded
+ * pregnancy or postpartum state, or `null`. The limit keeps history out, and
+ * the forecast is history read forward; the state is what holds today.
+ */
+export async function buildPregnancyOnlyCycleBlock(
+  userId: string,
+  timezone: string,
+  now: Date,
+): Promise<Pick<CycleSnapshotBlock, "pregnancy"> | null> {
+  const pregnancy = await loadPregnancySnapshotBlock(userId, timezone, now);
+  return pregnancy ? { pregnancy } : null;
+}
+
+/**
  * Build the cycle snapshot block. Returns `null` when there is nothing to say
- * (no observed cycle → no phase, no prediction, no insight) so the caller omits
- * the field entirely. The caller has already confirmed `isCycleEnabled`.
+ * (no recorded pregnancy and no observed cycle → no phase, no prediction, no
+ * insight) so the caller omits the field entirely. A recorded pregnancy or
+ * postpartum state is always something to say, with or without a logged cycle.
+ * The caller has already confirmed `isCycleEnabled`.
  */
 export async function buildCycleSnapshotBlock(
   userId: string,
@@ -284,8 +336,22 @@ export async function buildCycleSnapshotBlock(
     }),
   ]);
   const { cycles } = inputs;
+  const pregnancy = snapshotPregnancy(profileInput, today);
 
-  if (cycles.length === 0) return null;
+  if (cycles.length === 0) {
+    return pregnancy.block
+      ? {
+          phase: null,
+          dayOfCycle: null,
+          goal: profile.goal,
+          cyclesObserved: 0,
+          nextEvent: null,
+          upcoming: [],
+          phaseInsight: null,
+          pregnancy: pregnancy.block,
+        }
+      : null;
+  }
 
   // The engine's own clamp, so the phase this block names agrees with the
   // calendar's band for an out-of-range stored luteal length.
@@ -294,7 +360,6 @@ export async function buildCycleSnapshotBlock(
 
   const prediction = gatedPrediction(profileInput, inputs, today);
 
-  const pregnancy = snapshotPregnancy(profileInput, today);
   const { phase, dayOfCycle } = pregnancy.paused
     ? { phase: null, dayOfCycle: null }
     : phaseForDate(
@@ -305,34 +370,7 @@ export async function buildCycleSnapshotBlock(
         today,
       );
 
-  // Next predicted event — period range + confidence + method, fertile window
-  // goal-gated.
-  let nextEvent: NextEventBlock | null = null;
-  if (prediction) {
-    const daysUntilPeriod = Math.max(
-      0,
-      Math.round(
-        (Date.parse(`${prediction.nextPeriodStart}T12:00:00Z`) -
-          Date.parse(`${today}T12:00:00Z`)) /
-          86_400_000,
-      ),
-    );
-    nextEvent = {
-      nextPeriodStart: prediction.nextPeriodStart,
-      nextPeriodStartLow: prediction.nextPeriodStartLow,
-      nextPeriodStartHigh: prediction.nextPeriodStartHigh,
-      daysUntilPeriod,
-      method: prediction.method,
-      confidence: prediction.confidence,
-      stillLearning: prediction.stillLearning,
-      ...(goalAllowsFertile && prediction.fertileWindowStart
-        ? { fertileWindowStart: prediction.fertileWindowStart }
-        : {}),
-      ...(goalAllowsFertile && prediction.fertileWindowEnd
-        ? { fertileWindowEnd: prediction.fertileWindowEnd }
-        : {}),
-    };
-  }
+  const nextEvent = nextEventBlock(prediction, today, goalAllowsFertile);
 
   // The cycles after the next one, from the same projection the calendar
   // publishes and the calendar feed serves. Dates and bands only.
@@ -393,7 +431,12 @@ export async function buildCycleSnapshotBlock(
   }
 
   // Nothing worth saying → omit the block.
-  if (phase === null && nextEvent === null && phaseInsight === null) {
+  if (
+    pregnancy.block === null &&
+    phase === null &&
+    nextEvent === null &&
+    phaseInsight === null
+  ) {
     return null;
   }
 

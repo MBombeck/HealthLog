@@ -12,7 +12,7 @@ const { findMany, resolveTargets, loadEffects } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/db", () => ({ prisma: { medication: { findMany } } }));
-vi.mock("@/lib/medications/efficacy/build-efficacy", () => ({
+vi.mock("@/lib/medications/efficacy/effective-targets", () => ({
   resolveEffectiveTargets: resolveTargets,
 }));
 vi.mock("@/lib/medications/efficacy/load-segmented-effects", () => ({

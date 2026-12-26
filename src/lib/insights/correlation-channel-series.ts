@@ -14,9 +14,9 @@
  * every surface has it.
  *
  * Each helper degrades to an EMPTY series when the user has no data, so the
- * channel drops out of discovery (it cannot clear the n ≥ 20 floor) rather than
- * fabricating a constant.
+ * channel drops out of discovery (n ≥ 20) rather than fabricating a constant.
  */
+import { labReadingsUntil } from "@/lib/labs/reading-day";
 import { prisma } from "@/lib/db";
 import {
   buildMeasurementDailySeries,
@@ -938,7 +938,7 @@ export async function fetchLabDraws(
       userId,
       deletedAt: null,
       value: { not: null },
-      takenAt: { gte: since, lte: now },
+      takenAt: { gte: since, lte: labReadingsUntil(now, tz) },
     },
     orderBy: { takenAt: "asc" },
     take: 5000,

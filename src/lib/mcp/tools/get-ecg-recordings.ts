@@ -3,6 +3,8 @@ import { z } from "zod/v4";
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import { capFields, capped, cappedOutput } from "@/lib/mcp/capped";
+import { localInstant } from "@/lib/mcp/record-day";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { READ_ONLY_ANNOTATIONS, type McpToolDefinition } from "./types";
 
 /** Defensive cap, mirrors `GET /api/insights/ecg`'s `MAX_RECORDINGS`. */
@@ -79,9 +81,10 @@ export const getEcgRecordingsTool: McpToolDefinition = {
       return { present: false, reason: "no_data" };
     }
 
+    const timezone = await resolveUserTimezone(ctx.userId);
     const recordings = rows.map((r) => ({
       id: r.id,
-      recordedAt: r.recordedAt.toISOString(),
+      recordedAt: localInstant(r.recordedAt, timezone),
       durationSeconds: r.durationSeconds,
       samplingFrequency: r.samplingFrequency,
       sampleCount: r.sampleCount,

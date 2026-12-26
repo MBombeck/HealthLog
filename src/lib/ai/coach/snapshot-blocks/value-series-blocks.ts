@@ -275,7 +275,9 @@ export const VALUE_SERIES_SOURCES: ReadonlySet<CoachScopeSource> = new Set(
 // No BODY_MASS_INDEX: the BMI the grounding names is the latest weight over
 // the profile height (`features.weight.bmi`, none where the adult cut-offs do
 // not grade the record), never the value a scale stored with its own height.
-const TYPE_TO_REFERENCE_METRIC: Readonly<Record<string, ReferenceMetric>> = {
+export const TYPE_TO_REFERENCE_METRIC: Readonly<
+  Record<string, ReferenceMetric>
+> = {
   RESTING_HEART_RATE: "RESTING_HEART_RATE",
   OXYGEN_SATURATION: "OXYGEN_SATURATION",
   RESPIRATORY_RATE: "RESPIRATORY_RATE",

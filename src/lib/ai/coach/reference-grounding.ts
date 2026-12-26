@@ -251,6 +251,21 @@ function glucoseLine(
   )}). ${where}`;
 }
 
+/**
+ * The published band of a metric as one sentence, or null when it has none:
+ * for an answer that quotes the person's figures and names the general
+ * reference beside them, without the block's instructions to a model.
+ */
+export function referenceBandSentence(
+  metric: ReferenceMetric,
+  units: UnitPreferences,
+): string | null {
+  const band = headlineBandText(metric, units);
+  return band
+    ? `General adult reference for ${METRIC_LABEL[metric]}: ${band} (${referenceLabel(metric)}).`
+    : null;
+}
+
 /** Build one standard (non-glucose) grounding line for a metric. */
 function standardLine(
   metric: ReferenceMetric,

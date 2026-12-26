@@ -21,7 +21,9 @@ vi.mock("@/lib/rollups/measurement-read-wmy", async (importOriginal) => {
     await importOriginal<typeof import("@/lib/rollups/measurement-read-wmy")>();
   return { ...actual, readBestGranularityRollups: vi.fn() };
 });
-const { labResult, measurement, user } = vi.hoisted(() => ({
+const { labResult, measurement, measurementRollup, user } = vi.hoisted(() => ({
+  // The DAY rollups an explicit range reads.
+  measurementRollup: { findMany: vi.fn() },
   labResult: { findMany: vi.fn() },
   // `withHrvFallback`'s presence probe (`count`) + the discovery presence
   // query (`groupBy`). Unused by metrics that don't exercise them.
@@ -91,6 +93,7 @@ vi.mock("@/lib/db", () => ({
   prisma: {
     labResult,
     measurement,
+    measurementRollup,
     user,
     biomarkerUnit: { findMany: async () => [] },
   },
@@ -733,7 +736,7 @@ describe("detect_changepoints", () => {
     expect(res.changepoints?.length).toBeGreaterThanOrEqual(1);
     const cp = res.changepoints![0];
     expect(cp.direction).toBe("increase");
-    expect(cp.at).toBe(new Date("2026-03-07").toISOString());
+    expect(cp.at).toBe("2026-03-07");
     expect(res.granularity).toBe("DAY");
   });
 
@@ -794,8 +797,8 @@ describe("detect_changepoints", () => {
     const res = await detectChangepoints(USER, { metric: "weight" });
     expect(res.present).toBe(true);
     expect(res.changepoints?.map((cp) => cp.at)).toEqual([
-      new Date(Date.UTC(2026, 2, 11)).toISOString(),
-      new Date(Date.UTC(2026, 2, 21)).toISOString(),
+      "2026-03-11",
+      "2026-03-21",
     ]);
     expect(res.changepoints?.map((cp) => cp.direction)).toEqual([
       "increase",
@@ -919,10 +922,10 @@ describe("sleep and step-like totals are read per night and per day", () => {
     expect(readBestGranularityRollups).not.toHaveBeenCalled();
   });
 
-  it("compare_metric never counts the part of a night before a range's end", async () => {
+  it("compare_metric never counts a part of a night at a range's end", async () => {
     serveSleep(Array.from({ length: 10 }, (_, i) => night(i)).flat());
-    // The range ends at 04:00, mid-way through the night that wakes two
-    // days back at 07:00: its first stage lies inside, the rest after.
+    // The range names 04:00 of the day that night wakes on at 07:00: a range
+    // is its whole days, so the night counts, and counts whole.
     const to = new Date(todayUtc - 2 * DAY + 4 * 60 * 60 * 1000);
     const res = await compareMetric(USER, {
       metric: "sleep",
@@ -936,7 +939,7 @@ describe("sleep and step-like totals are read per night and per day", () => {
       },
     });
     expect(res.present).toBe(true);
-    expect(res.a?.count).toBe(7);
+    expect(res.a?.count).toBe(8);
     expect(res.a?.mean).toBe(480);
     expect(res.a?.min).toBe(480);
   });
@@ -958,8 +961,9 @@ describe("sleep and step-like totals are read per night and per day", () => {
       .map((w) => w.measuredAt.gte.getTime());
     expect(Math.min(...gte)).toBeGreaterThanOrEqual(todayUtc - 367 * DAY);
     expect(res.a?.windowDays).toBe(365);
-    expect(res.a?.from).toBe(new Date(todayUtc - 365 * DAY + 1).toISOString());
-    expect(res.a?.count).toBe(9);
+    // The last 365 days of the range, its last day (today) included.
+    expect(res.a?.from).toBe(new Date(todayUtc - 364 * DAY).toISOString());
+    expect(res.a?.count).toBe(10);
   });
 
   it("detect_changepoints scans sleep night by night", async () => {
@@ -1008,64 +1012,136 @@ describe("grounding / no fabrication", () => {
 });
 
 // ── explicit {from,to} date range ────────────────────────────────────
-describe("explicit date-range reads", () => {
-  /** A range entirely within the rows the reader will return. */
-  const fromMs = Date.now() - 40 * 24 * 60 * 60 * 1000;
-  const toMs = Date.now() - 10 * 24 * 60 * 60 * 1000;
-  const inRange = new Date(Date.now() - 25 * 24 * 60 * 60 * 1000).toISOString();
-  const beforeRange = new Date(
-    Date.now() - 80 * 24 * 60 * 60 * 1000,
-  ).toISOString();
-  const from = new Date(fromMs).toISOString();
-  const to = new Date(toMs).toISOString();
+describe("an explicit range reads its own days and nothing else", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const todayUtc = Math.floor(Date.now() / DAY) * DAY;
+  const dayKey = (daysAgo: number) =>
+    new Date(todayUtc - daysAgo * DAY).toISOString().slice(0, 10);
 
-  it("compare_metric serves a before-vs-after range comparison", async () => {
-    // Side A (range) and side B (rangeB) each read once; rows outside the
-    // bounds are filtered out before aggregation.
-    vi.mocked(readBestGranularityRollups)
-      .mockResolvedValueOnce({
-        granularity: "DAY",
-        rows: [row(inRange, 80), row(beforeRange, 200)],
-      })
-      .mockResolvedValueOnce({
-        granularity: "DAY",
-        rows: [row(inRange, 90)],
+  /** One weight reading a day for `days` days, valued by `value(daysAgo)`. */
+  function serveDays(value: (daysAgo: number) => number, days = 1500) {
+    measurementRollup.findMany.mockImplementation(
+      async (args: {
+        where: { bucketStart: { gte: Date; lt?: Date; lte?: Date } };
+      }) => {
+        const { gte, lt, lte } = args.where.bucketStart;
+        return Array.from({ length: days }, (_, i) => days - 1 - i)
+          .map((daysAgo) => ({
+            ...row(new Date(todayUtc - daysAgo * DAY).toISOString(), 0),
+            mean: value(daysAgo),
+            minValue: value(daysAgo),
+            maxValue: value(daysAgo),
+            sumValue: value(daysAgo),
+            source: "MANUAL",
+            sumX: null,
+            sumXy: null,
+            sumXx: null,
+            sumYy: null,
+            computedAt: new Date(),
+          }))
+          .filter(
+            (r) =>
+              r.bucketStart >= gte &&
+              (!lt || r.bucketStart < lt) &&
+              (!lte || r.bucketStart <= lte),
+          );
+      },
+    );
+  }
+
+  for (const width of [1, 5, 15, 40]) {
+    for (const endDaysAgo of [10, 100, 300, 900]) {
+      it(`${width} days ending ${endDaysAgo} days ago`, async () => {
+        // A value of its own per day: one day too many or too few shows.
+        serveDays((daysAgo) => 60 + daysAgo / 50);
+        const first = endDaysAgo + width - 1;
+        const range = {
+          from: `${dayKey(first)}T00:00:00Z`,
+          to: `${dayKey(endDaysAgo)}T23:59:59Z`,
+        };
+        const res = await compareMetric(USER, {
+          metric: "weight",
+          range,
+          rangeB: range,
+        });
+        expect(res.present).toBe(true);
+        expect(res.a?.count).toBe(width);
+        expect(res.a?.windowDays).toBe(width);
+        expect(res.a?.mean).toBeCloseTo(60 + (first + endDaysAgo) / 2 / 50, 6);
+        expect(res.a?.min).toBeCloseTo(60 + endDaysAgo / 50, 6);
+        expect(res.a?.max).toBeCloseTo(60 + first / 50, 6);
+        expect(res.a?.from).toBe(`${dayKey(first)}T00:00:00.000Z`);
+        expect(res.a?.to).toBe(`${dayKey(endDaysAgo)}T23:59:59.999Z`);
+        expect(readBestGranularityRollups).not.toHaveBeenCalled();
       });
-    const res = await compareMetric(USER, {
-      metric: "weight",
-      range: { from, to },
-      rangeB: { from, to },
-    });
-    expect(res.present).toBe(true);
-    expect(res.mode).toBe("window_vs_window");
-    // The out-of-range 200 row was filtered → side A mean is 80, not 140.
-    expect(res.a?.mean).toBe(80);
-    expect(res.a?.from).toBe(from);
-    expect(res.a?.to).toBe(to);
-    expect(res.delta?.mean).toBe(10);
+    }
+  }
+
+  it("takes the dates the bounds state, whatever their time or offset", async () => {
+    serveDays(() => 80);
+    const count = async (from: string, to: string) =>
+      (
+        await compareMetric(USER, {
+          metric: "weight",
+          range: { from, to },
+          rangeB: { from, to },
+        })
+      ).a?.count;
+    const [a, b] = [dayKey(204), dayKey(200)];
+    expect(await count(`${a}T00:00:00Z`, `${b}T00:00:00Z`)).toBe(5);
+    expect(await count(`${a}T00:00:00+13:00`, `${b}T23:59:59+13:00`)).toBe(5);
+    expect(await count(`${a}T00:00:00-10:00`, `${b}T23:59:59-10:00`)).toBe(5);
   });
 
-  it("detect_changepoints accepts an explicit range and only scans in-range buckets", async () => {
-    const rows = [];
-    for (let i = 0; i < 12; i++) {
-      const d = new Date(
-        Date.now() - (35 - i) * 24 * 60 * 60 * 1000,
-      ).toISOString();
-      rows.push(row(d, i < 6 ? 60 : 90));
-    }
-    // Add an out-of-range early bucket that must be excluded.
-    rows.unshift(row(beforeRange, 5));
-    vi.mocked(readBestGranularityRollups).mockResolvedValue({
-      granularity: "DAY",
-      rows,
-    });
+  it("dates a shift inside an old range to its own day", async () => {
+    // The step lies 240 days back, inside a 40-day range that ended 220 days
+    // ago: on month buckets there was nothing to scan.
+    serveDays((daysAgo) => (daysAgo > 240 ? 80 : 90));
     const res = await detectChangepoints(USER, {
       metric: "weight",
-      range: { from, to },
+      range: {
+        from: `${dayKey(259)}T00:00:00Z`,
+        to: `${dayKey(220)}T00:00:00Z`,
+      },
     });
     expect(res.present).toBe(true);
-    expect(res.bucketsAnalysed).toBe(12); // the out-of-range bucket excluded
-    expect(res.changepoints?.length ?? 0).toBeGreaterThan(0);
+    expect(res.granularity).toBe("DAY");
+    expect(res.bucketsAnalysed).toBe(40);
+    expect(res.changepoints?.map((cp) => cp.at)).toEqual([dayKey(240)]);
+  });
+
+  it("does not take five odd days of a long range for a new level", async () => {
+    serveDays(
+      (daysAgo) =>
+        80 + (daysAgo % 2) * 0.2 + (daysAgo >= 300 && daysAgo < 305 ? 3 : 0),
+    );
+    const res = await detectChangepoints(USER, {
+      metric: "weight",
+      range: {
+        from: `${dayKey(500)}T00:00:00Z`,
+        to: `${dayKey(140)}T00:00:00Z`,
+      },
+    });
+    expect(res.bucketsAnalysed).toBe(361);
+    expect(res.reason).toBe("no_changepoint");
+  });
+
+  it("folds only the points of a range over a year, edge days included", async () => {
+    serveDays((daysAgo) => (daysAgo > 700 ? 80 : 90));
+    const range = {
+      from: `${dayKey(1200)}T00:00:00Z`,
+      to: `${dayKey(20)}T00:00:00Z`,
+    };
+    const scan = await detectChangepoints(USER, { metric: "weight", range });
+    expect(scan.granularity).toBe("MONTH");
+    // The first month of the range starts mid-month and is still a point.
+    expect(scan.bucketsAnalysed).toBeGreaterThanOrEqual(39);
+    const res = await compareMetric(USER, {
+      metric: "weight",
+      range,
+      rangeB: range,
+    });
+    expect(res.a?.count).toBe(1181);
   });
 });
 
@@ -1145,6 +1221,48 @@ describe("get_lab_history", () => {
     const res = await getLabHistory(USER, { analyte: "LDL", limit: 1 });
     expect(res.readings).toHaveLength(1);
     expect(typeof res.nextCursor).toBe("string");
+  });
+
+  it("never mixes markers: a part of several names is ambiguous", async () => {
+    const reading = (id: string, name: string, value: number) => ({
+      ...labRow("2026-06-01T08:00:00Z", value),
+      id: `r-${id}`,
+      analyte: name,
+      biomarkerId: id,
+      biomarker: {
+        id,
+        name,
+        unit: "mg/dL",
+        lowerBound: null,
+        upperBound: null,
+      },
+    });
+    labResult.findMany.mockResolvedValue([
+      reading("b-total", "Cholesterin", 190),
+      reading("b-hdl", "HDL-Cholesterin", 55),
+      reading("b-ldl", "LDL-Cholesterin", 140),
+    ]);
+    const res = await getLabHistory(USER, { analyte: "cholesteri" });
+    expect(res).toEqual({ present: false, reason: "ambiguous_analyte" });
+    // Decided on every match, before any page of readings is read.
+    expect(labResult.findMany).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads the readings printed under exactly the asked name", async () => {
+    labResult.findMany
+      .mockResolvedValueOnce([
+        { analyte: "LDL", biomarkerId: null },
+        { analyte: "LDL/HDL ratio", biomarkerId: null },
+      ])
+      .mockResolvedValueOnce([labRow("2026-06-01T00:00:00Z", 130)]);
+    const res = await getLabHistory(USER, { analyte: "ldl" });
+    expect(res.present).toBe(true);
+    expect(labResult.findMany.mock.calls[1][0].where).toEqual({
+      userId: USER,
+      deletedAt: null,
+      biomarkerId: null,
+      analyte: { in: ["LDL"] },
+    });
   });
 
   it("honest-null when no reading matches the analyte", async () => {

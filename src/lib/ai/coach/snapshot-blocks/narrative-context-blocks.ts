@@ -10,7 +10,7 @@ import type { CoachScopeSource } from "../types";
 
 interface NarrativeContextBlocksContext {
   memoryBlock: unknown;
-  cycleBlock: unknown;
+  cycleBlock: { pregnancy: unknown } | null;
   illnessBlock: unknown;
   labsBlock: unknown;
   seizuresBlock: unknown;
@@ -50,10 +50,13 @@ export function buildNarrativeContextBlocks(
   // re-derived. The Coach's cycle ground rule keeps replies descriptive:
   // never contraception-grade, never a "safe day" claim. Registered against
   // the lowest-priority `skin_temp` source so the soft-cap degrader sheds it
-  // before any clinical cluster.
+  // before any clinical cluster. While it carries a pregnancy or a postpartum
+  // state it is not registered: like Rest Mode below, that is what every reply
+  // about weight, vitals or a medication has to know, and the paused block is
+  // a few fields.
   if (ctx.cycleBlock) {
     snapshot.cycle = ctx.cycleBlock;
-    registerBlock("cycle", "skin_temp");
+    if (!ctx.cycleBlock.pregnancy) registerBlock("cycle", "skin_temp");
   }
 
   // Illness/condition context. Small + load-bearing, so it is attached

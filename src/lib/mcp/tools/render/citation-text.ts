@@ -4,84 +4,40 @@
  * result carried.
  */
 import { fenceUserText } from "@/lib/ai/coach/data-fence";
+import type { CoachLabReading } from "@/lib/ai/coach/labs-snapshot";
 import type { NutrientsDailyResult } from "@/lib/mcp/nutrients-read";
 import type { NutrientUpperLimit } from "@/lib/nutrients/catalog";
 import { labUnitDisplay } from "@/lib/labs/dimensionless";
+import { labReadingDay } from "@/lib/labs/reading-day";
 
-/** Finite-number guard for the citation summarisers. */
-function num(v: unknown): number | null {
-  return typeof v === "number" && Number.isFinite(v) ? v : null;
-}
-
-function round1(n: number): number {
+/** One decimal, as every citation sentence rounds. */
+export function round1(n: number): number {
   return Math.round(n * 10) / 10;
 }
 
 /**
- * Render a `fetch` result for a metric id as a short, human-readable citation
- * sentence (NOT a JSON blob). Pulls the recent aggregate + the grounding band
- * out of the server-authoritative result; falls back to a plain factual line
- * when a field is absent. Never fabricates a number the result did not carry.
+ * One lab reading as a short citation sentence: value, unit, status and day
+ * verbatim from the server-authoritative reading.
  */
-export function plainMetricText(rid: string, result: unknown): string {
-  const r = result as {
-    present?: boolean;
-    data?: { section?: Record<string, unknown> } & Record<string, unknown>;
-    grounding?: string;
-  };
-  if (!r?.present) return `No recent ${rid} data is on file.`;
-  const section = (r.data?.section ?? r.data) as
-    Record<string, unknown> | undefined;
-  const agg = section?.aggregate as Record<string, unknown> | undefined;
-  const parts: string[] = [];
-  const mean = num(agg?.mean);
-  const count = num(agg?.count);
-  if (mean !== null) parts.push(`recent mean ${round1(mean)}`);
-  if (count !== null) parts.push(`${count} readings`);
-  const head =
-    parts.length > 0
-      ? `${rid}: ${parts.join(", ")}.`
-      : `${rid}: data is available for the recent window.`;
-  return [head, typeof r.grounding === "string" ? r.grounding : ""]
-    .filter(Boolean)
-    .join(" ");
-}
-
-/**
- * Render a `fetch` result for a lab analyte id as a short citation sentence,
- * quoting the latest reading's value/unit/status/date verbatim from the
- * server-authoritative result.
- */
-export function plainLabText(rid: string, result: unknown): string {
-  const r = result as {
-    present?: boolean;
-    data?: { recent?: Array<Record<string, unknown>> };
-  };
-  if (!r?.present) return `No lab result for ${rid} is on file.`;
-  const reading = Array.isArray(r.data?.recent) ? r.data!.recent[0] : undefined;
-  if (!reading) return `${rid}: a reading is on file.`;
-  const analyte = typeof reading.analyte === "string" ? reading.analyte : rid;
-  const value =
-    reading.value != null
-      ? String(reading.value)
-      : typeof reading.valueText === "string"
-        ? reading.valueText
-        : "—";
+export function plainLabText(
+  reading: Pick<
+    CoachLabReading,
+    "analyte" | "value" | "valueText" | "unit" | "rangeStatus" | "takenAt"
+  >,
+  timezone: string,
+): string {
+  const { rangeStatus } = reading;
+  const value = reading.value ?? reading.valueText ?? "—";
   // A value without a unit (a ratio, INR) is stored as "1"; it reads as none.
-  const unit =
-    typeof reading.unit === "string" ? labUnitDisplay(reading.unit) : "";
-  const status =
-    typeof reading.rangeStatus === "string" ? reading.rangeStatus : "";
-  const taken =
-    typeof reading.takenAt === "string" ? reading.takenAt.slice(0, 10) : "";
+  const unit = labUnitDisplay(reading.unit);
   // `analyte`, `unit` and a qualitative `valueText` are free text the server
   // did not author — a lab analyte name is transcribed by a model out of an
   // UPLOADED PDF, so a hostile document chooses it. Fence the sentence so the
   // model reads it as data, and so nothing inside can forge a fence boundary.
   return fenceUserText(
-    `${analyte}: ${value}${unit ? ` ${unit}` : ""}` +
-      `${status && status !== "unknown" ? ` (${status})` : ""}` +
-      `${taken ? `, measured ${taken}` : ""}.`,
+    `${reading.analyte}: ${value}${unit ? ` ${unit}` : ""}` +
+      `${rangeStatus !== "unknown" ? ` (${rangeStatus})` : ""}` +
+      `, measured ${labReadingDay(reading.takenAt, timezone)}.`,
   );
 }
 
