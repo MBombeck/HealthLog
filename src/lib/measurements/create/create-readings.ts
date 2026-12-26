@@ -106,6 +106,8 @@ interface WrittenReading {
   row: MeasurementWithMirrorInput;
   /** Set when the row was already there live: a night sent again. */
   replacedAt: Date | null;
+  /** The night holds a value the person corrected, not the one sent. */
+  kept?: true;
 }
 
 /**
@@ -116,8 +118,7 @@ interface WrittenReading {
  *
  *   - a night they deleted comes back only by their own hand; null for a
  *     bridge that sends it again,
- *   - a value they corrected is not written over by a bridge; the answer is
- *     the row as it stands,
+ *   - a value they corrected is not written over by a bridge (`kept`),
  *   - their note stays unless this entry brings one, and a bridge never
  *     writes over a note.
  */
@@ -136,15 +137,18 @@ async function writePapNight(
     });
     return { row, replacedAt: null };
   }
-  const byHand = data.source === "MANUAL";
-  const revived = stored.deletedAt !== null;
-  if (revived && !byHand) return null;
+  // An edit or a deletion of this row may be under way beside the script:
+  // wait for it, then read what the person left.
+  await tx.$queryRaw`SELECT 1 AS locked FROM measurements WHERE id = ${stored.id} FOR UPDATE`;
   const before = await tx.measurement.findUniqueOrThrow({
     where: { id: stored.id },
     include: APPLE_HEALTH_MIRROR_INCLUDE,
   });
-  if (!byHand && stored.recordingMethod === "MANUAL") {
-    return { row: before, replacedAt: before.measuredAt };
+  const byHand = data.source === "MANUAL";
+  const revived = before.deletedAt !== null;
+  if (revived && !byHand) return null;
+  if (!byHand && before.recordingMethod === "MANUAL") {
+    return { row: before, replacedAt: before.measuredAt, kept: true };
   }
   const hasNote = before.notesEncrypted !== null || before.notes !== null;
   const writesNote =
@@ -168,7 +172,7 @@ async function writePapNight(
     },
     include: APPLE_HEALTH_MIRROR_INCLUDE,
   });
-  return { row, replacedAt: revived ? null : stored.measuredAt };
+  return { row, replacedAt: revived ? null : before.measuredAt };
 }
 
 /**
@@ -236,6 +240,25 @@ export interface SkippedReading {
   reason: typeof DELETED_IN_HEALTHLOG_REASON;
 }
 
+/** A value that was not written because the person corrected the stored one. */
+export interface KeptReading {
+  index: number;
+  type: MeasurementType;
+  reason: "corrected_in_healthlog";
+}
+
+const keptReading = (index: number, type: MeasurementType): KeptReading => ({
+  index,
+  type,
+  reason: "corrected_in_healthlog",
+});
+
+/** A stored row and the place of its value in the request. */
+export interface AnsweredReading {
+  index: number;
+  row: MeasurementWithMirrorInput;
+}
+
 /**
  * The array arm: every reading in one transaction, so a duplicate anywhere
  * in it rolls the rest back. A sleep apnea figure the person deleted is left
@@ -246,9 +269,10 @@ export async function createReadings(
   input: z.output<typeof createBatchMeasurementSchema>,
 ): Promise<
   | {
-      rows: MeasurementWithMirrorInput[];
+      rows: AnsweredReading[];
       replaced: boolean;
       skipped: SkippedReading[];
+      kept: KeptReading[];
     }
   | typeof DUPLICATE_READING
   | typeof EXCLUDED_READING
@@ -288,17 +312,18 @@ export async function createReadings(
   // which is indistinguishable from a server fault and is what every client
   // retries against.
   const tz = await resolveStoredTimezone(user.timezone);
-  let written: WrittenReading[];
+  let written: Array<WrittenReading & { index: number }>;
   const skipped: SkippedReading[] = [];
   try {
     written = await prisma.$transaction(async (tx) => {
-      const out: WrittenReading[] = [];
+      const out: typeof written = [];
       for (const row of kept) {
+        const index = data.indexOf(row);
         const one = await writeReading(tx, row, tz);
-        if (one) out.push(one);
+        if (one) out.push({ ...one, index });
         else
           skipped.push({
-            index: data.indexOf(row),
+            index,
             type: row.type,
             reason: DELETED_IN_HEALTHLOG_REASON,
           });
@@ -335,9 +360,12 @@ export async function createReadings(
     symptomsPresent: input.measurements.some((m) => m.symptomsPresent === true),
   });
   return {
-    rows: results,
+    rows: written.map(({ index, row }) => ({ index, row })),
     replaced: written.every((w) => w.replacedAt !== null),
     skipped,
+    kept: written
+      .filter((w) => w.kept)
+      .map((w) => keptReading(w.index, w.row.type)),
   };
 }
 
@@ -346,7 +374,7 @@ export async function createReading(
   writer: ReadingWriter,
   input: z.output<typeof createMeasurementSchema>,
 ): Promise<
-  | { row: MeasurementWithMirrorInput; replaced: boolean }
+  | { row: MeasurementWithMirrorInput; replaced: boolean; kept: KeptReading[] }
   | typeof DUPLICATE_READING
   | typeof EXCLUDED_READING
 > {
@@ -427,7 +455,11 @@ export async function createReading(
   });
 
   await afterReadingsCreated(user, [written], { symptomsPresent });
-  return { row: measurement, replaced: written.replacedAt !== null };
+  return {
+    row: measurement,
+    replaced: written.replacedAt !== null,
+    kept: written.kept ? [keptReading(0, measurement.type)] : [],
+  };
 }
 
 /**

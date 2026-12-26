@@ -6565,9 +6565,12 @@ paths:
         the same night again replaces the value and answers 200, not 409. A stored night keeps its key and its day when
         the account changes its time zone. A note stays unless the entry brings one, and under a `measurements:write`
         token a stored note is never replaced. A night the person corrected by hand (`recordingMethod` `MANUAL` on an
-        `EXTERNAL` row) is not written over by such a token: the answer is 200 with the row as it stands. A night the
-        person deleted answers 409 to a token; inside an array it is left out, named in `meta.skipped`, and the rest is
-        written, with 409 only when nothing is left. Two sources of one night count once, by the source order
+        `EXTERNAL` row) is not written over by such a token: the answer is 200 and names it in `meta.kept`. Such a token
+        reads nothing back about these types: `data` holds what it sent and the row's `id`, never the stored value, note
+        or time. All tokens write as the one source `EXTERNAL`, so of two scripts the last to send a night wins. A night
+        the person moved to another day leaves its old day free, and sending the old day again creates it anew. A night
+        the person deleted answers 409 to a token; inside an array it is left out, named in `meta.skipped`, and the rest
+        is written, with 409 only when nothing is left. Two sources of one night count once, by the source order
         `sleepApnea` (a hand entry first by default). A night that was never sent is unknown, not a night without the
         mask; send a usage of 0 only when the device reports it.
 
@@ -6597,8 +6600,8 @@ paths:
         "200":
           description: "Nothing new was added. For a named sleep-stage body the segment was already stored (`status: duplicate`)
             or a stored one was corrected in place (`status: updated`). For sleep apnea figures (`PAP_*`) every night in
-            the body was stored before and holds the new value or, corrected by hand, the value it had; the answer has
-            the shape of the 201. Every other body answers 201 or an error."
+            the body was stored before and holds the new value or, named in `meta.kept`, the value the person corrected;
+            the answer has the shape of the 201. Every other body answers 201 or an error."
           content:
             application/json:
               schema:
@@ -6702,12 +6705,13 @@ paths:
         `measurement.update.server_owned_source`; a timestamp collision with an existing row is refused with 409
         `measurement.duplicate_timestamp`. A sleep apnea figure (`PAP_*`) keeps its night until `measuredAt` leaves that
         day; moved to a night with a live value it is refused with the same 409, and a deleted value gives its night up.
-        A changed value or time on a `PAP_*` row of a script or a file sets `recordingMethod` to `MANUAL`.
-        `glucoseContext` corrects the meal context of a `BLOOD_GLUCOSE` reading from any source, and `null` clears it;
-        sent for any other type it is refused with 422 `measurement.update.glucose_context_not_glucose`. A
-        `SLEEP_QUALITY_SELF` row (the night rating) takes another whole level only: a fractional value or a new
-        `measuredAt` is refused with 422 `measurement.update.night_rating`; another night is rated through `PUT
-        /api/sleep/rating`."
+        On a `PAP_*` row of a script (`EXTERNAL`) a changed value or time sets `recordingMethod` to `MANUAL`; a row from
+        a file (`IMPORT`) takes a new time, which sets it too, and refuses a new value with 409
+        `measurement.update.server_owned_source`. `glucoseContext` corrects the meal context of a `BLOOD_GLUCOSE`
+        reading from any source, and `null` clears it; sent for any other type it is refused with 422
+        `measurement.update.glucose_context_not_glucose`. A `SLEEP_QUALITY_SELF` row (the night rating) takes another
+        whole level only: a fractional value or a new `measuredAt` is refused with 422
+        `measurement.update.night_rating`; another night is rated through `PUT /api/sleep/rating`."
       parameters:
         - in: path
           name: id
@@ -68501,6 +68505,30 @@ components:
                   - type
                   - reason
                 additionalProperties: false
+            kept:
+              description: Values that were not written because the person corrected the stored one in HealthLog (`PAP_*` only). Their
+                rows are in `data`; under a `measurements:write` token `data` repeats what was sent, so only this says
+                that another value stands.
+              type: array
+              items:
+                type: object
+                properties:
+                  index:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                    description: Place of the value in the request array; 0 for a single object.
+                  type:
+                    $ref: "#/components/schemas/MeasurementType"
+                  reason:
+                    type: string
+                    enum:
+                      - corrected_in_healthlog
+                required:
+                  - index
+                  - type
+                  - reason
+                additionalProperties: false
           additionalProperties: false
       required:
         - data
@@ -68723,6 +68751,30 @@ components:
                     type: string
                     enum:
                       - deleted_in_healthlog
+                required:
+                  - index
+                  - type
+                  - reason
+                additionalProperties: false
+            kept:
+              description: Values that were not written because the person corrected the stored one in HealthLog (`PAP_*` only). Their
+                rows are in `data`; under a `measurements:write` token `data` repeats what was sent, so only this says
+                that another value stands.
+              type: array
+              items:
+                type: object
+                properties:
+                  index:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                    description: Place of the value in the request array; 0 for a single object.
+                  type:
+                    $ref: "#/components/schemas/MeasurementType"
+                  reason:
+                    type: string
+                    enum:
+                      - corrected_in_healthlog
                 required:
                   - index
                   - type

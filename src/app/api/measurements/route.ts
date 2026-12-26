@@ -30,7 +30,9 @@ import { measurementListResponse } from "@/lib/measurements/list/measurement-lis
 import {
   createReading,
   createReadings,
+  type KeptReading,
   type ReadingWriter,
+  type SkippedReading,
 } from "@/lib/measurements/create/create-readings";
 import { createNamedSleepStage } from "@/lib/measurements/create/create-sleep-stage";
 import {
@@ -38,7 +40,9 @@ import {
   sleepStageEntrySchema,
 } from "@/lib/validations/sleep-stage-entry";
 import { SYNC_EXCLUDED_REASON } from "@/lib/sync-exclusions/filter";
+import { isPapType } from "@/lib/sleep/pap-nights";
 import { NextRequest } from "next/server";
+import type { z } from "zod/v4";
 import { auditLog } from "@/lib/auth/audit";
 import { prisma } from "@/lib/db";
 import {
@@ -270,11 +274,12 @@ async function postMeasurement(request: NextRequest) {
     if ("excluded" in created) {
       return apiError(EXCLUDED_MESSAGE, 410, EXCLUDED_META);
     }
-    const rows = created.rows.map(answerRow);
-    const status = created.replaced ? 200 : 201;
-    return created.skipped.length > 0
-      ? apiSuccessWithMeta(rows, { skipped: created.skipped }, status)
-      : apiSuccess(rows, status);
+    return answerWritten(
+      created.rows.map(({ index, row }) =>
+        answerRow(row, scoped, parsed.data.measurements[index]),
+      ),
+      created,
+    );
   }
 
   // Single mode (existing behavior)
@@ -317,11 +322,52 @@ async function postMeasurement(request: NextRequest) {
   if ("excluded" in created) {
     return apiError(EXCLUDED_MESSAGE, 410, EXCLUDED_META);
   }
-  return apiSuccess(answerRow(created.row), created.replaced ? 200 : 201);
+  return answerWritten(answerRow(created.row, scoped, parsed.data), created);
 }
 
-/** A written row as it is answered: the note readable, the write-back resolved. */
-function answerRow(row: MeasurementWithMirrorInput) {
+/** The written rows, with what was left out or kept named beside them. */
+function answerWritten(
+  data: unknown,
+  written: {
+    replaced: boolean;
+    skipped?: SkippedReading[];
+    kept: KeptReading[];
+  },
+): Response {
+  const status = written.replaced ? 200 : 201;
+  const meta = {
+    ...(written.skipped?.length ? { skipped: written.skipped } : {}),
+    ...(written.kept.length ? { kept: written.kept } : {}),
+  };
+  return Object.keys(meta).length > 0
+    ? apiSuccessWithMeta(data, meta, status)
+    : apiSuccess(data, status);
+}
+
+/**
+ * A written row as it is answered: the note readable, the write-back
+ * resolved. A sleep apnea night may have been stored before, with a note and
+ * a value of the person's own, and a narrow token cannot read those: it gets
+ * back what it sent and the id, nothing of the stored row.
+ */
+function answerRow(
+  row: MeasurementWithMirrorInput,
+  scoped: boolean,
+  sent: z.output<typeof createMeasurementSchema>,
+) {
+  if (scoped && isPapType(row.type)) {
+    return {
+      id: row.id,
+      type: row.type,
+      value: sent.value,
+      unit: row.unit,
+      measuredAt: sent.measuredAt,
+      source: row.source,
+      notes: sent.notes ?? null,
+      glucoseContext: null,
+      deviceType: sent.deviceType ?? null,
+    };
+  }
   return withAppleHealthMirror(shapeMeasurementNotes(row));
 }
 

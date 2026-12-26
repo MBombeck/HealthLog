@@ -16,7 +16,7 @@ import {
 } from "@/app/api/measurements/[id]/route";
 import { POST as undoDelete } from "@/app/api/measurements/restore/route";
 import { POST as create } from "@/app/api/measurements/route";
-import type { User } from "@/generated/prisma/client";
+import type { Prisma, User } from "@/generated/prisma/client";
 import { encrypt } from "@/lib/crypto";
 import { readNote } from "@/lib/crypto/note-cipher";
 import { collectDoctorReportData } from "@/lib/doctor-report/collect";
@@ -177,6 +177,119 @@ describe("what the person wrote on a night", () => {
   });
 });
 
+describe("what a write-only token is answered", () => {
+  const AT = "2026-12-20T05:40:00Z";
+  const kept = [
+    { index: 0, type: "PAP_USAGE", reason: "corrected_in_healthlog" },
+  ];
+
+  it("is what it sent, never the stored note or value", async () => {
+    const other = await makeToken(user, {
+      permissions: [MEASUREMENTS_WRITE_SCOPE],
+    });
+    const sent = await post(bridge, usage(AT, 400));
+    await edit(web, sent.data.id, { notes: "private note" });
+
+    const again = await post(bridge, usage(AT, 410));
+    expect(again.meta?.kept).toBeUndefined();
+    expect(JSON.stringify(again)).not.toContain("private note");
+
+    // Corrected and moved within the night: a guess by another token at
+    // another minute learns neither the value, the instant nor the note.
+    await edit(web, sent.data.id, {
+      value: 377,
+      measuredAt: "2026-12-20T06:11:00Z",
+    });
+    for (const auth of [bridge, other]) {
+      const guess = await post(auth, usage("2026-12-20T09:00:00Z", 1));
+      expect(guess.status).toBe(200);
+      expect(guess.data).toEqual({
+        id: sent.data.id,
+        type: "PAP_USAGE",
+        value: 1,
+        unit: "minutes",
+        measuredAt: "2026-12-20T09:00:00.000Z",
+        source: "EXTERNAL",
+        notes: null,
+        glucoseContext: null,
+        deviceType: null,
+      });
+      expect(guess.meta).toMatchObject({ kept });
+      const array = await post<unknown[]>(auth, [
+        usage("2026-12-20T09:00:00Z", 1, { notes: "from the script" }),
+      ]);
+      expect(array.data).toEqual([{ ...guess.data, notes: "from the script" }]);
+      expect(array.meta).toMatchObject({ kept });
+    }
+    expect(await live()).toEqual([["2026-12-20T06:11", 377]]);
+  });
+
+  it("does not come out of the replay of a request either", async () => {
+    const sent = await post(bridge, usage(AT, 400));
+    await edit(web, sent.data.id, { value: 377, notes: "private note" });
+    const replay = () =>
+      callRoute(create, {
+        method: "POST",
+        route: "/api/measurements",
+        body: usage(AT, 400),
+        headers: { "idempotency-key": "night-2026-12-20" },
+        auth: bridge,
+      });
+    for (const res of [await replay(), await replay()]) {
+      expect(res.data).toMatchObject({ value: 400, notes: null });
+      expect(res.meta).toMatchObject({ kept });
+    }
+  });
+
+  it("stays the stored row for the person's own session", async () => {
+    await post(web, usage(AT, 400, { notes: "New mask" }));
+    const again = await post(web, usage(AT, 410));
+    expect(again.data).toMatchObject({
+      value: 410,
+      notes: "New mask",
+      timeZone: "Europe/Berlin",
+    });
+  });
+});
+
+describe("a night sent while the person changes it", () => {
+  const AT = "2026-12-20T05:40:00Z";
+
+  /** Send the night while `change` is written but not committed yet. */
+  async function sendDuring(change: Prisma.MeasurementUpdateInput) {
+    const { data } = await post(bridge, usage(AT, 400));
+    let sending!: ReturnType<typeof post>;
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.measurement.update({ where: { id: data.id }, data: change });
+        sending = post(bridge, usage(AT, 430));
+        // Until the script's write waits for this row.
+        for (;;) {
+          const [{ waiting }] = await prisma.$queryRaw<
+            Array<{ waiting: number }>
+          >`SELECT count(*)::int AS waiting FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+          if (waiting > 0) break;
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+      },
+      { timeout: 20_000 },
+    );
+    return sending;
+  }
+
+  it("does not write over a correction", async () => {
+    const res = await sendDuring({ value: 380, recordingMethod: "MANUAL" });
+    expect(res.status).toBe(200);
+    expect(await live()).toEqual([["2026-12-20T05:40", 380]]);
+  });
+
+  it("does not bring a deleted night back", async () => {
+    const res = await sendDuring({ deletedAt: new Date() });
+    expect(res.status).toBe(409);
+    expect(await live()).toEqual([]);
+  });
+});
+
 describe("a night after the account's time zone changed", () => {
   // 23:30 and 22:15 in New York, so both nights lie on another day there.
   const FIRST = "2026-12-19T04:30:00Z";
@@ -211,6 +324,26 @@ describe("a night after the account's time zone changed", () => {
     expect(await live()).toEqual([
       ["2026-12-20T17:00", 400],
       ["2026-12-21T11:00", 380],
+    ]);
+  });
+
+  it("stands beside the next night after a journey east", async () => {
+    await moveTo("America/New_York");
+    // 05:00 on the 20th in New York, then 05:30 on the 21st in Berlin, which
+    // is still the 20th in New York.
+    await post(bridge, usage("2026-12-20T10:00:00Z", 400));
+    await moveTo("Europe/Berlin");
+    for (const status of [201, 200]) {
+      expect(
+        (await post(bridge, usage("2026-12-21T04:30:00Z", 380))).status,
+      ).toBe(status);
+    }
+    expect(
+      (await post(bridge, usage("2026-12-20T10:00:00Z", 405))).status,
+    ).toBe(200);
+    expect(await live()).toEqual([
+      ["2026-12-20T10:00", 405],
+      ["2026-12-21T04:30", 380],
     ]);
   });
 

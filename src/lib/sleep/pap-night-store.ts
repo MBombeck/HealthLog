@@ -9,7 +9,9 @@
  * order:
  *
  *   1. the row of the same type, source and instant,
- *   2. the row of the same type and source whose local day the instant is on,
+ *   2. the row of the same type and source whose local day the instant is on
+ *      (after a journey east the next night can end on that day too, so then
+ *      only when it is that day here as well, or less than 12 hours away),
  *   3. no own row, but another source has the night: its key and its zone, so
  *      every reader sees one night with two sources and not two nights,
  *   4. a new night, keyed by its day. After a journey two different nights
@@ -71,6 +73,9 @@ export interface ResolvedNight {
  * zones.
  */
 const REACH_MS = 51 * 60 * 60 * 1000;
+
+/** Two ends of one night, by the clock, are closer than this. */
+const ONE_NIGHT_MS = 12 * 60 * 60 * 1000;
 
 const NIGHT_SELECT = {
   id: true,
@@ -144,6 +149,20 @@ export class PapNights {
     );
   }
 
+  /** Whether `reading` reports the night `row` holds. */
+  private reportsNightOf(row: StoredNight, reading: NightReading): boolean {
+    const { measuredAt } = reading;
+    if (!this.isSameNight(row, measuredAt)) return false;
+    const here = this.zoneOf(reading);
+    return (
+      here === this.zoneOf(row) ||
+      Math.abs(row.measuredAt.getTime() - measuredAt.getTime()) <
+        ONE_NIGHT_MS ||
+      readingDayKey(row.measuredAt, here, here) ===
+        readingDayKey(measuredAt, here, here)
+    );
+  }
+
   resolve(reading: NightReading): ResolvedNight {
     const at = reading.measuredAt.getTime();
     const distance = (row: StoredNight) =>
@@ -152,7 +171,7 @@ export class PapNights {
       (row) => row.type === reading.type && distance(row) <= REACH_MS,
     );
     const best = near
-      .filter((row) => this.isSameNight(row, reading.measuredAt))
+      .filter((row) => this.reportsNightOf(row, reading))
       .sort(
         (a, b) =>
           Number(distance(b) === 0) - Number(distance(a) === 0) ||

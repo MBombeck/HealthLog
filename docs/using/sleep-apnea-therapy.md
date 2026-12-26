@@ -76,10 +76,18 @@ curl -X POST https://healthlog.example.com/api/measurements \
 Leave out what the device does not report. A first send answers 201, the same
 night again 200.
 
-What you change in HealthLog stays. A value you corrected is not overwritten;
-the request answers 200 with your value. A value you deleted stays deleted: the
-others of the request are written and `meta.skipped` names the one left out. If
-nothing is left to write, the answer is 409.
+A value you corrected in HealthLog is not overwritten: the request answers 200
+and `meta.kept` names it. A value you deleted stays deleted: the others of the
+request are written and `meta.skipped` names the one left out. If nothing is
+left to write, the answer is 409.
+
+The token cannot read anything back. `data` repeats what the script sent, with
+the `id` of the entry, and never holds your note or your corrected value.
+
+If you move a night to another day, its old day is free again. A script that
+sends the old day once more creates it anew; delete that entry and it stays
+away. Two scripts write as the same source, so the last one to send a night
+wins.
 
 From a spreadsheet, use the [CSV import](../integrations/data-import.md). It
 also takes hours (`h`), a leak in `L/s` and a pressure in `hPa` or `mbar`.
