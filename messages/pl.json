@@ -6629,7 +6629,7 @@
         "saveFailed": "Zapis łańcucha nie powiódł się",
         "resetDefaults": "Przywróć domyślne",
         "resetConfirmTitle": "Przywrócić domyślny łańcuch?",
-        "resetConfirmBody": "Łańcuch wraca do Codex, OpenAI, Anthropic, Lokalny, OpenAI administratora. Zapisane dane logowania pozostają nienaruszone."
+        "resetConfirmBody": "Łańcuch wraca do {chain}. Zapisane dane logowania pozostają nienaruszone."
       },
       "namedChains": {
         "title": "Łańcuchy dla zadań",

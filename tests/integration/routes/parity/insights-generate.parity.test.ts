@@ -929,14 +929,28 @@ describe("insights-generate parity walk", { shuffle: false }, () => {
       }
     });
 
-    it("P23 a reply that is not JSON", async () => {
+    it("P23 a reply that is not JSON, and its corrective retry neither", async () => {
       await resetBriefing(OWNER_ID);
-      seams.script.push({ content: "Sure! Here is your briefing." });
+      seams.script.push(
+        { content: "Sure! Here is your briefing." },
+        { content: "Sure! Here it is again." },
+      );
       await post("P23-invalid-json");
+    });
+
+    it("P23c a reply that is not JSON the corrective retry repairs", async () => {
+      // The background generation's repair, on "Re-run analysis" too.
+      await resetBriefing(OWNER_ID);
+      seams.script.push(
+        { content: "Sure! Here is your briefing." },
+        { content: reply(GROUNDED_BRIEFING) },
+      );
+      await post("P23c-invalid-json-repaired");
     });
 
     it("P24 a reply cut off at the token ceiling", async () => {
       await resetBriefing(OWNER_ID);
+      // Cut off again under the same ceiling, so no correction pass.
       seams.script.push({
         content: '{"summary": "Your',
         finishReason: "length",
@@ -946,12 +960,14 @@ describe("insights-generate parity walk", { shuffle: false }, () => {
 
     it("P23b a JSON reply whose briefing the card cannot render", async () => {
       // #1499: the reply parses, but its briefing has no paragraph and its
-      // findings are not a list. It is refused like a reply that is not
-      // JSON: a failure marker, no cache write, the last briefing kept.
+      // findings are not a list. After one corrective retry it is refused
+      // like a reply that is not JSON: a failure marker, no cache write, the
+      // last briefing kept.
       await resetBriefing(OWNER_ID);
-      seams.script.push({
+      const unrenderable = {
         content: reply({ signalsOfDay: [], keyFindings: "steady" }),
-      });
+      };
+      seams.script.push(unrenderable, unrenderable);
       await post("P23b-invalid-briefing");
     });
 

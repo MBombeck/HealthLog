@@ -67,8 +67,7 @@ const CACHE_WRITERS = [
 
 /** The modules that turn a model reply into a payload to commit. */
 const GENERATION_MODULES = [
-  "lib/insights/briefing-request/generate.ts",
-  "lib/insights/briefing-request/grounding.ts",
+  "lib/insights/briefing-gate.ts",
   "lib/insights/comprehensive-steps.ts",
   "lib/insights/comprehensive-support.ts",
 ];
@@ -78,9 +77,12 @@ const REROLL_MODULE = "lib/insights/comprehensive-support.ts";
 
 /** A model reply's text: `result.content`, `retry.result.content`, … */
 const REPLY_TEXT = /\b(?:\w+\.)*result\.content\b/g;
-/** A reply's text handed straight to the shared parser. */
+/**
+ * A reply's text handed straight to the shared parser, or to the gate's
+ * `acceptableBriefingReply`, which parses it first (asserted below).
+ */
 const PARSED_REPLY_TEXT =
-  /\bparseInsightReply\(\s*(?:\w+\.)*result\.content\b/g;
+  /\b(?:parseInsightReply|acceptableBriefingReply)\(\s*(?:\w+\.)*result\.content\b/g;
 
 /** The stored-payload readers the card and the snapshots render through. */
 const STORED_READERS = [
@@ -119,7 +121,18 @@ describe("briefing commit gate guard", () => {
       }
     }
     // An empty match set would make the loop above prove nothing.
-    expect(replies).toBeGreaterThanOrEqual(7);
+    expect(replies).toBeGreaterThanOrEqual(6);
+  });
+
+  it("parses a reply before the gate accepts it", () => {
+    const gate = read(
+      "lib/insights/briefing-gate.ts",
+      "acceptableBriefingReply",
+    );
+    const body = gate.slice(gate.indexOf("function acceptableBriefingReply"));
+    expect(body.slice(0, body.indexOf("\n}\n"))).toMatch(
+      /\bparseInsightReply\(\s*content\b/,
+    );
   });
 
   it("runs the gate inside the shared parser", () => {

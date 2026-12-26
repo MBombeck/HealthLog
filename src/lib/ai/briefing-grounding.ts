@@ -33,6 +33,15 @@
  *  - Pure + side-effect-free, so it unit-tests in isolation.
  */
 import type { AggregatedFeatures, SignalOfDay } from "@/lib/insights/features";
+import type { Locale } from "@/lib/i18n/config";
+import {
+  isStructuralInteger,
+  refusedProseNumbers,
+  sentenceAt,
+  type NumKind,
+  type ProseMagnitude,
+} from "@/lib/ai/prose-numbers";
+import { GUIDELINE_TARGET_VALUES } from "@/lib/ai/prompts/guideline-targets";
 
 /**
  * Absolute rounding tolerance when matching a restated number to a
@@ -71,14 +80,11 @@ export interface UngroundedBriefingNumber {
 }
 
 /**
- * Parse every standalone number out of a free-text string. Captures an
- * optional leading sign and both `.`/`,` decimal separators (the DE briefing
- * writes "1,2 kg"). Percent / unit suffixes are ignored — only the magnitude
- * matters for grounding. Years and obvious dates (YYYY-MM-DD, "6 May") are not
- * special-cased: a 4-digit run is allowed through and simply won't match any
- * signal figure, which is fine because real briefings do not quote bare years
- * as health numbers, and the tolerance band keeps small ordinals from
- * colliding with real values.
+ * Every digit run in a free-text string as a number, `.` or `,` read as the
+ * decimal point. For collecting the figures a server-written string carries
+ * (a plan line, a scalar like "92%"), not for grading prose: it reads
+ * "8,512" as 8.512 and splits a date or a clock time into parts. Prose is
+ * graded through `refusedProseNumbers` (`prose-numbers.ts`).
  */
 export function extractNumbers(
   text: string,
@@ -184,7 +190,26 @@ function authoritativeValues(
   // authoritative on exactly the same footing.
   walkNumbers(extra, push);
 
+  // Sleep is handed over in minutes and read in hours: "7.8 hours".
+  for (const minutes of sleepMinutes(features)) push(minutes / 60);
+
   return values;
+}
+
+function sleepMinutes(features?: AggregatedFeatures | null): number[] {
+  const sleep = features?.sleep;
+  return [sleep?.latest, sleep?.avg7, sleep?.avg30].filter(
+    (m): m is number => typeof m === "number" && Number.isFinite(m),
+  );
+}
+
+/**
+ * The full hours of the sleep figures, for "over 6 hours". Small numbers, so
+ * they ground only a number written with a duration unit. "7 h 47 min" is one
+ * number to the tokenizer, 467 minutes, and grounds on the figure itself.
+ */
+function sleepFullHours(features?: AggregatedFeatures | null): number[] {
+  return sleepMinutes(features).map((minutes) => Math.floor(minutes / 60));
 }
 
 /** True when `value` matches any authoritative figure within tolerance. */
@@ -194,6 +219,107 @@ function isGrounded(value: number, authoritative: readonly number[]): boolean {
     if (Math.abs(value - a) <= tol) return true;
   }
   return false;
+}
+
+/**
+ * Words that name a figure as a target, a limit or a reference, in every
+ * language the app ships. One bank for all of them: a fallback provider
+ * answers a French reader in English.
+ */
+const TARGET_FRAMING = new RegExp(
+  [
+    // en
+    String.raw`target|goal|limit(?!ed)|threshold|ceiling|cut-?off|reference|guideline|recommend|benchmark|(?<!\p{L})(?:range|window|band)(?!\p{L})`,
+    // de, without "erzielt"
+    String.raw`(?<!er)ziel|richtwert|grenz|schwelle|referenz|leitlinie|empfohlen|empfehl|bereich|fenster|(?<!\p{L})norm(?!\p{L})`,
+    // fr
+    String.raw`objectif|cible|seuil|référence|repère|recommand|plage|fourchette`,
+    // es, pt-BR
+    String.raw`objetivo|(?<!\p{L})(?:metas?|alvo|faixa|rango)(?!\p{L})|umbral|límite|limiar|referencia|referência|recomend|intervalo`,
+    // it
+    String.raw`obiettivo|soglia|riferimento|raccomand|consigliat|intervallo|(?<!\p{L})fascia`,
+    // pl
+    String.raw`(?<!\p{L})(?:cel(?:u|em|ów)?|pr(?:óg|og(?:u|iem|i|ów)?)|zakres\p{L}*|norm[aąęy]?)(?!\p{L})|granic|zalec|referenc`,
+    // nl, without "bereikt"
+    String.raw`doel|streef|(?<!\p{L})grens|drempel|limiet|referentie|richtlijn|aanbevol|bereik(?!t)`,
+    // ru
+    String.raw`(?<!\p{L})цел(?:ь|и|ей|ью|ев)|порог|границ|предел|(?<!\p{L})норм(?:а|ы|е|у|ой)(?!\p{L})|рекоменд|ориентир|диапазон|референс`,
+    // ko
+    "목표|기준|한계|상한|권장|참고|범위|지침",
+    // zh-CN
+    "目标|标准|上限|阈值|推荐|建议|参考|范围|界限|指南",
+  ].join("|"),
+  "iu",
+);
+
+/**
+ * What a sentence is about, for a number without a unit: 70 is a diastolic
+ * target, never a pulse. BMI and glucose stand here so that a target of
+ * another measure does not cover them; BMI targets carry no kind.
+ */
+const MEASURE_WORDS: ReadonlyArray<[NumKind | null, RegExp]> = [
+  [
+    "pulse",
+    /pulse|puls(?!\p{L}{3})|heart rate|herzfrequenz|fréquence cardiaque|frecuencia cardíaca|frequência cardíaca|frequenza cardiaca|pouls|pulso|polso|tętn|hartslag|пульс|чсс|맥박|심박|脉搏|心率/iu,
+  ],
+  [
+    "pressure",
+    /blood pressure|systol|diastol|blutdruck|tension|presión|pressão|pressione|ciśnieni|bloeddruk|давлени|혈압|血压|收缩压|舒张压/iu,
+  ],
+  [
+    "mass",
+    /weight(?!\p{L})|gewicht|(?<!\p{L})poids|(?<!\p{L})peso(?!\p{L})|(?<!\p{L})wag[aięą](?!\p{L})|(?<!\p{L})вес(?!\p{L})|체중|体重/iu,
+  ],
+  [
+    "glucose",
+    /glucose|blood sugar|glukos|blutzucker|glycémie|glucosa|glicemi|glukoz|bloedsuiker|глюкоз|сахар|혈당|血糖/iu,
+  ],
+  [null, /(?<!\p{L})(?:bmi|imc|имт)(?!\p{L})|체질량|体质/iu],
+];
+
+/** "120-129/70-79": two figures over a slash are a blood pressure. */
+function isPressurePair(text: string, index: number): boolean {
+  return (
+    /^[\d.,]+(?:\s*[-–—]\s*[\d.,]+)?\s*\/\s*\d/.test(text.slice(index)) ||
+    /\d\s*\/\s*$/.test(text.slice(0, index))
+  );
+}
+
+/** Whether a number may be a figure of `kind`: by its unit, else its sentence. */
+function mayBeOfKind(
+  token: ProseMagnitude,
+  kind: NumKind | null,
+  text: string,
+): boolean {
+  if (token.kind !== null) return token.kind === kind;
+  if (isPressurePair(text, token.index)) return kind === "pressure";
+  const sentence = sentenceAt(text, token.index);
+  const named = MEASURE_WORDS.filter(([, word]) => word.test(sentence));
+  return named.length === 0 || named.some(([measure]) => measure === kind);
+}
+
+/**
+ * True when the number is a guideline target the system prompt states, which
+ * it asks the model to compare against ("below the 140/90 target"), as written
+ * or rounded to a whole number (24.9 as 25). It must be of the target's kind,
+ * by its unit or, without one, by the measure its sentence names, and that
+ * sentence must name a target, limit or reference: "your blood pressure
+ * averaged 140/90" is a reading. No tolerance: around a clinical threshold a
+ * figure two percent off is a different statement.
+ * Trade-off: a reading invented at exactly a target passes in a sentence that
+ * also names the target.
+ */
+function isGuidelineTarget(token: ProseMagnitude, text: string): boolean {
+  return (
+    !token.parts &&
+    GUIDELINE_TARGET_VALUES.some(
+      (target) =>
+        mayBeOfKind(token, target.kind, text) &&
+        (token.value === target.value ||
+          token.value === Math.round(target.value)),
+    ) &&
+    TARGET_FRAMING.test(sentenceAt(text, token.index))
+  );
 }
 
 /**
@@ -214,30 +340,30 @@ function isGrounded(value: number, authoritative: readonly number[]): boolean {
  */
 const STRUCTURAL_INTEGERS = new Set([7, 14, 30, 31, 90, 365]);
 
-function isStructural(value: number, raw: string): boolean {
-  if (raw.includes(".") || raw.includes(",")) return false;
-  if (!Number.isInteger(value)) return false;
-  const abs = Math.abs(value);
-  if (abs <= 3) return true; // "3 signals", "2 days", ordinals
-  return STRUCTURAL_INTEGERS.has(abs);
-}
-
 /**
  * Find every number the briefing block asserts that does not trace to a
- * pre-computed `features.signalsOfDay` figure. Returns an empty array when the
+ * figure the prompt handed the model. Numbers are read by the shared prose
+ * tokenizer (`prose-numbers.ts`): dates, clock times and years are not graded,
+ * thousands groups are one number, a range is its two ends. Returns an empty array when the
  * briefing is absent, when no signals were pre-computed (nothing to grade
  * against), or when every restated number is grounded.
  */
 export function findUngroundedBriefingNumbers(
   briefing: BriefingForGrounding | null | undefined,
   signals: readonly SignalOfDay[] | null | undefined,
-  features?: AggregatedFeatures | null,
+  features: AggregatedFeatures | null | undefined,
   /**
    * Any further server-computed payload the prompt hands the model alongside
    * the features — today the comparison snapshot. Walked for numbers exactly
    * like `features`; pass nothing when the prompt carried no extra section.
    */
-  extraPromptPayload?: unknown,
+  extraPromptPayload: unknown,
+  /**
+   * The reader's language, which decides how a number is read ("8.512
+   * Schritte" is 8512). The English reading runs as well. Required, so that no
+   * caller falls back to English in silence.
+   */
+  locale: Locale,
 ): UngroundedBriefingNumber[] {
   if (!briefing) return [];
   if (!signals || signals.length === 0) return [];
@@ -249,6 +375,7 @@ export function findUngroundedBriefingNumbers(
   );
   // No usable authoritative figures (every field null) — nothing to grade.
   if (authoritative.length === 0) return [];
+  const sleepHours = sleepFullHours(features);
 
   const findings: UngroundedBriefingNumber[] = [];
 
@@ -257,9 +384,16 @@ export function findUngroundedBriefingNumbers(
     text: unknown,
   ): void => {
     if (typeof text !== "string" || text.length === 0) return;
-    for (const { value, raw } of extractNumbers(text)) {
-      if (isStructural(value, raw)) continue;
-      if (isGrounded(value, authoritative)) continue;
+    const refused = refusedProseNumbers(
+      text,
+      locale,
+      (token) =>
+        isStructuralInteger(token, STRUCTURAL_INTEGERS) ||
+        isGuidelineTarget(token, text) ||
+        isGrounded(token.value, authoritative) ||
+        (token.kind === "duration" && sleepHours.includes(token.value)),
+    );
+    for (const { value, raw } of refused) {
       findings.push({ field, value, source: raw.slice(0, 32) });
     }
   };
@@ -306,8 +440,8 @@ export function buildBriefingGroundingCorrection(
     .map((f) => `${f.source} (in ${f.field})`)
     .join(", ");
   return `
-Your daily-briefing block stated numbers that do NOT appear in the snapshot's pre-computed "signalsOfDay" figures: ${list}.
+Your daily-briefing block stated numbers that do NOT appear in the snapshot or in the guideline targets: ${list}.
 
-Re-write the dailyBriefing (paragraph, signalsOfDay, keyFindings) so EVERY number you state matches a value the snapshot already gives you — the latest reading, the 7-day or 30-day average, or the signed delta against one of those. Do NOT invent or re-derive a figure. If you cannot ground a number, drop the number and keep only the qualitative framing. Return the full JSON object again.
+Re-write the dailyBriefing (paragraph, signalsOfDay, keyFindings) so EVERY number you state matches a value the snapshot already gives you — the latest reading, the 7-day or 30-day average, or the signed delta against one of those — or a guideline target from the system prompt, named as the target or reference in the same sentence. Do NOT invent or re-derive a figure. If you cannot ground a number, drop the number and keep only the qualitative framing. Return the full JSON object again.
 `;
 }

@@ -29,6 +29,8 @@ const aiEgressRefusal = vi.fn();
 
 vi.mock("@/lib/db", () => ({
   prisma: {
+    // The active receipt every corrective call checks for again.
+    consentReceipt: { findFirst: vi.fn(async () => ({ id: "receipt-1" })) },
     $queryRaw: vi.fn(
       async (_strings: TemplateStringsArray, ...v: unknown[]) => {
         // (userId, dateKey, reserved, operatorReserved, …).

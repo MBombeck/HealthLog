@@ -6629,7 +6629,7 @@
         "saveFailed": "Salvataggio della catena non riuscito",
         "resetDefaults": "Ripristina",
         "resetConfirmTitle": "Ripristinare la catena ai valori predefiniti?",
-        "resetConfirmBody": "La catena torna a Codex, OpenAI, Anthropic, Locale, OpenAI amministratore. Le credenziali salvate non vengono toccate."
+        "resetConfirmBody": "La catena torna a {chain}. Le credenziali salvate non vengono toccate."
       },
       "namedChains": {
         "title": "Catene per attività",

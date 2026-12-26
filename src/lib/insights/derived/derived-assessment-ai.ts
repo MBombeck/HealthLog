@@ -414,7 +414,7 @@ export async function generateDerivedScoreAssessment(args: {
   // the AI text — the route keeps serving the always-grounded deterministic
   // fallback, so the field stays non-empty and never carries a fabricated
   // figure. Non-blocking by construction (write nothing = fall back).
-  const ungrounded = findUngroundedScoreNumbers(text, signal);
+  const ungrounded = findUngroundedScoreNumbers(text, signal, locale);
   if (ungrounded.length > 0) {
     annotate({
       action: { name: "insights.derived-assessment.ungrounded" },

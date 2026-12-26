@@ -23,9 +23,12 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 let ledgerTotal = 0;
 /** …and of `coach_usage.operator_tokens`. */
 let ledgerOperator = 0;
+/** The active consent receipt the operator's key needs; null once withdrawn. */
+let receipt: { id: string } | null = { id: "receipt-1" };
 
 vi.mock("@/lib/db", () => ({
   prisma: {
+    consentReceipt: { findFirst: vi.fn(async () => receipt) },
     // `reserveBudget`'s atomic upsert-increment. Tagged-template call shape:
     // (strings, userId, dateKey, reserved, reserved).
     $queryRaw: vi.fn(
@@ -72,6 +75,7 @@ import {
   runBriefingCompletion,
   BriefingBudgetExceededError,
 } from "../briefing-provider";
+import { ConsentRequiredError } from "@/lib/ai/consent-guard";
 import { annotate } from "@/lib/logging/context";
 import { OPERATOR_COST_CAP, USER_PLAN_CAP } from "@/lib/ai/coach/budget";
 
@@ -118,6 +122,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   ledgerTotal = 0;
   ledgerOperator = 0;
+  receipt = { id: "receipt-1" };
 });
 
 describe("runBriefingCompletion — ledger accounting", () => {
@@ -258,6 +263,30 @@ describe("runBriefingCompletion — ledger accounting", () => {
     // A correction pass is real spend. If retries rode the first pass's
     // reservation, a user at the ceiling would get free retries.
     expect(ledgerTotal).toBe(3000);
+  });
+});
+
+describe("runBriefingCompletion — consent withdrawn mid-run", () => {
+  it.each(["json-retry", "grounding-retry", "screen-retry", "reroll"])(
+    "sends no %s and reserves nothing for it",
+    async (stage) => {
+      mockProviderReply(1000);
+      receipt = null;
+      await expect(
+        runBriefingCompletion(completionArgs({ stage })),
+      ).rejects.toBeInstanceOf(ConsentRequiredError);
+      expect(runRawCompletionWithFallback).not.toHaveBeenCalled();
+      expect(ledgerTotal).toBe(0);
+    },
+  );
+
+  it("needs no receipt for the person's own provider", async () => {
+    mockProviderReply(1000);
+    receipt = null;
+    await runBriefingCompletion(
+      completionArgs({ stage: "json-retry", chain: BYOK_CHAIN }),
+    );
+    expect(runRawCompletionWithFallback).toHaveBeenCalledTimes(1);
   });
 });
 

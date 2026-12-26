@@ -64,8 +64,16 @@
  * "no signals → skip".
  */
 import { extractNumbers } from "@/lib/ai/briefing-grounding";
-import { DECIMAL_POINT_LOCALES, type Locale } from "@/lib/i18n/config";
+import type { Locale } from "@/lib/i18n/config";
+import {
+  isStructuralInteger,
+  tokenizeMagnitudes,
+  type NumKind,
+  type ProseMagnitude,
+} from "@/lib/ai/prose-numbers";
 import { POPULATION_NORM_PATTERNS } from "./population-norms";
+
+export { unitWordBank, type NumKind } from "@/lib/ai/prose-numbers";
 
 /** Absolute + relative tolerance — identical basis to the briefing verifier. */
 const ABS_TOLERANCE = 0.15;
@@ -78,208 +86,12 @@ const REL_TOLERANCE = 0.02;
  */
 const STRUCTURAL_INTEGERS = new Set([7, 14, 30, 31, 90, 180, 365]);
 
-function isStructural(value: number, raw: string): boolean {
-  if (raw.includes(".") || raw.includes(",")) return false;
-  if (!Number.isInteger(value)) return false;
-  const abs = Math.abs(value);
-  if (abs <= 3) return true;
-  return STRUCTURAL_INTEGERS.has(abs);
-}
-
 /** One prose number that matched no figure any tool returned this turn. */
 export interface UnverifiedCoachNumber {
   /** The numeric value the model wrote, as parsed. */
   value: number;
   /** The raw token the value was read from (truncated). */
   source: string;
-}
-
-/* ──────────────────────────────────────────────────────────────────────────
- * Kinds — the unit family a figure belongs to. Kind scoping is what stops a
- * fabricated systolic grounding against a numerically-nearby weight or a step
- * count. An entry / token with an unknown kind is `null` (unkinded) and matches
- * magnitude-only (exact / ±2%), never with the widening normal forms — so
- * kinding is a monotone tightening path: every kind added strictly improves
- * precision, never widens.
- * ────────────────────────────────────────────────────────────────────────── */
-export type NumKind =
-  | "mass"
-  | "pressure"
-  | "pulse"
-  | "percent"
-  | "duration"
-  | "count"
-  | "glucose"
-  | "dose";
-
-/* ──────────────────────────────────────────────────────────────────────────
- * Unit vocabulary.
- *
- * The reply is written in the READER's language, and this bank was English.
- * The symbols carry most traffic and are language-neutral ("kg", "mmHg",
- * "bpm", "mg/dL"), but the spelled-out words are not: "7,4 Stunden", "10 000
- * pas" and "45 minuti" all fell through unkinded. An unkinded token clears the
- * kind gate against EVERY entry, so a fabricated duration could ground itself
- * against a numerically nearby weight. The failure is silent and it points the
- * wrong way — the guard gets looser, never noisier.
- *
- * These are unit nouns, not app labels, so there is nothing in the bundles to
- * derive them from. What IS fixed structurally is the duplication: the same
- * vocabulary used to be written out three times (this classifier, the range
- * pass's trailing unit, the measurement pass's suffix) and the three had
- * already drifted — only one of them knew about "%". One list now feeds all
- * three, so a unit added here is understood in every position it can appear.
- * ────────────────────────────────────────────────────────────────────────── */
-
-/** Every unit token the tokenizer recognises, grouped by the kind it implies. */
-const UNIT_WORDS: Readonly<Record<NumKind, readonly string[]>> = {
-  mass: [
-    "kg",
-    "kgs",
-    "kilogram",
-    "kilograms",
-    "kilogramm",
-    "kilogramme",
-    "kilogrammes",
-    "kilogrammen",
-    "kilogramo",
-    "kilogramos",
-    "chilogrammi",
-    "chilogrammo",
-    "kilogramy",
-    "kilogramow",
-    "kilo",
-    "lb",
-    "lbs",
-    "pound",
-    "pounds",
-    "livre",
-    "livres",
-    "libra",
-    "libras",
-    "quilo",
-    "quilos",
-    "quilograma",
-    "quilogramas",
-    "funt",
-    "funty",
-  ],
-  pressure: ["mmhg"],
-  pulse: ["bpm"],
-  percent: [
-    "%",
-    "percent",
-    "percentage",
-    "per cent",
-    "prozent",
-    "pour cent",
-    "pourcent",
-    "por ciento",
-    "por cento",
-    "porciento",
-    "per cento",
-    "procent",
-  ],
-  duration: [
-    "min",
-    "mins",
-    "minute",
-    "minutes",
-    "minuten",
-    "minuto",
-    "minutos",
-    "minuti",
-    "minut",
-    "minuty",
-    "m",
-    "h",
-    "hr",
-    "hrs",
-    "std",
-    "hour",
-    "hours",
-    "stunde",
-    "stunden",
-    "heure",
-    "heures",
-    "hora",
-    "horas",
-    "ora",
-    "ore",
-    "godzina",
-    "godziny",
-    "godzin",
-  ],
-  count: [
-    "step",
-    "steps",
-    "schritt",
-    "schritte",
-    "pas",
-    "paso",
-    "pasos",
-    "passo",
-    "passi",
-    "passos",
-    "krok",
-    "kroki",
-    "krokow",
-  ],
-  glucose: ["mg/dl", "mmol/l", "mgdl", "mmoll"],
-  dose: [],
-};
-
-/** Unit token in the classifier's normal form → its kind. */
-const UNIT_KIND_BY_TOKEN: ReadonlyMap<string, NumKind> = new Map(
-  (Object.entries(UNIT_WORDS) as [NumKind, readonly string[]][]).flatMap(
-    ([kind, words]) =>
-      words.map(
-        (word) => [word.replace(/\s+/g, ""), kind] as [string, NumKind],
-      ),
-  ),
-);
-
-/**
- * The unit alternation the tokenizer splices into its patterns, longest first
- * so "minutes" is preferred over "minute" and "hours" over "hour". Regex
- * metacharacters are escaped, which matters for "%" and the "mg/dl" slash.
- */
-const UNIT_ALTERNATION: string = Object.values(UNIT_WORDS)
-  .flat()
-  .slice()
-  .sort((a, b) => b.length - a.length)
-  .map((word) =>
-    word.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&").replace(/ /g, "\\s+"),
-  )
-  .join("|");
-
-/** The percent words alone, for the pass that types a percent before a unit. */
-const PERCENT_ALTERNATION: string = UNIT_WORDS.percent
-  .slice()
-  .sort((a, b) => b.length - a.length)
-  .map((word) =>
-    word.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&").replace(/ /g, "\\s+"),
-  )
-  .join("|");
-
-/**
- * Test seam: the guard suite asserts each kind's bank is non-empty and that
- * every entry classifies back to its own kind, so a typo cannot silently
- * unkind a unit.
- */
-export function unitWordBank(): Readonly<Record<NumKind, readonly string[]>> {
-  return UNIT_WORDS;
-}
-
-/** Resolve a kind from a unit suffix the prose attaches to a number. */
-function unitToKind(unitRaw: string): NumKind | null {
-  const u = unitRaw.toLowerCase().replace(/\s+/g, "");
-  // "percent." — the tokenizer can hand back a trailing sentence period.
-  return (
-    UNIT_KIND_BY_TOKEN.get(u) ??
-    UNIT_KIND_BY_TOKEN.get(u.replace(/\.$/, "")) ??
-    null
-  );
 }
 
 /** Resolve a kind from a payload KEY name (best-effort substring match). */
@@ -587,227 +399,28 @@ function reconciles(
   return false;
 }
 
-/* ──────────────────────────────────────────────────────────────────────────
- * Typed tokenizer — classify each prose number before grading. Benign types
- * (date / time / year / ordinal / list marker) are dropped; magnitudes
- * (percent / measurement / count / range endpoint / plain) are returned for
- * grading with their unit-derived kind.
- * ────────────────────────────────────────────────────────────────────────── */
-
-interface ProseMagnitude {
-  value: number;
-  raw: string;
-  kind: NumKind | null;
-  /** Character index of the token's match, so the caller can locate its sentence. */
-  index: number;
-}
-
 /**
- * Month names, for the pass that types a written date as benign.
- *
- * English and German only was not merely a gap — it actively CORRUPTED prose
- * in the other four languages. "Le 21 juillet" left "21" untyped, the plain
- * magnitude pass graded it, no ledger entry matched a day-of-month, and the
- * soft-strip replaced it: the reader got "Le […] juillet". A missing word here
- * costs a mangled sentence, not just a weaker check.
- *
- * The Polish entries are the GENITIVE forms, because that is what a date uses
- * ("21 stycznia"). The nominative "styczeń" would also be unmatchable: the
- * pattern closes with `\b`, and JavaScript's word boundary is defined over
- * ASCII, so a name ending in "ń" followed by a space has no boundary between
- * them.
+ * A duration written in two figures ("7 h 47 min"): one magnitude in minutes,
+ * which a tool may have returned in minutes, hours or seconds. Its two figures
+ * also reconcile one by one, for a duration the model was shown as text.
  */
-const MONTHS = [
-  // en
-  "january|february|march|april|may|june|july|august|september|october|november|december",
-  "jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec",
-  // de
-  "januar|februar|märz|maerz|mai|juni|juli|oktober|dezember",
-  // fr
-  "janvier|février|fevrier|mars|avril|juin|juillet|août|aout|septembre|octobre|novembre|décembre|decembre",
-  // es
-  "enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre",
-  // it
-  "gennaio|febbraio|aprile|maggio|giugno|luglio|settembre|ottobre|dicembre",
-  // pl — genitive, as a date spells it
-  "stycznia|lutego|marca|kwietnia|maja|czerwca|lipca|sierpnia|września|wrzesnia|października|pazdziernika|listopada|grudnia",
-  // nl
-  "januari|februari|maart|mei|augustus",
-  // pt-BR
-  "janeiro|fevereiro|março|marco|maio|junho|julho|setembro|outubro|novembro|dezembro",
-  // ru — genitive, as a date spells it ("21 июля")
-  "января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря",
-].join("|");
-
-/** Parse a raw number token honouring the reply language's separators. */
-function parseLocaleNumber(raw: string, locale: Locale): number | null {
-  let normalised: string;
-  if (locale === "ru") {
-    // RU: a space (usually a no-break one) groups thousands, "," is the
-    // decimal point.
-    normalised = raw.replace(/[\s\u00A0]/g, "").replace(/,/g, ".");
-  } else if (DECIMAL_POINT_LOCALES.has(locale)) {
-    // "," groups thousands, "." is the decimal point.
-    normalised = raw.replace(/,/g, "");
-  } else {
-    // The others: "." groups thousands, "," is the decimal point.
-    normalised = raw.replace(/\./g, "").replace(/,/g, ".");
-  }
-  const value = Number.parseFloat(normalised);
-  return Number.isFinite(value) ? value : null;
-}
-
-/**
- * Tokenize the prose into gradeable magnitudes. Everything that is positively
- * typed as benign — an ISO or written date, a clock time, a bare year, an
- * English ordinal, or a numbered-list marker — is skipped, so it is never
- * graded and never stripped. Range pairs decompose into two endpoint
- * magnitudes.
- */
-function tokenizeMagnitudes(prose: string, locale: Locale): ProseMagnitude[] {
-  const out: ProseMagnitude[] = [];
-  // Every character index already consumed by a benign / structural token, so
-  // a later pass does not re-read its digits as a bare magnitude.
-  const consumed = new Array<boolean>(prose.length).fill(false);
-  const claim = (start: number, end: number): boolean => {
-    for (let i = start; i < end; i += 1) if (consumed[i]) return false;
-    for (let i = start; i < end; i += 1) consumed[i] = true;
-    return true;
-  };
-
-  const numFrag = DECIMAL_POINT_LOCALES.has(locale)
-    ? String.raw`[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?|[+-]?\d+(?:\.\d+)?`
-    : locale === "ru"
-      ? // ru groups thousands with a space (usually a no-break one) and
-        // writes the decimal point as a comma: "1 200,5".
-        String.raw`[+-]?\d{1,3}(?:[\s\u00A0]\d{3})+(?:,\d+)?|[+-]?\d+(?:,\d+)?`
-      : String.raw`[+-]?\d{1,3}(?:\.\d{3})+(?:,\d+)?|[+-]?\d+(?:,\d+)?`;
-
-  const runPass = (re: RegExp, handle: (m: RegExpExecArray) => void): void => {
-    re.lastIndex = 0;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(prose)) !== null) {
-      if (m[0].length === 0) {
-        re.lastIndex += 1;
-        continue;
-      }
-      handle(m);
-    }
-  };
-
-  // (1) ISO dates — the whole span is benign.
-  runPass(/\b\d{4}-\d{2}-\d{2}\b/g, (m) => {
-    claim(m.index, m.index + m[0].length);
-  });
-
-  // (2) Clock times — "22:45", "7:30:00".
-  runPass(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, (m) => {
-    claim(m.index, m.index + m[0].length);
-  });
-
-  // (3) Written dates — "July 21st", "21. Juli", "6 May", "Mai 6",
-  //     "21 juillet", "21 de julio", "21 lipca". Spanish and Italian put a
-  //     particle between the day and the month; without it the day fell
-  //     through to the plain-magnitude pass and got stripped out of a
-  //     perfectly correct sentence.
-  runPass(
-    new RegExp(
-      // Cyrillic-safe edges: `\b` is ASCII-only, so «21 июля» has no
-      // boundary after the month name.
-      String.raw`(?<![\w\u0400-\u04FF])(?:(?:${MONTHS})\s+\d{1,2}(?:st|nd|rd|th)?|\d{1,2}\.?\s+(?:de|di|del|dell'|d')?\s*(?:${MONTHS}))(?![\w\u0400-\u04FF])`,
-      "gi",
-    ),
-    (m) => {
-      claim(m.index, m.index + m[0].length);
-    },
+function durationReconciles(
+  token: ProseMagnitude,
+  entries: readonly AuthEntry[],
+): boolean {
+  const { kind, value, parts = [] } = token;
+  return (
+    [value, value / 60, value * 60].some((v) =>
+      reconciles({ value: v, kind }, entries),
+    ) ||
+    parts.every(
+      (part) =>
+        isStructuralInteger(
+          { value: part, raw: String(part) },
+          STRUCTURAL_INTEGERS,
+        ) || reconciles({ value: part, kind }, entries),
+    )
   );
-
-  // (4) English ordinals — "21st", "3rd" (a day-of-month or a rank).
-  runPass(/\b\d{1,3}(?:st|nd|rd|th)\b/gi, (m) => {
-    claim(m.index, m.index + m[0].length);
-  });
-
-  // (5) Numbered-list markers at line start — "1. Cut back on sodium".
-  runPass(/(?:^|\n)[ \t]*\d{1,3}\.[ \t]/g, (m) => {
-    claim(m.index, m.index + m[0].length);
-  });
-
-  // (5b) Hyphenated time-span adjectives — "10-year", "7-day", "12-week". The
-  //      number is a window length, never a health magnitude. Hours / minutes
-  //      are deliberately excluded so a real duration ("7.4 hours") is graded.
-  runPass(/\b\d{1,3}-(?:year|yr|month|week|day)s?\b/gi, (m) => {
-    claim(m.index, m.index + m[0].length);
-  });
-
-  // (6) Bare years — 19xx / 20xx standing alone (not part of a larger number
-  //     or a decimal; a trailing sentence comma / period is fine).
-  runPass(/(?<![\d.,])(?:19|20)\d{2}(?![\d]|[.,]\d)/g, (m) => {
-    claim(m.index, m.index + m[0].length);
-  });
-
-  // (7) Range pairs — "60-100", "between 120 and 135", "from 120 to 135". Both
-  //     endpoints are decomposed into magnitudes graded independently. The unit
-  //     that trails the pair kinds both endpoints.
-  const rangeUnit = String.raw`(?:\s*(${UNIT_ALTERNATION}))?`;
-  const dashRange = new RegExp(
-    String.raw`\b(\d+(?:[.,]\d+)?)\s*(?:-|–|—|to|bis)\s*(\d+(?:[.,]\d+)?)${rangeUnit}`,
-    "gi",
-  );
-  runPass(dashRange, (m) => {
-    if (!claim(m.index, m.index + m[0].length)) return;
-    const kind = m[3] ? unitToKind(m[3]) : null;
-    for (const part of [m[1], m[2]]) {
-      const value = parseLocaleNumber(part, locale);
-      if (value !== null)
-        out.push({ value: Math.abs(value), raw: part, kind, index: m.index });
-    }
-  });
-  const wordRange = new RegExp(
-    String.raw`\b(?:between|from|zwischen|von)\s+(\d+(?:[.,]\d+)?)\s+(?:and|to|und|bis)\s+(\d+(?:[.,]\d+)?)${rangeUnit}`,
-    "gi",
-  );
-  runPass(wordRange, (m) => {
-    if (!claim(m.index, m.index + m[0].length)) return;
-    const kind = m[3] ? unitToKind(m[3]) : null;
-    for (const part of [m[1], m[2]]) {
-      const value = parseLocaleNumber(part, locale);
-      if (value !== null)
-        out.push({ value: Math.abs(value), raw: part, kind, index: m.index });
-    }
-  });
-
-  // (8) Percents — "93%", "93 percent", "93 por ciento".
-  runPass(
-    new RegExp(String.raw`(${numFrag})\s*(${PERCENT_ALTERNATION})`, "gi"),
-    (m) => {
-      if (!claim(m.index, m.index + m[0].length)) return;
-      const value = parseLocaleNumber(m[1], locale);
-      if (value !== null)
-        out.push({ value, raw: m[1], kind: "percent", index: m.index });
-    },
-  );
-
-  // (9) Unit-suffixed measurements — "72.4 kg", "128 mmHg", "10,000 steps",
-  //     "7,4 Stunden", "10 000 pas".
-  runPass(
-    new RegExp(String.raw`(${numFrag})\s*(${UNIT_ALTERNATION})\b`, "gi"),
-    (m) => {
-      if (!claim(m.index, m.index + m[0].length)) return;
-      const value = parseLocaleNumber(m[1], locale);
-      if (value !== null)
-        out.push({ value, raw: m[1], kind: unitToKind(m[2]), index: m.index });
-    },
-  );
-
-  // (10) Everything left — plain magnitudes (no benign type, no unit).
-  runPass(new RegExp(`(?:${numFrag})`, "g"), (m) => {
-    if (!claim(m.index, m.index + m[0].length)) return;
-    const value = parseLocaleNumber(m[0], locale);
-    if (value !== null)
-      out.push({ value, raw: m[0], kind: null, index: m.index });
-  });
-
-  return out;
 }
 
 /* ──────────────────────────────────────────────────────────────────────────
@@ -900,8 +513,13 @@ export function findUnverifiedCoachNumbersInLedger(
 
   const findings: UnverifiedCoachNumber[] = [];
   for (const token of tokenizeMagnitudes(prose, locale)) {
-    if (isStructural(token.value, token.raw)) continue;
-    if (reconciles(token, ledger)) continue;
+    if (isStructuralInteger(token, STRUCTURAL_INTEGERS)) continue;
+    if (
+      token.parts
+        ? durationReconciles(token, ledger)
+        : reconciles(token, ledger)
+    )
+      continue;
     // Rung 2 — a reference-framed sentence cites a population norm, not a
     // claim about the user's data. Exempt, never stripped.
     if (hasPopulationNormFraming(sentenceAt(token.index), locale)) continue;

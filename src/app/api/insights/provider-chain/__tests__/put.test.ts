@@ -83,6 +83,7 @@ import { PUT } from "../route";
 import { prisma } from "@/lib/db";
 import { forgetLastWorkingProvider } from "@/lib/ai/provider-runner";
 import { annotate } from "@/lib/logging/context";
+import { mainChainServing } from "@/lib/ai/provider-chain";
 
 interface Envelope {
   data?: { saved: true } | null;
@@ -190,9 +191,10 @@ describe("PUT /api/insights/provider-chain", () => {
   // entries. The chain editor only reorders and toggles, so saving the order
   // must not wipe a value it never sent.
   describe("reasoning setting", () => {
-    function storedChain(chain: unknown) {
+    function storedChain(chain: unknown, aiProvider?: string) {
       vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
         aiProviderChain: chain,
+        ...(aiProvider ? { aiProvider } : {}),
       } as never);
     }
     async function put(chain: unknown[]) {
@@ -288,6 +290,78 @@ describe("PUT /api/insights/provider-chain", () => {
           reasoningEffort: "low",
         },
         { providerType: "local", priority: 2, enabled: true },
+      ]);
+    });
+
+    it("switches off the holder of a picked gateway, which the editor showed as on", async () => {
+      // The GET lists a picked gateway's holder as on (`mainChainServing`), so
+      // a save that sends it off is the person switching it off, and the
+      // effort that kept it serving goes with the switch.
+      const holder = [
+        { providerType: "admin-openai", priority: 1, enabled: true },
+        {
+          providerType: "openai-compatible",
+          priority: 2,
+          enabled: false,
+          reasoningEffort: "low",
+        },
+      ];
+      storedChain(holder, "OPENAI_COMPATIBLE");
+      await put([
+        { providerType: "openai-compatible", enabled: false },
+        { providerType: "admin-openai", enabled: true },
+      ]);
+      expect(persisted()).toEqual([
+        { providerType: "openai-compatible", priority: 1, enabled: false },
+        { providerType: "admin-openai", priority: 2, enabled: true },
+      ]);
+      const served = mainChainServing({
+        aiProvider: "OPENAI_COMPATIBLE",
+        aiProviderChain: persisted(),
+      });
+      expect(
+        served.filter((e) => e.enabled).map((e) => e.providerType),
+      ).toEqual(["admin-openai"]);
+    });
+
+    it.each([
+      ["never edited", null],
+      [
+        "with it switched on",
+        [
+          {
+            providerType: "openai-compatible",
+            priority: 1,
+            enabled: true,
+            reasoningEffort: "low",
+          },
+          { providerType: "admin-openai", priority: 2, enabled: true },
+        ],
+      ],
+      [
+        "with it already switched off",
+        [
+          { providerType: "admin-openai", priority: 1, enabled: true },
+          { providerType: "openai-compatible", priority: 2, enabled: false },
+        ],
+      ],
+    ])(
+      "keeps a picked gateway off once it is removed from a chain %s",
+      async (_case, stored) => {
+        storedChain(stored, "OPENAI_COMPATIBLE");
+        await put([{ providerType: "admin-openai", enabled: true }]);
+        expect(persisted()).toEqual([
+          { providerType: "admin-openai", priority: 1, enabled: true },
+          { providerType: "openai-compatible", priority: 2, enabled: false },
+        ]);
+      },
+    );
+
+    it("adds no gateway entry when another provider is picked", async () => {
+      storedChain(null, "OPENAI");
+      await put([{ providerType: "openai", enabled: true }]);
+      expect(persisted()).toEqual([
+        { providerType: "openai", priority: 1, enabled: true },
       ]);
     });
 

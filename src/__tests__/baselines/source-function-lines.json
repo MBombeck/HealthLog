@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 282,
-  "total": 86782,
+  "total": 86775,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 275,
     "app/api/admin/settings/route.ts :: apiHandler(arg) #2": 211,
@@ -151,7 +151,7 @@
     "components/settings/access/managed-profile-guardians.tsx :: ManagedProfileGuardians": 234,
     "components/settings/account-section/index.tsx :: AccountSection": 628,
     "components/settings/ai/codex-provider-form.tsx :: CodexProviderForm": 257,
-    "components/settings/ai/fallback-chain-card.tsx :: FallbackChainCard": 219,
+    "components/settings/ai/fallback-chain-card.tsx :: FallbackChainCard": 212,
     "components/settings/ai/runtime-actions-row.tsx :: RuntimeActionsRow": 258,
     "components/settings/coach-nudge-card.tsx :: CoachNudgeCard": 223,
     "components/settings/coach-prefs-section.tsx :: CoachPrefsSection": 258,

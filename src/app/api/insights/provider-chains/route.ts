@@ -12,7 +12,7 @@ import {
 } from "@/lib/ai/named-chains";
 import { probeProviderChain } from "@/lib/ai/provider";
 import {
-  parseProviderChain,
+  mainChainServing,
   PROVIDER_CHAIN_TYPES,
 } from "@/lib/ai/provider-chain";
 import { isExternalProvider } from "@/lib/ai/provider-egress";
@@ -41,7 +41,7 @@ async function readState(userId: string) {
   const [row, presence] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
-      select: { aiProviderChain: true, aiNamedChains: true },
+      select: { aiProviderChain: true, aiNamedChains: true, aiProvider: true },
     }),
     probeProviderChain(userId),
   ]);
@@ -53,7 +53,10 @@ async function readState(userId: string) {
       chains: config.chains,
       defaultChainId: config.defaultChainId,
       attachments: config.attachments,
-      mainChain: parseProviderChain(row?.aiProviderChain ?? null)
+      mainChain: mainChainServing({
+        aiProvider: row?.aiProvider ?? null,
+        aiProviderChain: row?.aiProviderChain ?? null,
+      })
         .filter((entry) => entry.enabled)
         .map((entry) => entry.providerType),
       providers: PROVIDER_CHAIN_TYPES.map((providerType) => ({

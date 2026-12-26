@@ -12,7 +12,15 @@
  *   - 429 from the provider → 429 (passthrough, not 5xx)
  *   - any other status → 422 (generic provider-connection failure)
  */
-import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 
 // Mocks must be hoisted before importing the route.
 vi.mock("@/lib/api-handler", () => ({
@@ -290,6 +298,43 @@ describe("POST /api/insights/generate — daily token ceiling", () => {
     // stays intact and the card does not blank.
     expect(prisma.user.updateMany).not.toHaveBeenCalled();
     expect(enqueueStatusRefillForUser).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/insights/generate — consent withdrawn while it runs", () => {
+  // The receipt is there when the chain is resolved and gone once the first
+  // reply is in, so nothing may be sent again and nothing may be stored.
+  function withdrawDuring(content: string) {
+    const receipts = vi.mocked(prisma.consentReceipt.findFirst);
+    const generateCompletion = vi.fn(async () => {
+      receipts.mockResolvedValue(null);
+      return {
+        content,
+        tokensUsed: 100,
+        providerType: "openai",
+        model: "gpt-4",
+      };
+    });
+    serveFrom({ type: "openai", generateCompletion });
+    return generateCompletion;
+  }
+
+  afterEach(() => {
+    // Back to the active receipt of the module mock.
+    vi.mocked(prisma.consentReceipt.findFirst).mockReset();
+  });
+
+  it.each([
+    ["a reply that needs a corrective call", "Sure! Here is your briefing."],
+    ["a reply that passes", JSON.stringify({ summary: "ok" })],
+  ])("asks nothing more and stores nothing after %s", async (_, content) => {
+    const generateCompletion = withdrawDuring(content);
+    // `apiHandler`, mocked out here, turns this error into the 403.
+    await expect(
+      POST(new NextRequest(jsonRequest({ force: true }))),
+    ).rejects.toMatchObject({ errorCode: "consent.ai.required" });
+    expect(generateCompletion).toHaveBeenCalledTimes(1);
+    expect(prisma.user.updateMany).not.toHaveBeenCalled();
   });
 });
 

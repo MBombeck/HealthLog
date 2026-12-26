@@ -259,9 +259,17 @@ describe("outer bounds around model work allow every call they wait on", () => {
     },
   );
 
-  /** The `stage` of every briefing completion a file starts. */
+  /**
+   * The `stage` of every briefing completion a file starts, and every
+   * corrective stage the shared gate hands its caller's retry
+   * (`retry(correction, "json-retry")`).
+   */
   function stagesIn(rel: string): string[] {
-    return [...code(rel).matchAll(/\bstage:\s*"([a-z-]+)",/g)].map((m) => m[1]);
+    return [
+      ...code(rel).matchAll(
+        /\bstage:\s*"([a-z-]+)",|,\s*"([a-z]+-retry)",?\s*\)/g,
+      ),
+    ].map((m) => m[1] ?? m[2]);
   }
 
   it("the comprehensive generator makes no more calls in a row than the warm waits for", () => {
@@ -273,6 +281,7 @@ describe("outer bounds around model work allow every call they wait on", () => {
     // stages are counted across all three.
     expect(
       [
+        "lib/insights/briefing-gate.ts",
         "lib/insights/comprehensive-generate.ts",
         "lib/insights/comprehensive-steps.ts",
         "lib/insights/comprehensive-support.ts",
@@ -292,14 +301,16 @@ describe("outer bounds around model work allow every call they wait on", () => {
   });
 
   it("the on-demand regenerate makes no more calls in a row than the browser waits for", () => {
-    // The route's own pipeline: the generation and its grounding retry, and
-    // the one repeat inside the client (FORCE_ADVISOR_MODEL_CALLS in the
-    // advisor hook). An unparseable reply or a screened payload is refused,
-    // not retried, and the background generator is never reached from here,
-    // which is why this is shorter than COMPREHENSIVE_MODEL_CALLS. A new
-    // stage anywhere on the route means recounting the browser's abort.
+    // The route's pipeline: the generation and ONE corrective retry through
+    // the shared gate (for the reply's shape or, when that passed first
+    // time, its numbers), and the one repeat inside the client
+    // (FORCE_ADVISOR_MODEL_CALLS in the advisor hook). A screened payload is
+    // refused, not repaired, and the background generator is never reached
+    // from here, which is why this is shorter than COMPREHENSIVE_MODEL_CALLS.
+    // A new stage anywhere on the route means recounting the browser's abort.
     const pipeline = [
       "app/api/insights/generate/route.ts",
+      "lib/insights/briefing-gate.ts",
       ...walkSourceFiles(join(SRC, "lib/insights/briefing-request"), {
         floor: 8,
       })
@@ -309,7 +320,13 @@ describe("outer bounds around model work allow every call they wait on", () => {
     expect(pipeline.flatMap(stagesIn).sort()).toEqual([
       "generate",
       "grounding-retry",
+      "json-retry",
     ]);
+    // The two retries never run in a row: a reply the shape retry repaired
+    // gets no number retry.
+    expect(code("lib/insights/briefing-request/generate.ts")).toMatch(
+      /\bretry:\s*repaired\.retried\s*\?\s*null\s*:\s*retry\b/,
+    );
     for (const rel of pipeline) {
       expect(code(rel), rel).not.toMatch(/\bgenerateComprehensiveInsight\b/);
     }

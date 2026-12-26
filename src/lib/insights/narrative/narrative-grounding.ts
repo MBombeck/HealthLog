@@ -23,6 +23,10 @@
 import type { PeriodNarrativeContext } from "@/lib/insights/narrative/period-narrative";
 import type { Locale } from "@/lib/i18n/config";
 import {
+  isStructuralInteger,
+  refusedProseNumbers,
+} from "@/lib/ai/prose-numbers";
+import {
   screenModelOutput,
   INSIGHTS_CONTRACTS,
 } from "@/lib/ai/safety/outbound-screen";
@@ -47,19 +51,6 @@ export interface NarrativeGroundingFinding {
   reason: NarrativeGroundingReason;
   /** The matched token (truncated). */
   source: string;
-}
-
-/** Parse every standalone number out of free text (`.`/`,` decimals). */
-function extractNumbers(text: string): Array<{ value: number; raw: string }> {
-  const out: Array<{ value: number; raw: string }> = [];
-  const re = /[+-]?\d+(?:[.,]\d+)?/g;
-  let match: RegExpExecArray | null;
-  while ((match = re.exec(text)) !== null) {
-    const raw = match[0];
-    const value = Number.parseFloat(raw.replace(",", "."));
-    if (Number.isFinite(value)) out.push({ value, raw });
-  }
-  return out;
 }
 
 /** Every authoritative magnitude the context exposes (signed + absolute). */
@@ -109,14 +100,6 @@ function isGrounded(value: number, authoritative: readonly number[]): boolean {
  */
 const STRUCTURAL_INTEGERS = new Set([7, 30]);
 
-function isStructural(value: number, raw: string): boolean {
-  if (raw.includes(".") || raw.includes(",")) return false;
-  if (!Number.isInteger(value)) return false;
-  const abs = Math.abs(value);
-  if (abs <= 3) return true;
-  return STRUCTURAL_INTEGERS.has(abs);
-}
-
 /**
  * Validate a generated narrative against its context. Returns every grounding
  * violation found; an empty array means the narrative is grounded and
@@ -142,9 +125,14 @@ export function validateNarrativeText(
   }
 
   const authoritative = authoritativeValues(context);
-  for (const { value, raw } of extractNumbers(text)) {
-    if (isStructural(value, raw)) continue;
-    if (isGrounded(value, authoritative)) continue;
+  const refused = refusedProseNumbers(
+    text,
+    locale,
+    (token) =>
+      isStructuralInteger(token, STRUCTURAL_INTEGERS) ||
+      isGrounded(token.value, authoritative),
+  );
+  for (const { raw } of refused) {
     findings.push({ reason: "ungrounded_number", source: raw.slice(0, 32) });
   }
 

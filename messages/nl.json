@@ -6629,7 +6629,7 @@
         "saveFailed": "Opslaan van de keten is mislukt",
         "resetDefaults": "Standaardwaarden herstellen",
         "resetConfirmTitle": "Keten terugzetten naar standaard?",
-        "resetConfirmBody": "De keten wordt teruggezet naar Codex, OpenAI, Anthropic, Lokaal, OpenAI van beheerder. Je opgeslagen inloggegevens blijven onaangeroerd."
+        "resetConfirmBody": "De keten wordt teruggezet naar {chain}. Je opgeslagen inloggegevens blijven onaangeroerd."
       },
       "namedChains": {
         "title": "Ketens per taak",

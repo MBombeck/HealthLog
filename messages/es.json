@@ -6629,7 +6629,7 @@
         "saveFailed": "Falló el guardado de la cadena",
         "resetDefaults": "Restablecer",
         "resetConfirmTitle": "¿Restablecer la cadena a los valores predeterminados?",
-        "resetConfirmBody": "La cadena vuelve a Codex, OpenAI, Anthropic, Local, OpenAI de administrador. Tus credenciales guardadas no se modifican."
+        "resetConfirmBody": "La cadena vuelve a {chain}. Tus credenciales guardadas no se modifican."
       },
       "namedChains": {
         "title": "Cadenas por tarea",

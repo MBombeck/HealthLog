@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { findUngroundedBriefingNumbers } from "@/lib/ai/briefing-grounding";
+import { findUngroundedBriefingNumbers as findUngrounded } from "@/lib/ai/briefing-grounding";
 
 import { computeSignalsOfDay } from "../signals-of-day";
+
+const findUngroundedBriefingNumbers = (
+  briefing: Parameters<typeof findUngrounded>[0],
+  signals: Parameters<typeof findUngrounded>[1],
+) => findUngrounded(briefing, signals, null, null, "en");
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;

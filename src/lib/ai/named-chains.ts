@@ -34,6 +34,7 @@ import {
 
 import {
   localServesMainChain,
+  mainChainServing,
   parseProviderChain,
   PROVIDER_CHAIN_TYPES,
   type ProviderChainType,
@@ -201,7 +202,8 @@ export function isPinnedChain(
  *
  * The main chain's `local` entry counts only while Local is the picked
  * provider (`localServesMainChain`, #1417); a named chain marked default
- * keeps it.
+ * keeps it. In the main chain a picked gateway stands ahead of the operator's
+ * key (`mainChainServing`); a named chain is the person's explicit list.
  */
 export function defaultChainTypes(
   config: NamedChainsConfig,
@@ -212,7 +214,7 @@ export function defaultChainTypes(
     return selection.entries.filter((type) => type !== "admin-codex");
   }
   const localServes = !!row && localServesMainChain(row);
-  return parseProviderChain(row?.aiProviderChain ?? null)
+  return (row ? mainChainServing(row) : parseProviderChain(null))
     .filter((entry) => entry.enabled)
     .filter((entry) => localServes || entry.providerType !== "local")
     .map((entry) => entry.providerType);

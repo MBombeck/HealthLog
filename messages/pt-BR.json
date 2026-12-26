@@ -6629,7 +6629,7 @@
         "saveFailed": "Falha ao salvar a cadeia",
         "resetDefaults": "Redefinir para padrões",
         "resetConfirmTitle": "Redefinir a cadeia para padrões?",
-        "resetConfirmBody": "A cadeia volta a Codex, OpenAI, Anthropic, Local, OpenAI administrativo. Suas credenciais salvas não são alteradas."
+        "resetConfirmBody": "A cadeia volta a {chain}. Suas credenciais salvas não são alteradas."
       },
       "namedChains": {
         "title": "Cadeias por tarefa",

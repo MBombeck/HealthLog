@@ -6629,7 +6629,7 @@
         "saveFailed": "无法保存链",
         "resetDefaults": "恢复默认",
         "resetConfirmTitle": "将链恢复为默认？",
-        "resetConfirmBody": "链将恢复为 Codex、OpenAI、Anthropic、本地模型、管理员 OpenAI。你已保存的凭据不受影响。"
+        "resetConfirmBody": "链将恢复为 {chain}。你已保存的凭据不受影响。"
       },
       "namedChains": {
         "title": "按任务分链",
