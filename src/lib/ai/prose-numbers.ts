@@ -288,7 +288,7 @@ export interface ProseMagnitude {
   value: number;
   raw: string;
   kind: NumKind | null;
-  /** Character index of the token's match, so the caller can locate its sentence. */
+  /** Where `raw` starts in the text. */
   index: number;
   /**
    * The two figures of a duration written in two ("7 h 47 min", "7:47 hours",
@@ -313,7 +313,7 @@ export function isStructuralInteger(
 }
 
 /** Where the sentence around `index` runs. "18.5" and "ca. 140" do not end one. */
-function sentenceSpanAt(
+export function sentenceSpanAt(
   text: string,
   index: number,
 ): { start: number; end: number } {
@@ -622,28 +622,24 @@ export function tokenizeMagnitudes(
     String.raw`\b(\d+(?:[.,]\d+)?)\s*(?:-|–|—|to|bis)\s*(\d+(?:[.,]\d+)?)${rangeUnit}`,
     "giu",
   );
-  runPass(dashRange, (m) => {
+  const pushRange = (m: RegExpExecArray): void => {
     if (!claim(m.index, m.index + m[0].length)) return;
     const kind = m[3] ? unitToKind(m[3]) : null;
-    for (const part of [m[1], m[2]]) {
-      const value = parseLocaleNumber(part, locale);
+    let from = 0;
+    for (const raw of [m[1], m[2]]) {
+      const at = m[0].indexOf(raw, from);
+      from = at + raw.length;
+      const value = parseLocaleNumber(raw, locale);
       if (value !== null)
-        out.push({ value: Math.abs(value), raw: part, kind, index: m.index });
+        out.push({ value: Math.abs(value), raw, kind, index: m.index + at });
     }
-  });
+  };
+  runPass(dashRange, pushRange);
   const wordRange = new RegExp(
     String.raw`\b(?:between|from|zwischen|von)\s+(\d+(?:[.,]\d+)?)\s+(?:and|to|und|bis)\s+(\d+(?:[.,]\d+)?)${rangeUnit}`,
     "giu",
   );
-  runPass(wordRange, (m) => {
-    if (!claim(m.index, m.index + m[0].length)) return;
-    const kind = m[3] ? unitToKind(m[3]) : null;
-    for (const part of [m[1], m[2]]) {
-      const value = parseLocaleNumber(part, locale);
-      if (value !== null)
-        out.push({ value: Math.abs(value), raw: part, kind, index: m.index });
-    }
-  });
+  runPass(wordRange, pushRange);
 
   // (8) Percents — "93%", "93 percent", "93 por ciento".
   runPass(

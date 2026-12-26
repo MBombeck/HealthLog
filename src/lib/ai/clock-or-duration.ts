@@ -78,11 +78,15 @@ const CLOCK_WORDS = words(
   "(?:ga|gaan|gaat) (?:je )?slapen|in slaap (?:viel|gevallen|val)|bed(?:tijd)?(?!\\p{L})|wakker|opstaan|opgestaan|inslap|ingeslapen",
   // ru
   "(?:ложи|ляг|леч)\\p{L}*(?: спать)?|кроват|постел|прос[ын]п|просн|засып|засн|уснул|вста(?:л|в)",
+  // The middle of the night's sleep, in every language but English (above).
+  "schlafmitte|(?:mitte|midden|milieu|punto medio|metà|środek|ponto médio|середина) (?:(?:deines|des|van|de|del|do) ?)?(?:(?:je|votre|ton|tu|tuo|seu|вашего|twojego) )?(?:schlafs|slaap|sommeil|sueño|sonno|snu|sono|сна)",
   // ko, zh-CN
   "잠들|잠자리|취침|기상|일어나|깨|자러|睡觉|入睡|上床|起床|醒|就寝",
 )
   // Korean and Chinese words follow one another without a space.
-  .concat("|잠들|취침|기상|일어나|睡觉|入睡|上床|起床|醒|就寝");
+  .concat(
+    "|잠들|취침|기상|일어나|수면 중간|睡觉|入睡|上床|起床|醒|就寝|睡眠中点",
+  );
 
 const cueScan = (length: string) =>
   new RegExp(`(?<clock>${CLOCK_WORDS})|(?<length>${length})`, "giu");
@@ -117,6 +121,62 @@ const AFTERNOON = 13;
 /** What only a time of day has behind it. */
 const CLOCK_AFTER =
   /^\s*(?:[ap]\.?m\b|o['’]clock|까지|부터|전|이전|이후|에(?!\s*(?:그치|그쳤|불과))|之?前|以前|之?后|以后)/iu;
+
+/**
+ * What happens at a time of day: a dose, an alarm, a meal, the start and the
+ * end of sleep. It counts only right beside the figure ("the 9:30 dose"),
+ * because a sentence that merely mentions one may still state a length ("your
+ * sleep after the evening dose was 5:12").
+ */
+const EVENT = [
+  // en
+  "doses?|pills?|tablets?|intake|alarm|breakfast|lunch|dinner|supper|meal|(?:start|end) of (?:your )?sleep|sleep (?:start|end|started|began)",
+  // de
+  "\\p{L}*dosis|einnahme|tablette|wecker|mahlzeit|frühstück|mittagessen|abendessen|schlaf(?:beginn|start|ende| begann)",
+  // fr
+  "prise|dose|comprimé|réveil|repas|déjeuner|dîner|(?:début|fin) (?:du|de votre|de ton) sommeil",
+  // es, pt-BR, it
+  "toma|dosis|pastilla|alarma|despertador|desayuno|almuerzo|comida|cena|(?:inicio|fin) (?:del|de tu) sueño",
+  "tomada|comprimido|alarme|almoço|jantar|refeição|(?:início|fim) d[oe] (?:seu )?sono",
+  "assunzione|compressa|sveglia|colazione|pranzo|pasto|(?:inizio|fine) (?:del )?sonno",
+  // pl
+  "dawk[aięą]|tabletk[aięą]|budzik|posiłek|śniadanie|obiad|kolacja|(?:początek|koniec) snu",
+  // nl
+  "inname|tablet|wekker|maaltijd|ontbijt|avondeten|(?:begin|einde?) (?:van (?:je|de) )?slaap|slaap(?:begin|einde?)",
+  // ru
+  "при[её]м(?: пищи)?|доз[аы]|таблетк[аи]|будильник|завтрак|обед|ужин|(?:начало|конец) сна",
+  // ko, zh-CN
+  "복용|알람|식사|점심|수면 (?:시작|종료)|服药|用药|闹钟|早餐|午餐|晚餐|睡眠(?:开始|结束)",
+].join("|");
+/** Not with an hour unit: "je training van 5:12 uur" is a length. */
+const TRAINING =
+  "workout|training|run|lauf|séance|course|entraînement|entrenamiento|carrera|treino|corrida|allenamento|corsa|trening|bieg|loop|тренировка|пробежка|운동(?!했|하)|달리기|训练|跑步|锻炼";
+const LINK = "(?:(?:of|at|de|du|del|di|van|von|um|z|o|на|в|à)\\s+)?";
+
+const besideEvent = (event: string) => ({
+  before: new RegExp(`(?<!\\p{L})(?:${event})\\s*${LINK}$`, "iu"),
+  after: new RegExp(
+    `^(?:[\\s-]*|\\s*的)(?:${event})(?!(?![\\p{sc=Hangul}\\p{sc=Han}])\\p{L})`,
+    "iu",
+  ),
+});
+const EVENT_BESIDE = besideEvent(EVENT);
+const EVENT_BESIDE_BARE = besideEvent(`${EVENT}|${TRAINING}`);
+
+/**
+ * "Slept until 6:35". The same word bounds a change ("spadł do 5:12", "caiu
+ * até 5:12"), so it marks a time of day only straight after a verb for sleep.
+ */
+const SLEPT_UNTIL =
+  /(?:(?<!\p{L})(?:dorm\p{L}+|durm\p{L}+|spał\p{L}*|спал\p{L}*)(?:\s+(?:encore|de nouveau|de novo|de nuevo|otra vez|dalej|znowu|снова|дальше))?\s+(?:jusqu['’]à|hasta|até|do|до)\s+|睡到\s*)$/iu;
+/** "Awake around 3:20"; "awake for 0:40" is a length. */
+const AWAKE_AT =
+  /(?<!\p{L})(?:awake (?:around|about)|éveillée?s? (?:à|vers))\s+$/iu;
+/** "Sleep started 23:05 and ended 6:35", "Inicio del sueño 23:05, fin 6:35". */
+const END_OF_SPAN =
+  /\d:\d\d(?:\s*[,，]|\s+(?:and|und|et|y|e|i|en|и))\s*(?:ended?|endete|fine?|fim|koniec|einde?|конец|종료|结束)\s*$/iu;
+/** "la 1:10", "l'1:10": Spanish and Italian give one o'clock the singular. */
+const ONE_O_CLOCK = /(?<!\p{L})(?:la\s+|(?:dal|al)?l['’])$/iu;
 
 /** "5:12 of sleep", "5:12 uur slaap", "5:12 a night": a length, "after" or not. */
 const LENGTH_AFTER = new RegExp(
@@ -200,6 +260,25 @@ function nearestCue({ before, after, unit }: TimeFigure): Cue | null {
   return leading ?? trailing ?? null;
 }
 
+/**
+ * True when the figure is the time of the event named right beside it. Not
+ * when a word for a length has the closer claim: "nach der Einnahme 5:12
+ * geschlafen", "vom Schlafbeginn bis zum Schlafende 5:12".
+ */
+function isTimeOfEvent({ unit, before, after }: TimeFigure): boolean {
+  const event = unit ? EVENT_BESIDE : EVENT_BESIDE_BARE;
+  const lengthIn = (text: string) =>
+    [...text.matchAll(CUES)].some((m) => m.groups?.length !== undefined);
+  const lead = event.before.exec(before);
+  if (lead) {
+    const unclaimed = before.slice(0, lead.index).split(/\d:\d\d|[,;]\s/u);
+    return (
+      !lengthIn(unclaimed.at(-1)!) && !lengthIn(/^\s*\S*/u.exec(after)![0])
+    );
+  }
+  return event.after.test(after) && !lengthIn(before.slice(-10));
+}
+
 /** Marked as a time of day by what stands right beside it. */
 function isMarkedClock(figure: TimeFigure): boolean {
   const { hours, unit, before, after } = figure;
@@ -207,6 +286,11 @@ function isMarkedClock(figure: TimeFigure): boolean {
     /^uhr$/iu.test(unit) ||
     CLOCK_AFTER.test(after) ||
     CLOCK_BEFORE.test(before) ||
+    AWAKE_AT.test(before) ||
+    END_OF_SPAN.test(before) ||
+    (!unit && SLEPT_UNTIL.test(before)) ||
+    (hours === 1 && ONE_O_CLOCK.test(before)) ||
+    isTimeOfEvent(figure) ||
     (hours >= DIFFERENCE_BELOW_HOURS && CLOCK_OR_DIFFERENCE_BEFORE.test(before))
   );
 }

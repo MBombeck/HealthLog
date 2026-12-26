@@ -77,6 +77,7 @@ import { getEnvironment } from "./run/get-environment";
 import { getDay } from "./run/get-day";
 import { showResult } from "./run/show-result";
 import { withProjectedTable } from "./run/projected-table";
+import { withLocalInstants } from "./local-instants";
 
 /**
  * Execute one tool call. `rawArguments` is the model's raw JSON-string
@@ -147,7 +148,7 @@ export async function executeCoachTool(args: {
 
   const startedAt = Date.now();
   try {
-    const result =
+    const read =
       name === SHOW_RESULT_TOOL_NAME
         ? await showResult(userId, parsedArgs, sharedScope, turn, reach)
         : await dispatch(
@@ -160,6 +161,9 @@ export async function executeCoachTool(args: {
             reach,
             sourceSnapshot,
           );
+    // An MCP client reads its documented UTC instants; the Coach talks to
+    // the person, in their time.
+    const result = turn ? await withLocalInstants(userId, read) : read;
     annotate({
       action: { name: "coach.tool.executed" },
       meta: { tool: name, present: result.present },

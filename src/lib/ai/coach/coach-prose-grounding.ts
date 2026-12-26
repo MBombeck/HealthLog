@@ -52,12 +52,12 @@
  *                                   dates / times / years / ordinals / lists;
  *                                   an untyped unreconciled number does NOT
  *                                   pass — it stays on the strip path, D2)
- *   rung 4 — unreconciled health  → boundary-safe soft-strip
+ *   rung 4 — unreconciled health  → soft-strip where it stands
  *
  * Posture: NON-BLOCKING and cheap. The caller annotates
  * `coach.prose.number_unverified` and may SOFT-STRIP the unverified figure
- * from the prose (boundary-safe replacement, so a grounded number inside a
- * larger token is never clipped) — it never hard-fails the user's turn. When
+ * from the prose (replaced by position, so the same digits elsewhere are never
+ * touched) — it never hard-fails the user's turn. When
  * the ledger is empty (a qualitative answer, or the no-tools path with no
  * fresh figures) there is nothing to grade against, so the check no-ops and the
  * prompt-level grounding rule remains the backstop, exactly like the briefing's
@@ -92,6 +92,9 @@ export interface UnverifiedCoachNumber {
   value: number;
   /** The raw token the value was read from (truncated). */
   source: string;
+  /** Where the token stands in the prose. */
+  start: number;
+  end: number;
 }
 
 /** Resolve a kind from a payload KEY name (best-effort substring match). */
@@ -193,6 +196,17 @@ function collectEntries(
     return;
   }
   if (typeof value === "string") {
+    // The time in an instant, whatever the row it stands in measures: a pulse
+    // read at 04:20 grounds "4:20", which the tokenizer reads as 260 minutes.
+    // Not its two figures apart, or the hour would ground "4 hours of sleep".
+    const time = /^\d{4}-\d{2}-\d{2}T(\d{2}):(\d{2})/.exec(value);
+    if (time && Number(time[1]) > 0) {
+      out.push({
+        value: Number(time[1]) * 60 + Number(time[2]),
+        kind: "duration",
+        aggregation: "sample",
+      });
+    }
     // A scalar numeric string ("128", "-1.2", "92%") — pull its magnitudes.
     for (const { value: n } of extractNumbers(value)) {
       const keyKind = ctx.keyHint ? keyToKind(ctx.keyHint) : null;
@@ -412,14 +426,7 @@ function durationReconciles(
   return (
     [value, value / 60, value * 60].some((v) =>
       reconciles({ value: v, kind }, entries),
-    ) ||
-    parts.every(
-      (part) =>
-        isStructuralInteger(
-          { value: part, raw: String(part) },
-          STRUCTURAL_INTEGERS,
-        ) || reconciles({ value: part, kind }, entries),
-    )
+    ) || parts.every((part) => reconciles({ value: part, kind }, entries))
   );
 }
 
@@ -523,7 +530,12 @@ export function findUnverifiedCoachNumbersInLedger(
     // Rung 2 — a reference-framed sentence cites a population norm, not a
     // claim about the user's data. Exempt, never stripped.
     if (hasPopulationNormFraming(sentenceAt(token.index), locale)) continue;
-    findings.push({ value: token.value, source: token.raw.slice(0, 32) });
+    findings.push({
+      value: token.value,
+      source: token.raw.slice(0, 32),
+      start: token.index,
+      end: token.index + token.raw.length,
+    });
   }
   return findings;
 }
@@ -655,13 +667,9 @@ export const UNVERIFIED_ELISION_MARK = "[…]";
 /**
  * Soft-correct the prose: replace each unverified numeric token with a neutral
  * placeholder so a drifted figure never reaches the user as if authoritative,
- * while the surrounding qualitative framing is preserved. Conservative — it
- * only rewrites the exact ungrounded tokens the verifier flagged, and only the
- * first occurrence of each.
- *
- * Boundary-safe (v1.32.7): the flagged token is matched only where it is NOT
- * embedded in a larger number, so a flagged "23" can never clip "20[…]"
- * out of a grounded "2023". The old plain `indexOf` had that exact bug.
+ * while the surrounding qualitative framing is preserved. Each finding is
+ * replaced where it stands in the prose it was found in, so the same digits
+ * elsewhere ("your alarm is at 6:15, you slept 6:15") are left as written.
  *
  * Returns the (possibly unchanged) prose plus the count of tokens stripped.
  */
@@ -669,24 +677,10 @@ export function stripUnverifiedNumbers(
   prose: string,
   findings: ReadonlyArray<UnverifiedCoachNumber>,
 ): { prose: string; stripped: number } {
-  if (findings.length === 0) return { prose, stripped: 0 };
   let out = prose;
-  let stripped = 0;
-  for (const f of findings) {
-    const token = f.source;
-    if (token.length === 0) continue;
-    // Match the token bounded by non-digit / non-separator edges so a larger
-    // number that merely contains it is never clipped.
-    const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    // Not embedded in a larger number (a leading/trailing digit or a
-    // separator-then-digit is part of a decimal / thousands run) — but a
-    // trailing sentence comma or period is fine.
-    const bounded = new RegExp(`(?<![\\d.,+-])${escaped}(?!\\d)(?![.,]\\d)`);
-    const match = bounded.exec(out);
-    if (match === null) continue;
-    const idx = match.index;
-    out = `${out.slice(0, idx)}${UNVERIFIED_ELISION_MARK}${out.slice(idx + token.length)}`;
-    stripped += 1;
+  // From the back, so an earlier position still holds.
+  for (const { start, end } of findings.toSorted((a, b) => b.start - a.start)) {
+    out = `${out.slice(0, start)}${UNVERIFIED_ELISION_MARK}${out.slice(end)}`;
   }
-  return { prose: out, stripped };
+  return { prose: out, stripped: findings.length };
 }

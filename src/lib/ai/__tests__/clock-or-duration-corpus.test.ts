@@ -84,6 +84,56 @@ const KEPT: Array<[Locale, string]> = [
   ["ru", "Вы спали 7:47 часов, ложитесь в 22:30 часов."],
   ["ko", "어제 7:47시간 잤어요, 22:30에 주무세요."],
   ["zh-CN", "你睡了7:47小时，请在22:30前睡觉。"],
+  // The time of a dose.
+  ["en", "The 9:30 dose was logged on time and your sleep was calm."],
+  ["de", "Die Einnahme 9:30 war pünktlich, dein Schlaf ruhig."],
+  ["fr", "La prise de 9:30 était à l'heure et le sommeil calme."],
+  ["es", "La toma de 9:30 fue puntual y el sueño tranquilo."],
+  ["it", "La dose 9:30 era puntuale e il sonno tranquillo."],
+  ["pl", "Dawka z 9:30 była na czas, a sen spokojny."],
+  ["nl", "De inname van 9:30 uur was op tijd en je slaap rustig."],
+  ["pt-BR", "A dose de 9:30 foi pontual e o sono tranquilo."],
+  ["ru", "Приём 9:30 был вовремя, а сон спокойным."],
+  ["ko", "9:30 복용은 제때였고 수면은 편안했습니다."],
+  ["zh-CN", "9:30的服药很准时，睡眠也安稳。"],
+  // The time of an alarm.
+  ["en", "Your usual 6:50 alarm cuts sleep short."],
+  ["nl", "Je wekker van 6:50 kort je slaap in."],
+  ["ru", "Будильник на 6:50 укорачивает сон."],
+  ["ko", "6:50 알람이 수면을 줄입니다."],
+  ["zh-CN", "6:50的闹钟缩短了睡眠。"],
+  // The time of a workout, beside the length from the record.
+  ["en", "Your 5:45 workout came after 7:47 of sleep."],
+  ["de", "Training 5:45, davor 7:47 Schlaf."],
+  ["fr", "Séance à 5:45 après 7:47 de sommeil."],
+  ["ko", "5:45 운동은 7:47 수면 뒤였습니다."],
+  ["zh-CN", "5:45的训练在7:47睡眠之后。"],
+  // Where a night starts, ends and has its middle.
+  ["en", "Sleep started 23:05 and ended 6:35."],
+  ["de", "Schlafbeginn 23:05, Schlafende 6:35."],
+  ["es", "Inicio del sueño 23:05, fin 6:35."],
+  ["it", "Inizio sonno 23:05, fine 6:35."],
+  ["pl", "Początek snu 23:05, koniec 6:35."],
+  ["nl", "Begin slaap 23:05, einde 6:35."],
+  ["pt-BR", "Início do sono 23:05, fim 6:35."],
+  ["ru", "Начало сна 23:05, конец 6:35."],
+  ["ko", "수면 시작 23:05, 종료 6:35."],
+  ["de", "Deine Schlafmitte rutschte auf 3:10."],
+  ["fr", "Le milieu de votre sommeil est passé à 3:10."],
+  ["nl", "Het midden van je slaap schoof naar 3:10 uur."],
+  ["pt-BR", "O ponto médio do sono passou para 3:10."],
+  ["ru", "Середина сна сместилась на 3:10."],
+  ["ko", "수면 중간 시점이 3:10로 옮겨졌습니다."],
+  ["zh-CN", "睡眠中点移到了3:10。"],
+  // "Until" behind a verb for sleep, and spans of the night.
+  ["fr", "Vous étiez éveillé à 4:25, puis avez dormi jusqu'à 6:35."],
+  ["pl", "Nie spałeś o 4:25, potem spałeś do 6:35."],
+  ["pt-BR", "Você acordou às 4:25 e dormiu até 6:35."],
+  ["ru", "Вы не спали в 4:25, затем спали до 6:35."],
+  ["zh-CN", "你4:25醒来，又睡到6:35。"],
+  ["es", "Entre la 1:10 y las 5:20 tu sueño fue más profundo."],
+  ["it", "Tra l'1:10 e le 5:20 il sonno era più profondo."],
+  ["en", "You were awake around 3:20, then slept through."],
 ];
 
 /** Invented: 5:12 is in no record. The time of day beside it is no finding. */
@@ -124,6 +174,25 @@ const CAUGHT: Array<[Locale, string]> = [
   ["ru", "Вы спали около 5:12 часов, ложитесь в 22:30 часов."],
   ["ko", "어제 5:12 잤어요, 22:30에 주무세요."],
   ["zh-CN", "你睡了5:12，请在22:30前睡觉。"],
+  // An event, "until" or an end in the sentence does not make it a time.
+  ["en", "Your sleep after the evening dose was 5:12."],
+  ["en", "At week's end 5:12 was your sleep."],
+  ["en", "Your sleep was about 5:12, with a 6:50 alarm."],
+  ["en", "You slept 5:12 after a 21:45 dose."],
+  ["nl", "Je sliep 5:12 na de dosis van 21:45 uur."],
+  ["de", "Nach der Einnahme 5:12 geschlafen."],
+  ["de", "Vom Schlafbeginn bis zum Schlafende 5:12."],
+  ["de", "Dein Schlaf am Montag, 5:12, war kurz."],
+  ["fr", "Votre sommeil a chuté jusqu'à 5:12."],
+  ["es", "Tu sueño cayó hasta 5:12."],
+  ["it", "Il sonno è sceso fino a 5:12."],
+  ["pl", "Sen spadł do 5:12."],
+  ["pt-BR", "Seu sono caiu até 5:12."],
+  ["ru", "Сон упал до 5:12."],
+  ["ru", "Вы спали до 5:12 часов."],
+  ["nl", "Je training van 5:12 uur was lang, je slaap kort."],
+  ["ko", "복용 후 5:12 잤습니다."],
+  ["zh-CN", "服药后睡了5:12。"],
 ];
 
 describe("a time of day and a length of sleep share one shape", () => {
@@ -136,6 +205,38 @@ describe("a time of day and a length of sleep share one shape", () => {
     expect(coach(text, locale).map((f) => f.source)).toEqual(["5:12"]);
     expect(briefing(text, locale)).toEqual(["5:12"]);
   });
+
+  it("replaces the invented length, not the same digits as a time of day", () => {
+    const stripped = (text: string, locale: Locale) =>
+      stripUnverifiedNumbers(text, coach(text, locale)).prose;
+    expect(
+      stripped("Your alarm is at 6:15. You slept 6:15 last night.", "en"),
+    ).toBe("Your alarm is at 6:15. You slept […] last night.");
+    expect(
+      stripped(
+        "Dein Wecker klingelt um 6:15 Uhr. Du hast 6:15 geschlafen.",
+        "de",
+      ),
+    ).toBe("Dein Wecker klingelt um 6:15 Uhr. Du hast […] geschlafen.");
+    expect(
+      stripped("Your sleep was 7:47, or 5:12-6:05 on weekends.", "en"),
+    ).toBe("Your sleep was 7:47, or […]-[…] on weekends.");
+  });
+
+  it.each(["7:30", "7:14", "3:30", "7 h 30 min", "7:30 hours"])(
+    "checks %s of sleep although its figures are window lengths",
+    (length) => {
+      const flagged = (minutes: number) =>
+        findUnverifiedCoachNumbers(
+          `You slept ${length}.`,
+          [{ metric: "sleep", latest: minutes }],
+          "en",
+        );
+      expect(flagged(312)).toHaveLength(1);
+      const [hours, minutes] = length.match(/\d+/g)!.map(Number);
+      expect(flagged(hours * 60 + minutes)).toEqual([]);
+    },
+  );
 
   it("catches both figures of an invented change", () => {
     expect(briefing("Your sleep rose from 2:10 to 6:40.", "en")).toEqual([

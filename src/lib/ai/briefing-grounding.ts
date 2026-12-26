@@ -38,6 +38,7 @@ import {
   isStructuralInteger,
   refusedProseNumbers,
   sentenceAt,
+  sentenceSpanAt,
   type NumKind,
   type ProseMagnitude,
 } from "@/lib/ai/prose-numbers";
@@ -281,7 +282,7 @@ const MEASURE_WORDS: ReadonlyArray<[NumKind | null, RegExp]> = [
 function isPressurePair(text: string, index: number): boolean {
   return (
     /^[\d.,]+(?:\s*[-–—]\s*[\d.,]+)?\s*\/\s*\d/.test(text.slice(index)) ||
-    /\d\s*\/\s*$/.test(text.slice(0, index))
+    /\d\s*\/\s*(?:[\d.,]+\s*[-–—]\s*)?$/.test(text.slice(0, index))
   );
 }
 
@@ -298,16 +299,28 @@ function mayBeOfKind(
   return named.length === 0 || named.some(([measure]) => measure === kind);
 }
 
+/** Whether a target word stands in front of the number or in its clause. */
+function namesTarget(text: string, index: number): boolean {
+  const { start, end } = sentenceSpanAt(text, index);
+  const rest = text.slice(index, end);
+  const clauseEnd = rest.search(/[,;](?=\s)|[，；、]|\s[–—]\s(?!\d)/u);
+  return TARGET_FRAMING.test(
+    text.slice(start, clauseEnd < 0 ? end : index + clauseEnd),
+  );
+}
+
 /**
  * True when the number is a guideline target the system prompt states, which
  * it asks the model to compare against ("below the 140/90 target"), as written
  * or rounded to a whole number (24.9 as 25). It must be of the target's kind,
  * by its unit or, without one, by the measure its sentence names, and that
- * sentence must name a target, limit or reference: "your blood pressure
- * averaged 140/90" is a reading. No tolerance: around a clinical threshold a
- * figure two percent off is a different statement.
- * Trade-off: a reading invented at exactly a target passes in a sentence that
- * also names the target.
+ * sentence must name a target, limit or reference, in front of the number or
+ * in its clause: "your blood pressure averaged 140/90, above target" is a
+ * reading. No tolerance: around a clinical threshold a figure two percent off
+ * is a different statement.
+ * Trade-off: a reading invented at exactly a target passes in a clause that
+ * also names the target ("averaged 140/90 and is above target"), and a target
+ * named only behind a comma ("under 140/90, the usual target") is refused.
  */
 function isGuidelineTarget(token: ProseMagnitude, text: string): boolean {
   return (
@@ -318,7 +331,7 @@ function isGuidelineTarget(token: ProseMagnitude, text: string): boolean {
         (token.value === target.value ||
           token.value === Math.round(target.value)),
     ) &&
-    TARGET_FRAMING.test(sentenceAt(text, token.index))
+    namesTarget(text, token.index)
   );
 }
 

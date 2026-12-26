@@ -231,9 +231,48 @@ const INVENTED: Array<[Locale, string, string]> = [
   ["en", "Your blood pressure averaged 140/90 mmHg this week.", "140"],
   ["de", "Dein Blutdruck lag im Mittel bei 140/90 mmHg.", "140"],
   ["de", "Du hast gestern 8.000 Schritte erzielt.", "8.000"],
+  // A reading at exactly a target, set against it behind the comma.
+  ["en", "Your blood pressure averaged 140/90, above target.", "140"],
+  [
+    "en",
+    "Your blood pressure averaged 140/90, which is above your target.",
+    "140",
+  ],
+  ["de", "Dein Blutdruck lag im Schnitt bei 140/90, über dem Zielwert.", "140"],
+  [
+    "fr",
+    "Votre tension était en moyenne de 140/90, au-dessus de l'objectif.",
+    "140",
+  ],
+  ["es", "Tu tensión promedió 140/90, por encima del objetivo.", "140"],
+  ["it", "La pressione media era 140/90, sopra l'obiettivo.", "140"],
+  ["nl", "Je bloeddruk was gemiddeld 140/90, boven je doel.", "140"],
+  ["pl", "Ciśnienie średnio wynosiło 140/90, powyżej celu.", "140"],
+  ["pt-BR", "Sua pressão média foi 140/90, acima da meta.", "140"],
+  ["ru", "Давление в среднем 140/90, выше цели.", "140"],
+  ["ko", "혈압은 평균 140/90으로, 목표보다 높습니다.", "140"],
+  ["zh-CN", "你的血压平均为140/90，高于目标。", "140"],
+];
+
+/** The target word stands in front of the number, commas or not. */
+const NAMED_TARGET: Array<[Locale, string]> = [
+  ["en", "The target, 140/90, is well above your reading."],
+  ["en", "The reference range is wide, 60 to 100 bpm, and your pulse fits."],
+  [
+    "en",
+    "Your target is a systolic value under 140, with a diastolic under 90.",
+  ],
+  ["de", "Dein Ziel ist klar: unter 140/90."],
+  ["de", "Der Referenzbereich, 60 bis 100 bpm, passt zu dir."],
+  ["en", "The blood pressure target is 120-129/70-79."],
+  ["en", "For a pulse, 60 – 100 bpm is the usual range."],
 ];
 
 describe("the briefing number check reads honest numbers as written", () => {
+  it.each(NAMED_TARGET)("[%s] admits the target: %s", (locale, paragraph) => {
+    expect(ungrounded(paragraph, locale)).toEqual([]);
+  });
+
   it.each(LEGIT)("[%s] admits: %s", (locale, paragraph) => {
     expect(ungrounded(paragraph, locale)).toEqual([]);
   });

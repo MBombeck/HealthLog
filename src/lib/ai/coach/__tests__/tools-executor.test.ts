@@ -434,6 +434,28 @@ describe("executeCoachTool", () => {
     });
   });
 
+  it("gives a chat turn its times with the person's offset, an MCP call UTC", async () => {
+    const takenAt = "2026-06-01T08:30:00.000Z";
+    buildCoachSnapshot.mockResolvedValue(
+      snapshot({ labs: { recent: [{ analyte: "LDL", value: 120, takenAt }] } }),
+    );
+    const call = { userId: "u1", name: "get_labs", rawArguments: "{}" };
+    const mcp = await executeCoachTool(call);
+    expect(mcp.data).toMatchObject({ recent: [{ takenAt }] });
+    const chat = await executeCoachTool({
+      ...call,
+      turn: {
+        conversationId: "c1",
+        locale: "en",
+        priorResults: [],
+        refs: createResultRefAllocator(),
+      },
+    });
+    expect(chat.data).toMatchObject({
+      recent: [{ takenAt: "2026-06-01T08:30:00+00:00" }],
+    });
+  });
+
   it("returns the workouts section for get_workouts when present", async () => {
     buildCoachSnapshot.mockResolvedValue(
       snapshot({ workouts: { recent: [{ sport: "RUN" }], totalInWindow: 3 } }),
