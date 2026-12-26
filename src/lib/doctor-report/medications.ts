@@ -181,6 +181,8 @@ export function buildGlp1Block(params: {
   // saw "no side effects logged" over a record that had them. A tag outside
   // the catalogue is still never counted — a free-text mood tag must not
   // reach a doctor as an invented symptom.
+  // The caller passes the rows only when the selection holds the mood leaf and
+  // the side-effect leaf: neither name alone announces this count.
   const sideEffectCounts = new Map<Glp1SideEffectTag, number>();
   for (const row of params.moodTagRows) {
     for (const tag of matchGlp1SideEffectTags(row.tags).matched) {
