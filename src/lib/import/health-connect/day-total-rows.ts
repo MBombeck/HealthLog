@@ -93,6 +93,17 @@ export async function writeDayTotalRows(
       continue;
     }
     const prior = existing[i];
+    // An export may have been written before the day was over: what a phone
+    // counted, it only raises.
+    if (
+      !phoneRows &&
+      prior?.deletedAt === null &&
+      prior.statsComputedAt !== null &&
+      value < prior.value
+    ) {
+      outcomes[i] = { status: "unchanged" };
+      continue;
+    }
     if (prior && prior.deletedAt === null && valuesMatch(prior.value, value)) {
       outcomes[i] = { status: "unchanged" };
       const { id, statsComputedAt: stored } = prior;

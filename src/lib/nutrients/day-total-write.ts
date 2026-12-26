@@ -51,6 +51,11 @@ export interface ValidNutrientEntry {
   replaces?: ReplacedTotal;
   /** Take the stored row away instead of storing this total of 0. */
   removes?: boolean;
+  /**
+   * From an export, which may have been written before the day was over. A
+   * total a phone computed is only raised by it, and keeps its time.
+   */
+  fromExport?: boolean;
 }
 
 export interface NutrientWriteOutcome {
@@ -115,7 +120,13 @@ async function overwriteStored(
       statuses.push({ index: e.index, status });
       continue;
     }
-    const refusal = dayTotalRefusal(held, { ...e, total: e.amount });
+    // Naming no total, an export cannot lower one a phone computed.
+    const ofPhone = e.fromExport === true && held.computedAt !== null;
+    const refusal = dayTotalRefusal(held, {
+      total: e.amount,
+      computedAt: e.computedAt,
+      replaces: ofPhone ? null : e.replaces,
+    });
     if (refusal) {
       statuses.push({ index: e.index, status: refusal });
       continue;
@@ -133,7 +144,7 @@ async function overwriteStored(
       stored.delete(keyOf(e));
     } else {
       // A total sent without `computedAt` leaves no time to compare with.
-      const computedAt = e.computedAt ?? null;
+      const computedAt = e.computedAt ?? (ofPhone ? held.computedAt : null);
       await tx.nutrientIntakeDay.update({
         where,
         data: {
