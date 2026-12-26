@@ -7,7 +7,10 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DELETE as purgeIntakes } from "@/app/api/medications/[id]/intake/purge/route";
-import { DELETE as deleteIntake } from "@/app/api/medications/[id]/intake/[eventId]/route";
+import {
+  DELETE as deleteIntake,
+  PUT as correctIntake,
+} from "@/app/api/medications/[id]/intake/[eventId]/route";
 import { POST as importIntakes } from "@/app/api/medications/[id]/intake/import/route";
 import { toJson } from "@/lib/db";
 import {
@@ -18,7 +21,12 @@ import { medicationImportIdempotencyKey } from "@/lib/medications/intake-import-
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 
 import { callRoute, type RouteAuth } from "../kit/call-route";
-import { makeMedication, makeSession, makeUser } from "../kit/factories";
+import {
+  makeMedication,
+  makeSession,
+  makeToken,
+  makeUser,
+} from "../kit/factories";
 import { getPrismaClient, truncateAllTables } from "./setup";
 
 vi.mock("@/lib/jobs/boss-instance", () => ({
@@ -228,5 +236,124 @@ describe("importing a dose history again after deleting it", () => {
       where: { id: jobId },
     });
     expect(job.result).toMatchObject({ imported: 250, skipped: 0 });
+  });
+
+  /** One dose, deleted through the route the history uses. */
+  async function deleteFirst(auth: RouteAuth, medicationId: string) {
+    const first = await prisma.medicationIntakeEvent.findFirstOrThrow({
+      where: { medicationId, deletedAt: null },
+      orderBy: { scheduledFor: "asc" },
+    });
+    const removed = await callRoute(deleteIntake, {
+      method: "DELETE",
+      route: "/api/medications/{id}/intake/{eventId}",
+      params: { id: medicationId, eventId: first.id },
+      auth,
+    });
+    expect(removed.status).toBe(200);
+    return first.scheduledFor.toISOString();
+  }
+
+  it("a dose deleted while the import waits or is started again stays deleted", async () => {
+    const { auth, med, box } = await setUp("Europe/Berlin");
+    const rows = days(3, ["08:00:00"]);
+    await runImport(auth, med.id, rows);
+    const before = await deleteFirst(auth, med.id);
+
+    const jobId = await queueImport(auth, med.id, rows);
+    const since = await deleteFirst(auth, med.id);
+    const { createdAt } =
+      await prisma.medicationIntakeImportJob.findUniqueOrThrow({
+        where: { id: jobId },
+      });
+    // Not the same millisecond as the submission, however fast the run is.
+    await prisma.medicationIntakeEvent.updateMany({
+      where: {
+        medicationId: med.id,
+        scheduledFor: since,
+        deletedAt: { not: null },
+      },
+      data: { deletedAt: new Date(createdAt.getTime() + 1) },
+    });
+    const queued = await prisma.medicationIntakeImportJob.findUniqueOrThrow({
+      where: { id: jobId },
+    });
+    expect(await processMedicationIntakeImportJob(jobId)).toMatchObject({
+      imported: 1,
+      skipped: 2,
+    });
+    expect(await liveInstants(med.id)).toContain(before);
+    expect(await liveInstants(med.id)).not.toContain(since);
+
+    // The same job from its first row again, after one more dose was deleted.
+    await prisma.medicationIntakeEvent.updateMany({
+      where: { medicationId: med.id, scheduledFor: before, deletedAt: null },
+      data: { deletedAt: new Date(createdAt.getTime() + 2) },
+    });
+    await prisma.medicationIntakeImportJob.update({
+      where: { id: jobId },
+      data: { status: "queued", progress: queued.progress ?? {} },
+    });
+    expect(await processMedicationIntakeImportJob(jobId)).toMatchObject({
+      imported: 0,
+      skipped: 3,
+    });
+    expect(await liveInstants(med.id)).toHaveLength(1);
+    expect(await unitsLeft(box.id)).toBe(498);
+  });
+
+  it("a script that sends the list again brings nothing back", async () => {
+    const { user, auth, med } = await setUp("Europe/Berlin");
+    const rows = days(3, ["08:00:00"]);
+    const token = await makeToken(user);
+    await runImport(token, med.id, rows);
+    const gone = await deleteFirst(auth, med.id);
+
+    expect(await runImport(token, med.id, rows)).toMatchObject({
+      imported: 0,
+      skipped: 3,
+    });
+    expect(await liveInstants(med.id)).not.toContain(gone);
+
+    // The person importing the same list does.
+    expect(await runImport(auth, med.id, rows)).toMatchObject({ imported: 1 });
+    expect(await liveInstants(med.id)).toContain(gone);
+  });
+
+  it("a corrected dose stays corrected, and comes back once it is deleted", async () => {
+    const { auth, med } = await setUp("Europe/Berlin");
+    const rows = days(1, ["08:00:00"]);
+    await runImport(auth, med.id, rows);
+    const imported = await prisma.medicationIntakeEvent.findFirstOrThrow({
+      where: { medicationId: med.id },
+    });
+    const corrected = await callRoute(correctIntake, {
+      method: "PUT",
+      route: "/api/medications/{id}/intake/{eventId}",
+      params: { id: med.id, eventId: imported.id },
+      body: { skipped: true },
+      auth,
+    });
+    expect(corrected.status).toBe(200);
+    const live = () =>
+      prisma.medicationIntakeEvent.findMany({
+        where: { medicationId: med.id, deletedAt: null },
+        select: { skipped: true, takenAt: true },
+      });
+
+    expect(await runImport(auth, med.id, rows)).toMatchObject({
+      imported: 0,
+      skipped: 1,
+    });
+    expect(await live()).toEqual([{ skipped: true, takenAt: null }]);
+
+    await purge(auth, med.id);
+    expect(await runImport(auth, med.id, rows)).toMatchObject({
+      imported: 1,
+      skipped: 0,
+    });
+    expect(await live()).toEqual([
+      { skipped: false, takenAt: imported.takenAt },
+    ]);
   });
 });

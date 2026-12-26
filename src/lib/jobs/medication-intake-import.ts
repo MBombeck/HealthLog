@@ -7,6 +7,7 @@ import { jobDone, jobFailed, type JobOutcome } from "@/lib/jobs/job-outcome";
 import { jobBudget } from "@/lib/jobs/job-budget";
 import { enqueueSupplementNutrientRecompute } from "@/lib/medications/ingredients/recompute-job";
 import { writeImportedIntakes } from "@/lib/medications/intake-import-write";
+import type { RecordWriteOrigin } from "@/lib/sync/tombstone-repost";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
 export const MEDICATION_INTAKE_IMPORT_CHUNK_SIZE = 100;
 export const MEDICATION_INTAKE_IMPORT_STALE_AFTER_MS = 15 * 60_000;
@@ -51,6 +52,11 @@ export interface MedicationImportEntry {
 
 export interface MedicationImportPayload {
   entries: MedicationImportEntry[];
+  /**
+   * Who sent the list ({@link intakeImportOrigin}), for the rule on deleted
+   * doses. Absent on a job queued before v1.51, which brings none back.
+   */
+  origin?: RecordWriteOrigin;
 }
 
 /**
@@ -361,7 +367,10 @@ function parsePayload(value: Prisma.JsonValue): MedicationImportPayload {
         : { sourceLine: entry.sourceLine }),
     };
   });
-  return { entries };
+  return {
+    entries,
+    origin: value.origin === "file-import" ? "file-import" : "sync",
+  };
 }
 
 /**
@@ -600,14 +609,15 @@ async function processNextChunk(
         return medicationId;
       };
 
-      const created = await writeImportedIntakes(
-        tx,
-        row.recordUserId,
-        uniqueEntries.map((entry) => ({
+      const created = await writeImportedIntakes(tx, {
+        userId: row.recordUserId,
+        origin: payload.origin ?? "sync",
+        submittedAt: row.createdAt,
+        entries: uniqueEntries.map((entry) => ({
           ...entry,
           medicationId: resolveMedicationId(entry),
         })),
-      );
+      });
       const createdKeys = new Set(created.map((event) => event.idempotencyKey));
       const alreadyRecordedDetails: MedicationImportSkipDetail[] = [];
       for (const entry of uniqueEntries) {

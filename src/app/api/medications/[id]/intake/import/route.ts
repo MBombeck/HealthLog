@@ -20,6 +20,7 @@ import {
   buildMedicationImportEntries,
   importRowInstant,
 } from "@/lib/medications/intake-import-payload";
+import { intakeImportOrigin } from "@/lib/medications/intake-import-write";
 import { assertMedicationOwnership } from "@/lib/medications/route-guards";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
@@ -113,7 +114,10 @@ export const POST = apiHandler(
     // true under delegation because it describes where the data came from and
     // not who typed it. C9: the enqueued job outlives this request, so the
     // kickoff audit row below joins it by `jobId`.
-    const { user, actor } = await requireRecordAuth("manage", "medications");
+    const { user, actor, authMethod } = await requireRecordAuth(
+      "manage",
+      "medications",
+    );
 
     const { id } = await params;
     // v1.5.5 — route ownership through the shared helper so the
@@ -179,6 +183,7 @@ export const POST = apiHandler(
     const entries = parsed.data;
     const normalized: MedicationImportPayload = {
       entries: buildMedicationImportEntries(id, entries, timeZone),
+      origin: intakeImportOrigin(authMethod),
     };
     const progress: MedicationImportProgress = {
       processed: 0,

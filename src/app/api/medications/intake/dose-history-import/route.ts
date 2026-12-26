@@ -48,6 +48,7 @@ import {
 } from "@/lib/jobs/medication-intake-import";
 import { annotate } from "@/lib/logging/context";
 import { admitIntakeImportJob } from "@/lib/medications/intake-import-admission";
+import { intakeImportOrigin } from "@/lib/medications/intake-import-write";
 import {
   parseAutoExportCsv,
   parseAutoExportJson,
@@ -107,7 +108,10 @@ export const POST = apiHandler(async (request: NextRequest) => {
   // same worker, same additive-with-skip-duplicates properties, same honest
   // `IMPORT` provenance. C9: the kickoff audit row below joins the job by id,
   // so work that outlives the grant is still attributable.
-  const { user, actor } = await requireRecordAuth("manage", "medications");
+  const { user, actor, authMethod } = await requireRecordAuth(
+    "manage",
+    "medications",
+  );
   const dryRunParam = new URL(request.url).searchParams.get("dryRun");
   const dryRun = dryRunParam === "1" || dryRunParam === "true";
   annotate({
@@ -200,7 +204,10 @@ export const POST = apiHandler(async (request: NextRequest) => {
     return apiSuccess({ dryRun: true, jobId: null, statusUrl: null, file });
   }
 
-  const payload: MedicationImportPayload = { entries: plan.entries };
+  const payload: MedicationImportPayload = {
+    entries: plan.entries,
+    origin: intakeImportOrigin(authMethod),
+  };
   // Rows refused before the queue are seeded into the progress the worker
   // advances, so the count the person reads at the end covers the whole file and
   // not just the part that reached the database.

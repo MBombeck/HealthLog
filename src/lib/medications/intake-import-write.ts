@@ -1,6 +1,10 @@
 import { Prisma } from "@/generated/prisma/client";
 
 import { consumeImportedIntakesBatch } from "@/lib/medications/inventory/consumption";
+import {
+  personDeletionHolds,
+  type RecordWriteOrigin,
+} from "@/lib/sync/tombstone-repost";
 
 /** One dose to write, its medication resolved. */
 export interface ImportedIntake {
@@ -13,12 +17,25 @@ export interface ImportedIntake {
 }
 
 /**
+ * Where a submitted list comes from. A person imports one in the web app, on
+ * a session; a token is a script or another program sending what it has, and
+ * may send it again on its own.
+ */
+export function intakeImportOrigin(
+  authMethod: "cookie" | "bearer",
+): RecordWriteOrigin {
+  return authMethod === "cookie" ? "file-import" : "sync";
+}
+
+/**
  * Write one chunk of an import and take its doses from the stock. Runs inside
  * the chunk's transaction, so a chunk that fails leaves nothing behind and a
  * chunk that committed is never worked again.
  *
- * An import a person starts brings back the doses it holds that were deleted.
- * A deleted dose keeps its row and its key, and the unique on
+ * An import a person starts brings back the doses it holds that were deleted
+ * before it was submitted (`personDeletionHolds`). One deleted since stays
+ * deleted, whenever the job runs or is started again: the person removed it
+ * knowing the import. A deleted dose keeps its row and its key, and the unique on
  * `(user_id, idempotency_key)` covers deleted rows too, so the key is taken
  * off that row first; the row itself stays deleted, as every synced client
  * was told. Clearing a history does not return its doses to the stock, so a
@@ -27,18 +44,27 @@ export interface ImportedIntake {
  */
 export async function writeImportedIntakes(
   tx: Prisma.TransactionClient,
-  userId: string,
-  entries: readonly ImportedIntake[],
+  input: {
+    userId: string;
+    origin: RecordWriteOrigin;
+    submittedAt: Date;
+    entries: readonly ImportedIntake[];
+  },
 ) {
-  const deleted = await tx.medicationIntakeEvent.findMany({
-    where: {
-      userId,
-      medicationId: { in: [...new Set(entries.map((e) => e.medicationId))] },
-      idempotencyKey: { in: entries.map((e) => e.idempotencyKey) },
-      deletedAt: { not: null },
-    },
-    select: { id: true, idempotencyKey: true, inventoryConsumption: true },
-  });
+  const { userId, origin, submittedAt, entries } = input;
+  const deleted = personDeletionHolds(origin)
+    ? []
+    : await tx.medicationIntakeEvent.findMany({
+        where: {
+          userId,
+          medicationId: {
+            in: [...new Set(entries.map((e) => e.medicationId))],
+          },
+          idempotencyKey: { in: entries.map((e) => e.idempotencyKey) },
+          deletedAt: { lte: submittedAt },
+        },
+        select: { id: true, idempotencyKey: true, inventoryConsumption: true },
+      });
   if (deleted.length > 0) {
     await tx.medicationIntakeEvent.updateMany({
       where: { id: { in: deleted.map((row) => row.id) } },

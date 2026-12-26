@@ -262,6 +262,7 @@ describe("POST /api/medications/[id]/intake/import — durable kickoff", () => {
               sourceLine: 2,
             },
           ],
+          origin: "file-import",
         },
         progress: expect.objectContaining({
           processed: 0,
