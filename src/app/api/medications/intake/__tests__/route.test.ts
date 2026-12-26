@@ -57,6 +57,10 @@ vi.mock("@/lib/jobs/boss-instance", () => ({
 }));
 
 vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }));
+vi.mock("@/lib/auth/bearer", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth/bearer")>()),
+  resolveBearerToken: vi.fn(),
+}));
 
 vi.mock("@/lib/auth/audit", () => ({ auditLog: vi.fn() }));
 
@@ -85,6 +89,8 @@ vi.mock("next/headers", () => ({
 
 import { GET, POST } from "../route";
 import { auditLog } from "@/lib/auth/audit";
+import { BearerAuthError, resolveBearerToken } from "@/lib/auth/bearer";
+import { headers } from "next/headers";
 import { buildCompliancePayload } from "@/lib/medications/compliance-payload";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
@@ -242,6 +248,50 @@ describe("GET /api/medications/intake", () => {
       differs: true,
       ambiguous: false,
     });
+  });
+
+  it("carries the amount written with a dose, or null", async () => {
+    vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
+    vi.mocked(prisma.medication.findMany).mockResolvedValue([] as never);
+    const row = (id: string, doseTaken: string | null) => ({
+      id,
+      medicationId: "m1",
+      scheduledFor: new Date(),
+      takenAt: new Date(),
+      skipped: false,
+      doseTaken,
+    });
+    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue([
+      row("written", "2 tablets"),
+      row("plain", null),
+    ] as never);
+    const res = await GET(
+      new NextRequest("http://localhost/api/medications/intake?scope=today"),
+    );
+    expect((await res.json()).data).toMatchObject([
+      { id: "written", doseTaken: "2 tablets", slotDose: null },
+      { id: "plain", doseTaken: null, slotDose: null },
+    ]);
+  });
+
+  it("answers no token that may only write", async () => {
+    vi.mocked(headers).mockResolvedValue({
+      get: (name: string) =>
+        name.toLowerCase() === "authorization" ? "Bearer hlk_test" : null,
+    } as never);
+    vi.mocked(resolveBearerToken).mockImplementation(async (_raw, need) => {
+      // What the resolver does with a token of any one scope.
+      if (need.kind === "wildcard-only") {
+        throw new BearerAuthError(403, "undeclared_scope", "user-1", "tok-1");
+      }
+      throw new Error(`the route admits the scope ${need.scope}`);
+    });
+    const res = await GET(
+      new NextRequest("http://localhost/api/medications/intake?scope=today"),
+    );
+    expect(res.status).toBe(403);
+    expect((await res.json()).data).toBeNull();
+    expect(prisma.medicationIntakeEvent.findMany).not.toHaveBeenCalled();
   });
 
   it("gives today's open row the amount the current dose has", async () => {

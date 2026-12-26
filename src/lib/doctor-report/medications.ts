@@ -59,11 +59,13 @@ export interface AdministrationLedger {
   truncation: DoctorReportData["medicationAdministrationsTruncation"];
 }
 
-// Exactly three digits after the separator may be thousands ("1,000 IU").
-const WRITTEN_DOSE_RE = /^(\d+(?:[.,](?!\d{3}(?!\d))\d+)?)\s*([\p{L}%][^\s\d]*)$/u;
+const WRITTEN_DOSE_RE = /^(\d+(?:[.,]\d+)?)\s*([\p{L}%][^\s\d]*)$/u;
+// "1,000 IU" may be a thousand; with a zero in front ("0,125 mg") it cannot.
+const MAY_BE_THOUSANDS_RE = /^[1-9]\d{0,2}[.,]\d{3}(?!\d)/;
 
 /** A written amount as value and unit ("2,5 mg"), or null when unsure. */
 function structuredDose(text: string): { value: number; unit: string } | null {
+  if (MAY_BE_THOUSANDS_RE.test(text)) return null;
   const match = WRITTEN_DOSE_RE.exec(text);
   return match
     ? { value: Number(match[1]!.replace(",", ".")), unit: match[2]! }

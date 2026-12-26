@@ -135,6 +135,7 @@ export async function readTodayIntakes(input: {
     snoozedUntil: snoozedUntil.get(e.id)?.toISOString() ?? null,
     ...todayDoseFields(doses.get(e.id) ?? null, e.takenAt !== null),
     slotDose: slotDoseOf(e),
+    doseTaken: e.doseTaken ?? null,
   }));
 }
 

@@ -96,10 +96,23 @@ describe("the amount of a past dose in the report", () => {
   });
 
   it("is no number where a thousands separator is possible", () => {
-    for (const words of ["1,000 IU", "1.000 IE"]) {
+    for (const words of ["1,000 IU", "1.000 IE", "999,999 IU"]) {
       expect(report(taken("2026-01-09", words))).toEqual({
         doseText: words,
         dose: null,
+      });
+    }
+  });
+
+  it("is a number where a zero before the separator rules thousands out", () => {
+    for (const [words, value] of [
+      ["0,125 mg", 0.125],
+      ["0.125 mg", 0.125],
+      ["0,5 mg", 0.5],
+    ] as const) {
+      expect(report(taken("2026-01-09", words))).toEqual({
+        doseText: words,
+        dose: { value, unit: "mg" },
       });
     }
   });

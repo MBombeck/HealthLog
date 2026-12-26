@@ -4,7 +4,7 @@
 
 ### Added
 
-- An app gets the amount of each scheduled dose, resolved from the plan it belongs to: `slotDose` on today's doses, the dose history and the current dose, and `nextDose` beside `nextDueAt`.
+- An app gets the amount of each scheduled dose, resolved from the plan it belongs to: `slotDose` on today's doses, the dose history and the current dose, and `nextDose` beside `nextDueAt`. Today's doses also carry `doseTaken`, the amount written with a dose, as the dose history does.
 - An app can show the questionnaires on mental wellbeing itself. It reads their questions and answers from your server, word for word as the web shows them, with the source of each published version, the credit its licence asks for and a mark on a translation that is not validated. Until now an app that does not carry the text had to open the browser for a check-in. `GET /api/mental-health/wording?locale=` answers all four in one language and names the language the text is in: Simplified Chinese still reads the English.
 - The Coach displays simple Markdown tables in its answers, including while a response is streaming. Tables scroll horizontally on narrow screens. Copying an answer keeps its paragraphs and its table, and reading it aloud names each value with its column.
 - An app can name every part of the doctor report. `GET /api/meta/capabilities` now carries `share.labels`, one name per entry of `share.leaves`, and a `label` on each entry of `share.groups`, both in the reader's language and worded as the selection on the web. An app that did not know a part printed its id as English words, whatever its language. The two lists of ids are unchanged.

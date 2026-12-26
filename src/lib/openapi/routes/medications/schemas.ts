@@ -1338,6 +1338,12 @@ const doseHistoryRow = z
         "True when the take came after the on-time window; `state` is then `taken`.",
       ),
     slotDose: slotDoseField,
+    doseTaken: z
+      .string()
+      .nullable()
+      .describe(
+        "Since v1.51.0. The amount written with this dose, as `intake.doseTaken` of the dose history. Goes before `slotDose`. Null when none was written; then a taken dose has no known amount, and the medication's `dose` is not it.",
+      ),
     missedAfter: doseHistoryMissedAfter,
     pinned: z
       .boolean()
