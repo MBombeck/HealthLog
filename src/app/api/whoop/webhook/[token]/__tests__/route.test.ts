@@ -10,7 +10,12 @@ vi.mock("@/lib/api-handler", () => ({
 
 vi.mock("@/lib/db", () => {
   const measurement = {
-    updateMany: vi.fn(async () => ({ count: 1 })),
+    updateManyAndReturn: vi.fn(async () => [
+      {
+        type: "RECOVERY_SCORE",
+        measuredAt: new Date("2026-06-01T07:00:00.000Z"),
+      },
+    ]),
     // What an earlier sync stored of the deleted record.
     findMany: vi.fn(async () => [
       {
@@ -192,7 +197,7 @@ describe("POST /api/whoop/webhook/[token]", () => {
 
     expect(res.status).toBe(401);
     expect(getGlobalBoss).not.toHaveBeenCalled();
-    expect(prisma.measurement.updateMany).not.toHaveBeenCalled();
+    expect(prisma.measurement.updateManyAndReturn).not.toHaveBeenCalled();
   });
 
   it("accepts a delivery signed the WHOOP way, with the app's client secret", async () => {
@@ -254,7 +259,7 @@ describe("POST /api/whoop/webhook/[token]", () => {
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ status: "unknown_user" });
-    expect(prisma.measurement.updateMany).not.toHaveBeenCalled();
+    expect(prisma.measurement.updateManyAndReturn).not.toHaveBeenCalled();
   });
 
   it("rejects a stale timestamp with 401", async () => {
@@ -338,9 +343,10 @@ describe("POST /api/whoop/webhook/[token]", () => {
         },
       }),
     );
-    expect(prisma.measurement.updateMany).toHaveBeenCalledWith({
+    expect(prisma.measurement.updateManyAndReturn).toHaveBeenCalledWith({
       where: { userId: "user-1", id: { in: ["m1"] }, deletedAt: null },
       data: { deletedAt: expect.any(Date), syncVersion: { increment: 1 } },
+      select: { type: true, measuredAt: true },
     });
   });
 });

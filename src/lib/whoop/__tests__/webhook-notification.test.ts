@@ -9,25 +9,19 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const {
-  findUnique,
-  bossSend,
-  updateMany,
-  deleteMany,
-  findMany,
-  afterMutation,
-} = vi.hoisted(() => ({
-  findUnique: vi.fn(),
-  bossSend: vi.fn(),
-  updateMany: vi.fn(),
-  deleteMany: vi.fn(),
-  findMany: vi.fn(),
-  afterMutation: vi.fn(),
-}));
+const { findUnique, bossSend, takeBack, deleteMany, findMany, afterMutation } =
+  vi.hoisted(() => ({
+    findUnique: vi.fn(),
+    bossSend: vi.fn(),
+    takeBack: vi.fn(),
+    deleteMany: vi.fn(),
+    findMany: vi.fn(),
+    afterMutation: vi.fn(),
+  }));
 
 vi.mock("@/lib/db", () => {
   const measurement = {
-    updateMany: (...a: unknown[]) => updateMany(...a),
+    updateManyAndReturn: (...a: unknown[]) => takeBack(...a),
     findMany: (...a: unknown[]) => findMany(...a),
   };
   return {
@@ -122,7 +116,7 @@ describe("processWhoopNotification — fetch-by-id enqueue", () => {
   });
 
   it("soft-deletes on a *.deleted event (no enqueue)", async () => {
-    updateMany.mockResolvedValue({ count: 3 });
+    takeBack.mockResolvedValue([]);
     deleteMany.mockResolvedValue({ count: 1 });
 
     const res = await processWhoopNotification({
@@ -145,7 +139,7 @@ describe("processWhoopNotification — fetch-by-id enqueue", () => {
     findMany.mockResolvedValue([
       { id: "m1", type: "SLEEP_DURATION", measuredAt },
     ]);
-    updateMany.mockResolvedValue({ count: 1 });
+    takeBack.mockResolvedValue([{ type: "SLEEP_DURATION", measuredAt }]);
 
     const res = await processWhoopNotification({
       user_id: 42,
@@ -154,14 +148,14 @@ describe("processWhoopNotification — fetch-by-id enqueue", () => {
     });
 
     expect(res.status).toBe(200);
-    // The pre-image read happens BEFORE the destructive updateMany —
+    // The pre-image read happens BEFORE the soft-delete —
     // afterwards the (type, measuredAt) pairs are unreadable.
     expect(findMany.mock.invocationCallOrder[0]).toBeLessThan(
-      updateMany.mock.invocationCallOrder[0],
+      takeBack.mock.invocationCallOrder[0],
     );
     expect(afterMutation).toHaveBeenCalledWith(
       "user-1",
-      [{ id: "m1", type: "SLEEP_DURATION", measuredAt }],
+      [{ type: "SLEEP_DURATION", measuredAt }],
       { source: "sync", label: "whoop.webhook" },
     );
   });
@@ -260,7 +254,7 @@ describe("deletedResourceExternalIdFilter — one night, two resources", () => {
     findMany.mockResolvedValueOnce([
       { id: "m1", type: "RECOVERY_SCORE", measuredAt: new Date() },
     ]);
-    updateMany.mockResolvedValue({ count: 1 });
+    takeBack.mockResolvedValue([]);
     await processWhoopNotification({
       user_id: 42,
       id: "sleep-uuid",
@@ -270,7 +264,7 @@ describe("deletedResourceExternalIdFilter — one night, two resources", () => {
       in: WHOOP_RECOVERY_FIELD_TAGS.map((t) => `sleep-uuid:${t}`),
     };
     expect(findMany.mock.calls[0][0].where.externalId).toEqual(expected);
-    expect(updateMany.mock.calls[0][0].where).toEqual({
+    expect(takeBack.mock.calls[0][0].where).toEqual({
       userId: "user-1",
       id: { in: ["m1"] },
       deletedAt: null,

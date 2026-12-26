@@ -288,35 +288,36 @@ async function hideStoredReadings(
   for (;;) {
     const batch = await prisma.measurement.findMany({
       where,
-      select: { id: true, measuredAt: true },
+      select: { id: true },
       orderBy: { id: "asc" },
       // dense-take: one chunk of the delete; each pass tombstones what it
       // read, and the loop reads the next chunk until none is left.
       take: HIDE_CHUNK,
     });
     if (batch.length === 0) break;
-    const readings = batch.map((r) => ({ type, measuredAt: r.measuredAt }));
-    const { count, back } = await underMeasurementLock(
+    const { readings, back } = await underMeasurementLock(
       prisma,
       userId,
       async (tx) => {
-        const { count } = await tx.measurement.updateMany({
+        // Only what this pass hid: a row may have gone since it was read.
+        const readings = await tx.measurement.updateManyAndReturn({
           where: {
             id: { in: batch.map((r) => r.id) },
             userId,
             deletedAt: null,
           },
           data: { ...deletion, syncVersion: { increment: 1 } },
+          select: { type: true, measuredAt: true },
         });
         const back = await reviveRelayedCopies(tx, userId, source, readings);
-        return { count, back };
+        return { readings, back };
       },
     );
     for (const key of collapseToTypeDayKeys([...readings, ...back])) {
       touched.set(key.measuredAt.toISOString(), key);
     }
-    hidden += count;
-    if (count === 0) break;
+    hidden += readings.length;
+    if (readings.length === 0) break;
   }
   return { hidden, touched: [...touched.values()] };
 }

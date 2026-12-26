@@ -193,6 +193,37 @@ async function backupAndRestore(): Promise<void> {
   expect(res.status).toBe(200);
 }
 
+/** The person deletes the direct reading in the list. */
+async function deleteDirect(): Promise<void> {
+  const { DELETE } = await import("@/app/api/measurements/[id]/route");
+  const { id } = await prisma.measurement.findFirstOrThrow({
+    where: { userId, source: "WITHINGS" },
+  });
+  const res = await DELETE(
+    new NextRequest(`http://localhost/api/measurements/${id}`, {
+      method: "DELETE",
+    }),
+    { params: Promise.resolve({ id }) },
+  );
+  expect(res.status).toBe(200);
+}
+
+async function deleteMatching(
+  filter: object,
+  step: { preview: true } | { expectedCount: number },
+): Promise<unknown> {
+  const { POST } = await import("@/app/api/measurements/delete-matching/route");
+  const res = await POST(
+    new NextRequest("http://localhost/api/measurements/delete-matching", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...filter, ...step }),
+    }),
+  );
+  expect(res.status).toBe(200);
+  return ((await res.json()) as { data: unknown }).data;
+}
+
 const ORDERS = {
   "the phone was faster": async () => {
     await post(copy());
@@ -282,19 +313,53 @@ describe.each(Object.entries(ORDERS))("a copy when %s", (_, both) => {
   });
 
   it("stays away when the person deleted the direct reading itself", async () => {
-    const { DELETE } = await import("@/app/api/measurements/[id]/route");
-    const { id } = await prisma.measurement.findFirstOrThrow({
-      where: { userId, source: "WITHINGS" },
-    });
-    const res = await DELETE(
-      new NextRequest(`http://localhost/api/measurements/${id}`, {
-        method: "DELETE",
-      }),
-      { params: Promise.resolve({ id }) },
-    );
-    expect(res.status).toBe(200);
+    await deleteDirect();
     await ignore();
     expect(await live()).toEqual([]);
+  });
+
+  it("stays refused when an ignored range covers a reading the person deleted", async () => {
+    await deleteDirect();
+    await ignore();
+    expect(await post(copy())).toEqual(["skipped:deleted_in_healthlog"]);
+    expect(await live()).toEqual([]);
+  });
+
+  it("goes with 'Delete all matching' for Apple Health, uncounted", async () => {
+    await post(copy("w-far", AT + 3 * HOUR));
+    const filter = { sourceEq: "APPLE_HEALTH" };
+    expect(await deleteMatching(filter, { preview: true })).toMatchObject({
+      count: 1,
+    });
+    expect(await deleteMatching(filter, { expectedCount: 1 })).toEqual({
+      deleted: 1,
+    });
+    expect(await live()).toEqual(["WITHINGS:WEIGHT"]);
+    await ignore();
+    expect(await live()).toEqual([]);
+    expect(await post(copy())).toEqual(["skipped:deleted_in_healthlog"]);
+  });
+
+  it("stays when 'Delete all matching' names another day", async () => {
+    await post(copy("w-far", AT + 3 * HOUR));
+    await deleteMatching(
+      {
+        sourceEq: "APPLE_HEALTH",
+        from: new Date(AT + 2 * HOUR).toISOString(),
+      },
+      { expectedCount: 1 },
+    );
+    await ignore();
+    expect(await live()).toEqual(["APPLE_HEALTH:WEIGHT"]);
+  });
+
+  it("is free again once the person lets Apple Health back in", async () => {
+    const apple = await ignore({ source: "APPLE_HEALTH" });
+    await ignore();
+    expect(await live()).toEqual([]);
+    await removeSyncExclusion(userId, apple.id);
+    expect(await post(copy())).toEqual(["updated"]);
+    expect(await live()).toEqual(["APPLE_HEALTH:WEIGHT"]);
   });
 
   it("comes back when the provider takes its record back", async () => {
@@ -362,15 +427,34 @@ describe("a range that is still running", () => {
   });
 });
 
+/** Half of a cuff reading as the maker's Apple Health copy. */
+const half = (name: string, value: number, at = AT) =>
+  copy(`bp-${name}-${at}`, at, {
+    hkIdentifier: `HKQuantityTypeIdentifierBloodPressure${name}`,
+    unit: "mmHg",
+    value,
+  });
+
+it("deletes both hidden halves of a blood pressure one of which matches", async () => {
+  await direct(AT, "BLOOD_PRESSURE_SYS", 121);
+  await direct(AT, "BLOOD_PRESSURE_DIA", 79);
+  await post(half("Systolic", 121), half("Diastolic", 79));
+  const later = AT + 3 * HOUR;
+  await post(half("Systolic", 130, later), half("Diastolic", 80, later));
+  expect(
+    await deleteMatching(
+      { type: "BLOOD_PRESSURE_SYS", sourceEq: "APPLE_HEALTH" },
+      { expectedCount: 1 },
+    ),
+  ).toEqual({ deleted: 2 });
+  await ignore({ type: "BLOOD_PRESSURE_SYS" });
+  await ignore({ type: "BLOOD_PRESSURE_DIA" });
+  expect(await live()).toEqual([]);
+});
+
 it("brings back the half of a blood pressure the range names", async () => {
   await direct(AT, "BLOOD_PRESSURE_SYS", 121);
   await direct(AT, "BLOOD_PRESSURE_DIA", 79);
-  const half = (name: string, value: number) =>
-    copy(`bp-${name}`, AT, {
-      hkIdentifier: `HKQuantityTypeIdentifierBloodPressure${name}`,
-      unit: "mmHg",
-      value,
-    });
   expect(await post(half("Systolic", 121), half("Diastolic", 79))).toEqual([
     DUPLICATE,
     DUPLICATE,
@@ -380,6 +464,67 @@ it("brings back the half of a blood pressure the range names", async () => {
     "APPLE_HEALTH:BLOOD_PRESSURE_SYS",
     "WITHINGS:BLOOD_PRESSURE_DIA",
   ]);
+});
+
+it("keeps the copy when the direct reading is hidden while it is being retired", async () => {
+  await post(copy());
+  const { lockMeasurementUser } = await import("@/lib/export/restore-lock");
+  const { personDeletion } = await import("@/lib/sync/tombstone-repost");
+  const { reviveRelayedCopies } =
+    await import("@/lib/measurements/relayed-copies");
+  let retiring: Promise<void> | undefined;
+  await prisma.$transaction(
+    async (tx) => {
+      await lockMeasurementUser(tx, userId);
+      // The provider's write finds the pair and waits for the lock.
+      retiring = direct();
+      await vi.waitFor(
+        async () => {
+          const [{ waiting }] = await prisma.$queryRaw<
+            [{ waiting: bigint }]
+          >`SELECT count(*) AS waiting FROM pg_locks l
+              JOIN pg_database d ON d.oid = l.database
+             WHERE d.datname = current_database()
+               AND l.locktype = 'advisory' AND NOT l.granted`;
+          expect(waiting).toBe(1n);
+        },
+        { timeout: 15_000, interval: 20 },
+      );
+      // Hidden meanwhile, as an ignored range does it.
+      await tx.measurement.updateMany({
+        where: { userId, source: "WITHINGS" },
+        data: personDeletion(),
+      });
+      await reviveRelayedCopies(tx, userId, "WITHINGS", [
+        { type: "WEIGHT", measuredAt: new Date(AT) },
+      ]);
+    },
+    { timeout: 30_000 },
+  );
+  await retiring;
+  expect(await live()).toEqual(["APPLE_HEALTH:WEIGHT"]);
+});
+
+it("stays away while a second direct row states the same reading", async () => {
+  await post(copy());
+  await direct();
+  await direct(AT + 1_000);
+  const { takeBackReadings } =
+    await import("@/lib/measurements/relayed-copies");
+  const rows = await prisma.measurement.findMany({
+    where: { userId, source: "WITHINGS" },
+    select: { id: true, type: true, measuredAt: true },
+    orderBy: { measuredAt: "asc" },
+  });
+  await takeBackReadings(userId, "WITHINGS", rows.slice(0, 1));
+  expect(await live()).toEqual(["WITHINGS:WEIGHT"]);
+  // Taken back already: the same call again changes and names nothing.
+  expect(await takeBackReadings(userId, "WITHINGS", rows.slice(0, 1))).toEqual({
+    count: 0,
+    touched: [],
+  });
+  await takeBackReadings(userId, "WITHINGS", rows.slice(1));
+  expect(await live()).toEqual(["APPLE_HEALTH:WEIGHT"]);
 });
 
 it("brings back no copy of another maker's app", async () => {

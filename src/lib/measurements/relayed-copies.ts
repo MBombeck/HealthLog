@@ -143,23 +143,42 @@ async function retire(
     directId: twin.id,
   }));
   const { stays, moves } = await additionsToMove(pairs);
-  const going = pairs
-    .map(({ copy }) => copy)
-    .filter((copy) => !stays.has(readingKey(copy)));
+  const going = pairs.filter(({ copy }) => !stays.has(readingKey(copy)));
   if (going.length === 0) return [];
-  await underMeasurementLock(prisma, userId, async (tx) => {
+  return underMeasurementLock(prisma, userId, async (tx) => {
+    // The pair was read before the lock. Where the direct reading has been
+    // hidden or taken back since, its copy stays, or neither would be left.
+    const live = new Set(
+      (
+        await tx.measurement.findMany({
+          where: {
+            id: { in: going.flatMap((p) => [p.copy.id, p.directId]) },
+            deletedAt: null,
+          },
+          select: { id: true },
+          // dense-take: the two rows of each pair, by id
+          take: going.length * 2,
+        })
+      ).map((row) => row.id),
+    );
+    const gone = going.filter(
+      (p) => live.has(p.copy.id) && live.has(p.directId),
+    );
+    if (gone.length === 0) return [];
+    const directs = new Set(gone.map((p) => p.directId));
     for (const { directId, data } of moves) {
+      if (!directs.has(directId)) continue;
       await tx.measurement.updateMany({
         where: { id: directId },
         data: { ...data, syncVersion: { increment: 1 } },
       });
     }
     await tx.measurement.updateMany({
-      where: { id: { in: going.map((c) => c.id) }, deletedAt: null },
+      where: { id: { in: gone.map((p) => p.copy.id) } },
       data: { ...replacedCopyDeletion(), syncVersion: { increment: 1 } },
     });
+    return gone.map((p) => p.copy);
   });
-  return going;
 }
 
 const hasNote = (row: Copy) =>
@@ -248,8 +267,10 @@ const COPIES_PER_READING = 10;
  * Bring back the copies `source`'s readings had replaced, now that those
  * readings are gone without the person having deleted them. Call it in the
  * transaction that takes them away, under the account's measurement lock.
- * One copy per reading, the nearest in time, and none the person keeps out of
- * the Apple Health sync. Answers what came back, for the days to fold again.
+ * One copy per reading, the nearest in time, and none beside another live row
+ * of `source` that states the same. A copy the person keeps out of the Apple
+ * Health sync stays away and loses its mark: no direct reading stands for it
+ * any more. Answers what came back, for the days to fold again.
  */
 export async function reviveRelayedCopies(
   tx: Prisma.TransactionClient,
@@ -306,9 +327,14 @@ export async function reviveRelayedCopies(
       if (nearest) back.set(nearest.id, nearest);
     }
   }
-  const { kept } = await withoutExcludedReadings(
+  const candidates = [...back.values()];
+  const stated = await findSameReadings(tx, userId, source, candidates, {
+    sameValue: sameShownValue,
+  });
+  const free = candidates.filter((_, at) => !stated.has(at));
+  const { kept, excluded } = await withoutExcludedReadings(
     tx,
-    [...back.values()],
+    free,
     ({ type, measuredAt }) => ({
       userId,
       source: "APPLE_HEALTH",
@@ -316,6 +342,12 @@ export async function reviveRelayedCopies(
       measuredAt,
     }),
   );
+  if (excluded.size > 0) {
+    await tx.measurement.updateMany({
+      where: { id: { in: [...excluded].map((at) => free[at]!.id) } },
+      data: { replacedByDirectAt: null },
+    });
+  }
   if (kept.length === 0) return [];
   await tx.measurement.updateMany({
     where: { id: { in: kept.map((copy) => copy.id) } },
@@ -338,11 +370,13 @@ export async function takeBackReadings(
 }> {
   if (rows.length === 0) return { count: 0, touched: [] };
   return underMeasurementLock(prisma, userId, async (tx) => {
-    const { count } = await tx.measurement.updateMany({
+    // Only what this call took away: a row may have gone since it was read.
+    const gone = await tx.measurement.updateManyAndReturn({
       where: { userId, id: { in: rows.map((r) => r.id) }, deletedAt: null },
       data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
+      select: { type: true, measuredAt: true },
     });
-    const back = await reviveRelayedCopies(tx, userId, source, rows);
-    return { count, touched: [...rows, ...back] };
+    const back = await reviveRelayedCopies(tx, userId, source, gone);
+    return { count: gone.length, touched: [...gone, ...back] };
   });
 }

@@ -49,7 +49,9 @@ export interface DirectTwin {
  * stored counts: the app's id alone never keeps a sample out. A direct
  * reading the person deleted counts too, or the phone's copy would bring it
  * back; one hidden because the person ignores that range of the source does
- * not, since the rule says nothing about the phone's readings. A night's
+ * not, since the rule says nothing about the phone's readings. Hiding it let
+ * its copy go, so a stored sample still marked as replaced belongs to a
+ * reading the person deleted, whatever range covers it since. A night's
  * stages, day totals and heart rate are no spot readings, and the read-time
  * ranking picks one source for them anyway.
  */
@@ -101,12 +103,12 @@ export async function readDirectTwins(
     );
     const deleted = new Set(kept.map(([at]) => at));
     for (const [at, twin] of found) {
-      if (twin.deletedAt === null || deleted.has(at)) {
-        twins.set(entries[at]!, {
-          integration,
-          id: twin.id,
-          deleted: deleted.has(at),
-        });
+      const p = entries[at]!;
+      const gone =
+        twin.deletedAt !== null &&
+        (deleted.has(at) || storedSample(p)?.replaced === true);
+      if (twin.deletedAt === null || gone) {
+        twins.set(p, { integration, id: twin.id, deleted: gone });
       }
     }
   }

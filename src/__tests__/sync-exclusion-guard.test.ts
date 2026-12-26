@@ -55,7 +55,7 @@ const INSERT =
  * (`src/lib/sync/tombstone-repost.ts`) answers to the rules like an insert.
  */
 const REVIVAL_UPDATE =
-  /\.\s*measurement\s*\.\s*(update|updateMany|upsert)\s*\(/;
+  /\.\s*measurement\s*\.\s*(update|updateMany|updateManyAndReturn|upsert)\s*\(/;
 const REVIVAL = /\brevivalColumns\s*\(|\bREVIVED_ROW\b/;
 
 /** A caller that tells the bulk insert it already applied the rules. */

@@ -28,7 +28,7 @@ const SRC = join(process.cwd(), "src");
  * the caller too, which has to run the tail over them.
  */
 const WRITE_RE =
-  /\.\s*measurement\s*\.\s*(?:create|createMany|createManyAndReturn|upsert|update|updateMany|delete|deleteMany)\s*\(|\b(?:deleteSamples|tombstoneSamples|takeBackReadings)\s*\(/g;
+  /\.\s*measurement\s*\.\s*(?:create|createMany|createManyAndReturn|upsert|update|updateMany|updateManyAndReturn|delete|deleteMany)\s*\(|\b(?:deleteSamples|tombstoneSamples|takeBackReadings)\s*\(/g;
 
 /** Runs `afterMeasurementMutation` on the rows it wrote. */
 const TAIL = "runs afterMeasurementMutation";
