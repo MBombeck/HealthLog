@@ -5923,6 +5923,7 @@
               "marker_unit_unset": "표지자에 단위 없는 값이 있음, 먼저 단위 설정",
               "text_too_long": "텍스트가 너무 김",
               "write_failed": "저장할 수 없음",
+              "unwritable": "저장할 수 없음",
               "over_limit": "아카이브 한도 초과",
               "bad_reference": "읽을 수 없는 파일 참조",
               "member_too_large": "파일이 너무 큼",

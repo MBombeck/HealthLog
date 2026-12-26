@@ -218,7 +218,7 @@
     "app/api/notifications/status/__tests__/route.test.ts": 4,
     "app/api/notifications/web-push/__tests__/route.test.ts": 5,
     "app/api/nutrients/__tests__/route.test.ts": 5,
-    "app/api/nutrients/batch/__tests__/route.test.ts": 11,
+    "app/api/nutrients/batch/__tests__/route.test.ts": 10,
     "app/api/nutrients/daily/__tests__/route.test.ts": 7,
     "app/api/nutrients/water/__tests__/route.test.ts": 8,
     "app/api/onboarding/__tests__/error-contract.test.ts": 1,
