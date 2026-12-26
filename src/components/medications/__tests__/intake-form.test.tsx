@@ -590,8 +590,38 @@ describe("IntakeFormFields", () => {
       expect(ambiguous).toContain("amount unclear, see the plan");
     });
 
-    it("is empty when the plans differ and the slot's amount is not known", () => {
-      expect(formOn(null)).toContain('data-seed=""');
+    it("points to the plan when the slot's amount is not known", () => {
+      const html = formOn(null);
+      expect(html).toContain('data-seed=""');
+      expect(html).toContain("different amount than usual, see the plan");
+    });
+
+    it("is what a dose on no slot is booked with", () => {
+      const asNeeded = {
+        dose: "2 tablets",
+        unitsPerDose: 2,
+        scheduleType: "PRN" as const,
+      };
+      const extra = (schedules: IntakeFormMedication["schedules"]) =>
+        render(
+          {
+            takenAt: "2026-06-01T07:10:00.000Z",
+            medication: { ...split, unitsPerDose: 1, schedules },
+          },
+          { rows: [] },
+        );
+      expect(extra([asNeeded])).toContain('data-seed="2 tablets"');
+      expect(extra([{ dose: "3 tablets", unitsPerDose: 3 }])).toContain(
+        'data-seed="1 tablets"',
+      );
+    });
+
+    it("waits for the day's slots before it names a plan's amount", () => {
+      const html = render(
+        { takenAt: "2026-06-01T07:10:00.000Z", medication: split },
+        "loading",
+      );
+      expect(html).toContain('data-seed=""');
     });
   });
 

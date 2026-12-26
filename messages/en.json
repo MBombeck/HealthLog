@@ -2464,6 +2464,7 @@
         "quantityUnderOneDose": "< 1 dose",
         "expiredSuffix": "+ {units, plural, one {# unit} other {# units}} expired",
         "packagingTitle": "Packaging & dose",
+        "plansDisagree": "Two plans name different amounts for the next dose. This one is taken from the supply.",
         "packagingUnitsPerDose": "1 dose = {units, plural, one {# unit} other {# units}}",
         "packagingDefaultPack": "Default pack size: {units, plural, one {# unit} other {# units}}",
         "packagingNoDefaultPack": "No default pack size set",

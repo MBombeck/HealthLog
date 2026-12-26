@@ -2464,6 +2464,7 @@
         "quantityUnderOneDose": "< 1 dose",
         "expiredSuffix": "+ {units, plural, one {# unidade expirada} other {# unidades expiradas}}",
         "packagingTitle": "Embalagem e dose",
+        "plansDisagree": "Dois planos indicam quantidades diferentes para a próxima dose. Esta é descontada do estoque.",
         "packagingUnitsPerDose": "1 dose = {units, plural, one {# unidade} other {# unidades}}",
         "packagingDefaultPack": "Tamanho padrão da embalagem: {units, plural, one {# unidade} other {# unidades}}",
         "packagingNoDefaultPack": "Nenhum tamanho padrão de embalagem definido",

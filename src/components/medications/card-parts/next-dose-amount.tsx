@@ -6,7 +6,11 @@
  * first plan's.
  */
 import { useTranslations } from "@/lib/i18n/context";
-import { slotDoseText, type SlotDose } from "@/lib/medications/slot-dose-text";
+import {
+  countInText,
+  slotDoseText,
+  type SlotDose,
+} from "@/lib/medications/slot-dose-text";
 import { formatUnitsPerDose } from "@/lib/medications/units-per-dose";
 
 export function NextDoseAmount({
@@ -25,9 +29,12 @@ export function NextDoseAmount({
     slotDose.differs || schedules.some((s) => s.dose)
       ? slotDoseText(slotDose, t, locale)
       : "";
-  // A count already says the units ("2 tablets").
+  // A count already says the units ("2 tablets"), and one that disagrees with
+  // them says nothing next to them.
   const units =
-    !slotDose.unit && schedules.some((s) => s.unitsPerDose)
+    !slotDose.unit &&
+    !countInText(slotDose.dose) &&
+    schedules.some((s) => s.unitsPerDose)
       ? slotDose.units
       : null;
   return (

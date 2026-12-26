@@ -54,6 +54,8 @@ interface LogIntakeSchedule {
   label: string | null;
   dose: string | null;
   unitsPerDose?: number | null;
+  scheduleType?: string | null;
+  rollingIntervalDays?: number | null;
 }
 
 export interface LogIntakeMedication extends DefaultMedicationOption {

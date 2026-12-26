@@ -2464,6 +2464,7 @@
         "quantityUnderOneDose": "< 1 дозы",
         "expiredSuffix": "+ {units, plural, one {# единица просрочена} few {# единицы просрочены} many {# единиц просрочено} other {# единицы просрочено}}",
         "packagingTitle": "Упаковка и доза",
+        "plansDisagree": "Для следующей дозы в двух планах указано разное количество. Из запаса списывается это.",
         "packagingUnitsPerDose": "1 доза = {units, plural, one {# единица} few {# единицы} many {# единиц} other {# единицы}}",
         "packagingDefaultPack": "Размер упаковки по умолчанию: {units, plural, one {# единица} few {# единицы} many {# единиц} other {# единицы}}",
         "packagingNoDefaultPack": "Размер упаковки по умолчанию не задан",

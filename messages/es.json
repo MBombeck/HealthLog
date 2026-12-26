@@ -2464,6 +2464,7 @@
         "quantityUnderOneDose": "< 1 dosis",
         "expiredSuffix": "+ {units, plural, one {# unidad caducada} other {# unidades caducadas}}",
         "packagingTitle": "Envase y dosis",
+        "plansDisagree": "Dos planes indican cantidades distintas para la próxima dosis. De las existencias se descuenta esta.",
         "packagingUnitsPerDose": "1 dosis = {units, plural, one {# unidad} other {# unidades}}",
         "packagingDefaultPack": "Tamaño de envase predeterminado: {units, plural, one {# unidad} other {# unidades}}",
         "packagingNoDefaultPack": "Sin tamaño de envase predeterminado",

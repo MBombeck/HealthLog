@@ -1634,14 +1634,14 @@
     },
     "slotDose": {
       "count": {
-        "tablets": "{amount}정",
-        "capsules": "{amount}캡슐",
-        "sachets": "{amount}포",
-        "drops": "{amount}방울",
-        "puffs": "{amount}회 흡입",
-        "sprays": "{amount}회 분무",
-        "pumps": "{amount}회 펌프",
-        "pieces": "{amount}개"
+        "tablets": "{count, plural, other {{amount}정}}",
+        "capsules": "{count, plural, other {{amount}캡슐}}",
+        "sachets": "{count, plural, other {{amount}포}}",
+        "drops": "{count, plural, other {{amount}방울}}",
+        "puffs": "{count, plural, other {{amount}회 흡입}}",
+        "sprays": "{count, plural, other {{amount}회 분무}}",
+        "pumps": "{count, plural, other {{amount}회 펌프}}",
+        "pieces": "{count, plural, other {{amount}개}}"
       },
       "differs": "평소와 다른 양, 계획을 확인하세요",
       "ambiguous": "양이 분명하지 않음, 계획을 확인하세요"
@@ -2464,6 +2464,7 @@
         "quantityUnderOneDose": "< 1회분",
         "expiredSuffix": "+ 유효기간 지난 {units, plural, other {#개}}",
         "packagingTitle": "포장 및 용량",
+        "plansDisagree": "다음 복용량이 두 계획에서 서로 다릅니다. 재고에서는 이 양이 차감됩니다.",
         "packagingUnitsPerDose": "1회분 = {units, plural, other {#개}}",
         "packagingDefaultPack": "기본 포장 크기: {units, plural, other {#개}}",
         "packagingNoDefaultPack": "기본 포장 크기가 설정되지 않았어요",

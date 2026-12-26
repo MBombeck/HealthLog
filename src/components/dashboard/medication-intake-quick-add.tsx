@@ -99,6 +99,8 @@ interface Schedule {
   label: string | null;
   dose: string | null;
   unitsPerDose?: number | null;
+  scheduleType?: string | null;
+  rollingIntervalDays?: number | null;
 }
 
 export interface MedicationOption extends DefaultMedicationOption {

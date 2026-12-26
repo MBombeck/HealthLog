@@ -2464,6 +2464,7 @@
         "quantityUnderOneDose": "< 1 Dosis",
         "expiredSuffix": "+ {units, plural, one {# Einheit} other {# Einheiten}} abgelaufen",
         "packagingTitle": "Packung & Dosis",
+        "plansDisagree": "Zwei Pläne nennen für die nächste Dosis verschiedene Mengen. Vom Vorrat geht diese ab.",
         "packagingUnitsPerDose": "1 Dosis = {units, plural, one {# Einheit} other {# Einheiten}}",
         "packagingDefaultPack": "Standard-Packungsgröße: {units, plural, one {# Einheit} other {# Einheiten}}",
         "packagingNoDefaultPack": "Keine Standard-Packungsgröße hinterlegt",

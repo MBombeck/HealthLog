@@ -2464,6 +2464,7 @@
         "quantityUnderOneDose": "< 1 dose",
         "expiredSuffix": "+ {units, plural, one {# unité périmée} other {# unités périmées}}",
         "packagingTitle": "Conditionnement et dose",
+        "plansDisagree": "Deux plans indiquent des quantités différentes pour la prochaine dose. C’est celle-ci qui est retirée du stock.",
         "packagingUnitsPerDose": "1 dose = {units, plural, one {# unité} other {# unités}}",
         "packagingDefaultPack": "Taille de boîte par défaut : {units, plural, one {# unité} other {# unités}}",
         "packagingNoDefaultPack": "Aucune taille de boîte par défaut",

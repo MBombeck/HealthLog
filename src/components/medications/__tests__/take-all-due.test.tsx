@@ -211,8 +211,8 @@ describe("deriveDueMedications — the server-resolved open dose, active and unp
         currentDoseById: new Map([["a", { ...openDose(12), slotDose }]]),
       })[0].dose;
     expect(doseOf(half)).toEqual(half);
-    // Without an answer the plans differ, so none is named.
-    expect(doseOf(null)).toBeNull();
+    // Without an answer the plans differ: the plan is pointed to instead.
+    expect(doseOf(null)).toMatchObject({ dose: null, unit: null, differs: true });
   });
 
   it("includes an overdue dose, with the dose of its only schedule", () => {

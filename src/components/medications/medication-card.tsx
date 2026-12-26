@@ -51,6 +51,7 @@ interface Schedule {
   rollingIntervalDays?: number | null;
   /** #219 — per-schedule units consumed per dose. NULL inherits the med level. */
   unitsPerDose?: number | null;
+  scheduleType?: string | null;
 }
 
 interface Medication {

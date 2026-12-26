@@ -33,11 +33,8 @@ import {
   useTranslations,
 } from "@/lib/i18n/context";
 import { formatDose } from "@/lib/medications/format-dose";
-import {
-  doseToOffer,
-  slotDoseText,
-  slotDoseValue,
-} from "@/lib/medications/slot-dose-text";
+import { doseToOffer } from "@/lib/medications/plan-amount";
+import { slotDoseText, slotDoseValue } from "@/lib/medications/slot-dose-text";
 import { DOSE_STATE_TERM } from "@/lib/medications/dose-state/terms";
 import {
   describeInjectionSite,
@@ -60,6 +57,8 @@ import { useIntakeDaySlots, type DaySlotsStatus } from "./use-intake-day-slots";
 export interface IntakeFormSchedule {
   dose?: string | null;
   unitsPerDose?: number | null;
+  scheduleType?: string | null;
+  rollingIntervalDays?: number | null;
 }
 
 export interface IntakeFormMedication {
@@ -144,20 +143,23 @@ export function useIntakeFormState({
     [takenAtInstant, slots, skipped, countNear, chosen],
   );
   // The configured dose: the amount of the slot the take counts for, as the
-  // server resolved it. Empty when it cannot be named: a guess would be
-  // recorded as if the person had read it off the plan.
+  // server resolved it, or the one an extra dose is booked with. Empty when it
+  // cannot be named: a guess would be recorded as if the person had read it off
+  // the plan.
   const { configuredDose, doseHint } = useMemo(() => {
-    const slot =
-      attribution.kind === "slot" || attribution.kind === "late"
-        ? attribution.slot.slotDose
-        : null;
-    const offered = medication ? doseToOffer(slot, medication) : null;
+    const target =
+      slotsStatus === "loading" || attribution.kind === "none"
+        ? ({ kind: "unknown" } as const)
+        : attribution.kind === "extra"
+          ? ({ kind: "extra" } as const)
+          : ({ kind: "slot", slotDose: attribution.slot.slotDose } as const);
+    const offered = medication ? doseToOffer(target, medication) : null;
     const value = slotDoseValue(offered, t, locale);
     return {
       configuredDose: value ?? "",
       doseHint: value === null ? slotDoseText(offered, t, locale) : "",
     };
-  }, [medication, attribution, t, locale]);
+  }, [medication, attribution, slotsStatus, t, locale]);
   const dose = doseOverride ?? configuredDose;
   // A site only counts while the medication offers it.
   const site =

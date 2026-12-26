@@ -52,7 +52,8 @@ import { apiDelete, apiPost } from "@/lib/api/api-fetch";
 import { intakeToastOptions } from "@/components/medications/use-medication-intake";
 import { intakeRemovedMessage } from "@/components/medications/intake-dose-label";
 import { invalidateMedicationReads } from "@/lib/query-keys";
-import { doseToOffer, type SlotDose } from "@/lib/medications/slot-dose-text";
+import { doseToOffer } from "@/lib/medications/plan-amount";
+import type { SlotDose } from "@/lib/medications/slot-dose-text";
 import {
   cardDisplayedSlot,
   cardWindowPill,
@@ -70,6 +71,7 @@ type Translator = (
 export interface DueDerivationSchedule {
   dose: string | null;
   unitsPerDose?: number | null;
+  scheduleType?: string | null;
 }
 
 /** Medication shape the derivation needs — the list payload is a superset. */
@@ -160,7 +162,7 @@ export function deriveDueMedications(
       id: m.id,
       name: m.name,
       // The state is due, overdue or missed, so the slot is `targetAt`'s.
-      dose: doseToOffer(dose?.slotDose, m),
+      dose: doseToOffer({ kind: "slot", slotDose: dose?.slotDose }, m),
       note: m.note ?? null,
       window: pill ? { start: pill.windowStart, end: pill.windowEnd } : null,
       scheduledFor,

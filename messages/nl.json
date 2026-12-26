@@ -2464,6 +2464,7 @@
         "quantityUnderOneDose": "< 1 dosis",
         "expiredSuffix": "+ {units, plural, one {# eenheid} other {# eenheden}} verlopen",
         "packagingTitle": "Verpakking en dosis",
+        "plansDisagree": "Twee schema’s noemen verschillende hoeveelheden voor de volgende dosis. Deze gaat van de voorraad af.",
         "packagingUnitsPerDose": "1 dosis = {units, plural, one {# eenheid} other {# eenheden}}",
         "packagingDefaultPack": "Standaard verpakkingsgrootte: {units, plural, one {# eenheid} other {# eenheden}}",
         "packagingNoDefaultPack": "Geen standaard verpakkingsgrootte ingesteld",

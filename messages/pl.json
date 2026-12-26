@@ -2464,6 +2464,7 @@
         "quantityUnderOneDose": "< 1 dawka",
         "expiredSuffix": "+ {units, plural, one {# przeterminowana jednostka} few {# przeterminowane jednostki} many {# przeterminowanych jednostek} other {# jednostki przeterminowanej}}",
         "packagingTitle": "Opakowanie i dawka",
+        "plansDisagree": "Dwa plany podają różne ilości następnej dawki. Z zapasu odejmowana jest ta.",
         "packagingUnitsPerDose": "1 dawka = {units, plural, one {# jednostka} few {# jednostki} many {# jednostek} other {# jednostki}}",
         "packagingDefaultPack": "Domyślny rozmiar opakowania: {units, plural, one {# jednostka} few {# jednostki} many {# jednostek} other {# jednostki}}",
         "packagingNoDefaultPack": "Brak domyślnego rozmiaru opakowania",
