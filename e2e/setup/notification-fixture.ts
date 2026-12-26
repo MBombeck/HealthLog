@@ -114,3 +114,21 @@ export async function resetNotificationFixture(): Promise<void> {
     ]);
   });
 }
+
+/**
+ * Move a medication's creation back by one day. A dose whose time had passed
+ * when its medication was added was never owed, so a medication created now has
+ * no overdue dose. One day back, with the clock pinned to midday, leaves
+ * exactly one: today's morning dose.
+ */
+export async function ageMedicationByOneDay(id: string): Promise<void> {
+  await withPool(async (pool) => {
+    const res = await pool.query(
+      "UPDATE medications SET created_at = created_at - interval '1 day' WHERE id = $1",
+      [id],
+    );
+    if (res.rowCount !== 1) {
+      throw new Error("[notification-fixture] no medication to move back");
+    }
+  });
+}

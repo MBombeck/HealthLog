@@ -1004,6 +1004,10 @@ const DELEGABLE_ROUTES: Record<string, DelegableEntry> = {
     domain: "mind",
     why: "One administration of the record, fetch-then-guard against the resolved user, WITH its decrypted per-item answers. Admitted at the same level as the list beside it deliberately: the mind read grant already serves the mood diary's decrypted prose and the list already publishes the item-9 flag, so the per-item values sit inside what the domain shows, not beyond it. The route comment carries the argument; the module gate resolves against the record like the sibling.",
   },
+  "app/api/mental-health/wording/route.ts": {
+    domain: "mind",
+    why: "The questionnaire text a check-in on the record is answered from. Reference data the record's module gate opens, admitted beside the history because a manager who may file a check-in needs its questions; nothing of the record itself.",
+  },
   "app/api/anamnesis/facts/route.ts": {
     domain: "profile",
     why: "The record's health-profile facts, read through `readHealthProfileFacts(user.id)`. The module holds write helpers, and the GET calls none of them.",
@@ -2762,8 +2766,11 @@ const ACTOR_ROUTES: Record<string, string> = {
  *
  * The questions of a planned visit (`encounters/[id]/questions` and its item
  * route) join the record list and the manage literal. 370 -> 374.
+ *
+ * The questionnaire text (`mental-health/wording`) joins the record list
+ * beside the screener history. 374 -> 375.
  */
-const FROZEN_ENTRY_COUNT = 374;
+const FROZEN_ENTRY_COUNT = 375;
 
 /**
  * The two surfaces that authenticate a Bearer token outside `requireAuth` —

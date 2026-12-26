@@ -2162,7 +2162,7 @@
     "sideEffectTagHeartburn": "Sodbrennen",
     "sideEffectTagHeadache": "Kopfschmerzen",
     "phaseConfig": "Zeitpunkte der Erinnerungen",
-    "phaseConfigDescription": "Wann welche Erinnerung kommt und wann eine Dosis als verpasst zählt.",
+    "phaseConfigDescription": "Wann welche Erinnerung kommt.",
     "phaseGreen": "Fällig",
     "phaseYellow": "Noch fällig",
     "phaseOrange": "Überfällig",
@@ -2884,7 +2884,7 @@
     "phaseGreenHint": "Erste Erinnerung, so lange vor dem Ende des Einnahmefensters.",
     "phaseYellowHint": "Weitere Erinnerung, so lange vor dem Ende des Einnahmefensters.",
     "phaseOrangeHint": "Erinnerung, dass die Dosis überfällig ist, so lange nach dem Ende des Fensters.",
-    "phaseRedHint": "So lange nach dem Fenster zählt die Dosis als verpasst.",
+    "phaseRedHint": "Erinnerung, dass die Dosis verpasst ist, frühestens so lange nach dem Ende des Fensters.",
     "filter": {
       "searchPlaceholder": "Medikament suchen",
       "searchLabel": "Medikamente suchen",
@@ -8463,7 +8463,6 @@
     "authTokenRefresh": "Token erneuert",
     "authTokenRevoke": "Token widerrufen",
     "medicationReminders": "Medikamentenerinnerungen",
-    "medicationRemindersDescription": "Schwellenwerte für die Farbübergänge der Erinnerungs-Badges auf den Medikamentenkarten.",
     "notificationHealth": {
       "title": "Zustellungsstatus",
       "description": "Zustellungsergebnisse aller Nutzer der letzten 24 Stunden.",
@@ -8474,10 +8473,8 @@
       "autoDisabled": "Automatisch deaktivierte Kanäle",
       "loadError": "Die Zustellung konnte nicht geladen werden."
     },
-    "reminderLateMinutes": "Spät-Schwellenwert (Minuten)",
-    "reminderLateMinutesDescription": "Minuten nach Fenster-Ende bis der Badge von Gelb auf Orange wechselt.",
-    "reminderMissedMinutes": "Verpasst-Schwellenwert (Minuten)",
-    "reminderMissedMinutesDescription": "Minuten nach Fenster-Ende bis die Einnahme als verpasst gilt.",
+    "reminderLateMinutes": "Spät-Schwellenwert, iPhone-App (Minuten)",
+    "reminderMissedMinutes": "Verpasst-Schwellenwert, iPhone-App (Minuten)",
     "notificationTestSend": "Test senden",
     "notificationTestSuccess": "Test-Notification wurde gesendet",
     "notificationTestFailed": "Test-Notification konnte nicht gesendet werden",
@@ -9774,10 +9771,6 @@
       "deployFailedBody": "Bei der Bereitstellung von {application} (#{deployment}) ist ein Fehler aufgetreten: {error}. Logs ansehen: {logsUrl}",
       "testNotificationTitle": "HealthLog Test-Benachrichtigung",
       "testNotificationBody": "Diese Test-Benachrichtigung wurde vom Admin-Panel ausgelöst. Wenn du sie siehst, funktioniert der Kanal.",
-      "reminderCheckMissedTitle": "Erinnerung verpasst: {medication}",
-      "reminderCheckMissedBody": "{medication} ({dose}) im Zeitfenster {window} wurde nicht geloggt.",
-      "reminderCheckOverdueTitle": "Einnahme überfällig: {medication}",
-      "reminderCheckOverdueBody": "{medication} ({dose}) im Zeitfenster {window} ist seit {minutes, plural, one {# Minute} other {# Minuten}} überfällig.",
       "offlineGeoUnavailableTitle": "Offline-Geodatenbanken nicht geladen",
       "offlineGeoUnavailableBody": "HealthLog löst Login-Standorte über die Online-Abfrage bei {host} auf, damit verlässt jede Login-IP diesen Server. Um sie stattdessen lokal aufzulösen, lade die Datenbanken GeoLite2-City und GeoLite2-ASN mit einem kostenlosen MaxMind-Konto herunter, binde das Verzeichnis in den Container ein und setze GEOLITE2_DIR darauf. Anleitung: {docsUrl}",
       "tlsPinChangedTitle": "TLS-Leaf-Zertifikat geändert: {host}",
@@ -10129,11 +10122,11 @@
   },
   "medicationReminders": {
     "phaseGreenTitle": "🟢 Fällig: {medName}",
-    "phaseGreenMessage": "🟢 Fällig:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nDas Zeitfenster endet in {minutes} Min.",
+    "phaseGreenMessage": "🟢 Fällig:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nDas Zeitfenster endet in {duration}",
     "phaseYellowTitle": "🟡 Noch fällig: {medName}",
-    "phaseYellowMessage": "🟡 Noch fällig:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nNoch {minutes} Min. im Zeitfenster.",
+    "phaseYellowMessage": "🟡 Noch fällig:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nNoch {duration} im Zeitfenster.",
     "phaseOrangeTitle": "🟠 Überfällig: {medName}",
-    "phaseOrangeMessage": "🟠 Überfällig:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nSeit {minutes} Min. überfällig.",
+    "phaseOrangeMessage": "🟠 Überfällig:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nSeit {duration} überfällig.",
     "phaseRedTitle": "🔴 Verpasst: {medName}",
     "phaseRedMessage": "🔴 Verpasst:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nNimmst du sie jetzt, zählt sie noch, als verspätet.",
     "buttonTaken": "✅ Einnehmen",
@@ -14666,7 +14659,26 @@
       "fahrenheit": "{value} °F",
       "millimetres": "{value} mm",
       "inches": "{value} in",
-      "hectopascals": "{value} hPa"
+      "hectopascals": "{value} hPa",
+      "airEuropean": "Luftindex EU",
+      "airUs": "Luftindex USA",
+      "airValue": "{value}, {band}",
+      "europeanBand": {
+        "good": "gut",
+        "fair": "ordentlich",
+        "moderate": "mäßig",
+        "poor": "schlecht",
+        "veryPoor": "sehr schlecht",
+        "extremelyPoor": "extrem schlecht"
+      },
+      "usBand": {
+        "good": "gut",
+        "moderate": "mäßig",
+        "unhealthySensitive": "ungesund für empfindliche Gruppen",
+        "unhealthy": "ungesund",
+        "veryUnhealthy": "sehr ungesund",
+        "hazardous": "gefährlich"
+      }
     },
     "nutrients": {
       "micronutrientsOne": "{count} Mikronährstoff erfasst",
