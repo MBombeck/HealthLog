@@ -129,7 +129,9 @@ describe("supply runway: one formula", () => {
 
 describe("pen supply: the GLP-1 read and the Coach count one way", () => {
   const pen = (units: number, unitsPerDose: number) => ({
-    inventoryItems: [{ state: "ACTIVE", unitsRemaining: units }],
+    inventoryItems: [
+      { state: "ACTIVE", unitsTotal: 100, unitsRemaining: units },
+    ],
     inventoryEvents: [],
     dosesPerUnit: null,
     unitsPerDose,
@@ -148,6 +150,17 @@ describe("pen supply: the GLP-1 read and the Coach count one way", () => {
     // doses, not the 5 the medication-level unit gave.
     const schedules = cases.find((c) => c.name === "per-slot units")!.schedules;
     expect(penSupply(pen(5, 1), schedules)?.dosesRemaining).toBe(3);
+  });
+
+  it("counts nothing while the contents of an open pack are unknown", () => {
+    const open = { state: "IN_USE", unitsTotal: 0, unitsRemaining: 0 };
+    const known = pen(5, 1);
+    expect(
+      penSupply(
+        { ...known, inventoryItems: [...known.inventoryItems, open] },
+        cases[0]!.schedules,
+      ),
+    ).toBeNull();
   });
 
   it("is the only pen count", () => {

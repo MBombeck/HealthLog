@@ -42,6 +42,7 @@ import {
   idempotencyKeyParameter,
   idempotentWrite,
   invalidBaseTokenResponse,
+  newerNamesHeader,
   recordRefusal,
   recordWriteRateLimitResponse,
   stdResponses,
@@ -1141,7 +1142,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Medications"],
       summary: "Bulk medication-intake backfill (iOS SyncMode)",
       description:
-        "Up to 500 intake entries per call, mirroring the mood-entries bulk envelope so the iOS sync engine reuses one retry/cursor path. Idempotent via the `Idempotency-Key` header plus per-entry `idempotencyKey` / `externalId`. Per-entry status (`inserted` / `updated` / `duplicate` / `skipped`) lets the client advance its cursor. Rate-limited 60/min/user. An `APPLE_HEALTH` entry must carry `externalId` and target a medication mirrored from Apple Health, else the whole batch 422s (`meta.errorCode = medications.intake.bulk.apple_health_not_mirrored`); an over-size batch 422s (`medications.intake.bulk.too_large`); a malformed body 422s (`medications.intake.bulk.invalid`).",
+        "Up to 500 intake entries per call, mirroring the mood-entries bulk envelope so the iOS sync engine reuses one retry/cursor path. Idempotent via the `Idempotency-Key` header plus per-entry `idempotencyKey` / `externalId`. Per-entry status (`inserted` / `updated` / `duplicate` / `skipped`) lets the client advance its cursor. `skipped` is final (`unwritable`: the database refused the dose). A write that fails for a reason that may pass (a lock, a timeout, a lost connection) fails the whole request with a 500: send it again, under the same `Idempotency-Key`; what had landed by then is recognised and not stored twice. Rate-limited 60/min/user. An `APPLE_HEALTH` entry must carry `externalId` and target a medication mirrored from Apple Health, else the whole batch 422s (`meta.errorCode = medications.intake.bulk.apple_health_not_mirrored`); an over-size batch 422s (`medications.intake.bulk.too_large`); a malformed body 422s (`medications.intake.bulk.invalid`).",
       requestBody: {
         required: true,
         content: { "application/json": { schema: bulkIntakePayload } },
@@ -1169,6 +1170,12 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       summary: "List medications for the calling user",
       description:
         "Returns every medication owned by the caller (active + paused), ordered by `createdAt DESC`. Each row carries its nested `schedules`, the joined clinical `category`, the latest non-skipped `lastTakenAt`, and the count of today's actioned intake events (`todayEventCount`). The response is cached server-side for 60 s per user; writes flush the cache.",
+      requestParams: {
+        header: newerNamesHeader(
+          "medication.topical",
+          "`TOPICAL` (`deliveryForm` is `OTHER`) and the dose unit `applications` (worded in the response language)",
+        ),
+      },
       responses: {
         ...recordRefusal(),
         "200": {
@@ -1599,6 +1606,10 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         "Returns the medication + its schedules + the joined `category`. Cross-user rows surface as 404 (existence channel sealed).",
       requestParams: {
         path: z.object({ id: z.string() }),
+        header: newerNamesHeader(
+          "medication.topical",
+          "`TOPICAL` (`deliveryForm` is `OTHER`) and the dose unit `applications` (worded in the response language)",
+        ),
       },
       responses: {
         ...recordRefusal(),
@@ -1782,9 +1793,13 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Medications"],
       summary: "List a medication's supply containers",
       description:
-        "Returns every inventory item (all states) for the medication, ordered by state, then `expiresAt`, then `createdAt`. Items count UNITS; divide by the medication's `unitsPerDose` for dose-level figures. v1.19.0 (iOS#25) — also returns a server-computed `summary` (the canonical {`unitsRemaining`, `unitsTotal`, `dosesRemaining`, `dosesTotal`, `expiredUnits`}); clients render it directly rather than re-deriving the Bestand headline, so web and iOS agree.",
+        "Returns every inventory item (all states) for the medication, ordered by state, then `expiresAt`, then `createdAt`. Items count UNITS; divide by the medication's `unitsPerDose` for dose-level figures. v1.19.0 (iOS#25) — also returns a server-computed `summary` (the canonical {`unitsRemaining`, `unitsTotal`, `dosesRemaining`, `dosesTotal`, `expiredUnits`}); clients render it directly rather than re-deriving the Bestand headline, so web and iOS agree. Since v1.51 `summary` is null for a medication dosed in `applications`: its packs are listed, what is left in them is not known. The same goes while the contents of an unused or open pack are unknown.",
       requestParams: {
         path: z.object({ id: z.string() }),
+        header: newerNamesHeader(
+          "medication.topical",
+          "`unitsTotal` (null) of a medication dosed in `applications`",
+        ),
       },
       responses: {
         ...recordRefusal(),
@@ -1795,7 +1810,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
               schema: dataEnvelope(
                 z.object({
                   items: z.array(medicationInventoryItemResource),
-                  summary: medicationSupplySummaryResource,
+                  summary: medicationSupplySummaryResource.nullable(),
                   meta: z.object({ total: z.number().int().nonnegative() }),
                 }),
                 "ListMedicationInventoryResponse",
@@ -1815,7 +1830,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Medications"],
       summary: "Register a new supply container",
       description:
-        "Creates an ACTIVE inventory item with `unitsRemaining = unitsTotal`. The request's `unitsTotal` field carries UNITS (1–1000). Rate-limited 30/min/user. Audits as `medication.inventory.create`.",
+        "Creates an ACTIVE inventory item with `unitsRemaining = unitsTotal`. The request's `unitsTotal` field carries UNITS (1–1000); only for a medication dosed in `applications` it may be left out, and the contents stay unknown. Rate-limited 30/min/user. Audits as `medication.inventory.create`.",
       requestParams: {
         path: z.object({ id: z.string() }),
       },
@@ -2292,6 +2307,10 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         "Returns every archived schedule era (newest first) plus `currentSince`, the instant the live plan took over. The dose-history ledger and compliance tallies already mint past days against these eras; this read powers the Zeitplan-tab history timeline.",
       requestParams: {
         path: z.object({ id: z.string() }),
+        header: newerNamesHeader(
+          "medication.topical",
+          "the dose unit `applications` (worded in the response language)",
+        ),
       },
       responses: {
         ...recordRefusal(),

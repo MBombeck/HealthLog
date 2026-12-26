@@ -144,7 +144,11 @@ export function computeInventoryState(
   // state exists to warn the user not to dose from a container that's
   // still got units but has gone stale, and an empty one has neither
   // problem.
-  if (item.unitsRemaining <= 0) {
+  // A pack of unknown contents (0 of 0) is empty only once somebody says so.
+  if (
+    item.unitsRemaining <= 0 &&
+    (item.unitsTotal > 0 || item.state === "USED_UP")
+  ) {
     return "USED_UP";
   }
 

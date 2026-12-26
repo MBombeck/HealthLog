@@ -64,6 +64,8 @@
  * an absolute floor instead: `AS_NEEDED_LOW_STOCK_DOSES` doses or fewer
  * left, once per crossing, with the same stamp and re-arm rule.
  */
+import { UNKNOWN_CONTENTS_WHERE } from "@/lib/medications/inventory/unknown-contents";
+import { isUnmeasuredDose } from "@/lib/medications/dose-units";
 import { activeAccount } from "@/lib/account-deletion/active-account";
 import type { PrismaClient } from "@/generated/prisma/client";
 import {
@@ -104,13 +106,14 @@ export const AS_NEEDED_LOW_STOCK_DOSES = 2;
 /**
  * A medication whose stock the pass watches: active, unpaused, with intake
  * tracked (#1033, no dose consumes the stock of one kept as a record) and
- * with tracked inventory (any container ever registered).
+ * with tracked inventory (any container ever registered, none in use whose
+ * contents nobody said).
  */
 const WATCHED_MEDICATION_WHERE = {
   active: true,
   pausedAt: null,
   ...TRACKED_INTAKE_WHERE,
-  inventoryItems: { some: {} },
+  inventoryItems: { some: {}, none: UNKNOWN_CONTENTS_WHERE },
 };
 
 export interface MedicationLowStockSummary {
@@ -198,6 +201,25 @@ export function evaluateMedicationRunway(
     expiredUnits: supply.expiredUnits,
     asNeeded: false,
   };
+}
+
+/**
+ * The schedules that draw on the stock, their per-slot units as numbers, so
+ * the runway math and the wire's `runwayDays` read the identical shape. None
+ * for a dose in applications, which takes no known amount.
+ */
+function consumingSchedules(med: {
+  dose: string;
+  schedules: readonly (Omit<RunwaySchedule, "unitsPerDose"> & {
+    unitsPerDose: unknown;
+  })[];
+}): RunwaySchedule[] {
+  if (isUnmeasuredDose(med.dose)) return [];
+  return med.schedules.map((sched) => ({
+    ...sched,
+    unitsPerDose:
+      sched.unitsPerDose === null ? null : Number(sched.unitsPerDose),
+  }));
 }
 
 export type LowStockDecision =
@@ -439,6 +461,7 @@ export async function runMedicationLowStockTick(
         select: {
           id: true,
           name: true,
+          dose: true,
           unitsPerDose: true,
           // v1.17.0 — per-medication reorder lead override (null =
           // inherit the user-level default).
@@ -477,15 +500,7 @@ export async function runMedicationLowStockTick(
         }
         summary.medicationsEvaluated += 1;
 
-        // Decimal → number for the per-slot units so the runway math and
-        // the wire's `runwayDays` read the identical shape.
-        const runwaySchedules: RunwaySchedule[] = med.schedules.map(
-          (sched) => ({
-            ...sched,
-            unitsPerDose:
-              sched.unitsPerDose === null ? null : Number(sched.unitsPerDose),
-          }),
-        );
+        const runwaySchedules = consumingSchedules(med);
 
         const evaluation = evaluateMedicationRunway(
           // v1.16.12 — Decimal columns → JS numbers for the runway math.

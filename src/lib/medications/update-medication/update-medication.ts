@@ -181,7 +181,11 @@ async function planMedicationEdit(input: {
       id,
       existing,
       input: edit,
-      normalisedSchedules: normaliseSchedules(schedules, willBeOneShot),
+      normalisedSchedules: normaliseSchedules(
+        schedules,
+        willBeOneShot,
+        existing.schedules.map((s) => s.dose),
+      ),
       wasTracked,
       willTrack,
       trackingChanged,

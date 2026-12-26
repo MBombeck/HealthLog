@@ -9,6 +9,7 @@
  * stays the authoritative per-item readout.
  */
 
+import { hasUnknownContents } from "@/lib/medications/inventory/unknown-contents";
 import { parseScheduleRecurrence } from "@/lib/medication-schedule";
 import { floorWhole } from "@/lib/medications/units-per-dose";
 
@@ -241,7 +242,11 @@ export function estimateUnitsRunwayDays(
  */
 export function penSupply(
   med: {
-    inventoryItems: ReadonlyArray<{ state: string; unitsRemaining: unknown }>;
+    inventoryItems: ReadonlyArray<{
+      state: string;
+      unitsTotal: unknown;
+      unitsRemaining: unknown;
+    }>;
     inventoryEvents: ReadonlyArray<{ delta: number }>;
     dosesPerUnit: number | null;
     unitsPerDose: unknown;
@@ -254,6 +259,7 @@ export function penSupply(
 } | null {
   let pensRemaining: number;
   let dosesRemaining: number;
+  if (med.inventoryItems.some(hasUnknownContents)) return null;
   if (med.inventoryItems.length > 0) {
     const usable = med.inventoryItems.filter(
       (item) =>

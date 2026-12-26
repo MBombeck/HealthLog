@@ -6,6 +6,7 @@
  * one also records the dose on the as-needed medication; removing one takes
  * it off again.
  */
+import { formatDose } from "@/lib/medications/format-dose";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -37,7 +38,7 @@ export function RescueDoses({
   event: SeizureEventDTO;
   canManage: boolean;
 }) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const fmt = useFormatters();
   const { create, update, remove } = useRescueDoseMutations();
   const meds = useRescueMedications();
@@ -158,7 +159,7 @@ export function RescueDoses({
               {meds.options.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}
-                  {m.dose ? ` (${m.dose})` : ""}
+                  {m.dose ? ` (${formatDose(m.dose, t, locale)})` : ""}
                 </option>
               ))}
             </NativeSelect>

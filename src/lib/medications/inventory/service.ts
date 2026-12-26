@@ -11,6 +11,7 @@
  * create-input builder.
  */
 
+import { isUnmeasuredDose } from "@/lib/medications/dose-units";
 import { prisma } from "@/lib/db";
 import type { MedicationContainerType } from "@/generated/prisma/client";
 import { encryptNote } from "@/lib/crypto/note-cipher";
@@ -90,18 +91,60 @@ function toFiniteUnit(value: unknown): number | null {
 }
 
 export function serializeInventoryItem<
-  T extends { unitsTotal: unknown; unitsRemaining: unknown },
+  T extends { state?: string; unitsTotal: unknown; unitsRemaining: unknown },
 >(
   item: T,
 ): Omit<T, "unitsTotal" | "unitsRemaining"> & {
   unitsTotal: number | null;
   unitsRemaining: number | null;
 } {
+  const unitsTotal = toFiniteUnit(item.unitsTotal);
+  // Stored as 0 of 0: nobody said what the pack holds.
+  const unknown = unitsTotal === 0;
   return {
     ...item,
-    unitsTotal: toFiniteUnit(item.unitsTotal),
-    unitsRemaining: toFiniteUnit(item.unitsRemaining),
+    unitsTotal: unknown ? null : unitsTotal,
+    unitsRemaining:
+      unknown && item.state !== "USED_UP"
+        ? null
+        : toFiniteUnit(item.unitsRemaining),
   };
+}
+
+/**
+ * The counts a serialised pack may claim for a medication dosed in
+ * applications: what is left is not known (NULL) until the pack is used up
+ * (0). `unitsTotal`, what the pack held when new, stays; an app without
+ * `medication.topical` would print it as a number of doses and gets NULL.
+ */
+export function withKnownUnits<
+  T extends { unitsTotal: number | null; unitsRemaining: number | null },
+>(item: T, dose: string | null | undefined, readsTopical: boolean): T {
+  if (!isUnmeasuredDose(dose)) return item;
+  return {
+    ...item,
+    unitsRemaining: item.unitsRemaining === 0 ? 0 : null,
+    unitsTotal: readsTopical ? item.unitsTotal : null,
+  };
+}
+
+/** One stored pack as a write answers it: counts as numbers, none invented. */
+export async function inventoryItemAnswer<
+  T extends {
+    medicationId: string;
+    unitsTotal: unknown;
+    unitsRemaining: unknown;
+  },
+>(item: T, readsTopical: boolean) {
+  const medication = await prisma.medication.findUnique({
+    where: { id: item.medicationId },
+    select: { dose: true },
+  });
+  return withKnownUnits(
+    serializeInventoryItem(item),
+    medication?.dose,
+    readsTopical,
+  );
 }
 
 /**
@@ -149,7 +192,8 @@ export function buildSupplySummary(
 export function buildCreateInventoryInput(input: {
   userId: string;
   medicationId: string;
-  unitsTotal: number;
+  /** Undefined: nobody said what it holds (`unknown-contents.ts`). */
+  unitsTotal: number | undefined;
   containerType: MedicationContainerType;
   printedExpiry: Date | null;
   purchasedAt: Date | null;
@@ -162,8 +206,8 @@ export function buildCreateInventoryInput(input: {
     medicationId: input.medicationId,
     state: "ACTIVE" as const,
     containerType: input.containerType,
-    unitsTotal: input.unitsTotal,
-    unitsRemaining: input.unitsTotal,
+    unitsTotal: input.unitsTotal ?? 0,
+    unitsRemaining: input.unitsTotal ?? 0,
     firstUseAt: null,
     printedExpiry: input.printedExpiry,
     purchasedAt: input.purchasedAt,

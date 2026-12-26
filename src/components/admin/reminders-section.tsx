@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDose } from "@/lib/medications/format-dose";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Activity, Bell, Loader2 } from "lucide-react";
@@ -21,7 +22,6 @@ import { localizedApiError } from "@/lib/api/localized-error";
 /** What the reminder check answers: the medications it looked at, and what it sent. */
 type ReminderCheckResult =
   | {
-      message?: string;
       medications?: Array<{
         name: string;
         dose: string;
@@ -77,7 +77,7 @@ function MinutesField({
 }
 
 export function RemindersSection() {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const settingsQuery = useAdminSettings();
   const settings = settingsQuery.data;
   const updateSettings = useUpdateSettings();
@@ -94,8 +94,8 @@ export function RemindersSection() {
         "/api/admin/notifications/reminder-check",
       );
     },
-    onSuccess: (data) => {
-      toast.success(data?.message ?? t("admin.reminderCheckSuccess"));
+    onSuccess: () => {
+      toast.success(t("admin.reminderCheckSuccess"));
     },
     onError: (error) => {
       showErrorToast(localizedApiError(error, t, "admin.reminderCheckFailed"), {
@@ -161,7 +161,7 @@ export function RemindersSection() {
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-sm font-medium">
-                          {med.name} ({med.dose})
+                          {med.name} ({formatDose(med.dose, t, locale)})
                         </span>
                         <Badge
                           variant={
@@ -195,9 +195,7 @@ export function RemindersSection() {
                           >
                             <span className="text-muted-foreground shrink-0">
                               {sched.window}
-                            </span>
-                            <span className="text-muted-foreground shrink-0">
-                              [{sched.days}]
+                              {sched.days ? ` [${sched.days}]` : null}
                             </span>
                             <span className={statusColor}>{sched.label}</span>
                             {sched.notificationSent && (

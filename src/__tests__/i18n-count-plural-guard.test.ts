@@ -55,6 +55,18 @@ const STANDALONE: Record<string, string> = {
   "admin.section.encryption.columnsShow": "'N with rows' inside brackets",
 };
 
+/**
+ * A dose unit is the word alone: `formatDose` writes the amount before it in
+ * the reader's decimals, so a branch that named the number would print it
+ * twice ("2 2 Hübe").
+ */
+const WORD_ALONE = "medications.wizard.steps.step3.unit.";
+
+/** Whether a rendered count string names its number exactly where it should. */
+function namesItsNumber(key: string, out: string, n: number): boolean {
+  return key.startsWith(WORD_ALONE) ? !/\d/.test(out) : out.includes(String(n));
+}
+
 /** Countable nouns a number has to agree with, singular and plural. */
 const COUNTED_NOUNS = [
   ...["day", "hour", "minute", "second", "week", "month", "year", "night"],
@@ -221,6 +233,15 @@ describe("count strings agree with their number", () => {
     ]);
   });
 
+  it("a dose unit names no number, every other count does", () => {
+    const unit = `${WORD_ALONE}puffs`;
+    expect(namesItsNumber(unit, "Hübe", 2)).toBe(true);
+    expect(namesItsNumber(unit, "2 Hübe", 2)).toBe(false);
+    expect(namesItsNumber("a.devices", "2 devices", 2)).toBe(true);
+    expect(namesItsNumber("a.devices", "devices", 2)).toBe(false);
+    expect([...en.keys()].some((key) => key.startsWith(WORD_ALONE))).toBe(true);
+  });
+
   it("every English count before a noun uses a plural block", () => {
     const englishCounts = [...en].filter(([, v]) => v.includes("{count"));
     expect(englishCounts.length).toBeGreaterThan(300);
@@ -311,8 +332,10 @@ describe("count strings agree with their number", () => {
           values[param] = n;
           const out = formatMessage(value, values, locale);
           if (/plural\s*,|#/.test(out)) broken.push(`${key}: renders ${out}`);
-          const exact = new RegExp(`=${n}\\s*\\{`).test(value);
-          if (n !== 1 && !exact && !out.includes(String(n))) {
+          const exact =
+            !key.startsWith(WORD_ALONE) &&
+            (n === 1 || new RegExp(`=${n}\\s*\\{`).test(value));
+          if (!exact && !namesItsNumber(key, out, n)) {
             broken.push(`${key}: ${param}=${n} reads "${out}"`);
           }
         }

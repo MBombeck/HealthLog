@@ -10,6 +10,7 @@
  * The classification is chosen by the person or the clinician; the app never
  * suggests one.
  */
+import { formatDose } from "@/lib/medications/format-dose";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -256,7 +257,7 @@ function RescuePlanFields({
     setRoute: (v: string) => void;
   };
 }) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const meds = { options, isLoading: loading };
   return (
     <>
@@ -279,7 +280,7 @@ function RescuePlanFields({
           {meds.options.map((m) => (
             <option key={m.id} value={m.id}>
               {m.name}
-              {m.dose ? ` (${m.dose})` : ""}
+              {m.dose ? ` (${formatDose(m.dose, t, locale)})` : ""}
             </option>
           ))}
           {type?.rescueMedicationId &&

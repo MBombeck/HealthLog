@@ -490,7 +490,9 @@ describe("course writes keep the projection", () => {
     ]);
 
     const { GET: list } = await import("@/app/api/medications/route");
-    const listBody = await (await list()).json();
+    const listBody = await (
+      await list(new NextRequest("http://localhost/api/medications"))
+    ).json();
     expect(listBody.data[0]).toMatchObject({
       courseCount: 2,
       canStartCourse: true,

@@ -1,9 +1,8 @@
 /**
- * The in-app record search behind `POST /api/search` (Discussion #1117): one
- * query over visits, conditions, documents, vaccinations, lab results,
- * imaging exams, medications, symptoms, workouts and the free-text notes on
- * mood entries, readings and illness days, each hit with the in-app path that
- * opens it.
+ * The in-app record search behind `POST /api/search` (#1117): one query over
+ * visits, conditions, documents, vaccinations, lab results, imaging exams,
+ * medications, symptoms, workouts and the free-text notes on mood entries,
+ * readings and illness days, each hit with the in-app path that opens it.
  *
  * Most of the record is ciphertext at rest, so matching cannot run in SQL.
  * The search reads the record's own rows newest first, decrypts them here and
@@ -37,6 +36,7 @@
  * Nothing here logs the query or any record text. The route annotates the
  * query's length and the counts only.
  */
+import { namedDose } from "@/lib/medications/dose-units";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { decryptFromBytes } from "@/lib/ai/coach/bytes-codec";
 import { readNote } from "@/lib/crypto/note-cipher";
@@ -410,7 +410,7 @@ async function medicationCandidates(
         kind: "medication",
         recordId: row.id,
         title: row.name,
-        context: row.dose.trim() ? [row.dose.trim()] : [],
+        context: [namedDose(row.dose.trim())].filter((d) => d !== null),
         day: null,
         path,
       },

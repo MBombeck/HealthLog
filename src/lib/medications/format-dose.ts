@@ -31,6 +31,12 @@ const DOSE_EXPR_RE = /^\s*(\d+(?:[.,]\d+)?)\s*(.*)$/;
 
 const KNOWN_UNITS = new Set<string>(DOSE_UNIT_KEYS);
 
+/** A translator that fills placeholders: a counted unit takes its number. */
+export type DoseTranslate = (
+  key: string,
+  params?: Record<string, string | number>,
+) => string;
+
 function localiseAmount(amount: string, locale: Locale): string {
   const decimal =
     new Intl.NumberFormat(resolveIntlLocale(locale))
@@ -41,7 +47,7 @@ function localiseAmount(amount: string, locale: Locale): string {
 
 export function formatDose(
   raw: string | null | undefined,
-  t: (key: string) => string,
+  t: DoseTranslate,
   locale: Locale,
 ): string {
   if (!raw) return "";
@@ -54,10 +60,39 @@ export function formatDose(
 
   const key = unit.toLowerCase();
   if (KNOWN_UNITS.has(key)) {
-    const label = t(`medications.wizard.steps.step3.unit.${key}`);
+    const label = t(`medications.wizard.steps.step3.unit.${key}`, {
+      count: match ? Number(match[1]?.replace(",", ".")) : 1,
+    });
     return amount ? `${amount}${NBSP}${label}` : label;
   }
 
   // Custom free-text dose (the wizard never minted this unit) — leave it be.
   return raw;
+}
+
+/**
+ * A report as a reader prints it: every dose text through {@link formatDose}.
+ * The data itself keeps the stored text, which the FHIR export carries.
+ */
+export function withFormattedDoses<
+  T extends {
+    medications?: { dose: string }[];
+    medicationAdministrations?: { doseText: string | null }[];
+  },
+>(report: T, t: DoseTranslate, locale: Locale): T {
+  return {
+    ...report,
+    ...(report.medications && {
+      medications: report.medications.map((m) => ({
+        ...m,
+        dose: formatDose(m.dose, t, locale),
+      })),
+    }),
+    ...(report.medicationAdministrations && {
+      medicationAdministrations: report.medicationAdministrations.map((a) => ({
+        ...a,
+        doseText: formatDose(a.doseText, t, locale) || null,
+      })),
+    }),
+  };
 }

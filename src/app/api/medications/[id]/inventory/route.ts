@@ -14,6 +14,8 @@
  * Audit-log every mutation with the affected itemId.
  */
 
+import { readsNewerNames } from "@/lib/http/newer-names";
+import { isUnmeasuredDose } from "@/lib/medications/dose-units";
 import { NextRequest } from "next/server";
 
 import { prisma } from "@/lib/db";
@@ -27,8 +29,11 @@ import { createInventoryItemSchema } from "@/lib/validations/medication";
 import {
   buildCreateInventoryInput,
   buildSupplySummary,
+  inventoryItemAnswer,
   serializeInventoryItem,
+  withKnownUnits,
 } from "@/lib/medications/inventory/service";
+import { hasUnknownContents } from "@/lib/medications/inventory/unknown-contents";
 import { assertMedicationOwnership } from "@/lib/medications/route-guards";
 import { invalidateUserMedications } from "@/lib/cache/invalidate";
 import { shapeInventoryItemNotes } from "@/lib/crypto/note-cipher";
@@ -40,8 +45,9 @@ const POST_RATE_LIMIT = 30;
 const POST_WINDOW_MS = 60_000;
 
 export const GET = apiHandler(
-  async (_request: NextRequest, { params }: RouteParams) => {
-    const { user } = await requireRecordAuth("read", "medications");
+  async (request: NextRequest, { params }: RouteParams) => {
+    const auth = await requireRecordAuth("read", "medications");
+    const { user } = auth;
     const { id } = await params;
 
     const guard = await assertMedicationOwnership(id, user.id);
@@ -59,7 +65,7 @@ export const GET = apiHandler(
       }),
       prisma.medication.findUnique({
         where: { id },
-        select: { unitsPerDose: true },
+        select: { dose: true, unitsPerDose: true },
       }),
     ]);
 
@@ -73,10 +79,16 @@ export const GET = apiHandler(
     // The detail-page client renders these ready figures instead of
     // re-deriving them in the browser, so web and iOS read identical
     // numbers from the same DTO.
-    const summary = buildSupplySummary(
-      serialized,
-      medication?.unitsPerDose ? Number(medication.unitsPerDose) : 1,
-    );
+    // None for a dose in applications or a pack of unknown contents: the
+    // packs are known, what is left in them is not.
+    const summary =
+      isUnmeasuredDose(medication?.dose) || items.some(hasUnknownContents)
+        ? null
+        : buildSupplySummary(
+            serialized,
+            medication?.unitsPerDose ? Number(medication.unitsPerDose) : 1,
+          );
+    const readsTopical = readsNewerNames(auth, request, "medication.topical");
 
     annotate({
       action: { name: "medication.inventory.list" },
@@ -84,7 +96,9 @@ export const GET = apiHandler(
     });
 
     return apiSuccess({
-      items: serialized,
+      items: serialized.map((item) =>
+        withKnownUnits(item, medication?.dose, readsTopical),
+      ),
       summary,
       meta: { total: items.length },
     });
@@ -101,13 +115,23 @@ export const POST = apiHandler(
   withIdempotency<[NextRequest, RouteParams]>(postInventoryItem),
 );
 
+/** Only such a medication has packs nobody counts the contents of. */
+async function isDosedInApplications(id: string): Promise<boolean> {
+  const medication = await prisma.medication.findUnique({
+    where: { id },
+    select: { dose: true },
+  });
+  return isUnmeasuredDose(medication?.dose);
+}
+
 async function postInventoryItem(
   request: NextRequest,
   { params }: RouteParams,
 ): Promise<Response> {
   // v1.37.0 — MANAGE. Recording the stock the low-stock notification reads;
   // that notification rings the record's own phone.
-  const { user, actor } = await requireRecordAuth("manage", "medications");
+  const auth = await requireRecordAuth("manage", "medications");
+  const { user, actor } = auth;
   const { id } = await params;
 
   const guard = await assertMedicationOwnership(id, user.id);
@@ -144,6 +168,10 @@ async function postInventoryItem(
     doseStrength,
     notes,
   } = parsed.data;
+
+  if (unitsTotal === undefined && !(await isDosedInApplications(id))) {
+    return apiError("unitsTotal is required for a counted dose", 422);
+  }
 
   const created = await prisma.medicationInventoryItem.create({
     // The wire field `unitsTotal` counts UNITS (tablets / ampoules /
@@ -190,7 +218,10 @@ async function postInventoryItem(
   invalidateUserMedications(user.id);
 
   return apiSuccess(
-    serializeInventoryItem(shapeInventoryItemNotes(created)),
+    await inventoryItemAnswer(
+      shapeInventoryItemNotes(created),
+      readsNewerNames(auth, request, "medication.topical"),
+    ),
     201,
   );
 }

@@ -737,6 +737,7 @@
         "autoMarkTaken": false,
         "autoMarkTakenSince": null,
         "deliveryForm": "ORAL",
+        "appliedToSkin": false,
         "trackInjectionSites": false,
         "allowedInjectionSites": [],
         "liveActivityEnabled": false,
@@ -750,8 +751,8 @@
         "reorderLeadDays": null,
         "externalSource": null,
         "externalId": null,
-        "createdAt": "2026-05-01T11:53:01.000Z",
-        "updatedAt": "2026-05-01T11:54:01.000Z"
+        "createdAt": "2026-05-01T11:54:01.000Z",
+        "updatedAt": "2026-05-01T11:55:01.000Z"
       },
       {
         "id": "<id:10>",
@@ -774,6 +775,7 @@
         "autoMarkTaken": true,
         "autoMarkTakenSince": "<now>",
         "deliveryForm": "INJECTION",
+        "appliedToSkin": true,
         "trackInjectionSites": true,
         "allowedInjectionSites": [
           "ABDOMEN_LEFT"
@@ -789,8 +791,8 @@
         "reorderLeadDays": 3,
         "externalSource": "WEB",
         "externalId": "rt-Medication-externalId",
-        "createdAt": "2026-05-01T11:53:00.000Z",
-        "updatedAt": "2026-05-01T11:54:00.000Z"
+        "createdAt": "2026-05-01T11:54:00.000Z",
+        "updatedAt": "2026-05-01T11:55:00.000Z"
       }
     ],
     "MedicationSchedule": [
@@ -3980,7 +3982,7 @@
         "lowStockNotifiedThresholdDays": 3,
         "externalSource": "WEB",
         "externalId": "rt-Medication-externalId",
-        "updatedAt": "2026-05-01T11:54:00.000Z",
+        "updatedAt": "2026-05-01T11:55:00.000Z",
         "categoryUpdatedAt": "2026-05-01T21:22:00.000Z",
         "treatmentClass": "GLP1",
         "dosesPerUnit": 3,
@@ -3990,6 +3992,7 @@
         "oneShot": true,
         "asNeeded": false,
         "deliveryForm": "INJECTION",
+        "appliedToSkin": true,
         "trackInjectionSites": true,
         "allowedInjectionSites": [
           "ABDOMEN_LEFT"
@@ -4008,7 +4011,7 @@
         "category": "custom:5f0c6a52-6a43-4f63-9b39-0c1f4d7e2a10",
         "noteEncrypted": "<sealed:v1:before breakfast, with water>",
         "leafletUrl": "https://medicinesdatabase.be/human-use/medicines/12345/leaflet",
-        "createdAt": "2026-05-01T11:53:00.000Z",
+        "createdAt": "2026-05-01T11:54:00.000Z",
         "schedules": [
           {
             "id": "<id:9>",
@@ -4258,7 +4261,7 @@
         "lowStockNotifiedThresholdDays": null,
         "externalSource": null,
         "externalId": null,
-        "updatedAt": "2026-05-01T11:54:01.000Z",
+        "updatedAt": "2026-05-01T11:55:01.000Z",
         "categoryUpdatedAt": null,
         "treatmentClass": "GENERIC",
         "dosesPerUnit": null,
@@ -4268,6 +4271,7 @@
         "oneShot": false,
         "asNeeded": true,
         "deliveryForm": "ORAL",
+        "appliedToSkin": false,
         "trackInjectionSites": false,
         "allowedInjectionSites": [],
         "liveActivityEnabled": false,
@@ -4284,7 +4288,7 @@
         "category": "OTHER",
         "noteEncrypted": null,
         "leafletUrl": null,
-        "createdAt": "2026-05-01T11:53:01.000Z",
+        "createdAt": "2026-05-01T11:54:01.000Z",
         "schedules": [],
         "sideEffects": [],
         "pauseEras": [],

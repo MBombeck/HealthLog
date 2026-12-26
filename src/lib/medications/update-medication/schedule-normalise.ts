@@ -8,6 +8,7 @@
  * `windowStart` when absent, and the window pulled to the dose times when a
  * time falls outside it.
  */
+import { storedDoseText } from "@/lib/medications/dose-wording";
 import type { z } from "zod/v4";
 
 import { serializeScheduleRecurrence } from "@/lib/medication-schedule";
@@ -54,7 +55,13 @@ function reconcileScheduleWindow(
   return { windowStart: sorted[0], windowEnd: sorted[sorted.length - 1] };
 }
 
-function normaliseSchedule(s: ScheduleInput, oneShot: boolean | undefined) {
+function normaliseSchedule(
+  s: ScheduleInput,
+  oneShot: boolean | undefined,
+  storedDoses: readonly (string | null)[],
+) {
+  const dose = s.dose ? storedDoseText(s.dose, storedDoses) : null;
+
   // Invariant 2 — default to FREQ=DAILY when nothing else is set.
   // PRN carries no cadence, so never default it.
   const hasLegacyDays = (s.daysOfWeek?.length ?? 0) > 0;
@@ -92,7 +99,7 @@ function normaliseSchedule(s: ScheduleInput, oneShot: boolean | undefined) {
       windowStart: window.windowStart,
       windowEnd: window.windowEnd,
       label: s.label ?? null,
-      dose: s.dose ?? null,
+      dose,
       // #219 — per-schedule inventory units, field-by-field. A schedule
       // replace re-creates the rows, so absent leaves the column NULL
       // and the consume hook inherits the medication-level value.
@@ -140,7 +147,7 @@ function normaliseSchedule(s: ScheduleInput, oneShot: boolean | undefined) {
       cyclicOffWeeks: s.cyclicOffWeeks ?? null,
       doseWindows: s.doseWindows ?? null,
       label: s.label ?? null,
-      dose: s.dose ?? null,
+      dose,
       reminderGraceMinutes: s.reminderGraceMinutes ?? null,
     }),
   };
@@ -148,10 +155,14 @@ function normaliseSchedule(s: ScheduleInput, oneShot: boolean | undefined) {
 
 export type NormalisedSchedule = ReturnType<typeof normaliseSchedule>;
 
-/** The incoming schedules, normalised; undefined when the edit sends none. */
+/**
+ * The incoming schedules, normalised; undefined when the edit sends none.
+ * `storedDoses` are the doses of the plans it replaces.
+ */
 export function normaliseSchedules(
   schedules: MedicationEdit["schedules"],
   oneShot: boolean | undefined,
+  storedDoses: readonly (string | null)[] = [],
 ): NormalisedSchedule[] | undefined {
-  return schedules?.map((s) => normaliseSchedule(s, oneShot));
+  return schedules?.map((s) => normaliseSchedule(s, oneShot, storedDoses));
 }

@@ -10,6 +10,7 @@
  *
  * Split out of the aggregator with the selection rework.
  */
+import { shownDeliveryForm } from "@/lib/medications/delivery-form";
 import { readNote } from "@/lib/crypto/note-cipher";
 import type {
   DoctorReportCompliance,
@@ -48,7 +49,9 @@ export interface IntakeEventRowForReport {
     dose: string | null;
     atcCode: string | null;
     rxNormCode: string | null;
-    deliveryForm: string | null;
+    deliveryForm:
+      Parameters<typeof shownDeliveryForm>[0]["deliveryForm"] | null;
+    appliedToSkin: boolean;
   };
 }
 
@@ -121,7 +124,12 @@ export function buildAdministrationLedger(
       injectionSite: event.injectionSite ?? null,
       atcCode: event.medication.atcCode ?? null,
       rxNormCode: event.medication.rxNormCode ?? null,
-      deliveryForm: event.medication.deliveryForm ?? null,
+      deliveryForm: event.medication.deliveryForm
+        ? shownDeliveryForm({
+            deliveryForm: event.medication.deliveryForm,
+            appliedToSkin: event.medication.appliedToSkin,
+          })
+        : null,
     });
   }
 

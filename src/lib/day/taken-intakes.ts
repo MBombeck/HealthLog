@@ -4,6 +4,7 @@
  * `GET /api/symptoms/events` share, so both place a symptom against the
  * same doses.
  */
+import { namedDose } from "@/lib/medications/dose-units";
 import { prisma } from "@/lib/db";
 import type { DayEvent } from "@/lib/day/contract";
 import { recordHref } from "@/lib/links/hrefs";
@@ -43,7 +44,7 @@ export async function readTakenIntakeEvents(
     section: "medications",
     id: intake.id,
     title: intake.medication.name,
-    meta: intake.doseTaken ?? intake.medication.dose,
+    meta: intake.doseTaken ?? namedDose(intake.medication.dose),
     note: null,
     docs: [],
     href: recordHref("medicationHistory", intake.medicationId),

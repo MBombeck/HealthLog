@@ -54,7 +54,7 @@ export function PlanCard({
     queryFn: () =>
       apiGet<{
         items: Array<{ state: string }>;
-        summary?: SupplySummary;
+        summary?: SupplySummary | null;
       } | null>(`/api/medications/${id}/inventory`),
     enabled: canManageDomain("medications"),
     staleTime: 30_000,
@@ -120,6 +120,19 @@ export function PlanCard({
             key: "reminder",
             label: t("medications.detail.uebersicht.reminderLabel"),
             value: reminder,
+          },
+        ]
+      : []),
+    ...(hasSupply && inventory.summary === null
+      ? [
+          {
+            key: "supply",
+            label: t("medications.detail.uebersicht.supplyLabel"),
+            value: t("medications.detail.bestand.summaryPacks", {
+              count: inventory.items.filter(
+                (item) => item.state === "ACTIVE" || item.state === "IN_USE",
+              ).length,
+            }),
           },
         ]
       : []),

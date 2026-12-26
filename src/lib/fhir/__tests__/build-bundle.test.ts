@@ -886,7 +886,7 @@ describe("buildFhirDocumentBundle", () => {
             injectionSite: null,
             atcCode: null,
             rxNormCode: null,
-            deliveryForm: "TOPICAL",
+            deliveryForm: "OTHER",
           },
         ],
       }),
@@ -896,6 +896,60 @@ describe("buildFhirDocumentBundle", () => {
     const dosage = administrationsOf(bundle)[0].dosage;
     expect(dosage?.route).toBeUndefined();
     expect(dosage?.site).toBeUndefined();
+  });
+
+  it("codes the skin as the cutaneous route, on the statement too", () => {
+    const med = {
+      id: "med-cream",
+      name: "Cream",
+      dose: "1 applications",
+      schedules: [],
+    };
+    const route = (deliveryForm: string) => {
+      const bundle = buildFhirDocumentBundle(
+        makeData({
+          medications: [{ ...med, deliveryForm }],
+          medicationAdministrations: [
+            {
+              medicationName: "Cream",
+              effectiveAt: "2026-04-30T08:00:00.000Z",
+              status: "completed",
+              doseText: "2 g",
+              dose: { value: 2, unit: "g" },
+              injectionSite: null,
+              atcCode: null,
+              rxNormCode: null,
+              deliveryForm,
+            },
+          ],
+        }),
+        { insuranceNumber: null },
+        FIXED_NOW,
+      );
+      const stmt = bundle.entry
+        .map((e) => e.resource)
+        .find(
+          (r): r is FhirMedicationStatement =>
+            r.resourceType === "MedicationStatement",
+        );
+      return {
+        statement: stmt?.dosage?.[0].route,
+        administration: administrationsOf(bundle)[0].dosage?.route,
+      };
+    };
+    const skin = {
+      coding: [
+        {
+          system: "http://snomed.info/sct",
+          code: "448598008",
+          display: "Cutaneous route",
+        },
+      ],
+      text: "On the skin",
+    };
+    expect(route("TOPICAL")).toEqual({ statement: skin, administration: skin });
+    // ORAL is the default nobody had to choose: no route on the statement.
+    expect(route("ORAL").statement).toBeUndefined();
   });
 
   it("emits exactly the WHO ATC coding by default (no BfArM appended)", () => {

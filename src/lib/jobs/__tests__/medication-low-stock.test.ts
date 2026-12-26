@@ -481,6 +481,31 @@ describe("runMedicationLowStockTick", () => {
     );
   });
 
+  it("says nothing about a pack nobody knows the rest of", async () => {
+    // One application of a cream: neither the daily nor the as-needed one
+    // may warn, however small the pack.
+    const dispatch = okDispatch();
+    const prisma = prismaMock({
+      users: [userRow()],
+      medications: [
+        medRow({ dose: "1 applications", inventoryItems: [item(2)] }),
+        medRow({
+          id: "med-2",
+          dose: "1 applications",
+          inventoryItems: [item(2)],
+          schedules: [{ ...dailySchedule, scheduleType: "PRN" }],
+        }),
+      ],
+    });
+    const summary = await runMedicationLowStockTick(
+      prisma as unknown as PrismaClient,
+      now,
+      { dispatch },
+    );
+    expect(summary).toMatchObject({ notified: 0, skippedNoRunway: 2 });
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
   it("a schedule-less medication never notifies (no runway derivable)", async () => {
     const dispatch = okDispatch();
     const prisma = prismaMock({

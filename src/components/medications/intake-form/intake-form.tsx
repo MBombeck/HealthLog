@@ -26,6 +26,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { MedicationNote } from "@/components/medications/medication-note";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { NBSP } from "@/lib/format/unit-join";
 import { formatDose } from "@/lib/medications/format-dose";
 import { DOSE_STATE_TERM } from "@/lib/medications/dose-state/terms";
 import {
@@ -77,6 +78,7 @@ export function useIntakeFormState({
   medication: IntakeFormMedication | undefined;
   initialTakenAt?: string;
 }) {
+  const { t, locale } = useTranslations();
   const [takenAt, setTakenAt] = useState(
     () => initialTakenAt ?? nowFieldValue(),
   );
@@ -101,7 +103,11 @@ export function useIntakeFormState({
   );
   // The configured dose: the dose of the schedule the take counts for, when
   // it names one (titration schedules differ per slot), else the medication's.
+  // In words with a plain space, as a person would type it, so an untouched
+  // field is never read as a dose that differs.
   const configuredDose = useMemo(() => {
+    const words = (dose: string) =>
+      formatDose(dose, t, locale).replaceAll(NBSP, " ");
     if (!medication) return "";
     const slotHm =
       attribution.kind === "slot" || attribution.kind === "late"
@@ -113,10 +119,10 @@ export function useIntakeFormState({
           ? s.timesOfDay.includes(slotHm)
           : s.windowStart === slotHm,
       );
-      if (schedule?.dose) return schedule.dose;
+      if (schedule?.dose) return words(schedule.dose);
     }
-    return medication.dose ?? "";
-  }, [medication, attribution]);
+    return words(medication.dose ?? "");
+  }, [medication, attribution, t, locale]);
   const dose = doseOverride ?? configuredDose;
   // A site only counts while the medication offers it.
   const site =

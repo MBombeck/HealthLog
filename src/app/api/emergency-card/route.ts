@@ -13,12 +13,15 @@
  * record is refused at every grant level: the card is the person's own.
  * A narrow Bearer token is refused by the default scope arm.
  */
+import type { NextRequest } from "next/server";
+
 import { apiHandler, requireGuardianAuth } from "@/lib/api-handler";
 import { apiSuccess } from "@/lib/api-response";
 import {
   emergencyCardHasContent,
   loadOwnerEmergencyCard,
 } from "@/lib/emergency-card/card-data";
+import { medicationShaper } from "@/lib/medications/for-client";
 import { resolveModuleMap } from "@/lib/modules/gate";
 import { annotate } from "@/lib/logging/context";
 import { moodDateKey } from "@/lib/mood/date-key";
@@ -26,8 +29,9 @@ import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 
 export const dynamic = "force-dynamic";
 
-export const GET = apiHandler(async () => {
-  const { user } = await requireGuardianAuth();
+export const GET = apiHandler(async (request: NextRequest) => {
+  const auth = await requireGuardianAuth();
+  const { user } = auth;
   const today = moodDateKey(new Date(), user.timezone ?? DEFAULT_TIMEZONE);
   const { card, targets } = await loadOwnerEmergencyCard(
     user.id,
@@ -38,5 +42,9 @@ export const GET = apiHandler(async () => {
     action: { name: "emergency-card.read" },
     meta: { has_content: emergencyCardHasContent(card) },
   });
-  return apiSuccess({ card, targets });
+  const shape = await medicationShaper(auth, request);
+  return apiSuccess({
+    card: { ...card, medications: card.medications?.map(shape) ?? null },
+    targets,
+  });
 });

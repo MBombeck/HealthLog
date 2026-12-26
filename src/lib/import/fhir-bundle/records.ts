@@ -28,6 +28,10 @@ import type {
 import { decryptFromBytes, encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import { prisma } from "@/lib/db";
 import { setMedicationCategory } from "@/lib/medication-category";
+import {
+  SNOMED_CUTANEOUS_ROUTE,
+  storedDeliveryForm,
+} from "@/lib/medications/delivery-form";
 import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 
 import {
@@ -261,6 +265,8 @@ function buildMedication(
           userId,
           name,
           dose,
+          ...(conceptCode(dosage?.route, "snomed.info/sct") ===
+            SNOMED_CUTANEOUS_ROUTE && storedDeliveryForm("TOPICAL")),
           asNeeded: dosage?.asNeededBoolean === true,
           notificationsEnabled: false,
           active: !ended,

@@ -1955,20 +1955,22 @@
             "iu": "j.m.",
             "mcg": "µg",
             "g": "g",
-            "tablets": "tabletka/i",
-            "capsules": "kapsułka/i",
-            "sachets": "saszetka/i",
-            "drops": "krople",
-            "puffs": "wziew",
-            "sprays": "rozpylenie",
-            "pumps": "pompka/i",
-            "pieces": "sztuki",
+            "tablets": "{count, plural, one {tabletka} few {tabletki} many {tabletek} other {tabletki}}",
+            "capsules": "{count, plural, one {kapsułka} few {kapsułki} many {kapsułek} other {kapsułki}}",
+            "sachets": "{count, plural, one {saszetka} few {saszetki} many {saszetek} other {saszetki}}",
+            "drops": "{count, plural, one {kropla} few {krople} many {kropli} other {kropli}}",
+            "puffs": "{count, plural, one {wziew} few {wziewy} many {wziewów} other {wziewu}}",
+            "sprays": "{count, plural, one {rozpylenie} few {rozpylenia} many {rozpyleń} other {rozpylenia}}",
+            "pumps": "{count, plural, one {pompka} few {pompki} many {pompek} other {pompki}}",
+            "pieces": "{count, plural, one {sztuka} few {sztuki} many {sztuk} other {sztuki}}",
+            "applications": "{count, plural, one {aplikacja} few {aplikacje} many {aplikacji} other {aplikacji}}",
             "other": "inne"
           },
           "deliveryFormLabel": "Droga podania",
           "deliveryForm": {
             "ORAL": "Doustnie",
             "INJECTION": "Iniekcja",
+            "TOPICAL": "Na skórę",
             "OTHER": "Inna"
           },
           "dosesPerUnitLabel": "Wielkość opakowania",
@@ -2160,7 +2162,7 @@
     "sideEffectTagHeartburn": "Zgaga",
     "sideEffectTagHeadache": "Ból głowy",
     "phaseConfig": "Pory przypomnień",
-    "phaseConfigDescription": "Kiedy przychodzi każde przypomnienie i kiedy dawka liczy się jako nieprzyjęta.",
+    "phaseConfigDescription": "Kiedy przychodzi każde przypomnienie.",
     "phaseGreen": "Do przyjęcia",
     "phaseYellow": "Nadal do przyjęcia",
     "phaseOrange": "Po terminie",
@@ -2418,6 +2420,7 @@
       "bestand": {
         "title": "Zapas",
         "summary": "Pozostało {remaining} z {total, plural, one {# dawki} few {# dawek} many {# dawek} other {# dawki}}",
+        "summaryPacks": "{count, plural, one {# opakowanie} few {# opakowania} many {# opakowań} other {# opakowania}}",
         "itemsTitle": "Opakowania i pojemniki",
         "doses": "{remaining} / {total, plural, one {# dawka} few {# dawki} many {# dawek} other {# dawki}}",
         "unknown": "Nieznane",
@@ -2490,7 +2493,8 @@
         "editExpiryHelper": "Data nadrukowana na opakowaniu. Zostaw puste, jeśli nie została zapisana.",
         "editOpenedLabel": "Data otwarcia",
         "editOpenedHelper": "Zostaw puste, jeśli opakowanie jest jeszcze zamknięte.",
-        "editOpenedHelperClock": "Pen lub ampułka traci ważność 30 dni po otwarciu. Zostaw puste, jeśli jest jeszcze zamknięta."
+        "editOpenedHelperClock": "Pen lub ampułka traci ważność 30 dni po otwarciu. Zostaw puste, jeśli jest jeszcze zamknięta.",
+        "containerPack": "Opakowanie"
       },
       "erweitert": {
         "group": {
@@ -2882,7 +2886,7 @@
     "phaseGreenHint": "Pierwsze przypomnienie, tyle przed końcem okna.",
     "phaseYellowHint": "Kolejne przypomnienie, tyle przed końcem okna.",
     "phaseOrangeHint": "Przypomnienie, że dawka jest po terminie, tyle po końcu okna.",
-    "phaseRedHint": "Po tylu od końca okna dawka liczy się jako nieprzyjęta.",
+    "phaseRedHint": "Przypomnienie o nieprzyjętej dawce, najwcześniej tyle po końcu okna.",
     "filter": {
       "searchPlaceholder": "Szukaj leku",
       "searchLabel": "Szukaj leków",
@@ -5917,6 +5921,7 @@
               "marker_unit_unset": "marker ma wartości bez jednostki, najpierw ustaw jednostkę",
               "text_too_long": "za długi tekst",
               "write_failed": "nie udało się zapisać",
+              "unwritable": "nie udało się zapisać",
               "over_limit": "ponad limit archiwum",
               "bad_reference": "nieczytelne odwołanie do pliku",
               "member_too_large": "za duży plik",
@@ -8460,7 +8465,6 @@
     "authTokenRefresh": "Token odświeżony",
     "authTokenRevoke": "Token unieważniony",
     "medicationReminders": "Przypomnienia o lekach",
-    "medicationRemindersDescription": "Progi zmian koloru oznaczeń przypomnień na kartach leków.",
     "notificationHealth": {
       "title": "Stan dostarczania",
       "description": "Wyniki dostarczania wszystkich użytkowników z ostatnich 24 godzin.",
@@ -8471,10 +8475,8 @@
       "autoDisabled": "Automatycznie wyłączone kanały",
       "loadError": "Nie udało się wczytać stanu dostarczania."
     },
-    "reminderLateMinutes": "Próg opóźnienia (minuty)",
-    "reminderLateMinutesDescription": "Minuty po końcu okna, zanim oznaczenie zmieni kolor z żółtego na pomarańczowy.",
-    "reminderMissedMinutes": "Próg nieprzyjęcia (minuty)",
-    "reminderMissedMinutesDescription": "Minuty po końcu okna, zanim dawka zostanie uznana za nieprzyjętą.",
+    "reminderLateMinutes": "Próg opóźnienia, aplikacja na iPhone’a (minuty)",
+    "reminderMissedMinutes": "Próg nieprzyjęcia, aplikacja na iPhone’a (minuty)",
     "notificationTestSend": "Wyślij test",
     "notificationTestSuccess": "Wysłano powiadomienie testowe",
     "notificationTestFailed": "Nie udało się wysłać powiadomienia testowego",
@@ -9771,10 +9773,6 @@
       "deployFailedBody": "Wystąpił błąd podczas wdrażania {application} (#{deployment}): {error}. Zobacz logi: {logsUrl}",
       "testNotificationTitle": "HealthLog powiadomienie testowe",
       "testNotificationBody": "To powiadomienie testowe zostało wywołane z panelu administracyjnego. Jeśli je widzisz, kanał działa.",
-      "reminderCheckMissedTitle": "Nieprzyjęta dawka: {medication}",
-      "reminderCheckMissedBody": "{medication} ({dose}) nie zostało zarejestrowane w przedziale {window}.",
-      "reminderCheckOverdueTitle": "Dawka opóźniona: {medication}",
-      "reminderCheckOverdueBody": "{medication} ({dose}) w przedziale {window} jest opóźnione o {minutes, plural, one {# minutę} few {# minuty} many {# minut} other {# minuty}}.",
       "offlineGeoUnavailableTitle": "Bazy geolokalizacji offline nie zostały załadowane",
       "offlineGeoUnavailableBody": "HealthLog rozwiązuje lokalizacje logowania przez zapytanie online do {host}, więc każdy adres IP logowania opuszcza ten serwer. Aby rozwiązywać je lokalnie, pobierz bazy GeoLite2-City i GeoLite2-ASN na bezpłatnym koncie MaxMind, podłącz katalog do kontenera i ustaw na niego GEOLITE2_DIR. Kroki: {docsUrl}",
       "tlsPinChangedTitle": "Zmieniono certyfikat liścia TLS: {host}",
@@ -10126,11 +10124,11 @@
   },
   "medicationReminders": {
     "phaseGreenTitle": "🟢 Do przyjęcia: {medName}",
-    "phaseGreenMessage": "🟢 Do przyjęcia:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nOkno zamyka się za {minutes} min.",
+    "phaseGreenMessage": "🟢 Do przyjęcia:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nOkno zamyka się za {duration}.",
     "phaseYellowTitle": "🟡 Nadal do przyjęcia: {medName}",
-    "phaseYellowMessage": "🟡 Nadal do przyjęcia:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nW oknie zostało {minutes} min.",
+    "phaseYellowMessage": "🟡 Nadal do przyjęcia:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nW oknie zostało {duration}.",
     "phaseOrangeTitle": "🟠 Po terminie: {medName}",
-    "phaseOrangeMessage": "🟠 Po terminie:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nPo terminie o {minutes} min.",
+    "phaseOrangeMessage": "🟠 Po terminie:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nPo terminie o {duration}.",
     "phaseRedTitle": "🔴 Nieprzyjęte: {medName}",
     "phaseRedMessage": "🔴 Nieprzyjęte:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nJeśli przyjmiesz ją teraz, nadal się liczy, jako z opóźnieniem.",
     "buttonTaken": "✅ Przyjmij",
@@ -14656,7 +14654,26 @@
       "fahrenheit": "{value} °F",
       "millimetres": "{value} mm",
       "inches": "{value} in",
-      "hectopascals": "{value} hPa"
+      "hectopascals": "{value} hPa",
+      "airEuropean": "Indeks powietrza UE",
+      "airUs": "Indeks powietrza USA",
+      "airValue": "{value}, {band}",
+      "europeanBand": {
+        "good": "dobre",
+        "fair": "zadowalające",
+        "moderate": "umiarkowane",
+        "poor": "złe",
+        "veryPoor": "bardzo złe",
+        "extremelyPoor": "skrajnie złe"
+      },
+      "usBand": {
+        "good": "dobre",
+        "moderate": "umiarkowane",
+        "unhealthySensitive": "niezdrowe dla osób wrażliwych",
+        "unhealthy": "niezdrowe",
+        "veryUnhealthy": "bardzo niezdrowe",
+        "hazardous": "niebezpieczne"
+      }
     },
     "nutrients": {
       "micronutrientsOne": "Zapisano {count} mikroskładnik",

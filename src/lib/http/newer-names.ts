@@ -1,8 +1,9 @@
 /**
  * Names 1.51 added to lists that shipped apps already draw: readiness parts,
- * nutrient codes, screen-time measurement types. A released app has no word
- * for them and shows the raw id ("sleepDebt", "trans_fat") or "Unknown
- * metric", and no later server release can teach it one.
+ * nutrient codes, screen-time measurement types, a medication on the skin. A
+ * released app has no word for them and shows the raw id ("sleepDebt",
+ * "trans_fat") or "Unknown metric", and no later server release can teach it
+ * one.
  *
  * So a Bearer client gets them only once it names their feature key in the
  * header it already names the ask-only categories in. Everybody else keeps
@@ -20,6 +21,7 @@ export const NEWER_NAME_FEATURES = [
   "insights.readiness-night-parts",
   "nutrients.meal-codes",
   "health-connect.screen-time",
+  "medication.topical",
 ] as const satisfies readonly ServerFeature[];
 
 export type NewerNameFeature = (typeof NEWER_NAME_FEATURES)[number];

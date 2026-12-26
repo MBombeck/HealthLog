@@ -36,6 +36,7 @@
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { toJson } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
+import { isUnmeasuredDose } from "@/lib/medications/dose-units";
 import { wallClockInTz } from "@/lib/tz/wall-clock";
 import { computeExpiresAt, computeInventoryState } from "./state-machine";
 
@@ -54,6 +55,14 @@ type TxClient = Pick<
   "medication" | "medicationIntakeEvent" | "medicationInventoryItem"
 > &
   Partial<Pick<PrismaClient, "$queryRaw">>;
+
+/** First expiry first over unopened packs. */
+const UNOPENED_ORDER = [
+  { printedExpiry: { sort: "asc", nulls: "last" } },
+  { purchasedAt: { sort: "asc", nulls: "last" } },
+  { createdAt: "asc" },
+  { id: "asc" },
+] satisfies Prisma.MedicationInventoryItemOrderByWithRelationInput[];
 
 /** One consumed slice of the stamp: `units` taken from `itemId`. */
 export interface InventoryConsumptionEntry {
@@ -140,6 +149,49 @@ export async function lockMedicationInventory(
   await tx.$queryRaw(
     Prisma.sql`SELECT 1 AS "locked" FROM (SELECT pg_advisory_xact_lock(hashtextextended(${medicationId}, 0))) AS lock`,
   );
+}
+
+/**
+ * Mark the next pack as open when none is, for a dose that takes no known
+ * amount. The count stays; the pack is used up when the person says so.
+ */
+async function openNextPack(
+  tx: TxClient,
+  input: { userId: string; medicationId: string; intakeAt: Date },
+): Promise<void> {
+  const { userId, medicationId, intakeAt } = input;
+  const usable = await tx.medicationInventoryItem.findMany({
+    where: {
+      userId,
+      medicationId,
+      state: { in: ["ACTIVE", "IN_USE"] },
+    },
+    orderBy: UNOPENED_ORDER,
+  });
+  const next = usable[0];
+  if (!next || usable.some((item) => item.state === "IN_USE")) return;
+  await tx.medicationInventoryItem.update({
+    where: { id: next.id },
+    data: {
+      firstUseAt: intakeAt,
+      expiresAt: computeExpiresAt(
+        intakeAt,
+        next.printedExpiry,
+        next.containerType,
+      ),
+      state: computeInventoryState(
+        {
+          state: next.state,
+          containerType: next.containerType,
+          unitsTotal: Number(next.unitsTotal),
+          unitsRemaining: Number(next.unitsRemaining),
+          firstUseAt: intakeAt,
+          printedExpiry: next.printedExpiry,
+        },
+        Date.now(),
+      ),
+    },
+  });
 }
 
 /** Parse a stamp column value defensively — a malformed stamp refunds
@@ -234,6 +286,7 @@ export async function consumeForIntake(input: {
       const medication = await tx.medication.findFirst({
         where: { id: medicationId, userId },
         select: {
+          dose: true,
           unitsPerDose: true,
           user: { select: { timezone: true } },
           // v1.37.10 (#219) — the per-slot units resolver needs each
@@ -249,6 +302,12 @@ export async function consumeForIntake(input: {
         },
       });
       if (!medication) return;
+      // An application weighs what it weighs: the pack is open from here on,
+      // and the empty stamp above records that nothing was taken from it.
+      if (isUnmeasuredDose(medication.dose)) {
+        await openNextPack(tx, { userId, medicationId, intakeAt });
+        return;
+      }
       // v1.37.10 (#219) — the event carries no schedule FK; bind it to its
       // slot by wall-clock time and read that schedule's `unitsPerDose`,
       // inheriting the medication-level column on NULL / no match.
@@ -294,12 +353,7 @@ export async function consumeForIntake(input: {
           state: "ACTIVE",
           unitsRemaining: { gt: 0 },
         },
-        orderBy: [
-          { printedExpiry: { sort: "asc", nulls: "last" } },
-          { purchasedAt: { sort: "asc", nulls: "last" } },
-          { createdAt: "asc" },
-          { id: "asc" },
-        ],
+        orderBy: UNOPENED_ORDER,
       });
 
       const stamp: InventoryConsumptionEntry[] = [];
@@ -435,6 +489,7 @@ export async function consumeImportedIntakesBatch(input: {
     const medication = await tx.medication.findFirst({
       where: { id: medicationId, userId },
       select: {
+        dose: true,
         unitsPerDose: true,
         user: { select: { timezone: true } },
         schedules: {
@@ -449,6 +504,8 @@ export async function consumeImportedIntakesBatch(input: {
     if (!medication) {
       throw new Error("Imported intake medication no longer exists");
     }
+    // As in `consumeForIntake`; an imported history opens no pack.
+    if (isUnmeasuredDose(medication.dose)) return;
     if (!(Number(medication.unitsPerDose) > 0)) {
       throw new Error("Imported intake medication has an invalid dose size");
     }
@@ -485,12 +542,7 @@ export async function consumeImportedIntakesBatch(input: {
           state: "ACTIVE",
           unitsRemaining: { gt: 0 },
         },
-        orderBy: [
-          { printedExpiry: { sort: "asc", nulls: "last" } },
-          { purchasedAt: { sort: "asc", nulls: "last" } },
-          { createdAt: "asc" },
-          { id: "asc" },
-        ],
+        orderBy: UNOPENED_ORDER,
       }),
     ]);
 

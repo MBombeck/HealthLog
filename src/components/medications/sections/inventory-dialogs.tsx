@@ -15,6 +15,7 @@
  * the fields that produce them.
  */
 
+import { SwitchRow } from "@/components/ui/switch-row";
 import { useId, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -80,25 +81,117 @@ export function defaultContainerType(
   return "OTHER";
 }
 
+/** A cream comes in a pack; "Other" is for a container beside the named ones. */
+export function containerTypeKey(
+  type: ContainerType,
+  unmeasured: boolean,
+): string {
+  return unmeasured && type === "OTHER"
+    ? "medications.detail.bestand.containerPack"
+    : `medications.detail.bestand.containerType.${type}`;
+}
+
+/** How much a new pack holds, in units or, for a multi-unit dose, in doses. */
+function PackQuantityField({
+  quantity,
+  onQuantity,
+  mode,
+  onMode,
+  unitsPerDose,
+}: {
+  quantity: string;
+  onQuantity: (next: string) => void;
+  mode: "units" | "doses";
+  onMode: (next: "units" | "doses") => void;
+  unitsPerDose: number;
+}) {
+  const { t } = useTranslations();
+  const parsed = Number(quantity);
+  const units = parsed * unitsPerDose;
+  return (
+    <FieldGroup
+      htmlFor="inventory-add-quantity"
+      label={t("medications.detail.bestand.addQuantityLabel")}
+    >
+      {unitsPerDose > 1 && (
+        <Segmented
+          mode="toggle"
+          options={[
+            {
+              value: "doses",
+              label: t("medications.detail.bestand.quantityModeDoses"),
+            },
+            {
+              value: "units",
+              label: t("medications.detail.bestand.quantityModeUnits"),
+            },
+          ]}
+          value={mode}
+          onChange={onMode}
+          label={t("medications.detail.bestand.addQuantityLabel")}
+          slot="inventory-quantity-mode"
+        />
+      )}
+      <Input
+        id="inventory-add-quantity"
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={mode === "doses" ? Math.floor(1000 / unitsPerDose) : 1000}
+        step={1}
+        required
+        autoComplete="off"
+        value={quantity}
+        onChange={(e) => onQuantity(e.target.value)}
+        aria-describedby="inventory-add-quantity-helper"
+      />
+      {unitsPerDose > 1 && Number.isInteger(parsed) && parsed >= 1 && (
+        <p
+          className="text-muted-foreground text-xs"
+          data-slot="inventory-quantity-conversion"
+        >
+          {mode === "doses"
+            ? t("medications.detail.bestand.quantityInUnits", { units })
+            : // A unit count below one dose must not read "≈ 0 doses" —
+              // it is simply less than one dose.
+              floorWhole(parsed / unitsPerDose) === 0
+              ? t("medications.detail.bestand.quantityUnderOneDose")
+              : t("medications.detail.bestand.quantityInDoses", {
+                  doses: floorWhole(parsed / unitsPerDose),
+                })}
+        </p>
+      )}
+      <p
+        id="inventory-add-quantity-helper"
+        className="text-muted-foreground text-xs"
+      >
+        {t("medications.detail.bestand.addQuantityHelper")}
+      </p>
+    </FieldGroup>
+  );
+}
+
 /**
  * Register a new pack / container. Quantity (units), container type and
  * optional printed expiry → Dialog per ui-guidelines §2.3. The quantity
  * prefills from the medication's `dosesPerUnit` so the common case is
  * one tap. For multi-unit doses (`unitsPerDose > 1`) a segmented
  * Dosen | Einheiten control converts live — the POST always carries
- * units.
+ * units. A dose in applications asks for no quantity: nobody counts it.
  */
 export function AddInventoryDialog({
   medicationId,
   defaultUnitsTotal,
   unitsPerDose,
   initialContainerType,
+  unmeasured = false,
   onClose,
 }: {
   medicationId: string;
   defaultUnitsTotal: number | null;
   unitsPerDose: number;
   initialContainerType: ContainerType;
+  unmeasured?: boolean;
   onClose: () => void;
 }) {
   const { t } = useTranslations();
@@ -126,7 +219,8 @@ export function AddInventoryDialog({
   const effectiveMode = unitsPerDose > 1 ? quantityMode : "units";
   const units = effectiveMode === "doses" ? parsed * unitsPerDose : parsed;
   const quantityValid =
-    Number.isInteger(parsed) && parsed >= 1 && units >= 1 && units <= 1000;
+    unmeasured ||
+    (Number.isInteger(parsed) && parsed >= 1 && units >= 1 && units <= 1000);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -135,7 +229,7 @@ export function AddInventoryDialog({
     try {
       await apiPost(`/api/medications/${medicationId}/inventory`, {
         // The wire field carries UNITS (v1.16.10 symmetric naming).
-        unitsTotal: units,
+        ...(!unmeasured && { unitsTotal: units }),
         containerType,
         printedExpiry: expiry
           ? new Date(`${expiry}T00:00:00`).toISOString()
@@ -163,7 +257,9 @@ export function AddInventoryDialog({
       open
       onOpenChange={(open) => !open && onClose()}
       title={t("medications.detail.bestand.addTitle")}
-      description={t("medications.detail.bestand.addDescription")}
+      description={
+        unmeasured ? undefined : t("medications.detail.bestand.addDescription")
+      }
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose}>
@@ -205,73 +301,21 @@ export function AddInventoryDialog({
             <SelectContent>
               {CONTAINER_TYPES.map((ct) => (
                 <SelectItem key={ct} value={ct}>
-                  {t(`medications.detail.bestand.containerType.${ct}`)}
+                  {t(containerTypeKey(ct, unmeasured))}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </FieldGroup>
-        <FieldGroup
-          htmlFor="inventory-add-quantity"
-          label={t("medications.detail.bestand.addQuantityLabel")}
-        >
-          {unitsPerDose > 1 && (
-            <Segmented
-              mode="toggle"
-              options={[
-                {
-                  value: "doses",
-                  label: t("medications.detail.bestand.quantityModeDoses"),
-                },
-                {
-                  value: "units",
-                  label: t("medications.detail.bestand.quantityModeUnits"),
-                },
-              ]}
-              value={quantityMode}
-              onChange={setQuantityMode}
-              label={t("medications.detail.bestand.addQuantityLabel")}
-              slot="inventory-quantity-mode"
-            />
-          )}
-          <Input
-            id="inventory-add-quantity"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={
-              effectiveMode === "doses" ? Math.floor(1000 / unitsPerDose) : 1000
-            }
-            step={1}
-            required
-            autoComplete="off"
-            value={quantity}
-            onChange={(e) => setQuantity(e.target.value)}
-            aria-describedby="inventory-add-quantity-helper"
+        {!unmeasured && (
+          <PackQuantityField
+            quantity={quantity}
+            onQuantity={setQuantity}
+            mode={effectiveMode}
+            onMode={setQuantityMode}
+            unitsPerDose={unitsPerDose}
           />
-          {unitsPerDose > 1 && Number.isInteger(parsed) && parsed >= 1 && (
-            <p
-              className="text-muted-foreground text-xs"
-              data-slot="inventory-quantity-conversion"
-            >
-              {effectiveMode === "doses"
-                ? t("medications.detail.bestand.quantityInUnits", { units })
-                : // A unit count below one dose must not read "≈ 0 doses" —
-                  // it is simply less than one dose.
-                  floorWhole(parsed / unitsPerDose) === 0
-                  ? t("medications.detail.bestand.quantityUnderOneDose")
-                  : t("medications.detail.bestand.quantityInDoses", {
-                      doses: floorWhole(parsed / unitsPerDose),
-                    })}
-            </p>
-          )}
-          <p
-            id="inventory-add-quantity-helper"
-            className="text-muted-foreground text-xs"
-          >
-            {t("medications.detail.bestand.addQuantityHelper")}
-          </p>
-        </FieldGroup>
+        )}
         <FieldGroup
           htmlFor="inventory-add-expiry"
           label={t("medications.detail.bestand.addExpiryLabel")}
@@ -315,6 +359,51 @@ export function AddInventoryDialog({
   );
 }
 
+/** What is left in a pack, in units, with its capacity below. */
+function RemainingUnitsField({
+  item,
+  value,
+  onChange,
+}: {
+  item: InventoryItem;
+  value: string;
+  onChange: (next: string) => void;
+}) {
+  const { t } = useTranslations();
+  return (
+    <FieldGroup
+      htmlFor="inventory-adjust-remaining"
+      label={t("medications.detail.bestand.adjustQuantityLabel")}
+    >
+      <Input
+        id="inventory-adjust-remaining"
+        type="number"
+        inputMode="decimal"
+        min={0}
+        max={item.unitsTotal ?? undefined}
+        step="any"
+        required={item.unitsRemaining != null}
+        autoComplete="off"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-describedby={
+          item.unitsTotal != null ? "inventory-adjust-helper" : undefined
+        }
+      />
+      {item.unitsTotal != null && (
+        <p
+          id="inventory-adjust-helper"
+          className="text-muted-foreground text-xs"
+        >
+          {t("medications.detail.bestand.adjustHelper", {
+            total: item.unitsTotal,
+          })}
+        </p>
+      )}
+    </FieldGroup>
+  );
+}
+
 /**
  * Correct one container: the remaining-unit count (covers both "I
  * miscounted" and a manual withdrawal), the carton-printed expiry, and
@@ -332,36 +421,44 @@ export function AddInventoryDialog({
 export function AdjustInventoryDialog({
   medicationId,
   item,
+  unmeasured = false,
   onClose,
 }: {
   medicationId: string;
   item: InventoryItem;
+  /** A dose in applications: the pack is used up or not, nothing between. */
+  unmeasured?: boolean;
   onClose: () => void;
 }) {
   const { t } = useTranslations();
   const queryClient = useQueryClient();
   // v1.18.3 (iOS#31) — an unknown remaining count (null) pre-fills empty,
   // not the literal "null"; the operator types the corrected figure.
-  const [value, setValue] = useState(
-    item.unitsRemaining == null ? "" : String(item.unitsRemaining),
-  );
+  const initialValue =
+    item.unitsRemaining == null ? "" : String(item.unitsRemaining);
+  const [value, setValue] = useState(initialValue);
   const initialExpiry = toLocalDayInput(item.printedExpiry);
   const initialOpened = toLocalDayInput(item.firstUseAt);
   const [expiry, setExpiry] = useState(initialExpiry);
   const [opened, setOpened] = useState(initialOpened);
   const initialManufacturer = item.manufacturer ?? "";
   const [manufacturer, setManufacturer] = useState(initialManufacturer);
+  const wasUsedUp = item.state === "USED_UP";
+  const [usedUp, setUsedUp] = useState(wasUsedUp);
   const [busy, setBusy] = useState(false);
   const formId = useId();
 
   const parsed = Number(value);
   // v1.16.12 — fractional remaining allowed (a ½-tablet dose leaves 29.5).
   // v1.18.3 — when capacity is unknown (null) the only ceiling is finiteness.
+  // An unknown count left empty stays unknown and holds nothing else back.
   const valid =
-    value.trim() !== "" &&
-    Number.isFinite(parsed) &&
-    parsed >= 0 &&
-    (item.unitsTotal == null || parsed <= item.unitsTotal);
+    unmeasured ||
+    value === initialValue ||
+    (value.trim() !== "" &&
+      Number.isFinite(parsed) &&
+      parsed >= 0 &&
+      (item.unitsTotal == null || parsed <= item.unitsTotal));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -369,8 +466,15 @@ export function AdjustInventoryDialog({
     setBusy(true);
     try {
       await apiPatch(`/api/medications/${medicationId}/inventory/${item.id}`, {
-        // The wire field carries UNITS (v1.16.10 symmetric naming).
-        unitsRemaining: parsed,
+        // The wire field carries UNITS (v1.16.10 symmetric naming). A pack
+        // that is not used up after all is a full one again: how much is in
+        // it was never known.
+        ...(!unmeasured
+          ? value !== initialValue && { unitsRemaining: parsed }
+          : usedUp !== wasUsedUp &&
+            (usedUp
+              ? { markAsUsedUp: true }
+              : { unitsRemaining: item.unitsTotal ?? 1 })),
         // Absent means untouched on the server, so only changed fields
         // ride along. A cleared field sends null, which is a deliberate
         // "there is no such date" — not the same as leaving it alone.
@@ -401,7 +505,11 @@ export function AdjustInventoryDialog({
       open
       onOpenChange={(open) => !open && onClose()}
       title={t("medications.detail.bestand.adjustTitle")}
-      note={t("medications.detail.bestand.adjustDescription")}
+      note={
+        unmeasured
+          ? undefined
+          : t("medications.detail.bestand.adjustDescription")
+      }
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose}>
@@ -425,32 +533,15 @@ export function AdjustInventoryDialog({
       }
     >
       <form id={formId} onSubmit={submit} className="space-y-4">
-        <FieldGroup
-          htmlFor="inventory-adjust-remaining"
-          label={t("medications.detail.bestand.adjustQuantityLabel")}
-        >
-          <Input
-            id="inventory-adjust-remaining"
-            type="number"
-            inputMode="decimal"
-            min={0}
-            max={item.unitsTotal ?? undefined}
-            step="any"
-            required
-            autoComplete="off"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            aria-describedby="inventory-adjust-helper"
+        {unmeasured ? (
+          <SwitchRow
+            label={t("medications.detail.bestand.state.USED_UP")}
+            checked={usedUp}
+            onCheckedChange={setUsedUp}
           />
-          <p
-            id="inventory-adjust-helper"
-            className="text-muted-foreground text-xs"
-          >
-            {t("medications.detail.bestand.adjustHelper", {
-              total: item.unitsTotal ?? t("medications.detail.bestand.unknown"),
-            })}
-          </p>
-        </FieldGroup>
+        ) : (
+          <RemainingUnitsField item={item} value={value} onChange={setValue} />
+        )}
         <FieldGroup
           htmlFor="inventory-edit-expiry"
           label={t("medications.detail.bestand.editExpiryLabel")}

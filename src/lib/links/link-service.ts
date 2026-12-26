@@ -3,6 +3,7 @@
  * guarantees; this file is the implementation and the table of link kinds.
  */
 import type { Prisma } from "@/generated/prisma/client";
+import { namedDose } from "@/lib/medications/dose-units";
 
 /** A link call files, it does not import: more ids is a client defect. */
 export const MAX_TARGETS_PER_CALL = 100;
@@ -262,10 +263,8 @@ const MEDICATION_ENDPOINT: EndpointSpec = {
   delegate: (tx) => narrow<OwnedRowDelegate>(tx.medication),
   softDeletes: false,
   select: { id: true, name: true, dose: true, startsOn: true, createdAt: true },
-  label: (row) => {
-    const dose = asString(row.dose);
-    return dose ? `${String(row.name)} ${dose}` : String(row.name);
-  },
+  label: (row) =>
+    [row.name, namedDose(asString(row.dose))].filter(Boolean).join(" "),
   date: (row) => asDate(row.startsOn) ?? asDate(row.createdAt),
 };
 

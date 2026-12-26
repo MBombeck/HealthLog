@@ -221,6 +221,8 @@ const LEGIT_IDENTICAL = new Set<string>([
   "insights.sleep.stages.inBed",
   "medications.wizard.steps.step3.unit.capsules",
   "medications.wizard.steps.step3.unit.sachets",
+  // "application(s)" is the French word as well.
+  "medications.wizard.steps.step3.unit.applications",
   "doctorReport.glucoseClinical.gmi",
   "insights.bloodGlucose.clinical.advanced.jIndex.label",
   "nutrients.names.dha",

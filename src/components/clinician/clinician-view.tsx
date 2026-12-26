@@ -29,6 +29,7 @@
  * `./history-sections`, `./therapy-sections` and `./sensitive-sections`; the
  * document list in `./documents-list`, the downloads in `./download-actions`.
  */
+import { withFormattedDoses } from "@/lib/medications/format-dose";
 import type { DoctorReportData } from "@/lib/doctor-report-data";
 import { formatDate } from "@/lib/date-format";
 import { formatLabValue, type LabNumberFormat } from "@/lib/labs/format-value";
@@ -149,7 +150,7 @@ export function ClinicianView({
   t,
   label,
   expiresAt,
-  report,
+  report: recorded,
   selection,
   unavailableLeaves = [],
   documents = [],
@@ -160,9 +161,9 @@ export function ClinicianView({
   timeFormat,
   dateFormat,
 }: ClinicianViewProps) {
-  // Owner-tz, locale-aware date rendering (issue #490) — `makeFormatters`
-  // guards the zone and falls back to Europe/Berlin on garbage/absence.
-  // Owner hour cycle + date order ride along (issue #922).
+  const report = recorded && withFormattedDoses(recorded, t, locale);
+  // The owner's zone (issue #490), hour cycle and date order (issue #922);
+  // `makeFormatters` falls back to Europe/Berlin on a zone it cannot read.
   const fmt = makeFormatters(locale, timezone, timeFormat, dateFormat);
   const fmtDate = (iso: string) => fmt.date(new Date(iso));
   const fmtDateTime = (iso: string) => fmt.dateTime(new Date(iso));
