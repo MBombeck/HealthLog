@@ -1426,7 +1426,7 @@
     "bulkDeleteConfirmTitleOne": "Excluir esta entrada?",
     "bulkDeleteConfirmBody": "{count, plural, =1 {A entrada de humor selecionada será excluída.} other {As # entradas de humor selecionadas serão excluídas.}} Você pode desfazer isso por um curto momento depois.",
     "bulkDeleteConfirmBodyOne": "A entrada de humor selecionada será excluída. Você pode desfazer isso por um curto momento depois.",
-    "customize": "Personalizar tags de humor",
+    "customize": "Personalizar humor",
     "addTagInline": "Adicionar tag",
     "tagSearch": "Buscar tags",
     "manage": {
@@ -1643,7 +1643,10 @@
     },
     "sourceNotification": "Notificação",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "Não foi possível carregar as tags."
+    "tagCatalogLoadError": "Não foi possível carregar as tags.",
+    "entrySections": {
+      "title": "Seções da entrada"
+    }
   },
   "medications": {
     "title": "Medicamentos",
@@ -3199,17 +3202,10 @@
     "emptyTitle": "Ainda não há dados suficientes",
     "emptyAddMeasurement": "Adicionar uma medição",
     "editMode": {
-      "done": "Concluído",
       "reset": "Redefinir",
       "resetTitle": "Redefinir a visão geral?",
       "resetBody": "A ordem das seções e as seções que você ocultou voltam ao padrão. Seu arranjo não é armazenado em nenhum outro lugar.",
       "resetConfirm": "Redefinir visão geral",
-      "title": "Personalizar visão geral",
-      "description": "Arraste para reordenar, toque no olho para mostrar ou ocultar.",
-      "dragHandle": "Arraste para reordenar",
-      "show": "Mostrar",
-      "hide": "Ocultar",
-      "manageInSettings": "Gerencie chips e páginas de detalhe em Configurações",
       "groupSleep": "Sono",
       "groupMood": "Humor",
       "groupEvents": "Eventos",
@@ -5068,11 +5064,8 @@
     },
     "pillOrder": {
       "title": "Ordenar os chips de navegação",
-      "description": "Arraste os chips para a ordem que você quer e mostre ou oculte-os pelo ícone de olho.",
-      "dragHandle": "Reordenar",
       "saveSuccess": "Ordem dos chips salva",
       "saveError": "Falha ao salvar a ordem dos chips.",
-      "save": "Salvar",
       "empty": "Ainda não há chips de navegação disponíveis.",
       "detail": "Páginas de detalhe ocultas também são removidas da navegação superior."
     },
@@ -5752,8 +5745,6 @@
         "resetDefaultsTitle": "Redefinir a ordem das fontes?",
         "resetDefaultsBody": "Toda hierarquia que você organizou volta à ordem padrão, para todas as métricas e tipos de dispositivo de uma vez. Isso é salvo imediatamente e não pode ser desfeito.",
         "resetDefaultsConfirm": "Redefinir ordem",
-        "moveUp": "Mover para cima",
-        "moveDown": "Mover para baixo",
         "saveSuccess": "Prioridade de fontes salva",
         "saveError": "Falha ao salvar a prioridade de fontes.",
         "resetSuccess": "Prioridade de fontes redefinida para padrões",
@@ -6289,7 +6280,7 @@
             "title": "Medicamentos"
           },
           "mood": {
-            "title": "Tags de humor"
+            "title": "Humor"
           },
           "labs": {
             "title": "Resultados laboratoriais"

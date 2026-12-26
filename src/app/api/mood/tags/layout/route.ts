@@ -18,6 +18,10 @@ import {
   resolveGroupOrder,
   type MoodTagLayout,
 } from "@/lib/mood/tag-layout";
+import {
+  resolveMoodEntryLayout,
+  type MoodEntryLayout,
+} from "@/lib/mood/entry-layout";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +30,9 @@ export const dynamic = "force-dynamic";
  *
  * GET returns the stored blob merged over defaults: `groupOrder` fully
  * resolved against the user's effective category set (layout order first,
- * unmentioned categories appended in seeded order) + the raw `placements`.
+ * unmentioned categories appended in seeded order) + the raw `placements` +
+ * the sections and sliders a mood entry shows (`entrySections`,
+ * `entrySliders`, resolved in `entry-layout.ts`).
  * PUT updates with preserve-when-absent semantics — a groupOrder-only PUT
  * keeps the stored placements and vice versa. Mirrors
  * `/api/medications/layout`; the blob lives on its own `User` column
@@ -41,11 +47,13 @@ async function resolveLayoutResponse(
   userId: string,
   layout: MoodTagLayout,
   updatedAt?: string,
-): Promise<{
-  groupOrder: string[];
-  placements: Record<string, string[]>;
-  updatedAt?: string;
-}> {
+): Promise<
+  MoodEntryLayout & {
+    groupOrder: string[];
+    placements: Record<string, string[]>;
+    updatedAt?: string;
+  }
+> {
   const categories = await prisma.moodTagCategory.findMany({
     where: { isActive: true, OR: [{ userId: null }, { userId }] },
     orderBy: { sortOrder: "asc" },
@@ -57,6 +65,7 @@ async function resolveLayoutResponse(
       layout.groupOrder,
     ),
     placements: layout.placements ?? {},
+    ...resolveMoodEntryLayout(layout),
     // v1.32.22 — optimistic-concurrency token; omitted (dropped from
     // JSON) when absent so a fresh user's response shape is unchanged.
     ...(updatedAt !== undefined ? { updatedAt } : {}),
@@ -110,14 +119,8 @@ export const PUT = apiHandler(async (request: NextRequest) => {
       select: { moodTagLayoutJson: true },
     });
     const stored = parseStoredMoodTagLayout(row?.moodTagLayoutJson);
-    const merged: MoodTagLayout = mergeMoodTagLayout(stored, {
-      ...(parsed.data.groupOrder !== undefined
-        ? { groupOrder: parsed.data.groupOrder }
-        : {}),
-      ...(parsed.data.placements !== undefined
-        ? { placements: parsed.data.placements }
-        : {}),
-    });
+    // Field by field: only what the schema names reaches the column.
+    const merged: MoodTagLayout = mergeMoodTagLayout(stored, parsed.data);
 
     const guarded = await guardedUserDocumentUpdate({
       userId: user.id,
@@ -145,6 +148,10 @@ export const PUT = apiHandler(async (request: NextRequest) => {
     meta: {
       group_order_count: merged.groupOrder?.length ?? 0,
       placement_group_count: Object.keys(merged.placements ?? {}).length,
+      hidden_entry_part_count: [
+        ...(merged.entrySections ?? []),
+        ...(merged.entrySliders ?? []),
+      ].filter((part) => !part.visible).length,
     },
   });
 

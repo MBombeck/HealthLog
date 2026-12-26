@@ -1426,7 +1426,7 @@
     "bulkDeleteConfirmTitleOne": "Delete this entry?",
     "bulkDeleteConfirmBody": "{count, plural, one {The selected mood entry will be deleted.} other {The # selected mood entries will be deleted.}} You can undo this for a short moment afterwards.",
     "bulkDeleteConfirmBodyOne": "The selected mood entry will be deleted. You can undo this for a short moment afterwards.",
-    "customize": "Customize mood tags",
+    "customize": "Customize mood",
     "addTagInline": "Add tag",
     "tagSearch": "Search tags",
     "manage": {
@@ -1643,7 +1643,10 @@
     },
     "sourceNotification": "Notification",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "Could not load the tags."
+    "tagCatalogLoadError": "Could not load the tags.",
+    "entrySections": {
+      "title": "Entry sections"
+    }
   },
   "medications": {
     "title": "Medications",
@@ -3199,17 +3202,10 @@
     "emptyTitle": "Not enough data yet",
     "emptyAddMeasurement": "Add a measurement",
     "editMode": {
-      "done": "Done",
       "reset": "Reset",
       "resetTitle": "Reset the overview?",
       "resetBody": "Section order and the sections you hid go back to defaults. Your arrangement is not stored anywhere else.",
       "resetConfirm": "Reset overview",
-      "title": "Customize overview",
-      "description": "Drag to reorder, tap the eye to show or hide.",
-      "dragHandle": "Drag to reorder",
-      "show": "Show",
-      "hide": "Hide",
-      "manageInSettings": "Manage chips & detail pages in Settings",
       "groupSleep": "Sleep",
       "groupMood": "Mood",
       "groupEvents": "Events",
@@ -5068,11 +5064,8 @@
     },
     "pillOrder": {
       "title": "Sort the navigation chips",
-      "description": "Drag the chips into the order you want and show or hide them via the eye icon.",
-      "dragHandle": "Reorder",
       "saveSuccess": "Chip order saved",
       "saveError": "Saving the chip order failed.",
-      "save": "Save",
       "empty": "No navigation chips available yet.",
       "detail": "Hidden detail pages are also removed from the top navigation."
     },
@@ -5752,8 +5745,6 @@
         "resetDefaultsTitle": "Reset the source order?",
         "resetDefaultsBody": "Every ladder you arranged goes back to the default order, for all metrics and device types at once. This is saved immediately and cannot be brought back.",
         "resetDefaultsConfirm": "Reset order",
-        "moveUp": "Move up",
-        "moveDown": "Move down",
         "saveSuccess": "Source priority saved",
         "saveError": "Saving the source priority failed.",
         "resetSuccess": "Source priority reset to defaults",
@@ -6289,7 +6280,7 @@
             "title": "Medications"
           },
           "mood": {
-            "title": "Mood tags"
+            "title": "Mood"
           },
           "labs": {
             "title": "Lab results"

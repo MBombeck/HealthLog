@@ -1,10 +1,11 @@
 "use client";
 
-import { Archive, Folders, Loader2, Tags } from "lucide-react";
+import { Archive, Folders, ListChecks, Loader2, Tags } from "lucide-react";
 
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { ArchivedTagsCard } from "@/components/mood/manage/archived-tags-card";
+import { EntrySectionsCard } from "@/components/mood/manage/entry-sections-card";
 import { TagGroupsCard } from "@/components/mood/manage/tag-groups-card";
 import { TagManagerCard } from "@/components/mood/manage/tag-manager-card";
 import { useMoodTagManage } from "@/components/mood/manage/use-mood-tag-manage";
@@ -12,9 +13,9 @@ import { useAuth } from "@/hooks/use-auth";
 import { useTranslations } from "@/lib/i18n/context";
 
 /**
- * v1.17 — the "Stimmungs-Tags" settings section (`/settings/mood`),
+ * v1.17 — the mood settings section (`/settings/mood`),
  * following the medications-section card pattern. Hosts the whole
- * mood-tag management surface in three blocks:
+ * mood-tag management surface, with the entry form's own sections above it:
  *   1. Groups — create / rename / delete own groups, drag + arrow
  *      reorder of the picker's group order.
  *   2. Tags — per-group tag list mirroring the picker: hide/show
@@ -23,7 +24,7 @@ import { useTranslations } from "@/lib/i18n/context";
  *   3. Archived — archived custom tags with restore and the explicit
  *      hard-delete path.
  *
- * One management read (`useMoodTagManage`) feeds all three cards — the
+ * One management read (`useMoodTagManage`) feeds every card — the
  * section never waterfalls; every mutation invalidates the
  * `["mood-tag-catalog"]` prefix so the mood form's picker repaints in
  * the same tick.
@@ -45,6 +46,19 @@ export function MoodSection() {
   // `<SettingsSectionFrame>` in the route; this body is the mood-tag cards.
   return (
     <div className="space-y-4">
+      {/* The entry form: which sections it shows, in which order. */}
+      <SettingsCard id="mood-entry-sections" className="scroll-mt-28">
+        <SettingsCardHeader
+          icon={ListChecks}
+          title={t("mood.entrySections.title")}
+        />
+        {isLoading || !catalog ? (
+          loading
+        ) : (
+          <EntrySectionsCard catalog={catalog} />
+        )}
+      </SettingsCard>
+
       {/* Groups — picker group order + own groups. */}
       <SettingsCard id="mood-groups" className="scroll-mt-28">
         <SettingsCardHeader

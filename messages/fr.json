@@ -1426,7 +1426,7 @@
     "bulkDeleteConfirmTitleOne": "Supprimer cette entrée ?",
     "bulkDeleteConfirmBody": "{count, plural, =1 {L'entrée d'humeur sélectionnée sera supprimée.} other {Les # entrées d'humeur sélectionnées seront supprimées.}} Vous pourrez annuler cette action pendant un court instant juste après.",
     "bulkDeleteConfirmBodyOne": "L'entrée d'humeur sélectionnée sera supprimée. Vous pourrez annuler cette action pendant un court instant juste après.",
-    "customize": "Personnaliser les étiquettes d’humeur",
+    "customize": "Personnaliser l’humeur",
     "addTagInline": "Ajouter une étiquette",
     "tagSearch": "Rechercher des étiquettes",
     "manage": {
@@ -1643,7 +1643,10 @@
     },
     "sourceNotification": "Notification",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "Impossible de charger les étiquettes."
+    "tagCatalogLoadError": "Impossible de charger les étiquettes.",
+    "entrySections": {
+      "title": "Sections de l’entrée"
+    }
   },
   "medications": {
     "title": "Médicaments",
@@ -3199,17 +3202,10 @@
     "emptyTitle": "Pas encore assez de données",
     "emptyAddMeasurement": "Saisir une mesure",
     "editMode": {
-      "done": "Terminé",
       "reset": "Réinitialiser",
       "resetTitle": "Réinitialiser la vue d’ensemble ?",
       "resetBody": "L’ordre des sections et celles que vous avez masquées reviennent aux valeurs par défaut. Votre disposition n’est conservée nulle part ailleurs.",
       "resetConfirm": "Réinitialiser la vue",
-      "title": "Personnaliser l’aperçu",
-      "description": "Faites glisser pour réorganiser, touchez l’œil pour afficher ou masquer.",
-      "dragHandle": "Faites glisser pour réorganiser",
-      "show": "Afficher",
-      "hide": "Masquer",
-      "manageInSettings": "Gérer les onglets et les pages de détail dans les réglages",
       "groupSleep": "Sommeil",
       "groupMood": "Humeur",
       "groupEvents": "Événements",
@@ -5068,11 +5064,8 @@
     },
     "pillOrder": {
       "title": "Trier les onglets de navigation",
-      "description": "Faites glisser les onglets dans l'ordre souhaité et affichez-les ou masquez-les via l'icône en forme d'œil.",
-      "dragHandle": "Réorganiser",
       "saveSuccess": "Ordre des onglets enregistré",
       "saveError": "L'enregistrement de l'ordre des onglets a échoué.",
-      "save": "Enregistrer",
       "empty": "Aucun onglet de navigation disponible pour le moment.",
       "detail": "Les pages de détail masquées disparaissent aussi de la navigation supérieure."
     },
@@ -5752,8 +5745,6 @@
         "resetDefaultsTitle": "Réinitialiser l’ordre des sources ?",
         "resetDefaultsBody": "Chaque classement que vous avez défini revient à l’ordre par défaut, pour toutes les mesures et tous les types d’appareil à la fois. L’enregistrement est immédiat et irréversible.",
         "resetDefaultsConfirm": "Réinitialiser l’ordre",
-        "moveUp": "Monter",
-        "moveDown": "Descendre",
         "saveSuccess": "Priorité des sources enregistrée",
         "saveError": "Échec de l’enregistrement de la priorité des sources.",
         "resetSuccess": "Priorité des sources rétablie aux valeurs par défaut",
@@ -6289,7 +6280,7 @@
             "title": "Médicaments"
           },
           "mood": {
-            "title": "Étiquettes d’humeur"
+            "title": "Humeur"
           },
           "labs": {
             "title": "Résultats de laboratoire"

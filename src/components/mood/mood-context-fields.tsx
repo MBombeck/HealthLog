@@ -20,7 +20,7 @@
  * a way in to change it there. It is never an input here, because the moment
  * it were, the same night would have two homes.
  */
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import {
   Activity,
   Briefcase,
@@ -388,23 +388,26 @@ function ContextRating({
   );
 }
 
-interface MoodContextSectionsProps {
+interface MoodContextSectionProps {
+  section: keyof typeof SECTION_FIELDS;
   value: MoodContextState;
   onChange: (next: MoodContextState) => void;
 }
 
-export function MoodContextSections({
+/** One of the four, by key: `MoodEntrySections` decides which and in what order. */
+export function MoodContextSection({
+  section,
   value,
   onChange,
-}: MoodContextSectionsProps) {
+}: MoodContextSectionProps) {
   const { t } = useTranslations();
   const set = <K extends keyof MoodContextState>(
     key: K,
     next: MoodContextState[K],
   ) => onChange({ ...value, [key]: next });
 
-  return (
-    <>
+  const sections: Record<keyof typeof SECTION_FIELDS, ReactNode> = {
+    work: (
       <SheetSection
         title={t(contextSectionLabelKey("work"))}
         icon={<Briefcase />}
@@ -444,7 +447,8 @@ export function MoodContextSections({
           />
         </div>
       </SheetSection>
-
+    ),
+    contacts: (
       <SheetSection
         title={t(contextSectionLabelKey("contacts"))}
         icon={<Users />}
@@ -489,7 +493,8 @@ export function MoodContextSections({
           />
         </div>
       </SheetSection>
-
+    ),
+    leisure: (
       <SheetSection
         title={t(contextSectionLabelKey("leisure"))}
         icon={<Palmtree />}
@@ -523,7 +528,8 @@ export function MoodContextSections({
           />
         </div>
       </SheetSection>
-
+    ),
+    events: (
       <SheetSection
         title={t(contextSectionLabelKey("events"))}
         icon={<CalendarClock />}
@@ -577,8 +583,9 @@ export function MoodContextSections({
           </FieldGroup>
         </div>
       </SheetSection>
-    </>
-  );
+    ),
+  };
+  return sections[section];
 }
 
 /**

@@ -360,6 +360,7 @@ const PINNED_AFFORDANCES: Record<
     "toast.success": 1,
   },
   "src/components/mood/manage/archived-tags-card.tsx": { "toast.success": 2 },
+  "src/components/mood/manage/entry-sections-card.tsx": { "toast.success": 1 },
   "src/components/mood/manage/tag-editor-sheet.tsx": { "toast.success": 2 },
   "src/components/mood/manage/tag-groups-card.tsx": { "toast.success": 4 },
   "src/components/mood/manage/tag-manager-card.tsx": { "toast.success": 2 },

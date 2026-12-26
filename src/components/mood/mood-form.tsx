@@ -1,6 +1,5 @@
 "use client";
 
-import { CharCount } from "@/components/ui/char-count";
 import { localDateTimeValue } from "@/components/day/prefill";
 import { useId, useState } from "react";
 import { createPortal } from "react-dom";
@@ -19,10 +18,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { Textarea } from "@/components/ui/textarea";
 import { DateTimeField } from "@/components/ui/date-time-field";
 import { FieldGroup } from "@/components/ui/field-group";
-import { ListChecks, Loader2, RotateCcw, StickyNote } from "lucide-react";
+import { ListChecks, Loader2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { showEntrySavedToast } from "@/components/forms/entry-saved-toast";
 import {
@@ -43,19 +41,22 @@ import { SheetSection, SheetSectionCount } from "@/components/ui/sheet-section";
 import { MoodTagPicker } from "./mood-tag-picker";
 import {
   EMPTY_LEVEL_A,
-  MoodLevelASection,
   levelACreatePayload,
   seedA1FromMood,
   type LevelAState,
 } from "./mood-level-a-fields";
 import {
   EMPTY_MOOD_CONTEXT,
-  MoodContextSections,
-  MoodLinkedDaySection,
   contextIsEmpty,
   moodContextPayload,
   type MoodContextState,
 } from "./mood-context-fields";
+import { MoodDetailsSection } from "./mood-details-section";
+import {
+  MoodEntrySections,
+  moodEntryHoldings,
+  useShownEntryParts,
+} from "./mood-entry-sections";
 import { dayOfLocalInput, useLinkedDayContext } from "./use-linked-day-context";
 import { MoodQuickTags } from "./mood-quick-tags";
 import { useRecentTags } from "./recent-tags";
@@ -64,10 +65,6 @@ import {
   type DroppedLinkKeysWire,
 } from "@/lib/mood/dropped-link-keys";
 import { moodFaceIcon } from "./mood-tag-icons";
-// One catalogue for the chip strip and for every server-side reader of what it
-// writes. Split apart, the write side gained a locale and the read side did
-// not notice for four of them.
-import { GLP1_SIDE_EFFECT_TAGS } from "@/lib/medications/glp1-side-effect-tags";
 import { nowFieldValue } from "@/lib/tz/instant-field";
 
 // v1.12.0 — best-on-the-left face order for the "How are you?" hero,
@@ -81,11 +78,6 @@ const MOOD_LEVELS = [
   { value: "SCHLECHT", score: 2, labelKey: "mood.levelSchlecht" },
   { value: "LAUSIG", score: 1, labelKey: "mood.levelLausig" },
 ] as const;
-
-// v1.8.5 — note free-text limit. Mirrors the `maxLength` on the
-// textarea and the server-side Zod bound; surfaced as a character counter
-// so the truncation at the cap is no longer silent.
-const NOTE_MAX_LENGTH = 500;
 
 interface MoodFormProps {
   onSuccess?: () => void;
@@ -301,16 +293,19 @@ export function MoodForm({
   // has no stored zone. It will be anchored to the browser's, which is the
   // zone the hook falls back to — the figures shown here are the figures the
   // saved row will sit beside.
-  const linked = useLinkedDayContext(dayOfLocalInput(moodLoggedAt), moodPicked);
-
-  // v1.17.0 — the "Note & details" badge counts the free-text tags entered
-  // plus the note (when present), so a collapsed section communicates what
-  // it holds.
-  const freeTextTagCount = tagsInput
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean).length;
-  const detailsCount = freeTextTagCount + (note.trim() ? 1 : 0);
+  // Nor for a section the person switched off.
+  const shown = useShownEntryParts(
+    moodEntryHoldings({
+      mood,
+      levelA,
+      context,
+      details: tagsInput.trim() !== "" || note.trim() !== "",
+    }),
+  );
+  const linked = useLinkedDayContext(
+    dayOfLocalInput(moodLoggedAt),
+    moodPicked && shown.sections.includes("linkedDay"),
+  );
 
   return (
     <form id={formId} onSubmit={handleSubmit} className="space-y-4">
@@ -413,121 +408,30 @@ export function MoodForm({
             />
           </SheetSection>
 
-          {/* v1.37 — the five level-A values, closed by default. The rated
-              factors that used to sit here are no longer offered on a new
-              entry: a 1-5 score for "work stress" and a 0-10 stress
-              self-state are different questions, and asking both invites
-              two answers to one thing. Existing ratings keep working
-              everywhere they already do, including the edit dialog, and no
-              catalogue row was removed. */}
-          <MoodLevelASection
-            value={levelA}
-            onChange={setLevelA}
-            onA1Touched={() => setA1Touched(true)}
-            open={levelAOpen}
-            onOpenChange={setLevelAOpen}
-          />
-
-          {/* v1.38 — the day around the entry: work, contacts, leisure and a
-              notable event. Four closed sections; opening none of them is a
-              complete entry. */}
-          <MoodContextSections value={context} onChange={setContext} />
-
-          {/* v1.38 — read-only, and read from the modules that own it. Sleep,
-              activity and vitals are never asked for a second time here; the
-              body line links into the illness journal instead of growing a
-              second symptom form. */}
-          <MoodLinkedDaySection linked={linked} />
-
-          {/* v1.17.0 — "Note & details": GLP-1 quick-tags and the note
-              field. The badge counts whichever of these carry
-              input. */}
-          <SheetSection
-            title={t("mood.sectionNoteDetails")}
-            icon={<StickyNote />}
-            summary={<SheetSectionCount count={detailsCount} />}
-          >
-            {/* A new entry takes tags from the picker only; the free-text
-                field lives on in the edit dialog, for an entry that has some. */}
-            <div className="space-y-2">
-              {/* GLP-1 side-effect quick-tags. Tapping a chip appends the
-              localised label to the free-text tag list. The catalogue is
-              shared with the server-side matcher, which indexes every shipped
-              locale's label back to the chip's key — so what a chip writes is
-              what the timeline, the Coach snapshot and the doctor report
-              count, in all six languages. */}
-              <div className="space-y-1.5 pt-1">
-                <p className="text-muted-foreground text-xs">
-                  {t("medications.sideEffectTagsHelp")}
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {GLP1_SIDE_EFFECT_TAGS.map(({ key, labelKey }) => {
-                    const label = t(labelKey);
-                    const tags = tagsInput
-                      .split(",")
-                      .map((p) => p.trim().toLowerCase());
-                    const isActive = tags.includes(label.toLowerCase());
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => {
-                          if (isActive) {
-                            const next = tagsInput
-                              .split(",")
-                              .map((p) => p.trim())
-                              .filter(
-                                (p) => p.toLowerCase() !== label.toLowerCase(),
-                              );
-                            setTagsInput(next.join(", "));
-                          } else {
-                            const next = tagsInput.trim()
-                              ? `${tagsInput.replace(/[,\s]+$/, "")}, ${label}`
-                              : label;
-                            setTagsInput(next);
-                          }
-                        }}
-                        className={`inline-flex min-h-11 items-center rounded-full border px-3 py-2 text-xs transition-colors ${
-                          isActive
-                            ? "border-primary bg-primary/15 text-primary"
-                            : "border-border/70 bg-muted text-foreground/75 hover:bg-accent hover:text-foreground"
-                        }`}
-                        aria-pressed={isActive}
-                      >
-                        {label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            {/* v1.8.5 — free-text note. */}
-            <FieldGroup
-              htmlFor="mood-note"
-              label={t("common.note")}
-              optional
-              labelAccessory={
-                /* v1.11.5 — character counter so the `maxLength` cap no
-                longer truncates silently; destructive at the limit. */
-                <CharCount
-                  inline
-                  data-testid="mood-note-counter"
-                  used={note.length}
-                  max={NOTE_MAX_LENGTH}
-                />
-              }
-            >
-              <Textarea
-                id="mood-note"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder={t("mood.notePlaceholder")}
-                maxLength={NOTE_MAX_LENGTH}
-                rows={3}
+          {/* The sections below the tags, all closed: a face alone is a
+              complete entry. Which ones show, and in what order, is the
+              person's choice (`/settings/mood`). */}
+          <MoodEntrySections
+            shown={shown}
+            levelA={{
+              value: levelA,
+              onChange: setLevelA,
+              onA1Touched: () => setA1Touched(true),
+              open: levelAOpen,
+              onOpenChange: setLevelAOpen,
+            }}
+            context={context}
+            onContextChange={setContext}
+            linked={linked}
+            details={
+              <MoodDetailsSection
+                tagsInput={tagsInput}
+                onTagsInputChange={setTagsInput}
+                note={note}
+                onNoteChange={setNote}
               />
-            </FieldGroup>
-          </SheetSection>
+            }
+          />
         </div>
       )}
 

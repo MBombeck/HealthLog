@@ -31,7 +31,6 @@ import {
   useSeededFormDismissal,
 } from "@/components/forms/use-seeded-form-dismissal";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { Textarea } from "@/components/ui/textarea";
 import { DateTimeField } from "@/components/ui/date-time-field";
 import { Label } from "@/components/ui/label";
 import {
@@ -87,19 +86,22 @@ import { FreeTextTagsField } from "./free-text-tags-field";
 import { MoodTagPicker, type RatedFactor } from "./mood-tag-picker";
 import {
   EMPTY_LEVEL_A,
-  MoodLevelASection,
   levelAFromEntry,
   levelAUpdatePayload,
   type LevelAState,
 } from "./mood-level-a-fields";
 import {
   EMPTY_MOOD_CONTEXT,
-  MoodContextSections,
-  MoodLinkedDaySection,
   moodContextFromEntry,
   moodContextPayload,
   type MoodContextState,
 } from "./mood-context-fields";
+import { MoodEditNoteField } from "./mood-details-section";
+import {
+  MoodEntrySections,
+  moodEntryHoldings,
+  useShownEntryParts,
+} from "./mood-entry-sections";
 import { dayOfLocalInput, useLinkedDayContext } from "./use-linked-day-context";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api/api-fetch";
 import { MOOD_LIST_PAGE_SIZE as PAGE_SIZE } from "@/lib/mood/list-page-size";
@@ -504,12 +506,20 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
     blocked: updateMutation.isPending || deleteMutation.isPending,
   });
 
+  // What the entry held when the dialog opened stays in view, also after it is
+  // cleared here; a section switched off and empty does not come up.
+  const editHeld = moodEntryHoldings({
+    ...editSeed,
+    details: editSeed.note.trim() !== "",
+  });
+  const editShown = useShownEntryParts(editHeld, editing !== null);
+
   // v1.38 — the linked figures for the entry being edited, read for its own
   // local day. Only while a dialog is open: a list of fifty rows must not cost
   // fifty module reads.
   const editLinked = useLinkedDayContext(
     dayOfLocalInput(editMoodLoggedAt),
-    editing !== null,
+    editing !== null && editShown.sections.includes("linkedDay"),
     // The entry's OWN zone, not the browser's. An entry logged abroad decided
     // which day it belongs to when it was written; re-reading that day under
     // whichever zone the correction is being made from would shift the night
@@ -591,7 +601,12 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
       tags: tags.length > 0 ? tags : null,
       tagKeys: editTagKeys,
       ratedFactors: editRatedFactors,
-      levelA: editLevelA,
+      // A pleasantness that only repeats the face and is not on screen
+      // follows a changed face: null has the server derive it.
+      levelA:
+        editHeld.sliders.has("a1") || editShown.sliders.includes("a1")
+          ? editLevelA
+          : { ...editLevelA, a1: null },
       context: moodContextPayload(editContext, editing.context?.eventAt),
       note: trimmedNote.length > 0 ? trimmedNote : null,
       moodLoggedAt: at,
@@ -926,38 +941,20 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
               />
             </div>
 
-            {/* v1.37 — the five level-A values, seeded from the entry.
-                Pleasantness is not re-seeded from the face here: this dialog
+            {/* Pleasantness is not re-seeded from the face here: this dialog
                 edits an entry that already has an answer, and replacing it
                 with the derived one would quietly discard what the person
                 set. */}
-            <MoodLevelASection value={editLevelA} onChange={setEditLevelA} />
-
-            {/* v1.38 — the day context, seeded from the entry. */}
-            <MoodContextSections
-              value={editContext}
-              onChange={setEditContext}
+            <MoodEntrySections
+              shown={editShown}
+              levelA={{ value: editLevelA, onChange: setEditLevelA }}
+              context={editContext}
+              onContextChange={setEditContext}
+              linked={editLinked}
+              details={
+                <MoodEditNoteField value={editNote} onChange={setEditNote} />
+              }
             />
-
-            {/* v1.38 — read-only, from the modules that own it. Resolved for
-                the entry's own day, so an entry moved to another date shows
-                that day's figures. */}
-            <MoodLinkedDaySection linked={editLinked} />
-
-            {/* v1.8.5 — free-text note. */}
-            <div className="space-y-2">
-              <Label htmlFor="edit-mood-note" optional>
-                {t("common.note")}
-              </Label>
-              <Textarea
-                id="edit-mood-note"
-                value={editNote}
-                onChange={(e) => setEditNote(e.target.value)}
-                placeholder={t("mood.notePlaceholder")}
-                maxLength={500}
-                rows={3}
-              />
-            </div>
 
             {editError && (
               <div

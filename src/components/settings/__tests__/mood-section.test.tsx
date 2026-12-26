@@ -106,6 +106,7 @@ vi.mock("@tanstack/react-query", () => ({
     }
     return { data: null, isLoading: false };
   },
+  useMutation: () => ({ mutate: vi.fn(), isPending: false }),
   useQueryClient: () => ({
     setQueryData: vi.fn(),
     getQueryData: vi.fn(),

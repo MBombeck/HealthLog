@@ -18675,7 +18675,7 @@ paths:
         - Mood
       summary: Read the per-user mood-tag layout (v1.17.0)
       description: "Returns the stored blob merged over defaults: `groupOrder` resolved against the caller's effective
-        category set (seeded + own groups), `placements` as stored."
+        category set (seeded + own groups), `placements` as stored, and which sections and sliders a mood entry shows."
       responses:
         "200":
           description: Resolved layout.
@@ -18691,8 +18691,8 @@ paths:
       tags:
         - Mood
       summary: Update the per-user mood-tag layout (v1.17.0)
-      description: "Preserve-when-absent merge: a `groupOrder`-only PUT keeps the stored `placements` and vice versa. Bounded:
-        ≤ 50 groups, ≤ 400 placement entries, keys ≤ 80 chars. Returns the resolved layout."
+      description: "Preserve-when-absent merge: a PUT carrying one field keeps the others as stored. Bounded: ≤ 50 groups, ≤
+        400 placement entries, ≤ 50 entry sections and sliders each, keys ≤ 80 chars. Returns the resolved layout."
       requestBody:
         required: true
         content:
@@ -42206,6 +42206,36 @@ components:
               type: string
               minLength: 1
               maxLength: 80
+        entrySections:
+          maxItems: 50
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+                minLength: 1
+                maxLength: 80
+              visible:
+                type: boolean
+            required:
+              - key
+              - visible
+        entrySliders:
+          maxItems: 50
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+                minLength: 1
+                maxLength: 80
+              visible:
+                type: boolean
+            required:
+              - key
+              - visible
         baseUpdatedAt:
           description: "Optimistic-concurrency base token: the `updatedAt` the client last read for this resource. Omit it for the
             legacy unconditional write (older clients are unaffected). When present, the write is guarded on the stored
@@ -42217,9 +42247,8 @@ components:
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
       description: Mood-tag layout to merge (preserve-when-absent), plus the optional optimistic-concurrency `baseUpdatedAt`
-        token. The two manage cards write different fields of the same blob; echo the token to have a stale write
-        refused with 409 instead of resurrecting the other card's overwritten field. Omit it for the legacy
-        unconditional write.
+        token. The manage cards write different fields of the same blob; echo the token to have a stale write refused
+        with 409 instead of resurrecting the other card's overwritten field. Omit it for the legacy unconditional write.
     CreateMoodEntryRequest:
       type: object
       properties:
@@ -56160,6 +56189,7 @@ components:
               - care.treatment-series-conditions
               - practitioners.suggestions
               - sleep.night-rating
+              - mood.entry-sections
               - nutrients.meal-codes
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
@@ -56505,11 +56535,15 @@ components:
             sheet, the app its own) and Later (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It
             follows the ask-only category sleep_rating in enabledHeroItemKinds (on for every account, stored layouts
             included, unless every category is off), which a Bearer save keeps unless named in
-            X-HealthLog-Hero-Item-Kinds. `nutrients.meal-codes`: The nutrient codes a Health Connect meal or a token can
-            bring since 1.51: chloride (mg), folic_acid (ug), trans_fat (g), unsaturated_fat (g) and energy_from_fat
-            (kcal). Over Bearer GET /api/nutrients sends their rows only when the request names this key in the
-            X-HealthLog-Hero-Item-Kinds header. Every row carries label, the nutrient's name in the response language:
-            show it as given, never the code."
+            X-HealthLog-Hero-Item-Kinds. `mood.entry-sections`: GET /api/mood/tags and GET /api/mood/tags/layout carry
+            entrySections (stateOfMind, work, contacts, leisure, events, linkedDay, details, each { key, visible }, in
+            the person's order) and entrySliders (a1 to a5, { key, visible }): what a mood entry shows below the tags,
+            resolved over the defaults. PUT /api/mood/tags/layout takes either list and keeps every field it is not
+            sent. A hidden section still shows when editing an entry that holds something in it. `nutrients.meal-codes`:
+            The nutrient codes a Health Connect meal or a token can bring since 1.51: chloride (mg), folic_acid (ug),
+            trans_fat (g), unsaturated_fat (g) and energy_from_fat (kcal). Over Bearer GET /api/nutrients sends their
+            rows only when the request names this key in the X-HealthLog-Hero-Item-Kinds header. Every row carries
+            label, the nutrient's name in the response language: show it as given, never the code."
       required:
         - version
         - buildSha
@@ -95905,8 +95939,57 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/MoodTagCategoryDTO"
+            entrySections:
+              type: array
+              items:
+                type: object
+                properties:
+                  key:
+                    type: string
+                    enum:
+                      - stateOfMind
+                      - work
+                      - contacts
+                      - leisure
+                      - events
+                      - linkedDay
+                      - details
+                  visible:
+                    type: boolean
+                required:
+                  - key
+                  - visible
+                additionalProperties: false
+              description: "The sections a mood entry shows below the tags, in the person's order, every section exactly once.
+                `stateOfMind` is a1 to a5, `work`, `contacts`, `leisure` and `events` are the parts of `context`,
+                `linkedDay` is the read-only `GET /api/mood/linked-context`, `details` is the note. Leave a section with
+                `visible: false` out of a new entry; when editing, show it all the same while the entry holds something
+                in it, and send what it holds back unchanged. A client skips a section it does not offer."
+            entrySliders:
+              type: array
+              items:
+                type: object
+                properties:
+                  key:
+                    type: string
+                    enum:
+                      - a1
+                      - a2
+                      - a3
+                      - a4
+                      - a5
+                  visible:
+                    type: boolean
+                required:
+                  - key
+                  - visible
+                additionalProperties: false
+              description: The state-of-mind sliders inside `stateOfMind`, always a1 to a5 in that order. With none visible the
+                section is left out.
           required:
             - categories
+            - entrySections
+            - entrySliders
           additionalProperties: false
         error:
           type: "null"
@@ -96329,6 +96412,53 @@ components:
             type: array
             items:
               type: string
+        entrySections:
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+                enum:
+                  - stateOfMind
+                  - work
+                  - contacts
+                  - leisure
+                  - events
+                  - linkedDay
+                  - details
+              visible:
+                type: boolean
+            required:
+              - key
+              - visible
+            additionalProperties: false
+          description: "The sections a mood entry shows below the tags, in the person's order, every section exactly once.
+            `stateOfMind` is a1 to a5, `work`, `contacts`, `leisure` and `events` are the parts of `context`,
+            `linkedDay` is the read-only `GET /api/mood/linked-context`, `details` is the note. Leave a section with
+            `visible: false` out of a new entry; when editing, show it all the same while the entry holds something in
+            it, and send what it holds back unchanged. A client skips a section it does not offer."
+        entrySliders:
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+                enum:
+                  - a1
+                  - a2
+                  - a3
+                  - a4
+                  - a5
+              visible:
+                type: boolean
+            required:
+              - key
+              - visible
+            additionalProperties: false
+          description: The state-of-mind sliders inside `stateOfMind`, always a1 to a5 in that order. With none visible the
+            section is left out.
         updatedAt:
           description: "Optimistic-concurrency token: this resource's own revision at read/write time, which moves only when this
             resource changes, never on another write to the account. Echo it back as `baseUpdatedAt` on the next write.
@@ -96339,10 +96469,12 @@ components:
       required:
         - groupOrder
         - placements
+        - entrySections
+        - entrySliders
       additionalProperties: false
       description: "The stored layout merged over defaults: `groupOrder` fully resolved against the user's effective category
-        set, `placements` as stored. `updatedAt` is the optimistic-concurrency token — echo it as `baseUpdatedAt` on the
-        next PUT."
+        set, `placements` as stored, `entrySections` and `entrySliders` over their defaults. `updatedAt` is the
+        optimistic-concurrency token — echo it as `baseUpdatedAt` on the next PUT."
     MoodTagLayoutPutEnvelope:
       type: object
       properties:
@@ -125623,12 +125755,46 @@ components:
               type: string
               minLength: 1
               maxLength: 80
+        entrySections:
+          maxItems: 50
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+                minLength: 1
+                maxLength: 80
+              visible:
+                type: boolean
+            required:
+              - key
+              - visible
+            additionalProperties: false
+        entrySliders:
+          maxItems: 50
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+                minLength: 1
+                maxLength: 80
+              visible:
+                type: boolean
+            required:
+              - key
+              - visible
+            additionalProperties: false
       additionalProperties: false
       description: "Per-user mood-tag presentation blob. `groupOrder`: category keys in display order (unknown dropped,
         missing appended in seeded order). `placements`: categoryKey → ordered tag keys; a placed tag renders in that
         group at that index, un-placed tags follow in their home category. Display-only — placements referencing
-        hidden/archived/unknown keys are silently dropped at read time. Both fields optional: PUT merges
-        preserve-when-absent."
+        hidden/archived/unknown keys are silently dropped at read time. `entrySections` (in display order) and
+        `entrySliders`: which sections and state-of-mind sliders a mood entry shows; an unknown key is dropped at read
+        time, a missing one is appended and shown. Every field optional: PUT merges preserve-when-absent, a field that
+        is sent replaces its stored list."
     WellnessScoreValue:
       type: object
       properties:

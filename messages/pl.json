@@ -1426,7 +1426,7 @@
     "bulkDeleteConfirmTitleOne": "Usunąć ten wpis?",
     "bulkDeleteConfirmBody": "{count, plural, one {# wybrany wpis nastroju zostanie usunięty.} few {# wybrane wpisy nastroju zostaną usunięte.} many {# wybranych wpisów nastroju zostanie usuniętych.} other {# wybranego wpisu nastroju zostanie usunięte.}} Zaraz po usunięciu możesz to przez chwilę cofnąć.",
     "bulkDeleteConfirmBodyOne": "Wybrany wpis nastroju zostanie usunięty. Zaraz po usunięciu możesz to przez chwilę cofnąć.",
-    "customize": "Dostosuj tagi nastroju",
+    "customize": "Dostosuj nastrój",
     "addTagInline": "Dodaj tag",
     "tagSearch": "Szukaj tagów",
     "manage": {
@@ -1643,7 +1643,10 @@
     },
     "sourceNotification": "Powiadomienie",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "Nie udało się załadować tagów."
+    "tagCatalogLoadError": "Nie udało się załadować tagów.",
+    "entrySections": {
+      "title": "Sekcje wpisu"
+    }
   },
   "medications": {
     "title": "Leki",
@@ -3199,17 +3202,10 @@
     "emptyTitle": "Jeszcze za mało danych",
     "emptyAddMeasurement": "Zarejestruj pomiar",
     "editMode": {
-      "done": "Gotowe",
       "reset": "Przywróć",
       "resetTitle": "Zresetować przegląd?",
       "resetBody": "Kolejność sekcji i ukryte sekcje wracają do ustawień domyślnych. Twój układ nie jest nigdzie indziej zapisany.",
       "resetConfirm": "Zresetuj przegląd",
-      "title": "Dostosuj przegląd",
-      "description": "Przeciągnij, aby zmienić kolejność, dotknij oka, aby pokazać lub ukryć.",
-      "dragHandle": "Przeciągnij, aby zmienić kolejność",
-      "show": "Pokaż",
-      "hide": "Ukryj",
-      "manageInSettings": "Zarządzaj chipami i stronami szczegółów w ustawieniach",
       "groupSleep": "Sen",
       "groupMood": "Nastrój",
       "groupEvents": "Zdarzenia",
@@ -5068,11 +5064,8 @@
     },
     "pillOrder": {
       "title": "Sortuj chipy nawigacyjne",
-      "description": "Przeciągnij chipy w wybranej kolejności i pokaż lub ukryj je ikoną oka.",
-      "dragHandle": "Zmień kolejność",
       "saveSuccess": "Zapisano kolejność chipów",
       "saveError": "Zapisanie kolejności chipów nie powiodło się.",
-      "save": "Zapisz",
       "empty": "Brak dostępnych chipów nawigacyjnych.",
       "detail": "Ukryte strony szczegółów znikają również z górnej nawigacji."
     },
@@ -5752,8 +5745,6 @@
         "resetDefaultsTitle": "Zresetować kolejność źródeł?",
         "resetDefaultsBody": "Każda ustawiona przez ciebie kolejność wraca do domyślnej, dla wszystkich metryk i typów urządzeń naraz. Zapis następuje natychmiast i nie da się go cofnąć.",
         "resetDefaultsConfirm": "Zresetuj kolejność",
-        "moveUp": "W górę",
-        "moveDown": "W dół",
         "saveSuccess": "Zapisano priorytet źródeł",
         "saveError": "Zapisanie priorytetu źródeł nie powiodło się.",
         "resetSuccess": "Przywrócono domyślny priorytet źródeł",
@@ -6289,7 +6280,7 @@
             "title": "Leki"
           },
           "mood": {
-            "title": "Tagi nastroju"
+            "title": "Nastrój"
           },
           "labs": {
             "title": "Wyniki badań"

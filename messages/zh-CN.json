@@ -1426,7 +1426,7 @@
     "bulkDeleteConfirmTitleOne": "删除这条记录？",
     "bulkDeleteConfirmBody": "{count, plural, other {选中的 #条心情记录将被删除。}}之后短暂时间内可以撤销。",
     "bulkDeleteConfirmBodyOne": "选中的心情记录将被删除。之后短暂时间内可以撤销。",
-    "customize": "自定义心情标签",
+    "customize": "自定义心情",
     "addTagInline": "添加标签",
     "tagSearch": "搜索标签",
     "manage": {
@@ -1643,7 +1643,10 @@
     },
     "sourceNotification": "通知",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "无法加载标签。"
+    "tagCatalogLoadError": "无法加载标签。",
+    "entrySections": {
+      "title": "记录中的栏目"
+    }
   },
   "medications": {
     "title": "用药",
@@ -3199,17 +3202,10 @@
     "emptyTitle": "数据还不够",
     "emptyAddMeasurement": "添加测量",
     "editMode": {
-      "done": "完成",
       "reset": "重置",
       "resetTitle": "重置概览？",
       "resetBody": "小节顺序与你隐藏的小节都会恢复默认。你的排列没有保存在其他地方。",
       "resetConfirm": "重置概览",
-      "title": "自定义概览",
-      "description": "拖动可重新排序，点击眼睛图标可显示或隐藏。",
-      "dragHandle": "拖动以重新排序",
-      "show": "显示",
-      "hide": "隐藏",
-      "manageInSettings": "在设置中管理胶囊与详情页",
       "groupSleep": "睡眠",
       "groupMood": "心情",
       "groupEvents": "事件",
@@ -5068,11 +5064,8 @@
     },
     "pillOrder": {
       "title": "排列导航胶囊",
-      "description": "把胶囊拖到你想要的顺序，并通过眼睛图标显示或隐藏。",
-      "dragHandle": "重新排序",
       "saveSuccess": "胶囊顺序已保存",
       "saveError": "无法保存胶囊顺序。",
-      "save": "保存",
       "empty": "还没有可用的导航胶囊。",
       "detail": "被隐藏的详情页也会从顶部导航中移除。"
     },
@@ -5752,8 +5745,6 @@
         "resetDefaultsTitle": "恢复来源顺序？",
         "resetDefaultsBody": "你排列过的所有阶梯都会同时恢复为默认顺序，覆盖全部指标与设备类型。此项立即保存，且无法撤回。",
         "resetDefaultsConfirm": "恢复顺序",
-        "moveUp": "上移",
-        "moveDown": "下移",
         "saveSuccess": "来源优先级已保存",
         "saveError": "无法保存来源优先级。",
         "resetSuccess": "来源优先级已恢复默认",
@@ -6289,7 +6280,7 @@
             "title": "用药"
           },
           "mood": {
-            "title": "心情标签"
+            "title": "心情"
           },
           "labs": {
             "title": "化验结果"

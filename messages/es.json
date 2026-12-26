@@ -1426,7 +1426,7 @@
     "bulkDeleteConfirmTitleOne": "¿Eliminar esta entrada?",
     "bulkDeleteConfirmBody": "{count, plural, one {La entrada de estado de ánimo seleccionada se eliminará.} other {Las # entradas de estado de ánimo seleccionadas se eliminarán.}} Justo después podrás deshacerlo durante un breve momento.",
     "bulkDeleteConfirmBodyOne": "La entrada de estado de ánimo seleccionada se eliminará. Justo después podrás deshacerlo durante un breve momento.",
-    "customize": "Personalizar etiquetas de ánimo",
+    "customize": "Personalizar estado de ánimo",
     "addTagInline": "Añadir etiqueta",
     "tagSearch": "Buscar etiquetas",
     "manage": {
@@ -1643,7 +1643,10 @@
     },
     "sourceNotification": "Notificación",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "No se pudieron cargar las etiquetas."
+    "tagCatalogLoadError": "No se pudieron cargar las etiquetas.",
+    "entrySections": {
+      "title": "Secciones de la entrada"
+    }
   },
   "medications": {
     "title": "Medicamentos",
@@ -3199,17 +3202,10 @@
     "emptyTitle": "Aún no hay datos suficientes",
     "emptyAddMeasurement": "Registrar medición",
     "editMode": {
-      "done": "Listo",
       "reset": "Restablecer",
       "resetTitle": "¿Restablecer la vista general?",
       "resetBody": "El orden de las secciones y las que ocultaste vuelven a los valores predeterminados. Tu disposición no se guarda en ningún otro sitio.",
       "resetConfirm": "Restablecer vista",
-      "title": "Personalizar resumen",
-      "description": "Arrastra para reordenar, toca el ojo para mostrar u ocultar.",
-      "dragHandle": "Arrastra para reordenar",
-      "show": "Mostrar",
-      "hide": "Ocultar",
-      "manageInSettings": "Gestionar pestañas y páginas de detalle en los ajustes",
       "groupSleep": "Sueño",
       "groupMood": "Estado de ánimo",
       "groupEvents": "Eventos",
@@ -5068,11 +5064,8 @@
     },
     "pillOrder": {
       "title": "Ordenar las pestañas de navegación",
-      "description": "Arrastra las pestañas al orden que quieras y muéstralas u ocúltalas con el icono del ojo.",
-      "dragHandle": "Reordenar",
       "saveSuccess": "Orden de las pestañas guardado",
       "saveError": "No se pudo guardar el orden de las pestañas.",
-      "save": "Guardar",
       "empty": "Aún no hay pestañas de navegación disponibles.",
       "detail": "Las páginas de detalle ocultas también se quitan de la navegación superior."
     },
@@ -5752,8 +5745,6 @@
         "resetDefaultsTitle": "¿Restablecer el orden de fuentes?",
         "resetDefaultsBody": "Cada orden que configuraste vuelve al predeterminado, para todas las métricas y tipos de dispositivo a la vez. Se guarda de inmediato y no se puede recuperar.",
         "resetDefaultsConfirm": "Restablecer orden",
-        "moveUp": "Subir",
-        "moveDown": "Bajar",
         "saveSuccess": "Prioridad de fuentes guardada",
         "saveError": "No se pudo guardar la prioridad de fuentes.",
         "resetSuccess": "Prioridad de fuentes restablecida a los valores predeterminados",
@@ -6289,7 +6280,7 @@
             "title": "Medicamentos"
           },
           "mood": {
-            "title": "Etiquetas de ánimo"
+            "title": "Estado de ánimo"
           },
           "labs": {
             "title": "Resultados de laboratorio"
