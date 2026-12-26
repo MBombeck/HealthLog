@@ -119987,7 +119987,7 @@ components:
             - type: "null"
         alreadyTaken:
           type: boolean
-          description: True when the dose was recorded before, by the person or another integration. Nothing was written and no
+          description: True when the dose was recorded before, by the person or another integration. No dose was added and no
             stock was consumed. False on a fresh dose (201) and on a retry of the same key (200).
       required:
         - id
@@ -120013,10 +120013,12 @@ components:
         - alreadyTaken
       additionalProperties: false
       description: "Since v1.51 a token without `*` reads nothing back that it did not send. It gets the `id`, `userId` and
-        `medicationId`, the state (`skipped`, `autoMissed`, `autoRecorded`, `alreadyTaken`), its own `takenAt` (the time
-        of the call when it sent none) and `idempotencyKey`, and in `scheduledFor` the dose of the plan its take belongs
-        to, or its own `takenAt` for a take on no slot. `source` is `API`, `attributionSource` is `AUTO`, `takenVia` is
-        `INTEGRATION`, or null with `alreadyTaken: true`. Every other field is null. A `*` token gets the stored row."
+        `medicationId`, the state (`skipped`, `autoMissed`, `autoRecorded`, `alreadyTaken`), its own `idempotencyKey`
+        and `takenAt` (the time of the call when it sent none), and in `scheduledFor` the dose of the plan its take
+        belongs to, or the time it sent for a take on no slot. `source` is `API`, `attributionSource` is `AUTO`,
+        `takenVia` is `INTEGRATION`. `takenAt` and `takenVia` are null when they would not describe the recorded dose:
+        with `alreadyTaken: true`, and on a retry of a dose that has been skipped or taken back since. Every other field
+        is null. A `*` token gets the stored row."
     ExternalMedicationIntakeCreatedEnvelope:
       type: object
       properties:

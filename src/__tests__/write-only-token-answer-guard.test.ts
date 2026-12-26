@@ -59,7 +59,10 @@ const ANSWERS: Record<string, string> = {
 
 /** The text between the parentheses of every call to one of `names`. */
 function callArgs(src: string, names: readonly string[]): string[] {
-  const calls = new RegExp(`(?<!function\\s)\\b(?:${names.join("|")})\\s*\\(`, "g");
+  const calls = new RegExp(
+    `(?<!function\\s)\\b(?:${names.join("|")})\\s*\\(`,
+    "g",
+  );
   return [...src.matchAll(calls)].map((call) => {
     const open = call.index + call[0].length;
     let depth = 1;
