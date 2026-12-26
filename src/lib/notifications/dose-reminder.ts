@@ -9,10 +9,12 @@ import type {
 } from "@/generated/prisma/client";
 import { coerceLocale, type Locale } from "@/lib/i18n/config";
 import { getPhaseMessage, slotClock } from "@/lib/jobs/reminder-phases";
+import type { SlotDose } from "@/lib/medications/slot-dose-text";
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
 
 export async function sendDoseReminder(dose: {
-  medication: { id: string; name: string; dose: string };
+  medication: { id: string; name: string };
+  slotDose: SlotDose | null;
   recipient: {
     id: string;
     locale: string | null;
@@ -30,7 +32,7 @@ export async function sendDoseReminder(dose: {
     getPhaseMessage(
       dose.missed ? "RED" : "ORANGE",
       medication.name,
-      medication.dose,
+      dose.slotDose,
       clock(locale),
       -dose.minutesOverdue,
       locale,

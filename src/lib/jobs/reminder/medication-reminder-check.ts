@@ -20,6 +20,7 @@ import {
   reminderSlotKey,
 } from "@/lib/medications/scheduling/reminder-slots";
 import { loadRemindableMedications } from "@/lib/medications/scheduling/remindable-medications";
+import { reminderSlotDose } from "@/lib/medications/scheduling/slot-dose";
 import { shouldMintMissedDoseRow } from "@/lib/medications/scheduling/worker-helpers";
 import { DEFAULT_PHASE_CONFIG } from "@/lib/medications/reminder-phase-config";
 import {
@@ -145,7 +146,7 @@ export async function handleReminderCheck(
               if (!claimed) continue;
             }
 
-            const doseInfo = schedule.dose ?? med.dose;
+            const slotDose = reminderSlotDose(med, userTz, slot);
             const timeWindow = slotClock(slotScheduledFor, userTz, med.user);
 
             // RED phase: create missed intake event for this slot.
@@ -195,7 +196,7 @@ export async function handleReminderCheck(
               const { title, message } = getPhaseMessage(
                 currentPhase,
                 med.name,
-                doseInfo,
+                slotDose,
                 timeWindow(recipientLocale),
                 Math.ceil(minutesToOverdue),
                 recipientLocale,
@@ -204,7 +205,7 @@ export async function handleReminderCheck(
                 getPhaseMessage(
                   currentPhase,
                   med.name,
-                  doseInfo,
+                  slotDose,
                   timeWindow(locale),
                   Math.ceil(minutesToOverdue),
                   locale,
