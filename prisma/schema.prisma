@@ -8276,6 +8276,14 @@ model PushAttempt {
 model ClinicianShareLink {
   id             String  @id @default(cuid())
   userId         String  @map("user_id")
+  /// Who minted it: the owner, or the guardian of a managed profile. A
+  /// guardian's link is re-checked against their live MANAGE grant and the
+  /// managed-profile marker on every read, and every link ends with a
+  /// handover. NULL when 0587 found no creator for an older link: the
+  /// owner's own on an ordinary account, refused on a managed profile. A
+  /// plain id rather than a relation: an account that is gone keeps its id
+  /// here, so its link is refused instead of losing its origin.
+  createdById    String? @map("created_by_id")
   /// HMAC-SHA256 of the raw `hls_` token (same scheme as `ApiToken.tokenHash`).
   tokenHash      String  @unique @map("token_hash")
   /// v1.18.7 — HMAC-SHA256 of the passphrase second factor (same key as
@@ -8323,6 +8331,7 @@ model ClinicianShareLink {
   documents ClinicianShareLinkDocument[]
 
   @@index([userId, createdAt(sort: Desc)])
+  @@index([createdById])
   @@index([expiresAt])
   @@map("clinician_share_links")
 }

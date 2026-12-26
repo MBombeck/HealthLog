@@ -316,6 +316,11 @@ ask for this schema:
   v1.37.1 to v1.49.1 did, and later versions where the app runs as the
   database owner. It inserts missing rows only (71 at most) and leaves every
   existing one as it is.
+- `0587` notes who made each clinician share link that is still open, read from
+  the audit log, and revokes three kinds: links on a claimed profile from
+  before the claim, links of a guardian who no longer looks after the profile,
+  and links on a managed profile whose maker the audit log does not name. They
+  stay revoked on an older image too. Links on ordinary accounts stay open.
 - On an HTTPS install a remembered device asks for the second factor once
   more, because its cookie has a new name.
 - Rollback to v1.50.2: switch the image back; it runs on the migrated
@@ -328,7 +333,10 @@ ask for this schema:
   the same file again later does not bring a folded day back: the importer
   takes the deleted row for one you deleted and counts it as a duplicate.
   And archiving a medication in the iPhone app up to 1.7.3 deletes it again,
-  with every dose; pause it on the web instead.
+  with every dose; pause it on the web instead. A share link made after going
+  back is not noted when you update again: on a managed profile it stops
+  opening and a guardian makes a new one, and for a profile claimed in that
+  time, look once through its share links.
 
 ### v1.50.0 notes
 

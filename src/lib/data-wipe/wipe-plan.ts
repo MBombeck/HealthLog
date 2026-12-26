@@ -36,6 +36,7 @@
  */
 import { Prisma } from "@/generated/prisma/client";
 import { PRE_WIPE_BACKUP_TYPE_PREFIX } from "@/lib/account-deletion/pre-wipe-type";
+import { CLAIMED_HANDOVERS } from "./claimed-handovers";
 
 /**
  * Every user-scoped model this action deletes, children before parents.
@@ -234,10 +235,8 @@ export const WIPE_MODELS = [
   // v1.42 (#1173) — when each HealthKit type last arrived. Diagnostic, but a
   // record of what the account's phone sent and when.
   "HealthKitTypeSync",
-  // v1.42 (#959) — handover links, on both sides: the ones minted for this
-  // profile, and the ones this account minted for a profile it looks after.
-  // The second is the AccountGrant argument: an account that asked for
-  // everything of its own to be deleted must not leave a live link behind.
+  // v1.42 (#959) — the open handover links on this profile, and the ones this
+  // account minted for a profile it looks after: the AccountGrant argument.
   "ManagedProfileHandover",
 
   // ── AI ──────────────────────────────────────────────────────────────────
@@ -689,10 +688,10 @@ export const WIPE_OWNER_FIELDS: Readonly<Record<string, readonly string[]>> = {
   NotificationEvent: ["recordUserId"],
   NotificationEgressAuthorization: ["recordUserId", "recipientUserId"],
   ManagedProfileHandover: ["profileId", "createdById"],
-  // #1350 — the record the feed serves, and the carrier who minted it.
+  // The record a standing link opens (#1350), and who made it: the owner, or
+  // the guardian of a managed profile.
+  ClinicianShareLink: ["userId", "createdById"],
   CycleCalendarFeed: ["userId", "createdById"],
-  // The same for the care calendar feed and the emergency card link a
-  // guardian made for a managed profile.
   CareCalendarFeed: ["userId", "createdById"],
   EmergencyCardLink: ["userId", "createdById"],
   // A wallet pass on this record, and one this account made as the guardian
@@ -797,4 +796,5 @@ export const WIPE_KEPT_ROWS: Readonly<
     reason:
       "the account copies taken before a wipe (`PRE_WIPE_<ms>`), the current one included: it is written immediately before this transaction so the wipe can be undone during the deletion grace window, and the account-deletion purge job deletes each one when its window ends",
   },
+  ManagedProfileHandover: CLAIMED_HANDOVERS,
 };

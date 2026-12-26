@@ -8,7 +8,13 @@ import {
   admitAccountSettings,
   type AccountSettingsBackupEntry,
 } from "@/lib/export/account-settings-backup";
+import { USER_RESET } from "@/lib/data-wipe/wipe-plan";
+import {
+  HANDOVER_REGIVEN_RESET,
+  HANDOVER_RESET_COLUMNS,
+} from "@/lib/managed-profiles/handover-standing-access";
 import { remapMedicationListCategoryOrder } from "@/lib/medication-list-layout";
+import { hasOwnKey, ownValue } from "@/lib/own-key";
 
 /** The slice of a parsed backup this restore consumes. */
 export interface AccountSettingsRestoreInput {
@@ -23,6 +29,8 @@ export interface AccountSettingsRestoreSource {
    * wrote (`backup-upload-type.ts`), so its settings are that author's word.
    */
   retargeted: boolean;
+  /** The copy holds a former guardian's setup (`guardianSetupEndedAt`). */
+  guardianSetupEnded: boolean;
   /**
    * Custom medication category keys the medications step re-minted, file key
    * to new key. The list layout's category order is rewritten through it.
@@ -38,6 +46,14 @@ export interface AccountSettingsRestoreResult {
   /** Whether a unit preference changed, so stored texts quote old units. */
   unitsChanged: boolean;
 }
+
+/** What the claim takes off the account, and the value it leaves. */
+const TAKEN_AT_CLAIM: Readonly<Record<string, unknown>> = {
+  ...Object.fromEntries(
+    HANDOVER_RESET_COLUMNS.map((column) => [column, USER_RESET[column]]),
+  ),
+  ...HANDOVER_REGIVEN_RESET,
+};
 
 /**
  * Put the account's settings back, inside the caller's transaction.
@@ -72,6 +88,17 @@ export async function restoreAccountSettings(
   const { data, refused } = admitAccountSettings(entry, {
     operatorTrusted: !source.retargeted && current.role === "ADMIN",
   });
+
+  // What the claim took off the account stays off: the person keeps what they
+  // set up since, and the report names what the copy would have brought back.
+  if (source.guardianSetupEnded) {
+    const file: Record<string, unknown> = data;
+    for (const [column, reset] of Object.entries(TAKEN_AT_CLAIM)) {
+      if (!hasOwnKey(file, column)) continue;
+      if (ownValue(file, column) !== reset) refused.push(column);
+      Reflect.deleteProperty(file, column);
+    }
+  }
 
   if (
     "medicationListLayoutJson" in data &&

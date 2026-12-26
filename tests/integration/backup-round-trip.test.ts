@@ -3431,6 +3431,9 @@ describe("the account's own settings survive a real restore", () => {
       where: { id: OWNER_ID },
       data: {
         passwordHash: "target-account-password-hash",
+        // The source was filled as a managed profile, and the copy of one
+        // brings its settings back into a managed profile only.
+        managedProfileAt: new Date("2026-02-02T00:00:00.000Z"),
         aiOpenaiKeyEncrypted: encrypt("target account key"),
         totpSecretEncrypted: encrypt("target account totp"),
       },

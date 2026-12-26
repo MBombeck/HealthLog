@@ -15,6 +15,17 @@ import {
   wipeDelegateKey,
   wipeWhere,
 } from "./wipe-plan";
+import { stripClaimedHandovers } from "./claimed-handovers";
+
+/**
+ * What a per-account wipe takes out of the rows {@link WIPE_KEPT_ROWS} leaves
+ * in place, for the models whose kept rows name somebody.
+ */
+const WIPE_STRIPPERS: Readonly<
+  Record<string, (client: object, userId: string) => Promise<void>>
+> = {
+  ManagedProfileHandover: stripClaimedHandovers,
+};
 
 /** The narrow slice of a Prisma delegate the wipe loop uses. */
 export interface UserScopedDeleteDelegate {
@@ -96,8 +107,10 @@ export function resolveWipeDelegate(
     return delegate as UserScopedDeleteDelegate;
   }
   return {
-    deleteMany: ({ where }) =>
-      delegate.deleteMany({ where: wipeWhere(model, where.userId) }),
+    deleteMany: async ({ where }) => {
+      await WIPE_STRIPPERS[model]?.(client, where.userId);
+      return delegate.deleteMany({ where: wipeWhere(model, where.userId) });
+    },
   };
 }
 

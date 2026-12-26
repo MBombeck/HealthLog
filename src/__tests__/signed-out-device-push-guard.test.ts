@@ -52,8 +52,9 @@ const REVOCATION_WRITERS: Record<
     hookedIn: [
       "lib/auth/end-all-sessions.ts",
       "lib/account-deletion/lifecycle.ts",
+      "lib/managed-profiles/handover-standing-access.ts",
     ],
-    why: "a leaf list of statements: destroyAllSessions and the deletion lock run it, and both strip after it",
+    why: "a leaf list of statements: destroyAllSessions, the deletion lock and the handover of a managed profile run it, and each strips after it",
   },
   "lib/devices/revoke.ts": {
     writes: 1,

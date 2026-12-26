@@ -132,6 +132,11 @@ export interface RestoredIntakeSlot {
  */
 export interface RestoreLinks {
   /**
+   * Guardian setup: since when what a guardian set up on the record has
+   * ended, or null when the copy may bring back everything it holds.
+   */
+  guardianSetupEndedAt: Date | null;
+  /**
    * Measurement ids a personal best or an ECG strip references, among the
    * ones the measurement step actually wrote. Only those are collected.
    */
@@ -233,6 +238,7 @@ export interface RestoreContext {
 
 export function emptyRestoreLinks(): RestoreLinks {
   return {
+    guardianSetupEndedAt: null,
     writtenReferencedMeasurementIds: new Set(),
     restoredMedicationIds: new Set(),
     medicationIdBySourceId: new Map(),
