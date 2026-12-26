@@ -404,6 +404,42 @@ describe("a meal that cannot be written", () => {
     expect(lower.status).toBe("updated");
   });
 
+  it("sent twice in one batch, leaves what the version before it was", async () => {
+    const { user, session } = await person();
+    const twice = { externalId: "twice" };
+    const kept = { externalId: "kept" };
+    await send(session, meal({ energy: 50 }, null, kept));
+    const answers = await withRefusedMeals("23514", () =>
+      send(
+        session,
+        meal({ energy: 100 }, undefined, twice),
+        meal({ energy: 110 }, undefined, twice),
+        meal({ protein: 13 }, undefined, twice),
+        meal({ energy: 50 }, undefined, kept),
+        meal({ protein: 13 }, undefined, kept),
+      ),
+    );
+    expect(answers.map((r) => r.reason ?? r.status)).toEqual([
+      "inserted",
+      "updated",
+      "unwritable",
+      "unchanged",
+      "unwritable",
+    ]);
+    const rows = await prisma.mealEntry.findMany({
+      where: { userId: user.id },
+      orderBy: { externalId: "asc" },
+      select: { externalId: true, nutrients: true },
+    });
+    expect(rows).toEqual([
+      { externalId: "kept", nutrients: { energy: 50 } },
+      { externalId: "twice", nutrients: { energy: 110 } },
+    ]);
+    // The state answered names the version that stands.
+    const lower = meal({ energy: 1 }, answers[0]!.state, twice);
+    expect((await one(session, lower)).status).toBe("updated");
+  });
+
   it("waits for the account's lock before it writes one by one", async () => {
     const { user, session } = await person();
     const other = prisma.$transaction(

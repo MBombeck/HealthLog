@@ -211,10 +211,16 @@ interface Slot {
   tombstone: Date | null;
   revive: Date | null;
   value: Normal;
+  /**
+   * What the meal held before `value`, oldest first: the stored version, then
+   * those sent before it in this batch. The last is what a refused one falls
+   * back to.
+   */
+  earlier: Normal[];
   /** Whether the row is new in this batch, or changed and owed an update. */
   pending: "insert" | "update" | null;
-  /** The database refused what it holds, on every try. */
-  refused: boolean;
+  /** The versions the database does not take. */
+  refused: Set<Normal>;
 }
 
 interface CheckedEntry {
@@ -229,6 +235,8 @@ type Verdict =
   | {
       status: "inserted" | "updated" | "unchanged";
       slot: Slot;
+      /** The version of the meal this entry stands for. */
+      version: Normal;
       previousOccurredAt?: Date;
     }
   | { status: "skipped"; reason: MealSkipReason };
@@ -307,8 +315,10 @@ export async function writeMeals(
 /** The result of a verdict, once its row has its id. */
 function answer(verdict: Verdict): MealWriteResult {
   if (verdict.status === "skipped") return verdict;
-  const { slot, ...rest } = verdict;
-  if (slot.refused) return { status: "skipped", reason: UNWRITABLE_REASON };
+  const { slot, version, ...rest } = verdict;
+  if (slot.refused.has(version)) {
+    return { status: "skipped", reason: UNWRITABLE_REASON };
+  }
   const id = slot.id!;
   return { ...rest, id, state: mealState(id, slot.value.nutrients) };
 }
@@ -341,8 +351,9 @@ async function storedSlots(
         nutrients: storedNutrients(row.nutrients),
         sourceApp: row.sourceApp,
       },
+      earlier: [],
       pending: null,
-      refused: false,
+      refused: new Set(),
     });
   }
 
@@ -377,11 +388,12 @@ function judge(
         tombstone: null,
         revive: null,
         value,
+        earlier: [],
         pending: "insert",
-        refused: false,
+        refused: new Set(),
       };
       slots.set(externalId, added);
-      return { status: "inserted", slot: added };
+      return { status: "inserted", slot: added, version: value };
     }
     if (slot === "deleted" || slot.deleted) {
       return { status: "skipped", reason: "deleted" };
@@ -397,18 +409,20 @@ function judge(
       return { status: "skipped", reason: WOULD_LOSE_NUTRIENTS };
     }
     if (slot.tombstone === null && same(slot.value, value)) {
-      return { status: "unchanged", slot };
+      return { status: "unchanged", slot, version: slot.value };
     }
     if (slot.tombstone) {
       slot.revive = slot.tombstone;
       slot.tombstone = null;
     }
     const previousOccurredAt = slot.value.occurredAt;
+    slot.earlier.push(slot.value);
     slot.value = value;
     if (slot.pending === null) slot.pending = "update";
     return {
       status: "updated",
       slot,
+      version: value,
       ...(slot.id !== null && { previousOccurredAt }),
     };
   });
@@ -419,7 +433,8 @@ type PendingSlot = readonly [externalId: string, slot: Slot];
 /**
  * Write the new and the changed meals, together. One the database refuses
  * because of what it holds is left out (`refused`) and its neighbours land
- * (`refusedAmong`). Any other failure (a timeout, a
+ * (`refusedAmong`); of one sent twice in the batch the version before is then
+ * written, as two batches would have left it. Any other failure (a timeout, a
  * deadlock, a lost connection) goes to the caller and undoes the batch: the
  * same meals may well be stored on the next try.
  */
@@ -429,18 +444,30 @@ async function writeSlots(
   source: MealSource,
   slots: ReadonlyMap<string, Slot | "deleted">,
 ): Promise<void> {
-  const pending = [...slots].filter(
+  let pending: PendingSlot[] = [...slots].filter(
     (entry): entry is [string, Slot] =>
       entry[1] !== "deleted" && entry[1].pending !== null,
   );
-  const refused = await refusedAmong(tx, pending, (some) =>
-    writeTogether(tx, userId, source, some),
-  );
-  if (refused.length === 0) return;
-  console.error("[meals] the database refused a meal's content", {
-    refused: refused.length,
-  });
-  for (const [, slot] of refused) slot.refused = true;
+  while (pending.length > 0) {
+    const refused = await refusedAmong(tx, pending, (some) =>
+      writeTogether(tx, userId, source, some),
+    );
+    if (refused.length === 0) return;
+    console.error("[meals] the database refused a meal's content", {
+      refused: refused.length,
+    });
+    pending = refused.filter(([, slot]) => fallBack(slot));
+  }
+}
+
+/** Put a refused meal back one version. True when that one is to be written. */
+function fallBack(slot: Slot): boolean {
+  slot.refused.add(slot.value);
+  const previous = slot.earlier.pop();
+  if (!previous) return false;
+  slot.value = previous;
+  // The first version of a meal that was there is the stored one.
+  return slot.pending === "insert" || slot.earlier.length > 0;
 }
 
 /** Write these slots in one go; a new meal gets its id. */
