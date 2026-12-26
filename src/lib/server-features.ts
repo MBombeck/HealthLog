@@ -99,6 +99,7 @@ export const SERVER_FEATURES = [
   "profile.week-start",
   "settings.vaccinations-group-by",
   "labs.marker-units",
+  "mental-health.wording",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -289,4 +290,6 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "GET and PUT /api/settings/module-list-layout know the vaccinations list with groupBy: category (by vaccine, the default) or none (every dose by date, newest first). A server without the key refuses the list, so send it only when the key is listed.",
   "labs.marker-units":
     "A lab marker takes readings in further units: PUT /api/biomarkers/{id} takes units [{ unit, factor }] (at most 10, replaces the whole set; factor is how much of the marker's own unit one of it is), and the marker reads and the scan's rows (markerUnits) carry them. A reading in such a unit is stored converted. A server without the key drops units without an error.",
+  "mental-health.wording":
+    "GET /api/mental-health/wording?locale= (an app language, required; 422 otherwise) answers { language, instruments }: the text of PHQ9, GAD7, WHO5 and SCI word for word, each with validated, source (validated entries only), attribution, stems, items, anchors (by group, then by score) and, for PHQ9, functional. language is the language the text is in, not the one asked for: zh-CN answers en. Behind the mentalHealth module, READ on mind for a shared record. Show the text and the attribution as given, and say so beside an entry with validated false. An answer above 0 on PHQ9 items[8] shows the crisis card whatever the total.",
 };
