@@ -27,11 +27,13 @@ import { isApiGloballyEnabled } from "@/lib/app-settings";
 import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
 import {
   applyCanonicalSlotWrite,
+  resolveForcedSlotForWrite,
   resolveSlotForWriteByBand,
 } from "@/lib/medications/scheduling/slot-upsert";
 import { consumeForIntake } from "@/lib/medications/inventory/consumption";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
 import { recordedEventOf } from "@/lib/notifications/medication-intake-recorded";
+import { ingestAnswer, type IngestCall } from "@/lib/medications/ingest-answer";
 import { resolveNewTake } from "@/lib/medications/scheduling/nearest-open-slot";
 import { isP2002 } from "@/lib/prisma-errors";
 import type { MedicationIntakeEvent } from "@/generated/prisma/client";
@@ -40,6 +42,7 @@ import { isRecordOnly } from "@/lib/medications/intake-tracking";
 import { isMedicationActiveAt } from "@/lib/medications/medication-active";
 import { refuseUntrackedIntake } from "@/lib/medications/route-guards";
 import { NextRequest } from "next/server";
+import type { z } from "zod/v4";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 const RATE_LIMIT = 60;
@@ -153,7 +156,7 @@ async function ingestTimezone(userId: string): Promise<string> {
 }
 
 /**
- * The answer to a key already stored: the row itself for a retry of the
+ * The answer to a key already stored: the dose it recorded for a retry of the
  * same take (200), a refusal for a key of another medication, and a refusal
  * by name for a key that comes back a day later. A retry arrives within
  * moments; a key reused a day later is a fixed key used for a new take, and
@@ -162,8 +165,10 @@ async function ingestTimezone(userId: string): Promise<string> {
 async function replayAnswer(
   userId: string,
   medicationId: string,
-  idempotencyKey: string,
+  userTz: string,
+  call: IngestCall,
 ) {
+  const { idempotencyKey } = call;
   const existing = await prisma.medicationIntakeEvent.findFirst({
     where: { idempotencyKey, userId },
   });
@@ -181,7 +186,18 @@ async function replayAnswer(
       { errorCode: "ingest.idempotencyKey.reused" },
     );
   }
-  return apiSuccess({ ...existing, alreadyTaken: false });
+  // An ad-hoc dose sits on its own instant, which the person can edit.
+  const slot = call.readsStored
+    ? null
+    : await resolveForcedSlotForWrite({
+        userId,
+        medicationId,
+        userTz,
+        slotInstant: existing.scheduledFor,
+      });
+  return apiSuccess(
+    ingestAnswer(existing, call, { own: true, alreadyTaken: false, slot }),
+  );
 }
 
 /** How long a key answers as a replay of its own take: one day. */
@@ -191,13 +207,45 @@ function foldMedicationName(name: string): string {
   return name.trim().replace(/\s+/g, " ").toLocaleLowerCase("en");
 }
 
-/** A dose reported twice: nothing written, the recorded row (see OpenAPI). */
-function alreadyTakenAnswer(row: MedicationIntakeEvent) {
+/** A dose reported twice: nothing written, the recorded dose named. */
+function alreadyTakenAnswer(
+  row: MedicationIntakeEvent,
+  call: IngestCall,
+  slot: Date | null,
+) {
   annotate({
     action: { name: "ingest.medication.already_taken" },
     meta: { medication_id: row.medicationId, event_id: row.id },
   });
-  return apiSuccess({ ...row, alreadyTaken: true });
+  return apiSuccess(
+    ingestAnswer(row, call, { own: false, alreadyTaken: true, slot }),
+  );
+}
+
+/** Log and audit a body the schema refused, without its free text. */
+function recordInvalidIntake(userId: string) {
+  return (error: z.ZodError, body: unknown) => {
+    const shape = unstableExternalIdShape(body, "idempotencyKey");
+    annotate({
+      action: { name: "ingest.medication.validation-failed" },
+      meta: {
+        issue_count: error.issues.length,
+        ...(shape ? unstableExternalIdMeta("medication.ingest", [shape]) : {}),
+      },
+    });
+    // Free-text `medicationName` and `idempotencyKey` stay out of the row.
+    const auditIssues = sanitiseZodIssues(error.issues, {
+      stripValuesFromMessage: true,
+    });
+    fireAndForget(
+      () =>
+        auditLog("ingest.medication.validation-failed", {
+          userId,
+          details: { issues: auditIssues },
+        }),
+      { action: "audit.log.write" },
+    );
+  };
 }
 
 /**
@@ -324,30 +372,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
   // breadcrumb keyed `ingest.medication.validation-failed`.
   const parsed = await parseJsonBody(request, externalIntakeSchema, {
     maxBytes: 64 * 1024,
-    onInvalid: (error, body) => {
-      const shape = unstableExternalIdShape(body, "idempotencyKey");
-      annotate({
-        action: { name: "ingest.medication.validation-failed" },
-        meta: {
-          issue_count: error.issues.length,
-          ...(shape
-            ? unstableExternalIdMeta("medication.ingest", [shape])
-            : {}),
-        },
-      });
-      // Free-text `medicationName` and `idempotencyKey` stay out of the row.
-      const auditIssues = sanitiseZodIssues(error.issues, {
-        stripValuesFromMessage: true,
-      });
-      fireAndForget(
-        () =>
-          auditLog("ingest.medication.validation-failed", {
-            userId: apiToken.userId,
-            details: { issues: auditIssues },
-          }),
-        { action: "audit.log.write" },
-      );
-    },
+    onInvalid: recordInvalidIntake(apiToken.userId),
   });
   if (!parsed.ok) return parsed.error;
 
@@ -370,11 +395,18 @@ export const POST = apiHandler(async (request: NextRequest) => {
     );
   }
 
+  const call: IngestCall = {
+    readsStored: apiToken.permissions.includes("*"),
+    takenAt: effectiveTakenAt,
+    idempotencyKey,
+  };
+
   // Replay after the scope check, for this medication only (key is per user).
   const replay = await replayAnswer(
     apiToken.userId,
     medication.id,
-    idempotencyKey,
+    userTz,
+    call,
   );
   if (replay) return replay;
 
@@ -406,7 +438,8 @@ export const POST = apiHandler(async (request: NextRequest) => {
     bandSlot: attribution.slotInstant,
   });
   if (resolution.kind === "alreadyTaken") {
-    return alreadyTakenAnswer(resolution.row);
+    const { row } = resolution;
+    return alreadyTakenAnswer(row, call, row.scheduledFor);
   }
 
   let event;
@@ -434,7 +467,9 @@ export const POST = apiHandler(async (request: NextRequest) => {
       attributionSource: resolution.attributionSource,
       takenVia: "INTEGRATION",
     });
-    if (applied.alreadyTaken) return alreadyTakenAnswer(applied.row);
+    if (applied.alreadyTaken) {
+      return alreadyTakenAnswer(applied.row, call, resolution.slot);
+    }
     event = applied.row;
     consumed = applied.consumedTransition;
   } else {
@@ -446,7 +481,9 @@ export const POST = apiHandler(async (request: NextRequest) => {
       takenAt: effectiveTakenAt,
       idempotencyKey,
     });
-    if (adHoc.kind === "existing") return alreadyTakenAnswer(adHoc.row);
+    if (adHoc.kind === "existing") {
+      return alreadyTakenAnswer(adHoc.row, call, null);
+    }
     event = adHoc.row;
   }
 
@@ -491,5 +528,9 @@ export const POST = apiHandler(async (request: NextRequest) => {
     event,
   });
 
-  return apiSuccess({ ...event, alreadyTaken: false }, 201);
+  const slot = resolution.kind === "slot" ? resolution.slot : null;
+  return apiSuccess(
+    ingestAnswer(event, call, { own: true, alreadyTaken: false, slot }),
+    201,
+  );
 });

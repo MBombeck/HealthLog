@@ -43,6 +43,7 @@ import {
   toSleepStageSegment,
   type sleepStageEntrySchema,
 } from "@/lib/validations/sleep-stage-entry";
+import { writeOnlyAnswer } from "@/lib/measurements/write-only-answer";
 import { reconcileExternalMeasurement } from "@/lib/measurements/reconcile-external-measurement";
 import { MeasurementReconciliationError } from "@/lib/measurements/reconcile-contract";
 import {
@@ -194,17 +195,34 @@ export async function createNamedSleepStage(
     );
   }
 
-  return namedSleepStageResponse(verdict.row.id, status, {
-    stage: segment.stage,
-    source,
-    crossSource: false,
-  });
+  return namedSleepStageResponse(
+    verdict.row.id,
+    status,
+    { stage: segment.stage, source, crossSource: false },
+    // A stored segment can carry the person's note or an edited length.
+    scoped && status !== "inserted"
+      ? {
+          value: segment.minutes,
+          measuredAt: segment.end,
+          deviceType: entry.deviceType,
+          sleepStage: segment.stage,
+          externalId: entry.externalId ?? null,
+        }
+      : null,
+  );
 }
 
 async function namedSleepStageResponse(
   id: string,
   status: "inserted" | "updated" | "duplicate",
   meta: { stage: string; source: string; crossSource: boolean },
+  /** What a write-only token sent, when it may not be shown the row. */
+  sent:
+    | (Parameters<typeof writeOnlyAnswer>[1] & {
+        sleepStage: string;
+        externalId: string | null;
+      })
+    | null = null,
 ): Promise<Response> {
   annotate({
     action: {
@@ -222,6 +240,14 @@ async function namedSleepStageResponse(
     where: { id },
     include: APPLE_HEALTH_MIRROR_INCLUDE,
   });
+  if (sent) {
+    return apiSuccess({
+      ...writeOnlyAnswer(row, sent),
+      sleepStage: sent.sleepStage,
+      externalId: sent.externalId,
+      status,
+    });
+  }
   return apiSuccess(
     { ...withAppleHealthMirror(shapeMeasurementNotes(row)), status },
     status === "inserted" ? 201 : 200,

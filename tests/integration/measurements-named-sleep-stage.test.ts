@@ -25,6 +25,7 @@ process.env.API_TOKEN_HMAC_KEY ??=
   "test-hmac-key-named-sleep-stage-ingest-32-bytes-min-0123456789";
 
 const { hashToken } = await import("@/lib/auth/hmac");
+const { encryptNote } = await import("@/lib/crypto/note-cipher");
 
 const USER_ID = "user-named-sleep-stage";
 
@@ -394,6 +395,80 @@ describe("POST /api/measurements — named sleep stage", () => {
     };
     expect(body.data).not.toHaveProperty("status");
     expect(body.data.sleepStage).toBeNull();
+  });
+});
+
+describe("a segment the person has changed since", () => {
+  const segment = {
+    type: "SLEEP_DURATION",
+    sleepStage: "REM",
+    startDate: START.toISOString(),
+    endDate: END.toISOString(),
+    externalId: "bridge-night-1-rem",
+  };
+
+  /** Stored by a bridge, then given a note and another length by hand. */
+  async function stored() {
+    const first = (await (await POST(post(segment))).json()) as Created;
+    await getPrismaClient().measurement.update({
+      where: { id: first.data.id },
+      data: { notesEncrypted: encryptNote("private note"), value: 37 },
+    });
+    return first.data.id;
+  }
+
+  const echo = (id: string, value: number, status: string) => ({
+    id,
+    type: "SLEEP_DURATION",
+    value,
+    unit: "minutes",
+    measuredAt: END.toISOString(),
+    source: "EXTERNAL",
+    notes: null,
+    glucoseContext: null,
+    deviceType: null,
+    sleepStage: "REM",
+    externalId: "bridge-night-1-rem",
+    status,
+  });
+
+  it("comes back to a write-only token as what it sent", async () => {
+    const id = await stored();
+    const again = await POST(post(segment));
+    expect(again.status).toBe(200);
+    expect(((await again.json()) as Created).data).toEqual(
+      echo(id, 42, "duplicate"),
+    );
+
+    const corrected = await POST(
+      post({
+        ...segment,
+        externalId: "bridge-night-1-rem",
+        startDate: new Date(START.getTime() + 12 * 60_000).toISOString(),
+      }),
+    );
+    expect(corrected.status).toBe(200);
+    const { data } = (await corrected.json()) as Created;
+    expect(data).toEqual(echo(id, data.value, data.status));
+    expect(data.value).toBe(30);
+    expect(JSON.stringify(data)).not.toContain("private note");
+  });
+
+  it("comes back to a full token as the stored row", async () => {
+    const prisma = getPrismaClient();
+    await prisma.apiToken.updateMany({ data: { permissions: ["*"] } });
+    const manual = { ...segment, source: "MANUAL" };
+    const first = (await (await POST(post(manual))).json()) as Created;
+    await prisma.measurement.update({
+      where: { id: first.data.id },
+      data: { notesEncrypted: encryptNote("private note") },
+    });
+    const again = (await (await POST(post(manual))).json()) as Created;
+    expect(again.data).toMatchObject({
+      id: first.data.id,
+      status: "duplicate",
+      notes: "private note",
+    });
   });
 });
 
