@@ -6,9 +6,20 @@
  */
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
-import { readCanonicalRollupBuckets } from "@/lib/rollups/measurement-read";
-import { recomputeUserRollups } from "@/lib/rollups/measurement-rollups";
+import {
+  type CanonicalRollupBucket,
+  collapseRollupRowsBySource,
+  loadUserSourcePriority,
+  readCanonicalRollupBuckets,
+} from "@/lib/rollups/measurement-read";
+import {
+  recomputeUserRollups,
+  ROLLUP_FOLD_WINDOW_MS,
+  runRollupAggregate,
+} from "@/lib/rollups/measurement-rollups";
+import { startOfUtcDay } from "@/lib/tz/start-of-utc-day";
 import type {
+  MeasurementSource,
   MeasurementType,
   RollupGranularity,
 } from "@/generated/prisma/client";
@@ -63,6 +74,74 @@ export async function readRollupBuckets(
     r2: r.r2,
     computedAt: r.computedAt,
   }));
+}
+
+/** What a window aggregate needs of one canonical DAY bucket. */
+export type CanonicalDayBucket = Omit<
+  CanonicalRollupBucket,
+  "dayMean" | "sumX" | "sumXy" | "sumXx" | "sumYy" | "computedAt"
+>;
+
+/**
+ * One type's canonical UTC days in `[from, to)`, however long ago they were.
+ *
+ * The tier keeps the last five years (`ROLLUP_FOLD_WINDOW_MS`). Older days are
+ * folded here from the readings by the statement that writes the tier
+ * (`runRollupAggregate`), so a day is the same figure on either side. The two
+ * meet at the UTC midnight the tier starts at: a stray older bucket is not
+ * read, and no day counts twice.
+ */
+export async function readCanonicalDays(opts: {
+  userId: string;
+  type: MeasurementType;
+  from: Date;
+  to: Date;
+  now?: number;
+}): Promise<CanonicalDayBucket[]> {
+  const { userId, type, from, to } = opts;
+  const tierStart = startOfUtcDay(
+    new Date((opts.now ?? Date.now()) - ROLLUP_FOLD_WINDOW_MS),
+  );
+  const userPriorityJson = await loadUserSourcePriority(userId);
+  const [older, tier] = await Promise.all([
+    from < tierStart
+      ? runRollupAggregate({
+          userId,
+          types: [type],
+          granularity: "DAY",
+          from,
+          to: to < tierStart ? to : tierStart,
+        })
+      : [],
+    to > tierStart
+      ? readCanonicalRollupBuckets({
+          userId,
+          type,
+          granularity: "DAY",
+          from: from > tierStart ? from : tierStart,
+          to,
+          userPriorityJson,
+        })
+      : [],
+  ]);
+  const olderDays = collapseRollupRowsBySource(
+    older.map((r) => ({
+      bucketStart: r.bucket_start,
+      source: r.source as MeasurementSource,
+      count: Number(r.count),
+      days: 1,
+      mean: r.mean ?? 0,
+      minValue: r.min_value ?? 0,
+      maxValue: r.max_value ?? 0,
+      sumValue: r.sum_value,
+      sd: r.sd,
+      slope: r.slope,
+      r2: r.r2,
+    })),
+    type,
+    userPriorityJson,
+  ).sort((a, b) => a.bucketStart.getTime() - b.bucketStart.getTime());
+  return [...olderDays, ...tier];
 }
 
 /**

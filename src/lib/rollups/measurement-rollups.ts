@@ -591,7 +591,7 @@ export async function applyStatementBudget(
   await tx.$executeRaw`SELECT set_config('statement_timeout', ${value}, true), set_config('idle_in_transaction_session_timeout', ${value}, true)`;
 }
 
-async function runRollupAggregate(
+export async function runRollupAggregate(
   input: {
     userId: string;
     types: MeasurementType[] | undefined;

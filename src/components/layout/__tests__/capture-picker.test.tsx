@@ -53,11 +53,8 @@ vi.mock("@/components/measurements/entry/use-entry-recall", () => ({
   useRecentEntryTypes: () => recentRef.value,
 }));
 
-import {
-  CapturePicker,
-  captureFormDescription,
-  captureKindForPath,
-} from "../capture-picker";
+import { captureKindForPath } from "../capture-kinds";
+import { CapturePicker, captureFormDescription } from "../capture-picker";
 
 function render() {
   return renderToStaticMarkup(

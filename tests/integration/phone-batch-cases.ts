@@ -103,8 +103,8 @@ const healthConnect = (part: {
   /** Entries a request holds; four by default. */
   entries?: number;
   /**
-   * Amount, day and app are checked before the write, so no row can be
-   * refused; were one refused after all, the request would fail.
+   * What the row holds is checked before the write, so none can be refused;
+   * were one refused after all, the request would fail.
    */
   neverRefused?: true;
 }): PhoneBatchCase => ({
@@ -280,6 +280,7 @@ export const PHONE_BATCH_CASES: PhoneBatchCase[] = [
     answers: (data: { meals: EntryAnswer[] }) => data.meals,
     stored: (userId) => prisma.mealEntry.count({ where: { userId } }),
     transient: { status: "skipped", reason: "upsert_failed" },
+    refused: { status: "skipped", reason: "unwritable" },
   },
   {
     name: "symptoms/events/batch",
@@ -411,6 +412,20 @@ export const PHONE_BATCH_CASES: PhoneBatchCase[] = [
     stored: (userId) => prisma.cycleDayLog.count({ where: { userId } }),
   }),
   healthConnect({
+    name: "meals",
+    kind: "record",
+    table: "meal_entries",
+    item: (n) => ({
+      id: uuid(n).toLowerCase(),
+      type: "NutritionRecord",
+      start: at(n),
+      end: at(n, 10),
+      fields: { energy: 100_000 + 1_000 * n },
+    }),
+    isEntryOne: `NEW.external_id = 'hc:${uuid(1).toLowerCase()}'`,
+    stored: (userId) => prisma.mealEntry.count({ where: { userId } }),
+  }),
+  healthConnect({
     name: "readings",
     kind: "record",
     table: "measurements",
@@ -464,7 +479,6 @@ export const PHONE_BATCH_CASES: PhoneBatchCase[] = [
     }),
     isEntryOne: `NEW.day = '${day(1)}'`,
     stored: (userId) => prisma.nutrientIntakeDay.count({ where: { userId } }),
-    neverRefused: true,
   }),
   healthConnect({
     name: "screen time",

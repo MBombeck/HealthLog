@@ -6,31 +6,33 @@
  * Shared by the scan review and the document review. The server resolves a
  * printed name to one of the account's markers (its name, an alias, or a
  * catalog abbreviation such as "T.Bili") and, when nothing resolves, offers up
- * to three markers to choose from. This renders that resolution: the marker a
- * value was matched to, or a choice between the suggestions and a new marker.
- * A choice is remembered by the server as another spelling of the marker, so
- * the next report from the same lab matches on its own.
+ * to three. This is the choice built on that: the marker the value goes to,
+ * and behind it the suggestions on top and every marker of the account below
+ * them, under one search (#2231). A choice is remembered by the server as
+ * another spelling of the marker, so the next report from the same lab matches
+ * on its own.
  *
- * Nothing is computed here: the match and the suggestions come from the
- * review DTO. A match under the printed name says nothing (the field above
- * shows it); one under another name, and a new marker, are one meta line.
+ * The match and the suggestions come from the review DTO; only the search is
+ * done here. A match under the printed name says nothing (the field above
+ * shows it), unless another marker carries that name with something added: a
+ * report that prints "pH" does not say whether it is the blood's or the
+ * urine's.
  */
-import { useId } from "react";
+import { useId, useMemo, useState } from "react";
 
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { SearchSelect } from "@/components/ui/search-select";
 import { useTranslations } from "@/lib/i18n/context";
 import { labUnitLabel } from "@/lib/labs/dimensionless";
 
-export interface MarkerSuggestionDto {
-  biomarkerId: string;
-  name: string;
-  unit: string;
-  matchKind: "catalog" | "similar";
-}
-
-/** The value for "a new marker" in the choice. */
-const NEW_MARKER = "";
+import {
+  markerChoiceById,
+  markerChoices,
+  namesakeSuggestions,
+  type MarkerChoice,
+  type MarkerIndexRead,
+  type MarkerSuggestionDto,
+} from "./marker-index";
 
 /** Whether two names read the same, case and spacing aside. */
 function sameName(a: string, b: string): boolean {
@@ -39,43 +41,51 @@ function sameName(a: string, b: string): boolean {
 }
 
 export function MarkerMatchField({
-  matchedName,
+  matched,
   analyte,
-  suggestions,
+  suggestions: offered,
+  markers: { index, failed },
   chosenId,
   onChoose,
   slot,
 }: {
-  /** The marker the server matched, by name; null when nothing matched. */
-  matchedName: string | null;
+  /** The marker the server matched; null when nothing matched. */
+  matched: { id: string; name: string } | null;
   /** The name as the report prints it, shown in the field above. */
   analyte: string;
   suggestions: readonly MarkerSuggestionDto[];
-  /** The suggestion the person picked, or null for a new marker. */
+  markers: MarkerIndexRead;
+  /** The marker the person picked, or null for the automatic outcome. */
   chosenId: string | null;
-  onChoose: (suggestion: MarkerSuggestionDto | null) => void;
+  onChoose: (choice: MarkerChoice | null) => void;
   /** `data-slot` prefix for tests. */
   slot: string;
 }) {
   const { t } = useTranslations();
-  const selectId = useId();
+  const fieldId = useId();
+  const [term, setTerm] = useState("");
+  // The analyte field already shows the name of a marker it matched, so such a
+  // match asks only when the name fits another marker as well.
+  const shownAbove =
+    matched !== null && sameName(matched.name, analyte) ? matched.id : null;
+  const suggestions = useMemo(
+    () =>
+      shownAbove === null
+        ? offered
+        : namesakeSuggestions(index, analyte, shownAbove),
+    [shownAbove, index, analyte, offered],
+  );
+  const { suggested, own } = useMemo(
+    () => markerChoices(index, suggestions, term),
+    [index, suggestions, term],
+  );
 
-  if (matchedName !== null) {
-    // The analyte field already shows the name; a line only when the value
-    // goes to a marker under another name, as a meta line, not a chip.
-    if (sameName(matchedName, analyte)) return null;
-    return (
-      <p
-        className="text-muted-foreground truncate text-xs"
-        title={matchedName}
-        data-slot={`${slot}-matched`}
-      >
-        {t("labs.ocr.linksExisting", { name: matchedName })}
-      </p>
-    );
+  if (shownAbove !== null && chosenId === null && suggestions.length === 0) {
+    return null;
   }
 
-  if (suggestions.length === 0) {
+  // An account without a marker has nothing to choose from.
+  if (!matched && suggestions.length === 0 && index?.markers.length === 0) {
     return (
       <p className="text-muted-foreground text-xs" data-slot={`${slot}-new`}>
         {t("labs.ocr.newBiomarker")}
@@ -83,31 +93,70 @@ export function MarkerMatchField({
     );
   }
 
+  const text = (marker: { name: string; unit: string }) => {
+    const unit = labUnitLabel(marker.unit, t).trim();
+    return unit
+      ? t("labs.match.suggestionOption", { name: marker.name, unit })
+      : marker.name;
+  };
+  const byId = (id: string) => markerChoiceById(index, suggestions, id);
+  const currentId = chosenId ?? matched?.id ?? null;
+  const current = currentId === null ? null : byId(currentId);
+  const options = (markers: readonly MarkerChoice[]) =>
+    markers.map((marker) => ({ id: marker.biomarkerId, label: text(marker) }));
+
   return (
     <div className="space-y-1.5" data-slot={`${slot}-choice`}>
-      <Label htmlFor={selectId} className="text-xs">
+      <Label htmlFor={fieldId} className="text-xs">
         {t("labs.match.chooseLabel")}
       </Label>
-      <NativeSelect
-        id={selectId}
-        value={chosenId ?? NEW_MARKER}
-        onChange={(event) =>
-          onChoose(
-            suggestions.find((s) => s.biomarkerId === event.target.value) ??
-              null,
-          )
+      <SearchSelect
+        slot={slot}
+        id={fieldId}
+        label={t("labs.match.chooseLabel")}
+        value={currentId}
+        selected={
+          current
+            ? text(current)
+            : (matched?.name ?? t("labs.match.newMarkerOption"))
         }
-      >
-        {suggestions.map((suggestion) => (
-          <option key={suggestion.biomarkerId} value={suggestion.biomarkerId}>
-            {t("labs.match.suggestionOption", {
-              name: suggestion.name,
-              unit: labUnitLabel(suggestion.unit, t),
-            })}
-          </option>
-        ))}
-        <option value={NEW_MARKER}>{t("labs.match.newMarkerOption")}</option>
-      </NativeSelect>
+        term={term}
+        onTermChange={setTerm}
+        onOpenChange={() => setTerm("")}
+        searchLabel={t("labs.filter.searchLabel")}
+        // Nothing was searched yet, or nothing could be.
+        pending={index === null && !failed && suggested.length === 0}
+        emptyLabel={t(
+          failed ? "labs.biomarker.loadError" : "labs.filter.noMatchesTitle",
+        )}
+        groups={[
+          {
+            heading: t("labs.match.suggestionsTitle"),
+            optionSlot: `${slot}-suggestion`,
+            options: options(suggested),
+            onSelect: (id) => onChoose(byId(id)),
+          },
+          {
+            heading:
+              suggested.length > 0
+                ? t("labs.biomarker.manageTitle")
+                : undefined,
+            options: options(own),
+            onSelect: (id) => onChoose(byId(id)),
+          },
+        ]}
+        // A name that resolves goes to its marker whatever is asked for here;
+        // another name in the field above is the way to a new one.
+        action={
+          matched
+            ? undefined
+            : {
+                label: t("labs.match.newMarkerOption"),
+                slot: `${slot}-new-option`,
+                onSelect: () => onChoose(null),
+              }
+        }
+      />
     </div>
   );
 }

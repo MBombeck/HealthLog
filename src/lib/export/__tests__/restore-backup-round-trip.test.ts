@@ -58,6 +58,12 @@ vi.mock("@/lib/crypto", async (importOriginal) => ({
   decrypt: mocks.decrypt,
 }));
 vi.mock("@/lib/auth/audit", () => ({ auditLog: vi.fn() }));
+// The copy of the present state has its own test (`backup-pre-restore-copy`).
+vi.mock("@/lib/export/pre-restore-copy", () => ({
+  accountMark: vi.fn(async () => "unchanged"),
+  takePreRestoreCopy: vi.fn(async () => ({ id: "kept" })),
+  dropPreRestoreCopy: vi.fn(),
+}));
 vi.mock("@/lib/logging/context", () => ({
   annotate: vi.fn(),
   getEvent: vi.fn(() => null),
@@ -111,6 +117,7 @@ function sourceClient() {
     moodTag: empty,
     nutrientIntakeDay: empty,
     mealEntry: empty,
+    mealImportKey: empty,
     syncExclusion: {
       findMany: vi.fn().mockResolvedValue([
         {
