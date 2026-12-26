@@ -57,6 +57,11 @@ export const hcRecordId = z
       "The record's Health Connect `metadata.id`, a UUID. Matched case-insensitively.",
   });
 
+/** The well-formed record ids of a list, in their stored spelling. */
+export function validHcRecordIds(raw: readonly unknown[]): Set<string> {
+  return new Set(raw.flatMap((id) => hcRecordId.safeParse(id).data ?? []));
+}
+
 /** A zone offset in seconds, as Health Connect's `ZoneOffset.totalSeconds`. */
 const zoneOffset = z.number().int().min(-64_800).max(64_800);
 

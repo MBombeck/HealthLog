@@ -168,6 +168,7 @@ export const BACKED_UP_MODELS = [
 
   // ── Documents ─────────────────────────────────────────────────────────────
   "InboundDocument",
+  "DocumentContentIndex", // The only copy of a paid transcription.
   "DocumentConditionLink",
   "ExtractedFact",
   "DocumentImportKey", // Deleted imports' keys: `document-filing-backup.ts`.
@@ -264,6 +265,7 @@ export const BACKUP_WRITER_FILES: readonly string[] = [
   "src/lib/export/document-folders-backup.ts",
   "src/lib/export/screen-time-backup.ts",
   "src/lib/export/documents-backup.ts",
+  "src/lib/export/document-text-backup.ts",
   "src/lib/export/medications-backup.ts",
   "src/lib/export/mood-backup.ts",
   // Measurements are read through this pager, not directly — the "caller
@@ -545,6 +547,7 @@ export const TWO_ENDED_MODELS = [
   // nulled together with its type when it resolves to nothing.
   "DocumentConditionLink",
   "ExtractedFact",
+  "DocumentContentIndex", // Inside its document: `document-text-backup.ts`.
   "DocumentImportKey",
   // What the account earned. The register called the bests "recomputable in
   // principle", which is true and does not help: nothing recomputes them, and

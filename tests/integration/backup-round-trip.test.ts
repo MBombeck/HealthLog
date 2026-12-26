@@ -311,6 +311,8 @@ const COUNT_BACK: Record<
   DocumentConditionLink: (p, userId) =>
     p.documentConditionLink.count({ where: { userId } }),
   ExtractedFact: (p, userId) => p.extractedFact.count({ where: { userId } }),
+  DocumentContentIndex: (p, userId) =>
+    p.documentContentIndex.count({ where: { userId } }),
   DocumentImportKey: (p, userId) =>
     p.documentImportKey.count({ where: { userId } }),
   PersonalRecord: (p, userId) => p.personalRecord.count({ where: { userId } }),
@@ -2868,6 +2870,7 @@ const PORTABLE_MODEL_ONLY_DR: Readonly<Record<string, string>> = {
   ConsentReceipt:
     "the consent record, disaster-recovery only for the reason in `sensitive-backup.ts`",
   InboundDocument: DOCUMENTS_ONLY_DR,
+  DocumentContentIndex: DOCUMENTS_ONLY_DR,
   ExtractedFact: DOCUMENTS_ONLY_DR,
   DocumentConditionLink: DOCUMENTS_ONLY_DR,
   CoachConversationDocument: DOCUMENTS_ONLY_DR,

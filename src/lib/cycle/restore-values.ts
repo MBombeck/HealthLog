@@ -6,18 +6,18 @@
  * null rather than failing the whole restore: a single drifted field
  * shouldn't strand the rest.
  */
-import type {
-  CervicalMucus,
-  CervixFirmness,
-  CervixOpening,
-  CervixPosition,
-  ContraceptiveKind,
-  CycleTrackingGoal,
-  FlowLevel,
-  HomeTestResult,
+import {
   MeasurementSource,
-  OvulationTest,
-  SecondarySymptom,
+  type CervicalMucus,
+  type CervixFirmness,
+  type CervixOpening,
+  type CervixPosition,
+  type ContraceptiveKind,
+  type CycleTrackingGoal,
+  type FlowLevel,
+  type HomeTestResult,
+  type OvulationTest,
+  type SecondarySymptom,
 } from "@/generated/prisma/client";
 
 export const FLOW_LEVELS = new Set<FlowLevel>([
@@ -63,12 +63,11 @@ export const CONTRACEPTIVES = new Set<ContraceptiveKind>([
   "PATCH",
   "EMERGENCY",
 ]);
-export const CYCLE_SOURCES = new Set<MeasurementSource>([
-  "MANUAL",
-  "WITHINGS",
-  "IMPORT",
-  "APPLE_HEALTH",
-]);
+// The enum itself, not a list beside it: a source left out of a list came
+// back as the person's own day, and its sync was locked out of it for good.
+export const CYCLE_SOURCES: ReadonlySet<MeasurementSource> = new Set(
+  Object.values(MeasurementSource),
+);
 export const CYCLE_GOALS = new Set<CycleTrackingGoal>([
   "GENERAL_HEALTH",
   "AVOID_PREGNANCY",

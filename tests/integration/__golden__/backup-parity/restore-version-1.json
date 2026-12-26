@@ -296,6 +296,7 @@
         "ownerId": "round-trip-owner",
         "ownerUsername": "round-trip-owner",
         "restoreInstanceSettings": true,
+        "preRestoreCopyId": "<id:2>",
         "cleared": {
           "measurements": 1,
           "medications": 0,
@@ -991,6 +992,7 @@
     "ConsentReceipt": [],
     "DocumentConditionLink": [],
     "ExtractedFact": [],
+    "DocumentContentIndex": [],
     "DocumentImportKey": [],
     "PersonalRecord": [],
     "UserAchievement": [],

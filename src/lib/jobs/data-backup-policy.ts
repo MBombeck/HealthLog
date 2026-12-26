@@ -35,6 +35,25 @@
 export const DATA_BACKUP_QUEUE = "data-backup";
 
 /**
+ * The `DataBackup.type` each run of the pass writes, one copy per account and
+ * type. "Backup now" has a place of its own: writing into the weekly one, it
+ * replaced every account's last Sunday with the present, which is the state an
+ * operator about to restore wants to get away from.
+ */
+export const WEEKLY_COPY_TYPE = "WEEKLY_AUTO";
+export const MANUAL_COPY_TYPE = "MANUAL";
+
+/** Both, for a reader asking how old an account's newest copy is. */
+export const PASS_COPY_TYPES = [WEEKLY_COPY_TYPE, MANUAL_COPY_TYPE] as const;
+
+/** What a run was sent with. The cron sends nothing. */
+export interface DataBackupPayload {
+  triggeredAt?: string;
+  /** Sent by "Backup now". */
+  manual?: boolean;
+}
+
+/**
  * How long a backup job may go without a sign of life before pg-boss fails it
  * (and retries it, within `retryLimit`). The worker refreshes the heartbeat
  * every half of this while the handler runs, so only a process that died under

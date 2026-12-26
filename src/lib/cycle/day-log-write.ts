@@ -20,7 +20,8 @@
  * starts from empty fields and no symptoms (iOS #191).
  *
  * Symptom links are source-aware: an import's write replaces only the links
- * it wrote, a hand-made one the day's whole set (`replaceSymptomLinks`).
+ * it wrote, a hand-made one the day's whole set (`replaceSymptomLinks` in
+ * `./day-log-links.ts`).
  *
  * One row per date: an externalId the day does not carry yet, on a date that
  * already has a row, adopts that row and merges into it (probed up front, so
@@ -37,6 +38,11 @@ import { prisma } from "@/lib/db";
 import { encrypt, decrypt } from "@/lib/crypto";
 import { getOrCreateCycleProfile } from "@/lib/cycle/profile";
 import { ensureCycleForBleedingDay } from "@/lib/cycle/cycle-boundaries";
+import {
+  claimChangedDay,
+  readDayWithLinks,
+  replaceSymptomLinks,
+} from "@/lib/cycle/day-log-links";
 import { deletedInHealthLog } from "@/lib/sync/tombstone-repost";
 import type { CycleDayLogInput } from "@/lib/validations/cycle";
 import type {
@@ -83,118 +89,6 @@ interface SensitiveFields {
   contraceptive: ContraceptiveKind | null;
 }
 
-/** A symptom selection carrying its catalog key + optional 1-4 severity. */
-export interface SymptomSelection {
-  key: string;
-  severity?: number | null;
-}
-
-/**
- * Resolve catalog symptom keys → `{ key, id }`, dropping unknown keys
- * silently. Returns the pairs (not bare ids) so the caller can carry the
- * per-link severity through to the join write.
- */
-export async function resolveSymptomIds(
-  userId: string,
-  keys: readonly string[],
-): Promise<{ key: string; id: string }[]> {
-  if (keys.length === 0) return [];
-  const unique = Array.from(new Set(keys));
-  // Catalog rows (userId null) plus this user's own custom symptoms.
-  const rows = await prisma.cycleSymptom.findMany({
-    where: {
-      key: { in: unique },
-      isActive: true,
-      OR: [{ userId: null }, { userId }],
-    },
-    select: { id: true, key: true },
-  });
-  return rows.map((r) => ({ key: r.key, id: r.id }));
-}
-
-/**
- * Replace the symptom-link set for a day-log. Shared by the upsert helper
- * and the PATCH route so both resolve + write the join identically. Each
- * selection's optional 1-4 severity is persisted on the link (NULL = a
- * plain presence link).
- *
- * Source-aware (iOS #191): each link remembers the write it came from
- * (`CycleSymptomLink.source`).
- *   - An import's write (`APPLE_HEALTH`, `HEALTH_CONNECT`) sets only its own
- *     links: it removes those it no longer sends and adds the new ones, and a
- *     symptom the person logged by hand on that day stays as it is, even when
- *     the import names it too.
- *   - A hand-made write (`MANUAL`, the log-day sheet and the PATCH) sets the
- *     day's whole set, as the person sees it. A link it keeps unchanged keeps
- *     its source, so the import can still take it away later; one whose
- *     severity it changes becomes the person's own.
- */
-export async function replaceSymptomLinks(
-  userId: string,
-  dayLogId: string,
-  selections: readonly SymptomSelection[],
-  source: MeasurementSource = "MANUAL",
-): Promise<void> {
-  const resolved = await resolveSymptomIds(
-    userId,
-    selections.map((s) => s.key),
-  );
-  // Map each resolved id back to its requested severity by key.
-  const severityByKey = new Map(
-    selections.map((s) => [
-      s.key,
-      typeof s.severity === "number" ? s.severity : null,
-    ]),
-  );
-  const wanted = new Map(
-    resolved.map(({ key, id }) => [id, severityByKey.get(key) ?? null]),
-  );
-  const existing = await prisma.cycleSymptomLink.findMany({
-    where: { dayLogId },
-    select: { symptomId: true, severity: true, source: true },
-  });
-  const imported = source !== "MANUAL";
-  // An import only ever touches its own links.
-  const ownLinks = imported
-    ? existing.filter((l) => l.source === source)
-    : existing;
-  const gone = ownLinks
-    .filter((l) => !wanted.has(l.symptomId))
-    .map((l) => l.symptomId);
-  if (gone.length > 0) {
-    await prisma.cycleSymptomLink.deleteMany({
-      where: { dayLogId, symptomId: { in: gone } },
-    });
-  }
-  const held = new Map(existing.map((l) => [l.symptomId, l]));
-  const fresh: { symptomId: string; severity: number | null }[] = [];
-  for (const [symptomId, severity] of wanted) {
-    const link = held.get(symptomId);
-    if (!link) {
-      fresh.push({ symptomId, severity });
-      continue;
-    }
-    // A link of another source: the import leaves it alone.
-    if (imported && link.source !== source) continue;
-    if (link.severity === severity) continue;
-    await prisma.cycleSymptomLink.update({
-      where: { dayLogId_symptomId: { dayLogId, symptomId } },
-      data: { severity, source },
-    });
-  }
-  if (fresh.length > 0) {
-    await prisma.cycleSymptomLink.createMany({
-      data: fresh.map(({ symptomId, severity }) => ({
-        dayLogId,
-        symptomId,
-        severity,
-        source,
-      })),
-      skipDuplicates: true,
-    });
-  }
-}
-
 /**
  * Decrypt the sensitive envelope fail-soft. Returns `{ ok: true, values }` on a
  * clean decrypt, `{ ok: false }` when an envelope is present but undecryptable
@@ -226,6 +120,7 @@ function decryptNoteSoft(notesEncrypted: string | null): string | null {
 
 type ExistingRow = {
   id: string;
+  source: MeasurementSource;
   date: string;
   flow: FlowLevel | null;
   intermenstrualBleeding: boolean;
@@ -249,6 +144,7 @@ type ExistingRow = {
 
 const EXISTING_SELECT = {
   id: true,
+  source: true,
   date: true,
   flow: true,
   intermenstrualBleeding: true,
@@ -364,6 +260,13 @@ export async function upsertCycleDayLog(
   // the day again.
   const revived = existing !== null && existing.deletedAt !== null;
 
+  // The person's own write to a day Health Connect owns: the day as it read
+  // before decides afterwards whether it is theirs now.
+  const before =
+    source === "MANUAL" && existing?.source === "HEALTH_CONNECT"
+      ? await readDayWithLinks(existing.id)
+      : null;
+
   const result = await writeDayLog({
     userId,
     entry,
@@ -376,6 +279,18 @@ export async function upsertCycleDayLog(
     encryptSensitive,
     adopt,
   });
+
+  // A revived day starts without the deleted day's links, whichever write
+  // made them. Supplied symptoms replace the set, absent ones leave it.
+  if (revived) {
+    await prisma.cycleSymptomLink.deleteMany({
+      where: { dayLogId: result.id },
+    });
+  }
+  if (entry.symptoms !== undefined) {
+    await replaceSymptomLinks(userId, result.id, entry.symptoms, source);
+  }
+  if (before) await claimChangedDay(before);
 
   return result;
 }
@@ -706,29 +621,7 @@ async function writeDayLog(args: WriteArgs): Promise<DayLogWriteResult> {
     }
   }
 
-  await writeDayLinks(userId, rowId, entry, source, !base && !!existing);
   return { id: rowId, existed, changed };
-}
-
-/**
- * The day's symptom links after its row was written. Supplied `symptoms`
- * replace the set (source-aware, `replaceSymptomLinks`); absent `symptoms`
- * leave the links untouched, except on a revived day, which starts without
- * the deleted day's links, whichever write made them.
- */
-async function writeDayLinks(
-  userId: string,
-  dayLogId: string,
-  entry: CycleDayLogWriteEntry,
-  source: MeasurementSource,
-  revived: boolean,
-): Promise<void> {
-  if (revived) {
-    await prisma.cycleSymptomLink.deleteMany({ where: { dayLogId } });
-  }
-  if (entry.symptoms !== undefined) {
-    await replaceSymptomLinks(userId, dayLogId, entry.symptoms, source);
-  }
 }
 
 /** Prisma P2002 (unique constraint) detector without importing the runtime. */

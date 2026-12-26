@@ -9,8 +9,10 @@
  * and persisted verbatim.
  *
  * Metadata-only portable document exports are rejected before mutation; the
- * importer never fabricates content. Audit rows remain outside the wipe, and
- * cache invalidation runs only after the complete restore transaction.
+ * importer never fabricates content. The account's present state is stored as
+ * a copy of its own right before the transaction. Audit rows remain outside the
+ * wipe, and cache invalidation runs only after the complete restore
+ * transaction.
  *
  * Everything above is scoped to ONE account. The instance-wide settings a
  * disaster-recovery payload also carries are not, and they are opt-in for that
@@ -27,6 +29,7 @@
  * still one transaction, so a failure part-way leaves the account exactly as
  * it was.
  */
+import type { Prisma } from "@/generated/prisma/client";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
 import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
 import { auditLog } from "@/lib/auth/audit";
@@ -54,10 +57,16 @@ import {
   RESTORE_FAILURE_CAUSE_MESSAGES,
   isPrimaryKeyConflict,
 } from "@/lib/export/restore-failure-cause";
+import { dropPreRestoreCopy } from "@/lib/export/pre-restore-copy";
 import { lockAccountReadings } from "@/lib/export/restore-lock";
 import {
   checkBackupBeforeRestore,
+  copyFailedRefusal,
+  keepLateChanges,
+  keepPresentState,
+  type KeptState,
   openAndReadBackup,
+  PresentStateNotKeptError,
   RESTORE_AFTER_TRANSACTION_ALLOWANCE_MS,
   refused,
   type ReadBackup,
@@ -79,6 +88,7 @@ import {
   listTenantEdges,
 } from "@/lib/export/tenant-boundary";
 import { refreshTextsAfterUnitChange } from "@/lib/insights/unit-change-refresh";
+import { enqueueDocumentIndex } from "@/lib/jobs/document-index";
 import { enqueueMeasurementFoldRepair } from "@/lib/jobs/measurement-fold-repair";
 import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
 import { annotate } from "@/lib/logging/context";
@@ -158,6 +168,7 @@ export type RestoreFailureCode =
   | "backup.key.missing"
   | "backup.foreign_reference"
   | "backup.restore.rows_exist_elsewhere"
+  | "copy_failed"
   | "time_budget"
   | "transaction_failed"
   | "interrupted"
@@ -171,12 +182,21 @@ export interface RestoreBackupInput {
   /** Where the request came from, when there was one. */
   ipAddress: string | null;
   restoreInstanceSettings: boolean;
+  /**
+   * When the restore was asked for; names the copy of the present state it
+   * takes first (`pre-restore-copy.ts`). Now, when absent.
+   */
+  requestedAt?: Date;
   progress?: RestoreProgressSink;
   /**
-   * Awaited right after the transaction commits, before the rollup rebuild.
-   * The caller records that the account now holds the restored data, so a
-   * restore interrupted after this point is never run a second time.
+   * The transaction's last write: the caller records that the account holds
+   * the restored data. It commits with that data or not at all, so a restore
+   * that stops at any moment afterwards is never run a second time, which
+   * would delete what the account gained since and replace the copy of the
+   * present state with the restored one.
    */
+  recordCommit?: (tx: Prisma.TransactionClient) => Promise<void>;
+  /** Awaited right after the transaction commits, before anything else. */
   onCommitted?: () => Promise<void>;
   /**
    * Epoch milliseconds by which the restore has to be over. When the
@@ -241,6 +261,7 @@ interface TransactionResult {
   foldRepairReset: boolean;
   accountSettings: AccountSettingsRestoreResult;
   mergedDoseSlots: RestoreOutputs["mergedDoseSlots"];
+  documentsToRead: string[];
 }
 
 /**
@@ -273,10 +294,12 @@ async function replaceAccount(
   ownerId: string,
   restoreInstanceSettings: boolean,
   retargeted: boolean,
-  transactionTimeoutMs: number,
   tracker: RestoreProgressTracker,
   prepass: MeasurementRestorePrepass,
+  recordCommit: RestoreBackupInput["recordCommit"],
+  kept: KeptState,
 ): Promise<TransactionResult> {
+  const { transactionTimeoutMs } = kept;
   tracker.report("clearing");
   return prisma.$transaction(
     async (tx) => {
@@ -307,6 +330,7 @@ async function replaceAccount(
           foldRepairReset: false,
           accountSettings: { applied: 0, refused: [], unitsChanged: false },
           mergedDoseSlots: [],
+          documentsToRead: [],
         },
         cleared: {},
         reportSection: tracker.reportSection,
@@ -323,6 +347,7 @@ async function replaceAccount(
         foreignBefore,
         await countForeignReferences(tx, ownerId, tenantEdges),
       );
+      await keepLateChanges(ownerId, kept);
       // Paired clients' delta cursors are no longer valid (see
       // `User.syncResetAt`). Stamped as the last write, so it commits with
       // the data, and stamped again right after the commit to cover a cursor
@@ -333,6 +358,7 @@ async function replaceAccount(
       await askAfterRestore(tx, ownerId, new Date(read.payload.exportedAt));
       tracker.progress.sectionsDone = RESTORE_SECTION_STEPS.length;
       tracker.report("sections", true);
+      await recordCommit?.(tx);
       return {
         cleared,
         skipped: summarizeRestoreSkips(skips),
@@ -340,6 +366,7 @@ async function replaceAccount(
         foldRepairReset: ctx.outputs.foldRepairReset,
         accountSettings: ctx.outputs.accountSettings,
         mergedDoseSlots: ctx.outputs.mergedDoseSlots,
+        documentsToRead: ctx.outputs.documentsToRead,
       };
     },
     {
@@ -365,6 +392,9 @@ async function transactionRefusal(
   retargeted: boolean,
   err: unknown,
 ): Promise<RestoreBackupOutcome> {
+  if (err instanceof PresentStateNotKeptError) {
+    return copyFailedRefusal(input, ownerId, err);
+  }
   const verbose = err instanceof Error ? err.message : String(err);
   const classified = classifyRestoreFailure(err);
   await auditLog("admin.backups.restore.failed", {
@@ -487,6 +517,7 @@ async function afterCommit(
   read: ReadBackup,
   owner: { id: string; username: string },
   result: TransactionResult,
+  preRestoreCopyId: string,
   tracker: RestoreProgressTracker,
 ): Promise<RestoreResponse> {
   const ownerId = owner.id;
@@ -508,7 +539,6 @@ async function afterCommit(
     meta: { restore_expired_tombstones_skipped: expiredTombstonesSkipped },
   });
   tracker.report("rebuilding", true);
-  await input.onCommitted?.();
 
   // Pinned shape, not free text: a dashboard can alert on
   // `restoreSkippedLinks > 0` and the key list says which catalogue drifted.
@@ -580,6 +610,18 @@ async function afterCommit(
     );
   }
 
+  // Documents that came back without their text are read again by this server
+  // alone: nothing about a restore is a person's word to send a vault to an
+  // outside provider. The boot discovery picks up what is not queued here.
+  if (result.documentsToRead.length > 0) {
+    annotate({
+      meta: { restore_documents_to_read: result.documentsToRead.length },
+    });
+    for (const documentId of result.documentsToRead) {
+      await enqueueDocumentIndex(ownerId, documentId, { localOnly: true });
+    }
+  }
+
   const summary = {
     ...summarizeBackup(read.payload),
     measurements: measurementsRestored,
@@ -595,6 +637,8 @@ async function afterCommit(
       // effect of a restore that reaches accounts other than `ownerId`, so
       // the trail has to be able to answer it later.
       restoreInstanceSettings: input.restoreInstanceSettings,
+      // The copy that undoes this restore.
+      preRestoreCopyId,
       cleared,
       // How many of the account's own settings came back. The ones that did
       // not are named in `skipped` under `accountSetting`.
@@ -657,6 +701,10 @@ export async function restoreBackup(
   });
   const retargeted = isRetargetedUploadType(stored?.type ?? "");
 
+  const present = await keepPresentState(input, owner.id, transactionTimeoutMs);
+  if (!present.ok) return present.outcome;
+  const { kept } = present;
+
   let result: TransactionResult;
   try {
     result = await replaceAccount(
@@ -664,20 +712,30 @@ export async function restoreBackup(
       owner.id,
       restoreInstanceSettings,
       retargeted,
-      transactionTimeoutMs,
       tracker,
       prepass,
+      input.recordCommit,
+      kept,
     );
   } catch (err) {
+    await dropPreRestoreCopy(prisma, kept.copyId);
     return transactionRefusal(
       input,
       owner.id,
-      transactionTimeoutMs,
+      kept.transactionTimeoutMs,
       retargeted,
       err,
     );
   }
 
-  const response = await afterCommit(input, read, owner, result, tracker);
+  await input.onCommitted?.();
+  const response = await afterCommit(
+    input,
+    read,
+    owner,
+    result,
+    kept.copyId,
+    tracker,
+  );
   return { ok: true, response };
 }

@@ -41,6 +41,13 @@ function parseRef(
   return { field, uuid: ref.slice(at + 1) };
 }
 
+/** The fields of a day that detail records filled, by its `hcRecordRefs`. */
+export function hcCycleDetailFields(
+  refs: readonly string[] | null | undefined,
+): Set<HcCycleDetailField> {
+  return new Set((refs ?? []).flatMap((ref) => parseRef(ref)?.field ?? []));
+}
+
 /**
  * Mark day `id` as holding `field` from record `uuid`. A field holds one
  * record's value, so an earlier record's mark for the same field goes.

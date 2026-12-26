@@ -8604,7 +8604,6 @@
       "backups": {
         "title": "Backups",
         "subtitle": "Account copies kept in this server's database, for rolling one account back on this server.",
-        "description": "Each account has one weekly copy, replaced every Sunday, plus any copy uploaded here and the copy taken before \"Delete all data\".",
         "runNow": "Backup now",
         "runEnqueued": "Backup job enqueued",
         "runFailed": "Failed to enqueue backup",
@@ -8750,6 +8749,7 @@
         "restoreFailureOwnerMissing": "The account this backup belongs to no longer exists.",
         "restoreFailureSectionMissing": "The file is incomplete: its manifest names a section it does not carry.",
         "restoreFailureDocument": "The file carries documents without their content, as a portable export does. Use one of this server's account copies or an off-host copy instead.",
+        "restoreFailureCopy": "The account's current data could not be kept first, so nothing was changed. The audit log names the error.",
         "restoreFailureTimeBudget": "This backup is too large to restore within the background job's time limit.",
         "restoreFailureTransaction": "The database refused the restore part-way, so everything was rolled back. The server log names the error.",
         "restoreFailureCauseTimeout": "The restore ran longer than the database allowed, so everything was rolled back. If the database host was busy, start the restore again when it is quieter. The server log names the step.",
@@ -8774,6 +8774,7 @@
         "restoreSkippedVaccinationCiphertext": "Vaccination note sealed with a key this server does not hold (dose kept without it)",
         "restoreSkippedEnvironmentLocationCiphertext": "Location of an environment period or day sealed with a key this server does not hold (kept sealed, those days are not refreshed)",
         "typePreWipe": "Before all data was deleted",
+        "typePreRestore": "Before a restore",
         "database": {
           "title": "Database dump",
           "lastGood": "Last good dump {when}, {size}, {where}.",

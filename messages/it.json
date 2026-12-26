@@ -8604,7 +8604,6 @@
       "backups": {
         "title": "Backup",
         "subtitle": "Copie degli account nel database di questo server, per ripristinare un account qui.",
-        "description": "Ogni account ha una copia settimanale, sostituita ogni domenica, più le copie caricate qui e la copia presa prima di «Elimina tutti i dati».",
         "runNow": "Esegui backup ora",
         "runEnqueued": "Processo di backup messo in coda",
         "runFailed": "Impossibile mettere in coda il backup",
@@ -8750,6 +8749,7 @@
         "restoreFailureOwnerMissing": "L'account a cui appartiene questo backup non esiste più.",
         "restoreFailureSectionMissing": "Il file è incompleto: il suo manifesto nomina una sezione che non contiene.",
         "restoreFailureDocument": "Il file contiene documenti senza il loro contenuto, come un’esportazione portabile. Usa invece una delle copie dell’account di questo server o una copia fuori dal server.",
+        "restoreFailureCopy": "Non è stato possibile conservare prima i dati attuali dell’account, quindi nulla è stato modificato. Il registro di audit indica l’errore.",
         "restoreFailureTimeBudget": "Questo backup è troppo grande per essere ripristinato entro il tempo concesso al processo in background.",
         "restoreFailureTransaction": "Il database ha rifiutato il ripristino a metà, quindi tutto è stato annullato. Il log del server indica l'errore.",
         "restoreFailureCauseTimeout": "Il ripristino è durato più di quanto il database consente, quindi tutto è stato annullato. Se l'host del database era sotto carico, riavvialo quando è più tranquillo. Il log del server indica il passaggio.",
@@ -8774,6 +8774,7 @@
         "restoreSkippedVaccinationCiphertext": "Nota di vaccinazione cifrata con una chiave che questo server non possiede (dose mantenuta senza)",
         "restoreSkippedEnvironmentLocationCiphertext": "Luogo di un periodo o giorno ambientale cifrato con una chiave che questo server non possiede (mantenuto cifrato, quei giorni non vengono aggiornati)",
         "typePreWipe": "Prima dell’eliminazione di tutti i dati",
+        "typePreRestore": "Prima di un ripristino",
         "database": {
           "title": "Dump del database",
           "lastGood": "Ultimo dump valido {when}, {size}, {where}.",

@@ -32308,14 +32308,16 @@ paths:
       summary: Queue the restore of one stored backup over its owner's record
       description: "Queues a restore that replaces the snapshot owner's data tables from the stored copy, in one transaction,
         under the ids the file carries, and answers 202 with the job's id. Replacing is not merging: every row the
-        account gained after the snapshot was taken is deleted with the rest of its class. The target is the account the
-        snapshot was taken for, never the admin running it. The request refuses a missing confirmation, an unknown
-        backup and a copy that cannot be decrypted; the file's own checks (schema, declared owner, manifest, documents)
-        run in the job before anything is deleted, and a refusal there ends the job as `failed` with the same reason.
-        One restore per account at a time. Admin session cookie required; Bearer tokens cannot reach admin endpoints. A
-        browser session needs a fresh proof as well as a live one: a sign-in or `POST /api/auth/reproof` within the last
-        five minutes (with a second factor, on an account that has one). Without it the answer is 401
-        `auth.reproof.required`, with `meta.methods` naming the proofs the account can give."
+        account gained after the snapshot was taken is deleted with the rest of its class. The job stores the account's
+        present state first, as a `PRE_RESTORE_<ms>` copy listed with the others; when that copy cannot be written it
+        ends as `failed` with `copy_failed` and nothing is changed. The target is the account the snapshot was taken
+        for, never the admin running it. The request refuses a missing confirmation, an unknown backup and a copy that
+        cannot be decrypted; the file's own checks (schema, declared owner, manifest, documents) run in the job before
+        anything is deleted, and a refusal there ends the job as `failed` with the same reason. One restore per account
+        at a time. Admin session cookie required; Bearer tokens cannot reach admin endpoints. A browser session needs a
+        fresh proof as well as a live one: a sign-in or `POST /api/auth/reproof` within the last five minutes (with a
+        second factor, on an account that has one). Without it the answer is 401 `auth.reproof.required`, with
+        `meta.methods` naming the proofs the account can give."
       security: *a13
       parameters:
         - in: path
@@ -36002,8 +36004,10 @@ components:
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
-      description: Partial day-log edit. Every field optional; `note` re-encrypts (explicit null clears it). `date` / `source`
-        / `externalId` are immutable on update.
+      description: "Partial day-log edit. Every field optional; `note` re-encrypts (explicit null clears it). `date` /
+        `source` / `externalId` cannot be set on update. An edit that changes a `HEALTH_CONNECT` day makes it the
+        person's own: `source` becomes `MANUAL` and `externalId` null, so Health Connect no longer writes or removes
+        it."
     CycleDayLogBulkRequest:
       type: object
       properties:
@@ -61183,6 +61187,40 @@ components:
                 type: boolean
               extractionIncomplete:
                 type: boolean
+              contentIndex:
+                anyOf:
+                  - type: object
+                    properties:
+                      textEncrypted:
+                        type: string
+                        minLength: 1
+                      verbatimTextEncrypted:
+                        anyOf:
+                          - type: string
+                            minLength: 1
+                          - type: "null"
+                      source:
+                        type: string
+                        minLength: 1
+                      providerType:
+                        type:
+                          - string
+                          - "null"
+                      createdAt:
+                        type: string
+                        minLength: 1
+                      updatedAt:
+                        type: string
+                        minLength: 1
+                    required:
+                      - textEncrypted
+                      - verbatimTextEncrypted
+                      - source
+                      - providerType
+                      - createdAt
+                      - updatedAt
+                    additionalProperties: false
+                  - type: "null"
               summary:
                 type:
                   - string
@@ -119658,9 +119696,10 @@ components:
             `incompatible_schema_version`, `owner_mismatch`, `owner_not_found`, `backup.section.missing`,
             `document_ciphertext_missing`, `backup.key.missing`, `backup.foreign_reference`,
             `backup.restore.rows_exist_elsewhere` (a copy put into a chosen account whose records another account
-            already holds, because the same file was restored there before), `time_budget`, `transaction_failed`,
-            `interrupted`, `not_started`, `enqueue_failed`, `failed_after_commit`, `unexpected`. Every code but
-            `failed_after_commit` means the account was not changed."
+            already holds, because the same file was restored there before), `copy_failed` (the account's current data
+            could not be stored first), `time_budget`, `transaction_failed`, `interrupted`, `not_started`,
+            `enqueue_failed`, `failed_after_commit`, `unexpected`. Every code but `failed_after_commit` means the
+            account was not changed."
         message:
           type: string
         sections:

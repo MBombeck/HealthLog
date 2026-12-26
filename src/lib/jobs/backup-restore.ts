@@ -94,8 +94,8 @@ export const BACKUP_RESTORE_ACTIVE_CODE = "backup.restore.active";
 /**
  * Six hours. The expiry is what bounds the size of a restore: `restoreBackup`
  * refuses a file whose transaction limit (`restoreTransactionTimeoutMs`, two
- * minutes plus a second per 1 000 readings in the file and per 10 000 in the
- * account) would run past three quarters of it. At two hours that refused a
+ * minutes plus a second per 1 000 readings in the file, per 10 000 in the
+ * account and per four documents) would run past three quarters of it. At two hours that refused a
  * same-size replacement of about four million readings, which a long-running
  * Apple Health sync reaches; six hours admits ten million over ten million
  * (`backup-restore-budget.test.ts`). The transaction limit is itself about
@@ -384,6 +384,25 @@ export async function admitBackupRestore(input: {
 }
 
 /**
+ * How a refused restore counts for the job. A file refused by its checks is
+ * the operator's to fix and fails the same way on every try; the job did what
+ * it was asked. A transaction that could not be written is a fault, and so is
+ * the copy of the present state.
+ */
+function refusalOutcome(
+  code: RestoreFailureCode,
+  cause: RestoreFailureCause | undefined,
+): JobOutcome {
+  if (code === "copy_failed") return jobFailed("restore_copy_failed");
+  if (code === "transaction_failed") {
+    return jobFailed("restore_transaction_failed", undefined, {
+      restore_fail_cause: cause ?? "other",
+    });
+  }
+  return jobDone({ refused: jobFactCode(code) });
+}
+
+/**
  * Run one queued restore job to its end. Exported for the tests, which drive
  * the queue without a pg-boss worker.
  */
@@ -500,14 +519,17 @@ export async function runBackupRestoreJob(
       actorUserId: row.actorUserId,
       ipAddress: null,
       restoreInstanceSettings: row.restoreInstanceSettings,
+      requestedAt: row.createdAt,
       deadline: options.deadline,
-      onCommitted: async () => {
-        committed = true;
+      recordCommit: async (tx) => {
         const committedAt = new Date();
-        await prisma.backupRestoreJob.updateMany({
+        await tx.backupRestoreJob.updateMany({
           where: { id: row.id, status: "running" },
           data: { committedAt, phase: "rebuilding", heartbeatAt: committedAt },
         });
+      },
+      onCommitted: async () => {
+        committed = true;
       },
       progress: (nextPhase, nextProgress) => {
         const phaseChanged = nextPhase !== phase;
@@ -558,14 +580,7 @@ export async function runBackupRestoreJob(
         ...(cause ? { cause } : {}),
       },
     });
-    // A file refused by its checks is the operator's to fix and fails the
-    // same way on every try; the job did what it was asked. A transaction
-    // that could not be written is a fault, and is reported as one.
-    return outcome.status >= 500 && outcome.code === "transaction_failed"
-      ? jobFailed("restore_transaction_failed", undefined, {
-          restore_fail_cause: cause ?? "other",
-        })
-      : jobDone({ refused: jobFactCode(outcome.code) });
+    return refusalOutcome(outcome.code, cause);
   } catch (err) {
     // After the commit the data is restored and only a step after it
     // failed, which the message has to say.

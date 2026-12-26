@@ -23,6 +23,8 @@ import {
   mapHourlyPulse,
   mapLiveRecord,
   mapPhoneFoldedHour,
+  type HcCycleDay,
+  type HcCycleDetail,
 } from "@/lib/import/health-connect/records";
 import { importValue } from "@/lib/integrations/import-value";
 import {
@@ -46,6 +48,7 @@ import {
   HC_SYNC_RECORD_TYPES,
   hcAggregateSchema,
   hcRecordId,
+  validHcRecordIds,
   hcRecordSchema,
   type HcItemStatus,
 } from "@/lib/validations/health-connect-sync";
@@ -60,10 +63,6 @@ import {
 import { isCycleAvailableForUser } from "@/lib/cycle/gate";
 import { DELETED_IN_HEALTHLOG_ENTRY } from "@/lib/sync/tombstone-repost";
 import { HcCycleWriter } from "@/lib/import/health-connect/cycle-days";
-import type {
-  HcCycleDay,
-  HcCycleDetail,
-} from "@/lib/import/health-connect/records";
 import {
   releaseHcCycleDetails,
   retireHcFlowDays,
@@ -406,8 +405,8 @@ async function writeRecords(run: BatchRun): Promise<void> {
  * record fills each day it covers that no flow record names
  * (`hc:<uuid>:<epoch day>`), as light flow. Of two flow records on one day
  * the heavier flow stands, as the export's per-day maximum. A re-sent record
- * that no longer names a day it wrote takes that day back out.
- *
+ * that no longer names a day it wrote takes that day back out. A record this
+ * batch deletes no longer holds its day: the new one may come with it.
  * Behind the cycle module: while it is off every cycle record answers
  * `skipped`, reason `cycle_module_off`, and nothing is written.
  */
@@ -469,9 +468,9 @@ async function writeCycleRecords(
     ).map((r) => [r.date, r]),
   );
   const writer = await HcCycleWriter.load(prisma, input.userId, input.timezone);
+  const deleting = validHcRecordIds(input.deletes);
 
-  // Flow records first, so a period in the same batch never fills a day a
-  // flow record names.
+  // Flow first: a period in the same batch never fills a flow record's day.
   const ordered = [...records].sort(
     (a, b) =>
       Number(a.days[0]?.fromPeriod ?? true) -
@@ -489,7 +488,8 @@ async function writeCycleRecords(
       const ownedByOther =
         prior !== undefined &&
         prior.deletedAt === null &&
-        prior.externalId !== day.externalId;
+        prior.externalId !== day.externalId &&
+        !deleting.has(prior.externalId?.split(":")[1] ?? "");
       if (ownedByOther) {
         // A period day under another record: the day already bleeds.
         if (day.fromPeriod) {
