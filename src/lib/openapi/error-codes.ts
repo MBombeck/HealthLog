@@ -347,6 +347,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "health-connect.batch.gzip_invalid",
       "health-connect.batch.idempotency_key_required",
       "health-connect.batch.invalid",
+      "health-connect.batch.payload_too_large",
       "health-connect.batch.too_large",
       "health-connect.device_token_required",
       "health-connect.device_unpaired",
@@ -456,7 +457,10 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "maintenance.pulseDayMean.dryRunRequired",
     ],
     measurement: [
+      "measurement.batch.encoding_unsupported",
+      "measurement.batch.gzip_invalid",
       "measurement.batch.invalid",
+      "measurement.batch.payload_too_large",
       "measurement.batch.source_not_permitted",
       "measurement.batch.too_large",
       "measurement.bulk-delete.invalid",
@@ -682,6 +686,8 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "vaccination.practitioner-not-found",
     ],
     workout: [
+      "workout.batch.encoding_unsupported",
+      "workout.batch.gzip_invalid",
       "workout.batch.invalid",
       "workout.batch.payload_too_large",
       "workout.batch.source_not_permitted",

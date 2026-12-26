@@ -91,6 +91,10 @@ export const SERVER_FEATURES = [
   "practitioners.suggestions",
   "sleep.night-rating",
   "nutrients.meal-codes",
+  "measurements.batch-gzip",
+  "apple-health.record-origin",
+  "apple-health.glucose-meal-time",
+  "workout.heart-rate-zones",
   "mental-health.wording",
 ] as const;
 
@@ -264,6 +268,14 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "GET /api/insights/intraday?kind=spo2|hrv&date=YYYY-MM-DD answers one local day of SpO2 or HRV readings in ten-minute buckets (hourly outside the dense raw window, resolution says which), from one source, the one the account's source order ranks first, with type and source named. HRV is the measure with more samples that day, the account's measure on a tie, never both; type names it. Draw the series as given.",
   "dashboard.saved-tile-order":
     "GET /api/dashboard/snapshot tiles.order is every switched-on tile in the layout's saved order (widgets[].order), nothing else: no tile moves up for tiles.attention, and widgets[].pinned is gone (never stored or served; a PUT that still sends it has it dropped, and it switches nothing). The chart row follows the same saved order. Show the tiles in tiles.order.",
+  "measurements.batch-gzip":
+    "POST /api/measurements/batch and POST /api/workouts/batch take a body with Content-Encoding: gzip; the byte limit (4 MiB, 5 MiB) holds for the decompressed body too. 413 <surface>.payload_too_large, 400 <surface>.gzip_invalid, 415 <surface>.encoding_unsupported with surface measurement.batch or workout.batch. The Idempotency-Key is compared over the bytes as sent.",
+  "apple-health.record-origin":
+    "POST /api/measurements/batch entries take sourceBundleId, deviceManufacturer, deviceModel (each at most 120 characters) and recordingMethod (AUTOMATIC, MANUAL, ACTIVE). The app and device are stored in externalSourceVersion as <app>|<device>; a duplicate completes a stored row that lacks them and never replaces a known part. An entry whose app belongs to a direct integration that already delivered the same reading answers duplicate with reason same_reading_other_source; when the sample came first, the integration's write retires it. A value the server cannot read is dropped, never refused.",
+  "apple-health.glucose-meal-time":
+    "POST /api/measurements/batch blood glucose entries take glucoseMealTime: postprandial is stored as glucoseContext POSTPRANDIAL, preprandial is accepted and stored without a context (just before a meal is not FASTING). A duplicate fills a stored context that is empty and unedited.",
+  "workout.heart-rate-zones":
+    "POST /api/workouts/batch APPLE_HEALTH entries take heartRateZones { source: system | user | app, zones: [{ zone, lowBpm?, highBpm?, seconds }] } with 3 to 9 zones, and GET /api/workouts/{id} returns them in the same shape, null without. A re-post attaches them to a stored workout that has none (enriched); invalid ones are left out, the workout is stored and its entry carries reason invalid_heart_rate_zones. Show them in place of zones when present.",
   "care.treatment-series-conditions":
     "A treatment series links any number of conditions: POST and PATCH /api/treatment-series take episodeIds (replace semantics, up to 100, every id a live condition of the caller or a 404), and every series read carries conditions[] in link order. The single episodeId on writes and condition on reads are deprecated and stay until 1.53 at the earliest.",
   "mental-health.wording":

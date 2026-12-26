@@ -1,5 +1,6 @@
 "use client";
 
+import type { RecordedHeartRateZones } from "@/lib/workouts/shown-zones";
 import type { WorkoutPerformance } from "@/lib/workouts/performance-metrics";
 import type { TrainingLoad } from "@/lib/insights/training-load";
 import { useMemo } from "react";
@@ -356,6 +357,8 @@ export interface WorkoutDetailPayload extends WorkoutListEntry {
   samples: { sampleCount: number; samples: unknown } | null;
   hrSeries: WorkoutHrSeriesDto | null;
   zones: WorkoutZonesDto | null;
+  /** Apple's own zones; shown in place of `zones` (`shownZones`). */
+  heartRateZones?: RecordedHeartRateZones | null;
   splits: WorkoutSplitDto[] | null;
   sportContext: WorkoutSportContextDto | null;
   aiInsight: WorkoutActivityInsight;

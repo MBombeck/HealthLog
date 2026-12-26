@@ -8,6 +8,7 @@ import { hasOwnKey, ownValue } from "@/lib/own-key";
 import { EXTERNAL_SOURCE } from "@/lib/measurements/external-source";
 import { annotate } from "@/lib/logging/context";
 import { isStatsExternalId } from "@/lib/measurements/batch-ingest/entries";
+import { keptAppleHealthOrigin } from "@/lib/measurements/reading-origin";
 import type {
   Prisma,
   Measurement,
@@ -227,8 +228,44 @@ export const WRITTEN_COLUMNS = {
   glucoseContext: true,
   rhythmClassification: true,
   deviceType: true,
+  recordingMethod: true,
   ingestTokenId: true,
 } satisfies Prisma.MeasurementSelect;
+
+/**
+ * An Apple Health sample's write, with what the stored row already knows about
+ * where it came from left standing: its origin, how it came about, and a
+ * glucose reading's context, which the person may have set. Only the value
+ * and the instant are the sample's to correct. A `stats:` total describes no
+ * single sample and is written as sent.
+ */
+export function keepingSampleDetail(
+  stored: Pick<
+    Measurement,
+    "externalSourceVersion" | "recordingMethod" | "glucoseContext"
+  >,
+  desired: ExternalMeasurementWrite,
+): ExternalMeasurementWrite {
+  if (
+    desired.source !== "APPLE_HEALTH" ||
+    isStatsExternalId(desired.externalId)
+  ) {
+    return desired;
+  }
+  return {
+    ...desired,
+    externalSourceVersion: keptAppleHealthOrigin(
+      stored.externalSourceVersion,
+      desired.externalSourceVersion,
+    ),
+    ...(stored.recordingMethod !== null
+      ? { recordingMethod: stored.recordingMethod }
+      : {}),
+    ...(stored.glucoseContext !== null
+      ? { glucoseContext: stored.glucoseContext }
+      : {}),
+  };
+}
 
 /**
  * Whether the overwrite of a live row would write nothing new: every column

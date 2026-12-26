@@ -56,6 +56,7 @@ import { getSession } from "@/lib/auth/session";
 import { listLiveMeasurementTypes } from "@/lib/measurements/live-types";
 import { APPLE_HEALTH_DATA_STALE_AFTER_MS } from "@/lib/integrations/sync-verdict";
 import { auditLog } from "@/lib/auth/audit";
+import { SERVER_FEATURES } from "@/lib/server-features";
 import {
   APPLE_HEALTH_TYPE_MAP,
   HK_QUANTITY_TYPE_DEFERRED,
@@ -124,6 +125,20 @@ describe("GET /api/integrations/healthkit", () => {
     expect(body.data.entries.length).toBeGreaterThan(0);
     const bodyMass = body.data.entries.find((e) => e.id === "bodyMass");
     expect(bodyMass?.direction).toBe("bidirectional");
+  });
+
+  it("never tells the phone to leave a sample out", async () => {
+    // A span told to the phone outlived what the server held (a restore, one
+    // metric failing for days), and readings landed on neither side. The batch
+    // route drops a copy only once it has the reading itself.
+    vi.mocked(getSession).mockResolvedValue(
+      SESSION_OK as Awaited<ReturnType<typeof getSession>>,
+    );
+    const { data } = (await (await callGet(makeGetReq())).json()) as {
+      data: Record<string, unknown>;
+    };
+    expect(data).not.toHaveProperty("skipBundles");
+    expect(SERVER_FEATURES).not.toContain("apple-health.skip-bundles");
   });
 
   it("lists the sample types the batch route maps, never a deferred one", async () => {

@@ -534,6 +534,7 @@
         "deletedAt": null,
         "appleHealthDeletedAt": null,
         "deletedByPersonAt": null,
+        "replacedByDirectAt": null,
         "statsComputedAt": null,
         "createdAt": "<now>",
         "updatedAt": "<now>",
@@ -564,6 +565,7 @@
         "deletedAt": null,
         "appleHealthDeletedAt": null,
         "deletedByPersonAt": null,
+        "replacedByDirectAt": null,
         "statsComputedAt": null,
         "createdAt": "<now>",
         "updatedAt": "<now>",
@@ -594,6 +596,7 @@
         "deletedAt": null,
         "appleHealthDeletedAt": null,
         "deletedByPersonAt": null,
+        "replacedByDirectAt": null,
         "statsComputedAt": null,
         "createdAt": "<now>",
         "updatedAt": "<now>",
@@ -624,6 +627,7 @@
         "deletedAt": null,
         "appleHealthDeletedAt": null,
         "deletedByPersonAt": null,
+        "replacedByDirectAt": null,
         "statsComputedAt": null,
         "createdAt": "<now>",
         "updatedAt": "<now>",
@@ -654,6 +658,7 @@
         "deletedAt": null,
         "appleHealthDeletedAt": null,
         "deletedByPersonAt": null,
+        "replacedByDirectAt": null,
         "statsComputedAt": null,
         "createdAt": "<now>",
         "updatedAt": "<now>",
@@ -684,6 +689,7 @@
         "deletedAt": null,
         "appleHealthDeletedAt": null,
         "deletedByPersonAt": null,
+        "replacedByDirectAt": null,
         "statsComputedAt": null,
         "createdAt": "<now>",
         "updatedAt": "<now>",
@@ -1750,6 +1756,9 @@
         "externalId": "rt-Workout-externalId",
         "externalSourceVersion": null,
         "metadata": null,
+        "heartRateZones": {
+          "roundTrip": "rt-Workout-heartRateZones"
+        },
         "titleEncrypted": "<sealed:v2:rt-Workout-titleEncrypted>",
         "notesEncrypted": "<sealed:v2:rt-Workout-notesEncrypted>",
         "createdAt": "<now>",
@@ -3950,7 +3959,10 @@
         "elevationM": 2.5,
         "pauseDurationSec": 3,
         "source": "WITHINGS",
-        "externalId": "rt-Workout-externalId"
+        "externalId": "rt-Workout-externalId",
+        "heartRateZones": {
+          "roundTrip": "rt-Workout-heartRateZones"
+        }
       }
     ],
     "workoutTombstones": [

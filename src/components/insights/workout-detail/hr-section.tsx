@@ -11,6 +11,7 @@ import { ChartSkeleton } from "@/components/charts/chart-skeleton";
 import { importWithRetry } from "@/lib/retry-import";
 import { useTranslations } from "@/lib/i18n/context";
 import type { WorkoutDetailPayload } from "@/hooks/use-workouts";
+import { shownZones } from "@/lib/workouts/shown-zones";
 
 // Route the HR curve through the ONE recharts async boundary so the
 // library stays a single shared chunk (chart-runtime.ts header rule).
@@ -90,7 +91,9 @@ export function WorkoutDetailHrSection({
             envelope={series!.envelope}
             avgHr={workout.avgHr}
             maxHr={workout.maxHr}
-            zones={workout.zones?.zones ?? null}
+            zones={
+              shownZones(workout.heartRateZones, workout.zones)?.zones ?? null
+            }
           />
         ) : (
           <p

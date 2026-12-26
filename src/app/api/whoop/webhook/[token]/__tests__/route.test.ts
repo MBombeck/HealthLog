@@ -8,16 +8,34 @@ vi.mock("@/lib/api-handler", () => ({
   apiHandler: <T extends (...args: unknown[]) => unknown>(fn: T) => fn,
 }));
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    whoopConnection: { findUnique: vi.fn() },
-    measurement: {
-      updateMany: vi.fn(),
-      findMany: vi.fn(async () => []),
+vi.mock("@/lib/db", () => {
+  const measurement = {
+    updateManyAndReturn: vi.fn(async () => [
+      {
+        type: "RECOVERY_SCORE",
+        measuredAt: new Date("2026-06-01T07:00:00.000Z"),
+      },
+    ]),
+    // What an earlier sync stored of the deleted record.
+    findMany: vi.fn(async () => [
+      {
+        id: "m1",
+        type: "RECOVERY_SCORE",
+        measuredAt: new Date("2026-06-01T07:00:00.000Z"),
+      },
+    ]),
+  };
+  return {
+    prisma: {
+      whoopConnection: { findUnique: vi.fn() },
+      measurement,
+      workout: { deleteMany: vi.fn() },
+      // The soft-delete runs under the account's measurement lock.
+      $transaction: (run: (tx: unknown) => unknown) =>
+        run({ measurement, $queryRaw: async () => [] }),
     },
-    workout: { deleteMany: vi.fn() },
-  },
-}));
+  };
+});
 
 vi.mock("@/lib/whoop/credentials", () => ({
   getUserWhoopCredentials: vi.fn(),
@@ -179,7 +197,7 @@ describe("POST /api/whoop/webhook/[token]", () => {
 
     expect(res.status).toBe(401);
     expect(getGlobalBoss).not.toHaveBeenCalled();
-    expect(prisma.measurement.updateMany).not.toHaveBeenCalled();
+    expect(prisma.measurement.updateManyAndReturn).not.toHaveBeenCalled();
   });
 
   it("accepts a delivery signed the WHOOP way, with the app's client secret", async () => {
@@ -241,7 +259,7 @@ describe("POST /api/whoop/webhook/[token]", () => {
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ status: "unknown_user" });
-    expect(prisma.measurement.updateMany).not.toHaveBeenCalled();
+    expect(prisma.measurement.updateManyAndReturn).not.toHaveBeenCalled();
   });
 
   it("rejects a stale timestamp with 401", async () => {
@@ -307,22 +325,28 @@ describe("POST /api/whoop/webhook/[token]", () => {
     const res = await POST(req, ctx(SECRET));
 
     expect(res.status).toBe(200);
-    expect(prisma.measurement.updateMany).toHaveBeenCalledWith({
-      where: {
-        userId: "user-1",
-        source: "WHOOP",
-        externalId: {
-          in: [
-            "sleep-uuid:recovery",
-            "sleep-uuid:hrv_rmssd",
-            "sleep-uuid:rhr",
-            "sleep-uuid:spo2",
-            "sleep-uuid:skin_temp",
-          ],
+    expect(prisma.measurement.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          userId: "user-1",
+          source: "WHOOP",
+          externalId: {
+            in: [
+              "sleep-uuid:recovery",
+              "sleep-uuid:hrv_rmssd",
+              "sleep-uuid:rhr",
+              "sleep-uuid:spo2",
+              "sleep-uuid:skin_temp",
+            ],
+          },
+          deletedAt: null,
         },
-        deletedAt: null,
-      },
+      }),
+    );
+    expect(prisma.measurement.updateManyAndReturn).toHaveBeenCalledWith({
+      where: { userId: "user-1", id: { in: ["m1"] }, deletedAt: null },
       data: { deletedAt: expect.any(Date), syncVersion: { increment: 1 } },
+      select: { type: true, measuredAt: true },
     });
   });
 });

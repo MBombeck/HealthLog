@@ -148,6 +148,7 @@
           }
         ]
       },
+      "heartRateZones": null,
       "splits": [
         {
           "km": 1,

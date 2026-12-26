@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   READING_ORIGIN_MAX_LENGTH,
+  buildAppleHealthOrigin,
   buildHealthConnectOrigin,
+  completedAppleHealthOrigin,
   completedHealthConnectOrigin,
   describeReadingOrigin,
   formatReadingOrigin,
+  keptAppleHealthOrigin,
 } from "../reading-origin";
 
 describe("buildHealthConnectOrigin", () => {
@@ -141,5 +144,137 @@ describe("completedHealthConnectOrigin", () => {
     expect(completedHealthConnectOrigin(null, null)).toBeNull();
     expect(completedHealthConnectOrigin(appOnly, undefined)).toBeNull();
     expect(completedHealthConnectOrigin("Watch7,1", full)).toBeNull();
+  });
+});
+
+describe("buildAppleHealthOrigin", () => {
+  it("names the app and a device of another maker, in the Health Connect shape", () => {
+    expect(
+      buildAppleHealthOrigin({
+        bundleId: "com.withings.wiScaleNG",
+        manufacturer: "Withings",
+        model: "Body+",
+        productType: "iPhone17,1",
+      }),
+    ).toBe("com.withings.wiScaleNG|Withings Body+");
+  });
+
+  it("takes the product type for an Apple device or without a device", () => {
+    expect(
+      buildAppleHealthOrigin({
+        bundleId: "com.apple.health.5B0E2C2A-0000-4000-8000-000000000001",
+        manufacturer: "Apple Inc.",
+        model: "Watch",
+        productType: "Watch7,1",
+      }),
+    ).toBe("com.apple.health|Watch7,1");
+    expect(
+      buildAppleHealthOrigin({
+        bundleId: "com.lifescan.reveal",
+        productType: "iPhone17,1",
+      }),
+    ).toBe("com.lifescan.reveal|iPhone17,1");
+    // An Apple device without a product type keeps its own name.
+    expect(
+      buildAppleHealthOrigin({ manufacturer: "Apple", model: "Watch" }),
+    ).toBe("|Apple Watch");
+  });
+
+  it("drops the device id behind Apple's own source, in either spelling", () => {
+    expect(buildAppleHealthOrigin({ bundleId: "com.apple.Health" })).toBe(
+      "com.apple.health|",
+    );
+    expect(
+      buildAppleHealthOrigin({ bundleId: "com.apple.health.ABCDEF" }),
+    ).toBe("com.apple.health|");
+    expect(buildAppleHealthOrigin({ bundleId: "com.apple.healthy" })).toBe(
+      "com.apple.healthy|",
+    );
+  });
+
+  it("keeps the product type as it is without any origin field", () => {
+    expect(buildAppleHealthOrigin({ productType: "Watch7,1" })).toBe(
+      "Watch7,1",
+    );
+    expect(buildAppleHealthOrigin({})).toBeNull();
+  });
+
+  it("stays inside the column", () => {
+    const origin = buildAppleHealthOrigin({
+      bundleId: "a".repeat(120),
+      manufacturer: "b".repeat(120),
+      model: "c".repeat(120),
+    })!;
+    expect(origin.length).toBeLessThanOrEqual(READING_ORIGIN_MAX_LENGTH);
+  });
+});
+
+describe("describeReadingOrigin, Apple Health with an app", () => {
+  const line = (origin: string) => formatReadingOrigin("APPLE_HEALTH", origin);
+
+  it("names the app and the device", () => {
+    expect(line("com.withings.wiScaleNG|Withings Body+")).toBe(
+      "Withings · Withings Body+",
+    );
+    expect(line("com.apple.health|Watch7,1")).toBe("Apple Watch");
+    expect(line("com.strava.stravaride|Watch7,1")).toBe("Strava · Apple Watch");
+    expect(line("org.example.app|")).toBe("org.example.app");
+  });
+
+  it("names a phone only while no app is known, since it then only carried the reading", () => {
+    expect(line("com.lifescan.reveal|iPhone17,1")).toBe("OneTouch Reveal");
+    expect(line("com.apple.health|iPhone17,1")).toBe("iPhone");
+    expect(line("|iPad14,1")).toBe("iPad");
+  });
+
+  it("answers null when neither part says anything", () => {
+    expect(line("com.apple.health|")).toBeNull();
+    expect(line("|")).toBeNull();
+  });
+});
+
+describe("completedAppleHealthOrigin", () => {
+  const scale = "com.withings.wiScaleNG|Withings Body+";
+  const watch = "com.apple.health|Watch7,1";
+
+  it("gives a row the origin when it holds none, a phone or an app version", () => {
+    for (const stored of [null, "iPhone15,2", "iPad14,1", "17.4"]) {
+      expect(completedAppleHealthOrigin(stored, scale)).toBe(scale);
+    }
+  });
+
+  it("completes a stored Apple Watch only with the same watch", () => {
+    expect(completedAppleHealthOrigin("Watch7,1", watch)).toBe(watch);
+    expect(completedAppleHealthOrigin("Watch6,1", watch)).toBeNull();
+    expect(completedAppleHealthOrigin("Watch7,1", scale)).toBeNull();
+  });
+
+  it("never replaces a part it already knows", () => {
+    expect(completedAppleHealthOrigin(scale, watch)).toBeNull();
+    expect(completedAppleHealthOrigin("com.withings.wiScaleNG|", scale)).toBe(
+      scale,
+    );
+    expect(completedAppleHealthOrigin(scale, "Watch7,1")).toBeNull();
+  });
+
+  it("changes nothing for an app that sends only the product type", () => {
+    expect(completedAppleHealthOrigin(null, "Watch7,1")).toBeNull();
+    expect(completedAppleHealthOrigin("iPhone15,2", "Watch7,1")).toBeNull();
+  });
+});
+
+describe("keptAppleHealthOrigin", () => {
+  const scale = "com.withings.wiScaleNG|Withings Body+";
+
+  it("keeps an origin an export's app version would erase", () => {
+    expect(keptAppleHealthOrigin(scale, "6.4.1")).toBe(scale);
+    expect(keptAppleHealthOrigin(scale, null)).toBe(scale);
+    expect(keptAppleHealthOrigin("Watch7,1", "11.0")).toBe("Watch7,1");
+  });
+
+  it("takes the incoming value where the stored one names nothing", () => {
+    expect(keptAppleHealthOrigin("10.0", "11.0")).toBe("11.0");
+    expect(keptAppleHealthOrigin(null, "11.0")).toBe("11.0");
+    expect(keptAppleHealthOrigin("iPhone15,2", scale)).toBe(scale);
   });
 });

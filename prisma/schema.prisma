@@ -2526,7 +2526,8 @@ model Measurement {
   /// equals `deletedAt`; any other deletion (the person in HealthLog, the
   /// server's own housekeeping) leaves it null or different. A re-post of a
   /// row deleted in HealthLog is refused, one deleted in Apple Health may
-  /// come back (`src/lib/sync/tombstone-repost.ts`).
+  /// come back (`src/lib/sync/tombstone-repost.ts`). So may a copy a direct
+  /// integration's reading replaced (`measurements/relayed-copies.ts`).
   appleHealthDeletedAt  DateTime?                         @map("apple_health_deleted_at")
   /// When the person deleted this row in HealthLog: the list's delete, the
   /// selection, "Delete all matching", an integration's ignored date range.
@@ -2536,6 +2537,14 @@ model Measurement {
   /// server's own housekeeping retired leaves it null and may be written
   /// again. Cleared with the tombstone when the person restores the row.
   deletedByPersonAt     DateTime?                         @map("deleted_by_person_at")
+  /// Set while this Apple Health row is only the copy of a reading a direct
+  /// integration holds: the same instant as `deletedAt`. The copy comes back
+  /// when the direct reading goes without the person having deleted it: an
+  /// ignored date range of the integration, a record the provider took back
+  /// (`src/lib/measurements/relayed-copies.ts`). No purge removes it.
+  /// Cleared when the row is written again and when the phone reports the
+  /// sample deleted in Apple Health.
+  replacedByDirectAt    DateTime?                         @map("replaced_by_direct_at")
   /// When the phone computed this `stats:` day total (`computedAt` on the
   /// batch entry). A write of the same row carrying an earlier `computedAt`
   /// is refused as `stale`, so an out-of-order replay never replaces a newer
@@ -2941,6 +2950,12 @@ model Workout {
   /// JSON only — never duck-typed at runtime; consumers run their
   /// own Zod schema against the slice they care about.
   metadata              Json?
+  /// Apple's own effort zones (iOS 27): `{ source, zones: [{ zone, lowBpm?,
+  /// highBpm?, seconds }] }`, `workoutHeartRateZonesSchema` in
+  /// src/lib/validations/workout.ts. Beside `metadata`, whose
+  /// `zoneDurations` is WHOOP's. Only on APPLE_HEALTH rows; read by the
+  /// workout detail, the Coach and the workout text (`shownZones`).
+  heartRateZones        Json?             @map("heart_rate_zones")
   /// The session's own title, as the app that recorded it named it
   /// ("Morning run"). AES-256-GCM, like every free-text note. Shown on the
   /// workout detail.

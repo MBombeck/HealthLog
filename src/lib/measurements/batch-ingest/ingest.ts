@@ -86,6 +86,7 @@ export async function ingestMeasurementBatch(
     results,
     failedCount: writer.failedCount,
     unchangedStatsRows: writer.unchangedStatsRows,
+    keptCopies: writer.keptCopies,
     hourLanded: hours.hourLanded,
     hourChanged: hours.hourChanged,
     deviceToken: input.deviceToken ?? null,
@@ -118,12 +119,11 @@ export async function ingestMeasurementBatch(
     userId: user.id,
     prepared,
     results,
-    insertedCount: writer.insertedCount,
-    updatedCount: writer.updatedCount,
     insertedPrepared: writer.insertedPrepared,
     writtenIdentities: writer.writtenIdentities,
     hourInsertedCount: hours.hourInsertedCount,
     hourUpdatedCount: hours.hourUpdatedCount,
+    contextsFilled: writer.contextsFilled,
     hourTypes: [...hours.hourChanged].map((write) => write.type),
   });
 

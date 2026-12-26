@@ -305,6 +305,7 @@ async function rebuildDay(
       type: input.type,
       source: "APPLE_HEALTH",
       deletedAt: { not: null },
+      replacedByDirectAt: null,
       NOT: { externalId: { startsWith: "stats:" } },
       measuredAt: { gte: dayStart, lt: dayEnd },
     },

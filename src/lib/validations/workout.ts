@@ -138,6 +138,69 @@ export const workoutHrSamplesSchema = z
 
 export type WorkoutHrSamples = z.infer<typeof workoutHrSamplesSchema>;
 
+/** A zone bound in beats per minute, kept to one decimal. */
+const zoneBpm = z
+  .number()
+  .min(0)
+  .max(300)
+  .transform((bpm) => Math.round(bpm * 10) / 10);
+
+/**
+ * Apple's own heart-rate zones of one workout (iOS 27,
+ * `HKWorkout.zoneGroupsByType`): the bounds and the seconds spent in each,
+ * and who set them. A missing bound is open, which Apple leaves the first
+ * zone at the bottom and the last one at the top; a first zone from 0 means
+ * the same and is read so. The stored value has this shape too, so a row is
+ * read back through the same schema.
+ */
+export const workoutHeartRateZonesSchema = z.object({
+  source: z.enum(["system", "user", "app"]),
+  zones: z
+    .array(
+      z.object({
+        zone: z.number().int().min(1).max(9),
+        lowBpm: zoneBpm.optional(),
+        highBpm: zoneBpm.optional(),
+        seconds: z
+          .number()
+          .min(0)
+          .max(604_800)
+          .transform((s) => Math.round(s)),
+      }),
+    )
+    .min(3)
+    .max(9)
+    .superRefine((zones, ctx) => {
+      let floor = 0;
+      zones.forEach((z, i) => {
+        const fail = (field: string, message: string) =>
+          ctx.addIssue({ code: "custom", path: [i, field], message });
+        if (z.zone !== i + 1) fail("zone", "zones count up from 1 in order");
+        if (z.lowBpm !== undefined && z.lowBpm < floor) {
+          fail("lowBpm", "a zone starts at or above the end of the one before");
+        }
+        if (
+          z.lowBpm !== undefined &&
+          z.highBpm !== undefined &&
+          // Two close bounds may round onto one.
+          z.lowBpm > z.highBpm
+        ) {
+          fail("highBpm", "highBpm must not be below lowBpm");
+        }
+        floor = Math.max(floor, z.lowBpm ?? 0, z.highBpm ?? 0);
+      });
+    })
+    .transform((zones) =>
+      zones.map(({ lowBpm, ...rest }, i) =>
+        lowBpm === undefined || (i === 0 && lowBpm === 0)
+          ? rest
+          : { ...rest, lowBpm },
+      ),
+    ),
+});
+
+export type WorkoutHeartRateZones = z.infer<typeof workoutHeartRateZonesSchema>;
+
 /**
  * Workout insert payload — the shape `POST /api/workouts/batch` accepts.
  * Defined here so the iOS Swift session can generate its DTO against the
@@ -210,6 +273,11 @@ export const createWorkoutSchema = z
      * an indoor workout carries only `samples`.
      */
     samples: workoutHrSamplesSchema.optional(),
+    /**
+     * Apple's own zones. Stored on an `APPLE_HEALTH` workout only, never
+     * under `metadata.zoneDurations`, which is read as WHOOP data.
+     */
+    heartRateZones: workoutHeartRateZonesSchema.optional(),
   })
   .superRefine((value, ctx) => {
     if (value.endedAt.getTime() <= value.startedAt.getTime()) {

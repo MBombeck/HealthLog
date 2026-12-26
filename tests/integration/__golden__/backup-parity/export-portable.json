@@ -894,7 +894,10 @@
         "elevationM": 2.5,
         "pauseDurationSec": 3,
         "source": "WITHINGS",
-        "externalId": "rt-Workout-externalId"
+        "externalId": "rt-Workout-externalId",
+        "heartRateZones": {
+          "roundTrip": "rt-Workout-heartRateZones"
+        }
       }
     ],
     "workoutTombstones": [
@@ -3368,7 +3371,10 @@
         "source": "WITHINGS",
         "externalId": "rt-Workout-externalId",
         "title": "rt-Workout-titleEncrypted",
-        "notes": "rt-Workout-notesEncrypted"
+        "notes": "rt-Workout-notesEncrypted",
+        "heartRateZones": {
+          "roundTrip": "rt-Workout-heartRateZones"
+        }
       }
     ],
     "workoutTombstones": [

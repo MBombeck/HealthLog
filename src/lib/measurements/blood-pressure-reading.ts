@@ -26,7 +26,7 @@
 import type { MeasurementType, Prisma } from "@/generated/prisma/client";
 
 /** The types that anchor a reading: deleting one deletes the reading. */
-const BP_HALVES: ReadonlySet<string> = new Set([
+export const BP_HALVES: ReadonlySet<MeasurementType> = new Set([
   "BLOOD_PRESSURE_SYS",
   "BLOOD_PRESSURE_DIA",
 ]);
@@ -73,7 +73,9 @@ export async function bloodPressureSiblings(
   state: "live" | "deletedWith",
 ): Promise<ReadingSibling[]> {
   const anchors = rows.filter(
-    (r) => BP_HALVES.has(r.type) && (state === "live" || r.deletedAt),
+    (r) =>
+      BP_HALVES.has(r.type as MeasurementType) &&
+      (state === "live" || r.deletedAt),
   );
   if (anchors.length === 0) return [];
   const found = await db.measurement.findMany({

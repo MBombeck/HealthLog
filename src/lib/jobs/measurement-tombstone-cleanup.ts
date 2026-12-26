@@ -176,6 +176,11 @@ function expiredTombstones(cutoff: Date, skipUserIds: string[]) {
   };
 }
 
+const NOT_KEPT_FOR_GOOD = {
+  deletedByPersonAt: null,
+  replacedByDirectAt: null,
+} as const;
+
 /**
  * The measurement predicate: the shared one, minus the readings the person
  * deleted. Such a tombstone is the only memory of the deletion; purged, the
@@ -183,14 +188,21 @@ function expiredTombstones(cutoff: Date, skipUserIds: string[]) {
  * "deleted stays deleted" (#1815) would last 75 days. It stays as long as the
  * account does, out of every read like any tombstone. A restored reading has
  * its stamp cleared, so only a standing deletion is kept.
+ *
+ * Minus the Apple Health copies of direct readings too (`replacedByDirectAt`):
+ * the phone does not send them again, and they are what is left of the reading
+ * when the person ignores that range of the integration years later.
  */
 function expiredMeasurementTombstones(cutoff: Date, skipUserIds: string[]) {
-  return { ...expiredTombstones(cutoff, skipUserIds), deletedByPersonAt: null };
+  return {
+    ...expiredTombstones(cutoff, skipUserIds),
+    ...NOT_KEPT_FOR_GOOD,
+  };
 }
 
 /**
  * Hard-delete soft-deleted measurement rows whose `deletedAt` is older than
- * the retention horizon, except the readings the person deleted
+ * the retention horizon, except the ones kept for good
  * ({@link expiredMeasurementTombstones}).
  *
  * Batched. Until v1.33.0 this was one unbounded `deleteMany` over a predicate
@@ -219,7 +231,7 @@ export async function cleanupExpiredMeasurementTombstones(
       (
         await tx.measurement.deleteMany({
           // Re-checked: a row the person deleted since the scan stays.
-          where: { id: { in: ids }, deletedByPersonAt: null },
+          where: { id: { in: ids }, ...NOT_KEPT_FOR_GOOD },
         })
       ).count,
   });

@@ -1,5 +1,6 @@
 /**
- * A gzip request body for the Health Connect batch (capability `gzip`).
+ * A gzip request body for a phone's batch: the Health Connect batch, the Apple
+ * Health measurement batch and the workout batch.
  *
  * The phone may send `Content-Encoding: gzip`; heart-rate JSON packs eight to
  * ten times smaller, which spares mobile data and battery. The body is read
@@ -19,46 +20,50 @@
  * deterministic), so a retry lands in the same cell. A retry that changed its
  * encoding meets a body mismatch and runs uncached, which writes nothing
  * twice: every row the batch writes is keyed by its record id.
+ *
+ * `surface` is the prefix of the refusals' `errorCode`, so a client reads the
+ * code of the route it called: `measurement.batch.gzip_invalid`.
  */
 import { promisify } from "node:util";
 import { gunzip } from "node:zlib";
 
 import { apiError } from "@/lib/api-response";
+import { readBodyBytesCapped } from "@/lib/http/read-capped";
 
 const gunzipAsync = promisify(gunzip);
+
+/** The routes that take a gzip body, by the prefix of their error codes. */
+export type GzipSurface =
+  "health-connect.batch" | "measurement.batch" | "workout.batch";
+
+const REFUSAL_CODES = {
+  "health-connect.batch": {
+    encoding: "health-connect.batch.encoding_unsupported",
+    invalid: "health-connect.batch.gzip_invalid",
+    tooLarge: "health-connect.batch.payload_too_large",
+  },
+  "measurement.batch": {
+    encoding: "measurement.batch.encoding_unsupported",
+    invalid: "measurement.batch.gzip_invalid",
+    tooLarge: "measurement.batch.payload_too_large",
+  },
+  "workout.batch": {
+    encoding: "workout.batch.encoding_unsupported",
+    invalid: "workout.batch.gzip_invalid",
+    tooLarge: "workout.batch.payload_too_large",
+  },
+} as const satisfies Record<GzipSurface, Record<string, string>>;
 
 /** The request with a plain body, or the refusal. */
 export type DecodedBody =
   { ok: true; request: Request } | { ok: false; error: Response };
 
-/** Read at most `maxBytes` of the body; `null` past the cap. */
-async function readBytes(
-  request: Request,
-  maxBytes: number,
-): Promise<Uint8Array | null> {
-  const declared = Number(request.headers.get("content-length") ?? "");
-  if (Number.isFinite(declared) && declared > maxBytes) return null;
-  if (!request.body) return new Uint8Array();
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > maxBytes) {
-      await reader.cancel().catch(() => {});
-      return null;
-    }
-    chunks.push(value);
-  }
-  return Buffer.concat(chunks, total);
-}
-
 export async function decodeGzipBody(
   request: Request,
   maxBytes: number,
+  surface: GzipSurface,
 ): Promise<DecodedBody> {
+  const codes = REFUSAL_CODES[surface];
   const encoding = (request.headers.get("content-encoding") ?? "")
     .trim()
     .toLowerCase();
@@ -69,28 +74,31 @@ export async function decodeGzipBody(
     return {
       ok: false,
       error: apiError("Content-Encoding must be gzip or none", 415, {
-        errorCode: "health-connect.batch.encoding_unsupported",
+        errorCode: codes.encoding,
       }),
     };
   }
   const tooLarge = () => ({
     ok: false as const,
-    error: apiError(`Request body exceeds ${maxBytes} bytes`, 413),
+    error: apiError(`Request body exceeds ${maxBytes} bytes`, 413, {
+      errorCode: codes.tooLarge,
+    }),
   });
   const malformed = () => ({
     ok: false as const,
     error: apiError("Invalid gzip body", 400, {
-      errorCode: "health-connect.batch.gzip_invalid",
+      errorCode: codes.invalid,
     }),
   });
 
-  let compressed: Uint8Array | null;
+  let compressed: Uint8Array;
   try {
-    compressed = await readBytes(request, maxBytes);
+    const read = await readBodyBytesCapped(request, maxBytes);
+    if (!read.ok) return tooLarge();
+    compressed = read.bytes;
   } catch {
     return malformed();
   }
-  if (compressed === null) return tooLarge();
 
   let plain: Buffer;
   try {

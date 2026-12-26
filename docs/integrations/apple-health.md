@@ -184,6 +184,64 @@ it, and the pulse day mean, the intraday heart-rate chart and the Coach's
 context still read the profile zone. A zone name the server cannot read is
 dropped and the reading is kept.
 
+### The app and device behind a reading
+
+The iPhone app can name, per sample, the app that wrote it and the device
+that took it, and say whether it was recorded or typed in. The measurement
+list then reads "Apple Health, Withings · Withings Body+" instead of "Apple
+Health, iPhone"; the CSV export and the FHIR observations carry the same
+line. The name an app gives itself in Apple Health is never sent, because it
+often holds a person's name, and the device id Apple puts behind its own
+source is dropped before the reading is stored.
+
+A reading stored before the app sent this learns it the next time the same
+sample arrives. A part that is already known is never replaced, by a later
+sync or by an `export.zip` import, whose records only carry the writing app's
+version. Day totals and heart-rate means cover several apps at once and name
+none.
+
+A blood glucose reading taken after a meal keeps that as its context. One
+marked "before meal" is stored without a context: just before a meal is not
+fasting, which here means at least eight hours without food.
+
+### An app HealthLog also reads directly
+
+With Withings, Oura, Polar, WHOOP, Google Health (Fitbit) or Garmin
+connected, the same reading can arrive twice: from the provider, and from the
+provider's app through Apple Health. The iPhone app sends both, and the server
+keeps one, reading by reading, only when it really holds the direct one. So an
+integration that is disconnected, failing or missing one metric leaves no gap:
+what the provider did not deliver stays the Apple Health reading.
+
+A sample from such an app with the same value (as precisely as it is shown)
+within two seconds of the direct reading is answered `duplicate`, and only the
+direct one shows. When the phone was faster, the provider's reading replaces
+the copy, so one stays in either order. The server keeps the replaced copy out
+of sight. A copy stored before the app named its origin
+goes when the phone sends it again with the origin. A note or meal time on the
+copy moves to the direct reading; if that one already has another, both stay.
+A blood pressure counts as one reading: both numbers match, or neither is left
+out. A direct reading you deleted in HealthLog stays deleted: the phone's copy
+is answered `deleted_in_healthlog`. When the direct reading goes because you
+ignore its date range for the integration, or because the provider took it
+back, the copy shows in its place at once, without the phone sending it again,
+unless it was deleted in Apple Health or you ignore the range there too. Taking
+the range away leaves that copy as the one that counts. Sleep, day totals, heart rate
+and workouts are not matched this way; the source priority and the workout
+duplicate check deal with those.
+
+### Apple's workout zones
+
+From iOS 27 a workout carries the heart-rate zones Apple computed for it:
+three to nine, with their limits, the time in each, and whether iOS, you or
+the recording app set them. The app sends them with the workout, and the
+workout page shows them in its zone bar instead of the zones HealthLog
+derives from the maximum heart rate, so both places show the same times. The
+(i) beside the title says where they come from. A workout already stored
+gains its zones when the app sends it again; nothing else about it changes. A
+workout without Apple zones keeps HealthLog's. Zones the server cannot read
+are left out; the workout is stored either way.
+
 ### ECG archive safety, privacy, and idempotency
 
 ECG support is source-agnostic: if HealthKit includes a valid

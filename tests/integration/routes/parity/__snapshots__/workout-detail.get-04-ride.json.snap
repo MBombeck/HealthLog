@@ -28,6 +28,7 @@
       "samples": null,
       "hrSeries": null,
       "zones": null,
+      "heartRateZones": null,
       "splits": null,
       "sportContext": null,
       "aiInsight": null,

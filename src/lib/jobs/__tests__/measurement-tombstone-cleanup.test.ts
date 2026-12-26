@@ -71,10 +71,12 @@ describe("cleanupExpiredMeasurementTombstones", () => {
     const where = findMany.mock.calls[0][0].where as {
       deletedAt: { not: null; lt: Date };
       deletedByPersonAt: null;
+      replacedByDirectAt: null;
     };
     // A reading the person deleted is never eligible: its tombstone is what
     // keeps a sync from writing it back.
     expect(where).toHaveProperty("deletedByPersonAt", null);
+    expect(where).toHaveProperty("replacedByDirectAt", null);
     // Only soft-deleted rows are eligible …
     expect(where.deletedAt.not).toBeNull();
     // … and only those past the horizon (retention days back from now).
@@ -89,6 +91,7 @@ describe("cleanupExpiredMeasurementTombstones", () => {
     expect(deleteMany.mock.calls[0][0].where).toEqual({
       id: { in: ["a", "b", "c"] },
       deletedByPersonAt: null,
+      replacedByDirectAt: null,
     });
   });
 
@@ -139,8 +142,12 @@ describe("cleanupExpiredMeasurementTombstones — accounts under restore", () =>
     });
     expect(lockCalls).toEqual(["a", "b"]);
     expect(deleteMany.mock.calls.map((call) => call[0].where)).toEqual([
-      { id: { in: ["a1", "a2"] }, deletedByPersonAt: null },
-      { id: { in: ["b1"] }, deletedByPersonAt: null },
+      {
+        id: { in: ["a1", "a2"] },
+        deletedByPersonAt: null,
+        replacedByDirectAt: null,
+      },
+      { id: { in: ["b1"] }, deletedByPersonAt: null, replacedByDirectAt: null },
     ]);
   });
 

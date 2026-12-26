@@ -24,10 +24,11 @@ const SRC = join(process.cwd(), "src");
 /**
  * `prisma.measurement.create(`, `tx.measurement.deleteMany(`, … Whitespace
  * and line breaks between the parts are tolerated so a formatter reflow does
- * not hide a site.
+ * not hide a site. A helper that writes its caller's rows counts as a write in
+ * the caller too, which has to run the tail over them.
  */
 const WRITE_RE =
-  /\.\s*measurement\s*\.\s*(?:create|createMany|createManyAndReturn|upsert|update|updateMany|delete|deleteMany)\s*\(|\b(?:deleteSamples|tombstoneSamples)\s*\(/g;
+  /\.\s*measurement\s*\.\s*(?:create|createMany|createManyAndReturn|upsert|update|updateMany|updateManyAndReturn|delete|deleteMany)\s*\(|\b(?:deleteSamples|tombstoneSamples|takeBackReadings)\s*\(/g;
 
 /** Runs `afterMeasurementMutation` on the rows it wrote. */
 const TAIL = "runs afterMeasurementMutation";
@@ -105,6 +106,15 @@ const WRITE_SITES: Record<string, string> = {
     "the import worker refolds the import's span and re-warms every imported type",
   "lib/measurements/import-unchanged-rows.ts":
     "the Apple export import's natural-key rescue, inside the import; its worker runs both legs once over the whole import",
+  "lib/measurements/origin-completions.ts":
+    "fills how a stored reading came about, which no rollup or assessment reads",
+  "lib/measurements/batch-ingest/direct-twins.ts":
+    "keeps the copy of a reading an integration delivered as a tombstone, which no rollup or assessment reads",
+  "lib/measurements/batch-ingest/complete-duplicates.ts":
+    "fills the origin and the empty meal context of re-sent samples; no value, instant or type changes, and the batch tail marks the glucose caches stale",
+  "lib/measurements/relayed-copies.ts": TAIL_VIA(
+    "lib/integrations/sync-kit/after-write.ts",
+  ),
   "lib/import/health-connect/sink.ts":
     "the shared Health Connect write path: the export import's worker refolds the import's span and re-warms every imported type, and the live batch runs the tail over the rows it wrote",
   "lib/health-connect/batch.ts":

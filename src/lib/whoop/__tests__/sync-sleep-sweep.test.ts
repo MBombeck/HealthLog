@@ -11,12 +11,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   updateManyMock,
+  takeBackMock,
   findManyMock,
   afterMutationMock,
   upsertMeasurementsMock,
   morningRefreshMock,
 } = vi.hoisted(() => ({
   updateManyMock: vi.fn(async () => ({ count: 0 })),
+  takeBackMock: vi.fn(
+    async (): Promise<Array<{ type: string; measuredAt: Date }>> => [],
+  ),
   findManyMock: vi.fn(
     async (): Promise<
       Array<{ id: string; type: string; measuredAt: Date }>
@@ -55,7 +59,20 @@ vi.mock("@/lib/rollups/after-measurement-mutation", () => ({
 
 vi.mock("@/lib/db", () => ({
   prisma: {
-    measurement: { updateMany: updateManyMock, findMany: findManyMock },
+    measurement: {
+      updateMany: updateManyMock,
+      updateManyAndReturn: takeBackMock,
+      findMany: findManyMock,
+    },
+    $transaction: (run: (tx: unknown) => unknown) =>
+      run({
+        $queryRaw: async () => [],
+        measurement: {
+          updateMany: updateManyMock,
+          updateManyAndReturn: takeBackMock,
+          findMany: findManyMock,
+        },
+      }),
     whoopConnection: {
       findUnique: vi.fn(async () => ({
         lastSyncedAt: null,
@@ -273,6 +290,8 @@ describe("syncUserSleep — a nap is stored as its stages only", () => {
       },
     ];
     findManyMock.mockResolvedValue(stored);
+    const gone = stored.map(({ type, measuredAt }) => ({ type, measuredAt }));
+    takeBackMock.mockResolvedValueOnce(gone);
     fetchSleepsMock.mockResolvedValue([NIGHT, NAP]);
 
     await syncUserSleep("user-1");
@@ -302,11 +321,11 @@ describe("syncUserSleep — a nap is stored as its stages only", () => {
       lookup.where.externalId.in.every((id) => id.startsWith("nap-uuid:")),
     ).toBe(true);
     // Soft delete by id, then the rollup tail over exactly those rows.
-    const tombstone = updateManyMock.mock.calls
-      .map((c) => (c as unknown[])[0] as { where: { id?: { in: string[] } } })
-      .find((a) => a.where.id !== undefined);
-    expect(tombstone!.where.id!.in).toEqual(["m1"]);
-    expect(afterMutationMock).toHaveBeenCalledWith("user-1", stored, {
+    const tombstone = (takeBackMock.mock.calls[0]! as unknown[])[0] as {
+      where: { id: { in: string[] } };
+    };
+    expect(tombstone.where.id.in).toEqual(["m1"]);
+    expect(afterMutationMock).toHaveBeenCalledWith("user-1", gone, {
       source: "sync",
       label: "whoop.nap-scores",
     });

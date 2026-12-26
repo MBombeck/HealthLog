@@ -23,6 +23,11 @@
  * would be a silent loss. It is reported back with its index so the
  * client knows which session to fix.
  *
+ * Apple's `heartRateZones` go one step further. They are an extra beside a
+ * workout, and a client waits on every entry of a batch, so zones that fail
+ * validation cost nothing but themselves: the workout is stored without
+ * them, answers as usual, and the entry's `reason` names what was left out.
+ *
  * Every other validation failure keeps failing the batch.
  */
 import {
@@ -32,6 +37,8 @@ import {
 
 /** Per-entry `reason` code for a `samples` array that failed validation. */
 export const INVALID_SAMPLES_REASON = "invalid_samples";
+/** The `reason` beside the status of an entry stored without its zones. */
+export const INVALID_ZONES_REASON = "invalid_heart_rate_zones";
 
 export type WorkoutBatchParseResult =
   | {
@@ -39,6 +46,8 @@ export type WorkoutBatchParseResult =
       data: CreateBatchWorkoutInput;
       /** Batch indices whose `samples` array was refused. */
       refusedSampleIndices: number[];
+      /** Batch indices whose `heartRateZones` were left out. */
+      droppedZoneIndices: number[];
     }
   | { ok: false; message: string };
 
@@ -47,38 +56,55 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Indices of entries whose ONLY problem is the `samples` array. An issue
- * path of `["workouts", 3, "samples", ...]` names entry 3; anything else
- * means the batch is broken in a way this path does not forgive.
+ * Indices of entries whose ONLY problems are the `samples` array or the
+ * `heartRateZones`, by field. An issue path of `["workouts", 3, "samples",
+ * ...]` names entry 3; anything else means the batch is broken in a way this
+ * path does not forgive.
  */
-function collectSampleFailureIndices(
+function collectPartFailures(
   issues: ReadonlyArray<{ path: PropertyKey[] }>,
-): number[] | null {
-  const indices = new Set<number>();
+): Record<"samples" | "heartRateZones", Set<number>> | null {
+  const failed = {
+    samples: new Set<number>(),
+    heartRateZones: new Set<number>(),
+  };
   for (const issue of issues) {
     const [root, index, field] = issue.path;
-    if (root !== "workouts" || typeof index !== "number" || field !== "samples")
+    if (
+      root !== "workouts" ||
+      typeof index !== "number" ||
+      (field !== "samples" && field !== "heartRateZones")
+    ) {
       return null;
-    indices.add(index);
+    }
+    failed[field].add(index);
   }
-  return indices.size > 0 ? [...indices].sort((a, b) => a - b) : null;
+  return failed;
 }
 
+const ascending = (indices: ReadonlySet<number>) =>
+  [...indices].sort((a, b) => a - b);
+
 /**
- * Parses a batch body, refusing per entry when the only failures are
- * `samples` arrays. On that path the offending entries are re-parsed
- * without their series so the surviving entries keep their fully typed
- * shape; the caller drops the refused indices before any write.
+ * Parses a batch body, settling per entry when the only failures are
+ * `samples` arrays and `heartRateZones`. On that path the offending entries
+ * are re-parsed without the failing part so the surviving entries keep their
+ * fully typed shape; the caller drops the refused indices before any write.
  */
 export function parseWorkoutBatch(rawBody: unknown): WorkoutBatchParseResult {
   const strict = createBatchWorkoutSchema.safeParse(rawBody);
   if (strict.success) {
-    return { ok: true, data: strict.data, refusedSampleIndices: [] };
+    return {
+      ok: true,
+      data: strict.data,
+      refusedSampleIndices: [],
+      droppedZoneIndices: [],
+    };
   }
 
-  const refusedSampleIndices = collectSampleFailureIndices(strict.error.issues);
+  const failed = collectPartFailures(strict.error.issues);
   if (
-    refusedSampleIndices === null ||
+    failed === null ||
     !isRecord(rawBody) ||
     !Array.isArray(rawBody.workouts)
   ) {
@@ -88,13 +114,14 @@ export function parseWorkoutBatch(rawBody: unknown): WorkoutBatchParseResult {
     };
   }
 
-  const refused = new Set(refusedSampleIndices);
   const stripped = {
     ...rawBody,
     workouts: rawBody.workouts.map((entry, index) => {
-      if (!refused.has(index) || !isRecord(entry)) return entry;
-      const { samples: _samples, ...rest } = entry;
-      return rest;
+      if (!isRecord(entry)) return entry;
+      const kept = { ...entry };
+      if (failed.samples.has(index)) delete kept.samples;
+      if (failed.heartRateZones.has(index)) delete kept.heartRateZones;
+      return kept;
     }),
   };
 
@@ -105,5 +132,10 @@ export function parseWorkoutBatch(rawBody: unknown): WorkoutBatchParseResult {
       message: relaxed.error.issues[0]?.message ?? "Invalid batch",
     };
   }
-  return { ok: true, data: relaxed.data, refusedSampleIndices };
+  return {
+    ok: true,
+    data: relaxed.data,
+    refusedSampleIndices: ascending(failed.samples),
+    droppedZoneIndices: ascending(failed.heartRateZones),
+  };
 }

@@ -34,11 +34,16 @@ import {
   FOLD_TRANSACTION_OPTIONS,
   underMeasurementLock,
 } from "@/lib/export/restore-lock";
+import { valuesMatch } from "@/lib/measurements/cross-source-merge";
 import {
-  measuredAtMatch,
-  MEASURED_AT_TOLERANCE_MS,
-  valuesMatch,
-} from "@/lib/measurements/cross-source-merge";
+  findSameReadings,
+  SAME_READING_REASON,
+} from "@/lib/measurements/same-reading";
+import {
+  fillRecordingMethods,
+  OriginCompletions,
+} from "@/lib/measurements/origin-completions";
+import { completedHealthConnectOrigin } from "@/lib/measurements/reading-origin";
 import type { ExternalMeasurementWrite } from "@/lib/measurements/reconcile-contract";
 import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-in-chunks";
 import {
@@ -69,7 +74,6 @@ import {
   clipText,
   updateWorkoutText,
 } from "./workout-text";
-import { OriginCompletions } from "./origin-completions";
 import {
   keepsRoutes,
   workoutTotalsColumns,
@@ -257,7 +261,7 @@ export class HealthConnectSink {
     // device, learn it when their record arrives again. It says nothing
     // about the reading, so the row's verdict and its sync version stay as
     // they are.
-    const completions = new OriginCompletions();
+    const completions = new OriginCompletions(completedHealthConnectOrigin);
     const methods: Array<{ id: string; method: RecordingMethod }> = [];
     const notes = new Map<string, string>();
     // Changed values, by row id: a record sent twice in one batch updates
@@ -348,28 +352,14 @@ export class HealthConnectSink {
         }
       });
     }
-    for (const [origin, { ids, from }] of completions) {
+    await completions.write((args) =>
+      underMeasurementLock(this.prisma, this.userId, (tx) =>
+        tx.measurement.updateMany(args),
+      ),
+    );
+    if (methods.length > 0) {
       await underMeasurementLock(this.prisma, this.userId, (tx) =>
-        tx.measurement.updateMany({
-          where: {
-            id: { in: ids },
-            OR: [
-              { externalSourceVersion: null },
-              { externalSourceVersion: { in: from } },
-            ],
-          },
-          data: { externalSourceVersion: origin },
-        }),
-      );
-    }
-    for (const method of ["ACTIVE", "AUTOMATIC", "MANUAL"] as const) {
-      const ids = methods.filter((m) => m.method === method).map((m) => m.id);
-      if (ids.length === 0) continue;
-      await underMeasurementLock(this.prisma, this.userId, (tx) =>
-        tx.measurement.updateMany({
-          where: { id: { in: ids }, recordingMethod: null },
-          data: { recordingMethod: method },
-        }),
+        fillRecordingMethods(tx, methods),
       );
     }
   }
@@ -385,54 +375,18 @@ export class HealthConnectSink {
     indexes: number[],
     outcomes: RowOutcome[],
   ): Promise<number[]> {
-    if (indexes.length === 0) return indexes;
-    let from = Infinity;
-    let to = -Infinity;
-    for (const i of indexes) {
-      const t = rows[i]!.measuredAt.getTime();
-      if (t < from) from = t;
-      if (t > to) to = t;
-    }
     // Spot types only: the dense types (heart rate, sleep) never take this
-    // check, so the read is bounded by one batch's window of sparse readings.
-    const spotTypes = [...new Set(indexes.map((i) => rows[i]!.type))];
-    const others = await this.prisma.measurement.findMany({
-      where: {
-        userId: this.userId,
-        source: { not: HC_SOURCE },
-        deletedAt: null,
-        type: { in: spotTypes },
-        measuredAt: {
-          gte: new Date(from - MEASURED_AT_TOLERANCE_MS),
-          lte: new Date(to + MEASURED_AT_TOLERANCE_MS),
-        },
-      },
-      select: { type: true, value: true, measuredAt: true },
-      orderBy: { measuredAt: "asc" },
-    });
-    if (others.length === 0) return indexes;
-    const byType = new Map<string, typeof others>();
-    for (const o of others) {
-      const list = byType.get(o.type);
-      if (list) list.push(o);
-      else byType.set(o.type, [o]);
-    }
-    return indexes.filter((i) => {
-      const row = rows[i]!;
-      const list = byType.get(row.type);
-      if (!list) return true;
-      const twin = list.some(
-        (o) =>
-          measuredAtMatch(o.measuredAt, row.measuredAt) &&
-          valuesMatch(o.value, row.value),
-      );
-      if (twin) {
-        outcomes[i] = {
-          status: "skipped",
-          reason: "same_reading_other_source",
-        };
-      }
-      return !twin;
+    // check.
+    const twins = await findSameReadings(
+      this.prisma,
+      this.userId,
+      { not: HC_SOURCE },
+      indexes.map((i) => rows[i]!),
+    );
+    return indexes.filter((i, at) => {
+      if (!twins.has(at)) return true;
+      outcomes[i] = { status: "skipped", reason: SAME_READING_REASON };
+      return false;
     });
   }
 
@@ -748,25 +702,14 @@ export class HealthConnectSink {
           })
         ).map((w) => [w.externalId, w]),
       );
-      const completions = new OriginCompletions();
+      const completions = new OriginCompletions(completedHealthConnectOrigin);
       for (const s of again) {
         const prior = stored.get(s.externalId);
         if (prior) {
           completions.add(prior.id, prior.externalSourceVersion, s.origin);
         }
       }
-      for (const [origin, { ids, from }] of completions) {
-        await this.prisma.workout.updateMany({
-          where: {
-            id: { in: ids },
-            OR: [
-              { externalSourceVersion: null },
-              { externalSourceVersion: { in: from } },
-            ],
-          },
-          data: { externalSourceVersion: origin },
-        });
-      }
+      await completions.write((args) => this.prisma.workout.updateMany(args));
     }
     return sent.map((s) =>
       refused.has(s)

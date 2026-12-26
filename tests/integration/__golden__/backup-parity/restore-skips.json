@@ -584,6 +584,7 @@
         "deletedAt": null,
         "appleHealthDeletedAt": null,
         "deletedByPersonAt": null,
+        "replacedByDirectAt": null,
         "statsComputedAt": null,
         "createdAt": "<now>",
         "updatedAt": "<now>",

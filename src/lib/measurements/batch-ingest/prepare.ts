@@ -3,7 +3,9 @@
  * become, or to the per-entry refusal that keeps it out. Nothing is written
  * here; hourly sums are validated and set aside for their own write.
  */
+import type { MeasurementType, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import { buildAppleHealthOrigin } from "@/lib/measurements/reading-origin";
 import { isStorableTimeZone } from "@/lib/tz/reading-zone";
 import { zonesKnownToPostgres } from "@/lib/tz/reading-zone-sql";
 import { EXTERNAL_SOURCE } from "@/lib/measurements/external-source";
@@ -364,6 +366,8 @@ function prepareMeasurementEntry(
   const valueMin = spreadValid ? mapped.valueMin : null;
   const valueMax = spreadValid ? mapped.valueMax : null;
 
+  const source = scoped ? EXTERNAL_SOURCE : (entry.source ?? "APPLE_HEALTH");
+
   return {
     index,
     entry,
@@ -384,12 +388,12 @@ function prepareMeasurementEntry(
       // third-party bridge. It also moves the dedup key to
       // `(userId, type, EXTERNAL, externalId)`, which is the isolated
       // namespace this source exists to give.
-      source: scoped ? EXTERNAL_SOURCE : (entry.source ?? "APPLE_HEALTH"),
+      source,
       // The token an EXTERNAL row came from (#1272); null for the phone.
       ingestTokenId,
       measuredAt,
       externalId: entry.externalId,
-      externalSourceVersion: entry.externalSourceVersion ?? null,
+      ...sampleDetail(entry, source, mapped.type),
       // A `stats:` total carries when it was computed, and a write without
       // one clears it: the stored value then no longer has a known time.
       ...(isStatsExternalId(entry.externalId)
@@ -413,6 +417,48 @@ function prepareMeasurementEntry(
       // (`storableZones`, resolved for the whole batch before this runs).
       timeZone,
     },
+  };
+}
+
+/**
+ * What a sample says about itself beyond its value: the app and device behind
+ * it, how it came about, and a glucose reading's meal context.
+ *
+ * The origin belongs to one Apple Health sample. A `stats:` row sums several
+ * apps, and a manual or bridged entry is its own origin, so those keep the
+ * plain source version as before.
+ *
+ * `postprandial` is the stored POSTPRANDIAL. `preprandial` means "just before
+ * a meal", which is not the fasting state the health score reads, so it is
+ * stored without a context, as a Health Connect reading before a meal is.
+ */
+function sampleDetail(
+  entry: BatchIngestEntry,
+  source: Prisma.MeasurementCreateManyInput["source"],
+  type: MeasurementType,
+): Pick<
+  Prisma.MeasurementCreateManyInput,
+  "externalSourceVersion" | "recordingMethod" | "glucoseContext"
+> {
+  const isSample = !isStatsExternalId(entry.externalId);
+  const relayed = isSample && source === "APPLE_HEALTH";
+  return {
+    externalSourceVersion: relayed
+      ? buildAppleHealthOrigin({
+          bundleId: entry.sourceBundleId,
+          manufacturer: entry.deviceManufacturer,
+          model: entry.deviceModel,
+          productType: entry.externalSourceVersion,
+        })
+      : (entry.externalSourceVersion ?? null),
+    ...(relayed && entry.recordingMethod
+      ? { recordingMethod: entry.recordingMethod }
+      : {}),
+    ...(isSample &&
+    type === "BLOOD_GLUCOSE" &&
+    entry.glucoseMealTime === "postprandial"
+      ? { glucoseContext: "POSTPRANDIAL" as const }
+      : {}),
   };
 }
 
