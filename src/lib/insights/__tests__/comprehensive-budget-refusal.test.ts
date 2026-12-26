@@ -27,6 +27,9 @@ const recordBriefingFailure = vi.fn();
 const hasReceipt = vi.fn();
 const aiEgressRefusal = vi.fn();
 
+vi.mock("@/lib/ai/coach/history-reach-read", () => ({
+  readCoachExclusions: async () => new Set(),
+}));
 vi.mock("@/lib/db", () => ({
   prisma: {
     $queryRaw: vi.fn(

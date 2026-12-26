@@ -13,9 +13,9 @@
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import {
-  COURSES_COMPLIANCE_SELECT,
-  SCHEDULE_COMPLIANCE_SELECT,
-} from "@/lib/analytics/compliance";
+  readAdherence,
+  readDosedMedications,
+} from "@/lib/medications/adherence";
 import { ageInYears } from "@/lib/tz/date-only";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/resolver";
 import pLimit from "p-limit";
@@ -59,8 +59,6 @@ import {
 } from "./trend-verdict";
 
 import type { User } from "@/generated/prisma/client";
-import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
-import { COMPLIANCE_EVENT_SELECT } from "@/lib/medications/compliance-payload";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
@@ -113,15 +111,15 @@ export async function buildTargetsResponse(user: AuthedUser) {
     action: "rollups.mood.refresh",
   });
 
-  // Independent reads share one bounded fan-out; the medication event read
-  // stays chained to its medication list inside one concurrency slot.
+  // Independent reads share one bounded fan-out; the medications' ledgers
+  // stay chained to their list inside one concurrency slot.
   const limit = pLimit(4);
   const [
     dbUser,
     recentRows,
     latestEverByType,
     sleepStageRows,
-    medicationBundle,
+    medicationLedgers,
     moodRollups,
     latestMoodEntry,
     glucoseSummaries,
@@ -171,38 +169,17 @@ export async function buildTargetsResponse(user: AuthedUser) {
       }),
     ),
     limit(async () => {
-      const activeMedications = await prisma.medication.findMany({
-        where: {
-          userId,
-          active: true,
-          asNeeded: false,
-          ...TRACKED_INTAKE_WHERE,
-        },
-        include: {
-          schedules: { select: SCHEDULE_COMPLIANCE_SELECT },
-          scheduleRevisions: { orderBy: [{ validFrom: "asc" }, { id: "asc" }] },
-          pauseEras: { select: { pausedAt: true, resumedAt: true } },
-          // v1.40 (#1024) — the courses, so a gap between two expects nothing.
-          courses: COURSES_COMPLIANCE_SELECT,
-        },
-        orderBy: [{ name: "asc" }, { id: "asc" }],
+      const medications = await readDosedMedications(userId);
+      const adherence = await readAdherence({
+        userId,
+        userTz: timezone,
+        now: queryNow,
+        medications,
       });
-      if (activeMedications.length === 0) {
-        return { activeMedications, intakeEvents: [] };
-      }
-      const intakeEvents = await prisma.medicationIntakeEvent.findMany({
-        where: {
-          userId,
-          deletedAt: null,
-          medicationId: {
-            in: activeMedications.map((medication) => medication.id),
-          },
-          scheduledFor: { gte: thirtyDaysAgo },
-        },
-        orderBy: [{ scheduledFor: "desc" }, { id: "desc" }],
-        select: COMPLIANCE_EVENT_SELECT,
-      });
-      return { activeMedications, intakeEvents };
+      return medications.map(({ id, name }) => ({
+        name,
+        ledgerRows: adherence.get(id)!.ledgerRows,
+      }));
     }),
     limit(() => readMoodDayRollups(userId, moodSince)),
     limit(() =>
@@ -296,10 +273,9 @@ export async function buildTargetsResponse(user: AuthedUser) {
   ];
 
   const medicationTarget = buildMedicationTarget({
-    activeMedications: medicationBundle.activeMedications,
-    intakeEvents: medicationBundle.intakeEvents,
+    medications: medicationLedgers,
     timezone,
-    now,
+    now: queryNow,
   });
   if (medicationTarget) targets.push(medicationTarget);
 

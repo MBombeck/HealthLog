@@ -17,6 +17,7 @@ import {
   READINESS_DAMPER_KEYS,
   READINESS_MIN_COMPONENTS,
   READINESS_WEIGHTS,
+  type ReadinessBlendKey,
 } from "@/lib/insights/derived/readiness";
 import { READINESS_NIGHT_BASELINE_NIGHTS } from "@/lib/insights/derived/readiness-night";
 import { CTL_DAYS, ATL_DAYS } from "@/lib/insights/training-load";
@@ -171,6 +172,8 @@ export function scoreMethod(
     origin?: WellnessScoreOrigin;
     healthWeights?: readonly ScorePillarWeight[];
     healthWindows?: ReadonlyMap<string, number>;
+    /** The parts the account's modules leave in the readiness blend. */
+    readinessParts?: readonly ReadinessBlendKey[];
   } = {},
 ): ScoreMethod {
   const kind = SCORE_DETAIL_KIND[metric];
@@ -195,20 +198,26 @@ function methodBody(
   options: {
     healthWeights?: readonly ScorePillarWeight[];
     healthWindows?: ReadonlyMap<string, number>;
+    readinessParts?: readonly ReadinessBlendKey[];
   },
 ): Omit<ScoreMethod, "references"> {
   switch (metric) {
-    case "READINESS":
+    case "READINESS": {
+      const parts: readonly string[] =
+        options.readinessParts ?? Object.keys(READINESS_WEIGHTS);
       return {
         origin,
-        inputs: readinessInputs(),
+        inputs: readinessInputs().filter(
+          (input) => input.weight === null || parts.includes(input.key),
+        ),
         criteria,
         minimum: {
           count: READINESS_MIN_COMPONENTS,
-          of: Object.keys(READINESS_WEIGHTS).length,
+          of: parts.length,
         },
         standard,
       };
+    }
     case "SLEEP_SCORE":
       return {
         origin,

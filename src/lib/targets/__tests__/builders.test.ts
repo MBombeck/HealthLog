@@ -71,8 +71,7 @@ describe("target section builders", () => {
   it("omits medication compliance when no scheduled medications are active", () => {
     expect(
       buildMedicationTarget({
-        activeMedications: [],
-        intakeEvents: [],
+        medications: [],
         timezone: TZ,
         now: NOW,
       }),

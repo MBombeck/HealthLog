@@ -513,10 +513,6 @@
           "sysBP": 124
         },
         {
-          "continuityPct": 0,
-          "sysBP": 132
-        },
-        {
           "continuityPct": 100,
           "sysBP": 125
         },
@@ -539,10 +535,6 @@
         {
           "continuityPct": 0,
           "sysBP": 135
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 128
         },
         {
           "continuityPct": 100,
@@ -566,10 +558,6 @@
         },
         {
           "continuityPct": 0,
-          "sysBP": 124
-        },
-        {
-          "continuityPct": 0,
           "sysBP": 132
         },
         {
@@ -591,10 +579,6 @@
         {
           "continuityPct": 100,
           "sysBP": 127
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 135
         },
         {
           "continuityPct": 100,
@@ -619,10 +603,6 @@
         {
           "continuityPct": 100,
           "sysBP": 123
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 131
         },
         {
           "continuityPct": 100,
@@ -1208,16 +1188,16 @@
           "dose": "5mg",
           "category": "BLOOD_PRESSURE",
           "categoryLabel": null,
-          "compliance7": 100,
-          "compliance30": 76,
+          "compliance7": 86,
+          "compliance30": 85,
           "streak": 0,
           "taken7": 6,
           "skipped7": 0,
-          "missed7": 0,
-          "expected30": 29,
+          "missed7": 1,
+          "expected30": 26,
           "taken30": 22,
-          "skipped30": 0,
-          "missed30": 7
+          "skipped30": 4,
+          "missed30": 4
         },
         {
           "id": "<id:2>",
@@ -1247,11 +1227,6 @@
           "level": "warning",
           "title": "Blutdruck oft außerhalb des Zielbereichs",
           "message": "Nur 11 % deiner Messungen liegen im Zielbereich."
-        },
-        {
-          "level": "success",
-          "title": "Sehr gute Therapietreue: Ramipril",
-          "message": "100 % Therapietreue in den letzten 7 Tagen. Weiter so!"
         },
         {
           "level": "warning",

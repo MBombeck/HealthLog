@@ -59,8 +59,9 @@ export interface Milestone {
 
 /**
  * The vitals a milestone can celebrate — mirrors `score-narrative`'s
- * `RETURN_SALIENT_TYPES`. All four are core vitals with no toggleable module,
- * so a milestone here never leaks a disabled-module surface.
+ * `RETURN_SALIENT_TYPES`. The reader drops the ones whose module is switched
+ * off before it looks for one (`isVitalVisible`), so a hidden metric never
+ * takes the place of a shown one.
  */
 export const MILESTONE_SALIENT_TYPES: readonly MeasurementType[] = [
   "RESTING_HEART_RATE",

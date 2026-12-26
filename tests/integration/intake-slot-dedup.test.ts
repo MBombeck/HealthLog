@@ -22,7 +22,7 @@ import {
 } from "@/lib/medications/intake-slot-dedup";
 import {
   applyCanonicalSlotWrite,
-  resolveSlotInstantForWrite,
+  resolveNamedSlotForWrite,
 } from "@/lib/medications/scheduling/slot-upsert";
 import { localHmAsUtc } from "@/lib/tz/local-day";
 
@@ -407,18 +407,18 @@ describe("intake write path — multi-dose wide window does not collapse", () =>
     const morningWrite = new Date("2026-03-10T07:05:00.000Z"); // 08:05 CET
     const eveningWrite = new Date("2026-03-10T19:03:00.000Z"); // 20:03 CET
 
-    const morningSlot = await resolveSlotInstantForWrite({
+    const morningSlot = await resolveNamedSlotForWrite({
       userId: TEST_USER_ID,
       medicationId: medId,
       userTz: "Europe/Berlin",
-      incoming: morningWrite,
+      instant: morningWrite,
       client: prisma,
     });
-    const eveningSlot = await resolveSlotInstantForWrite({
+    const eveningSlot = await resolveNamedSlotForWrite({
       userId: TEST_USER_ID,
       medicationId: medId,
       userTz: "Europe/Berlin",
-      incoming: eveningWrite,
+      instant: eveningWrite,
       client: prisma,
     });
 
@@ -511,12 +511,11 @@ describe("intake write path — defaulted-now midday does not back-fill the morn
     // (10:30Z in CET). This mirrors `intake/bulk` defaulting the instant
     // to `takenAt` with `instantIsExplicit: entry.scheduledFor !== undefined`.
     const middayTakenAt = new Date("2026-03-10T11:30:00.000Z"); // 12:30 CET
-    const canonicalSlot = await resolveSlotInstantForWrite({
+    const canonicalSlot = await resolveNamedSlotForWrite({
       userId: TEST_USER_ID,
       medicationId: medId,
       userTz: "Europe/Berlin",
-      incoming: middayTakenAt,
-      instantIsExplicit: false,
+      instant: middayTakenAt,
       client: prisma,
     });
 
@@ -538,12 +537,11 @@ describe("intake write path — defaulted-now midday does not back-fill the morn
     const slot0700 = localHmAsUtc(DAY, "Europe/Berlin", 7, 0);
 
     const explicitWrite = new Date("2026-03-10T06:00:00.000Z"); // 07:00 CET
-    const canonicalSlot = await resolveSlotInstantForWrite({
+    const canonicalSlot = await resolveNamedSlotForWrite({
       userId: TEST_USER_ID,
       medicationId: medId,
       userTz: "Europe/Berlin",
-      incoming: explicitWrite,
-      instantIsExplicit: true,
+      instant: explicitWrite,
       client: prisma,
     });
     expect(canonicalSlot?.toISOString()).toBe(slot0700.toISOString());

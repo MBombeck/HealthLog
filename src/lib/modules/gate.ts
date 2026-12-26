@@ -239,6 +239,18 @@ export async function isModuleEnabled(
   );
 }
 
+/** Of `userIds`, the accounts with the module on: for a pass over many. */
+export async function accountsWithModule(
+  userIds: Iterable<string>,
+  moduleKey: ModuleKey,
+): Promise<Set<string>> {
+  const on = new Set<string>();
+  for (const userId of new Set(userIds)) {
+    if (await isModuleEnabled(userId, moduleKey)) on.add(userId);
+  }
+  return on;
+}
+
 /**
  * Whether the record has a cycle profile and keeps it discreet, from the
  * gate's own per-request read of that profile: the start page's cycle ring

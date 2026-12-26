@@ -101,8 +101,6 @@ const ALLOWED: Record<string, string> = {
     "A constant for six-minute-walk distance, written at most daily.",
   "lib/insights/derived/wellness-scores.ts::measurementType":
     "Daily computed / provider scores (recovery, strain, readiness), one row per day.",
-  "lib/jobs/step-consolidation-repair.ts::STEP_TYPE":
-    "Repair job over one user's step rows for a bounded day range; runs once per repair, not per status refresh.",
   'lib/ai/coach/snapshot-blocks/snapshot-reads.ts::"BLOOD_GLUCOSE" as never':
     "Clinical CGM metrics (time in range, SD / CV, J-index, LBGI / HBGI, reading span) are functions of the individual readings, which a per-day aggregate cannot reproduce. 30 days at a sensor's fixed rate (at most one a minute) stays below 45 000 rows.",
   'lib/dashboard/snapshot.ts::"BLOOD_GLUCOSE"':

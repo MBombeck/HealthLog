@@ -10,9 +10,8 @@
  * returned zero hits) closes as a side effect of the rewire — the
  * canonical engine honours RRULE INTERVAL correctly.
  *
- * The tests exercise the worker's `scheduleEmitsInWindow` helper
- * directly with real Postgres rows. This is the exact function the
- * worker's per-tick schedule-resolution branch calls; testing it
+ * The tests ask the recurrence engine whether a day holds a dose, with real
+ * Postgres rows. It is the engine every reader of a plan goes through; testing it
  * against a real `MedicationSchedule` row that's been written and
  * read back gives us byte-for-byte fidelity with what the worker
  * actually sees, without the dispatcher / Telegram / APNs / phase-
@@ -39,9 +38,21 @@ import { getPrismaClient, truncateAllTables } from "./setup";
 import {
   buildCanonicalSchedule,
   buildRecurrenceContext,
-  scheduleEmitsInWindow,
 } from "@/lib/medications/scheduling/worker-helpers";
+import {
+  occurrencesBetween,
+  type CanonicalSchedule,
+  type RecurrenceContext,
+} from "@/lib/medications/scheduling/recurrence";
 import { localHmAsUtc } from "@/lib/tz/local-day";
+
+/** Whether the schedule has a dose in `[from, to]`. */
+const scheduleEmitsInWindow = (
+  schedule: CanonicalSchedule,
+  ctx: RecurrenceContext,
+  from: Date,
+  to: Date,
+) => occurrencesBetween(schedule, from, to, ctx).length > 0;
 
 const TEST_USER_ID = "user-medication-cadence-worker";
 

@@ -31,7 +31,6 @@
 import {
   buildBandsForSchedules,
   type BandMinterMedication,
-  type DoseWindowConfig,
   type ScheduleBandGroup,
 } from "@/lib/medications/scheduling/band-minter";
 import {
@@ -137,20 +136,25 @@ export function canonicalSchedulesFromRevision(
         typeof e.cyclicOffWeeks === "number" ? e.cyclicOffWeeks : null,
       doseWindows: normaliseDoseWindows(e.doseWindows),
     };
-    // A legacy daily row carrying only `windowStart` surfaces it as the
-    // single time-of-day so the minter mints its daily band — the same
-    // normalisation every band-building consumer applies to live rows.
-    if (
-      base.timesOfDay.length === 0 &&
-      base.rrule === null &&
-      base.rollingIntervalDays === null &&
-      base.scheduleType !== "PRN" &&
-      options?.oneShot !== true
-    ) {
-      return { ...base, timesOfDay: [base.windowStart] };
-    }
-    return base;
+    return withStartAsTimeOfDay(base, options?.oneShot === true);
   });
+}
+
+/**
+ * A legacy row carrying only `windowStart` surfaces it as the single time of
+ * day, so the minter mints its daily band. Live and archived rows alike.
+ */
+export function withStartAsTimeOfDay(
+  schedule: CanonicalSchedule,
+  oneShot: boolean,
+): CanonicalSchedule {
+  return schedule.timesOfDay.length === 0 &&
+    schedule.rrule === null &&
+    schedule.rollingIntervalDays === null &&
+    schedule.scheduleType !== "PRN" &&
+    !oneShot
+    ? { ...schedule, timesOfDay: [schedule.windowStart] }
+    : schedule;
 }
 
 /**
@@ -238,7 +242,6 @@ export function buildBandsForSchedulesWithEras(input: {
   userTz: string;
   range: { from: Date; to: Date };
   now: Date;
-  windowConfig?: DoseWindowConfig;
   intakeInstants?: Date[];
 }): ScheduleBandGroup[] {
   if (input.revisions.length === 0) {
@@ -262,7 +265,6 @@ export function buildBandsForSchedulesWithEras(input: {
         userTz: input.userTz,
         range: { from: era.from, to: era.to },
         now: input.now,
-        windowConfig: input.windowConfig,
         intakeInstants: input.intakeInstants,
         planEnd: era.planEnd,
       }),
@@ -272,12 +274,9 @@ export function buildBandsForSchedulesWithEras(input: {
 }
 
 /**
- * Era-aware occurrence expansion for the count-shaped consumers
- * (`expectedSlotCountForDay` / `expectedSlotsBetween`): expands each era's
- * schedules over the era's sub-range via the supplied expander and returns
- * the chronological union. The expander signature matches the per-schedule
- * loop those callers already run, so the era split slots in without
- * duplicating their retro-rolling plumbing.
+ * Era-aware occurrence expansion for the auto-take pass, which writes slots
+ * instead of judging them: expands each era's schedules over the era's
+ * sub-range via the supplied expander and returns the chronological union.
  */
 export function occurrencesAcrossEras(
   range: { from: Date; to: Date },

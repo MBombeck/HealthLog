@@ -223,3 +223,64 @@ describe("DELETE from everyone else", () => {
     expect(await audits("medication.delete.archived")).toEqual([]);
   });
 });
+
+describe("switching a medication back on", () => {
+  it("records the pause of one switched off before pauses were kept", async () => {
+    const userId = await signIn("no-pause-row");
+    const id = await seedMedication(userId);
+    const pausedAt = new Date("2026-02-01T08:00:00Z");
+    await getPrismaClient().medication.update({
+      where: { id },
+      data: { active: false, pausedAt },
+    });
+
+    const res = await call(PUT, "PUT", id, BROWSER, { active: true });
+    expect(res.status).toBe(200);
+
+    const after = await stored(id);
+    expect(after).toMatchObject({ active: true, pausedAt: null });
+    expect(after?.pauseEras).toEqual([
+      expect.objectContaining({ pausedAt, resumedAt: expect.any(Date) }),
+    ]);
+  });
+
+  it("drops the open doses of the pause and keeps what was recorded in it", async () => {
+    const userId = await signIn("same-day-pause");
+    const id = await seedMedication(userId);
+    const at = (minutes: number) => new Date(Date.now() + minutes * 60_000);
+    const [open, taken] = await Promise.all([
+      getPrismaClient().medicationIntakeEvent.create({
+        data: { userId, medicationId: id, scheduledFor: at(-60) },
+      }),
+      getPrismaClient().medicationIntakeEvent.create({
+        data: {
+          userId,
+          medicationId: id,
+          scheduledFor: at(-30),
+          takenAt: at(-30),
+        },
+      }),
+    ]);
+    await getPrismaClient().medication.update({
+      where: { id },
+      data: {
+        active: false,
+        pausedAt: at(-90),
+        pauseEras: { create: { userId, pausedAt: at(-90) } },
+      },
+    });
+
+    const res = await call(PUT, "PUT", id, BROWSER, { active: true });
+    expect(res.status).toBe(200);
+
+    const rows = (await stored(id))?.intakeEvents ?? [];
+    const deletedAt = (row: string) =>
+      rows.find((r) => r.id === row)?.deletedAt;
+    expect(deletedAt(open.id)).toBeInstanceOf(Date);
+    expect(deletedAt(taken.id)).toBeNull();
+    // The dose still ahead is due as before.
+    expect(
+      rows.filter((r) => r.scheduledFor > new Date() && !r.deletedAt),
+    ).toHaveLength(1);
+  });
+});

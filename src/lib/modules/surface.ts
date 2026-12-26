@@ -62,6 +62,9 @@ import { ownValue } from "@/lib/own-key";
  *    push all leave it out.
  *  - `setup-task`: a row of a person's setup card, by its `PersonTaskId`.
  *    A task whose owner is off is not offered at all.
+ *  - `notification`: a row of the notification matrix, by its event type. Only
+ *    an event whose sender asks the module is listed here: a switch must not
+ *    vanish while the event still arrives.
  */
 export const SURFACE_KINDS = [
   "nav",
@@ -82,6 +85,7 @@ export const SURFACE_KINDS = [
   "search",
   "stall-source",
   "setup-task",
+  "notification",
 ] as const;
 
 export type SurfaceKind = (typeof SURFACE_KINDS)[number];
@@ -324,6 +328,17 @@ const STATIC_SURFACE_MODULE = {
 
   // ── Setup tasks (1.50) ──
   "setup-task:medication": "medications",
+
+  // ── Notification switches (1.51) ──
+  // The intake events and the briefing go out whatever the modules say.
+  "notification:MEDICATION_REMINDER": "medications",
+  "notification:MEDICATION_LOW_STOCK": "medications",
+  "notification:MOOD_REMINDER": "mood",
+  "notification:CYCLE_PERIOD_SOON": "cycle",
+  "notification:CYCLE_PERIOD_CONFIRM": "cycle",
+  "notification:CYCLE_FERTILE_SOON": "cycle",
+  "notification:SEIZURE_CLUSTER": "seizures",
+  "notification:COACH_NUDGE": "coach",
 } as const satisfies Record<string, ModuleKey>;
 
 /** A surface id the map declares literally. */
@@ -371,6 +386,19 @@ export function isSurfaceVisible(
   const owner = surfaceModule(surfaceId);
   if (owner === undefined) return true;
   return modules?.[owner] !== false;
+}
+
+/**
+ * Whether a reading of `type` shows on a dashboard-like surface: the rule its
+ * summary tile follows. A list of vitals that belongs to no module as a whole
+ * (the baselines, a milestone, the trajectory) asks it for each of them, so a
+ * switched-off module leaves the list the way it leaves the tiles.
+ */
+export function isVitalVisible(
+  type: string,
+  modules: SurfaceModuleMap | null | undefined,
+): boolean {
+  return isSurfaceVisible(`summary:${type}`, modules);
 }
 
 /**

@@ -290,9 +290,9 @@ const RULES: Rule[] = [
           "the zero line of a signed energy balance: where intake equals use, an axis, not a threshold",
       },
       "src/components/charts/medication-compliance-chart.tsx": {
-        count: 2,
+        count: 1,
         reason:
-          "the opt-in adherence overlay: an 80 % minimum and the 100 % goal are properties of a share of doses, the same for every person, not a clinical threshold the person's profile moves",
+          "the opt-in adherence overlay: the 100 % goal is a property of a share of doses, the same for every person, not a clinical threshold the person's profile moves",
       },
       "src/components/insights/mood/mood-time-of-day-chart.tsx": {
         count: 1,

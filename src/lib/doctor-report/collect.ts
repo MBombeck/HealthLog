@@ -85,6 +85,7 @@ import {
 } from "./clinical-records";
 import { loadSeizureReport } from "@/lib/seizures/report";
 import { dateOfBirthKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import { readRollingAnchors } from "@/lib/medications/adherence";
 import { pauseErasInCourse } from "@/lib/medications/medication-active";
 import { PATIENT_NAME_SELECT, patientName } from "@/lib/account-name";
 import { readingsMean } from "@/lib/measurements/day-mean";
@@ -181,10 +182,9 @@ export async function collectDoctorReportData(
 
   const gate = resolveReportGate(selection, moduleMap);
 
-  // Types read BEFORE the output filter because something else is derived from
-  // them. Weight feeds the BMI figure and the GLP-1 weight delta; the raw
-  // glucose series feeds the clinical panel. Each derived block is gated by its
-  // own leaf, so keeping the rows here widens nothing that leaves the function.
+  // Types read BEFORE the output filter because something is derived from them:
+  // weight feeds the BMI and the GLP-1 weight delta, the raw glucose series the
+  // clinical panel. Each derived block is gated by its own leaf.
   const keepForDerived = new Set<MeasurementType>();
   if (gate.admits("BODY_MASS_INDEX") || gate.admits("GLP1_THERAPY")) {
     keepForDerived.add("WEIGHT");
@@ -376,11 +376,12 @@ export async function collectDoctorReportData(
   }
   Object.assign(stats, denseSummary.stats);
 
-  // Medication compliance through the dose-ledger authority — the same engine
-  // the detail page uses, not a raw-row tally. As-needed medications are
-  // excluded: no schedule, no expected dose, no fabricated 100 % on a
-  // clinical report. The medication itself stays on the list. A medication
-  // with intake tracking off is excluded the same way (`expectsDoses`).
+  // Medication compliance through the detail page's own ledger, not a raw-row
+  // tally. As-needed medications and ones with intake tracking off expect no
+  // dose (`expectsDoses`): no rate for them, but they stay on the list.
+  const rollingAnchors = wantsIntakeEvents
+    ? await readRollingAnchors(userId, medications, start)
+    : [];
   const compliance = buildLedgerCompliance(
     medications.map((m) => ({
       id: m.id,
@@ -392,14 +393,13 @@ export async function collectDoctorReportData(
       createdAt: m.createdAt,
       schedules: m.schedules,
       scheduleRevisions: m.scheduleRevisions,
+      active: m.active,
+      pausedAt: m.pausedAt,
       pauseEras: pauseErasInCourse(m.pauseEras, m, reportTz),
       courses: m.courses,
     })),
-    intakeEvents.map((e) => ({
-      medicationId: e.medicationId,
-      scheduledFor: e.scheduledFor,
-      takenAt: e.takenAt,
-      skipped: e.skipped,
+    [...rollingAnchors, ...intakeEvents].map((e) => ({
+      ...e,
       autoMissed: e.autoMissed ?? false,
       attributionSource: e.attributionSource ?? undefined,
     })),
@@ -594,6 +594,7 @@ export async function collectDoctorReportData(
           cycle: gate.admits("CYCLE"),
           sleep: gate.admits("SLEEP_DURATION"),
           illness: gate.admits("ILLNESS_EPISODES"),
+          medicationMarkers: gate.admits("MEDICATION_LIST"),
         })
       : Promise.resolve(null),
     gate.admits("VISITS")

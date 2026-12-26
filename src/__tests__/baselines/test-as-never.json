@@ -1,7 +1,7 @@
 {
   "$comment": "as never casts in tests, per test file under src/. Maintained by src/__tests__/test-realism-ratchet.test.ts.",
   "count": 514,
-  "total": 5248,
+  "total": 5235,
   "entries": {
     "__tests__/api/auth/login/mfa-branch.test.ts": 10,
     "__tests__/api/auth/mfa/verify.test.ts": 9,
@@ -124,7 +124,7 @@
     "app/api/ingest/medication/__tests__/route.test.ts": 28,
     "app/api/insights/biomarker-assessment/__tests__/route.test.ts": 6,
     "app/api/insights/blood-pressure-status/__tests__/route.test.ts": 3,
-    "app/api/insights/cards/__tests__/route.test.ts": 18,
+    "app/api/insights/cards/__tests__/route.test.ts": 6,
     "app/api/insights/chat/[id]/attachments/__tests__/route.test.ts": 23,
     "app/api/insights/chat/fenced/__tests__/route.test.ts": 18,
     "app/api/insights/coach/facts/__tests__/route-memory.test.ts": 9,

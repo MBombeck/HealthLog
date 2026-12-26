@@ -23,7 +23,9 @@ import { getPrismaClient, truncateAllTables } from "./setup";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { getMissFreeDayKeys } from "@/lib/gamification/care-metrics";
+import { COMPLIANCE_EVENT_SELECT } from "@/lib/analytics/compliance/types";
+import { getDoseDays } from "@/lib/gamification/care-metrics";
+import { readDosedMedications } from "@/lib/medications/adherence";
 import { runIntakeAutoSkipPass } from "@/lib/jobs/intake-auto-skip";
 import { localHmAsUtc } from "@/lib/tz/local-day";
 import { userDayKey } from "@/lib/tz/format";
@@ -251,14 +253,16 @@ describe("placeholders on slots before the medication existed (#1028)", () => {
 
     const events = await prisma.medicationIntakeEvent.findMany({
       where: { userId: user.id, deletedAt: null },
-      select: {
-        scheduledFor: true,
-        takenAt: true,
-        skipped: true,
-        autoMissed: true,
-      },
+      select: COMPLIANCE_EVENT_SELECT,
     });
-    expect(getMissFreeDayKeys(events, tz)).toContain(userDayKey(at(12), tz));
+    const { missFree } = getDoseDays({
+      medications: await readDosedMedications(user.id),
+      events,
+      from: at(0),
+      now: new Date(),
+      tz,
+    });
+    expect(missFree).toContain(userDayKey(at(12), tz));
   });
 
   it("the migration returns an already stamped placeholder and nothing else", async () => {

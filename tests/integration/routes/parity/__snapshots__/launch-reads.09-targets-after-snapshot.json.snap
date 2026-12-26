@@ -280,7 +280,7 @@
           "type": "ACTIVITY_STEPS",
           "label": "Steps/day",
           "current": 6000,
-          "average30": 7808.5,
+          "average30": 7870.9,
           "trend": "down",
           "unit": "steps",
           "range": {

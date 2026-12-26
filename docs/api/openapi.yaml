@@ -10636,10 +10636,12 @@ paths:
       tags:
         - Medications
       summary: Cadence + compliance read for a medication
-      description: Returns the expected-vs-actual dose timeline for the requested window plus the four compliance chip values
-        that drive the detail-page section. Pure computation — no writes. Day boundaries are resolved in the user's IANA
-        timezone so a Tokyo user and a Berlin user see the same chips for the same medication. The `days` query
-        parameter caps at 180.
+      deprecated: true
+      description: "Deprecated in v1.51, removed in v1.52: no client reads it. The dose history (`/dose-history`) carries the
+        timeline and `/compliance` the figures. Returns the expected-vs-actual dose timeline for the requested window
+        plus the four compliance chip values that drive the detail-page section. Pure computation — no writes. Day
+        boundaries are resolved in the user's IANA timezone so a Tokyo user and a Berlin user see the same chips for the
+        same medication. The `days` query parameter caps at 180."
       parameters:
         - in: path
           name: id
@@ -16375,11 +16377,10 @@ paths:
       tags:
         - Insights
       summary: Insight cards (iOS adapter)
-      description: 'v1.4.31 — the native-client adapter over the same alert rule engine the web comprehensive surface
-        consumes: measurements, BP-in-target, weight trend, pulse, and cadence-aware medication compliance are fed
-        through `generateAlerts()` and each resulting `HealthAlert` is re-shaped to the iOS Insight card model.
-        Deterministic — no LLM call on this path, so no AI switch, opt-out or module refuses it. Every card is a rule
-        alert: `provider` is `"rules"` and `summary` is never null. Auth via cookie or Bearer.'
+      description: "The alerts of `/api/insights/comprehensive`, from the same computed body, each re-shaped to the native
+        apps' insight card. Deterministic: no LLM call on this path, so no AI switch or opt-out refuses it; an alert
+        about medication is left out while the Medications module is off. Every card is a rule alert: `provider` is
+        `\"rules\"` and `summary` is never null. Shares the analytics read budget (429). Auth via cookie or Bearer."
       responses:
         "200":
           description: The list of insight cards (possibly empty).
@@ -73925,14 +73926,14 @@ components:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
-          description: "Doses the SCHEDULE expected that day, from the recurrence engine — not the count of logged rows. That
-            distinction is the point of the field: counting rows made every window read ~100 % because each logged dose
-            was both numerator and denominator."
+          description: "Doses that were due that day and are decided: taken plus missed, from the dose ledger the medication card
+            reads. A dose still open, one that is not due yet, a deliberate skip and a paused day do not count, and an
+            extra dose does not fill in for a missed one."
         taken:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
-          description: Doses actually taken that day.
+          description: Of those, the doses taken.
       required:
         - date
         - scheduled
@@ -77238,7 +77239,8 @@ components:
           minimum: 0
           maximum: 9007199254740991
           description: Consecutive days ending at `asOf` where every expected dose was taken or skipped. Days with no expected
-            dose advance the streak; missed days break it.
+            dose advance the streak; missed days break it. Once the plan holds no dose any more it stops at the last
+            one.
         longestStreak:
           type: integer
           minimum: 0
@@ -77408,22 +77410,31 @@ components:
           minimum: 0
           maximum: 100
           description: Adherence percentage `round(taken / (taken + missed) * 100)` — `skipped` is excluded from the denominator.
+            Read it only while `scored` is true.
+        scored:
+          type: boolean
+          description: "Whether a decided dose (taken or missed) stands behind `rate`. False for a new, paused or fully skipped
+            window: `rate` is then arithmetic (100, or 0 on a medication without a plan) and no adherence, so show an
+            empty state."
         streak:
           type: integer
           minimum: 0
           maximum: 9007199254740991
-          description: Consecutive days with every due dose taken.
+          description: Days in a row, up to today, without a missed dose, counted from the first answered dose over the last year.
+            The same number in every window. A day without an expected dose, a paused one included, carries it on. Once
+            the plan holds no dose any more it stops at the last one.
       required:
         - totalExpected
         - taken
         - skipped
         - missed
         - rate
+        - scored
         - streak
       additionalProperties: false
       description: Rolling-window adherence summary. `compliance30` is the authoritative 'last 30 days, taken vs expected'
-        read — clients should display `rate` rather than re-deriving it from the daily map. Its denominator is `taken +
-        missed`; `totalExpected` also counts the skips and is not the rate's denominator.
+        read — clients should display `rate` while `scored` is true rather than re-deriving it from the daily map. Its
+        denominator is `taken + missed`; `totalExpected` also counts the skips and is not the rate's denominator.
     ComplianceDisplay:
       type: object
       properties:
@@ -77470,6 +77481,9 @@ components:
               maximum: 9007199254740991
               description: v1.15.9 doses counted against the rate over the short window — includes forgotten doses the auto-miss cron
                 flipped.
+            scored:
+              type: boolean
+              description: Whether a decided dose stands behind `rate`.
             streak:
               type: integer
               minimum: 0
@@ -77479,6 +77493,7 @@ components:
             - taken
             - expected
             - missed
+            - scored
             - streak
           additionalProperties: false
         long:
@@ -77502,11 +77517,15 @@ components:
               minimum: 0
               maximum: 9007199254740991
               description: v1.15.9 doses counted against the rate over the long window.
+            scored:
+              type: boolean
+              description: Whether a decided dose stands behind `rate`.
           required:
             - rate
             - taken
             - expected
             - missed
+            - scored
           additionalProperties: false
         currentCycle:
           type: object
@@ -77673,10 +77692,10 @@ components:
       additionalProperties: false
       description: "One adherence figure for the whole account in the `ComplianceResult` shape, weighted by expected doses:
         `taken`, `skipped` and `missed` are summed across every medication with `applicable: true`, and `rate` is
-        recomputed from the sums by the per-medication rule (round(100 · taken / (taken + missed)), capped at 100, 100
-        when nothing was expected). Averaging the per-medication rates would let a weekly injection weigh as much as a
-        three-times-daily tablet. `streak` is the shortest per-medication streak. The `complianceN` block for a
-        requested `days` is present when `days` was sent and is not 30."
+        recomputed from the sums by the per-medication rule (round(100 · taken / (taken + missed)), capped at 100;
+        `scored` is false while nothing was due). Averaging the per-medication rates would let a weekly injection weigh
+        as much as a three-times-daily tablet. `streak` is the shortest per-medication streak. The `complianceN` block
+        for a requested `days` is present when `days` was sent and is not 30."
     GetMedicationComplianceResponse:
       type: object
       properties:
@@ -92341,9 +92360,15 @@ components:
                   name:
                     type: string
                   compliance7:
-                    type: number
+                    description: Percent; null while no dose was due in 7 days.
+                    type:
+                      - number
+                      - "null"
                   compliance30:
-                    type: number
+                    description: Percent; null while no dose was due in 30 days.
+                    type:
+                      - number
+                      - "null"
                 required:
                   - name
                   - compliance7
@@ -94851,6 +94876,27 @@ components:
               - count
             additionalProperties: false
           description: Per-weekday means; an unlogged weekday carries a null mean.
+        weekdayExtremes:
+          anyOf:
+            - type: object
+              properties:
+                best:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                  description: 0 = Monday … 6 = Sunday.
+                worst:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                  description: 0 = Monday … 6 = Sunday.
+              required:
+                - best
+                - worst
+              additionalProperties: false
+            - type: "null"
+          description: "The weekdays with the highest and the lowest mean, among weekdays with at least three logged days. Null
+            while fewer than two qualify or all read the same: name no best day then."
         timeOfDay:
           type: object
           properties:
@@ -95419,6 +95465,7 @@ components:
         - distribution
         - dimensions
         - weekday
+        - weekdayExtremes
         - timeOfDay
         - stability
         - stabilityWindowDays
@@ -97160,12 +97207,16 @@ components:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
-          description: Minutes after the dose anchor at which an open dose tiers 'late' (operator-level singleton; default 120).
+          description: "Operator-level singleton, default 120. No server rule reads it: whether a dose is late comes from the
+            dose's own window and is served with the dose. The iPhone app up to 1.7 still grades its medication card,
+            widget and Live Activity by it."
         missedMinutes:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
-          description: Minutes after the dose anchor at which an open dose tiers 'missed' (operator-level singleton; default 240).
+          description: "Operator-level singleton, default 240. No server rule reads it: whether a dose is missed comes from the
+            dose's own window and is served with the dose. The iPhone app up to 1.7 still grades its medication card,
+            widget and Live Activity by it."
         lowStockRunwayDays:
           anyOf:
             - type: integer
@@ -113721,7 +113772,7 @@ components:
             - takenToday
           additionalProperties: false
           description: Today's dose tally from the shared projector — every today-window slot, and the ones with a `takenAt` that
-            were not skipped.
+            were not skipped. Zero on both sides while the Medications module is off.
         highlightInsight:
           type: "null"
           description: Reserved. The handler pins this to null unconditionally; no code path has ever populated it. Treat it as
@@ -113735,10 +113786,10 @@ components:
             sibling and the sync feed make, because refusing the whole aggregate would blank the dashboard over one
             disabled module.
         sleepRhythm:
-          description: The same server-authoritative sleep-debt + chronotype + average-per-night DTO `GET /api/sleep/rhythm`
+          description: "The same server-authoritative sleep-debt + chronotype + average-per-night DTO `GET /api/sleep/rhythm`
             returns, off the same canonical night reconstruction. Always present, with its own calm `partial` /
-            `learning` states — it is NOT gated by the sleep module here, so it can carry figures while the sleep metric
-            CARD is filtered out.
+            `learning` states. While the Sleep module is off it carries no figures: the answer of a record without
+            nights."
           $ref: "#/components/schemas/SleepRhythmResource"
         lastUpdated:
           type: string
@@ -116847,7 +116898,9 @@ components:
           items:
             type: string
           description: "The event categories this account is shown a switch for, in declaration order: the list a client renders
-            rows for. A category nothing sends is not listed, and `preferences` carries no stored row for it."
+            rows for. A category nothing sends is not listed. Since v1.51 neither is one of a module the account
+            switched off, unless the module is on for a managed profile the account is guardian of (its reminders reach
+            the guardian). `preferences` carries no stored row for it."
         eventDefaults:
           type: object
           propertyNames:

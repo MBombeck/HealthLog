@@ -59,6 +59,9 @@ it("counts an off-schedule row as taken only when it has a taken time", async ()
       oneShot: false,
       asNeeded: false,
       trackIntake: true,
+      active: true,
+      pausedAt: null,
+      pauseEras: [],
       schedules: [
         {
           windowStart: "08:00",

@@ -24,6 +24,7 @@
 import { prisma } from "@/lib/db";
 import { bandForScoreKind } from "@/lib/analytics/score/shared";
 import { shownHealthScoreReport } from "@/lib/analytics/score/derived";
+import { resolveModuleMap } from "@/lib/modules/gate";
 import type { ScorePillarId } from "@/lib/analytics/score/types";
 import { convertGlucose, resolveGlucoseUnit } from "@/lib/glucose";
 import type { Derived } from "@/lib/insights/derived/types";
@@ -31,6 +32,8 @@ import type { BaselineProfile } from "@/lib/insights/derived/baseline";
 import {
   computeReadiness,
   READINESS_WEIGHTS,
+  readinessPartsFor,
+  type ReadinessBlendKey,
   type ReadinessComponent,
   type ReadinessComponentKey,
   type ReadinessValue,
@@ -160,7 +163,7 @@ function byWeight(parts: ScoreDetailComponent[]): ScoreDetailComponent[] {
 async function readinessParts(
   args: ReadScoreDetailArgs,
   day: string,
-): Promise<{ parts: ReadinessComponent[]; required: number }> {
+): Promise<{ parts: ReadinessComponent[]; asked: ReadinessBlendKey[] }> {
   const live =
     args.derived.status === "ok"
       ? (args.derived.value as ReadinessValue)
@@ -176,7 +179,9 @@ async function readinessParts(
     });
     if (past.status === "ok") parts = past.value.components;
   }
-  return { parts, required: Object.keys(READINESS_WEIGHTS).length };
+  // The parts of switched-off modules are in no blend and in no count.
+  const asked = readinessPartsFor(await resolveModuleMap(args.userId));
+  return { parts, asked };
 }
 
 async function sleepParts(
@@ -224,7 +229,8 @@ export async function readScoreDetail(
 
   switch (args.metric) {
     case "READINESS": {
-      const { parts, required } = await readinessParts(args, day);
+      const { parts, asked } = await readinessParts(args, day);
+      method = scoreMethod("READINESS", { readinessParts: asked });
       const present = parts.filter((c) => c.value !== null);
       components = present.map((c) => ({
         key: c.key,
@@ -239,7 +245,7 @@ export async function readScoreDetail(
       }));
       coverage = {
         present: present.filter((c) => blended(c.key)).length,
-        required,
+        required: asked.length,
       };
       break;
     }

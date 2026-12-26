@@ -2,6 +2,11 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // The day reads pick each day's ladder-winning source; the user's ladder
 // blob is read once per call. No account here has one, so the default ladders apply.
+const modules = vi.hoisted(() => ({ map: {} as Record<string, boolean> }));
+vi.mock("@/lib/modules/gate", () => ({
+  resolveModuleMap: async () => modules.map,
+}));
+
 vi.mock("@/lib/rollups/measurement-read", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/rollups/measurement-read")>()),
   loadUserSourcePriority: async () => null,
@@ -296,6 +301,26 @@ describe("computeCoincidentDeviation", () => {
       now: NOW,
     });
     expect(result.status === "ok" && result.value.fired).toBe(false);
+  });
+
+  it("leaves out a vital whose module is switched off", async () => {
+    findMany.mockImplementation(
+      outliersToday({
+        RESTING_HEART_RATE: [58, 95],
+        BLOOD_PRESSURE_SYS: [120, 170],
+      }),
+    );
+    const ask = () => computeCoincidentDeviation("u1", PROFILE, { now: NOW });
+    const both = await ask();
+    expect(both.status === "ok" && both.value.fired).toBe(true);
+    modules.map = { recovery: false };
+    try {
+      const one = await ask();
+      expect(one.status === "ok" && one.value.fired).toBe(false);
+      expect(JSON.stringify(one)).not.toContain("RESTING_HEART_RATE");
+    } finally {
+      modules.map = {};
+    }
   });
 
   it("does not let weight and glucose coincide", async () => {

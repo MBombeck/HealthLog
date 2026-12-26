@@ -108,7 +108,10 @@ export function NotificationsSection() {
           ) : null}
 
           {coachEnabled ? (
-            <CoachNudgeCard isAuthenticated={isAuthenticated} />
+            <CoachNudgeCard
+              isAuthenticated={isAuthenticated}
+              medicationsOn={medsEnabled}
+            />
           ) : null}
 
           <VorsorgeReminderSwitchesCard />

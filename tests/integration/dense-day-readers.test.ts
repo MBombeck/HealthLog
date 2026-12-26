@@ -109,8 +109,11 @@ const DAY = shiftDateKey(userDayKey(NOW, TZ), -3);
 const YESTERDAY = shiftDateKey(userDayKey(NOW, TZ), -1);
 /** Statements the chart route sends on a miss (session, zone, five reads). */
 const INTRADAY_BUDGET = 12;
-/** Statements the daily digest sends on a dense account after a sync (measured 89 to 91). */
-const DIGEST_AFTER_SYNC_BUDGET = 95;
+/**
+ * Statements the daily digest sends on a dense account after a sync. 95 → 96:
+ * the day's projection reads the pauses, one statement for all medications.
+ */
+const DIGEST_AFTER_SYNC_BUDGET = 96;
 
 function lastNoonInZone(from: Date, timeZone: string): Date {
   const noon = localHmAsUtc(from, timeZone, 12, 0);

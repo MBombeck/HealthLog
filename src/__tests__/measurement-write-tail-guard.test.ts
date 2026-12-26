@@ -128,8 +128,8 @@ const WRITE_SITES: Record<string, string> = {
     "removes the samples the retention fold has just taken into its hourly means, inside the fold's transaction; the fold refolds the touched days",
   "lib/jobs/sleep-timeline-backfill.ts":
     "one-shot re-stamp of stored sleep rows onto their timeline; refolds the touched days",
-  "lib/jobs/step-consolidation-repair.ts":
-    "one-shot restore of step rows an old consolidation removed; refolds the touched days",
+  "lib/jobs/removed-record-repair.ts":
+    "one-shot restore of imported step rows an old consolidation removed; refolds the touched days",
   "lib/sleep/sweep-stale-segments.ts":
     "tombstones re-scored sleep segments inside a sync; the calling sync refolds the night",
   // Writes that do not change a reading.

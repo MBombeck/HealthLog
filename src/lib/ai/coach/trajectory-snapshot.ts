@@ -20,6 +20,8 @@
  * Server-only — calls the trajectory engine, which reads the rollup tier +
  * raw rows via the baseline reader.
  */
+import { resolveModuleMap } from "@/lib/modules/gate";
+import { isVitalVisible } from "@/lib/modules/surface";
 import {
   UNBOUNDED_REACH,
   capDays,
@@ -103,7 +105,10 @@ export async function buildTrajectorySnapshotBlock(
     : {};
   const block: Record<string, TrajectorySnapshotEntry> = {};
 
+  const modules = await resolveModuleMap(userId);
   for (const type of TRAJECTORY_TYPES) {
+    // A switched-off module's metric never reaches the model.
+    if (!isVitalVisible(type, modules)) continue;
     // Per-metric fault isolation: a transient compute failure on one metric
     // must never sink the whole Coach turn — drop it and carry on.
     let derived;

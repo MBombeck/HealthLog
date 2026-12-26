@@ -47,7 +47,6 @@ export async function buildBriefingPrompt(
   // snapshot built from the `features` summaries that already include
   // `avg30LastMonth` / `avg30LastYear`. The narrative is default-on whenever
   // the toggle is on — the pulldown is the single affordance.
-  const excludeList = dbUser?.insightsExcludeMetrics ?? [];
   const derivedSex = toProfileSex(dbUser?.gender);
   // The comparison, the plateau and the derived signals pass the same
   // exclusion rule as the features (`exclude-filter.ts`).
@@ -64,7 +63,7 @@ export async function buildBriefingPrompt(
         heightCm: dbUser?.heightCm ?? null,
       }),
     },
-    excludeList,
+    ctx.modelExclusions,
   );
   const comparisonSnapshot = blocks.comparison;
   // GLP-1 plateau detector: a SYSTEM CONTEXT block when the active GLP-1

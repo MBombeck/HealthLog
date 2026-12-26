@@ -207,6 +207,7 @@ describe("rule alerts are worded in every language", () => {
       bmi: 31.2,
       bpAvgSys: 145,
       bpAvgDia: 92,
+      bpReadings30: 20,
       bpPctInTarget: 40,
       weightSlope30: -0.2,
       pulseAnomalyCount: 5,

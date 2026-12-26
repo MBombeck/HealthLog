@@ -23,6 +23,8 @@ export interface MedicationEditRefusal {
 
 const EDIT_SELECT = {
   active: true,
+  // Since when it was off, for a pause no era records.
+  pausedAt: true,
   createdAt: true,
   // `asNeeded` + the schedule count feed the as-needed invariants: a flip
   // to as-needed must end schedule-less, a flip back to scheduled must end

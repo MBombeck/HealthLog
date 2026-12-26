@@ -6,7 +6,8 @@
  * one figure on the dashboard and another under the chart.
  *
  * Swept over every measurement type. The types whose day mean moves with the
- * hour (glucose) are placed by their day mean instead, on purpose; they are
+ * hour (glucose) and the ones sent all day long (pulse) are placed by their
+ * day's value instead, on purpose (`day-value-one-figure.test.ts`); they are
  * named here so a new one cannot slip out of the sweep unnoticed. Sleep and
  * the step-like totals are placed by night or by day
  * (`coach-read-period.test.ts`).
@@ -46,6 +47,10 @@ import { measurementTypeEnum } from "@/lib/validations/measurement";
 import { SAME_HOURS_TYPES } from "@/lib/insights/derived/coincident-deviation";
 import { buildCoachReadStrip } from "@/lib/insights/derived/coach-read";
 import { periodKindOf } from "@/lib/analytics/period-values";
+import {
+  HOURLY_MEAN_DAY_TYPES,
+  usesHourlyMeanDay,
+} from "@/lib/measurements/day-statistic";
 import type { MeasurementType } from "@/generated/prisma/client";
 
 const NOW = new Date("2026-06-02T10:00:00Z");
@@ -55,11 +60,13 @@ beforeEach(() => readLatestCanonical.mockReset());
 describe("coach read: the latest reading is the dashboard's", () => {
   it("names the day-mean types it leaves out", () => {
     expect([...SAME_HOURS_TYPES].sort()).toEqual(["BLOOD_GLUCOSE"]);
+    expect([...HOURLY_MEAN_DAY_TYPES].sort()).toEqual(["PULSE"]);
   });
 
   const types = measurementTypeEnum.options.filter(
     (type) =>
       !SAME_HOURS_TYPES.has(type as MeasurementType) &&
+      !usesHourlyMeanDay(type) &&
       periodKindOf(type) === null,
   );
 

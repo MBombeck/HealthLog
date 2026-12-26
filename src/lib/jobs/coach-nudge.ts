@@ -86,10 +86,6 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { getAssistantFlags } from "@/lib/feature-flags";
 import { aiCapabilityForJob } from "@/lib/ai/capabilities/gate";
 import { annotate, getEvent } from "@/lib/logging/context";
-import {
-  getEffectiveRange,
-  type ThresholdOverridesJson,
-} from "@/lib/analytics/effective-range";
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
 import { resolveCoachNudgePrefs } from "@/lib/validations/notification-prefs";
 import { recordProactiveNudge } from "@/lib/ai/coach/persistence";
@@ -115,7 +111,14 @@ import {
   DEFAULT_HEALTH_PROFILE_AI_SECTIONS,
   type HealthProfileAiSection,
 } from "@/lib/validations/health-profile-facts";
-import { TRACKED_INTAKE_EVENT_WHERE } from "@/lib/medications/intake-tracking";
+import { countRecentDoses } from "@/lib/medications/adherence";
+import {
+  rangeOf,
+  readTrendRows,
+  type TriggerUser,
+} from "@/lib/jobs/coach-nudge-readings";
+import type { ModuleKey } from "@/lib/modules/registry";
+import { resolveModuleMap } from "@/lib/modules/gate";
 import { mean } from "@/lib/stats/central";
 import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
 
@@ -197,6 +200,24 @@ export const COACH_NUDGE_TRIGGER_GROUPS: Record<
   selfContext: "routine",
 };
 
+/**
+ * The module whose data a trigger speaks about. A trigger of a switched-off
+ * module is passed over and the next one asked; the record is complete, so a
+ * new trigger does not compile without an answer here.
+ */
+export const COACH_NUDGE_TRIGGER_MODULES: Record<
+  CoachNudgeTrigger,
+  ModuleKey | null
+> = {
+  compliance: "medications",
+  bp: null,
+  score: "recovery",
+  weight: null,
+  sleepDebt: "sleep",
+  measurementGap: null,
+  selfContext: null,
+};
+
 export interface CoachNudgeSummary {
   candidatesScanned: number;
   dispatched: number;
@@ -239,26 +260,15 @@ export interface CoachNudgeSummary {
  * Pure trigger predicates — exported for the unit tests so the
  * thresholds stay pinned without a DB.
  */
-export function evaluateComplianceTrigger(
-  rows: { takenAt: Date | null; skipped: boolean; autoMissed: boolean }[],
-): boolean {
-  // Deliberate skips are a planned break, not a compliance problem: out of
-  // both numerator and denominator (the compliance engine's semantics).
-  //
-  // v1.16.1 — only RESOLVED slots count toward the denominator: taken
-  // rows and auto-missed rows (the hourly auto-miss cron flips a pending
-  // once its overdue window has closed, so `autoMissed` IS the
-  // "overdueEnd < now" signal without re-deriving per-schedule windows
-  // here). A still-open pending — today's not-yet-due slot, or one whose
-  // grace window is still running — used to count as a miss and could
-  // nudge a perfectly adherent user at 05:15 over doses they simply
-  // had not reached yet.
-  const due = rows.filter(
-    (r) => !r.skipped && (r.takenAt !== null || r.autoMissed),
+export function evaluateComplianceTrigger(doses: {
+  taken: number;
+  missed: number;
+}): boolean {
+  const decided = doses.taken + doses.missed;
+  return (
+    decided >= COACH_NUDGE_COMPLIANCE_MIN_DOSES &&
+    doses.taken / decided < COACH_NUDGE_COMPLIANCE_THRESHOLD
   );
-  if (due.length < COACH_NUDGE_COMPLIANCE_MIN_DOSES) return false;
-  const taken = due.filter((r) => r.takenAt !== null).length;
-  return taken / due.length < COACH_NUDGE_COMPLIANCE_THRESHOLD;
 }
 
 export function evaluateBpTrigger(
@@ -500,6 +510,39 @@ export function buildCoachNudgePayload(
   return { title, body };
 }
 
+/** The systolic weekly mean against the person's own target. */
+async function bpTriggered(
+  user: TriggerUser,
+  weekAgo: Date,
+  now: Date,
+): Promise<boolean> {
+  const greenMax = rangeOf(user, "BLOOD_PRESSURE_SYS")?.greenMax ?? null;
+  if (greenMax === null) return false;
+  const rows = await readTrendRows(user, "BLOOD_PRESSURE_SYS", weekAgo, now);
+  return evaluateBpTrigger(
+    rows.map((row) => row.value),
+    greenMax,
+  );
+}
+
+/** The weekly mean weight leaving a range that grades it. */
+async function weightTriggered(
+  prisma: PrismaClient,
+  user: TriggerUser,
+  weekAgo: Date,
+  now: Date,
+): Promise<boolean> {
+  const range = rangeOf(user, "WEIGHT");
+  if (!range) return false;
+  const framing = await weightTargetFor(prisma, user.id, user, now);
+  if (framing.target === null && !framing.whoBands) return false;
+  const twoWeeksAgo = new Date(now.getTime() - 14 * MS_PER_DAY);
+  const rows = await readTrendRows(user, "WEIGHT", twoWeeksAgo, now);
+  const valuesOf = (recent: boolean) =>
+    rows.filter((r) => r.measuredAt >= weekAgo === recent).map((r) => r.value);
+  return evaluateWeightTrigger(valuesOf(true), valuesOf(false), range);
+}
+
 /**
  * Evaluate the triggers for one user. Exported for tests; the tick
  * below feeds it the pre-fetched rows. v1.16.5 — `groups` carries the
@@ -509,15 +552,7 @@ export function buildCoachNudgePayload(
  */
 export async function findTriggerForUser(
   prisma: PrismaClient,
-  user: {
-    id: string;
-    heightCm: number | null;
-    dateOfBirth: Date | null;
-    gender: string | null;
-    thresholdsJson: unknown;
-    timezone?: string | null;
-    managedProfileAt: Date | null;
-  },
+  user: TriggerUser,
   now: Date,
   groups: Record<CoachNudgeTriggerGroup, boolean> = {
     medication: true,
@@ -527,61 +562,36 @@ export async function findTriggerForUser(
   aiIncludedSections: ReadonlySet<HealthProfileAiSection> = new Set(
     DEFAULT_HEALTH_PROFILE_AI_SECTIONS,
   ),
+  modules: Partial<Record<ModuleKey, boolean>> = {},
 ): Promise<CoachNudgeTrigger | null> {
   const sevenDaysAgo = new Date(now.getTime() - 7 * MS_PER_DAY);
   const fourteenDaysAgo = new Date(now.getTime() - 14 * MS_PER_DAY);
 
-  const effectiveRange = (
-    metric: "BLOOD_PRESSURE_SYS" | "WEIGHT" | "SLEEP_DURATION",
-  ) =>
-    getEffectiveRange(
-      metric,
-      user,
-      (user.thresholdsJson ?? null) as ThresholdOverridesJson | null,
-    ).range;
+  /** Whether the trigger may speak: its module is not switched off. */
+  const asks = (trigger: CoachNudgeTrigger): boolean => {
+    const owner = COACH_NUDGE_TRIGGER_MODULES[trigger];
+    return owner === null || modules[owner] !== false;
+  };
 
   // ── medication group ───────────────────────────────────────────────
-  if (groups.medication) {
-    // 1) Medication compliance (7 d). `autoMissed` rides along so the
-    //    trigger can restrict its denominator to resolved slots — a
-    //    still-open pending is not a miss yet.
-    const intakeRows = await prisma.medicationIntakeEvent.findMany({
-      where: {
-        userId: user.id,
-        deletedAt: null,
-        scheduledFor: { gte: sevenDaysAgo, lte: now },
-        // v1.39.1 (#1033) — a medication kept as a record expects no dose;
-        // its rows must not raise a compliance nudge.
-        ...TRACKED_INTAKE_EVENT_WHERE,
-      },
-      select: { takenAt: true, skipped: true, autoMissed: true },
+  // 1) Medication compliance (7 d), from the ledger the card reads: an open
+  //    dose is no miss, and neither is one of a paused week.
+  if (groups.medication && asks("compliance")) {
+    const doses = await countRecentDoses({
+      userId: user.id,
+      userTz: user.timezone ?? DEFAULT_TIMEZONE,
+      now,
+      days: 7,
     });
-    if (evaluateComplianceTrigger(intakeRows)) return "compliance";
+    if (evaluateComplianceTrigger(doses)) return "compliance";
   }
 
   // ── vitals group ───────────────────────────────────────────────────
-  if (groups.vitals) {
-    // 2) Systolic weekly mean vs the user's effective target.
-    const systolic = await prisma.measurement.findMany({
-      where: {
-        userId: user.id,
-        type: "BLOOD_PRESSURE_SYS",
-        deletedAt: null,
-        measuredAt: { gte: sevenDaysAgo, lte: now },
-      },
-      select: { value: true },
-    });
-    if (systolic.length >= COACH_NUDGE_BP_MIN_READINGS) {
-      if (
-        evaluateBpTrigger(
-          systolic.map((m) => m.value),
-          effectiveRange("BLOOD_PRESSURE_SYS")?.greenMax ?? null,
-        )
-      ) {
-        return "bp";
-      }
-    }
-
+  // 2) Systolic weekly mean vs the user's effective target.
+  if (groups.vitals && (await bpTriggered(user, sevenDaysAgo, now))) {
+    return "bp";
+  }
+  if (groups.vitals && asks("score")) {
     // 3) Recovery score falling sharply week-over-week. RECOVERY_SCORE is
     //    written by TWO sources (WHOOP-native + the COMPUTED proxy); reading
     //    the raw rows would blend both series into the trend windows and let a
@@ -609,44 +619,23 @@ export async function findTriggerForUser(
       .filter((m) => m.measuredAt < sevenDaysAgo)
       .map((m) => m.value);
     if (evaluateScoreTrigger(recent, prior)) return "score";
+  }
 
-    // 4) Weight weekly mean drifting away from a range that grades it.
-    const weightRange = effectiveRange("WEIGHT");
-    const framing = weightRange
-      ? await weightTargetFor(prisma, user.id, user, now)
-      : null;
-    if (weightRange && (framing?.target != null || framing?.whoBands)) {
-      const weights = await prisma.measurement.findMany({
-        where: {
-          userId: user.id,
-          type: "WEIGHT",
-          deletedAt: null,
-          measuredAt: { gte: fourteenDaysAgo, lte: now },
-        },
-        select: { value: true, measuredAt: true },
-      });
-      const recentWeights = weights
-        .filter((m) => m.measuredAt >= sevenDaysAgo)
-        .map((m) => m.value);
-      const priorWeights = weights
-        .filter((m) => m.measuredAt < sevenDaysAgo)
-        .map((m) => m.value);
-      if (
-        evaluateWeightTrigger(recentWeights, priorWeights, {
-          greenMin: weightRange.greenMin,
-          greenMax: weightRange.greenMax,
-        })
-      ) {
-        return "weight";
-      }
-    }
+  // 4) Weight weekly mean drifting away from the effective range.
+  if (
+    groups.vitals &&
+    (await weightTriggered(prisma, user, sevenDaysAgo, now))
+  ) {
+    return "weight";
+  }
 
+  if (groups.vitals && asks("sleepDebt")) {
     // 5) Sleep-deficit series: per-night asleep HOURS over the last 7
     //    days, reconstructed through the canonical sleep engine.
     //
     //    `SLEEP_DURATION` is stored one row per STAGE per night, in
     //    MINUTES. The trigger compares against
-    //    `effectiveRange("SLEEP_DURATION").greenMin`, which is in HOURS
+    //    the sleep range's `greenMin`, which is in HOURS
     //    (7). `reconstructSleepNights` gives the asleep total
     //    (CORE+DEEP+REM, one source per night, keyed by the wake day in
     //    the user's zone); dividing by 60 gives the hours it expects.
@@ -670,7 +659,7 @@ export async function findTriggerForUser(
       if (
         evaluateSleepDebtTrigger(
           nightlyHours,
-          effectiveRange("SLEEP_DURATION")?.greenMin ?? null,
+          rangeOf(user, "SLEEP_DURATION")?.greenMin ?? null,
         )
       ) {
         return "sleepDebt";
@@ -959,6 +948,7 @@ export async function runCoachNudgeTick(
         now,
         nudgePrefs.groups,
         aiIncludedSections,
+        await resolveModuleMap(user.id),
       );
       if (!trigger) {
         summary.skippedNoTrigger += 1;
@@ -980,8 +970,7 @@ export async function runCoachNudgeTick(
 
       const locale = await resolveJobLocale(user.locale);
       const name = resolveGreetingName(user);
-      // Rotate the opener day to day, stable within a tick.
-      const openerSeed = now.getUTCDate();
+      const openerSeed = now.getUTCDate(); // stable within a tick
 
       // The deterministic template is the DEFAULT and the fail-closed
       // fallback. It is built unconditionally so the AI path always has a
