@@ -29,7 +29,9 @@
  * Reading the figures, deciding and writing them, and writing the day's row
  * belong to one transaction under the account's measurement lock
  * (`underMeasurementLock`): "Delete all data" empties this table under it, and
- * a refused figure must leave no trace here.
+ * a refused figure must leave no trace here, one the database does not take
+ * for the day's row included. So the figures are written last
+ * ({@link SettledFigures.keep}).
  */
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { HC_DEVICE_BUNDLE_ID } from "@/lib/health-connect/pairing";
@@ -78,6 +80,16 @@ export interface SettledFigure {
   computedAt?: Date;
   /** The largest figure of the others; null when no other holds one. */
   others: number | null;
+}
+
+export interface SettledFigures {
+  /** One per entry, in order. */
+  figures: SettledFigure[];
+  /**
+   * Keep what the phone counted, for every slot but those whose row the
+   * database refused. Call it once the rows are written.
+   */
+  keep(unwritable: ReadonlySet<string>): Promise<void>;
 }
 
 /**
@@ -156,8 +168,8 @@ interface SlotState {
 }
 
 /**
- * Keep what `phone` counted and answer, per entry, what the slot reads now, or
- * why the figure is not taken. The caller has already left out what the server
+ * Answer, per entry, what the slot reads with what `phone` counted, or why the
+ * figure is not taken; `keep` then stores the figures. The caller has already left out what the server
  * does not take: a figure out of range or excluded by the person is not kept
  * here either. `shown` is what each slot shows, for a figure that is nobody's.
  * Runs in the caller's transaction, under the account's measurement lock.
@@ -169,8 +181,8 @@ export async function settlePhoneFigures(
   figure: string,
   sent: readonly PhoneFigure[],
   shown: ReadonlyMap<string, ShownFigure> = new Map(),
-): Promise<SettledFigure[]> {
-  if (sent.length === 0) return [];
+): Promise<SettledFigures> {
+  if (sent.length === 0) return { figures: [], keep: async () => {} };
   const slots = [...new Set(sent.map((s) => s.slot))];
   const others = await otherPhones(tx, userId, phone);
   const rows = await tx.$queryRawUnsafe<FigureRow[]>(
@@ -214,8 +226,7 @@ export async function settlePhoneFigures(
     }
     return refusal;
   });
-  await keepPhoneFigures(tx, userId, phone, figure, states, others);
-  return sent.map((entry, i) => {
+  const figures = sent.map((entry, i): SettledFigure => {
     const { own, others: rest, othersAt } = states.get(entry.slot)!;
     const computedAt = latest([own?.computedAt ?? null, othersAt]);
     return {
@@ -229,6 +240,13 @@ export async function settlePhoneFigures(
       others: rest,
     };
   });
+  return {
+    figures,
+    keep: (unwritable) => {
+      for (const slot of unwritable) states.delete(slot);
+      return keepPhoneFigures(tx, userId, phone, figure, states, others);
+    },
+  };
 }
 
 function latest(times: ReadonlyArray<Date | null>): Date | null {

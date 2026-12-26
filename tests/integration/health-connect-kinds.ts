@@ -58,6 +58,4 @@ export const HEALTH_CONNECT_CASE_OF = {
  * Kinds whose case is still to come, with the reason. The guard fails once
  * the case exists and the entry is still here.
  */
-export const WITHOUT_A_CASE: Readonly<Record<string, string>> = {
-  meals: "the meal write gets the rule, and its case, in a change of its own",
-};
+export const WITHOUT_A_CASE: Readonly<Record<string, string>> = {};

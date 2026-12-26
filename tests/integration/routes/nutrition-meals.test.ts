@@ -67,7 +67,13 @@ interface BatchResult {
   updated: number;
   unchanged: number;
   skipped: number;
-  meals: Array<{ index: number; status: string; id?: string; reason?: string }>;
+  meals: Array<{
+    index: number;
+    status: string;
+    id?: string;
+    reason?: string;
+    state?: string;
+  }>;
   deletes: Array<{ index: number; status: string }>;
 }
 
@@ -117,7 +123,12 @@ describe("POST /api/nutrition/meals/batch", () => {
     const res = await post({ meals: [lunch()] }, await makeSession(user));
     expect(res.status).toBe(200);
     expect(res.data.meals).toEqual([
-      { index: 0, status: "inserted", id: expect.any(String) },
+      {
+        index: 0,
+        status: "inserted",
+        id: expect.any(String),
+        state: expect.any(String),
+      },
     ]);
     const row = await prisma.mealEntry.findFirstOrThrow({
       where: { userId: user.id },
@@ -172,6 +183,7 @@ describe("POST /api/nutrition/meals/batch", () => {
       index: 0,
       status: "unchanged",
       id: first.data.meals[0]!.id,
+      state: first.data.meals[0]!.state,
     });
     const fewer = await post(
       {
@@ -189,6 +201,7 @@ describe("POST /api/nutrition/meals/batch", () => {
       index: 0,
       status: "updated",
       id: first.data.meals[0]!.id,
+      state: expect.any(String),
     });
     const rows = await prisma.mealEntry.findMany({
       where: { userId: user.id },

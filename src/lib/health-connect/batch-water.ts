@@ -13,12 +13,17 @@ import {
   type ReplacedTotal,
 } from "@/lib/measurements/day-total-replaces";
 import { isModuleEnabled } from "@/lib/modules/gate";
+import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
 import { NUTRIENT_CATALOG } from "@/lib/nutrients/catalog";
 import { NUTRIENT_SOURCE } from "@/lib/nutrients/sources";
 import { writeHealthConnectDayTotals } from "@/lib/nutrition/meals/day-totals";
 
 import type { BatchRun } from "./batch";
-import { settlePhoneFigures, type SendingPhone } from "./phone-figures";
+import {
+  settlePhoneFigures,
+  type SendingPhone,
+  type SettledFigures,
+} from "./phone-figures";
 
 /** Rows per write statement batch, as the batch's other writes. */
 const WRITE_BATCH = 500;
@@ -68,7 +73,7 @@ export async function writeHydration(
       run.prisma,
       userId,
       async (tx) => {
-        const { taken, refused } = await settleWaterDays(
+        const { taken, refused, keep } = await settleWaterDays(
           tx,
           userId,
           phone,
@@ -85,6 +90,16 @@ export async function writeHydration(
             origin: null,
           })),
           { zeroRemoves: true },
+        );
+        await keep(
+          new Set(
+            taken.flatMap(({ day }, i) => {
+              const o = outcomes[i]!;
+              return o.status === "skipped" && o.reason === UNWRITABLE_REASON
+                ? day
+                : [];
+            }),
+          ),
         );
         return [
           ...refused,
@@ -132,6 +147,7 @@ async function settleWaterDays(
 ): Promise<{
   taken: WaterDay[];
   refused: Array<{ index: number; status: "skipped"; reason: DayTotalRefusal }>;
+  keep: SettledFigures["keep"];
 }> {
   const max = NUTRIENT_CATALOG.water.plausibleDailyMax;
   const plausible = days.filter((d) => d.amount >= 0 && d.amount <= max);
@@ -144,7 +160,7 @@ async function settleWaterDays(
     },
     select: { day: true, amount: true, computedAt: true },
   });
-  const settled = await settlePhoneFigures(
+  const { figures, keep } = await settlePhoneFigures(
     tx,
     userId,
     phone,
@@ -169,7 +185,7 @@ async function settleWaterDays(
     reason: DayTotalRefusal;
   }> = [];
   plausible.forEach((d, i) => {
-    const { refusal, value, computedAt } = settled[i]!;
+    const { refusal, value, computedAt } = figures[i]!;
     if (refusal) {
       refused.push({ index: d.index, status: "skipped", reason: refusal });
     } else {
@@ -181,5 +197,5 @@ async function settleWaterDays(
       });
     }
   });
-  return { taken, refused };
+  return { taken, refused, keep };
 }

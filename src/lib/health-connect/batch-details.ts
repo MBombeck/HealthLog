@@ -16,6 +16,7 @@ import type { HcCycleDetail } from "@/lib/import/health-connect/records";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { isContentRefusal, UNWRITABLE_REASON } from "@/lib/prisma-errors";
 import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
+import { refreshHealthConnectDayTotals } from "@/lib/nutrition/meals/day-totals";
 import { writeMeals, type MealWriteEntry } from "@/lib/nutrition/meals/write";
 import { DELETED_IN_HEALTHLOG_ENTRY } from "@/lib/sync/tombstone-repost";
 import { userDayKey } from "@/lib/tz/format";
@@ -42,31 +43,60 @@ export async function writeMealRecords(
     }
     return;
   }
+  const { userId, timezone } = run.input;
+  let changed = 0;
   const outcomes = await writeMeals(
     run.prisma,
-    run.input.userId,
+    userId,
     MEAL_SOURCE.HEALTH_CONNECT,
     meals.map((m) => m.meal),
+    {
+      // The app keeps nothing of a batch it got an answer to: a failed write
+      // fails the request, as the day totals do, and the phone sends it again.
+      onFailure: "throw",
+      // The sync sends no nutrient day totals: they are added up from the
+      // meals, together with them, or a meal that left a day would leave the
+      // old total behind for good.
+      alongside: async (tx, results) => {
+        const days = new Set<string>();
+        results.forEach((o, i) => {
+          if (o.status === "skipped") return;
+          // Every delivered meal's day, an unchanged one included: the
+          // refresh is idempotent and puts an older gap right.
+          days.add(userDayKey(meals[i]!.meal.occurredAt, timezone));
+          if (o.status === "updated" && o.previousOccurredAt) {
+            days.add(userDayKey(o.previousOccurredAt, timezone));
+          }
+        });
+        changed = await refreshHealthConnectDayTotals(
+          tx,
+          userId,
+          timezone,
+          days,
+        );
+      },
+    },
   );
-  meals.forEach(({ index }, i) => {
+  if (changed > 0) invalidateUserHealthContext(userId);
+  meals.forEach(({ index, meal }, i) => {
     const o = outcomes[i]!;
     if (o.status === "skipped") {
       run.results.push({
         kind: "record",
         index,
-        status: o.reason === "upsert_failed" ? "rejected" : "skipped",
+        status: "skipped",
         reason: o.reason,
       });
       return;
     }
-    run.results.push({ kind: "record", index, status: o.status });
-    if (o.status === "updated" && o.previousOccurredAt) {
-      run.mealDays.add(userDayKey(o.previousOccurredAt, run.input.timezone));
-    }
-    // Every delivered meal's day, an unchanged one included: the refresh is
-    // idempotent, so a retry of a batch whose refresh failed puts the total
-    // right instead of finding nothing changed.
-    run.mealDays.add(userDayKey(meals[i]!.meal.occurredAt, run.input.timezone));
+    // Only an app that sent the field can use the answer.
+    const named = meal.replaces !== undefined;
+    run.results.push({
+      kind: "record",
+      index,
+      status: o.status,
+      ...(named && { state: o.state }),
+    });
   });
 }
 

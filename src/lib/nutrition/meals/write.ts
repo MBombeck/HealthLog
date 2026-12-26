@@ -9,6 +9,8 @@
  *   - matched on `(userId, source, externalId)`: new → `inserted`; a live row
  *     with any field different → `updated` (the entry replaces it whole);
  *     everything equal → `unchanged`;
+ *   - an entry that names no stored state and would take nutrients out of the
+ *     meal → `skipped would_lose_nutrients` (`./state`);
  *   - a tombstone the source itself reported (`deletes`) → `updated`: the
  *     source sending the meal again means it is there again, so its row is
  *     live once more ({@link deletedAtSource}, the measurements' rule in
@@ -29,15 +31,26 @@ import {
   SYNCABLE_NUTRIENT_CODES,
   type NutrientCode,
 } from "@/lib/nutrients/catalog";
+import { underMeasurementLock } from "@/lib/export/restore-lock";
 import { ownRecord } from "@/lib/own-key";
+import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
+import { refusedAmong } from "@/lib/stored-or-refused";
+import { ENTRY_INSTANT_FAR_PAST } from "@/lib/validations/entry-instant";
 import {
   MEAL_NAME_MAX,
+  WOULD_LOSE_NUTRIENTS,
   isMealType,
   type MealNutrientAmount,
   type MealSource,
   type MealType,
 } from "@/lib/nutrition/meals/shared";
 import { heldMealKeys } from "@/lib/nutrition/meals/import-keys";
+import {
+  mealState,
+  nutrientKey,
+  wouldLoseNutrients,
+  type NamedState,
+} from "@/lib/nutrition/meals/state";
 import {
   personDeletionHolds,
   type RecordWriteOrigin,
@@ -58,21 +71,20 @@ export interface MealWriteEntry {
   nutrients: Readonly<Record<string, MealNutrientAmount>>;
   /** The app that logged it, where the source names one. */
   sourceApp?: string | null;
+  /** The stored state a part of the meal may replace (`./state`). */
+  replaces?: NamedState;
 }
 
 export type MealWriteResult =
   | {
       status: "inserted" | "updated" | "unchanged";
       id: string;
+      /** What the meal holds after the batch, for the next `replaces`. */
+      state: string;
       /** On `updated`: when the stored meal was eaten before this write. */
       previousOccurredAt?: Date;
     }
   | { status: "skipped"; reason: MealSkipReason };
-
-type MealDb = Pick<
-  PrismaClient,
-  "mealEntry" | "mealImportKey" | "$transaction"
->;
 
 /** The stored form of one entry, after the checks. */
 interface Normal {
@@ -105,6 +117,7 @@ export function normaliseMeal(
   const occurred = entry.occurredAt.getTime();
   if (
     !Number.isFinite(occurred) ||
+    occurred < ENTRY_INSTANT_FAR_PAST.getTime() ||
     occurred > now.getTime() + FUTURE_TOLERANCE_MS
   ) {
     return { ok: false, reason: "time_invalid" };
@@ -132,15 +145,6 @@ export function normaliseMeal(
       sourceApp: entry.sourceApp?.slice(0, 255) || null,
     },
   };
-}
-
-/** A stable string of the nutrient map, for the equality check. */
-function nutrientKey(map: Readonly<Record<string, number>>): string {
-  return JSON.stringify(
-    Object.keys(map)
-      .sort()
-      .map((k) => [k, map[k]]),
-  );
 }
 
 function same(a: Normal, b: Normal): boolean {
@@ -207,45 +211,131 @@ interface Slot {
   tombstone: Date | null;
   revive: Date | null;
   value: Normal;
+  /**
+   * What the meal held before `value`, oldest first: the stored version, then
+   * those sent before it in this batch. The last is what a refused one falls
+   * back to.
+   */
+  earlier: Normal[];
   /** Whether the row is new in this batch, or changed and owed an update. */
   pending: "insert" | "update" | null;
-  /** Request positions whose answer waits for the insert's id. */
-  waiting: number[];
+  /** The versions the database does not take. */
+  refused: Set<Normal>;
+}
+
+interface CheckedEntry {
+  index: number;
+  externalId: string;
+  value: Normal;
+  replaces: NamedState;
+}
+
+/** What became of one entry, before the rows it concerns are written. */
+type Verdict =
+  | {
+      status: "inserted" | "updated" | "unchanged";
+      slot: Slot;
+      /** The version of the meal this entry stands for. */
+      version: Normal;
+      previousOccurredAt?: Date;
+    }
+  | { status: "skipped"; reason: MealSkipReason };
+
+interface WriteOptions {
+  now?: Date;
+  origin?: RecordWriteOrigin;
+  /**
+   * What a failed write does. `answer`: every entry is `upsert_failed`, for a
+   * caller whose client sends those again. `throw`: for one whose client takes
+   * any answer as final and repeats only a failed request.
+   */
+  onFailure?: "answer" | "throw";
+  /**
+   * What belongs to the same moment as the meals, run in their transaction
+   * with the results: a day total added up from them. If it fails, no meal is
+   * stored, so the next send finds the same change to make.
+   */
+  alongside?: (
+    tx: Prisma.TransactionClient,
+    results: readonly MealWriteResult[],
+  ) => Promise<void>;
 }
 
 /**
  * Write a batch of meals for one user and source. Answers one result per
- * entry, index-aligned.
+ * entry, index-aligned. The stored meals are read, compared and written under
+ * the account's write lock, so what another device sends meanwhile is either
+ * compared with or waits. A meal whose content the database refuses is
+ * `unwritable` by itself; any other failed write stores nothing of the batch.
  */
 export async function writeMeals(
-  db: MealDb,
+  db: Pick<PrismaClient, "$transaction">,
   userId: string,
   source: MealSource,
   entries: readonly MealWriteEntry[],
   {
     now = new Date(),
     origin = "sync",
-  }: { now?: Date; origin?: RecordWriteOrigin } = {},
+    onFailure = "answer",
+    alongside,
+  }: WriteOptions = {},
 ): Promise<MealWriteResult[]> {
   const results: MealWriteResult[] = new Array(entries.length);
-  const checked: Array<{ index: number; externalId: string; value: Normal }> =
-    [];
+  const checked: CheckedEntry[] = [];
   entries.forEach((entry, index) => {
     const n = normaliseMeal(entry, now);
-    if (n.ok)
-      checked.push({ index, externalId: entry.externalId, value: n.value });
-    else results[index] = { status: "skipped", reason: n.reason };
+    if (n.ok) {
+      const { externalId, replaces } = entry;
+      checked.push({ index, externalId, value: n.value, replaces });
+    } else results[index] = { status: "skipped", reason: n.reason };
   });
   if (checked.length === 0) return results;
 
-  const stored = await db.mealEntry.findMany({
-    where: {
-      userId,
-      source,
-      externalId: { in: [...new Set(checked.map((c) => c.externalId))] },
-    },
+  const settle = (written: readonly MealWriteResult[]) => {
+    checked.forEach(({ index }, i) => {
+      results[index] = written[i]!;
+    });
+  };
+  try {
+    await underMeasurementLock(db, userId, async (tx) => {
+      const slots = await storedSlots(tx, userId, source, checked, origin);
+      const verdicts = judge(slots, checked);
+      await writeSlots(tx, userId, source, slots);
+      settle(verdicts.map(answer));
+      await alongside?.(tx, results);
+    });
+  } catch (err: unknown) {
+    if (onFailure === "throw") throw err;
+    console.error("[meals] batch write failed", err);
+    settle(checked.map(() => ({ status: "skipped", reason: "upsert_failed" })));
+  }
+  return results;
+}
+
+/** The result of a verdict, once its row has its id. */
+function answer(verdict: Verdict): MealWriteResult {
+  if (verdict.status === "skipped") return verdict;
+  const { slot, version, ...rest } = verdict;
+  if (slot.refused.has(version)) {
+    return { status: "skipped", reason: UNWRITABLE_REASON };
+  }
+  const id = slot.id!;
+  return { ...rest, id, state: mealState(id, slot.value.nutrients) };
+}
+
+/** The stored meals the entries name; "deleted" where a purged one is held. */
+async function storedSlots(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  source: MealSource,
+  checked: readonly CheckedEntry[],
+  origin: RecordWriteOrigin,
+): Promise<Map<string, Slot | "deleted">> {
+  const wanted = [...new Set(checked.map((c) => c.externalId))];
+  const stored = await tx.mealEntry.findMany({
+    where: { userId, source, externalId: { in: wanted } },
   });
-  const slots = new Map<string, Slot>();
+  const slots = new Map<string, Slot | "deleted">();
   for (const row of stored) {
     const lifts = deletedAtSource(row) || !personDeletionHolds(origin);
     slots.set(row.externalId, {
@@ -261,154 +351,174 @@ export async function writeMeals(
         nutrients: storedNutrients(row.nutrients),
         sourceApp: row.sourceApp,
       },
+      earlier: [],
       pending: null,
-      waiting: [],
+      refused: new Set(),
     });
   }
 
   // Read after the rows: a purge in between has moved the key by then.
-  const fresh = [...new Set(checked.map((c) => c.externalId))].filter(
-    (id) => !slots.has(id),
-  );
-  let purged = await heldMealKeys(db, userId, source, fresh);
+  const fresh = wanted.filter((id) => !slots.has(id));
+  const purged = await heldMealKeys(tx, userId, source, fresh);
   if (purged.size > 0 && !personDeletionHolds(origin)) {
-    await db.mealImportKey.deleteMany({
+    await tx.mealImportKey.deleteMany({
       where: { userId, source, externalId: { in: [...purged] } },
     });
-    purged = new Set();
+  } else {
+    for (const externalId of purged) slots.set(externalId, "deleted");
   }
+  return slots;
+}
 
-  // In request order, so an id sent twice in one batch reads as an insert
-  // followed by an update, exactly as two batches would.
-  for (const { index, externalId, value } of checked) {
+/**
+ * Decide each entry in request order, so an id sent twice in one batch reads
+ * as an insert followed by an update, exactly as two batches would. Leaves in
+ * `slots` what has to be written.
+ */
+function judge(
+  slots: Map<string, Slot | "deleted">,
+  checked: readonly CheckedEntry[],
+): Verdict[] {
+  return checked.map(({ externalId, value, replaces }) => {
     const slot = slots.get(externalId);
-    if (purged.has(externalId)) {
-      results[index] = { status: "skipped", reason: "deleted" };
-      continue;
-    }
     if (!slot) {
-      slots.set(externalId, {
+      const added: Slot = {
         id: null,
         deleted: false,
         tombstone: null,
         revive: null,
         value,
+        earlier: [],
         pending: "insert",
-        waiting: [index],
-      });
-      results[index] = { status: "inserted", id: "" };
-      continue;
+        refused: new Set(),
+      };
+      slots.set(externalId, added);
+      return { status: "inserted", slot: added, version: value };
     }
-    if (slot.deleted) {
-      results[index] = { status: "skipped", reason: "deleted" };
-      continue;
+    if (slot === "deleted" || slot.deleted) {
+      return { status: "skipped", reason: "deleted" };
     }
-    const status =
-      slot.tombstone === null && same(slot.value, value)
-        ? "unchanged"
-        : "updated";
+    // A meal its source deleted holds nothing a part could take away.
+    if (
+      slot.tombstone === null &&
+      wouldLoseNutrients(
+        { id: slot.id, nutrients: slot.value.nutrients },
+        { nutrients: value.nutrients, replaces },
+      )
+    ) {
+      return { status: "skipped", reason: WOULD_LOSE_NUTRIENTS };
+    }
+    if (slot.tombstone === null && same(slot.value, value)) {
+      return { status: "unchanged", slot, version: slot.value };
+    }
     if (slot.tombstone) {
       slot.revive = slot.tombstone;
       slot.tombstone = null;
     }
     const previousOccurredAt = slot.value.occurredAt;
-    if (status === "updated") {
-      slot.value = value;
-      if (slot.pending === null) slot.pending = "update";
-    }
-    if (slot.id) {
-      results[index] =
-        status === "updated"
-          ? { status, id: slot.id, previousOccurredAt }
-          : { status, id: slot.id };
-    } else {
-      results[index] = { status, id: "" };
-      slot.waiting.push(index);
-    }
-  }
+    slot.earlier.push(slot.value);
+    slot.value = value;
+    if (slot.pending === null) slot.pending = "update";
+    return {
+      status: "updated",
+      slot,
+      version: value,
+      ...(slot.id !== null && { previousOccurredAt }),
+    };
+  });
+}
 
-  const fail = (indices: readonly number[]) => {
-    for (const i of indices) {
-      results[i] = { status: "skipped", reason: "upsert_failed" };
-    }
-  };
+type PendingSlot = readonly [externalId: string, slot: Slot];
 
-  const inserts = [...slots.entries()].filter(
-    ([, s]) => s.pending === "insert",
+/**
+ * Write the new and the changed meals, together. One the database refuses
+ * because of what it holds is left out (`refused`) and its neighbours land
+ * (`refusedAmong`); of one sent twice in the batch the version before is then
+ * written, as two batches would have left it. Any other failure (a timeout, a
+ * deadlock, a lost connection) goes to the caller and undoes the batch: the
+ * same meals may well be stored on the next try.
+ */
+async function writeSlots(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  source: MealSource,
+  slots: ReadonlyMap<string, Slot | "deleted">,
+): Promise<void> {
+  let pending: PendingSlot[] = [...slots].filter(
+    (entry): entry is [string, Slot] =>
+      entry[1] !== "deleted" && entry[1].pending !== null,
   );
-  if (inserts.length > 0) {
-    try {
-      const created = await db.mealEntry.createManyAndReturn({
-        data: inserts.map(([externalId, s]) => ({
-          userId,
-          source,
-          externalId,
-          occurredAt: s.value.occurredAt,
-          endedAt: s.value.endedAt,
-          nameEncrypted: sealMealName(s.value.name),
-          mealType: s.value.mealType,
-          nutrients: s.value.nutrients,
-          sourceApp: s.value.sourceApp,
-        })),
-        // A racing batch for the same id wins; this one answers
-        // `upsert_failed` and the retry reads the row it wrote.
-        skipDuplicates: true,
-        select: { id: true, externalId: true },
-      });
-      const ids = new Map(created.map((r) => [r.externalId, r.id]));
-      for (const [externalId, s] of inserts) {
-        const id = ids.get(externalId);
-        if (!id) {
-          fail(s.waiting);
-          continue;
-        }
-        for (const i of s.waiting) {
-          const r = results[i];
-          if (r && r.status !== "skipped") results[i] = { ...r, id };
-        }
-      }
-    } catch {
-      for (const [, s] of inserts) fail(s.waiting);
-    }
+  while (pending.length > 0) {
+    const refused = await refusedAmong(tx, pending, (some) =>
+      writeTogether(tx, userId, source, some),
+    );
+    if (refused.length === 0) return;
+    console.error("[meals] the database refused a meal's content", {
+      refused: refused.length,
+    });
+    pending = refused.filter(([, slot]) => fallBack(slot));
   }
+}
 
-  const updates = [...slots.values()].filter(
-    (s): s is Slot & { id: string } => s.pending === "update" && s.id !== null,
-  );
-  if (updates.length > 0) {
-    try {
-      await db.$transaction(
-        updates.map((s) =>
-          db.mealEntry.update({
-            // A meal the person deletes in between stays deleted: the
-            // revival names the tombstone it lifts.
-            where: { id: s.id, ...(s.revive && { deletedAt: s.revive }) },
-            data: {
-              ...(s.revive && {
-                deletedAt: null,
-                sourceDeletedAt: null,
-                deletedByPersonAt: null,
-              }),
-              occurredAt: s.value.occurredAt,
-              endedAt: s.value.endedAt,
-              nameEncrypted: sealMealName(s.value.name),
-              mealType: s.value.mealType,
-              nutrients: s.value.nutrients,
-              sourceApp: s.value.sourceApp,
-            },
-          }),
-        ),
-      );
-    } catch {
-      const failed = new Set(updates.map((s) => s.id));
-      results.forEach((r, i) => {
-        if (r && r.status !== "skipped" && failed.has(r.id)) {
-          results[i] = { status: "skipped", reason: "upsert_failed" };
-        }
-      });
+/** Put a refused meal back one version. True when that one is to be written. */
+function fallBack(slot: Slot): boolean {
+  slot.refused.add(slot.value);
+  const previous = slot.earlier.pop();
+  if (!previous) return false;
+  slot.value = previous;
+  // The first version of a meal that was there is the stored one.
+  return slot.pending === "insert" || slot.earlier.length > 0;
+}
+
+/** Write these slots in one go; a new meal gets its id. */
+async function writeTogether(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  source: MealSource,
+  pending: readonly PendingSlot[],
+): Promise<void> {
+  const columns = ({ value }: Slot) => ({
+    occurredAt: value.occurredAt,
+    endedAt: value.endedAt,
+    nameEncrypted: sealMealName(value.name),
+    mealType: value.mealType,
+    nutrients: value.nutrients,
+    sourceApp: value.sourceApp,
+  });
+  const inserts = new Map<string, Slot>();
+  for (const [externalId, slot] of pending) {
+    if (slot.pending === "insert") {
+      inserts.set(externalId, slot);
+      continue;
     }
+    await tx.mealEntry.update({
+      // A meal the person deletes in between stays deleted: the revival
+      // names the tombstone it lifts.
+      where: {
+        id: slot.id!,
+        ...(slot.revive && { deletedAt: slot.revive }),
+      },
+      data: {
+        ...(slot.revive && {
+          deletedAt: null,
+          sourceDeletedAt: null,
+          deletedByPersonAt: null,
+        }),
+        ...columns(slot),
+      },
+    });
   }
-  return results;
+  if (inserts.size === 0) return;
+  const created = await tx.mealEntry.createManyAndReturn({
+    data: [...inserts].map(([externalId, slot]) => ({
+      userId,
+      source,
+      externalId,
+      ...columns(slot),
+    })),
+    select: { id: true, externalId: true },
+  });
+  for (const row of created) inserts.get(row.externalId)!.id = row.id;
 }
 
 /**

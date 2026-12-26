@@ -83,6 +83,10 @@ export function healthConnectFailureKind(
   return "raw";
 }
 
+/** The skips that mean a record was not usable, not one left out on purpose. */
+const REFUSED =
+  /::(out_of_range|value_out_of_range|time_invalid|unreadable_record|unwritable)$/;
+
 /** What the result line and the per-type list show. */
 export function summarizeHealthConnectResult(
   result: HealthConnectJob["result"],
@@ -109,7 +113,7 @@ export function summarizeHealthConnectResult(
   }
   for (const [reason, count] of Object.entries(result?.skipped ?? {})) {
     if (reason.endsWith("::write_failed")) unsaved += count;
-    if (/::(out_of_range|unwritable|unreadable_record)$/.test(reason)) {
+    if (REFUSED.test(reason)) {
       refused += count;
     }
   }

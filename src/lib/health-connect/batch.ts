@@ -6,7 +6,9 @@
  * Every item answers one result at its index. A record that becomes several
  * rows (a blood-pressure pair, a heart-rate series, a sleep session's stages)
  * answers once: `inserted` when any row was new, else `updated`, else
- * `unchanged`, else `skipped` with the first reason.
+ * `unchanged`, else `skipped` with the first reason. Rows of it that were not
+ * usable are counted beside that (`refusedRows`), or `inserted` would hide
+ * them.
  */
 import type { MeasurementType, PrismaClient } from "@/generated/prisma/client";
 import { prisma as defaultPrisma } from "@/lib/db";
@@ -16,6 +18,10 @@ import {
   type PendingRow,
   type RowOutcome,
 } from "@/lib/import/health-connect/sink";
+import {
+  refusedRowsOf,
+  type RefusedRows,
+} from "@/lib/import/health-connect/pending";
 import {
   DAILY_METRIC_TYPE,
   isPhoneFoldedHourly,
@@ -45,7 +51,6 @@ import {
   invalidateUserHealthContext,
   invalidateUserMeasurements,
 } from "@/lib/cache/invalidate";
-import { refreshHealthConnectDayTotals } from "@/lib/nutrition/meals/day-totals";
 import {
   HC_SYNC_RECORD_TYPES,
   hcAggregateSchema,
@@ -82,6 +87,10 @@ export interface HcItemResult {
   index: number;
   status: HcItemStatus;
   reason?: string;
+  /** A stored meal's state, for a phone that sent `replaces` with it. */
+  state?: string;
+  /** Of an item of several rows: those not taken for what they hold. */
+  refusedRows?: RefusedRows;
 }
 
 export interface HcBatchInput {
@@ -109,20 +118,27 @@ const WANTED = new Set<string>(HC_SYNC_RECORD_TYPES);
 
 /** The verdict of a record from the verdicts of its rows. */
 function combine(outcomes: readonly RowOutcome[], extraSkips: string[]) {
+  const reasons = outcomes
+    .flatMap((o) => (o.status === "skipped" ? o.reason : []))
+    .concat(extraSkips);
+  const several = outcomes.length + extraSkips.length > 1;
+  return {
+    ...verdictOf(outcomes, reasons),
+    ...(several && refusedRowsOf(reasons)),
+  };
+}
+
+function verdictOf(
+  outcomes: readonly RowOutcome[],
+  reasons: readonly string[],
+) {
   if (outcomes.some((o) => o.status === "inserted"))
     return { status: "inserted" as const };
   if (outcomes.some((o) => o.status === "updated"))
     return { status: "updated" as const };
   if (outcomes.some((o) => o.status === "unchanged"))
     return { status: "unchanged" as const };
-  const reason =
-    outcomes.find(
-      (o): o is Extract<RowOutcome, { status: "skipped" }> =>
-        o.status === "skipped",
-    )?.reason ??
-    extraSkips[0] ??
-    "no_value";
-  return { status: "skipped" as const, reason };
+  return { status: "skipped" as const, reason: reasons[0] ?? "no_value" };
 }
 
 /** What a day total says besides its figure, `replaces` as the row stores it. */
@@ -144,8 +160,6 @@ function sentTotal(
 /** One batch's shared state while its three parts are written. */
 export interface BatchRun {
   prisma: PrismaClient;
-  /** Local days whose Health Connect meals changed, for their day totals. */
-  mealDays: Set<string>;
   sink: HealthConnectSink;
   input: HcBatchInput;
   results: HcItemResult[];
@@ -160,7 +174,6 @@ export async function ingestHealthConnectBatch(
 ): Promise<HcBatchOutcome> {
   const run: BatchRun = {
     prisma,
-    mealDays: new Set(),
     sink: new HealthConnectSink(prisma, input.userId, "sync", input.phone),
     input,
     results: [],
@@ -217,19 +230,6 @@ async function writeParts(run: BatchRun): Promise<void> {
         ),
   );
   await run.timer.time("deletes", () => writeDeletes(run, prisma));
-  // The sync sends meals, not nutrient day totals: derive those from the
-  // meals (`@/lib/nutrition/meals/day-totals`).
-  if (run.mealDays.size > 0) {
-    const changed = await run.timer.time("dayTotals", () =>
-      refreshHealthConnectDayTotals(
-        prisma,
-        input.userId,
-        input.timezone,
-        run.mealDays,
-      ),
-    );
-    if (changed > 0) invalidateUserHealthContext(input.userId);
-  }
 }
 
 async function writeRecords(run: BatchRun): Promise<void> {
@@ -297,6 +297,7 @@ async function writeRecords(run: BatchRun): Promise<void> {
           name: record.name ?? null,
           mealType: hcMealType(record.mealType ?? null),
           sourceApp: record.package ?? null,
+          replaces: record.replaces,
           nutrients: hcMealNutrients((column) => {
             const v = ownValue(record.fields, column);
             if (typeof v === "number") return v;
@@ -700,7 +701,7 @@ async function writeDeletes(
       run.input.userId,
       ids.map((d) => d.id),
       run.touched,
-      { mealDays: run.mealDays, timezone: run.input.timezone },
+      run.input.timezone,
     );
     for (const { index, id } of ids) {
       run.results.push({

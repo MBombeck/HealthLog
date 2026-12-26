@@ -73,7 +73,7 @@ export interface NutrientWriteOutcome {
   }>;
 }
 
-/** A batch updates up to 500 rows one by one while it holds their locks. */
+/** A batch writes up to 500 rows, updates one by one, while it holds their locks. */
 const UPDATE_TIMEOUT_MS = 30_000;
 
 const keyOf = (e: { day: string; nutrient: string }) =>
@@ -205,18 +205,17 @@ function addOutcome(to: NutrientWriteOutcome, from: NutrientWriteOutcome) {
 
 /**
  * Answer a group whose one write failed. A row the database refuses costs
- * only itself: each entry is written again alone, unless the write ran in
- * the caller's transaction, which has failed with it (`writeAlone` null). Any
- * other failure is the whole group's, and the caller has it sent again.
+ * only itself: each entry is written again alone. Any other failure is the
+ * whole group's, and the caller has it sent again.
  */
 async function settleFailedGroup(
   outcome: NutrientWriteOutcome,
   group: readonly ValidNutrientEntry[],
   err: unknown,
-  writeAlone: ((e: ValidNutrientEntry) => Promise<NutrientWriteOutcome>) | null,
+  writeAlone: (e: ValidNutrientEntry) => Promise<NutrientWriteOutcome>,
 ): Promise<void> {
   const refused = isContentRefusal(err);
-  if (!refused || group.length === 1 || !writeAlone) {
+  if (!refused || group.length === 1) {
     for (const { index } of group) {
       outcome.statuses.push({
         index,
@@ -233,7 +232,8 @@ async function settleFailedGroup(
 
 /**
  * `db` is the client to write through; a caller passes its transaction so the
- * totals land or roll back with the write they derive from.
+ * totals land or roll back with the write they derive from. Inside one,
+ * `$transaction` is a savepoint, so a refused write leaves the caller's intact.
  */
 export async function writeNutrientDayTotals(
   userId: string,
@@ -247,11 +247,8 @@ export async function writeNutrientDayTotals(
     statuses: [],
   };
   if (entries.length === 0) return outcome;
-  const writeAlone =
-    "$transaction" in db
-      ? (e: ValidNutrientEntry) =>
-          writeNutrientDayTotals(userId, source, [e], db)
-      : null;
+  const writeAlone = (e: ValidNutrientEntry) =>
+    writeNutrientDayTotals(userId, source, [e], db);
 
   const existing = await db.nutrientIntakeDay.findMany({
     where: {
@@ -274,9 +271,9 @@ export async function writeNutrientDayTotals(
 
   if (toInsert.length > 0) {
     try {
-      const landed = new Set(
-        (
-          await db.nutrientIntakeDay.createManyAndReturn({
+      const rows = await db.$transaction(
+        (tx) =>
+          tx.nutrientIntakeDay.createManyAndReturn({
             data: toInsert.map((e) => ({
               userId,
               day: e.day,
@@ -289,9 +286,10 @@ export async function writeNutrientDayTotals(
             })),
             skipDuplicates: true,
             select: { day: true, nutrient: true },
-          })
-        ).map(keyOf),
+          }),
+        { timeout: UPDATE_TIMEOUT_MS },
       );
+      const landed = new Set(rows.map(keyOf));
       // A concurrent request claimed one of these keys between the existence
       // probe and this insert: its row is there to compare with now.
       const raced = toInsert.filter((e) => !landed.has(keyOf(e)));
@@ -315,18 +313,14 @@ export async function writeNutrientDayTotals(
 
   if (toUpdate.length > 0) {
     try {
-      const statuses =
-        "$transaction" in db
-          ? await db.$transaction(
-              (tx) => overwriteStored(tx, userId, source, toUpdate),
-              { timeout: UPDATE_TIMEOUT_MS },
-            )
-          : // Already inside the caller's transaction.
-            await overwriteStored(db, userId, source, toUpdate);
+      const statuses = await db.$transaction(
+        (tx) => overwriteStored(tx, userId, source, toUpdate),
+        { timeout: UPDATE_TIMEOUT_MS },
+      );
       for (const [i, status] of statuses.entries()) {
         // The row this entry was to meet is not there: the database refused
         // the entry before it for the same day. This one is written as new.
-        if (status.status === "failed" && writeAlone && entries.length > 1) {
+        if (status.status === "failed" && entries.length > 1) {
           addOutcome(outcome, await writeAlone(toUpdate[i]!));
           continue;
         }

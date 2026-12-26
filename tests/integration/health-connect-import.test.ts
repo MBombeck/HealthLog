@@ -330,6 +330,61 @@ describe("Health Connect import, mapping", () => {
   });
 });
 
+describe("Health Connect import, meals", () => {
+  it("a day a meal moved away from is right again when the import broke off and ran again", async () => {
+    const prisma = getPrismaClient();
+    const user = await createUser("hc-moved-meal");
+    const { path } = fixtureDb("moved-meal", { days: 3, endUtc: today });
+    const args = {
+      prisma,
+      dbPath: path,
+      userId: user.id,
+      userTimezone: "Europe/Berlin",
+      connectedIntegrations: [],
+    } as const;
+    await importHealthConnectExport(args);
+    const energy = async () =>
+      Object.fromEntries(
+        (
+          await prisma.nutrientIntakeDay.findMany({
+            where: { userId: user.id, nutrient: "energy" },
+            select: { day: true, amount: true },
+          })
+        ).map((row) => [row.day, row.amount]),
+      );
+    const before = await energy();
+    const [from, to] = Object.keys(before).sort();
+
+    // The first day's meals now lie a day later.
+    const db = new DatabaseSync(path);
+    db.exec(
+      `UPDATE nutrition_record_table
+          SET start_time = start_time + ${DAY}, end_time = end_time + ${DAY}
+        WHERE start_time < (SELECT MIN(start_time) FROM nutrition_record_table) + ${DAY / 2}`,
+    );
+    db.close();
+    await prisma.$executeRaw`
+      CREATE FUNCTION test_busy_days() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN RAISE EXCEPTION 'busy' USING ERRCODE = '55P03'; END $$`;
+    await prisma.$executeRaw`
+      CREATE TRIGGER test_busy_days BEFORE INSERT OR UPDATE OR DELETE
+      ON nutrient_intake_days FOR EACH ROW
+      WHEN (pg_trigger_depth() = 0) EXECUTE FUNCTION test_busy_days()`;
+    try {
+      await importHealthConnectExport(args).catch(() => undefined);
+    } finally {
+      await prisma.$executeRaw`DROP TRIGGER test_busy_days ON nutrient_intake_days`;
+      await prisma.$executeRaw`DROP FUNCTION test_busy_days()`;
+    }
+    expect(await energy()).toEqual(before);
+
+    await importHealthConnectExport(args);
+    const after = await energy();
+    expect(after[from!] ?? 0).toBe(0);
+    expect(after[to!]).toBeCloseTo(before[from!]! + before[to!]!);
+  });
+});
+
 describe("Health Connect import, day totals", () => {
   /** The single-reading reconciler's own savepoint, once per reading it settles. */
   const perReading = (statements: string[]) =>
@@ -672,6 +727,60 @@ describe("Health Connect import, worker", () => {
     expect(existsSync(uploadPath)).toBe(false);
     expect(extractedDbs().filter((n) => !before.has(n))).toEqual([]);
   });
+
+  it.each(["meal_entries", "nutrient_intake_days"])(
+    "folds what landed before it broke off at %s, and the next import brings the rest",
+    async (table) => {
+      const prisma = getPrismaClient();
+      const { path } = fixtureDb(`broken-${table}`, {
+        days: 5,
+        endUtc: today,
+      });
+      const counts = async (userId: string) => ({
+        readings: await prisma.measurement.count({ where: { userId } }),
+        rollups: await prisma.measurementRollup.count({ where: { userId } }),
+        meals: await prisma.mealEntry.count({ where: { userId } }),
+        totals: await prisma.nutrientIntakeDay.count({ where: { userId } }),
+      });
+      const run = async (name: string, userId?: string) => {
+        const { user, job, uploadPath } = await stagedJob(name, (zip) =>
+          zipHealthConnectDb(path, zip),
+        );
+        const owner = userId ?? user.id;
+        await prisma.importJob.update({
+          where: { id: job.id },
+          data: { userId: owner },
+        });
+        const outcome = await runHealthConnectImport({
+          userId: owner,
+          importJobId: job.id,
+          uploadPath,
+        });
+        return { userId: owner, ok: outcome.ok };
+      };
+      const clean = await run("clean");
+      expect(clean.ok).toBe(true);
+
+      await prisma.$executeRawUnsafe(`
+        CREATE FUNCTION test_busy() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN RAISE EXCEPTION 'busy' USING ERRCODE = '55P03'; END $$`);
+      await prisma.$executeRawUnsafe(
+        `CREATE TRIGGER test_busy BEFORE INSERT OR UPDATE ON "${table}"
+           FOR EACH ROW EXECUTE FUNCTION test_busy()`,
+      );
+      let broken: { userId: string; ok: boolean };
+      try {
+        broken = await run("broken");
+      } finally {
+        await prisma.$executeRawUnsafe("DROP FUNCTION test_busy() CASCADE");
+      }
+      expect(broken.ok).toBe(false);
+      expect((await counts(broken.userId)).meals).toBe(0);
+
+      expect((await run("again", broken.userId)).ok).toBe(true);
+      expect(await counts(broken.userId)).toEqual(await counts(clean.userId));
+    },
+  );
 
   it("fails a file that is not an export, with a reason, and still removes it", async () => {
     const prisma = getPrismaClient();
