@@ -148,7 +148,7 @@ export function AutoReadCard() {
               disabled={save.isPending}
               onClick={() => setPendingEnable(false)}
             >
-              {t("settings.ai.autoRead.cancel")}
+              {t("common.cancel")}
             </Button>
             <Button
               type="button"

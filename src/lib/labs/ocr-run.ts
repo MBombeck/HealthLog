@@ -20,7 +20,10 @@ import { AI_BUDGETS } from "@/lib/ai/ai-budgets";
 import { refusalAsFailure } from "@/lib/documents/ai-runs/http";
 import type { ProviderChainType } from "@/lib/ai/provider-chain";
 import { meteredReadBudget } from "@/lib/documents/ai-runs/metered-budget";
-import { readerBusyFailure } from "@/lib/documents/ai-runs/run-support";
+import {
+  providerReadFailure,
+  readerBusyFailure,
+} from "@/lib/documents/ai-runs/run-support";
 import {
   AI_RUN_ERROR_CODES,
   type AiRunBudget,
@@ -183,12 +186,15 @@ export async function executeOcrExtraction(args: {
           run.mode === "text" ? "text" : undefined,
         ),
       });
-      return failure({
-        status: 502,
-        message:
-          "The configured AI provider could not process this report. Check the provider configuration and retry.",
-        errorCode: "labs.ocr.extractFailed",
-      });
+      return providerReadFailure(
+        err,
+        failure({
+          status: 502,
+          message:
+            "The configured AI provider could not process this report. Check the provider configuration and retry.",
+          errorCode: "labs.ocr.extractFailed",
+        }),
+      );
     }
   };
 

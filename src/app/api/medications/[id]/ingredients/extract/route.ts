@@ -49,12 +49,12 @@ import {
   SUPPLEMENT_LABEL_RESERVE_TOKENS,
   requireSupplementLabelProvider,
 } from "@/lib/medications/ingredients/label-extract";
-import { requireModuleEnabled } from "@/lib/modules/gate";
 import {
-  checkRateLimit,
-  rateLimitHeaders,
-  refundRateLimit,
-} from "@/lib/rate-limit";
+  refundSupplementLabelSlot,
+  supplementLabelBucket,
+} from "@/lib/medications/ingredients/label-rate-limit";
+import { requireModuleEnabled } from "@/lib/modules/gate";
+import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { SUPPLEMENT_LABEL_MAX_BYTES } from "@/lib/validations/medication-ingredients";
 
 export const dynamic = "force-dynamic";
@@ -63,18 +63,6 @@ type RouteParams = { params: Promise<{ id: string }> };
 
 const LABEL_LIMIT_PER_HOUR = 6;
 const LABEL_WINDOW_MS = 60 * 60 * 1000;
-
-function bucket(userId: string): string {
-  return `supplement-label:${userId}`;
-}
-
-async function refundSlot(userId: string): Promise<void> {
-  try {
-    await refundRateLimit(bucket(userId));
-  } catch {
-    // The original response matters more than the bookkeeping.
-  }
-}
 
 function fileTooLarge(): Response {
   return apiError("File is too large (max 10 MB).", 413, {
@@ -111,7 +99,7 @@ export const POST = apiHandler(
     const pick = await requireSupplementLabelProvider(user.id);
 
     const rl = await checkRateLimit(
-      bucket(user.id),
+      supplementLabelBucket(user.id),
       LABEL_LIMIT_PER_HOUR,
       LABEL_WINDOW_MS,
     );
@@ -136,7 +124,7 @@ export const POST = apiHandler(
       "coach",
     );
     if (!reservation.allowed) {
-      await refundSlot(user.id);
+      await refundSupplementLabelSlot(user.id);
       annotate({
         action: { name: "medication.ingredients.extract.budgetExceeded" },
       });
@@ -149,7 +137,7 @@ export const POST = apiHandler(
         servedBy: null,
         reservedOwner: reservation.owner,
       }).catch(() => {});
-      await refundSlot(user.id);
+      await refundSupplementLabelSlot(user.id);
     };
 
     try {
@@ -211,7 +199,7 @@ export const POST = apiHandler(
           },
         },
         input: buffer,
-        refundSlot: () => refundSlot(user.id),
+        refundSlot: () => refundSupplementLabelSlot(user.id),
       });
     } catch (err) {
       await giveBack();

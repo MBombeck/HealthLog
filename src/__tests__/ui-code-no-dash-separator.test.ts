@@ -10,17 +10,17 @@ import { join, relative } from "node:path";
  * "No connection: changes can't be saved", so a line put together in a
  * component joins its facts with a comma, a colon or a real phrase too.
  *
- * Two matchers, both on one line outside comments:
+ * Three matchers, each on one line outside comments:
  *
  * - a string or template literal holding a space, U+00B7 / U+2014 / U+2013,
  *   a space (`" · "`, `` `${a} — ${b}` ``);
  * - JSX text that opens with the glyph (`· {email}`, `— {nextLine}`,
- *   `—{" "}`), the shape a separator takes between two elements.
+ *   `—{" "}`), the shape a separator takes between two elements;
+ * - the glyph between two interpolated values (`${a} · ${b}`, `{a} · {b}`),
+ *   wherever the literal or the element around them begins and ends.
  *
  * A range written in code ("10–12", `${from}–${to}`) and a dot inside a unit
- * ("mL/(kg·min)") have no spaces around the glyph and are not matched. A
- * template literal broken across lines escapes the one-line matcher, which is
- * this guard's known limit.
+ * ("mL/(kg·min)") have no spaces around the glyph and are not matched.
  */
 
 const ROOT = join(__dirname, "..");
@@ -28,7 +28,11 @@ const DIRS = ["components", "app", "lib/doctor-report-pdf"].map((d) =>
   join(ROOT, d),
 );
 const LITERAL = /(["'`])[^"'`]* [—–·] [^"'`]*\1/;
-const JSX_TEXT = /(^|>)\s*[—–·](\s|\{)/;
+// A dash alone in an element is a missing value; a dot alone is a separator.
+const JSX_TEXT = /(^|>)\s*([—–·](\s|\{)|·<)/;
+// Between two values, whatever holds them: `{a} · {b}` in JSX, `${a} · ${b}`
+// in a template literal broken across lines or holding another one.
+const BETWEEN = /\}\s[—–·]\s\$?\{/;
 
 /**
  * File -> why a separator glyph is right there. The privacy notice is legal
@@ -76,7 +80,8 @@ function codeLines(source: string): string[] {
 function offendersIn(source: string): number[] {
   const hits: number[] = [];
   codeLines(source).forEach((code, i) => {
-    if (LITERAL.test(code) || JSX_TEXT.test(code)) hits.push(i + 1);
+    if (LITERAL.test(code) || JSX_TEXT.test(code) || BETWEEN.test(code))
+      hits.push(i + 1);
   });
   return hits;
 }
@@ -115,6 +120,9 @@ describe("composed UI strings carry no spaced dot or dash", () => {
     expect(offendersIn('{" "}\n  · {entry.user.email}')).toEqual([2]);
     expect(offendersIn("<span>— {nextLine}</span>")).toEqual([1]);
     expect(offendersIn('      —{" "}')).toEqual([1]);
+    expect(offendersIn("<span>·</span>")).toEqual([1]);
+    expect(offendersIn("    } · ${format.date(at)}`;")).toEqual([1]);
+    expect(offendersIn("{a} · {b}")).toEqual([1]);
   });
 
   it("leaves ranges, units and comments alone", () => {

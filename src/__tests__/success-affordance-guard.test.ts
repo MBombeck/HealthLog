@@ -90,7 +90,6 @@ const PINNED_AFFORDANCES: Record<
   // carries / thin / empty tone table, beside its spoken status label.
   "src/components/timeline/readiness-inventory.tsx": { "text-success": 1 },
   "src/components/admin/ai-server-key-section.tsx": { "toast.success": 1 },
-  "src/components/admin/api-token-overview-section.tsx": { "text-success": 1 },
   "src/components/admin/app-log-preview-section.tsx": {
     CheckCircle2: 2,
     "text-success": 1,
@@ -263,9 +262,6 @@ const PINNED_AFFORDANCES: Record<
   "src/components/insights/coach-panel/copy-table-button.tsx": {
     "text-success": 1,
   },
-  "src/components/insights/coach-panel/history-rail.tsx": {
-    "toast.success": 1,
-  },
   "src/components/insights/coach-panel/reminder-suggestion-card.tsx": {
     "text-success": 1,
   },
@@ -275,6 +271,8 @@ const PINNED_AFFORDANCES: Record<
   "src/components/insights/coach-panel/suggested-action-card.tsx": {
     "text-success": 1,
   },
+  // The delete-with-undo toast of every surface that deletes a conversation.
+  "src/components/insights/coach-panel/use-coach.ts": { "toast.success": 1 },
   "src/components/insights/daily-briefing.tsx": { "text-success": 1 },
   "src/components/insights/insights-edit-mode.tsx": { "toast.success": 2 },
   "src/components/insights/insights-tab-strip.tsx": { "toast.success": 1 },
@@ -391,11 +389,6 @@ const PINNED_AFFORDANCES: Record<
   "src/components/settings/ai/openai-provider-form.tsx": { "text-success": 1 },
   "src/components/settings/ai/response-timeout-card.tsx": { "text-success": 1 },
   "src/components/settings/ai/runtime-actions-row.tsx": { "text-success": 2 },
-  // The delete-with-undo toast, the same one the conversation list and the
-  // history rail raise for the same delete.
-  "src/components/settings/coach-conversations-memory-card.tsx": {
-    "toast.success": 1,
-  },
   "src/components/settings/coach-memory-section.tsx": { "toast.success": 2 },
   "src/components/settings/coach-prefs-section.tsx": { "toast.success": 1 },
   "src/components/settings/dashboard-layout/use-dashboard-layout-draft.ts": {
@@ -439,7 +432,7 @@ const PINNED_AFFORDANCES: Record<
     "text-success": 1,
   },
   "src/components/settings/mcp-section.tsx": {
-    "text-success": 3,
+    "text-success": 2,
     "toast.success": 1,
   },
   // The one that used to sit inside `account-section/index.tsx` — the card
@@ -447,7 +440,6 @@ const PINNED_AFFORDANCES: Record<
   "src/components/settings/password-card.tsx": { "text-success": 1 },
   "src/components/settings/security-sessions-card.tsx": { "text-success": 1 },
   "src/components/settings/share-link-create-form.tsx": { "text-success": 3 },
-  "src/components/settings/sharing-section.tsx": { "text-success": 1 },
   "src/components/settings/sources-section.tsx": { "toast.success": 2 },
   "src/components/settings/test-connection-button.tsx": {
     CheckCircle2: 2,

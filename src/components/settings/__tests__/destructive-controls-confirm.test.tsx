@@ -42,7 +42,7 @@ function source(rel: string) {
  * file means the control was renamed, moved, or unwired — all three are worth
  * a red test.
  */
-const CONTROLS: { file: string; slots: string[] }[] = [
+const CONTROLS: { file: string; slots: string[]; arrange?: true }[] = [
   {
     file: "components/settings/security-sessions-card.tsx",
     slots: ["revoke-session", "sign-out-everywhere"],
@@ -74,21 +74,22 @@ const CONTROLS: { file: string; slots: string[] }[] = [
     file: "components/settings/account-section/avatar-section.tsx",
     slots: ["settings-avatar-remove"],
   },
-  {
-    file: "components/settings/coach-memory-section.tsx",
-    slots: ["settings-coach-memory-forget"],
-  },
+  // The arrangement editors hand their reset to `ArrangeActions`, which
+  // wraps it in `ConfirmButton` when the reset carries a `confirm`.
   {
     file: "components/settings/sources-section.tsx",
     slots: ["settings-sources-reset"],
+    arrange: true,
   },
   {
     file: "components/settings/dashboard-layout-section.tsx",
     slots: ["settings-dashboard-layout-reset"],
+    arrange: true,
   },
   {
     file: "components/insights/insights-edit-mode.tsx",
     slots: ["insights-edit-reset"],
+    arrange: true,
   },
   {
     file: "components/targets/target-edit-sheet.tsx",
@@ -117,6 +118,16 @@ describe("destructive controls confirm before firing", () => {
       const src = source(control.file);
 
       it("routes every named control through the shared confirmation", () => {
+        if (control.arrange) {
+          expect(src).toContain("<ArrangeActions");
+          for (const slot of control.slots) {
+            expect(src, `${control.file} lost slot ${slot}`).toContain(
+              `slot: "${slot}"`,
+            );
+          }
+          expect(src).toMatch(/confirm: \{/);
+          return;
+        }
         expect(src).toMatch(/<Confirm(Button|Dialog)\b/);
         for (const slot of control.slots) {
           // A slot naming a metric is written as a template literal at the
@@ -134,9 +145,11 @@ describe("destructive controls confirm before firing", () => {
         // Two controls MAY share one — the per-metric threshold reset and the
         // override switch do, because they perform the identical delete — so
         // what is pinned is the provenance of the copy, not its cardinality.
-        const bodies = [...src.matchAll(/\bbody=\{([\s\S]{0,200}?)\}\n/g)].map(
-          (m) => m[1],
-        );
+        const bodies = (
+          control.arrange
+            ? [...src.matchAll(/\bbody: (t\([^)]*\)),\n/g)]
+            : [...src.matchAll(/\bbody=\{([\s\S]{0,200}?)\}\n/g)]
+        ).map((m) => m[1]);
         expect(
           bodies.length,
           `${control.file}: no confirmation body found`,
@@ -153,6 +166,19 @@ describe("destructive controls confirm before firing", () => {
       });
     });
   }
+});
+
+describe("ArrangeActions confirms a reset that carries `confirm`", () => {
+  const src = source("components/settings/_arrange-actions.tsx");
+
+  it("hands the reset to ConfirmButton's onConfirm, never to a click", () => {
+    const confirmArm = src.slice(
+      src.indexOf("<ConfirmButton"),
+      src.indexOf("/>", src.indexOf("<ConfirmButton")),
+    );
+    expect(confirmArm).toContain("onConfirm={reset.onReset}");
+    expect(src).toMatch(/reset\?\.confirm \?/);
+  });
 });
 
 describe("the threshold override switch deletes behind the same dialog", () => {

@@ -37,7 +37,7 @@ import { useTranslations } from "@/lib/i18n/context";
 import { VaccinationList } from "./vaccination-list";
 import { boosterOfferFor } from "./booster-offer";
 import { CustomVaccineList } from "./custom-vaccine-list";
-import { VaccinationViewToggle } from "./vaccination-view-toggle";
+import { VaccinationViewRow } from "./vaccination-view-row";
 
 // The add and edit sheet (form, catalogue picker, document and practitioner
 // pickers) is the heaviest part of the page and is needed only on a tap: its
@@ -143,8 +143,7 @@ export function VaccinationsView() {
         // empty; the header offers it once there is a list to add to.
         actions={
           <>
-            {records.length > 0 ? <VaccinationViewToggle /> : null}
-            {feedLinks.length > 0 ? (
+            {records.length > 0 || feedLinks.length > 0 ? (
               <PageCustomizeButton onClick={() => setCustomizeOpen(true)} />
             ) : null}
             {!isLoading && !isError && records.length === 0 ? null : addButton}
@@ -152,18 +151,25 @@ export function VaccinationsView() {
         }
       />
       <PageCustomizeSheet open={customizeOpen} onOpenChange={setCustomizeOpen}>
-        <PageCustomizeGroup group="data">
-          {feedLinks.map((link) => (
-            <ListItem
-              key={link.surface}
-              data-slot="vaccinations-customize-link"
-              data-surface={link.surface}
-              title={t(link.labelKey)}
-              href={link.href}
-              trailing={<RowValue chevron />}
-            />
-          ))}
-        </PageCustomizeGroup>
+        {records.length > 0 ? (
+          <PageCustomizeGroup group="display">
+            <VaccinationViewRow />
+          </PageCustomizeGroup>
+        ) : null}
+        {feedLinks.length > 0 ? (
+          <PageCustomizeGroup group="data">
+            {feedLinks.map((link) => (
+              <ListItem
+                key={link.surface}
+                data-slot="vaccinations-customize-link"
+                data-surface={link.surface}
+                title={t(link.labelKey)}
+                href={link.href}
+                trailing={<RowValue chevron />}
+              />
+            ))}
+          </PageCustomizeGroup>
+        ) : null}
       </PageCustomizeSheet>
 
       {session > 0 ? (

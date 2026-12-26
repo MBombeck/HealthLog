@@ -146,3 +146,45 @@ describe("fetchAdvisor — a refusal's body is read to its end", () => {
     },
   );
 });
+
+describe("fetchAdvisor — a provider that gave nothing usable", () => {
+  it.each([
+    ["ai.failure.provider_empty", "provider_empty"],
+    ["ai.failure.provider_reasoning_only", "provider_reasoning_only"],
+    ["ai.failure.provider_timeout", "provider_timeout"],
+  ])("takes the reason from %s, not from the 422", async (code, outcome) => {
+    apiFetchRaw.mockResolvedValue({
+      ok: false,
+      status: 422,
+      text: async () =>
+        JSON.stringify({ data: null, error: "x", meta: { errorCode: code } }),
+    } as unknown as Response);
+
+    expect(await fetchAdvisor({ force: true })).toEqual({
+      payload: null,
+      outcome,
+    });
+  });
+
+  it("keeps a code the route never sends on the status reading", async () => {
+    apiFetchRaw.mockResolvedValue({
+      ok: false,
+      status: 422,
+      text: async () =>
+        '{"data":null,"error":"x","meta":{"errorCode":"ai.failure.no_provider"}}',
+    } as unknown as Response);
+
+    expect((await fetchAdvisor({ force: true })).outcome).toBe("no-provider");
+  });
+
+  it("keeps a 422 without a failure code as no provider", async () => {
+    apiFetchRaw.mockResolvedValue({
+      ok: false,
+      status: 422,
+      text: async () =>
+        '{"data":null,"error":"x","meta":{"errorCode":"ai.provider.none"}}',
+    } as unknown as Response);
+
+    expect((await fetchAdvisor({ force: true })).outcome).toBe("no-provider");
+  });
+});

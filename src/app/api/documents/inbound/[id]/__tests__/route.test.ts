@@ -16,6 +16,7 @@ vi.mock("@/lib/ai/job-failure/read", () => ({
 
 vi.mock("@/lib/db", () => ({
   prisma: {
+    documentAiRun: { findMany: vi.fn(async () => []) },
     inboundDocument: {
       findFirst: vi.fn(),
       findMany: vi.fn(),

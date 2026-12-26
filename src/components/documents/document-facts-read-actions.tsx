@@ -20,13 +20,12 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import type { DocumentExtractRunResult } from "@/lib/documents/ai-runs/types";
-import { showErrorToast } from "@/lib/errors/error-toast";
 import { useTranslations } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import type { InboundDocumentDetailDto } from "@/lib/validations/inbound-documents";
 
 import { AiRunPhaseNote } from "./document-ai-panels";
-import { useDocumentAiErrorText } from "./use-document-assist";
+import { useDocumentAiErrorToast } from "./use-document-assist";
 import { useLocalLabValues, useStoredExtract } from "./use-document-facts";
 
 /**
@@ -60,13 +59,13 @@ function stagedSummary(
 }
 
 export function DocumentFactsReadActions({
-  documentId,
+  doc,
   canExtract,
   withoutAi = true,
   onStaged,
   openReview,
 }: {
-  documentId: string;
+  doc: InboundDocumentDetailDto;
   /** AI is available for this record: the provider read is offered too. */
   canExtract: boolean;
   /** Offer the read by rule. Off where its values are already staged. */
@@ -78,9 +77,8 @@ export function DocumentFactsReadActions({
   const { t } = useTranslations();
   const storedExtract = useStoredExtract();
   const localValues = useLocalLabValues();
-  const aiErrorText = useDocumentAiErrorText();
-  const onError = (error: Error) =>
-    showErrorToast(aiErrorText(error), { cause: error });
+  const onError = useDocumentAiErrorToast();
+  const documentId = doc.id;
 
   return (
     <div className="space-y-3">
@@ -104,7 +102,8 @@ export function DocumentFactsReadActions({
                 },
               )
             }
-            disabled={storedExtract.isPending}
+            // A read of this document is running: a second one waits for it.
+            disabled={storedExtract.isPending || doc.aiRun !== null}
           >
             <ScanSearch
               className={cn(

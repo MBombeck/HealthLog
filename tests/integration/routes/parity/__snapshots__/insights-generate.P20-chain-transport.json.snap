@@ -67,7 +67,7 @@
           "reason": "all-providers-failed",
           "locale": "en",
           "httpStatus": null,
-          "failureKind": null
+          "failureKind": "reset"
         }
       ]
     }
@@ -84,7 +84,7 @@
           "dateKey": "day+0",
           "reason": "all-providers-failed",
           "httpStatus": null,
-          "failureKind": null,
+          "failureKind": "reset",
           "locale": "en",
           "triedAt": "anchor+0d+12:00:00"
         },

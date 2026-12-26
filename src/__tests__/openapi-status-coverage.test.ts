@@ -83,10 +83,16 @@ const NEVER_SENT: Readonly<Record<string, string>> = {
     "Admitted without the operator's list (`needsList: false`).",
   "404 POST /api/medications":
     "A new medication's course is checked, never looked up.",
+  "409 DELETE /api/ai-runs/{id}":
+    "Written to the stopped run as its own outcome; the stop itself is a 200.",
   "409 DELETE /api/medications/{id}/courses/{courseId}":
     "`notRunning` belongs to ending the current course.",
   "409 PATCH /api/medications/{id}/courses/{courseId}":
     "`notRunning` belongs to ending the current course.",
+  "409 POST /api/documents/inbound/{id}/index":
+    "Only a background run can be stopped; a request has no run to stop.",
+  "409 POST /api/documents/inbound/{id}/summary":
+    "Only a background run can be stopped; a request has no run to stop.",
   "409 PUT /api/medications/{id}":
     "`notRunning` belongs to ending the current course.",
   "413 GET /api/documents/sources/{system}/search":

@@ -20,6 +20,7 @@ import {
 import {
   dataEnvelope,
   errorEnvelope,
+  listEnvelope,
   idempotencyKeyParameter,
   idempotentWrite,
   recordRefusal,
@@ -98,10 +99,17 @@ export const imagingPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Records"],
       summary: "List imaging exams (v1.50)",
       description:
-        "The record's imaging exams, newest exam day first, each with its filed documents. At most 500.",
+        "The record's imaging exams, newest exam day first, each with its filed documents. At most 500; `meta.truncated` says when there are more.",
       responses: {
         ...recordRefusal(),
-        "200": ok("The exams.", examList, "ImagingExamListEnvelope"),
+        "200": {
+          description: "The exams.",
+          content: {
+            "application/json": {
+              schema: listEnvelope(examList, "ImagingExamListEnvelope"),
+            },
+          },
+        },
         ...stdResponses,
       },
     },

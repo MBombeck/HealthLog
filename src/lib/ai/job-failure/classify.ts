@@ -159,3 +159,18 @@ export function codeForProviderError(error: unknown): AiJobFailureCode | null {
     httpStatus: typeof e.httpStatus === "number" ? e.httpStatus : null,
   });
 }
+
+/**
+ * The reason a read names on its own refusal, or null when its surface's
+ * wording stays: a plain provider error, and a rate limit the surface words
+ * itself. A single provider call carries no wire tag on a deadline, so our
+ * own timeout counts too.
+ */
+export function namedProviderFailure(error: unknown): AiJobFailureCode | null {
+  const code =
+    codeForProviderError(error) ??
+    (providerFailureKind(error).failure === "timeout"
+      ? "provider_timeout"
+      : null);
+  return code === "provider_error" || code === "rate_limited" ? null : code;
+}

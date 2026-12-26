@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   Check,
+  CircleStop,
   ExternalLink,
   FlaskConical,
   Loader2,
@@ -14,6 +15,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { useStopDocumentRead } from "@/components/documents/use-stop-document-read";
 import { InlineAction } from "@/components/ui/inline-action";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -112,6 +114,7 @@ export function useDocumentDetailMenuItems({
     inlineSrc,
     inlineFailed,
   } = detail;
+  const stopRead = useStopDocumentRead(doc?.id ?? null);
   const items: React.ReactNode[] = [];
   if (!doc) return items;
   if (aiEnabled && coachAvailable && launch) {
@@ -160,6 +163,20 @@ export function useDocumentDetailMenuItems({
         readyUrl={inlineSrc}
         unavailable={inlineFailed}
       />,
+    );
+  }
+  if (canManageDocuments && doc.aiRun) {
+    const runId = doc.aiRun.id;
+    items.push(
+      <DropdownMenuItem
+        key="stop"
+        data-slot="document-read-stop"
+        disabled={stopRead.isPending}
+        onSelect={() => stopRead.mutate(runId)}
+      >
+        <CircleStop aria-hidden />
+        {t("documents.ai.stopReading")}
+      </DropdownMenuItem>,
     );
   }
   // Deleting is the owner's and a managed profile's guardian's.

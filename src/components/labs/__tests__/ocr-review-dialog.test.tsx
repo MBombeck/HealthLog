@@ -219,6 +219,15 @@ describe("extractErrorMessage", () => {
   const refusal = (errorCode: string, status = 403) =>
     new ApiError("refused", status, { errorCode });
 
+  it("names a provider that gave nothing usable instead of blaming the photo", () => {
+    expect(
+      extractErrorMessage(refusal("ai.failure.provider_empty", 502), t),
+    ).toBe("aiRuns.jobFailure.code.provider_empty");
+    expect(extractErrorMessage(refusal("labs.ocr.extractFailed", 502), t)).toBe(
+      "labs.ocr.extractFailed",
+    );
+  });
+
   it("reads the refusal by its code, not by the status", () => {
     expect(extractErrorMessage(refusal("consent.ai.required"), t)).toBe(
       "labs.ocr.consentRequired",

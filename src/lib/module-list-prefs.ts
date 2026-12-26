@@ -213,7 +213,7 @@ export async function runSetModuleListPrefs(deps: {
   patch: Partial<ModuleListPrefs>;
   queryClient: QueryClient;
   t: Translator;
-}): Promise<void> {
+}): Promise<boolean> {
   const { list, patch, queryClient, t } = deps;
   const key = queryKeys.moduleListLayout();
   if (queryClient.isFetching({ queryKey: key }) > 0) {
@@ -273,9 +273,11 @@ export async function runSetModuleListPrefs(deps: {
     ) {
       toastWrittenOutcome("success", t("settings.saved"));
     }
+    return true;
   } catch (failure) {
     queryClient.setQueryData(key, previous);
     showErrorToast(t("settings.savingError"), { cause: failure });
+    return false;
   } finally {
     if (categoryOrder !== undefined) {
       void queryClient.invalidateQueries({ queryKey: overviewKey });
@@ -293,11 +295,12 @@ export async function runSetModuleListPrefs(deps: {
 export function useModuleListPrefs(list: ModuleListKey): {
   prefs: ModuleListPrefs;
   setView: (view: ModuleListView) => void;
-  setOrder: (order: string[]) => void;
+  /** Resolves `false` when the write failed, so an editor keeps its draft. */
+  setOrder: (order: string[]) => Promise<boolean>;
   setSortDir: (sortDir: ModuleSortDir) => void;
   setGroupBy: (groupBy: ModuleGroupBy) => void;
   setGroupsOpen: (groupsOpen: ModuleGroupsOpen) => void;
-  setCategoryOrder: (categoryOrder: string[]) => void;
+  setCategoryOrder: (categoryOrder: string[]) => Promise<boolean>;
   setSummary: (summary: boolean) => void;
   setSummaryMeasure: (summaryMeasure: ModuleSummaryMeasure) => void;
 } {
@@ -339,26 +342,26 @@ export function useModuleListPrefs(list: ModuleListKey): {
 
   const write = useCallback(
     (patch: Partial<ModuleListPrefs>) =>
-      void runSetModuleListPrefs({ list, patch, queryClient, t }),
+      runSetModuleListPrefs({ list, patch, queryClient, t }),
     [list, queryClient, t],
   );
 
   const setView = useCallback(
-    (view: ModuleListView) => write({ view }),
+    (view: ModuleListView) => void write({ view }),
     [write],
   );
   const setOrder = useCallback((order: string[]) => write({ order }), [write]);
   const setSortDir = useCallback(
-    (sortDir: ModuleSortDir) => write({ sortDir }),
+    (sortDir: ModuleSortDir) => void write({ sortDir }),
     [write],
   );
 
   const setGroupBy = useCallback(
-    (groupBy: ModuleGroupBy) => write({ groupBy }),
+    (groupBy: ModuleGroupBy) => void write({ groupBy }),
     [write],
   );
   const setGroupsOpen = useCallback(
-    (groupsOpen: ModuleGroupsOpen) => write({ groupsOpen }),
+    (groupsOpen: ModuleGroupsOpen) => void write({ groupsOpen }),
     [write],
   );
 
@@ -368,11 +371,11 @@ export function useModuleListPrefs(list: ModuleListKey): {
   );
 
   const setSummary = useCallback(
-    (summary: boolean) => write({ summary }),
+    (summary: boolean) => void write({ summary }),
     [write],
   );
   const setSummaryMeasure = useCallback(
-    (summaryMeasure: ModuleSummaryMeasure) => write({ summaryMeasure }),
+    (summaryMeasure: ModuleSummaryMeasure) => void write({ summaryMeasure }),
     [write],
   );
 

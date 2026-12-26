@@ -218,7 +218,6 @@ export function HandoverDecisionCard() {
       <SettingsCardHeader
         icon={UserRoundCheck}
         title={t("recordSharing.handoverDecision.title")}
-        description={t("recordSharing.handoverDecision.description")}
       />
       <HandoverNotificationHint />
       <HandoverDecisionForm pending={pending} />

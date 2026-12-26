@@ -26,6 +26,7 @@ import {
 import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { requireAiCapability } from "@/lib/ai/capabilities/gate";
 import { AI_PROVIDER_NONE_ERROR_CODE } from "@/lib/ai/capabilities/types";
+import { briefingFailureErrorCode } from "@/lib/insights/briefing-failure-codes";
 import { withFeatureCacheScope } from "@/lib/insights/feature-cache";
 import {
   briefingFromCache,
@@ -101,6 +102,24 @@ const REFUSALS: Record<
   "provider-connection": {
     message: "AI provider connection failed. Check your AI settings",
     status: 422,
+  },
+  // The provider was reached, or waited on, and gave nothing usable. The
+  // code is the shared failure vocabulary (`briefingFailureErrorCode`), so the
+  // client names the reason from it; the message is the generic fallback.
+  "provider-timeout": {
+    message: PROVIDER_UNAVAILABLE,
+    status: 422,
+    errorCode: briefingFailureErrorCode("provider_timeout"),
+  },
+  "response-empty": {
+    message: PROVIDER_UNAVAILABLE,
+    status: 422,
+    errorCode: briefingFailureErrorCode("provider_empty"),
+  },
+  "response-reasoning-only": {
+    message: PROVIDER_UNAVAILABLE,
+    status: 422,
+    errorCode: briefingFailureErrorCode("provider_reasoning_only"),
   },
   "response-truncated": {
     message:

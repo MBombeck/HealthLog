@@ -22,15 +22,16 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
-import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { useInstant } from "@/hooks/use-instant";
+import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import {
   type AdminAuditEntry,
   AuditActedBy,
   isFailedAuthAction,
-  useAuthActionLabels,
 } from "./_shared";
 import { apiGet } from "@/lib/api/api-fetch";
+import { auditActionText } from "@/lib/auth/audit-action-label";
 import { InlineAction } from "@/components/ui/inline-action";
 
 const PREVIEW_LIMIT = 10;
@@ -42,7 +43,7 @@ interface AuditLogResponse {
 
 export function RecentAuditPreview() {
   const { t } = useTranslations();
-  const fmt = useFormatters();
+  const instant = useInstant();
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: queryKeys.adminAuditOverview(),
@@ -55,8 +56,6 @@ export function RecentAuditPreview() {
     // type of page admins keep open and re-render frequently.
     staleTime: 30_000,
   });
-
-  const AUTH_ACTION_LABELS = useAuthActionLabels();
 
   const entries = data?.entries ?? [];
 
@@ -138,7 +137,7 @@ export function RecentAuditPreview() {
                     <span
                       className={`hidden truncate sm:inline ${isFailed ? "text-destructive" : "text-muted-foreground"}`}
                     >
-                      {AUTH_ACTION_LABELS[entry.action] ?? entry.action}
+                      {auditActionText(entry.action, t)}
                     </span>
                     {entry.ipAddress && (
                       <span className="text-muted-foreground hidden shrink-0 font-mono text-xs sm:inline">
@@ -146,7 +145,7 @@ export function RecentAuditPreview() {
                       </span>
                     )}
                     <span className="text-muted-foreground shrink-0 text-xs whitespace-nowrap">
-                      {fmt.dateTime(entry.createdAt)}
+                      {instant(entry.createdAt)}
                     </span>
                   </Link>
                 </li>

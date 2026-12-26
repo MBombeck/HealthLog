@@ -49,6 +49,7 @@ function doc(overrides: Partial<InboundDocumentDto>): InboundDocumentDto {
     lastIndexAttemptAt: null,
     lastIndexOutcome: null,
     hasThumbnail: false,
+    aiRun: null,
     sourceSystem: null,
     sourceId: null,
     sourceUrl: null,

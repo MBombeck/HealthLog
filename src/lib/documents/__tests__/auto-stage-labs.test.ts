@@ -150,6 +150,35 @@ describe("looksLikeLabDocument", () => {
   });
 });
 
+describe("a read the person stopped (#1403)", () => {
+  it("books no call when it was stopped before the staging", async () => {
+    const res = await maybeAutoStageLabFacts("u1", "d1", {
+      stillWanted: async () => false,
+    });
+    expect(res).toEqual({ staged: false, reason: "stopped" });
+    expect(mockReserve).not.toHaveBeenCalled();
+    expect(mockExtract).not.toHaveBeenCalled();
+  });
+
+  it("stores no fact and moves no status when it was stopped during the lab read", async () => {
+    let wanted = true;
+    const answer = mockExtract.getMockImplementation()!;
+    mockExtract.mockImplementation(async (args) => {
+      wanted = false;
+      // No further part of the report is booked either.
+      expect(await args.reserveRead!()).toBe(false);
+      return answer(args);
+    });
+    const res = await maybeAutoStageLabFacts("u1", "d1", {
+      stillWanted: async () => wanted,
+    });
+    expect(res).toEqual({ staged: false, reason: "stopped" });
+    expect(mockReserve).toHaveBeenCalledTimes(1);
+    expect(updateMany).not.toHaveBeenCalled();
+    expect(createMany).not.toHaveBeenCalled();
+  });
+});
+
 describe("maybeAutoStageLabFacts", () => {
   it("stages facts PENDING and never commits when gated in", async () => {
     const res = await maybeAutoStageLabFacts("u1", "d1");

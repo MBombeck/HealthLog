@@ -13,6 +13,7 @@ import {
 } from "@/lib/api/optimistic-token";
 import { useTranslations } from "@/lib/i18n/context";
 import { moduleDelegatesTo, type ModuleKey } from "@/lib/modules/registry";
+import { undoAction } from "@/lib/undo-toast";
 import {
   aiInputDependentKeys,
   invalidateKeys,
@@ -103,11 +104,9 @@ export function useModuleToggle(options?: {
         t("settings.sections.modules.saved"),
         options?.undoable
           ? {
-              action: {
-                label: t("common.undo"),
-                onClick: () =>
-                  mutation.mutate({ key: vars.key, enabled: !vars.enabled }),
-              },
+              ...undoAction(t, () =>
+                mutation.mutate({ key: vars.key, enabled: !vars.enabled }),
+              ),
             }
           : undefined,
       );

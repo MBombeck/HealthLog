@@ -10,7 +10,11 @@
  *   - 401/403 from the provider → 422 with a readable message
  *   - 5xx from the provider → 503 (transient)
  *   - 429 from the provider → 429 (passthrough, not 5xx)
- *   - any other status → 422 (generic provider-connection failure)
+ *   - another 4xx, or a host that could not be reached → 422
+ *     (provider-connection)
+ *   - an empty or reasoning-only reply, a timeout → 422 with an
+ *     `ai.failure.*` code naming it
+ *   - anything else → 503
  */
 import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
 
@@ -407,13 +411,69 @@ describe("POST /api/insights/generate — provider error mapping", () => {
     expect(res.status).toBe(429);
   });
 
-  it("maps an unknown error (no httpStatus) to 422 with a generic message", async () => {
-    makeProviderThatThrows(new Error("network unreachable"));
+  it("maps a provider that could not be reached to 422 with the connection message", async () => {
+    makeProviderThatThrows(
+      Object.assign(new Error("connect ECONNREFUSED"), {
+        code: "ECONNREFUSED",
+      }),
+    );
 
     const res = await POST(jsonRequest() as never);
     expect(res.status).toBe(422);
     const body = (await res.json()) as ApiErrorEnvelope;
-    expect(body.error).toMatch(/provider/i);
+    expect(body.error).toMatch(/connection failed/i);
+  });
+
+  it("maps an error nothing names to 503 with the transient message", async () => {
+    makeProviderThatThrows(new Error("something else"));
+
+    const res = await POST(new NextRequest(jsonRequest()));
+    expect(res.status).toBe(503);
+    const body = (await res.json()) as ApiErrorEnvelope;
+    expect(body.error).toMatch(/temporarily unavailable/i);
+  });
+});
+
+/**
+ * A reply that held nothing, one that was reasoning only and a timeout carry
+ * no status. Read off the status they all said "connection failed, check
+ * your AI settings"; the shared classifier names each, with its code.
+ */
+describe("POST /api/insights/generate — a provider that gave nothing usable", () => {
+  const answerless = (kind: string) =>
+    Object.assign(new Error("returned no answer"), {
+      upstream: "openai",
+      httpStatus: 0,
+      kind,
+    });
+  const timedOut = () =>
+    Object.assign(new Error("request timed out"), {
+      upstream: "openai",
+      cause: Object.assign(new Error("deadline"), { name: "TimeoutError" }),
+    });
+
+  it.each([
+    [
+      "an empty reply",
+      answerless("empty_response"),
+      "ai.failure.provider_empty",
+    ],
+    [
+      "a reasoning-only reply",
+      answerless("reasoning_only"),
+      "ai.failure.provider_reasoning_only",
+    ],
+    ["a timeout", timedOut(), "ai.failure.provider_timeout"],
+  ])("names %s", async (_label, err, errorCode) => {
+    makeProviderThatThrows(err);
+
+    const res = await POST(new NextRequest(jsonRequest()));
+    expect(res.status).toBe(422);
+    const body = (await res.json()) as ApiErrorEnvelope & {
+      meta?: { errorCode?: string };
+    };
+    expect(body.meta?.errorCode).toBe(errorCode);
+    expect(body.error).not.toMatch(/connection/i);
   });
 });
 

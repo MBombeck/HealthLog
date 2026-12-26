@@ -254,13 +254,14 @@ test.describe("clinician document sharing", () => {
 
     // ── Revoke through the owner UI, then the serve route stops cold ──
     await page.reload();
-    const activeItem = page
-      .getByTestId("share-active-list")
-      .getByRole("listitem")
+    const activeRow = page
+      .getByTestId("share-link-row")
       .filter({ hasText: share.label })
       .first();
-    await expect(activeItem).toBeVisible();
-    await activeItem.getByRole("button", { name: "Revoke" }).click();
+    await expect(activeRow).toBeVisible();
+    // Revoke sits in the row's menu, like every other list of access.
+    await activeRow.locator('[data-testid$="-menu"]').click();
+    await page.getByRole("menuitem", { name: "Revoke" }).click();
     // Confirm in the alert dialog.
     await page
       .getByRole("alertdialog")

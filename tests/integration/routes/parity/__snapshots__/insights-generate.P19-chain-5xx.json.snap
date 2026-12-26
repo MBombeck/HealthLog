@@ -19,9 +19,9 @@
         "ai_reasoning_job": "daily_briefing",
         "ai_reasoning_source": "job",
         "include_raw": false,
-        "insights_chain_attempts": 2,
+        "insights_chain_attempts": 1,
         "insights_chain_first_provider": "anthropic",
-        "insights_chain_first_status": 401,
+        "insights_chain_first_status": 502,
         "insights_chain_outcome": "all-failed",
         "since_days": 400
       },
@@ -66,7 +66,7 @@
           "userId": "<id:1>",
           "reason": "all-providers-failed",
           "locale": "en",
-          "httpStatus": 401,
+          "httpStatus": 502,
           "failureKind": null
         }
       ]
@@ -83,7 +83,7 @@
         "details": {
           "dateKey": "day+0",
           "reason": "all-providers-failed",
-          "httpStatus": 401,
+          "httpStatus": 502,
           "failureKind": null,
           "locale": "en",
           "triedAt": "anchor+0d+12:00:00"

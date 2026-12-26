@@ -61,10 +61,11 @@ export const SHELL_ROOT_CLASS =
  * `--chrome-bottom` (globals.css): in the phone shell the bottom nav and the
  * home indicator, in the desktop shell the home indicator of an installed
  * app on a tablet alone (zero in a browser tab), so the last line never sits
- * under either.
+ * under either. The scroll padding keeps a control the keyboard moves to above
+ * the bar and the floating button too (WCAG 2.4.11).
  */
 export const MAIN_SCROLL_CLASS =
-  "relative flex-1 overflow-y-auto pb-(--chrome-bottom)";
+  "relative flex-1 overflow-y-auto pb-(--chrome-bottom) scroll-pb-(--floating-action-top)";
 
 /**
  * The page frame: the one centred, padded container every non-full-bleed page

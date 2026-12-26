@@ -347,6 +347,8 @@ function hop(httpStatus: number | null, attempt = 1) {
     attempt,
     failureReason: httpStatus === null ? "ECONNRESET" : `HTTP ${httpStatus}`,
     httpStatus,
+    // The runner classifies every hop; a reset socket is `reset`.
+    ...(httpStatus === null ? { failureKind: "reset" as const } : {}),
   };
 }
 
@@ -900,9 +902,17 @@ describe("insights-generate parity walk", { shuffle: false }, () => {
     it("P19 a provider in a 5xx", async () => {
       await resetBriefing(OWNER_ID);
       seams.script.push({
-        error: () => new AllProvidersFailedError([hop(401), hop(502, 2)]),
+        error: () => new AllProvidersFailedError([hop(502)]),
       });
       await post("P19-chain-5xx");
+    });
+
+    it("P19 the first provider refused the credential, the next in a 5xx", async () => {
+      await resetBriefing(OWNER_ID);
+      seams.script.push({
+        error: () => new AllProvidersFailedError([hop(401), hop(502, 2)]),
+      });
+      await post("P19-chain-auth-then-5xx");
     });
 
     it("P20 every provider unreachable", async () => {

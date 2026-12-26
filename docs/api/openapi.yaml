@@ -10617,7 +10617,7 @@ paths:
         "422": *a7
         "429": *a8
         "502":
-          description: Upstream provider returned an empty, unparseable, or off-schema reply.
+          description: Upstream provider returned an unparseable or off-schema reply.
           content:
             application/json:
               schema:
@@ -10626,7 +10626,10 @@ paths:
           description: 'No answer could be produced. `meta.errorCode = "ai.provider.none"` (with `meta.capability` and
             `meta.reason = "no_provider"`): no AI provider is configured for the calling user or the operator — the
             status predates the capability envelope and is kept for clients that branch on it. `ai.unavailable`: the
-            capability could not be resolved and failed closed. No code: every provider in the chain failed.'
+            capability could not be resolved and failed closed. `ai.failure.<code>`: every provider in the chain failed,
+            and `<code>` says why, from the same closed list as `GET /api/ai/job-failures` (`provider_empty`,
+            `provider_reasoning_only`, `provider_timeout`, `provider_unreachable`, `credential_expired`, `rate_limited`,
+            `provider_error`, ...). Treat an unknown code as `provider_error`.'
           content:
             application/json:
               schema:
@@ -16600,10 +16603,13 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "415": *a5
         "422":
-          description: No AI provider can serve the `briefing` capability (`meta.errorCode` = `ai.provider.none`, `meta.reason` =
+          description: "No AI provider can serve the `briefing` capability (`meta.errorCode` = `ai.provider.none`, `meta.reason` =
             `no_provider`), or the provider answered something that was not valid JSON (`meta.errorCode` =
             `ai_response_truncated` when the answer was cut off mid-stream rather than malformed), or the finished prose
-            was withheld by the outbound safety screen (`insights.generate.outboundScreened`).
+            was withheld by the outbound safety screen (`insights.generate.outboundScreened`), or the provider gave
+            nothing usable: `ai.failure.provider_empty` (it answered with nothing), `ai.failure.provider_reasoning_only`
+            (the model reasoned and never answered) or `ai.failure.provider_timeout` (no answer in time). With any other
+            code, a 422 from a provider is the credential refused or the provider not reachable."
           content:
             application/json:
               schema:
@@ -16625,10 +16631,12 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "503":
-          description: "Every provider in the chain failed for a reason that is not a rate limit — auth, timeout or an upstream
-            5xx. A dated failure marker is written, so the read GET reports the briefing as held rather than fresh.
-            Also: the `briefing` capability could not be resolved (`meta.errorCode` = `ai.unavailable`, `meta.reason` =
-            `check_failed`); nothing was generated."
+          description: "Every provider in the chain failed for a reason that is not a rate limit, a refused credential, an empty
+            or reasoning-only reply, a timeout or an unreachable host: typically an upstream 5xx, or hops that carry
+            neither a status nor a named reason (every hop held back by the operator's cost ceiling). A dated failure
+            marker is written, so the read GET reports the briefing as held rather than fresh. Also: the `briefing`
+            capability could not be resolved (`meta.errorCode` = `ai.unavailable`, `meta.reason` = `check_failed`);
+            nothing was generated."
           content:
             application/json:
               schema:
@@ -22461,6 +22469,38 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "422": *a7
         "429": *a8
+    delete:
+      tags:
+        - Documents
+      summary: Stop a background document AI run (v1.51)
+      description: "Ends a queued or running read, and every other queued or running read of the same document; each then
+        answers `FAILED` with `aiRuns.stopped`. Nothing more is written to the document, whatever the call in flight
+        still returns; tokens already spent stay spent, and a run that had not started costs nothing. `stopped` is false
+        when nothing was left to stop. Scoped like the read: the same people who may queue a run may stop it. Auth via
+        cookie or Bearer."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Whether this call ended it.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiRunStopEnvelope"
+        "401": *a1
+        "403": *a22
+        "404":
+          description: "`aiRuns.notFound`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422": *a7
+        "429": *a8
   /api/biomarkers:
     get:
       tags:
@@ -23348,7 +23388,7 @@ paths:
         - Records
       summary: List treatment series
       description: The caller's live treatment series, open ones (PLANNED, ACTIVE) first, each newest start first. Read at the
-        same section and level as the visit list.
+        same section and level as the visit list. At most 500; `meta.truncated` says when there are more.
       parameters:
         - in: query
           name: episodeId
@@ -25844,6 +25884,7 @@ paths:
                       lastIndexAttemptAt: 2026-11-24T09:15:02.000Z
                       lastIndexOutcome: null
                       hasThumbnail: false
+                      aiRun: null
                       sourceSystem: null
                       sourceId: null
                       sourceUrl: null
@@ -34879,7 +34920,8 @@ paths:
       tags:
         - Records
       summary: List imaging exams (v1.50)
-      description: The record's imaging exams, newest exam day first, each with its filed documents. At most 500.
+      description: The record's imaging exams, newest exam day first, each with its filed documents. At most 500;
+        `meta.truncated` says when there are more.
       responses:
         "200":
           description: The exams.
@@ -52601,16 +52643,17 @@ components:
                 admin.users.delete.self; ai — ai.budget.exceeded, ai.provider.none, ai.record.notPermitted,
                 ai.unavailable, ai.usage.aboveCeiling, ai.usage.defaultAboveCeiling, ai.usage.invalid,
                 ai.usage.levelTooLow, ai.usage.rateLimited; ai_provider — ai_provider.invalid, ai_provider.no_fields,
-                ai_provider.private_host; aiRuns — aiRuns.failed, aiRuns.notFound, aiRuns.readerBusy, aiRuns.timedOut,
-                aiRuns.workerUnavailable; allergy — allergy.invalid; analytics — analytics.invalid_query; anamnesis —
-                anamnesis.auditC.deleted_in_healthlog, anamnesis.auditC.invalid, anamnesis.auditC.notFound,
-                anamnesis.auditC.rateLimited, anamnesis.fact.conflict, anamnesis.fact.currentExists,
-                anamnesis.fact.invalidValue, anamnesis.lifeConfirm.invalid, anamnesis.lifeSections.invalid; auth —
-                auth.account.deletion_pending, auth.admin.required, auth.already_authenticated, auth.mfa.already_active,
-                auth.mfa.code_invalid, auth.mfa.enrollment_required, auth.missing, auth.passkey.last_method,
-                auth.refresh.invalid, auth.refresh.reuse, auth.refresh.revoked, auth.refresh.superseded,
-                auth.register.invite_invalid, auth.register.setup_required, auth.register.taken, auth.reproof.failed,
-                auth.reproof.required, auth.reproof.too_weak, auth.scope.insufficient, auth.session.insecure_transport,
+                ai_provider.private_host; aiRuns — aiRuns.failed, aiRuns.notFound, aiRuns.readerBusy, aiRuns.stopped,
+                aiRuns.timedOut, aiRuns.workerUnavailable; allergy — allergy.invalid; analytics —
+                analytics.invalid_query; anamnesis — anamnesis.auditC.deleted_in_healthlog, anamnesis.auditC.invalid,
+                anamnesis.auditC.notFound, anamnesis.auditC.rateLimited, anamnesis.fact.conflict,
+                anamnesis.fact.currentExists, anamnesis.fact.invalidValue, anamnesis.lifeConfirm.invalid,
+                anamnesis.lifeSections.invalid; auth — auth.account.deletion_pending, auth.admin.required,
+                auth.already_authenticated, auth.mfa.already_active, auth.mfa.code_invalid,
+                auth.mfa.enrollment_required, auth.missing, auth.passkey.last_method, auth.refresh.invalid,
+                auth.refresh.reuse, auth.refresh.revoked, auth.refresh.superseded, auth.register.invite_invalid,
+                auth.register.setup_required, auth.register.taken, auth.reproof.failed, auth.reproof.required,
+                auth.reproof.too_weak, auth.scope.insufficient, auth.session.insecure_transport,
                 auth.session.unavailable, auth.sso_factor.unavailable, auth.setup.already_claimed,
                 auth.setup.token_invalid, auth.stepup.required, auth.token.expired, auth.token.invalid; backup —
                 backup.foreign_reference, backup.key.missing, backup.owner.exists, backup.owner.missing,
@@ -66047,6 +66090,15 @@ components:
           type: boolean
           description: Revoked tokens stay in the list rather than disappearing, so a client must filter on this rather than treat
             presence as validity.
+        state:
+          type: string
+          enum:
+            - active
+            - expired
+            - revoked
+          description: "Where the token stands, resolved by the server: `revoked` wins over `expired`, and `expired` holds from
+            the instant `expiresAt` is reached, the same rule the Bearer check refuses it by. Show it; do not recompute
+            it from `expiresAt`."
         mirrorToAppleHealth:
           type: boolean
           description: "A measurement token's Apple Health setting: whether the HealthLog app writes the readings this token sent
@@ -66059,6 +66111,7 @@ components:
         - expiresAt
         - createdAt
         - revoked
+        - state
         - mirrorToAppleHealth
       additionalProperties: false
     MeasurementTokenSummaryEnvelope:
@@ -101063,7 +101116,12 @@ components:
             have answered with, or one of the run's own codes: `aiRuns.workerUnavailable` (no worker took the run within
             fifteen minutes), `aiRuns.timedOut` (the read outlived the calls the AI response time allows),
             `aiRuns.readerBusy` (the server's document reader was busy past the wait a read gets, or stopped before it
-            answered; nothing was read or charged, try again in a minute), `aiRuns.failed` (anything else)."
+            answered; nothing was read or charged, try again in a minute), `aiRuns.stopped` (the person stopped it;
+            nothing was written to the document), `aiRuns.failed` (anything else). A read whose provider gave nothing
+            usable keeps its route's status and message, and its code is `ai.failure.<code>` when the reason is known,
+            from the closed list of `GET /api/ai/job-failures` (`provider_empty`, `provider_reasoning_only`,
+            `provider_timeout`, `provider_unreachable`, `credential_expired`, ...); a plain provider error or a rate
+            limit keeps the route's own code."
         createdAt:
           type: string
         startedAt:
@@ -101512,6 +101570,29 @@ components:
       additionalProperties: false
       description: "The `result` of an AI run of kind `SUPPLEMENT_LABEL_EXTRACT`: a proposal only. Nothing is stored until the
         composition is saved through `PUT /api/medications/{id}/ingredients`."
+    AiRunStopEnvelope:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            stopped:
+              type: boolean
+          required:
+            - stopped
+          additionalProperties: false
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
     ListBiomarkersEnvelope:
       type: object
       properties:
@@ -103225,14 +103306,11 @@ components:
         error:
           type: "null"
         meta:
-          type: object
-          properties:
-            requestId:
-              type: string
-          additionalProperties: false
+          $ref: "#/components/schemas/ListCapMeta"
       required:
         - data
         - error
+        - meta
       additionalProperties: false
     TreatmentSeries:
       type: object
@@ -105870,6 +105948,22 @@ components:
             - type: "null"
         hasThumbnail:
           type: boolean
+        aiRun:
+          anyOf:
+            - type: object
+              properties:
+                id:
+                  type: string
+                phase:
+                  type: string
+                  enum:
+                    - queued
+                    - running
+              required:
+                - id
+                - phase
+              additionalProperties: false
+            - type: "null"
         sourceSystem:
           anyOf:
             - type: string
@@ -105916,6 +106010,7 @@ components:
         - lastIndexAttemptAt
         - lastIndexOutcome
         - hasThumbnail
+        - aiRun
         - sourceSystem
         - sourceId
         - sourceUrl
@@ -105933,17 +106028,20 @@ components:
         attempt finished (successful or not; null when none ran); `lastIndexOutcome` says why that attempt produced no
         index, and is null when the attempt succeeded or none ran. `hasThumbnail` is true when a preview thumbnail has
         been rendered in the background (fetch it from `/api/documents/inbound/{id}/thumbnail`); false means no preview
-        yet or an unsupported type — show a placeholder. `sourceSystem` / `sourceId` say where an imported document came
-        from and its id there (both null for a document added in HealthLog); `REPORT_SCHEDULE` marks a doctor report the
-        server filed on the owner's schedule (no `sourceUrl`); `GOOGLE_DRIVE` and `SERVER_FOLDER` mark a document the
-        server read from the owner's Drive folder or a folder on the server (`sourceId` is a file key and checksum,
-        nothing to look up; no `sourceUrl`); treat an unknown `sourceSystem` as OTHER when decoding. `sourceUrl` is the
-        document's page in the Paperless-ngx or Papra archive the owner has connected (http or https), built by the
-        server from that connection; it is filled on the list (`GET /api/documents/inbound`) and on the detail read and
-        edit (`GET` / `PATCH /api/documents/inbound/{id}`), only for the owner acting on their own record and only while
-        the connection, the id and the operator's origin list allow it; it is null for a delegate or a guardian and in
-        every other response. Open it in a browser; never send credentials to it. Treat an unknown `kind` value as OTHER
-        when decoding.
+        yet or an unsupported type — show a placeholder. `aiRun` is the background AI read working on the document right
+        now (`queued` until a worker takes it, then `running`), or null; it is filled on the list and on the detail
+        read, and null in every other response. Poll it at `GET /api/ai-runs/{id}` and stop it with `DELETE
+        /api/ai-runs/{id}`. `sourceSystem` / `sourceId` say where an imported document came from and its id there (both
+        null for a document added in HealthLog); `REPORT_SCHEDULE` marks a doctor report the server filed on the owner's
+        schedule (no `sourceUrl`); `GOOGLE_DRIVE` and `SERVER_FOLDER` mark a document the server read from the owner's
+        Drive folder or a folder on the server (`sourceId` is a file key and checksum, nothing to look up; no
+        `sourceUrl`); treat an unknown `sourceSystem` as OTHER when decoding. `sourceUrl` is the document's page in the
+        Paperless-ngx or Papra archive the owner has connected (http or https), built by the server from that
+        connection; it is filled on the list (`GET /api/documents/inbound`) and on the detail read and edit (`GET` /
+        `PATCH /api/documents/inbound/{id}`), only for the owner acting on their own record and only while the
+        connection, the id and the operator's origin list allow it; it is null for a delegate or a guardian and in every
+        other response. Open it in a browser; never send credentials to it. Treat an unknown `kind` value as OTHER when
+        decoding.
     DocumentConditionLink:
       type: object
       properties:
@@ -106481,6 +106579,22 @@ components:
             - type: "null"
         hasThumbnail:
           type: boolean
+        aiRun:
+          anyOf:
+            - type: object
+              properties:
+                id:
+                  type: string
+                phase:
+                  type: string
+                  enum:
+                    - queued
+                    - running
+              required:
+                - id
+                - phase
+              additionalProperties: false
+            - type: "null"
         sourceSystem:
           anyOf:
             - type: string
@@ -106570,6 +106684,7 @@ components:
         - lastIndexAttemptAt
         - lastIndexOutcome
         - hasThumbnail
+        - aiRun
         - sourceSystem
         - sourceId
         - sourceUrl
@@ -117285,6 +117400,15 @@ components:
           type: boolean
           description: Revoked tokens stay in this list rather than disappearing from it, so a client must filter if it wants live
             credentials only.
+        state:
+          type: string
+          enum:
+            - active
+            - expired
+            - revoked
+          description: "Where the token stands, resolved by the server: `revoked` wins over `expired`, and `expired` holds from
+            the instant `expiresAt` is reached, the same rule the Bearer check refuses it by. Show it; do not recompute
+            it from `expiresAt`."
       required:
         - id
         - name
@@ -117293,6 +117417,7 @@ components:
         - expiresAt
         - createdAt
         - revoked
+        - state
       additionalProperties: false
       description: A manually-minted MCP connector token. The token VALUE is not part of this shape — it exists in one
         response only, the 201 that mints it.
@@ -124513,14 +124638,11 @@ components:
         error:
           type: "null"
         meta:
-          type: object
-          properties:
-            requestId:
-              type: string
-          additionalProperties: false
+          $ref: "#/components/schemas/ListCapMeta"
       required:
         - data
         - error
+        - meta
       additionalProperties: false
     ImagingExamList:
       type: object

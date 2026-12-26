@@ -34,6 +34,7 @@ import type {
 
 import { DOCUMENT_KIND_ICONS } from "../document-kind-meta";
 import { documentSourceName } from "../document-source-name";
+import { undoAction } from "@/lib/undo-toast";
 import { rendersInline, usePdfViewerEnabled } from "./original-file";
 
 export type PatchInput = {
@@ -67,6 +68,9 @@ export function useDocumentDetail({
     // Always read again on open: the link pickers below write replace-sets
     // seeded from this copy (see `seedFresh`).
     staleTime: 0,
+    // A read runs on the server whether the sheet is open or not; while one
+    // does, the sheet follows it to its end.
+    refetchInterval: (query) => (query.state.data?.aiRun ? 4000 : false),
     queryFn: () =>
       apiGet<InboundDocumentDetailDto>(`/api/documents/inbound/${documentId}`),
   });
@@ -324,10 +328,7 @@ function useDocumentWrites({
         description: t("documents.toast.deletedHint", {
           days: DOCUMENT_PURGE_GRACE_DAYS,
         }),
-        action: {
-          label: t("common.undo"),
-          onClick: () => restore.mutate(id),
-        },
+        ...undoAction(t, () => restore.mutate(id)),
       });
     },
     onError: () => setMutationError(t("documents.detail.deleteError")),

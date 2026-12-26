@@ -21,6 +21,7 @@ import { encounter, linkedTarget, practitioner } from "./encounters";
 import {
   dataEnvelope,
   errorEnvelope,
+  listEnvelope,
   idempotencyKeyParameter,
   idempotentWrite,
   recordRefusal,
@@ -118,7 +119,7 @@ export const treatmentSeriesPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Records"],
       summary: "List treatment series",
       description:
-        "The caller's live treatment series, open ones (PLANNED, ACTIVE) first, each newest start first. Read at the same section and level as the visit list.",
+        "The caller's live treatment series, open ones (PLANNED, ACTIVE) first, each newest start first. Read at the same section and level as the visit list. At most 500; `meta.truncated` says when there are more.",
       requestParams: { query: listQuery },
       responses: {
         ...recordRefusal(),
@@ -126,7 +127,7 @@ export const treatmentSeriesPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           description: "The series.",
           content: {
             "application/json": {
-              schema: dataEnvelope(
+              schema: listEnvelope(
                 z.object({ series: z.array(series) }),
                 "ListTreatmentSeriesEnvelope",
               ),
