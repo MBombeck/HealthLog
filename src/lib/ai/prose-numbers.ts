@@ -296,6 +296,8 @@ export interface ProseMagnitude {
    * "45:30 minutes"). `value` is the whole of it in minutes.
    */
   parts?: readonly [number, number];
+  /** Written "h:mm" without an hour unit, so it may be a time of day. */
+  bare?: boolean;
 }
 
 /**
@@ -543,6 +545,7 @@ function takeTimes({ prose, out, claim, runPass, benign }: ProseScan): void {
     first: number,
     second: number,
     minutes = first * 60 + second,
+    bare = false,
   ): void => {
     if (!claim(index, index + raw.length)) return;
     out.push({
@@ -551,6 +554,7 @@ function takeTimes({ prose, out, claim, runPass, benign }: ProseScan): void {
       kind: "duration",
       index,
       parts: [first, second],
+      bare,
     });
   };
   runPass(
@@ -571,10 +575,10 @@ function takeTimes({ prose, out, claim, runPass, benign }: ProseScan): void {
     },
   );
   const figures = timeFigures(prose);
-  figures.forEach(({ hours, minutes, start }, i) => {
+  figures.forEach(({ hours, minutes, start, unit }, i) => {
     if (!isLength(prose, figures, i)) return;
     const raw = /^\d+:\d+/.exec(prose.slice(start))![0];
-    pushDuration(start, raw, hours, minutes);
+    pushDuration(start, raw, hours, minutes, undefined, !unit);
   });
 
   // (2b) Every other one is a clock time: "22:45", "9:15 uur", "7:30:00".

@@ -49,17 +49,72 @@ describe("withLocalInstants", () => {
     ).toHaveLength(1);
   });
 
-  it("leaves a date without a time of day and a result without instants", async () => {
+  it("leaves a result without instants alone", async () => {
     resolveUserTimezone.mockClear();
-    const result = {
-      present: true,
-      data: {
-        takenAt: "2026-06-01T00:00:00.000Z",
-        noon: "2026-06-01T12:00:00.000Z",
-        date: "2026-06-01",
-      },
-    };
+    const result = { present: true, data: { date: "2026-06-01" } };
     expect(await withLocalInstants("u1", result)).toBe(result);
     expect(resolveUserTimezone).not.toHaveBeenCalled();
+  });
+
+  it("reads noon and midnight UTC as a bare date for a lab reading only", async () => {
+    const noon = "2026-12-25T12:00:00.000Z";
+    const midnight = "2026-12-25T00:00:00.000Z";
+    const { data } = await withLocalInstants("u1", {
+      present: true,
+      data: {
+        labs: [{ takenAt: noon, history: { firstTakenAt: midnight } }],
+        events: [
+          { kind: "labResult", at: noon },
+          { kind: "checkup", at: noon },
+          { kind: "intake", at: midnight },
+        ],
+        illness: { onsetAt: noon },
+        drawn: { takenAt: "2026-12-25T07:30:00.000Z" },
+      },
+    });
+    expect(data).toEqual({
+      labs: [{ takenAt: noon, history: { firstTakenAt: midnight } }],
+      events: [
+        { kind: "labResult", at: noon },
+        { kind: "checkup", at: "2026-12-25T13:00:00+01:00" },
+        { kind: "intake", at: "2026-12-25T01:00:00+01:00" },
+      ],
+      illness: { onsetAt: "2026-12-25T13:00:00+01:00" },
+      drawn: { takenAt: "2026-12-25T08:30:00+01:00" },
+    });
+  });
+
+  it("writes a Date like the string it would become", async () => {
+    const { data } = await withLocalInstants("u1", {
+      present: true,
+      data: { at: new Date("2026-12-25T08:30:00Z") },
+    });
+    expect(data).toEqual({ at: "2026-12-25T09:30:00+01:00" });
+  });
+
+  it("grounds the time itself, never a length of sleep near it", async () => {
+    const morning = [
+      { metric: "sleep", latest: 467 },
+      ...["05:15", "06:20", "07:00", "08:10"].map((time) => ({
+        type: "PULSE",
+        at: `2026-12-25T${time}:00+01:00`,
+      })),
+    ];
+    const flagged = (reply: string) =>
+      findUnverifiedCoachNumbers(reply, morning).map((f) => f.source);
+    for (const length of [
+      "5:12",
+      "5 h 12 min",
+      "5 h 15 min",
+      "6:15",
+      "7:07",
+      "8:00",
+    ]) {
+      expect(flagged(`You slept ${length}.`)).toEqual([length]);
+    }
+    expect(flagged("You slept 5:15 hours.")).toEqual(["5:15"]);
+    expect(flagged("Your sleep broke off, 5:15 was the first pulse.")).toEqual(
+      [],
+    );
   });
 });

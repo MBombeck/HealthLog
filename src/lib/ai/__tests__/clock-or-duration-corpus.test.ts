@@ -134,6 +134,19 @@ const KEPT: Array<[Locale, string]> = [
   ["es", "Entre la 1:10 y las 5:20 tu sueño fue más profundo."],
   ["it", "Tra l'1:10 e le 5:20 il sonno era più profondo."],
   ["en", "You were awake around 3:20, then slept through."],
+  ["en", "Your 7:15 weigh-in came after good sleep."],
+  ["en", "Your 10:20 coffee did not hurt your sleep."],
+  ["de", "Die Messung 6:40 folgte auf kurzen Schlaf."],
+  ["de", "Der Kaffee 10:20 störte den Schlaf nicht."],
+  ["fr", "La mesure de 6:40 a suivi un sommeil court."],
+  ["es", "La medición de 6:40 siguió a un sueño corto."],
+  ["it", "La misurazione 6:40 è seguita a un sonno breve."],
+  ["pl", "Kawa z 10:20 nie zaburzyła snu."],
+  ["nl", "De meting van 6:40 volgde op korte slaap."],
+  ["pt-BR", "Café da manhã 7:05, depois de um bom sono."],
+  ["ru", "Кофе 10:20 не нарушил сон."],
+  ["ko", "10:20 커피는 수면을 방해하지 않았습니다."],
+  ["zh-CN", "早餐7:05，睡眠良好。"],
 ];
 
 /** Invented: 5:12 is in no record. The time of day beside it is no finding. */
@@ -193,6 +206,19 @@ const CAUGHT: Array<[Locale, string]> = [
   ["nl", "Je training van 5:12 uur was lang, je slaap kort."],
   ["ko", "복용 후 5:12 잤습니다."],
   ["zh-CN", "服药后睡了5:12。"],
+  ["en", "With the tablet 5:12, without it 7:47 of sleep."],
+  ["en", "After your workout 5:12 was all the sleep you got."],
+  ["de", "Mit Tablette 5:12, ohne Tablette 7:47 Schlaf."],
+  ["de", "Nach dem Abendessen 5:12, so kurz war dein Schlaf."],
+  ["fr", "Avec comprimé 5:12, sans comprimé 7:47 de sommeil."],
+  ["es", "Con pastilla 5:12, sin pastilla 7:47 de sueño."],
+  ["it", "Con compressa 5:12, senza compressa 7:47 di sonno."],
+  ["pl", "Z tabletką 5:12, bez tabletki 7:47 snu."],
+  ["nl", "Met tablet 5:12, zonder tablet 7:47 slaap."],
+  ["pt-BR", "Com comprimido 5:12, sem comprimido 7:47 de sono."],
+  ["ru", "С таблеткой 5:12, без таблетки 7:47 сна."],
+  ["ko", "복용 후 5:12 수면."],
+  ["zh-CN", "服药后5:12的睡眠。"],
 ];
 
 describe("a time of day and a length of sleep share one shape", () => {

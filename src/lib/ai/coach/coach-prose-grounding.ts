@@ -161,7 +161,8 @@ export type LedgerSource =
 /** A typed authoritative figure the model was shown (kind + aggregation). */
 interface AuthEntry {
   value: number;
-  kind: NumKind | null;
+  /** "clock": a time of day in minutes, which grounds nothing but itself. */
+  kind: NumKind | "clock" | null;
   aggregation: "aggregate" | "sample";
 }
 
@@ -198,18 +199,21 @@ function collectEntries(
   }
   if (typeof value === "string") {
     // The time in an instant, whatever the row it stands in measures: a pulse
-    // read at 04:20 grounds "4:20", which the tokenizer reads as 260 minutes.
-    // Not its two figures apart, or the hour would ground "4 hours of sleep".
+    // read at 04:20 grounds "4:20" to the minute, and no "4 h 20 min" of sleep.
+    // Its two figures are not mined apart below, or the hours and minutes of a
+    // morning's readings would ground most sleep lengths between them.
     const time = /^\d{4}-\d{2}-\d{2}T(\d{2}):(\d{2})/.exec(value);
-    if (time && Number(time[1]) > 0) {
+    if (time) {
       out.push({
         value: Number(time[1]) * 60 + Number(time[2]),
-        kind: "duration",
+        kind: "clock",
         aggregation: "sample",
       });
     }
     // A scalar numeric string ("128", "-1.2", "92%") — pull its magnitudes.
-    for (const { value: n } of extractNumbers(value)) {
+    for (const { value: n } of extractNumbers(
+      time ? value.slice(0, 10) : value,
+    )) {
       const keyKind = ctx.keyHint ? keyToKind(ctx.keyHint) : null;
       out.push({
         value: n,
@@ -379,6 +383,7 @@ function reconciles(
   entries: readonly AuthEntry[],
 ): boolean {
   for (const entry of entries) {
+    if (entry.kind === "clock") continue;
     // Kind gate — only rejects when BOTH sides are confidently kinded.
     if (token.kind !== null && entry.kind !== null && token.kind !== entry.kind)
       continue;
@@ -423,11 +428,13 @@ function durationReconciles(
   token: ProseMagnitude,
   entries: readonly AuthEntry[],
 ): boolean {
-  const { kind, value, parts = [] } = token;
+  const { kind, value, parts = [], bare } = token;
   return (
+    (bare && entries.some((e) => e.kind === "clock" && e.value === value)) ||
     [value, value / 60, value * 60].some((v) =>
       reconciles({ value: v, kind }, entries),
-    ) || parts.every((part) => reconciles({ value: part, kind }, entries))
+    ) ||
+    parts.every((part) => reconciles({ value: part, kind }, entries))
   );
 }
 

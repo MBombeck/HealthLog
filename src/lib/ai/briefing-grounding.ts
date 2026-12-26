@@ -303,7 +303,7 @@ function mayBeOfKind(
 function namesTarget(text: string, index: number): boolean {
   const { start, end } = sentenceSpanAt(text, index);
   const rest = text.slice(index, end);
-  const clauseEnd = rest.search(/[,;](?=\s)|[，；、]|\s[–—]\s(?!\d)/u);
+  const clauseEnd = rest.search(/[,;:](?=\s)|[，；：、(（]|\s[-–—]\s(?!\d)/u);
   return TARGET_FRAMING.test(
     text.slice(start, clauseEnd < 0 ? end : index + clauseEnd),
   );

@@ -252,6 +252,10 @@ const INVENTED: Array<[Locale, string, string]> = [
   ["ru", "Давление в среднем 140/90, выше цели.", "140"],
   ["ko", "혈압은 평균 140/90으로, 목표보다 높습니다.", "140"],
   ["zh-CN", "你的血压平均为140/90，高于目标。", "140"],
+  ["en", "Your blood pressure averaged 140/90 (above target).", "140"],
+  ["en", "Your blood pressure averaged 140/90: above target.", "140"],
+  ["en", "Your blood pressure averaged 140/90 - above target.", "140"],
+  ["de", "Dein Blutdruck lag bei 140/90 (Zielwert verfehlt).", "140"],
 ];
 
 /** The target word stands in front of the number, commas or not. */

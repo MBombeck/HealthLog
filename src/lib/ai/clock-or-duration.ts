@@ -36,7 +36,7 @@ const LENGTH_WORDS = [
     // fr
     "temps au lit|dorm|sommeil|sieste|durée|duré(?!\\p{L})",
     // es, pt-BR, it
-    "tiempo en (?:la )?cama|tempo na cama|tempo a letto|duerm|durm|sueño|siesta|duraci|duró|(?:o|de|do|no|seu|teu|meu|bom) sono(?!\\p{L})|soneca|duração|durou|sonno|pisolino|riposino|durat",
+    "tiempo en (?:la )?cama|tempo na cama|tempo a letto|duerm|durm|sueño|siesta|duraci|duró|(?:o|de|do|no|seu|teu|meu|bom) sono(?!\\p{L})|sono (?:antes|depois|após)|soneca|duração|durou|sonno|pisolino|riposino|durat",
     // pl
     "czas snu|sen(?!\\p{L})|snu(?!\\p{L})|spał|śpi|drzemk|trwał",
     // ru
@@ -130,38 +130,58 @@ const CLOCK_AFTER =
  */
 const EVENT = [
   // en
-  "doses?|pills?|tablets?|intake|alarm|breakfast|lunch|dinner|supper|meal|(?:start|end) of (?:your )?sleep|sleep (?:start|end|started|began)",
+  "doses?|pills?|tablets?|intake|alarm|breakfast|lunch|dinner|supper|meal|measurement|weigh-in|coffee|(?:start|end) of (?:your )?sleep|sleep (?:start|end|started|began)",
   // de
-  "\\p{L}*dosis|einnahme|tablette|wecker|mahlzeit|frühstück|mittagessen|abendessen|schlaf(?:beginn|start|ende| begann)",
+  "\\p{L}*dosis|einnahme|tablette|wecker|mahlzeit|frühstück|mittagessen|abendessen|messung|wiegen|kaffee|schlaf(?:beginn|start|ende| begann)",
   // fr
-  "prise|dose|comprimé|réveil|repas|déjeuner|dîner|(?:début|fin) (?:du|de votre|de ton) sommeil",
+  "prise|dose|comprimé|réveil|repas|(?:petit-)?déjeuner|dîner|mesure|pesée|café|(?:début|fin) (?:du|de votre|de ton) sommeil",
   // es, pt-BR, it
-  "toma|dosis|pastilla|alarma|despertador|desayuno|almuerzo|comida|cena|(?:inicio|fin) (?:del|de tu) sueño",
-  "tomada|comprimido|alarme|almoço|jantar|refeição|(?:início|fim) d[oe] (?:seu )?sono",
-  "assunzione|compressa|sveglia|colazione|pranzo|pasto|(?:inizio|fine) (?:del )?sonno",
+  "toma|dosis|pastilla|alarma|despertador|desayuno|almuerzo|comida|cena|medición|pesaje|café|(?:inicio|fin) (?:del|de tu) sueño",
+  "tomada|comprimido|alarme|almoço|jantar|refeição|café da manhã|medição|pesagem|(?:início|fim) d[oe] (?:seu )?sono",
+  "assunzione|compressa|sveglia|colazione|pranzo|pasto|misurazione|pesata|caffè|(?:inizio|fine) (?:del )?sonno",
   // pl
-  "dawk[aięą]|tabletk[aięą]|budzik|posiłek|śniadanie|obiad|kolacja|(?:początek|koniec) snu",
+  "dawk[aięą]|tabletk[aięą]|budzik|posiłek|śniadanie|obiad|kolacja|pomiar|ważenie|kawa|(?:początek|koniec) snu",
   // nl
-  "inname|tablet|wekker|maaltijd|ontbijt|avondeten|(?:begin|einde?) (?:van (?:je|de) )?slaap|slaap(?:begin|einde?)",
+  "inname|tablet|wekker|maaltijd|ontbijt|avondeten|meting|weging|koffie|(?:begin|einde?) (?:van (?:je|de) )?slaap|slaap(?:begin|einde?)",
   // ru
-  "при[её]м(?: пищи)?|доз[аы]|таблетк[аи]|будильник|завтрак|обед|ужин|(?:начало|конец) сна",
+  "при[её]м(?: пищи)?|доз[аы]|таблетк[аи]|будильник|завтрак|обед|ужин|измерение|взвешивание|кофе|(?:начало|конец) сна",
   // ko, zh-CN
-  "복용|알람|식사|점심|수면 (?:시작|종료)|服药|用药|闹钟|早餐|午餐|晚餐|睡眠(?:开始|结束)",
+  "복용|알람|식사|점심|측정|커피|수면 (?:시작|종료)|服药|用药|闹钟|早餐|午餐|晚餐|测量|称重|咖啡|睡眠(?:开始|结束)",
 ].join("|");
 /** Not with an hour unit: "je training van 5:12 uur" is a length. */
 const TRAINING =
   "workout|training|run|lauf|séance|course|entraînement|entrenamiento|carrera|treino|corrida|allenamento|corsa|trening|bieg|loop|тренировка|пробежка|운동(?!했|하)|달리기|训练|跑步|锻炼";
-const LINK = "(?:(?:of|at|de|du|del|di|van|von|um|z|o|на|в|à)\\s+)?";
+const LINK = "(?<link>(?:of|at|de|du|del|di|van|von|um|z|o|на|в|à)\\s+)?";
 
 const besideEvent = (event: string) => ({
   before: new RegExp(`(?<!\\p{L})(?:${event})\\s*${LINK}$`, "iu"),
   after: new RegExp(
-    `^(?:[\\s-]*|\\s*的)(?:${event})(?!(?![\\p{sc=Hangul}\\p{sc=Han}])\\p{L})`,
+    `^(?:[\\s-]*|\\s*的)(?:${event})(?!-|(?![\\p{sc=Hangul}\\p{sc=Han}])\\p{L})`,
     "iu",
   ),
 });
 const EVENT_BESIDE = besideEvent(EVENT);
 const EVENT_BESIDE_BARE = besideEvent(`${EVENT}|${TRAINING}`);
+
+/**
+ * In front of the event's name: "with the tablet 5:12, without it 7:47", "after
+ * your workout 5:12". The figure is then what the event is compared or set
+ * against, not its time.
+ */
+const RELATED_TO_EVENT = new RegExp(
+  `${words(
+    "with|without|after|before|until|till|since|despite",
+    "mit|ohne|nach|vor|bis|seit|trotz",
+    "avec|sans|après|avant|jusqu|depuis|malgré",
+    "con|sin|tras|después|antes|hasta|desde",
+    "com|sem|após|depois|até",
+    "senza|dopo|prima|fino",
+    "ze?|bez|po|przed|do",
+    "met|zonder|na|v[oó][oó]r|tot|sinds",
+    "со?|без|после|до|перед",
+  )}(?!\\p{L})['’\\s]*(?:\\p{L}+['’\\s]\\s*){0,2}$`,
+  "iu",
+);
 
 /**
  * "Slept until 6:35". The same word bounds a change ("spadł do 5:12", "caiu
@@ -271,9 +291,16 @@ function isTimeOfEvent({ unit, before, after }: TimeFigure): boolean {
     [...text.matchAll(CUES)].some((m) => m.groups?.length !== undefined);
   const lead = event.before.exec(before);
   if (lead) {
+    // "after the dose at 21:45" links the time to the dose all the same.
+    if (
+      !lead.groups?.link &&
+      RELATED_TO_EVENT.test(before.slice(0, lead.index))
+    )
+      return false;
     const unclaimed = before.slice(0, lead.index).split(/\d:\d\d|[,;]\s/u);
     return (
-      !lengthIn(unclaimed.at(-1)!) && !lengthIn(/^\s*\S*/u.exec(after)![0])
+      !lengthIn(unclaimed.at(-1)!) &&
+      !lengthIn(/^\s*[^\s，。；：、]*/u.exec(after)![0])
     );
   }
   return event.after.test(after) && !lengthIn(before.slice(-10));
