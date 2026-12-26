@@ -7,6 +7,8 @@
  * here, in the order they always ran. The outcome is the batch refusal the
  * route answers with `apiError`, or the always-200 batch envelope.
  */
+import { createHash } from "node:crypto";
+
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
@@ -50,6 +52,8 @@ interface BatchInput {
   syncTrigger: HealthKitRequestSyncTrigger | undefined;
   ipAddress: string | null;
   originDeviceToken: string | null;
+  /** The request's Idempotency-Key, for entries without a key of their own. */
+  requestKey?: string | null;
 }
 
 export type BulkIntakeOutcome =
@@ -148,6 +152,24 @@ async function loadGlobalExcluded(
       []) as InjectionSiteValue[];
   }
   return globalExcluded;
+}
+
+/**
+ * The entry with a key of its own to be recognised by when the batch is sent
+ * again. A dose on no slot that carries neither `idempotencyKey` nor
+ * `externalId` would be stored a second time then; the request's
+ * Idempotency-Key names it instead, together with its content, since a client
+ * may reuse that key for another request.
+ */
+function withReplayKey(input: BatchInput, i: number): BulkIntakeEntry {
+  const entry = input.entries[i]!;
+  if (!input.requestKey || entry.idempotencyKey || entry.externalId) {
+    return entry;
+  }
+  const idempotencyKey = createHash("sha256")
+    .update(JSON.stringify([input.requestKey, i, entry]))
+    .digest("hex");
+  return { ...entry, idempotencyKey };
 }
 
 /** The audit row and the event of the batch. */
@@ -360,12 +382,21 @@ export async function ingestBulkIntake(
     globalExcluded: await loadGlobalExcluded(user.id, entries),
   };
 
-  for (let i = 0; i < entries.length; i++) {
-    await ingestEntry(ctx, state, entries[i], i);
+  // A failure that is not the dose's ends the batch: what landed is settled,
+  // then the request fails, and the phone sends the batch again. The doses
+  // stored by then answer it as replays.
+  let failure: { cause: unknown } | null = null;
+  for (let i = 0; i < entries.length && !failure; i++) {
+    try {
+      await ingestEntry(ctx, state, withReplayKey(input, i), i);
+    } catch (cause: unknown) {
+      failure = { cause };
+    }
   }
 
   await recordBatch(input, state);
   await settleLandedRows(input, state);
+  if (failure) throw failure.cause;
   await recordSyncArrival(input, state);
   await stampSyncVersions(user.id, state);
 
