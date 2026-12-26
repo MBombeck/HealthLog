@@ -2158,7 +2158,7 @@
     "sideEffectTagHeartburn": "изжога",
     "sideEffectTagHeadache": "головная боль",
     "phaseConfig": "Время напоминаний",
-    "phaseConfigDescription": "Когда приходит каждое напоминание и когда доза считается непринятой.",
+    "phaseConfigDescription": "Когда приходит каждое напоминание.",
     "phaseGreen": "Пора принять",
     "phaseYellow": "Ещё пора принять",
     "phaseOrange": "Просрочено",
@@ -2880,7 +2880,7 @@
     "phaseGreenHint": "Первое напоминание за столько до конца окна.",
     "phaseYellowHint": "Ещё одно напоминание за столько до конца окна.",
     "phaseOrangeHint": "Напоминание о просроченной дозе через столько после конца окна.",
-    "phaseRedHint": "Через столько после окна доза считается непринятой.",
+    "phaseRedHint": "Напоминание о непринятой дозе, не раньше чем через столько после конца окна.",
     "filter": {
       "searchPlaceholder": "Поиск лекарства",
       "searchLabel": "Поиск лекарств",
@@ -8459,7 +8459,6 @@
     "authTokenRefresh": "Токен обновлён",
     "authTokenRevoke": "Токен отозван",
     "medicationReminders": "Напоминания о лекарствах",
-    "medicationRemindersDescription": "Пороги смены цвета значка напоминания на карточках лекарств.",
     "notificationHealth": {
       "title": "Состояние уведомлений",
       "description": "Результаты доставки по всем пользователям за последние 24 часа.",
@@ -8470,10 +8469,8 @@
       "autoDisabled": "Автоматически выключенные каналы",
       "loadError": "Не удалось загрузить состояние доставки."
     },
-    "reminderLateMinutes": "Порог опоздания (минуты)",
-    "reminderLateMinutesDescription": "Минуты после окончания окна до смены значка с жёлтого на оранжевый.",
-    "reminderMissedMinutes": "Порог непринятия (минуты)",
-    "reminderMissedMinutesDescription": "Минуты после окончания окна до того, как приём считается непринятым.",
+    "reminderLateMinutes": "Порог опоздания, приложение для iPhone (минуты)",
+    "reminderMissedMinutes": "Порог непринятия, приложение для iPhone (минуты)",
     "notificationTestSend": "Отправить тест",
     "notificationTestSuccess": "Тестовое уведомление отправлено",
     "notificationTestFailed": "Не удалось отправить тестовое уведомление",
@@ -9770,10 +9767,6 @@
       "deployFailedBody": "При развёртывании {application} (#{deployment}) произошла ошибка: {error}. Журнал: {logsUrl}",
       "testNotificationTitle": "Тестовое уведомление HealthLog",
       "testNotificationBody": "Это тестовое уведомление отправлено из панели администратора. Если вы его видите, канал работает.",
-      "reminderCheckMissedTitle": "Доза не принята: {medication}",
-      "reminderCheckMissedBody": "{medication} ({dose}) не отмечено в окне {window}.",
-      "reminderCheckOverdueTitle": "Доза просрочена: {medication}",
-      "reminderCheckOverdueBody": "{medication} ({dose}) в окне {window} просрочено на {minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минуты}}.",
       "offlineGeoUnavailableTitle": "Офлайн-базы геолокации не загружены",
       "offlineGeoUnavailableBody": "HealthLog определяет местоположение при входе через онлайн-сервис {host}, поэтому каждый IP-адрес входа покидает этот сервер. Чтобы определять его локально, скачайте базы GeoLite2-City и GeoLite2-ASN с бесплатным аккаунтом MaxMind, смонтируйте каталог в контейнер и укажите его в GEOLITE2_DIR. Шаги: {docsUrl}",
       "tlsPinChangedTitle": "Конечный TLS-сертификат изменился: {host}",
@@ -10125,11 +10118,11 @@
   },
   "medicationReminders": {
     "phaseGreenTitle": "🟢 Пора принять: {medName}",
-    "phaseGreenMessage": "🟢 Пора принять:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nОкно закроется через {minutes} мин.",
+    "phaseGreenMessage": "🟢 Пора принять:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nОкно закроется через {duration}.",
     "phaseYellowTitle": "🟡 Ещё пора принять: {medName}",
-    "phaseYellowMessage": "🟡 Ещё пора принять:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nДо конца окна {minutes} мин.",
+    "phaseYellowMessage": "🟡 Ещё пора принять:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nДо конца окна {duration}.",
     "phaseOrangeTitle": "🟠 Просрочено: {medName}",
-    "phaseOrangeMessage": "🟠 Просрочено:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nПросрочено на {minutes} мин.",
+    "phaseOrangeMessage": "🟠 Просрочено:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nПросрочено на {duration}.",
     "phaseRedTitle": "🔴 Не принято: {medName}",
     "phaseRedMessage": "🔴 Не принято:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nЕсли принять сейчас, доза засчитается как принятая с опозданием.",
     "buttonTaken": "✅ Принять",
@@ -14655,7 +14648,26 @@
       "fahrenheit": "{value} °F",
       "millimetres": "{value} мм",
       "inches": "{value} дюйм.",
-      "hectopascals": "{value} гПа"
+      "hectopascals": "{value} гПа",
+      "airEuropean": "Индекс воздуха ЕС",
+      "airUs": "Индекс воздуха США",
+      "airValue": "{value}, {band}",
+      "europeanBand": {
+        "good": "хороший",
+        "fair": "приемлемый",
+        "moderate": "умеренный",
+        "poor": "плохой",
+        "veryPoor": "очень плохой",
+        "extremelyPoor": "крайне плохой"
+      },
+      "usBand": {
+        "good": "хороший",
+        "moderate": "умеренный",
+        "unhealthySensitive": "вредный для чувствительных групп",
+        "unhealthy": "вредный",
+        "veryUnhealthy": "очень вредный",
+        "hazardous": "опасный"
+      }
     },
     "nutrients": {
       "micronutrientsOne": "Записан {count} микронутриент",

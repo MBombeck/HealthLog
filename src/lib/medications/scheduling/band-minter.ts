@@ -51,6 +51,7 @@ import {
   type Occurrence,
   type RecurrenceContext,
 } from "@/lib/medications/scheduling/recurrence";
+import { parseScheduleRecurrence } from "@/lib/medication-schedule";
 import { localHmAsUtc } from "@/lib/tz/local-day";
 import { secondPassOf } from "@/lib/tz/wall-clock";
 
@@ -120,6 +121,11 @@ export interface BuildBandsInput {
    * its existing denominator semantics.
    */
   includeOpenRollingOccurrence?: boolean;
+  /**
+   * The last instant the plan was in force, for an archived one. No slot
+   * past it ever existed, so none ends the late tail of the last dose.
+   */
+  planEnd?: Date;
 }
 
 export interface BandMinterResult {
@@ -206,15 +212,35 @@ export function buildBandsForMedication(
   // cyclic off-week slots. Classify the family by the REALISED inter-slot gap
   // probed over a padded window (so a sparse cadence yields ≥2 slots), NOT the
   // field-shape `doseCadenceFamily` heuristic.
-  const occurrences = occurrencesBetween(schedule, range.from, range.to, ctx);
+  //
+  // Minted past the range's end and cut back afterwards: a slot's late tail
+  // ends where the next slot's window opens, also when that slot lies behind
+  // the end. Without it an every-other-day dose read overdue for days in a
+  // read that stopped at `now`, and missed in one that reached a day further.
   const family = realisedFamily(schedule, ctx, range);
+  const w = resolveWindows(input.windowConfig);
+  const aheadMs =
+    family === "weekly"
+      ? (2 * w.weeklyOnTimeDays + w.weeklyOverdueDays) * DAY_MS
+      : // An own window may run to the end of the slot's day.
+        DAY_MS + (w.dailyOnTimeMinutes + w.dailyOverdueMinutes) * MINUTE_MS;
+  const mintTo = Math.min(
+    range.to.getTime() + aheadMs,
+    input.planEnd?.getTime() ?? Infinity,
+  );
+  const occurrences = occurrencesBetween(
+    schedule,
+    range.from,
+    new Date(mintTo),
+    ctx,
+  );
   const bands = mintBands(
     occurrences,
     family,
     input.windowConfig,
     userTz,
     schedule,
-  );
+  ).filter((band) => band.at.getTime() <= range.to.getTime());
   return { bands, hasExpectedSlots: true, family };
 }
 
@@ -234,6 +260,7 @@ export function buildBandsForSchedules(input: {
   /** Per-medication intake instants (the rolling anchors). */
   intakeInstants?: Date[];
   includeOpenRollingOccurrence?: boolean;
+  planEnd?: Date;
 }): ScheduleBandGroup[] {
   return input.schedules.map((schedule) => {
     const result = buildBandsForMedication({
@@ -246,6 +273,7 @@ export function buildBandsForSchedules(input: {
       windowConfig: input.windowConfig,
       intakeInstants: input.intakeInstants,
       includeOpenRollingOccurrence: input.includeOpenRollingOccurrence,
+      planEnd: input.planEnd,
     });
     return { scheduleId: schedule.id, ...result };
   });
@@ -531,18 +559,41 @@ function realisedFamily(
   return minGap >= DAY_SCALE_GAP_THRESHOLD_MS ? "weekly" : "daily";
 }
 
-/** Field-shape fallback when too few slots exist to measure a realised gap. */
-function fieldShapeFamily(schedule: CanonicalSchedule): "daily" | "weekly" {
+/**
+ * The family read off the schedule's fields alone: the fallback when too few
+ * slots exist to measure a realised gap, and the auto-miss pass's reading,
+ * which mints no bands.
+ */
+export function fieldShapeFamily(
+  schedule: Pick<
+    CanonicalSchedule,
+    "rollingIntervalDays" | "rrule" | "daysOfWeek"
+  >,
+): "daily" | "weekly" {
   if (
     schedule.rollingIntervalDays !== null &&
     schedule.rollingIntervalDays >= 2
   ) {
     return "weekly";
   }
-  if (/FREQ=(WEEKLY|MONTHLY|YEARLY)/i.test(schedule.rrule ?? "")) {
-    return "weekly";
+  if (schedule.rrule) {
+    const interval = Number(/INTERVAL=(\d+)/i.exec(schedule.rrule)?.[1] ?? 1);
+    return /FREQ=(WEEKLY|MONTHLY|YEARLY)/i.test(schedule.rrule) ||
+      (/FREQ=DAILY/i.test(schedule.rrule) && interval >= 2)
+      ? "weekly"
+      : "daily";
   }
-  return "daily";
+  // Weekdays without a rule (rows from before the rules): day-scale when no
+  // two of them are neighbours, Saturday and the next Sunday included.
+  const { daysOfWeek: days, intervalWeeks } = parseScheduleRecurrence(
+    schedule.daysOfWeek,
+  );
+  const neighbours = days.some(
+    (d) =>
+      days.includes(d + 1) ||
+      (d === 6 && intervalWeeks === 1 && days.includes(0)),
+  );
+  return days.length > 0 && !neighbours ? "weekly" : "daily";
 }
 
 // ────────────────────────────────────────────────────────────────────

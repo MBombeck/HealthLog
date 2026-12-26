@@ -2158,7 +2158,7 @@
     "sideEffectTagHeartburn": "azia",
     "sideEffectTagHeadache": "dor-de-cabeça",
     "phaseConfig": "Horários dos lembretes",
-    "phaseConfigDescription": "Quando cada lembrete chega e quando uma dose conta como perdida.",
+    "phaseConfigDescription": "Quando cada lembrete chega.",
     "phaseGreen": "Na hora",
     "phaseYellow": "Ainda na hora",
     "phaseOrange": "Atrasada",
@@ -2880,7 +2880,7 @@
     "phaseGreenHint": "Primeiro lembrete, este tempo antes do fim da janela.",
     "phaseYellowHint": "Outro lembrete, este tempo antes do fim da janela.",
     "phaseOrangeHint": "Um lembrete de que a dose está atrasada, este tempo depois do fim da janela.",
-    "phaseRedHint": "Passado este tempo após a janela, a dose conta como perdida.",
+    "phaseRedHint": "Um lembrete de que a dose foi perdida, no mínimo este tempo depois do fim da janela.",
     "filter": {
       "searchPlaceholder": "Buscar medicamento",
       "searchLabel": "Buscar medicamentos",
@@ -8459,7 +8459,6 @@
     "authTokenRefresh": "Token atualizado",
     "authTokenRevoke": "Token revogado",
     "medicationReminders": "Lembretes de medicamentos",
-    "medicationRemindersDescription": "Limites para as transições de cor do selo de lembrete nos cartões de medicamentos.",
     "notificationHealth": {
       "title": "Saúde das notificações",
       "description": "Resultados de entrega em todos os usuários nas últimas 24 horas.",
@@ -8470,10 +8469,8 @@
       "autoDisabled": "Canais desativados automaticamente",
       "loadError": "Não foi possível carregar o estado das entregas."
     },
-    "reminderLateMinutes": "Limite de atraso (minutos)",
-    "reminderLateMinutesDescription": "Minutos após o fim da janela até o selo mudar de amarelo para laranja.",
-    "reminderMissedMinutes": "Limite de perda (minutos)",
-    "reminderMissedMinutesDescription": "Minutos após o fim da janela até a tomada ser considerada perdida.",
+    "reminderLateMinutes": "Limite de atraso, app do iPhone (minutos)",
+    "reminderMissedMinutes": "Limite de perda, app do iPhone (minutos)",
     "notificationTestSend": "Enviar teste",
     "notificationTestSuccess": "Notificação de teste enviada",
     "notificationTestFailed": "Falha ao enviar a notificação de teste",
@@ -9770,10 +9767,6 @@
       "deployFailedBody": "Ocorreu um erro ao implantar {application} (#{deployment}): {error}. Ver logs: {logsUrl}",
       "testNotificationTitle": "Notificação de teste do HealthLog",
       "testNotificationBody": "Esta notificação de teste foi acionada pelo painel de administração. Se você consegue vê-la, o canal está funcionando.",
-      "reminderCheckMissedTitle": "Lembrete perdido: {medication}",
-      "reminderCheckMissedBody": "{medication} ({dose}) não foi registrada na janela {window}.",
-      "reminderCheckOverdueTitle": "Dose atrasada: {medication}",
-      "reminderCheckOverdueBody": "{medication} ({dose}) na janela {window} está {minutes, plural, one {# minuto} other {# minutos}} atrasada.",
       "offlineGeoUnavailableTitle": "Bancos de dados de geolocalização offline não carregados",
       "offlineGeoUnavailableBody": "O HealthLog está resolvendo locais de login pela consulta online em {host}, então cada endereço IP de login sai deste servidor. Para resolvê-los localmente, baixe os bancos de dados GeoLite2-City e GeoLite2-ASN com uma conta gratuita da MaxMind, monte o diretório no contêiner e aponte GEOLITE2_DIR para ele. Passos: {docsUrl}",
       "tlsPinChangedTitle": "Certificado folha TLS alterado: {host}",
@@ -10125,11 +10118,11 @@
   },
   "medicationReminders": {
     "phaseGreenTitle": "🟢 Na hora: {medName}",
-    "phaseGreenMessage": "🟢 Na hora:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nA janela fecha em {minutes} min.",
+    "phaseGreenMessage": "🟢 Na hora:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nA janela fecha em {duration}.",
     "phaseYellowTitle": "🟡 Ainda na hora: {medName}",
-    "phaseYellowMessage": "🟡 Ainda na hora:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nRestam {minutes} min na janela.",
+    "phaseYellowMessage": "🟡 Ainda na hora:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nRestam {duration} na janela.",
     "phaseOrangeTitle": "🟠 Atrasada: {medName}",
-    "phaseOrangeMessage": "🟠 Atrasada:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nAtrasada há {minutes} min.",
+    "phaseOrangeMessage": "🟠 Atrasada:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nAtrasada há {duration}.",
     "phaseRedTitle": "🔴 Perdida: {medName}",
     "phaseRedMessage": "🔴 Perdida:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nSe tomar agora, ainda conta, como atrasada.",
     "buttonTaken": "✅ Tomar",
@@ -14655,7 +14648,26 @@
       "fahrenheit": "{value} °F",
       "millimetres": "{value} mm",
       "inches": "{value} in",
-      "hectopascals": "{value} hPa"
+      "hectopascals": "{value} hPa",
+      "airEuropean": "Índice do ar UE",
+      "airUs": "Índice do ar EUA",
+      "airValue": "{value}, {band}",
+      "europeanBand": {
+        "good": "bom",
+        "fair": "razoável",
+        "moderate": "moderado",
+        "poor": "ruim",
+        "veryPoor": "muito ruim",
+        "extremelyPoor": "extremamente ruim"
+      },
+      "usBand": {
+        "good": "bom",
+        "moderate": "moderado",
+        "unhealthySensitive": "insalubre para grupos sensíveis",
+        "unhealthy": "insalubre",
+        "veryUnhealthy": "muito insalubre",
+        "hazardous": "perigoso"
+      }
     },
     "nutrients": {
       "micronutrientsOne": "{count} micronutriente registrado",
