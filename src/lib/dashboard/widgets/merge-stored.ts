@@ -31,7 +31,11 @@ import { HERO_ITEM_KINDS, type HeroItemKind } from "@/lib/daily/priority-item";
  * meaning "clear it": an older bundle that predates the field sends the slot
  * without it, and the stored choice is carried forward.
  */
-const PRESERVED_CHART_FIELDS = ["rangePoints", "overlayLines"] as const;
+const PRESERVED_CHART_FIELDS = [
+  "rangePoints",
+  "overlayLines",
+  "showRestingHeartRate",
+] as const;
 
 export async function layoutToStore(
   userId: string,
