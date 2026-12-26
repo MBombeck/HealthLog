@@ -1928,7 +1928,7 @@ export const todayIntakeEntry = z
     status: z
       .enum(["skipped", "taken", "missed", "pending", "snoozed"])
       .describe(
-        "Resolved in that precedence order. `missed` is TERMINAL — the nightly cron closed a never-acted slot — and is not a `pending` that can still be answered. `snoozed` means the medication's running deferral holds THIS slot: the slot whose reminder window was open when the snooze was set, or, set while none was open, the next slot to open. It is the same rule the reminder worker applies, so another slot of the same medication stays `pending` and is still reminded.",
+        "Resolved in that precedence order. `missed` is TERMINAL — the nightly cron closed a never-acted slot — and is not a `pending` that can still be answered. `snoozed` means the medication's running deferral holds THIS slot: the slot that was due or overdue when the snooze was set, or, set while none was, the next slot. It is the same rule the reminder worker applies, so another slot of the same medication stays `pending` and is still reminded.",
       ),
     snoozedUntil: isoDateTime()
       .nullable()

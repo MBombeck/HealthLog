@@ -66,6 +66,7 @@ import { OWNED_BY_ACTIVE_ACCOUNT } from "@/lib/account-deletion/active-account";
 import type { PrismaClient } from "@/generated/prisma/client";
 
 import { DOSE_WINDOW_DEFAULTS } from "@/lib/medications/scheduling/dose-window-defaults";
+import { fieldShapeFamily } from "@/lib/medications/scheduling/band-minter";
 import { normaliseDoseWindows } from "@/lib/medications/scheduling/worker-helpers";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import {
@@ -127,18 +128,8 @@ export interface IntakeAutoSkipResult {
 interface AutoMissScheduleRow {
   rrule: string | null;
   rollingIntervalDays: number | null;
+  daysOfWeek: string | null;
   doseWindows: unknown;
-}
-
-/** True when the schedule's field shape describes a day-scale cadence. */
-function isDayScaleSchedule(schedule: AutoMissScheduleRow): boolean {
-  if (
-    schedule.rollingIntervalDays !== null &&
-    schedule.rollingIntervalDays >= 2
-  ) {
-    return true;
-  }
-  return /FREQ=(WEEKLY|MONTHLY|YEARLY)/i.test(schedule.rrule ?? "");
 }
 
 /**
@@ -164,7 +155,7 @@ export function medicationAutoMissDelayMs(
   const floorMs = INTAKE_AUTO_SKIP_GRACE_HOURS * HOUR_MS;
   let delayMs = floorMs;
   for (const schedule of schedules) {
-    if (isDayScaleSchedule(schedule)) {
+    if (fieldShapeFamily(schedule) === "weekly") {
       const reachMs =
         (DOSE_WINDOW_DEFAULTS.weeklyOnTimeDays +
           DOSE_WINDOW_DEFAULTS.weeklyOverdueDays) *
@@ -285,7 +276,12 @@ export async function runIntakeAutoSkipPass(
       autoMarkTaken: true,
       autoMarkTakenSince: true,
       schedules: {
-        select: { rrule: true, rollingIntervalDays: true, doseWindows: true },
+        select: {
+          rrule: true,
+          rollingIntervalDays: true,
+          daysOfWeek: true,
+          doseWindows: true,
+        },
       },
       scheduleRevisions: LIVE_ERA_REVISION_ARGS,
     },
