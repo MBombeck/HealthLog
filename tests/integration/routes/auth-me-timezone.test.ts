@@ -162,4 +162,94 @@ describe("PUT /api/auth/me/timezone", () => {
     expect(res.status).toBe(200);
     expect(await recomputeJobs(user.id)).toBe(0);
   });
+
+  // What a profile without a usable zone holds: the column has a default, so
+  // only a value from before offsets were refused, or an emptied one.
+  it.each(["", "+05:30"])(
+    "fills a profile without a usable zone (%j) once with onlyIfUnset",
+    async (stored) => {
+      const user = await makeUser({ timezone: stored });
+      const auth = await makeSession(user);
+      const put = (timezone: string) =>
+        callRoute<{ timezone: string }>(PUT, {
+          method: "PUT",
+          route: ROUTE,
+          body: { timezone, onlyIfUnset: true },
+          auth,
+        });
+      const first = await put("America/New_York");
+      expect(first.status).toBe(200);
+      expect(first.data).toEqual({ timezone: "America/New_York" });
+      expect(await storedTimezone(user.id)).toBe("America/New_York");
+
+      // The second device finds a zone and leaves it.
+      const second = await put("Asia/Tokyo");
+      expect(second.data).toEqual({ timezone: "America/New_York" });
+      expect(await storedTimezone(user.id)).toBe("America/New_York");
+      expect(
+        await prisma.auditLog.count({
+          where: { userId: user.id, action: "user.timezone.update" },
+        }),
+      ).toBe(1);
+    },
+  );
+
+  it.each(["true", 1, null, {}])(
+    "refuses onlyIfUnset %j instead of replacing the zone",
+    async (onlyIfUnset) => {
+      const user = await makeUser({ timezone: "Europe/Berlin" });
+      const res = await callRoute(PUT, {
+        method: "PUT",
+        route: ROUTE,
+        body: { timezone: "Asia/Tokyo", onlyIfUnset },
+        auth: await makeSession(user),
+      });
+      expect(res.status).toBe(422);
+      expect(await storedTimezone(user.id)).toBe("Europe/Berlin");
+    },
+  );
+
+  it("settles parallel tabs on one zone", async () => {
+    const zones = [
+      "Asia/Tokyo",
+      "America/New_York",
+      "Asia/Kathmandu",
+      "Europe/London",
+    ];
+    for (let round = 0; round < 5; round++) {
+      const user = await makeUser({ timezone: "" });
+      const auth = await makeSession(user);
+      const answers = await Promise.all(
+        zones.map((timezone) =>
+          callRoute<{ timezone: string }>(PUT, {
+            method: "PUT",
+            route: ROUTE,
+            body: { timezone, onlyIfUnset: true },
+            auth,
+          }),
+        ),
+      );
+      const stored = await storedTimezone(user.id);
+      expect(answers.map((a) => a.data.timezone)).toEqual(
+        zones.map(() => stored),
+      );
+      expect(
+        await prisma.auditLog.count({
+          where: { userId: user.id, action: "user.timezone.update" },
+        }),
+      ).toBe(1);
+    }
+  });
+
+  it("never replaces the default zone with onlyIfUnset", async () => {
+    const user = await makeUser({ timezone: "Europe/Berlin" });
+    const res = await callRoute(PUT, {
+      method: "PUT",
+      route: ROUTE,
+      body: { timezone: "America/New_York", onlyIfUnset: true },
+      auth: await makeSession(user),
+    });
+    expect(res.data).toEqual({ timezone: "Europe/Berlin" });
+    expect(await storedTimezone(user.id)).toBe("Europe/Berlin");
+  });
 });

@@ -82,7 +82,7 @@ export function LedgerAddDialog({
   const [error, setError] = useState<string | null>(null);
 
   async function submit() {
-    if (busy) return;
+    if (busy || !form.takenAtInstant) return;
     setBusy(true);
     setError(null);
     const med = { id: medicationId, name: medicationName };

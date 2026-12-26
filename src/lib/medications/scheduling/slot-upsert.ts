@@ -463,7 +463,12 @@ async function applyToExisting(
       // (an Apple dose converging onto a pre-minted pending slot row);
       // never clears a previously-recorded id.
       ...(externalId !== null && { externalId }),
-      ...(takenAt !== null && takenVia !== undefined && { takenVia }),
+      // A take that names no origin must not keep `AUTO` from the automatic
+      // record it replaces.
+      ...(takenAt !== null &&
+        (takenVia !== undefined || existing.autoRecorded) && {
+          takenVia: takenVia ?? null,
+        }),
     },
   })) as SlotIntakeRow;
 

@@ -9411,10 +9411,10 @@ paths:
           description: "Body validation failed (multi-issue), or one of three coded refusals:
             `medications.intake.taken_at.before_start` when the edited take predates the medication's start day in the
             record's timezone, `medications.intake.force_slot.invalid` when the pinned instant is not a real slot, and
-            `medications.intake.force_slot.occupied` when it is a real slot that another live dose already holds (since
-            v1.49.0 with `meta.slotInstant`, `meta.takenAt` and `meta.takenVia` of the dose that holds it), or when the
-            corrected dose would move onto a slot that already holds a take (nothing changes; the dose stays where it
-            was)."
+            `medications.intake.force_slot.occupied` when it is a real slot that already holds another take the person
+            recorded, or when the corrected dose would move onto such a slot (nothing changes; the dose stays where it
+            was; `meta.slotInstant`, `meta.takenAt` and `meta.takenVia` name the slot and the take that holds it). Since
+            v1.51.0 a skip, a missed dose and an automatically recorded one give way to the take."
           content:
             application/json:
               schema:
@@ -10332,9 +10332,10 @@ paths:
         "422":
           description: "Body validation failed (multi-issue envelope), or `meta.errorCode` names the refusal:
             `medications.intake.injection_site.disallowed`, `medications.intake.force_slot.invalid`,
-            `medications.intake.force_slot.occupied` (the pinned slot already holds a recorded take or skip; since
-            v1.49.0 `meta.slotInstant`, `meta.takenAt` and `meta.takenVia` name the slot and the take that holds it,
-            both null when a skip holds it, the way an `alreadyTaken` answer does), or (v1.42.0)
+            `medications.intake.force_slot.occupied` (the pinned slot already holds a take the person recorded; since
+            v1.49.0 `meta.slotInstant`, `meta.takenAt` and `meta.takenVia` name the slot and that take, the way an
+            `alreadyTaken` answer does. Since v1.51.0 a skip, a missed dose and an automatically recorded one do not
+            refuse the pin: the take replaces them, and `meta.takenAt` is always set), or (v1.42.0)
             `medication.intake.notTracked` when the medication is kept as a record only (`trackIntake: false`). Its
             stored history stays; a new dose is refused rather than stored and counted nowhere. The check runs after
             ownership, so a foreign medication is still a 404."
@@ -10862,6 +10863,19 @@ paths:
             pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
           description: Window end (inclusive). Defaults to now. Must be ≥ `from`. A dose recorded ahead of its slot (the slot's
             time within a day after `to`) is still returned.
+        - in: query
+          name: earlierSlots
+          schema:
+            description: Since v1.51.0. `true` adds `earlierSlots` to the answer and `missedAfter` to every slot, for a form that
+              offers the slots of a day. Announced by the key `medication.dose-history-earlier-slots` in `features` on
+              `GET /api/version`.
+            type: string
+            enum:
+              - "true"
+              - "false"
+          description: Since v1.51.0. `true` adds `earlierSlots` to the answer and `missedAfter` to every slot, for a form that
+            offers the slots of a day. Announced by the key `medication.dose-history-earlier-slots` in `features` on
+            `GET /api/version`.
       responses:
         "200":
           description: Dose-history ledger.
@@ -24476,53 +24490,6 @@ paths:
         "409": *a10
         "413": *a4
         "415": *a5
-        "422": *a7
-        "429": *a8
-  /api/mental-health/wording:
-    get:
-      tags:
-        - Mental health
-      summary: Read the questionnaires' text in one language
-      description: >-
-        The stems, items and answers of the PHQ-9, GAD-7, WHO-5 and SCI, the same text the web check-in shows, so a
-        client can offer the check-in without carrying the questionnaires itself. Each entry says whether it is
-        validated and names its source. `locale` is required and must be an app language; anything else is a 422. Access
-        is that of the screener history: the mental-health module of the record, and READ on `mind` for a shared record.
-        The text holds nothing of the record and changes only with the server version.
-
-
-        SAFETY: any answer above 0 on the PHQ-9's `items[8]` must show the crisis card, whatever the total and ahead of
-        the result. Its data is `crisis` in the answer to `POST /api/mental-health/assessments`; offline, or when that
-        request fails, the client shows the numbers it carries itself. Send the app language with its region as `locale`
-        on that POST, never this answer's `language`: it says `en` to a Chinese reader and names no country, so the
-        wrong numbers would come back.
-      parameters:
-        - in: query
-          name: locale
-          schema:
-            type: string
-            enum:
-              - de
-              - en
-              - fr
-              - es
-              - it
-              - pl
-              - ko
-              - nl
-              - pt-BR
-              - ru
-              - zh-CN
-          required: true
-      responses:
-        "200":
-          description: The questionnaires in one language.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/GetQuestionnaireWordingEnvelope"
-        "401": *a1
-        "403": *a22
         "422": *a7
         "429": *a8
   /api/mental-health/assessments/{id}:
@@ -38884,9 +38851,10 @@ components:
         scheduledFor:
           description: "ISO instant; defaults to `takenAt` then now() when omitted. On a take the same rule as `POST
             /api/medications/{id}/intake`: A take that names a real slot of the medication counts for it when the slot
-            lies behind the take (however late) or the take sits inside the slot's window, from its early grace on (a
-            20:00 dose taken at 19:30 counts for 20:00). A slot further ahead does not bind: the take answers the slot
-            its own time falls into, or none. For a dose that is not open yet, send `forceSlotInstant`."
+            lies behind the take (however late), when it is at most 60 minutes ahead of it (a 20:00 dose taken at 19:30
+            counts for 20:00, whatever its window), or when the take sits inside the slot's window, from its early grace
+            on. A slot further ahead does not bind: the take answers the slot its own time falls into, or none. For a
+            dose that is not open yet, send `forceSlotInstant`."
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
@@ -39629,10 +39597,10 @@ components:
         scheduledFor:
           description: "Slot the dose belongs to. Defaults to `takenAt` (or `now()` when both are absent) so the compliance
             pairing logic can pin the dose to a schedule slot. A take that names a real slot of the medication counts
-            for it when the slot lies behind the take (however late) or the take sits inside the slot's window, from its
-            early grace on (a 20:00 dose taken at 19:30 counts for 20:00). A slot further ahead does not bind: the take
-            answers the slot its own time falls into, or none. For a dose that is not open yet, send
-            `forceSlotInstant`."
+            for it when the slot lies behind the take (however late), when it is at most 60 minutes ahead of it (a 20:00
+            dose taken at 19:30 counts for 20:00, whatever its window), or when the take sits inside the slot's window,
+            from its early grace on. A slot further ahead does not bind: the take answers the slot its own time falls
+            into, or none. For a dose that is not open yet, send `forceSlotInstant`."
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
@@ -40956,6 +40924,12 @@ components:
           type: string
           description: An IANA zone name. Accepted when the running engine's `Intl.DateTimeFormat` accepts it, which is the whole
             IANA set the deployment knows — not a fixed list this contract could enumerate.
+        onlyIfUnset:
+          description: "Since v1.51.0. `true` stores the zone only when the profile holds none the server can use (`timezoneSet:
+            false` on `GET /api/auth/me`) and never replaces one; the answer is the zone the profile has afterwards. For
+            a client that offers its device's zone unasked. 403 inside a managed profile, where the device is the
+            guardian's."
+          type: boolean
       required:
         - timezone
       description: The account's timezone. The handler reads and trims the field directly rather than through a Zod schema.
@@ -46852,10 +46826,9 @@ components:
       description: "Record one completed screener administration: PHQ-9 (9 items, 0–3), GAD-7 (7 items, 0–3), WHO-5 (5 items,
         0–5) or SCI (8 items, 0–4). The array length and per-item ceiling must match the instrument. The item answers
         are encrypted at rest and never returned. The server computes the total (WHO-5 reports raw-sum × 4 as 0–100) +
-        severity band + item-9 safety flag. `locale` is the reader's app language, with the region when the client knows
-        it (`de-AT`, `zh-Hans-CN`): the region picks the crisis numbers. Set `englishOriginal` when the reader answered
-        in the English original instead of their language's text, and the server records the resulting `wording`.
-        Opt-in, beside mood tracking — this is a screening surface, not a diagnosis."
+        severity band + item-9 safety flag. `locale` is the reader's app language; set `englishOriginal` when the reader
+        answered in the English original instead of their language's text, and the server records the resulting
+        `wording`. Opt-in, beside mood tracking — this is a screening surface, not a diagnosis."
     CreateAllergyRequest:
       type: object
       properties:
@@ -49474,10 +49447,6 @@ components:
                   - spo2
                   - skinTemperature
                   - roomTemperature
-            showRestingHeartRate:
-              description: "Whether the pulse page (`chartKey: pulse`) draws the resting heart rate beside the pulse. Never chosen, it
-                does. Omitting it keeps the stored choice."
-              type: boolean
           required:
             - showTrendIndicator
             - showTrendArrow
@@ -49690,10 +49659,6 @@ components:
                     - spo2
                     - skinTemperature
                     - roomTemperature
-              showRestingHeartRate:
-                description: Whether the pulse page (`pulse`) draws the resting heart rate beside the pulse. Absent means it does.
-                  Preserved when a PUT omits it.
-                type: boolean
             required:
               - showTrendIndicator
               - showTrendArrow
@@ -56217,7 +56182,7 @@ components:
               - practitioners.suggestions
               - sleep.night-rating
               - nutrients.meal-codes
-              - mental-health.wording
+              - medication.dose-history-earlier-slots
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -56566,13 +56531,11 @@ components:
             bring since 1.51: chloride (mg), folic_acid (ug), trans_fat (g), unsaturated_fat (g) and energy_from_fat
             (kcal). Over Bearer GET /api/nutrients sends their rows only when the request names this key in the
             X-HealthLog-Hero-Item-Kinds header. Every row carries label, the nutrient's name in the response language:
-            show it as given, never the code. `mental-health.wording`: GET /api/mental-health/wording?locale= (an app
-            language, required; 422 otherwise) answers { language, instruments }: the text of PHQ9, GAD7, WHO5 and SCI
-            word for word, each with validated, source (validated entries only), attribution, stems, items, anchors (by
-            group, then by score) and, for PHQ9, functional. language is the language the text is in, not the one asked
-            for: zh-CN answers en. Behind the mentalHealth module, READ on mind for a shared record. Show the text and
-            the attribution as given, and say so beside an entry with validated false. An answer above 0 on PHQ9
-            items[8] shows the crisis card whatever the total."
+            show it as given, never the code. `medication.dose-history-earlier-slots`: GET
+            /api/medications/{id}/dose-history?earlierSlots=true adds earlierSlots: [{ at, timeOfDay }], the scheduled
+            slots in the window from before the medication's createdAt that no recorded row answers, never one before a
+            course began. They stay out of rows and are never missed; a dose logged for one with scheduledFor or
+            forceSlotInstant counts for it. Without the parameter the field is absent."
       required:
         - version
         - buildSha
@@ -73830,9 +73793,9 @@ components:
             - snoozed
           description: "Resolved in that precedence order. `missed` is TERMINAL — the nightly cron closed a never-acted slot — and
             is not a `pending` that can still be answered. `snoozed` means the medication's running deferral holds THIS
-            slot: the slot that was due or overdue when the snooze was set, or, set while none was, the next slot. It is
-            the same rule the reminder worker applies, so another slot of the same medication stays `pending` and is
-            still reminded."
+            slot: the slot whose reminder window was open when the snooze was set, or, set while none was open, the next
+            slot to open. It is the same rule the reminder worker applies, so another slot of the same medication stays
+            `pending` and is still reminded."
         snoozedUntil:
           anyOf:
             - type: string
@@ -74962,7 +74925,7 @@ components:
           $ref: "#/components/schemas/MedicationIntakeEvent"
         takenAt:
           description: "On `alreadyTaken`, and since v1.49.0 on a `force_slot_occupied` skip: when the take that holds the slot
-            was recorded (null when a skip holds it)."
+            was recorded. Since v1.51.0 always set on that skip: only a recorded take refuses a pin."
           anyOf:
             - type: string
               format: date-time
@@ -74970,7 +74933,7 @@ components:
             - type: "null"
         takenVia:
           description: "On `alreadyTaken`, and since v1.49.0 on a `force_slot_occupied` skip: where the slot's take came from
-            (null for takes before migration 0515, and when a skip holds the slot)."
+            (null for takes before migration 0515)."
           anyOf:
             - type: string
               enum:
@@ -78440,6 +78403,37 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/DoseHistoryRow"
+        earlierSlots:
+          description: "Since v1.51.0, only with `earlierSlots=true`: the scheduled slots in the window from before the
+            medication's `createdAt` that no recorded row answers. They are not in `rows`, because nobody was expected
+            to record them, and they never count as missed. A dose logged afterwards for such a slot counts for it like
+            any other: send it with `scheduledFor` (or `forceSlotInstant`)."
+          type: array
+          items:
+            type: object
+            properties:
+              at:
+                type: string
+                format: date-time
+                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+              timeOfDay:
+                type: string
+              missedAfter:
+                type: string
+                format: date-time
+                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+                description: The last instant the dose could be taken, as on a slot row.
+            required:
+              - at
+              - timeOfDay
+              - missedAfter
+            additionalProperties: false
+        addedAt:
+          description: "Since v1.51.0, beside `earlierSlots`: the medication's `createdAt`. For a dose logged at a later time than
+            this the `earlierSlots` stand behind the regular slots; for an earlier time they count like any other."
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
       required:
         - from
         - to
@@ -78494,6 +78488,13 @@ components:
         takenLate:
           type: boolean
           description: True when the take came after the on-time window; `state` is then `taken`.
+        missedAfter:
+          description: "Since v1.51.0, on a slot row and only with `earlierSlots=true`: the last instant the dose can be taken,
+            from the slot's own dose window. Past it an unanswered dose is `missed`. `state` says how the slot stands
+            now; a form that logs a dose for an earlier time compares that time with this instant instead."
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
         pinned:
           description: Present and true when the row is served by a deliberate user pin ('zugeordnet').
           type: boolean
@@ -104944,8 +104945,8 @@ components:
           description: "Which text the answers were given in. `validated`: the published validated version for `locale` (the
             original for English). `unvalidated_translation`: a translation written for HealthLog where no validated
             version exists; clients show that the result is orientation only. `original_en`: the English original,
-            chosen by a reader of another language (`englishOriginal` on create) or shown because that language has no
-            text yet (`zh-CN`; recorded as `validated` before v1.51). Null on administrations recorded before v1.46."
+            chosen by a reader of another language (`englishOriginal` on create). Null on administrations recorded
+            before v1.46."
         version:
           type: string
         totalScore:
@@ -105138,8 +105139,8 @@ components:
           description: "Which text the answers were given in. `validated`: the published validated version for `locale` (the
             original for English). `unvalidated_translation`: a translation written for HealthLog where no validated
             version exists; clients show that the result is orientation only. `original_en`: the English original,
-            chosen by a reader of another language (`englishOriginal` on create) or shown because that language has no
-            text yet (`zh-CN`; recorded as `validated` before v1.51). Null on administrations recorded before v1.46."
+            chosen by a reader of another language (`englishOriginal` on create). Null on administrations recorded
+            before v1.46."
         version:
           type: string
         totalScore:
@@ -105201,132 +105202,6 @@ components:
         - id
         - contacts
       additionalProperties: false
-    GetQuestionnaireWordingEnvelope:
-      type: object
-      properties:
-        data:
-          $ref: "#/components/schemas/QuestionnaireWordingFile"
-        error:
-          type: "null"
-        meta:
-          type: object
-          properties:
-            requestId:
-              type: string
-          additionalProperties: false
-      required:
-        - data
-        - error
-      additionalProperties: false
-    QuestionnaireWordingFile:
-      type: object
-      properties:
-        language:
-          type: string
-          enum:
-            - de
-            - en
-            - fr
-            - es
-            - it
-            - pl
-            - ko
-            - nl
-            - pt-BR
-            - ru
-            - zh-CN
-          description: "The language the text is in. It differs from the requested `locale` where HealthLog has no text for that
-            language yet: `zh-CN` answers `en`."
-        instruments:
-          type: object
-          properties:
-            PHQ9:
-              $ref: "#/components/schemas/QuestionnaireWording"
-            GAD7:
-              $ref: "#/components/schemas/QuestionnaireWording"
-            WHO5:
-              $ref: "#/components/schemas/QuestionnaireWording"
-            SCI:
-              $ref: "#/components/schemas/QuestionnaireWording"
-          required:
-            - PHQ9
-            - GAD7
-            - WHO5
-            - SCI
-          additionalProperties: false
-      required:
-        - language
-        - instruments
-      additionalProperties: false
-    QuestionnaireWording:
-      type: object
-      properties:
-        validated:
-          type: boolean
-          description: True for a published validated version (or the original), reproduced word for word. False for HealthLog's
-            own translation; say so beside it and offer the English original.
-        source:
-          description: The published version reproduced, where it was read from and its terms of use. Present exactly when
-            `validated` is true.
-          type: string
-        attribution:
-          type: string
-          description: The credit and licence line the instrument requires, on a validated text and on HealthLog's own translation
-            alike. A client must show it unchanged with the questionnaire and with its result; it stays in English in
-            every language.
-        stems:
-          type: object
-          propertyNames:
-            type: string
-          additionalProperties:
-            type: string
-          description: "The text the form prints above its items: `period` for PHQ9, GAD7 and WHO5; for SCI `night` (items 1 to
-            4), `impact` (items 5 to 7) and `finally` (item 8)."
-        items:
-          type: array
-          items:
-            type: string
-          description: The scored items, in the order the answers are submitted.
-        anchors:
-          type: object
-          propertyNames:
-            type: string
-          additionalProperties:
-            type: object
-            propertyNames:
-              type: string
-            additionalProperties:
-              type: string
-            description: Answer labels, keyed by the score each one carries.
-          description: "Answer labels per anchor group: `all` for PHQ9, GAD7 and WHO5; for SCI `duration` (items 1 to 2), `nights`
-            (item 3), `quality` (item 4), `impact` (items 5 to 7) and `problemDuration` (item 8). Show the answers of
-            WHO5 and SCI from the highest score down, those of PHQ9 and GAD7 from 0 up, as the source forms do. Submit
-            the key of the chosen answer, which is its score, never the position on screen."
-        functional:
-          description: The unscored follow-up question. PHQ9 only.
-          type: object
-          properties:
-            title:
-              type: string
-            anchors:
-              type: object
-              propertyNames:
-                type: string
-              additionalProperties:
-                type: string
-              description: Answer labels, keyed by the score each one carries.
-          required:
-            - title
-            - anchors
-          additionalProperties: false
-      required:
-        - validated
-        - attribution
-        - stems
-        - items
-        - anchors
-      additionalProperties: false
-      description: "The text of one questionnaire in one language. Show it unchanged: a reworded item measures something else."
     GetMentalHealthAssessmentEnvelope:
       type: object
       properties:
@@ -105377,8 +105252,8 @@ components:
           description: "Which text the answers were given in. `validated`: the published validated version for `locale` (the
             original for English). `unvalidated_translation`: a translation written for HealthLog where no validated
             version exists; clients show that the result is orientation only. `original_en`: the English original,
-            chosen by a reader of another language (`englishOriginal` on create) or shown because that language has no
-            text yet (`zh-CN`; recorded as `validated` before v1.51). Null on administrations recorded before v1.46."
+            chosen by a reader of another language (`englishOriginal` on create). Null on administrations recorded
+            before v1.46."
         version:
           type: string
         totalScore:
@@ -114159,10 +114034,6 @@ components:
                     - spo2
                     - skinTemperature
                     - roomTemperature
-              showRestingHeartRate:
-                description: Whether the pulse page (`pulse`) draws the resting heart rate beside the pulse. Absent means it does.
-                  Preserved when a PUT omits it.
-                type: boolean
             required:
               - showTrendIndicator
               - showTrendArrow
@@ -114488,10 +114359,6 @@ components:
                     - spo2
                     - skinTemperature
                     - roomTemperature
-              showRestingHeartRate:
-                description: Whether the pulse page (`pulse`) draws the resting heart rate beside the pulse. Absent means it does.
-                  Preserved when a PUT omits it.
-                type: boolean
             required:
               - showTrendIndicator
               - showTrendArrow
@@ -114926,6 +114793,12 @@ components:
             - type: "null"
           description: The account's chosen glucose display unit, as stored. `null` means the person never chose one (or the
             stored value is neither unit), and the server then shows glucose in mg/dL.
+        timezoneSet:
+          type: boolean
+          description: "Since v1.51.0. `false` when the profile holds no time zone the server can use; `timezone` is then the
+            instance default standing in. Absent on an older server, which also ignores `onlyIfUnset`: write nothing
+            then. On `false` a client may fill it with the device's zone, in the caller's own record only: `PUT
+            /api/auth/me/timezone` with `onlyIfUnset: true`."
         medicineRegistry:
           type: string
           enum:
@@ -115093,6 +114966,7 @@ components:
         - timezone
         - mfaEnrollment
         - glucoseUnit
+        - timezoneSet
         - medicineRegistry
         - showNavCounts
         - weekStart
@@ -121482,56 +121356,6 @@ components:
           type:
             - number
             - "null"
-        airQuality:
-          description: The day's highest hourly value of both indices. Absent while air quality is off or the day was not covered.
-          type: object
-          properties:
-            european:
-              anyOf:
-                - type: object
-                  properties:
-                    value:
-                      type: number
-                    band:
-                      type: string
-                      enum:
-                        - good
-                        - fair
-                        - moderate
-                        - poor
-                        - very_poor
-                        - extremely_poor
-                  required:
-                    - value
-                    - band
-                  additionalProperties: false
-                - type: "null"
-              description: European air quality index with its EEA level.
-            us:
-              anyOf:
-                - type: object
-                  properties:
-                    value:
-                      type: number
-                    band:
-                      type: string
-                      enum:
-                        - good
-                        - moderate
-                        - unhealthy_for_sensitive_groups
-                        - unhealthy
-                        - very_unhealthy
-                        - hazardous
-                  required:
-                    - value
-                    - band
-                  additionalProperties: false
-                - type: "null"
-              description: US air quality index with its EPA category.
-          required:
-            - european
-            - us
-          additionalProperties: false
         flags:
           type: object
           properties:

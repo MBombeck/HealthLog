@@ -1,12 +1,11 @@
 /**
  * When a named slot counts for a take (`named-slot.ts`): behind the take
- * however late, ahead of it only from the slot's early grace on.
+ * however late, ahead of it up to an hour, or from the slot's early grace on.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const resolveBand = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/medications/scheduling/slot-upsert", () => ({
-  TAKEN_SLOT_FORWARD_GRACE_MS: 5 * 60 * 1000,
   resolveForcedSlotBandForWrite: resolveBand,
 }));
 
@@ -37,6 +36,16 @@ describe("namedSlotCountsForTake", () => {
     ["12:00", "the late-morning take that must not consume the evening slot"],
   ])("a take at %s does not count (%s)", (clock) => {
     expect(namedSlotCountsForTake(evening, at(clock))).toBe(false);
+  });
+
+  // The previous dose's late tail holds the early grace back to 11:15 itself.
+  it.each([
+    ["10:14", false],
+    ["10:15", true],
+    ["10:30", true],
+  ])("an 11:15 dose with no early grace, taken at %s: %s", (clock, counts) => {
+    const narrow = { at: at("11:15"), earlyStart: at("11:15") };
+    expect(namedSlotCountsForTake(narrow, at(clock))).toBe(counts);
   });
 
   it("counts a slot from an earlier day, however late", () => {

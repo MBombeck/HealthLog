@@ -2,10 +2,8 @@
  * v1.16.0 — `findPinConflictRow`, the guard behind the 422
  * `medications.intake.force_slot.occupied` refusal on the USER_PIN write
  * paths. A pin moves a DIFFERENT take onto a named slot; converging it
- * onto a slot whose live row is already actioned would overwrite that
- * recorded action through the explicit-write last-write-wins rule — a
- * silent loss of a dose record. The ledger UI only offers the pin for
- * unserved slots, so the guard is the API-level backstop.
+ * onto a slot that holds a recorded take would lose one of the two doses.
+ * A skip, a missed dose and an automatic record do not hold it.
  */
 import { describe, expect, it, vi } from "vitest";
 
@@ -17,6 +15,8 @@ interface StubRow {
   id: string;
   takenAt: Date | null;
   skipped: boolean;
+  autoMissed: boolean;
+  autoRecorded: boolean;
   idempotencyKey: string | null;
   scheduledFor: Date;
   source: string;
@@ -38,6 +38,8 @@ function row(overrides: Partial<StubRow>): StubRow {
     id: "r-1",
     takenAt: null,
     skipped: false,
+    autoMissed: false,
+    autoRecorded: false,
     idempotencyKey: null,
     scheduledFor: SLOT,
     source: "WEB",
@@ -99,28 +101,26 @@ describe("findPinConflictRow", () => {
       takenAt: new Date("2026-06-15T05:05:00Z"),
       takenVia: "WEB",
     });
-    // A skip holds it: no take to name.
-    expect(
-      await findPinConflictRow({
-        userId: "u1",
-        medicationId: "m1",
-        canonicalSlot: SLOT,
-        incomingTakenAt: new Date("2026-06-15T09:30:00Z"),
-        client: clientWithRows([row({ skipped: true, takenVia: "APP" })]),
-      }),
-    ).toEqual({ slotInstant: SLOT, takenAt: null, takenVia: null });
   });
 
-  it("conflicts with an explicitly skipped slot row", async () => {
+  it.each([
+    ["a skip the person recorded", { skipped: true }],
+    ["a missed dose", { skipped: true, autoMissed: true }],
+    ["a dose skipped automatically", { skipped: true, autoRecorded: true }],
+    [
+      "a dose taken automatically",
+      { takenAt: SLOT, autoRecorded: true, takenVia: "AUTO" },
+    ],
+  ])("does not conflict with %s", async (_name, held) => {
     expect(
       await findPinConflictRow({
         userId: "u1",
         medicationId: "m1",
         canonicalSlot: SLOT,
         incomingTakenAt: new Date("2026-06-15T09:30:00Z"),
-        client: clientWithRows([row({ skipped: true })]),
+        client: clientWithRows([row(held)]),
       }),
-    ).not.toBeNull();
+    ).toBeNull();
   });
 
   it("treats an identical takenAt as an idempotent re-post, not a conflict", async () => {

@@ -55,6 +55,7 @@ import {
   emptyDraft,
   type VaccinationDraft,
 } from "./vaccination-form";
+import { useTodayKey } from "@/components/day/use-today-key";
 
 export function VaccinationSheet({
   open,
@@ -70,6 +71,7 @@ export function VaccinationSheet({
   onCreated?: (created: Vaccination) => void;
 }) {
   const { t } = useTranslations();
+  const today = useTodayKey();
   const { create, update, remove, restore } = useVaccinationMutations();
   // The list row carries no document links; the detail read does. Until it
   // answers, the draft's links stay "untouched" and Save leaves them alone.
@@ -77,7 +79,7 @@ export function VaccinationSheet({
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   // Seeded once at mount; the caller remounts on every open by varying `key`.
   const [seed] = useState<VaccinationDraft>(() =>
-    vaccination ? draftFromVaccination(vaccination) : emptyDraft(),
+    vaccination ? draftFromVaccination(vaccination) : emptyDraft(today),
   );
   const [draft, setDraft] = useState<VaccinationDraft>(seed);
   const [error, setError] = useState<string | null>(null);

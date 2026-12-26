@@ -8,6 +8,10 @@
 import { leafletSearchResource, leafletUrlResourceField } from "./leaflet";
 import { relatedList } from "../relation-links";
 import { medicationIngredient } from "./ingredients";
+import {
+  doseHistoryMissedAfter,
+  earlierSlotsFields,
+} from "./dose-history-slots";
 import { z } from "zod/v4";
 import { baseUpdatedAtField } from "../shared";
 import {
@@ -1263,6 +1267,12 @@ export const doseHistoryQuery = z.object({
     .describe(
       "Window end (inclusive). Defaults to now. Must be ≥ `from`. A dose recorded ahead of its slot (the slot's time within a day after `to`) is still returned.",
     ),
+  earlierSlots: z
+    .enum(["true", "false"])
+    .optional()
+    .describe(
+      "Since v1.51.0. `true` adds `earlierSlots` to the answer and `missedAfter` to every slot, for a form that offers the slots of a day. Announced by the key `medication.dose-history-earlier-slots` in `features` on `GET /api/version`.",
+    ),
 });
 
 const doseHistoryRow = z
@@ -1298,6 +1308,7 @@ const doseHistoryRow = z
       .describe(
         "True when the take came after the on-time window; `state` is then `taken`.",
       ),
+    missedAfter: doseHistoryMissedAfter,
     pinned: z
       .boolean()
       .optional()
@@ -1355,6 +1366,7 @@ export const doseHistoryResponse = z
       .describe("Cadence family the window's slots were minted under."),
     hasExpectedSlots: z.boolean(),
     rows: z.array(doseHistoryRow),
+    ...earlierSlotsFields,
   })
   .meta({
     id: "DoseHistoryResponse",

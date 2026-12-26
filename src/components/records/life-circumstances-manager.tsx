@@ -61,6 +61,7 @@ import {
   type TobaccoDetailValue,
   type WorkContextValue,
 } from "@/lib/validations/life-circumstances";
+import { useTodayKey } from "@/components/day/use-today-key";
 
 type Section = LifeCircumstancesDto["sections"][number];
 type Fact = Section["facts"][number];
@@ -113,11 +114,6 @@ function isEmptyValue(value: Record<string, unknown>): boolean {
     ([key, v]) =>
       key === "schema" || v === null || (Array.isArray(v) && v.length === 0),
   );
-}
-
-function currentMonth(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 }
 
 function initialValues(facts: readonly Fact[]): Values {
@@ -200,21 +196,21 @@ function SectionBody({
 }) {
   const fmt = useFormatters();
   const weekdayChoices = useWeekdayOptions("short");
+  const today = useTodayKey();
   const [values, setValues] = useState<Values>(() =>
     initialValues(section.facts),
   );
-  const [since, setSince] = useState(currentMonth);
+  const [since, setSince] = useState(today.slice(0, 7));
   const set = <K extends keyof Values>(kind: K, value: Values[K]) =>
     setValues((old) => ({ ...old, [kind]: value }));
   const patch = <K extends LifeKind>(
     kind: K,
     change: Partial<(typeof EMPTY)[K]>,
   ) => setValues((old) => ({ ...old, [kind]: { ...old[kind], ...change } }));
-
   const save = useMutation({
     mutationKey: queryKeys.lifeCircumstances(),
     mutationFn: async () => {
-      const validFrom = since === currentMonth() ? undefined : `${since}-01`;
+      const validFrom = today.startsWith(since) ? undefined : `${since}-01`;
       for (const kind of SECTION_KINDS[section.key]) {
         await writeKind(
           kind,
@@ -292,7 +288,7 @@ function SectionBody({
                   label={t("records.life.fields.startYear")}
                   value={v.startYear}
                   min={1900}
-                  max={new Date().getFullYear()}
+                  max={Number(today.slice(0, 4))}
                   onChange={(startYear) =>
                     patch("TOBACCO_DETAIL", { startYear })
                   }

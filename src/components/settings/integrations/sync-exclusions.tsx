@@ -27,7 +27,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { apiDelete, apiGet, apiPost } from "@/lib/api/api-fetch";
 import { showErrorToast } from "@/lib/errors/error-toast";
-import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import {
+  useDisplayTimezone,
+  useFormatters,
+  useTranslations,
+} from "@/lib/i18n/context";
 import type { OverviewKey } from "@/lib/integrations/overview";
 import { CONFIRMS_INLINE } from "@/lib/api/mutation-feedback";
 import {
@@ -307,8 +311,11 @@ function SyncExclusionType({
       showErrorToast(t("settings.syncExclusions.error"), { cause: failure }),
   });
 
-  const fromIso = dayBoundaryIso(fromDay, "start");
-  const toIso = dayBoundaryIso(toDay, "end");
+  // The profile's days, the ones the rows and the ranges above are shown in: a
+  // range deletes what is stored in it.
+  const timeZone = useDisplayTimezone();
+  const fromIso = dayBoundaryIso(fromDay, "start", timeZone);
+  const toIso = dayBoundaryIso(toDay, "end", timeZone);
   const canAdd = !!fromIso && !!toIso && fromIso <= toIso && !add.isPending;
   const busy = add.isPending || remove.isPending;
 

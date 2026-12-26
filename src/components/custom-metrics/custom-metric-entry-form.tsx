@@ -14,12 +14,13 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
 import { useTranslations } from "@/lib/i18n/context";
 import { parseDecimalEntry } from "@/lib/measurements/entry-units";
 import { queryKeys } from "@/lib/query-keys";
 
 import type { CustomMetricEntryDto } from "./types";
-import { nowFieldValue } from "@/lib/tz/instant-field";
+import { instantFromField, nowFieldValue } from "@/lib/tz/instant-field";
 
 const NOTE_MAX_LENGTH = 2000;
 
@@ -43,12 +44,13 @@ export function CustomMetricEntryForm({
   footerSlot,
 }: CustomMetricEntryFormProps) {
   const { t } = useTranslations();
+  const timeZone = useFormTimezone();
   const formId = useId();
   const queryClient = useQueryClient();
   const post = useIdempotentPost();
 
   const [value, setValue] = useState("");
-  const [measuredAt, setMeasuredAt] = useState(nowFieldValue);
+  const [measuredAt, setMeasuredAt] = useState(() => nowFieldValue(timeZone));
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,15 +64,15 @@ export function CustomMetricEntryForm({
       setError(t("customMetrics.entry.valueError"));
       return;
     }
-    const measuredDate = new Date(measuredAt);
-    if (Number.isNaN(measuredDate.getTime())) {
+    const measuredInstant = instantFromField(measuredAt, timeZone);
+    if (measuredInstant === null) {
       setError(t("customMetrics.entry.timestampError"));
       return;
     }
 
     const body = {
       value: numeric,
-      measuredAt: measuredDate.toISOString(),
+      measuredAt: measuredInstant,
       ...(note.trim() ? { note: note.trim() } : {}),
     };
 
@@ -139,6 +141,7 @@ export function CustomMetricEntryForm({
             {t("customMetrics.entry.measuredAt")}
           </Label>
           <DateTimeField
+            timeZone={timeZone}
             id="custom-metric-measuredAt"
             value={measuredAt}
             onChange={setMeasuredAt}

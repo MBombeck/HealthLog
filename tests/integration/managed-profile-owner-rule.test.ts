@@ -143,9 +143,12 @@ async function routes() {
   const sessions = await import("@/app/api/auth/me/sessions/route");
   const cast = (h: unknown) => h as Handler;
   return {
-    setTimezone: (timezone_: string) =>
+    setTimezone: (timezone_: string, onlyIfUnset?: boolean) =>
       cast(timezone.PUT)(
-        jsonRequest("/api/auth/me/timezone", "PUT", { timezone: timezone_ }),
+        jsonRequest("/api/auth/me/timezone", "PUT", {
+          timezone: timezone_,
+          onlyIfUnset,
+        }),
         ctx(),
       ),
     deleteMedication: (id: string) =>
@@ -194,6 +197,22 @@ describe("a guardian inside a managed profile", () => {
     expect(await auditRows("user.timezone.update")).toEqual([
       { userId: profile.id, actorUserId: guardian.id },
     ]);
+  });
+
+  it("does not hand their device's zone to a profile without one (#2279)", async () => {
+    const { profile } = await guardianInside();
+    const prisma = getPrismaClient();
+    await prisma.user.update({
+      where: { id: profile.id },
+      data: { timezone: "" },
+    });
+    const r = await routes();
+
+    expect((await r.setTimezone("America/New_York", true)).status).toBe(403);
+    const after = await prisma.user.findUniqueOrThrow({
+      where: { id: profile.id },
+    });
+    expect(after.timezone).toBe("");
   });
 
   it("deletes a medication entered by mistake", async () => {

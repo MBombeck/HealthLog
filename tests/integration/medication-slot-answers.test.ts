@@ -226,33 +226,6 @@ describe("bulk intake: every entry names its slot", () => {
     expect(rows[0].takenAt?.getTime()).toBe(boxAt.getTime());
   });
 
-  it("an occupied pin held by a skip names the slot with no take", async () => {
-    const { user, medId } = await setup();
-    await getPrismaClient().medicationIntakeEvent.create({
-      data: {
-        userId: user.id,
-        medicationId: medId,
-        scheduledFor: MORNING,
-        skipped: true,
-        source: "WEB",
-      },
-    });
-    const [entry] = await bulk([
-      {
-        medicationId: medId,
-        takenAt: NOW.toISOString(),
-        forceSlotInstant: MORNING.toISOString(),
-      },
-    ]);
-    expect(entry).toMatchObject({
-      status: "skipped",
-      reason: "force_slot_occupied",
-      slotInstant: MORNING.toISOString(),
-      takenAt: null,
-      takenVia: null,
-    });
-  });
-
   it("sends the silent intake sync to the other devices, not back to the sender", async () => {
     const { medId } = await setup();
     await bulk([{ medicationId: medId, takenAt: NOW.toISOString() }]);

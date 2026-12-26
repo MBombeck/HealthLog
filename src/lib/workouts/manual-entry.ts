@@ -24,7 +24,8 @@ import {
   invertDisplayTransform,
   type UnitPreference,
 } from "@/lib/measurements/display-transform";
-import { wallClockInTz, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
+import { instantFromField } from "@/lib/tz/instant-field";
+import { wallClockInTz } from "@/lib/tz/wall-clock";
 import {
   workoutSportTypeEnum,
   type WorkoutSportType,
@@ -251,22 +252,18 @@ export function emptyManualWorkoutDraft(): ManualWorkoutDraft {
   };
 }
 
-const WALL_CLOCK = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
-
-function startToUtc(start: string, timezone: string): Date | null {
-  const m = WALL_CLOCK.exec(start);
-  if (!m) return null;
-  const [year, month, day, hour, minute] = m.slice(1).map(Number) as [
-    number,
-    number,
-    number,
-    number,
-    number,
-  ];
-  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
-  if (hour > 23 || minute > 59) return null;
-  const at = zonedWallClockToUtc({ year, month, day, hour, minute }, timezone);
-  return Number.isNaN(at.getTime()) ? null : at;
+/**
+ * The start field's text as an instant. An edit reads it against the stored
+ * start, so in the repeated autumn hour it stays in the pass it was in.
+ */
+function startToUtc(start: string, ctx: ManualWorkoutContext): Date | null {
+  const at = instantFromField(
+    start,
+    ctx.timezone,
+    ctx.original?.startedAt,
+    ctx.now,
+  );
+  return at === null ? null : new Date(at);
 }
 
 /**
@@ -311,7 +308,7 @@ function manualWorkoutSchema(ctx: ManualWorkoutContext) {
       }
 
       const startBlank = d.start.trim() === "";
-      const startedAt = startBlank ? null : startToUtc(d.start, ctx.timezone);
+      const startedAt = startBlank ? null : startToUtc(d.start, ctx);
       if (!startBlank && startedAt === null) {
         issue.addIssue({
           code: "custom",
@@ -441,7 +438,7 @@ export function buildManualWorkoutEntry(
     ? new Date(original.startedAt)
     : draft.start.trim() === ""
       ? new Date(ctx.now.getTime() - durationSec * 1000)
-      : startToUtc(draft.start, ctx.timezone)!;
+      : startToUtc(draft.start, ctx)!;
   const endedAt = timesAsShown
     ? new Date(original.endedAt)
     : new Date(startedAt.getTime() + durationSec * 1000);

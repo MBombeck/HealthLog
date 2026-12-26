@@ -2870,6 +2870,7 @@
       "countsForLate": "Zählt für die Dosis um {time}, als verspätet.",
       "countsForEarly": "Zählt für die Dosis um {time}, früher genommen.",
       "countNearLabel": "Für die Dosis um {time} zählen",
+      "timeOnDay": "{time} am {date}",
       "skips": "Überspringt die Dosis um {time}.",
       "extraDose": "Zählt nicht zur Therapietreue.",
       "scheduleLoading": "Prüft, welche Dosen an dem Tag geplant sind…",

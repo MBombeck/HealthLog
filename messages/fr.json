@@ -2870,6 +2870,7 @@
       "countsForLate": "Compte pour la dose de {time}, comme prise en retard.",
       "countsForEarly": "Compte pour la dose de {time}, prise en avance.",
       "countNearLabel": "La compter pour la dose de {time}",
+      "timeOnDay": "{time} le {date}",
       "skips": "Saute la dose de {time}.",
       "extraDose": "Ne compte pas dans l’observance.",
       "scheduleLoading": "Vérification des doses prévues ce jour-là…",

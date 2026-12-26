@@ -51,7 +51,7 @@ export interface EntryResult {
   intake?: MedicationIntakeEvent;
   /**
    * On `alreadyTaken` and on a `force_slot_occupied` skip: when and how the
-   * take that holds the slot was recorded (both null when a skip holds it).
+   * take that holds the slot was recorded.
    */
   takenAt?: string | null;
   takenVia?: string | null;
