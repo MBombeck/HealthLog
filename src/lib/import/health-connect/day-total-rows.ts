@@ -64,9 +64,16 @@ export async function writeDayTotalRows(
   const byId = new Map(rows.map((row) => [row.externalId, row]));
   const existing = ids.map((id) => byId.get(id));
   // Of one phone the day reads what it sent; of several, their largest.
-  const days: Array<ReadTotal | { reason: string }> = phoneRows
-    ? await phoneRows.settledDayTotals(tx, type, sent, measuredAt, existing)
-    : [...sent];
+  const settled = await phoneRows?.settledDayTotals(
+    tx,
+    type,
+    sent,
+    measuredAt,
+    existing,
+  );
+  const days: Array<ReadTotal | { reason: string }> = settled?.days ?? [
+    ...sent,
+  ];
 
   const confirmed: ConfirmedTotal[] = [];
   const writes: ExternalMeasurementWrite[] = [];
@@ -137,8 +144,16 @@ export async function writeDayTotalRows(
   verdicts.forEach((verdict, at) => {
     outcomes[writeIndex[at]!] = outcomeOf(verdict);
   });
+  await settled?.keep(
+    new Set(
+      sent.flatMap((d, i) => (isUnwritable(outcomes[i]) ? d.dayKey : [])),
+    ),
+  );
   return outcomes;
 }
+
+const isUnwritable = (o: RowOutcome | undefined) =>
+  o?.status === "skipped" && o.reason === UNWRITABLE_REASON;
 
 /**
  * A row the database refuses is answered by itself, the savepoint it was

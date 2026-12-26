@@ -103,8 +103,8 @@ const healthConnect = (part: {
   /** Entries a request holds; four by default. */
   entries?: number;
   /**
-   * Amount, day and app are checked before the write, so no row can be
-   * refused; were one refused after all, the request would fail.
+   * What the row holds is checked before the write, so none can be refused;
+   * were one refused after all, the request would fail.
    */
   neverRefused?: true;
 }): PhoneBatchCase => ({
@@ -479,7 +479,6 @@ export const PHONE_BATCH_CASES: PhoneBatchCase[] = [
     }),
     isEntryOne: `NEW.day = '${day(1)}'`,
     stored: (userId) => prisma.nutrientIntakeDay.count({ where: { userId } }),
-    neverRefused: true,
   }),
   healthConnect({
     name: "screen time",

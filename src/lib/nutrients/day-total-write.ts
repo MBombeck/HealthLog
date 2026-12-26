@@ -32,6 +32,7 @@ import {
 } from "@/lib/measurements/day-total-replaces";
 import { annotate } from "@/lib/logging/context";
 import { isContentRefusal } from "@/lib/prisma-errors";
+import { storedOrRefused } from "@/lib/stored-or-refused";
 import type { NutrientCode } from "@/lib/nutrients/catalog";
 import { NUTRIENT_SOURCE, type NutrientSource } from "@/lib/nutrients/sources";
 import { noteDataChanged } from "@/lib/push-relay/data-changed";
@@ -203,20 +204,39 @@ function addOutcome(to: NutrientWriteOutcome, from: NutrientWriteOutcome) {
   to.statuses.push(...from.statuses);
 }
 
+/** Thrown for a write the database refused inside the caller's transaction. */
+class RefusedInTransaction extends Error {}
+
+/**
+ * Run `write` so that a row the database refuses leaves the caller's
+ * transaction as it was. Without one there is nothing to protect.
+ */
+async function sparingTransaction<T>(
+  db: PrismaClient | Prisma.TransactionClient,
+  write: () => Promise<T>,
+): Promise<T> {
+  if ("$transaction" in db) return write();
+  const written: T[] = [];
+  const stored = await storedOrRefused(db, async () => {
+    written.push(await write());
+  });
+  if (!stored) throw new RefusedInTransaction("a row was refused");
+  return written[0]!;
+}
+
 /**
  * Answer a group whose one write failed. A row the database refuses costs
- * only itself: each entry is written again alone, unless the write ran in
- * the caller's transaction, which has failed with it (`writeAlone` null). Any
- * other failure is the whole group's, and the caller has it sent again.
+ * only itself: each entry is written again alone. Any other failure is the
+ * whole group's, and the caller has it sent again.
  */
 async function settleFailedGroup(
   outcome: NutrientWriteOutcome,
   group: readonly ValidNutrientEntry[],
   err: unknown,
-  writeAlone: ((e: ValidNutrientEntry) => Promise<NutrientWriteOutcome>) | null,
+  writeAlone: (e: ValidNutrientEntry) => Promise<NutrientWriteOutcome>,
 ): Promise<void> {
-  const refused = isContentRefusal(err);
-  if (!refused || group.length === 1 || !writeAlone) {
+  const refused = err instanceof RefusedInTransaction || isContentRefusal(err);
+  if (!refused || group.length === 1) {
     for (const { index } of group) {
       outcome.statuses.push({
         index,
@@ -247,11 +267,8 @@ export async function writeNutrientDayTotals(
     statuses: [],
   };
   if (entries.length === 0) return outcome;
-  const writeAlone =
-    "$transaction" in db
-      ? (e: ValidNutrientEntry) =>
-          writeNutrientDayTotals(userId, source, [e], db)
-      : null;
+  const writeAlone = (e: ValidNutrientEntry) =>
+    writeNutrientDayTotals(userId, source, [e], db);
 
   const existing = await db.nutrientIntakeDay.findMany({
     where: {
@@ -274,24 +291,23 @@ export async function writeNutrientDayTotals(
 
   if (toInsert.length > 0) {
     try {
-      const landed = new Set(
-        (
-          await db.nutrientIntakeDay.createManyAndReturn({
-            data: toInsert.map((e) => ({
-              userId,
-              day: e.day,
-              nutrient: e.nutrient,
-              amount: e.amount,
-              unit: e.unit,
-              source,
-              externalSourceVersion: e.externalSourceVersion,
-              computedAt: e.computedAt ?? null,
-            })),
-            skipDuplicates: true,
-            select: { day: true, nutrient: true },
-          })
-        ).map(keyOf),
+      const rows = await sparingTransaction(db, () =>
+        db.nutrientIntakeDay.createManyAndReturn({
+          data: toInsert.map((e) => ({
+            userId,
+            day: e.day,
+            nutrient: e.nutrient,
+            amount: e.amount,
+            unit: e.unit,
+            source,
+            externalSourceVersion: e.externalSourceVersion,
+            computedAt: e.computedAt ?? null,
+          })),
+          skipDuplicates: true,
+          select: { day: true, nutrient: true },
+        }),
       );
+      const landed = new Set(rows.map(keyOf));
       // A concurrent request claimed one of these keys between the existence
       // probe and this insert: its row is there to compare with now.
       const raced = toInsert.filter((e) => !landed.has(keyOf(e)));
@@ -322,11 +338,13 @@ export async function writeNutrientDayTotals(
               { timeout: UPDATE_TIMEOUT_MS },
             )
           : // Already inside the caller's transaction.
-            await overwriteStored(db, userId, source, toUpdate);
+            await sparingTransaction(db, () =>
+              overwriteStored(db, userId, source, toUpdate),
+            );
       for (const [i, status] of statuses.entries()) {
         // The row this entry was to meet is not there: the database refused
         // the entry before it for the same day. This one is written as new.
-        if (status.status === "failed" && writeAlone && entries.length > 1) {
+        if (status.status === "failed" && entries.length > 1) {
           addOutcome(outcome, await writeAlone(toUpdate[i]!));
           continue;
         }

@@ -215,7 +215,7 @@ export type HcDayTotalOutcome =
   | { status: "inserted" | "updated" | "unchanged" }
   | {
       status: "skipped";
-      reason: "out_of_range" | DayTotalRefusal;
+      reason: "out_of_range" | typeof UNWRITABLE_REASON | DayTotalRefusal;
     };
 
 /**
@@ -234,8 +234,9 @@ export type HcDayTotalOutcome =
  * maximum is refused, never clamped. A total from an export (`fromExport`)
  * never lowers one a phone computed: it answers `unchanged`. Of two entries for one day and nutrient
  * the last stands. The write goes through `writeNutrientDayTotals` on `db`,
- * so a caller's transaction holds it, and it throws when a row could not be
- * written rather than leave a stale total behind a success.
+ * so a caller's transaction holds it. A total the database refuses because of
+ * what it holds answers `unwritable` by itself; any other failed write throws,
+ * rather than leave a stale total behind a success.
  */
 export async function writeHealthConnectDayTotals(
   db: PrismaClient | Prisma.TransactionClient,
@@ -307,11 +308,14 @@ export async function writeHealthConnectDayTotals(
     entries,
     db,
   );
-  if (written.statuses.some((s) => s.status === "failed")) {
-    throw new Error("Health Connect day totals could not be written");
-  }
-  for (const { index, status } of written.statuses) {
-    if (status === "failed") continue; // thrown above
+  for (const { index, status, refused } of written.statuses) {
+    if (status === "failed") {
+      if (!refused) {
+        throw new Error("Health Connect day totals could not be written");
+      }
+      outcomes[index] = { status: "skipped", reason: UNWRITABLE_REASON };
+      continue;
+    }
     outcomes[index] =
       status === "inserted" || status === "updated"
         ? { status }
