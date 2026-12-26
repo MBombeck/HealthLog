@@ -35,8 +35,8 @@ export function ManagedProfileActivityEntry({
       data-slot="managed-profile-activity-entry"
       className="space-y-3 border-t pt-3"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="beside-action">
           <h3 className="text-sm font-medium">
             {t("recordSharing.managedActivity.title", { name: profileName })}
           </h3>
