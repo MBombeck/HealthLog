@@ -33,18 +33,22 @@ export function ingestAnswer(
 ) {
   const { alreadyTaken, own, slot } = outcome;
   if (call.readsStored) return { ...row, alreadyTaken };
+  // The sent time is the time of the dose only while the dose is this call's.
+  // For one recorded before, or since skipped or taken back, it would be a
+  // wrong time to show, and the right one is not this token's to read.
+  const holdsThisTake = own && !row.skipped && row.takenAt !== null;
   return {
     id: row.id,
     userId: row.userId,
     medicationId: row.medicationId,
     scheduledFor: slot ?? call.takenAt,
-    takenAt: call.takenAt,
+    takenAt: holdsThisTake ? call.takenAt : null,
     skipped: row.skipped,
     autoMissed: row.autoMissed,
     autoRecorded: row.autoRecorded,
     attributionSource: "AUTO" as const,
     source: "API" as const,
-    takenVia: own ? ("INTEGRATION" as const) : null,
+    takenVia: holdsThisTake ? ("INTEGRATION" as const) : null,
     idempotencyKey: call.idempotencyKey,
     createdAt: null,
     updatedAt: null,

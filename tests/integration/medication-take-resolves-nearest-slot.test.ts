@@ -145,12 +145,12 @@ describe("a take outside every window answers the most recent open slot", () => 
     const second = await ingest(raw, "box-2", secondAt);
     expect(second.status).toBe(200);
     const body = (await second.json()) as {
-      data: { id: string; alreadyTaken?: boolean; takenAt: string };
+      data: { id: string; alreadyTaken?: boolean; takenAt: string | null };
     };
     expect(body.data.alreadyTaken).toBe(true);
     expect(body.data.id).toBe(live[0].id);
-    // The pill box cannot read, so it gets the time it sent.
-    expect(body.data.takenAt).toBe(secondAt.toISOString());
+    // The pill box cannot read when it was taken, and its own time is wrong.
+    expect(body.data.takenAt).toBeNull();
     expect(await liveRows(medId)).toHaveLength(1);
   });
 
@@ -186,7 +186,6 @@ describe("a take outside every window answers the most recent open slot", () => 
       userId: row.userId,
       medicationId: medId,
       scheduledFor: SLOT.toISOString(),
-      takenAt: NOW.toISOString(),
       skipped: false,
       autoMissed: false,
       autoRecorded: false,
@@ -215,19 +214,40 @@ describe("a take outside every window answers the most recent open slot", () => 
       const { raw, medId } = await setup();
       expect((await ingest(raw, "box-1")).status).toBe(201);
       const row = await changedByHand(medId);
-      for (const [key, alreadyTaken, takenVia] of [
-        ["box-2", true, null],
-        ["box-1", false, "INTEGRATION"],
+      for (const [key, alreadyTaken, takenAt, takenVia] of [
+        ["box-2", true, null, null],
+        ["box-1", false, NOW.toISOString(), "INTEGRATION"],
       ] as const) {
         const res = await ingest(raw, key);
         expect(res.status).toBe(200);
         expect(((await res.json()) as { data: unknown }).data).toEqual({
           ...echo(row, medId),
           idempotencyKey: key,
+          takenAt,
           takenVia,
           alreadyTaken,
         });
       }
+    });
+
+    it("names no time for a retry once the dose was skipped", async () => {
+      const { raw, medId } = await setup();
+      expect((await ingest(raw, "box-1")).status).toBe(201);
+      const [row] = await liveRows(medId);
+      await getPrismaClient().medicationIntakeEvent.update({
+        where: { id: row.id },
+        data: { skipped: true, takenAt: null, takenVia: null },
+      });
+      const res = await ingest(raw, "box-1");
+      expect(res.status).toBe(200);
+      expect(((await res.json()) as { data: unknown }).data).toEqual({
+        ...echo(row, medId),
+        idempotencyKey: "box-1",
+        skipped: true,
+        takenAt: null,
+        takenVia: null,
+        alreadyTaken: false,
+      });
     });
 
     it("an ad-hoc dose keeps its edited time to itself", async () => {
@@ -249,7 +269,7 @@ describe("a take outside every window answers the most recent open slot", () => 
           id: row.id,
           alreadyTaken: key === "box-2",
           scheduledFor: NOW.toISOString(),
-          takenAt: NOW.toISOString(),
+          takenAt: key === "box-2" ? null : NOW.toISOString(),
           doseTaken: null,
           injectionSite: null,
         });

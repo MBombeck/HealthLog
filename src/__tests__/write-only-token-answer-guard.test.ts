@@ -42,46 +42,76 @@ const ANSWERS: Record<string, string> = {
   "app/api/documents/inbound/source/route.ts":
     "whether a source key the caller names was sent before",
   "app/api/environment/homes/active/route.ts":
-    "the home the caller named and when it became active",
+    "the home the caller named and when it became active; for one already active that is the stored time, an exception that tells no more than the switch",
   "app/api/health-connect/batch/route.ts": "a status per record",
   "app/api/health-connect/state/route.ts":
-    "the sync state of the paired phone, no reading",
-  "app/api/ingest/medication/route.ts": "ingestAnswer",
+    "the sync state of the paired phone and the time of the newest reading per type, so it knows where to go on; no value",
+  "app/api/ingest/medication/route.ts":
+    "ingestAnswer; a retry names the planned time the dose is on now, so also one the person moved it to",
   "app/api/measurements/batch/route.ts": "a status per entry",
   "app/api/measurements/route.ts":
     "a new row; a named sleep stage stored before through writeOnlyAnswer",
   "app/api/nutrients/batch/route.ts": "a status per entry",
-  "app/api/nutrition/meals/batch/route.ts": "a status and an id per meal",
+  "app/api/nutrition/meals/batch/route.ts":
+    "a status and an id per meal, and state, a hash over the stored amounts",
   "app/api/workouts/batch/route.ts": "a status per workout",
 };
 
-const AUTHENTICATES =
-  /\b(?:requireAuth|requireRecordAuth|requirePairedDevice)\s*\(/;
+/** The text between the parentheses of every call to one of `names`. */
+function callArgs(src: string, names: readonly string[]): string[] {
+  const calls = new RegExp(`(?<!function\\s)\\b(?:${names.join("|")})\\s*\\(`, "g");
+  return [...src.matchAll(calls)].map((call) => {
+    const open = call.index + call[0].length;
+    let depth = 1;
+    let end = open;
+    while (end < src.length && depth > 0) {
+      if (src[end] === "(") depth++;
+      if (src[end] === ")") depth--;
+      end++;
+    }
+    return src.slice(open, end - 1);
+  });
+}
+
+/** Every scope a file hands to an auth guard: a constant or plain text. */
+function scopesIn(src: string): string[] {
+  return callArgs(src, ["requireAuth", "requireRecordAuth"]).flatMap((args) => [
+    ...(args.match(/\b[A-Z][A-Z_]*_SCOPE\b|\bSCOPE_[A-Z_]+\b/g) ?? []),
+    ...(args.match(/["'`][a-z][\w-]*(?::[^\s"'`]+)+["'`]/g) ?? []),
+  ]);
+}
+
+const writeOnly = (src: string) =>
+  scopesIn(src).some((scope) => !READING_SCOPES.includes(scope));
+
+/** Functions under `lib/` that name a write-only scope for their callers. */
+const HELPERS = files
+  .filter((rel) => rel.startsWith("lib/") && writeOnly(code(rel)))
+  .flatMap((rel) =>
+    [...code(rel).matchAll(/export (?:async )?(?:function|const) (\w+)/g)].map(
+      (m) => m[1],
+    ),
+  );
 
 describe("the answer to a write-only token", () => {
   it("knows every scope there is", () => {
-    const named = files.flatMap((rel) =>
-      [
-        ...code(rel).matchAll(
-          /\brequire(?:Record)?Auth\s*\([^;]*?\b([A-Z_]+_SCOPE)\b/g,
-        ),
-      ].map((m) => m[1]),
-    );
+    const named = files.flatMap((rel) => scopesIn(code(rel)));
     expect([...new Set(named)].sort()).toEqual(
       [...READING_SCOPES, ...WRITE_ONLY_SCOPES].sort(),
     );
   });
 
   it("is reviewed for every route such a token reaches", () => {
-    const scope = new RegExp(`\\b(?:${WRITE_ONLY_SCOPES.join("|")})\\b`);
+    // Non-zero proof for the arm that follows a scope through a helper.
+    expect(HELPERS).toContain("requirePairedDevice");
     const reached = files.filter((rel) => {
       if (!/^app\/api\/.*route\.ts$/.test(rel)) return false;
       // The routes that mint such a token take a session.
       if (rel.startsWith("app/api/tokens/")) return false;
       const src = code(rel);
       return (
-        (AUTHENTICATES.test(src) &&
-          (scope.test(src) || /\brequirePairedDevice\s*\(/.test(src))) ||
+        writeOnly(src) ||
+        callArgs(src, HELPERS).length > 0 ||
         // A route that looks its token up itself.
         /\bapiToken\s*\.\s*findUnique\s*\(\s*\{\s*where:\s*\{\s*tokenHash\b/.test(
           src,
@@ -89,6 +119,14 @@ describe("the answer to a write-only token", () => {
       );
     });
     expect(reached).toEqual(Object.keys(ANSWERS).sort());
+  });
+
+  it("sees a scope written as text, and every scope of a call", () => {
+    expect(
+      scopesIn(
+        'await requireAuth("labs:write", { also: [A_WRITE_SCOPE, FHIR_READ_SCOPE] });',
+      ).sort(),
+    ).toEqual(['"labs:write"', "A_WRITE_SCOPE", "FHIR_READ_SCOPE"]);
   });
 
   it("goes through the helpers where a stored row could come back", () => {
