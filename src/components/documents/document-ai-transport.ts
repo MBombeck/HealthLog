@@ -30,6 +30,7 @@ import { apiFetchRaw, apiPost } from "@/lib/api/api-fetch";
 import { clientAbortMs } from "@/lib/ai/effective-timeout";
 import type { AiRunAccepted } from "@/lib/documents/ai-runs/types";
 import { ocrImageToText, LocalOcrError } from "@/lib/labs/local-ocr";
+import { invalidateKeys, queryKeys } from "@/lib/query-keys";
 
 /** The transport an AI call uses, resolved from the OCR capability probe. */
 export type DocumentAiMode = "vision" | "text";
@@ -87,6 +88,33 @@ export interface DocumentAiBackground extends WaitForAiRunOptions {
   onQueued?: () => void;
 }
 
+/**
+ * Follow a document's read to its end. The vault's reads are asked again once
+ * the read is queued and once it has ended, however it ended: the card and
+ * the open sheet then show the read (and "Stop reading") while it runs and
+ * drop both with it.
+ */
+export async function followDocumentRead<T>(
+  data: T | AiRunAccepted,
+  background: DocumentAiBackground,
+): Promise<T> {
+  let queued = false;
+  const refresh = () =>
+    void invalidateKeys(background.queryClient, [queryKeys.documents()]);
+  try {
+    return await resolveAiRun<T>(background.queryClient, data, {
+      ...background,
+      onQueued: () => {
+        queued = true;
+        background.onQueued?.();
+        refresh();
+      },
+    });
+  } finally {
+    if (queued) refresh();
+  }
+}
+
 /** Run one document AI call over the chosen transport. */
 export async function runDocumentAi<T>(opts: {
   path: string;
@@ -111,9 +139,7 @@ export async function runDocumentAi<T>(opts: {
     ? { Prefer: "respond-async" }
     : undefined;
   const settle = async (data: T | AiRunAccepted): Promise<T> =>
-    background
-      ? resolveAiRun<T>(background.queryClient, data, background)
-      : (data as T);
+    background ? followDocumentRead<T>(data, background) : (data as T);
   if (opts.mode === "text") {
     if (
       opts.target.servingClass !== "inline" ||

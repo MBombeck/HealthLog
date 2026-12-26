@@ -338,6 +338,8 @@ function documentVerb(
       return t("recordSharing.activityVerb.documentExtract", { name });
     case "documents.inbound.index":
       return t("recordSharing.activityVerb.documentIndex", { name });
+    case "documents.inbound.readStop":
+      return t("recordSharing.activityVerb.documentReadStop", { name });
     case "documents.inbound.reindex":
       return t("recordSharing.activityVerb.documentReindex", { name });
     case "documents.inbound.suggest":

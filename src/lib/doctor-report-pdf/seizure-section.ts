@@ -176,7 +176,7 @@ function drawSummary(p: Pen): void {
     [t("seizures.report.fromSleep"), String(s.fromSleep)],
     [
       t("seizures.report.clusters", { rule }),
-      `${s.clusterEpisodes} · ${t("seizures.report.niceClusters")}: ${s.niceClusterEpisodes}`,
+      `${s.clusterEpisodes}, ${t("seizures.report.niceClusters")}: ${s.niceClusterEpisodes}`,
     ],
     [t("seizures.report.rescueDoses"), String(s.rescueDoses)],
     [

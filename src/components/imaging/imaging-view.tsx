@@ -16,7 +16,8 @@ import { Paperclip, Plus, ScanLine } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { FilterBar, FilterBarSelect } from "@/components/ui/filter-bar";
-import { ListGroup, ListItem } from "@/components/ui/list-row";
+import { ListCapNotice } from "@/components/ui/list-cap-notice";
+import { ListGroup, ListHeading, ListItem } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -119,7 +120,7 @@ export function ImagingView() {
       <PageHeader
         title={t("imaging.title")}
         actions={
-          canAdd && allExams.length > 0 ? (
+          canAdd && data?.exams.length !== 0 ? (
             <Button
               className="min-h-11 sm:min-h-9"
               data-slot="imaging-add"
@@ -177,16 +178,11 @@ export function ImagingView() {
             groupExamsByYear(exams).map((group) => (
               <section
                 key={group.year}
-                className="space-y-2"
+                className="space-y-3"
                 data-slot="imaging-group"
                 data-year={group.year}
               >
-                <h2 className="flex items-baseline gap-2 text-sm font-semibold tabular-nums">
-                  {group.year}
-                  <span className="text-muted-foreground font-normal">
-                    {group.exams.length}
-                  </span>
-                </h2>
+                <ListHeading title={group.year} count={group.exams.length} />
                 <ListGroup>
                   {group.exams.map((exam) => (
                     <ListItem
@@ -227,6 +223,7 @@ export function ImagingView() {
               </section>
             ))
           )}
+          <ListCapNotice cap={data?.cap} />
         </div>
       )}
 

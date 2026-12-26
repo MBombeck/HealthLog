@@ -2,12 +2,12 @@
 
 /**
  * Imaging exams (#1672): the read and write hooks. Reads unwrap the envelope
- * through `apiGet`; every key comes from `queryKeys.imaging*`, and every write
+ * through `apiGetList`; every key comes from `queryKeys.imaging*`, and every write
  * evicts `imagingDependentKeys`.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { apiDelete, apiGet, apiPatch } from "@/lib/api/api-fetch";
+import { apiDelete, apiGetList, apiPatch } from "@/lib/api/api-fetch";
 import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 import {
   imagingDependentKeys,
@@ -41,7 +41,11 @@ export function useImagingExams(enabled = true) {
   return useQuery({
     queryKey: queryKeys.imagingList(),
     enabled,
-    queryFn: () => apiGet<ImagingExamListDTO>(BASE),
+    queryFn: async () => {
+      const { data, cap } =
+        await apiGetList<ImagingExamListDTO>("/api/imaging");
+      return { exams: data.exams, cap };
+    },
   });
 }
 

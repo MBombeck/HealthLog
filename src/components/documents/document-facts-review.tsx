@@ -711,7 +711,7 @@ export function DocumentFactsSection({
           )}
           {canRereadWithAi ? (
             <DocumentFactsReadActions
-              documentId={doc.id}
+              doc={doc}
               canExtract
               withoutAi={false}
               onStaged={resetChoices}
@@ -721,7 +721,7 @@ export function DocumentFactsSection({
         </>
       ) : (
         <DocumentFactsReadActions
-          documentId={doc.id}
+          doc={doc}
           canExtract={canExtract}
           onStaged={resetChoices}
           openReview={() => setOpen(true)}

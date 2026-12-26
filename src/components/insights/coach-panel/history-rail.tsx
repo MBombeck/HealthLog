@@ -9,7 +9,6 @@ import {
   Pencil,
   Trash2,
 } from "lucide-react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -96,8 +95,7 @@ export function HistoryRail({
     fetchNextPage,
   } = useCoachConversationHistory();
   const ownDeletion = useDeleteCoachConversationWithUndo();
-  const { pendingDeleteIds, requestDelete, undoDelete } =
-    deletion ?? ownDeletion;
+  const { pendingDeleteIds, requestDelete } = deletion ?? ownDeletion;
 
   // `pendingDeleteIds` hides rows inside the undo window.
   const visible = useMemo(
@@ -118,16 +116,8 @@ export function HistoryRail({
   function handleDeleteRequest(id: string) {
     const wasActive = id === activeId;
     if (wasActive) onDeleteActive?.(id);
-    requestDelete(id);
-    toast.success(t("insights.coach.historyDeleted"), {
-      action: {
-        label: t("common.undo"),
-        onClick: () => {
-          // A delete already committed (window over, or the page was
-          // hidden meanwhile) has nothing to reopen.
-          if (undoDelete(id) && wasActive) onUndoDeleteActive?.(id);
-        },
-      },
+    requestDelete(id, () => {
+      if (wasActive) onUndoDeleteActive?.(id);
     });
   }
 

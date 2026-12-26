@@ -127,10 +127,10 @@ function AccountRow({ row }: { row: OffhostAccountRow }) {
               ? t("admin.section.backups.offhost.neverDetail", {
                   when: fmt.dateTime(row.lastAttemptAt),
                 })
-              : `${fmt.dateTime(row.lastSuccessAt)} · ${formatBytes(
+              : `${fmt.dateTime(row.lastSuccessAt)}, ${formatBytes(
                   row.sizeBytes,
                   locale,
-                )} · ${t("admin.section.backups.offhost.age", {
+                )}, ${t("admin.section.backups.offhost.age", {
                   hours: row.ageHours ?? 0,
                 })}`}
         </p>

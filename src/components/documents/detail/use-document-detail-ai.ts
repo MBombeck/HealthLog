@@ -22,6 +22,7 @@ import { useIndexDocument } from "../use-content-index";
 import {
   useDocumentAiCapability,
   useDocumentAiErrorText,
+  useDocumentAiErrorToast,
   useDocumentsAutoAiRead,
   useDocumentSummary,
   useSuggestDetails,
@@ -82,6 +83,7 @@ export function useDocumentDetailAi({
   // Resolves an AI error to final copy — a 429 names the actual wait, derived
   // from the reset instant the route mirrors into the error meta.
   const aiErrorText = useDocumentAiErrorText();
+  const aiErrorToast = useDocumentAiErrorToast();
   // Stored generation has an independent mutation state so transient
   // Summarise/Show text requests cannot change this block's spinner or result.
   const storedSummary = useDocumentSummary();
@@ -161,8 +163,7 @@ export function useDocumentDetailAi({
             queryKey: queryKeys.inboundDocument(documentId),
           });
         },
-        onError: (error) =>
-          showErrorToast(aiErrorText(error), { cause: error }),
+        onError: aiErrorToast,
       },
     );
   };
@@ -190,8 +191,7 @@ export function useDocumentDetailAi({
               ? tCount("documents.ai.readStaged", result.labFactsStaged)
               : t("documents.ai.readDone"),
           ),
-        onError: (error) =>
-          showErrorToast(aiErrorText(error), { cause: error }),
+        onError: aiErrorToast,
       },
     );
   };

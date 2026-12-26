@@ -10,7 +10,6 @@
     "components/cycle/cycle-calendar-feed-card.tsx": 1,
     "components/cycle/cycle-pregnancy-card.tsx": 1,
     "components/labs/labs-settings.tsx": 5,
-    "components/settings/access/handover-decision.tsx": 1,
     "components/settings/advanced-section.tsx": 2,
     "components/settings/ai/ai-consent-card.tsx": 3,
     "components/settings/ai/auto-read-card.tsx": 1,
@@ -20,8 +19,6 @@
     "components/settings/insights-pill-order-section.tsx": 1,
     "components/settings/integrations/integration-card.tsx": 1,
     "components/settings/module-state-card.tsx": 1,
-    "components/settings/record-anamnesis-section.tsx": 2,
-    "components/settings/record-settings-section-gate.tsx": 1,
     "components/settings/support-info-card.tsx": 1
   },
   "handBuiltRows": {}

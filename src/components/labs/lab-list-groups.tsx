@@ -12,15 +12,13 @@
  * client-side.
  */
 import { useMemo, useState } from "react";
-import { ChevronDown } from "lucide-react";
 
 import { ScorePill } from "@/components/ui/score-pill";
-import { TagChip } from "@/components/ui/tag-chip";
+import { ListHeading } from "@/components/ui/list-row";
 import { useMounted } from "@/hooks/use-mounted";
 import { useTranslations } from "@/lib/i18n/context";
 import { priorityReferenceRangeStatus } from "@/lib/labs/reference-range";
 import type { ModuleGroupsOpen } from "@/lib/module-list-prefs";
-import { cn } from "@/lib/utils";
 
 import type { MarkerRow } from "./lab-list-rows";
 import type { LabOverviewCategoryDto } from "./types";
@@ -260,31 +258,18 @@ export function LabGroupHeader({
   }, [category, rows, isFiltered, statusProp, summaryProp]);
 
   return (
-    <h2 className={cn("min-w-0", className)}>
-      <button
-        type="button"
-        data-slot="lab-list-group"
-        data-category={category.key}
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={onToggle}
-        className="focus-visible:ring-ring/50 flex min-h-11 w-full min-w-0 items-center gap-2 rounded-md text-left outline-none focus-visible:ring-[3px] sm:min-h-9"
-      >
-        <ChevronDown
-          aria-hidden
-          className={cn(
-            "text-muted-foreground size-4 shrink-0 transition-transform motion-reduce:transition-none",
-            !open && "-rotate-90",
-          )}
-        />
-        <span className="text-muted-foreground min-w-0 truncate text-xs font-medium">
-          {category.label}
-        </span>
-        <TagChip className="shrink-0 tabular-nums">{rows.length}</TagChip>
-        <span className="ml-auto shrink-0">
-          <GroupStatus counts={counts} status={status} />
-        </span>
-      </button>
-    </h2>
+    <ListHeading
+      className={className}
+      title={category.label}
+      count={rows.length}
+      trailing={<GroupStatus counts={counts} status={status} />}
+      toggle={{
+        open,
+        onToggle,
+        controls: panelId,
+        "data-slot": "lab-list-group",
+        "data-category": category.key,
+      }}
+    />
   );
 }

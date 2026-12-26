@@ -210,7 +210,6 @@ export default function CarePageClient() {
             pendingAdd.current = null;
             setView(next);
           }}
-          className="gap-6"
         >
           <TabsList aria-label={t("checkups.viewSwitchLabel")}>
             <TabsTrigger value="vorsorge" data-testid="checkups-tab-vorsorge">

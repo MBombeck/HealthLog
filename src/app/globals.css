@@ -708,6 +708,9 @@ body,
     --floating-action-bottom: calc(
       var(--chrome-bottom) + var(--floating-action-gap)
     );
+    --floating-action-top: calc(
+      var(--floating-action-bottom) + var(--floating-action-size)
+    );
     --floating-action-clearance: calc(
       var(--floating-action-gap) + var(--floating-action-size) + 1rem
     );

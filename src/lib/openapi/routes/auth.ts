@@ -64,6 +64,7 @@ import {
 } from "@/lib/validations/managed-profile-handover";
 import { HANDOVER_ACCESS_LEVELS } from "@/lib/managed-profiles/handover-access";
 import { isoDateTime } from "@/lib/validations/datetime";
+import { TOKEN_STATES } from "@/lib/auth/token-state";
 
 // ── Sub-schemas owned here (route-specific shapes) ───────────────────
 
@@ -567,6 +568,11 @@ const apiTokenInfo = z
       .boolean()
       .describe(
         "Revoked tokens stay in the list rather than disappearing, so a client must filter on this rather than treat presence as validity.",
+      ),
+    state: z
+      .enum(TOKEN_STATES)
+      .describe(
+        "Where the token stands, resolved by the server: `revoked` wins over `expired`, and `expired` holds from the instant `expiresAt` is reached, the same rule the Bearer check refuses it by. Show it; do not recompute it from `expiresAt`.",
       ),
     mirrorToAppleHealth: z
       .boolean()

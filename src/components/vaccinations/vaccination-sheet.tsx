@@ -46,6 +46,7 @@ import {
   useVaccinationMutations,
   type Vaccination,
 } from "./use-vaccinations";
+import { undoAction } from "@/lib/undo-toast";
 import {
   VaccinationForm,
   draftFromVaccination,
@@ -208,9 +209,9 @@ export function VaccinationSheet({
                         // closed, so it awaits the restore itself rather than
                         // passing callbacks a closed sheet never receives.
                         toast.success(t("vaccinations.deleted"), {
-                          action: {
-                            label: t("common.undo"),
-                            onClick: () =>
+                          ...undoAction(
+                            t,
+                            () =>
                               void restore.mutateAsync(id).catch((failure) =>
                                 showErrorToast(
                                   t("vaccinations.restoreFailed"),
@@ -219,7 +220,7 @@ export function VaccinationSheet({
                                   },
                                 ),
                               ),
-                          },
+                          ),
                         });
                       },
                       onError: (failure) =>

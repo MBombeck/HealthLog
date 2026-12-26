@@ -74,6 +74,7 @@ function doc(id: string, title: string): InboundDocumentDto {
     lastIndexAttemptAt: null,
     lastIndexOutcome: null,
     hasThumbnail: false,
+    aiRun: null,
     sourceSystem: null,
     sourceId: null,
     sourceUrl: null,

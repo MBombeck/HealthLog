@@ -266,7 +266,7 @@ test.describe("document vault", () => {
 
     // Open the type dropdown, tick Imaging (multi-select stays open), then
     // dismiss the menu.
-    await page.getByRole("button", { name: "All types" }).click();
+    await page.getByRole("button", { name: "Document type" }).click();
     await page.getByRole("menuitemcheckbox", { name: "Imaging" }).click();
     await page.keyboard.press("Escape");
     // Autumn 2025 sits below the newest sections — scroll the window down.
@@ -374,12 +374,13 @@ test.describe("document vault", () => {
     page,
   }) => {
     await page.goto("/documents");
-    // Open the condition dropdown and pick the linked episode (single-select
+    // Open the condition pill and pick the linked episode (single-select
     // → the menu closes on choice).
-    await page.locator('[data-slot="document-condition-filter"]').click();
     await page
-      .getByRole("menuitemcheckbox", { name: "Knie", exact: true })
+      .locator('[data-slot="document-condition-filter"]')
+      .getByRole("combobox")
       .click();
+    await page.getByRole("option", { name: "Knie", exact: true }).click();
 
     // The Knie filter narrows the corpus to the linked MRT trio.
     await expect(openButton(page, "MRT Knie")).toBeVisible();

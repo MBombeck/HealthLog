@@ -20,6 +20,7 @@ import { PasswordInput as SharedPasswordInput } from "@/components/ui/password-i
 import type { UpdateChannel } from "@/lib/admin/update-channel";
 import { apiGet, apiPut } from "@/lib/api/api-fetch";
 import { isFailedAuthAction } from "@/lib/auth/audit-families";
+import type { TokenState } from "@/lib/auth/token-state";
 import { localizedApiError } from "@/lib/api/localized-error";
 
 /**
@@ -236,6 +237,7 @@ export interface ApiTokenInfo {
   expiresAt: string | null;
   createdAt: string;
   revoked: boolean;
+  state: TokenState;
   user: { id: string; username: string };
 }
 
@@ -373,36 +375,6 @@ export function useUpdateSettings() {
   });
 }
 
-/**
- * Shared `auth.*` audit-action label map. Two surfaces consume it
- * today (`/admin/login-overview` and the dashboard recent-activity
- * preview), and any future audit feed will need the same translation
- * lookup. New auth actions are added here once instead of being
- * copy-pasted into every consumer.
- */
-export function useAuthActionLabels(): Record<string, string> {
-  const { t, locale } = useTranslations();
-  return useMemo(
-    () => ({
-      "auth.register": t("admin.authRegister"),
-      // v1.42 (#959) — a managed profile taken over by its person.
-      "auth.claim": t("admin.authClaim"),
-      "auth.login": t("admin.authLogin"),
-      "auth.login.passkey": t("admin.authLoginPasskey"),
-      "auth.login.password": t("admin.authLoginPassword"),
-      "auth.login.failed": t("admin.authLoginFailed"),
-      "auth.logout": t("admin.authLogout"),
-      "auth.passkey.register": t("admin.authPasskeyRegister"),
-      "auth.passkey.delete": t("admin.authPasskeyDelete"),
-      "auth.token.autoissue.native": t("admin.authTokenAutoissueNative"),
-      "auth.token.refresh": t("admin.authTokenRefresh"),
-      "auth.token.revoke": t("admin.authTokenRevoke"),
-    }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [locale],
-  );
-}
-
 export { isFailedAuthAction };
 
 /**
@@ -416,8 +388,7 @@ export { isFailedAuthAction };
  *
  * Keep the mapping exhaustive — every `auth.*` action that lands in
  * the audit table must resolve to one of `password | passkey |
- * api_token | withings | unknown`. New actions are wired here once,
- * mirroring the convention established by `useAuthActionLabels`.
+ * api_token | withings | unknown`. New actions are wired here once.
  */
 export type AuthProvider =
   "password" | "passkey" | "api_token" | "withings" | "unknown";

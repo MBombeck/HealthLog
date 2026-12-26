@@ -27,6 +27,7 @@ import type { ZodOpenApiObject } from "zod-openapi";
 import { createMcpTokenSchema } from "@/lib/validations/mcp";
 import { dataEnvelope, errorEnvelope, stdResponses } from "./shared";
 import { isoDateTime } from "@/lib/validations/datetime";
+import { TOKEN_STATES } from "@/lib/auth/token-state";
 
 /**
  * The operator kill switch. `isApiGloballyEnabled()` gates every route in this
@@ -79,6 +80,11 @@ const mcpConnectorToken = z
       .boolean()
       .describe(
         "Revoked tokens stay in this list rather than disappearing from it, so a client must filter if it wants live credentials only.",
+      ),
+    state: z
+      .enum(TOKEN_STATES)
+      .describe(
+        "Where the token stands, resolved by the server: `revoked` wins over `expired`, and `expired` holds from the instant `expiresAt` is reached, the same rule the Bearer check refuses it by. Show it; do not recompute it from `expiresAt`.",
       ),
   })
   .meta({

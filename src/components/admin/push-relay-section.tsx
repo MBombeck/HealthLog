@@ -9,16 +9,7 @@ import { Button } from "@/components/ui/button";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { Disclosure } from "@/components/ui/disclosure";
 import { InlineAction } from "@/components/ui/inline-action";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-button";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
@@ -365,24 +356,16 @@ function PushRelayDisableDialog({
 }) {
   const { t } = useTranslations();
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            {t("admin.pushRelay.disableTitle")}
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {t("admin.pushRelay.disableBody")}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t("admin.pushRelay.cancel")}</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>
-            {t("admin.pushRelay.disable")}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t("admin.pushRelay.disableTitle")}
+      body={t("admin.pushRelay.disableBody")}
+      confirmLabel={t("admin.pushRelay.disable")}
+      onConfirm={onConfirm}
+      slot="push-relay-disable"
+      destructive
+    />
   );
 }
 

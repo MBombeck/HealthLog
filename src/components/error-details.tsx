@@ -10,8 +10,8 @@ import { useTranslations } from "@/lib/i18n/context";
 export interface ErrorDetailsProps {
   /** The error object, whether it's a runtime Error or a typed API error. */
   error: Error & { digest?: string };
-  /** Pass Next.js' `reset()` callback if available. */
-  reset?: () => void;
+  /** Next.js' `retry()`: fetches the failed render again. */
+  retry?: () => void;
   /** Request ID propagated from the server (x-request-id), if known. */
   requestId?: string | null;
   /** Extra fields to include in the diagnostic payload. */
@@ -25,7 +25,7 @@ export interface ErrorDetailsProps {
  */
 export function ErrorDetails({
   error,
-  reset,
+  retry,
   requestId,
   context,
 }: ErrorDetailsProps) {
@@ -88,8 +88,8 @@ export function ErrorDetails({
       </div>
       {errorId && <ErrorIdLine id={errorId} />}
       <div className="flex flex-wrap items-center gap-2">
-        {reset && (
-          <Button onClick={reset} variant="outline">
+        {retry && (
+          <Button onClick={retry} variant="outline">
             <RotateCcw className="h-4 w-4" />
             {t("common.retry")}
           </Button>

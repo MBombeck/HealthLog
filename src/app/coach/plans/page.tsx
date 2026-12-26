@@ -16,6 +16,7 @@ import { ConfirmButton } from "@/components/ui/confirm-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ListHeading } from "@/components/ui/list-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   useCoachPlans,
@@ -24,7 +25,8 @@ import {
 } from "@/hooks/use-coach-plans";
 import { useAiCapabilityAnswer } from "@/hooks/use-ai-capability";
 import { planMetricLabel } from "@/lib/ai/coach/plan-metric";
-import { formatDateOrRelative } from "@/lib/i18n/relative-time";
+import { formatInstant } from "@/lib/i18n/relative-time";
+import { useInstant } from "@/hooks/use-instant";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 
@@ -65,10 +67,10 @@ function groupOf(status: string): GroupId {
 }
 
 function CoachPlansBody({ readOnly }: { readOnly: boolean }) {
-  const [{ t }, fmt] = [useTranslations(), useFormatters()];
+  const { t } = useTranslations();
+  const [fmt, instant] = [useFormatters(), useInstant()];
   const query = useCoachPlans({ filter: { scope: "all" } });
   const { setStatus, remove } = useCoachPlanMutations();
-
   const plans = useMemo(() => query.data ?? [], [query.data]);
   const groups = useMemo(() => {
     const buckets: Record<GroupId, CoachPlanDTO[]> = {
@@ -112,11 +114,11 @@ function CoachPlansBody({ readOnly }: { readOnly: boolean }) {
         <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
           <span>{planMetricLabel(plan.metric, t)}</span>
           <span>{t(`coach.plans.status.${plan.status}`)}</span>
-          <span>{formatDateOrRelative(plan.updatedAt, t, fmt)}</span>
+          <span>{instant(plan.updatedAt)}</span>
           {plan.reviewDate ? (
             <span>
               {t("coach.plans.reviewPrefix", {
-                when: formatDateOrRelative(plan.reviewDate, t, fmt),
+                when: formatInstant(plan.reviewDate, t, fmt),
               })}
             </span>
           ) : null}
@@ -263,11 +265,9 @@ function CoachPlansBody({ readOnly }: { readOnly: boolean }) {
               key={group.id}
               data-slot="coach-plans-group"
               data-group={group.id}
-              className="flex flex-col gap-1.5"
+              className="flex flex-col gap-3"
             >
-              <h2 className="text-muted-foreground px-1 text-xs font-medium">
-                {t(group.labelKey)}
-              </h2>
+              <ListHeading title={t(group.labelKey)} className="px-1" />
               <ul className="flex flex-col gap-2">{group.plans.map(row)}</ul>
             </section>
           ))

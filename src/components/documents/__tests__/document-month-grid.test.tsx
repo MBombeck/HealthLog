@@ -88,7 +88,9 @@ describe("<DocumentMonthHeading>", () => {
         <DocumentMonthHeading label="March 2026" />
       </I18nProvider>,
     );
-    expect(html).toMatch(/^<h2 [^>]*text-xs[^>]*>March 2026<\/h2>$/);
+    // The shared list heading, as every list group on the data pages.
+    expect(html).toContain('data-slot="list-heading"');
+    expect(html).toMatch(/<h2 [^>]*>.*March 2026.*<\/h2>/);
     expect(html).not.toContain("uppercase");
   });
 });

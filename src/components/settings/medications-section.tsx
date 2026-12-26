@@ -1,15 +1,8 @@
 "use client";
 
 import { isMedicationActive } from "@/lib/medications/medication-active";
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  FolderTree,
-  Layers,
-  LayoutGrid,
-  ListOrdered,
-  Loader2,
-} from "lucide-react";
+import { FolderTree, Layers, LayoutGrid, ListOrdered } from "lucide-react";
 
 import {
   MedicationOrderEditor,
@@ -21,8 +14,6 @@ import {
   ModuleOrderEditor,
   type ReorderItem,
 } from "@/components/module-list/module-order-editor";
-import { ActionPair } from "@/components/ui/action-pair";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Segmented } from "@/components/ui/segmented";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
@@ -243,18 +234,6 @@ function MedicationsGroupingCard({
   );
 }
 
-/**
- * Resolves the draft after a save attempt: if successful, clears only the
- * exact submitted snapshot. Any in-flight reorders made while the PUT was
- * pending are preserved in the current draft.
- */
-export function clearSubmittedDraft(
-  current: string[] | null,
-  submitted: string[],
-): string[] | null {
-  return current === submitted ? null : current;
-}
-
 export function MedicationsCategoryOrderCard({
   savedCategoryOrder,
   onSave,
@@ -264,8 +243,6 @@ export function MedicationsCategoryOrderCard({
 }) {
   const { t } = useTranslations();
   const customCategories = useMedicationCategories();
-  const [saving, setSaving] = useState(false);
-  const [draftOrder, setDraftOrder] = useState<string[] | null>(null);
 
   // Built-in categories:
   // Default order follows Labs patterns: built-ins (excluding OTHER), then custom categories, then OTHER last.
@@ -292,10 +269,9 @@ export function MedicationsCategoryOrderCard({
     otherItem,
   ]);
 
-  const effectiveOrder = draftOrder ?? savedCategoryOrder;
   const orderedCategories = applyCategoryOrder(
     defaultCategories,
-    effectiveOrder,
+    savedCategoryOrder,
     "OTHER",
   );
 
@@ -303,28 +279,6 @@ export function MedicationsCategoryOrderCard({
     id: c.key,
     name: c.label,
   }));
-
-  const dirty = draftOrder !== null;
-
-  async function handleSave() {
-    if (saving || !draftOrder) return;
-    const submitted = draftOrder;
-    setSaving(true);
-    const merged = mergeCategoryOrder(submitted, savedCategoryOrder);
-    let ok = false;
-    try {
-      ok = await onSave(merged);
-    } finally {
-      setSaving(false);
-    }
-    if (ok) {
-      setDraftOrder((current) => clearSubmittedDraft(current, submitted));
-    }
-  }
-
-  function handleCancel() {
-    setDraftOrder(null);
-  }
 
   return (
     <SettingsCard id="medications-category-order" className="scroll-mt-28">
@@ -339,33 +293,13 @@ export function MedicationsCategoryOrderCard({
           ))}
         </div>
       ) : (
-        <div
-          className="space-y-4"
-          data-slot="medications-category-order-editor"
-        >
-          <ModuleOrderEditor items={reorderItems} onChange={setDraftOrder} />
-          {dirty && (
-            <ActionPair>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleCancel}
-                disabled={saving}
-              >
-                {t("common.cancel")}
-              </Button>
-              <Button
-                size="sm"
-                onClick={() => void handleSave()}
-                disabled={saving}
-              >
-                {saving && (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
-                )}
-                {t("common.save")}
-              </Button>
-            </ActionPair>
-          )}
+        <div data-slot="medications-category-order-editor">
+          <ModuleOrderEditor
+            items={reorderItems}
+            onSave={(order) =>
+              onSave(mergeCategoryOrder(order, savedCategoryOrder))
+            }
+          />
         </div>
       )}
     </SettingsCard>

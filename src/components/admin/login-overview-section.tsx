@@ -25,7 +25,8 @@ import {
 } from "@/lib/auth/audit-families";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
-import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { useInstant } from "@/hooks/use-instant";
+import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { toCSV } from "@/lib/csv";
 import { formatInUserTz, DEFAULT_TIMEZONE } from "@/lib/tz/format";
@@ -35,11 +36,11 @@ import {
   auditLogCsvHeaderLabels,
   buildAuditLogCsvRecords,
   providerForAction,
-  useAuthActionLabels,
   useAuthProviderLabels,
 } from "./_shared";
 import { LogDetailSheet, parseAuditDetails } from "./log-detail-sheet";
 import { LoginOverviewRow } from "./login-overview-row";
+import { auditActionText } from "@/lib/auth/audit-action-label";
 import { apiGet } from "@/lib/api/api-fetch";
 
 type DateRangePreset = "all" | "24h" | "7d" | "30d";
@@ -480,8 +481,7 @@ function LoginOverviewTable({
   copiedIp: string | null;
   onCopyIp: (id: string, ip: string) => void;
 }) {
-  const [{ t }, fmt] = [useTranslations(), useFormatters()];
-  const AUTH_ACTION_LABELS = useAuthActionLabels();
+  const [{ t }, instant] = [useTranslations(), useInstant()];
   const AUTH_PROVIDER_LABELS = useAuthProviderLabels();
   const [selected, setSelected] = useState<AdminAuditEntry | null>(null);
   return (
@@ -541,9 +541,8 @@ function LoginOverviewTable({
         </thead>
         <tbody className="divide-border divide-y">
           {entries.map((entry, i) => {
-            const actionLabel =
-              AUTH_ACTION_LABELS[entry.action] ?? entry.action;
-            const timestamp = fmt.dateTime(entry.createdAt);
+            const actionLabel = auditActionText(entry.action, t);
+            const timestamp = instant(entry.createdAt);
             return (
               <LoginOverviewRow
                 key={entry.id}
@@ -579,9 +578,7 @@ function LoginOverviewTable({
         onClose={() => setSelected(null)}
         title={
           <span className="font-mono text-sm">
-            {selected
-              ? (AUTH_ACTION_LABELS[selected.action] ?? selected.action)
-              : null}
+            {selected ? auditActionText(selected.action, t) : null}
           </span>
         }
       />
@@ -603,7 +600,6 @@ function AuditActionSelect({
   onChange: (value: string) => void;
 }) {
   const { t } = useTranslations();
-  const AUTH_ACTION_LABELS = useAuthActionLabels();
   return (
     <Select
       value={value || "__all__"}
@@ -629,7 +625,7 @@ function AuditActionSelect({
             </SelectItem>
             {group.actions.map((a) => (
               <SelectItem key={a} value={a}>
-                {AUTH_ACTION_LABELS[a] ?? a}
+                {auditActionText(a, t)}
               </SelectItem>
             ))}
           </SelectGroup>

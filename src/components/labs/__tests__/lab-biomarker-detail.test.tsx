@@ -167,7 +167,7 @@ describe("<LabBiomarkerDetail>", () => {
   });
 
   it("keeps Edit and Delete in one overflow menu beside the page's button", () => {
-    expect(html).toContain('data-slot="biomarker-more-actions"');
+    expect(html).toContain('data-testid="biomarker-more-actions-menu"');
     // No icon buttons of their own beside it.
     expect(html).not.toContain('title="Edit"');
     expect(html).not.toContain('title="Delete"');

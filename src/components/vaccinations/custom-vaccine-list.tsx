@@ -12,11 +12,11 @@
  */
 import dynamic from "next/dynamic";
 import { useState } from "react";
-import { Plus, Syringe } from "lucide-react";
+import { Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { SectionHeading } from "@/components/ui/section-heading";
+import { ListHeading } from "@/components/ui/list-row";
 import { useTranslations } from "@/lib/i18n/context";
 import {
   customLookupOf,
@@ -56,10 +56,10 @@ export function CustomVaccineList({
   };
 
   return (
-    <section className="space-y-4" data-slot="custom-vaccine-section">
-      <SectionHeading
-        icon={Syringe}
+    <section className="space-y-3" data-slot="custom-vaccine-section">
+      <ListHeading
         title={t("vaccinations.custom.title")}
+        count={customs.length}
         action={
           canAdd ? (
             <Button

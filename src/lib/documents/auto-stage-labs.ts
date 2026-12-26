@@ -34,6 +34,7 @@ import {
   resolveDailyCapFor,
 } from "@/lib/ai/coach/budget";
 import { meteredReadBudget } from "@/lib/documents/ai-runs/metered-budget";
+import { readWasStopped } from "@/lib/documents/ai-runs/run-support";
 import { loadDocumentChatText } from "@/lib/documents/content-index";
 import { resolveIndexProvider } from "@/lib/documents/index-document";
 import {
@@ -208,6 +209,7 @@ export type AutoStageOutcome =
         | "no-text"
         | "not-lab"
         | "budget"
+        | "stopped"
         | "extract-failed"
         | "raced";
     };
@@ -266,11 +268,18 @@ async function stageFactsIfStored(
  * runs inside a request (the index route without `Prefer: respond-async`)
  * and is planned as one ({@link SYNCHRONOUS_READ_SCHEDULE}); what does not
  * fit is reported as `extractionIncomplete` on the document.
+ *
+ * `stillWanted` is the run's own question (#1403): asked before the first
+ * read is booked, before every further one, and right before the facts are
+ * stored, so a read the person stopped stages nothing and buys no more calls.
  */
 export async function maybeAutoStageLabFacts(
   userId: string,
   documentId: string,
-  options: { schedule?: OcrSchedule } = {},
+  options: {
+    schedule?: OcrSchedule;
+    stillWanted?: () => Promise<boolean>;
+  } = {},
 ): Promise<AutoStageOutcome> {
   const [inboundOn, labsOn] = await Promise.all([
     isModuleEnabled(userId, "inboundDocuments"),
@@ -311,6 +320,9 @@ export async function maybeAutoStageLabFacts(
     return { staged: false, reason: "not-lab" };
   }
 
+  if (await readWasStopped(options))
+    return { staged: false, reason: "stopped" };
+
   // A text-structuring pass, not a vision call — reserve the proportionate
   // ceiling under the cost owner the auto-index resolved.
   // v1.38.19 — auto-staging runs off the upload, with no one waiting
@@ -334,7 +346,7 @@ export async function maybeAutoStageLabFacts(
     userId,
     { reserved: reservation.reserved, owner: reservation.owner, dateKey },
     servedBy,
-    { cap, surface: "job" },
+    { cap, surface: "job", stillWanted: options.stillWanted },
   );
 
   const schedule = options.schedule ?? SYNCHRONOUS_READ_SCHEDULE;
@@ -363,6 +375,9 @@ export async function maybeAutoStageLabFacts(
     }
     return { staged: false, reason: "extract-failed" };
   }
+
+  if (await readWasStopped(options))
+    return { staged: false, reason: "stopped" };
 
   // Part of the document may be missing from the staged facts. Kept on the
   // document, so the review says so whenever it is opened.

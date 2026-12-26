@@ -74,10 +74,12 @@ export function useVaultFilters() {
   }, []);
 
   // Every facet toggles against the live filters (`applyFilters` updater).
-  const toggleKind = (kind: InboundDocumentKindValue) => {
+  /** Toggles one kind; `null` clears them all (the type pill's ✕). */
+  const toggleKind = (kind: InboundDocumentKindValue | null) => {
     applyFilters((current) => {
       const kinds = new Set(current.kinds ?? []);
-      if (kinds.has(kind)) kinds.delete(kind);
+      if (kind === null) kinds.clear();
+      else if (kinds.has(kind)) kinds.delete(kind);
       else kinds.add(kind);
       return {
         ...current,

@@ -27,7 +27,7 @@ import { DateField } from "@/components/ui/date-field";
 import { Disclosure } from "@/components/ui/disclosure";
 import { Hint } from "@/components/ui/hint";
 import { Label } from "@/components/ui/label";
-import { ListGroup, ListItem } from "@/components/ui/list-row";
+import { ListGroup, ListHeading, ListItem } from "@/components/ui/list-row";
 import { PasswordInput } from "@/components/ui/password-input";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { SwitchRow } from "@/components/ui/switch-row";
@@ -81,18 +81,16 @@ function fileStamp(): string {
 export function ExportSection() {
   const { t } = useTranslations();
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <section
         aria-labelledby="settings-section-import-title"
         className="space-y-3"
       >
         <div className="space-y-1">
-          <h2
+          <ListHeading
             id="settings-section-import-title"
-            className="text-base font-semibold"
-          >
-            {t("settings.sections.export.import.heading")}
-          </h2>
+            title={t("settings.sections.export.import.heading")}
+          />
           <Hint reason="safety">
             {t("settings.sections.export.import.description")}
           </Hint>
@@ -106,12 +104,10 @@ export function ExportSection() {
         aria-labelledby="settings-section-export-title"
         className="space-y-3"
       >
-        <h2
+        <ListHeading
           id="settings-section-export-title"
-          className="text-base font-semibold"
-        >
-          {t("settings.sections.export.exportHeading")}
-        </h2>
+          title={t("settings.sections.export.exportHeading")}
+        />
         <ListGroup data-testid="export-rows">
           <FullBackupExport />
           <CsvExport

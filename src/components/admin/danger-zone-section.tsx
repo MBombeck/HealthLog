@@ -4,17 +4,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Loader2, Trash2 } from "lucide-react";
 import { FieldGroup } from "@/components/ui/field-group";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-button";
 import { Button } from "@/components/ui/button";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { Input } from "@/components/ui/input";
@@ -113,34 +103,45 @@ export function DangerZoneSection() {
         </p>
       )}
       <SettingsCardActions>
-        <AlertDialog
+        <Button
+          variant="destructive"
+          size="sm"
+          disabled={wipeAllData.isPending}
+          onClick={() => setOpen(true)}
+        >
+          {wipeAllData.isPending ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+          ) : (
+            <Trash2 className="h-3.5 w-3.5" />
+          )}
+          {t("admin.deleteButton")}
+        </Button>
+        <ConfirmDialog
           open={open}
           onOpenChange={(next) => {
+            // Open until the request has answered: the progress stays on
+            // screen and a stray dismissal cannot fire it twice.
+            if (wipeAllData.isPending) return;
             setOpen(next);
             if (!next) setTyped("");
           }}
-        >
-          <AlertDialogTrigger asChild>
-            <Button
-              variant="destructive"
-              size="sm"
-              disabled={wipeAllData.isPending}
-            >
-              {wipeAllData.isPending ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
-              ) : (
-                <Trash2 className="h-3.5 w-3.5" />
-              )}
-              {t("admin.deleteButton")}
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>{t("admin.deleteAllConfirm")}</AlertDialogTitle>
-              <AlertDialogDescription>
-                {t("admin.deleteAllConfirmDescription")}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
+          title={t("admin.deleteAllConfirm")}
+          body={t("admin.deleteAllConfirmDescription")}
+          confirmLabel={t("admin.finalDelete")}
+          confirmDisabled={!matched}
+          pending={wipeAllData.isPending}
+          onConfirm={() =>
+            wipeAllData.mutate(undefined, {
+              onSettled: () => {
+                setOpen(false);
+                setTyped("");
+              },
+            })
+          }
+          slot="admin-delete-all-data"
+          holdOpen
+          destructive
+          extra={
             <FieldGroup
               htmlFor="wipe-confirm-prompt"
               label={t("admin.deleteAllPromptLabel", {
@@ -156,30 +157,8 @@ export function DangerZoneSection() {
                 placeholder={WIPE_CONFIRM_TOKEN}
               />
             </FieldGroup>
-            <AlertDialogFooter>
-              <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-              <AlertDialogAction
-                variant="destructive"
-                disabled={!matched || wipeAllData.isPending}
-                aria-busy={wipeAllData.isPending || undefined}
-                onClick={(e) => {
-                  if (!matched) {
-                    e.preventDefault();
-                    return;
-                  }
-                  setOpen(false);
-                  setTyped("");
-                  wipeAllData.mutate();
-                }}
-              >
-                {wipeAllData.isPending && (
-                  <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
-                )}
-                {t("admin.finalDelete")}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+          }
+        />
       </SettingsCardActions>
     </SettingsCard>
   );

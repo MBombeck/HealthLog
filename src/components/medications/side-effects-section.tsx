@@ -16,16 +16,7 @@ import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -443,40 +434,22 @@ export function SideEffectsSection({ medicationId }: SideEffectsSectionProps) {
 
       {/* Themed confirm — replaces the native window.confirm so the delete
           gate matches every other destructive action in the app. */}
-      <AlertDialog
+      <ConfirmDialog
         open={!!pendingDeleteId}
         onOpenChange={(o) => {
           if (!o) setPendingDeleteId(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("medications.sideEffects.deleteConfirmTitle")}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("medications.sideEffects.deleteConfirmBody")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteMutation.isPending}>
-              {t("common.cancel")}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(e) => {
-                e.preventDefault();
-                if (pendingDeleteId) deleteMutation.mutate(pendingDeleteId);
-                setPendingDeleteId(null);
-              }}
-              disabled={deleteMutation.isPending}
-              aria-busy={deleteMutation.isPending || undefined}
-              className="bg-destructive dark:bg-destructive/60 hover:bg-destructive/90 text-white"
-            >
-              {t("medications.sideEffects.deleteCta")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={t("medications.sideEffects.deleteConfirmTitle")}
+        body={t("medications.sideEffects.deleteConfirmBody")}
+        confirmLabel={t("medications.sideEffects.deleteCta")}
+        onConfirm={() => {
+          if (pendingDeleteId) deleteMutation.mutate(pendingDeleteId);
+          setPendingDeleteId(null);
+        }}
+        pending={deleteMutation.isPending}
+        slot="side-effect-delete"
+        destructive
+      />
 
       <ResponsiveSheet
         open={open}
@@ -625,7 +598,7 @@ export function SideEffectsSection({ medicationId }: SideEffectsSectionProps) {
                   variant="outline"
                   onClick={() => setOpen(false)}
                 >
-                  {t("medications.sideEffects.cancelCta")}
+                  {t("common.cancel")}
                 </Button>
                 <Button
                   type="submit"
