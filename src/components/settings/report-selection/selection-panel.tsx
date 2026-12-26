@@ -289,9 +289,7 @@ export function HealthRecordExportPanel() {
                 (navigation only). Only rendered when the module is enabled. */}
             {user?.modules?.inboundDocuments ? (
               <InlineAction asChild tone="muted" className="gap-1.5">
-                <Link
-                  href={`/documents?year=${today.slice(0, 4)}`}
-                >
+                <Link href={`/documents?year=${today.slice(0, 4)}`}>
                   <FolderOpen className="size-3.5" aria-hidden />
                   {t("settings.healthRecord.documentsLink")}
                 </Link>
