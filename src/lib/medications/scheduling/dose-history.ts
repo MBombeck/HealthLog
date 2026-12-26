@@ -200,13 +200,10 @@ export function reconstructDoseHistory(
     return i.scheduledFor.getTime() >= expectedFromMs - PLACEHOLDER_REACH_MS;
   };
   // Per-band claim: the intake attributed to it + the resolved status.
-  const claim = new Map<
-    SlotBand,
-    { intake: HistoryIntake; status: DoseHistoryStatus; pinned?: boolean }
-  >();
+  const claim: SlotClaims = new Map();
   const adHoc: HistoryIntake[] = [];
-  // Unanswered rows on a slot's second pass: any answer goes before them.
-  const secondPassOpen: Array<{ band: SlotBand; intake: HistoryIntake }> = [];
+  // Rows without a take on a slot's second pass: a take goes before them.
+  const onSecondPass: Array<{ band: SlotBand; intake: HistoryIntake }> = [];
 
   // Partition: anchored rows (skip / auto-missed / pending — no takenAt) bind
   // by scheduledFor; PINNED takes (v1.15.20) also bind by scheduledFor (the
@@ -223,8 +220,8 @@ export function reconstructDoseHistory(
     // its slot was minted.
     if (recordsNothing(i)) continue;
     const band = nearestAnchorBand(i.scheduledFor, bands);
-    if (band && !i.skipped && isOnSecondPass(i.scheduledFor, band)) {
-      secondPassOpen.push({ band, intake: i });
+    if (band && isOnSecondPass(i.scheduledFor, band)) {
+      onSecondPass.push({ band, intake: i });
       continue;
     }
     if (band && !claim.has(band)) {
@@ -319,14 +316,7 @@ export function reconstructDoseHistory(
     }
   }
 
-  // The slot's clock time came round twice and an earlier version filed its
-  // open row an hour late. It speaks for the slot only when nothing else does.
-  for (const { band, intake } of secondPassOpen) {
-    if (claim.has(band)) continue;
-    const missed =
-      intake.autoMissed || now.getTime() > band.overdueEnd.getTime();
-    claim.set(band, { intake, status: missed ? "missed" : "upcoming" });
-  }
+  claimFromSecondPass(onSecondPass, claim, now);
 
   // A slot before the medication existed stays absent unless a recorded
   // dose claimed it above.
@@ -367,6 +357,38 @@ export function reconstructDoseHistory(
 
   rows.sort((a, b) => a.at.getTime() - b.at.getTime());
   return rows;
+}
+
+/** The intake each slot is attributed to, with the status it resolves to. */
+type SlotClaims = Map<
+  SlotBand,
+  { intake: HistoryIntake; status: DoseHistoryStatus; pinned?: boolean }
+>;
+
+/**
+ * Rows an earlier version filed on the second pass of a repeated clock time,
+ * an hour late and often beside a take already recorded. A skip answers a
+ * slot nobody answered, an open row a slot without any row; otherwise the row
+ * stays stored and off the ledger.
+ */
+function claimFromSecondPass(
+  onSecondPass: Array<{ band: SlotBand; intake: HistoryIntake }>,
+  claim: SlotClaims,
+  now: Date,
+): void {
+  const skipsFirst = [...onSecondPass].sort(
+    (a, b) => Number(b.intake.skipped) - Number(a.intake.skipped),
+  );
+  for (const { band, intake } of skipsFirst) {
+    const held = claim.get(band)?.status;
+    if (intake.skipped && (!held || held === "missed" || held === "upcoming")) {
+      claim.set(band, { intake, status: "skipped" });
+    } else if (!held) {
+      const missed =
+        intake.autoMissed || now.getTime() > band.overdueEnd.getTime();
+      claim.set(band, { intake, status: missed ? "missed" : "upcoming" });
+    }
+  }
 }
 
 /** The row of an intake no slot took. */

@@ -104,8 +104,7 @@ const PROBE_MS = 14 * 3_600_000;
  * the UTC instant it denotes. When `tz` is omitted the parts are read as the
  * host's system-local clock so offset-less callers keep their legacy shape.
  *
- * This is the one rule for the two times a clock change makes special, and
- * the native client uses the same one:
+ * This is the one rule for the two times a clock change makes special:
  *
  *   - A time the autumn change repeats (02:30 in Europe/Berlin) is the FIRST
  *     of its two instants, in every zone.

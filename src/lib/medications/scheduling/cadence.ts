@@ -53,7 +53,7 @@ import {
 } from "@/lib/medications/scheduling/recurrence";
 import { normaliseDoseWindows } from "@/lib/medications/scheduling/worker-helpers";
 import { hhmmToMinutesOrNull } from "@/lib/medications/scheduling/hhmm";
-import { wallClockInTz } from "@/lib/tz/wall-clock";
+import { wallClockInTz, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 import { startOfLocalDayInTz } from "@/lib/tz/local-day";
 
 /**
@@ -309,59 +309,15 @@ function slotMatchRadius(
 // canonical helper — see the file-level comment there for the v1.4.40
 // consolidation rationale.
 
-/**
- * Compute the UTC offset (in minutes) of `tz` at the given instant.
- * Positive east of UTC. Honours DST because Intl does.
- */
-function tzOffsetMinutes(date: Date, tz: string): number {
-  const parts = wallClockInTz(date, tz);
-  const asIfUtc = Date.UTC(
-    parts.year,
-    parts.month - 1,
-    parts.day,
-    parts.hour,
-    parts.minute,
-    parts.second,
-  );
-  return Math.round((asIfUtc - date.getTime()) / 60000);
-}
-
-/**
- * Build a Date instant for `YYYY-MM-DD HH:mm:ss` interpreted in the
- * supplied timezone. Used to materialise the local-day midnight and
- * the local window start/end while keeping the returned Date pointed
- * at the corresponding UTC instant.
- */
-function instantInTz(
-  year: number,
-  month: number,
-  day: number,
-  hour: number,
-  minute: number,
-  tz: string | undefined,
-): Date {
-  if (!tz) {
-    const d = new Date(year, month - 1, day, hour, minute, 0, 0);
-    return d;
-  }
-  // First-pass guess: treat the wall clock as UTC, then correct by the
-  // zone's offset at that approximate instant. Two passes converge for
-  // every IANA zone (the second pass adjusts across a DST transition).
-  let guess = new Date(Date.UTC(year, month - 1, day, hour, minute, 0, 0));
-  for (let i = 0; i < 2; i++) {
-    const offsetMin = tzOffsetMinutes(guess, tz);
-    guess = new Date(
-      Date.UTC(year, month - 1, day, hour, minute, 0, 0) - offsetMin * 60_000,
-    );
-  }
-  return guess;
-}
-
 /** Build a Date for "HH:mm" applied to the user-local day boundary of `day`. */
 function applyTime(day: Date, hhmm: string, tz: string | undefined): Date {
   const [h, m] = hhmm.split(":").map(Number);
   const parts = wallClockInTz(day, tz);
-  return instantInTz(parts.year, parts.month, parts.day, h, m, tz);
+  const { year, month, day: date } = parts;
+  return zonedWallClockToUtc(
+    { year, month, day: date, hour: h, minute: m },
+    tz,
+  );
 }
 
 /** Parse "HH:mm" to minutes-since-midnight, or null when malformed. */

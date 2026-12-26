@@ -333,6 +333,76 @@ describe("rows of 2026-10-25 stored on the second 02:30", () => {
     ]);
   });
 
+  /** The skip somebody tapped on the second 02:30 the today list left open. */
+  async function skippedOnSecondPass() {
+    const { user, auth, med } = await setup(
+      "Europe/Berlin",
+      "02:30",
+      new Date("2026-10-27T12:00:00.000Z"),
+    );
+    const skip = await prisma.medicationIntakeEvent.create({
+      data: {
+        userId: user.id,
+        medicationId: med.id,
+        scheduledFor: SECOND,
+        skipped: true,
+        source: "WEB",
+      },
+    });
+    return { user, auth, med, skip };
+  }
+  const TAKEN = [[FIRST, "slot", expect.stringMatching(/^taken/)]];
+
+  it("a take goes before the skip on the second pass", async () => {
+    const { user, auth, med, skip } = await skippedOnSecondPass();
+    await prisma.medicationIntakeEvent.create({
+      data: {
+        userId: user.id,
+        medicationId: med.id,
+        scheduledFor: new Date(FIRST),
+        takenAt: new Date("2026-10-25T00:31:00.000Z"),
+        source: "WEB",
+      },
+    });
+    expect(await history(auth, med.id, SECOND)).toEqual(TAKEN);
+    // The skip itself stays stored.
+    expect(
+      await prisma.medicationIntakeEvent.findUniqueOrThrow({
+        where: { id: skip.id },
+      }),
+    ).toMatchObject({ skipped: true, deletedAt: null });
+  });
+
+  it.each([
+    { name: "its time", body: {} },
+    { name: "its slot", body: { scheduledFor: FIRST } },
+    { name: "a slot to force", body: { forceSlotInstant: FIRST } },
+  ])("a take entered later with $name goes before it", async ({ body }) => {
+    const { auth, med } = await skippedOnSecondPass();
+    await record(auth, med.id, {
+      skipped: false,
+      takenAt: "2026-10-25T00:31:00.000Z",
+      ...body,
+    });
+    expect(await history(auth, med.id, SECOND)).toEqual(TAKEN);
+  });
+
+  it("a skip goes before the miss of the same dose", async () => {
+    const { user, auth, med } = await skippedOnSecondPass();
+    await prisma.medicationIntakeEvent.create({
+      data: {
+        userId: user.id,
+        medicationId: med.id,
+        scheduledFor: new Date(FIRST),
+        autoMissed: true,
+        source: "REMINDER",
+      },
+    });
+    expect(await history(auth, med.id, SECOND)).toEqual([
+      [FIRST, "slot", "skipped"],
+    ]);
+  });
+
   it("drops the open row beside the take of the same dose", async () => {
     const { user, auth, med } = await setup(
       "Europe/Berlin",

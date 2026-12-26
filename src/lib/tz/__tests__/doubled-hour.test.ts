@@ -9,6 +9,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  expandScheduleSlots,
+  type ScheduleLike,
+} from "@/lib/medications/scheduling/cadence";
+import {
   occurrencesBetween,
   type CanonicalSchedule,
 } from "@/lib/medications/scheduling/recurrence";
@@ -272,4 +276,27 @@ describe("a report clamped to its longest range", () => {
     );
     expect(range.start.toISOString()).toBe(start);
   });
+});
+
+it("the plan walked without a medication context means the first too", () => {
+  const schedule = {
+    windowStart: "02:30",
+    windowEnd: "02:30",
+    daysOfWeek: null,
+  } as ScheduleLike;
+  const from = new Date("2027-10-30T12:00:00.000Z");
+  const to = new Date("2027-10-31T12:00:00.000Z");
+  const slots = expandScheduleSlots(
+    schedule,
+    0,
+    from,
+    to,
+    from,
+    "Europe/Berlin",
+  );
+  // The walk starts at the first day's midnight, so that day's slot leads.
+  expect(slots.map((s) => s.windowStart.toISOString())).toEqual([
+    "2027-10-30T00:30:00.000Z",
+    "2027-10-31T00:30:00.000Z",
+  ]);
 });
