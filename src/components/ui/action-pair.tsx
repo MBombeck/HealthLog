@@ -26,7 +26,8 @@ import { cn } from "@/lib/utils";
  * primary last: a last resort, measured rather than guessed from a
  * breakpoint. A stacked label still wider than the row wraps in its button.
  * The row owns the buttons' height: 44 px on a phone, 36 px on a desktop
- * (`desk:`, the standard control tier), the button's own size between the two. A `compact` pair keeps the 32 px compact tier. Guard: `action-pair-guard.test.ts` (two
+ * (`desk:`, the standard control tier), the button's own size between the two. A
+ * `compact` pair keeps the 32 px compact tier. Guard: `action-pair-guard.test.ts` (two
  * buttons per footer).
  */
 function ActionPair({
