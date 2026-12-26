@@ -1,18 +1,16 @@
 /**
  * What an entry that is not written gives to the one that is.
  *
- * A phone takes `duplicate` as settled and never sends the entry again. That
- * is right while the stored twin is whole. When one of the two arrived with a
- * part nobody could read (`omit-invalid-parts.ts`), the other's valid part
- * would be lost with it, so the entry that is written takes every part it
- * lacks from the one that is not.
+ * A phone takes `duplicate` as settled and never sends the entry again, so a
+ * part only that entry carried would be lost. The entry that is written takes
+ * every part it lacks from the one that is not, whether it came without the
+ * part or with one nobody could read (`omit-invalid-parts.ts`).
  */
 import { routeClimbM } from "@/lib/workouts/route-climb";
 
 import type { PreparedWorkout } from "./entries";
 
 function handOver(from: PreparedWorkout, to: PreparedWorkout): void {
-  if (from.omitted.length === 0 && to.omitted.length === 0) return;
   to.samples ??= from.samples;
   if (!to.route && from.route) {
     to.route = from.route;

@@ -401,6 +401,61 @@ describe("a twin in the same batch", () => {
     expect(workout.route).not.toBeNull();
   });
 
+  // No part is broken here: one entry simply came without it.
+  it.each([
+    {
+      name: "a new session sent twice, bare first",
+      before: [],
+      batch: [
+        run("hk-a", 11),
+        run("hk-b", 11, { samples: GOOD_CURVE, route: TRACK }),
+      ],
+      parts: ["samples", "route"],
+    },
+    {
+      name: "one external id, bare first",
+      before: [],
+      batch: [run("hk-a", 11), run("hk-a", 11, { samples: GOOD_CURVE })],
+      parts: ["samples"],
+    },
+    {
+      name: "both stored, the second brings the curve",
+      before: [run("hk-a", 11), run("hk-b", 11)],
+      batch: [run("hk-a", 11), run("hk-b", 11, { samples: GOOD_CURVE })],
+      parts: ["samples"],
+    },
+    {
+      name: "the second stored, the first new",
+      before: [run("hk-b", 11)],
+      batch: [run("hk-a", 11), run("hk-b", 11, { samples: GOOD_CURVE })],
+      parts: ["samples"],
+    },
+    {
+      name: "a stored workout, one entry with the curve, one with the track",
+      before: [run("hk-a", 11)],
+      batch: [
+        run("hk-a", 11, { samples: GOOD_CURVE }),
+        run("hk-a", 11, { route: TRACK }),
+      ],
+      parts: ["samples", "route"],
+    },
+  ])("gives a part the other never had: $name", async (c) => {
+    // One request each: two in one batch would be one workout.
+    for (const workout of c.before) await post([workout]);
+    const res = await post(c.batch);
+    expect(res.data.entries.map((entry) => entry.index)).toEqual([0, 1]);
+    // The entry answered as written holds the part, so `duplicate` is true of
+    // the other one.
+    const written = res.data.entries.filter((e) => e.status !== "duplicate");
+    expect(written).toHaveLength(1);
+    const workout = await stored(c.batch[written[0]!.index]!.externalId);
+    const held = [
+      ...(workout.samples ? ["samples"] : []),
+      ...(workout.route ? ["route"] : []),
+    ];
+    expect(held).toEqual(c.parts);
+  });
+
   it("leaves two sessions of one source apart", async () => {
     await post([
       run("hk-first", 11, {
