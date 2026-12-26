@@ -5893,6 +5893,7 @@
               "marker_unit_unset": "le marqueur a des valeurs sans unité, définissez d'abord son unité",
               "text_too_long": "texte trop long",
               "write_failed": "enregistrement impossible",
+              "unwritable": "enregistrement impossible",
               "over_limit": "au-delà de la limite de l’archive",
               "bad_reference": "référence de fichier illisible",
               "member_too_large": "fichier trop volumineux",

@@ -21,6 +21,8 @@ import {
   hcHourlyRespiratoryRateSchema,
 } from "@/lib/validations/health-connect-hourly";
 import { hcScreenTimeDaySchema } from "@/lib/validations/screen-time-sync";
+import { hcDay, hcInstant } from "@/lib/validations/health-connect-values";
+import { plainText } from "@/lib/validations/plain-text";
 import { hcWorkoutDetailFields } from "@/lib/validations/health-connect-workout-detail";
 
 /** Items per batch, over records, aggregates and deletes together. */
@@ -131,8 +133,7 @@ export const HC_DAILY_METRICS = [
 
 const recordBase = {
   id: hcRecordId,
-  package: z
-    .string()
+  package: plainText()
     .min(1)
     .max(255)
     .optional()
@@ -142,8 +143,8 @@ const recordBase = {
   }),
   device: z
     .object({
-      manufacturer: z.string().max(64).optional(),
-      model: z.string().max(64).optional(),
+      manufacturer: plainText().max(64).optional(),
+      model: plainText().max(64).optional(),
     })
     .strict()
     .optional()
@@ -182,7 +183,7 @@ export const hcInstantRecordSchema = z
         ...HcInstantRecordType[],
       ],
     ),
-    time: isoDateTime(),
+    time: hcInstant(),
     zoneOffsetSeconds: zoneOffset.optional(),
     fields: z
       .record(z.string().min(1).max(64), fieldValue)
@@ -198,8 +199,8 @@ export const hcInstantRecordSchema = z
   .meta({ id: "HealthConnectInstantRecord" });
 
 const interval = {
-  start: isoDateTime(),
-  end: isoDateTime(),
+  start: hcInstant(),
+  end: hcInstant(),
   startZoneOffsetSeconds: zoneOffset.optional(),
   endZoneOffsetSeconds: zoneOffset.optional(),
 };
@@ -213,7 +214,7 @@ export const hcHeartRateRecordSchema = z
       .array(
         z
           .object({
-            time: isoDateTime(),
+            time: hcInstant(),
             bpm: z.number().min(0).max(1000),
           })
           .strict(),
@@ -233,8 +234,8 @@ export const hcSleepRecordSchema = z
       .array(
         z
           .object({
-            start: isoDateTime(),
-            end: isoDateTime(),
+            start: hcInstant(),
+            end: hcInstant(),
             stage: z
               .number()
               .int()
@@ -300,7 +301,7 @@ export const hcMenstruationFlowRecordSchema = z
   .object({
     ...recordBase,
     type: z.literal("MenstruationFlowRecord"),
-    time: isoDateTime(),
+    time: hcInstant(),
     zoneOffsetSeconds: zoneOffset.optional().meta({
       description:
         "The record's zone offset; the local day is read in it. Without it the account's time zone decides.",
@@ -341,7 +342,7 @@ export const hcMindfulnessRecordSchema = z
 
 /** A spot record on one local day: an instant and its zone offset. */
 const cycleInstant = {
-  time: isoDateTime(),
+  time: hcInstant(),
   zoneOffsetSeconds: zoneOffset.optional().meta({
     description:
       "The record's zone offset; the local day is read in it. Without it the account's time zone decides.",
@@ -429,7 +430,7 @@ export const hcSkinTemperatureRecordSchema = z
       .array(
         z
           .object({
-            time: isoDateTime(),
+            time: hcInstant(),
             delta: z.number().min(-10).max(10).meta({
               description: "`SkinTemperatureRecord.Delta.delta` in °C.",
             }),
@@ -449,7 +450,7 @@ export const hcHeightRecordSchema = z
   .object({
     ...recordBase,
     type: z.literal("HeightRecord"),
-    time: isoDateTime(),
+    time: hcInstant(),
     zoneOffsetSeconds: zoneOffset.optional(),
     height: z.number().min(0).max(3).meta({
       description: "`HeightRecord.height` in metres.",
@@ -489,19 +490,17 @@ export type HcCycleDetailRecord = Extract<
   { type: (typeof HC_CYCLE_DETAIL_RECORD_TYPES)[number] }
 >;
 
-const dayKey = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-
 export const hcDailyAggregateSchema = z
   .object({
     metric: z.enum(HC_DAILY_METRICS),
-    day: dayKey.meta({
+    day: hcDay().meta({
       description: "The local calendar day the total covers, `YYYY-MM-DD`.",
     }),
     value: z.number().min(0).meta({
       description:
         "Steps, floors climbed and wheelchair pushes as a count, active and basal energy in small calories (`Energy.inCalories`), distance in metres, hydration in litres (`Volume.inLiters`). A hydration total of 0 removes the day's Health Connect water figure.",
     }),
-    computedAt: isoDateTime().optional().meta({
+    computedAt: hcInstant().optional().meta({
       description:
         "When the phone computed the total. A total computed earlier than the stored one is answered `skipped`, reason `stale`.",
     }),
@@ -617,6 +616,7 @@ export const HC_SKIP_REASONS = [
   "value_out_of_range",
   "time_invalid",
   "empty",
+  "unwritable",
   // The write failed on the server.
   "write_failed",
   "upsert_failed",
