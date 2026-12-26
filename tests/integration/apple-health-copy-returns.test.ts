@@ -481,12 +481,12 @@ it("keeps the copy when the direct reading is hidden while it is being retired",
       await vi.waitFor(
         async () => {
           const [{ waiting }] = await prisma.$queryRaw<
-            [{ waiting: bigint }]
-          >`SELECT count(*) AS waiting FROM pg_locks l
+            [{ waiting: number }]
+          >`SELECT count(*)::int AS waiting FROM pg_locks l
               JOIN pg_database d ON d.oid = l.database
              WHERE d.datname = current_database()
                AND l.locktype = 'advisory' AND NOT l.granted`;
-          expect(waiting).toBe(1n);
+          expect(waiting).toBe(1);
         },
         { timeout: 15_000, interval: 20 },
       );
