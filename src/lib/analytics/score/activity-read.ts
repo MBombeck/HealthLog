@@ -88,7 +88,15 @@ export async function readActivityDays(args: {
   const workouts = read.workouts;
   // Two bridges sending one day's steps keep one of them (#1940), the pick
   // the SQL day readers and the rollup tier make.
-  const rows = keepOneExternalWriterPerHour(read.rows, dayOf);
+  const kept = keepOneExternalWriterPerHour(read.rows, dayOf);
+  // The window ends yesterday on the profile's clock. After a flight west
+  // that day may still run where it is counted: a part of a total, left out.
+  const running = new Set(
+    kept
+      .filter((row) => dayOf(row.measuredAt, row) === dayOf(args.asOf, row))
+      .map((row) => dayOf(args.asOf, row)),
+  );
+  const rows = kept.filter((row) => !running.has(dayOf(row.measuredAt, row)));
 
   // DAY rollups are UTC buckets and have already summed all devices for a
   // source. Neither the user's local-day boundary nor Watch/phone

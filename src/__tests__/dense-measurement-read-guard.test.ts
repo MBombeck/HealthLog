@@ -126,7 +126,7 @@ const ALLOWED: Record<string, string> = {
   "lib/insights/recent-readings.ts::(shorthand)":
     "Thirty days of one type, read as rows only after `countReadingsUpTo` has shown they number at most `DENSE_READ_CAP`; beyond it the window is read as hour cells in SQL.",
   "lib/doctor-report/collect.ts::{ in: types":
-    "The rest of the range's first day for the summed types only (steps, energy, distance), at most 50 hours of them.",
+    "The rest of the range's first and last day for the summed types only (steps, energy, distance), at most 50 hours at each end.",
   "lib/doctor-report/collect.ts::{ notIn: rawExcluded":
     "The report window's sparse types. Pulse, heart-rate variability and blood oxygen over 10 000 readings or any window over 90 days, and glucose over 90 days, are in `rawExcluded` and read as day buckets; glucose inside 90 days stays raw for the clinical panel (per-reading metrics), below 26 000 rows at a sensor's rate.",
 };

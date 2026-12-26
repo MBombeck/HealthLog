@@ -34,6 +34,7 @@ import { readLocalDailyStats } from "@/lib/day/daily-stats";
 import { collectDoctorReportData } from "@/lib/doctor-report-data";
 import { normaliseDateRange } from "@/lib/doctor-report-helpers";
 import { canonicalWindowAverage } from "@/lib/insights/comparison-snapshot";
+import { extractFeatures } from "@/lib/insights/features";
 import { readDailySeries } from "@/lib/measurements/daily-series-read";
 import { MCP_TOOLS } from "@/lib/mcp/tools";
 import { resolveLinkedDayFigures } from "@/lib/mood/linked-context";
@@ -205,13 +206,25 @@ async function expectReaders(
     timezone: zone,
     asOf: now,
   });
-  expect.soft(oldestFirst(score.days), "score").toEqual(perDay);
+  // A day still running where it was counted is part of a total.
+  const running = new Set(
+    live
+      .filter((row) => {
+        const there = row.zone ?? zone;
+        return userDayKey(row.at, there) === userDayKey(now, there);
+      })
+      .map((row) => userDayKey(row.at, row.zone ?? zone)),
+  );
+  const ended = expected.filter(({ day }) => !running.has(day));
+  expect
+    .soft(oldestFirst(score.days), "score")
+    .toEqual(ended.map(({ day, value }) => ({ day, value })));
   expect
     .soft(
       new Map(score.sourceDays.map(({ day, source }) => [day, source])),
       "score sources",
     )
-    .toEqual(new Map(expected.map(({ day, source }) => [day, source])));
+    .toEqual(new Map(ended.map(({ day, source }) => [day, source])));
 
   const linked = await resolveLinkedDayFigures(
     user.id,
@@ -460,6 +473,10 @@ async function agrees(scenario: Scenario): Promise<Day[]> {
   expect.soft(tile.avg30, "thirty-day mean").toBe(rounded);
   const means = (await readWindowMeans(user.id)).ACTIVITY_STEPS;
   expect.soft(means, "target mean").toEqual({ avg7: rounded, avg30: rounded });
+  const { activity } = await extractFeatures(user.id, false, { sinceDays: 90 });
+  expect
+    .soft(activity, "briefing")
+    .toMatchObject({ avg7: rounded, avg30: rounded, latest: newest.value });
   const compared = await canonicalWindowAverage(user.id, "ACTIVITY_STEPS", {
     gt: new Date(now.getTime() - 30 * 24 * HOUR),
   });
@@ -898,6 +915,67 @@ describe("the first day of a window", () => {
       startOfLocalDayKey("2026-12-21", zone).getTime() + 12 * HOUR,
     );
     expect(await read(noon)).toEqual({ "2026-12-21": 18 * 101 });
+  });
+});
+
+/** A range of whole days, read after a journey or a move. */
+describe("the edges of a chosen range", () => {
+  it.each([
+    ["Europe/Berlin", "America/New_York"],
+    ["America/New_York", "Europe/Berlin"],
+    ["Asia/Tokyo", "America/New_York"],
+    ["Europe/Berlin", "Asia/Tokyo"],
+  ])("%s, readings from %s", async (zone, there) => {
+    const day = (n: number) => `2026-12-${n}`;
+    const user = await seed({
+      zone,
+      order: PHONE_FIRST,
+      now: new Date("2026-12-27T18:00:00.000Z"),
+      rows: [18, 19, 20, 21, 22, 23, 24].flatMap((n) =>
+        hourly("APPLE_HEALTH", day(n), there, Array(24).fill(n)).map((row) => ({
+          ...row,
+          zone: there,
+        })),
+      ),
+    });
+    const whole = (...days: number[]) =>
+      days.map((n) => ({ day: day(n), value: 24 * n }));
+    const byDay = (
+      rows: ReadonlyArray<{ measuredAt: string; value: number }>,
+    ) =>
+      rows.map((row) => ({
+        day: userDayKey(new Date(row.measuredAt), zone),
+        value: row.value,
+      }));
+
+    const report = await collectDoctorReportData(
+      user.id,
+      normaliseDateRange(
+        {
+          startDate: startOfLocalDayKey(day(20), zone).toISOString(),
+          endDate: new Date(
+            startOfLocalDayKey(day(23), zone).getTime() - 1,
+          ).toISOString(),
+        },
+        undefined,
+        zone,
+      ),
+      selectionFromLeaves(["ACTIVITY_STEPS"]),
+    );
+    expect
+      .soft(byDay(report.measurements.ACTIVITY_STEPS ?? []), "doctor report")
+      .toEqual(whole(20, 21, 22));
+    expect.soft(report.stats.ACTIVITY_STEPS?.avg, "report mean").toBe(24 * 21);
+
+    const chart = await readDailySeries({
+      userId: user.id,
+      type: "ACTIVITY_STEPS",
+      from: startOfLocalDayKey(day(20), zone),
+      to: new Date(),
+      priorityJson: user.sourcePriorityJson,
+      timeZone: zone,
+    });
+    expect.soft(byDay(chart), "chart").toEqual(whole(20, 21, 22, 23, 24));
   });
 });
 
