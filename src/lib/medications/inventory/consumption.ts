@@ -36,7 +36,7 @@
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { toJson } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
-import { wallClockInTz } from "@/lib/tz/wall-clock";
+import { wallClockInTz, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 import { computeExpiresAt, computeInventoryState } from "./state-machine";
 
 /** The Prisma surface the consumption hook needs. A bare transaction
@@ -93,15 +93,27 @@ export function resolveUnitsPerDose(input: {
   const hhmm = `${String(wall.hour).padStart(2, "0")}:${String(
     wall.minute,
   ).padStart(2, "0")}`;
-  for (const schedule of schedules) {
-    if (schedule.unitsPerDose === null) continue;
-    const times =
-      schedule.timesOfDay.length > 0
-        ? schedule.timesOfDay
-        : [schedule.windowStart];
-    if (times.includes(hhmm)) {
+  const names = (times: readonly string[]): boolean => times.includes(hhmm);
+  // A slot the spring change moved past the gap (02:30 to 03:30) reads under
+  // a time its schedule does not name.
+  const movedHere = (times: readonly string[]): boolean =>
+    times.some((time) => {
+      const [hour, minute] = time.split(":").map(Number);
+      const at = zonedWallClockToUtc(
+        { ...wall, hour, minute },
+        timeZone ?? undefined,
+      );
+      return Math.abs(at.getTime() - scheduledFor.getTime()) < 1000;
+    });
+  for (const matches of [names, movedHere]) {
+    for (const schedule of schedules) {
+      if (schedule.unitsPerDose === null) continue;
+      const times =
+        schedule.timesOfDay.length > 0
+          ? schedule.timesOfDay
+          : [schedule.windowStart];
       const perSlot = Number(schedule.unitsPerDose);
-      if (perSlot > 0) return perSlot;
+      if (perSlot > 0 && matches(times)) return perSlot;
     }
   }
   return Number(medicationUnitsPerDose);

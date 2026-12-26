@@ -91,3 +91,48 @@ it("two times on one moment are one dose, and taking it answers the night", asyn
   );
   expect(compliance.data.compliance7.rate).toBe(100);
 });
+
+it.each([
+  ["both times", ["02:30", "03:30"]],
+  ["the skipped time alone", ["02:30"]],
+])(
+  "a plan with %s takes its own half tablet from the box, once",
+  async (_name, timesOfDay) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-03-28T01:35:00.000Z"));
+    const user = await makeUser({ timezone: "Europe/Berlin" });
+    const auth = await makeSession(user);
+    const med = await makeMedication(
+      user,
+      { createdAt: new Date("2027-03-27T20:00:00.000Z"), unitsPerDose: 1 },
+      [
+        {
+          windowStart: "02:30",
+          windowEnd: "02:30",
+          timesOfDay,
+          unitsPerDose: 0.5,
+        },
+      ],
+    );
+    const box = await prisma.medicationInventoryItem.create({
+      data: {
+        userId: user.id,
+        medicationId: med.id,
+        unitsTotal: 10,
+        unitsRemaining: 10,
+      },
+    });
+    const taken = await callRoute<{ scheduledFor: string }>(recordIntake, {
+      method: "POST",
+      route: "/api/medications/{id}/intake",
+      params: { id: med.id },
+      body: { skipped: false, takenAt: "2027-03-28T01:35:00.000Z" },
+      auth,
+    });
+    expect(taken.data.scheduledFor).toBe(SLOT);
+    const left = await prisma.medicationInventoryItem.findUniqueOrThrow({
+      where: { id: box.id },
+    });
+    expect(Number(left.unitsRemaining)).toBe(9.5);
+  },
+);

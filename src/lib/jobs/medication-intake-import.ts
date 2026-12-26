@@ -6,7 +6,7 @@ import { prisma, toJson } from "@/lib/db";
 import { jobDone, jobFailed, type JobOutcome } from "@/lib/jobs/job-outcome";
 import { jobBudget } from "@/lib/jobs/job-budget";
 import { enqueueSupplementNutrientRecompute } from "@/lib/medications/ingredients/recompute-job";
-import { consumeImportedIntakesBatch } from "@/lib/medications/inventory/consumption";
+import { writeImportedIntakes } from "@/lib/medications/intake-import-write";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
 export const MEDICATION_INTAKE_IMPORT_CHUNK_SIZE = 100;
 export const MEDICATION_INTAKE_IMPORT_STALE_AFTER_MS = 15 * 60_000;
@@ -600,40 +600,14 @@ async function processNextChunk(
         return medicationId;
       };
 
-      const created = await tx.medicationIntakeEvent.createManyAndReturn({
-        data: uniqueEntries.map((entry) => {
-          const scheduledFor = new Date(entry.scheduledFor);
-          const takenAt =
-            entry.takenAt === null ? null : new Date(entry.takenAt);
-          return {
-            userId: row.recordUserId,
-            medicationId: resolveMedicationId(entry),
-            // The scheduled slot and the time taken are two separate facts, and
-            // the export states both. Writing the take into both columns — which
-            // is all the old two-field payload could express — asserts every
-            // dose landed exactly on time, and no later edit recovers what that
-            // overwrote.
-            scheduledFor,
-            takenAt,
-            // A null take on an imported row is a deliberate skip: the source
-            // recorded that the person chose not to take that dose.
-            skipped: takenAt === null,
-            source: "IMPORT" as const,
-            idempotencyKey: entry.idempotencyKey,
-            ...(entry.doseTaken === undefined
-              ? {}
-              : { doseTaken: entry.doseTaken }),
-          };
-        }),
-        skipDuplicates: true,
-        select: {
-          id: true,
-          medicationId: true,
-          takenAt: true,
-          scheduledFor: true,
-          idempotencyKey: true,
-        },
-      });
+      const created = await writeImportedIntakes(
+        tx,
+        row.recordUserId,
+        uniqueEntries.map((entry) => ({
+          ...entry,
+          medicationId: resolveMedicationId(entry),
+        })),
+      );
       const createdKeys = new Set(created.map((event) => event.idempotencyKey));
       const alreadyRecordedDetails: MedicationImportSkipDetail[] = [];
       for (const entry of uniqueEntries) {
@@ -646,30 +620,6 @@ async function processNextChunk(
             reason: "already_recorded",
           });
         }
-      }
-
-      // Inventory is per medication and a skip consumes nothing, so the created
-      // rows are grouped and the skips left out. `consumeImportedIntakesBatch`
-      // asserts it claimed every event handed to it, which only holds for rows
-      // that actually carry a take.
-      const consumedByMedication = new Map<
-        string,
-        Array<{ eventId: string; intakeAt: Date }>
-      >();
-      for (const event of created) {
-        if (event.takenAt === null) continue;
-        const bucket = consumedByMedication.get(event.medicationId);
-        const entry = { eventId: event.id, intakeAt: event.takenAt };
-        if (bucket) bucket.push(entry);
-        else consumedByMedication.set(event.medicationId, [entry]);
-      }
-      for (const [medicationId, events] of consumedByMedication) {
-        await consumeImportedIntakesBatch({
-          client: tx,
-          userId: row.recordUserId,
-          medicationId,
-          events,
-        });
       }
 
       // Two different facts, counted apart. The Map collapse above is entries
