@@ -196,3 +196,32 @@ describe("client routes without the schema library", () => {
     ).toEqual(["zod/v4", "./x"]);
   });
 });
+
+// Every number field parses what was typed (`entry-units.ts`). Taken from the
+// CSV reader and the value domain, that brought the plausibility table, the
+// unit map and the time zone maths into the first load of each page with one.
+describe("a number field", () => {
+  const LEAVES = [
+    "src/lib/measurements/locale-number.ts",
+    "src/lib/measurements/integer-types.ts",
+  ];
+
+  it.each(LEAVES)("%s imports nothing", (file) => {
+    expect([...staticClosure(file)]).toEqual([file]);
+  });
+
+  it("does not reach the CSV reader or the value tables", () => {
+    const closure = staticClosure("src/lib/measurements/entry-units.ts");
+    expect([...closure]).toEqual(expect.arrayContaining(LEAVES));
+    const heavy = [
+      "src/lib/import/csv-values.ts",
+      "src/lib/measurements/value-domain.ts",
+      "src/lib/measurements/value-ranges.ts",
+      "src/lib/measurements/unit-map.ts",
+      "src/lib/tz/wall-clock.ts",
+    ];
+    expect(heavy.filter((file) => closure.has(file))).toEqual([]);
+    // A renamed file would pass above for the wrong reason.
+    expect(heavy.filter((f) => !existsSync(join(ROOT, f)))).toEqual([]);
+  });
+});

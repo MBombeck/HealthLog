@@ -29,8 +29,11 @@
 import type { DurationFieldUnit } from "./parse-duration";
 import { formatDecimal } from "@/lib/format-locale";
 import type { Locale } from "@/lib/i18n/config";
-import { parseLocaleNumber, type DecimalMark } from "@/lib/import/csv-values";
-import { INTEGER_VALUED_MEASUREMENT_TYPES } from "@/lib/measurements/value-domain";
+import {
+  parseLocaleNumber,
+  type DecimalMark,
+} from "@/lib/measurements/locale-number";
+import { INTEGER_VALUED_MEASUREMENT_TYPES } from "@/lib/measurements/integer-types";
 import { ownValue } from "@/lib/own-key";
 
 export const MINUTES_PER_HOUR = 60;
