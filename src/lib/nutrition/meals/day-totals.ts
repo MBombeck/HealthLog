@@ -44,6 +44,7 @@ import { storedNutrients } from "@/lib/nutrition/meals/write";
 import { underMeasurementLock } from "@/lib/export/restore-lock";
 import { ownRecord } from "@/lib/own-key";
 import { isCalendarDateKey } from "@/lib/tz/date-only";
+import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
 import { userDayKey } from "@/lib/tz/format";
 import { localDayWindow } from "@/lib/tz/local-day";
 

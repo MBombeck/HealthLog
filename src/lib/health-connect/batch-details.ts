@@ -89,7 +89,7 @@ export async function writeMealRecords(
       });
       return;
     }
-    // An app from before the field parses the answer strictly.
+    // Only an app that sent the field can use the answer.
     const named = meal.replaces !== undefined;
     run.results.push({
       kind: "record",
