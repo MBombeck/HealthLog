@@ -13,8 +13,6 @@
  * Asked for:
  *   - after a sync exclusion is removed, what was answered `excluded`;
  *   - after a restore, what arrived since the backup was made;
- *   - after a reading of another source is hidden or withdrawn, the phone's
- *     own record of it, left out beside that one and never kept;
  *   - in migration 0711, the nutrients of meals sent before the server took
  *     them.
  *
@@ -24,16 +22,10 @@
  * for no further back than that.
  */
 import { TOMBSTONE_RETENTION_DAYS } from "@/lib/auth/native-client";
-import type {
-  MeasurementSource,
-  MeasurementType,
-  PrismaClient,
-} from "@/generated/prisma/client";
+import type { MeasurementType, PrismaClient } from "@/generated/prisma/client";
 import { DAILY_METRIC_TYPE } from "@/lib/import/health-connect/records";
-import { MEASURED_AT_TOLERANCE_MS } from "@/lib/measurements/cross-source-merge";
 import {
   HC_DAILY_METRICS,
-  HC_INSTANT_RECORD_TABLES,
   HC_SYNC_RECORD_TYPES,
 } from "@/lib/validations/health-connect-sync";
 import { SCREEN_TIME_DAY_METRIC } from "@/lib/screen-time/categories";
@@ -166,33 +158,6 @@ export async function askAfterExclusion(
       ? rule.fromAt
       : since;
   await ask(db, userId, rereadKindsOf(rule.type), from);
-}
-
-/**
- * After readings of `source` went, hidden by an ignored range or withdrawn by
- * the provider: the same readings, which the write path leaves out while
- * another source states them (`same_reading_other_source`). Only the single
- * readings take that check, from the oldest that went.
- */
-export async function askForLeftOut(
-  db: Db,
-  userId: string,
-  source: MeasurementSource,
-  gone: ReadonlyArray<{ type: MeasurementType; measuredAt: Date }>,
-): Promise<void> {
-  if (source === "HEALTH_CONNECT") return;
-  for (const [type, readings] of Map.groupBy(gone, (r) => r.type)) {
-    const oldest = readings.reduce(
-      (min, r) => Math.min(min, r.measuredAt.getTime()),
-      Infinity,
-    );
-    await ask(
-      db,
-      userId,
-      rereadKindsOf(type).filter((kind) => kind in HC_INSTANT_RECORD_TABLES),
-      new Date(oldest - MEASURED_AT_TOLERANCE_MS),
-    );
-  }
 }
 
 /**

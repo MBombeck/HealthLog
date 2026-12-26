@@ -757,7 +757,7 @@ export const hcStateResultSchema = z
       .optional()
       .meta({
         description:
-          "v1.51: what the server asks the phone to read again from Health Connect, by record type or aggregate metric; usually empty. An entry whose `key` the app has not acted on yet is read once from `from` and sent as `backfill`, and the type's change token stays where it is. The server names a kind after it turned its readings away or lost them (a sync exclusion was removed, a backup was restored, another source's copy of the reading was hidden or withdrawn) and only what it takes now; an app may ignore it.",
+          "v1.51: what the server asks the phone to read again from Health Connect, by record type or aggregate metric; usually empty. An entry whose `key` the app has not acted on yet is read once from `from` and sent as `backfill`, and the type's change token stays where it is. The server names a kind after it turned its readings away or lost them (a sync exclusion was removed, a backup was restored) and only what it takes now; an app may ignore it.",
       }),
     limits: z
       .object({

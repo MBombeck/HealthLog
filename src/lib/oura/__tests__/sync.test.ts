@@ -532,7 +532,6 @@ describe("syncUserOura", () => {
     transactionMock.mockImplementation(async (run: (tx: unknown) => unknown) =>
       run({
         $queryRaw: async () => [],
-        $executeRawUnsafe: async () => 0,
         measurement: {
           findMany: findManyMock,
           updateManyAndReturn: takeBackMock,

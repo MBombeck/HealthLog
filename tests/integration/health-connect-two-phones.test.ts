@@ -21,7 +21,6 @@ import { GET as readState } from "@/app/api/health-connect/state/route";
 import { POST as postBatch } from "@/app/api/health-connect/batch/route";
 import { DELETE as deleteDevice } from "@/app/api/auth/me/devices/[id]/route";
 import { askAfterRestore } from "@/lib/health-connect/rereads";
-import { takeBackReadings } from "@/lib/measurements/relayed-copies";
 import { HealthConnectSink } from "@/lib/import/health-connect/sink";
 import { withJobLock } from "@/lib/jobs/job-lock";
 import {
@@ -512,69 +511,6 @@ describe("asking a phone to read again", () => {
     await removeSyncExclusion(a.user.id, walked.id);
     expect((await rereads(phone)).STEPS_COUNT_TOTAL?.from).toBe(
       "2026-10-01T00:00:00.000Z",
-    );
-  });
-
-  it("follows a hidden or withdrawn reading of another source it had left out", async () => {
-    const a = await account();
-    const phone = await pairPhone(a, "Main");
-    const at = new Date("2026-10-02T08:00:00.000Z");
-    const weigh = (measuredAt: Date) =>
-      prisma.measurement.create({
-        data: {
-          userId: a.user.id,
-          type: "WEIGHT",
-          value: 80,
-          unit: "kg",
-          source: "WITHINGS",
-          externalId: `withings:${measuredAt.getTime()}`,
-          measuredAt,
-        },
-        select: { id: true, type: true, measuredAt: true },
-      });
-    const relayed = (measuredAt: Date) =>
-      new HealthConnectSink(prisma, a.user.id, "sync").writeRows(
-        [
-          {
-            type: "WEIGHT",
-            value: 80,
-            measuredAt,
-            externalId: `hc:${measuredAt.getTime()}`,
-            sleepStage: null,
-            deviceType: null,
-          },
-        ],
-        { sameReadingCheck: true, hourlyPulse: false },
-      );
-    await weigh(at);
-    expect(await relayed(at)).toEqual([
-      { status: "skipped", reason: "same_reading_other_source" },
-    ]);
-    // An ignored range that hides nothing asks for nothing.
-    await addSyncExclusion(a.user.id, {
-      source: "WITHINGS",
-      type: "WEIGHT",
-      toAt: new Date("2026-09-01T00:00:00.000Z"),
-    });
-    expect(await rereads(phone)).toEqual({});
-
-    await addSyncExclusion(a.user.id, {
-      source: "WITHINGS",
-      type: "WEIGHT",
-      fromAt: new Date("2026-10-01T00:00:00.000Z"),
-      toAt: new Date("2026-10-05T00:00:00.000Z"),
-    });
-    const asked = await rereads(phone);
-    expect(Object.keys(asked)).toEqual(["WeightRecord"]);
-    // The phone's record may lie two seconds before the reading.
-    expect(asked.WeightRecord!.from).toBe("2026-10-02T07:59:58.000Z");
-    expect(await relayed(at)).toEqual([{ status: "inserted" }]);
-
-    const older = new Date("2026-08-02T08:00:00.000Z");
-    const withdrawn = await weigh(older);
-    await takeBackReadings(a.user.id, "WITHINGS", [withdrawn]);
-    expect((await rereads(phone)).WeightRecord!.from).toBe(
-      "2026-08-02T07:59:58.000Z",
     );
   });
 

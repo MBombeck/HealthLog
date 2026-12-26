@@ -30,7 +30,6 @@ import type {
 import { encryptNote, readNote } from "@/lib/crypto/note-cipher";
 import { prisma } from "@/lib/db";
 import { underMeasurementLock } from "@/lib/export/restore-lock";
-import { askForLeftOut } from "@/lib/health-connect/rereads";
 import {
   INTEGRATION_BUNDLES,
   RELAYED_SPOT_TYPES,
@@ -359,8 +358,7 @@ export async function reviveRelayedCopies(
 
 /**
  * Tombstone the stored rows of a record the provider took back, as a deletion
- * that is not the person's, let the copies they had replaced stand again and
- * ask the Android phones for theirs.
+ * that is not the person's, and let the copies they had replaced stand again.
  */
 export async function takeBackReadings(
   userId: string,
@@ -379,7 +377,6 @@ export async function takeBackReadings(
       select: { type: true, measuredAt: true },
     });
     const back = await reviveRelayedCopies(tx, userId, source, gone);
-    await askForLeftOut(tx, userId, source, gone);
     return { count: gone.length, touched: [...gone, ...back] };
   });
 }
