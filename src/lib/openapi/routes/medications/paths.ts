@@ -1076,7 +1076,9 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
                     .describe("`YYYY-MM-DD`. Strict; no other form parses."),
                   uhrzeit: z
                     .string()
-                    .describe("`HH:MM:SS`. Strict; no other form parses."),
+                    .describe(
+                      "`HH:MM:SS`. Strict; no other form parses. The pair is read in the record owner's time zone.",
+                    ),
                 }),
               )
               .min(1)

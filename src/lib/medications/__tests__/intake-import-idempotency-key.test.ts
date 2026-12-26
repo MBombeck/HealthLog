@@ -23,18 +23,11 @@ const MEDICATION_ID = "med_shared";
 /** The instant both surfaces are asked about, expressed each one's own way. */
 const LOCAL_DATE = "2025-03-09";
 const LOCAL_TIME = "07:30";
-const INSTANT = new Date(`${LOCAL_DATE}T${LOCAL_TIME}`);
+const TIME_ZONE = "America/New_York";
+const INSTANT = new Date("2025-03-09T11:30:00.000Z");
 
 const CSV_HEADER =
   "Date,Scheduled Date,Medication,Nickname,Dose Taken,Dose,Unit,Status,Skipped,Notes";
-
-function offsetSuffix(at: Date): string {
-  const minutes = -at.getTimezoneOffset();
-  const sign = minutes < 0 ? "-" : "+";
-  const abs = Math.abs(minutes);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${sign}${pad(Math.floor(abs / 60))}${pad(abs % 60)}`;
-}
 
 describe("intake-import replay keys", () => {
   it("derives the key from the medication and the slot instant only", () => {
@@ -44,13 +37,15 @@ describe("intake-import replay keys", () => {
   });
 
   it("gives the hand-listed body and the export reader the same key", () => {
-    const [fromBody] = buildMedicationImportEntries(MEDICATION_ID, [
-      { datum: LOCAL_DATE, uhrzeit: LOCAL_TIME },
-    ]);
+    const [fromBody] = buildMedicationImportEntries(
+      MEDICATION_ID,
+      [{ datum: LOCAL_DATE, uhrzeit: LOCAL_TIME }],
+      TIME_ZONE,
+    );
 
     // The export names its instants with an explicit offset, so the same wall
-    // time is written here with the local offset the body row implies.
-    const stamp = `${LOCAL_DATE} ${LOCAL_TIME}:00 ${offsetSuffix(INSTANT)}`;
+    // time is written here with the zone's offset on that day.
+    const stamp = `${LOCAL_DATE} ${LOCAL_TIME}:00 -0400`;
     const parsed = parseAutoExportCsv(
       `${CSV_HEADER}\n${stamp},${stamp},Ramipril,,1.0,1.0,count,Taken,No,\n`,
     );
