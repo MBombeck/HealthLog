@@ -17,8 +17,7 @@ import { Button } from "@/components/ui/button";
 import { InlineAction } from "@/components/ui/inline-action";
 import { DoseStateLabel } from "@/components/medications/dose-state-label";
 import { useCardDoseSnooze } from "@/components/medications/card-parts/use-dose-snooze";
-import { useMedicationIntake } from "@/components/medications/use-medication-intake";
-import { useInjectionSitePrompt } from "@/components/medications/use-injection-site-prompt";
+import { useCardIntake } from "@/components/medications/use-card-intake";
 import { useNextDoseText } from "@/components/medications/detail/overview-status-section";
 import type { MedicationDetailSnapshot } from "@/components/medications/detail/medication-detail-tabs";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
@@ -29,7 +28,11 @@ import {
   useTranslations,
 } from "@/lib/i18n/context";
 import type { DoseState } from "@/lib/medications/dose-state/resolve";
-import { cardTakeSlot, type TakeSlot } from "@/lib/medications/dose-state/pill";
+import {
+  cardTakeSlot,
+  slotLabel,
+  type TakeSlot,
+} from "@/lib/medications/dose-state/pill";
 import { DOSE_ACTION_TERM } from "@/lib/medications/dose-state/terms";
 import { queryKeys } from "@/lib/query-keys";
 import { dateOnlyAtNoonUtc, dateOnlyKey } from "@/lib/tz/date-only";
@@ -316,11 +319,11 @@ function TodayActions({
   const { t } = useTranslations();
   const fmt = useFormatters();
   const { canWriteDomain } = useRecordCapabilities();
-  const sitePrompt = useInjectionSitePrompt(medication);
-  const { intakeLoading, recordIntake } = useMedicationIntake({
-    medication,
-    onRecorded: sitePrompt.onRecorded,
-  });
+  const {
+    intakeLoading,
+    recordIntake,
+    dialog: intakeDialog,
+  } = useCardIntake(medication);
   const snooze = useCardDoseSnooze({
     ...medication,
     trackIntake: !recordOnly,
@@ -371,8 +374,11 @@ function TodayActions({
         </InlineAction>
       ) : null}
       {/* Halves of the card's width, like the other cards; an extra take's
-          longer label falls back to the pair's own measured stacking. */}
-      <ActionPair pairClassName={extra ? undefined : "w-full"}>
+          or a named dose's longer label falls back to the pair's own
+          measured stacking. */}
+      <ActionPair
+        pairClassName={extra || takeSlot?.named ? undefined : "w-full"}
+      >
         {asNeeded ? (
           backfill
         ) : (
@@ -384,7 +390,7 @@ function TodayActions({
             aria-busy={intakeLoading === "skip" || undefined}
             data-slot="medication-intake-skip"
           >
-            {t(DOSE_ACTION_TERM.skip)}
+            {slotLabel(t(DOSE_ACTION_TERM.skip), takeSlot, fmt.time)}
           </Button>
         )}
         {
@@ -396,11 +402,11 @@ function TodayActions({
           >
             {extra
               ? t("medications.dose.action.takeExtra")
-              : t(DOSE_ACTION_TERM.take)}
+              : slotLabel(t(DOSE_ACTION_TERM.take), takeSlot, fmt.time)}
           </Button>
         }
       </ActionPair>
-      {sitePrompt.dialog}
+      {intakeDialog}
     </div>
   );
 }

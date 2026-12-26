@@ -9,8 +9,12 @@ import {
   type SummariesSlice,
 } from "@/lib/analytics/summaries-slice";
 import { caches, type ServerCache } from "@/lib/cache/server-cache";
+import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
+import { readCompletedDayMeans } from "@/lib/measurements/cumulative-day-totals";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { roundStable2 } from "@/lib/stats/central";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
+import type { MeasurementType } from "@/generated/prisma/client";
 
 export interface WindowMeans {
   avg7: number | null;
@@ -52,21 +56,32 @@ export async function readWindowMeans(
     '"type"',
     '"source"',
   );
-  const rows = await readCanonicalWindow(
+  const now = new Date();
+  const [rows, timeZone] = await Promise.all([
+    readCanonicalWindow(userId, now, priorityJson, rankUnqualified),
+    resolveUserTimezone(userId),
+  ]);
+  // A step-like total is averaged over the days that have ended, as in the
+  // slice.
+  const completed = await readCompletedDayMeans({
     userId,
-    new Date(),
+    types: rows
+      .map((row) => row.type as MeasurementType)
+      .filter((type) => CUMULATIVE_HK_TYPES.has(type)),
+    timeZone,
     priorityJson,
-    rankUnqualified,
-  );
+    now,
+  });
   const out: Record<string, WindowMeans> = {};
   for (const row of rows) {
     // Stored per stage, summarised per night by the slice's night pass: a
     // mean over stage rows is not the slice's sleep figure, so it is left
     // out rather than served wrong. Callers fold the nights themselves.
     if (row.type === "SLEEP_DURATION") continue;
+    const means = completed.get(row.type) ?? row;
     out[row.type] = {
-      avg7: roundStable2(row.avg7),
-      avg30: roundStable2(row.avg30),
+      avg7: roundStable2(means.avg7),
+      avg30: roundStable2(means.avg30),
     };
   }
   return out;

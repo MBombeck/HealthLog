@@ -54,7 +54,11 @@ function reconcileScheduleWindow(
   return { windowStart: sorted[0], windowEnd: sorted[sorted.length - 1] };
 }
 
-function normaliseSchedule(s: ScheduleInput, oneShot: boolean | undefined) {
+/** The one row shape a schedule is stored in, on create and on edit. */
+export function normaliseSchedule(
+  s: ScheduleInput,
+  oneShot: boolean | undefined,
+) {
   // Invariant 2 — default to FREQ=DAILY when nothing else is set.
   // PRN carries no cadence, so never default it.
   const hasLegacyDays = (s.daysOfWeek?.length ?? 0) > 0;

@@ -63,6 +63,14 @@
  * a medication taken only as needed never warned at all. It now warns on
  * an absolute floor instead: `AS_NEEDED_LOW_STOCK_DOSES` doses or fewer
  * left, once per crossing, with the same stamp and re-arm rule.
+ *
+ * #2248: a minimum stock of the person's own (`Medication.minimumStockDoses`)
+ * takes the place of that floor, and gives a scheduled medication a second
+ * way to be low beside its days. It is told once per refill: added stock
+ * clears the stamp (`inventory/service.ts`), whether or not it reaches the
+ * minimum. The days rule names the dates, so it is still told after a
+ * notification for the minimum alone; that makes two per refill at most. The
+ * standing notice is `belowMinimumStock` on the reads.
  */
 import { activeAccount } from "@/lib/account-deletion/active-account";
 import type { PrismaClient } from "@/generated/prisma/client";
@@ -93,6 +101,7 @@ import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { MEDICATION_WINDOW_SELECT } from "@/lib/medications/course-window";
 import { isMedicationActiveAt } from "@/lib/medications/medication-active";
+import { isBelowMinimumStock } from "@/lib/medications/minimum-stock";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 
 /**
@@ -141,8 +150,9 @@ export interface LowStockEvaluation {
    */
   expiredUnits: number;
   /**
-   * Taken only as needed: no schedule consumes on a cadence, and at least
-   * one is PRN. Such a medication warns on the dose floor, not on days.
+   * Taken only as needed: the medication says so (it then has no schedule at
+   * all), or its schedules are PRN and none consumes on a cadence. Such a
+   * medication warns on the dose floor, not on days.
    */
   asNeeded: boolean;
 }
@@ -157,6 +167,8 @@ export function evaluateMedicationRunway(
   items: readonly SupplyItem[],
   unitsPerDose: number,
   schedules: RunwaySchedule[],
+  /** `Medication.asNeeded`: such a medication carries no schedule row. */
+  asNeeded: boolean,
 ): LowStockEvaluation {
   // v1.37.19 — divide the pool by the schedule-weighted average units per
   // dose, so a per-slot medication's doses/runway match the wire figures.
@@ -187,7 +199,8 @@ export function evaluateMedicationRunway(
       dosesRemaining: supply.dosesRemaining,
       unitsRemaining: supply.unitsRemaining,
       expiredUnits: supply.expiredUnits,
-      asNeeded: schedules.some((sched) => sched.scheduleType === "PRN"),
+      asNeeded:
+        asNeeded || schedules.some((sched) => sched.scheduleType === "PRN"),
     };
   }
   const runwayDays = runwayDaysFromDoses(supply.dosesRemaining, schedules) ?? 0;
@@ -234,26 +247,46 @@ export type LowStockDecision =
  *   runway > trigger  → re-arm (clear the stamp) when one is set;
  *                       otherwise nothing to do.
  *   runway null       → no runway derivable (schedule-less) — never
- *                       notifies, stamp untouched.
+ *                       notifies, stamp untouched (but see the body).
  *
  * The re-arm stamp records `triggerDays`, not the bare floor, so a
  * change to EITHER the user threshold or the reorder lead re-arms the
  * medication and the user hears the next crossing.
+ *
+ * #2248: with a minimum stock of the person's own (`belowMinimum` not null)
+ * the medication is low when either rule says so, and whatever was told stands
+ * until neither does or stock is added. A stamp without a threshold was
+ * written for the minimum alone: the days rule still notifies once after it,
+ * with its dates. Raising the minimum sends nothing again.
  */
 export function decideLowStockAction(input: {
   runwayDays: number | null;
   triggerDays: number;
   notifiedAt: Date | null;
   notifiedThresholdDays: number | null;
+  /** Below the person's own minimum; null when none is set. */
+  belowMinimum?: boolean | null;
 }): LowStockDecision {
-  if (input.runwayDays === null) return "skip_no_runway";
-  if (input.runwayDays > input.triggerDays) {
-    return input.notifiedAt !== null ? "rearm" : "skip_above_threshold";
+  const told = input.notifiedAt !== null;
+  if (input.belowMinimum != null) {
+    const byDays =
+      input.runwayDays !== null && input.runwayDays <= input.triggerDays;
+    if (!byDays && !input.belowMinimum) {
+      return told ? "rearm" : "skip_above_threshold";
+    }
+    const datesUntold = byDays && input.notifiedThresholdDays === null;
+    return told && !datesUntold ? "skip_already_notified" : "notify";
   }
-  if (
-    input.notifiedAt !== null &&
-    input.notifiedThresholdDays === input.triggerDays
-  ) {
+  if (input.runwayDays === null) {
+    // A stamp without a threshold was written for a minimum since removed.
+    return told && input.notifiedThresholdDays === null
+      ? "rearm"
+      : "skip_no_runway";
+  }
+  if (input.runwayDays > input.triggerDays) {
+    return told ? "rearm" : "skip_above_threshold";
+  }
+  if (told && input.notifiedThresholdDays === input.triggerDays) {
     return "skip_already_notified";
   }
   return "notify";
@@ -281,14 +314,26 @@ export function buildLowStockPayload(input: {
   today: Date;
   /** Taken as needed: no dates to name, only what is left. */
   asNeeded?: boolean;
+  /** Low by the person's own minimum alone: the two dose counts. */
+  minimum?: { dosesRemaining: number; minimumStockDoses: number } | null;
 }): { title: string; body: string } {
   const t = getServerTranslator(coerceLocale(input.locale)).t;
   const title = t("lowStockReminders.title", { medName: input.medName });
 
-  if (
-    input.asNeeded &&
-    !(input.unitsRemaining <= 0 && input.expiredUnits > 0)
-  ) {
+  // Every pack left was written off: that is its own errand, said first.
+  const allExpired = input.unitsRemaining <= 0 && input.expiredUnits > 0;
+  if (input.minimum && !allExpired) {
+    return {
+      title,
+      body: t("lowStockReminders.bodyMinimum", {
+        medName: input.medName,
+        doses: input.minimum.dosesRemaining,
+        minimum: input.minimum.minimumStockDoses,
+      }),
+    };
+  }
+
+  if (input.asNeeded && !allExpired) {
     return {
       title,
       body: t("lowStockReminders.bodyAsNeeded", {
@@ -303,7 +348,7 @@ export function buildLowStockPayload(input: {
     // that every remaining unit was written off is the difference
     // between "reorder" and "check whether that really is unusable", so
     // the two get different copy.
-    if (input.unitsRemaining <= 0 && input.expiredUnits > 0) {
+    if (allExpired) {
       return {
         title,
         body: t("lowStockReminders.bodyExpired", {
@@ -366,6 +411,35 @@ export function buildLowStockPayload(input: {
   };
 }
 
+/**
+ * #2248: what the person's own minimum changes for one medication. It takes
+ * the place of the built-in floor of an as-needed one, and stands beside the
+ * days rule of a scheduled one.
+ */
+function applyOwnMinimum(
+  minimumStockDoses: number | null,
+  evaluation: LowStockEvaluation,
+  triggerDays: number,
+) {
+  const { runwayDays, dosesRemaining, asNeeded } = evaluation;
+  const hasOwn = minimumStockDoses !== null;
+  const onDoseFloor = runwayDays === null && asNeeded;
+  const byDays = runwayDays !== null && runwayDays <= triggerDays;
+  return {
+    decide: {
+      runwayDays: onDoseFloor && !hasOwn ? dosesRemaining : runwayDays,
+      triggerDays,
+      belowMinimum: hasOwn
+        ? isBelowMinimumStock(minimumStockDoses, dosesRemaining)
+        : null,
+    },
+    // The dates of the days rule say more where it applies too.
+    minimum: hasOwn && !byDays ? { dosesRemaining, minimumStockDoses } : null,
+    // Null: told for the person's own minimum alone.
+    stampedThreshold: onDoseFloor || byDays ? triggerDays : null,
+  };
+}
+
 /** Pinned wide-event meta shape for `.notified` / `.skipped` entries. */
 interface LowStockEventMeta {
   user_id: string;
@@ -375,6 +449,8 @@ interface LowStockEventMeta {
   doses_remaining: number;
   units_remaining: number;
   expired_units: number;
+  /** The person's own minimum in doses, where one is set (#2248). */
+  minimum_doses: number | null;
   reason?: "already_notified" | "no_runway" | "no_channel";
 }
 
@@ -439,10 +515,11 @@ export async function runMedicationLowStockTick(
         select: {
           id: true,
           name: true,
+          asNeeded: true,
           unitsPerDose: true,
-          // v1.17.0 — per-medication reorder lead override (null =
-          // inherit the user-level default).
+          // v1.17.0 — reorder lead override; null = the user-level default.
           reorderLeadDays: true,
+          minimumStockDoses: true,
           lowStockNotifiedAt: true,
           lowStockNotifiedThresholdDays: true,
           ...MEDICATION_WINDOW_SELECT,
@@ -458,8 +535,7 @@ export async function runMedicationLowStockTick(
               rollingIntervalDays: true,
               // v1.37.19 — per-slot units feed the slot-aware burn rate.
               unitsPerDose: true,
-              // A PRN schedule consumes nothing on a cadence, a CYCLIC one
-              // only in its "on" weeks.
+              // PRN consumes nothing on a cadence, CYCLIC in its "on" weeks.
               scheduleType: true,
               cyclicOnWeeks: true,
               cyclicOffWeeks: true,
@@ -496,6 +572,7 @@ export async function runMedicationLowStockTick(
           })),
           Number(med.unitsPerDose),
           runwaySchedules,
+          med.asNeeded,
         );
 
         // v1.17.0 — effective reorder lead (per-med override beats the
@@ -517,11 +594,14 @@ export async function runMedicationLowStockTick(
               schedules: runwaySchedules,
             });
 
-        const decision = decideLowStockAction({
-          runwayDays: asNeeded
-            ? evaluation.dosesRemaining
-            : evaluation.runwayDays,
+        const { minimumStockDoses } = med;
+        const rules = applyOwnMinimum(
+          minimumStockDoses,
+          evaluation,
           triggerDays,
+        );
+        const decision = decideLowStockAction({
+          ...rules.decide,
           notifiedAt: med.lowStockNotifiedAt,
           notifiedThresholdDays: med.lowStockNotifiedThresholdDays,
         });
@@ -536,6 +616,7 @@ export async function runMedicationLowStockTick(
           doses_remaining: evaluation.dosesRemaining,
           units_remaining: evaluation.unitsRemaining,
           expired_units: evaluation.expiredUnits,
+          minimum_doses: minimumStockDoses,
         };
 
         switch (decision) {
@@ -561,8 +642,7 @@ export async function runMedicationLowStockTick(
             summary.rearmed += 1;
             break;
           case "notify": {
-            const { title, body } = buildLowStockPayload({
-              locale: await resolveJobLocale(user.locale),
+            const payload = {
               medName: med.name,
               runwayDays: evaluation.runwayDays ?? 0,
               unitsRemaining: evaluation.unitsRemaining,
@@ -572,27 +652,19 @@ export async function runMedicationLowStockTick(
               schedules: runwaySchedules,
               today: now,
               asNeeded,
-            });
-            const renderForRecipient = (locale: Locale) => {
-              const rendered = buildLowStockPayload({
+              minimum: rules.minimum,
+            };
+            const renderForRecipient = (locale: Locale | null) => {
+              const { title, body } = buildLowStockPayload({
                 locale,
-                medName: med.name,
-                runwayDays: evaluation.runwayDays ?? 0,
-                unitsRemaining: evaluation.unitsRemaining,
-                expiredUnits: evaluation.expiredUnits,
-                leadDays,
-                triggerDays,
-                schedules: runwaySchedules,
-                today: now,
-                asNeeded,
+                ...payload,
               });
-              return { title: rendered.title, message: rendered.body };
+              return { title, message: body };
             };
             const outcome = await dispatchImpl({
               eventType: "MEDICATION_LOW_STOCK",
               userId: user.id,
-              title,
-              message: body,
+              ...renderForRecipient(await resolveJobLocale(user.locale)),
               renderForRecipient,
               metadata: {
                 scheduledAt: now.toISOString(),
@@ -633,7 +705,7 @@ export async function runMedicationLowStockTick(
                 // v1.17.0 — stamp the EFFECTIVE trigger so a later change
                 // to the user threshold OR the reorder lead re-arms the
                 // medication (the decision compares against this value).
-                lowStockNotifiedThresholdDays: triggerDays,
+                lowStockNotifiedThresholdDays: rules.stampedThreshold,
               },
             });
             summary.notified += 1;

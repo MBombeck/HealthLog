@@ -58,12 +58,16 @@ const EXEMPT: Record<string, string> = {
     "called by intake-bulk/ingest.ts, which calls the seam",
   "lib/medications/ad-hoc-intake.ts":
     "the shared ad-hoc insert; every caller calls the seam",
+  "lib/medications/intake-import-converge.ts":
+    "called by the import job, which calls the seam once the whole file landed",
   "lib/medications/inventory/consumption.ts":
     "stamps the stock consumption on a row, no dose state",
   "lib/medications/scheduling/project-today-intakes.ts":
     "mints pending slots inside the very read the client is making",
   "lib/jobs/reminder/medication-reminder-check.ts":
     "mints a pending row for a slot the reminder fires for, and clears snoozes that already ran out: the devices read the same instants",
+  "lib/jobs/removed-record-repair.ts":
+    "puts back doses of past days once, at boot; the devices read them with their next sync",
   "lib/medications/course-end-placeholders.ts":
     "runs inside a course write of courses.ts, which calls the seam",
   "lib/medications/update-medication/write.ts":

@@ -64,6 +64,8 @@ export interface SlotBand extends SlotWindowInput {
    * `overdueEnd`).
    */
   earlyStart: Date;
+  /** The schedule the slot was minted from, live or archived (`rev:…`). */
+  scheduleId?: string;
 }
 
 export type AttributionStatus = "on_time" | "late";

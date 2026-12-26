@@ -58,9 +58,10 @@ const MAY_TOUCH_WINDOWS: Record<string, string> = {
     "which slot is the next due one (the resolver then states it)",
   // Settings: the configured thresholds themselves.
   "lib/app-settings.ts": "stores the configured thresholds",
-  "lib/analytics/compliance/parsing.ts": "parses the configured thresholds",
   "app/api/admin/notifications/reminder-check/route.ts":
     "reports the configured threshold back",
+  "app/api/medications/[id]/cadence/route.ts":
+    "publishes the on-time window of each slot, read off its band",
   "lib/openapi/routes/settings.ts": "documents the thresholds",
   "lib/openapi/routes/medications/schemas.ts": "documents the windows",
   "components/medications/scheduling/dose-window.ts":
@@ -69,8 +70,8 @@ const MAY_TOUCH_WINDOWS: Record<string, string> = {
     "the wizard's plain-words window plan, read off the band minter",
   "lib/medications/dose-state/take-rule.ts":
     "how far a take sits from the slot a control names (write side)",
-  "components/medications/sections/inventory-section.tsx":
-    "passes the thresholds to the card it renders",
+  "components/medications/sections/minimum-stock-row.tsx":
+    "names the low-stock days beside the link; types the whole answer",
 };
 
 function files(): string[] {

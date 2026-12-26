@@ -29,9 +29,10 @@ import {
   applyCanonicalSlotWrite,
   resolveSlotForWriteByBand,
 } from "@/lib/medications/scheduling/slot-upsert";
-import { consumeForIntake } from "@/lib/medications/inventory/consumption";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
 import { recordedEventOf } from "@/lib/notifications/medication-intake-recorded";
+import { findKeyedIntake } from "@/lib/medications/scheduling/replaced-outcome";
+import { claimTake } from "@/lib/medications/scheduling/slot-move";
 import { resolveNewTake } from "@/lib/medications/scheduling/nearest-open-slot";
 import { isP2002 } from "@/lib/prisma-errors";
 import type { MedicationIntakeEvent } from "@/generated/prisma/client";
@@ -164,9 +165,7 @@ async function replayAnswer(
   medicationId: string,
   idempotencyKey: string,
 ) {
-  const existing = await prisma.medicationIntakeEvent.findFirst({
-    where: { idempotencyKey, userId },
-  });
+  const existing = await findKeyedIntake(prisma, userId, idempotencyKey);
   if (!existing) return null;
   if (existing.medicationId !== medicationId) {
     return apiError("Idempotency key already used for another medication", 409);
@@ -191,7 +190,7 @@ function foldMedicationName(name: string): string {
   return name.trim().replace(/\s+/g, " ").toLocaleLowerCase("en");
 }
 
-/** A dose reported twice: nothing written, the recorded row (see OpenAPI). */
+/** A dose reported twice: no new dose, the recorded row (see OpenAPI). */
 function alreadyTakenAnswer(row: MedicationIntakeEvent) {
   annotate({
     action: { name: "ingest.medication.already_taken" },
@@ -223,7 +222,8 @@ async function createAdHocIngest(input: {
       },
     },
   });
-  if (recent) return { kind: "existing", row: recent };
+  const held = recent && (await claimTake(prisma, recent, "INTEGRATION"));
+  if (held) return { kind: "existing", row: held };
   try {
     const row = await createAdHocIntake(prisma, {
       userId: input.userId,
@@ -396,26 +396,20 @@ export const POST = apiHandler(async (request: NextRequest) => {
     takenAt: effectiveTakenAt,
   });
 
-  // Outside every band the nearest open slot still answers the take, and a
-  // repeat writes nothing (`nearest-open-slot.ts`).
+  // The nearest open slot, or the dose this repeats (`nearest-open-slot.ts`).
   const resolution = await resolveNewTake({
     userId: apiToken.userId,
     medicationId: medication.id,
     userTz,
     takenAt: effectiveTakenAt,
     bandSlot: attribution.slotInstant,
+    takenVia: "INTEGRATION",
   });
   if (resolution.kind === "alreadyTaken") {
     return alreadyTakenAnswer(resolution.row);
   }
 
   let event;
-  // v1.16.10 — only the genuine pending→taken transition consumes
-  // inventory units (the slot upsert's `consumedTransition` flag). A
-  // re-post converging onto an already-taken slot row — including a
-  // pre-v1.16.10 row that predates the consumption stamp — must not
-  // decrement stock again. A fresh ad-hoc create is always a take.
-  let consumed = true;
   if (resolution.kind === "slot") {
     // Scheduled dose — converge onto the one canonical slot row (the
     // pending REMINDER row when one exists) through the shared upsert:
@@ -436,7 +430,6 @@ export const POST = apiHandler(async (request: NextRequest) => {
     });
     if (applied.alreadyTaken) return alreadyTakenAnswer(applied.row);
     event = applied.row;
-    consumed = applied.consumedTransition;
   } else {
     // Ad-hoc / PRN / off-window — standalone row under the documented
     // contract (`scheduledFor = takenAt`).
@@ -448,21 +441,6 @@ export const POST = apiHandler(async (request: NextRequest) => {
     });
     if (adHoc.kind === "existing") return alreadyTakenAnswer(adHoc.row);
     event = adHoc.row;
-  }
-
-  // v1.16.10 — the external ingest records a take; consume inventory
-  // units. The stamp on the row keeps a retried POST exactly-once (the
-  // idempotency probe above already short-circuits the common replay)
-  // and the transition gate keeps a slot-converged re-post from
-  // double-decrementing through a pre-stamp row.
-  if (consumed) {
-    await consumeForIntake({
-      client: prisma,
-      userId: apiToken.userId,
-      medicationId: medication.id,
-      eventId: event.id,
-      intakeAt: effectiveTakenAt,
-    });
   }
 
   await auditLog("medication.ingest.external", {

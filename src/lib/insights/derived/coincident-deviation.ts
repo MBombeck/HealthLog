@@ -26,6 +26,8 @@
  * one shared coverage probe (the pool-contention mitigation). The pure
  * classifier is exported for tests.
  */
+import { resolveModuleMap } from "@/lib/modules/gate";
+import { isVitalVisible } from "@/lib/modules/surface";
 import type { MeasurementType } from "@/generated/prisma/client";
 import {
   probeRollupCoverage,
@@ -412,33 +414,44 @@ export async function computeCoincidentDeviation(
   // shares the one coverage probe (no per-vital re-probe). The types are
   // independent, so their reads run together; the results are folded in the
   // registry's order, so the output does not depend on which finished first.
+  // A vital of a switched-off module neither counts towards the flag nor is
+  // named by it.
+  const modules = await resolveModuleMap(userId);
   const perType = await Promise.all(
-    VITALS_BASELINE_TYPES.map(async (type) => {
-      // The band keeps the engine's default window (unset), so a vital
-      // logged on a few days a month is banded like on its metric page.
-      const baseline = await computeVitalsBaseline(userId, profile, {
-        type,
-        windowDays: opts.windowDays,
-        now,
-        coverage,
-      });
-      if (baseline.status !== "ok") {
-        return { type, baseline, latest: null, sameHours: null };
-      }
-      const latest = await readLatestDayMean(userId, type, windowDays, now, tz);
-      // A day still in progress is compared with the same hours of earlier
-      // days, not with their whole-day band (see `SAME_HOURS_TYPES`).
-      const sameHours =
-        latest && latest.day === todayKey && SAME_HOURS_TYPES.has(type)
-          ? await readSameHoursStanding(userId, type, {
-              windowDays,
-              now,
-              tz,
-              lastAt: latest.lastAt,
-            })
-          : undefined;
-      return { type, baseline, latest, sameHours };
-    }),
+    VITALS_BASELINE_TYPES.filter((type) => isVitalVisible(type, modules)).map(
+      async (type) => {
+        // The band keeps the engine's default window (unset), so a vital
+        // logged on a few days a month is banded like on its metric page.
+        const baseline = await computeVitalsBaseline(userId, profile, {
+          type,
+          windowDays: opts.windowDays,
+          now,
+          coverage,
+        });
+        if (baseline.status !== "ok") {
+          return { type, baseline, latest: null, sameHours: null };
+        }
+        const latest = await readLatestDayMean(
+          userId,
+          type,
+          windowDays,
+          now,
+          tz,
+        );
+        // A day still in progress is compared with the same hours of earlier
+        // days, not with their whole-day band (see `SAME_HOURS_TYPES`).
+        const sameHours =
+          latest && latest.day === todayKey && SAME_HOURS_TYPES.has(type)
+            ? await readSameHoursStanding(userId, type, {
+                windowDays,
+                now,
+                tz,
+                lastAt: latest.lastAt,
+              })
+            : undefined;
+        return { type, baseline, latest, sameHours };
+      },
+    ),
   );
   for (const { type, baseline, latest, sameHours } of perType) {
     if (baseline.status !== "ok") continue;

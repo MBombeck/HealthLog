@@ -226,12 +226,18 @@ function Harness({
   takenAt,
   picker,
   medication = MED,
+  initialOutcome,
 }: {
   takenAt: string;
   picker?: boolean;
+  initialOutcome?: "taken" | "skipped";
   medication?: IntakeFormMedication;
 }) {
-  const form = useIntakeFormState({ medication, initialTakenAt: takenAt });
+  const form = useIntakeFormState({
+    medication,
+    initialTakenAt: takenAt,
+    initialOutcome,
+  });
   const write = intakeWriteOf(form);
   return (
     <>
@@ -244,6 +250,7 @@ function Harness({
         maxTakenAt="2030-01-01T00:00"
       />
       <output
+        data-write-skipped={write.skipped}
         data-write-scheduled-for={write.scheduledFor ?? ""}
         data-write-force-slot={write.forceSlotInstant ?? ""}
       />
@@ -269,6 +276,7 @@ function render(
     takenAt: string;
     picker?: boolean;
     medication?: IntakeFormMedication;
+    initialOutcome?: "taken" | "skipped";
   },
   ledger: Ledger = { rows: [SLOT_0700] },
 ) {
@@ -284,6 +292,15 @@ function render(
 }
 
 describe("IntakeFormFields", () => {
+  it("opens on skipped when a card's skip opened it, naming the slot", () => {
+    const html = render({
+      takenAt: "2026-06-01T00:10",
+      initialOutcome: "skipped",
+    });
+    expect(html).toContain('data-write-skipped="true"');
+    expect(writeOf(html).scheduledFor).toBe("2026-06-01T07:00:00.000Z");
+  });
+
   it("shows the same fields everywhere: outcome, time, dose, where it counts", () => {
     const html = render({ takenAt: "2026-06-01T07:10", picker: true });
     for (const slot of [

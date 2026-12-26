@@ -27,7 +27,9 @@
       "updatedAt": "<updatedAt>",
       "syncVersion": "<syncVersion>",
       "deletedAt": null,
-      "appleHealthDeletedAt": null
+      "appleHealthDeletedAt": null,
+      "alreadyTaken": false,
+      "slotInstant": "2026-10-15T08:00:00.000Z"
     },
     "error": null
   },
@@ -44,6 +46,7 @@
           "<id:4>"
         ],
         "auto_opened": 1,
+        "event_count": 1,
         "intakeId": "<id:1>",
         "status": "taken"
       },
@@ -118,6 +121,7 @@
         "lowStockNotifiedAt": null,
         "lowStockNotifiedThresholdDays": null,
         "reorderLeadDays": null,
+        "minimumStockDoses": null,
         "externalSource": null,
         "externalId": null,
         "createdAt": "<createdAt>",
@@ -155,6 +159,7 @@
         "lowStockNotifiedAt": null,
         "lowStockNotifiedThresholdDays": null,
         "reorderLeadDays": null,
+        "minimumStockDoses": null,
         "externalSource": null,
         "externalId": null,
         "createdAt": "<createdAt>",
@@ -192,6 +197,7 @@
         "lowStockNotifiedAt": null,
         "lowStockNotifiedThresholdDays": null,
         "reorderLeadDays": null,
+        "minimumStockDoses": null,
         "externalSource": null,
         "externalId": null,
         "createdAt": "<createdAt>",
@@ -231,6 +237,7 @@
         "lowStockNotifiedAt": null,
         "lowStockNotifiedThresholdDays": null,
         "reorderLeadDays": null,
+        "minimumStockDoses": null,
         "externalSource": null,
         "externalId": null,
         "createdAt": "<createdAt>",

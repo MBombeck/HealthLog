@@ -90,16 +90,16 @@ describe("record settings authorization", () => {
     // shares (medication day grid, zone cache, supplement recompute).
     expect(route).toContain("afterIdentityFieldsChanged(access.recordId, {");
     // The module write is one record-keyed function shared with the setup
-    // flow's derivation; the health-score invalidation lives there, so the
+    // flow's derivation; the cache invalidation lives there, so the
     // route must call it with the record and the helper must still invalidate.
     expect(route).toContain("writeRecordModulePreferences({");
     expect(route).toContain("recordId: access.recordId,");
-    expect(route).not.toContain("invalidateUserHealthScore(");
+    expect(route).not.toContain("invalidateUserData(");
     const moduleWrite = await readFile(
       fromRoot("src/lib/record-settings/modules.ts"),
       "utf8",
     );
-    expect(moduleWrite).toContain("invalidateUserHealthScore(input.recordId)");
+    expect(moduleWrite).toContain("invalidateUserData(input.recordId)");
     expect(route).toContain("getAllEffectiveRanges(record, overrides)");
     expect(route).toContain(
       "effective: getAllEffectiveRanges(record, overrides)",

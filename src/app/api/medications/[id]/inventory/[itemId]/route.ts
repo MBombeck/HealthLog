@@ -35,7 +35,10 @@ import {
   computeExpiresAt,
   computeInventoryState,
 } from "@/lib/medications/inventory/state-machine";
-import { serializeInventoryItem } from "@/lib/medications/inventory/service";
+import {
+  correctContainer,
+  serializeInventoryItem,
+} from "@/lib/medications/inventory/service";
 import { lockMedicationInventory } from "@/lib/medications/inventory/consumption";
 import { invalidateUserMedications } from "@/lib/cache/invalidate";
 import { encryptNote, shapeInventoryItemNotes } from "@/lib/crypto/note-cipher";
@@ -174,17 +177,14 @@ export const PATCH = apiHandler(
         Date.now(),
       );
 
-      const updated = await tx.medicationInventoryItem.update({
-        where: { id: itemId },
-        data: {
-          state: nextState,
-          firstUseAt: nextFirstUseAt,
-          unitsRemaining: nextUnitsRemaining,
-          printedExpiry: nextPrintedExpiry,
-          expiresAt: nextExpiresAt,
-          ...labellingData,
-          ...notesData,
-        },
+      const updated = await correctContainer(tx, existing, {
+        state: nextState,
+        firstUseAt: nextFirstUseAt,
+        unitsRemaining: nextUnitsRemaining,
+        printedExpiry: nextPrintedExpiry,
+        expiresAt: nextExpiresAt,
+        ...labellingData,
+        ...notesData,
       });
 
       return {

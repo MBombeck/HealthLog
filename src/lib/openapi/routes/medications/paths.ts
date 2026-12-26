@@ -227,13 +227,13 @@ const bulkIntakeEntryResult = z
     status: z
       .enum(["inserted", "updated", "duplicate", "alreadyTaken", "skipped"])
       .describe(
-        "`inserted`/`updated`/`duplicate` — the row landed (advance the cursor); `duplicate` is an idempotent replay of an entry already stored, nothing else. A dose the phone reported deleted through `DELETE /api/medications/intake/by-external-ids` is the other case: posted again, it is back in Apple Health and lands as a new dose (`inserted`). `alreadyTaken` — the slot already holds a take recorded by another writer or another key, and this entry was a take or a skip: nothing was written, no stock consumed or refunded; `intake` is the recorded row, `takenAt` and `takenVia` say when and how it was taken. Advance the cursor and warn before a second dose. `skipped` — not stored; see `reason`. Since v1.49.0 that includes the re-post of an Apple Health dose (`externalId`) the person deleted in HealthLog, `deleted_in_healthlog`: it stays deleted, nothing was written and no stock was taken.",
+        "`inserted`/`updated`/`duplicate` — the row landed (advance the cursor); `duplicate` is an idempotent replay of an entry already stored, and since v1.51 also an Apple Health skip of a dose recorded in HealthLog: the recorded take or skip stays, nothing was written, and `id` is its row. An Apple Health entry never answers `alreadyTaken`. An Apple Health take of a dose already taken in HealthLog answers `updated` and since v1.51 only adds its `externalId`; the recorded `takenAt` and `takenVia` stay. That needs a `scheduledFor` naming the slot, or a time within five minutes of the recorded take; any other unscheduled Apple Health take is a dose of its own (`inserted`). A dose the phone reported deleted through `DELETE /api/medications/intake/by-external-ids` is the other case: posted again, it is back in Apple Health and lands as a new dose (`inserted`). `alreadyTaken` — the slot already holds a take recorded by another writer or another key, and this entry was a take or a skip: no dose was added, no stock consumed or refunded; `intake` is the recorded row, `takenAt` and `takenVia` say when and how it was taken. Since v1.51 a take that repeats one only Apple Health had recorded makes the dose HealthLog's own: its time stays, `takenVia` becomes this writer's, and deleting it in Apple Health leaves it. Advance the cursor and warn before a second dose. `skipped` — not stored; see `reason`. Since v1.49.0 that includes the re-post of an Apple Health dose (`externalId`) the person deleted in HealthLog, `deleted_in_healthlog`: it stays deleted, nothing was written and no stock was taken.",
       ),
     reason: z
       .string()
       .optional()
       .describe(
-        "Why a `skipped` entry was not stored. Among others: `deleted_in_healthlog` (since v1.49.0) for the re-post of a dose the person deleted in HealthLog, `medication_not_found`, `unstable_external_id`, `force_slot_invalid`, `force_slot_occupied`, `injection_site_not_allowed`, and (v1.42.0) `intake_not_tracked` for an entry against a medication kept as a record only (`trackIntake: false`), the per-entry form of `medication.intake.notTracked`. A skip is final: resending the entry gives the same answer.",
+        "Why a `skipped` entry was not stored. Among others: `deleted_in_healthlog` (since v1.49.0) for the re-post of a dose the person deleted in HealthLog, `medication_not_found`, `unstable_external_id`, `force_slot_invalid`, `force_slot_occupied`, `injection_site_not_allowed`, `idempotency_key_reused` (v1.51.0, the key already names a dose of another medication), and (v1.42.0) `intake_not_tracked` for an entry against a medication kept as a record only (`trackIntake: false`), the per-entry form of `medication.intake.notTracked`. A skip is final: resending the entry gives the same answer.",
       ),
     id: z.string().optional().describe("The landed row id (absent on skips)."),
     syncVersion: z
@@ -379,10 +379,11 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       },
     },
     post: {
+      parameters: [idempotencyKeyParameter],
       tags: ["Medications"],
       summary: "Mark a dose taken, skipped or snoozed",
       description:
-        "Updates one intake event by id and returns the full row. A `taken` toggle re-runs slot attribution, so an off-window or edited take re-binds to the right slot instead of leaving `scheduledFor` stale — and when it re-binds to a DIFFERENT slot the source row is tombstoned and the dose converges onto the target slot, which means the returned row's `id` can differ from the `intakeId` that was sent. Inventory is consumed exactly once on a genuine transition into taken and refunded on the way out. A `snoozed` toggle writes the deferral onto the MEDICATION, deferring every pending dose of it. Two transitions are refused for a DELEGATE and stay open to the owner: snoozing, because the field is unbounded and every surface that exists to make delegation visible would describe years of silenced reminders as `marked a dose`; and flipping an already-resolved event, because marking an open dose is a contribution while changing a decision the owner already recorded is an edit. Delegable at WRITE level over the `medications` section, and the owner is notified when somebody else marks their dose. Cookie or Bearer auth.",
+        "Updates one intake event by id and returns the full row. Since v1.51 a `taken` on a dose that already holds a recorded take changes nothing: the answer is that row with `alreadyTaken: true`, as on `POST /api/medications/{id}/intake`, so a second device never moves the time of the first one's take. Offer no undo for it. Exceptions: an `injectionSite` sent without a `takenAt` is added to the recorded take, and a `forceSlotInstant` moves it to that slot (422 on a slot that is answered, its own included). A recorded time is corrected through `PUT /api/medications/{id}/intake/{eventId}`. A skipped, missed or automatically recorded dose becomes taken as before, and an automatically recorded one becomes skipped. Since v1.51 a `skipped` also leaves a recorded take alone and answers `alreadyTaken: true`, because its sender may not know the take. It replaces the take only when `expectedSyncVersion` names the take's version, or as the undo of a take that had replaced a skip: nothing was written since, and `takenAt`, here the moment of the tap, is later than the take reached the server. A skip without `takenAt`, tapped before that, or by a clock more than a minute ahead leaves the take: name the version to be sure. The `Idempotency-Key` of a take or skip is kept with the dose since v1.51, and for `tombstoneRetentionDays` (`GET /api/sync/state`) after another outcome replaced it: a repeat until then writes nothing and answers `alreadyTaken: false` (within 24 hours the first answer, after that the row as it stands), and `expectedIdempotencyKey` on the delete names it while the row holds that write. A `taken` toggle re-runs slot attribution, so an off-window or edited take re-binds to the right slot instead of leaving `scheduledFor` stale — and when it re-binds to a DIFFERENT slot the source row is tombstoned and the dose converges onto the target slot, which means the returned row's `id` can differ from the `intakeId` that was sent. Inventory is consumed exactly once on a genuine transition into taken and refunded on the way out. A `snoozed` toggle writes the deferral onto the MEDICATION, deferring every pending dose of it. Two transitions are refused for a DELEGATE and stay open to the owner: snoozing, because the field is unbounded and every surface that exists to make delegation visible would describe years of silenced reminders as `marked a dose`; and flipping an already-resolved event, because marking an open dose is a contribution while changing a decision the owner already recorded is an edit. Delegable at WRITE level over the `medications` section, and the owner is notified when somebody else marks their dose. Cookie or Bearer auth.",
       requestBody: {
         required: true,
         content: {
@@ -390,16 +391,21 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
       },
       responses: {
+        "409": {
+          description:
+            "`medications.intake.changedSinceSeen`: `expectedSyncVersion` names an older version, nothing was written. Without an `errorCode` and with `X-Idempotent-Replay: false`: a request under the same `Idempotency-Key` is still running, retry shortly.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
         ...recordRefusal(
           "Refused: a delegate tried to snooze, or to change a dose the owner had already recorded as taken or skipped (`meta.errorCode` = `sharing.not_permitted`). Both stay open to the owner, and the attempt is filed on the owner's activity trail.",
         ),
         "200": {
           description:
-            "The updated intake event. On a slot move this is the CONVERGED row, whose id may differ from the requested one.",
+            "The updated intake event, or the recorded one with `alreadyTaken: true`. On a slot move this is the CONVERGED row, whose id may differ from the requested one.",
           content: {
             "application/json": {
               schema: dataEnvelope(
-                medicationIntakeEventResource,
+                recordedIntakeEventResource,
                 "MedicationIntakeStatusEnvelope",
               ),
             },
@@ -412,7 +418,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
         "422": {
           description:
-            "Body validation failed (multi-issue envelope, breadcrumbed as `medications.intake.update.validation-failed`), or `meta.errorCode` = `medications.intake.injection_site.disallowed` when the site is outside the medication's effective allowed set, or `medications.intake.force_slot.invalid` when `forceSlotInstant` is not a real slot of the medication, or `medications.intake.force_slot.occupied` when a take would move onto a slot that already holds a take (nothing changes; the dose stays on its row), or (v1.42.0) `medication.intake.notTracked` when the event is still open and its medication is kept as a record only (`trackIntake: false`): resolving or snoozing it would record a new dose that is counted nowhere. Correcting an event that is already taken or skipped stays open. The coded refusals carry no issue list — branch on the code.",
+            "Body validation failed (multi-issue envelope, breadcrumbed as `medications.intake.update.validation-failed`), or `meta.errorCode` = `medications.intake.injection_site.disallowed` when the site is outside the medication's effective allowed set, or `medications.intake.force_slot.invalid` when `forceSlotInstant` is not a real slot of the medication, or `medications.intake.force_slot.occupied` when `forceSlotInstant` names a slot that is already answered, the dose's own included (with `meta.slotInstant`, `meta.takenAt` and `meta.takenVia`), or a take would move onto a slot that already holds a take (nothing changes; the dose stays on its row), or `medications.intake.idempotencyKey.reused` (v1.51.0) when the key already names a dose of another medication, or (v1.42.0) `medication.intake.notTracked` when the event is still open and its medication is kept as a record only (`trackIntake: false`): resolving or snoozing it would record a new dose that is counted nowhere. Correcting an event that is already taken or skipped stays open. The coded refusals carry no issue list — branch on the code.",
           content: { "application/json": { schema: errorEnvelope } },
         },
         "401": stdResponses["401"],
@@ -891,6 +897,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   },
   "/api/medications/{id}/intake/{eventId}": {
     put: {
+      parameters: [idempotencyKeyParameter],
       tags: ["Medications"],
       summary: "Correct one dose",
       description:
@@ -916,6 +923,11 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
             },
           },
         },
+        "409": {
+          description:
+            "`medications.intake.changedSinceSeen`, only with `expectedSyncVersion` (since v1.51.0): the row changed since the client read it. Nothing was written, no stock moved; re-read the slot. Send the `Idempotency-Key` with it: a repeat of the same edit within 24 hours is then answered with its first answer, not with this. Without an `errorCode` and with `X-Idempotent-Replay: false`: a request under the same key is still running, retry shortly.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
         "404": {
           description:
             "No live event with that id under this medication and record. An unknown id and an already-tombstoned one are indistinguishable.",
@@ -931,10 +943,11 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       },
     },
     delete: {
+      parameters: [idempotencyKeyParameter],
       tags: ["Medications"],
       summary: "Undo one dose",
       description:
-        "Undo is serialised with every take of the slot and re-reads the row under the slot lock. Send `expectedSyncVersion` (and, for a take recorded with a key, `expectedIdempotencyKey`) so an undo never removes a dose another writer recorded. A SOFT delete: the row stays, `deletedAt` is stamped and the sync counter bumps, so a client that was offline when it happened receives a tombstone keyed on the server id rather than silently keeping the dose forever. Every today, compliance and list read filters tombstones out, so it is invisible from here on. The inventory stamp is REFUNDED — undoing a dose puts the units back in the container — and the day's compliance rollup is recomputed, dropping the row entirely when the day now holds nothing. Undoing the single live dose of a one-shot medication reactivates that medication so the lists and the worker pick it back up. Re-deleting is harmless. Delegable at MANAGE level over the `medications` section. Cookie or Bearer auth.",
+        "Undo is serialised with every take of the slot and re-reads the row under the slot lock. Always send the key of your OWN take as `expectedIdempotencyKey`, beside the `expectedSyncVersion` of your own write's answer, never values read off the row or off an `alreadyTaken` answer: they belong to whoever recorded the dose. So an undo never removes a dose another writer recorded. A SOFT delete: the row stays, `deletedAt` is stamped and the sync counter bumps, so a client that was offline when it happened receives a tombstone keyed on the server id rather than silently keeping the dose forever. Every today, compliance and list read filters tombstones out, so it is invisible from here on. The inventory stamp is REFUNDED — undoing a dose puts the units back in the container — and the day's compliance rollup is recomputed, dropping the row entirely when the day now holds nothing. Undoing the single live dose of a one-shot medication reactivates that medication so the lists and the worker pick it back up. Re-deleting is harmless. Delegable at MANAGE level over the `medications` section. Cookie or Bearer auth.",
       requestParams: {
         path: z.object({ id: z.string(), eventId: z.string() }),
         query: z.object({
@@ -959,7 +972,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         ...recordRefusal(),
         "409": {
           description:
-            "`medications.intake.changedSinceSeen`: the row changed since the client read it, or holds another writer's take. Nothing was deleted; re-read the slot.",
+            "`medications.intake.changedSinceSeen`: the row changed since the client read it, or holds another writer's take. Nothing was deleted; re-read the slot. Since v1.51.0 a repeat under the same `Idempotency-Key` within 24 hours gets its first answer. Without an `errorCode` and with `X-Idempotent-Replay: false`: a request under the same key is still running, retry shortly.",
           content: { "application/json": { schema: errorEnvelope } },
         },
         "200": {
@@ -1717,7 +1730,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
         "200": {
           description:
-            "Idempotent replay — the original event is returned without creating a new row (a key replay with `alreadyTaken: false`, a keyless skip within a minute of a recorded skip the same way). A keyless take that no slot answers, within a minute of a recorded take of the same kind on its own instant (an extra dose of an extra dose, a plain take of a plain take), is a double tap: that row with `alreadyTaken: true`, nothing written. Also a repeat: a take that names no slot, for a slot already holding a take recorded within two hours, returns that row with `alreadyTaken: true` and writes nothing (one further away is a dose of its own and answers the nearest open slot, 201). A take or a skip that names a slot already holding a take answers the same way: the first take is never overwritten from here, and a deliberate change of a recorded take goes through the row (`POST /api/medications/intake`, `PUT /api/medications/{id}/intake/{eventId}`).",
+            "Idempotent replay — the original event is returned without creating a new row (a key replay with `alreadyTaken: false`, a keyless skip within a minute of a recorded skip the same way). A keyless take that no slot answers, within a minute of a recorded take of the same kind on its own instant (an extra dose of an extra dose, a plain take of a plain take), is a double tap: that row with `alreadyTaken: true`, nothing written. Also a repeat: a take that names no slot, for a slot already holding a take recorded within two hours, returns that row with `alreadyTaken: true` and writes nothing (one further away is a dose of its own and answers the nearest open slot, 201). A take or a skip that names a slot already holding a take answers the same way: the first take is never overwritten from here, and a deliberate change of a recorded take goes through the row (`PUT /api/medications/{id}/intake/{eventId}`, or `POST /api/medications/intake` for a skip).",
           content: {
             "application/json": {
               schema: dataEnvelope(
@@ -1735,7 +1748,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         ...recordWriteRateLimitResponse,
         "422": {
           description:
-            "Body validation failed (multi-issue envelope), or `meta.errorCode` names the refusal: `medications.intake.injection_site.disallowed`, `medications.intake.force_slot.invalid`, `medications.intake.force_slot.occupied` (the pinned slot already holds a recorded take or skip; since v1.49.0 `meta.slotInstant`, `meta.takenAt` and `meta.takenVia` name the slot and the take that holds it, both null when a skip holds it, the way an `alreadyTaken` answer does), or (v1.42.0) `medication.intake.notTracked` when the medication is kept as a record only (`trackIntake: false`). Its stored history stays; a new dose is refused rather than stored and counted nowhere. The check runs after ownership, so a foreign medication is still a 404.",
+            "Body validation failed (multi-issue envelope), or `meta.errorCode` names the refusal: `medications.intake.idempotencyKey.reused` (v1.51.0, the key already names a dose of another medication), `medications.intake.injection_site.disallowed`, `medications.intake.force_slot.invalid`, `medications.intake.force_slot.occupied` (the pinned slot already holds a recorded take or skip; since v1.49.0 `meta.slotInstant`, `meta.takenAt` and `meta.takenVia` name the slot and the take that holds it, both null when a skip holds it, the way an `alreadyTaken` answer does), or (v1.42.0) `medication.intake.notTracked` when the medication is kept as a record only (`trackIntake: false`). Its stored history stays; a new dose is refused rather than stored and counted nowhere. The check runs after ownership, so a foreign medication is still a 404.",
           content: { "application/json": { schema: errorEnvelope } },
         },
       },
@@ -1960,8 +1973,9 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
     get: {
       tags: ["Medications"],
       summary: "Cadence + compliance read for a medication",
+      deprecated: true,
       description:
-        "Returns the expected-vs-actual dose timeline for the requested window plus the four compliance chip values that drive the detail-page section. Pure computation — no writes. Day boundaries are resolved in the user's IANA timezone so a Tokyo user and a Berlin user see the same chips for the same medication. The `days` query parameter caps at 180.",
+        "Deprecated in v1.51, removed in v1.52: no client reads it. The dose history (`/dose-history`) carries the timeline and `/compliance` the figures. Returns the expected-vs-actual dose timeline for the requested window plus the four compliance chip values that drive the detail-page section. Pure computation — no writes. Day boundaries are resolved in the user's IANA timezone so a Tokyo user and a Berlin user see the same chips for the same medication. The `days` query parameter caps at 180.",
       requestParams: {
         path: z.object({ id: z.string() }),
         query: z.object({

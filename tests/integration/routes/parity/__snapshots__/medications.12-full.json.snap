@@ -35,6 +35,7 @@
       "lowStockNotifiedAt": null,
       "lowStockNotifiedThresholdDays": null,
       "reorderLeadDays": 7,
+      "minimumStockDoses": null,
       "externalSource": null,
       "externalId": null,
       "createdAt": "<createdAt>",
@@ -101,7 +102,8 @@
       "lowStockTriggerDays": 14,
       "ingredients": [],
       "leafletSearch": null,
-      "related": []
+      "related": [],
+      "belowMinimumStock": false
     },
     "error": null
   },
@@ -153,6 +155,7 @@
         "lowStockNotifiedAt": null,
         "lowStockNotifiedThresholdDays": null,
         "reorderLeadDays": null,
+        "minimumStockDoses": null,
         "externalSource": null,
         "externalId": null,
         "createdAt": "<createdAt>",
@@ -193,6 +196,7 @@
         "lowStockNotifiedAt": null,
         "lowStockNotifiedThresholdDays": null,
         "reorderLeadDays": 7,
+        "minimumStockDoses": null,
         "externalSource": null,
         "externalId": null,
         "createdAt": "<createdAt>",
@@ -230,6 +234,7 @@
         "lowStockNotifiedAt": null,
         "lowStockNotifiedThresholdDays": null,
         "reorderLeadDays": null,
+        "minimumStockDoses": null,
         "externalSource": null,
         "externalId": null,
         "createdAt": "<createdAt>",

@@ -16,7 +16,6 @@ import {
   slotLockKey,
   withSlotLock,
 } from "@/lib/medications/scheduling/slot-lock";
-import { resolveCanonicalSlotInstant } from "@/lib/medications/scheduling/resolve-slot-instant";
 import {
   attributeTakenToSlot,
   resolveForcedSlotBand,
@@ -25,7 +24,14 @@ import {
 import type { SlotBand } from "@/lib/medications/scheduling/attribution";
 import type { WorkerScheduleRow } from "@/lib/medications/scheduling/worker-helpers";
 import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
+import {
+  consumeForIntake,
+  restoreForIntake,
+} from "@/lib/medications/inventory/consumption";
 import * as autoTake from "./auto-take-correction";
+import { decideDose, skipOrigin } from "./dose-rule";
+import { keepReplacedOutcome } from "./replaced-outcome";
+import { claimTake } from "./slot-move";
 
 type PrismaLike = autoTake.SlotWriteClient;
 
@@ -118,6 +124,17 @@ export interface ApplyCanonicalSlotWriteInput {
   externalId?: string | null;
   /** Where a take came from; stamped only on a write that records a take. */
   takenVia?: IntakeTakenVia;
+  /**
+   * The caller settles the stock itself, in its own transaction: a move, which
+   * carries the stamp of the row it leaves, and the import, which draws for a
+   * whole chunk at once. Every other write draws and refunds here.
+   */
+  stockByCaller?: boolean;
+  /**
+   * Whether this take is another dose than the one the row holds, asked under
+   * the slot's lock. The caller then records it as a dose of its own.
+   */
+  isAnotherDose?: (held: SlotIntakeRow) => boolean;
 }
 
 export interface ApplyCanonicalSlotWriteResult {
@@ -148,6 +165,8 @@ export interface ApplyCanonicalSlotWriteResult {
   outcomeChangeRefused: boolean;
   /** The slot already held a take; nothing was written. */
   alreadyTaken?: boolean;
+  /** The slot holds a different dose (`isAnotherDose`); nothing was written. */
+  anotherDose?: boolean;
 }
 
 const NO_OP = {
@@ -248,8 +267,8 @@ export async function findSlotRows(
  *
  *   - H1 deterministic row selection (actioned > pending; createdAt/id);
  *   - C2 no-downgrade — a pending projection echo onto an already-actioned
- *     slot is a no-op (never clears a recorded `takenAt`); explicit user
- *     taken / skip writes still apply (last-write-wins);
+ *     slot is a no-op (never clears a recorded `takenAt`); an explicit take
+ *     or skip follows the one rule for a dose (`dose-rule.ts`);
  *   - C1 race-safe create — a concurrent insert that wins the P2002 race
  *     is re-found and updated rather than 500-ing or duplicating;
  *   - M2 inventory gating — `consumedTransition` is true only on an actual
@@ -259,9 +278,36 @@ export async function applyCanonicalSlotWrite(
   input: ApplyCanonicalSlotWriteInput,
 ): Promise<ApplyCanonicalSlotWriteResult> {
   const key = slotLockKey({ ...input, slot: input.canonicalSlot });
-  return withSlotLock(input.client, key, (client) =>
-    writeCanonicalSlot({ ...input, client }),
-  );
+  return withSlotLock(input.client, key, async (client) => {
+    const applied = await writeCanonicalSlot({ ...input, client });
+    if (!input.stockByCaller) await settleStock(client, input, applied);
+    return applied;
+  });
+}
+
+/**
+ * The stock the write owes, in its transaction. Only the genuine open to taken
+ * transition draws: a replay of an old take without a stamp must not drain
+ * today's stock. A skip gives back what the row had drawn.
+ */
+async function settleStock(
+  client: PrismaLike,
+  input: ApplyCanonicalSlotWriteInput,
+  applied: ApplyCanonicalSlotWriteResult,
+): Promise<void> {
+  // A unit test's partial client has no stock.
+  if (applied.noDowngradeNoOp || !client.medicationInventoryItem) return;
+  const { userId, medicationId, takenAt } = input;
+  const stock = {
+    client: client as Parameters<typeof consumeForIntake>[0]["client"],
+    userId,
+    eventId: applied.row.id,
+  };
+  if (applied.consumedTransition && input.isExplicitTaken && takenAt) {
+    await consumeForIntake({ ...stock, medicationId, intakeAt: takenAt });
+  } else if (input.isExplicitSkip && !applied.outcomeChangeRefused) {
+    await restoreForIntake(stock);
+  }
 }
 
 async function writeCanonicalSlot(
@@ -366,17 +412,27 @@ async function applyToExisting(
     refuseOutcomeChange = false,
   } = input;
 
+  if (input.isAnotherDose?.(existing)) {
+    return { ...NO_OP, row: existing, anotherDose: true };
+  }
   const existingActioned = existing.takenAt !== null || existing.skipped;
   const incomingIsPendingEcho = !isExplicitTaken && !isExplicitSkip;
-  const existingTaken = autoTake.holdsTake(existing);
+  // The one rule for a dose recorded twice; its table is in `dose-rule.ts`.
+  const decision = decideDose(existing, {
+    outcome: isExplicitTaken ? "taken" : isExplicitSkip ? "skipped" : "echo",
+    fromAppleHealth: externalId !== null,
+  });
 
   // A take onto a slot that already holds a take writes nothing and answers
   // `alreadyTaken` (the same key again: a replay). Checked before the
   // delegate branch, so a guardian's take on a taken slot answers
-  // `alreadyTaken` too. An Apple Health record keeps last-write-wins: bulk
-  // told it apart from another dose, and an edit in Health moves it.
-  const keepsTake = externalId === null && existingTaken;
-  if (isExplicitTaken && keepsTake) {
+  // `alreadyTaken` too. Over a take only Apple Health recorded, the row also
+  // becomes the person's own.
+  if (decision === "claim") {
+    const row = takenVia && (await claimTake(client, existing, takenVia));
+    return { ...NO_OP, row: row || existing, alreadyTaken: true };
+  }
+  if (isExplicitTaken && decision === "alreadyTaken") {
     const replay =
       idempotencyKey !== null && idempotencyKey === existing.idempotencyKey;
     return { ...NO_OP, row: existing, alreadyTaken: !replay };
@@ -386,7 +442,7 @@ async function applyToExisting(
   // they may not overturn one the owner already made. Re-posting the same
   // decision is a replay (double tap, offline catch-up, a retry after a
   // partial batch) and stays a no-op. An echo carries no decision, so it
-  // falls through to the C2 branch and the sync cursor advances as before.
+  // falls through and the sync cursor advances as before.
   if (refuseOutcomeChange && existingActioned && !incomingIsPendingEcho) {
     // Taken to skipped and back rewrites the owner's compliance history and
     // refunds the inventory the take consumed; that stays with the owner.
@@ -403,29 +459,24 @@ async function applyToExisting(
   }
 
   // A skip onto a taken slot is stale (an old Telegram button, a queued web
-  // or bulk entry): it must not erase a dose recorded elsewhere or refund
-  // its stock. Changing a recorded take on purpose goes through the row id
-  // (the status and edit routes), which never comes here.
-  if (isExplicitSkip && keepsTake) {
+  // or bulk entry, the second reminder waved off in Apple Health): it must
+  // not erase a dose recorded elsewhere or refund its stock. Changing a
+  // recorded take on purpose goes through the row id (the status and edit
+  // routes), which never comes here.
+  if (decision === "alreadyTaken") {
     return { ...NO_OP, row: existing, alreadyTaken: true };
   }
+  // A pending echo onto an answered slot (an iOS offline re-sync), or a
+  // Health skip of a dose already skipped here: nothing to write.
+  if (decision === "keep") return { ...NO_OP, row: existing };
 
-  // Never clear a recorded dose with a pending projection echo. An
-  // iOS offline re-sync replays a PENDING projection (no takenAt,
-  // skipped=false) for a slot the user already actioned; applying it
-  // would overwrite `takenAt` to null and convert a recorded dose into a
-  // missed one. A taken dose is an immutable fact. Treat the echo as a
-  // no-op and return the existing row unchanged so the sync cursor
-  // advances. Explicit taken / skip writes still apply (last-write-wins,
-  // matching the status-toggle route).
-  if (incomingIsPendingEcho && existingActioned) {
-    return {
-      row: existing,
-      outcome: "updated",
-      consumedTransition: false,
-      noDowngradeNoOp: true,
-      outcomeChangeRefused: false,
-    };
+  // The dose is recorded here already; Apple Health only adds its id.
+  if (decision === "attach") {
+    const row = (await client.medicationIntakeEvent.update({
+      where: { id: existing.id },
+      data: { externalId, syncVersion: { increment: 1 } },
+    })) as SlotIntakeRow;
+    return { ...NO_OP, row, noDowngradeNoOp: false };
   }
 
   // Only a genuine pending→taken move consumes inventory. Re-posting
@@ -447,7 +498,12 @@ async function applyToExisting(
       // auto-take pass's: the "recorded automatically" label goes.
       ...((isExplicitTaken || isExplicitSkip) && { autoRecorded: false }),
       syncVersion: { increment: 1 },
-      idempotencyKey: idempotencyKey ?? existing.idempotencyKey ?? null,
+      // The key names the write whose outcome the row holds. A take without
+      // one over a keyed skip leaves none, or the undo of that skip, which
+      // names its key, would remove the take.
+      idempotencyKey: incomingIsPendingEcho
+        ? (idempotencyKey ?? existing.idempotencyKey)
+        : idempotencyKey,
       // v1.8.5 — write the site only when this write carries a resolved
       // one (taken injection, tracking on, validated). Never clear a
       // previously-recorded site with a null on an idempotent re-post.
@@ -464,9 +520,17 @@ async function applyToExisting(
       // never clears a previously-recorded id.
       ...(externalId !== null && { externalId }),
       ...(takenAt !== null && takenVia !== undefined && { takenVia }),
+      ...(isExplicitSkip &&
+        skipOrigin(existing, {
+          fromAppleHealth: externalId !== null,
+          takenVia,
+        })),
     },
   })) as SlotIntakeRow;
 
+  if (!incomingIsPendingEcho) {
+    await keepReplacedOutcome(client, existing, idempotencyKey);
+  }
   if (isExplicitSkip) await autoTake.refundCorrectedAutoTake(client, existing);
   return {
     row,
@@ -516,93 +580,10 @@ const MEDICATION_SELECT = {
   },
 } as const;
 
-export interface ResolveSlotForWriteInput {
-  userId: string;
-  medicationId: string;
-  userTz: string;
-  /**
-   * The write's `scheduledFor`, or `takenAt` as the fallback when the
-   * client omitted `scheduledFor`.
-   */
-  incoming: Date;
-  /**
-   * Whether the client sent an explicit `scheduledFor`. `false` means
-   * `incoming` is a defaulted `now` / `takenAt` — the resolver then only
-   * snaps inside the tight dose-grace window and otherwise returns `null`
-   * (PRN), so a slot-less midday "taken now" cannot back-fill a far slot.
-   * Defaults to `true` to keep the legacy snap for callers that omit it.
-   */
-  instantIsExplicit?: boolean;
-  /**
-   * Whether this write records a TAKEN dose. When `true`, the snap never
-   * targets a future slot (dose-safety: a taken dose can't be attributed to
-   * a slot the user hasn't reached). Defaults to `false`.
-   */
-  isTakenWrite?: boolean;
-  /** Reference "now" for the taken future-slot guard; defaults to current time. */
-  now?: Date;
-  /** Inject a Prisma client/tx in tests; defaults to the app client. */
-  client?: PrismaLike;
-}
-
-/**
- * Resolve the canonical scheduled-slot instant for an intake write, or
- * `null` when the dose is unscheduled (PRN / off-slot / no schedules).
- *
- * Loads the medication's schedule rows (and, when any schedule is
- * rolling, the latest non-tombstoned `takenAt` to anchor the next-due
- * computation byte-identically to the projector + worker).
- */
-export async function resolveSlotInstantForWrite(
-  input: ResolveSlotForWriteInput,
-): Promise<Date | null> {
-  const client = input.client ?? defaultPrisma;
-
-  const medication = await client.medication.findFirst({
-    where: { id: input.medicationId, userId: input.userId },
-    select: MEDICATION_SELECT,
-  });
-  if (!medication || medication.schedules.length === 0) return null;
-
-  // Rolling cadence anchors off the last logged intake — fetch it only
-  // when a schedule actually needs it (mirrors the projector's gate).
-  let lastIntakeAt: Date | null = null;
-  if (medication.schedules.some((s) => s.rollingIntervalDays !== null)) {
-    const lastIntake = await client.medicationIntakeEvent.findFirst({
-      where: {
-        userId: input.userId,
-        medicationId: input.medicationId,
-        deletedAt: null,
-        takenAt: { not: null },
-      },
-      orderBy: [{ takenAt: "desc" }, { id: "desc" }],
-      select: { takenAt: true },
-    });
-    lastIntakeAt = lastIntake?.takenAt ?? null;
-  }
-
-  return resolveCanonicalSlotInstant({
-    medication: {
-      id: medication.id,
-      ...medicationWindow(medication),
-      oneShot: medication.oneShot,
-      createdAt: medication.createdAt,
-      schedules: medication.schedules as WorkerScheduleRow[],
-    },
-    userTz: input.userTz,
-    incoming: input.incoming,
-    lastIntakeAt,
-    instantIsExplicit: input.instantIsExplicit ?? true,
-    isTakenWrite: input.isTakenWrite ?? false,
-    now: input.now,
-  });
-}
-
 /**
  * v1.15.18 — load a medication's schedules + rolling anchors and adapt them to
- * the shared band attributor's projection. Mirrors `resolveSlotInstantForWrite`
- * but returns the full medication so the caller can run band attribution AND
- * the force-attribute guard from one load.
+ * the shared band attributor's projection, so a caller can run the band
+ * attribution and the named-slot check from one load.
  */
 async function loadAttributeMedication(input: {
   userId: string;
@@ -759,6 +740,27 @@ export async function resolveForcedSlotBandForWrite(
     ),
     now: input.now,
   });
+}
+
+/**
+ * The slot a skip, or a row without an outcome, belongs to when the client
+ * names an instant: the slot at that instant, else the one whose band holds
+ * it. Read against the plan that was live then, as a take is, so skipping
+ * yesterday's dose after moving its time answers yesterday's dose.
+ */
+export async function resolveNamedSlotForWrite(input: {
+  userId: string;
+  medicationId: string;
+  userTz: string;
+  instant: Date;
+  now?: Date;
+  client?: PrismaLike;
+}): Promise<Date | null> {
+  const { instant, ...rest } = input;
+  return (
+    (await resolveForcedSlotForWrite({ ...rest, slotInstant: instant })) ??
+    (await resolveSlotForWriteByBand({ ...rest, takenAt: instant })).slotInstant
+  );
 }
 
 /**

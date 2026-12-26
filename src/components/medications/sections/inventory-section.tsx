@@ -45,7 +45,6 @@
  */
 
 import { useState } from "react";
-import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
@@ -54,7 +53,6 @@ import { Loader2, PackageOpen, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DeleteButton } from "@/components/data-list/delete-button";
-import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SettingsGroup } from "@/components/medications/settings-group";
 import { useDateFormatPreference, useTranslations } from "@/lib/i18n/context";
@@ -79,7 +77,7 @@ import {
   type InventoryItem,
   type InventoryState,
 } from "./inventory-shared";
-import { InlineAction } from "@/components/ui/inline-action";
+import { LowStockSettingsLink, MinimumStockRow } from "./minimum-stock-row";
 
 export { AddInventoryDialog, AdjustInventoryDialog } from "./inventory-dialogs";
 export { invalidateSupplyQueries } from "./inventory-shared";
@@ -125,6 +123,8 @@ export function InventorySection({
   dosesPerUnit,
   unitsPerDose,
   deliveryForm,
+  minimumStockDoses = null,
+  belowMinimumStock = false,
 }: {
   medicationId: string;
   /** Prefills the register flow's quantity when the medication tracks it. */
@@ -133,9 +133,12 @@ export function InventorySection({
   unitsPerDose?: number | null;
   /** Defaults the register flow's container type. */
   deliveryForm?: string;
+  /** #2248: the person's own minimum stock in doses; null = none set. */
+  minimumStockDoses?: number | null;
+  /** Server-resolved: fewer doses left than that. */
+  belowMinimumStock?: boolean;
 }) {
   const { t, locale } = useTranslations();
-  const { inSharedRecord } = useRecordCapabilities();
   const dateFormatPref = useDateFormatPreference();
   const queryClient = useQueryClient();
   const [addOpen, setAddOpen] = useState(false);
@@ -171,26 +174,6 @@ export function InventorySection({
     // refill) without a manual reload.
     refetchOnMount: "always",
   });
-
-  // v1.16.11 — the low-stock alert threshold, for the cross-link row
-  // below the supply summary (same shared key + cache the cards read).
-  // Null on failure falls back to the server default (7 days).
-  const { data: thresholds } = useQuery({
-    queryKey: queryKeys.settingsReminderThresholds(),
-    queryFn: async () => {
-      try {
-        return await apiGet<{
-          lateMinutes: number;
-          missedMinutes: number;
-          lowStockRunwayDays: number | null;
-        }>("/api/settings/reminder-thresholds");
-      } catch {
-        return null;
-      }
-    },
-    staleTime: 5 * 60 * 1000,
-  });
-  const lowStockDays = thresholds == null ? 7 : thresholds.lowStockRunwayDays;
 
   if (isLoading) {
     return (
@@ -315,35 +298,19 @@ export function InventorySection({
             variant="outline"
             size="sm"
             onClick={() => setAddOpen(true)}
-            className="min-h-11 shrink-0 sm:min-h-9"
+            className="shrink-0"
             data-slot="inventory-add-button"
           >
             <Plus aria-hidden="true" className="h-4 w-4" />
             {t("medications.detail.bestand.addButton")}
           </Button>
         </div>
-        {/* v1.16.11 — cross-link to the low-stock alert setting: the
-            threshold lives in Settings → Notifications, but the question
-            "when will it warn me?" comes up here, where the stock lives. */}
-        {/* `/settings` is not a shared-record destination, so the cross-link
-            is withheld under a switch rather than opening onto the "not part
-            of what was shared" panel. */}
-        {!inSharedRecord && (
-          <div className="py-2">
-            <InlineAction asChild tone="muted">
-              <Link
-                href="/settings/notifications#low-stock"
-                data-slot="inventory-low-stock-link"
-              >
-                {lowStockDays !== null
-                  ? t("medications.detail.bestand.lowStockLinkOn", {
-                      days: lowStockDays,
-                    })
-                  : t("medications.detail.bestand.lowStockLinkOff")}
-              </Link>
-            </InlineAction>
-          </div>
-        )}
+        <MinimumStockRow
+          medicationId={medicationId}
+          minimumStockDoses={minimumStockDoses}
+          belowMinimumStock={belowMinimumStock}
+        />
+        <LowStockSettingsLink />
       </SettingsGroup>
 
       {/* v1.16.11 — packaging economics surfaced where the stock lives:
@@ -371,7 +338,7 @@ export function InventorySection({
             variant="outline"
             size="sm"
             onClick={() => setPackagingOpen(true)}
-            className="min-h-11 shrink-0 sm:min-h-9"
+            className="shrink-0"
             data-slot="inventory-packaging-edit"
           >
             {t("medications.detail.bestand.packagingEdit")}
@@ -463,7 +430,6 @@ export function InventorySection({
                 variant="outline"
                 size="sm"
                 onClick={() => setAdjustItem(item)}
-                className="min-h-11 sm:min-h-9"
                 data-slot="inventory-adjust-button"
               >
                 {t("medications.detail.bestand.adjustButton")}

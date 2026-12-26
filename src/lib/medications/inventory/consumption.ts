@@ -27,17 +27,23 @@
  * tracked stock runs out (partial stamp — never negative, never an
  * error).
  *
- * Both functions are best-effort and NEVER throw: a failure annotates
- * (`medication.inventory.consume_error` / `.restore_error`) and
- * returns — the intake write is the source of truth, the inventory is
- * an opt-in companion that must never block a dose record.
+ * Both run in the transaction that writes the dose, and a failure ends that
+ * transaction: swallowed, it left a dose without its stock, or stock given
+ * back for a dose that stayed, and nothing ever corrected the count. A
+ * deadlock is tried once more by the writer (`slot-lock.ts`); anything else
+ * fails the request, which the client sends again.
  */
 
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { toJson } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import { wallClockInTz } from "@/lib/tz/wall-clock";
-import { computeExpiresAt, computeInventoryState } from "./state-machine";
+import {
+  drawDose,
+  type InventoryConsumptionEntry,
+  type StockItem,
+} from "./draw";
+import { computeInventoryState } from "./state-machine";
 
 /** The Prisma surface the consumption hook needs. A bare transaction
  *  client satisfies it; the base client additionally carries
@@ -54,12 +60,6 @@ type TxClient = Pick<
   "medication" | "medicationIntakeEvent" | "medicationInventoryItem"
 > &
   Partial<Pick<PrismaClient, "$queryRaw">>;
-
-/** One consumed slice of the stamp: `units` taken from `itemId`. */
-export interface InventoryConsumptionEntry {
-  itemId: string;
-  units: number;
-}
 
 /** The per-schedule fields the units resolver needs. */
 export interface ScheduleUnitsInput {
@@ -142,6 +142,79 @@ export async function lockMedicationInventory(
   );
 }
 
+/**
+ * The packs a dose may draw from, in consumption order:
+ *   1. the open container — IN_USE with `unitsRemaining > 0`, earliest
+ *      `expiresAt` first (createdAt tiebreak);
+ *   2. then FEFO over unopened ACTIVE stock — `printedExpiry` asc with
+ *      nulls last, then `purchasedAt` asc (nulls last), then
+ *      `createdAt` asc.
+ * Which of them count for a dose of a given day is `drawDose`'s to say.
+ */
+export async function loadOpenStock(
+  client: Pick<PrismaClient, "medicationInventoryItem">,
+  userId: string,
+  medicationId: string,
+): Promise<StockItem[]> {
+  const inUse = await client.medicationInventoryItem.findMany({
+    where: {
+      userId,
+      medicationId,
+      state: "IN_USE",
+      unitsRemaining: { gt: 0 },
+    },
+    orderBy: [
+      { expiresAt: { sort: "asc", nulls: "last" } },
+      { createdAt: "asc" },
+      { id: "asc" },
+    ],
+  });
+  const active = await client.medicationInventoryItem.findMany({
+    where: {
+      userId,
+      medicationId,
+      state: "ACTIVE",
+      unitsRemaining: { gt: 0 },
+    },
+    orderBy: [
+      { printedExpiry: { sort: "asc", nulls: "last" } },
+      { purchasedAt: { sort: "asc", nulls: "last" } },
+      { createdAt: "asc" },
+      { id: "asc" },
+    ],
+  });
+  return [...inUse, ...active].map((item) => ({
+    ...item,
+    unitsTotal: Number(item.unitsTotal),
+    unitsRemaining: Number(item.unitsRemaining),
+  }));
+}
+
+/** Write the packs the stamps name, each once, as `drawDose` left them. */
+async function writeDrawnPacks(
+  tx: TxClient,
+  items: readonly StockItem[],
+  stamps: readonly InventoryConsumptionEntry[][],
+): Promise<string[]> {
+  const drawn = new Set(stamps.flat().map((entry) => entry.itemId));
+  for (const item of items) {
+    if (!drawn.has(item.id)) continue;
+    await tx.medicationInventoryItem.update({
+      where: { id: item.id },
+      data: {
+        state: item.state,
+        unitsRemaining: item.unitsRemaining,
+        firstUseAt: item.firstUseAt,
+        expiresAt: item.expiresAt,
+      },
+    });
+  }
+  return [...drawn];
+}
+
+const unitsOf = (stamp: readonly InventoryConsumptionEntry[]) =>
+  stamp.reduce((sum, entry) => sum + entry.units, 0);
+
 /** Parse a stamp column value defensively — a malformed stamp refunds
  *  nothing rather than throwing. */
 function parseStamp(
@@ -179,15 +252,13 @@ function parseStamp(
  * (`takenAt` set), non-skipped, and UNSTAMPED — the stamp is the
  * exactly-once gate, so replays and re-posts never double-decrement.
  *
- * Container selection:
- *   1. the open container — IN_USE with `unitsRemaining > 0`, earliest
- *      `expiresAt` first (createdAt tiebreak);
- *   2. then FEFO over unopened ACTIVE stock — `printedExpiry` asc with
- *      nulls last, then `purchasedAt` asc (nulls last), then
- *      `createdAt` asc. Pulling from an ACTIVE container auto-opens it
- *      (`firstUseAt = intakeAt`, state via the state machine — a
- *      backdated intake can land it straight in EXPIRED when the
- *      30-day window has already lapsed; that is correct).
+ * Containers come in the order of `loadOpenStock` and count for doses of the
+ * day they were registered and later (`draw.ts`): a dose of an earlier day,
+ * read from a history after the fact, takes nothing and opens nothing, and its
+ * empty stamp gives nothing back when it is deleted. Pulling from an ACTIVE
+ * container auto-opens it (`firstUseAt = intakeAt`, state via the state
+ * machine — a backdated intake can land it straight in EXPIRED when the 30-day
+ * window has already lapsed; that is correct).
  *
  * Consumption spills: when the current container holds fewer units
  * than still owed, it drains to zero and the next container covers the
@@ -203,187 +274,140 @@ export async function consumeForIntake(input: {
   intakeAt: Date;
 }): Promise<void> {
   const { client, userId, medicationId, eventId, intakeAt } = input;
-  try {
-    await runAtomically(client, async (tx) => {
-      await lockMedicationInventory(tx, medicationId);
-      // Atomic claim — gate check and stamp reservation in ONE
-      // conditional UPDATE. A plain read-then-write gate is not safe
-      // under READ COMMITTED: two concurrent consume calls for the same
-      // event (a double tap racing an iOS sync replay) both read the
-      // NULL stamp and both decrement. The claim takes the event's row
-      // lock and re-evaluates the predicate after a blocking peer
-      // commits, so exactly one caller wins; the loser sees count 0 and
-      // returns. The placeholder `[]` is overwritten with the real
-      // stamp below inside the same transaction — and rolls back with
-      // it if the consumption fails, so a failed consume never leaves a
-      // row stamped.
-      const claimed = await tx.medicationIntakeEvent.updateMany({
-        where: {
-          id: eventId,
-          userId,
-          medicationId,
-          deletedAt: null,
-          takenAt: { not: null },
-          skipped: false,
-          inventoryConsumption: { equals: Prisma.AnyNull },
-        },
-        data: { inventoryConsumption: [] },
-      });
-      if (claimed.count === 0) return;
-
-      const medication = await tx.medication.findFirst({
-        where: { id: medicationId, userId },
-        select: {
-          unitsPerDose: true,
-          user: { select: { timezone: true } },
-          // v1.37.10 (#219) — the per-slot units resolver needs each
-          // schedule's own units + its slot times to bind the taken
-          // intake to the right dose size.
-          schedules: {
-            select: {
-              timesOfDay: true,
-              windowStart: true,
-              unitsPerDose: true,
-            },
-          },
-        },
-      });
-      if (!medication) return;
-      // v1.37.10 (#219) — the event carries no schedule FK; bind it to its
-      // slot by wall-clock time and read that schedule's `unitsPerDose`,
-      // inheriting the medication-level column on NULL / no match.
-      const event = await tx.medicationIntakeEvent.findFirst({
-        where: { id: eventId, userId },
-        select: { scheduledFor: true },
-      });
-      if (!event) return;
-      // v1.16.12 — Decimal column; a dose may consume a FRACTION of a
-      // unit (½ / ¼ tablet for a split pill). Convert to a JS number for
-      // the arithmetic below (unit counts stay well within double
-      // precision) and gate at > 0, NOT at ≥ 1 — the old `Math.max(1, …)`
-      // clamp would silently turn a half-tablet dose back into a whole one.
-      const unitsPerDose = resolveUnitsPerDose({
-        scheduledFor: event.scheduledFor,
-        timeZone: medication.user.timezone,
-        medicationUnitsPerDose: medication.unitsPerDose,
-        schedules: medication.schedules,
-      });
-      if (!(unitsPerDose > 0)) return;
-
-      // Candidate containers, in consumption order: the open container
-      // first (earliest in-use deadline), then FEFO over unopened
-      // stock. Both lists are loaded inside the transaction so the
-      // updates apply to the rows just read.
-      const inUse = await tx.medicationInventoryItem.findMany({
-        where: {
-          userId,
-          medicationId,
-          state: "IN_USE",
-          unitsRemaining: { gt: 0 },
-        },
-        orderBy: [
-          { expiresAt: { sort: "asc", nulls: "last" } },
-          { createdAt: "asc" },
-          { id: "asc" },
-        ],
-      });
-      const active = await tx.medicationInventoryItem.findMany({
-        where: {
-          userId,
-          medicationId,
-          state: "ACTIVE",
-          unitsRemaining: { gt: 0 },
-        },
-        orderBy: [
-          { printedExpiry: { sort: "asc", nulls: "last" } },
-          { purchasedAt: { sort: "asc", nulls: "last" } },
-          { createdAt: "asc" },
-          { id: "asc" },
-        ],
-      });
-
-      const stamp: InventoryConsumptionEntry[] = [];
-      const itemIds: string[] = [];
-      let autoOpened = 0;
-      let owed = unitsPerDose;
-      // State derives at the WALL clock, not the intake instant: a
-      // backdated take that auto-opens a container starts its in-use
-      // window at the (past) intakeAt, so the container can land
-      // straight in EXPIRED when that window has already lapsed by now
-      // — correct, the daily cron would flip it on the next sweep
-      // anyway.
-      const nowMs = Date.now();
-
-      for (const item of [...inUse, ...active]) {
-        if (owed <= 0) break;
-        const take = Math.min(owed, Number(item.unitsRemaining));
-        if (take <= 0) continue;
-
-        const wasUnopened = item.firstUseAt === null;
-        const nextFirstUseAt = item.firstUseAt ?? intakeAt;
-        const nextUnitsRemaining = Number(item.unitsRemaining) - take;
-        const nextExpiresAt = computeExpiresAt(
-          nextFirstUseAt,
-          item.printedExpiry,
-          item.containerType,
-        );
-        const nextState = computeInventoryState(
-          {
-            state: item.state,
-            containerType: item.containerType,
-            unitsTotal: Number(item.unitsTotal),
-            unitsRemaining: nextUnitsRemaining,
-            firstUseAt: nextFirstUseAt,
-            printedExpiry: item.printedExpiry,
-          },
-          nowMs,
-        );
-
-        await tx.medicationInventoryItem.update({
-          where: { id: item.id },
-          data: {
-            state: nextState,
-            unitsRemaining: nextUnitsRemaining,
-            firstUseAt: nextFirstUseAt,
-            expiresAt: nextExpiresAt,
-          },
-        });
-
-        stamp.push({ itemId: item.id, units: take });
-        itemIds.push(item.id);
-        if (wasUnopened) autoOpened += 1;
-        owed -= take;
-      }
-
-      // Stamp the event even when nothing (or only part) could be
-      // consumed: the stamp is the exactly-once gate, and a dose taken
-      // with no tracked stock must not retro-consume containers
-      // registered later when a sync replay revisits the row.
-      await tx.medicationIntakeEvent.update({
-        where: { id: eventId },
-        data: { inventoryConsumption: toJson(stamp) },
-      });
-
-      annotate({
-        action: { name: "medication.inventory.consumed" },
-        meta: {
-          medication_id: medicationId,
-          units: unitsPerDose - owed,
-          item_ids: itemIds,
-          auto_opened: autoOpened,
-        },
-      });
-    });
-  } catch (err) {
-    annotate({
-      action: { name: "medication.inventory.consume_error" },
-      meta: {
-        medication_id: medicationId,
-        event_id: eventId,
-        message: err instanceof Error ? err.message : String(err),
+  await runAtomically(client, async (tx) => {
+    await lockMedicationInventory(tx, medicationId);
+    // Atomic claim — gate check and stamp reservation in ONE
+    // conditional UPDATE. A plain read-then-write gate is not safe
+    // under READ COMMITTED: two concurrent consume calls for the same
+    // event (a double tap racing an iOS sync replay) both read the
+    // NULL stamp and both decrement. The claim takes the event's row
+    // lock and re-evaluates the predicate after a blocking peer
+    // commits, so exactly one caller wins; the loser sees count 0 and
+    // returns. The placeholder `[]` is overwritten with the real
+    // stamp below inside the same transaction — and rolls back with
+    // it if the consumption fails, so a failed consume never leaves a
+    // row stamped.
+    const claimed = await tx.medicationIntakeEvent.updateMany({
+      where: {
+        id: eventId,
+        userId,
+        medicationId,
+        deletedAt: null,
+        takenAt: { not: null },
+        skipped: false,
+        inventoryConsumption: { equals: Prisma.AnyNull },
       },
+      data: { inventoryConsumption: [] },
+    });
+    if (claimed.count === 0) return;
+
+    await consumeClaimedEvents(tx, {
+      userId,
+      medicationId,
+      events: [{ eventId, intakeAt }],
+      strict: false,
+    });
+  });
+}
+
+/**
+ * Take the units of the claimed events from stock and stamp each event with
+ * what it took: the one implementation behind a single dose and an import
+ * chunk. The containers are read once, in consumption order (see
+ * {@link consumeForIntake}), and each one touched is written once.
+ *
+ * State derives at the WALL clock, not the intake instant: a backdated take
+ * that opens a container starts its in-use window at the past `intakeAt`, so
+ * the container can land straight in EXPIRED when that window has lapsed.
+ *
+ * An event is stamped even when nothing, or only part, could be taken: the
+ * stamp is the exactly-once gate, and a dose taken without tracked stock must
+ * not draw on containers registered later.
+ */
+async function consumeClaimedEvents(
+  tx: ConsumptionClient,
+  input: {
+    userId: string;
+    medicationId: string;
+    events: readonly ImportedIntakeConsumption[];
+    /** An import refuses a medication whose dose size is not above zero. */
+    strict: boolean;
+  },
+): Promise<void> {
+  const { userId, medicationId, events, strict } = input;
+  const medication = await tx.medication.findFirst({
+    where: { id: medicationId, userId },
+    select: {
+      unitsPerDose: true,
+      user: { select: { timezone: true } },
+      schedules: {
+        select: {
+          timesOfDay: true,
+          windowStart: true,
+          unitsPerDose: true,
+        },
+      },
+    },
+  });
+  if (!medication) {
+    throw new Error("The medication of a recorded dose no longer exists");
+  }
+  if (strict && !(Number(medication.unitsPerDose) > 0)) {
+    throw new Error("Imported intake medication has an invalid dose size");
+  }
+  // v1.37.10 (#219) — each dose binds to its slot by
+  // `scheduledFor`, so a per-slot `unitsPerDose` decrements the right
+  // unit count on both paths. Load the anchors once.
+  const scheduledForById = new Map<string, Date>(
+    (
+      await tx.medicationIntakeEvent.findMany({
+        where: { id: { in: events.map(({ eventId }) => eventId) }, userId },
+        select: { id: true, scheduledFor: true },
+      })
+    ).map((row) => [row.id, row.scheduledFor]),
+  );
+
+  const items = await loadOpenStock(tx, userId, medicationId);
+  const stamps = new Map<string, InventoryConsumptionEntry[]>();
+  const nowMs = Date.now();
+  let autoOpened = 0;
+  for (const event of events) {
+    const scheduledFor = scheduledForById.get(event.eventId);
+    const { stamp, opened } = drawDose(items, {
+      takenAt: event.intakeAt,
+      units: scheduledFor
+        ? resolveUnitsPerDose({
+            scheduledFor,
+            timeZone: medication.user.timezone,
+            medicationUnitsPerDose: medication.unitsPerDose,
+            schedules: medication.schedules,
+          })
+        : Number(medication.unitsPerDose),
+      timeZone: medication.user.timezone,
+      nowMs,
+    });
+    stamps.set(event.eventId, stamp);
+    autoOpened += opened;
+  }
+
+  const itemIds = await writeDrawnPacks(tx, items, [...stamps.values()]);
+  for (const [eventId, stamp] of stamps) {
+    await tx.medicationIntakeEvent.update({
+      where: { id: eventId },
+      data: { inventoryConsumption: toJson(stamp) },
     });
   }
+
+  annotate({
+    action: { name: "medication.inventory.consumed" },
+    meta: {
+      medication_id: medicationId,
+      units: unitsOf([...stamps.values()].flat()),
+      item_ids: itemIds,
+      auto_opened: autoOpened,
+      event_count: events.length,
+    },
+  });
 }
 
 export interface ImportedIntakeConsumption {
@@ -394,15 +418,14 @@ export interface ImportedIntakeConsumption {
 /**
  * Consume inventory for one bounded import chunk.
  *
- * The caller passes only rows returned by `createManyAndReturn`, so every event
- * is fresh and invisible outside the caller's transaction. One medication
+ * The caller passes only takes it wrote in its own transaction and that carry
+ * no stamp yet (`answerHeldSlots`), so every event is unclaimed. One medication
  * advisory lock serializes chunks for the same medication, one inventory read
  * feeds the entire chunk, and each touched item is written once. Event stamps
  * keep a retry observable exactly once.
  *
- * Unlike the request-time single-event hook, this strict batch variant throws:
- * the import worker owns the surrounding transaction and must roll the event
- * inserts back when inventory bookkeeping cannot complete.
+ * It throws like the single hook, so the import worker's transaction rolls the
+ * event inserts back when the stock cannot be settled.
  */
 export async function consumeImportedIntakesBatch(input: {
   client: ConsumptionClient;
@@ -432,153 +455,11 @@ export async function consumeImportedIntakesBatch(input: {
       throw new Error("Imported intake inventory claim was not exclusive");
     }
 
-    const medication = await tx.medication.findFirst({
-      where: { id: medicationId, userId },
-      select: {
-        unitsPerDose: true,
-        user: { select: { timezone: true } },
-        schedules: {
-          select: {
-            timesOfDay: true,
-            windowStart: true,
-            unitsPerDose: true,
-          },
-        },
-      },
-    });
-    if (!medication) {
-      throw new Error("Imported intake medication no longer exists");
-    }
-    if (!(Number(medication.unitsPerDose) > 0)) {
-      throw new Error("Imported intake medication has an invalid dose size");
-    }
-    // v1.37.10 (#219) — each imported dose binds to its slot by
-    // `scheduledFor`, so a per-slot `unitsPerDose` decrements the right
-    // unit count even on the batch-import path. Load the anchors once.
-    const scheduledForById = new Map<string, Date>(
-      (
-        await tx.medicationIntakeEvent.findMany({
-          where: { id: { in: events.map(({ eventId }) => eventId) }, userId },
-          select: { id: true, scheduledFor: true },
-        })
-      ).map((row) => [row.id, row.scheduledFor]),
-    );
-
-    const [inUse, active] = await Promise.all([
-      tx.medicationInventoryItem.findMany({
-        where: {
-          userId,
-          medicationId,
-          state: "IN_USE",
-          unitsRemaining: { gt: 0 },
-        },
-        orderBy: [
-          { expiresAt: { sort: "asc", nulls: "last" } },
-          { createdAt: "asc" },
-          { id: "asc" },
-        ],
-      }),
-      tx.medicationInventoryItem.findMany({
-        where: {
-          userId,
-          medicationId,
-          state: "ACTIVE",
-          unitsRemaining: { gt: 0 },
-        },
-        orderBy: [
-          { printedExpiry: { sort: "asc", nulls: "last" } },
-          { purchasedAt: { sort: "asc", nulls: "last" } },
-          { createdAt: "asc" },
-          { id: "asc" },
-        ],
-      }),
-    ]);
-
-    const items = [...inUse, ...active].map((item) => ({
-      ...item,
-      unitsRemaining: Number(item.unitsRemaining),
-    }));
-    const changedItems = new Map<string, (typeof items)[number]>();
-    const stamps = new Map<string, InventoryConsumptionEntry[]>();
-    const nowMs = Date.now();
-    let totalConsumed = 0;
-    let autoOpened = 0;
-
-    for (const event of events) {
-      const scheduledFor = scheduledForById.get(event.eventId);
-      let owed = scheduledFor
-        ? resolveUnitsPerDose({
-            scheduledFor,
-            timeZone: medication.user.timezone,
-            medicationUnitsPerDose: medication.unitsPerDose,
-            schedules: medication.schedules,
-          })
-        : Number(medication.unitsPerDose);
-      const stamp: InventoryConsumptionEntry[] = [];
-      for (const item of items) {
-        if (owed <= 0) break;
-        if (item.unitsRemaining <= 0) continue;
-        if (item.state !== "IN_USE" && item.state !== "ACTIVE") continue;
-
-        const take = Math.min(owed, item.unitsRemaining);
-        const wasUnopened = item.firstUseAt === null;
-        const nextFirstUseAt = item.firstUseAt ?? event.intakeAt;
-        item.unitsRemaining -= take;
-        item.firstUseAt = nextFirstUseAt;
-        item.expiresAt = computeExpiresAt(
-          nextFirstUseAt,
-          item.printedExpiry,
-          item.containerType,
-        );
-        item.state = computeInventoryState(
-          {
-            state: item.state,
-            containerType: item.containerType,
-            unitsTotal: Number(item.unitsTotal),
-            unitsRemaining: item.unitsRemaining,
-            firstUseAt: nextFirstUseAt,
-            printedExpiry: item.printedExpiry,
-          },
-          nowMs,
-        );
-        changedItems.set(item.id, item);
-        stamp.push({ itemId: item.id, units: take });
-        totalConsumed += take;
-        owed -= take;
-        if (wasUnopened) autoOpened += 1;
-      }
-      stamps.set(event.eventId, stamp);
-    }
-
-    await Promise.all([
-      ...[...changedItems.values()].map((item) =>
-        tx.medicationInventoryItem.update({
-          where: { id: item.id },
-          data: {
-            state: item.state,
-            unitsRemaining: item.unitsRemaining,
-            firstUseAt: item.firstUseAt,
-            expiresAt: item.expiresAt,
-          },
-        }),
-      ),
-      ...events.map(({ eventId }) =>
-        tx.medicationIntakeEvent.update({
-          where: { id: eventId },
-          data: { inventoryConsumption: toJson(stamps.get(eventId) ?? []) },
-        }),
-      ),
-    ]);
-
-    annotate({
-      action: { name: "medication.inventory.consumed" },
-      meta: {
-        medication_id: medicationId,
-        units: totalConsumed,
-        item_ids: [...changedItems.keys()],
-        auto_opened: autoOpened,
-        event_count: events.length,
-      },
+    await consumeClaimedEvents(tx, {
+      userId,
+      medicationId,
+      events,
+      strict: true,
     });
   });
 }
@@ -600,98 +481,88 @@ export async function restoreForIntake(input: {
   eventId: string;
 }): Promise<void> {
   const { client, userId, eventId } = input;
-  try {
-    await runAtomically(client, async (tx) => {
-      const event = await tx.medicationIntakeEvent.findFirst({
-        where: { id: eventId, userId },
-        select: {
-          id: true,
-          medicationId: true,
-          inventoryConsumption: true,
-        },
-      });
-      if (!event || event.inventoryConsumption === null) return;
-      await lockMedicationInventory(tx, event.medicationId);
-      const stampValue = event.inventoryConsumption;
-
-      // Atomic claim — clear the stamp ONLY while it still holds the
-      // exact value just read (jsonb structural equality). The claim
-      // takes the event's row lock, so two concurrent restores cannot
-      // both refund: the loser blocks, re-evaluates against the
-      // now-NULL stamp, sees count 0 and returns. The refund below then
-      // applies the captured stamp inside the same transaction; a
-      // mid-refund failure rolls the clear back with it.
-      const claimed = await tx.medicationIntakeEvent.updateMany({
-        where: {
-          id: eventId,
-          userId,
-          inventoryConsumption: {
-            equals: stampValue as Prisma.InputJsonValue,
-          },
-        },
-        data: { inventoryConsumption: Prisma.DbNull },
-      });
-      if (claimed.count === 0) return;
-
-      const stamp = parseStamp(stampValue);
-      if (stamp === null || stamp.length === 0) {
-        // Empty / malformed stamp — the claim already cleared it so a
-        // later re-take can consume afresh; nothing to refund.
-        return;
-      }
-
-      const nowMs = Date.now();
-      let refunded = 0;
-      const itemIds: string[] = [];
-      for (const entry of stamp) {
-        const item = await tx.medicationInventoryItem.findFirst({
-          where: { id: entry.itemId, userId },
-        });
-        if (!item) continue; // container deleted since — nothing to refund.
-
-        const nextUnitsRemaining = Math.min(
-          Number(item.unitsTotal),
-          Number(item.unitsRemaining) + entry.units,
-        );
-        const refundedHere = nextUnitsRemaining - Number(item.unitsRemaining);
-        const nextState = computeInventoryState(
-          {
-            state: item.state,
-            containerType: item.containerType,
-            unitsTotal: Number(item.unitsTotal),
-            unitsRemaining: nextUnitsRemaining,
-            firstUseAt: item.firstUseAt,
-            printedExpiry: item.printedExpiry,
-          },
-          nowMs,
-        );
-        await tx.medicationInventoryItem.update({
-          where: { id: item.id },
-          data: {
-            state: nextState,
-            unitsRemaining: nextUnitsRemaining,
-          },
-        });
-        refunded += refundedHere;
-        itemIds.push(item.id);
-      }
-
-      annotate({
-        action: { name: "medication.inventory.restored" },
-        meta: {
-          medication_id: event.medicationId,
-          units: refunded,
-          item_ids: itemIds,
-        },
-      });
-    });
-  } catch (err) {
-    annotate({
-      action: { name: "medication.inventory.restore_error" },
-      meta: {
-        event_id: eventId,
-        message: err instanceof Error ? err.message : String(err),
+  await runAtomically(client, async (tx) => {
+    const event = await tx.medicationIntakeEvent.findFirst({
+      where: { id: eventId, userId },
+      select: {
+        id: true,
+        medicationId: true,
+        inventoryConsumption: true,
       },
     });
-  }
+    if (!event || event.inventoryConsumption === null) return;
+    await lockMedicationInventory(tx, event.medicationId);
+    const stampValue = event.inventoryConsumption;
+
+    // Atomic claim — clear the stamp ONLY while it still holds the
+    // exact value just read (jsonb structural equality). The claim
+    // takes the event's row lock, so two concurrent restores cannot
+    // both refund: the loser blocks, re-evaluates against the
+    // now-NULL stamp, sees count 0 and returns. The refund below then
+    // applies the captured stamp inside the same transaction; a
+    // mid-refund failure rolls the clear back with it.
+    const claimed = await tx.medicationIntakeEvent.updateMany({
+      where: {
+        id: eventId,
+        userId,
+        inventoryConsumption: {
+          equals: stampValue as Prisma.InputJsonValue,
+        },
+      },
+      data: { inventoryConsumption: Prisma.DbNull },
+    });
+    if (claimed.count === 0) return;
+
+    const stamp = parseStamp(stampValue);
+    if (stamp === null || stamp.length === 0) {
+      // Empty / malformed stamp — the claim already cleared it so a
+      // later re-take can consume afresh; nothing to refund.
+      return;
+    }
+
+    const nowMs = Date.now();
+    let refunded = 0;
+    const itemIds: string[] = [];
+    for (const entry of stamp) {
+      const item = await tx.medicationInventoryItem.findFirst({
+        where: { id: entry.itemId, userId },
+      });
+      if (!item) continue; // container deleted since — nothing to refund.
+
+      const nextUnitsRemaining = Math.min(
+        Number(item.unitsTotal),
+        Number(item.unitsRemaining) + entry.units,
+      );
+      const refundedHere = nextUnitsRemaining - Number(item.unitsRemaining);
+      const nextState = computeInventoryState(
+        {
+          state: item.state,
+          containerType: item.containerType,
+          unitsTotal: Number(item.unitsTotal),
+          unitsRemaining: nextUnitsRemaining,
+          firstUseAt: item.firstUseAt,
+          printedExpiry: item.printedExpiry,
+        },
+        nowMs,
+      );
+      await tx.medicationInventoryItem.update({
+        where: { id: item.id },
+        data: {
+          state: nextState,
+          unitsRemaining: nextUnitsRemaining,
+        },
+      });
+      refunded += refundedHere;
+      itemIds.push(item.id);
+    }
+
+    annotate({
+      action: { name: "medication.inventory.restored" },
+      meta: {
+        medication_id: event.medicationId,
+        units: refunded,
+        item_ids: itemIds,
+      },
+    });
+  });
 }

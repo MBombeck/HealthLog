@@ -11,6 +11,7 @@
  * `pendingUnlocks` carrier the handler persists after the cache read (the write
  * stays OUT of the cached factory — see v1.18.0 notes on the route).
  */
+import { moduleForMetric } from "@/lib/gamification/achievement-modules";
 import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
@@ -25,7 +26,6 @@ import {
   bridgeFrozenStreakGaps,
   calculateLongestStreak,
   evaluateAchievementsWithCompletionDates,
-  moduleForMetric,
   type AchievementMetrics,
   type AchievementProgress,
 } from "@/lib/gamification/achievements";
@@ -34,8 +34,7 @@ import {
   getEarnabilityFlags,
 } from "@/lib/gamification/expansion-metrics";
 import {
-  getCompliance80DayKeys,
-  getMissFreeDayKeys,
+  getDoseDays,
   getWeeklyConsistency,
   isSelfContextComplete,
 } from "@/lib/gamification/care-metrics";
@@ -47,12 +46,7 @@ import {
   readRestingPulseProxy,
   readRestingRows,
 } from "@/lib/analytics/resting-pulse-read";
-import {
-  COURSES_COMPLIANCE_SELECT,
-  SCHEDULE_COMPLIANCE_SELECT,
-  classifyIntakeTiming,
-} from "@/lib/analytics/compliance";
-import { wallClockInTz } from "@/lib/tz/wall-clock";
+import { COMPLIANCE_MEDICATION_INCLUDE } from "@/lib/medications/adherence";
 import {
   collectIllnessDayKeys,
   dayKeyToDate,
@@ -95,28 +89,8 @@ const BADGE_MEDICATION_SELECT = {
   endsOn: true,
   endedAt: true,
   oneShot: true,
-  schedules: { select: SCHEDULE_COMPLIANCE_SELECT },
-  scheduleRevisions: {
-    orderBy: [{ validFrom: "asc" }, { id: "asc" }],
-  },
-  pauseEras: { select: { pausedAt: true, resumedAt: true } },
-  courses: COURSES_COMPLIANCE_SELECT,
+  ...COMPLIANCE_MEDICATION_INCLUDE,
 } satisfies Prisma.MedicationSelect;
-
-type IntakeEventRecord = {
-  medicationId: string;
-  scheduledFor: Date;
-  takenAt: Date | null;
-  skipped: boolean;
-  /** v1.16.1 — feeds the miss-free day streak. */
-  autoMissed: boolean;
-};
-
-type MedicationScheduleRecord = {
-  windowStart: string;
-  windowEnd: string;
-  daysOfWeek: string | null;
-};
 
 function maxDate(a: Date, b: Date): Date {
   return a > b ? a : b;
@@ -155,87 +129,6 @@ async function greenDaysOf(
     pulseTarget: resolveRestingPulseTarget(profile, user.thresholdsJson),
     dayKeyOf: (d) => userDayKey(d, tz),
   });
-}
-
-function getOnTimePerfectDaySeries(
-  intakeEvents: IntakeEventRecord[],
-  schedulesByMedicationId: Map<string, MedicationScheduleRecord[]>,
-  tz: string,
-) {
-  const eventsByDay = new Map<string, IntakeEventRecord[]>();
-
-  for (const event of intakeEvents) {
-    // DATAINT M4 — was `toBerlinDayKey`; this function already threads `tz`
-    // for the schedule-window classification below, but the day-BUCKETING
-    // key itself was still hardcoded Berlin.
-    const dayKey = userDayKey(event.scheduledFor, tz);
-    const list = eventsByDay.get(dayKey) ?? [];
-    list.push(event);
-    eventsByDay.set(dayKey, list);
-  }
-
-  const perfectDays: string[] = [];
-
-  for (const [dayKey, events] of eventsByDay.entries()) {
-    if (events.length === 0) continue;
-
-    let isPerfectDay = true;
-
-    for (const event of events) {
-      if (event.skipped || event.takenAt === null) {
-        isPerfectDay = false;
-        break;
-      }
-
-      const schedules = schedulesByMedicationId.get(event.medicationId) ?? [];
-      if (schedules.length === 0) {
-        continue;
-      }
-
-      // The scheduled minute-of-day must be read in the user's zone: the raw
-      // `getUTCHours()` would push a non-UTC user's on-time dose past the 3h
-      // grace and misread a genuinely-perfect day as imperfect.
-      const scheduledWall = wallClockInTz(event.scheduledFor, tz);
-      const eventMinutes = scheduledWall.hour * 60 + scheduledWall.minute;
-
-      let bestSchedule = schedules[0];
-      let bestDistance = Infinity;
-
-      for (const schedule of schedules) {
-        const [h, m] = schedule.windowStart.split(":").map(Number);
-        const scheduleMinutes = h * 60 + m;
-        const distance = Math.abs(eventMinutes - scheduleMinutes);
-        if (distance < bestDistance) {
-          bestDistance = distance;
-          bestSchedule = schedule;
-        }
-      }
-
-      // Classify punctuality against the slot's real local day: pass the
-      // canonical instant as the anchor and the user's zone so the window
-      // `HH:mm` resolves to the correct local wall time, not 08:00 UTC.
-      const timing = classifyIntakeTiming(
-        event.takenAt,
-        bestSchedule.windowStart,
-        bestSchedule.windowEnd,
-        event.scheduledFor,
-        { tz },
-      );
-
-      // v1.4.34 — `early` is also a compliant bucket (dose taken
-      // within the 3h pre-window grace), so it preserves a perfect day.
-      if (timing !== "on_time" && timing !== "early") {
-        isPerfectDay = false;
-        break;
-      }
-    }
-
-    if (isPerfectDay) {
-      perfectDays.push(dayKey);
-    }
-  }
-
-  return toDaySeries(perfectDays);
 }
 
 /**
@@ -444,9 +337,6 @@ export async function buildAchievementsResult(
   // An imported dose earns no streak, but the adherence badge reads every
   // row the card reads, or an imported take would count as a missed slot.
   const intakeEvents = ledgerIntakeEvents.filter((e) => e.source !== "IMPORT");
-  const schedulesByMedicationId = new Map(
-    medications.map((med) => [med.id, med.schedules]),
-  );
   const takenIntakeDates = intakeEvents
     .filter((event) => !event.skipped && event.takenAt !== null)
     .map((event) => event.takenAt as Date);
@@ -479,20 +369,21 @@ export async function buildAchievementsResult(
   }));
 
   const healthSeries = await greenDaysOf(user, tz, startDate, vitalsBuckets);
-  const onTimeSeries = getOnTimePerfectDaySeries(
-    intakeEvents,
-    schedulesByMedicationId,
+  const doseDays = getDoseDays({
+    medications,
+    events: ledgerIntakeEvents,
+    from: startDate,
+    now,
     tz,
-  );
-  const complianceSeries = toDaySeries(
-    getCompliance80DayKeys(medications, ledgerIntakeEvents, startDate, now, tz),
-  );
+  });
+  const onTimeSeries = toDaySeries(doseDays.onTime);
+  const complianceSeries = toDaySeries(doseDays.goodAdherence);
 
   // v1.16.1 — care-routine series. Miss-free days and sleep-logging
   // days reuse the standard day-series plumbing; the weekly measurement
   // consistency folds distinct active vitals days into weeks from the
   // account's first day (≥5 active days each, 4 consecutive weeks).
-  const missFreeSeries = toDaySeries(getMissFreeDayKeys(intakeEvents, tz));
+  const missFreeSeries = toDaySeries(doseDays.missFree);
   const sleepSeries = getEventDaySeries(
     sleepMeasurements.map((m) => m.measuredAt),
     tz,
@@ -723,13 +614,12 @@ export async function buildAchievementsResult(
   // v1.18.0 — drop badges whose owning module is disabled BEFORE both
   // unlock-persistence and serialisation. A sleep badge must never unlock
   // (or render) while the sleep module is off; same for mood badges when
-  // mood is off, etc. Core-domain and account-wide badges return a null
-  // owner from `moduleForMetric` and always pass through.
+  // mood is off, etc. A badge without an owner always passes through.
   const held = holdEarnedGreenBadges(fullResult.achievements, persisted);
   const moduleEnabledAchievements = held.filter((a) => {
     const owner = moduleForMetric(a.metric);
     if (owner === null) return true;
-    return moduleMap[owner as ModuleKey] !== false;
+    return moduleMap[owner] !== false;
   });
 
   // v1.18.0 — compute the newly unlocked rows here but DON'T write them

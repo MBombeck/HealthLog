@@ -2411,6 +2411,7 @@
         "reminderOff": "关",
         "supplyLabel": "库存",
         "supplyRunway": "约可用 {days, plural, other {#天}}",
+        "supplyBelowMinimum": "{doses, plural, other {# 剂}}，最低 {minimum} 剂",
         "complianceTitle": "依从性"
       },
       "bestand": {
@@ -2430,6 +2431,12 @@
         "addButton": "登记",
         "lowStockLinkOn": "低库存提醒：低于 {days, plural, other {#天}}",
         "lowStockLinkOff": "低库存提醒：关闭",
+        "minimumTitle": "最低库存",
+        "minimumValue": "最低库存：{count, plural, other {# 剂}}",
+        "minimumNone": "未设定最低库存",
+        "minimumBelow": "该补货了",
+        "minimumLabel": "最低库存（剂）",
+        "minimumHelper": "剩余剂数低于此值时，提示会一直显示，直到您补货。留空表示不设定。",
         "addTitle": "登记包装或容器",
         "addDescription": "记录一份新库存及其单位数量；有效期可选。",
         "addQuantityLabel": "数量（单位）",
@@ -2633,6 +2640,7 @@
     "tableStockDoses": "{count, plural, other {# 剂}}",
     "tableStockRunway": "约剩 {days, plural, other {#天}}",
     "cardLowStockRunway": "库存：约 {days, plural, other {#天}}",
+    "cardLowStockDoses": "库存：{doses, plural, other {# 剂}}",
     "reorderSaved": "顺序已保存",
     "reorderSaveFailed": "无法保存顺序",
     "customize": "自定义用药",
@@ -10092,6 +10100,7 @@
     "genericConfirmed": "已确认。",
     "cancelled": "已取消。",
     "moodLogged": "已记录：{score}/5",
+    "moodOff": "心情已在设置中关闭，未记录。",
     "moodNotePrompt": "添加一条简短备注（可选）。",
     "moodNoteSaved": "备注已保存。",
     "moodNoteExpired": "该提示已过期。",
@@ -10137,7 +10146,8 @@
     "bodyReorder": "{medName}：剩余 {units, plural, other {#个单位}}。约在 {runsOutOn} 用完。请在 {reorderBy} 之前补货。",
     "bodyLastDose": "{medName}：剩余 {units, plural, other {#个单位}}，大约是你最后一次剂量。约在 {runsOutOn} 用完。",
     "bodyExpired": "{medName}：没有可用的余量。{units, plural, other {#个单位}}已标记为过期。",
-    "bodyAsNeeded": "{medName}：仅剩 {units, plural, other {#个单位}}。在需要下一剂之前请补货。"
+    "bodyAsNeeded": "{medName}：仅剩 {units, plural, other {#个单位}}。在需要下一剂之前请补货。",
+    "bodyMinimum": "{medName}：剩余 {doses, plural, other {# 剂}}，低于您设定的最低库存 {minimum} 剂。"
   },
   "moodReminders": {
     "dailyTitle": "记录你的心情",
@@ -16275,8 +16285,8 @@
         "resume": "继续设置",
         "medication": "添加第一种药物",
         "second-factor": "添加第二验证因素",
-        "about-you": "病史",
-        "about-youSub": "身高、出生日期、性别",
+        "about-you": "个人资料",
+        "about-youSub": "身高、出生日期",
         "reading": "记录第一次测量",
         "source": "连接数据来源",
         "second-channel": "第二种提醒方式",

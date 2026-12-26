@@ -6,6 +6,10 @@ import { prisma, toJson } from "@/lib/db";
 import { jobDone, jobFailed, type JobOutcome } from "@/lib/jobs/job-outcome";
 import { jobBudget } from "@/lib/jobs/job-budget";
 import { enqueueSupplementNutrientRecompute } from "@/lib/medications/ingredients/recompute-job";
+import {
+  answerHeldSlots,
+  claimChunk,
+} from "@/lib/medications/intake-import-converge";
 import { consumeImportedIntakesBatch } from "@/lib/medications/inventory/consumption";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
 export const MEDICATION_INTAKE_IMPORT_CHUNK_SIZE = 100;
@@ -59,13 +63,10 @@ export interface MedicationImportPayload {
  *
  * `duplicate_in_file` — two rows of the same submission resolve to the same
  * medication and slot, so only one can be written.
- * `already_recorded` — the dose is already on the ledger for that slot from an
- * earlier import. `source` is part of the live-row unique
- * `(user_id, medication_id, scheduled_for, source)`, so this does NOT cover a
- * dose the person logged by hand at the same slot on another surface: that row
- * and the imported one are distinct keys and both are written. Cross-surface
- * dedup is a slot-window question, not a unique-key one, and it does not exist
- * yet — do not read this reason as though it did.
+ * `already_recorded` — the ledger already holds a recorded dose at exactly that
+ * slot, whoever recorded it, or this import wrote it before (a dose the person
+ * deleted since stays deleted). A slot with a pending or missed row is not
+ * recorded: the file answers it (`intake-import-converge.ts`).
  *
  * Those two used to be one `skippedDuplicates` number, which is how a file whose
  * every row collapsed onto one key could report "27 duplicates skipped" about 27
@@ -588,10 +589,8 @@ async function processNextChunk(
         uniqueByKey.set(entry.idempotencyKey, entry);
       }
       const uniqueEntries = [...uniqueByKey.values()];
-      // An entry names its own medication when the job came from an export file
-      // covering a whole regimen; the per-medication route's jobs name it on the
-      // job row instead. One of the two must be there, and a payload with
-      // neither is a malformed job rather than a row to write against a guess.
+      // An entry of a file covering a whole regimen names its medication; the
+      // per-medication route's jobs name it on the job row.
       const resolveMedicationId = (entry: MedicationImportEntry): string => {
         const medicationId = entry.medicationId ?? row.medicationId;
         if (!medicationId) {
@@ -600,19 +599,21 @@ async function processNextChunk(
         return medicationId;
       };
 
+      const newEntries = await claimChunk(tx, {
+        userId: row.recordUserId,
+        entries: uniqueEntries,
+        medicationIdOf: resolveMedicationId,
+      });
       const created = await tx.medicationIntakeEvent.createManyAndReturn({
-        data: uniqueEntries.map((entry) => {
+        data: newEntries.map((entry) => {
           const scheduledFor = new Date(entry.scheduledFor);
           const takenAt =
             entry.takenAt === null ? null : new Date(entry.takenAt);
           return {
             userId: row.recordUserId,
             medicationId: resolveMedicationId(entry),
-            // The scheduled slot and the time taken are two separate facts, and
-            // the export states both. Writing the take into both columns — which
-            // is all the old two-field payload could express — asserts every
-            // dose landed exactly on time, and no later edit recovers what that
-            // overwrote.
+            // Two facts, and the export states both: the take in both columns
+            // would say every dose landed exactly on time.
             scheduledFor,
             takenAt,
             // A null take on an imported row is a deliberate skip: the source
@@ -634,29 +635,29 @@ async function processNextChunk(
           idempotencyKey: true,
         },
       });
-      const createdKeys = new Set(created.map((event) => event.idempotencyKey));
-      const alreadyRecordedDetails: MedicationImportSkipDetail[] = [];
-      for (const entry of uniqueEntries) {
-        if (
-          !createdKeys.has(entry.idempotencyKey) &&
-          entry.sourceLine !== undefined
-        ) {
-          alreadyRecordedDetails.push({
-            line: entry.sourceLine,
-            reason: "already_recorded",
-          });
-        }
-      }
+      // A slot nobody answered has a row too; its dose is written onto it.
+      const landed = await answerHeldSlots(tx, {
+        userId: row.recordUserId,
+        entries: newEntries,
+        inserted: created,
+        medicationIdOf: resolveMedicationId,
+      });
+      const landedKeys = new Set(landed.map((event) => event.idempotencyKey));
+      const alreadyRecordedDetails = uniqueEntries.flatMap(
+        ({ idempotencyKey, sourceLine: line }): MedicationImportSkipDetail[] =>
+          landedKeys.has(idempotencyKey) || line === undefined
+            ? []
+            : [{ line, reason: "already_recorded" }],
+      );
 
-      // Inventory is per medication and a skip consumes nothing, so the created
-      // rows are grouped and the skips left out. `consumeImportedIntakesBatch`
-      // asserts it claimed every event handed to it, which only holds for rows
-      // that actually carry a take.
+      // Inventory is per medication, so the landed rows are grouped, without the
+      // ones that owe no stock: `consumeImportedIntakesBatch` asserts it claimed
+      // every event handed to it, which only holds for rows that carry a take.
       const consumedByMedication = new Map<
         string,
         Array<{ eventId: string; intakeAt: Date }>
       >();
-      for (const event of created) {
+      for (const event of landed) {
         if (event.takenAt === null) continue;
         const bucket = consumedByMedication.get(event.medicationId);
         const entry = { eventId: event.id, intakeAt: event.takenAt };
@@ -672,19 +673,17 @@ async function processNextChunk(
         });
       }
 
-      // Two different facts, counted apart. The Map collapse above is entries
-      // of this submission that resolve to the same instant; `skipDuplicates`
-      // then drops whatever the ledger already holds for that instant, from an
-      // earlier import or any other intake surface. Reporting both as one
-      // "duplicates" number is what let a whole month of distinct doses read
-      // as duplicates of each other.
+      // Two different facts, counted apart: entries of this submission that
+      // resolve to the same instant, and doses the ledger already holds.
+      // Reporting both as one "duplicates" number is what let a whole month of
+      // distinct doses read as duplicates of each other.
       const nextProgress = advanceMedicationImportProgress(progress, {
         from: progress.processed,
         processed: entries.length,
-        imported: created.length,
+        imported: landed.length,
         skippedByReason: {
           duplicate_in_file: entries.length - uniqueEntries.length,
-          already_recorded: uniqueEntries.length - created.length,
+          already_recorded: uniqueEntries.length - landed.length,
         },
         skipDetails: [...duplicateDetails, ...alreadyRecordedDetails],
       });

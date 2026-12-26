@@ -2411,6 +2411,7 @@
         "reminderOff": "Aus",
         "supplyLabel": "Bestand",
         "supplyRunway": "Reicht noch ca. {days, plural, one {# Tag} other {# Tage}}",
+        "supplyBelowMinimum": "{doses, plural, one {# Dosis} other {# Dosen}}, Mindestmenge {minimum}",
         "complianceTitle": "Therapietreue"
       },
       "bestand": {
@@ -2430,6 +2431,12 @@
         "addButton": "Erfassen",
         "lowStockLinkOn": "Benachrichtigung bei niedrigem Bestand: unter {days, plural, one {# Tag} other {# Tagen}}",
         "lowStockLinkOff": "Benachrichtigung bei niedrigem Bestand: aus",
+        "minimumTitle": "Mindestmenge",
+        "minimumValue": "Mindestmenge: {count, plural, one {# Dosis} other {# Dosen}}",
+        "minimumNone": "Keine Mindestmenge festgelegt",
+        "minimumBelow": "Zeit zum Nachfüllen",
+        "minimumLabel": "Mindestmenge (Dosen)",
+        "minimumHelper": "Sind weniger Dosen übrig, bleibt ein Hinweis stehen, bis du nachgefüllt hast. Leer lassen für keine.",
         "addTitle": "Packung oder Behälter erfassen",
         "addDescription": "Lege einen neuen Vorrat mit seiner Einheitenanzahl an; das Ablaufdatum ist optional.",
         "addQuantityLabel": "Menge (Einheiten)",
@@ -2633,6 +2640,7 @@
     "tableStockDoses": "{count, plural, one {# Dosis} other {# Dosen}}",
     "tableStockRunway": "≈ {days, plural, one {# Tag} other {# Tage}} übrig",
     "cardLowStockRunway": "Vorrat: ≈ {days, plural, one {# Tag} other {# Tage}}",
+    "cardLowStockDoses": "Vorrat: {doses, plural, one {# Dosis} other {# Dosen}}",
     "reorderSaved": "Reihenfolge gespeichert",
     "reorderSaveFailed": "Reihenfolge konnte nicht gespeichert werden",
     "customize": "Medikamente anpassen",
@@ -10092,6 +10100,7 @@
     "genericConfirmed": "Bestätigt.",
     "cancelled": "Abgebrochen.",
     "moodLogged": "Notiert: {score}/5",
+    "moodOff": "Die Stimmung ist in den Einstellungen ausgeschaltet. Nichts notiert.",
     "moodNotePrompt": "Kurze Notiz hinzufügen (optional).",
     "moodNoteSaved": "Notiz gespeichert.",
     "moodNoteExpired": "Diese Abfrage ist abgelaufen.",
@@ -10137,7 +10146,8 @@
     "bodyReorder": "Dein Vorrat an {medName} ({units, plural, one {# Einheit} other {# Einheiten}}) ist um den {runsOutOn} aufgebraucht. Bestelle bis zum {reorderBy} nach.",
     "bodyLastDose": "Dein Vorrat an {medName} ({units, plural, one {# Einheit} other {# Einheiten}}) reicht noch etwa für die letzte Dosis. Aufgebraucht um den {runsOutOn}.",
     "bodyExpired": "{medName}: kein nutzbarer Bestand mehr. {units, plural, one {# Einheit ist} other {# Einheiten sind}} als abgelaufen markiert.",
-    "bodyAsNeeded": "Von {medName} {units, plural, one {ist nur noch # Einheit} other {sind nur noch # Einheiten}} übrig. Bestelle nach, bevor du die nächste Dosis brauchst."
+    "bodyAsNeeded": "Von {medName} {units, plural, one {ist nur noch # Einheit} other {sind nur noch # Einheiten}} übrig. Bestelle nach, bevor du die nächste Dosis brauchst.",
+    "bodyMinimum": "Von {medName} {doses, plural, one {ist noch # Dosis} other {sind noch # Dosen}} übrig, weniger als deine Mindestmenge von {minimum}."
   },
   "moodReminders": {
     "dailyTitle": "Stimmung erfassen",
@@ -16275,8 +16285,8 @@
         "resume": "Einrichtung fortsetzen",
         "medication": "Erstes Medikament anlegen",
         "second-factor": "Zweiten Faktor hinzufügen",
-        "about-you": "Anamnese",
-        "about-youSub": "Größe, Geburtsdatum, Geschlecht",
+        "about-you": "Profil",
+        "about-youSub": "Größe, Geburtsdatum",
         "reading": "Ersten Messwert erfassen",
         "source": "Datenquelle verbinden",
         "second-channel": "Zweiter Weg für Erinnerungen",

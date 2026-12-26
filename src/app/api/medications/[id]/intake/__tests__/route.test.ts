@@ -44,7 +44,10 @@ vi.mock("@/lib/db", () => ({
       update: vi.fn(),
       updateMany: vi.fn(),
     },
+    medicationIntakeReplacedOutcome: { findFirst: vi.fn(), create: vi.fn() },
+    medicationInventoryItem: {},
     medicationIntakeEvent: {
+      findUnique: vi.fn(),
       findMany: vi.fn(),
       findFirst: vi.fn(),
       count: vi.fn(),
@@ -784,8 +787,9 @@ describe("POST /api/medications/[id]/intake — as-needed (schedule-less) medica
 
     const { consumeForIntake, restoreForIntake } =
       await import("@/lib/medications/inventory/consumption");
+    // A new row holds no stock to give back.
     expect(consumeForIntake).not.toHaveBeenCalled();
-    expect(restoreForIntake).toHaveBeenCalledTimes(1);
+    expect(restoreForIntake).not.toHaveBeenCalled();
   });
 });
 

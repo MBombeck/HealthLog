@@ -1002,6 +1002,7 @@ model User {
   measurements                              Measurement[]
   medications                               Medication[]
   intakeEvents                              MedicationIntakeEvent[]
+  intakeReplacedOutcomes                    MedicationIntakeReplacedOutcome[]
   medicationPauseEras                       MedicationPauseEra[]
   medicationCategoryLabels                  MedicationCategoryLabel[]
   medicationCourses                         MedicationCourse[]
@@ -3494,7 +3495,9 @@ model Medication {
   lowStockNotifiedAt            DateTime?              @map("low_stock_notified_at")
   /// v1.16.11 — the user threshold (days) the stamp was written
   /// against. A changed threshold re-arms the medication even while
-  /// the runway stays low, so the user hears about the new crossing.
+  /// the runway stays low, so the user hears about the new crossing. NULL
+  /// beside a set stamp: it was sent for the medication's own minimum stock
+  /// alone, and the days rule may still notify once after it.
   lowStockNotifiedThresholdDays Int?                   @map("low_stock_notified_threshold_days")
   /// v1.17.0 — optional per-medication reorder lead time in days (how
   /// long between placing a refill order and the new supply arriving).
@@ -3504,6 +3507,13 @@ model Medication {
   /// `notificationPrefs.medication.reorderLeadDays` default. Additive; no
   /// backfill.
   reorderLeadDays               Int?                   @map("reorder_lead_days")
+  /// #2248 — the minimum stock the person wants on hand, in whole doses
+  /// (1 to 1000). With fewer left, the medication shows a notice until it is
+  /// refilled (`belowMinimumStock` on the reads) and the daily low-stock pass
+  /// notifies once per refill. It replaces the built-in floor of an as-needed
+  /// medication and stands beside the days rule of a scheduled one. NULL =
+  /// none set.
+  minimumStockDoses             Int?                   @map("minimum_stock_doses")
   /// v1.28 — provenance of a MIRRORED medication. Non-NULL marks this row a
   /// read-only mirror of an external medication list (today only
   /// APPLE_HEALTH — the iOS 26+ HealthKit Medications sync). Source-
@@ -4087,6 +4097,7 @@ model MedicationIntakeEvent {
   /// The seizure-diary rescue dose this intake was written
   /// for, when it was written from the diary.
   seizureRescueDoses SeizureRescueDose[]
+  replacedOutcomes   MedicationIntakeReplacedOutcome[]
 
   /// v1.4.39 — both the intake route and the dashboard
   /// summary route project active schedules through `expandTodayIntakes`
@@ -4135,6 +4146,31 @@ model MedicationIntakeEvent {
   // Leads the foreign key, so a cascade from the parent row is an index lookup.
   @@index([medicationId])
   @@map("medication_intake_events")
+}
+
+/// What a dose row held before somebody replaced it (migration 0729). The
+/// key keeps a repeat of the replaced write, days later or from a second
+/// import of a file, from writing its outcome back; `skipped` with
+/// `syncVersion` lets the undo of a take put the skip back that it replaced.
+/// Read by `src/lib/medications/scheduling/replaced-outcome.ts`.
+model MedicationIntakeReplacedOutcome {
+  id             String   @id @default(cuid())
+  userId         String   @map("user_id")
+  intakeEventId  String   @map("intake_event_id")
+  /// The key of the replaced write, null when it carried none.
+  idempotencyKey String?  @map("idempotency_key")
+  /// The replaced outcome was a skip.
+  skipped        Boolean
+  /// The row's version once it was replaced.
+  syncVersion    Int      @map("sync_version")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  user        User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  intakeEvent MedicationIntakeEvent @relation(fields: [intakeEventId], references: [id], onDelete: Cascade)
+
+  @@index([userId, idempotencyKey])
+  @@index([intakeEventId])
+  @@map("medication_intake_replaced_outcomes")
 }
 
 /// v1.4.25 — titration history for any medication, optimised for

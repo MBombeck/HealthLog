@@ -51,8 +51,9 @@ export interface TargetItem extends TargetConsistency {
   details?: {
     medications?: Array<{
       name: string;
-      compliance7: number;
-      compliance30: number;
+      /** Null while no dose was due in the window. */
+      compliance7: number | null;
+      compliance30: number | null;
     }>;
   };
 }

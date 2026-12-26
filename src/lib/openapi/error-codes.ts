@@ -504,6 +504,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "medications.intake.invalidPrecondition",
       "medications.intake.force_slot.invalid",
       "medications.intake.force_slot.occupied",
+      "medications.intake.idempotencyKey.reused",
       "medications.intake.injection_site.disallowed",
       "medications.intake.taken_at.before_start",
       "medications.mirror.limit_exceeded",

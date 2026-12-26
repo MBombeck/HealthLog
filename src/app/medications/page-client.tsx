@@ -162,6 +162,9 @@ interface Medication {
   stockUnitsRemaining?: number | null;
   /** v1.16.10 — dose-derived stock (`stockUnitsRemaining / unitsPerDose`). */
   stockDosesRemaining?: number | null;
+  /** #2248: the person's own minimum stock in doses, and whether it is short. */
+  minimumStockDoses?: number | null;
+  belowMinimumStock?: boolean;
   schedules: Schedule[];
 }
 

@@ -242,6 +242,7 @@ async function buildPulseSnapshot(
 
   return {
     snapshot,
+    hasData: measurements.length > 0 || restingMeasurements.length > 0,
     finish: () => ({
       context: {
         repeatCount: computeSteadyRun(pulseGraded.weekly, pulseGraded.monthly),

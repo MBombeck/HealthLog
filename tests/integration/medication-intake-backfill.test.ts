@@ -103,6 +103,7 @@ async function seedMedication(
       unitsTotal: 30,
       unitsRemaining: 30,
       firstUseAt: new Date(NOW.getTime() - 30 * DAY_MS),
+      createdAt: started,
     },
   });
   return med;

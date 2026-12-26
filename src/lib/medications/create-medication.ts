@@ -25,7 +25,7 @@ import {
   isAssignableCategory,
   setMedicationCategory,
 } from "@/lib/medication-category";
-import { serializeScheduleRecurrence } from "@/lib/medication-schedule";
+import { normaliseSchedule } from "@/lib/medications/update-medication/schedule-normalise";
 import type { Medication, MedicationSchedule } from "@/generated/prisma/client";
 import {
   medicationDetail,
@@ -245,70 +245,6 @@ function resolveInitialCourse(
   return { initialCourse };
 }
 
-/** One nested schedule row, field-by-field from the parsed input. */
-function scheduleCreateData(s: ScheduleInput, oneShot: boolean | undefined) {
-  // Invariant 2 — default to FREQ=DAILY when nothing else is set. PRN
-  // schedules carry no cadence, so never default them to FREQ=DAILY (they
-  // would otherwise project + remind).
-  const hasLegacyDays = (s.daysOfWeek?.length ?? 0) > 0;
-  const isPrn = s.scheduleType === "PRN";
-  const defaultedRrule =
-    !oneShot &&
-    !isPrn &&
-    s.rrule === undefined &&
-    s.rollingIntervalDays === undefined &&
-    !hasLegacyDays
-      ? "FREQ=DAILY"
-      : s.rrule;
-
-  // Invariant 3 — dual-write `timesOfDay` from windowStart when the
-  // legacy-shape iOS client doesn't send the new field.
-  const effectiveTimesOfDay =
-    s.timesOfDay && s.timesOfDay.length > 0 ? s.timesOfDay : [s.windowStart];
-
-  return {
-    windowStart: s.windowStart,
-    windowEnd: s.windowEnd,
-    label: s.label ?? null,
-    dose: s.dose ?? null,
-    // #219 — per-schedule inventory units. Field-by-field (no mass
-    // assignment); absent leaves the column NULL so the consume hook
-    // inherits the medication-level units_per_dose.
-    ...(s.unitsPerDose !== undefined && {
-      unitsPerDose: s.unitsPerDose,
-    }),
-    daysOfWeek: serializeScheduleRecurrence({
-      daysOfWeek: s.daysOfWeek ?? [],
-      intervalWeeks: s.intervalWeeks ?? 1,
-    }),
-    // First-class times-of-day.
-    timesOfDay: effectiveTimesOfDay,
-    ...(s.reminderGraceMinutes !== undefined && {
-      reminderGraceMinutes: s.reminderGraceMinutes,
-    }),
-    ...(defaultedRrule !== undefined && { rrule: defaultedRrule }),
-    ...(s.rollingIntervalDays !== undefined && {
-      rollingIntervalDays: s.rollingIntervalDays,
-    }),
-    // Schedule type + cyclic weeks, field-by-field.
-    ...(s.scheduleType !== undefined && {
-      scheduleType: s.scheduleType,
-    }),
-    ...(s.cyclicOnWeeks !== undefined && {
-      cyclicOnWeeks: s.cyclicOnWeeks,
-    }),
-    ...(s.cyclicOffWeeks !== undefined && {
-      cyclicOffWeeks: s.cyclicOffWeeks,
-    }),
-    // Per-dose configurable on-time windows. Stored as the validated
-    // `{ timeOfDay, start, end }[]` JSON; absent leaves the column NULL
-    // (every slot on the default ±1h derivation).
-    ...(s.doseWindows !== undefined && {
-      doseWindows: s.doseWindows,
-    }),
-  };
-}
-
 /** The insert itself, field-by-field from the parsed input. */
 function insertMedication(
   userId: string,
@@ -326,6 +262,7 @@ function insertMedication(
     dosesPerUnit,
     unitsPerDose,
     reorderLeadDays,
+    minimumStockDoses,
     deliveryForm,
     trackInjectionSites,
     allowedInjectionSites,
@@ -360,6 +297,8 @@ function insertMedication(
       // Optional reorder lead override; null/omitted = inherit the
       // user-level default in the low-stock alert.
       ...(reorderLeadDays !== undefined && { reorderLeadDays }),
+      // The minimum stock to keep on hand; null/omitted = none.
+      ...(minimumStockDoses !== undefined && { minimumStockDoses }),
       // Route of administration; Prisma defaults to ORAL when omitted.
       ...(deliveryForm !== undefined && { deliveryForm }),
       // Injection-site tracking opt-in + per-medication allowed sites; Prisma
@@ -415,7 +354,9 @@ function insertMedication(
         autoMarkTakenSince: autoMarkTaken ? new Date() : null,
       }),
       schedules: {
-        create: scheduleInputs.map((s) => scheduleCreateData(s, oneShot)),
+        create: scheduleInputs.map(
+          (s) => normaliseSchedule(s, oneShot).createData,
+        ),
       },
     },
     include: { schedules: { orderBy: MEDICATION_SCHEDULE_ORDER } },

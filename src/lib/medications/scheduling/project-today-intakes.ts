@@ -17,7 +17,7 @@
  *
  * The helper is intentionally side-effect-only:
  *   1. Projects the active schedules through the canonical recurrence
- *      engine (`scheduleEmitsInWindow`), minting at `windowStart`.
+ *      engine (`occurrencesBetween`), its instants unchanged.
  *   2. Reads existing rows in the today-window.
  *   3. Inserts the missing rows (`skipDuplicates: true` for the
  *      `(userId, medicationId, scheduledFor, source)` unique index).
@@ -35,10 +35,10 @@ import { MEDICATION_WINDOW_SELECT } from "@/lib/medications/course-window";
 import {
   buildCanonicalSchedule,
   buildRecurrenceContext,
-  scheduleEmitsInWindow,
 } from "@/lib/medications/scheduling/worker-helpers";
-import { getUserTodayBounds, localHmAsUtc } from "@/lib/tz/local-day";
+import { getUserTodayBounds } from "@/lib/tz/local-day";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
+import { occurrencesBetween } from "@/lib/medications/scheduling/recurrence";
 import {
   isBeforeLiveEra,
   LIVE_ERA_REVISION_ARGS,
@@ -98,6 +98,13 @@ async function projectToday(
 ): Promise<ProjectTodayIntakesResult> {
   const { userId, userTz, todayStart, todayEnd, until } = input;
 
+  // With the Medications module off no dose is expected, whoever asks. The
+  // dashboard is a second caller beside the reminder worker, and used to mint
+  // the day's doses, which the hourly pass then stamped as missed.
+  if (!(await isModuleEnabled(userId, "medications"))) {
+    return { projected: 0, backfilled: 0, slotKeys: new Set() };
+  }
+
   // v1.39.1 (#1033) — a medication with intake tracking off keeps its
   // schedule rows as a record; nothing is projected from them.
   const activeMedications = await prisma.medication.findMany({
@@ -135,19 +142,6 @@ async function projectToday(
     },
   });
 
-  // v1.6.0 read-flip — gate every "does this schedule emit today?"
-  // decision through the canonical recurrence engine (the same path the
-  // reminder worker uses). The legacy `expandTodayIntakes` walker read
-  // only `daysOfWeek` + `windowStart` and silently skipped
-  // `intervalWeeks > 1`, rolling, RRULE, and one-shot cadences — so the
-  // dashboard / intake today-tile diverged from what the worker minted
-  // for bi-weekly (GLP-1), rolling, and RRULE-only schedules. The
-  // `scheduledFor` instant stays anchored to `windowStart` so it remains
-  // byte-identical to the worker's RED-phase row and dedupes against the
-  // `@@unique([userId, medicationId, scheduledFor, source])` index.
-  // Slot times on the window's own local day (its middle, on a 23- or 25-hour
-  // day too), so a window ahead of today projects its own slots.
-  const day = new Date((todayStart.getTime() + todayEnd.getTime()) / 2);
   const projected: Array<{ medicationId: string; scheduledFor: Date }> = [];
 
   // Rolling cadence anchors off the last logged intake, scoped to
@@ -189,29 +183,16 @@ async function projectToday(
     });
 
     for (const schedule of med.schedules) {
-      const canonical = buildCanonicalSchedule(schedule);
-      if (!scheduleEmitsInWindow(canonical, ctx, todayStart, todayEnd)) {
-        continue;
-      }
-      // Multi-time-of-day fan-out — mirror the reminder worker's
-      // per-slot mint. A schedule with `timesOfDay = ["07:00","19:00"]`
-      // is two distinct dose slots; projecting only `windowStart`
-      // minted a single pending row, so a twice-daily med's second
-      // dose never appeared in the today-tile and the event-count
-      // compliance rollup read half the expected doses (a 2×/day med
-      // showed 50% even when both doses were logged). Absent
-      // first-class `timesOfDay` the projector emits one slot at
-      // `windowStart`, byte-stable against the worker's legacy single-
-      // window row and the `(userId, medicationId, scheduledFor,
-      // source)` unique index.
-      const slotTimes =
-        schedule.timesOfDay && schedule.timesOfDay.length > 0
-          ? schedule.timesOfDay
-          : [schedule.windowStart];
-      for (const slotTime of slotTimes) {
-        const [h, m] = slotTime.split(":").map(Number);
-        if (!Number.isFinite(h) || !Number.isFinite(m)) continue;
-        const scheduledFor = localHmAsUtc(day, userTz, h, m);
+      // The slots come from the engine as they are, never rebuilt from the
+      // schedule's times: a rebuilt time landed an hour off on the day the
+      // clocks change, and put Monday's midnight dose on Sunday.
+      const slots = occurrencesBetween(
+        buildCanonicalSchedule(schedule),
+        todayStart,
+        new Date(todayEnd.getTime() - 1),
+        ctx,
+      );
+      for (const { at: scheduledFor } of slots) {
         if (until && scheduledFor > until) continue;
         if (isBeforeLiveEra(scheduledFor, eraStart)) continue;
         if (
@@ -223,13 +204,7 @@ async function projectToday(
         ) {
           continue;
         }
-        // #1280 — a course ended with "End course" expects nothing from
-        // that instant on; the schedule still emits its earlier slots today.
-        if (med.endedAt && scheduledFor >= med.endedAt) continue;
-        projected.push({
-          medicationId: schedule.medicationId,
-          scheduledFor,
-        });
+        projected.push({ medicationId: schedule.medicationId, scheduledFor });
       }
     }
   }
@@ -304,9 +279,7 @@ async function projectToday(
  *
  * The same projection as the today read, so both mint the same rows and
  * neither duplicates the other. Idempotent; bounded to two local days.
- * Nothing for an account pending deletion (its record is frozen) or with the
- * Medications module off (no dose is expected from it, as the reminder
- * worker reads it).
+ * Nothing for an account pending deletion (its record is frozen).
  */
 export async function projectUpcomingIntakes(input: {
   userId: string;
@@ -316,7 +289,6 @@ export async function projectUpcomingIntakes(input: {
 }): Promise<void> {
   const { userId, userTz, now } = input;
   if (await pendingDeletionOf(userId)) return;
-  if (!(await isModuleEnabled(userId, "medications"))) return;
   const until = new Date(now.getTime() + input.aheadMs);
   const today = getUserTodayBounds(now, userTz);
   const todayEnd = new Date(today.end.getTime() + 1);

@@ -11,10 +11,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  buildComplianceDisplay,
   buildComplianceMedicationContext,
   type ComplianceSchedule,
 } from "@/lib/analytics/compliance";
+import { displayOf } from "@/lib/analytics/compliance/__tests__/ledger-questions";
 import { buildComplianceLedgerRows } from "@/lib/analytics/compliance/ledger";
 import { resolveLedgerSlot } from "@/lib/medications/dose-state/resolve";
 import { zonedWallClockToUtc } from "@/lib/tz/wall-clock";
@@ -56,7 +56,7 @@ function ctxFor(now: Date) {
 describe("currentDose follows the stored window", () => {
   it("is due from the window's start, before the target time", () => {
     const now = at(11, 40);
-    const current = buildComplianceDisplay([], [noon], ctxFor(now), {
+    const current = displayOf([], [noon], ctxFor(now), {
       now,
     }).currentDose;
     expect(current.targetAt).toEqual(at(12, 0));
@@ -67,7 +67,7 @@ describe("currentDose follows the stored window", () => {
 
   it("is not due yet before the window opens, where the default band was", () => {
     const now = at(11, 10);
-    const current = buildComplianceDisplay([], [noon], ctxFor(now), {
+    const current = displayOf([], [noon], ctxFor(now), {
       now,
     }).currentDose;
     expect(current.targetAt).toEqual(at(12, 0));
@@ -78,7 +78,7 @@ describe("currentDose follows the stored window", () => {
   it("names the same instants as the minted ledger row of the slot", () => {
     const now = at(11, 40);
     const ctx = ctxFor(now);
-    const current = buildComplianceDisplay([], [noon], ctx, {
+    const current = displayOf([], [noon], ctx, {
       now,
     }).currentDose;
     const row = buildComplianceLedgerRows(

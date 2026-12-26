@@ -32,6 +32,14 @@ import { queryKeys } from "@/lib/query-keys";
 /** A plan row reaches the card's edges, like a list group's rows. */
 const PLAN_ROW = "-mx-4 md:-mx-6 md:[&>div]:px-6";
 
+interface PlanRow {
+  key: string;
+  label: string;
+  value: string;
+  /** In the warning colour: a notice that stands. */
+  warn?: boolean;
+}
+
 export function PlanCard({
   medication,
   recordOnly,
@@ -104,7 +112,12 @@ export function PlanCard({
       ? onEdit
       : undefined;
 
-  const rows: { key: string; label: string; value: string }[] = [
+  // #2248: the standing notice of the person's own minimum, first in the row
+  // so that a phone does not cut it off.
+  const short =
+    medication.belowMinimumStock === true &&
+    medication.minimumStockDoses != null;
+  const rows: PlanRow[] = [
     ...(period
       ? [
           {
@@ -127,12 +140,18 @@ export function PlanCard({
       ? [
           {
             key: "supply",
+            warn: short,
             label: t("medications.detail.uebersicht.supplyLabel"),
             value: [
-              t("medications.detail.bestand.summary", {
-                remaining: summary.dosesRemaining,
-                total: summary.dosesTotal,
-              }),
+              short
+                ? t("medications.detail.uebersicht.supplyBelowMinimum", {
+                    doses: summary.dosesRemaining,
+                    minimum: medication.minimumStockDoses!,
+                  })
+                : t("medications.detail.bestand.summary", {
+                    remaining: summary.dosesRemaining,
+                    total: summary.dosesTotal,
+                  }),
               summary.expiredUnits > 0
                 ? t("medications.detail.bestand.expiredSuffix", {
                     units: summary.expiredUnits,
@@ -186,7 +205,13 @@ export function PlanCard({
               className={PLAN_ROW}
               data-slot={`medication-overview-plan-${row.key}`}
               title={row.label}
-              trailing={<RowValue title={row.value}>{row.value}</RowValue>}
+              trailing={
+                <RowValue title={row.value}>
+                  <span className={row.warn ? "text-warning" : undefined}>
+                    {row.value}
+                  </span>
+                </RowValue>
+              }
             />
           ))}
           {medication.note ? (

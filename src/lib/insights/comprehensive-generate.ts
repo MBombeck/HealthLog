@@ -18,6 +18,7 @@
  * NO synchronous request lifecycle: the cron path runs entirely on
  * pg-boss, never inside an HTTP handler.
  */
+import { readCoachExclusions } from "@/lib/ai/coach/history-reach-read";
 import { prisma } from "@/lib/db";
 import {
   extractFeatures,
@@ -141,6 +142,8 @@ export type GenerateOutcome =
         | "unavailable"
         | "no-provider"
         | "no-consent"
+        /** Nothing recorded that a briefing could speak about. */
+        | "no-data"
         | "budget"
         | "scope-changed"
         | "profile-scope-changed";
@@ -481,7 +484,11 @@ async function buildGenerationPrompt(
     gender: dbUser?.gender ?? null,
     displayName: dbUser?.displayName ?? null,
   };
-  let features = applyInsightsExcludeFilter(extracted, excludeList);
+  // Beside the selection, the sources of every switched-off module.
+  const modelExclusions = [
+    ...new Set([...excludeList, ...(await readCoachExclusions(userId))]),
+  ];
+  let features = applyInsightsExcludeFilter(extracted, modelExclusions);
   // Every figure below the canonical arithmetic is stated in the reader's
   // units: the prompt, the content hash and the grounding check all read the
   // converted set, so they agree with each other and with the reader.
@@ -571,7 +578,7 @@ async function buildGenerationPrompt(
       plateau: await detectGlp1Plateau(userId),
       derived: null,
     },
-    excludeList,
+    modelExclusions,
   );
   const comparisonSnapshot = blocks.comparison;
   // What the grounding gate may admit beyond the features: the comparison
@@ -671,6 +678,14 @@ async function loadGenerationInputs(
     dbUser,
     extracted.next,
   );
+  // An empty record: only the context block is left, and it counts nothing.
+  const { context, ...blocks } = prompt.features;
+  if (
+    context?.totalMeasurements === 0 &&
+    Object.values(blocks).every((block) => block === undefined)
+  ) {
+    return { stop: { status: "skipped", reason: "no-data" } };
+  }
   return {
     next: {
       userId,

@@ -7527,10 +7527,13 @@ paths:
         and takes its stock again. The re-post of an Apple Health dose the person deleted in HealthLog is refused per
         entry, `skipped` with `reason: \"deleted_in_healthlog\"`, writes nothing and takes no stock, whatever row the
         dose had landed on. A fresh install that reads the whole Apple Health history therefore needs no list of deleted
-        ids to skip. The tombstone of a taken or skipped dose is kept for 180 days, any other for the 75 days every
-        Apple Health delete shares. Only the caller's own rows with `source = APPLE_HEALTH` are matched; an id naming
-        anything else is a no-op, never an error. Idempotent. Cookie session or a wildcard Bearer token (the native
-        login); a narrow-scope token is refused 403. Metered by the shared per-account write bucket."
+        ids to skip. Since v1.51 only a dose Apple Health recorded is deleted: one the person recorded in HealthLog,
+        before or after Apple Health did, or whose origin is not on record, keeps its row, time and stock, loses the
+        externalId and is not counted in `deletedCount`. The tombstone of a taken or skipped dose is kept for 180 days,
+        any other for the 75 days every Apple Health delete shares. Only the caller's own rows with `source =
+        APPLE_HEALTH` are matched; an id naming anything else is a no-op, never an error. Idempotent. Cookie session or
+        a wildcard Bearer token (the native login); a narrow-scope token is refused 403. Metered by the shared
+        per-account write bucket."
       requestBody:
         required: true
         content:
@@ -8595,17 +8598,33 @@ paths:
       tags:
         - Medications
       summary: Mark a dose taken, skipped or snoozed
-      description: "Updates one intake event by id and returns the full row. A `taken` toggle re-runs slot attribution, so an
-        off-window or edited take re-binds to the right slot instead of leaving `scheduledFor` stale — and when it
-        re-binds to a DIFFERENT slot the source row is tombstoned and the dose converges onto the target slot, which
-        means the returned row's `id` can differ from the `intakeId` that was sent. Inventory is consumed exactly once
-        on a genuine transition into taken and refunded on the way out. A `snoozed` toggle writes the deferral onto the
-        MEDICATION, deferring every pending dose of it. Two transitions are refused for a DELEGATE and stay open to the
-        owner: snoozing, because the field is unbounded and every surface that exists to make delegation visible would
-        describe years of silenced reminders as `marked a dose`; and flipping an already-resolved event, because marking
-        an open dose is a contribution while changing a decision the owner already recorded is an edit. Delegable at
-        WRITE level over the `medications` section, and the owner is notified when somebody else marks their dose.
-        Cookie or Bearer auth."
+      description: "Updates one intake event by id and returns the full row. Since v1.51 a `taken` on a dose that already
+        holds a recorded take changes nothing: the answer is that row with `alreadyTaken: true`, as on `POST
+        /api/medications/{id}/intake`, so a second device never moves the time of the first one's take. Offer no undo
+        for it. Exceptions: an `injectionSite` sent without a `takenAt` is added to the recorded take, and a
+        `forceSlotInstant` moves it to that slot (422 on a slot that is answered, its own included). A recorded time is
+        corrected through `PUT /api/medications/{id}/intake/{eventId}`. A skipped, missed or automatically recorded dose
+        becomes taken as before, and an automatically recorded one becomes skipped. Since v1.51 a `skipped` also leaves
+        a recorded take alone and answers `alreadyTaken: true`, because its sender may not know the take. It replaces
+        the take only when `expectedSyncVersion` names the take's version, or as the undo of a take that had replaced a
+        skip: nothing was written since, and `takenAt`, here the moment of the tap, is later than the take reached the
+        server. A skip without `takenAt`, tapped before that, or by a clock more than a minute ahead leaves the take:
+        name the version to be sure. The `Idempotency-Key` of a take or skip is kept with the dose since v1.51, and for
+        `tombstoneRetentionDays` (`GET /api/sync/state`) after another outcome replaced it: a repeat until then writes
+        nothing and answers `alreadyTaken: false` (within 24 hours the first answer, after that the row as it stands),
+        and `expectedIdempotencyKey` on the delete names it while the row holds that write. A `taken` toggle re-runs
+        slot attribution, so an off-window or edited take re-binds to the right slot instead of leaving `scheduledFor`
+        stale — and when it re-binds to a DIFFERENT slot the source row is tombstoned and the dose converges onto the
+        target slot, which means the returned row's `id` can differ from the `intakeId` that was sent. Inventory is
+        consumed exactly once on a genuine transition into taken and refunded on the way out. A `snoozed` toggle writes
+        the deferral onto the MEDICATION, deferring every pending dose of it. Two transitions are refused for a DELEGATE
+        and stay open to the owner: snoozing, because the field is unbounded and every surface that exists to make
+        delegation visible would describe years of silenced reminders as `marked a dose`; and flipping an
+        already-resolved event, because marking an open dose is a contribution while changing a decision the owner
+        already recorded is an edit. Delegable at WRITE level over the `medications` section, and the owner is notified
+        when somebody else marks their dose. Cookie or Bearer auth."
+      parameters:
+        - *a9
       requestBody:
         required: true
         content:
@@ -8659,13 +8678,21 @@ paths:
                   type: string
                   format: date-time
                   pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+                expectedSyncVersion:
+                  description: "Since v1.51.0. The row's `syncVersion` the client saw. When somebody changed the dose since: 409
+                    `medications.intake.changedSinceSeen`, nothing written. A skip that names the version of a recorded
+                    take replaces it; without it a skip leaves the take alone (`alreadyTaken`). Not applied to a snooze,
+                    which writes the medication."
+                  type: integer
+                  minimum: 0
+                  maximum: 999999999
               required:
                 - intakeId
                 - status
       responses:
         "200":
-          description: The updated intake event. On a slot move this is the CONVERGED row, whose id may differ from the requested
-            one.
+          description: "The updated intake event, or the recorded one with `alreadyTaken: true`. On a slot move this is the
+            CONVERGED row, whose id may differ from the requested one."
           content:
             application/json:
               schema:
@@ -8701,6 +8728,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: "`medications.intake.changedSinceSeen`: `expectedSyncVersion` names an older version, nothing was written.
+            Without an `errorCode` and with `X-Idempotent-Replay: false`: a request under the same `Idempotency-Key` is
+            still running, retry shortly."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
         "413": *a4
         "415": *a5
         "422":
@@ -8708,11 +8743,14 @@ paths:
             `medications.intake.update.validation-failed`), or `meta.errorCode` =
             `medications.intake.injection_site.disallowed` when the site is outside the medication's effective allowed
             set, or `medications.intake.force_slot.invalid` when `forceSlotInstant` is not a real slot of the
-            medication, or `medications.intake.force_slot.occupied` when a take would move onto a slot that already
-            holds a take (nothing changes; the dose stays on its row), or (v1.42.0) `medication.intake.notTracked` when
-            the event is still open and its medication is kept as a record only (`trackIntake: false`): resolving or
-            snoozing it would record a new dose that is counted nowhere. Correcting an event that is already taken or
-            skipped stays open. The coded refusals carry no issue list — branch on the code."
+            medication, or `medications.intake.force_slot.occupied` when `forceSlotInstant` names a slot that is already
+            answered, the dose's own included (with `meta.slotInstant`, `meta.takenAt` and `meta.takenVia`), or a take
+            would move onto a slot that already holds a take (nothing changes; the dose stays on its row), or
+            `medications.intake.idempotencyKey.reused` (v1.51.0) when the key already names a dose of another
+            medication, or (v1.42.0) `medication.intake.notTracked` when the event is still open and its medication is
+            kept as a record only (`trackIntake: false`): resolving or snoozing it would record a new dose that is
+            counted nowhere. Correcting an event that is already taken or skipped stays open. The coded refusals carry
+            no issue list — branch on the code."
           content:
             application/json:
               schema:
@@ -9382,6 +9420,7 @@ paths:
           schema:
             type: string
           required: true
+        - *a9
       requestBody:
         required: true
         content:
@@ -9405,6 +9444,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: "`medications.intake.changedSinceSeen`, only with `expectedSyncVersion` (since v1.51.0): the row changed
+            since the client read it. Nothing was written, no stock moved; re-read the slot. Send the `Idempotency-Key`
+            with it: a repeat of the same edit within 24 hours is then answered with its first answer, not with this.
+            Without an `errorCode` and with `X-Idempotent-Replay: false`: a request under the same key is still running,
+            retry shortly."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
         "413": *a4
         "415": *a5
         "422":
@@ -9424,15 +9473,17 @@ paths:
       tags:
         - Medications
       summary: Undo one dose
-      description: "Undo is serialised with every take of the slot and re-reads the row under the slot lock. Send
-        `expectedSyncVersion` (and, for a take recorded with a key, `expectedIdempotencyKey`) so an undo never removes a
-        dose another writer recorded. A SOFT delete: the row stays, `deletedAt` is stamped and the sync counter bumps,
-        so a client that was offline when it happened receives a tombstone keyed on the server id rather than silently
-        keeping the dose forever. Every today, compliance and list read filters tombstones out, so it is invisible from
-        here on. The inventory stamp is REFUNDED — undoing a dose puts the units back in the container — and the day's
-        compliance rollup is recomputed, dropping the row entirely when the day now holds nothing. Undoing the single
-        live dose of a one-shot medication reactivates that medication so the lists and the worker pick it back up.
-        Re-deleting is harmless. Delegable at MANAGE level over the `medications` section. Cookie or Bearer auth."
+      description: "Undo is serialised with every take of the slot and re-reads the row under the slot lock. Always send the
+        key of your OWN take as `expectedIdempotencyKey`, beside the `expectedSyncVersion` of your own write's answer,
+        never values read off the row or off an `alreadyTaken` answer: they belong to whoever recorded the dose. So an
+        undo never removes a dose another writer recorded. A SOFT delete: the row stays, `deletedAt` is stamped and the
+        sync counter bumps, so a client that was offline when it happened receives a tombstone keyed on the server id
+        rather than silently keeping the dose forever. Every today, compliance and list read filters tombstones out, so
+        it is invisible from here on. The inventory stamp is REFUNDED — undoing a dose puts the units back in the
+        container — and the day's compliance rollup is recomputed, dropping the row entirely when the day now holds
+        nothing. Undoing the single live dose of a one-shot medication reactivates that medication so the lists and the
+        worker pick it back up. Re-deleting is harmless. Delegable at MANAGE level over the `medications` section.
+        Cookie or Bearer auth."
       parameters:
         - in: path
           name: id
@@ -9468,6 +9519,7 @@ paths:
           description: "The idempotency key of the take this client recorded. When the row carries another key it holds someone
             else's take (a take that answered `alreadyTaken` keeps the first writer's key), so the undo is refused with
             409. Sent but empty or over 128 characters: 422 `medications.intake.invalidPrecondition`, nothing deleted."
+        - *a9
       responses:
         "200":
           description: The dose was tombstoned and its inventory refunded.
@@ -9485,7 +9537,9 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "409":
           description: "`medications.intake.changedSinceSeen`: the row changed since the client read it, or holds another writer's
-            take. Nothing was deleted; re-read the slot."
+            take. Nothing was deleted; re-read the slot. Since v1.51.0 a repeat under the same `Idempotency-Key` within
+            24 hours gets its first answer. Without an `errorCode` and with `X-Idempotent-Replay: false`: a request
+            under the same key is still running, retry shortly."
           content:
             application/json:
               schema:
@@ -10304,7 +10358,8 @@ paths:
             hours, returns that row with `alreadyTaken: true` and writes nothing (one further away is a dose of its own
             and answers the nearest open slot, 201). A take or a skip that names a slot already holding a take answers
             the same way: the first take is never overwritten from here, and a deliberate change of a recorded take goes
-            through the row (`POST /api/medications/intake`, `PUT /api/medications/{id}/intake/{eventId}`)."
+            through the row (`PUT /api/medications/{id}/intake/{eventId}`, or `POST /api/medications/intake` for a
+            skip)."
           content:
             application/json:
               schema:
@@ -10331,6 +10386,7 @@ paths:
         "415": *a5
         "422":
           description: "Body validation failed (multi-issue envelope), or `meta.errorCode` names the refusal:
+            `medications.intake.idempotencyKey.reused` (v1.51.0, the key already names a dose of another medication),
             `medications.intake.injection_site.disallowed`, `medications.intake.force_slot.invalid`,
             `medications.intake.force_slot.occupied` (the pinned slot already holds a recorded take or skip; since
             v1.49.0 `meta.slotInstant`, `meta.takenAt` and `meta.takenVia` name the slot and the take that holds it,
@@ -10636,10 +10692,12 @@ paths:
       tags:
         - Medications
       summary: Cadence + compliance read for a medication
-      description: Returns the expected-vs-actual dose timeline for the requested window plus the four compliance chip values
-        that drive the detail-page section. Pure computation — no writes. Day boundaries are resolved in the user's IANA
-        timezone so a Tokyo user and a Berlin user see the same chips for the same medication. The `days` query
-        parameter caps at 180.
+      deprecated: true
+      description: "Deprecated in v1.51, removed in v1.52: no client reads it. The dose history (`/dose-history`) carries the
+        timeline and `/compliance` the figures. Returns the expected-vs-actual dose timeline for the requested window
+        plus the four compliance chip values that drive the detail-page section. Pure computation — no writes. Day
+        boundaries are resolved in the user's IANA timezone so a Tokyo user and a Berlin user see the same chips for the
+        same medication. The `days` query parameter caps at 180."
       parameters:
         - in: path
           name: id
@@ -16375,11 +16433,10 @@ paths:
       tags:
         - Insights
       summary: Insight cards (iOS adapter)
-      description: 'v1.4.31 — the native-client adapter over the same alert rule engine the web comprehensive surface
-        consumes: measurements, BP-in-target, weight trend, pulse, and cadence-aware medication compliance are fed
-        through `generateAlerts()` and each resulting `HealthAlert` is re-shaped to the iOS Insight card model.
-        Deterministic — no LLM call on this path, so no AI switch, opt-out or module refuses it. Every card is a rule
-        alert: `provider` is `"rules"` and `summary` is never null. Auth via cookie or Bearer.'
+      description: "The alerts of `/api/insights/comprehensive`, from the same computed body, each re-shaped to the native
+        apps' insight card. Deterministic: no LLM call on this path, so no AI switch or opt-out refuses it; an alert
+        about medication is left out while the Medications module is off. Every card is a rule alert: `provider` is
+        `\"rules\"` and `summary` is never null. Shares the analytics read budget (429). Auth via cookie or Bearer."
       responses:
         "200":
           description: The list of insight cards (possibly empty).
@@ -32001,12 +32058,12 @@ paths:
 
         **A dose is attributed to its scheduled slot, not stamped ad-hoc.** When the take falls inside a schedule's
         window band it converges onto that slot's canonical row (closing the pending reminder rather than leaving it
-        open beside a duplicate ad-hoc take); outside every band it answers the nearest slot of the same local day
-        within six hours when that slot is still open (and never reaches past a nearer slot that is already answered);
-        otherwise it lands as a standalone row with `scheduledFor = takenAt`. A take of a slot that already holds a take
-        within two hours is the same dose reported twice and answers 200 with `alreadyTaken: true`. Only a genuine
-        pending-to-taken transition consumes inventory, so a re-post that converges onto an already-taken slot does not
-        decrement stock twice.
+        open beside a duplicate ad-hoc take); outside every band, or ahead of the dose the band names, it answers the
+        most recent dose of the same local day still open, unless the next one is at most 60 minutes ahead and nearer;
+        with none open before it, the next open dose within six hours; otherwise it lands as a standalone row with
+        `scheduledFor = takenAt`. A take of a slot that already holds a take within two hours is the same dose reported
+        twice and answers 200 with `alreadyTaken: true`. Only a genuine pending-to-taken transition consumes inventory,
+        so a re-post that converges onto an already-taken slot does not decrement stock twice.
 
 
         Rate-limited to 60 requests per minute **per token**. A household running a chat bridge, a button and a
@@ -38805,6 +38862,14 @@ components:
                 - UPPER_ARM_LEFT
                 - UPPER_ARM_RIGHT
             - type: "null"
+        expectedSyncVersion:
+          description: "Since v1.51.0. The row's `syncVersion` this edit is based on, the same precondition the undo sends on
+            `DELETE /api/medications/{id}/intake/{eventId}`: when somebody changed the dose since, 409
+            `medications.intake.changedSinceSeen` and nothing is written. Compared under the lock the write takes, also
+            when the dose moves to another slot. Absent means unchecked."
+          type: integer
+          minimum: 0
+          maximum: 999999999
       description: Edit a single intake event. Since v1.48.0 it can also set or clear the dose's `injectionSite`. v1.15.18
         re-runs window-band slot attribution whenever `takenAt` or `skipped` change, snapping `scheduledFor` to the
         matched slot (or the take's own time when it falls in no window). `forceSlotInstant` overrides that to pin the
@@ -38995,6 +39060,14 @@ components:
           type: integer
           minimum: 0
           maximum: 60
+        minimumStockDoses:
+          description: The minimum stock to keep on hand, in whole doses (1 to 1000). With fewer left the medication reads
+            `belowMinimumStock` until it is refilled, and one notification is sent per refill. Omitted or null = none.
+          anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 1000
+            - type: "null"
         deliveryForm:
           type: string
           enum:
@@ -39479,6 +39552,14 @@ components:
             - type: integer
               minimum: 0
               maximum: 60
+            - type: "null"
+        minimumStockDoses:
+          description: The minimum stock to keep on hand, in whole doses (1 to 1000). null clears it, an omitted field leaves it
+            as it is.
+          anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 1000
             - type: "null"
         deliveryForm:
           type: string
@@ -52724,17 +52805,17 @@ components:
                 medications.ingredients.unitMismatch, medications.intake.bulk.apple_health_not_mirrored,
                 medications.intake.bulk.invalid, medications.intake.bulk.too_large, medications.intake.changedSinceSeen,
                 medications.intake.invalidPrecondition, medications.intake.force_slot.invalid,
-                medications.intake.force_slot.occupied, medications.intake.injection_site.disallowed,
-                medications.intake.taken_at.before_start, medications.mirror.limit_exceeded, medications.notFound;
-                mentalHealth — mentalHealth.rateLimited; module — module.disabled; modules — modules.body.invalid_json,
-                modules.invalid; mood — mood.bulk-delete.invalid, mood.bulk.invalid, mood.bulk.too_large,
-                mood.create.external_id_not_delegable, mood.create.invalid, mood.deleted_in_healthlog,
-                mood.duplicate_timestamp, mood.linkedContext.invalid, mood.list.invalid, mood.not_found,
-                mood.ratedFactor.out_of_range, mood.restore.invalid, mood.update.invalid; notification-prefs —
-                notification-prefs.body.invalid_json; notification — notification.action.already_used,
-                notification.action.expired, notification.action.invalid, notification.action.module_disabled; nutrient
-                — nutrient.batch.invalid, nutrient.batch.too_large, nutrient.daily.invalid,
-                nutrient.energyBalance.invalid, nutrient.read.invalid, nutrient.water.invalid,
+                medications.intake.force_slot.occupied, medications.intake.idempotencyKey.reused,
+                medications.intake.injection_site.disallowed, medications.intake.taken_at.before_start,
+                medications.mirror.limit_exceeded, medications.notFound; mentalHealth — mentalHealth.rateLimited; module
+                — module.disabled; modules — modules.body.invalid_json, modules.invalid; mood —
+                mood.bulk-delete.invalid, mood.bulk.invalid, mood.bulk.too_large, mood.create.external_id_not_delegable,
+                mood.create.invalid, mood.deleted_in_healthlog, mood.duplicate_timestamp, mood.linkedContext.invalid,
+                mood.list.invalid, mood.not_found, mood.ratedFactor.out_of_range, mood.restore.invalid,
+                mood.update.invalid; notification-prefs — notification-prefs.body.invalid_json; notification —
+                notification.action.already_used, notification.action.expired, notification.action.invalid,
+                notification.action.module_disabled; nutrient — nutrient.batch.invalid, nutrient.batch.too_large,
+                nutrient.daily.invalid, nutrient.energyBalance.invalid, nutrient.read.invalid, nutrient.water.invalid,
                 nutrient.water.invalid_day; onboarding — onboarding.answers.invalid, onboarding.answers.rateLimited,
                 onboarding.complete.invalid, onboarding.complete.recordNotFound,
                 onboarding.complete.recordTargetMismatch, onboarding.disclaimer.invalid, onboarding.restart.invalid,
@@ -56136,7 +56217,9 @@ components:
               - medication.intake-recorded-push
               - medication.already-taken
               - medication.bulk-already-taken
+              - medication.status-already-taken
               - medication.undo-precondition
+              - medication.edit-precondition
               - sync.medications-last-updated
               - medication.live-activity-tokens
               - push.relay
@@ -56178,6 +56261,7 @@ components:
               - insights.briefing-glucose
               - medication.side-effect-headache
               - medication.low-stock-trigger
+              - medication.minimum-stock
               - medication.intake-backfill
               - insights.score-origin
               - integrations.overview
@@ -56224,8 +56308,12 @@ components:
             v1.49.0 so does its undo (outcome reopened), and every one carries asOf. `medication.already-taken`: POST
             /api/medications/{id}/intake and POST /api/ingest/medication carry data.alreadyTaken; a take of a taken slot
             writes nothing. `medication.bulk-already-taken`: POST /api/medications/intake/bulk answers status
-            alreadyTaken per entry with intake, takenAt and takenVia. `medication.undo-precondition`: DELETE
-            /api/medications/{id}/intake/{eventId} honours expectedSyncVersion and expectedIdempotencyKey, 409
+            alreadyTaken per entry with intake, takenAt and takenVia. `medication.status-already-taken`: POST
+            /api/medications/intake leaves a recorded take alone and answers it with data.alreadyTaken, and keeps the
+            Idempotency-Key of a take or skip on the row, so expectedIdempotencyKey names it.
+            `medication.undo-precondition`: DELETE /api/medications/{id}/intake/{eventId} honours expectedSyncVersion
+            and expectedIdempotencyKey, 409 medications.intake.changedSinceSeen. `medication.edit-precondition`: PUT
+            /api/medications/{id}/intake/{eventId} honours expectedSyncVersion in the body, 409
             medications.intake.changedSinceSeen. `sync.medications-last-updated`: GET /api/sync/state carries
             medications.lastUpdatedAt. `medication.live-activity-tokens`: POST /api/devices takes liveActivityTokens;
             each Activity is ended by its own push once its dose is answered. `push.relay`: The server seals push
@@ -56352,91 +56440,95 @@ components:
             `medication.low-stock-trigger`: GET /api/medications and GET /api/medications/{id} (and the create and edit
             answers) carry lowStockTriggerDays: max(lowStockRunwayDays, reorderLeadDays + one dose-interval) with the
             medication's own lead over the account default, null when the alert is off or nothing is consumed on a
-            cadence; a row is low on stock when runwayDays <= lowStockTriggerDays. `medication.intake-backfill`: GET
-            /api/medications/{id}/intake/backfill?from=&to= (local days YYYY-MM-DD, at most 90, ending by today) lists
-            the open scheduled doses of the range, resolved on the server (count, stockUnits, slots[] with slotInstant
-            and dayKey); POST with { from, to } records each as taken at its slot time, stock used once per dose,
-            nothing twice on a repeat, no per-dose push. `insights.score-origin`: RECOVERY_SCORE, STRESS_SCORE and
-            STRAIN_SCORE values on GET /api/insights/derived carry origin (estimate | device | computed) and
-            deviceSource (the measurement source of a device value, else null); the health score composite carries
-            weights (one { id, weight } per counted pillar, summing to 1) and each snapshot healthScore.pillars row its
-            weight (null when it did not count); every scored pillar carries its own band (green | yellow | red),
-            resolved on the server: value.band on the score report's pillars (/api/analytics) and band on each snapshot
-            healthScore.pillars row (null when it did not count). `integrations.overview`: GET
-            /api/integrations/overview returns one row per data source and delivery channel: key, group (source |
-            channel), setUp, status (active | error | off, null when not set up), reason (a connection-health reason, or
-            not_connected | paused | switched_off | auto_disabled | sending_paused | delivery_failing), lastAt, offered
-            and setupNote (own_credentials | null). Render status as it comes. `medication.efficacy-result`: GET
-            /api/medications/{id}/efficacy carries targets[].result: { direction (lower | higher | unchanged | null),
-            text }, the before/after comparison in one sentence in the reader's language. `account.dismissed-hints`: GET
-            /api/auth/me carries dismissedHints, the ids of the one-time hints the account has closed (a family such as
-            timeline-readiness, or family.member such as i18n-banner.fr); PATCH /api/auth/me/dismissed-hints with
-            dismiss and/or restore changes it and answers the stored list. Restoring a family restores its members. Show
-            a hint only while neither its id nor its family is listed. `daily.asks`: GET /api/daily/digest carries asks:
-            every row the start page asks today, often none (kind, tier safety | decision | due, itemKey, title, body,
-            subject, exactly two actions with the primary first, learnMore), ranked on the server, never capped or
-            folded; render as delivered, no card when empty. Later is dose.snooze:<medicationId> on a dose and
-            ask.later:<dismissKey> on other reminders; the admin rows (push_relay, server_setup) come only to a browser
-            session. `daily.asks-compact`: DailyAsk.title is the thing asked about (a medication's name, a check-up, who
-            a visit is with, a source, the plan) and DailyAsk.body its state in a few words (Overdue 8:00 AM; Visit
-            tomorrow; Disconnected): a server-worded title at most 14 characters and a state at most 16 in every
-            language, one line each beside the icon and the button pair on a 360 px phone; learnMore is always null. The
-            web renders each ask as one list row: icon, title over the state line, Later and the primary at the row's
-            end. A consent row (kind push_relay, CONSENT_ASK_KINDS) carries exactly No and Yes and is never set aside.
-            `setup.resolved-state`: GET /api/setup resolves where the person setup stands (status, currentStep, the
-            pinned segments with their screens and statuses) and the setup rows (tasks: id, status todo | done |
-            declined | warning, value, deadline with deadlineDate and deadlineTimeZone in the profile zone, count),
-            firstRunOwed (the first-run gate), and the card's shown and dismissed state; PATCH /api/setup takes
-            cardDismissed. PATCH /api/onboarding/answers confirms the flow itself once nothing is owed (confirm takes
-            managedRecordId) and merges sources additively. Ids are closed lists; skip an unknown one. instance is null
-            on a Bearer token. `daily.scores-short-labels`: Each start-page score carries shortLabel, its short name for
-            a tile from the score registry, worded in the response language: GET /api/daily/morning scores.sleep and
-            scores.readiness, and GET /api/daily/digest score (the Health score). Render it as is; the web shows the
-            same words. `daily.asks-source-stalled`: GET /api/daily/digest asks may carry kind source_stalled (tier due,
-            itemKey source_stalled:<source>): one per source that the SYNC_STALLED rule holds quiet now, never for a
-            source with an error_reauth ask, never when its only module is off, and only while the sync category
-            (sync_issue) is on. title is the provider's name, body the local days since its last delivery (3 days
-            quiet), actions Open (sync.reconnect with href /settings/integrations#<source>, the source's card) and Later
-            (ask.later:<dismissKey>). `insights.scores-short-labels`: Every score payload carries shortLabel, the
-            score's short name for a tile from the glossary's short form through the score registry, worded in the
-            response language: GET /api/insights/derived and each GET /api/insights/derived/batch entry (null for a
-            metric that is no HealthLog score), GET /api/insights/score-history, healthScore on GET /api/analytics, and
-            on GET /api/dashboard/snapshot healthScore and each scoreRings entry (null on MED_COMPLIANCE). Render it as
-            given, never a short name of the client's own. `profile.insurance-number-country`: The profile (GET/PATCH
-            /api/user/profile, PUT /api/auth/profile, GET /api/auth/me) carries insuranceNumberCountry (ISO 3166-1
-            alpha-2; a number stored without one is DE) and insuranceGroupNumber (US only, else null); GET
-            /api/user/profile also carries insuranceNumberDisplay, the number in its country's form. insuranceNumber is
-            checked under its country: DE KVNR, AT SVNR, CH AHV number, NL BSN and FR NIR by check digit, every other
-            country 3 to 30 letters, digits, spaces, hyphens or dots as entered. A refused value comes back in
-            rejectedFields with code invalid_kvnr, invalid_svnr, invalid_ahv, invalid_bsn, invalid_nir or
-            invalid_member_id; a country change the stored number would fail is refused on insuranceNumberCountry. The
-            FHIR Patient identifier uses the country's national system where one is verified, else type MB with no
-            system, and a US group number rides Coverage.class (group). `dashboard.tile-comparison-bands`: GET
-            /api/dashboard/snapshot carries tiles.comparison: per ranged tile (weight, bp, pulse when it shows the
-            resting heart rate) avg7 and avg30 as { band: good | fair | low | null, side: above | below | null }, placed
-            in targetBands by the same rule as tiles.attention (bp is the side further from its band), and line, the
-            deviation line in the response language, non-null only while tiles.attention[id] is range (the side of the
-            latest value). Colour the comparison lines and show the line as served. `dashboard.default-six-tiles`: GET
-            /api/dashboard/snapshot carries tiles.defaultTiles: while the owner has not chosen the tiles, at most six
-            widget ids (bp, pulse, sleep, steps, weight, mood, glucose, oxygenSaturation, hrv, respiratoryRate, bodyFat,
-            vo2Max, then the rest, among the switched-on tiles with a reading from the last 90 days, an odd count
-            included), and the published layout switches every other tile off, so tiles.order is that set; null once the
-            owner chose (tilesCustomized, or any tile switched on or off against the default), and a chosen set shows
-            whole. The layout carries tilesCustomized: send true with a save that changes a tile; the server marks an
-            unmarked tile change too and keeps the stored tiles when a save sends the served set back. Show every tile
-            in tiles.order (two to a row on a phone); there is no All values switch. `health-connect.sync`: The Android
-            Health Connect sync: POST /api/health-connect/pairing mints a one-time code (QR
-            healthlog-sync://pair?server=…&code=…), POST /api/health-connect/pair exchanges it for a
-            health-connect:write token bound to a Device, GET /api/health-connect/state answers the wanted types and
-            limits, and POST /api/health-connect/batch takes records, aggregates and deletes with one result per item.
-            Early preview. `daily.ask-emergency-wallet`: GET /api/daily/digest asks may carry kind emergency_wallet
-            (tier due, itemKey emergency_wallet:offer, ranked last): the reader's own emergency card holds something
-            beyond the name and date of birth, emergencyCard.wallet.apple.state is available, no Wallet pass was ever
-            made for the record, the offer was not set aside, the feature_offer switch (enabledHeroItemKinds) is on and
-            Rest mode is off. title Emergency card, body Add to Wallet. Actions: Add (intent emergency_wallet.add, href
-            /emergency-card#wallet for the web; the app opens its own add flow) and Later
-            (ask.later:ask-later:<today>:emergency_wallet:offer, which holds the offer back for 7 local days, then it
-            returns). A dismiss of emergency_wallet:offer itself is a no and ends the offer for good; making a pass
+            cadence; a row is low on stock when runwayDays <= lowStockTriggerDays. `medication.minimum-stock`: POST
+            /api/medications and PUT /api/medications/{id} take minimumStockDoses (whole doses, 1 to 1000; null clears,
+            an omitted field leaves it), and GET /api/medications, GET /api/medications/{id} and the create and edit
+            answers carry it with belowMinimumStock: true while fewer doses are left, until the stock is refilled. The
+            server sends one MEDICATION_LOW_STOCK notification per refill for it, for a scheduled medication together
+            with the days rule. `medication.intake-backfill`: GET /api/medications/{id}/intake/backfill?from=&to= (local
+            days YYYY-MM-DD, at most 90, ending by today) lists the open scheduled doses of the range, resolved on the
+            server (count, stockUnits, slots[] with slotInstant and dayKey); POST with { from, to } records each as
+            taken at its slot time, stock used once per dose, nothing twice on a repeat, no per-dose push.
+            `insights.score-origin`: RECOVERY_SCORE, STRESS_SCORE and STRAIN_SCORE values on GET /api/insights/derived
+            carry origin (estimate | device | computed) and deviceSource (the measurement source of a device value, else
+            null); the health score composite carries weights (one { id, weight } per counted pillar, summing to 1) and
+            each snapshot healthScore.pillars row its weight (null when it did not count); every scored pillar carries
+            its own band (green | yellow | red), resolved on the server: value.band on the score report's pillars
+            (/api/analytics) and band on each snapshot healthScore.pillars row (null when it did not count).
+            `integrations.overview`: GET /api/integrations/overview returns one row per data source and delivery
+            channel: key, group (source | channel), setUp, status (active | error | off, null when not set up), reason
+            (a connection-health reason, or not_connected | paused | switched_off | auto_disabled | sending_paused |
+            delivery_failing), lastAt, offered and setupNote (own_credentials | null). Render status as it comes.
+            `medication.efficacy-result`: GET /api/medications/{id}/efficacy carries targets[].result: { direction
+            (lower | higher | unchanged | null), text }, the before/after comparison in one sentence in the reader's
+            language. `account.dismissed-hints`: GET /api/auth/me carries dismissedHints, the ids of the one-time hints
+            the account has closed (a family such as timeline-readiness, or family.member such as i18n-banner.fr); PATCH
+            /api/auth/me/dismissed-hints with dismiss and/or restore changes it and answers the stored list. Restoring a
+            family restores its members. Show a hint only while neither its id nor its family is listed. `daily.asks`:
+            GET /api/daily/digest carries asks: every row the start page asks today, often none (kind, tier safety |
+            decision | due, itemKey, title, body, subject, exactly two actions with the primary first, learnMore),
+            ranked on the server, never capped or folded; render as delivered, no card when empty. Later is
+            dose.snooze:<medicationId> on a dose and ask.later:<dismissKey> on other reminders; the admin rows
+            (push_relay, server_setup) come only to a browser session. `daily.asks-compact`: DailyAsk.title is the thing
+            asked about (a medication's name, a check-up, who a visit is with, a source, the plan) and DailyAsk.body its
+            state in a few words (Overdue 8:00 AM; Visit tomorrow; Disconnected): a server-worded title at most 14
+            characters and a state at most 16 in every language, one line each beside the icon and the button pair on a
+            360 px phone; learnMore is always null. The web renders each ask as one list row: icon, title over the state
+            line, Later and the primary at the row's end. A consent row (kind push_relay, CONSENT_ASK_KINDS) carries
+            exactly No and Yes and is never set aside. `setup.resolved-state`: GET /api/setup resolves where the person
+            setup stands (status, currentStep, the pinned segments with their screens and statuses) and the setup rows
+            (tasks: id, status todo | done | declined | warning, value, deadline with deadlineDate and deadlineTimeZone
+            in the profile zone, count), firstRunOwed (the first-run gate), and the card's shown and dismissed state;
+            PATCH /api/setup takes cardDismissed. PATCH /api/onboarding/answers confirms the flow itself once nothing is
+            owed (confirm takes managedRecordId) and merges sources additively. Ids are closed lists; skip an unknown
+            one. instance is null on a Bearer token. `daily.scores-short-labels`: Each start-page score carries
+            shortLabel, its short name for a tile from the score registry, worded in the response language: GET
+            /api/daily/morning scores.sleep and scores.readiness, and GET /api/daily/digest score (the Health score).
+            Render it as is; the web shows the same words. `daily.asks-source-stalled`: GET /api/daily/digest asks may
+            carry kind source_stalled (tier due, itemKey source_stalled:<source>): one per source that the SYNC_STALLED
+            rule holds quiet now, never for a source with an error_reauth ask, never when its only module is off, and
+            only while the sync category (sync_issue) is on. title is the provider's name, body the local days since its
+            last delivery (3 days quiet), actions Open (sync.reconnect with href /settings/integrations#<source>, the
+            source's card) and Later (ask.later:<dismissKey>). `insights.scores-short-labels`: Every score payload
+            carries shortLabel, the score's short name for a tile from the glossary's short form through the score
+            registry, worded in the response language: GET /api/insights/derived and each GET
+            /api/insights/derived/batch entry (null for a metric that is no HealthLog score), GET
+            /api/insights/score-history, healthScore on GET /api/analytics, and on GET /api/dashboard/snapshot
+            healthScore and each scoreRings entry (null on MED_COMPLIANCE). Render it as given, never a short name of
+            the client's own. `profile.insurance-number-country`: The profile (GET/PATCH /api/user/profile, PUT
+            /api/auth/profile, GET /api/auth/me) carries insuranceNumberCountry (ISO 3166-1 alpha-2; a number stored
+            without one is DE) and insuranceGroupNumber (US only, else null); GET /api/user/profile also carries
+            insuranceNumberDisplay, the number in its country's form. insuranceNumber is checked under its country: DE
+            KVNR, AT SVNR, CH AHV number, NL BSN and FR NIR by check digit, every other country 3 to 30 letters, digits,
+            spaces, hyphens or dots as entered. A refused value comes back in rejectedFields with code invalid_kvnr,
+            invalid_svnr, invalid_ahv, invalid_bsn, invalid_nir or invalid_member_id; a country change the stored number
+            would fail is refused on insuranceNumberCountry. The FHIR Patient identifier uses the country's national
+            system where one is verified, else type MB with no system, and a US group number rides Coverage.class
+            (group). `dashboard.tile-comparison-bands`: GET /api/dashboard/snapshot carries tiles.comparison: per ranged
+            tile (weight, bp, pulse when it shows the resting heart rate) avg7 and avg30 as { band: good | fair | low |
+            null, side: above | below | null }, placed in targetBands by the same rule as tiles.attention (bp is the
+            side further from its band), and line, the deviation line in the response language, non-null only while
+            tiles.attention[id] is range (the side of the latest value). Colour the comparison lines and show the line
+            as served. `dashboard.default-six-tiles`: GET /api/dashboard/snapshot carries tiles.defaultTiles: while the
+            owner has not chosen the tiles, at most six widget ids (bp, pulse, sleep, steps, weight, mood, glucose,
+            oxygenSaturation, hrv, respiratoryRate, bodyFat, vo2Max, then the rest, among the switched-on tiles with a
+            reading from the last 90 days, an odd count included), and the published layout switches every other tile
+            off, so tiles.order is that set; null once the owner chose (tilesCustomized, or any tile switched on or off
+            against the default), and a chosen set shows whole. The layout carries tilesCustomized: send true with a
+            save that changes a tile; the server marks an unmarked tile change too and keeps the stored tiles when a
+            save sends the served set back. Show every tile in tiles.order (two to a row on a phone); there is no All
+            values switch. `health-connect.sync`: The Android Health Connect sync: POST /api/health-connect/pairing
+            mints a one-time code (QR healthlog-sync://pair?server=…&code=…), POST /api/health-connect/pair exchanges it
+            for a health-connect:write token bound to a Device, GET /api/health-connect/state answers the wanted types
+            and limits, and POST /api/health-connect/batch takes records, aggregates and deletes with one result per
+            item. Early preview. `daily.ask-emergency-wallet`: GET /api/daily/digest asks may carry kind
+            emergency_wallet (tier due, itemKey emergency_wallet:offer, ranked last): the reader's own emergency card
+            holds something beyond the name and date of birth, emergencyCard.wallet.apple.state is available, no Wallet
+            pass was ever made for the record, the offer was not set aside, the feature_offer switch
+            (enabledHeroItemKinds) is on and Rest mode is off. title Emergency card, body Add to Wallet. Actions: Add
+            (intent emergency_wallet.add, href /emergency-card#wallet for the web; the app opens its own add flow) and
+            Later (ask.later:ask-later:<today>:emergency_wallet:offer, which holds the offer back for 7 local days, then
+            it returns). A dismiss of emergency_wallet:offer itself is a no and ends the offer for good; making a pass
             writes the same key. GET /api/daily/morning card lines now carry href to the metric they name (its page,
             else /insights); a line that names no metric keeps null. The today_different card never repeats a reading
             the lead sentence states (the lead wins; the card moves on to the next finding or has one row fewer).
@@ -57843,6 +57935,12 @@ components:
                     maximum: 9007199254740991
                   - type: "null"
               reorderLeadDays:
+                anyOf:
+                  - type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  - type: "null"
+              minimumStockDoses:
                 anyOf:
                   - type: integer
                     minimum: -9007199254740991
@@ -73925,14 +74023,14 @@ components:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
-          description: "Doses the SCHEDULE expected that day, from the recurrence engine — not the count of logged rows. That
-            distinction is the point of the field: counting rows made every window read ~100 % because each logged dose
-            was both numerator and denominator."
+          description: "Doses that were due that day and are decided: taken plus missed, from the dose ledger the medication card
+            reads. A dose still open, one that is not due yet, a deliberate skip and a paused day do not count, and an
+            extra dose does not fill in for a missed one."
         taken:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
-          description: Doses actually taken that day.
+          description: Of those, the doses taken.
       required:
         - date
         - scheduled
@@ -73944,7 +74042,7 @@ components:
       type: object
       properties:
         data:
-          $ref: "#/components/schemas/MedicationIntakeEvent"
+          $ref: "#/components/schemas/RecordedMedicationIntakeEvent"
         error:
           type: "null"
         meta:
@@ -73957,7 +74055,7 @@ components:
         - data
         - error
       additionalProperties: false
-    MedicationIntakeEvent:
+    RecordedMedicationIntakeEvent:
       type: object
       properties:
         id:
@@ -74086,6 +74184,24 @@ components:
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             - type: "null"
+        alreadyTaken:
+          type: boolean
+          description: "True when this POST reported a dose already recorded, or skipped one: the slot it binds to already holds a
+            take. No dose was added and no stock was consumed; the body is the recorded row, so `takenAt` and `takenVia`
+            say when and how. Since v1.51 a take that repeats one only Apple Health had recorded makes the dose
+            HealthLog's own: its time stays, `takenVia` becomes this writer's, and deleting it in Apple Health leaves
+            it. False on a fresh dose (201) and on an idempotency replay (200)."
+        slotInstant:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+          description: "Since v1.49.0. The canonical slot the dose is on: the slot the take or skip bound to (by its window, the
+            nearest open slot, a named `scheduledFor` or a `forceSlotInstant` pin), equal to `scheduledFor` then. Null
+            for a dose on no slot (an ad-hoc take or an extra dose, stored on its own instant). On `alreadyTaken` the
+            slot of the recorded take. The device that recorded the dose gets no silent `MEDICATION_INTAKE_SYNC` for it:
+            this field is its answer, and the sync goes to the account's other devices only."
       required:
         - id
         - userId
@@ -74107,10 +74223,9 @@ components:
         - externalId
         - syncVersion
         - deletedAt
+        - alreadyTaken
+        - slotInstant
       additionalProperties: false
-      description: Single dose log row — the FULL row shape both the intake POST (201/200) and the intake list GET return.
-        `takenAt` is non-null for confirmed intakes; `skipped:true` represents a deliberately-missed dose (no inventory
-        consumption).
     Glp1DetailResponseEnvelope:
       type: object
       properties:
@@ -74744,6 +74859,160 @@ components:
         - data
         - error
       additionalProperties: false
+    MedicationIntakeEvent:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        medicationId:
+          type: string
+        scheduledFor:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        takenAt:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+        skipped:
+          type: boolean
+        autoMissed:
+          type: boolean
+          description: True when the nightly cron closed the slot as missed (no user action). Auto-missed rows count against
+            adherence but never consume inventory.
+        autoRecorded:
+          type: boolean
+          description: v1.42.2 — true when the server recorded this dose because the medication has `autoMarkTaken` on, not the
+            person. It counts as taken everywhere (adherence, history, Coach) and consumed inventory like a manual take.
+            Any take or skip the person records on the row clears it. Clients label such a dose "recorded
+            automatically".
+        attributionSource:
+          type: string
+          enum:
+            - AUTO
+            - USER_PIN
+          description: "How the row bound to its schedule slot: AUTO = the write path's nearest-slot resolution; USER_PIN = the
+            user explicitly pinned the slot (the dedup converge keeps the pinned row)."
+        source:
+          type: string
+          enum:
+            - WEB
+            - API
+            - REMINDER
+            - IMPORT
+            - APPLE_HEALTH
+        takenVia:
+          anyOf:
+            - type: string
+              enum:
+                - WEB
+                - APP
+                - INTEGRATION
+                - TELEGRAM
+                - APPLE_HEALTH
+                - IMPORT
+                - AUTO
+            - type: "null"
+          description: Where the take on this row came from, whatever wrote the row (`source` keeps the writer that created it,
+            `REMINDER` for a projected slot). Null until a take reaches the row, and on takes recorded before migration
+            0515.
+        idempotencyKey:
+          type:
+            - string
+            - "null"
+        createdAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        updatedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        injectionSite:
+          anyOf:
+            - type: string
+              enum:
+                - ABDOMEN_LEFT
+                - ABDOMEN_RIGHT
+                - ABDOMEN_UPPER_LEFT
+                - ABDOMEN_UPPER_RIGHT
+                - THIGH_LEFT
+                - THIGH_RIGHT
+                - UPPER_ARM_LEFT
+                - UPPER_ARM_RIGHT
+            - type: "null"
+          description: Recorded injection site for a site-tracked medication (GLP-1 rotation surface). NULL when the medication
+            does not track sites or none was recorded.
+        doseTaken:
+          description: Free-text dose actually taken when it differed from the scheduled dose (titration weeks, split doses). NULL
+            = the scheduled dose.
+          type:
+            - string
+            - "null"
+        inventoryConsumption:
+          anyOf:
+            - {}
+            - type: "null"
+          description: JSON ledger of the container decrements this intake caused (`[{itemId, units}]`), written by the
+            consumption hook. NULL when nothing was consumed (skipped / no tracked inventory).
+        externalId:
+          description: v1.28 — client-supplied stable id for externally-mirrored intakes (Apple Health sync); the dedup key for
+            re-synced rows. NULL for native rows.
+          type:
+            - string
+            - "null"
+        syncVersion:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+          description: Monotonic per-row version for incremental sync readers; bumps on every mutation.
+        deletedAt:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+          description: Soft-delete tombstone. Non-null rows are excluded from every list/aggregate read; sync readers use it to
+            propagate deletions.
+        appleHealthDeletedAt:
+          description: "Since v1.49.0: who deleted a tombstone. Equal to `deletedAt` when the phone reported the dose deleted
+            through `DELETE /api/medications/intake/by-external-ids`; null, or different, when it was deleted in
+            HealthLog. A re-post of a dose deleted in HealthLog is refused (`skipped`, reason `deleted_in_healthlog`),
+            one the phone reported is written again. Null on every live row; do not show it."
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+      required:
+        - id
+        - userId
+        - medicationId
+        - scheduledFor
+        - takenAt
+        - skipped
+        - autoMissed
+        - autoRecorded
+        - attributionSource
+        - source
+        - takenVia
+        - idempotencyKey
+        - createdAt
+        - updatedAt
+        - injectionSite
+        - doseTaken
+        - inventoryConsumption
+        - externalId
+        - syncVersion
+        - deletedAt
+      additionalProperties: false
+      description: Single dose log row — the FULL row shape both the intake POST (201/200) and the intake list GET return.
+        `takenAt` is non-null for confirmed intakes; `skipped:true` represents a deliberately-missed dose (no inventory
+        consumption).
     DeleteMedicationIntakeEventEnvelope:
       type: object
       properties:
@@ -74931,21 +75200,28 @@ components:
             - alreadyTaken
             - skipped
           description: "`inserted`/`updated`/`duplicate` — the row landed (advance the cursor); `duplicate` is an idempotent
-            replay of an entry already stored, nothing else. A dose the phone reported deleted through `DELETE
+            replay of an entry already stored, and since v1.51 also an Apple Health skip of a dose recorded in
+            HealthLog: the recorded take or skip stays, nothing was written, and `id` is its row. An Apple Health entry
+            never answers `alreadyTaken`. An Apple Health take of a dose already taken in HealthLog answers `updated`
+            and since v1.51 only adds its `externalId`; the recorded `takenAt` and `takenVia` stay. That needs a
+            `scheduledFor` naming the slot, or a time within five minutes of the recorded take; any other unscheduled
+            Apple Health take is a dose of its own (`inserted`). A dose the phone reported deleted through `DELETE
             /api/medications/intake/by-external-ids` is the other case: posted again, it is back in Apple Health and
             lands as a new dose (`inserted`). `alreadyTaken` — the slot already holds a take recorded by another writer
-            or another key, and this entry was a take or a skip: nothing was written, no stock consumed or refunded;
-            `intake` is the recorded row, `takenAt` and `takenVia` say when and how it was taken. Advance the cursor and
-            warn before a second dose. `skipped` — not stored; see `reason`. Since v1.49.0 that includes the re-post of
-            an Apple Health dose (`externalId`) the person deleted in HealthLog, `deleted_in_healthlog`: it stays
-            deleted, nothing was written and no stock was taken."
+            or another key, and this entry was a take or a skip: no dose was added, no stock consumed or refunded;
+            `intake` is the recorded row, `takenAt` and `takenVia` say when and how it was taken. Since v1.51 a take
+            that repeats one only Apple Health had recorded makes the dose HealthLog's own: its time stays, `takenVia`
+            becomes this writer's, and deleting it in Apple Health leaves it. Advance the cursor and warn before a
+            second dose. `skipped` — not stored; see `reason`. Since v1.49.0 that includes the re-post of an Apple
+            Health dose (`externalId`) the person deleted in HealthLog, `deleted_in_healthlog`: it stays deleted,
+            nothing was written and no stock was taken."
         reason:
           description: "Why a `skipped` entry was not stored. Among others: `deleted_in_healthlog` (since v1.49.0) for the re-post
             of a dose the person deleted in HealthLog, `medication_not_found`, `unstable_external_id`,
-            `force_slot_invalid`, `force_slot_occupied`, `injection_site_not_allowed`, and (v1.42.0)
-            `intake_not_tracked` for an entry against a medication kept as a record only (`trackIntake: false`), the
-            per-entry form of `medication.intake.notTracked`. A skip is final: resending the entry gives the same
-            answer."
+            `force_slot_invalid`, `force_slot_occupied`, `injection_site_not_allowed`, `idempotency_key_reused`
+            (v1.51.0, the key already names a dose of another medication), and (v1.42.0) `intake_not_tracked` for an
+            entry against a medication kept as a record only (`trackIntake: false`), the per-entry form of
+            `medication.intake.notTracked`. A skip is final: resending the entry gives the same answer."
           type: string
         id:
           description: The landed row id (absent on skips).
@@ -75090,14 +75366,16 @@ components:
             - "null"
         lowStockNotifiedAt:
           description: When the low-stock alert last fired for this medication; null when it has not since the stock was last
-            topped up. Server-written.
+            topped up. With a `minimumStockDoses`, every new pack and every count corrected upwards sets it back to
+            null. Server-written.
           anyOf:
             - type: string
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             - type: "null"
         lowStockNotifiedThresholdDays:
-          description: The runway threshold, in days, that alert fired at. Server-written.
+          description: The runway threshold, in days, that alert fired at; null when it fired for `minimumStockDoses` alone.
+            Server-written.
           anyOf:
             - type: integer
               minimum: -9007199254740991
@@ -75126,6 +75404,15 @@ components:
           description: v1.17.0 — optional per-medication reorder lead time in days (0–60). The low-stock alert widens its trigger
             by this lead plus one dose-interval so a refill arrives before the last dose. null = inherit the user-level
             notificationPrefs.medication.reorderLeadDays default (10).
+        minimumStockDoses:
+          description: The minimum stock the person wants on hand, in whole doses (1 to 1000); null = none set. Written with POST
+            /api/medications and PUT /api/medications/{id}. Absent on older servers (feature key
+            `medication.minimum-stock`).
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
         active:
           type: boolean
           description: "The person's switch: false once the medication is paused or archived. It does not end with the course.
@@ -75391,6 +75678,14 @@ components:
               minimum: -9007199254740991
               maximum: 9007199254740991
             - type: "null"
+        belowMinimumStock:
+          description: Whether fewer whole doses are left than `minimumStockDoses` (`stockDosesRemaining` below it; exactly the
+            minimum is enough). Show the notice while it is true; it goes once the stock is refilled. False without a
+            minimum or without a recorded pack, and while the medication is paused, its course has ended or its intake
+            is not tracked. It does not depend on the account's low-stock alert, which decides only about the
+            notification. Absent on older servers (feature key `medication.minimum-stock`). Read-only, computed, not
+            stored.
+          type: boolean
         hasIngredients:
           description: v1.43 — whether a composition per unit is stored (`GET /api/medications/{id}` carries it as `ingredients`).
             Absent on older servers.
@@ -75656,14 +75951,16 @@ components:
             - "null"
         lowStockNotifiedAt:
           description: When the low-stock alert last fired for this medication; null when it has not since the stock was last
-            topped up. Server-written.
+            topped up. With a `minimumStockDoses`, every new pack and every count corrected upwards sets it back to
+            null. Server-written.
           anyOf:
             - type: string
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             - type: "null"
         lowStockNotifiedThresholdDays:
-          description: The runway threshold, in days, that alert fired at. Server-written.
+          description: The runway threshold, in days, that alert fired at; null when it fired for `minimumStockDoses` alone.
+            Server-written.
           anyOf:
             - type: integer
               minimum: -9007199254740991
@@ -75692,6 +75989,15 @@ components:
           description: v1.17.0 — optional per-medication reorder lead time in days (0–60). The low-stock alert widens its trigger
             by this lead plus one dose-interval so a refill arrives before the last dose. null = inherit the user-level
             notificationPrefs.medication.reorderLeadDays default (10).
+        minimumStockDoses:
+          description: The minimum stock the person wants on hand, in whole doses (1 to 1000); null = none set. Written with POST
+            /api/medications and PUT /api/medications/{id}. Absent on older servers (feature key
+            `medication.minimum-stock`).
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
         active:
           type: boolean
           description: "The person's switch: false once the medication is paused or archived. It does not end with the course.
@@ -75936,6 +76242,14 @@ components:
               minimum: -9007199254740991
               maximum: 9007199254740991
             - type: "null"
+        belowMinimumStock:
+          description: Whether fewer whole doses are left than `minimumStockDoses` (`stockDosesRemaining` below it; exactly the
+            minimum is enough). Show the notice while it is true; it goes once the stock is refilled. False without a
+            minimum or without a recorded pack, and while the medication is paused, its course has ended or its intake
+            is not tracked. It does not depend on the account's low-stock alert, which decides only about the
+            notification. Absent on older servers (feature key `medication.minimum-stock`). Read-only, computed, not
+            stored.
+          type: boolean
         ingredients:
           description: v1.43 — the composition per unit, empty when none is stored. Absent on older servers.
           type: array
@@ -76569,175 +76883,6 @@ components:
       required:
         - data
         - error
-      additionalProperties: false
-    RecordedMedicationIntakeEvent:
-      type: object
-      properties:
-        id:
-          type: string
-        userId:
-          type: string
-        medicationId:
-          type: string
-        scheduledFor:
-          type: string
-          format: date-time
-          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
-        takenAt:
-          anyOf:
-            - type: string
-              format: date-time
-              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
-            - type: "null"
-        skipped:
-          type: boolean
-        autoMissed:
-          type: boolean
-          description: True when the nightly cron closed the slot as missed (no user action). Auto-missed rows count against
-            adherence but never consume inventory.
-        autoRecorded:
-          type: boolean
-          description: v1.42.2 — true when the server recorded this dose because the medication has `autoMarkTaken` on, not the
-            person. It counts as taken everywhere (adherence, history, Coach) and consumed inventory like a manual take.
-            Any take or skip the person records on the row clears it. Clients label such a dose "recorded
-            automatically".
-        attributionSource:
-          type: string
-          enum:
-            - AUTO
-            - USER_PIN
-          description: "How the row bound to its schedule slot: AUTO = the write path's nearest-slot resolution; USER_PIN = the
-            user explicitly pinned the slot (the dedup converge keeps the pinned row)."
-        source:
-          type: string
-          enum:
-            - WEB
-            - API
-            - REMINDER
-            - IMPORT
-            - APPLE_HEALTH
-        takenVia:
-          anyOf:
-            - type: string
-              enum:
-                - WEB
-                - APP
-                - INTEGRATION
-                - TELEGRAM
-                - APPLE_HEALTH
-                - IMPORT
-                - AUTO
-            - type: "null"
-          description: Where the take on this row came from, whatever wrote the row (`source` keeps the writer that created it,
-            `REMINDER` for a projected slot). Null until a take reaches the row, and on takes recorded before migration
-            0515.
-        idempotencyKey:
-          type:
-            - string
-            - "null"
-        createdAt:
-          type: string
-          format: date-time
-          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
-        updatedAt:
-          type: string
-          format: date-time
-          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
-        injectionSite:
-          anyOf:
-            - type: string
-              enum:
-                - ABDOMEN_LEFT
-                - ABDOMEN_RIGHT
-                - ABDOMEN_UPPER_LEFT
-                - ABDOMEN_UPPER_RIGHT
-                - THIGH_LEFT
-                - THIGH_RIGHT
-                - UPPER_ARM_LEFT
-                - UPPER_ARM_RIGHT
-            - type: "null"
-          description: Recorded injection site for a site-tracked medication (GLP-1 rotation surface). NULL when the medication
-            does not track sites or none was recorded.
-        doseTaken:
-          description: Free-text dose actually taken when it differed from the scheduled dose (titration weeks, split doses). NULL
-            = the scheduled dose.
-          type:
-            - string
-            - "null"
-        inventoryConsumption:
-          anyOf:
-            - {}
-            - type: "null"
-          description: JSON ledger of the container decrements this intake caused (`[{itemId, units}]`), written by the
-            consumption hook. NULL when nothing was consumed (skipped / no tracked inventory).
-        externalId:
-          description: v1.28 — client-supplied stable id for externally-mirrored intakes (Apple Health sync); the dedup key for
-            re-synced rows. NULL for native rows.
-          type:
-            - string
-            - "null"
-        syncVersion:
-          type: integer
-          minimum: -9007199254740991
-          maximum: 9007199254740991
-          description: Monotonic per-row version for incremental sync readers; bumps on every mutation.
-        deletedAt:
-          anyOf:
-            - type: string
-              format: date-time
-              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
-            - type: "null"
-          description: Soft-delete tombstone. Non-null rows are excluded from every list/aggregate read; sync readers use it to
-            propagate deletions.
-        appleHealthDeletedAt:
-          description: "Since v1.49.0: who deleted a tombstone. Equal to `deletedAt` when the phone reported the dose deleted
-            through `DELETE /api/medications/intake/by-external-ids`; null, or different, when it was deleted in
-            HealthLog. A re-post of a dose deleted in HealthLog is refused (`skipped`, reason `deleted_in_healthlog`),
-            one the phone reported is written again. Null on every live row; do not show it."
-          anyOf:
-            - type: string
-              format: date-time
-              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
-            - type: "null"
-        alreadyTaken:
-          type: boolean
-          description: "True when this POST reported a dose already recorded, or skipped one: the slot it binds to already holds a
-            take. Nothing was written and no stock was consumed; the body is the recorded row, so `takenAt` and
-            `takenVia` say when and how. False on a fresh dose (201) and on an idempotency replay (200)."
-        slotInstant:
-          anyOf:
-            - type: string
-              format: date-time
-              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
-            - type: "null"
-          description: "Since v1.49.0. The canonical slot the dose is on: the slot the take or skip bound to (by its window, the
-            nearest open slot, a named `scheduledFor` or a `forceSlotInstant` pin), equal to `scheduledFor` then. Null
-            for a dose on no slot (an ad-hoc take or an extra dose, stored on its own instant). On `alreadyTaken` the
-            slot of the recorded take. The device that recorded the dose gets no silent `MEDICATION_INTAKE_SYNC` for it:
-            this field is its answer, and the sync goes to the account's other devices only."
-      required:
-        - id
-        - userId
-        - medicationId
-        - scheduledFor
-        - takenAt
-        - skipped
-        - autoMissed
-        - autoRecorded
-        - attributionSource
-        - source
-        - takenVia
-        - idempotencyKey
-        - createdAt
-        - updatedAt
-        - injectionSite
-        - doseTaken
-        - inventoryConsumption
-        - externalId
-        - syncVersion
-        - deletedAt
-        - alreadyTaken
-        - slotInstant
       additionalProperties: false
     CreateMedicationIntakeResponse:
       type: object
@@ -77408,22 +77553,30 @@ components:
           minimum: 0
           maximum: 100
           description: Adherence percentage `round(taken / (taken + missed) * 100)` — `skipped` is excluded from the denominator.
+            Read it only while `scored` is true.
+        scored:
+          type: boolean
+          description: "Whether a decided dose (taken or missed) stands behind `rate`. False for a new, paused or fully skipped
+            window: `rate` is then arithmetic (100, or 0 on a medication without a plan) and no adherence, so show an
+            empty state."
         streak:
           type: integer
           minimum: 0
           maximum: 9007199254740991
-          description: Consecutive days with every due dose taken.
+          description: Days in a row, up to today, without a missed dose, counted from the first answered dose over the last year.
+            The same number in every window. A day without an expected dose, a paused one included, carries it on.
       required:
         - totalExpected
         - taken
         - skipped
         - missed
         - rate
+        - scored
         - streak
       additionalProperties: false
       description: Rolling-window adherence summary. `compliance30` is the authoritative 'last 30 days, taken vs expected'
-        read — clients should display `rate` rather than re-deriving it from the daily map. Its denominator is `taken +
-        missed`; `totalExpected` also counts the skips and is not the rate's denominator.
+        read — clients should display `rate` while `scored` is true rather than re-deriving it from the daily map. Its
+        denominator is `taken + missed`; `totalExpected` also counts the skips and is not the rate's denominator.
     ComplianceDisplay:
       type: object
       properties:
@@ -77470,6 +77623,9 @@ components:
               maximum: 9007199254740991
               description: v1.15.9 doses counted against the rate over the short window — includes forgotten doses the auto-miss cron
                 flipped.
+            scored:
+              type: boolean
+              description: Whether a decided dose stands behind `rate`.
             streak:
               type: integer
               minimum: 0
@@ -77479,6 +77635,7 @@ components:
             - taken
             - expected
             - missed
+            - scored
             - streak
           additionalProperties: false
         long:
@@ -77502,11 +77659,15 @@ components:
               minimum: 0
               maximum: 9007199254740991
               description: v1.15.9 doses counted against the rate over the long window.
+            scored:
+              type: boolean
+              description: Whether a decided dose stands behind `rate`.
           required:
             - rate
             - taken
             - expected
             - missed
+            - scored
           additionalProperties: false
         currentCycle:
           type: object
@@ -77613,6 +77774,16 @@ components:
             lateTakeCounts:
               type: boolean
               description: A take recorded for this dose now still counts for it (late after `overdueSince`).
+            pastOpenAt:
+              anyOf:
+                - type: string
+                  format: date-time
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+                - type: "null"
+              description: "The most recent past dose nobody answered, its window closed or not: due or overdue, or missed on today's
+                local day. Can differ from `targetAt`, which names the dose to show. A take or skip control records this
+                one, unless a coming dose is at most 60 minutes ahead and nearer; null when none is open behind now,
+                then the next dose up to six hours ahead. Name it as `scheduledFor`."
           required:
             - status
             - targetAt
@@ -77622,6 +77793,7 @@ components:
             - overdueSince
             - missedAfter
             - lateTakeCounts
+            - pastOpenAt
           additionalProperties: false
           description: v1.15.9 — the open dose's per-dose status + target, so the card highlights the actionable take-window green
             and escalates an overdue dose without re-deriving the window math client-side.
@@ -77673,10 +77845,10 @@ components:
       additionalProperties: false
       description: "One adherence figure for the whole account in the `ComplianceResult` shape, weighted by expected doses:
         `taken`, `skipped` and `missed` are summed across every medication with `applicable: true`, and `rate` is
-        recomputed from the sums by the per-medication rule (round(100 · taken / (taken + missed)), capped at 100, 100
-        when nothing was expected). Averaging the per-medication rates would let a weekly injection weigh as much as a
-        three-times-daily tablet. `streak` is the shortest per-medication streak. The `complianceN` block for a
-        requested `days` is present when `days` was sent and is not 30."
+        recomputed from the sums by the per-medication rule (round(100 · taken / (taken + missed)), capped at 100;
+        `scored` is false while nothing was due). Averaging the per-medication rates would let a weekly injection weigh
+        as much as a three-times-daily tablet. `streak` is the shortest per-medication streak. The `complianceN` block
+        for a requested `days` is present when `days` was sent and is not 30."
     GetMedicationComplianceResponse:
       type: object
       properties:
@@ -92341,9 +92513,15 @@ components:
                   name:
                     type: string
                   compliance7:
-                    type: number
+                    description: Percent; null while no dose was due in 7 days.
+                    type:
+                      - number
+                      - "null"
                   compliance30:
-                    type: number
+                    description: Percent; null while no dose was due in 30 days.
+                    type:
+                      - number
+                      - "null"
                 required:
                   - name
                   - compliance7
@@ -94851,6 +95029,27 @@ components:
               - count
             additionalProperties: false
           description: Per-weekday means; an unlogged weekday carries a null mean.
+        weekdayExtremes:
+          anyOf:
+            - type: object
+              properties:
+                best:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                  description: 0 = Monday … 6 = Sunday.
+                worst:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                  description: 0 = Monday … 6 = Sunday.
+              required:
+                - best
+                - worst
+              additionalProperties: false
+            - type: "null"
+          description: "The weekdays with the highest and the lowest mean, among weekdays with at least three logged days. Null
+            while fewer than two qualify or all read the same: name no best day then."
         timeOfDay:
           type: object
           properties:
@@ -95419,6 +95618,7 @@ components:
         - distribution
         - dimensions
         - weekday
+        - weekdayExtremes
         - timeOfDay
         - stability
         - stabilityWindowDays
@@ -97160,12 +97360,16 @@ components:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
-          description: Minutes after the dose anchor at which an open dose tiers 'late' (operator-level singleton; default 120).
+          description: "Operator-level singleton, default 120. No server rule reads it: whether a dose is late comes from the
+            dose's own window and is served with the dose. The iPhone app up to 1.7 still grades its medication card,
+            widget and Live Activity by it."
         missedMinutes:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
-          description: Minutes after the dose anchor at which an open dose tiers 'missed' (operator-level singleton; default 240).
+          description: "Operator-level singleton, default 240. No server rule reads it: whether a dose is missed comes from the
+            dose's own window and is served with the dose. The iPhone app up to 1.7 still grades its medication card,
+            widget and Live Activity by it."
         lowStockRunwayDays:
           anyOf:
             - type: integer
@@ -113721,7 +113925,7 @@ components:
             - takenToday
           additionalProperties: false
           description: Today's dose tally from the shared projector — every today-window slot, and the ones with a `takenAt` that
-            were not skipped.
+            were not skipped. Zero on both sides while the Medications module is off.
         highlightInsight:
           type: "null"
           description: Reserved. The handler pins this to null unconditionally; no code path has ever populated it. Treat it as
@@ -113735,10 +113939,10 @@ components:
             sibling and the sync feed make, because refusing the whole aggregate would blank the dashboard over one
             disabled module.
         sleepRhythm:
-          description: The same server-authoritative sleep-debt + chronotype + average-per-night DTO `GET /api/sleep/rhythm`
+          description: "The same server-authoritative sleep-debt + chronotype + average-per-night DTO `GET /api/sleep/rhythm`
             returns, off the same canonical night reconstruction. Always present, with its own calm `partial` /
-            `learning` states — it is NOT gated by the sleep module here, so it can carry figures while the sleep metric
-            CARD is filtered out.
+            `learning` states. While the Sleep module is off it carries no figures: the answer of a record without
+            nights."
           $ref: "#/components/schemas/SleepRhythmResource"
         lastUpdated:
           type: string
@@ -116847,7 +117051,9 @@ components:
           items:
             type: string
           description: "The event categories this account is shown a switch for, in declaration order: the list a client renders
-            rows for. A category nothing sends is not listed, and `preferences` carries no stored row for it."
+            rows for. A category nothing sends is not listed. Since v1.51 neither is one of a module the account
+            switched off, unless the module is on for a managed profile the account is guardian of (its reminders reach
+            the guardian). `preferences` carries no stored row for it."
         eventDefaults:
           type: object
           propertyNames:
@@ -119421,8 +119627,10 @@ components:
         alreadyTaken:
           type: boolean
           description: "True when this POST reported a dose already recorded, or skipped one: the slot it binds to already holds a
-            take. Nothing was written and no stock was consumed; the body is the recorded row, so `takenAt` and
-            `takenVia` say when and how. False on a fresh dose (201) and on an idempotency replay (200)."
+            take. No dose was added and no stock was consumed; the body is the recorded row, so `takenAt` and `takenVia`
+            say when and how. Since v1.51 a take that repeats one only Apple Health had recorded makes the dose
+            HealthLog's own: its time stays, `takenVia` becomes this writer's, and deleting it in Apple Health leaves
+            it. False on a fresh dose (201) and on an idempotency replay (200)."
       required:
         - id
         - userId
@@ -125487,14 +125695,16 @@ components:
             - "null"
         lowStockNotifiedAt:
           description: When the low-stock alert last fired for this medication; null when it has not since the stock was last
-            topped up. Server-written.
+            topped up. With a `minimumStockDoses`, every new pack and every count corrected upwards sets it back to
+            null. Server-written.
           anyOf:
             - type: string
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             - type: "null"
         lowStockNotifiedThresholdDays:
-          description: The runway threshold, in days, that alert fired at. Server-written.
+          description: The runway threshold, in days, that alert fired at; null when it fired for `minimumStockDoses` alone.
+            Server-written.
           anyOf:
             - type: integer
               minimum: -9007199254740991
@@ -125523,6 +125733,15 @@ components:
           description: v1.17.0 — optional per-medication reorder lead time in days (0–60). The low-stock alert widens its trigger
             by this lead plus one dose-interval so a refill arrives before the last dose. null = inherit the user-level
             notificationPrefs.medication.reorderLeadDays default (10).
+        minimumStockDoses:
+          description: The minimum stock the person wants on hand, in whole doses (1 to 1000); null = none set. Written with POST
+            /api/medications and PUT /api/medications/{id}. Absent on older servers (feature key
+            `medication.minimum-stock`).
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
         active:
           type: boolean
           description: "The person's switch: false once the medication is paused or archived. It does not end with the course.

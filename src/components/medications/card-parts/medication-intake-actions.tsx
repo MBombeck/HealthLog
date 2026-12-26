@@ -11,7 +11,7 @@ import {
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { DOSE_ACTION_TERM } from "@/lib/medications/dose-state/terms";
-import type { TakeSlot } from "@/lib/medications/dose-state/pill";
+import { slotLabel, type TakeSlot } from "@/lib/medications/dose-state/pill";
 
 interface MedicationIntakeActionsProps {
   /** "take" | "skip" while the matching request is in flight, else null. */
@@ -23,11 +23,12 @@ interface MedicationIntakeActionsProps {
    */
   onRecordIntake: (skipped: boolean) => void;
   /**
-   * The slot the take records (`cardTakeSlot`). When a take now would not
-   * count for that dose (`binding: "extra"`), the button says it logs an
-   * extra dose. Otherwise the button reads "Take", early or not: the toast
-   * after the tap names the dose the take counted for. Null keeps the plain
-   * label.
+   * The slot the buttons record (`cardTakeSlot`). When a take now would not
+   * count for that dose (`binding: "extra"`), the button says so, and either
+   * button opens the intake form instead of recording (`useCardIntake`). When it is not the dose the card shows (`named`), take and
+   * skip both say its time. Otherwise the button reads "Take", early or not:
+   * the toast after the tap names the dose the take counted for. Null keeps
+   * the plain label.
    */
   slot?: TakeSlot | null;
   /**
@@ -79,6 +80,7 @@ export function MedicationIntakeActions({
 
   const extra = slot?.binding === "extra";
   const busy = !!intakeLoading;
+  const skipLabel = slotLabel(t(DOSE_ACTION_TERM.skip), slot, fmt.time);
 
   const skip = (
     <Button
@@ -88,7 +90,7 @@ export function MedicationIntakeActions({
       disabled={busy}
       aria-busy={intakeLoading === "skip" || undefined}
     >
-      {t(DOSE_ACTION_TERM.skip)}
+      {skipLabel}
     </Button>
   );
 
@@ -108,7 +110,8 @@ export function MedicationIntakeActions({
       {/* The same pair as the detail page's today card: grey on the left,
           the filled take on the right, both one width, no icons. The slot's
           time is already on the card's next-dose line, so the take keeps
-          its one word, early or not, and every card in a row looks alike.
+          its one word, early or not, and every card in a row looks alike;
+          only a dose the card does not show brings its time along.
           The toast after the tap names the dose the take counted for. */}
       <ActionPair pairClassName="w-full">
         {snooze?.canSnooze ? (
@@ -139,7 +142,7 @@ export function MedicationIntakeActions({
                 onSelect={() => onRecordIntake(true)}
               >
                 <SkipForward className="mr-2 size-4" aria-hidden="true" />
-                {t(DOSE_ACTION_TERM.skip)}
+                {skipLabel}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -154,7 +157,7 @@ export function MedicationIntakeActions({
         >
           {extra
             ? t("medications.dose.action.takeExtra")
-            : t(DOSE_ACTION_TERM.take)}
+            : slotLabel(t(DOSE_ACTION_TERM.take), slot, fmt.time)}
         </Button>
       </ActionPair>
     </div>

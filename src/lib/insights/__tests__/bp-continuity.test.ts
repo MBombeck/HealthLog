@@ -45,6 +45,8 @@ const taken = (iso: string): ContinuityIntakeEvent => ({
   scheduledFor: new Date(iso),
   takenAt: new Date(iso),
   skipped: false,
+  autoMissed: false,
+  attributionSource: "AUTO" as const,
 });
 
 describe("bpContinuityByDay", () => {

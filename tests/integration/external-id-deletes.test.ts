@@ -616,6 +616,7 @@ describe("DELETE /api/medications/intake/by-external-ids", () => {
           scheduledFor: new Date(at.getTime() + hour * 3_600_000),
           takenAt: new Date(at.getTime() + hour * 3_600_000),
           source,
+          takenVia: source,
           externalId,
         },
       });

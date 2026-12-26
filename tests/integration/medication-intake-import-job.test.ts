@@ -55,6 +55,7 @@ describe("medication intake import job — concurrent retry", () => {
         medicationId: medication.id,
         unitsTotal: 10,
         unitsRemaining: 10,
+        createdAt: new Date("2026-07-01T00:00:00.000Z"),
       },
     });
 

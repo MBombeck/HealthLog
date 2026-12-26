@@ -24,6 +24,7 @@ import {
   type MedicationPauseEraLike,
 } from "@/lib/analytics/compliance";
 import type { ScheduleRevisionLike } from "@/lib/medications/scheduling/schedule-eras";
+import { asIntakes } from "./ledger-questions";
 
 const TZ = "UTC";
 
@@ -86,7 +87,7 @@ describe("H-MED1 — paused days drop out of the compliance denominator", () => 
   it("WITHOUT pauseEras the paused days collapse to missed", () => {
     const ctx = buildComplianceMedicationContext(medBase, null, TZ);
     const tally = tallyComplianceFromLedger(
-      events,
+      asIntakes(events),
       schedules,
       ctx,
       from,
@@ -106,7 +107,7 @@ describe("H-MED1 — paused days drop out of the compliance denominator", () => 
       TZ,
     );
     const tally = tallyComplianceFromLedger(
-      events,
+      asIntakes(events),
       schedules,
       ctx,
       from,
@@ -135,7 +136,7 @@ describe("H-MED1 — paused days drop out of the compliance denominator", () => 
       TZ,
     );
     const tally = tallyComplianceFromLedger(
-      eventsMissResumeDay,
+      asIntakes(eventsMissResumeDay),
       schedules,
       ctx,
       from,
@@ -218,7 +219,7 @@ describe("M-MED3 — the compliance rate honours archived schedule eras", () => 
   it("WITHOUT scheduleRevisions every day scores against the current one-dose schedule → 100 %", () => {
     const ctx = buildComplianceMedicationContext(medBase, null, TZ);
     const tally = tallyComplianceFromLedger(
-      events,
+      asIntakes(events),
       liveSchedules,
       ctx,
       from,
@@ -236,7 +237,7 @@ describe("M-MED3 — the compliance rate honours archived schedule eras", () => 
       TZ,
     );
     const tally = tallyComplianceFromLedger(
-      events,
+      asIntakes(events),
       liveSchedules,
       ctx,
       from,

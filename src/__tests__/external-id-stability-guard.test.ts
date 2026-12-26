@@ -332,8 +332,7 @@ describe("the intake idempotency key is never read across users", () => {
     const out: Array<{ file: string; line: number; scoped: boolean }> = [];
     for (const rel of sourceFiles()) {
       const source = read(rel);
-      if (!source.includes("medicationIntakeEvent.")) continue;
-      const call = /medicationIntakeEvent\.(\w+)\(\s*\{/g;
+      const call = /medicationIntake(?:Event|ReplacedOutcome)\.(\w+)\(\s*\{/g;
       let m: RegExpExecArray | null;
       while ((m = call.exec(source)) !== null) {
         // Walk to the matching brace so the window is the call, not a
@@ -365,7 +364,7 @@ describe("the intake idempotency key is never read across users", () => {
     const found = intakeQueriesFilteringOnTheKey();
     expect(found.length).toBeGreaterThanOrEqual(6);
     expect(found.map((f) => f.file)).toContain(
-      "lib/medications/intake-bulk/entry-write.ts",
+      "lib/medications/scheduling/replaced-outcome.ts",
     );
   });
 

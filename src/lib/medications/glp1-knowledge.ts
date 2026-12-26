@@ -27,6 +27,7 @@
  * the psp4.13099 cross-validation in §2.6. Drift introduces clinical
  * risk; see `__tests__/glp1-knowledge-drift.test.ts` for the guard.
  */
+import { containsTokens, innTokens } from "@/lib/medications/inn-tokens";
 
 /**
  * Internal drug ids — stable across schema migrations. Brand-aware
@@ -555,37 +556,31 @@ export function routeForBrand(
   return record.route;
 }
 
-/**
- * Lookup helper — given an arbitrary brand string, find the drug
- * record that lists it (case-insensitive). Returns null when the
- * brand is unknown; useful for connecting free-text medication
- * names to the catalog.
- */
-export function findDrugByBrand(brand: string): Glp1DrugRecord | null {
-  const needle = brand.trim().toLowerCase();
-  if (!needle) return null;
-  for (const record of Object.values(GLP1_DRUGS)) {
-    if (record.brands.some((b) => b.toLowerCase() === needle)) {
-      return record;
-    }
-  }
-  return null;
-}
+/** Every catalog name, brands before active ingredients, as name tokens. */
+const GLP1_NAMES = (
+  Object.entries(GLP1_DRUGS) as Array<[Glp1DrugId, Glp1DrugRecord]>
+).map(([id, record]) => ({
+  id,
+  ingredient: innTokens(record.inn),
+  brands: record.brands.map((name) => ({ name, tokens: innTokens(name) })),
+}));
 
 /**
- * Lookup helper — given an arbitrary brand string, find the drug ID
- * (catalog key) that lists it. Combines `findDrugByBrand` with the
- * `GLP1_DRUGS` reverse-lookup pattern previously hand-rolled in the
- * DrugLevelChart and the titration route. Returns null when the brand
- * is unknown.
+ * The catalog drug a hand-typed medication name means, with the brand it
+ * names, or null: "Mounjaro KwikPen 5 mg", "MOUNJARO_5MG" and "Tirzepatid"
+ * are all tirzepatide. The one reading of a GLP-1 name: the level curve, the
+ * Coach and the target classes share it. Whole tokens only.
  */
-export function findDrugIdByBrand(brand: string): Glp1DrugId | null {
-  const record = findDrugByBrand(brand);
-  if (!record) return null;
-  for (const [id, candidate] of Object.entries(GLP1_DRUGS)) {
-    if (candidate === record) return id as Glp1DrugId;
+export function findGlp1Drug(
+  name: string,
+): { id: Glp1DrugId; brand: string | null } | null {
+  const tokens = innTokens(name);
+  for (const { id, brands } of GLP1_NAMES) {
+    const brand = brands.find((b) => containsTokens(tokens, b.tokens));
+    if (brand) return { id, brand: brand.name };
   }
-  return null;
+  const drug = GLP1_NAMES.find((d) => containsTokens(tokens, d.ingredient));
+  return drug ? { id: drug.id, brand: null } : null;
 }
 
 /**

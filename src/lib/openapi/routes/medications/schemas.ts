@@ -298,7 +298,7 @@ export const medicationResource = z
       .nullable()
       .optional()
       .describe(
-        "When the low-stock alert last fired for this medication; null when it has not since the stock was last topped up. Server-written.",
+        "When the low-stock alert last fired for this medication; null when it has not since the stock was last topped up. With a `minimumStockDoses`, every new pack and every count corrected upwards sets it back to null. Server-written.",
       ),
     lowStockNotifiedThresholdDays: z
       .number()
@@ -306,7 +306,7 @@ export const medicationResource = z
       .nullable()
       .optional()
       .describe(
-        "The runway threshold, in days, that alert fired at. Server-written.",
+        "The runway threshold, in days, that alert fired at; null when it fired for `minimumStockDoses` alone. Server-written.",
       ),
     dosesPerUnit: z
       .number()
@@ -326,6 +326,14 @@ export const medicationResource = z
       .nullable()
       .describe(
         "v1.17.0 — optional per-medication reorder lead time in days (0–60). The low-stock alert widens its trigger by this lead plus one dose-interval so a refill arrives before the last dose. null = inherit the user-level notificationPrefs.medication.reorderLeadDays default (10).",
+      ),
+    minimumStockDoses: z
+      .number()
+      .int()
+      .nullable()
+      .optional()
+      .describe(
+        "The minimum stock the person wants on hand, in whole doses (1 to 1000); null = none set. Written with POST /api/medications and PUT /api/medications/{id}. Absent on older servers (feature key `medication.minimum-stock`).",
       ),
     active: z
       .boolean()
@@ -443,6 +451,13 @@ export const medicationResource = z
       "Server-shaped medication row returned by GET / POST / PUT endpoints. Carries the v1.5 course-window fields (`startsOn`, `endsOn`, `oneShot`) at the medication level and the per-schedule cadence fields on the nested `schedules` array.",
   });
 
+const belowMinimumStockField = z
+  .boolean()
+  .optional()
+  .describe(
+    "Whether fewer whole doses are left than `minimumStockDoses` (`stockDosesRemaining` below it; exactly the minimum is enough). Show the notice while it is true; it goes once the stock is refilled. False without a minimum or without a recorded pack, and while the medication is paused, its course has ended or its intake is not tracked. It does not depend on the account's low-stock alert, which decides only about the notification. Absent on older servers (feature key `medication.minimum-stock`). Read-only, computed, not stored.",
+  );
+
 export const medicationListEntry = medicationResource
   .extend({
     category: medicationCategoryEnum,
@@ -526,6 +541,7 @@ export const medicationListEntry = medicationResource
       .describe(
         "v1.50.0 — the runway in whole days at or below which the medication is low on stock: `max(lowStockRunwayDays, reorderLeadDays + one dose-interval)`, with the medication's own `reorderLeadDays` over the account default, exactly as the low-stock notification decides. A client shows the notice when `runwayDays <= lowStockTriggerDays` and does not re-derive it. NULL when the account switched the low-stock alert off or the schedules consume nothing on a cadence (as needed, intake not tracked). Absent on older servers (feature key `medication.low-stock-trigger`). Read-only — computed, not stored.",
       ),
+    belowMinimumStock: belowMinimumStockField,
     hasIngredients: z
       .boolean()
       .optional()
@@ -594,6 +610,7 @@ export const medicationDetailEntry = medicationResource
       .describe(
         "v1.50.0 — the runway in whole days at or below which the medication is low on stock, mirroring the list entry's field. Absent on older servers (feature key `medication.low-stock-trigger`).",
       ),
+    belowMinimumStock: belowMinimumStockField,
     ingredients: z
       .array(medicationIngredient)
       .optional()
@@ -902,18 +919,25 @@ export const complianceResult = z
       .min(0)
       .max(100)
       .describe(
-        "Adherence percentage `round(taken / (taken + missed) * 100)` — `skipped` is excluded from the denominator.",
+        "Adherence percentage `round(taken / (taken + missed) * 100)` — `skipped` is excluded from the denominator. Read it only while `scored` is true.",
+      ),
+    scored: z
+      .boolean()
+      .describe(
+        "Whether a decided dose (taken or missed) stands behind `rate`. False for a new, paused or fully skipped window: `rate` is then arithmetic (100, or 0 on a medication without a plan) and no adherence, so show an empty state.",
       ),
     streak: z
       .number()
       .int()
       .nonnegative()
-      .describe("Consecutive days with every due dose taken."),
+      .describe(
+        "Days in a row, up to today, without a missed dose, counted from the first answered dose over the last year. The same number in every window. A day without an expected dose, a paused one included, carries it on.",
+      ),
   })
   .meta({
     id: "ComplianceResult",
     description:
-      "Rolling-window adherence summary. `compliance30` is the authoritative 'last 30 days, taken vs expected' read — clients should display `rate` rather than re-deriving it from the daily map. Its denominator is `taken + missed`; `totalExpected` also counts the skips and is not the rate's denominator.",
+      "Rolling-window adherence summary. `compliance30` is the authoritative 'last 30 days, taken vs expected' read — clients should display `rate` while `scored` is true rather than re-deriving it from the daily map. Its denominator is `taken + missed`; `totalExpected` also counts the skips and is not the rate's denominator.",
   });
 
 export const dailyComplianceEntry = z
@@ -987,6 +1011,9 @@ export const complianceDisplay = z
         .describe(
           "v1.15.9 doses counted against the rate over the short window — includes forgotten doses the auto-miss cron flipped.",
         ),
+      scored: z
+        .boolean()
+        .describe("Whether a decided dose stands behind `rate`."),
       streak: z.number().int().nonnegative(),
     }),
     long: z.object({
@@ -1006,6 +1033,9 @@ export const complianceDisplay = z
         .describe(
           "v1.15.9 doses counted against the rate over the long window.",
         ),
+      scored: z
+        .boolean()
+        .describe("Whether a decided dose stands behind `rate`."),
     }),
     currentCycle: z
       .object({
@@ -1075,6 +1105,11 @@ export const complianceDisplay = z
           .boolean()
           .describe(
             "A take recorded for this dose now still counts for it (late after `overdueSince`).",
+          ),
+        pastOpenAt: isoDateTime()
+          .nullable()
+          .describe(
+            "The most recent past dose nobody answered, its window closed or not: due or overdue, or missed on today's local day. Can differ from `targetAt`, which names the dose to show. A take or skip control records this one, unless a coming dose is at most 60 minutes ahead and nearer; null when none is open behind now, then the next dose up to six hours ahead. Name it as `scheduledFor`.",
           ),
       })
       .describe(
@@ -1870,7 +1905,7 @@ export const repeatedIntakeEventResource = medicationIntakeEventResource
     alreadyTaken: z
       .boolean()
       .describe(
-        "True when this POST reported a dose already recorded, or skipped one: the slot it binds to already holds a take. Nothing was written and no stock was consumed; the body is the recorded row, so `takenAt` and `takenVia` say when and how. False on a fresh dose (201) and on an idempotency replay (200).",
+        "True when this POST reported a dose already recorded, or skipped one: the slot it binds to already holds a take. No dose was added and no stock was consumed; the body is the recorded row, so `takenAt` and `takenVia` say when and how. Since v1.51 a take that repeats one only Apple Health had recorded makes the dose HealthLog's own: its time stays, `takenVia` becomes this writer's, and deleting it in Apple Health leaves it. False on a fresh dose (201) and on an idempotency replay (200).",
       ),
   })
   .meta({ id: "RepeatedMedicationIntakeEvent" });
@@ -1981,9 +2016,9 @@ export const complianceDayBucket = z
       .number()
       .int()
       .describe(
-        "Doses the SCHEDULE expected that day, from the recurrence engine — not the count of logged rows. That distinction is the point of the field: counting rows made every window read ~100 % because each logged dose was both numerator and denominator.",
+        "Doses that were due that day and are decided: taken plus missed, from the dose ledger the medication card reads. A dose still open, one that is not due yet, a deliberate skip and a paused day do not count, and an extra dose does not fill in for a missed one.",
       ),
-    taken: z.number().int().describe("Doses actually taken that day."),
+    taken: z.number().int().describe("Of those, the doses taken."),
   })
   .meta({
     id: "MedicationComplianceDayBucket",
@@ -2236,5 +2271,5 @@ export const medicationComplianceAggregate = z
   .meta({
     id: "MedicationComplianceAggregate",
     description:
-      "One adherence figure for the whole account in the `ComplianceResult` shape, weighted by expected doses: `taken`, `skipped` and `missed` are summed across every medication with `applicable: true`, and `rate` is recomputed from the sums by the per-medication rule (round(100 · taken / (taken + missed)), capped at 100, 100 when nothing was expected). Averaging the per-medication rates would let a weekly injection weigh as much as a three-times-daily tablet. `streak` is the shortest per-medication streak. The `complianceN` block for a requested `days` is present when `days` was sent and is not 30.",
+      "One adherence figure for the whole account in the `ComplianceResult` shape, weighted by expected doses: `taken`, `skipped` and `missed` are summed across every medication with `applicable: true`, and `rate` is recomputed from the sums by the per-medication rule (round(100 · taken / (taken + missed)), capped at 100; `scored` is false while nothing was due). Averaging the per-medication rates would let a weekly injection weigh as much as a three-times-daily tablet. `streak` is the shortest per-medication streak. The `complianceN` block for a requested `days` is present when `days` was sent and is not 30.",
   });

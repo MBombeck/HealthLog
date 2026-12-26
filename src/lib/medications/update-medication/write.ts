@@ -314,6 +314,7 @@ function medicationUpdateData(edit: MedicationEditWrite) {
     dosesPerUnit,
     unitsPerDose,
     reorderLeadDays,
+    minimumStockDoses,
     deliveryForm,
     trackInjectionSites,
     allowedInjectionSites,
@@ -344,6 +345,8 @@ function medicationUpdateData(edit: MedicationEditWrite) {
     // Reorder lead override. Field-by-field; `null` is a
     // valid explicit value (clears the override → user-level default).
     ...(reorderLeadDays !== undefined && { reorderLeadDays }),
+    // The minimum stock; `null` clears it.
+    ...(minimumStockDoses !== undefined && { minimumStockDoses }),
     ...(deliveryForm !== undefined && { deliveryForm }),
     // Injection-site tracking opt-in + per-medication allowed
     // sites. Field-by-field; `false` / `[]` are valid explicit values

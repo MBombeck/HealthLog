@@ -105,10 +105,9 @@ export async function prepareBriefingFeatures(
   };
   let features = await readWithDowngrade(userId, includeRaw, downgrade);
   if (features === null) return null;
-  // The user's exclude-metrics opt-out list, applied BEFORE serialisation so
-  // the model never sees the dropped blocks.
-  const excludeList = dbUser?.insightsExcludeMetrics ?? [];
-  features = applyInsightsExcludeFilter(features, excludeList);
+  // The person's selection and the switched-off modules, applied BEFORE
+  // serialisation so the model never sees the dropped blocks.
+  features = applyInsightsExcludeFilter(features, ctx.modelExclusions);
   // The reader's units, after all canonical arithmetic: the prompt, the
   // stored hash and the grounding check read the same converted figures.
   const units = resolveUnitPreferences({

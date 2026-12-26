@@ -2411,6 +2411,7 @@
         "reminderOff": "꺼짐",
         "supplyLabel": "재고",
         "supplyRunway": "약 {days, plural, other {#일}} 더 쓸 수 있어요",
+        "supplyBelowMinimum": "{doses, plural, other {#회분}}, 최소 {minimum}회분",
         "complianceTitle": "복약 순응도"
       },
       "bestand": {
@@ -2430,6 +2431,12 @@
         "addButton": "등록",
         "lowStockLinkOn": "재고 부족 알림: {days, plural, other {#일}} 미만",
         "lowStockLinkOff": "재고 부족 알림: 꺼짐",
+        "minimumTitle": "최소 재고",
+        "minimumValue": "최소 재고: {count, plural, other {#회분}}",
+        "minimumNone": "최소 재고를 설정하지 않았어요",
+        "minimumBelow": "보충할 때예요",
+        "minimumLabel": "최소 재고 (회분)",
+        "minimumHelper": "이보다 적게 남으면 보충할 때까지 알림이 계속 표시돼요. 필요 없으면 비워 두세요.",
         "addTitle": "포장 또는 용기 등록",
         "addDescription": "새 재고를 개수와 함께 기록해요. 유효기간은 선택 사항이에요.",
         "addQuantityLabel": "수량 (개)",
@@ -2633,6 +2640,7 @@
     "tableStockDoses": "{count, plural, other {#회분}}",
     "tableStockRunway": "약 {days, plural, other {#일}} 남음",
     "cardLowStockRunway": "재고: 약 {days, plural, other {#일}}",
+    "cardLowStockDoses": "재고: {doses, plural, other {#회분}}",
     "reorderSaved": "순서를 저장했어요",
     "reorderSaveFailed": "순서를 저장하지 못했어요",
     "customize": "복약 맞춤 설정",
@@ -10092,6 +10100,7 @@
     "genericConfirmed": "확인했어요.",
     "cancelled": "취소했어요.",
     "moodLogged": "기록함: {score}/5",
+    "moodOff": "설정에서 기분 기록이 꺼져 있어요. 기록하지 않았어요.",
     "moodNotePrompt": "짧은 메모를 남겨 보세요(선택).",
     "moodNoteSaved": "메모를 저장했어요.",
     "moodNoteExpired": "그 요청은 만료됐어요.",
@@ -10137,7 +10146,8 @@
     "bodyReorder": "{medName}: {units, plural, other {#개}} 남았어요. {runsOutOn}쯤 소진돼요. {reorderBy}까지 재주문하세요.",
     "bodyLastDose": "{medName}: {units, plural, other {#개}} 남았어요. 마지막 복용분이에요. {runsOutOn}쯤 소진돼요.",
     "bodyExpired": "{medName}: 쓸 수 있는 재고가 없어요. {units, plural, other {#개가}} 유효기간 만료로 표시돼 있어요.",
-    "bodyAsNeeded": "{medName}: {units, plural, other {#개만}} 남았어요. 다음에 필요하기 전에 재주문하세요."
+    "bodyAsNeeded": "{medName}: {units, plural, other {#개만}} 남았어요. 다음에 필요하기 전에 재주문하세요.",
+    "bodyMinimum": "{medName}: {doses, plural, other {#회분}} 남았어요. 설정한 최소 재고 {minimum}회분보다 적어요."
   },
   "moodReminders": {
     "dailyTitle": "기분 기록하기",
@@ -16275,8 +16285,8 @@
         "resume": "설정 계속하기",
         "medication": "첫 약 추가",
         "second-factor": "2단계 인증 수단 추가",
-        "about-you": "병력",
-        "about-youSub": "키, 생년월일, 성별",
+        "about-you": "프로필",
+        "about-youSub": "키, 생년월일",
         "reading": "첫 측정 기록",
         "source": "데이터 소스 연결",
         "second-channel": "알림을 받을 두 번째 방법",

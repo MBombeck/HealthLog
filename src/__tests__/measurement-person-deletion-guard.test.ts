@@ -54,6 +54,8 @@ const EXEMPT: Readonly<Record<string, string>> = {
     "folds live samples into the server's own day mean; a day the person deleted has no live samples left to fold",
   "src/lib/measurements/drain-per-sample-cumulative.ts":
     "folds live cumulative samples into the server's own day total; a deleted day has none left",
+  "src/lib/jobs/removed-record-repair.ts":
+    "puts back what a retired pass removed; its where asks for `deletedByPersonAt: null`",
   "src/lib/measurements/dense-intraday-retention.ts":
     "re-anchors the server's own folded hour over live samples; a deleted hour has none left",
 };

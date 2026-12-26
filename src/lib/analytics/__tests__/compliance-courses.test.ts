@@ -8,11 +8,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildComplianceMedicationContext,
-  calculateCompliance,
-  expectedSlotsBetween,
   type ComplianceSchedule,
   type IntakeEvent,
 } from "@/lib/analytics/compliance";
+import {
+  complianceOver,
+  slotsBetween,
+} from "@/lib/analytics/compliance/__tests__/ledger-questions";
 import { dateOfDayKey } from "@/lib/medications/course-window";
 
 const TZ = "Europe/Berlin";
@@ -52,6 +54,8 @@ const EVENTS: IntakeEvent[] = [
   scheduledFor: new Date(`${day}T06:00:00.000Z`),
   takenAt: new Date(`${day}T06:05:00.000Z`),
   skipped: false,
+  autoMissed: false,
+  attributionSource: "AUTO" as const,
 }));
 
 const MEDICATION = {
@@ -70,7 +74,7 @@ describe("compliance across two courses", () => {
       EVENTS[EVENTS.length - 1].takenAt,
       TZ,
     );
-    const slots = expectedSlotsBetween(
+    const slots = slotsBetween(
       DAILY,
       new Date("2026-03-22T00:00:00.000Z"),
       NOW,
@@ -86,16 +90,10 @@ describe("compliance across two courses", () => {
       EVENTS[EVENTS.length - 1].takenAt,
       TZ,
     );
-    const result = calculateCompliance(
-      EVENTS,
-      DAILY,
-      90,
-      MEDICATION.createdAt,
-      {
-        now: NOW,
-        medicationContext: ctx,
-      },
-    );
+    const result = complianceOver(EVENTS, DAILY, 90, MEDICATION.createdAt, {
+      now: NOW,
+      medicationContext: ctx,
+    });
     expect(result.missed).toBe(0);
     expect(result.taken).toBe(14);
     expect(result.rate).toBe(100);
@@ -107,7 +105,7 @@ describe("compliance across two courses", () => {
       EVENTS[EVENTS.length - 1].takenAt,
       TZ,
     );
-    const slots = expectedSlotsBetween(
+    const slots = slotsBetween(
       DAILY,
       new Date("2026-03-22T00:00:00.000Z"),
       NOW,
@@ -136,6 +134,8 @@ describe("the streak across two courses (v1.40, #1024)", () => {
     scheduledFor: new Date(`${day}T06:00:00.000Z`),
     takenAt: new Date(`${day}T06:05:00.000Z`),
     skipped: false,
+    autoMissed: false,
+    attributionSource: "AUTO" as const,
   }));
 
   it("stops at the miss in the earlier course", () => {
@@ -151,7 +151,7 @@ describe("the streak across two courses (v1.40, #1024)", () => {
       taken[taken.length - 1].takenAt,
       TZ,
     );
-    const result = calculateCompliance(taken, DAILY, 30, ctx.createdAt, {
+    const result = complianceOver(taken, DAILY, 30, ctx.createdAt, {
       now: NOW_B,
       medicationContext: ctx,
     });

@@ -46,7 +46,7 @@ function item(unitsRemaining: number, state = "ACTIVE" as const) {
 
 describe("evaluateMedicationRunway", () => {
   it("derives the runway from available units ÷ daily consumption", () => {
-    const out = evaluateMedicationRunway([item(6)], 1, [dailySchedule]);
+    const out = evaluateMedicationRunway([item(6)], 1, [dailySchedule], false);
     expect(out).toEqual({
       runwayDays: 6,
       dosesRemaining: 6,
@@ -57,7 +57,7 @@ describe("evaluateMedicationRunway", () => {
   });
 
   it("treats a weekly GLP-1 cadence through the same math (4 doses ≈ 28 days)", () => {
-    const out = evaluateMedicationRunway([item(4)], 1, [weeklySchedule]);
+    const out = evaluateMedicationRunway([item(4)], 1, [weeklySchedule], false);
     expect(out.runwayDays).toBe(28);
   });
 
@@ -67,6 +67,7 @@ describe("evaluateMedicationRunway", () => {
       [item(4), { state: "EXPIRED", unitsTotal: 30, unitsRemaining: 10 }],
       2,
       [dailySchedule],
+      false,
     );
     expect(out.dosesRemaining).toBe(2);
     expect(out.runwayDays).toBe(2);
@@ -75,7 +76,7 @@ describe("evaluateMedicationRunway", () => {
   });
 
   it("returns runway 0 for an exhausted supply with a consuming schedule", () => {
-    const out = evaluateMedicationRunway([item(0)], 1, [dailySchedule]);
+    const out = evaluateMedicationRunway([item(0)], 1, [dailySchedule], false);
     expect(out.runwayDays).toBe(0);
   });
 
@@ -84,10 +85,22 @@ describe("evaluateMedicationRunway", () => {
       [item(2), { state: "EXPIRED", unitsTotal: 30, unitsRemaining: 7 }],
       1,
       [],
+      false,
     );
     expect(out.runwayDays).toBe(null);
+    expect(out.asNeeded).toBe(false);
     // The no-runway arm still reports the written-off stock.
     expect(out.expiredUnits).toBe(7);
+  });
+
+  it("reads as-needed off the medication, or off a PRN schedule", () => {
+    const prn = { ...dailySchedule, scheduleType: "PRN" };
+    expect(evaluateMedicationRunway([item(2)], 1, [], true).asNeeded).toBe(
+      true,
+    );
+    expect(evaluateMedicationRunway([item(2)], 1, [prn], false).asNeeded).toBe(
+      true,
+    );
   });
 });
 
@@ -143,6 +156,52 @@ describe("decideLowStockAction — boundary / dedupe / re-arm", () => {
         notifiedThresholdDays: 7,
       }),
     ).toBe("notify");
+  });
+
+  it("a minimum of the person's own: low by either rule, the days still told after the minimum", () => {
+    const told: { notifiedAt: Date; notifiedThresholdDays: number | null } = {
+      notifiedAt: new Date("2026-06-01T09:00:00Z"),
+      notifiedThresholdDays: null,
+    };
+    const decide = (
+      runwayDays: number | null,
+      belowMinimum: boolean,
+      stamp: typeof told | typeof armed,
+    ) =>
+      decideLowStockAction({
+        runwayDays,
+        triggerDays: 7,
+        belowMinimum,
+        ...stamp,
+      });
+    expect(decide(null, true, armed)).toBe("notify");
+    expect(decide(30, true, armed)).toBe("notify");
+    expect(decide(5, false, armed)).toBe("notify");
+    expect(decide(30, false, armed)).toBe("skip_above_threshold");
+    expect(decide(null, true, told)).toBe("skip_already_notified");
+    // Told for the minimum alone: the days rule still has its dates to say.
+    expect(decide(5, true, told)).toBe("notify");
+    // Told by the days rule, against whatever threshold: nothing is left.
+    const dated = { ...told, notifiedThresholdDays: 7 };
+    expect(decide(5, true, dated)).toBe("skip_already_notified");
+    expect(decide(30, true, dated)).toBe("skip_already_notified");
+    expect(decide(5, true, { ...told, notifiedThresholdDays: 11 })).toBe(
+      "skip_already_notified",
+    );
+    expect(decide(30, false, told)).toBe("rearm");
+  });
+
+  it("clears the stamp of a removed minimum where no other rule applies", () => {
+    const at = new Date("2026-06-01T09:00:00Z");
+    const decide = (notifiedThresholdDays: number | null) =>
+      decideLowStockAction({
+        runwayDays: null,
+        triggerDays: 7,
+        notifiedAt: at,
+        notifiedThresholdDays,
+      });
+    expect(decide(null)).toBe("rearm");
+    expect(decide(7)).toBe("skip_no_runway");
   });
 
   it("never notifies when no runway is derivable", () => {
@@ -234,12 +293,14 @@ describe("runMedicationLowStockTick", () => {
       id: "med-1",
       name: "Metformin",
       active: true,
+      asNeeded: false,
       unitsPerDose: 1,
       // v1.17.0 — daily fixtures pin lead 0 so the effective trigger stays
       // the bare 7-day floor (max(7, 0 + 1 dose-interval) = 7); a daily med
       // with no reorder lead is UNCHANGED from the pre-v1.17.0 behaviour.
       // The weekly + lead scenarios opt into a non-zero lead explicitly.
       reorderLeadDays: 0,
+      minimumStockDoses: null,
       lowStockNotifiedAt: null,
       lowStockNotifiedThresholdDays: null,
       inventoryItems: [item(5)],
@@ -501,13 +562,14 @@ describe("runMedicationLowStockTick", () => {
   });
 
   it("an as-needed medication warns once when two doses or fewer are left", async () => {
-    const prn = { ...dailySchedule, scheduleType: "PRN" };
+    // What the store holds: the flag, and no schedule row at all.
+    const prn = { asNeeded: true, schedules: [] };
     const dispatch = okDispatch();
 
     // Three doses left: no cadence, so no runway, and above the dose floor.
     const above = prismaMock({
       users: [userRow()],
-      medications: [medRow({ schedules: [prn], inventoryItems: [item(3)] })],
+      medications: [medRow({ ...prn, inventoryItems: [item(3)] })],
     });
     const quiet = await runMedicationLowStockTick(
       above as unknown as PrismaClient,
@@ -520,7 +582,7 @@ describe("runMedicationLowStockTick", () => {
     // Two left: warns, names what is left, and stamps the dose floor.
     const low = prismaMock({
       users: [userRow()],
-      medications: [medRow({ schedules: [prn], inventoryItems: [item(2)] })],
+      medications: [medRow({ ...prn, inventoryItems: [item(2)] })],
     });
     const summary = await runMedicationLowStockTick(
       low as unknown as PrismaClient,
@@ -551,7 +613,7 @@ describe("runMedicationLowStockTick", () => {
       users: [userRow()],
       medications: [
         medRow({
-          schedules: [prn],
+          ...prn,
           inventoryItems: [item(1)],
           lowStockNotifiedAt: daysAgo(1),
           lowStockNotifiedThresholdDays: 2,

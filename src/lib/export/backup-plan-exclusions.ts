@@ -120,6 +120,8 @@ export const NOT_IN_BACKUP_MODELS: Readonly<Record<string, string>> = {
     "A one-time handover link: a credential, minted by a guardian and shown once. Restoring it would bring back a link that was used, withdrawn or expired, and only its hash exists to carry anyway. Same reasoning as `InviteToken`.",
   InviteToken:
     "The instance's registration ledger, minted by the operator rather than by the person, and already declared instance-scoped by the wipe plan. Restoring one account's backup must not re-open a registration code the operator retired, and the creator relation is the only thing that makes this look account-scoped at all. It surfaced here when the classification check learned to read a relation by type instead of by field name.",
+  MedicationIntakeReplacedOutcome:
+    "Keys of dose writes whose outcome somebody replaced, and the skip an undo may put back. It only answers requests already on their way (`src/lib/medications/scheduling/replaced-outcome.ts`); the dose itself, with what it holds now, is in the backup. After a restore a request sent before the backup and repeated later is judged as a new one, as with `IdempotencyKey`.",
   MedicationIntakeImportJob:
     "A job record pointing at an uploaded dose-history file that is not carried in the backup, so restoring the job would resurrect a task with nothing to work on.",
   TelegramPromptContext:

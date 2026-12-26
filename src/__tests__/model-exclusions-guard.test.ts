@@ -542,6 +542,7 @@ const PROMPT_INPUTS: Readonly<
     resolveProviderChain: NO_MEASUREMENT,
     resolveUserTimezone: NO_MEASUREMENT,
     resolveBriefingChain: NO_MEASUREMENT,
+    readCoachExclusions: "the rule's own input",
     findGenerationUser: "the user row; its texts pass the features",
     readGenerationUser: "the user row; its texts pass the features",
     loadGenerationInputs: "this file's own steps",

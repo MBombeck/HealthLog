@@ -33,6 +33,7 @@
         "lowStockNotifiedAt": null,
         "lowStockNotifiedThresholdDays": null,
         "reorderLeadDays": null,
+        "minimumStockDoses": null,
         "externalSource": null,
         "externalId": null,
         "createdAt": "<createdAt>",
@@ -82,6 +83,7 @@
         "stockDosesRemaining": null,
         "runwayDays": null,
         "lowStockTriggerDays": 11,
+        "belowMinimumStock": false,
         "leafletSearch": null
       }
     ],
@@ -137,6 +139,7 @@
         "lowStockNotifiedAt": null,
         "lowStockNotifiedThresholdDays": null,
         "reorderLeadDays": null,
+        "minimumStockDoses": null,
         "externalSource": null,
         "externalId": null,
         "createdAt": "<createdAt>",

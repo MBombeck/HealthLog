@@ -60,6 +60,7 @@
         "lowStockNotifiedAt": null,
         "lowStockNotifiedThresholdDays": null,
         "reorderLeadDays": null,
+        "minimumStockDoses": null,
         "externalSource": null,
         "externalId": null,
         "createdAt": "<createdAt>",
@@ -97,6 +98,7 @@
         "lowStockNotifiedAt": null,
         "lowStockNotifiedThresholdDays": null,
         "reorderLeadDays": null,
+        "minimumStockDoses": null,
         "externalSource": null,
         "externalId": null,
         "createdAt": "<createdAt>",
@@ -134,6 +136,7 @@
         "lowStockNotifiedAt": null,
         "lowStockNotifiedThresholdDays": null,
         "reorderLeadDays": null,
+        "minimumStockDoses": null,
         "externalSource": null,
         "externalId": null,
         "createdAt": "<createdAt>",
@@ -173,6 +176,7 @@
         "lowStockNotifiedAt": null,
         "lowStockNotifiedThresholdDays": null,
         "reorderLeadDays": null,
+        "minimumStockDoses": null,
         "externalSource": null,
         "externalId": null,
         "createdAt": "<createdAt>",
@@ -399,8 +403,8 @@
         "userId": "<id:2>",
         "medicationId": "<id:5>",
         "scheduledFor": "2026-10-12T08:00:00.000Z",
-        "takenAt": null,
-        "skipped": true,
+        "takenAt": "2026-10-12T08:10:00.000Z",
+        "skipped": false,
         "autoMissed": false,
         "autoRecorded": false,
         "attributionSource": "AUTO",
@@ -422,7 +426,7 @@
         "userId": "<id:2>",
         "medicationId": "<id:3>",
         "scheduledFor": "2026-10-13T07:00:00.000Z",
-        "takenAt": "2026-10-13T07:20:00.000Z",
+        "takenAt": "2026-10-13T07:05:00.000Z",
         "skipped": false,
         "autoMissed": false,
         "autoRecorded": false,
@@ -534,34 +538,11 @@
         "externalId": null,
         "updatedAt": "<updatedAt>",
         "syncVersion": "<syncVersion>",
-        "deletedAt": "<now>",
-        "appleHealthDeletedAt": null
-      },
-      {
-        "id": "<id:23>",
-        "userId": "<id:2>",
-        "medicationId": "<id:5>",
-        "scheduledFor": "2026-10-14T20:00:00.000Z",
-        "takenAt": "2026-10-14T20:30:00.000Z",
-        "skipped": false,
-        "autoMissed": false,
-        "autoRecorded": false,
-        "attributionSource": "AUTO",
-        "takenVia": "WEB",
-        "source": "WEB",
-        "idempotencyKey": null,
-        "createdAt": "<createdAt>",
-        "injectionSite": "ABDOMEN_LEFT",
-        "doseTaken": null,
-        "inventoryConsumption": null,
-        "externalId": null,
-        "updatedAt": "<updatedAt>",
-        "syncVersion": "<syncVersion>",
         "deletedAt": null,
         "appleHealthDeletedAt": null
       },
       {
-        "id": "<id:24>",
+        "id": "<id:23>",
         "userId": "<id:2>",
         "medicationId": "<id:4>",
         "scheduledFor": "2026-10-15T06:00:00.000Z",
@@ -584,7 +565,7 @@
         "appleHealthDeletedAt": null
       },
       {
-        "id": "<id:25>",
+        "id": "<id:24>",
         "userId": "<id:2>",
         "medicationId": "<id:5>",
         "scheduledFor": "2026-10-15T08:00:00.000Z",
@@ -612,7 +593,7 @@
         "appleHealthDeletedAt": null
       },
       {
-        "id": "<id:26>",
+        "id": "<id:25>",
         "userId": "<id:2>",
         "medicationId": "<id:1>",
         "scheduledFor": "2026-10-15T09:00:00.000Z",
@@ -635,7 +616,7 @@
         "appleHealthDeletedAt": null
       },
       {
-        "id": "<id:27>",
+        "id": "<id:26>",
         "userId": "<id:2>",
         "medicationId": "<id:4>",
         "scheduledFor": "2026-10-15T10:00:00.000Z",
@@ -658,7 +639,7 @@
         "appleHealthDeletedAt": null
       },
       {
-        "id": "<id:28>",
+        "id": "<id:27>",
         "userId": "<id:2>",
         "medicationId": "<id:4>",
         "scheduledFor": "2026-10-15T13:00:00.000Z",
@@ -681,7 +662,7 @@
         "appleHealthDeletedAt": null
       },
       {
-        "id": "<id:29>",
+        "id": "<id:28>",
         "userId": "<id:2>",
         "medicationId": "<id:5>",
         "scheduledFor": "2026-10-15T20:00:00.000Z",
@@ -733,59 +714,39 @@
       {
         "action": "medications.intake.update",
         "userId": "<id:2>",
-        "actorUserId": "<id:30>",
+        "actorUserId": "<id:29>",
+        "details": {
+          "intakeId": "<id:23>",
+          "status": "taken"
+        },
+        "ipAddress": null
+      },
+      {
+        "action": "medications.intake.update",
+        "userId": "<id:2>",
+        "actorUserId": null,
+        "details": {
+          "intakeId": "<id:15>",
+          "status": "snoozed"
+        },
+        "ipAddress": null
+      },
+      {
+        "action": "medications.intake.update",
+        "userId": "<id:2>",
+        "actorUserId": null,
+        "details": {
+          "intakeId": "<id:15>",
+          "status": "snoozed"
+        },
+        "ipAddress": null
+      },
+      {
+        "action": "medications.intake.update",
+        "userId": "<id:2>",
+        "actorUserId": null,
         "details": {
           "intakeId": "<id:24>",
-          "status": "taken"
-        },
-        "ipAddress": null
-      },
-      {
-        "action": "medications.intake.update",
-        "userId": "<id:2>",
-        "actorUserId": null,
-        "details": {
-          "intakeId": "<id:16>",
-          "status": "skipped"
-        },
-        "ipAddress": null
-      },
-      {
-        "action": "medications.intake.update",
-        "userId": "<id:2>",
-        "actorUserId": null,
-        "details": {
-          "intakeId": "<id:15>",
-          "status": "snoozed"
-        },
-        "ipAddress": null
-      },
-      {
-        "action": "medications.intake.update",
-        "userId": "<id:2>",
-        "actorUserId": null,
-        "details": {
-          "intakeId": "<id:15>",
-          "status": "snoozed"
-        },
-        "ipAddress": null
-      },
-      {
-        "action": "medications.intake.update",
-        "userId": "<id:2>",
-        "actorUserId": null,
-        "details": {
-          "intakeId": "<id:25>",
-          "status": "taken"
-        },
-        "ipAddress": null
-      },
-      {
-        "action": "medications.intake.update",
-        "userId": "<id:2>",
-        "actorUserId": null,
-        "details": {
-          "intakeId": "<id:22>",
           "status": "taken"
         },
         "ipAddress": null
@@ -805,17 +766,7 @@
         "userId": "<id:2>",
         "actorUserId": null,
         "details": {
-          "intakeId": "<id:17>",
-          "status": "taken"
-        },
-        "ipAddress": null
-      },
-      {
-        "action": "medications.intake.update",
-        "userId": "<id:2>",
-        "actorUserId": null,
-        "details": {
-          "intakeId": "<id:26>",
+          "intakeId": "<id:25>",
           "status": "taken"
         },
         "ipAddress": null
@@ -823,7 +774,7 @@
       {
         "action": "medications.intake.update.refused",
         "userId": "<id:2>",
-        "actorUserId": "<id:30>",
+        "actorUserId": "<id:29>",
         "details": {
           "intakeId": "<id:14>",
           "status": "skipped",
@@ -834,7 +785,7 @@
       {
         "action": "medications.intake.update.refused",
         "userId": "<id:2>",
-        "actorUserId": "<id:30>",
+        "actorUserId": "<id:29>",
         "details": {
           "intakeId": "<id:15>",
           "status": "snoozed",

@@ -1,13 +1,4 @@
-// Extracted from the former single-file `compliance.ts`. See `../compliance.ts`
-// (the barrel) for the module map. Pure move — no logic changes.
-
-import {
-  buildCadenceTimeline,
-  type CadenceEngineContext,
-  type IntakeEventLike,
-  type ScheduleLike,
-} from "@/lib/medications/scheduling/cadence";
-import { streaksFromTimeline } from "@/lib/medications/scheduling/compliance";
+/** The windows, the card's block and the bundle, tallied over the one ledger. */
 import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
 import type {
   ComplianceMedicationContext,
@@ -15,42 +6,29 @@ import type {
   ComplianceSchedule,
   IntakeEvent,
 } from "./types";
-import { doseCadenceFamily, type DoseCadenceFamily } from "./dose-status";
+import {
+  fieldShapeFamily,
+  type CadenceFamily,
+} from "@/lib/medications/scheduling/cadence-family";
 import { currentDoseOf, type CurrentDose } from "./current-dose";
 export type { CurrentDose } from "./current-dose";
-import {
-  COMPLIANCE_WINDOW_LADDER,
-  MIN_STABLE_DOSES,
-  selectComplianceWindows,
-  type ComplianceWindowSelection,
-} from "./windows";
+import { COMPLIANCE_WINDOW_LADDER, MIN_STABLE_DOSES } from "./windows";
 import {
   COMPLIANCE_LEDGER_WINDOW_DAYS,
-  tallyComplianceFromLedger,
   forwardComplianceSlot,
   trailingComplianceLedger,
   trailingComplianceTally,
+  type LedgerComplianceTally,
 } from "./ledger";
 import { buildCurrentCycle, type CurrentCycle } from "./cycle";
-import { rollingIntakeInstants } from "./adapters";
+import { streaksFromLedger } from "./streaks";
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
-/**
- * v1.15.9 — the {@link DoseCadenceFamily} of the soonest non-PRN schedule,
- * used to pick the window model for the open dose's status. A multi-schedule
- * med whose cycle anchors on its earliest window keeps that window's cadence;
- * when every schedule is PRN (no projected dose) the family is irrelevant
- * because the caller only reads `currentDose` when a cycle is open.
- */
-function soonestCadenceFamily(
-  schedules: ComplianceSchedule[],
-): DoseCadenceFamily {
-  for (const s of schedules) {
-    if (s.scheduleType === "PRN") continue;
-    return doseCadenceFamily(s);
-  }
-  return "daily";
+/** The family of the soonest non-PRN schedule, for an unminted dose. */
+function soonestCadenceFamily(schedules: ComplianceSchedule[]): CadenceFamily {
+  const first = schedules.find((s) => s.scheduleType !== "PRN");
+  return first ? fieldShapeFamily(first) : "daily";
 }
 
 /**
@@ -85,10 +63,18 @@ export interface ComplianceDisplay {
     taken: number;
     expected: number;
     missed: number;
+    /** Whether a decided dose stands behind `rate` (see `ComplianceResult`). */
+    scored: boolean;
     streak: number;
   };
   /** Compliance percentage + counts over the long window. */
-  long: { rate: number; taken: number; expected: number; missed: number };
+  long: {
+    rate: number;
+    taken: number;
+    expected: number;
+    missed: number;
+    scored: boolean;
+  };
   /**
    * v1.13.x Fix 4 — the open-cycle state, decoupled from the percentage
    * rows so a between-doses sparse med never renders a scary red number.
@@ -106,168 +92,11 @@ export interface ComplianceDisplay {
 }
 
 /**
- * v1.8.6 — compute the two-row {@link ComplianceDisplay} block.
- *
- * The card always shows two percentage rows. {@link selectComplianceWindows}
- * decides which windows they span from the medication's cadence, then each
- * row's rate is the cadence-aware {@link calculateCompliance} over that
- * window. The short row also carries the day-streak. The compliance math is
- * unchanged from the legacy 7-/30-day path — only the window day-counts move.
- */
-export function buildComplianceDisplay(
-  events: IntakeEvent[],
-  schedules: ComplianceSchedule[],
-  ctx: ComplianceMedicationContext,
-  options?: { now?: Date },
-): ComplianceDisplay {
-  const now = options?.now ?? new Date();
-  // v1.13.x — thread the intake history so a ROLLING cadence's window
-  // selection scores the retrospective grid (each logged dose is a closed
-  // cycle) rather than the engine's single forward slot. Without this a
-  // weekly rolling med always falls through to the widest `[90, 365]` rung.
-  const { shortDays, longDays, expectedShort, expectedLong } =
-    selectComplianceWindows(schedules, ctx, { now, intakes: events });
-
-  const short = calculateCompliance(
-    events,
-    schedules,
-    shortDays,
-    ctx.createdAt,
-    {
-      now,
-      medicationContext: ctx,
-    },
-  );
-  const long = calculateCompliance(events, schedules, longDays, ctx.createdAt, {
-    now,
-    medicationContext: ctx,
-  });
-
-  // v1.13.x Fix 4 — the open-cycle descriptor, separable from the rates.
-  const currentCycle = buildCurrentCycle(
-    schedules,
-    ctx,
-    now,
-    expectedShort,
-    events,
-  );
-
-  // v1.15.9 — derive the open dose's per-dose status from one server
-  // authority so the card renders the take-window (green) / overdue /
-  // heavily-overdue escalation without re-spelling the window math. The
-  // cadence family comes from the SOONEST non-PRN schedule (the one the
-  // open cycle anchors on). `none` cycles (PRN / paused / ended) carry an
-  // `upcoming` status with a null target so the card stays calm.
-  const currentDose = currentDoseOf(
-    currentCycle.nextDueAt,
-    now,
-    soonestCadenceFamily(schedules),
-    trailingComplianceLedger(events, schedules, ctx, now),
-    (at) => forwardComplianceSlot(events, schedules, ctx, at, now),
-  );
-
-  return {
-    shortDays,
-    longDays,
-    expectedShort,
-    expectedLong,
-    minStableDoses: MIN_STABLE_DOSES,
-    // `expected` is the rate denominator (taken + missed) so the card can
-    // render the trustworthy "taken / expected · rate%" triple; user skips
-    // are excluded from it by construction (they never enter `missed`).
-    short: {
-      rate: short.rate,
-      taken: short.taken,
-      expected: short.taken + short.missed,
-      missed: short.missed,
-      streak: short.streak,
-    },
-    long: {
-      rate: long.rate,
-      taken: long.taken,
-      expected: long.taken + long.missed,
-      missed: long.missed,
-    },
-    currentCycle,
-    currentDose,
-  };
-}
-
-/**
- * Calculate compliance for a medication over a given period.
- *
- * Honours `daysOfWeek` (e.g. `"1"` for Mondays only) and
- * `intervalWeeks` (bi-weekly, tri-weekly, …) by delegating to
- * `buildCadenceTimeline`. The denominator is the number of dose slots
- * the schedule actually emits inside the window — not
- * `schedules.length * days`. A user on a weekly Monday-only schedule
- * who takes every Monday for 30 days reports 100% adherence (4 of 4
- * Mondays) instead of the pre-v1.5.0 ~13% (4 of 30).
- *
- * Skipped doses are excluded from the denominator (deliberate user
- * decision, not a compliance failure). When the window contains no
- * expected doses (paused med, brand-new prescription, schedule that
- * never fires in the window) the helper returns `rate: 100` so the
- * empty state doesn't trip a "0% compliance" alarm downstream.
- *
- * Streak counts consecutive days, ending at `now`, where every
- * expected dose for the day was taken (or skipped). Days with no
- * expected dose (out-of-cadence weekdays, off-weeks on a bi-weekly
- * schedule) advance the streak — the user gets credit for not
- * breaking on non-scheduled days.
- *
- * @param events         Recorded intake events from
- *                       `MedicationIntakeEvent`. Only `scheduledFor`,
- *                       `takenAt`, `skipped` are read.
- * @param schedules      Schedule rows for the medication. `daysOfWeek`
- *                       is read when present; missing field is treated
- *                       as daily.
- * @param days           Rolling-window size in days (typically 7 / 30
- *                       / 90).
- * @param medicationCreatedAt
- *                       When provided, days before the medication
- *                       existed are excluded so they don't count as
- *                       "missed".
- * @param options.now    Override for the rolling-window anchor. The
- *                       fast-path Health-Score helper passes a fixed
- *                       `now` so cached medication-compliance rates
- *                       agree with the score's other pillars; default
- *                       is `new Date()` (current wall-clock instant).
- *                       v1.5.0 — added so the cadence-aware adapter
- *                       can be driven deterministically from a caller
- *                       that already pinned its own `now`.
- */
-/**
- * The cadence engine's view of a compliance context, and the only place it
- * is built: the streak timeline, the per-window timeline and the ledger must
- * expect the same slots. The two timelines used to copy the context field
- * by field and dropped `endedAt` (#1280), so a slot after "End course"
- * counted as missed in the streak while the rate left it out. `endedAt` is
- * required on both types, so a field missed here is a type error rather
- * than a slot.
- */
-export function cadenceEngineContextOf(
-  ctx: ComplianceMedicationContext,
-): CadenceEngineContext {
-  return {
-    startsOn: ctx.startsOn,
-    endsOn: ctx.endsOn,
-    endedAt: ctx.endedAt,
-    oneShot: ctx.oneShot,
-    createdAt: ctx.createdAt,
-    lastIntakeAt: ctx.lastIntakeAt,
-    timeZone: ctx.timeZone,
-    scheduleRevisions: ctx.scheduleRevisions,
-    courses: ctx.courses,
-  };
-}
-
-/**
  * Whether a medication expects any dose at all, and so has an adherence rate
  * worth showing.
  *
- * `calculateCompliance` below answers `rate: 100, totalExpected: 0` for a
- * medication with no schedule. That is arithmetically honest — nothing was
+ * The ledger answers `rate: 100, totalExpected: 0` for a medication with no
+ * schedule. That is arithmetically honest — nothing was
  * expected, so nothing was missed — and it is a lie on every surface that
  * reads the number as adherence. PRN is the obvious arm and every caller
  * already filtered it; the empty schedule on a NON-PRN medication is the arm
@@ -296,213 +125,19 @@ export function expectsDoses(medication: {
   );
 }
 
-export function calculateCompliance(
-  events: IntakeEvent[],
-  schedules: ComplianceSchedule[],
-  days: number,
-  medicationCreatedAt?: Date,
-  options?: { now?: Date; medicationContext?: ComplianceMedicationContext },
-): ComplianceResult {
-  if (schedules.length === 0) {
-    return {
-      totalExpected: 0,
-      taken: 0,
-      skipped: 0,
-      missed: 0,
-      rate: 100,
-      streak: 0,
-    };
-  }
+type ComplianceWindowResult = Omit<ComplianceResult, "streak">;
 
-  const now = options?.now ?? new Date();
-  const DAY_MS = 24 * 60 * 60 * 1000;
-  const periodStart = new Date(now.getTime() - days * DAY_MS);
-  const effectiveStart =
-    medicationCreatedAt && medicationCreatedAt > periodStart
-      ? medicationCreatedAt
-      : periodStart;
-  const effectiveDays = Math.max(
-    1,
-    Math.ceil((now.getTime() - effectiveStart.getTime()) / DAY_MS),
-  );
-
-  // v1.15.18 — when a medication context is supplied, the count fields
-  // (taken / skipped / missed / rate) come from the UNIFIED dose-history
-  // ledger tally, NOT the ±12h `pairDoses` proximity matcher. This is the
-  // keystone unification: the percentage is a tally over the exact same
-  // ledger the history view renders, so the two can never contradict (a
-  // dose can't read "taken late" in the % while the ledger calls it
-  // "ad-hoc"). The numerator is on-time + late takes (a late dose still
-  // counts as taken); user skips + ad-hoc top-ups + PRN groups are excluded
-  // from the denominator. The streak still walks the cadence timeline below
-  // (its day-grain "every dose taken or skipped" rule is unchanged).
-  //
-  // Context-less callers (pure-math fixtures, pre-v1.7 surfaces) keep the
-  // legacy timeline tally byte-stable — they have no engine context to mint
-  // bands from.
-  const ledgerCtx = options?.medicationContext;
-  let ledgerCounts: {
-    taken: number;
-    skipped: number;
-    missed: number;
-    rate: number;
-  } | null = null;
-  if (ledgerCtx) {
-    // The tally reads the whole period, not only the part after the
-    // medication's creation: the ledger itself keeps a slot before the
-    // creation only when a recorded dose claims it (#1028), so the rate
-    // matches the history view on the creation day.
-    const tally = tallyComplianceFromLedger(
-      events,
-      schedules,
-      ledgerCtx,
-      periodStart,
-      now,
-      now,
-    );
-    ledgerCounts = {
-      taken: tally.taken,
-      skipped: tally.skipped,
-      missed: tally.missed,
-      rate: tally.rate,
-    };
-  }
-
-  // Normalise the schedule shape so legacy callers that pass only
-  // `{ windowStart, windowEnd }` still produce a usable `daysOfWeek`
-  // field (treated as daily by the cadence parser).
-  const normalisedSchedules: ScheduleLike[] = schedules.map((s, i) => ({
-    id: `compliance-${i}`,
-    windowStart: s.windowStart,
-    windowEnd: s.windowEnd,
-    daysOfWeek: s.daysOfWeek ?? null,
-    // v1.7.0 — thread the canonical-engine fields so the
-    // cadence expander can delegate to `occurrencesBetween` when a
-    // medication context is supplied. Undefined fields collapse to the
-    // legacy weekday path inside `expandScheduleSlots`.
-    rrule: s.rrule ?? null,
-    rollingIntervalDays: s.rollingIntervalDays ?? null,
-    timesOfDay: s.timesOfDay,
-    reminderGraceMinutes: s.reminderGraceMinutes ?? null,
-    scheduleType: s.scheduleType ?? null,
-    cyclicOnWeeks: s.cyclicOnWeeks ?? null,
-    cyclicOffWeeks: s.cyclicOffWeeks ?? null,
-  }));
-
-  // v1.7.0 — build the engine context once per medication.
-  // When the caller supplies it, the timeline routes through the
-  // canonical engine (RRULE / rolling / one-shot / PRN / cyclic);
-  // otherwise the legacy weekday walker stays in force.
-  const ctx = options?.medicationContext;
-  const engineCtx = ctx ? cadenceEngineContextOf(ctx) : undefined;
-
-  // Match events against the same slot grid the cadence chart uses.
-  // The chart's pairing radius is ±12 h so a late-by-six-hours dose
-  // still attaches to the right slot instead of double-counting as
-  // "missed + extra".
-  const normalisedEvents: IntakeEventLike[] = events
-    .filter((e) => e.scheduledFor >= effectiveStart && e.scheduledFor <= now)
-    .map((e) => ({
-      scheduledFor: e.scheduledFor,
-      takenAt: e.takenAt,
-      skipped: e.skipped,
-      // v1.15.9 — carry the forgotten-dose flag into the timeline so an
-      // auto-missed slot pairs to a `missed` status (counts against the
-      // rate) rather than a neutral `skipped`.
-      autoMissed: e.autoMissed ?? false,
-    }));
-
-  // v1.13.x — ROLLING retrospective expansion. A rolling cadence
-  // (`rollingIntervalDays`, the canonical GLP-1 "every N days" shape) is
-  // forward-only in the engine: `expandRolling` emits at most the single
-  // immediately-next slot, so a historical compliance window saw either
-  // zero expected slots (vacuous 100%) or one overdue slot (hard 0%) —
-  // never the true multi-dose adherence over the trailing window. When a
-  // medication context is threaded AND any schedule is rolling, route the
-  // rolling schedules through the retrospective builder so each logged dose
-  // is one satisfied expected slot (plus synthesized misses for skipped
-  // whole cycles + a past-due forward slot). Non-rolling schedules keep the
-  // forward-only engine path; both share `buildCadenceTimeline` so the
-  // numerator and denominator agree (the v1.7.3 convergence rule).
-  const hasRolling = schedules.some(
-    (s) => s.rollingIntervalDays != null && s.rollingIntervalDays > 0,
-  );
-  const retro =
-    engineCtx && hasRolling
-      ? { intakeInstants: rollingIntakeInstants(events, now), now }
-      : undefined;
-
-  const timeline = buildCadenceTimeline(
-    normalisedSchedules,
-    normalisedEvents,
-    now,
-    effectiveDays,
-    medicationCreatedAt ?? effectiveStart,
-    engineCtx?.timeZone,
-    engineCtx,
-    retro,
-  );
-
-  // v1.15.18 — the count fields come from the unified ledger tally when a
-  // medication context was supplied (the keystone unification), and from the
-  // legacy timeline tally otherwise (context-less pure-math callers). The
-  // streak below always walks the timeline — its day-grain rule is orthogonal
-  // to the per-dose attribution and stays byte-stable for every caller.
-  let taken: number;
-  let skipped: number;
-  let missed: number;
-  let rate: number;
-  if (ledgerCounts) {
-    ({ taken, skipped, missed, rate } = ledgerCounts);
-  } else {
-    taken = 0;
-    skipped = 0;
-    missed = 0;
-    for (const slot of timeline) {
-      if (slot.status === "taken") taken++;
-      else if (slot.status === "skipped") skipped++;
-      else if (slot.status === "missed") missed++;
-      // `upcoming` slots (future window) are excluded from every counter
-      // so a partial day at the head of the window doesn't pollute the rate.
-    }
-    // Skipped doses are excluded from the denominator — they represent a
-    // deliberate user decision rather than a missed dose.
-    const denom = taken + missed;
-    rate = denom > 0 ? Math.min(100, Math.round((taken / denom) * 100)) : 100;
-  }
-
-  const totalExpected = taken + skipped + missed;
-
-  // Streak: consecutive days, ending today, where every expected dose
-  // was taken or skipped. Days with no expected dose advance the
-  // streak — out-of-cadence days are not failures. Delegated to the
-  // shared `streaksFromTimeline` so the analytics streak and the
-  // detail-page chip streak agree on every dose AND so the day keys are
-  // computed in the USER's IANA timezone, not the host's. The prior
-  // host-tz `getFullYear/getMonth/getDate` walk drifted off by a day
-  // whenever the server clock's zone differed from the user's — the
-  // timeline `slot.day` is already minted in the user zone, so the
-  // walk has to match it. The window is `effectiveDays` ending at
-  // `now`, which starts no earlier than `effectiveStart` (= the later
-  // of the period start and the medication's creation) — so days
-  // before the medication existed are never iterated, preserving the
-  // old `cursor <= medicationCreatedAt` break by construction.
-  const { current: streak } = streaksFromTimeline(
-    timeline,
-    now,
-    effectiveDays,
-    engineCtx?.timeZone,
-  );
-
-  return { totalExpected, taken, skipped, missed, rate, streak };
+function windowResult(tally: LedgerComplianceTally): ComplianceWindowResult {
+  return {
+    totalExpected: tally.taken + tally.skipped + tally.missed,
+    taken: tally.taken,
+    skipped: tally.skipped,
+    missed: tally.missed,
+    rate: tally.rate,
+    scored: tally.taken + tally.missed > 0,
+  };
 }
 
-/**
- * The per-medication compliance payload computed from ONE shared expansion
- * pass. `ledgerRows` is the unified dose-history ledger over
- * `[ledgerFrom, now]`; the caller carves the 90-day heatmap out of it by
- * filtering on `row.at`.
- */
 /**
  * The report windows a client may ask the batched compliance read for
  * (`GET /api/medications/compliance?days=N`), beyond the 7 and 30 days every
@@ -528,28 +163,9 @@ export interface MedicationComplianceBundle {
 }
 
 /**
- * Build every block of the per-medication compliance response from a single
- * band-expansion pass.
- *
- * The historical composition called {@link calculateCompliance} four times
- * (7 / 30 / short / long), {@link selectComplianceWindows} (up to four more
- * occurrence expansions for the rung probes) and a separate 90-day heatmap
- * mint — five-plus full band expansions per request. This builder instead:
- *
- *   1. mints the bands + reconstructs the ledger ONCE over
- *      `[now − 365 d, now]` (slots before the medication's creation survive
- *      only when a recorded dose claims them; every served window is a
- *      suffix of that range and ends at `now`, so a sub-window tally is a
- *      filter over `row.at`, not a re-expansion);
- *   2. builds ONE cadence timeline over the same range for the per-window
- *      streaks ({@link streaksFromTimeline} bounds its day-walk by the
- *      requested window, so the wider timeline serves every window);
- *   3. walks the {@link COMPLIANCE_WINDOW_LADDER} on the ledger's slot-row
- *      counts (one band per engine occurrence, so the counts match the
- *      historical `expectedSlotsBetween` probes).
- *
- * The returned blocks carry the exact public shapes the route has always
- * served — only the number of expansion passes changed.
+ * Every block of the per-medication compliance response, from one ledger over
+ * the trailing year. Each served window is a suffix of it, so a window is a
+ * filter over `row.at` and the streak is one number for all of them.
  */
 export function buildMedicationComplianceBundle(
   events: IntakeEvent[],
@@ -557,86 +173,17 @@ export function buildMedicationComplianceBundle(
   ctx: ComplianceMedicationContext,
   now: Date,
 ): MedicationComplianceBundle {
-  const ledgerPeriodStart = new Date(
+  const ledgerFrom = new Date(
     now.getTime() - COMPLIANCE_LEDGER_WINDOW_DAYS * ONE_DAY_MS,
   );
-  // The ledger mints over the whole period: a slot before the medication's
-  // creation stays in it only when a recorded dose claims it (#1028), so no
-  // pre-existence day reads as missed. The streak timeline keeps its
-  // creation floor.
-  const ledgerFrom = ledgerPeriodStart;
-  const timelineFrom =
-    ctx.createdAt.getTime() > ledgerPeriodStart.getTime()
-      ? ctx.createdAt
-      : ledgerPeriodStart;
-
-  const hasSchedules = schedules.length > 0;
   const ledgerRows = trailingComplianceLedger(events, schedules, ctx, now);
+  const streak = streaksFromLedger(ledgerRows, now, ctx.timeZone).current;
+  const resultForWindow = (days: number): ComplianceResult => ({
+    ...windowResult(trailingComplianceTally(ledgerRows, days, now)),
+    streak,
+  });
 
-  // ONE cadence timeline over the full ledger window. Each per-window
-  // streak below walks only its own trailing `effectiveDays`, so sharing
-  // the wide timeline reproduces the per-window builds.
-  const fullDays = Math.max(
-    1,
-    Math.ceil((now.getTime() - timelineFrom.getTime()) / ONE_DAY_MS),
-  );
-  const timeline = hasSchedules
-    ? buildTimelineForWindow(
-        events,
-        schedules,
-        ctx,
-        now,
-        timelineFrom,
-        fullDays,
-      )
-    : [];
-
-  const resultForWindow = (days: number): ComplianceResult => {
-    if (!hasSchedules) {
-      // Mirrors `calculateCompliance`'s empty-schedule short-circuit.
-      return {
-        totalExpected: 0,
-        taken: 0,
-        skipped: 0,
-        missed: 0,
-        rate: 100,
-        streak: 0,
-      };
-    }
-    const periodStart = new Date(now.getTime() - days * ONE_DAY_MS);
-    const effectiveStart =
-      ctx.createdAt.getTime() > periodStart.getTime()
-        ? ctx.createdAt
-        : periodStart;
-    const effectiveDays = Math.max(
-      1,
-      Math.ceil((now.getTime() - effectiveStart.getTime()) / ONE_DAY_MS),
-    );
-    const tally = trailingComplianceTally(ledgerRows, days, now);
-    const { current: streak } = streaksFromTimeline(
-      timeline,
-      now,
-      effectiveDays,
-      ctx.timeZone,
-    );
-    return {
-      totalExpected: tally.taken + tally.skipped + tally.missed,
-      taken: tally.taken,
-      skipped: tally.skipped,
-      missed: tally.missed,
-      rate: tally.rate,
-      streak,
-    };
-  };
-
-  // Window-ladder selection from the ledger's slot rows. A slot row is one
-  // minted band, and the minter emits one band per engine occurrence, so
-  // counting slot rows over a trailing window equals the historical
-  // `expectedSlotsBetween(...).length` probe for that window.
-  const expectedCache = new Map<number, number>();
   const expectedOver = (days: number): number => {
-    const hit = expectedCache.get(days);
-    if (hit !== undefined) return hit;
     const from = now.getTime() - days * ONE_DAY_MS;
     let count = 0;
     for (const row of ledgerRows) {
@@ -644,31 +191,21 @@ export function buildMedicationComplianceBundle(
       const t = row.at.getTime();
       if (t >= from && t <= now.getTime()) count++;
     }
-    expectedCache.set(days, count);
     return count;
   };
 
-  let selection: ComplianceWindowSelection | null = null;
-  for (const [shortDays, longDays] of COMPLIANCE_WINDOW_LADDER) {
-    const expectedShort = expectedOver(shortDays);
-    const expectedLong = expectedOver(longDays);
-    if (expectedShort >= MIN_STABLE_DOSES && expectedLong >= MIN_STABLE_DOSES) {
-      selection = { shortDays, longDays, expectedShort, expectedLong };
-      break;
-    }
-  }
-  if (!selection) {
-    // No rung cleared the floor — fall back to the widest rung, exactly
-    // like `selectComplianceWindows`.
-    const [shortDays, longDays] =
-      COMPLIANCE_WINDOW_LADDER[COMPLIANCE_WINDOW_LADDER.length - 1];
-    selection = {
-      shortDays,
-      longDays,
-      expectedShort: expectedOver(shortDays),
-      expectedLong: expectedOver(longDays),
-    };
-  }
+  // The densest rung whose two windows both hold enough doses, else the
+  // widest one.
+  const [shortDays, longDays] =
+    COMPLIANCE_WINDOW_LADDER.find((rung) =>
+      rung.every((days) => expectedOver(days) >= MIN_STABLE_DOSES),
+    ) ?? COMPLIANCE_WINDOW_LADDER[COMPLIANCE_WINDOW_LADDER.length - 1];
+  const selection = {
+    shortDays,
+    longDays,
+    expectedShort: expectedOver(shortDays),
+    expectedLong: expectedOver(longDays),
+  };
 
   const compliance7 = resultForWindow(7);
   const compliance30 = resultForWindow(30);
@@ -686,6 +223,7 @@ export function buildMedicationComplianceBundle(
     currentCycle.nextDueAt,
     now,
     soonestCadenceFamily(schedules),
+    ctx.timeZone,
     ledgerRows,
     (at) => forwardComplianceSlot(events, schedules, ctx, at, now),
   );
@@ -701,6 +239,7 @@ export function buildMedicationComplianceBundle(
       taken: short.taken,
       expected: short.taken + short.missed,
       missed: short.missed,
+      scored: short.scored,
       streak: short.streak,
     },
     long: {
@@ -708,6 +247,7 @@ export function buildMedicationComplianceBundle(
       taken: long.taken,
       expected: long.taken + long.missed,
       missed: long.missed,
+      scored: long.scored,
     },
     currentCycle,
     currentDose,
@@ -728,62 +268,4 @@ export function buildMedicationComplianceBundle(
     ledgerRows,
     ledgerFrom,
   };
-}
-
-/**
- * The cadence-timeline construction from {@link calculateCompliance},
- * extracted so {@link buildMedicationComplianceBundle} can build it once
- * over the full ledger window instead of once per served sub-window. Same
- * normalisation, same engine context, same rolling-retrospective routing.
- */
-function buildTimelineForWindow(
-  events: IntakeEvent[],
-  schedules: ComplianceSchedule[],
-  ctx: ComplianceMedicationContext,
-  now: Date,
-  effectiveStart: Date,
-  effectiveDays: number,
-): ReturnType<typeof buildCadenceTimeline> {
-  const normalisedSchedules: ScheduleLike[] = schedules.map((s, i) => ({
-    id: `compliance-${i}`,
-    windowStart: s.windowStart,
-    windowEnd: s.windowEnd,
-    daysOfWeek: s.daysOfWeek ?? null,
-    rrule: s.rrule ?? null,
-    rollingIntervalDays: s.rollingIntervalDays ?? null,
-    timesOfDay: s.timesOfDay,
-    reminderGraceMinutes: s.reminderGraceMinutes ?? null,
-    scheduleType: s.scheduleType ?? null,
-    cyclicOnWeeks: s.cyclicOnWeeks ?? null,
-    cyclicOffWeeks: s.cyclicOffWeeks ?? null,
-  }));
-
-  const engineCtx = cadenceEngineContextOf(ctx);
-
-  const normalisedEvents: IntakeEventLike[] = events
-    .filter((e) => e.scheduledFor >= effectiveStart && e.scheduledFor <= now)
-    .map((e) => ({
-      scheduledFor: e.scheduledFor,
-      takenAt: e.takenAt,
-      skipped: e.skipped,
-      autoMissed: e.autoMissed ?? false,
-    }));
-
-  const hasRolling = schedules.some(
-    (s) => s.rollingIntervalDays != null && s.rollingIntervalDays > 0,
-  );
-  const retro = hasRolling
-    ? { intakeInstants: rollingIntakeInstants(events, now), now }
-    : undefined;
-
-  return buildCadenceTimeline(
-    normalisedSchedules,
-    normalisedEvents,
-    now,
-    effectiveDays,
-    ctx.createdAt,
-    ctx.timeZone,
-    engineCtx,
-    retro,
-  );
 }

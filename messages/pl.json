@@ -2411,6 +2411,7 @@
         "reminderOff": "Wyłączone",
         "supplyLabel": "Zapas",
         "supplyRunway": "Wystarczy jeszcze na około {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+        "supplyBelowMinimum": "{doses, plural, one {# dawka} few {# dawki} many {# dawek} other {# dawki}}, minimum {minimum}",
         "complianceTitle": "Przestrzeganie"
       },
       "bestand": {
@@ -2430,6 +2431,12 @@
         "addButton": "Zarejestruj",
         "lowStockLinkOn": "Powiadomienie o niskim zapasie: poniżej {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}",
         "lowStockLinkOff": "Powiadomienie o niskim zapasie: wyłączone",
+        "minimumTitle": "Minimalny zapas",
+        "minimumValue": "Minimalny zapas: {count, plural, one {# dawka} few {# dawki} many {# dawek} other {# dawki}}",
+        "minimumNone": "Nie ustawiono minimalnego zapasu",
+        "minimumBelow": "Czas uzupełnić zapas",
+        "minimumLabel": "Minimalny zapas (dawki)",
+        "minimumHelper": "Gdy zostanie mniej dawek, informacja będzie widoczna, dopóki nie uzupełnisz zapasu. Zostaw puste, jeśli nie chcesz.",
         "addTitle": "Zarejestruj opakowanie lub pojemnik",
         "addDescription": "Zapisz nowy zapas z liczbą jednostek; data ważności jest opcjonalna.",
         "addQuantityLabel": "Ilość (jednostki)",
@@ -2633,6 +2640,7 @@
     "tableStockDoses": "{count, plural, one {# dawka} few {# dawki} many {# dawek} other {# dawki}}",
     "tableStockRunway": "≈ {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}} zapasu",
     "cardLowStockRunway": "Zapas: ≈ {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+    "cardLowStockDoses": "Zapas: {doses, plural, one {# dawka} few {# dawki} many {# dawek} other {# dawki}}",
     "reorderSaved": "Kolejność zapisana",
     "reorderSaveFailed": "Nie udało się zapisać kolejności",
     "customize": "Dostosuj leki",
@@ -10092,6 +10100,7 @@
     "genericConfirmed": "Potwierdzone.",
     "cancelled": "Anulowane.",
     "moodLogged": "Zapisano: {score}/5",
+    "moodOff": "Nastrój jest wyłączony w ustawieniach. Nic nie zapisano.",
     "moodNotePrompt": "Dodaj krótką notatkę (opcjonalnie).",
     "moodNoteSaved": "Notatka zapisana.",
     "moodNoteExpired": "Ta prośba wygasła.",
@@ -10137,7 +10146,8 @@
     "bodyReorder": "{medName}: {units, plural, one {pozostała # jednostka} few {pozostały # jednostki} many {pozostało # jednostek} other {pozostało # jednostki}}. Zapas skończy się około {runsOutOn}. Zamów ponownie do {reorderBy}.",
     "bodyLastDose": "{medName}: {units, plural, one {pozostała # jednostka} few {pozostały # jednostki} many {pozostało # jednostek} other {pozostało # jednostki}}, to mniej więcej Twoja ostatnia dawka. Zapas skończy się około {runsOutOn}.",
     "bodyExpired": "{medName}: brak zapasu do użycia. {units, plural, one {# jednostkę oznaczono jako przeterminowaną} few {# jednostki oznaczono jako przeterminowane} many {# jednostek oznaczono jako przeterminowane} other {# jednostki oznaczono jako przeterminowane}}.",
-    "bodyAsNeeded": "{medName}: {units, plural, one {została tylko # jednostka} few {zostały tylko # jednostki} many {zostało tylko # jednostek} other {zostało tylko # jednostki}}. Zamów ponownie, zanim będziesz potrzebować kolejnej dawki."
+    "bodyAsNeeded": "{medName}: {units, plural, one {została tylko # jednostka} few {zostały tylko # jednostki} many {zostało tylko # jednostek} other {zostało tylko # jednostki}}. Zamów ponownie, zanim będziesz potrzebować kolejnej dawki.",
+    "bodyMinimum": "{medName}: {doses, plural, one {została # dawka} few {zostały # dawki} many {zostało # dawek} other {zostało # dawki}}, mniej niż Twoje minimum ({minimum})."
   },
   "moodReminders": {
     "dailyTitle": "Zapisz nastrój",
@@ -16275,8 +16285,8 @@
         "resume": "Kontynuuj konfigurację",
         "medication": "Dodaj pierwszy lek",
         "second-factor": "Dodaj drugi składnik",
-        "about-you": "Wywiad medyczny",
-        "about-youSub": "Wzrost, data urodzenia, płeć",
+        "about-you": "Profil",
+        "about-youSub": "Wzrost, data urodzenia",
         "reading": "Zapisz pierwszy pomiar",
         "source": "Połącz źródło danych",
         "second-channel": "Drugi sposób na przypomnienia",

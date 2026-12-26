@@ -2411,6 +2411,7 @@
         "reminderOff": "Off",
         "supplyLabel": "Supply",
         "supplyRunway": "Lasts about {days, plural, one {# more day} other {# more days}}",
+        "supplyBelowMinimum": "{doses, plural, one {# dose} other {# doses}}, minimum {minimum}",
         "complianceTitle": "Adherence"
       },
       "bestand": {
@@ -2430,6 +2431,12 @@
         "addButton": "Register",
         "lowStockLinkOn": "Low-stock notification: below {days, plural, one {# day} other {# days}}",
         "lowStockLinkOff": "Low-stock notification: off",
+        "minimumTitle": "Minimum stock",
+        "minimumValue": "Minimum stock: {count, plural, one {# dose} other {# doses}}",
+        "minimumNone": "No minimum stock set",
+        "minimumBelow": "Time to restock",
+        "minimumLabel": "Minimum stock (doses)",
+        "minimumHelper": "With fewer doses left, a notice stays until you have restocked. Leave empty for none.",
         "addTitle": "Register a pack or container",
         "addDescription": "Record a new supply with its unit count; the expiry date is optional.",
         "addQuantityLabel": "Quantity (units)",
@@ -2633,6 +2640,7 @@
     "tableStockDoses": "{count, plural, one {# dose} other {# doses}}",
     "tableStockRunway": "≈ {days, plural, one {# day} other {# days}} left",
     "cardLowStockRunway": "Supply: ≈ {days, plural, one {# day} other {# days}}",
+    "cardLowStockDoses": "Supply: {doses, plural, one {# dose} other {# doses}}",
     "reorderSaved": "Order saved",
     "reorderSaveFailed": "Order could not be saved",
     "customize": "Customize medications",
@@ -10092,6 +10100,7 @@
     "genericConfirmed": "Confirmed.",
     "cancelled": "Canceled.",
     "moodLogged": "Logged: {score}/5",
+    "moodOff": "Mood is switched off in the settings. Nothing was logged.",
     "moodNotePrompt": "Add a short note (optional).",
     "moodNoteSaved": "Note saved.",
     "moodNoteExpired": "That prompt has expired.",
@@ -10137,7 +10146,8 @@
     "bodyReorder": "{medName}: {units, plural, one {# unit} other {# units}} left. Supply runs out around {runsOutOn}. Reorder by {reorderBy}.",
     "bodyLastDose": "{medName}: {units, plural, one {# unit} other {# units}} left, about your final dose. Supply runs out around {runsOutOn}.",
     "bodyExpired": "{medName}: no usable supply left. {units, plural, one {# unit is} other {# units are}} marked expired.",
-    "bodyAsNeeded": "{medName}: only {units, plural, one {# unit} other {# units}} left. Reorder before you need the next dose."
+    "bodyAsNeeded": "{medName}: only {units, plural, one {# unit} other {# units}} left. Reorder before you need the next dose.",
+    "bodyMinimum": "{medName}: {doses, plural, one {# dose} other {# doses}} left, below your minimum of {minimum}."
   },
   "moodReminders": {
     "dailyTitle": "Log your mood",
@@ -16275,8 +16285,8 @@
         "resume": "Continue setting up",
         "medication": "Add your first medication",
         "second-factor": "Add a second factor",
-        "about-you": "Medical history",
-        "about-youSub": "Height, date of birth, sex",
+        "about-you": "Profile",
+        "about-youSub": "Height, date of birth",
         "reading": "Log your first measurement",
         "source": "Connect a data source",
         "second-channel": "A second way for reminders",

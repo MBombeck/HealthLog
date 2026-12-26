@@ -9,13 +9,12 @@
  * with appointments.
  *
  * The research that proposed the feature called this "a one-line `where`". It
- * is four, and the fourth is in a different subsystem, which is exactly why it
- * is worth a guard rather than a comment.
+ * is one now (`checkups-where.ts`), and this guard keeps every read on it.
  *
  * Two halves, deliberately:
  *
- *   1. **By source text** — each of the four read sites contains an origin
- *      exclusion. Whitespace-tolerant, and it ASSERTS A NON-ZERO MATCH COUNT.
+ *   1. **By source text** — each read site goes through the shared `where`,
+ *      which holds the origin exclusion. Whitespace-tolerant, and it ASSERTS A NON-ZERO MATCH COUNT.
  *      A matcher that matches nothing is green for the wrong reason; the
  *      Bearer-scope guard in this directory stayed blind for months because
  *      its regex demanded a literal a two-line call never produced, and it
@@ -74,6 +73,10 @@ const VORSORGE_READ_SITES: ReadonlyArray<{ file: string; surface: string }> = [
     file: "src/lib/mcp/tools/get-preventive-care.ts",
     surface: "the MCP get_preventive_care tool",
   },
+  {
+    file: "src/lib/care-feed/build.ts",
+    surface: "the calendar feed's check-ups and boosters",
+  },
 ];
 
 /**
@@ -82,6 +85,9 @@ const VORSORGE_READ_SITES: ReadonlyArray<{ file: string; surface: string }> = [
  * quotes, a trailing comma.
  */
 const EXCLUSION = /origin\s*:\s*\{\s*not\s*:\s*["']ENCOUNTER["']\s*,?\s*\}/g;
+
+/** The one rule those reads share; it carries the exclusion. */
+const SHARED_WHERE = /\bcheckupsWhere\s*\(/g;
 
 function reminderRow(
   origin: MeasurementReminder["origin"],
@@ -212,13 +218,15 @@ describe("an appointment reminder is not addressable by id", () => {
 
 describe("appointment reminders are excluded from every Vorsorge read", () => {
   it("names a read set that is not empty (no vacuous pass)", () => {
-    expect(VORSORGE_READ_SITES.length).toBe(5);
+    expect(VORSORGE_READ_SITES.length).toBe(6);
+    expect(
+      read("src/lib/measurement-reminders/checkups-where.ts").match(EXCLUSION),
+    ).toHaveLength(1);
   });
 
   for (const { file, surface } of VORSORGE_READ_SITES) {
     it(`excludes ENCOUNTER rows from ${surface}`, () => {
-      const source = read(file);
-      const matches = source.match(EXCLUSION) ?? [];
+      const matches = read(file).match(SHARED_WHERE) ?? [];
       expect(
         matches.length,
         `${file} feeds ${surface} and no longer excludes ENCOUNTER-origin ` +

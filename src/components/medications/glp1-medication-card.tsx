@@ -12,7 +12,7 @@ import { MedicationCardMenu } from "@/components/medications/medication-card-men
 import { MedicationStateBadges } from "@/components/medications/card-parts/medication-state-badges";
 import { MedicationCardBody } from "@/components/medications/card-parts/medication-card-body";
 import { DoseStateLabel } from "@/components/medications/dose-state-label";
-import { useMedicationIntake } from "@/components/medications/use-medication-intake";
+import { useCardIntake } from "@/components/medications/use-card-intake";
 import { useCardDoseSnooze } from "@/components/medications/card-parts/use-dose-snooze";
 import { useWeekdayLabel } from "@/components/medications/card-parts/medication-next-last-slot";
 import { lastTakenLabel } from "@/components/medications/card-parts/last-taken-label";
@@ -29,14 +29,13 @@ import { formatDose } from "@/lib/medications/format-dose";
 import { formatUnitsPerDose } from "@/lib/medications/units-per-dose";
 import { getDayOfWeekInTz } from "@/lib/tz/local-day";
 import { type InjectionSiteKey } from "@/lib/medications/injection-sites";
-import { useInjectionSitePrompt } from "@/components/medications/use-injection-site-prompt";
 import {
   liveDoseState,
   cardTakeSlot,
   cardWindowPill,
 } from "@/lib/medications/dose-state/pill";
 import { shownAdherence } from "@/lib/medications/shown-adherence";
-import { cardLowStockRunwayDays } from "@/lib/medications/supply-runway";
+import { useSupplyNotice } from "@/components/medications/card-parts/supply-notice";
 import { useAuth } from "@/hooks/use-auth";
 import { useMedicationComplianceSummary } from "@/lib/queries/use-medication-compliance-summary";
 import {
@@ -141,6 +140,8 @@ export interface Glp1Medication {
   runwayDays?: number | null;
   /** v1.17.0 — per-medication reorder lead override (days); null = inherit the user default. */
   reorderLeadDays?: number | null;
+  /** #2248: server-resolved, fewer doses left than the person's own minimum. */
+  belowMinimumStock?: boolean;
   /**
    * v1.39.1 (#1033) — false keeps the medication as a record: the list
    * serves `schedules: []` and nothing is due, so the card drops the
@@ -233,14 +234,7 @@ export function Glp1MedicationCard({
   const displayTz = useDisplayTimezone();
   const weekdayLabel = useWeekdayLabel();
   const [, forceUpdate] = useReducer((x: number) => x + 1, 0);
-  // Take / skip / Undo and the snooze come from the hooks the generic card
-  // uses; the card keeps its post-success injection-site prompt.
   const snooze = useCardDoseSnooze(medication);
-  const { intakeLoading, recordIntake } = useMedicationIntake({
-    medication,
-    // The prompt reads the rotation history below; the take resolves later.
-    onRecorded: (eventId, skipped) => sitePrompt.onRecorded(eventId, skipped),
-  });
 
   // v1.16.8 — same batched compliance source as the generic card: one
   // `GET /api/medications/compliance` round trip shared by every card on
@@ -316,19 +310,8 @@ export function Glp1MedicationCard({
   // the take / skip POST so the server records THIS dose.
   const takeSlot = cardTakeSlot(currentDose, medication.nextDueAt, now);
 
-  // v1.16.11 / v1.17.0 — low-stock card context, identical to the generic
-  // card: runway days from the list payload's dose-derived stock, surfaced
-  // ONLY at runway ≤ the reorder-lead-aware trigger
-  // (max(lowStockRunwayDays, lead + cadenceIntervalDays)), so the weekly
-  // GLP-1 cadence is warned before its last dose. Stock 0 with a consuming
-  // schedule is runway 0 (mirrors `evaluateMedicationRunway`).
-  const lowStockRunwayDays = cardLowStockRunwayDays({
-    stockDosesRemaining: medication.stockDosesRemaining,
-    runwayDays: medication.runwayDays,
-    schedules: medication.schedules,
-    reorderLeadDays: medication.reorderLeadDays,
-    thresholds,
-  });
+  // The low-stock line, on the same rules as the daily reminder.
+  const supplyNotice = useSupplyNotice(medication, thresholds);
 
   // v1.15.9 — the recent-injection list now feeds ONLY the post-dose
   // injection-site dialog's rotation history; the card surface no longer
@@ -336,7 +319,11 @@ export function Glp1MedicationCard({
   // doesn't interest me." Site TRACKING / logging is unchanged everywhere
   // else (the picker, the detail history) — only the card line drops it.
   const recentInjections = details?.recentIntakes ?? [];
-  const sitePrompt = useInjectionSitePrompt(
+  const {
+    intakeLoading,
+    recordIntake,
+    dialog: intakeDialog,
+  } = useCardIntake(
     medication,
     recentInjections
       .map((r) => r.injectionSite)
@@ -458,14 +445,14 @@ export function Glp1MedicationCard({
       }
       recordOnly={medication.trackIntake === false}
       intakeActionable={medication.intakeActionable !== false}
-      lowStockRunwayDays={lowStockRunwayDays}
+      supplyNotice={supplyNotice}
       intakeLoading={intakeLoading}
       onRecordIntake={(skipped) => recordIntake(skipped, takeSlot)}
       takeSlot={takeSlot}
       snooze={snooze}
     >
       {/* The post-dose injection-site prompt (optional, skippable). */}
-      {sitePrompt.dialog}
+      {intakeDialog}
     </MedicationCardBody>
   );
 }

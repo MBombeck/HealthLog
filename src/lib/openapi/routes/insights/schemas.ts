@@ -3494,8 +3494,14 @@ const targetItem = z
           .array(
             z.object({
               name: z.string(),
-              compliance7: z.number(),
-              compliance30: z.number(),
+              compliance7: z
+                .number()
+                .nullable()
+                .describe("Percent; null while no dose was due in 7 days."),
+              compliance30: z
+                .number()
+                .nullable()
+                .describe("Percent; null while no dose was due in 30 days."),
             }),
           )
           .optional(),

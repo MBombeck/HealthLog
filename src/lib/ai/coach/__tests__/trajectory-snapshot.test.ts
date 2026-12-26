@@ -1,5 +1,10 @@
 import { describe, it, expect, vi } from "vitest";
 
+const modules = vi.hoisted(() => ({ map: {} as Record<string, boolean> }));
+vi.mock("@/lib/modules/gate", () => ({
+  resolveModuleMap: async () => modules.map,
+}));
+
 vi.mock("@/lib/insights/derived", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/lib/insights/derived")>();
@@ -113,6 +118,21 @@ describe("buildTrajectorySnapshotBlock", () => {
       "r2",
       "slopePerDay",
     ]);
+  });
+
+  it("sends nothing of a module that is switched off", async () => {
+    modules.map = { glucose: false, recovery: false };
+    try {
+      compute.mockImplementation(async (_u, _p, { type }) =>
+        okTrajectory(type),
+      );
+      const block = await buildTrajectorySnapshotBlock("u1", PROFILE, NOW);
+      expect(Object.keys(block ?? {})).toContain("WEIGHT");
+      expect(block).not.toHaveProperty("BLOOD_GLUCOSE");
+      expect(block).not.toHaveProperty("RESTING_HEART_RATE");
+    } finally {
+      modules.map = {};
+    }
   });
 
   it("isolates a per-metric compute failure", async () => {
