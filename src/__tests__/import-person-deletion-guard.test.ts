@@ -40,11 +40,12 @@ const WRITES_MEASUREMENTS =
   /\bmeasurement\s*\.\s*(?:update|updateMany|upsert|create|createMany|createManyAndReturn)\s*\(|\binsertNewMeasurementRows\s*\(|\breconcileExternalMeasurements?(?:InChunks)?\s*\(/;
 
 const READS_THE_RULE =
-  /\b(?:importRevives|revivalColumns)\s*\(|\borigin\s*:\s*(?:FILE_IMPORT|this\.origin|"file-import")/;
+  /\b(?:importRevives|revivalColumns)\s*\(|\borigin\s*:\s*(?:FILE_IMPORT|(?:this|writer)\.origin|"file-import")/;
 
 const WRITERS = [
   "src/lib/import/csv-write.ts",
   "src/lib/import/file-import/write-measurements.ts",
+  "src/lib/import/health-connect/day-total-rows.ts",
   "src/lib/import/health-connect/sink.ts",
   "src/lib/import/json/measurements.ts",
   "src/lib/measurements/import-apple-health-export-writer.ts",

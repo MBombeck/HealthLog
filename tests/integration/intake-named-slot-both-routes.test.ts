@@ -11,8 +11,9 @@
  * due 20:00 dose answered `alreadyTaken` for 19:00).
  *
  * The one rule (`named-slot.ts`): a named real slot counts when it lies
- * behind the take, however late, or when the take sits inside its window from
- * the early grace on. A slot further ahead does not bind.
+ * behind the take, however late, when it is at most an hour ahead, or when the
+ * take sits inside its window from the early grace on. A slot further ahead
+ * does not bind.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -38,7 +39,11 @@ afterEach(() => {
 
 type Route = "single" | "bulk";
 
-async function setup(clock: string, timesOfDay: string[]) {
+async function setup(
+  clock: string,
+  timesOfDay: string[],
+  doseWindows?: { timeOfDay: string; start: string; end: string }[],
+) {
   vi.useFakeTimers({ now: at(clock), toFake: ["Date"] });
   const user = await makeUser({ timezone: "UTC" });
   const auth = await makeSession(user);
@@ -51,6 +56,7 @@ async function setup(clock: string, timesOfDay: string[]) {
         windowEnd: timesOfDay[timesOfDay.length - 1],
         timesOfDay,
         scheduleType: "SCHEDULED",
+        ...(doseWindows && { doseWindows }),
       },
     ],
   );
@@ -175,6 +181,59 @@ describe.each<Route>(["single", "bulk"])("%s route", (route) => {
     });
     expect(res.slotInstant).toBeNull();
     expect(res.scheduledFor).toBe(at("12:00").toISOString());
+  });
+
+  // Own windows: the late tail of 09:30 reaches up to 11:15, so the band puts
+  // a take at 10:30 on 09:30 although the person named 11:15 (#2279).
+  const OWN = [
+    { timeOfDay: "09:30", start: "09:30", end: "10:00" },
+    { timeOfDay: "11:15", start: "11:15", end: "11:45" },
+  ];
+  it.each([
+    { clock: "10:30", stored: "11:15" },
+    { clock: "10:15", stored: "11:15" },
+    // More than an hour ahead: the take answers the dose of its own time.
+    { clock: "10:14", stored: "09:30" },
+  ])(
+    "with own windows a take at $clock that names 11:15 is stored on $stored",
+    async ({ clock, stored }) => {
+      const ctx = await setup(clock, ["09:30", "11:15"], OWN);
+      await take(route, ctx, {
+        takenAt: at(clock),
+        scheduledFor: at("11:15"),
+        idempotencyKey: `own-${clock}-${route}`,
+      });
+      const rows = await prisma.medicationIntakeEvent.findMany({
+        where: { medicationId: ctx.medication.id, takenAt: { not: null } },
+        select: { scheduledFor: true, takenAt: true },
+      });
+      expect(rows).toEqual([{ scheduledFor: at(stored), takenAt: at(clock) }]);
+    },
+  );
+
+  it("a named slot within the hour that holds a take keeps it", async () => {
+    const ctx = await setup("10:30", ["09:30", "11:15"], OWN);
+    await prisma.medicationIntakeEvent.create({
+      data: {
+        userId: ctx.user.id,
+        medicationId: ctx.medication.id,
+        scheduledFor: at("11:15"),
+        takenAt: at("10:20"),
+        source: "WEB",
+        takenVia: "WEB",
+      },
+    });
+    const res = await take(route, ctx, {
+      takenAt: at("10:30"),
+      scheduledFor: at("11:15"),
+      idempotencyKey: `held-${route}`,
+    });
+    expect(res.entryStatus).toBe("alreadyTaken");
+    const rows = await prisma.medicationIntakeEvent.findMany({
+      where: { medicationId: ctx.medication.id, takenAt: { not: null } },
+      select: { scheduledFor: true, takenAt: true },
+    });
+    expect(rows).toEqual([{ scheduledFor: at("11:15"), takenAt: at("10:20") }]);
   });
 
   it("a named slot behind the take counts however late: 08:00 taken at 23:30", async () => {

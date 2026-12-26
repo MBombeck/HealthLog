@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "route": "/api/medications/{id}/side-effects",
+  "params": {
+    "id": "cm4med01"
+  },
+  "headers": {
+    "accept-language": "en"
+  },
+  "body": {
+    "entry": "SKIN_REACTION",
+    "severity": 3,
+    "occurredAt": "2026-12-23T20:15:00+01:00",
+    "notes": "Left forearm"
+  }
+}

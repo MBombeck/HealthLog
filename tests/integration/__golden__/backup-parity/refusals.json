@@ -509,7 +509,7 @@
             "restoreFailReason": "Unknown medication references in intake events: a medication this file never carried. The backup records doses against medications it does not carry.",
             "restoreFailCause": "other",
             "restoreFailCode": null,
-            "restoreTransactionTimeoutMs": 120001
+            "restoreTransactionTimeoutMs": "<measured>"
           }
         }
       ]
@@ -625,7 +625,7 @@
             "restoreFailReason": "Unknown biomarker reference: a-marker-the-file-never-carried",
             "restoreFailCause": "other",
             "restoreFailCode": null,
-            "restoreTransactionTimeoutMs": 120001
+            "restoreTransactionTimeoutMs": "<measured>"
           }
         }
       ]
@@ -747,7 +747,7 @@
             "restoreFailReason": "Unknown illness parent: an-episode-the-file-never-carried",
             "restoreFailCause": "other",
             "restoreFailCode": null,
-            "restoreTransactionTimeoutMs": 120001
+            "restoreTransactionTimeoutMs": "<measured>"
           }
         }
       ]

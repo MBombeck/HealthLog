@@ -1,0 +1,20 @@
+{
+  "status": 422,
+  "body": {
+    "data": null,
+    "error": "A note is required for this entry",
+    "details": {
+      "issues": [
+        {
+          "path": "notes",
+          "code": "custom",
+          "message": "A note is required for this entry"
+        }
+      ]
+    },
+    "meta": {
+      "errorCode": "medication.sideEffect.noteRequired",
+      "requestId": "00000000-0000-4000-8000-000000000000"
+    }
+  }
+}

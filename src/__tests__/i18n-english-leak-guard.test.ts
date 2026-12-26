@@ -220,6 +220,7 @@ const LEGIT_IDENTICAL = new Set<string>([
   "mood.dayContext.linkedInBed",
   "insights.sleep.stages.inBed",
   "medications.wizard.steps.step3.unit.capsules",
+  "medications.wizard.steps.step3.unit.sachets",
   "doctorReport.glucoseClinical.gmi",
   "insights.bloodGlucose.clinical.advanced.jIndex.label",
   "nutrients.names.dha",

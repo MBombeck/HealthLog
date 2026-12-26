@@ -56,6 +56,8 @@ import {
   withoutModelFencedPairs,
   CAFFEINE_CHANNEL_KEY,
   ENERGY_BALANCE_CHANNEL_KEY,
+  MOVEMENT_AWAY_CHANNEL_KEY,
+  MOVEMENT_DISTANCE_CHANNEL_KEY,
   HYDRATION_CHANNEL_KEY,
   NUTRIENT_CHANNEL_PREFIX,
   MEDICATION_COMPLIANCE_CHANNEL_KEY,
@@ -161,6 +163,10 @@ const CHANNEL_LABELS: Record<string, string> = {
   [HYDRATION_CHANNEL_KEY]: "water intake",
   [CAFFEINE_CHANNEL_KEY]: "caffeine intake",
   [ENERGY_BALANCE_CHANNEL_KEY]: "daily energy balance",
+  [MOVEMENT_AWAY_CHANNEL_KEY]: "time away from home",
+  [MOVEMENT_DISTANCE_CHANNEL_KEY]: "distance traveled",
+  SCREEN_TIME: "screen time",
+  SCREEN_TIME_EVENING: "screen time after 21:00",
   ...Object.fromEntries(
     ENVIRONMENT_FIELDS.map((field) => [field.key, field.narrationLabel]),
   ),
@@ -174,11 +180,14 @@ const CHANNEL_LABELS: Record<string, string> = {
  * key: prettifying that key would put a database id into the Coach's prose.
  */
 function humanise(key: string, label?: string): string {
-  if (label && label.trim().length > 0) return label.trim().toLowerCase();
+  // A fixed channel or nutrient keeps the tool's own English phrase: its `label` is the
+  // translated name for the apps.
+  if (CHANNEL_LABELS[key]) return CHANNEL_LABELS[key];
   if (key.startsWith(NUTRIENT_CHANNEL_PREFIX)) {
     return `${key.slice(NUTRIENT_CHANNEL_PREFIX.length).replace(/_/g, " ")} intake`;
   }
-  return CHANNEL_LABELS[key] ?? key.replace(/_/g, " ").toLowerCase();
+  if (label && label.trim().length > 0) return label.trim().toLowerCase();
+  return key.replace(/_/g, " ").toLowerCase();
 }
 
 /**
