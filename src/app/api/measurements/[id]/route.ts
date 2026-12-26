@@ -190,43 +190,8 @@ export const PUT = apiHandler(
 
     let measurement;
     try {
-      const write = (
-        client: Prisma.TransactionClient,
-        night: Prisma.MeasurementUpdateInput = {},
-      ) =>
-        client.measurement.update({
-          where: { id },
-          data: {
-            ...(data.value !== undefined && { value: data.value }),
-            ...(data.measuredAt !== undefined && {
-              measuredAt: data.measuredAt,
-            }),
-            ...night,
-            ...(data.glucoseContext !== undefined && {
-              glucoseContext: data.glucoseContext,
-            }),
-            // v1.23 — write the note to the encrypted column; null the legacy
-            // plaintext column. An explicit `null` clears the note.
-            ...(data.notes !== undefined && {
-              notes: null,
-              notesEncrypted: encryptNote(data.notes),
-            }),
-            // Paired clients use the version for last-writer-wins. An edit
-            // that changes nothing keeps it (the 0412 row trigger).
-            syncVersion: { increment: 1 },
-          },
-          include: APPLE_HEALTH_MIRROR_INCLUDE,
-        });
-      if (isPapType(existing.type)) {
-        const tz = await resolveStoredTimezone(user.timezone);
-        measurement = await prisma.$transaction(async (tx) => {
-          const night = await papNightColumns(tx, existing, data, tz);
-          return night === "taken" ? null : write(tx, night);
-        });
-        if (!measurement) return duplicateTimestamp();
-      } else {
-        measurement = await write(prisma);
-      }
+      measurement = await writeEdit(existing, data, user.timezone);
+      if (!measurement) return duplicateTimestamp();
     } catch (err) {
       // v1.4.28 — re-pointing `measuredAt` onto an existing
       // `(userId, type, measuredAt, source, sleepStage)` tuple raises
@@ -399,6 +364,48 @@ export const DELETE = apiHandler(
 function duplicateTimestamp(): Response {
   return apiError("A measurement with this timestamp already exists", 409, {
     errorCode: "measurement.duplicate_timestamp",
+  });
+}
+
+/**
+ * Write the edited fields; null when a sleep apnea figure was moved to a
+ * night that has a value.
+ */
+async function writeEdit(
+  existing: Measurement,
+  data: z.infer<typeof updateMeasurementSchema>,
+  storedTimezone: string | null,
+) {
+  const write = (
+    client: Prisma.TransactionClient,
+    night: Prisma.MeasurementUpdateInput = {},
+  ) =>
+    client.measurement.update({
+      where: { id: existing.id },
+      data: {
+        ...(data.value !== undefined && { value: data.value }),
+        ...(data.measuredAt !== undefined && { measuredAt: data.measuredAt }),
+        ...night,
+        ...(data.glucoseContext !== undefined && {
+          glucoseContext: data.glucoseContext,
+        }),
+        // Write the note to the encrypted column; null the legacy plaintext
+        // column. An explicit `null` clears the note.
+        ...(data.notes !== undefined && {
+          notes: null,
+          notesEncrypted: encryptNote(data.notes),
+        }),
+        // Paired clients use the version for last-writer-wins. An edit that
+        // changes nothing keeps it (the 0412 row trigger).
+        syncVersion: { increment: 1 },
+      },
+      include: APPLE_HEALTH_MIRROR_INCLUDE,
+    });
+  if (!isPapType(existing.type)) return write(prisma);
+  const tz = await resolveStoredTimezone(storedTimezone);
+  return prisma.$transaction(async (tx) => {
+    const night = await papNightColumns(tx, existing, data, tz);
+    return night === "taken" ? null : write(tx, night);
   });
 }
 

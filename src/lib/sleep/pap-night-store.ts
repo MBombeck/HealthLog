@@ -23,10 +23,23 @@ import {
   type RecordingMethod,
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import { isPapType, papNightExternalId } from "@/lib/sleep/pap-nights";
+import {
+  isPapType,
+  PAP_TYPES,
+  papNightExternalId,
+} from "@/lib/sleep/pap-nights";
 import { readingDayKey } from "@/lib/tz/reading-zone";
 
 type NightClient = Pick<typeof prisma, "measurement">;
+
+/**
+ * A deleted value that gave its night to another entry (`releaseNight`).
+ * Brought back, the night would stand twice.
+ */
+export const GAVE_UP_ITS_NIGHT = {
+  type: { in: [...PAP_TYPES] },
+  externalId: null,
+} satisfies Prisma.MeasurementWhereInput;
 
 /** A figure looking for its night. */
 export interface NightReading {

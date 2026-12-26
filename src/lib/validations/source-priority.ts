@@ -551,7 +551,7 @@ export const DEFAULT_SOURCE_PRIORITY: Required<MetricPriority> = {
   acuteTrainingLoad: ["MANUAL", "EXTERNAL", "MCP", "TELEGRAM"],
   // The hand entry says what the person means the night to hold; the script
   // brings it every morning, a file now and then.
-  sleepApnea: ["MANUAL", "EXTERNAL", "IMPORT", "MCP", "TELEGRAM"],
+  sleepApnea: ["MANUAL", "EXTERNAL", "MCP", "TELEGRAM", "IMPORT"],
 };
 
 /**

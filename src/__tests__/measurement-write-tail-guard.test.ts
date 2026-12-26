@@ -71,6 +71,11 @@ const WRITE_SITES: Record<string, string> = {
   "lib/mental-health/score-projection.ts": TAIL,
   "lib/insights/score-row.ts": TAIL,
   "lib/mcp/writes.ts": TAIL,
+  // Takes a deleted value off its night; the edit that needs the night runs
+  // the tail over the row it moves.
+  "lib/sleep/pap-night-store.ts": TAIL_VIA(
+    "app/api/measurements/[id]/route.ts",
+  ),
   "lib/sleep/rating.ts": TAIL_VIA("app/api/sleep/rating/route.ts"),
   "lib/measurements/create-from-telegram.ts": TAIL,
   "lib/whoop/sync-body.ts": TAIL,

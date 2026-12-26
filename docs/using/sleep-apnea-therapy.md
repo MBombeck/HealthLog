@@ -39,8 +39,8 @@ A night without a value is **unknown**, never a night without the mask. Enter
 a usage of 0 only when the device itself reports no use.
 
 If a night is typed in and also sent by a script or read from a file, it counts
-once. The value you typed in wins; under Settings, Sources you can put the
-script or the file first.
+once. The value you typed in wins; under Settings, Source priority you can put
+the script or the file first.
 
 ## Where they show
 

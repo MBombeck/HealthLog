@@ -29,7 +29,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
 import { bloodPressureSiblings } from "@/lib/measurements/blood-pressure-reading";
-import { PAP_TYPES } from "@/lib/sleep/pap-nights";
+import { GAVE_UP_ITS_NIGHT } from "@/lib/sleep/pap-night-store";
 import type { MeasurementType } from "@/generated/prisma/client";
 
 const MAX_IDS_PER_BATCH = 200;
@@ -87,9 +87,8 @@ async function postRestore(request: NextRequest): Promise<Response> {
         id: { in: ids },
         userId: user.id,
         deletedAt: { not: null },
-        // A sleep apnea value without its key gave its night to another entry
-        // after the deletion (`movePapNight`): back, the night stood twice.
-        NOT: { type: { in: [...PAP_TYPES] }, externalId: null },
+        // A sleep apnea value whose night has another entry by now stays gone.
+        NOT: GAVE_UP_ITS_NIGHT,
       },
       select: {
         id: true,
