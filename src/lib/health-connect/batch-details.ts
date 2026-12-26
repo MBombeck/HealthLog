@@ -11,6 +11,10 @@ import {
   claimHcCycleDetail,
   releaseHcCycleDetails,
 } from "@/lib/cycle/health-connect-details";
+import {
+  cycleDataDeletedAt,
+  predatesCyclePurge,
+} from "@/lib/cycle/stored-data";
 import { HcCycleWriter } from "@/lib/import/health-connect/cycle-days";
 import type { HcCycleDetail } from "@/lib/import/health-connect/records";
 import { isModuleEnabled } from "@/lib/modules/gate";
@@ -70,6 +74,37 @@ export async function writeMealRecords(
   });
 }
 
+/** A cycle record as the batch holds it: its place, its id, its last change. */
+export interface SentCycleRecord {
+  index: number;
+  uuid: string;
+  lastModified?: string;
+}
+
+export function sentRecord(
+  index: number,
+  record: { id: string; lastModified?: string },
+): SentCycleRecord {
+  return { index, uuid: record.id, lastModified: record.lastModified };
+}
+
+/**
+ * The records the person's "delete all cycle data" did not cover. One
+ * unchanged since before it is a day they deleted: it answers
+ * `deleted_in_healthlog` and stays out.
+ */
+export async function withoutPurgedCycleRecords<T extends SentCycleRecord>(
+  run: BatchRun,
+  records: readonly T[],
+): Promise<T[]> {
+  const deletedAt = await cycleDataDeletedAt(run.prisma, run.input.userId);
+  return records.filter(({ index, lastModified }) => {
+    if (!predatesCyclePurge(lastModified, deletedAt)) return true;
+    run.results.push({ kind: "record", index, ...DELETED_IN_HEALTHLOG_ENTRY });
+    return false;
+  });
+}
+
 /**
  * Cycle-detail records (intermenstrual bleeding, basal body temperature,
  * ovulation test, cervical mucus, sexual activity), each onto its field of
@@ -82,15 +117,11 @@ export async function writeMealRecords(
  */
 export async function writeCycleDetailRecords(
   run: BatchRun,
-  records: ReadonlyArray<{
-    index: number;
-    uuid: string;
-    detail: HcCycleDetail;
-  }>,
+  sent: ReadonlyArray<SentCycleRecord & { detail: HcCycleDetail }>,
 ): Promise<void> {
   const { prisma, input } = run;
   if (!(await isCycleAvailableForUser(input.userId))) {
-    for (const { index } of records) {
+    for (const { index } of sent) {
       run.results.push({
         kind: "record",
         index,
@@ -100,6 +131,8 @@ export async function writeCycleDetailRecords(
     }
     return;
   }
+  const records = await withoutPurgedCycleRecords(run, sent);
+  if (records.length === 0) return;
   await releaseHcCycleDetails(
     prisma,
     input.userId,

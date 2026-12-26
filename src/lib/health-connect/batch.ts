@@ -69,9 +69,12 @@ import {
   retireHcFlowDays,
 } from "@/lib/cycle/health-connect-details";
 import {
+  sentRecord,
+  withoutPurgedCycleRecords,
   writeCycleDetailRecords,
   writeHeights,
   writeMealRecords,
+  type SentCycleRecord,
 } from "./batch-details";
 import { SCREEN_TIME_DAY_METRIC } from "@/lib/screen-time/categories";
 import { writeScreenTimeDays } from "@/lib/screen-time/write";
@@ -231,12 +234,8 @@ async function writeRecords(run: BatchRun): Promise<void> {
     workout: Parameters<HealthConnectSink["writeWorkouts"]>[0][number];
   }> = [];
   const meals: Array<{ index: number; meal: MealWriteEntry }> = [];
-  const cycle: Array<{ index: number; uuid: string; days: HcCycleDay[] }> = [];
-  const details: Array<{
-    index: number;
-    uuid: string;
-    detail: HcCycleDetail;
-  }> = [];
+  const cycle: Array<SentCycleRecord & { days: HcCycleDay[] }> = [];
+  const details: Array<SentCycleRecord & { detail: HcCycleDetail }> = [];
   const heights: Array<{ index: number; heightCm: number; at: Date }> = [];
   const pendingRecords = new Map<number, string[]>();
   run.input.records.forEach((raw, index) => {
@@ -300,11 +299,11 @@ async function writeRecords(run: BatchRun): Promise<void> {
     }
     const mapped = mapLiveRecord(record, run.input.timezone);
     if (mapped.kind === "cycle") {
-      cycle.push({ index, uuid: record.id, days: mapped.days });
+      cycle.push({ ...sentRecord(index, record), days: mapped.days });
       return;
     }
     if (mapped.kind === "cycleDetail") {
-      details.push({ index, uuid: record.id, detail: mapped.detail });
+      details.push({ ...sentRecord(index, record), detail: mapped.detail });
       return;
     }
     if (mapped.kind === "height") {
@@ -413,11 +412,11 @@ async function writeRecords(run: BatchRun): Promise<void> {
  */
 async function writeCycleRecords(
   run: BatchRun,
-  records: ReadonlyArray<{ index: number; uuid: string; days: HcCycleDay[] }>,
+  sent: ReadonlyArray<SentCycleRecord & { days: HcCycleDay[] }>,
 ): Promise<void> {
   const { prisma, input } = run;
   if (!(await isCycleAvailableForUser(input.userId))) {
-    for (const { index } of records) {
+    for (const { index } of sent) {
       run.results.push({
         kind: "record",
         index,
@@ -427,6 +426,8 @@ async function writeCycleRecords(
     }
     return;
   }
+  const records = await withoutPurgedCycleRecords(run, sent);
+  if (records.length === 0) return;
 
   // The rows these records wrote before, to take back days they dropped.
   const own = await prisma.cycleDayLog.findMany({

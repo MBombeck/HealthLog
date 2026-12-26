@@ -209,7 +209,7 @@
     "lib/analytics/summaries-slice.ts :: computeFromRollups": 355,
     "lib/api-handler.ts :: apiHandler": 205,
     "lib/auth/profile-update.ts :: applyProfileUpdate": 323,
-    "lib/cycle/backup.ts :: restoreCycleData": 222,
+    "lib/cycle/backup.ts :: restoreCycleData": 221,
     "lib/cycle/day-log-write.ts :: writeDayLog": 310,
     "lib/daily/digest.ts :: buildDailyDigest": 223,
     "lib/daily/load-digest.ts :: loadDailyDigest": 415,

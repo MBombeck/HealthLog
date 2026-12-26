@@ -1050,7 +1050,7 @@ export const cyclePaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Cycle"],
       summary: "Hard-purge all cycle data (v1.15.0)",
       description:
-        "One-click privacy purge: HARD-deletes every cycle day-log (+ symptom links by cascade), menstrual cycle, prediction, the cycle audit trail, and the cycle reminder rows in the push-attempts ledger — no dated reproductive trace survives. The CycleProfile row is left in place. Gated + owner-scoped + audited.",
+        "One-click privacy purge: HARD-deletes every cycle day-log (+ symptom links by cascade), custom symptom, menstrual cycle, prediction, the cycle audit trail, and the cycle reminder rows in the push-attempts ledger, clears the pregnancy state, the goal and the typical lengths, and deletes the model-written notes, briefing and summaries that may have read them (`aiTexts`, since v1.51.0). Coach conversations and backups stay. Since v1.51.0 it is NOT gated: it works while cycle tracking is off. Idempotent, but a repeat also deletes what was logged since: a client whose request timed out holds its waiting cycle writes back and asks the person instead of repeating it. Afterwards `/api/sync/changes` answers `cursorExpired` with reason `sync_reset`. A Health Connect record whose `lastModified` lies before the purge answers `skipped` with `deleted_in_healthlog`. A day-log sent by an app is written, because `loggedAt` is the picked day and does not tell an entry that was waiting on the device from a new one: a client sends no cycle write while this request runs, and drops the ones recorded before it once it is confirmed. Owner-scoped + audited.",
       responses: {
         "200": {
           description: "Purge counts.",
@@ -1060,17 +1060,19 @@ export const cyclePaths: NonNullable<ZodOpenApiObject["paths"]> = {
                 z.object({
                   purged: z.boolean(),
                   dayLogs: z.number().int(),
+                  customSymptoms: z.number().int(),
                   predictions: z.number().int(),
                   cycles: z.number().int(),
                   auditRows: z.number().int(),
                   pushRows: z.number().int(),
+                  // Additive (v1.51).
+                  aiTexts: z.number().int(),
                 }),
                 "CyclePurgeEnvelope",
               ),
             },
           },
         },
-        ...cycleDisabledResponse,
         ...stdResponses,
       },
     },
@@ -1099,13 +1101,18 @@ export const cyclePaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Cycle"],
       summary: "Read cycle preferences (v1.15.0)",
       description:
-        "Returns the resolved CycleProfileDTO. NOT gated — this is the surface that flips the gate.",
+        'Returns the resolved CycleProfileDTO, plus `hasCycleData` (v1.51.0): whether a day, a cycle, a custom symptom or a pregnancy state is stored, so a client offers "delete all cycle data" only then, tracking on or off. NOT gated — this is the surface that flips the gate.',
       responses: {
         "200": {
           description: "Cycle preferences.",
           content: {
             "application/json": {
-              schema: dataEnvelope(cycleProfileDto, "CyclePrefsGetEnvelope"),
+              schema: dataEnvelope(
+                cycleProfileDto
+                  .extend({ hasCycleData: z.boolean() })
+                  .meta({ id: "CyclePrefsDTO" }),
+                "CyclePrefsGetEnvelope",
+              ),
             },
           },
         },

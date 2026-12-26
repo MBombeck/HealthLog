@@ -10236,6 +10236,13 @@
     }
   },
   "cycle": {
+    "deleteAll": {
+      "title": "删除全部周期数据",
+      "confirmTitle": "删除全部周期数据？",
+      "confirmBody": "所有日期、周期、预测、备注、你自建的症状和怀孕信息都会被删除。备份和与教练的对话会保留。此操作无法撤销。",
+      "success": "周期数据已删除",
+      "error": "无法删除周期数据。"
+    },
     "symptomCategory": {
       "physical": "身体",
       "emotional": "情绪",

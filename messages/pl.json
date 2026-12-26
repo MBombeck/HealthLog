@@ -10236,6 +10236,13 @@
     }
   },
   "cycle": {
+    "deleteAll": {
+      "title": "Usuń wszystkie dane cyklu",
+      "confirmTitle": "Usunąć wszystkie dane cyklu?",
+      "confirmBody": "Usunięte zostaną wszystkie dni, cykle, prognozy, notatki, własne objawy i informacje o ciąży. Kopie zapasowe i rozmowy z Coachem pozostaną. Nie można tego cofnąć.",
+      "success": "Dane cyklu usunięte",
+      "error": "Nie udało się usunąć danych cyklu."
+    },
     "symptomCategory": {
       "physical": "Fizyczne",
       "emotional": "Emocjonalne",

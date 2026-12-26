@@ -1,7 +1,10 @@
 /**
  * v1.15.0 — per-user cycle-tracking preferences.
  *
- *  GET   /api/auth/me/cycle-prefs   — current resolved CycleProfileDTO.
+ *  GET   /api/auth/me/cycle-prefs   — current resolved CycleProfileDTO, plus
+ *                                      `hasCycleData`: whether there is
+ *                                      anything for `DELETE /api/cycle/all`
+ *                                      to delete, tracking on or off.
  *  PATCH /api/auth/me/cycle-prefs   — body `{ enabled?, goal?, rawChartMode?,
  *                                      predictionEnabled?, discreetNotifications?,
  *                                      sensitiveCategoryEncryption?,
@@ -29,6 +32,7 @@ import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { getOrCreateCycleProfile, readCycleProfile } from "@/lib/cycle/profile";
 import { withUserRowLock } from "@/lib/user-row-lock";
 import { isCycleEnabled } from "@/lib/cycle/enabled";
+import { hasStoredCycleData } from "@/lib/cycle/stored-data";
 import { invalidateUserHealthContext } from "@/lib/cache/invalidate";
 import { toCycleProfileDTO } from "@/lib/cycle/dto";
 import {
@@ -62,9 +66,10 @@ export const GET = apiHandler(async () => {
   // A read writes nothing: the row is made by the first PATCH.
   const profile = await readCycleProfile(user.id);
   const resolved = isCycleEnabled(user.gender, profile);
-  return apiSuccess(
-    toCycleProfileDTO(profile, resolved, ownerToday(user.timezone)),
-  );
+  return apiSuccess({
+    ...toCycleProfileDTO(profile, resolved, ownerToday(user.timezone)),
+    hasCycleData: await hasStoredCycleData(prisma, user.id, profile),
+  });
 });
 
 export const PATCH = apiHandler(async (req: Request) => {

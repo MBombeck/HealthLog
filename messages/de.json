@@ -10236,6 +10236,13 @@
     }
   },
   "cycle": {
+    "deleteAll": {
+      "title": "Alle Zyklusdaten löschen",
+      "confirmTitle": "Alle Zyklusdaten löschen?",
+      "confirmBody": "Alle Tage, Zyklen, Vorhersagen, Notizen, eigenen Symptome und Angaben zur Schwangerschaft werden gelöscht. Backups und Gespräche mit dem Coach bleiben. Das lässt sich nicht rückgängig machen.",
+      "success": "Zyklusdaten gelöscht",
+      "error": "Zyklusdaten konnten nicht gelöscht werden."
+    },
     "symptomCategory": {
       "physical": "Körperlich",
       "emotional": "Emotional",

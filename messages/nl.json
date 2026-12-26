@@ -10236,6 +10236,13 @@
     }
   },
   "cycle": {
+    "deleteAll": {
+      "title": "Alle cyclusgegevens verwijderen",
+      "confirmTitle": "Alle cyclusgegevens verwijderen?",
+      "confirmBody": "Alle dagen, cycli, voorspellingen, notities, je eigen symptomen en zwangerschapsgegevens worden verwijderd. Back-ups en gesprekken met de Coach blijven. Dit kan niet ongedaan worden gemaakt.",
+      "success": "Cyclusgegevens verwijderd",
+      "error": "De cyclusgegevens konden niet worden verwijderd."
+    },
     "symptomCategory": {
       "physical": "Lichamelijk",
       "emotional": "Emotioneel",

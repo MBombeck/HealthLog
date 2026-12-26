@@ -20,6 +20,9 @@ vi.mock("../cycle-pregnancy-card", () => ({
 vi.mock("../cycle-calendar-feed-card", () => ({
   CycleCalendarFeedCard: () => <div data-slot="cycle-calendar-feed" />,
 }));
+vi.mock("../cycle-data-delete-card", () => ({
+  CycleDataDeleteCard: () => <div data-slot="cycle-data-delete" />,
+}));
 
 import { CycleSettingsTab } from "../cycle-settings-tab";
 import type { CycleProfileDTO } from "../types";
@@ -52,5 +55,13 @@ describe("<CycleSettingsTab> calendar subscription (#1350)", () => {
     });
     expect(html).toContain("cycle-settings-form");
     expect(html).not.toContain("cycle-calendar-feed");
+  });
+});
+
+describe("<CycleSettingsTab> deletion", () => {
+  it("stands last", () => {
+    expect(
+      render({ inSharedRecord: false, recordKind: "self", level: null }),
+    ).toMatch(/cycle-calendar-feed.*cycle-data-delete"><\/div><\/div>$/);
   });
 });

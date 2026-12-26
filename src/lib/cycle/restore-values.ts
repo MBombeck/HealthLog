@@ -106,3 +106,16 @@ export function enumOrNull<T extends string>(
     ? (value as T)
     : null;
 }
+
+/** The profile's instants as the file holds them; an older file lacks some. */
+export function restoredProfileInstants(p: {
+  dataDeletedAt?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}) {
+  return {
+    dataDeletedAt: p.dataDeletedAt ? new Date(p.dataDeletedAt) : null,
+    ...(p.createdAt ? { createdAt: new Date(p.createdAt) } : {}),
+    ...(p.updatedAt ? { updatedAt: new Date(p.updatedAt) } : {}),
+  };
+}

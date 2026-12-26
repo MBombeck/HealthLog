@@ -176,6 +176,9 @@ export const cycleProfileSchema = z
     // A disaster-recovery file's sealed pregnancy state, verbatim. Absent in
     // a portable file and in files written before v1.49.0.
     pregnancyEncrypted: z.string().min(1).nullable().optional(),
+    // When the person last deleted all cycle data, so a restored account
+    // still keeps the deleted days out of a sync. Absent before v1.51.0.
+    dataDeletedAt: isoDateTime.nullable().optional(),
     createdAt: isoDateTime.optional(),
     updatedAt: isoDateTime.optional(),
   })

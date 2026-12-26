@@ -108,7 +108,10 @@ const json = (data: unknown) => ({
 });
 
 /** The cycle reads and writes, each GET recorded with its time. */
-async function mockCycle(page: Page, opts: { calendarDelayMs?: number } = {}) {
+async function mockCycle(
+  page: Page,
+  opts: { calendarDelayMs?: number; goal?: string } = {},
+) {
   const gets: { at: number; path: string; search: string }[] = [];
   page.on("request", (req: Request) => {
     const url = new URL(req.url());
@@ -147,7 +150,7 @@ async function mockCycle(page: Page, opts: { calendarDelayMs?: number } = {}) {
   await page.route("**/api/cycle/profile", (route) =>
     route.fulfill(
       json({
-        goal: "GENERAL_HEALTH",
+        goal: opts.goal ?? "GENERAL_HEALTH",
         cycleTrackingEnabled: true,
         secondarySymptom: "MUCUS",
         rawChartMode: false,
@@ -315,5 +318,49 @@ test.describe("cycle page holds still", () => {
       await page.waitForLoadState("networkidle");
     }
     expect(outside).toBe(2);
+  });
+});
+
+test.describe("cycle page at 390 px", () => {
+  test.use({
+    storageState: STORAGE_STATE_PATH,
+    viewport: { width: 390, height: 844 },
+  });
+
+  test("the reminder rows keep their text beside a long button", async ({
+    page,
+  }) => {
+    await mockCycle(page, { goal: "TRYING_TO_CONCEIVE" });
+    await page.goto("/cycle?tab=settings");
+    const links = page
+      .getByRole("tabpanel")
+      .locator('a[href^="/settings/notifications"]');
+    await expect(links).toHaveCount(2);
+    for (const link of await links.all()) {
+      const row = link.locator("..");
+      // The longest label of the eleven languages (German).
+      await link.evaluate((el) => {
+        el.textContent = "Benachrichtigungseinstellungen";
+      });
+      const text = (await row
+        .locator("p")
+        .first()
+        .locator("..")
+        .boundingBox())!;
+      const action = (await link.boundingBox())!;
+      const under = action.y >= text.y + text.height;
+      const beside = text.width >= 191 && action.x >= text.x + text.width;
+      expect(under || beside, JSON.stringify({ text, action })).toBe(true);
+    }
+  });
+
+  test("the day marker lies inside the ring's drawing", async ({ page }) => {
+    await mockCycle(page);
+    await page.goto("/cycle");
+    const ring = page.locator('[data-slot="cycle-ring"]').first();
+    const svg = (await ring.locator("svg").boundingBox())!;
+    const marker = (await ring.locator("circle").last().boundingBox())!;
+    expect(marker.x).toBeGreaterThan(svg.x);
+    expect(marker.x + marker.width).toBeLessThan(svg.x + svg.width);
   });
 });

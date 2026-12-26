@@ -39,6 +39,14 @@ const STROKE = 8;
 const R = (VIEW - STROKE) / 2;
 const C = 2 * Math.PI * R;
 const CX = VIEW / 2;
+// Room around the ring for the day marker, which is wider than the stroke, and
+// for its halo at full pulse (r 5.7 plus its stroke, scaled 1.9). The drawing
+// reaches past the box by this much, so the ring keeps its size.
+const MARGIN = 9;
+const DRAWING = {
+  inset: `-${(MARGIN / VIEW) * 100}%`,
+  size: `${((VIEW + 2 * MARGIN) / VIEW) * 100}%`,
+};
 const GAP = 0.5; // unit gap between segments so phases read as distinct arcs.
 
 const PHASE_ORDER: CyclePhase[] = [
@@ -168,7 +176,7 @@ export function CycleRing({
       // ≤360 px Android widths. It now caps at `size` (`maxWidth`) but is free
       // to shrink to fill its cell (`w-full`, square via `aspect-square`), so it
       // never pushes the page wider than the viewport. The day number + phase
-      // caption scale with the box; the SVG already paints `h-full w-full`.
+      // caption scale with the box; the SVG is sized in percent of it.
       className={cn("relative aspect-square w-full", className)}
       style={
         {
@@ -179,8 +187,14 @@ export function CycleRing({
       }
     >
       <svg
-        viewBox={`0 0 ${VIEW} ${VIEW}`}
-        className="cycle-ring-reveal h-full w-full -rotate-90"
+        viewBox={`${-MARGIN} ${-MARGIN} ${VIEW + 2 * MARGIN} ${VIEW + 2 * MARGIN}`}
+        className="cycle-ring-reveal absolute -rotate-90"
+        style={{
+          top: DRAWING.inset,
+          left: DRAWING.inset,
+          width: DRAWING.size,
+          height: DRAWING.size,
+        }}
         aria-hidden="true"
       >
         {/* Faint segmented tick track — reads as an instrument. */}

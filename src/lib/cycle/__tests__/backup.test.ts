@@ -134,6 +134,7 @@ describe("buildCycleBackupSection disaster-recovery mode", () => {
       sensitiveCategoryEncryption: true,
       // A disaster-recovery file carries the sealed state verbatim.
       pregnancyEncrypted: undefined,
+      dataDeletedAt: null,
       createdAt: createdAt.toISOString(),
       updatedAt: updatedAt.toISOString(),
     });

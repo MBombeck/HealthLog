@@ -1580,6 +1580,7 @@
         "sensitiveCategoryEncryption": false,
         "pregnancyEncrypted": "<sealed:v2:{\"state\":\"POSTPARTUM\",\"startDate\":\"2025-03-02\",\"dueDate\":\"2025-12-07\",\"deliveryDate\":\"2025-11-23\",\"ownerDecided\":true}>",
         "postpartumWeeks": 3,
+        "dataDeletedAt": "2026-06-30T12:34:56.789Z",
         "createdAt": "<now>",
         "updatedAt": "<now>"
       }
@@ -3718,7 +3719,8 @@
       "pregnancyDueDate": "2025-12-07",
       "deliveryDate": "2025-11-23",
       "postpartumWeeks": 3,
-      "pregnancyOwnerDecided": true
+      "pregnancyOwnerDecided": true,
+      "dataDeletedAt": "2026-06-30T12:34:56.789Z"
     },
     "cycles": [],
     "cycleDayLogs": [
