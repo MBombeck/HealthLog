@@ -46,8 +46,8 @@ describe("side-effect taxonomy drift guard", () => {
   it("compares populated keysets, not two empty ones", () => {
     // Every check below is an equality, and two empty sets are equal. A
     // mocked or mis-resolved enum would pass all of them on nothing.
-    expect(Object.values(MedicationSideEffectCategory).length).toBe(5);
-    expect(Object.values(MedicationSideEffectEntry).length).toBe(22);
+    expect(Object.values(MedicationSideEffectCategory).length).toBe(6);
+    expect(Object.values(MedicationSideEffectEntry).length).toBe(24);
   });
 
   describe("category keysets", () => {

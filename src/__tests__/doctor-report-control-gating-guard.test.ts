@@ -70,9 +70,9 @@ describe("report scope gating — structural guard", () => {
   it("reads a plausible catalogue", () => {
     // Sanity floor: a silently degraded catalogue would pass everything below
     // vacuously.
-    expect(ALL_LEAF_IDS.length).toBe(146);
+    expect(ALL_LEAF_IDS.length).toBe(147);
     expect(Object.keys(MEASUREMENT_LEAF_GROUP)).toHaveLength(124);
-    expect(Object.keys(STRUCTURED_LEAF_GROUP)).toHaveLength(22);
+    expect(Object.keys(STRUCTURED_LEAF_GROUP)).toHaveLength(23);
   });
 
   it("places every leaf in exactly one group", () => {

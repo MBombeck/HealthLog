@@ -247,6 +247,11 @@
         "notFound": "Esta entrada ya no existe."
       }
     },
+    "medication": {
+      "sideEffect": {
+        "noteRequired": "Escribe una nota para esta entrada."
+      }
+    },
     "medications": {
       "notFound": "Este medicamento ya no está disponible.",
       "ingredients": {
@@ -402,7 +407,8 @@
     "glp1WeightSummary": "Peso en el periodo del informe: de {start} kg a {end} kg ({delta} kg)",
     "glp1CurrentDose": "Dosis actual:{value} {unit} (since {since})",
     "glp1Compliance": "Cumplimiento:{taken} / {total} ({rate} %)",
-    "glp1SideEffectsTitle": "Efectos secundarios registrados",
+    "glp1SideEffectsTitle": "Efectos secundarios en las entradas de ánimo",
+    "sideEffectsShowing": "Los {shown} más recientes de {total}.",
     "colGlp1Date": "Fecha",
     "colGlp1Dose": "Dosis",
     "colGlp1Note": "Nota",
@@ -1737,10 +1743,10 @@
         "verySevere": "Muy grave"
       },
       "notesLabel": "Notas (opcional)",
+      "notesLabelRequired": "Notas",
       "notesPlaceholder": "Lo que merezca la pena anotar, máx. 280 caracteres",
       "submitCta": "Guardar",
-      "cancelCta": "Cancelar",
-      "emptyState": "Aún no hay efectos secundarios registrados. Hacer seguimiento puede ayudar a tu médico y revelar patrones a lo largo del tiempo.",
+      "emptyState": "Nada registrado en los últimos 30 días",
       "recentTitle": "Últimos 30 días",
       "loading": "Cargando…",
       "loadMore": "Cargar más",
@@ -1753,7 +1759,8 @@
         "metabolic": "Metabólico",
         "injectionSite": "Zona de inyección",
         "cognitive": "Cognitivo",
-        "glp1Specific": "Específico de GLP-1"
+        "glp1Specific": "Específico de GLP-1",
+        "general": "General"
       },
       "entries": {
         "nausea": "Náuseas",
@@ -1777,7 +1784,9 @@
         "earlySatiety": "Saciedad precoz",
         "gastroparesisLike": "Vaciado gástrico lento",
         "dysgeusia": "Alteración del gusto",
-        "gallbladderDiscomfort": "Molestia en la vesícula biliar"
+        "gallbladderDiscomfort": "Molestia en la vesícula biliar",
+        "skinReaction": "Reacción cutánea",
+        "other": "Otro"
       },
       "deleteConfirmTitle": "¿Eliminar esta entrada?",
       "deleteConfirmBody": "Esta entrada de efecto secundario se eliminará de forma permanente.",
@@ -2324,7 +2333,7 @@
           "helper": "Elimina el medicamento y todos los registros relacionados.",
           "button": "Eliminar",
           "dialogTitle": "¿Eliminar {name}?",
-          "dialogBody": "El medicamento, sus horarios, el historial de tomas, los tokens de API, la configuración de fases y los recordatorios se eliminarán de forma permanente.",
+          "dialogBody": "El medicamento, sus horarios, el historial de tomas, los efectos secundarios, los tokens de API, la configuración de fases y los recordatorios se eliminarán de forma permanente.",
           "toast": "Medicamento eliminado",
           "failed": "No se pudo eliminar el medicamento."
         }
@@ -13620,7 +13629,7 @@
     "leafMedicationList": "Lista de medicamentos",
     "leafMedicationAdministrations": "Cada dosis registrada",
     "leafMedicationCompliance": "Adherencia",
-    "leafGlp1Therapy": "Terapia GLP-1 (historial de dosis, efectos secundarios)",
+    "leafGlp1Therapy": "Terapia GLP-1 (historial de dosis, peso)",
     "leafAllergies": "Alergias e intolerancias",
     "leafIllnessEpisodes": "Episodios de enfermedad",
     "leafFamilyHistory": "Antecedentes familiares",
@@ -13638,6 +13647,7 @@
     "leafImmunizations": "Vacunas",
     "leafEmergency": "Información de emergencia (grupo sanguíneo, contactos, voluntades)",
     "leafMedicationEffect": "Cambio en torno al inicio de cada medicamento (requiere la lista de medicamentos)",
+    "leafMedicationSideEffects": "Efectos secundarios por medicamento",
     "leafWorkouts": "Entrenamientos (resumen por deporte)",
     "leafSeizures": "Diario de crisis",
     "leafImagingExams": "Estudios de imagen"

@@ -119,6 +119,7 @@ import {
   medicationApiEndpointDisabled,
   reminderPhaseConfig,
   medicationSideEffect,
+  sideEffectTaxonomy,
 } from "./schemas";
 import { IMPORT_RATE_LIMIT_DOC } from "@/lib/import/import-rate-limit-policy";
 import { phaseConfigSchema } from "@/lib/validations/phase-config";
@@ -691,7 +692,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Medications"],
       summary: "List a medication's side-effect log",
       description:
-        "The record's side-effect entries for this medication, newest first, optionally bounded by a window. `from` is inclusive and `to` is EXCLUSIVE. Notes are decrypted on read and the ciphertext column never leaves the server. Delegable at READ level over the `medications` section. Cookie or Bearer auth.",
+        "The record's side-effect entries for this medication, newest first, optionally bounded by a window, and in `taxonomy` the entries the medication offers, also while the log is empty. `from` is inclusive and `to` is EXCLUSIVE. Notes are decrypted on read and the ciphertext column never leaves the server. Delegable at READ level over the `medications` section. Cookie or Bearer auth.",
       requestParams: {
         path: z.object({ id: z.string() }),
         query: listSideEffectsQuery,
@@ -707,6 +708,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
                 z.object({
                   items: z.array(medicationSideEffect),
                   meta: z.object({ total: z.number().int().nonnegative() }),
+                  taxonomy: sideEffectTaxonomy,
                 }),
                 "ListMedicationSideEffectsEnvelope",
               ),
@@ -725,7 +727,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Medications"],
       summary: "Log a side effect",
       description:
-        "Records one entry against the medication. The category is derived server-side from `entry`, so a client cannot stamp a row with one that contradicts it. The note is encrypted at rest. Rate-limited 30/min keyed on the ACTOR, which is the condition this verb was admitted for delegation on: a delegate burns their own allowance rather than locking the owner out of their own log, and cannot collect a fresh one by switching records. Delegable at WRITE level over the `medications` section. Body capped at 64 KiB. Cookie or Bearer auth.",
+        "Records one entry against the medication. Every entry is taken for every medication, offered in its `taxonomy` or not. `OTHER` needs a note: without one the answer is 422 with `meta.errorCode` `medication.sideEffect.noteRequired`, and nothing is stored. The category is derived server-side from `entry`, so a client cannot stamp a row with one that contradicts it. The note is encrypted at rest. Rate-limited 30/min keyed on the ACTOR, which is the condition this verb was admitted for delegation on: a delegate burns their own allowance rather than locking the owner out of their own log, and cannot collect a fresh one by switching records. Delegable at WRITE level over the `medications` section. Body capped at 64 KiB. Cookie or Bearer auth.",
       requestParams: { path: z.object({ id: z.string() }) },
       requestBody: {
         required: true,

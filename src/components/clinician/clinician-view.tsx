@@ -10,9 +10,10 @@
  * the picker a person ticked, the page their doctor opens and the file that
  * doctor files all describe the record in the same sequence: the emergency
  * sheet first (it is page one of the PDF for the same reason) → personal
- * details → the measurement groups → glucose → lab values → medications, GLP-1
- * and the dose log → conditions, visits, immunizations, allergies → family
- * history, health profile, mood, cycle → a FENCED, muted wellness card
+ * details → the measurement groups → glucose → lab values → medications,
+ * GLP-1, the noted side effects and the dose log → conditions, visits,
+ * immunizations, allergies → family history, health profile, mood, cycle → a
+ * FENCED, muted wellness card
  * carrying the load-bearing "descriptive, not a clinical assessment"
  * disclaimer → the attached documents.
  *
@@ -54,7 +55,7 @@ import {
   LabResultsSection,
   VisitsSection,
 } from "./history-sections";
-import { DoseLogSection, Glp1Section } from "./therapy-sections";
+import { Glp1Section, MedicationLogSections } from "./therapy-sections";
 import {
   MedicationEffectSection,
   WorkoutsSection,
@@ -294,7 +295,7 @@ export function ClinicianView({
               fmtNum={fmtNum}
               fmtRecorded={fmtRecorded}
             />
-            <DoseLogSection
+            <MedicationLogSections
               t={t}
               report={report}
               scope={scope}

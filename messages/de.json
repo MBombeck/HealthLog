@@ -247,6 +247,11 @@
         "notFound": "Diesen Eintrag gibt es nicht mehr."
       }
     },
+    "medication": {
+      "sideEffect": {
+        "noteRequired": "Schreib eine Notiz zu diesem Eintrag."
+      }
+    },
     "medications": {
       "notFound": "Dieses Medikament ist nicht mehr vorhanden.",
       "ingredients": {
@@ -402,7 +407,8 @@
     "glp1WeightSummary": "Gewicht im Berichtszeitraum: von {start} kg auf {end} kg ({delta} kg)",
     "glp1CurrentDose": "Aktuelle Dosis: {value} {unit} (seit {since})",
     "glp1Compliance": "Therapietreue: {taken} / {total} ({rate} %)",
-    "glp1SideEffectsTitle": "Erfasste Nebenwirkungen",
+    "glp1SideEffectsTitle": "Nebenwirkungen in Stimmungseinträgen",
+    "sideEffectsShowing": "Die neuesten {shown} von {total}.",
     "colGlp1Date": "Datum",
     "colGlp1Dose": "Dosis",
     "colGlp1Note": "Notiz",
@@ -1737,10 +1743,10 @@
         "verySevere": "Sehr stark"
       },
       "notesLabel": "Notiz (optional)",
+      "notesLabelRequired": "Notiz",
       "notesPlaceholder": "Was du dir merken willst, max. 280 Zeichen",
       "submitCta": "Speichern",
-      "cancelCta": "Abbrechen",
-      "emptyState": "Noch keine Nebenwirkungen erfasst. Tracking hilft dir und deiner Ärztin, Muster über die Zeit zu erkennen.",
+      "emptyState": "In den letzten 30 Tagen nichts erfasst",
       "recentTitle": "Letzte 30 Tage",
       "loading": "Wird geladen…",
       "loadMore": "Weitere laden",
@@ -1753,7 +1759,8 @@
         "metabolic": "Stoffwechsel",
         "injectionSite": "Injektionsstelle",
         "cognitive": "Kognition",
-        "glp1Specific": "GLP-1 spezifisch"
+        "glp1Specific": "GLP-1 spezifisch",
+        "general": "Allgemein"
       },
       "entries": {
         "nausea": "Übelkeit",
@@ -1777,7 +1784,9 @@
         "earlySatiety": "Frühes Sättigungsgefühl",
         "gastroparesisLike": "Verlangsamte Magenentleerung",
         "dysgeusia": "Geschmacksveränderung",
-        "gallbladderDiscomfort": "Gallenblasen-Beschwerden"
+        "gallbladderDiscomfort": "Gallenblasen-Beschwerden",
+        "skinReaction": "Hautreaktion",
+        "other": "Sonstiges"
       },
       "deleteConfirmTitle": "Eintrag löschen?",
       "deleteConfirmBody": "Dieser Nebenwirkungs-Eintrag wird dauerhaft entfernt.",
@@ -2324,7 +2333,7 @@
           "helper": "Entfernt das Medikament und alle zugehörigen Daten.",
           "button": "Löschen",
           "dialogTitle": "{name} löschen?",
-          "dialogBody": "Medikament, Zeitpläne, Verlauf, API-Tokens, Phasen-Konfiguration und Erinnerungen werden unwiderruflich gelöscht.",
+          "dialogBody": "Medikament, Zeitpläne, Verlauf, Nebenwirkungen, API-Tokens, Phasen-Konfiguration und Erinnerungen werden unwiderruflich gelöscht.",
           "toast": "Medikament gelöscht",
           "failed": "Medikament konnte nicht gelöscht werden."
         }
@@ -13620,7 +13629,7 @@
     "leafMedicationList": "Medikamentenliste",
     "leafMedicationAdministrations": "Jede erfasste Einnahme",
     "leafMedicationCompliance": "Einnahmetreue",
-    "leafGlp1Therapy": "GLP-1-Therapie (Dosisverlauf, Nebenwirkungen)",
+    "leafGlp1Therapy": "GLP-1-Therapie (Dosisverlauf, Gewicht)",
     "leafAllergies": "Allergien und Unverträglichkeiten",
     "leafIllnessEpisodes": "Krankheitsepisoden",
     "leafFamilyHistory": "Familienanamnese",
@@ -13638,6 +13647,7 @@
     "leafImmunizations": "Impfungen",
     "leafEmergency": "Notfalldaten (Blutgruppe, Kontakte, Verfügungen)",
     "leafMedicationEffect": "Veränderung rund um den Start jedes Medikaments (braucht die Medikamentenliste)",
+    "leafMedicationSideEffects": "Nebenwirkungen je Medikament",
     "leafWorkouts": "Trainings (Übersicht je Sportart)",
     "leafSeizures": "Anfallskalender",
     "leafImagingExams": "Bildgebung"

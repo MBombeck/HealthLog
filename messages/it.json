@@ -247,6 +247,11 @@
         "notFound": "Questa voce non esiste più."
       }
     },
+    "medication": {
+      "sideEffect": {
+        "noteRequired": "Scrivi una nota per questa voce."
+      }
+    },
     "medications": {
       "notFound": "Questo farmaco non è più disponibile.",
       "ingredients": {
@@ -402,7 +407,8 @@
     "glp1WeightSummary": "Peso nel periodo del referto: da {start} kg a {end} kg ({delta} kg)",
     "glp1CurrentDose": "Dose attuale:{value} {unit} (since {since})",
     "glp1Compliance": "Aderenza:{taken} / {total} ({rate}%)",
-    "glp1SideEffectsTitle": "Effetti collaterali registrati",
+    "glp1SideEffectsTitle": "Effetti collaterali nelle voci dell'umore",
+    "sideEffectsShowing": "I {shown} più recenti su {total}.",
     "colGlp1Date": "Data",
     "colGlp1Dose": "Dose",
     "colGlp1Note": "Nota",
@@ -1737,10 +1743,10 @@
         "verySevere": "Molto grave"
       },
       "notesLabel": "Note (facoltativo)",
+      "notesLabelRequired": "Note",
       "notesPlaceholder": "Qualcosa che vale la pena ricordare, max 280 caratteri",
       "submitCta": "Salva",
-      "cancelCta": "Annulla",
-      "emptyState": "Nessun effetto collaterale registrato. Tracciarli può aiutare il medico e far emergere schemi nel tempo.",
+      "emptyState": "Nulla di registrato negli ultimi 30 giorni",
       "recentTitle": "Ultimi 30 giorni",
       "loading": "Caricamento…",
       "loadMore": "Carica altri",
@@ -1753,7 +1759,8 @@
         "metabolic": "Metabolico",
         "injectionSite": "Sito di iniezione",
         "cognitive": "Cognitivo",
-        "glp1Specific": "Specifico GLP-1"
+        "glp1Specific": "Specifico GLP-1",
+        "general": "Generale"
       },
       "entries": {
         "nausea": "Nausea",
@@ -1777,7 +1784,9 @@
         "earlySatiety": "Sazietà precoce",
         "gastroparesisLike": "Svuotamento gastrico lento",
         "dysgeusia": "Alterazione del gusto",
-        "gallbladderDiscomfort": "Fastidio alla cistifellea"
+        "gallbladderDiscomfort": "Fastidio alla cistifellea",
+        "skinReaction": "Reazione cutanea",
+        "other": "Altro"
       },
       "deleteConfirmTitle": "Eliminare questa voce?",
       "deleteConfirmBody": "Questa voce di effetto collaterale verrà rimossa definitivamente.",
@@ -2324,7 +2333,7 @@
           "helper": "Rimuove il farmaco e tutti i record correlati.",
           "button": "Elimina",
           "dialogTitle": "Eliminare {name}?",
-          "dialogBody": "Il farmaco, i suoi programmi, lo storico delle assunzioni, i token API, la configurazione delle fasi e i promemoria verranno rimossi definitivamente.",
+          "dialogBody": "Il farmaco, i suoi programmi, lo storico delle assunzioni, gli effetti collaterali, i token API, la configurazione delle fasi e i promemoria verranno rimossi definitivamente.",
           "toast": "Farmaco eliminato",
           "failed": "Impossibile eliminare il farmaco."
         }
@@ -13620,7 +13629,7 @@
     "leafMedicationList": "Elenco dei farmaci",
     "leafMedicationAdministrations": "Ogni dose registrata",
     "leafMedicationCompliance": "Aderenza",
-    "leafGlp1Therapy": "Terapia GLP-1 (storico dosi, effetti collaterali)",
+    "leafGlp1Therapy": "Terapia GLP-1 (storico dosi, peso)",
     "leafAllergies": "Allergie e intolleranze",
     "leafIllnessEpisodes": "Episodi di malattia",
     "leafFamilyHistory": "Anamnesi familiare",
@@ -13638,6 +13647,7 @@
     "leafImmunizations": "Vaccinazioni",
     "leafEmergency": "Informazioni di emergenza (gruppo sanguigno, contatti, disposizioni)",
     "leafMedicationEffect": "Variazione intorno all'inizio di ogni farmaco (richiede l'elenco dei farmaci)",
+    "leafMedicationSideEffects": "Effetti collaterali per farmaco",
     "leafWorkouts": "Allenamenti (riepilogo per sport)",
     "leafSeizures": "Diario delle crisi",
     "leafImagingExams": "Esami di diagnostica per immagini"

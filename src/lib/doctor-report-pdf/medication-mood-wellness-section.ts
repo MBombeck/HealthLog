@@ -11,7 +11,10 @@ import {
   type DoctorReportPdfRenderContext,
 } from "./render-context";
 import { GLP1_SIDE_EFFECT_TAG_LABEL_KEYS } from "../medications/glp1-side-effect-tags";
-import { buildMedicationEffectSection } from "./activity-effect-sections";
+import {
+  buildMedicationEffectSection,
+  buildMedicationSideEffectsSection,
+} from "./activity-effect-sections";
 import { drawDoseLog, drawMedicationList } from "./medication-list-section";
 import { recoverySourceLabel } from "@/lib/scores/registry";
 
@@ -175,11 +178,11 @@ export function buildMedicationMoodWellnessSection(
   // v1.44 — the effect around each medication's start, beside its adherence.
   y = buildMedicationEffectSection(context, pdfCursorState(doc, y)).y;
 
-  // v1.4.25 — GLP-1 therapy section. Only renders when the data
-  // aggregator emitted a non-null `glp1` block (user has at least one
-  // active GLP-1 medication and the compliance toggle is on). Lists
-  // current drug + dose, full titration history, weight curve over
-  // the report window, side-effect frequency, and compliance %.
+  // The side effects noted per medication, a GLP-1 one included.
+  y = buildMedicationSideEffectsSection(context, pdfCursorState(doc, y)).y;
+
+  // GLP-1 therapy: current dose, titration history, weight over the window,
+  // the tally of side-effect mood tags, and compliance.
   if (data.glp1) {
     // Keep the GLP-1 heading with its first content line.
     y = ensureSpace(y, 6 + 6 + 5);

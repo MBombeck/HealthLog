@@ -190,6 +190,30 @@ export const DISPOSITIONS: Record<StructuredLeafId, Disposition> = {
     },
     marker: "Metformin",
   },
+  MEDICATION_SIDE_EFFECTS: {
+    kind: "rendered",
+    data: {
+      medicationSideEffects: {
+        medications: [
+          {
+            id: "med-noted",
+            name: "Side-effect-marker drug",
+            entries: [
+              {
+                occurredAt: "2026-01-20T18:30:00.000Z",
+                entry: "OTHER",
+                severity: 2,
+                note: "Dry mouth",
+                noteUnreadable: false,
+              },
+            ],
+          },
+        ],
+        truncation: null,
+      },
+    },
+    marker: "Side-effect-marker drug",
+  },
   GLP1_THERAPY: {
     kind: "rendered",
     data: {

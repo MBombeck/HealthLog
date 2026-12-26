@@ -1,0 +1,8 @@
+{
+  "method": "DELETE",
+  "route": "/api/medications/{id}/side-effects/{logId}",
+  "params": {
+    "id": "cm4med01",
+    "logId": "cm4se002"
+  }
+}

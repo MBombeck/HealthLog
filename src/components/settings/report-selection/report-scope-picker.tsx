@@ -77,6 +77,7 @@ const LEAF_SECTION: Partial<
   MEDICATION_ADMINISTRATIONS: "medications",
   MEDICATION_COMPLIANCE: "medications",
   MEDICATION_EFFECT: "medications",
+  MEDICATION_SIDE_EFFECTS: "medications",
   GLP1_THERAPY: "medications",
   ALLERGIES: "allergies",
   ILLNESS_EPISODES: "illness",

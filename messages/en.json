@@ -247,6 +247,11 @@
         "notFound": "This entry no longer exists."
       }
     },
+    "medication": {
+      "sideEffect": {
+        "noteRequired": "Write a note for this entry."
+      }
+    },
     "medications": {
       "notFound": "This medication is no longer available.",
       "ingredients": {
@@ -409,7 +414,8 @@
     "glp1WeightSummary": "Weight over report period: from {start} kg to {end} kg ({delta} kg)",
     "glp1CurrentDose": "Current dose: {value} {unit} (since {since})",
     "glp1Compliance": "Adherence: {taken} / {total} ({rate}%)",
-    "glp1SideEffectsTitle": "Side effects logged",
+    "glp1SideEffectsTitle": "Side effects tagged in mood entries",
+    "sideEffectsShowing": "The newest {shown} of {total}.",
     "colGlp1Date": "Date",
     "colGlp1Dose": "Dose",
     "colGlp1Note": "Note",
@@ -1737,10 +1743,10 @@
         "verySevere": "Very severe"
       },
       "notesLabel": "Notes (optional)",
+      "notesLabelRequired": "Notes",
       "notesPlaceholder": "Anything worth remembering, max 280 characters",
       "submitCta": "Save",
-      "cancelCta": "Cancel",
-      "emptyState": "No side effects logged yet. Tracking can help your doctor and surface patterns over time.",
+      "emptyState": "Nothing logged in the last 30 days",
       "recentTitle": "Last 30 days",
       "loading": "Loading…",
       "loadMore": "Load more",
@@ -1753,7 +1759,8 @@
         "metabolic": "Metabolic",
         "injectionSite": "Injection site",
         "cognitive": "Cognitive",
-        "glp1Specific": "GLP-1 specific"
+        "glp1Specific": "GLP-1 specific",
+        "general": "General"
       },
       "entries": {
         "nausea": "Nausea",
@@ -1777,7 +1784,9 @@
         "earlySatiety": "Early satiety",
         "gastroparesisLike": "Slow stomach emptying",
         "dysgeusia": "Taste change",
-        "gallbladderDiscomfort": "Gallbladder discomfort"
+        "gallbladderDiscomfort": "Gallbladder discomfort",
+        "skinReaction": "Skin reaction",
+        "other": "Other"
       },
       "deleteConfirmTitle": "Delete this entry?",
       "deleteConfirmBody": "This side-effect entry will be permanently removed.",
@@ -2324,7 +2333,7 @@
           "helper": "Removes the medication and every related record.",
           "button": "Delete",
           "dialogTitle": "Delete {name}?",
-          "dialogBody": "The medication, its schedules, intake history, API tokens, phase config and reminders will be removed permanently.",
+          "dialogBody": "The medication, its schedules, intake history, side effects, API tokens, phase config and reminders will be removed permanently.",
           "toast": "Medication deleted",
           "failed": "Could not delete the medication."
         }
@@ -13620,7 +13629,7 @@
     "leafMedicationList": "Medication list",
     "leafMedicationAdministrations": "Every logged dose",
     "leafMedicationCompliance": "Adherence rate",
-    "leafGlp1Therapy": "GLP-1 therapy (dose history, side effects)",
+    "leafGlp1Therapy": "GLP-1 therapy (dose history, weight)",
     "leafAllergies": "Allergies and intolerances",
     "leafIllnessEpisodes": "Illness episodes",
     "leafFamilyHistory": "Family history",
@@ -13638,6 +13647,7 @@
     "leafImmunizations": "Immunizations",
     "leafEmergency": "Emergency information (blood type, contacts, directives)",
     "leafMedicationEffect": "Change around each medication start (needs the medication list)",
+    "leafMedicationSideEffects": "Side effects per medication",
     "leafWorkouts": "Workouts (summary per sport)",
     "leafSeizures": "Seizure diary",
     "leafImagingExams": "Imaging exams"

@@ -20,10 +20,14 @@ export const medicationKeys = {
    * v1.18.7 — per-medication side-effects list, last 30 days
    * (`GET /api/medications/[id]/side-effects`). Rides under the
    * `["medications", id, …]` prefix so a CRUD mutation reaches it through
-   * `medicationDependentKeys`.
+   * `medicationDependentKeys`. The answer names its entries in the reader's
+   * language, so the read keys on the locale and an invalidation leaves it
+   * out.
    */
-  medicationSideEffects: (medicationId: string) =>
-    ["medications", medicationId, "side-effects", "list"] as const,
+  medicationSideEffects: (medicationId: string, locale?: string) =>
+    locale
+      ? (["medications", medicationId, "side-effects", "list", locale] as const)
+      : (["medications", medicationId, "side-effects", "list"] as const),
   /**
    * v1.4.42 — per-medication compliance KPI used
    * by `medication-card` + `glp1-medication-card`. Centralising lets

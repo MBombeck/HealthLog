@@ -14,7 +14,10 @@ import type { SeizureReportSection } from "@/lib/seizures/report-types";
 import type { LifeClinicalSummary } from "@/lib/profile/life-derived";
 import type { GlucoseUnit } from "@/lib/glucose";
 import type { GlucoseClinicalMetrics } from "@/lib/analytics/glucose-metrics";
-import type { MeasurementSource } from "@/generated/prisma/client";
+import type {
+  MeasurementSource,
+  MedicationSideEffectEntry,
+} from "@/generated/prisma/client";
 import type { ModuleKey } from "@/lib/modules/gate";
 import type { EfficacySegmented } from "@/lib/medications/efficacy/segmented-effect";
 import type { Glp1SideEffectTag } from "@/lib/medications/glp1-side-effect-tags";
@@ -599,6 +602,31 @@ export interface DoctorReportData {
    * Null when either leaf was not selected or nothing qualified.
    */
   medicationEffects?: DoctorReportMedicationEffect[] | null;
+  /**
+   * The side effects the person noted inside the window (v1.51), per
+   * medication, newest first; a medication stopped since still appears. Free
+   * text rides along, so the block has a leaf of its own
+   * (`MEDICATION_SIDE_EFFECTS`) and never comes with another one. Not the
+   * GLP-1 block's tally, which counts mood tags. `truncation` names the cut
+   * when the window holds more than the report carries. Null when the leaf
+   * was not selected or nothing was noted.
+   */
+  medicationSideEffects?: {
+    medications: Array<{
+      id: string;
+      name: string;
+      entries: Array<{
+        occurredAt: string;
+        entry: MedicationSideEffectEntry;
+        /** 1 (mild) to 5 (very severe), as the person chose it. */
+        severity: number;
+        note: string | null;
+        /** A note is stored and could not be decrypted. */
+        noteUnreadable: boolean;
+      }>;
+    }>;
+    truncation: { total: number; included: number } | null;
+  } | null;
 }
 
 /** The report's workout block: totals plus one row per sport. */

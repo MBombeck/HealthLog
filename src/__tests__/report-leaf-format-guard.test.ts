@@ -68,6 +68,10 @@ const FORMATS: Record<StructuredLeafId, { pdf: string; fhir: Carried }> = {
     pdf: "Metformin",
     fhir: { marker: "71799-1" },
   },
+  MEDICATION_SIDE_EFFECTS: {
+    pdf: "Side-effect-marker drug",
+    fhir: { marker: "Side-effect-marker drug" },
+  },
   GLP1_THERAPY: {
     pdf: "Semaglutide",
     fhir: {
