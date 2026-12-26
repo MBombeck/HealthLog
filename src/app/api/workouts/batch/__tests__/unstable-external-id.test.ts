@@ -35,6 +35,7 @@ const txClient = {
   workoutRoute: { createManyAndReturn: vi.fn() },
   workoutSamples: { createMany: vi.fn() },
   $queryRaw: vi.fn(async () => []),
+  $executeRawUnsafe: vi.fn(async () => 0),
 };
 
 vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }));

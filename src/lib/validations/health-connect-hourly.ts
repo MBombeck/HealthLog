@@ -6,16 +6,14 @@
 import { z } from "zod/v4";
 
 import { VALUE_RANGES } from "@/lib/measurements/value-ranges";
+import { hcHour } from "@/lib/validations/health-connect-values";
 
 const zoneOffset = z.number().int().min(-64_800).max(64_800);
 
 export const hcHourlyHeartRateSchema = z
   .object({
     metric: z.literal("HEART_RATE_BPM"),
-    hour: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}T\d{2}$/)
-      .meta({ description: "The local hour, `YYYY-MM-DDTHH`." }),
+    hour: hcHour().meta({ description: "The local hour, `YYYY-MM-DDTHH`." }),
     zoneOffsetSeconds: zoneOffset,
     avg: z.number().min(0).max(1000),
     min: z.number().min(0).max(1000),
@@ -32,10 +30,7 @@ export const hcHourlyHeartRateSchema = z
 export const hcHourlyOxygenSaturationSchema = z
   .object({
     metric: z.literal("OXYGEN_SATURATION_PCT"),
-    hour: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}T\d{2}$/)
-      .meta({ description: "The local hour, `YYYY-MM-DDTHH`." }),
+    hour: hcHour().meta({ description: "The local hour, `YYYY-MM-DDTHH`." }),
     zoneOffsetSeconds: zoneOffset,
     avg: z.number().min(0).max(100).meta({
       description: "Mean of the hour's readings, in percent.",
@@ -58,10 +53,7 @@ const RESPIRATORY_RANGE = VALUE_RANGES.RESPIRATORY_RATE;
 export const hcHourlyRespiratoryRateSchema = z
   .object({
     metric: z.literal("RESPIRATORY_RATE_PER_MIN"),
-    hour: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}T\d{2}$/)
-      .meta({ description: "The local hour, `YYYY-MM-DDTHH`." }),
+    hour: hcHour().meta({ description: "The local hour, `YYYY-MM-DDTHH`." }),
     zoneOffsetSeconds: zoneOffset,
     avg: z.number().min(RESPIRATORY_RANGE.min).max(RESPIRATORY_RANGE.max).meta({
       description:

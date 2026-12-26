@@ -74,15 +74,11 @@ export const GET = apiHandler(async (request: NextRequest) => {
     return operationOutcome(400, "invalid", paging.error);
   }
   const { count, offset } = paging;
-  const { data, identity, germanAtc, records } = await loadFhirContext(user.id);
+  const { data, identity, germanAtc } = await loadFhirContext(user.id);
 
-  const document = buildFhirDocumentBundle(
-    data,
-    identity,
-    undefined,
-    { germanAtc },
-    records,
-  );
+  const document = buildFhirDocumentBundle(data, identity, undefined, {
+    germanAtc,
+  });
   const all = document.entry;
   const page = all.slice(offset, offset + count);
   annotate({ meta: { total: all.length, count, offset } });

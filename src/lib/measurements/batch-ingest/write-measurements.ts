@@ -39,6 +39,7 @@ import {
   findFoldedWindowDuplicates,
 } from "@/lib/measurements/folded-window";
 import { annotate } from "@/lib/logging/context";
+import { UNWRITABLE_REASON, type WriteFailureKind } from "@/lib/prisma-errors";
 import type {
   MeasurementSource,
   MeasurementType,
@@ -62,7 +63,7 @@ const SET_INSERT_CHUNK = 250;
 type Verdict = Pick<MeasurementReconciliationVerdict, "status"> &
   Partial<{
     dirtyIdentities: Array<{ type: MeasurementType; measuredAt: Date }>;
-    error: { code?: string };
+    error: { code?: string; kind?: WriteFailureKind };
     tombstoned: boolean;
     stale: boolean;
     unchanged: boolean;
@@ -579,6 +580,15 @@ export class MeasurementBatchWriter {
         this.writtenIdentities.push(...(verdict.dirtyIdentities ?? []));
         break;
       case "failed":
+        // `failed` is sent again; a row the database refuses is final.
+        if (verdict.error?.kind === "refused") {
+          this.results[p.index] = {
+            index: p.index,
+            status: "skipped",
+            reason: UNWRITABLE_REASON,
+          };
+          return;
+        }
         this.results[p.index] = {
           index: p.index,
           status: "failed",

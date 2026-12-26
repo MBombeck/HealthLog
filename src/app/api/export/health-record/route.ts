@@ -38,7 +38,6 @@ import {
   INSURANCE_IDENTITY_SELECT,
   readInsuranceIdentity,
 } from "@/lib/profile/insurance-identity";
-import { toAllergyDTO, toFamilyHistoryEntryDTO } from "@/lib/records/dto";
 import {
   collectDoctorReportData,
   normaliseDateRange,
@@ -167,7 +166,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
     input.germanAtc ??
     (GERMAN_ATC_DEFAULT_LOCALES as readonly string[]).includes(locale);
 
-  const [data, userRow, allergyRows, familyHistoryRows] = await Promise.all([
+  const [data, userRow] = await Promise.all([
     collectDoctorReportData(user.id, range, selection, { practiceName }),
     prisma.user.findUnique({
       where: { id: user.id },
@@ -179,29 +178,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
         dateFormat: true,
       },
     }),
-    // Structured records are always-available reference data (not
-    // time-windowed), so they ride alongside the report rather than through
-    // the aggregator. Owner-scoped, live rows only — and each read is gated
-    // on its own leaf, so a deselected section is not loaded, not merely
-    // dropped later.
-    selection.has("ALLERGIES")
-      ? prisma.allergy.findMany({
-          where: { userId: user.id, deletedAt: null },
-          orderBy: { createdAt: "desc" },
-        })
-      : Promise.resolve([]),
-    selection.has("FAMILY_HISTORY")
-      ? prisma.familyHistoryEntry.findMany({
-          where: { userId: user.id, deletedAt: null },
-          orderBy: { createdAt: "desc" },
-        })
-      : Promise.resolve([]),
   ]);
-
-  const fhirRecords = {
-    allergies: allergyRows.map(toAllergyDTO),
-    familyHistory: familyHistoryRows.map(toFamilyHistoryEntryDTO),
-  };
 
   // The insurance number is encrypted at rest and is its own leaf. It is neither read nor
   // decrypted unless the insurance leaf was chosen. The decrypt is fail-soft:
@@ -218,7 +195,6 @@ export const POST = apiHandler(async (request: NextRequest) => {
   const artefact: ArtefactInputs = {
     data,
     insurance,
-    records: fhirRecords,
     germanAtc,
     includeCharts,
     locale,

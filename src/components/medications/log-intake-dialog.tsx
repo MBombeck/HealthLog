@@ -71,6 +71,8 @@ export interface LogIntakeDialogProps {
   medications: LogIntakeMedication[];
   /** What the form starts on; a skip only holds on a day with an open slot. */
   initialOutcome?: IntakeOutcome;
+  /** The dose the form is opened from (ISO instant of its slot). */
+  initialSlotAt?: string;
 }
 
 export function LogIntakeDialog({
@@ -78,6 +80,7 @@ export function LogIntakeDialog({
   onOpenChange,
   medications,
   initialOutcome,
+  initialSlotAt,
 }: LogIntakeDialogProps) {
   const { t } = useTranslations();
   const fmt = useFormatters();
@@ -102,7 +105,11 @@ export function LogIntakeDialog({
     () => medications.find((m) => m.id === medicationId),
     [medications, medicationId],
   );
-  const form = useIntakeFormState({ medication: selected, initialOutcome });
+  const form = useIntakeFormState({
+    medication: selected,
+    initialOutcome,
+    initialSlotAt,
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

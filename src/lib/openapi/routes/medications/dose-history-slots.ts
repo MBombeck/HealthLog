@@ -1,0 +1,35 @@
+/**
+ * What `GET /api/medications/{id}/dose-history?earlierSlots=true` adds for a
+ * form that logs a dose for an earlier time.
+ */
+import { z } from "zod/v4";
+
+import { isoDateTime } from "@/lib/validations/datetime";
+
+export const doseHistoryMissedAfter = isoDateTime()
+  .optional()
+  .describe(
+    "Since v1.51.0, on a slot row and only with `earlierSlots=true`: the last instant the dose can be taken, from the slot's own dose window. Past it an unanswered dose is `missed`. `state` says how the slot stands now; a form that logs a dose for an earlier time compares that time with this instant instead.",
+  );
+
+export const earlierSlotsFields = {
+  earlierSlots: z
+    .array(
+      z.object({
+        at: isoDateTime(),
+        timeOfDay: z.string(),
+        missedAfter: isoDateTime().describe(
+          "The last instant the dose could be taken, as on a slot row.",
+        ),
+      }),
+    )
+    .optional()
+    .describe(
+      "Since v1.51.0, only with `earlierSlots=true`: the scheduled slots in the window from before the medication's `createdAt` that no recorded row answers. They are not in `rows`, because nobody was expected to record them, and they never count as missed. A dose logged afterwards for such a slot counts for it like any other: send it with `scheduledFor` (or `forceSlotInstant`).",
+    ),
+  addedAt: isoDateTime()
+    .optional()
+    .describe(
+      "Since v1.51.0, beside `earlierSlots`: the medication's `createdAt`. For a dose logged at a later time than this the `earlierSlots` stand behind the regular slots; for an earlier time they count like any other.",
+    ),
+};

@@ -30,6 +30,7 @@ import type { InjectionSiteValue } from "@/lib/validations/medication";
 import {
   findPinConflictRow,
   pinConflictWire,
+  pinSource,
 } from "@/lib/medications/scheduling/pin-conflict";
 import {
   isAnswered,
@@ -85,7 +86,8 @@ async function targetSlotOf(
         errorCode: "medications.intake.force_slot.invalid",
       };
     }
-    // Refused on an answered slot, the way every pin is, the dose's own too.
+    // Refused on a slot that holds a take, the way every pin is, the dose's
+    // own too.
     const held = await findPinConflictRow({
       userId,
       medicationId: existing.medicationId,
@@ -96,7 +98,10 @@ async function targetSlotOf(
         : resolvedTakenAt,
     });
     if (held) return { ...OCCUPIED, meta: pinConflictWire(held) };
-    return { slot: forced, attributionSource: "USER_PIN" };
+    return {
+      slot: forced,
+      attributionSource: pinSource(forced, resolvedTakenAt),
+    };
   }
   const bound = await resolveTakeSlotForExistingRow({
     userId,

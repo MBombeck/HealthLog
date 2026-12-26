@@ -1,7 +1,8 @@
 import { z } from "zod/v4";
 
 import { coachScopeWindowSchema } from "@/lib/ai/coach/types";
-import { compareMetric, type DateRange } from "@/lib/mcp/rich-reads";
+import type { DateRange } from "@/lib/mcp/date-range";
+import { compareMetric } from "@/lib/mcp/rich-reads";
 import { bandShape, dateRangeShape } from "./output-shapes";
 import { READ_ONLY_ANNOTATIONS, type McpToolDefinition } from "./types";
 

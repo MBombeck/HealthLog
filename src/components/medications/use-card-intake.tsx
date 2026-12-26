@@ -38,13 +38,20 @@ export function useCardIntake(
     medication,
     onRecorded: sitePrompt.onRecorded,
   });
-  const [form, setForm] = useState<IntakeOutcome | null>(null);
+  const [form, setForm] = useState<{
+    outcome: IntakeOutcome;
+    slotAt: string | undefined;
+  } | null>(null);
 
   return {
     intakeLoading,
     recordIntake: (skipped, slot) => {
-      if (opensIntakeForm(slot)) setForm(skipped ? "skipped" : "taken");
-      else void recordIntake(skipped, slot);
+      if (opensIntakeForm(slot)) {
+        setForm({
+          outcome: skipped ? "skipped" : "taken",
+          slotAt: slot?.at.toISOString(),
+        });
+      } else void recordIntake(skipped, slot);
     },
     dialog: (
       <>
@@ -53,7 +60,8 @@ export function useCardIntake(
           <LogIntakeDialog
             open
             onOpenChange={(open) => !open && setForm(null)}
-            initialOutcome={form}
+            initialOutcome={form.outcome}
+            initialSlotAt={form.slotAt}
             medications={[
               {
                 id: medication.id,

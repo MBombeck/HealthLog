@@ -18,20 +18,24 @@ export interface HcBatchLogCounts {
   byStatus: Record<HcItemStatus, number>;
   /** Skipped items by the batch's own closed reason codes. */
   skippedByReason: Record<string, number>;
+  /** Rows not usable inside items of several rows (`refusedRows`). */
+  rowsRefused: number;
 }
 
 export function countBatchResults(
-  results: readonly Pick<HcItemResult, "status" | "reason">[],
+  results: readonly Pick<HcItemResult, "status" | "reason" | "refusedRows">[],
 ): HcBatchLogCounts {
   const byStatus = Object.fromEntries(
     HC_ITEM_STATUSES.map((s) => [s, 0]),
   ) as Record<HcItemStatus, number>;
   const skippedByReason = ownRecord<number>();
+  let rowsRefused = 0;
   for (const r of results) {
     byStatus[r.status] += 1;
+    rowsRefused += r.refusedRows?.count ?? 0;
     if (r.status !== "skipped") continue;
     const reason = r.reason ?? "unknown";
     skippedByReason[reason] = (skippedByReason[reason] ?? 0) + 1;
   }
-  return { byStatus, skippedByReason };
+  return { byStatus, skippedByReason, rowsRefused };
 }

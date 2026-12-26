@@ -56,6 +56,8 @@ const INTAKE_READ =
  * them is an adherence rate, an expected-dose count or a due dose.
  */
 const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
+  "app/api/admin/notifications/reminder-check/route.ts":
+    "today's rows of the medications loadRemindableMedications chose",
   "app/api/admin/status/route.ts": "instance row counts",
   "lib/dashboard/summary/build.ts":
     "engagement streak of days with any logged action, no rate",
@@ -197,7 +199,7 @@ describe("medication intake tracking — schedule readers honour the switch", ()
     // the readers whose silence would matter most.
     expect(readers.length).toBeGreaterThanOrEqual(25);
     for (const known of [
-      "lib/jobs/reminder/medication-reminder-check.ts",
+      "lib/medications/scheduling/remindable-medications.ts",
       "lib/medications/scheduling/project-today-intakes.ts",
       // The list, the dashboard tile and the today list read them here,
       "lib/medications/dose-state/ledger.ts",

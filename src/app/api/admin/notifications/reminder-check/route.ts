@@ -15,19 +15,17 @@ import { sendDoseReminder } from "@/lib/notifications/dose-reminder";
 import { spanLabel } from "@/lib/jobs/reminder-phases";
 import { getUserTodayBounds, getDayOfWeekInTz } from "@/lib/tz/local-day";
 import { sendsMedicationReminders } from "@/lib/medications/auto-mark-taken";
-import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import { openDoseStateAt } from "@/lib/medications/dose-state/resolve";
 import {
   loadReminderSlots,
   reminderSlotKey,
 } from "@/lib/medications/scheduling/reminder-slots";
-import { LIVE_ERA_REVISION_ARGS } from "@/lib/medications/scheduling/live-era";
+import { loadRemindableMedications } from "@/lib/medications/scheduling/remindable-medications";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import type { Locale } from "@/lib/i18n/config";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { isoWeekdayOf, weekdayName } from "@/lib/i18n/weekdays";
-import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
 
 export const dynamic = "force-dynamic";
 
@@ -131,30 +129,9 @@ export const POST = apiHandler(async (request: NextRequest) => {
   });
   const missedMinutes = appSettings?.reminderMissedMinutes ?? 240;
 
-  const medications = await prisma.medication.findMany({
-    where: {
-      active: true,
-      // v1.39.1 (#1033) — the manual check reminds exactly what the worker
-      // reminds: never a medication with intake tracking off.
-      ...TRACKED_INTAKE_WHERE,
-      // Absent selector ⇒ no `userId` key ⇒ the instance-wide sweep.
-      ...(scopedUserId ? { userId: scopedUserId } : {}),
-    },
-    include: {
-      schedules: { orderBy: MEDICATION_SCHEDULE_ORDER },
-      scheduleRevisions: LIVE_ERA_REVISION_ARGS,
-      user: {
-        select: {
-          id: true,
-          username: true,
-          timezone: true,
-          locale: true,
-          timeFormat: true,
-          dateFormat: true,
-        },
-      },
-    },
-  });
+  // The worker's own rows: the manual check reminds what the tick reminds.
+  // No account named: the instance-wide sweep.
+  const medications = await loadRemindableMedications(prisma, scopedUserId);
 
   const results: MedicationResult[] = [];
   let notificationsSent = 0;
@@ -182,7 +159,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
     });
 
     const scheduleStatuses: ScheduleStatus[] = [];
-    const { remindable, answered } = await loadReminderSlots(
+    const { remindable, answered, held } = await loadReminderSlots(
       prisma,
       med,
       userTz,
@@ -205,6 +182,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
       const doses = remindable.filter(
         (s) =>
           s.scheduleId === schedule.id &&
+          s.owed &&
           (s.slotInstant >= todayStart || now <= s.missedAfter),
       );
       if (doses.length === 0) {
@@ -231,8 +209,12 @@ export const POST = apiHandler(async (request: NextRequest) => {
         let notificationSent = false;
 
         // A medication whose doses are recorded automatically is never
-        // reminded, here or in the worker.
-        if (past && sendsMedicationReminders(med, { now, timeZone: userTz })) {
+        // reminded, here or in the worker, nor a dose a snooze holds.
+        if (
+          past &&
+          !held.has(dose.slotInstant.getTime()) &&
+          sendsMedicationReminders(med, { now, timeZone: userTz })
+        ) {
           try {
             await sendDoseReminder({
               medication: { ...med, dose: schedule.dose ?? med.dose },

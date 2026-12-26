@@ -15,10 +15,13 @@ vi.mock("@/lib/cycle/gate", () => ({
   isCycleAvailableForUser: (...a: unknown[]) => isCycleAvailableForUser(...a),
 }));
 
+import { findUngroundedBriefingNumbers } from "@/lib/ai/briefing-grounding";
+import type { SignalOfDay } from "@/lib/insights/features";
 import {
   buildBriefingIllnessCycleContext,
   buildBriefingIllnessCyclePrompt,
 } from "@/lib/insights/illness-cycle-briefing";
+import { pregnancyContext } from "./pregnancy-context-fixture";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -131,6 +134,29 @@ describe("buildBriefingIllnessCyclePrompt", () => {
     expect(out).toContain("FOLLICULAR");
     expect(out).toContain("never causal");
   });
+
+  it.each([
+    ["PREGNANT", "en", "The person is pregnant."],
+    ["PREGNANT", "de", "Die Person ist schwanger."],
+    ["POSTPARTUM", "en", "The person is postpartum"],
+    ["POSTPARTUM", "de", "Die Person ist im Wochenbett"],
+  ] as const)(
+    "says a %s state (%s) with no number the grounding gate sends back",
+    (state, locale, sentence) => {
+      const prompt = buildBriefingIllnessCyclePrompt(
+        pregnancyContext(state),
+        locale,
+      );
+      expect(prompt).toContain(sentence);
+      const signal = { latest: 72.4, avg30: 71.9 } as Partial<SignalOfDay>;
+      // The model may repeat whatever the block says.
+      expect(
+        findUngroundedBriefingNumbers({ paragraph: prompt }, [
+          signal as SignalOfDay,
+        ]),
+      ).toEqual([]);
+    },
+  );
 
   it("returns the empty string when there is nothing to say", () => {
     const out = buildBriefingIllnessCyclePrompt(

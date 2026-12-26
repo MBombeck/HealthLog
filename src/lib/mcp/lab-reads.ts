@@ -1,6 +1,6 @@
 /**
- * The latest-per-marker labs read behind `get_labs` and `fetch lab:`, with
- * what each reading is linked to.
+ * The latest-per-marker labs read behind `get_labs`, with what each reading is
+ * linked to.
  *
  * A present read builds the same block the Coach's `get_labs` returns
  * (`buildLabsSnapshotBlock`, the whole record, as an MCP read has no lookback

@@ -742,7 +742,54 @@ describe("a key whose outcome was replaced since", () => {
   });
 });
 
-describe("a pin onto a slot that is answered", () => {
+describe("a pin onto a slot", () => {
+  it("at the very minute of the slot is the dose, not an extra one", async () => {
+    await prisma().medicationIntakeEvent.update({
+      where: { id: rowId },
+      data: { scheduledFor: at(300) },
+    });
+    const pin = { status: "taken", forceSlotInstant: SLOT.toISOString() };
+    expect(
+      await mark({ ...pin, takenAt: SLOT.toISOString() }, "pin-key-1"),
+    ).toMatchObject({ status: 200, data: { alreadyTaken: false } });
+    const { GET } =
+      await import("@/app/api/medications/[id]/dose-history/route");
+    const span = new URLSearchParams({
+      from: at(-60).toISOString(),
+      to: at(400).toISOString(),
+    });
+    const res = await GET(
+      request(`/api/medications/${medicationId}/dose-history?${span}`, "GET"),
+      { params: Promise.resolve({ id: medicationId }) },
+    );
+    const { rows } = (await res.json()).data as {
+      rows: { at: string; kind: string; status: string }[];
+    };
+    expect(rows.map((r) => [r.at, r.kind, r.status])).toEqual([
+      [SLOT.toISOString(), "slot", "taken_on_time"],
+    ]);
+  });
+
+  it("that was skipped replaces the skip", async () => {
+    await skippedAt(at(5), "skip-key-1");
+    expect(
+      await mark(
+        {
+          status: "taken",
+          takenAt: at(40).toISOString(),
+          forceSlotInstant: SLOT.toISOString(),
+        },
+        "pin-key-1",
+      ),
+    ).toMatchObject({ status: 200, data: { alreadyTaken: false } });
+    expect(await liveRows()).toMatchObject([
+      { takenAt: at(40), skipped: false },
+    ]);
+    expect(await unitsLeft()).toBe(STOCK - 1);
+  });
+});
+
+describe("a pin onto a slot that holds a take", () => {
   it.each([
     ["another time", { takenAt: at(40).toISOString() }],
     ["no time", {}],

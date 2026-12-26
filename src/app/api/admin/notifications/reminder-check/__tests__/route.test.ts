@@ -42,6 +42,10 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
+vi.mock("@/lib/modules/gate", () => ({
+  isModuleEnabled: vi.fn(async () => true),
+}));
+
 vi.mock("@/lib/notifications/dispatcher", () => ({
   dispatchNotification: vi.fn(async () => undefined),
 }));
@@ -49,6 +53,7 @@ vi.mock("@/lib/notifications/dispatcher", () => ({
 import { POST } from "../route";
 import { requireAdmin } from "@/lib/api-handler";
 import { prisma } from "@/lib/db";
+import { isModuleEnabled } from "@/lib/modules/gate";
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
 
 const ADMIN_CTX = {
@@ -114,6 +119,9 @@ describe("the sweep reads a dose's own state", () => {
     endedAt: null,
     oneShot: false,
     createdAt: new Date("2026-01-01T00:00:00Z"),
+    updatedAt: new Date("2026-01-01T00:00:00Z"),
+    snoozedUntil: null,
+    snooze: null,
     scheduleRevisions: [],
     schedules: [
       {
@@ -230,6 +238,37 @@ describe("the sweep reads a dose's own state", () => {
       sent: [],
     });
   });
+
+  /** One medication, `overrides` over the weekly one. */
+  function sweepOf(overrides: object) {
+    vi.mocked(prisma.medication.findMany).mockResolvedValue(
+      rows<typeof prisma.medication.findMany>([{ ...weekly, ...overrides }]),
+    );
+    return sweepAt("2026-06-17T15:00:00Z");
+  }
+
+  it("leaves out a dose whose time had passed when the medication was added", async () => {
+    expect(
+      await sweepOf({ createdAt: new Date("2026-06-15T10:00:00Z") }),
+    ).toEqual({ status: ["skipped"], sent: [] });
+  });
+
+  it("sends nothing for a dose a running snooze holds", async () => {
+    expect(
+      await sweepOf({
+        snoozedUntil: new Date("2026-06-17T16:00:00Z"),
+        snooze: { snoozedAt: new Date("2026-06-17T14:50:00Z") },
+      }),
+    ).toEqual({ status: ["threshold"], sent: [] });
+  });
+
+  it("leaves out a person whose Medications module is off", async () => {
+    vi.mocked(isModuleEnabled).mockResolvedValueOnce(false);
+    const res = await POST(bare());
+    const { data } = (await res.json()) as { data: { medications: unknown[] } };
+    expect(data.medications).toEqual([]);
+    expect(isModuleEnabled).toHaveBeenCalledWith("u1", "medications");
+  });
 });
 
 describe("POST /api/admin/notifications/reminder-check", () => {
@@ -238,7 +277,13 @@ describe("POST /api/admin/notifications/reminder-check", () => {
     expect(res.status).toBe(200);
     const json = (await res.json()) as { data: { scoped: boolean } };
     expect(json.data.scoped).toBe(false);
-    expect(whereOfLastFindMany()).toEqual({ active: true, trackIntake: true });
+    // The worker's own selection.
+    expect(whereOfLastFindMany()).toEqual({
+      active: true,
+      asNeeded: false,
+      trackIntake: true,
+      user: { deletionRequestedAt: null },
+    });
   });
 
   it("narrows the sweep to the named account", async () => {
@@ -248,7 +293,9 @@ describe("POST /api/admin/notifications/reminder-check", () => {
     expect(json.data.scoped).toBe(true);
     expect(whereOfLastFindMany()).toEqual({
       active: true,
+      asNeeded: false,
       trackIntake: true,
+      user: { deletionRequestedAt: null },
       userId: "cku0mock0account0id",
     });
   });

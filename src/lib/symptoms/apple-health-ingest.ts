@@ -36,7 +36,11 @@ import { annotate } from "@/lib/logging/context";
 import type { EntryResult } from "@/lib/measurements/batch-ingest/entries";
 import type { BatchIngestResult } from "@/lib/measurements/batch-ingest/ingest";
 import { summariseSkips } from "@/lib/measurements/batch-ingest/report";
-import { isP2002 } from "@/lib/prisma-errors";
+import {
+  isContentRefusal,
+  isP2002,
+  UNWRITABLE_REASON,
+} from "@/lib/prisma-errors";
 import { APP_MINTED_SOURCE } from "@/lib/sync/external-id-delete";
 import {
   deletedInHealthLog,
@@ -167,6 +171,8 @@ async function resolveBuiltinDefinitions(
     } catch (err) {
       if (!isP2002(err)) {
         annotate({ meta: { symptom_builtin_create_failed: true } });
+        // Each further code would wait as long; its entries are sent again.
+        if (!isContentRefusal(err)) break;
         continue;
       }
       // A concurrent batch created it first; use that one.
@@ -281,10 +287,10 @@ export async function ingestSymptomBatch(args: {
   }
   const inserts = writable.filter((p) => !revive.has(p.externalId));
 
-  if (inserts.length > 0) {
+  const insertTogether = async (rows: typeof inserts): Promise<void> => {
     try {
       const created = await prisma.symptomEvent.createManyAndReturn({
-        data: inserts.map((p) => ({
+        data: rows.map((p) => ({
           userId,
           definitionId: p.definitionId,
           occurredAt: p.occurredAt,
@@ -299,13 +305,19 @@ export async function ingestSymptomBatch(args: {
         select: { externalId: true },
       });
       const createdIds = new Set(created.map((r) => r.externalId));
-      for (const p of inserts) {
+      for (const p of rows) {
         results[p.index] = {
           index: p.index,
           status: createdIds.has(p.externalId) ? "inserted" : "duplicate",
         };
       }
     } catch (err) {
+      const refused = isContentRefusal(err);
+      if (refused && rows.length > 1) {
+        // One of them is refused: each by itself, so only that one stays out.
+        for (const p of rows) await insertTogether([p]);
+        return;
+      }
       annotate({
         meta: {
           symptom_batch_write_failed: true,
@@ -313,11 +325,14 @@ export async function ingestSymptomBatch(args: {
             err instanceof Error ? err.name : "unknown",
         },
       });
-      for (const p of inserts) {
-        results[p.index] = { index: p.index, status: "failed" };
+      for (const { index } of rows) {
+        results[index] = refused
+          ? { index, status: "skipped", reason: UNWRITABLE_REASON }
+          : { index, status: "failed" };
       }
     }
-  }
+  };
+  if (inserts.length > 0) await insertTogether(inserts);
 
   const count = (status: EntryResult["status"]) =>
     results.filter((r) => r.status === status).length;

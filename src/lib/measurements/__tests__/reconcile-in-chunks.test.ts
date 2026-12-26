@@ -6,7 +6,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
-import type { PrismaClient } from "@/generated/prisma/client";
+import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 
 import type {
   ExternalMeasurementWrite,
@@ -121,5 +121,65 @@ describe("reconcileExternalMeasurementsInChunks", () => {
     expect(
       verdicts.every((v) => v.status === "duplicate" && !v.dirtyIdentities),
     ).toBe(true);
+  });
+
+  const failing = (fail: (call: number) => Error | null) => {
+    let call = 0;
+    const transaction = vi.fn(async () => {
+      call += 1;
+      const err = fail(call);
+      if (err) throw err;
+      return inserted(1)[0];
+    });
+    const db = {
+      $transaction: transaction as unknown as PrismaClient["$transaction"],
+    };
+    return { db, transaction };
+  };
+  const perEntry = { onChunkFailure: "per-entry" as const };
+  const batch = Array.from({ length: 450 }, (_, i) => entry(i));
+  const coded = (code: string) =>
+    new Prisma.PrismaClientKnownRequestError(code, {
+      code,
+      clientVersion: "test",
+    });
+
+  it("gives the phone's batch up on the first lock timeout, not once per entry", async () => {
+    const { db, transaction } = failing(() => coded("P2034"));
+    const verdicts = await reconcileExternalMeasurementsInChunks(
+      db,
+      batch,
+      {},
+      perEntry,
+    );
+    expect(transaction).toHaveBeenCalledTimes(1);
+    expect(verdicts).toHaveLength(450);
+    expect(
+      verdicts.every((v) => v.status === "failed" && v.error.kind === "busy"),
+    ).toBe(true);
+  });
+
+  it("settles a chunk that ran past its own time limit entry by entry", async () => {
+    const { db } = failing((call) => (call === 1 ? coded("P2028") : null));
+    const verdicts = await reconcileExternalMeasurementsInChunks(
+      db,
+      batch.slice(0, 3),
+      {},
+      perEntry,
+    );
+    expect(verdicts.map((v) => v.status)).toEqual(Array(3).fill("duplicate"));
+  });
+
+  it("gives up once two entries in a row find no database", async () => {
+    const { db, transaction } = failing(() => coded("P1001"));
+    const verdicts = await reconcileExternalMeasurementsInChunks(
+      db,
+      batch,
+      {},
+      perEntry,
+    );
+    expect(transaction).toHaveBeenCalledTimes(3);
+    expect(verdicts).toHaveLength(450);
+    expect(verdicts.every((v) => v.status === "failed")).toBe(true);
   });
 });

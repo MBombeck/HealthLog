@@ -105,6 +105,7 @@ export function HealthChart({
   compareBaseline = "none",
   chartKey,
   overlayControls = true,
+  restingLineToggle,
   annotations,
   verticalMarkers,
   userTimezone: userTimezoneProp,
@@ -347,8 +348,6 @@ export function HealthChart({
           onRangeChange={(days) => {
             setRangeHydrated(true);
             setRangePoints(days);
-            // The pick persists per chart, like the overlay toggles, so it
-            // survives a remount.
             if (chartKey && !windowOverride) {
               overlayPrefs.setPrefs({
                 ...overlayPrefs.prefs,
@@ -358,6 +357,7 @@ export function HealthChart({
           }}
           overlayPrefs={overlayPrefs}
           showOverlayControls={Boolean(chartKey && overlayControls)}
+          restingLineToggle={restingLineToggle}
         />
       )}
 

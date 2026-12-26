@@ -59,6 +59,13 @@ vi.mock("@tanstack/react-query", () => ({
   useQuery: () => ({ data: undefined, isLoading: false, error: null }),
 }));
 
+const pulsePrefs = {
+  current: {} as { showRestingHeartRate?: boolean },
+};
+vi.mock("@/hooks/use-chart-overlay-prefs", () => ({
+  useChartOverlayPrefs: () => ({ prefs: pulsePrefs.current }),
+}));
+
 import InsightsPulsPage from "../page";
 
 interface CapturedShellProps {
@@ -83,7 +90,7 @@ function renderPage(
  *  React element object the page constructed. */
 function findChartElement(
   children: unknown,
-): { props: { types?: string[] } } | undefined {
+): { props: { types?: string[]; restingLineToggle?: boolean } } | undefined {
   const arr = Array.isArray(children) ? children : [children];
   return arr.find(
     (el): el is { props: { types?: string[] } } =>
@@ -98,6 +105,7 @@ function findChartElement(
 describe("/insights/pulse page — chart identity (issue #584)", () => {
   beforeEach(() => {
     shellProps.mockClear();
+    pulsePrefs.current = {};
   });
 
   it("charts PULSE as the primary (first) series even when resting-HR data exists", () => {
@@ -123,6 +131,23 @@ describe("/insights/pulse page — chart identity (issue #584)", () => {
     const props = renderPage({ PULSE: { count: 50 } });
     const chart = findChartElement(props.children);
     expect(chart!.props.types).toEqual(["PULSE"]);
+  });
+
+  it("drops the resting series once its switch is off, and keeps the switch", () => {
+    pulsePrefs.current = { showRestingHeartRate: false };
+    const chart = findChartElement(
+      renderPage({ PULSE: { count: 50 }, RESTING_HEART_RATE: { count: 30 } })
+        .children,
+    );
+    expect(chart!.props.types).toEqual(["PULSE"]);
+    expect(chart!.props.restingLineToggle).toBe(true);
+  });
+
+  it("offers no resting switch without resting data", () => {
+    const chart = findChartElement(
+      renderPage({ PULSE: { count: 50 } }).children,
+    );
+    expect(chart!.props.restingLineToggle).toBe(false);
   });
 
   it("keeps the Coach read strip pinned to PULSE regardless of resting-HR data", () => {

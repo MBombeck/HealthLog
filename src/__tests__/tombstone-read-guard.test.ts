@@ -45,6 +45,8 @@ const SCOPES = [
 
 /** `model@file` → why this read includes deleted rows. */
 const ALLOWED: Record<string, string> = {
+  "moodEntry@lib/mood/held-instant.ts":
+    "Write path, not analysis: looks for an instant no row holds, and a deleted row still holds its instant in the unique key.",
   "measurement@lib/rollups/measurement-rollup-reads.ts":
     "Freshness probe on updatedAt: a delete bumps it and must invalidate the rollup.",
   "measurement@lib/insights/feature-cache.ts":
