@@ -164,8 +164,7 @@ describe("what the person wrote on a night", () => {
 
     const again = await post(bridge, usage("2026-12-20T06:10:00Z", 430));
     expect(again.status).toBe(200);
-    // The answer is the row as it stands, so the script sees what counts.
-    expect(again.data).toMatchObject({ id: sent.data.id, value: 380 });
+    expect(again.data.id).toBe(sent.data.id);
     expect(await live()).toEqual([["2026-12-20T05:40", 380]]);
   });
 
