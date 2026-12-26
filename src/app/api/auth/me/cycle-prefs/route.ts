@@ -20,6 +20,8 @@
  * FLIPS the gate (`enabled` → `cycleTrackingEnabled`). `enabled` is
  * idempotent last-writer-wins; the route is otherwise idempotent.
  */
+import type { z } from "zod";
+
 import { apiHandler, requireAuth } from "@/lib/api-handler";
 import {
   apiError,
@@ -34,7 +36,8 @@ import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { getOrCreateCycleProfile, readCycleProfile } from "@/lib/cycle/profile";
 import { withUserRowLock } from "@/lib/user-row-lock";
 import { isCycleEnabled } from "@/lib/cycle/enabled";
-import { hasStoredCycleData } from "@/lib/cycle/stored-data";
+import { cycleDataStillStands } from "@/lib/cycle/deletion-guard";
+import { cycleDeletionMark, hasStoredCycleData } from "@/lib/cycle/stored-data";
 import { invalidateUserHealthContext } from "@/lib/cache/invalidate";
 import { toCycleProfileDTO } from "@/lib/cycle/dto";
 import {
@@ -42,6 +45,7 @@ import {
   mergePregnancyPatch,
   pregnancyPatchProblem,
 } from "@/lib/validations/cycle";
+import { deletedInHealthLogRefusal } from "@/lib/sync/tombstone-repost-response";
 import { predictionsPausedOn } from "@/lib/cycle/pregnancy";
 import {
   pregnancyFieldsOf,
@@ -75,8 +79,20 @@ export const GET = apiHandler(async () => {
   });
 });
 
+/** The fields `DELETE /api/cycle/all` clears on the profile. */
+function carriesCycleData(p: z.infer<typeof cyclePrefsSchema>): boolean {
+  return [
+    p.goal,
+    p.pregnancy,
+    p.typicalCycleLength,
+    p.typicalPeriodLength,
+    p.lutealPhaseLength,
+  ].some((value) => value !== undefined);
+}
+
 export const PATCH = apiHandler(async (req: Request) => {
   const { user } = await requireAuth();
+  const deletionMark = await cycleDeletionMark(prisma, user.id);
 
   const rl = await checkRateLimit(
     `cycle-prefs:patch:${user.id}`,
@@ -124,6 +140,14 @@ export const PATCH = apiHandler(async (req: Request) => {
   // would drop the earlier one's date.
   const written = await withUserRowLock(user.id, async (tx) => {
     const stored = await getOrCreateCycleProfile(user.id, tx);
+    // What the deletion cleared is not written back by a save that was under
+    // way. A save of switches alone goes through.
+    if (
+      carriesCycleData(p) &&
+      !(await cycleDataStillStands(tx, user.id, deletionMark))
+    ) {
+      return null;
+    }
 
     // The pregnancy state merges over the stored columns and is checked
     // as a whole: a patch that only moves the due date must still agree with
@@ -169,6 +193,7 @@ export const PATCH = apiHandler(async (req: Request) => {
     });
     return { updated, pregnancy };
   });
+  if (written === null) return deletedInHealthLogRefusal("cyclePrefs", null);
   if ("problem" in written) {
     return apiError("Invalid pregnancy dates", 422, {
       errorCode: written.problem,

@@ -7,9 +7,8 @@ vi.mock("@/lib/insights/measurement-input-stamps", async () => ({
 }));
 
 vi.mock("@/lib/db", async () => {
-  const { withRowLockDouble } = await import(
-    "@/lib/cycle/__tests__/row-lock-double"
-  );
+  const { withRowLockDouble } =
+    await import("@/lib/cycle/__tests__/row-lock-double");
   return {
     prisma: withRowLockDouble({
       insightStatusCache: {
@@ -131,6 +130,7 @@ describe("writeStatusNote", () => {
     vi.mocked(prisma.insightStatusCache.upsert).mockResolvedValue({} as never);
     await writeStatusNote({
       userId: "u1",
+      deletionMark: null,
       cacheAction: "insights.weight-status.en",
       todayKey: TODAY,
       text: "Stable.",

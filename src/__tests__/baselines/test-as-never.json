@@ -1,7 +1,7 @@
 {
   "$comment": "as never casts in tests, per test file under src/. Maintained by src/__tests__/test-realism-ratchet.test.ts.",
   "count": 514,
-  "total": 5248,
+  "total": 5242,
   "entries": {
     "__tests__/api/auth/login/mfa-branch.test.ts": 10,
     "__tests__/api/auth/mfa/verify.test.ts": 9,
@@ -73,7 +73,7 @@
     "app/api/custom-metrics/[id]/entries/__tests__/note-encryption.test.ts": 13,
     "app/api/custom-metrics/[id]/entries/__tests__/route.test.ts": 12,
     "app/api/custom-metrics/[id]/entries/__tests__/soft-delete-restore.test.ts": 6,
-    "app/api/cycle/__tests__/external-id-floor.test.ts": 9,
+    "app/api/cycle/__tests__/external-id-floor.test.ts": 8,
     "app/api/cycle/calendar/__tests__/day-entries.test.ts": 9,
     "app/api/cycle/calendar/__tests__/verdict-round-trip.test.ts": 26,
     "app/api/cycle/day-logs/bulk/__tests__/route.test.ts": 6,

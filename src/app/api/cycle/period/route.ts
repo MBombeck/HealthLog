@@ -36,7 +36,9 @@ import {
 } from "@/lib/cycle/dto";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { openCycleAt, type MovedAnchors } from "@/lib/cycle/cycle-boundaries";
-import { withUserRowLock } from "@/lib/user-row-lock";
+import { unlessCycleDeleted } from "@/lib/cycle/deletion-guard";
+import { cycleDeletionMark } from "@/lib/cycle/stored-data";
+import { deletedInHealthLogRefusal } from "@/lib/sync/tombstone-repost-response";
 
 export const POST = apiHandler(withIdempotency<[NextRequest]>(postPeriod));
 
@@ -56,6 +58,7 @@ async function postPeriod(request: NextRequest): Promise<Response> {
   // which is the destructive part of it: a handful of dates move and nothing
   // else records what they were. The audit row below carries them.
   const { user } = await requireRecordAuth("manage", "cycle");
+  const deletionMark = await cycleDeletionMark(prisma, user.id);
 
   const gate = await requireCycleEnabled(user.id, user.gender);
   if (!gate.enabled) return gate.response;
@@ -84,42 +87,47 @@ async function postPeriod(request: NextRequest): Promise<Response> {
   // double-close a prior cycle or compute the new cycle's length against a
   // stale read. `withIdempotency` on the route additionally collapses an
   // exact-key replay; the transaction guards the interleaving case.
-  const txResult = await withUserRowLock(user.id, async (db) => {
-    if (action === "start") {
-      // Close the prior open cycle, open this one, and re-anchor the following
-      // neighbour when the start is back-filled between two existing cycles.
-      // The same helper runs when a first bleeding day is captured as flow, so
-      // a period start means one thing however it was entered.
-      const { cycleId, moved } = await openCycleAt(db, user.id, date, tz);
+  const txResult = await unlessCycleDeleted(
+    user.id,
+    deletionMark,
+    async (db) => {
+      if (action === "start") {
+        // Close the prior open cycle, open this one, and re-anchor the following
+        // neighbour when the start is back-filled between two existing cycles.
+        // The same helper runs when a first bleeding day is captured as flow, so
+        // a period start means one thing however it was entered.
+        const { cycleId, moved } = await openCycleAt(db, user.id, date, tz);
+        return {
+          cycleId: cycleId as string | null,
+          moved: moved as PeriodMovedAnchors,
+        };
+      }
+
+      // `end`: stamp the current cycle's periodEndDate.
+      const current = await db.menstrualCycle.findFirst({
+        where: { userId: user.id, deletedAt: null, startDate: { lte: date } },
+        orderBy: { startDate: "desc" },
+        // v1.37.0 — `periodEndDate` for the audit row: this arm overwrites it.
+        select: { id: true, periodEndDate: true },
+      });
+      if (!current) {
+        return { cycleId: null, moved: {} satisfies PeriodMovedAnchors };
+      }
+      await db.menstrualCycle.update({
+        where: { id: current.id },
+        data: { periodEndDate: date, syncVersion: { increment: 1 } },
+      });
       return {
-        cycleId: cycleId as string | null,
-        moved: moved as PeriodMovedAnchors,
+        cycleId: current.id as string | null,
+        moved: {
+          periodEndDateBefore: current.periodEndDate,
+          periodEndDateAfter: date,
+        } satisfies PeriodMovedAnchors,
       };
-    }
+    },
+  );
 
-    // `end`: stamp the current cycle's periodEndDate.
-    const current = await db.menstrualCycle.findFirst({
-      where: { userId: user.id, deletedAt: null, startDate: { lte: date } },
-      orderBy: { startDate: "desc" },
-      // v1.37.0 — `periodEndDate` for the audit row: this arm overwrites it.
-      select: { id: true, periodEndDate: true },
-    });
-    if (!current) {
-      return { cycleId: null, moved: {} satisfies PeriodMovedAnchors };
-    }
-    await db.menstrualCycle.update({
-      where: { id: current.id },
-      data: { periodEndDate: date, syncVersion: { increment: 1 } },
-    });
-    return {
-      cycleId: current.id as string | null,
-      moved: {
-        periodEndDateBefore: current.periodEndDate,
-        periodEndDateAfter: date,
-      } satisfies PeriodMovedAnchors,
-    };
-  });
-
+  if (txResult === null) return deletedInHealthLogRefusal("cyclePeriod", null);
   if (txResult.cycleId === null) {
     return apiSuccessNoCycle();
   }
@@ -139,7 +147,7 @@ async function postPeriod(request: NextRequest): Promise<Response> {
       ? boundaryFlow
       : undefined;
 
-  await upsertCycleDayLog(
+  const day = await upsertCycleDayLog(
     user.id,
     {
       date,
@@ -150,15 +158,22 @@ async function postPeriod(request: NextRequest): Promise<Response> {
     },
     tz,
     cycleId,
+    undefined,
+    { deletionMark },
   );
+  if (day.refused) return deletedInHealthLogRefusal("cyclePeriod", null);
 
   const [cycleRow, dayLogRow] = await Promise.all([
-    prisma.menstrualCycle.findUniqueOrThrow({ where: { id: cycleId } }),
-    prisma.cycleDayLog.findFirstOrThrow({
+    prisma.menstrualCycle.findUnique({ where: { id: cycleId } }),
+    prisma.cycleDayLog.findFirst({
       where: { userId: user.id, date, deletedAt: null },
       include: dayLogSymptomInclude,
     }),
   ]);
+  // Stored, and deleted with all cycle data before they were read back.
+  if (!cycleRow || !dayLogRow) {
+    return deletedInHealthLogRefusal("cyclePeriod", null);
+  }
 
   await auditLog("cycle.period.boundary", {
     userId: user.id,

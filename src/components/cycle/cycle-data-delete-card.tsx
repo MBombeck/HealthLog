@@ -31,10 +31,7 @@ export function CycleDataDeleteCard() {
   if (!mayDelete || !hasData) return null;
   return (
     <SettingsCard data-slot="cycle-data-delete-card">
-      <SettingsCardHeader
-        icon={Trash2}
-        title={t("cycle.deleteAll.title")}
-      />
+      <SettingsCardHeader icon={Trash2} title={t("cycle.deleteAll.title")} />
       <SettingsCardActions>
         <Button
           type="button"

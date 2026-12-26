@@ -16,6 +16,7 @@ import {
   type DayLogWriteResult,
 } from "@/lib/cycle/day-log-write";
 import type { DeletionMark } from "@/lib/cycle/deletion-guard";
+import { cycleDeletionMark } from "@/lib/cycle/stored-data";
 import { isStableExternalId } from "@/lib/validations/external-id";
 import type { HcCycleDetailValues } from "./records";
 
@@ -34,9 +35,16 @@ export class HcCycleWriter {
     prisma: PrismaClient,
     userId: string,
     tz: string | null,
-    /** Read before the days to write were looked up (`cycleDeletionMark`). */
-    deletionMark: DeletionMark,
+    /**
+     * Read before the days to write were looked up (`cycleDeletionMark`). A
+     * file the person imports counts from here on.
+     */
+    readMark?: DeletionMark,
   ): Promise<HcCycleWriter> {
+    const deletionMark =
+      readMark === undefined
+        ? await cycleDeletionMark(prisma, userId)
+        : readMark;
     const [cycles, profile] = await Promise.all([
       prisma.menstrualCycle.findMany({
         where: { userId, deletedAt: null },

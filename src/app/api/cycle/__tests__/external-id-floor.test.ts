@@ -14,14 +14,14 @@ import { NextRequest } from "next/server";
 vi.mock("@/lib/db", () => ({
   prisma: {
     auditLog: { create: vi.fn() },
+    cycleProfile: { findUnique: vi.fn(async () => null) },
     cycleDayLog: {
-      findUniqueOrThrow: vi.fn(),
+      findUnique: vi.fn(),
       findFirst: vi.fn(),
-      findFirstOrThrow: vi.fn(),
     },
     menstrualCycle: {
       findMany: vi.fn().mockResolvedValue([]),
-      findUniqueOrThrow: vi.fn(),
+      findUnique: vi.fn(),
     },
     $transaction: vi.fn(),
   },
@@ -111,16 +111,15 @@ beforeEach(() => {
     existed: false,
     changed: true,
   } as never);
-  vi.mocked(prisma.cycleDayLog.findUniqueOrThrow).mockResolvedValue({
+  vi.mocked(prisma.cycleDayLog.findUnique).mockResolvedValue({
     id: "day-1",
     symptoms: [],
   } as never);
-  vi.mocked(prisma.cycleDayLog.findFirst).mockResolvedValue(null as never);
-  vi.mocked(prisma.cycleDayLog.findFirstOrThrow).mockResolvedValue({
+  vi.mocked(prisma.cycleDayLog.findFirst).mockResolvedValue({
     id: "day-1",
     symptoms: [],
   } as never);
-  vi.mocked(prisma.menstrualCycle.findUniqueOrThrow).mockResolvedValue({
+  vi.mocked(prisma.menstrualCycle.findUnique).mockResolvedValue({
     id: "cycle-1",
     startDate: "2026-01-01",
   } as never);

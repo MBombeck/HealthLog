@@ -13,6 +13,9 @@
  * gets the same answer. A client treats it as final and drops the entry from
  * its outbox. `reason` is the same word the bulk routes use, `id` the deleted
  * row, `errorCode` the route's own (`<domain>.deleted_in_healthlog`).
+ *
+ * The cycle routes give the same answer, with `id: null`, to a write that was
+ * under way when all cycle data was deleted (`lib/cycle/deletion-guard.ts`).
  */
 import { apiError } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
@@ -25,12 +28,15 @@ export const DELETED_IN_HEALTHLOG_ERROR_CODES = {
   mood: "mood.deleted_in_healthlog",
   measurement: "measurement.deleted_in_healthlog",
   cycleDayLog: "cycle.day-log.deleted_in_healthlog",
+  cyclePeriod: "cycle.period.deleted_in_healthlog",
+  cycleSymptom: "cycle.symptom.custom.deleted_in_healthlog",
+  cyclePrefs: "cycle-prefs.deleted_in_healthlog",
   auditC: "anamnesis.auditC.deleted_in_healthlog",
 } as const;
 
 export function deletedInHealthLogRefusal(
   route: keyof typeof DELETED_IN_HEALTHLOG_ERROR_CODES,
-  id: string,
+  id: string | null,
 ): Response {
   const errorCode = DELETED_IN_HEALTHLOG_ERROR_CODES[route];
   annotate({

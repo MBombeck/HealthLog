@@ -4,7 +4,10 @@ import {
   type DeletionMark,
 } from "@/lib/cycle/deletion-guard";
 import { prisma } from "@/lib/db";
-import { statusCacheKey } from "@/lib/insights/status-cache-name";
+import {
+  statusCacheAction,
+  statusCacheKey,
+} from "@/lib/insights/status-cache-name";
 import { decryptFromBytes, encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import type { AiUnavailableReason } from "@/lib/ai/capabilities/types";
 import { probeProviderPresence } from "@/lib/ai/provider";
@@ -25,10 +28,7 @@ import { annotate } from "@/lib/logging/context";
 import { delegatedGenerationSuppressed } from "@/lib/sharing/delegated-generation";
 import type { SupportedLocale } from "@/lib/insights/status-shared";
 
-export {
-  statusCacheAction,
-  statusCacheKey,
-} from "@/lib/insights/status-cache-name";
+export { statusCacheAction, statusCacheKey };
 
 /**
  * v1.18.11 — the measurement types the FDR correlation-discovery

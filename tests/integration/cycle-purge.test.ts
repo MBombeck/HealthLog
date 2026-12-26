@@ -513,6 +513,132 @@ describe("work still running when DELETE /api/cycle/all lands", () => {
     expect(await getPrismaClient().menstrualCycle.count()).toBe(0);
   });
 
+  /**
+   * Answer `write` after all cycle data was deleted under it: the account's
+   * row is held until the write waits for it, and the deletion commits first.
+   */
+  async function deletedUnder(
+    write: () => Promise<Response>,
+  ): Promise<Response> {
+    const prisma = getPrismaClient();
+    const { lockUserRow } = await import("@/lib/user-row-lock");
+    const { nextDeletionMark } = await import("@/lib/cycle/stored-data");
+    let answer!: Promise<Response>;
+    let done = false;
+    await prisma.$transaction(
+      async (tx) => {
+        await lockUserRow(tx, USER_ID);
+        answer = write();
+        void answer.finally(() => (done = true)).catch(() => {});
+        for (let waiting = 0; waiting === 0 && !done;) {
+          await new Promise((resolve) => setTimeout(resolve, 5));
+          const [row] = await tx.$queryRaw<{ n: number }[]>`
+            SELECT count(*)::int AS n FROM pg_stat_activity
+            WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+          waiting = row.n;
+        }
+        const now = new Date();
+        await tx.cycleDayLog.deleteMany({ where: { userId: USER_ID } });
+        await tx.menstrualCycle.deleteMany({ where: { userId: USER_ID } });
+        await tx.cycleSymptom.deleteMany({ where: { userId: USER_ID } });
+        await tx.cycleProfile.update({
+          where: { userId: USER_ID },
+          data: {
+            dataDeletedAt: now,
+            dataDeletionMark: nextDeletionMark(await mark(), now),
+          },
+        });
+      },
+      { timeout: 20_000 },
+    );
+    return answer;
+  }
+
+  const patchPrefs = async (body: unknown) => {
+    const { PATCH } = await import("@/app/api/auth/me/cycle-prefs/route");
+    return PATCH(request("/api/auth/me/cycle-prefs", "PATCH", body));
+  };
+
+  const SINGLE_WRITES: [string, number, () => Promise<Response>][] = [
+    ["a day", 410, () => logDay({ date: dayKey(-3), flow: "MEDIUM" })],
+    [
+      "a period start",
+      410,
+      async () => {
+        const { POST } = await import("@/app/api/cycle/period/route");
+        return POST(
+          request("/api/cycle/period", "POST", {
+            action: "start",
+            date: dayKey(-3),
+            loggedAt: `${dayKey(-3)}T12:00:00.000Z`,
+          }),
+        );
+      },
+    ],
+    [
+      "an edited day",
+      404,
+      async () => {
+        const { PATCH } = await import("@/app/api/cycle/day-logs/[id]/route");
+        const { id } = await getPrismaClient().cycleDayLog.findFirstOrThrow({
+          where: { userId: USER_ID },
+        });
+        return PATCH(
+          request(`/api/cycle/day-logs/${id}`, "PATCH", { flow: "HEAVY" }),
+          { params: Promise.resolve({ id }) },
+        );
+      },
+    ],
+    [
+      "a symptom of her own",
+      410,
+      async () => {
+        const { POST } = await import("@/app/api/cycle/symptoms/custom/route");
+        return POST(
+          request("/api/cycle/symptoms/custom", "POST", {
+            label: "Dizzy",
+            icon: null,
+          }),
+        );
+      },
+    ],
+    [
+      "a pregnancy",
+      410,
+      () =>
+        patchPrefs({
+          pregnancy: { state: "PREGNANT", startDate: dayKey(-60) },
+        }),
+    ],
+  ];
+
+  it.each(SINGLE_WRITES)(
+    "stores nothing of %s",
+    async (_name, status, write) => {
+      expect((await logDay({ date: dayKey(-20), flow: "MEDIUM" })).status).toBe(
+        201,
+      );
+      const res = await deletedUnder(write);
+      expect(res.status).toBe(status);
+      if (status === 410) {
+        expect((await res.json()).meta).toMatchObject({
+          reason: "deleted_in_healthlog",
+          id: null,
+        });
+      }
+      expect(await hasCycleData()).toBe(false);
+    },
+  );
+
+  it("still saves a switch", async () => {
+    expect((await logDay({ date: dayKey(-20), flow: "MEDIUM" })).status).toBe(
+      201,
+    );
+    const res = await deletedUnder(() => patchPrefs({ rawChartMode: true }));
+    expect(res.status).toBe(200);
+    expect((await res.json()).data.rawChartMode).toBe(true);
+  });
+
   it("stores no forecast, note, summary or briefing written from the old data", async () => {
     const prisma = getPrismaClient();
     const { persistPredictionCache } =
@@ -522,7 +648,16 @@ describe("work still running when DELETE /api/cycle/all lands", () => {
       await import("@/lib/insights/narrative/period-narrative-generate");
     const { commitInsightUnderScope } =
       await import("@/lib/insights/comprehensive-support");
+    const { commitBriefing } =
+      await import("@/lib/insights/briefing-request/commit");
+    const { loadGenerationContext } =
+      await import("@/lib/insights/briefing-request/context");
     const before = await mark();
+    const asked = await loadGenerationContext({
+      request: request("/api/insights/generate", "POST"),
+      userId: USER_ID,
+      userLocale: "en",
+    });
 
     const summary = await generatePeriodNarrative(USER_ID, {
       period: "week",
@@ -544,7 +679,13 @@ describe("work still running when DELETE /api/cycle/all lands", () => {
       }),
       runCompletion: async () => {
         expect((await purge()).status).toBe(200);
-        return { kind: "ok", content: "A calm week.", providerType: "test" };
+        return {
+          kind: "ok",
+          content: "A calm week.",
+          providerType: "test",
+          model: "test",
+          tokensUsed: null,
+        };
       },
     });
     expect(summary).toEqual({
@@ -576,6 +717,30 @@ describe("work still running when DELETE /api/cycle/all lands", () => {
         { insightsCachedAt: new Date() },
       ),
     ).toBe("scope-changed");
+    // The briefing she asked for herself, whose request read the data before.
+    type Commit = Parameters<typeof commitBriefing>;
+    expect(
+      await commitBriefing(
+        {
+          ctx: asked,
+          chain: [],
+          prompt: {
+            aboutMe: null,
+            comparisonSnapshot: null,
+            briefingForm: "full",
+            pregnancyFingerprint: {},
+          },
+        } as unknown as Commit[0],
+        { compactFeatures: {} } as unknown as Commit[1],
+        {
+          insights: { summary: "Pregnant, week 12." },
+          result: { providerType: "test", model: "test" },
+          workingProviderType: "test",
+          briefingOmittedReason: null,
+        } as unknown as Commit[2],
+        { ipAddress: null, fallbackHopCount: 0 },
+      ),
+    ).toEqual({ ok: false, refusal: "scope-changed" });
     await persistPredictionCache(
       USER_ID,
       {

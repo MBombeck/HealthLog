@@ -40,6 +40,7 @@ import {
 } from "@/lib/validations/external-id";
 import { upsertCycleDayLog } from "@/lib/cycle/day-log-write";
 import { deletedInHealthLogRefusal } from "@/lib/sync/tombstone-repost-response";
+import { cycleDeletionMark } from "@/lib/cycle/stored-data";
 import { findOwningCycleId } from "@/lib/cycle/cycle-attribution";
 import { toCycleDayLogDTO, dayLogSymptomInclude } from "@/lib/cycle/dto";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
@@ -98,6 +99,7 @@ async function postDayLog(request: NextRequest): Promise<Response> {
   // here; the gate below resolves `user.gender` against the RECORD, so the
   // module follows the record rather than the caller.
   const { user } = await requireRecordAuth("manage", "cycle");
+  const deletionMark = await cycleDeletionMark(prisma, user.id);
 
   const gate = await requireCycleEnabled(user.id, user.gender);
   if (!gate.enabled) return gate.response;
@@ -130,6 +132,7 @@ async function postDayLog(request: NextRequest): Promise<Response> {
     // out, as in the bulk drain; a day the person writes here revives.
     result = await upsertCycleDayLog(user.id, entry, tz, cycleId, undefined, {
       refuseDeletedInHealthLog: true,
+      deletionMark,
     });
   } catch (err: unknown) {
     // A residual unique-constraint collision (the helper adopts the
@@ -156,10 +159,12 @@ async function postDayLog(request: NextRequest): Promise<Response> {
     return deletedInHealthLogRefusal("cycleDayLog", result.id);
   }
 
-  const row = await prisma.cycleDayLog.findUniqueOrThrow({
+  const row = await prisma.cycleDayLog.findUnique({
     where: { id: result.id },
     include: dayLogSymptomInclude,
   });
+  // Stored, and deleted with all cycle data before it was read back.
+  if (!row) return deletedInHealthLogRefusal("cycleDayLog", null);
 
   await auditLog("cycle.day-log.upsert", {
     userId: user.id,

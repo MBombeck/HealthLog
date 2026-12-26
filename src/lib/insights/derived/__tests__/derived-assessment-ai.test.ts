@@ -30,84 +30,83 @@ vi.mock("@/lib/db", async () => {
     await import("@/lib/cycle/__tests__/row-lock-double");
   return {
     prisma: withRowLockDouble({
-        user: { findUnique: (a: unknown) => findUnique(a) },
-      }),
-    };
-  });
-
-  import {
-    readFreshStatusText,
-    resolveReadOnlyStatusMiss,
-  } from "@/lib/insights/status-cache";
-  import { runStatusCompletion } from "@/lib/insights/status-provider";
-  import { invalidateUserTimezone } from "@/lib/tz/resolver";
-  import {
-    resolveDerivedAssessment,
-    generateDerivedScoreAssessment,
-  } from "../derived-assessment-ai";
-  import type { Derived } from "../types";
-
-  const RECOVERY_VALUE = {
-    score: 70,
-    band: "green" as const,
-    trendDelta: null,
-    daysInWindow: 10,
-    asOf: "2026-06-20T12:00:00.000Z",
-    series: [],
-  };
-
-  function okDerived(): Derived<unknown> {
-    return {
-      status: "ok",
-      value: RECOVERY_VALUE,
-      coverage: {
-        requiredInputs: 1,
-        presentInputs: 1,
-        historyDays: 30,
-        missing: [],
-      },
-      confidence: { score: 90, band: "high" },
-      provenance: {
-        inputs: ["RECOVERY_SCORE"],
-        source: "DAY",
-        windowDays: 30,
-        computedAt: "x",
-      },
-    };
-  }
-
-  beforeEach(() => {
-    vi.resetAllMocks();
-    // The zone resolver keeps a per-user cache for a minute; without this the
-    // first case to run fills it and every later one skips the read.
-    invalidateUserTimezone("u-ny");
-    findUnique.mockResolvedValue({ timezone: "America/New_York" });
-  });
-
-  describe("resolveDerivedAssessment — per-user tz (QA F5)", () => {
-    it("resolves the user's own tz before reading the cache", async () => {
-      vi.mocked(readFreshStatusText).mockResolvedValue(null);
-
-      await resolveDerivedAssessment({
-        metric: "RECOVERY_SCORE",
-        userId: "u-ny",
-        derived: okDerived(),
-        locale: "en",
-        aiAvailable: true,
-        now: new Date("2026-06-20T23:30:00.000Z"), // Berlin: 06-21 already
-      });
-
-      expect(findUnique).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: "u-ny" } }),
-      );
-      // The cache read must have run with the NY calendar day (06-20), not the
-      // Berlin one (06-21) — the fixed pre-fix behaviour.
-      const call = vi.mocked(readFreshStatusText).mock.calls[0][0] as {
-        todayKey: string;
-      };
-      expect(call.todayKey).toBe("2026-06-20");
+      user: { findUnique: (a: unknown) => findUnique(a) },
     }),
   };
+});
+
+import {
+  readFreshStatusText,
+  resolveReadOnlyStatusMiss,
+} from "@/lib/insights/status-cache";
+import { runStatusCompletion } from "@/lib/insights/status-provider";
+import { invalidateUserTimezone } from "@/lib/tz/resolver";
+import {
+  resolveDerivedAssessment,
+  generateDerivedScoreAssessment,
+} from "../derived-assessment-ai";
+import type { Derived } from "../types";
+
+const RECOVERY_VALUE = {
+  score: 70,
+  band: "green" as const,
+  trendDelta: null,
+  daysInWindow: 10,
+  asOf: "2026-06-20T12:00:00.000Z",
+  series: [],
+};
+
+function okDerived(): Derived<unknown> {
+  return {
+    status: "ok",
+    value: RECOVERY_VALUE,
+    coverage: {
+      requiredInputs: 1,
+      presentInputs: 1,
+      historyDays: 30,
+      missing: [],
+    },
+    confidence: { score: 90, band: "high" },
+    provenance: {
+      inputs: ["RECOVERY_SCORE"],
+      source: "DAY",
+      windowDays: 30,
+      computedAt: "x",
+    },
+  };
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  // The zone resolver keeps a per-user cache for a minute; without this the
+  // first case to run fills it and every later one skips the read.
+  invalidateUserTimezone("u-ny");
+  findUnique.mockResolvedValue({ timezone: "America/New_York" });
+});
+
+describe("resolveDerivedAssessment — per-user tz (QA F5)", () => {
+  it("resolves the user's own tz before reading the cache", async () => {
+    vi.mocked(readFreshStatusText).mockResolvedValue(null);
+
+    await resolveDerivedAssessment({
+      metric: "RECOVERY_SCORE",
+      userId: "u-ny",
+      derived: okDerived(),
+      locale: "en",
+      aiAvailable: true,
+      now: new Date("2026-06-20T23:30:00.000Z"), // Berlin: 06-21 already
+    });
+
+    expect(findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "u-ny" } }),
+    );
+    // The cache read must have run with the NY calendar day (06-20), not the
+    // Berlin one (06-21) — the fixed pre-fix behaviour.
+    const call = vi.mocked(readFreshStatusText).mock.calls[0][0] as {
+      todayKey: string;
+    };
+    expect(call.todayKey).toBe("2026-06-20");
+  });
 });
 
 describe("resolveDerivedAssessment — AI unavailable", () => {

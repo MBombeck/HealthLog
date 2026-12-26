@@ -605,6 +605,14 @@ const cycleCustomSymptom = z
       "One user-minted cycle symptom. The label is stored encrypted and decrypted on read; the key is what a day log references.",
   });
 
+/** The answer to a write that was under way when all cycle data was deleted. */
+const deletedMeanwhile = (errorCode: string) => ({
+  "410": {
+    description: `All cycle data was deleted while this write was under way (since v1.51.0). Nothing was written: treat it as final and drop the entry. \`meta.errorCode\` = \`${errorCode}\`, \`meta.reason\` = \`deleted_in_healthlog\`, \`meta.id\` = null.`,
+    content: { "application/json": { schema: errorEnvelope } },
+  },
+});
+
 export const cyclePaths: NonNullable<ZodOpenApiObject["paths"]> = {
   "/api/cycle/symptoms/custom": {
     get: {
@@ -653,6 +661,7 @@ export const cyclePaths: NonNullable<ZodOpenApiObject["paths"]> = {
             },
           },
         },
+        ...deletedMeanwhile("cycle.symptom.custom.deleted_in_healthlog"),
         ...cycleDisabledOnADelegableRoute,
         ...stdResponses,
         "422": {
@@ -794,7 +803,7 @@ export const cyclePaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Cycle"],
       summary: "Capture a single cycle day-log (v1.15.0)",
       description:
-        "Upserts on `(userId, source, externalId)` when externalId present, else `(userId, date)`. `note` encrypts at rest. 201 on insert, 200 on update. An `APPLE_HEALTH` re-post whose `externalId` names a day the person deleted in HealthLog answers 410 (`cycle.day-log.deleted_in_healthlog`) and writes nothing; a `MANUAL` write revives the day from empty fields. Gated: `cycle.disabled` 403 when the feature is off.",
+        "Upserts on `(userId, source, externalId)` when externalId present, else `(userId, date)`. `note` encrypts at rest. 201 on insert, 200 on update. An `APPLE_HEALTH` re-post whose `externalId` names a day the person deleted in HealthLog answers 410 (`cycle.day-log.deleted_in_healthlog`) and writes nothing; a `MANUAL` write revives the day from empty fields. A write still under way when all cycle data is deleted gets the same 410 with `meta.id` null (since v1.51.0). Gated: `cycle.disabled` 403 when the feature is off.",
       parameters: [idempotencyKeyParameter],
       requestBody: {
         required: true,
@@ -833,7 +842,7 @@ export const cyclePaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Cycle"],
       summary: "Edit a single cycle day-log (v1.15.0)",
       description:
-        "Partial edit; an omitted field is left untouched. Owner-scoped (a cross-user id 404s). Gated.",
+        "Partial edit; an omitted field is left untouched. Owner-scoped (a cross-user id 404s, and so does an edit still under way when all cycle data is deleted). Gated.",
       requestParams: { path: z.object({ id: z.string() }) },
       requestBody: {
         required: true,
@@ -940,6 +949,7 @@ export const cyclePaths: NonNullable<ZodOpenApiObject["paths"]> = {
             },
           },
         },
+        ...deletedMeanwhile("cycle.period.deleted_in_healthlog"),
         ...cycleDisabledOnADelegableRoute,
         ...stdResponses,
       },
@@ -1050,7 +1060,7 @@ export const cyclePaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Cycle"],
       summary: "Hard-purge all cycle data (v1.15.0)",
       description:
-        "One-click privacy purge: HARD-deletes every cycle day-log (+ symptom links by cascade), custom symptom, menstrual cycle, prediction, the cycle audit trail, the cycle reminder rows in the delivery ledgers and the stored idempotent answers to cycle writes, clears the pregnancy state, the goal and the typical lengths, and deletes the model-written notes, briefing and summaries that may have read them (`aiTexts`, since v1.51.0). Coach conversations, what the Coach remembers, and backups stay. Since v1.51.0 it is NOT gated: it works while cycle tracking is off. Idempotent, but a repeat also deletes what was logged since: a client whose request timed out or got any 5xx holds its waiting cycle writes back and asks the person instead of repeating it; `cycleDataDeletedAt` on `GET /api/auth/me/cycle-prefs` tells whether it went through; only a 4xx means nothing was deleted. A batch that is still running when the purge lands writes nothing more: its remaining entries answer `skipped` with `deleted_in_healthlog`. Afterwards `/api/sync/changes` answers `cursorExpired` with reason `sync_reset`. A Health Connect record whose `lastModified` lies before the purge answers `skipped` with `deleted_in_healthlog`. A day-log sent by an app is written, because `loggedAt` is the picked day and does not tell an entry that was waiting on the device from a new one: a client sends no cycle write while this request runs, and drops the ones recorded before it once it is confirmed. Owner-scoped + audited.",
+        "One-click privacy purge: HARD-deletes every cycle day-log (+ symptom links by cascade), custom symptom, menstrual cycle, prediction, the cycle audit trail, the cycle reminder rows in the delivery ledgers and the stored idempotent answers to cycle writes, clears the pregnancy state, the goal and the typical lengths, and deletes the model-written notes, briefing and summaries that may have read them (`aiTexts`, since v1.51.0). Coach conversations, what the Coach remembers, and backups stay. Since v1.51.0 it is NOT gated: it works while cycle tracking is off. Idempotent, but a repeat also deletes what was logged since: a client whose request timed out or got any 5xx holds its waiting cycle writes back and asks the person instead of repeating it; `cycleDataDeletedAt` on `GET /api/auth/me/cycle-prefs` tells whether it went through; only a 4xx means nothing was deleted. A batch that is still running when the purge lands writes nothing more: its remaining entries answer `skipped` with `deleted_in_healthlog`, and a single write answers 410 (an edit of a day 404). Afterwards `/api/sync/changes` answers `cursorExpired` with reason `sync_reset`. A Health Connect record whose `lastModified` lies before the purge answers `skipped` with `deleted_in_healthlog`. A day-log sent by an app is written, because `loggedAt` is the picked day and does not tell an entry that was waiting on the device from a new one: a client sends no cycle write while this request runs, and drops the ones recorded before it once it is confirmed. Owner-scoped + audited.",
       responses: {
         "200": {
           description: "Purge counts.",
@@ -1111,7 +1121,7 @@ export const cyclePaths: NonNullable<ZodOpenApiObject["paths"]> = {
                 cycleProfileDto
                   .extend({
                     hasCycleData: z.boolean(),
-                    cycleDataDeletedAt: z.iso.datetime().nullable(),
+                    cycleDataDeletedAt: isoDateTime().nullable(),
                   })
                   .meta({ id: "CyclePrefsDTO" }),
                 "CyclePrefsGetEnvelope",
@@ -1140,6 +1150,7 @@ export const cyclePaths: NonNullable<ZodOpenApiObject["paths"]> = {
             },
           },
         },
+        ...deletedMeanwhile("cycle-prefs.deleted_in_healthlog"),
         ...stdResponses,
         ...malformedJsonResponse,
       },

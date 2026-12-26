@@ -45,7 +45,7 @@ const CX = VIEW / 2;
 const MARGIN = 9;
 const DRAWING = {
   inset: `-${(MARGIN / VIEW) * 100}%`,
-  size: `${((VIEW + 2 * MARGIN) / VIEW) * 100}%`,
+  width: `${((VIEW + 2 * MARGIN) / VIEW) * 100}%`,
 };
 const GAP = 0.5; // unit gap between segments so phases read as distinct arcs.
 
@@ -192,8 +192,8 @@ export function CycleRing({
         style={{
           top: DRAWING.inset,
           left: DRAWING.inset,
-          width: DRAWING.size,
-          height: DRAWING.size,
+          width: DRAWING.width,
+          height: DRAWING.width,
         }}
         aria-hidden="true"
       >

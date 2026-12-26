@@ -34,6 +34,8 @@ import {
 import { cycleDayLogPatchSchema } from "@/lib/validations/cycle";
 import { toCycleDayLogDTO, dayLogSymptomInclude } from "@/lib/cycle/dto";
 import { cycleDeleteOutcome } from "@/lib/cycle/delete-outcome";
+import { unlessCycleDeleted } from "@/lib/cycle/deletion-guard";
+import { cycleDeletionMark } from "@/lib/cycle/stored-data";
 import { withUserRowLock } from "@/lib/user-row-lock";
 
 type RouteParams = { params: Promise<{ id: string }> };
@@ -48,6 +50,7 @@ export const PATCH = apiHandler(
 
     const { id } = await params;
 
+    const deletionMark = await cycleDeletionMark(prisma, user.id);
     const existing = await prisma.cycleDayLog.findFirst({
       where: { id, deletedAt: null },
       include: dayLogSymptomInclude,
@@ -95,86 +98,99 @@ export const PATCH = apiHandler(
           : stored.contraceptive,
     };
 
-    // Field-by-field update (no mass assignment). Non-sensitive fields are
-    // written only when present; the sensitive set is re-resolved and split
-    // between plaintext columns and the envelope per the flag.
-    await prisma.cycleDayLog.update({
-      where: { id },
-      data: {
-        ...(body.flow !== undefined && { flow: body.flow }),
-        ...(body.intermenstrualBleeding !== undefined && {
-          intermenstrualBleeding: body.intermenstrualBleeding,
-        }),
-        ...(body.basalBodyTempC !== undefined && {
-          basalBodyTempC: body.basalBodyTempC,
-        }),
-        ...(body.temperatureExcluded !== undefined && {
-          temperatureExcluded: body.temperatureExcluded,
-        }),
-        ...(body.ovulationTest !== undefined && {
-          ovulationTest: body.ovulationTest,
-        }),
-        ...(body.cervicalMucus !== undefined && {
-          cervicalMucus: body.cervicalMucus,
-        }),
-        ...(body.cervixPosition !== undefined && {
-          cervixPosition: body.cervixPosition,
-        }),
-        ...(body.cervixFirmness !== undefined && {
-          cervixFirmness: body.cervixFirmness,
-        }),
-        ...(body.cervixOpening !== undefined && {
-          cervixOpening: body.cervixOpening,
-        }),
-        sexualActivity: encryptSensitive ? false : merged.sexualActivity,
-        protectedSex: encryptSensitive ? null : merged.protectedSex,
-        pregnancyTest: (encryptSensitive
-          ? null
-          : merged.pregnancyTest) as never,
-        progesteroneTest: (encryptSensitive
-          ? null
-          : merged.progesteroneTest) as never,
-        contraceptive: (encryptSensitive
-          ? null
-          : merged.contraceptive) as never,
-        sensitiveEncrypted: encryptSensitive
-          ? encrypt(JSON.stringify(merged))
-          : null,
-        ...(body.note !== undefined && {
-          notesEncrypted: body.note ? encrypt(body.note) : null,
-        }),
-        syncVersion: { increment: 1 },
-      },
-    });
-
-    // Replace symptom links only when `symptoms` was supplied.
-    if (body.symptoms !== undefined) {
-      await replaceSymptomLinks(user.id, id, body.symptoms);
-    }
-
-    const row = await claimChangedDay(existing);
-
-    // An edit that turns a day into a first bleeding day opens the cycle it
-    // starts, and an edit that takes the bleeding back off it removes the
-    // cycle that day opened. Both directions go through the same shared
-    // boundary work the capture route and the one-tap start use — a cycle that
-    // could be created here but not undone here is how the record ends up
-    // holding a period nothing on the day says happened.
-    const openedCycleId = await ensureCycleForBleedingDay(
+    const written = await unlessCycleDeleted(
       user.id,
-      existing.date,
-      user.timezone ?? DEFAULT_TIMEZONE,
-      row,
+      deletionMark,
+      async (tx) => {
+        // Field-by-field update (no mass assignment). Non-sensitive fields are
+        // written only when present; the sensitive set is re-resolved and split
+        // between plaintext columns and the envelope per the flag.
+        await tx.cycleDayLog.update({
+          where: { id },
+          data: {
+            ...(body.flow !== undefined && { flow: body.flow }),
+            ...(body.intermenstrualBleeding !== undefined && {
+              intermenstrualBleeding: body.intermenstrualBleeding,
+            }),
+            ...(body.basalBodyTempC !== undefined && {
+              basalBodyTempC: body.basalBodyTempC,
+            }),
+            ...(body.temperatureExcluded !== undefined && {
+              temperatureExcluded: body.temperatureExcluded,
+            }),
+            ...(body.ovulationTest !== undefined && {
+              ovulationTest: body.ovulationTest,
+            }),
+            ...(body.cervicalMucus !== undefined && {
+              cervicalMucus: body.cervicalMucus,
+            }),
+            ...(body.cervixPosition !== undefined && {
+              cervixPosition: body.cervixPosition,
+            }),
+            ...(body.cervixFirmness !== undefined && {
+              cervixFirmness: body.cervixFirmness,
+            }),
+            ...(body.cervixOpening !== undefined && {
+              cervixOpening: body.cervixOpening,
+            }),
+            sexualActivity: encryptSensitive ? false : merged.sexualActivity,
+            protectedSex: encryptSensitive ? null : merged.protectedSex,
+            pregnancyTest: (encryptSensitive
+              ? null
+              : merged.pregnancyTest) as never,
+            progesteroneTest: (encryptSensitive
+              ? null
+              : merged.progesteroneTest) as never,
+            contraceptive: (encryptSensitive
+              ? null
+              : merged.contraceptive) as never,
+            sensitiveEncrypted: encryptSensitive
+              ? encrypt(JSON.stringify(merged))
+              : null,
+            ...(body.note !== undefined && {
+              notesEncrypted: body.note ? encrypt(body.note) : null,
+            }),
+            syncVersion: { increment: 1 },
+          },
+        });
+
+        // Replace symptom links only when `symptoms` was supplied.
+        if (body.symptoms !== undefined) {
+          await replaceSymptomLinks(user.id, id, body.symptoms, "MANUAL", tx);
+        }
+
+        const row = await claimChangedDay(existing, tx);
+
+        // An edit that turns a day into a first bleeding day opens the cycle it
+        // starts, and an edit that takes the bleeding back off it removes the
+        // cycle that day opened. Both directions go through the same shared
+        // boundary work the capture route and the one-tap start use — a cycle that
+        // could be created here but not undone here is how the record ends up
+        // holding a period nothing on the day says happened.
+        const openedCycleId = await ensureCycleForBleedingDay(
+          user.id,
+          existing.date,
+          user.timezone ?? DEFAULT_TIMEZONE,
+          row,
+          tx,
+        );
+        let removedCycleId: string | null = null;
+        let restored: Array<{ cycleId: string; startDate: string }> = [];
+        if (!openedCycleId && !stillBleeds(row)) {
+          const removed = await removeCycleStartedOn(
+            tx,
+            user.id,
+            existing.date,
+          );
+          removedCycleId = removed?.cycleId ?? null;
+          restored = removed?.restored ?? [];
+        }
+        return { row, openedCycleId, removedCycleId, restored };
+      },
     );
-    let removedCycleId: string | null = null;
-    let restored: Array<{ cycleId: string; startDate: string }> = [];
-    if (!openedCycleId && !stillBleeds(row)) {
-      const removed = await withUserRowLock(user.id, (db) =>
-        removeCycleStartedOn(db, user.id, existing.date),
-      );
-      removedCycleId = removed?.cycleId ?? null;
-      restored = removed?.restored ?? [];
-    }
+    // Deleted with all cycle data while the edit was under way.
+    if (!written) return apiError("Day-log not found", 404);
+    const { row, openedCycleId, removedCycleId, restored } = written;
 
     await auditLog("cycle.day-log.update", {
       userId: user.id,
@@ -250,7 +266,7 @@ export const DELETE = apiHandler(
     // the forecast never came back. The cycle boundary is then re-derived for
     // the preceding cycle, the same repair the cycle delete does.
     const removed = await withUserRowLock(user.id, async (db) => {
-      await db.cycleDayLog.update({
+      await db.cycleDayLog.updateMany({
         where: { id },
         data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
       });

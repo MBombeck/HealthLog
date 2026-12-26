@@ -23,9 +23,8 @@ const {
 }));
 
 vi.mock("@/lib/db", async () => {
-  const { withRowLockDouble } = await import(
-    "@/lib/cycle/__tests__/row-lock-double"
-  );
+  const { withRowLockDouble } =
+    await import("@/lib/cycle/__tests__/row-lock-double");
   return {
     prisma: withRowLockDouble({
       user: { findUnique: findUserMock },

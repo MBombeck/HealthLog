@@ -37,7 +37,9 @@ vi.mock("@/lib/db", async () => {
           // (userId, dateKey, reserved, operatorReserved, …).
           ledgerTotal += Number(v[2] ?? 0);
           ledgerOperator += Number(v[3] ?? 0);
-          return [{ total_tokens: ledgerTotal, operator_tokens: ledgerOperator }];
+          return [
+            { total_tokens: ledgerTotal, operator_tokens: ledgerOperator },
+          ];
         },
       ),
       $executeRaw: vi.fn(

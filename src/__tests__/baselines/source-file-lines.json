@@ -1,7 +1,7 @@
 {
   "$comment": "Production files over 800 lines and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 66,
-  "total": 70014,
+  "total": 70012,
   "entries": {
     "components/cycle/log-day-sheet.tsx": 1610,
     "components/insights/coach-panel/coach-conversation.tsx": 1241,
@@ -40,7 +40,7 @@
     "lib/google-health/sync-core.ts": 1593,
     "lib/idempotency.ts": 886,
     "lib/illness/correlation.ts": 1059,
-    "lib/import/health-connect/import.ts": 1289,
+    "lib/import/health-connect/import.ts": 1287,
     "lib/import/unzip-export-xml.ts": 823,
     "lib/insights/comprehensive-aggregator.ts": 817,
     "lib/insights/correlation-channel-series.ts": 1131,

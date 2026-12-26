@@ -24,7 +24,10 @@ import { annotate } from "@/lib/logging/context";
 import { withIdempotency } from "@/lib/idempotency";
 import { auditLog } from "@/lib/auth/audit";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { unlessCycleDeleted } from "@/lib/cycle/deletion-guard";
 import { requireCycleEnabled } from "@/lib/cycle/gate";
+import { cycleDeletionMark } from "@/lib/cycle/stored-data";
+import { deletedInHealthLogRefusal } from "@/lib/sync/tombstone-repost-response";
 import {
   createCustomSymptomSchema,
   decryptCustomLabel,
@@ -83,6 +86,7 @@ async function postCustomSymptom(request: NextRequest): Promise<Response> {
   // v1.37.0 — MANAGE. The record's own symptom vocabulary, which the day-log
   // writes the level admits need in order to say anything.
   const { user, actor } = await requireRecordAuth("manage", "cycle");
+  const deletionMark = await cycleDeletionMark(prisma, user.id);
 
   const gate = await requireCycleEnabled(user.id, user.gender);
   if (!gate.enabled) return gate.response;
@@ -120,21 +124,24 @@ async function postCustomSymptom(request: NextRequest): Promise<Response> {
   }
 
   const key = mintCustomSymptomKey();
-  const created = await prisma.cycleSymptom.create({
-    data: {
-      categoryId: CUSTOM_SYMPTOM_CATEGORY_ID,
-      key,
-      // Catalogue rows resolve `labelKey` against the locale; a custom symptom
-      // renders its decrypted `label` instead, so labelKey just mirrors the
-      // key for a stable, non-empty value.
-      labelKey: key,
-      labelEncrypted: encryptCustomLabel(parsed.data.label),
-      icon: parsed.data.icon ?? null,
-      sortOrder: activeCount,
-      userId: user.id,
-    },
-    select: { key: true, icon: true },
-  });
+  const created = await unlessCycleDeleted(user.id, deletionMark, (tx) =>
+    tx.cycleSymptom.create({
+      data: {
+        categoryId: CUSTOM_SYMPTOM_CATEGORY_ID,
+        key,
+        // Catalogue rows resolve `labelKey` against the locale; a custom symptom
+        // renders its decrypted `label` instead, so labelKey just mirrors the
+        // key for a stable, non-empty value.
+        labelKey: key,
+        labelEncrypted: encryptCustomLabel(parsed.data.label),
+        icon: parsed.data.icon ?? null,
+        sortOrder: activeCount,
+        userId: user.id,
+      },
+      select: { key: true, icon: true },
+    }),
+  );
+  if (!created) return deletedInHealthLogRefusal("cycleSymptom", null);
 
   // Audit the create (same tier as a mood-tag custom) — counts + the icon
   // only, NEVER the decrypted label.
