@@ -39,7 +39,7 @@ const EVERY_PURPOSE: Record<string, string> = {
     "A password change or an admin reset ends every standing door to the record, the printed card's link and a wallet pass's alike.",
   "lib/onboarding/checklist-extras-load.ts count":
     "The extras read asks whether the card is carried at all; a printed card's link and a wallet pass both count.",
-  "lib/managed-profiles/lifecycle.ts updateMany":
+  "lib/managed-profiles/handover-standing-access.ts updateMany":
     "A handover ends every link a guardian made for the profile, whatever it is for.",
 };
 

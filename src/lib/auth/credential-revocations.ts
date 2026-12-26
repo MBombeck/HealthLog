@@ -57,8 +57,9 @@ export function credentialRevocations(
     // A clinician share link opens the record without signing in. Whoever
     // held the old password could have made one, and it would outlive the
     // change; the owner makes a fresh link for the people who should keep it.
+    // The links this account minted for a profile it manages end with it.
     db.clinicianShareLink.updateMany({
-      where: { userId, revokedAt: null },
+      where: { OR: [{ userId }, { createdById: userId }], revokedAt: null },
       data: { revokedAt: now },
     }),
     // A cycle calendar feed is the same kind of door (#1350): a URL that

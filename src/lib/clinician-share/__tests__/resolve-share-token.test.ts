@@ -35,6 +35,7 @@ function liveRow(overrides: Record<string, unknown> = {}) {
   return {
     id: "link-1",
     userId: "owner-1",
+    createdById: "owner-1",
     label: "Cardiology",
     rangeStart: new Date("2026-01-01T00:00:00.000Z"),
     rangeEnd: null,

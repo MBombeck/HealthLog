@@ -112,6 +112,7 @@ vi.mock("@/lib/import/health-connect/queue-staged", async () => {
 // No real wait between retries: every queued 429 says `Retry-After: 0`.
 
 import { decrypt } from "@/lib/crypto";
+import { emptyRestoreLinks } from "@/lib/export/restore-context";
 import {
   createFakeDrive,
   FAKE_FOLDER_ID,
@@ -674,6 +675,7 @@ describe("backup", () => {
           ownerId: userId,
           payload: section,
           cleared,
+          links: emptyRestoreLinks(),
         } as never);
       });
 

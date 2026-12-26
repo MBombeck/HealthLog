@@ -12,6 +12,7 @@ import { decrypt } from "@/lib/crypto";
 import { prisma } from "@/lib/db";
 import { auditLog } from "@/lib/auth/audit";
 import { getClientIp, apiSuccess, apiError } from "@/lib/api-response";
+import { assertStillActing } from "@/lib/sharing/guardian-minted";
 import { annotate } from "@/lib/logging/context";
 import { INSIGHTS_CACHE_CLEARED } from "@/lib/insights/cached-text-cipher";
 import { forgetProviderHealth } from "@/lib/ai/provider-health-ledger";
@@ -37,7 +38,8 @@ import {
  * try to re-poll a stale device id.
  */
 export const POST = apiHandler(async (request: NextRequest) => {
-  const { user } = await requireAuth();
+  const auth = await requireAuth();
+  const { user } = auth;
 
   const rl = await checkRateLimit(`codex-device-poll:${user.id}`, 60, 60_000);
   if (!rl.allowed) throw new HttpError(429, "Too many requests");
@@ -84,6 +86,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
   // The account id is mandatory for the `ChatGPT-Account-ID` header
   // on every Codex backend request.
   const enc = encryptCodexCreds(result.creds);
+  await assertStillActing(auth);
   await prisma.user.update({
     where: { id: user.id },
     data: {
