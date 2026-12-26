@@ -35,10 +35,8 @@ vi.mock("@/lib/rollups/measurement-read-wmy", () => ({
 }));
 
 import { measurementTypeEnum } from "@/lib/validations/measurement";
-import {
-  BASELINE_MIN_HISTORY_DAYS,
-  computeVitalsBaseline,
-} from "@/lib/insights/derived/baseline";
+import { computeVitalsBaseline } from "@/lib/insights/derived/baseline";
+import { BASELINE_MIN_HISTORY_DAYS } from "@/lib/insights/derived/registry";
 import { plausibleMetricRange } from "@/lib/measurements/value-domain";
 import type { MeasurementType } from "@/generated/prisma/client";
 

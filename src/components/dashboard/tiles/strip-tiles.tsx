@@ -38,6 +38,7 @@ import {
   type MetricName,
 } from "@/lib/measurements/type-label-keys";
 import type { TrendDirectionSentiment } from "@/lib/insights/trend-sentiment";
+import { metricFractionDigits } from "@/lib/measurements/value-domain";
 
 import type { DashboardTileContext } from "./tile-context";
 import { pulseTileMeasure } from "@/lib/dashboard/pulse-tile";
@@ -140,7 +141,7 @@ function metricCard(
   return (
     <TrendCard
       key={id}
-      fractionDigits={props.fractionDigits}
+      fractionDigits={props.fractionDigits ?? metricFractionDigits(props.type)}
       label={props.label}
       latest={value(headlineValue(s))}
       unit={props.unit}
@@ -266,7 +267,7 @@ export const STRIP_TILES: readonly StripTile[] = [
                 trend7Delta: summaryToTrend7Delta(dia),
               }}
               unit="mmHg"
-              fractionDigits={0}
+              fractionDigits={metricFractionDigits("BLOOD_PRESSURE_SYS")}
               avg7={sys?.avg7 ?? null}
               avg30={sys?.avg30 ?? null}
               avg7ColorClass={comparisonToneClass(tone?.avg7)}
@@ -301,7 +302,6 @@ export const STRIP_TILES: readonly StripTile[] = [
           : ctx.t("dashboard.pulseShort"),
         unit: "bpm",
         icon: TrendingUp,
-        fractionDigits: 0,
         range: hasRestingHr ? ctx.pulseDisplayRange : null,
       });
     },
@@ -361,7 +361,6 @@ export const STRIP_TILES: readonly StripTile[] = [
         label: ctx.t("dashboard.stepsShort") ?? "Steps",
         unit: "",
         icon: Footprints,
-        fractionDigits: 0,
       }),
   ),
   metricTile("vo2Max", "VO2_MAX", (ctx) => ({
@@ -385,7 +384,6 @@ export const STRIP_TILES: readonly StripTile[] = [
         label: metricName(ctx.hrv.type, ctx.t),
         unit: "ms",
         icon: HeartPulse,
-        fractionDigits: 0,
       }),
   ),
   metricTile("oxygenSaturation", "OXYGEN_SATURATION", (ctx) => ({
@@ -428,8 +426,6 @@ export const STRIP_TILES: readonly StripTile[] = [
     label: ctx.t("nutrients.names.water"),
     unit: "mL",
     icon: GlassWater,
-    // Whole millilitres, as the nutrients page prints a day of water.
-    fractionDigits: 0,
     trendConfidenceFloor: NUTRIENT_TREND_CONFIDENCE_FLOOR,
   })),
   // Energy intake, opt-in: the day's total kcal, neutral like water (more is
@@ -438,7 +434,6 @@ export const STRIP_TILES: readonly StripTile[] = [
     label: ctx.t("nutrients.names.energy"),
     unit: "kcal",
     icon: Flame,
-    fractionDigits: 0,
     trendConfidenceFloor: NUTRIENT_TREND_CONFIDENCE_FLOOR,
   })),
   {

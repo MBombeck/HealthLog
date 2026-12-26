@@ -81,3 +81,49 @@ export function isInputRefusal(err: unknown): boolean {
   if (PRISMA_INPUT_CODES.has(code)) return true;
   return /^22[0-9A-Z]{3}$/.test(code);
 }
+
+/**
+ * The reason of an entry whose row the database refused (`isContentRefusal`):
+ * final for that entry, on every route a phone sends batches to.
+ */
+export const UNWRITABLE_REASON = "unwritable" as const;
+
+/**
+ * What a failed write says about the next one.
+ *
+ *   - `refused`: the database does not take this row because of what it
+ *     holds, a constraint or a value. Writing it again gets the same answer,
+ *     so a batch route says so for that entry alone, and finally.
+ *   - `busy`: a statement or a transaction ran out of time, on a lock or
+ *     otherwise, or the server is out of resources. The next entry would wait
+ *     as long again, so a loop over entries stops here.
+ *   - `unreachable`: the connection is gone or cannot be had.
+ *   - `other`: any other fault, among them 23505, a row that landed meanwhile
+ *     and that the next try reads.
+ *
+ * All but `refused` may pass: the phone has to be told to send the batch
+ * again.
+ */
+export type WriteFailureKind = "refused" | "busy" | "unreachable" | "other";
+
+export function writeFailureKind(err: unknown): WriteFailureKind {
+  if (isInputRefusal(err)) return "refused";
+  const { cause, code } = classifyRestoreFailure(err);
+  switch (cause) {
+    case "constraint":
+      return code === "23505" ? "other" : "refused";
+    case "timeout":
+    case "lock":
+    case "storage":
+      return "busy";
+    case "connection":
+      return "unreachable";
+    default:
+      return "other";
+  }
+}
+
+/** Whether the database refused the row itself, for good. */
+export function isContentRefusal(err: unknown): boolean {
+  return writeFailureKind(err) === "refused";
+}

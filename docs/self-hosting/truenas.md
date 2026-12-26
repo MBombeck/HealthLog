@@ -40,7 +40,9 @@ database dataset and in one value you must keep yourself: the encryption key.
 4. Install. The first start applies the database migrations before the web
    server listens, so give it a minute. The app shows as running once
    `/api/health` answers.
-5. Open the App URL. The first account you register becomes the admin.
+5. Open the App URL. The app's log prints the setup token it asks for (the
+   line starting `[setup]`), and the first account you register with it
+   becomes the admin.
 
 The App URL has to match the address in the browser: passkeys, sign-in
 redirects and the links in notifications are built from it. If you later put

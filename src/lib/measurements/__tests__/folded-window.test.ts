@@ -94,7 +94,7 @@ describe("coveringStatsExternalId", () => {
     const at = new Date("2026-01-01T22:30:00.000Z");
     expect(
       coveringStatsExternalId(
-        { type: "PULSE", measuredAt: at },
+        { type: "PULSE", source: "APPLE_HEALTH", measuredAt: at },
         "Europe/Berlin",
       ),
     ).toBe("stats:HKQuantityTypeIdentifierHeartRate:2026-01-01T23");
@@ -102,13 +102,31 @@ describe("coveringStatsExternalId", () => {
     const late = new Date("2026-01-01T23:30:00.000Z");
     expect(
       coveringStatsExternalId(
-        { type: "RESPIRATORY_RATE", measuredAt: late },
+        { type: "RESPIRATORY_RATE", source: "APPLE_HEALTH", measuredAt: late },
         "Europe/Berlin",
       ),
     ).toBe("stats:HKQuantityTypeIdentifierRespiratoryRate:2026-01-02");
+    // The same type folds by the hour for Health Connect: the grain is the
+    // source's rule, not the type's.
     expect(
       coveringStatsExternalId(
-        { type: "WEIGHT", measuredAt: at },
+        {
+          type: "RESPIRATORY_RATE",
+          source: "HEALTH_CONNECT",
+          measuredAt: late,
+        },
+        "Europe/Berlin",
+      ),
+    ).toBe("stats:HKQuantityTypeIdentifierRespiratoryRate:2026-01-02T00");
+    expect(
+      coveringStatsExternalId(
+        { type: "RESPIRATORY_RATE", source: "WITHINGS", measuredAt: late },
+        "Europe/Berlin",
+      ),
+    ).toBeNull();
+    expect(
+      coveringStatsExternalId(
+        { type: "WEIGHT", source: "APPLE_HEALTH", measuredAt: at },
         "Europe/Berlin",
       ),
     ).toBeNull();
@@ -288,7 +306,7 @@ describe("Health Connect", () => {
     };
   }
 
-  it("takes a raw dense sample past the window, and not a mean-type one", () => {
+  it("takes a raw dense sample past the window, respiratory rate included, and no mean-type one", () => {
     expect(isFoldedWindowCandidate(hc("PULSE", old), NOW)).toBe(true);
     expect(
       isFoldedWindowCandidate(
@@ -297,8 +315,16 @@ describe("Health Connect", () => {
       ),
     ).toBe(false);
     expect(isFoldedWindowCandidate(hc("RESPIRATORY_RATE", old), NOW)).toBe(
-      false,
+      true,
     );
+    // Apple Health's own day grace does not reach Health Connect.
+    expect(
+      isFoldedWindowCandidate(
+        hc("RESPIRATORY_RATE", new Date(NOW.getTime() - 3 * DAY)),
+        NOW,
+      ),
+    ).toBe(false);
+    expect(isFoldedWindowCandidate(hc("WALKING_SPEED", old), NOW)).toBe(false);
     expect(
       isFoldedWindowCandidate(
         hc("PULSE", old, {

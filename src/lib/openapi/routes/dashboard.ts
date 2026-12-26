@@ -52,7 +52,7 @@ const dashboardWidgetConfig = z.object({
   pinned: z.boolean().optional().meta({
     deprecated: true,
     description:
-      "Deprecated since 1.51, removed in 1.52. Never stored or served: the tiles follow the saved order alone. A PUT that still sends it is accepted and the field dropped; it switches nothing on or off.",
+      "Deprecated since 1.51, removed in 1.53 at the earliest. Never stored or served: the tiles follow the saved order alone. A PUT that still sends it is accepted and the field dropped; it switches nothing on or off.",
   }),
 });
 
@@ -70,6 +70,12 @@ const dashboardChartOverlayPrefs = z.object({
     .optional()
     .describe(
       "The night metrics the sleep timeline (`sleepNight`) draws over its stages, at most two. Absent means none chosen. Preserved when a PUT omits it.",
+    ),
+  showRestingHeartRate: z
+    .boolean()
+    .optional()
+    .describe(
+      "Whether the pulse page (`pulse`) draws the resting heart rate beside the pulse. Absent means it does. Preserved when a PUT omits it.",
     ),
 });
 
@@ -402,6 +408,12 @@ const chartOverlayPrefsPutBody = z
           .optional()
           .describe(
             "The night metrics the sleep timeline (`chartKey: sleepNight`) draws over its stages, at most two. Omitting it stores the slot without the field, which draws none.",
+          ),
+        showRestingHeartRate: z
+          .boolean()
+          .optional()
+          .describe(
+            "Whether the pulse page (`chartKey: pulse`) draws the resting heart rate beside the pulse. Never chosen, it does. Omitting it keeps the stored choice.",
           ),
       })
       .describe(

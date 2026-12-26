@@ -14,7 +14,13 @@ import {
   BACKUP_KEY_MISSING_CODE,
   describeBackupKeyProblem,
 } from "@/lib/export/backup-key-ids";
+import { BackupBlobTooLargeError } from "@/lib/export/backup-blob";
 import { findIncompleteDocument } from "@/lib/export/documents-backup";
+import {
+  accountMark,
+  dropPreRestoreCopy,
+  takePreRestoreCopy,
+} from "@/lib/export/pre-restore-copy";
 import type { MeasurementRestorePrepass } from "@/lib/export/restore-context";
 import type {
   RestoreBackupInput,
@@ -33,6 +39,7 @@ import {
   type BackupSource,
   type StreamedBackup,
 } from "@/lib/export/streamed-backup";
+import { annotate } from "@/lib/logging/context";
 import type { BackupPayload } from "@/lib/validations/backup";
 import { isCompatibleSchemaVersion } from "@/lib/validations/backup-summary";
 
@@ -56,12 +63,22 @@ export const RESTORE_AFTER_TRANSACTION_ALLOWANCE_MS = 10 * 60 * 1000;
  * readings restored in 196 s on a fast host and in 19 min on a database held
  * to half a CPU and 40 MB/s of writes, where its transaction ran 16 min of a
  * 37 min budget.
+ *
+ * A document adds a quarter of a second: its stored bytes are read and written
+ * back, and its text is opened, hashed into search tokens and indexed. A guess
+ * on the generous side, not a measurement.
  */
 export function restoreTransactionTimeoutMs(
   fileMeasurements: number,
   currentMeasurements: number,
+  fileDocuments: number,
 ): number {
-  return 120_000 + fileMeasurements + Math.ceil(currentMeasurements / 10);
+  return (
+    120_000 +
+    fileMeasurements +
+    Math.ceil(currentMeasurements / 10) +
+    fileDocuments * 250
+  );
 }
 
 export function refused(
@@ -357,8 +374,160 @@ async function checkCarriage(
   return null;
 }
 
+/** Whether the transaction and the work after it still fit the deadline. */
+function fitsDeadline(
+  input: RestoreBackupInput,
+  transactionTimeoutMs: number,
+): boolean {
+  return (
+    input.deadline === undefined ||
+    Date.now() +
+      transactionTimeoutMs +
+      RESTORE_AFTER_TRANSACTION_ALLOWANCE_MS <=
+      input.deadline
+  );
+}
+
 /**
- * The transaction's own limit grows with the measurements. When a caller has
+ * How often the copy is taken again when the account changed under it. An
+ * account that is still changing after that is left as it is.
+ */
+const LATE_COPIES = 3;
+
+/** The copy that undoes this restore, and the record it was taken of. */
+export interface KeptState {
+  copyId: string;
+  requestedAt: Date;
+  mark: string;
+  /** The transaction's limit, with room to take the copy again inside it. */
+  transactionTimeoutMs: number;
+}
+
+/** The present state could not be kept; thrown inside the restore, undoes it. */
+export class PresentStateNotKeptError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = "PresentStateNotKeptError";
+  }
+}
+
+/** Record and answer that the present state could not be kept. */
+export async function copyFailedRefusal(
+  input: RestoreBackupInput,
+  ownerId: string,
+  err: unknown,
+): Promise<RestoreBackupOutcome> {
+  const reason =
+    err instanceof PresentStateNotKeptError ? (err.cause ?? err) : err;
+  const message = reason instanceof Error ? reason.message : String(reason);
+  await auditRefusal(input, { ownerId, reason: "copy_failed", message });
+  const told =
+    reason instanceof BackupBlobTooLargeError ||
+    reason instanceof PresentStateNotKeptError;
+  return refused(
+    503,
+    "copy_failed",
+    `The account's current data could not be kept first, so nothing was changed. ${told ? message : "The audit log names the error."}`,
+  );
+}
+
+/**
+ * Keep the account's present state before it is replaced, or say why the
+ * restore must not go on.
+ *
+ * A copy that cannot be written stops the restore, as it stops a data wipe: the
+ * operator is told the state is kept, and a restore of the wrong copy would
+ * otherwise be final. Writing it takes time too, so the deadline is asked
+ * again afterwards.
+ */
+export async function keepPresentState(
+  input: RestoreBackupInput,
+  ownerId: string,
+  transactionTimeoutMs: number,
+): Promise<
+  { ok: true; kept: KeptState } | { ok: false; outcome: RestoreBackupOutcome }
+> {
+  const requestedAt = input.requestedAt ?? new Date();
+  const startedAt = Date.now();
+  let copyId: string;
+  let mark: string;
+  try {
+    mark = await accountMark(prisma, ownerId, transactionTimeoutMs);
+    ({ id: copyId } = await takePreRestoreCopy(prisma, ownerId, requestedAt));
+  } catch (err) {
+    return { ok: false, outcome: await copyFailedRefusal(input, ownerId, err) };
+  }
+  if (!fitsDeadline(input, transactionTimeoutMs)) {
+    await dropPreRestoreCopy(prisma, copyId);
+    await auditRefusal(input, { ownerId, reason: "time_budget" });
+    return {
+      ok: false,
+      outcome: refused(
+        503,
+        "time_budget",
+        "Keeping the account's current data first left too little time for the restore itself. Nothing was changed.",
+      ),
+    };
+  }
+  // Taking the copy again runs inside the transaction, so its limit has room
+  // for that at the pace just measured, as far as the deadline allows.
+  const now = Date.now();
+  const spareMs =
+    (input.deadline ?? Infinity) -
+    now -
+    RESTORE_AFTER_TRANSACTION_ALLOWANCE_MS -
+    transactionTimeoutMs;
+  const lateMs = Math.min((LATE_COPIES + 1) * (now - startedAt), spareMs);
+  return {
+    ok: true,
+    kept: {
+      copyId,
+      requestedAt,
+      mark,
+      transactionTimeoutMs: transactionTimeoutMs + Math.max(0, lateMs),
+    },
+  };
+}
+
+/**
+ * Take the copy again when the account changed since it was started: a dose
+ * ticked off, a mood, a lab value, a reading a phone sent. Without it the
+ * restore deletes the entry and no copy holds it.
+ *
+ * Asked at the end of the restore's transaction and over a connection of its
+ * own, which still sees the account as it was, plus whatever anyone added
+ * meanwhile. So one question covers the time the first copy took and the time
+ * the restore took, for writers that hold no lock against it as well. The
+ * answer is asked again after every further copy, and an account that never
+ * holds still undoes the restore ({@link PresentStateNotKeptError}). The copy
+ * is replaced under the same name.
+ */
+export async function keepLateChanges(
+  ownerId: string,
+  kept: KeptState,
+): Promise<void> {
+  for (let taken = 0; ; taken++) {
+    const mark = await accountMark(prisma, ownerId, kept.transactionTimeoutMs);
+    if (mark === kept.mark) return;
+    if (taken === LATE_COPIES) {
+      throw new PresentStateNotKeptError(
+        "It kept changing while it was copied. Try again when nothing is being entered or synced.",
+      );
+    }
+    kept.mark = mark;
+    annotate({ meta: { restore_copy_taken_again: taken + 1 } });
+    try {
+      await takePreRestoreCopy(prisma, ownerId, kept.requestedAt);
+    } catch (err) {
+      throw new PresentStateNotKeptError("Writing it again failed.", {
+        cause: err,
+      });
+    }
+  }
+}
+
+/**
+ * The transaction's own limit grows with what the file carries. When a caller has
  * a deadline of its own (the background job's time budget) and that limit
  * would run past it, the restore is refused here, above the first delete,
  * rather than started and cut off by the queue. Counted here, before the
@@ -367,7 +536,7 @@ async function checkCarriage(
  */
 async function checkTimeBudget(
   input: RestoreBackupInput,
-  streamed: StreamedBackup,
+  { streamed, payload }: ReadBackup,
   ownerId: string,
 ): Promise<
   | { ok: true; transactionTimeoutMs: number }
@@ -379,12 +548,9 @@ async function checkTimeBudget(
   const transactionTimeoutMs = restoreTransactionTimeoutMs(
     streamed.measurementCount,
     currentMeasurements,
+    payload.documents.length,
   );
-  if (
-    input.deadline !== undefined &&
-    Date.now() + transactionTimeoutMs + RESTORE_AFTER_TRANSACTION_ALLOWANCE_MS >
-      input.deadline
-  ) {
+  if (!fitsDeadline(input, transactionTimeoutMs)) {
     await auditRefusal(input, {
       ownerId,
       reason: "time_budget",
@@ -423,7 +589,7 @@ export async function checkBackupBeforeRestore(
   const { owner } = ownership;
   const carriage = await checkCarriage(input, read, owner);
   if (carriage) return { ok: false, outcome: carriage };
-  const budget = await checkTimeBudget(input, read.streamed, owner.id);
+  const budget = await checkTimeBudget(input, read, owner.id);
   if (!budget.ok) return budget;
   return {
     ok: true,

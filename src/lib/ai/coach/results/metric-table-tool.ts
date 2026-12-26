@@ -211,13 +211,11 @@ const UNIT_TOKENS: Readonly<Record<string, string>> = {
 };
 
 /**
- * Decimals for the types whose unit alone decides wrongly: a step length of
- * 0.72 m is not 1 m, a walking speed of 1.35 m/s is not 1.4, and a count of
- * loud-sound events has no fraction.
+ * Decimals for an untransformed type whose unit alone decides wrongly: a
+ * count of loud-sound events has no fraction. A converted type (a step
+ * length, a speed) takes its transform's decimals instead.
  */
 const DECIMALS_BY_TYPE: Readonly<Partial<Record<MeasurementType, number>>> = {
-  WALKING_STEP_LENGTH: 2,
-  WALKING_SPEED: 2,
   AUDIO_EXPOSURE_EVENT: 0,
 };
 

@@ -3,22 +3,13 @@
 import { Moon } from "lucide-react";
 
 import { useTranslations } from "@/lib/i18n/context";
+import { splitHoursMinutes } from "@/lib/i18n/duration";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { InfoPopover } from "@/components/ui/info-popover";
 import { TileHeader } from "@/components/insights/tile-header";
 import { LearningGate } from "@/components/ui/learning-gate";
 import { MEASUREMENT_SOURCE_SETTINGS_LABEL_KEYS } from "@/lib/i18n/source-labels";
 import type { SleepDebtDto } from "./use-sleep-rhythm";
-
-/** Whole hours + minutes from a minute total, for the headline figure. */
-function hoursMinutes(totalMinutes: number): {
-  hours: number;
-  minutes: number;
-} {
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = Math.round(totalMinutes - hours * 60);
-  return { hours, minutes };
-}
 
 /**
  * v1.17.0 — sleep-debt headline.
@@ -68,7 +59,7 @@ export function SleepDebtCard({ debt }: { debt: SleepDebtDto }) {
     );
   }
 
-  const { hours, minutes } = hoursMinutes(debt.debtMinutes);
+  const { hours, minutes } = splitHoursMinutes(debt.debtMinutes);
   const isClear = debt.debtMinutes === 0;
 
   return (

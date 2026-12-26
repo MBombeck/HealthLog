@@ -33,8 +33,8 @@
  *   - paddle sports (Canoeing, Kayaking, StandUpPaddling) → `"rowing"`
  *     (closest upper-body cardio bucket, same call WHOOP made for
  *     Kayaking/Paddleboarding).
- *   - racket / paddle-court sports (Badminton, Padel, Pickleball,
- *     Racquetball, Squash, TableTennis, Tennis) → `"tennis"`.
+ *   - racket / paddle-court sports (Padel, Pickleball, Racquetball, Squash,
+ *     TableTennis, Tennis) → `"tennis"`; Badminton has its own bucket.
  *   - functional / mixed-modal training (Crossfit, RockClimbing) →
  *     `"crossTraining"`.
  *   - recovery / mobility work (Pilates, PhysicalTherapy) → `"mindAndBody"`.
@@ -72,7 +72,7 @@ interface StravaSportTableRow {
 export const STRAVA_SPORT_TABLE: readonly StravaSportTableRow[] = [
   { name: "AlpineSki", canonical: "other" },
   { name: "BackcountrySki", canonical: "other" },
-  { name: "Badminton", canonical: "tennis" },
+  { name: "Badminton", canonical: "badminton" },
   { name: "Basketball", canonical: "basketball" },
   { name: "Canoeing", canonical: "rowing" },
   { name: "Cricket", canonical: "other" },

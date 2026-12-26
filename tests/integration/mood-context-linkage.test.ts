@@ -217,6 +217,35 @@ describe("mood context linkage (real Postgres)", () => {
     });
   });
 
+  it("reads HRV in the account's measure, RMSSD when it has any", async () => {
+    const hrv = (type: "HRV_RMSSD" | "HEART_RATE_VARIABILITY", value: number) =>
+      getPrismaClient().measurement.create({
+        data: {
+          userId: TEST_USER_ID,
+          type,
+          value,
+          unit: "ms",
+          measuredAt: new Date("2026-06-11T06:00:00.000Z"),
+          source: "MANUAL",
+        },
+      });
+
+    await hrv("HRV_RMSSD", 38);
+    expect((await readLinked()).vitals.heartRateVariability).toEqual({
+      present: true,
+      value: 38,
+      unit: "ms",
+    });
+
+    // An SDNN reading beside it does not take over: one measure, never both.
+    await hrv("HEART_RATE_VARIABILITY", 52);
+    expect((await readLinked()).vitals.heartRateVariability).toEqual({
+      present: true,
+      value: 38,
+      unit: "ms",
+    });
+  });
+
   it("blanks the sleep block when the sleep module is off, rather than answering zero", async () => {
     await writeSleep(400);
     expect((await readLinked()).sleep.available).toBe(true);

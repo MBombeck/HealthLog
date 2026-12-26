@@ -19,6 +19,7 @@ import { POST as pair } from "@/app/api/health-connect/pair/route";
 import { GET as readState } from "@/app/api/health-connect/state/route";
 import { POST as postBatch } from "@/app/api/health-connect/batch/route";
 import { readRouteGeometry } from "@/lib/workouts/route-geometry-cipher";
+import { hcStateResultSchema } from "@/lib/validations/health-connect-sync";
 import { rememberDeletedWorkout } from "@/lib/workouts/tombstones";
 
 vi.mock("@/lib/insights/status-invalidation", () => ({
@@ -154,6 +155,30 @@ describe("health connect workout detail", () => {
     expect(res.status).toBe(200);
     expect(res.data.capabilities).toContain("workout-detail");
   });
+
+  it.each([true, false])(
+    "says whether the account keeps routes: %s",
+    async (keeps) => {
+      const p = await pairDevice(keeps);
+      const state = async () =>
+        hcStateResultSchema.parse(
+          (
+            await callRoute(readState, {
+              method: "GET",
+              route: "/api/health-connect/state",
+              auth: p.auth,
+            })
+          ).data,
+        );
+      expect((await state()).storesRoutes).toBe(keeps);
+      // The switch in Settings counts from the next read on.
+      await getPrismaClient().user.update({
+        where: { id: p.userId },
+        data: { storeWorkoutRoutes: !keeps },
+      });
+      expect((await state()).storesRoutes).toBe(!keeps);
+    },
+  );
 
   it("lands totals, one curve and one sealed route", async () => {
     const p = await pairDevice(true);

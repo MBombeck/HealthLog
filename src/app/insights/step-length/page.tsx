@@ -21,8 +21,6 @@ export default function InsightsSchrittlaengePage() {
       chartKey="walkingStepLength"
       i18nPrefix="insights.walkingStepLength"
       explainerMetric="stepLength"
-      unit="m"
-      yAxisUnit="m"
       emptyStateIcon={<Footprints className="size-6" />}
       emptyStateCtaType={null}
     />

@@ -1,8 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  getWithingsWebhookCallbackUrl,
-  WITHINGS_INCREMENTAL_OVERLAP_MS,
-} from "../sync";
+import { WITHINGS_INCREMENTAL_OVERLAP_MS } from "../sync";
+import { getWithingsWebhookCallbackUrl } from "../webhook-subscription";
 
 /**
  * The incremental overlap must stay comfortably wider than the old

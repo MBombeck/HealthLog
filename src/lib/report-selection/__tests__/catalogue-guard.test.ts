@@ -16,6 +16,8 @@
  *     assertion goes red.
  */
 import { describe, it, expect } from "vitest";
+import { locales } from "@/lib/i18n/config";
+import { allMessages, resolveKey } from "@/lib/i18n/shared-resolve";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -64,8 +66,8 @@ function resolves(key: string): boolean {
 describe("report selection catalogue", () => {
   it("carries every measurement type and every structured leaf", () => {
     expect(MEASUREMENT_LEAF_IDS).toHaveLength(124);
-    expect(STRUCTURED_LEAF_IDS).toHaveLength(22);
-    expect(ALL_LEAF_IDS).toHaveLength(146);
+    expect(STRUCTURED_LEAF_IDS).toHaveLength(23);
+    expect(ALL_LEAF_IDS).toHaveLength(147);
   });
 
   it("resolves a label for every leaf", () => {
@@ -85,6 +87,38 @@ describe("report selection catalogue", () => {
     );
     expect(unlabelled).toEqual([]);
   });
+
+  // `GET /api/meta/capabilities` sends these names to the apps, which have no
+  // word of their own for a leaf added after them. FEV1 is the clinical name
+  // itself in most languages.
+  it.each(locales)("names every leaf and group in %s", (locale) => {
+    const nameOf = (key: string) => resolveKey(allMessages[locale], key);
+    const names = [
+      ...ALL_LEAF_IDS.map((leaf) => [leaf, nameOf(leafLabelKey(leaf))]),
+      ...REPORT_GROUP_ORDER.map((group) => [
+        group,
+        nameOf(REPORT_GROUP_LABEL_KEYS[group]),
+      ]),
+    ];
+    expect(
+      names.filter(
+        ([id, name]) => !name?.trim() || (name === id && id !== "FEV1"),
+      ),
+    ).toEqual([]);
+  });
+
+  // Ticked alone, the GLP-1 leaf prints doses and the weight. The side effects
+  // a person noted are the leaf beside it.
+  it.each(locales)(
+    "does not promise side effects on the GLP-1 leaf in %s",
+    (locale) => {
+      const nameOf = (key: string) =>
+        resolveKey(allMessages[locale], key)!.toLowerCase();
+      const glp1 = nameOf(leafLabelKey("GLP1_THERAPY"));
+      expect(glp1).toContain(nameOf(leafLabelKey("WEIGHT")));
+      expect(glp1).not.toContain(nameOf("medications.sideEffects.section"));
+    },
+  );
 
   it("orders the groups the way the panel and the PDF read them", () => {
     expect(REPORT_GROUPS.map((g) => g.id)).toEqual([...REPORT_GROUP_ORDER]);

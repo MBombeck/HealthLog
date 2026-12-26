@@ -56,10 +56,9 @@ function measurementObservations(
 ): FhirObservation[] {
   const observations: FhirObservation[] = [];
   for (const [type, mapping] of Object.entries(MEASUREMENT_LOINC)) {
-    // BMI is emitted once by the computed-BMI block below (matching the PDF's
-    // BMI line); skip the stored BODY_MASS_INDEX series here to avoid a
-    // duplicate Observation.
-    if (type === "BODY_MASS_INDEX") continue;
+    // BMI is emitted once: the report's own (`bmiObservation` below, the
+    // PDF's BMI line), or the scale's reading where the report states none.
+    if (type === "BODY_MASS_INDEX" && data.bmi != null) continue;
     const reading = latestReading(data, type);
     if (!reading) continue;
     // SLEEP_DURATION is stored in MINUTES; the iOS-locked UCUM unit is `h`, so

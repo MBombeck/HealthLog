@@ -38,7 +38,7 @@ const DEFAULTS = {
   yellowMode: "MINUTES",
   orangeValue: 0,
   orangeMode: "MINUTES",
-  redValue: 240,
+  redValue: 180,
   redMode: "MINUTES",
 };
 

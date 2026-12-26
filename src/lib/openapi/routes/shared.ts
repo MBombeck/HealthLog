@@ -19,6 +19,8 @@ import { loginPasswordSchema as loginPasswordSchemaBase } from "@/lib/validation
 import { coachPrefsSchema as coachPrefsSchemaBase } from "@/lib/validations/coach-prefs";
 import { createBatchWorkoutSchema as createBatchWorkoutSchemaBase } from "@/lib/validations/workout";
 import { isoDateTime } from "@/lib/validations/datetime";
+import { HERO_ITEM_KINDS_HEADER } from "@/lib/dashboard/widgets/held-kinds";
+import type { NewerNameFeature } from "@/lib/http/newer-names";
 
 /**
  * Common envelopes — every HealthLog API response wraps payload in
@@ -719,6 +721,14 @@ export const SHARING_NOT_PERMITTED_DESCRIPTION =
   "Refused: the request was made while the session is acting on another account (`meta.errorCode` = `sharing.not_permitted`). This operation resolves the CALLER and never a named record, so under a switch it refuses instead of quietly answering with the caller's own — leave the shared record first. No grant at any level opens it.";
 
 /**
+ * What a grant over some sections reads of the measurement table, for every
+ * operation that answers from it (`MEASUREMENT_TYPE_SHARE_DOMAIN`). One
+ * sentence for the reason the refusals above are one.
+ */
+export const SHARED_KINDS_DESCRIPTION =
+  "Under a grant over some sections, the kinds of measurement that belong to another section are answered as if the record held none, unless the grant opens that section too: `PHQ9_SCORE`, `GAD7_SCORE`, `WHO5_SCORE`, `SCI_SCORE`, `STATE_OF_MIND_VALENCE` and `MINDFUL_MINUTES` belong to `mind`, `MENOPAUSAL_STATE` and `BLEEDING_AFTER_MENOPAUSE` to `cycle`. HealthLog's own stored readiness (`RECOVERY_SCORE` with the source `COMPUTED`) blends in the mood and is answered the same way unless the grant covers the whole record; a device's `RECOVERY_SCORE` is a reading.";
+
+/**
  * The 403 above, optionally sharing the status with the reasons a route already
  * refuses for.
  *
@@ -839,4 +849,19 @@ export function deletedInHealthLogResponse(errorCode: string) {
   };
   deletedInHealthLogCache.set(errorCode, response);
   return response;
+}
+
+/**
+ * The header a native client names the newer rows it can show in
+ * (`http/newer-names.ts`), documented on each route that holds some back.
+ */
+export function newerNamesHeader(feature: NewerNameFeature, rows: string) {
+  return z.object({
+    [HERO_ITEM_KINDS_HEADER]: z
+      .string()
+      .optional()
+      .describe(
+        `Bearer only. Comma-separated names the client knows. Without \`${feature}\` among them this route leaves out ${rows}, which apps released before 1.51 cannot name. The web always gets them.`,
+      ),
+  });
 }

@@ -44,9 +44,11 @@ const DELIVERY_FORM_KEYS: readonly MedicationDeliveryForm[] = [
 const COUNT_UNITS = new Set([
   "tablets",
   "capsules",
+  "sachets",
   "drops",
   "puffs",
   "sprays",
+  "pumps",
   "pieces",
 ]);
 

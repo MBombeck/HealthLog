@@ -100,8 +100,8 @@ function databaseOptions(
  * index builds a migration queues (`migrate: false`), and never sends
  * `CREATE SCHEMA IF NOT EXISTS` (`createSchema: false`), which Postgres
  * refuses without the database's CREATE privilege even when the schema is
- * there. With `migrate: false`, pg-boss refuses to start on a schema that is
- * not at its version, rather than run on it.
+ * there. With `migrate: false`, pg-boss refuses to start on a schema older
+ * than its version; on a newer one it starts and warns.
  *
  * `useListenNotify` holds one LISTEN connection beside the pool, so a job
  * sent to a queue created with `notify` (all of ours, see

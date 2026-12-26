@@ -39,6 +39,19 @@ afterEach(() => {
 });
 
 async function twiceDaily() {
+  return seed({
+    windowStart: "10:00",
+    windowEnd: "16:00",
+    timesOfDay: ["10:00", "16:00"],
+  });
+}
+
+async function seed(schedule: {
+  windowStart: string;
+  windowEnd: string;
+  timesOfDay: string[];
+  rollingIntervalDays?: number;
+}) {
   const prisma = getPrismaClient();
   const user = await prisma.user.create({
     data: {
@@ -62,9 +75,7 @@ async function twiceDaily() {
       createdAt: new Date(Date.now() - 30 * DAY_MS),
       schedules: {
         create: {
-          windowStart: "10:00",
-          windowEnd: "16:00",
-          timesOfDay: ["10:00", "16:00"],
+          ...schedule,
           daysOfWeek: null,
           scheduleType: "SCHEDULED",
         },
@@ -104,6 +115,36 @@ describe("a snooze holds the dose it answers", () => {
       (x) => new Date(x.scheduledAt).getTime() === AFTERNOON.getTime(),
     );
     expect(afternoon?.snoozedUntil).toBeNull();
+  });
+
+  it("a snooze on the open dose of a rolling plan shows on that dose", async () => {
+    const { user, medId } = await seed({
+      windowStart: "10:00",
+      windowEnd: "11:00",
+      timesOfDay: ["10:00"],
+      rollingIntervalDays: 7,
+    });
+    const lastTake = new Date(MORNING.getTime() - 7 * DAY_MS);
+    await getPrismaClient().medicationIntakeEvent.create({
+      data: {
+        userId: user.id,
+        medicationId: medId,
+        scheduledFor: lastTake,
+        takenAt: lastTake,
+        source: "WEB",
+      },
+    });
+    const [open] = await readToday();
+    const until = new Date(NOW.getTime() + 3_600_000).toISOString();
+    const r = await statusPost({
+      intakeId: open.id,
+      status: "snoozed",
+      snoozedUntil: until,
+    });
+    expect(r.status).toBe(200);
+    const after = await readToday();
+    expect(statusAt(after, MORNING)).toEqual(["snoozed"]);
+    expect(after[0].snoozedUntil).toBe(until);
   });
 
   it("a Telegram skip of the morning dose does not snooze the afternoon dose", async () => {

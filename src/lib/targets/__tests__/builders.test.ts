@@ -288,7 +288,7 @@ describe("buildVitalTargets — a child's record", () => {
     timezone: TZ,
     now: NOW,
     weightTargetOverride: null,
-    adultBands: false,
+    whoWeightBands: false,
   };
   const card = (
     targets: ReturnType<typeof buildVitalTargets>["targets"],

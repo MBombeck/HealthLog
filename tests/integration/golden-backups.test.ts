@@ -85,6 +85,26 @@ const AGES_OUT: Readonly<Record<string, string>> = {
     "a measurement tombstone older than TOMBSTONE_RETENTION_DAYS is not written back (`measurements-restore.ts`)",
 };
 
+/**
+ * Rows a file carried that its release did not count and today's export does:
+ * what comes on top of the manifest's number, read from the file itself.
+ */
+const COUNTED_SINCE: Readonly<Record<string, (file: GoldenPayload) => number>> =
+  {
+    // Up to 1.50 a series named its one condition in a field of its own. It
+    // comes back as a link, and the series' links count with the visits'.
+    encounterLinks: (file) =>
+      file.treatmentSeriesConditionLinks
+        ? 0
+        : (file.treatmentSeries ?? []).filter((series) => series.episodeId)
+            .length,
+  };
+
+interface GoldenPayload {
+  treatmentSeries?: Array<{ episodeId?: string | null }>;
+  treatmentSeriesConditionLinks?: unknown[];
+}
+
 function sha256(bytes: Buffer): string {
   return createHash("sha256").update(bytes).digest("hex");
 }
@@ -246,7 +266,9 @@ describe.skipIf(WRITE)("golden backups: every committed file restores", () => {
           { purpose: "disaster-recovery" },
         );
         const now: Record<string, number> = { ...counts };
-        for (const [section, expected] of Object.entries(manifest.counts)) {
+        const payload = JSON.parse(bytes.toString("utf8")) as GoldenPayload;
+        for (const [section, written] of Object.entries(manifest.counts)) {
+          const expected = written + (COUNTED_SINCE[section]?.(payload) ?? 0);
           if (section in AGES_OUT) {
             expect(now[section], `${section} grew`).toBeLessThanOrEqual(
               expected,

@@ -269,10 +269,12 @@ export function fullTimeline(today: string) {
   ];
   return {
     zoom: "all",
+    // Everything starts at the oldest entry, as the server answers: the
+    // allergy noted in 2018, a year before the first reading.
     range: {
-      from: "2019-01-01",
+      from: "2018-01-01",
       to: today,
-      dataFrom: "2019-01-01",
+      dataFrom: "2018-01-01",
     },
     lanes: [
       {

@@ -6,7 +6,8 @@
 #   echo "ENCRYPTION_KEY=$(openssl rand -hex 32)"       >> .env
 #   echo "API_TOKEN_HMAC_KEY=$(openssl rand -hex 32)"   >> .env
 #   docker compose up -d
-#   # then open http://<host>:3000 — the first registered user becomes admin.
+#   # then open http://<host>:3000 and paste the setup token from
+#   # `docker compose logs app | grep "\[setup\]"`: the first account becomes admin.
 #
 # LAN / plain-HTTP self-hosts (NAS, homelab, Tailscale): set
 #   SESSION_COOKIE_SECURE=false

@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
+import { locales } from "@/lib/i18n/config";
 import { I18nProvider } from "@/lib/i18n/context";
+import { allMessages, resolveKey } from "@/lib/i18n/shared-resolve";
 import {
   canEndCourse,
   courseEndNow,
@@ -99,5 +101,19 @@ describe("End is offered only for a running course", () => {
     expect(html.includes('data-slot="destructive-zone-end"')).toBe(shown);
     // Pausing stays available whatever the course.
     expect(html).toContain('id="medication-detail-pause-switch"');
+  });
+});
+
+/**
+ * Deleting a medication takes its side-effect log along, and with it the
+ * entries of every later doctor report. The dialog says so before the press.
+ */
+describe("the delete dialog", () => {
+  it.each(locales)("names the side effects in %s", (locale) => {
+    const text = (key: string) =>
+      resolveKey(allMessages[locale], key)!.toLowerCase();
+    expect(text("medications.detail.zone.delete.dialogBody")).toContain(
+      text("medications.sideEffects.section"),
+    );
   });
 });

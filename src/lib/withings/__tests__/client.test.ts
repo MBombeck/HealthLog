@@ -10,7 +10,7 @@ import {
   parseWithingsScope,
 } from "@/lib/withings/oauth";
 import { WithingsApiError } from "../response-classifier";
-import { WITHINGS_NOTIFY_APPLIS } from "../sync";
+import { WITHINGS_NOTIFY_APPLIS } from "../webhook-subscription";
 import { withingsOAuth } from "../oauth";
 
 /**

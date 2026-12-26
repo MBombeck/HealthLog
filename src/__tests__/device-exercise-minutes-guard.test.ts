@@ -28,7 +28,7 @@ const ALLOWED: Readonly<Record<string, string>> = {
   "lib/measurements/apple-health-mapping.ts":
     "a writer: Apple's exercise time, and its day-sum flag",
   "lib/measurements/categories.ts": "the category of each type",
-  "lib/measurements/display-transform.ts": "the display grain of each type",
+  "lib/measurements/value-domain.ts": "the display grain of each type",
   "lib/modules/measurement-scope.ts": "the module that owns each type",
   "lib/signals/registry.ts": "the per-type signal entries",
   "lib/validations/measurement.ts": "the type enum",

@@ -387,6 +387,7 @@ describe("a phone writing many readings in one statement", () => {
       () =>
         ingestHealthConnectBatch({
           userId: OWNER,
+          phone: { deviceId: "phone", model: null, pairedAt: new Date(0) },
           timezone: "UTC",
           records: [],
           aggregates: [],

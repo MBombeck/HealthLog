@@ -30,7 +30,9 @@ of this needs the Nutrients module.
 ## Deleting a meal
 
 Delete a meal from its sheet. It stays deleted even when your tracker sends
-it again. Day totals your tracker reported do not change; a day total
+it again, however much later; only a file you import yourself (a Health Connect
+export) brings it back. A meal your tracker deleted disappears too, and comes back when the
+tracker sends it again. Day totals your tracker reported do not change; a day total
 HealthLog added up from Health Connect meals is added up again without it. Meal names are encrypted at rest and
 travel with your backups, deleted meals included, so a restore keeps them
 deleted.
@@ -56,8 +58,31 @@ correlation UUID, `hkg:<sha256 hex>` for a group of loose samples, a bridge's
 own key), `occurredAt`, optional `endedAt`, an optional `name` (trimmed, at
 most 200 characters), `mealType` and `nutrients` keyed by catalog code as
 `{ amount, unit }` in the catalog's unit. The same `externalId` again replaces
-the meal and answers `updated`, or `unchanged` when nothing differs; a deleted
-id answers `skipped deleted` for good. A body over 2 MB is refused 413, a
+the meal and answers `updated`, or `unchanged` when nothing differs. An id the
+source had deleted through `deletes` comes back the same way
+(`nutrition.meal-source-deletions`); one deleted in HealthLog answers
+`skipped deleted` for good.
+
+A device may know only part of a meal: a new phone, or one that may no longer
+read a nutrient. So every stored meal's result carries `state`, an opaque name
+for what the meal now holds, and an entry may carry `replaces`: the `state`
+this device last got for the meal, a list of up to four when an answer got
+lost, or `null` when it has none. An entry that would take a nutrient or part
+of one out of the stored meal is then taken only when it names the stored
+state; otherwise it answers `skipped`, reason `would_lose_nutrients`, without a
+`state`, and nothing of it is stored. An entry whose amounts are equal or
+higher is always taken. Without the field an entry replaces the meal whole
+(`nutrition.meal-replaces`). Keep the states on the device that got them, out
+of its backups. When an answer got lost, send the same content again before any
+other: it answers `unchanged` with the state, or `would_lose_nutrients` when
+another device has added to the meal meanwhile. Name a known state only for
+nutrients the source reported gone; a device that may no longer read a nutrient
+holds the meal back instead.
+
+`upsert_failed` is transient, the same entry may be sent again. `unwritable` is
+not: the database refused what this one meal holds, and the others are stored.
+
+A body over 2 MB is refused 413, a
 malformed one or more than 500 items 422, and nothing of a refused batch is
 stored, so a client may halve the batch and send again.
 `GET /api/nutrition/meals`, `DELETE /api/nutrition/meals/{id}` and

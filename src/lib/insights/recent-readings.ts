@@ -48,7 +48,7 @@ import {
 } from "@/lib/measurements/cumulative-day-sum";
 import { readNewestRowsPerType } from "@/lib/measurements/newest-per-type";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
-import { userDayKey } from "@/lib/tz/format";
+import { readingDayKeyIn } from "@/lib/tz/reading-zone";
 
 export const RECENT_READINGS = 365;
 export const RECENT_MIN_DAYS = 30;
@@ -68,11 +68,14 @@ interface SourcedReading extends RecentReading {
   deviceType: string | null;
   ingestTokenId: string | null;
   externalId: string | null;
+  /** Absent on an hour cell, whose hour is already the profile zone's. */
+  timeZone?: string | null;
 }
 
 const SOURCED_SELECT = {
   value: true,
   measuredAt: true,
+  timeZone: true,
   source: true,
   deviceType: true,
   ingestTokenId: true,
@@ -95,13 +98,13 @@ async function pickDaySource(
       ? // No ladder: every source counts, one EXTERNAL token an hour (#1940).
         keepOneExternalWriterPerHour(
           rows.map((r) => ({ ...r, type })),
-          (d) => userDayKey(d, timeZone),
+          readingDayKeyIn(timeZone),
         )
       : pickCanonicalSourceRows(
           rows.map((r) => ({ ...r, type })),
           metricKey,
           await loadUserSourcePriority(userId),
-          (d) => userDayKey(d, timeZone),
+          readingDayKeyIn(timeZone),
         ).canonicalRows;
   // The picker keeps a day's rows together; the readings stay oldest first.
   return kept
@@ -218,6 +221,7 @@ export async function readLatestReadingsPerType(
     list.push({
       value: r.value,
       measuredAt: r.measuredAt,
+      timeZone: r.timeZone,
       source: r.source,
       deviceType: r.deviceType,
       ingestTokenId: r.ingestTokenId,

@@ -1,8 +1,11 @@
 import {
+  buildComplianceLedgerRows,
   buildComplianceMedicationContext,
-  calculateCompliance,
+  dailyComplianceRatesFromLedger,
   lastNonSkippedTakenAt,
+  tallyLedgerRows,
 } from "@/lib/analytics/compliance";
+import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
 import { userDayKey } from "@/lib/tz/resolver";
 import { rollupFromDayMap } from "./consistency";
 import type {
@@ -19,6 +22,19 @@ interface MedicationTargetInput {
   now: Date;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The pooled rate over every medication's ledger counts: taken over taken
+ * plus missed, the rule each card's rate follows. A skipped dose is not in
+ * the denominator; no countable dose is no figure.
+ */
+function pooledRate(taken: number, missed: number): number | null {
+  const denominator = taken + missed;
+  if (denominator === 0) return null;
+  return Math.min(100, Math.round((taken / denominator) * 100));
+}
+
 export function buildMedicationTarget({
   activeMedications,
   intakeEvents,
@@ -27,6 +43,12 @@ export function buildMedicationTarget({
 }: MedicationTargetInput): TargetItem | null {
   if (activeMedications.length === 0) return null;
 
+  // One ledger per medication over the trailing 30 days; the 7-day figures
+  // and the day strip are carved out of the same rows, so the goal, its
+  // days and each card read one set of doses.
+  const from30 = new Date(now.getTime() - 30 * DAY_MS);
+  const from7 = new Date(now.getTime() - 7 * DAY_MS);
+  const allRows: DoseHistoryRow[] = [];
   const medicationStats = activeMedications.map((medication) => {
     const events = intakeEvents.filter(
       (event) => event.medicationId === medication.id,
@@ -36,78 +58,52 @@ export function buildMedicationTarget({
       lastNonSkippedTakenAt(events),
       timezone,
     );
-    const compliance7 = calculateCompliance(
-      events,
-      medication.schedules,
-      7,
-      medication.createdAt,
-      { medicationContext },
-    );
-    const compliance30 = calculateCompliance(
-      events,
-      medication.schedules,
-      30,
-      medication.createdAt,
-      { medicationContext },
-    );
+    const rows =
+      medication.schedules.length === 0
+        ? []
+        : buildComplianceLedgerRows(
+            events,
+            medication.schedules,
+            medicationContext,
+            from30,
+            now,
+            now,
+          );
+    allRows.push(...rows);
+    const tally7 = tallyLedgerRows(rows, { from: from7, to: now });
+    const tally30 = tallyLedgerRows(rows);
     return {
       name: medication.name,
-      compliance7: compliance7.rate,
-      compliance30: compliance30.rate,
-      totalExpected7: compliance7.totalExpected,
-      taken7: compliance7.taken,
-      totalExpected30: compliance30.totalExpected,
-      taken30: compliance30.taken,
+      compliance7: tally7.rate,
+      compliance30: tally30.rate,
+      taken7: tally7.taken,
+      missed7: tally7.missed,
+      taken30: tally30.taken,
+      missed30: tally30.missed,
     };
   });
 
-  const totalExpected7 = medicationStats.reduce(
-    (sum, medication) => sum + medication.totalExpected7,
-    0,
+  const sum = (pick: (m: (typeof medicationStats)[number]) => number) =>
+    medicationStats.reduce((total, m) => total + pick(m), 0);
+  const complianceRate7 = pooledRate(
+    sum((m) => m.taken7),
+    sum((m) => m.missed7),
   );
-  const totalTaken7 = medicationStats.reduce(
-    (sum, medication) => sum + medication.taken7,
-    0,
-  );
-  const totalExpected30 = medicationStats.reduce(
-    (sum, medication) => sum + medication.totalExpected30,
-    0,
-  );
-  const totalTaken30 = medicationStats.reduce(
-    (sum, medication) => sum + medication.taken30,
-    0,
-  );
-  const complianceRate7 =
-    totalExpected7 > 0
-      ? Math.round(
-          (Math.min(1, totalTaken7 / totalExpected7) * 100 + Number.EPSILON) *
-            10,
-        ) / 10
-      : null;
   const complianceRate30 =
-    totalExpected30 > 0
-      ? Math.round(
-          (Math.min(1, totalTaken30 / totalExpected30) * 100 + Number.EPSILON) *
-            10,
-        ) / 10
-      : complianceRate7;
+    pooledRate(
+      sum((m) => m.taken30),
+      sum((m) => m.missed30),
+    ) ?? complianceRate7;
 
-  const countsByDay = new Map<string, { taken: number; expected: number }>();
-  for (const event of intakeEvents) {
-    const key = userDayKey(event.scheduledFor, timezone);
-    const counts = countsByDay.get(key) ?? { taken: 0, expected: 0 };
-    counts.expected += 1;
-    if (event.takenAt && !event.skipped) counts.taken += 1;
-    countsByDay.set(key, counts);
-  }
+  // A day's band from the same ledger: a due dose without a row is missed,
+  // a skipped one is not counted, and a day with nothing countable has no
+  // band.
   const bandsByDay = new Map<string, DayBand | null>();
-  for (const [key, counts] of countsByDay) {
-    if (counts.expected === 0) {
-      bandsByDay.set(key, null);
-      continue;
-    }
-    const ratio = counts.taken / counts.expected;
-    bandsByDay.set(key, ratio >= 0.99 ? "in" : ratio >= 0.5 ? "near" : "out");
+  for (const day of dailyComplianceRatesFromLedger(allRows, timezone)) {
+    bandsByDay.set(
+      userDayKey(day.date, timezone),
+      day.rate >= 99 ? "in" : day.rate >= 50 ? "near" : "out",
+    );
   }
 
   return {

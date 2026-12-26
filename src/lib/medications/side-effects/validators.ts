@@ -19,6 +19,7 @@ import {
   MedicationSideEffectCategory,
   MedicationSideEffectEntry,
 } from "@/generated/prisma/client";
+import { SIDE_EFFECT_NOTE_MAX } from "@/lib/medications/side-effects/taxonomy";
 import { isoDateTime } from "@/lib/validations/datetime";
 
 /**
@@ -41,8 +42,6 @@ export const SIDE_EFFECT_ENTRY_VALUES = Object.values(
   MedicationSideEffectEntry,
 ) as readonly MedicationSideEffectEntry[];
 
-const SIDE_EFFECT_NOTES_MAX = 280;
-
 /**
  * v1.4.25 (code-M6) — `category` was dropped from the wire
  * schema. The route now derives the canonical category from `entry`
@@ -58,7 +57,7 @@ export const createSideEffectSchema = z.object({
   occurredAt: isoDateTime()
     .transform((s) => new Date(s))
     .optional(),
-  notes: z.string().max(SIDE_EFFECT_NOTES_MAX).nullable().optional(),
+  notes: z.string().max(SIDE_EFFECT_NOTE_MAX).nullable().optional(),
 });
 
 export const listSideEffectsSchema = z.object({

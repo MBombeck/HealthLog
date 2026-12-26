@@ -56,6 +56,8 @@ const INTAKE_READ =
  * them is an adherence rate, an expected-dose count or a due dose.
  */
 const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
+  "app/api/admin/notifications/reminder-check/route.ts":
+    "today's rows of the medications loadRemindableMedications chose",
   "app/api/admin/status/route.ts": "instance row counts",
   "lib/dashboard/summary/build.ts":
     "engagement streak of days with any logged action, no rate",
@@ -110,8 +112,6 @@ const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
  * why no due dose, reminder or adherence figure can come out of the file.
  */
 const MAY_READ_EVERY_ROW: Record<string, string> = {
-  "lib/push-relay/live-activity-dose.ts":
-    "reads the schedules only for the snooze of the dose an Activity already shows, derives nothing due; which doses may start one comes from openActivityDoses, which filters by tracking",
   // Record-keeping: a backup, a restore and an export carry the medication
   // as stored, schedule and switch included.
   "lib/export/medications-backup.ts": "backup carries the stored rows",
@@ -197,7 +197,7 @@ describe("medication intake tracking — schedule readers honour the switch", ()
     // the readers whose silence would matter most.
     expect(readers.length).toBeGreaterThanOrEqual(30);
     for (const known of [
-      "lib/jobs/reminder/medication-reminder-check.ts",
+      "lib/medications/scheduling/remindable-medications.ts",
       "lib/medications/scheduling/project-today-intakes.ts",
       // The dashboard tile and the today list read their schedules here.
       "lib/medications/dose-state/ledger.ts",

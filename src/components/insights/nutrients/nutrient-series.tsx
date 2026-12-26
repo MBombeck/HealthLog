@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { LucideIcon } from "lucide-react";
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { InlineAction } from "@/components/ui/inline-action";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TileHeader } from "@/components/insights/tile-header";
@@ -14,6 +16,7 @@ import { useWeekBucketStart } from "@/hooks/use-week-start";
 import { apiGet } from "@/lib/api/api-fetch";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { useTargetAdjust } from "@/lib/insights/target-adjust-context";
+import { nutrientHref } from "@/lib/links/hrefs";
 import { NUTRIENT_SHARE_MIN_DAYS } from "@/lib/nutrients/period-summary";
 import { nutrientChartPoints } from "@/lib/nutrients/chart-points";
 import { formatNutrientAmount } from "@/lib/nutrients/format-amount";
@@ -99,8 +102,9 @@ export function useNutrientDaily(
 
 /**
  * A nutrient's card on the overview: title, the range's mean with its one
- * label, and the bars. Drawn only when the range holds a logged day, so the
- * page carries no empty frames.
+ * label, and the bars. "Details" leads to the code's own page, where every
+ * day, its source and the person's own target sit. Drawn only when the range
+ * holds a logged day, so the page carries no empty frames.
  */
 export function NutrientSeriesCard({
   code,
@@ -124,6 +128,7 @@ export function NutrientSeriesCard({
   const weekStart = useWeekBucketStart();
   const query = useNutrientDaily(code, range);
   const name = t(`nutrients.names.${code}`);
+  const details = t("medications.detail.overview.details");
   const unit = nutrientUnitLabel(NUTRIENT_CATALOG[code].unit, t);
   const slot = `nutrients-${code}-card`;
 
@@ -142,7 +147,21 @@ export function NutrientSeriesCard({
 
   const head = (
     <CardHeader>
-      <TileHeader icon={icon} title={title} />
+      <TileHeader
+        icon={icon}
+        title={title}
+        right={
+          <InlineAction asChild size="sm">
+            <Link
+              href={nutrientHref(code, range)}
+              aria-label={`${name}: ${details}`}
+              data-slot="nutrients-card-link"
+            >
+              {details}
+            </Link>
+          </InlineAction>
+        }
+      />
     </CardHeader>
   );
 

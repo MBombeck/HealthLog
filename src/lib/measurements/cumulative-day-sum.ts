@@ -250,8 +250,8 @@ export interface ExternalWriterRow {
  */
 export function keepOneExternalWriterPerHour<T extends ExternalWriterRow>(
   rows: readonly T[],
-  /** The reader's local day, in the account's zone (`userDayKey`). */
-  dayKey: (d: Date) => string,
+  /** The reader's local day of a reading without its own zone. */
+  dayKey: (d: Date, row: T) => string,
   untypedIsSummed = false,
 ): T[] {
   const inPlay = (r: T): boolean =>
@@ -265,7 +265,8 @@ export function keepOneExternalWriterPerHour<T extends ExternalWriterRow>(
     // The reading's own zone (`readingDayKey`'s rule, without its module, to
     // keep the worker registry's graph inside its budget).
     const at = r.measuredAt;
-    const day = named ?? (r.timeZone ? userDayKey(at, r.timeZone) : dayKey(at));
+    const day =
+      named ?? (r.timeZone ? userDayKey(at, r.timeZone) : dayKey(at, r));
     return `${r.type ?? ""}|${day}`;
   };
   const hourOf = (r: T) => Math.floor(r.measuredAt.getTime() / HOUR_MS);

@@ -11,10 +11,8 @@ import { recordError, recordWithingsSync } from "@/lib/jobs/worker-status";
 import { type JobOutcome } from "@/lib/jobs/job-outcome";
 import { withBackgroundEvent } from "@/lib/logging/background";
 import { isReauthRequired } from "@/lib/integrations/status";
-import {
-  retryDueWithingsWebhookSubscriptions,
-  syncUserMeasurements,
-} from "@/lib/withings/sync";
+import { syncUserMeasurements } from "@/lib/withings/sync";
+import { retryDueWithingsWebhookSubscriptions } from "@/lib/withings/webhook-subscription";
 import { syncUserActivity } from "@/lib/withings/sync-activity";
 import { releasePlanGatedWithingsParks } from "@/lib/withings/api-plan";
 import { syncUserSleep } from "@/lib/withings/sync-sleep";

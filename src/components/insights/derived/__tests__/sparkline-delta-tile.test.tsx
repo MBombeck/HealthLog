@@ -103,6 +103,14 @@ describe("<SparklineDeltaTile>", () => {
     expect(html).toContain('data-stale-days="12"');
   });
 
+  // The same buckets as the dashboard tiles: it counted days without end.
+  it("words an old value the way the dashboard tiles do", () => {
+    const html = render(
+      <SparklineDeltaTile {...base} value={58} staleDays={1825} />,
+    );
+    expect(html).toContain("Last reading 5 years ago");
+  });
+
   it("omits the stale caption for fresh data", () => {
     const html = render(
       <SparklineDeltaTile {...base} value={58} staleDays={3} />,

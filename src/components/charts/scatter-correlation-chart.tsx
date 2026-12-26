@@ -9,7 +9,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { useTranslations } from "@/lib/i18n/context";
+import { axisUnitSuffix } from "@/lib/charts/axis-unit";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { richTooltipContent } from "./chart-tooltip";
 
 /**
@@ -71,6 +72,7 @@ export function ScatterCorrelationChart<T extends Record<string, number>>({
   height = 250,
 }: ScatterCorrelationChartProps<T>) {
   const { t } = useTranslations();
+  const fmt = useFormatters();
   // Accessibility — a concise spoken summary so a screen reader announces
   // what the scatter relates and how many points it plots rather than an
   // unlabelled graphic.
@@ -114,7 +116,7 @@ export function ScatterCorrelationChart<T extends Record<string, number>>({
             dataKey={xAxis.dataKey}
             type="number"
             name={xAxis.name}
-            unit={xAxis.unit}
+            unit={axisUnitSuffix(xAxis.unit)}
             tick={{ fontSize: 12, fill: "var(--foreground)" }}
             tickMargin={8}
             height={52}
@@ -139,7 +141,7 @@ export function ScatterCorrelationChart<T extends Record<string, number>>({
             dataKey={yAxis.dataKey}
             type="number"
             name={yAxis.name}
-            unit={yAxis.unit}
+            unit={axisUnitSuffix(yAxis.unit)}
             tick={{ fontSize: 12, fill: "var(--foreground)" }}
             stroke="var(--muted-foreground)"
             domain={yAxis.domain}
@@ -150,7 +152,7 @@ export function ScatterCorrelationChart<T extends Record<string, number>>({
             content={richTooltipContent({
               label: () => "",
               formatter: (value, name, item) => [
-                `${String(value)}${item.unit ? `\u00a0${String(item.unit)}` : ""}`,
+                `${typeof value === "number" ? fmt.number(value) : String(value)}${item.unit ?? ""}`,
                 String(name ?? ""),
               ],
               color: () => fill,

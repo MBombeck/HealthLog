@@ -832,6 +832,34 @@ describe("GET /api/mental-health/assessments", () => {
   });
 });
 
+describe("GET /api/mental-health/wording", () => {
+  async function readWording() {
+    const { GET } = await import("@/app/api/mental-health/wording/route");
+    return call(GET as Handler, "/api/mental-health/wording?locale=de");
+  }
+
+  it("opens and closes with the screener history of the switched-into record", async () => {
+    // The module is the RECORD's: the delegate's own switch decides nothing.
+    const owner = await makeUser("owner");
+    const delegate = await makeUser("delegate");
+    await setModulePreference(owner.id, true);
+    await setModulePreference(delegate.id, false);
+
+    const { grant } = await switchInto(owner.id, delegate.id);
+    expect((await readWording()).status).toBe(200);
+
+    await setModulePreference(owner.id, false);
+    await setModulePreference(delegate.id, true);
+    const off = await readWording();
+    expect(off.status).toBe(403);
+    expect((await body(off)).meta?.errorCode).toBe("module.disabled");
+
+    await setModulePreference(owner.id, true);
+    await revokeGrant(grant.id);
+    await expectDenied(await readWording());
+  });
+});
+
 /* -------------------------------------------------------------------------- */
 /* Mood, custom metrics, personal records                                     */
 /* -------------------------------------------------------------------------- */

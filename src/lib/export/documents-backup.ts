@@ -12,6 +12,12 @@ import { getEvent } from "@/lib/logging/context";
 import { dateOnlyKey } from "@/lib/tz/date-only";
 import { streamedField, type StreamedField } from "@/lib/export/streamed-field";
 import {
+  DOCUMENT_TEXT_SELECT,
+  restoreDocumentText,
+  serialiseDocumentText,
+  type DocumentTextBackupEntry,
+} from "@/lib/export/document-text-backup";
+import {
   decodeEncryptedBytes,
   type RestoreContext,
 } from "@/lib/export/restore-context";
@@ -63,6 +69,8 @@ export interface DocumentBackupEntry {
   aiReadDeferred?: boolean;
   /** Canonical DR only: the staged facts may leave part of it out. */
   extractionIncomplete?: boolean;
+  /** Canonical DR only: the text read out of the document, null without one. */
+  contentIndex?: DocumentTextBackupEntry | null;
 }
 
 /** The document columns both purposes carry. */
@@ -105,6 +113,7 @@ const DOCUMENT_DR_METADATA_SELECT = {
 const DOCUMENT_DR_SELECT = {
   ...DOCUMENT_DR_METADATA_SELECT,
   contentEncrypted: true,
+  contentIndex: { select: DOCUMENT_TEXT_SELECT },
 } as const satisfies Prisma.InboundDocumentSelect;
 
 /** Total, so two exports of the same account list the documents alike. */
@@ -132,6 +141,7 @@ type DocumentRow =
 function serialiseDocument(
   d: PortableDocumentRow | DisasterRecoveryDocumentRow,
   contentEncrypted: string | null,
+  text: DocumentTextBackupEntry | null = null,
 ): DocumentBackupEntry {
   const metadata = {
     id: d.id,
@@ -170,6 +180,7 @@ function serialiseDocument(
       lastIndexOutcome: dr.lastIndexOutcome,
       aiReadDeferred: dr.aiReadDeferred,
       extractionIncomplete: dr.extractionIncomplete,
+      contentIndex: text,
     };
   }
 
@@ -202,14 +213,19 @@ const DOCUMENT_OBSERVED_CHARS = 128 * 1024;
  * five times the size of the vault in heap, which a 524 MB process does not
  * have for a vault of 100 MB. Here the metadata of all documents is read
  * once, and each document's bytes are read a slice at a time and handed on as
- * base64 pieces (`streamedField`), so what is held is one slice.
+ * base64 pieces (`streamedField`), so what is held is one slice. Its text is
+ * read beside it for the same reason: up to 128 KB each, a vault of thousands
+ * would hold all of it at once.
  *
  * A document that disappears between the metadata read and its first slice
  * is left out, as a later read would not have seen it. One that disappears
  * halfway fails the copy: half a document is not a document.
  */
 export async function* iterateBackupDocuments(
-  prisma: Pick<PrismaClient, "inboundDocument" | "$queryRaw">,
+  prisma: Pick<
+    PrismaClient,
+    "inboundDocument" | "documentContentIndex" | "$queryRaw"
+  >,
   userId: string,
   options: DocumentsBackupOptions = {},
 ): AsyncGenerator<DocumentBackupEntry | StreamedField, void, void> {
@@ -242,6 +258,10 @@ export async function* iterateBackupDocuments(
   for (const row of rows) {
     const first = await slice(row.id, 0);
     if (first === null) continue;
+    const text = await prisma.documentContentIndex.findUnique({
+      where: { documentId: row.id },
+      select: DOCUMENT_TEXT_SELECT,
+    });
     const head = first.toString("base64");
     const pieces = async function* (): AsyncGenerator<string, void, void> {
       yield head;
@@ -259,7 +279,7 @@ export async function* iterateBackupDocuments(
       }
     };
     yield streamedField(
-      serialiseDocument(row, ""),
+      serialiseDocument(row, "", serialiseDocumentText(text)),
       "contentEncrypted",
       head.length > DOCUMENT_OBSERVED_CHARS
         ? head.slice(0, DOCUMENT_OBSERVED_CHARS)
@@ -315,6 +335,7 @@ export async function buildDocumentsBackupSlice(
       disasterRecovery && "contentEncrypted" in d
         ? Buffer.from(d.contentEncrypted).toString("base64")
         : null,
+      "contentIndex" in d ? serialiseDocumentText(d.contentIndex) : null,
     ),
   );
 
@@ -360,15 +381,15 @@ export async function clearDocuments(ctx: RestoreContext): Promise<void> {
 
 /**
  * One document at a time, its stored bytes read from the file again
- * (`forEachDocumentContent`): the first read left them out, because a vault
- * held whole does not fit a 524 MB heap (#1239). The rows are in file order
- * on both reads.
+ * (`forEachDocumentContent`), and its text with them: the first read left both
+ * out, because a vault held whole does not fit a 524 MB heap (#1239). The rows
+ * are in file order on both reads.
  */
 export async function restoreDocuments(ctx: RestoreContext): Promise<void> {
   const { tx, ownerId, payload, streamed } = ctx;
   if (payload.documents.length === 0) return;
   let written = 0;
-  await streamed.forEachDocumentContent(async (content, index) => {
+  await streamed.forEachDocumentContent(async (content, index, text) => {
     const document = payload.documents[index];
     if (!document || content === undefined) {
       throw new Error(
@@ -426,6 +447,12 @@ export async function restoreDocuments(ctx: RestoreContext): Promise<void> {
       },
       select: { id: true },
     });
+    await restoreDocumentText(
+      ctx,
+      document.id,
+      document.lastIndexOutcome,
+      text,
+    );
     written += 1;
   });
   if (written !== payload.documents.length) {

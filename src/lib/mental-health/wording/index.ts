@@ -81,9 +81,8 @@ export const WORDING: Readonly<
     nl: phq9Nl,
     "pt-BR": phq9PtBr,
     ru: phq9Ru,
-    // Item wording stays English until a native speaker has reviewed it
-    // clinically; `mentalHealth.wording.*` tells the reader the translation
-    // is not yet validated, and pointing this at `en` is what makes that true.
+    // No Chinese text yet: a native speaker has to review one clinically
+    // first. The reader gets the English original, with no note beside it.
     "zh-CN": phq9En,
   },
   GAD7: {
@@ -97,9 +96,8 @@ export const WORDING: Readonly<
     nl: gad7Nl,
     "pt-BR": gad7PtBr,
     ru: gad7Ru,
-    // Item wording stays English until a native speaker has reviewed it
-    // clinically; `mentalHealth.wording.*` tells the reader the translation
-    // is not yet validated, and pointing this at `en` is what makes that true.
+    // No Chinese text yet: a native speaker has to review one clinically
+    // first. The reader gets the English original, with no note beside it.
     "zh-CN": gad7En,
   },
   WHO5: {
@@ -113,9 +111,8 @@ export const WORDING: Readonly<
     nl: who5Nl,
     "pt-BR": who5PtBr,
     ru: who5Ru,
-    // Item wording stays English until a native speaker has reviewed it
-    // clinically; `mentalHealth.wording.*` tells the reader the translation
-    // is not yet validated, and pointing this at `en` is what makes that true.
+    // No Chinese text yet: a native speaker has to review one clinically
+    // first. The reader gets the English original, with no note beside it.
     "zh-CN": who5En,
   },
   SCI: {
@@ -129,9 +126,8 @@ export const WORDING: Readonly<
     nl: sciNl,
     "pt-BR": sciPtBr,
     ru: sciRu,
-    // Item wording stays English until a native speaker has reviewed it
-    // clinically; `mentalHealth.wording.*` tells the reader the translation
-    // is not yet validated, and pointing this at `en` is what makes that true.
+    // No Chinese text yet: a native speaker has to review one clinically
+    // first. The reader gets the English original, with no note beside it.
     "zh-CN": sciEn,
   },
 };

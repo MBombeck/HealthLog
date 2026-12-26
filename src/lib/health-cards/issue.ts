@@ -8,7 +8,8 @@
  * instance's own JWKS cannot verify is never handed out.
  */
 import { prisma } from "@/lib/db";
-import { resolveEffectiveReferenceRange } from "@/lib/labs/reference-range";
+import { withMarkerUnits } from "@/lib/labs/biomarker-units";
+import { LAB_READING_SELECT, resolveLabReading } from "@/lib/labs/serialise";
 import { dateOnlyKey } from "@/lib/tz/date-only";
 
 import {
@@ -58,19 +59,9 @@ export async function issueHealthCard(input: {
       : prisma.labResult.findMany({
           where: { userId: input.userId, id: { in: labIds }, deletedAt: null },
           select: {
-            analyte: true,
-            value: true,
+            ...LAB_READING_SELECT,
             valueText: true,
-            unit: true,
             takenAt: true,
-            referenceLow: true,
-            referenceHigh: true,
-            sourceReferenceLow: true,
-            sourceReferenceHigh: true,
-            sourceReferenceText: true,
-            sourceUnit: true,
-            sourceValue: true,
-            biomarker: { select: { name: true } },
           },
         }),
     doseIds.length === 0
@@ -93,21 +84,20 @@ export async function issueHealthCard(input: {
   const name = named(user?.fullName) ?? named(user?.displayName);
   if (!name) return { ok: false, reason: "name_missing" };
 
-  const labResults: CardLabResult[] = labs.map((r) => {
-    const range = resolveEffectiveReferenceRange(
-      r.referenceLow,
-      r.referenceHigh,
-      r,
-    );
+  const readings = await withMarkerUnits(prisma, input.userId, labs);
+  const labResults: CardLabResult[] = readings.map((r) => {
+    // The number, its unit and its window come from one place, so the card
+    // never signs a stored figure beside a unit it is not in.
+    const reading = resolveLabReading(r, r.biomarker);
     return {
       analyte: r.analyte,
       markerName: r.biomarker?.name ?? null,
-      value: r.value,
+      value: reading.value,
       valueText: r.valueText,
-      unit: r.unit,
+      unit: reading.unit,
       takenAt: r.takenAt,
-      referenceLow: range.low,
-      referenceHigh: range.high,
+      referenceLow: reading.referenceLow,
+      referenceHigh: reading.referenceHigh,
     };
   });
   const vaccinations: CardVaccination[] = doses.map((d) => ({

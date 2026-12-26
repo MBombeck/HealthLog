@@ -307,6 +307,22 @@ ask for this schema:
   (`pg_basebackup`, incremental backups) that you run yourself beside them:
   start a new full one after the update.
 
+### v1.51.0 notes
+
+- Rollback to v1.50.x: the way back is the pre-migration dump (see "Job queue
+  schema 48 to 49" below), which loses what was entered since the update. If
+  you switch only the image back and keep the migrated database, look at the
+  side effects before you do. `0721` adds two entries, `SKIN_REACTION` and
+  `OTHER`, that a v1.50 image cannot read: the side-effect list of a
+  medication that has one fails, and so does every full backup of that
+  account, the weekly copy included. Nothing is deleted and the nightly
+  database dump still works, but the account gets no copy of its own until
+  you update again. Before switching back, count them:
+  `SELECT user_id, count(*) FROM medication_side_effects WHERE entry IN ('SKIN_REACTION','OTHER') GROUP BY user_id`.
+  If any exist, stay on v1.51, restore the dump, or move those rows aside
+  (copy them to a side table, then delete them) and put them back after the
+  next update. With none, these two values change nothing for v1.50.
+
 ### v1.50.3 notes
 
 - `0585` adds the function `audit_logs_erase_all`, which the admin's "Delete
@@ -786,6 +802,24 @@ and the job-queue upgrade on the first boot.
   nothing: a migration cut off by the stop is marked rolled back and applied
   again on the next start, since every migration from 0585 on is written to
   be run again (see "A migration failed").
+
+### Job queue schema 48 to 49 (v1.51.0)
+
+The job queue library (pg-boss 12.43) moves its own schema from version 48
+to 49. The start runs it as the owner before the app starts, like every queue
+upgrade since 1.46 (see "The app's database role" above).
+
+- **What changes.** One function is replaced, and one index, `job_common_i18`
+  on `pgboss.job_common`, is built without blocking the table. It covers only
+  waiting jobs that belong to a group (the history imports), so it is small,
+  but the build reads the job table once. No row is rewritten. The boot log
+  says `HealthLog: queue schema migrated as the owner` once.
+- **Order.** Stop the old container, and a separate worker or web container,
+  before the new one starts. A new web container refuses a queue schema that
+  is still at 48, so in a web/worker split the worker starts first.
+- **Going back** means restoring the dump taken before the update, as for
+  every release with migrations ([disaster-recovery.md](disaster-recovery.md),
+  "Going back to before a migration").
 
 ### Job queue schema 46 to 48 (the release after v1.49.1)
 

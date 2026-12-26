@@ -40,11 +40,12 @@ const WRITES_MEASUREMENTS =
   /\bmeasurement\s*\.\s*(?:update|updateMany|upsert|create|createMany|createManyAndReturn)\s*\(|\binsertNewMeasurementRows\s*\(|\breconcileExternalMeasurements?(?:InChunks)?\s*\(/;
 
 const READS_THE_RULE =
-  /\b(?:importRevives|revivalColumns)\s*\(|\borigin\s*:\s*(?:FILE_IMPORT|this\.origin|"file-import")/;
+  /\b(?:importRevives|revivalColumns)\s*\(|\borigin\s*:\s*(?:FILE_IMPORT|(?:this|writer)\.origin|"file-import")/;
 
 const WRITERS = [
   "src/lib/import/csv-write.ts",
   "src/lib/import/file-import/write-measurements.ts",
+  "src/lib/import/health-connect/day-total-rows.ts",
   "src/lib/import/health-connect/sink.ts",
   "src/lib/import/json/measurements.ts",
   "src/lib/measurements/import-apple-health-export-writer.ts",
@@ -97,7 +98,7 @@ describe("a person's deletion on the import paths", () => {
     expect(blind).toEqual([]);
   });
 
-  it("every Health Connect writer names its origin", () => {
+  it("every Health Connect writer names its origin, and a sync its phone", () => {
     const built = sources([
       ["src/lib", 1000, notATest],
       ["src/app", 500, notATest],
@@ -109,7 +110,12 @@ describe("a person's deletion on the import paths", () => {
     expect(built.length).toBeGreaterThan(0);
     expect(
       built
-        .filter(({ args }) => !/"(?:sync|file-import)"\s*,?\s*$/.test(args))
+        // Without the phone, two of one account overwrite each other's days
+        // (`src/lib/health-connect/phone-figures.ts`).
+        .filter(
+          ({ args }) =>
+            !/"(?:file-import"|sync"\s*,\s*[^\s,][^,]*?)\s*,?\s*$/.test(args),
+        )
         .map((b) => b.file),
     ).toEqual([]);
   });

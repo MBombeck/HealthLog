@@ -74,6 +74,8 @@ export const FHIR_LAB_FAILURE_REASONS = [
   "marker_unit_unset",
   "text_too_long",
   "write_failed",
+  // The database does not take the reading; sending it again changes nothing.
+  "unwritable",
 ] as const;
 export type FhirLabFailureReason = (typeof FHIR_LAB_FAILURE_REASONS)[number];
 

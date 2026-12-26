@@ -22,6 +22,7 @@ import {
   replaceAliases,
 } from "@/lib/labs/biomarker-aliases";
 import { serialiseBiomarker } from "@/lib/labs/biomarker-dto";
+import { labValueOnMarkerScale } from "@/lib/labs/serialise";
 import {
   checkMarkerUnits,
   lockMarker,
@@ -34,10 +35,7 @@ import { mergedInto } from "@/lib/labs/biomarker-merge";
 import { encryptContextToBytes } from "@/lib/labs/biomarker-store";
 import { matchAnalyteKey } from "@/lib/labs/analyte-match";
 import { DIMENSIONLESS_UNIT, markerHasNoUnit } from "@/lib/labs/dimensionless";
-import {
-  convertLabValue,
-  type MarkerUnitFactor,
-} from "@/lib/labs/unit-conversion/convert";
+import type { MarkerUnitFactor } from "@/lib/labs/unit-conversion/convert";
 import { sameLabUnit } from "@/lib/labs/unit-normalise";
 import { annotate } from "@/lib/logging/context";
 import { computeLabTrend } from "@/lib/labs/lab-trend";
@@ -135,18 +133,11 @@ function trendPoints(
   readings: readonly { takenAt: Date; value: number | null; unit: string }[],
 ): { takenAt: Date; value: number }[] {
   return readings.flatMap((r) => {
-    if (r.value === null) return [];
-    if (sameLabUnit(r.unit, marker.unit)) {
-      return [{ takenAt: r.takenAt, value: r.value }];
-    }
-    const converted = convertLabValue({
-      analyteKey: marker.analyteKey,
-      value: r.value,
-      from: r.unit,
-      to: marker.unit,
-      markerUnits: units,
-    });
-    return converted.ok ? [{ takenAt: r.takenAt, value: converted.value }] : [];
+    const value =
+      r.value === null
+        ? null
+        : labValueOnMarkerScale(r.value, r.unit, { ...marker, units });
+    return value === null ? [] : [{ takenAt: r.takenAt, value }];
   });
 }
 

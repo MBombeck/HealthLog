@@ -22,6 +22,8 @@ const {
 
 vi.mock("@/lib/db", () => ({
   prisma: {
+    // No stored workout has a sport left to move or to settle.
+    $queryRaw: vi.fn(async () => []),
     workout: { createManyAndReturn, update },
     workoutTombstone: { findMany: async () => [] },
   },

@@ -25,7 +25,7 @@ function input(over: Partial<HealthGreenDayInput>): HealthGreenDayInput {
   return {
     buckets: [],
     heightCm: null,
-    inPregnancy: () => false,
+    bmiGraded: () => true,
     bpTargets: TARGETS,
     restingRows: [],
     restingProxy: [],
