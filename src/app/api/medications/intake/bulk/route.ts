@@ -54,8 +54,10 @@ import {
   safeJson,
   sanitiseZodIssues,
 } from "@/lib/api-response";
+import { settledForOlderApps } from "@/lib/http/final-reasons";
 import { withIdempotency } from "@/lib/idempotency";
 import { withIngestAdmission } from "@/lib/ingest/admission";
+import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { HEALTHKIT_REQUEST_SYNC_TRIGGERS } from "@/lib/integrations/healthkit-type-sync";
 import {
@@ -231,5 +233,14 @@ async function postBulk(request: NextRequest): Promise<Response> {
   if (outcome.kind === "refused") {
     return apiError(outcome.message, 422, { errorCode: outcome.errorCode });
   }
-  return apiSuccess(outcome.body);
+  // Only a dose Apple Health still holds. The app counts a `duplicate` as
+  // taken, so one the person confirmed is `skipped` for every client.
+  return apiSuccess(
+    settledForOlderApps(
+      request,
+      outcome.body,
+      [UNWRITABLE_REASON],
+      (index) => entries[index]?.source === "APPLE_HEALTH",
+    ),
+  );
 }

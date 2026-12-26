@@ -13,6 +13,7 @@ import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
 import type { SessionUser } from "@/lib/auth/session-user";
+import { skipsByReason } from "@/lib/http/final-reasons";
 import { markSyncCheckpoint } from "@/lib/sync/checkpoint";
 import {
   BACKFILL_SYNC_TRIGGER,
@@ -58,7 +59,13 @@ interface BatchInput {
 
 export type BulkIntakeOutcome =
   | { kind: "refused"; message: string; errorCode: string }
-  | { kind: "ingested"; body: Record<string, unknown> };
+  | {
+      kind: "ingested";
+      body: Pick<
+        BatchState,
+        "inserted" | "updated" | "duplicates" | "skipped"
+      > & { processed: number; entries: BatchState["results"] };
+    };
 
 /**
  * Idempotent re-sync dedup: one read collects every row already carrying one
@@ -196,6 +203,7 @@ async function recordBatch(input: BatchInput, state: BatchState) {
       updated,
       duplicates,
       skipped: skipped.length,
+      skipped_by_reason: skipsByReason(skipped),
       extra_doses_unscheduled: state.extraDosesUnscheduled,
       ...(unstableShapes.length > 0
         ? unstableExternalIdMeta("medication.intake.bulk", unstableShapes)

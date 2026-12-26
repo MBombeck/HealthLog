@@ -9709,6 +9709,23 @@ paths:
         batch 422s (`meta.errorCode = medications.intake.bulk.apple_health_not_mirrored`); an over-size batch 422s
         (`medications.intake.bulk.too_large`); a malformed body 422s (`medications.intake.bulk.invalid`)."
       parameters:
+        - in: header
+          name: x-healthlog-final-reasons
+          schema:
+            description: "Since v1.51.0. Comma-separated skip reasons the client settles, in any case; names the server does not
+              know are ignored. Released iPhone apps hold a page for a `skipped` reason they do not know and send it
+              again without end, so an iPhone app (`User-Agent: HealthLog-iOS/…`) that does not name a reason of
+              `unwritable` here is answered `duplicate` with that `reason`, for an entry with `source: APPLE_HEALTH`
+              only (any other dose is `skipped` for every client): nothing is stored, the entry carries no id, and it
+              counts towards `duplicates` instead of `skipped`. Named here, and for every other client, the entry is
+              `skipped`."
+            type: string
+          description: "Since v1.51.0. Comma-separated skip reasons the client settles, in any case; names the server does not
+            know are ignored. Released iPhone apps hold a page for a `skipped` reason they do not know and send it again
+            without end, so an iPhone app (`User-Agent: HealthLog-iOS/…`) that does not name a reason of `unwritable`
+            here is answered `duplicate` with that `reason`, for an entry with `source: APPLE_HEALTH` only (any other
+            dose is `skipped` for every client): nothing is stored, the entry carries no id, and it counts towards
+            `duplicates` instead of `skipped`. Named here, and for every other client, the entry is `skipped`."
         - *a9
       requestBody:
         required: true
@@ -75021,7 +75038,8 @@ components:
             - alreadyTaken
             - skipped
           description: "`inserted`/`updated`/`duplicate` — the row landed (advance the cursor); `duplicate` is an idempotent
-            replay of an entry already stored, nothing else. A dose the phone reported deleted through `DELETE
+            replay of an entry already stored, nothing else, except with reason `unwritable` on an `APPLE_HEALTH` entry,
+            which is not stored (see `X-HealthLog-Final-Reasons`). A dose the phone reported deleted through `DELETE
             /api/medications/intake/by-external-ids` is the other case: posted again, it is back in Apple Health and
             lands as a new dose (`inserted`). `alreadyTaken` — the slot already holds a take recorded by another writer
             or another key, and this entry was a take or a skip: nothing was written, no stock consumed or refunded;
