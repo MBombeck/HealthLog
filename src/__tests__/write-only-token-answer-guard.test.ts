@@ -60,12 +60,14 @@ const AUTHENTICATES =
 
 describe("the answer to a write-only token", () => {
   it("knows every scope there is", () => {
-    const declared = files.flatMap((rel) =>
-      [...code(rel).matchAll(/export const ([A-Z_]+_SCOPE)\b/g)].map(
-        (m) => m[1],
-      ),
+    const named = files.flatMap((rel) =>
+      [
+        ...code(rel).matchAll(
+          /\brequire(?:Record)?Auth\s*\([^;]*?\b([A-Z_]+_SCOPE)\b/g,
+        ),
+      ].map((m) => m[1]),
     );
-    expect(declared.sort()).toEqual(
+    expect([...new Set(named)].sort()).toEqual(
       [...READING_SCOPES, ...WRITE_ONLY_SCOPES].sort(),
     );
   });
