@@ -57,9 +57,8 @@ import { RRule } from "rrule";
 
 import { parseScheduleRecurrence } from "@/lib/medication-schedule";
 import { alignedRruleStart } from "@/lib/medications/scheduling/aligned-rrule-start";
-import { wallClockInTz } from "@/lib/tz/wall-clock";
+import { wallClockInTz, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 import { startOfLocalDayInTz } from "@/lib/tz/local-day";
-import { tzOffsetMinutes } from "@/lib/tz/format";
 import { startOfUtcDay } from "@/lib/tz/start-of-utc-day";
 import { effectiveGraceMinutes } from "@/lib/medications/scheduling/grace";
 
@@ -984,52 +983,25 @@ function startOfCivilWeek(day: Date): Date {
 
 /**
  * Materialise an "HH:mm" on a civil day in the user's IANA timezone,
- * returning the corresponding UTC instant. DST-aware: a wall-clock time that
- * does not exist on a spring-forward day resolves forward (02:30 in
- * Europe/Berlin on 2026-03-29 becomes 03:30).
+ * returning the corresponding UTC instant. `zonedWallClockToUtc` holds the
+ * rule for a time a clock change repeats or skips.
  *
  * The calendar date comes from the civil day's UTC fields and is never
  * re-read in `tz` — see the section comment above.
  */
 function applyTimeOfDayToCivilDay(day: Date, hhmm: string, tz: string): Date {
-  const [hStr, mStr] = hhmm.split(":");
-  const h = Number(hStr);
-  const m = Number(mStr);
-  if (!Number.isFinite(h) || !Number.isFinite(m)) return day;
-
-  const wall = Date.UTC(
-    day.getUTCFullYear(),
-    day.getUTCMonth(),
-    day.getUTCDate(),
-    h,
-    m,
-    0,
-    0,
+  const [hour, minute] = hhmm.split(":").map(Number);
+  if (!Number.isFinite(hour) || !Number.isFinite(minute)) return day;
+  return zonedWallClockToUtc(
+    {
+      year: day.getUTCFullYear(),
+      month: day.getUTCMonth() + 1,
+      day: day.getUTCDate(),
+      hour,
+      minute,
+    },
+    tz,
   );
-  // Try the zone offset in force a day before and a day after. A candidate
-  // is valid when it reads back as the requested wall clock. On a
-  // fall-back day both are valid and the earlier one wins; on a
-  // spring-forward day neither is, and the pre-transition offset moves the
-  // time forward past the gap. That also covers zones whose clocks skip
-  // midnight itself (America/Santiago), where an iterative solver settled
-  // on the previous evening.
-  const before = new Date(
-    wall - tzOffsetMinutes(new Date(wall - DAY_MS), tz) * 60_000,
-  );
-  const after = new Date(
-    wall - tzOffsetMinutes(new Date(wall + DAY_MS), tz) * 60_000,
-  );
-  const readsBack = (c: Date): boolean => {
-    const p = wallClockInTz(c, tz);
-    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) === wall;
-  };
-  const validBefore = readsBack(before);
-  const validAfter = readsBack(after);
-  if (validBefore && validAfter) {
-    return before.getTime() <= after.getTime() ? before : after;
-  }
-  if (validAfter) return after;
-  return before;
 }
 
 function buildOccurrence(

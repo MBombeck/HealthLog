@@ -29,7 +29,7 @@ import {
   shiftDateKey,
   userDayKey,
 } from "@/lib/tz/format";
-import { zonedWallClockToUtc } from "@/lib/tz/wall-clock";
+import { localDayWindow } from "@/lib/tz/local-day";
 
 /**
  * v1.37.0 — offering somebody access to this record.
@@ -656,18 +656,9 @@ export function endOfDayIso(day: string, timeZone: string): string | null {
   ) {
     return null;
   }
-  const end = zonedWallClockToUtc(
-    {
-      year: Number(year),
-      month: Number(month),
-      day: Number(date),
-      hour: 23,
-      minute: 59,
-      second: 59,
-    },
-    timeZone,
-  );
-  return new Date(end.getTime() + 999).toISOString();
+  // The day's real last millisecond, also where 23:59 repeats.
+  const { dayEnd } = localDayWindow(day, timeZone);
+  return new Date(dayEnd.getTime() - 1).toISOString();
 }
 
 /** The earliest day worth offering: a grant that lapses today confers nothing. */

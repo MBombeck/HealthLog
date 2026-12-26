@@ -54,6 +54,15 @@ describe("grant invitation lapse date", () => {
     );
   });
 
+  it("reaches the end of a day whose last hour repeats", () => {
+    expect(endOfDayIso("2026-10-29", "Africa/Cairo")).toBe(
+      "2026-10-29T21:59:59.999Z",
+    );
+    expect(endOfDayIso("2026-04-04", "America/Santiago")).toBe(
+      "2026-04-05T03:59:59.999Z",
+    );
+  });
+
   it("treats an empty field as no lapse date", () => {
     expect(endOfDayIso("", "Europe/Berlin")).toBeNull();
   });

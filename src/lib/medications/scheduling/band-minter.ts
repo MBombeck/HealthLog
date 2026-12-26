@@ -53,6 +53,7 @@ import {
   type RecurrenceContext,
 } from "@/lib/medications/scheduling/recurrence";
 import { localHmAsUtc } from "@/lib/tz/local-day";
+import { secondPassOf } from "@/lib/tz/wall-clock";
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -279,7 +280,18 @@ function mintBands(
       ? weeklyWindow(occ, userTz, explicit.get(occ.timeOfDay) ?? null)
       : dailyWindow(occ, userTz, explicit.get(occ.timeOfDay) ?? null),
   );
-  return buildSlotBands(inputs);
+  return buildSlotBands(withSecondPass(inputs, userTz));
+}
+
+/** Name the second pass of a slot whose clock time a change repeats. */
+function withSecondPass(
+  slots: SlotWindowInput[],
+  userTz: string,
+): SlotWindowInput[] {
+  return slots.map((slot) => {
+    const secondPass = secondPassOf(slot.at, userTz);
+    return secondPass ? { ...slot, secondPass } : slot;
+  });
 }
 
 /**
@@ -465,7 +477,7 @@ function buildOneShotBands(
       lateGraceMs: 0,
     };
   });
-  return buildSlotBands(inputs);
+  return buildSlotBands(withSecondPass(inputs, userTz));
 }
 
 // ────────────────────────────────────────────────────────────────────

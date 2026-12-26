@@ -200,11 +200,10 @@ export function reconstructDoseHistory(
     return i.scheduledFor.getTime() >= expectedFromMs - PLACEHOLDER_REACH_MS;
   };
   // Per-band claim: the intake attributed to it + the resolved status.
-  const claim = new Map<
-    SlotBand,
-    { intake: HistoryIntake; status: DoseHistoryStatus; pinned?: boolean }
-  >();
+  const claim: SlotClaims = new Map();
   const adHoc: HistoryIntake[] = [];
+  // Rows without a take on a slot's second pass: a take goes before them.
+  const onSecondPass: Array<{ band: SlotBand; intake: HistoryIntake }> = [];
 
   // Partition: anchored rows (skip / auto-missed / pending — no takenAt) bind
   // by scheduledFor; PINNED takes (v1.15.20) also bind by scheduledFor (the
@@ -221,6 +220,10 @@ export function reconstructDoseHistory(
     // its slot was minted.
     if (recordsNothing(i)) continue;
     const band = nearestAnchorBand(i.scheduledFor, bands);
+    if (band && isOnSecondPass(i.scheduledFor, band)) {
+      onSecondPass.push({ band, intake: i });
+      continue;
+    }
     if (band && !claim.has(band)) {
       // Status is time-aware for a pending row: the projector / reminder
       // worker mint pending rows for every slot of the day up front, so a
@@ -288,8 +291,7 @@ export function reconstructDoseHistory(
     const matched = attributeIntakeToSlot(i.takenAt as Date, bands);
     if (!matched) return { i, matched, key: [2, 0, 0] as const };
     const storedOnSlot =
-      Math.abs(i.scheduledFor.getTime() - matched.band.at.getTime()) <=
-      ANCHOR_EPSILON_MS;
+      anchorDistance(i.scheduledFor, matched.band) <= ANCHOR_EPSILON_MS;
     return {
       i,
       matched,
@@ -313,6 +315,8 @@ export function reconstructDoseHistory(
       adHoc.push(i);
     }
   }
+
+  claimFromSecondPass(onSecondPass, claim, now);
 
   // A slot before the medication existed stays absent unless a recorded
   // dose claimed it above.
@@ -348,29 +352,70 @@ export function reconstructDoseHistory(
   });
 
   for (const i of adHoc) {
-    // v1.15.20 — an ad-hoc TAKE carries its due-context: the nearest slot it
-    // could belong to, so the UI can show when the dose would have been due
-    // and offer "diesem Slot zuordnen" when that slot is still unserved.
-    // Orphaned skips (no takenAt) carry no take to attribute, so no context.
-    const nearestSlot =
-      i.takenAt !== null
-        ? suggestNearestSlot(i.takenAt, visibleBands, (band) => claim.has(band))
-        : null;
-    rows.push({
-      kind: "ad_hoc",
-      at: i.takenAt ?? i.scheduledFor,
-      timeOfDay: null,
-      status: "ad_hoc",
-      intake: i,
-      // v1.16.0 — a USER_PIN intake surfacing ad-hoc (released, or its
-      // pinned slot vanished / was claimed) keeps the user-fixed marker.
-      ...(i.pinned && { pinned: true }),
-      ...(nearestSlot && { nearestSlot }),
-    });
+    rows.push(adHocRow(i, visibleBands, (band) => claim.has(band)));
   }
 
   rows.sort((a, b) => a.at.getTime() - b.at.getTime());
   return rows;
+}
+
+/** The intake each slot is attributed to, with the status it resolves to. */
+type SlotClaims = Map<
+  SlotBand,
+  { intake: HistoryIntake; status: DoseHistoryStatus; pinned?: boolean }
+>;
+
+/**
+ * Rows an earlier version filed on the second pass of a repeated clock time,
+ * an hour late and often beside a take already recorded. A skip answers a
+ * slot nobody answered, an open row a slot without any row; otherwise the row
+ * stays stored and off the ledger.
+ */
+function claimFromSecondPass(
+  onSecondPass: Array<{ band: SlotBand; intake: HistoryIntake }>,
+  claim: SlotClaims,
+  now: Date,
+): void {
+  const skipsFirst = [...onSecondPass].sort(
+    (a, b) => Number(b.intake.skipped) - Number(a.intake.skipped),
+  );
+  for (const { band, intake } of skipsFirst) {
+    const held = claim.get(band)?.status;
+    if (intake.skipped && (!held || held === "missed" || held === "upcoming")) {
+      claim.set(band, { intake, status: "skipped" });
+    } else if (!held) {
+      const missed =
+        intake.autoMissed || now.getTime() > band.overdueEnd.getTime();
+      claim.set(band, { intake, status: missed ? "missed" : "upcoming" });
+    }
+  }
+}
+
+/** The row of an intake no slot took. */
+function adHocRow(
+  i: HistoryIntake,
+  visibleBands: SlotBand[],
+  isFilled: (band: SlotBand) => boolean,
+): DoseHistoryRow {
+  // v1.15.20 — an ad-hoc TAKE carries its due-context: the nearest slot it
+  // could belong to, so the UI can show when the dose would have been due
+  // and offer "diesem Slot zuordnen" when that slot is still unserved.
+  // Orphaned skips (no takenAt) carry no take to attribute, so no context.
+  const nearestSlot =
+    i.takenAt !== null
+      ? suggestNearestSlot(i.takenAt, visibleBands, isFilled)
+      : null;
+  return {
+    kind: "ad_hoc",
+    at: i.takenAt ?? i.scheduledFor,
+    timeOfDay: null,
+    status: "ad_hoc",
+    intake: i,
+    // v1.16.0 — a USER_PIN intake surfacing ad-hoc (released, or its
+    // pinned slot vanished / was claimed) keeps the user-fixed marker.
+    ...(i.pinned && { pinned: true }),
+    ...(nearestSlot && { nearestSlot }),
+  };
 }
 
 /**
@@ -460,16 +505,27 @@ export function suggestNearestSlot(
   };
 }
 
+/** How far `instant` is from the slot's clock time, either pass of it. */
+function anchorDistance(instant: Date, band: SlotBand): number {
+  const t = instant.getTime();
+  const first = Math.abs(band.at.getTime() - t);
+  if (!band.secondPass) return first;
+  return Math.min(first, Math.abs(band.secondPass.getTime() - t));
+}
+
+function isOnSecondPass(instant: Date, band: SlotBand): boolean {
+  return Math.abs(band.at.getTime() - instant.getTime()) > ANCHOR_EPSILON_MS;
+}
+
 /** The band whose anchor is within epsilon of `instant`, nearest wins. */
 export function nearestAnchorBand(
   instant: Date,
   bands: SlotBand[],
 ): SlotBand | null {
-  const t = instant.getTime();
   let best: SlotBand | null = null;
   let bestDist = Infinity;
   for (const band of bands) {
-    const dist = Math.abs(band.at.getTime() - t);
+    const dist = anchorDistance(instant, band);
     if (dist <= ANCHOR_EPSILON_MS && dist < bestDist) {
       bestDist = dist;
       best = band;
