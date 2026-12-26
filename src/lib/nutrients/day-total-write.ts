@@ -32,7 +32,6 @@ import {
 } from "@/lib/measurements/day-total-replaces";
 import { annotate } from "@/lib/logging/context";
 import { isContentRefusal } from "@/lib/prisma-errors";
-import { storedOrRefused } from "@/lib/stored-or-refused";
 import type { NutrientCode } from "@/lib/nutrients/catalog";
 import { NUTRIENT_SOURCE, type NutrientSource } from "@/lib/nutrients/sources";
 import { noteDataChanged } from "@/lib/push-relay/data-changed";
@@ -74,7 +73,7 @@ export interface NutrientWriteOutcome {
   }>;
 }
 
-/** A batch updates up to 500 rows one by one while it holds their locks. */
+/** A batch writes up to 500 rows, updates one by one, while it holds their locks. */
 const UPDATE_TIMEOUT_MS = 30_000;
 
 const keyOf = (e: { day: string; nutrient: string }) =>
@@ -204,26 +203,6 @@ function addOutcome(to: NutrientWriteOutcome, from: NutrientWriteOutcome) {
   to.statuses.push(...from.statuses);
 }
 
-/** Thrown for a write the database refused inside the caller's transaction. */
-class RefusedInTransaction extends Error {}
-
-/**
- * Run `write` so that a row the database refuses leaves the caller's
- * transaction as it was. Without one there is nothing to protect.
- */
-async function sparingTransaction<T>(
-  db: PrismaClient | Prisma.TransactionClient,
-  write: () => Promise<T>,
-): Promise<T> {
-  if ("$transaction" in db) return write();
-  const written: T[] = [];
-  const stored = await storedOrRefused(db, async () => {
-    written.push(await write());
-  });
-  if (!stored) throw new RefusedInTransaction("a row was refused");
-  return written[0]!;
-}
-
 /**
  * Answer a group whose one write failed. A row the database refuses costs
  * only itself: each entry is written again alone. Any other failure is the
@@ -235,7 +214,7 @@ async function settleFailedGroup(
   err: unknown,
   writeAlone: (e: ValidNutrientEntry) => Promise<NutrientWriteOutcome>,
 ): Promise<void> {
-  const refused = err instanceof RefusedInTransaction || isContentRefusal(err);
+  const refused = isContentRefusal(err);
   if (!refused || group.length === 1) {
     for (const { index } of group) {
       outcome.statuses.push({
@@ -253,7 +232,8 @@ async function settleFailedGroup(
 
 /**
  * `db` is the client to write through; a caller passes its transaction so the
- * totals land or roll back with the write they derive from.
+ * totals land or roll back with the write they derive from. Inside one,
+ * `$transaction` is a savepoint, so a refused write leaves the caller's intact.
  */
 export async function writeNutrientDayTotals(
   userId: string,
@@ -291,21 +271,23 @@ export async function writeNutrientDayTotals(
 
   if (toInsert.length > 0) {
     try {
-      const rows = await sparingTransaction(db, () =>
-        db.nutrientIntakeDay.createManyAndReturn({
-          data: toInsert.map((e) => ({
-            userId,
-            day: e.day,
-            nutrient: e.nutrient,
-            amount: e.amount,
-            unit: e.unit,
-            source,
-            externalSourceVersion: e.externalSourceVersion,
-            computedAt: e.computedAt ?? null,
-          })),
-          skipDuplicates: true,
-          select: { day: true, nutrient: true },
-        }),
+      const rows = await db.$transaction(
+        (tx) =>
+          tx.nutrientIntakeDay.createManyAndReturn({
+            data: toInsert.map((e) => ({
+              userId,
+              day: e.day,
+              nutrient: e.nutrient,
+              amount: e.amount,
+              unit: e.unit,
+              source,
+              externalSourceVersion: e.externalSourceVersion,
+              computedAt: e.computedAt ?? null,
+            })),
+            skipDuplicates: true,
+            select: { day: true, nutrient: true },
+          }),
+        { timeout: UPDATE_TIMEOUT_MS },
       );
       const landed = new Set(rows.map(keyOf));
       // A concurrent request claimed one of these keys between the existence
@@ -331,16 +313,10 @@ export async function writeNutrientDayTotals(
 
   if (toUpdate.length > 0) {
     try {
-      const statuses =
-        "$transaction" in db
-          ? await db.$transaction(
-              (tx) => overwriteStored(tx, userId, source, toUpdate),
-              { timeout: UPDATE_TIMEOUT_MS },
-            )
-          : // Already inside the caller's transaction.
-            await sparingTransaction(db, () =>
-              overwriteStored(db, userId, source, toUpdate),
-            );
+      const statuses = await db.$transaction(
+        (tx) => overwriteStored(tx, userId, source, toUpdate),
+        { timeout: UPDATE_TIMEOUT_MS },
+      );
       for (const [i, status] of statuses.entries()) {
         // The row this entry was to meet is not there: the database refused
         // the entry before it for the same day. This one is written as new.
