@@ -67,6 +67,16 @@ describe("Step 3: one dose question", () => {
     expect(html).toContain('data-slot="wizard-units-per-dose-block"');
   });
 
+  it.each(["sachets", "pumps"])("counts %s from the supply", (doseUnit) => {
+    const html = render(
+      <Step3Dose
+        payload={base({ doseAmount: "2", doseUnit, unitsPerDose: "2" })}
+        applyPartial={() => {}}
+      />,
+    );
+    expect(html).not.toContain('data-slot="wizard-units-per-dose-block"');
+  });
+
   it("does not ask it again when the dose counts tablets", () => {
     const html = render(
       <Step3Dose

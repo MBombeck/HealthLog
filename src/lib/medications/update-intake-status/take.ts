@@ -12,6 +12,7 @@ import {
   applyCanonicalSlotWrite,
   resolveForcedSlotForWrite,
 } from "@/lib/medications/scheduling/slot-upsert";
+import { pinSource } from "@/lib/medications/scheduling/pin-conflict";
 import { resolveTakeSlotForExistingRow } from "@/lib/medications/scheduling/existing-row-slot";
 import {
   consumeForIntake,
@@ -68,7 +69,8 @@ async function targetSlotOf(
         errorCode: "medications.intake.force_slot.invalid",
       };
     }
-    return { slot: forced, attributionSource: "USER_PIN" };
+    const attributionSource = pinSource(forced, resolvedTakenAt);
+    return { slot: forced, attributionSource };
   }
   // Nothing about the dose changes, so nothing about its binding does.
   if (documentsOnly) {

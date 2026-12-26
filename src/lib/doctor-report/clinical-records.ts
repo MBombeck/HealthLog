@@ -18,6 +18,10 @@ import {
   resolveVaccineEntry,
 } from "@/lib/vaccinations/resolve-vaccine-entry";
 import { withMarkerUnits } from "@/lib/labs/biomarker-units";
+import {
+  isLabDateOnly,
+  labReadingDaySearchRange,
+} from "@/lib/labs/reading-day";
 import { LAB_READING_SELECT, resolveLabReading } from "@/lib/labs/serialise";
 import { getEvent } from "@/lib/logging/context";
 import { decryptAllergyReaction } from "@/lib/doctor-report-helpers";
@@ -33,10 +37,6 @@ import { userDayKey } from "@/lib/tz/format";
 import { decryptHealthProfileFactValue } from "@/lib/profile/health-facts";
 import { loadLifeClinicalSummary } from "@/lib/profile/life-circumstances";
 import {
-  emergencyProfileHasContent,
-  readEmergencyProfile,
-} from "@/lib/profile/emergency-profile";
-import {
   HEALTH_PROFILE_FACT_KINDS,
   type HealthProfileFactKind,
   type HealthProfileFactValue,
@@ -47,16 +47,34 @@ import {
  * marker with a count, so the report is a concise panel rather than a raw
  * dump. Readings group by their biomarker and carry its name; a legacy
  * unlinked reading groups by its own name, case-insensitively.
+ *
+ * A reading stated by its date belongs to the window by that date: it stands
+ * at noon UTC, which from UTC+12 on is outside the day it names.
  */
 export async function loadLabResults(
   userId: string,
   start: Date,
   end: Date,
+  timeZone: string,
 ): Promise<DoctorReportData["labResults"]> {
-  const rows = await prisma.labResult.findMany({
-    where: { userId, takenAt: { gte: start, lte: end }, deletedAt: null },
+  const firstDay = userDayKey(start, timeZone);
+  const lastDay = userDayKey(end, timeZone);
+  const found = await prisma.labResult.findMany({
+    where: {
+      userId,
+      takenAt: {
+        gte: labReadingDaySearchRange(firstDay).gte,
+        lt: labReadingDaySearchRange(lastDay).lt,
+      },
+      deletedAt: null,
+    },
     orderBy: { takenAt: "asc" },
     select: { ...LAB_READING_SELECT, valueText: true, takenAt: true },
+  });
+  const rows = found.filter(({ takenAt }) => {
+    if (!isLabDateOnly(takenAt)) return takenAt >= start && takenAt <= end;
+    const day = dateOnlyKey(takenAt);
+    return day >= firstDay && day <= lastDay;
   });
   const byAnalyte = new Map<
     string,
@@ -164,6 +182,12 @@ export async function loadIllnessEpisodes(
  * `status` cross as enum constants — the renderer names them in the REPORT's
  * language, which is the reading clinician's.
  *
+ * A visit that was called off or missed did not happen and is not in the
+ * report. One still marked as planned is, and both renderers say so: nothing
+ * turns a booked visit into an attended one but the person, so leaving it out
+ * would drop a visit that took place and was never updated. An appointment
+ * later than `now` is no visit yet.
+ *
  * The condition labels come off the link rows directly rather than through the
  * link service: this is a read of the OWNER's own record for the owner's own
  * report, with no grant to narrow against and no redaction to apply, and the
@@ -173,12 +197,14 @@ export async function loadVisits(
   userId: string,
   start: Date,
   end: Date,
+  now: Date = new Date(),
 ): Promise<DoctorReportData["visits"]> {
   const rows = await prisma.encounter.findMany({
     where: {
       userId,
       deletedAt: null,
-      occurredAt: { gte: start, lte: end },
+      status: { in: ["DONE", "PLANNED"] },
+      occurredAt: { gte: start, lte: end < now ? end : now },
     },
     orderBy: { occurredAt: "asc" },
     select: {
@@ -457,6 +483,7 @@ export async function loadAllergies(
       severity: true,
       status: true,
       reactionEncrypted: true,
+      onsetAt: true,
     },
   });
   const mapped = rows.map((r) => {
@@ -474,6 +501,7 @@ export async function loadAllergies(
       type: r.type,
       severity: r.severity,
       status: r.status,
+      onsetAt: r.onsetAt?.toISOString() ?? null,
       reaction,
       reactionUnreadable,
     };
@@ -491,23 +519,6 @@ export async function loadFamilyHistory(
     select: { relationship: true, condition: true, ageAtOnset: true },
   });
   return rows.length > 0 ? rows : null;
-}
-
-/**
- * Emergency ("Notfalldaten") facts for the page-one section. The caller owns
- * the selection gate, so reaching this function always means EMERGENCY was
- * admitted. Returns null when nothing is worth surfacing, so the PDF emits no
- * page over an emergency profile the person never filled in — the presence half
- * of the page gate, kept beside the read so the two cannot drift.
- *
- * The DTO shape is exactly the report's emergency shape, so it crosses through
- * unchanged. Free text decrypts fail-soft inside `readEmergencyProfile`.
- */
-export async function loadEmergency(
-  userId: string,
-): Promise<DoctorReportData["emergency"]> {
-  const dto = await readEmergencyProfile(userId);
-  return emergencyProfileHasContent(dto) ? dto : null;
 }
 
 /**

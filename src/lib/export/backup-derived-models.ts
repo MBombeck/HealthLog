@@ -25,8 +25,6 @@ export const DERIVED_MODELS: Readonly<Record<string, string>> = {
     "Generated prose over measurements. Same reasoning as WorkoutInsight — the record restores, the essay about it does not.",
   InsightStatusCache:
     "Regenerable cache: the per-metric status notes a model wrote over measurements, rewritten by the nightly run. Same reasoning as InsightNarrative.",
-  DocumentContentIndex:
-    "A search index over `InboundDocument` text; rebuilt by the indexer.",
   DocumentThumbnail:
     "Rendered from the stored document bytes on demand. Those bytes travel in a disaster-recovery payload, so the picture rebuilds itself on first view; a portable export carries metadata only, and there the thumbnail has nothing to rebuild from — but neither does the document, so nothing is lost that the export did not already disclose.",
   DocumentThumbnailFailure:

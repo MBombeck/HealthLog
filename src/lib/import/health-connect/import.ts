@@ -96,7 +96,6 @@ import { HcCycleWriter } from "./cycle-days";
 import { ownRecord } from "@/lib/own-key";
 import { importHealthConnectMeals } from "./meals";
 import {
-  refreshHealthConnectDayTotals,
   writeHealthConnectDayTotals,
   type HcDayTotal,
 } from "@/lib/nutrition/meals/day-totals";
@@ -174,6 +173,8 @@ export interface ImportHealthConnectOptions {
   /** Injectable clock for the 90-day raw heart-rate window. */
   now?: Date;
   onProgress?: (snapshot: HealthConnectImportProgress) => Promise<void>;
+  /** Told what was written when the import breaks off, before it throws. */
+  onBrokenOff?: (partial: HealthConnectImportResult) => Promise<void>;
 }
 
 /**
@@ -189,7 +190,12 @@ export async function importHealthConnectExport(
   const hc = await openHealthConnectDb(options.dbPath);
   try {
     const run = new ImportRun(hc, options, startedAt);
-    await run.execute();
+    try {
+      await run.execute();
+    } catch (err: unknown) {
+      await options.onBrokenOff?.(run.result());
+      throw err;
+    }
     return run.result();
   } finally {
     await hc.close();
@@ -263,28 +269,20 @@ class ImportRun {
     // Every `NutritionRecord` as a meal, and the nutrient day totals derived
     // from them, as the Android sync does (#1116); see `./meals`.
     if (!this.nutrients.moduleOff) {
-      const meals = await importHealthConnectMeals({
-        ...{ hc: this.hc, prisma: this.prisma, userId: this.userId },
-        ...{ admit: (id) => this.admit(id), timezone: this.tz },
-        ...{ batchSize: WRITE_BATCH, progress: () => this.progress() },
-        appPackage: (id) => this.apps.get(id) ?? null,
-        skip: (reason) => this.skip(reason, 1, "MEAL"),
-      });
       const rankOf = new Map(
         [...this.apps].map(([id, pkg]) => [
           pkg,
           this.ranking.rank(HC_CATEGORY.NUTRITION, id),
         ]),
       );
-      this.rowsUpserted +=
-        meals.written +
-        (await refreshHealthConnectDayTotals(
-          this.prisma,
-          this.userId,
-          this.tz,
-          meals.days,
-          { appRank: (pkg) => rankOf.get(pkg) ?? Number.MAX_SAFE_INTEGER },
-        ));
+      this.rowsUpserted += await importHealthConnectMeals({
+        ...{ hc: this.hc, prisma: this.prisma, userId: this.userId },
+        ...{ admit: (id) => this.admit(id), timezone: this.tz },
+        appRank: (pkg) => rankOf.get(pkg) ?? Number.MAX_SAFE_INTEGER,
+        progress: () => this.progress(),
+        appPackage: (id) => this.apps.get(id) ?? null,
+        skip: (reason) => this.skip(reason, 1, "MEAL"),
+      });
     }
     await this.importCycle();
     await this.progress(true);
@@ -1023,12 +1021,12 @@ class ImportRun {
       this.prisma,
       this.userId,
       entries,
-      { zeroRemoves: true }, // A day without water has no figure, not 0.
+      { zeroRemoves: true, fromExport: true }, // No water: no figure, not 0.
     );
     outcomes.forEach((o, i) => {
       if (o.status === "skipped") {
-        this.nutrients.outOfRange += 1;
-        this.skip("out_of_range", 1, `nutrient:${entries[i]!.code}`);
+        if (o.reason === "out_of_range") this.nutrients.outOfRange += 1;
+        this.skip(o.reason, 1, `nutrient:${entries[i]!.code}`);
       } else if (o.status === "unchanged") {
         this.nutrients.unchanged += 1;
       } else {
