@@ -1,7 +1,7 @@
 "use client";
 
 import { useActiveRecordName } from "@/hooks/use-record-capabilities";
-import { useId, useMemo, useState } from "react";
+import { useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
@@ -31,6 +31,7 @@ import {
 } from "@/lib/labs/parse-reference-range";
 import { formatReferenceRange } from "@/lib/labs/reference-range";
 import { EncounterSuggestionField } from "@/components/encounters/encounter-suggestion-field";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
 import { useTranslations } from "@/lib/i18n/context";
 import { parseDecimalEntry } from "@/lib/measurements/entry-units";
 import { queryKeys } from "@/lib/query-keys";
@@ -47,7 +48,7 @@ import {
   labUnitDisplay,
   withLabUnit,
 } from "@/lib/labs/dimensionless";
-import { nowFieldValue } from "@/lib/tz/instant-field";
+import { instantFromField, nowFieldValue } from "@/lib/tz/instant-field";
 
 const NOTE_MAX_LENGTH = 2000;
 const DEFINE_NEW = "__define_new__";
@@ -130,6 +131,7 @@ export function LabForm({
   footerSlot,
 }: LabFormProps) {
   const { t } = useTranslations();
+  const timeZone = useFormTimezone();
   const labNumber = useLabNumber();
   const recordName = useActiveRecordName();
   const queryClient = useQueryClient();
@@ -144,15 +146,14 @@ export function LabForm({
   const [biomarkerId, setBiomarkerId] = useState<string>(
     lockedBiomarkerId ?? "",
   );
-  // v1.18.9 — numeric vs qualitative result mode. Numeric mode enters a number
-  // against the marker's unit/range; qualitative mode enters a result text
-  // ("negativ" / "positiv" / "grenzwertig" / free text) and hides unit/range.
+  // A number against the marker's unit and range, or a result text ("negativ",
+  // "grenzwertig") without either.
   const [resultType, setResultType] = useState<"numeric" | "qualitative">(
     "numeric",
   );
   const [value, setValue] = useState("");
   const [valueText, setValueText] = useState("");
-  const [takenAt, setTakenAt] = useState(nowFieldValue);
+  const [takenAt, setTakenAt] = useState(() => nowFieldValue(timeZone));
   /**
    * The visit this reading came out of, when the suggestion offered one.
    *
@@ -161,13 +162,8 @@ export function LabForm({
    * off the same report keeps both rather than asking again.
    */
   const [visitId, setVisitId] = useState<string | null>(null);
-  // The `DateTimeField` value is a local `yyyy-MM-ddTHH:mm`; the suggestion
-  // asks the server in ISO-8601, so it is converted once here rather than in
-  // the shared field, which must not know about this form's input format.
-  const takenAtAnchor = useMemo(() => {
-    const parsed = new Date(takenAt);
-    return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
-  }, [takenAt]);
+  // The draw time as an instant, for the suggestion and the save.
+  const takenAtAnchor = instantFromField(takenAt, timeZone);
   const [note, setNote] = useState("");
   // The window the paper report printed for THIS reading. Optional and folded
   // away by default: most entries are typed against a catalog marker and never
@@ -176,9 +172,7 @@ export function LabForm({
   // The bounds are derived from what is typed; what is typed is kept verbatim.
   const [sourceRangeOpen, setSourceRangeOpen] = useState(false);
   const [sourceRange, setSourceRange] = useState("");
-  // v1.30.1 — which submit button is in flight, so the OTHER one doesn't
-  // also show a spinner. `!== null` replaces the old plain `submitting`
-  // boolean for every disabled check below.
+  // Which submit button is in flight: only that one shows a spinner.
   const [pendingAction, setPendingAction] = useState<
     "save" | "saveAndAddAnother" | null
   >(null);
@@ -230,6 +224,11 @@ export function LabForm({
       return;
     }
 
+    if (takenAtAnchor === null) {
+      setError(t("labs.editTimestampError"));
+      return;
+    }
+
     const isQualitative = resultType === "qualitative";
     let numericValue: number | null = null;
     let qualitativeValue: string | null = null;
@@ -271,7 +270,7 @@ export function LabForm({
               sourceReferenceText: printed.text,
             }
           : {}),
-        takenAt: new Date(takenAt).toISOString(),
+        takenAt: takenAtAnchor,
         ...(note.trim() ? { note: note.trim() } : {}),
         ...(visitId ? { encounterId: visitId } : {}),
       });
@@ -486,11 +485,12 @@ export function LabForm({
           <div className="space-y-1.5">
             <Label htmlFor="lab-takenAt">{t("labs.form.takenAt")}</Label>
             <DateTimeField
+              timeZone={timeZone}
               id="lab-takenAt"
               range="past"
               value={takenAt}
               onChange={setTakenAt}
-              max={nowFieldValue()}
+              max={nowFieldValue(timeZone)}
               required
             />
           </div>

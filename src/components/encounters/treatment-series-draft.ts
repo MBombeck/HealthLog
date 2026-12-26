@@ -4,7 +4,6 @@
  * Only the title and the start day are needed: a series saves with those and
  * nothing else. Pure, so the sheet and its tests agree on the rules.
  */
-import { todayKeyIn } from "@/components/timeline/timeline-dates";
 import type { Practitioner } from "@/hooks/use-practitioners";
 import type { EncounterLinkDTO } from "@/lib/encounters/dto";
 import type {
@@ -27,17 +26,13 @@ export interface TreatmentSeriesDraft {
   note: string;
 }
 
-/** Today on this device's calendar, `YYYY-MM-DD`. */
-export function todayKey(now = new Date()): string {
-  return todayKeyIn(undefined, now);
-}
-
-export function emptySeriesDraft(): TreatmentSeriesDraft {
+/** A new series, starting on `today` (the profile's calendar day). */
+export function emptySeriesDraft(today: string): TreatmentSeriesDraft {
   return {
     title: "",
     kind: "THERAPY",
     plannedSessions: "",
-    startsOn: todayKey(),
+    startsOn: today,
     validUntil: "",
     prescriber: null,
     performer: null,

@@ -9,6 +9,7 @@ import { NUTRIENT_DEFINITIONS } from "@/lib/nutrients/catalog";
 
 import {
   ingredientOptions,
+  nutrientName,
   type NutrientCatalogEntryDto,
 } from "../use-composition";
 
@@ -22,7 +23,9 @@ function catalog(locale: string): NutrientCatalogEntryDto[] {
 }
 
 const names = (locale: string) =>
-  ingredientOptions(catalog(locale), locale).map((entry) => entry.label);
+  ingredientOptions(catalog(locale), locale).map((entry) =>
+    nutrientName(entry.label, entry.code),
+  );
 
 function inOrder(all: string[], expected: string[]) {
   expect(all.filter((name) => expected.includes(name))).toEqual(expected);
@@ -59,6 +62,23 @@ describe("ingredientOptions", () => {
       "Cynk",
       "Zioła",
       "Żelazo",
+    ]);
+  });
+
+  it("sorts an entry without a name by its code as words", () => {
+    const [vitaminA] = catalog("en");
+    const sorted = ingredientOptions(
+      [
+        { ...vitaminA, code: "zinc", label: "Zinc" },
+        { ...vitaminA, code: "new_code", label: null },
+        { ...vitaminA, code: "iron", label: "Iron" },
+      ],
+      "en",
+    );
+    expect(sorted.map((e) => nutrientName(e.label, e.code))).toEqual([
+      "Iron",
+      "new code",
+      "Zinc",
     ]);
   });
 

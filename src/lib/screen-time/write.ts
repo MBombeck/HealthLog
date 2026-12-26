@@ -31,8 +31,15 @@ import {
   type SendingPhone,
 } from "@/lib/health-connect/phone-figures";
 import { HC_DEVICE_BUNDLE_ID } from "@/lib/health-connect/pairing";
+import { underMeasurementLock } from "@/lib/export/restore-lock";
+import {
+  refusedRowsOf,
+  type RefusedRows,
+} from "@/lib/import/health-connect/pending";
 import type { HealthConnectSink } from "@/lib/import/health-connect/sink";
+import { computedLater, sentComputedAt } from "@/lib/measurements/computed-at";
 import { canonicalDailyTimestamp } from "@/lib/measurements/consolidation-tz";
+import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
 import {
   SYNC_EXCLUDED_REASON,
   SYNC_EXCLUSION_COMPANIONS,
@@ -55,6 +62,7 @@ export interface ScreenTimeDayResult {
   index: number;
   status: HcItemStatus;
   reason?: string;
+  refusedRows?: RefusedRows;
 }
 
 export interface ScreenTimeWriteOutcome {
@@ -101,7 +109,7 @@ function newestPerDay(
  * holds a restore back while any phone of the account has its switch off.
  */
 async function applyAppSwitch(
-  prisma: PrismaClient,
+  prisma: Prisma.TransactionClient,
   userId: string,
   phone: SendingPhone,
   appsAllowed: boolean,
@@ -165,15 +173,31 @@ function sealApps(day: HcScreenTimeDay): Uint8Array<ArrayBuffer> {
   return encryptToBytes(JSON.stringify(apps));
 }
 
-export async function writeScreenTimeDays(
+/**
+ * Whose day it is, its figures and its row are one transaction under the
+ * account's measurement lock, as every total a phone counted
+ * (`@/lib/health-connect/phone-figures`).
+ */
+export function writeScreenTimeDays(
   prisma: PrismaClient,
+  sink: HealthConnectSink,
+  input: { userId: string; timezone: string; phone: SendingPhone },
+  sent: ReadonlyArray<{ index: number; day: HcScreenTimeDay }>,
+): Promise<ScreenTimeWriteOutcome> {
+  if (sent.length === 0) return Promise.resolve({ results: [], touched: [] });
+  return underMeasurementLock(prisma, input.userId, (tx) =>
+    writeDays(tx, sink, input, sent),
+  );
+}
+
+async function writeDays(
+  tx: Prisma.TransactionClient,
   sink: HealthConnectSink,
   input: { userId: string; timezone: string; phone: SendingPhone },
   sent: ReadonlyArray<{ index: number; day: HcScreenTimeDay }>,
 ): Promise<ScreenTimeWriteOutcome> {
   const results: ScreenTimeDayResult[] = [];
   const touched: ScreenTimeWriteOutcome["touched"] = [];
-  if (sent.length === 0) return { results, touched };
   const { kept: days, stale } = newestPerDay(sent);
   for (const index of stale) {
     results.push({ index, status: "skipped", reason: "stale" });
@@ -185,11 +209,11 @@ export async function writeScreenTimeDays(
   // batch cannot bring the names back.
   const appsAllowed = days.every((d) => d.day.appLevel);
   const { deviceId } = input.phone;
-  await applyAppSwitch(prisma, input.userId, input.phone, appsAllowed);
+  await applyAppSwitch(tx, input.userId, input.phone, appsAllowed);
 
   const existing = new Map(
     (
-      await prisma.screenTimeDay.findMany({
+      await tx.screenTimeDay.findMany({
         where: {
           userId: input.userId,
           day: { in: days.map((d) => dayKeyAsUtcMidnight(d.day.day)) },
@@ -221,7 +245,7 @@ export async function writeScreenTimeDays(
     } else if (
       prior &&
       (prior.deviceId ?? deviceId) === deviceId &&
-      prior.computedAt > new Date(d.day.computedAt)
+      computedLater(prior.computedAt, sentComputedAt(d.day.computedAt))
     ) {
       results.push({ index: d.index, status: "skipped", reason: "stale" });
     } else {
@@ -230,7 +254,7 @@ export async function writeScreenTimeDays(
   }
 
   // Days whose screen time the person keeps out get no row.
-  const { excluded } = await withoutExcludedReadings(prisma, fresh, (d) => ({
+  const { excluded } = await withoutExcludedReadings(tx, fresh, (d) => ({
     userId: input.userId,
     source: "HEALTH_CONNECT",
     type: LEAD,
@@ -244,25 +268,25 @@ export async function writeScreenTimeDays(
   // only when the other phone sends it again. A kept-out day has no minutes to weigh; its other figures are
   // weighed one by one in the sink.
   const weighed = fresh.filter((d) => !keptOut.has(d));
-  const settled = await settlePhoneFigures(
-    prisma,
+  const { figures, keep } = await settlePhoneFigures(
+    tx,
     input.userId,
     input.phone,
     LEAD,
     weighed.map((d) => ({
       slot: d.day.day,
       value: d.day.totalMinutes,
-      computedAt: new Date(d.day.computedAt),
+      computedAt: sentComputedAt(d.day.computedAt),
     })),
   );
   const newest = new Map<number, Date>();
   const written = fresh.filter((d) => {
     const at = weighed.indexOf(d);
     if (at < 0) return true;
-    const { stale: older, others, computedAt } = settled[at]!;
+    const { refusal, others, computedAt } = figures[at]!;
     const own = existing.get(d.day.day)?.deviceId === deviceId;
-    if (older) {
-      results.push({ index: d.index, status: "skipped", reason: "stale" });
+    if (refusal) {
+      results.push({ index: d.index, status: "skipped", reason: refusal });
       return false;
     }
     if (!own && others !== null && others > d.day.totalMinutes) {
@@ -274,36 +298,49 @@ export async function writeScreenTimeDays(
   });
 
   const figureStatus = new Map<number, HcItemStatus[]>();
+  const refusedReasons = new Map<number, string[]>();
+  const unwritable = new Set<string>();
   for (const [type, pick] of DAY_FIGURES) {
     const { outcomes, measuredAt } = await sink.writeDayTotals(
       type,
       written.map((d) => ({
         dayKey: d.day.day,
         value: pick(d.day),
-        computedAt: newest.get(d.index) ?? new Date(d.day.computedAt),
+        computedAt: newest.get(d.index) ?? sentComputedAt(d.day.computedAt),
         settled: !keptOut.has(d),
       })),
       input.timezone,
+      tx,
     );
     written.forEach((d, i) => {
       const o = outcomes[i]!;
       const list = figureStatus.get(d.index) ?? [];
       list.push(o.status);
       figureStatus.set(d.index, list);
+      if (o.status === "skipped") {
+        const reasons = refusedReasons.get(d.index) ?? [];
+        refusedReasons.set(d.index, [...reasons, o.reason]);
+        if (type === LEAD && o.reason === UNWRITABLE_REASON) {
+          unwritable.add(d.day.day);
+        }
+      }
       if (o.status === "inserted" || o.status === "updated") {
         touched.push({ type, measuredAt: measuredAt[i]! });
       }
     });
   }
 
+  await keep(unwritable);
+
   for (const d of written) {
+    const refused = refusedRowsOf(refusedReasons.get(d.index) ?? []);
     if (keptOut.has(d)) {
       const figures = figureStatus.get(d.index) ?? [];
       results.push(
         figures.includes("inserted")
-          ? { index: d.index, status: "inserted" }
+          ? { index: d.index, status: "inserted", ...refused }
           : figures.includes("updated")
-            ? { index: d.index, status: "updated" }
+            ? { index: d.index, status: "updated", ...refused }
             : {
                 index: d.index,
                 status: "skipped",
@@ -316,12 +353,12 @@ export async function writeScreenTimeDays(
     const prior = existing.get(d.day.day);
     const data = {
       partial: d.day.partial,
-      computedAt: new Date(d.day.computedAt),
+      computedAt: sentComputedAt(d.day.computedAt),
       categories: categoryMinutes(d.day.categories) as Prisma.InputJsonValue,
       appsEncrypted: appsAllowed && d.day.appLevel ? sealApps(d.day) : null,
       deviceId,
     };
-    await prisma.screenTimeDay.upsert({
+    await tx.screenTimeDay.upsert({
       where: { userId_day: { userId: input.userId, day } },
       create: { userId: input.userId, day, ...data },
       update: data,
@@ -336,7 +373,7 @@ export async function writeScreenTimeDays(
           prior.partial !== data.partial
         ? "updated"
         : "unchanged";
-    results.push({ index: d.index, status });
+    results.push({ index: d.index, status, ...refused });
   }
   return { results, touched };
 }

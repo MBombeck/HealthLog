@@ -8,7 +8,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
-import { useFormatters } from "@/lib/i18n/context";
+import { useDisplayTimezone, useFormatters } from "@/lib/i18n/context";
+import { todayFieldValue } from "@/lib/tz/instant-field";
 
 export type Translate = (
   key: string,
@@ -271,7 +272,7 @@ export function MonthField({
 }) {
   const fmt = useFormatters();
   const [year, month] = value.split("-");
-  const thisYear = new Date().getFullYear();
+  const thisYear = Number(todayFieldValue(useDisplayTimezone()).slice(0, 4));
   const years = Array.from({ length: 80 }, (_, i) => String(thisYear - i));
   return (
     <fieldset className="space-y-1.5">

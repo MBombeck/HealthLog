@@ -483,6 +483,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "medication.intake.import.invalid_format",
       "medication.intake.notTracked",
       "medication.link.invalid",
+      "medication.sideEffect.noteRequired",
     ],
     medications: [
       "medications.category.invalid",

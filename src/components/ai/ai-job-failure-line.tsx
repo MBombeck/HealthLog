@@ -11,7 +11,7 @@ import {
   isAiJobKind,
   type AiJobFailureDto,
 } from "@/lib/ai/job-failure/types";
-import { useTranslations } from "@/lib/i18n/context";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 
 /** The label of a failure's kind; an unknown kind reads as other work. */
 export function aiJobFailureJobKey(job: string): string {
@@ -28,11 +28,9 @@ export function AiJobFailureLine({
   withJob?: boolean;
   slot?: string;
 }) {
-  const { t, locale } = useTranslations();
-  const when = new Date(failure.lastFailedAt).toLocaleString(locale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+  const { t } = useTranslations();
+  const fmt = useFormatters();
+  const when = fmt.dateTime(failure.lastFailedAt);
   const reason = t(aiJobFailureReasonKey(failure.code));
   return (
     <div data-slot={slot} data-code={failure.code} className="space-y-0.5">

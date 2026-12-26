@@ -109,10 +109,11 @@ export interface BackupsList {
   /**
    * How long a copy taken before "Delete all data" is kept: the deletion
    * grace window, after which the account-deletion purge deletes it. 0 when
-   * there is no window and no such copy is taken. Nothing else ages a stored
-   * copy out: the weekly copy is replaced in place, one per account, and an
-   * uploaded copy stays until its account is erased. The page states exactly
-   * that.
+   * there is no window and no such copy is taken. A copy taken before a
+   * restore is kept as long, and for the default window when this is 0. No
+   * other stored copy ages out: the weekly and the manual copy are each
+   * replaced in place, one per account, and an uploaded copy stays until its
+   * account is erased. The page states exactly that.
    */
   preWipeCopyDays: number;
 }

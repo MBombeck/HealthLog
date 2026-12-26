@@ -33,15 +33,15 @@ type LinkableEpisode = Pick<
 >;
 
 /**
- * The episodes an occurrence at `occurredAt` (a `DateTimeField` value or an
- * ISO instant) may be filed against, plus `keepId` when it names one of them.
+ * The episodes an occurrence at `occurredAt` (an ISO instant, or
+ * null while the time does not read) may be filed against, plus `keepId` when it names one of them.
  */
 export function linkableEpisodes<T extends LinkableEpisode>(
   episodes: readonly T[],
-  occurredAt: string,
+  occurredAt: string | null,
   keepId: string | null = null,
 ): T[] {
-  const at = new Date(occurredAt);
+  const at = new Date(occurredAt ?? Number.NaN);
   return episodes.filter(
     (episode) =>
       episode.id === keepId ||

@@ -12,7 +12,6 @@ import { zipSync, strToU8 } from "fflate";
 import type { DoctorReportData } from "@/lib/doctor-report-data";
 import { renderDoctorReportPdfBytes } from "@/lib/doctor-report-pdf-core";
 import { buildFhirDocumentBundle } from "@/lib/fhir/build-bundle";
-import type { FhirRecordInputs } from "@/lib/fhir/build-bundle";
 import type { FhirPatientIdentity } from "@/lib/fhir/resources/common";
 import type { Locale } from "@/lib/i18n/config";
 import type {
@@ -27,7 +26,6 @@ export interface ArtefactInputs {
    * leaf was not selected.
    */
   insurance: FhirPatientIdentity;
-  records: FhirRecordInputs;
   germanAtc: boolean;
   includeCharts: boolean;
   locale: Locale;
@@ -44,7 +42,6 @@ export function buildBundleJson(input: ArtefactInputs): string {
     input.insurance,
     undefined,
     { germanAtc: input.germanAtc },
-    input.records,
   );
   return JSON.stringify(bundle);
 }
@@ -74,7 +71,6 @@ export function buildPackageZip(
     input.insurance,
     undefined,
     { germanAtc: input.germanAtc },
-    input.records,
   );
   return zipSync(
     {

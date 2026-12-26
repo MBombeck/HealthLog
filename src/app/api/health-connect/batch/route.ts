@@ -176,6 +176,7 @@ async function postBatch(request: NextRequest): Promise<Response> {
       not_found: counts.byStatus.not_found,
       skipped_by_reason: counts.skippedByReason,
       rows_written: outcome.stats.rowsWritten,
+      rows_refused: counts.rowsRefused,
       type_days_touched: outcome.stats.typeDaysTouched,
       timings_ms: outcome.stats.timingsMs,
     },

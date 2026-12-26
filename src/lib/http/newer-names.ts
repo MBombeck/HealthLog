@@ -12,6 +12,7 @@ import {
   HERO_ITEM_KINDS_HEADER,
   namedByClient,
 } from "@/lib/dashboard/widgets/held-kinds";
+import type { CoachProvenanceMetric } from "@/lib/ai/coach/provenance-metric";
 import { SCREEN_TIME_FIGURES } from "@/lib/screen-time/day-rule";
 import type { ServerFeature } from "@/lib/server-features";
 
@@ -48,4 +49,18 @@ export function heldMeasurementTypes(
   return readsNewerNames(auth, request, "health-connect.screen-time")
     ? []
     : [...SCREEN_TIME_FIGURES];
+}
+
+/**
+ * The Coach topics the caller has no word for: an app shows each one a reply
+ * read as a chip and prints the key of one it does not know. Left out when a
+ * reply is sent or read again; the stored message keeps them.
+ */
+export function heldCoachMetrics(
+  auth: { authMethod: "cookie" | "bearer" },
+  request: Request,
+): CoachProvenanceMetric[] {
+  return readsNewerNames(auth, request, "health-connect.screen-time")
+    ? []
+    : ["screen_time", "screen_time_evening"];
 }

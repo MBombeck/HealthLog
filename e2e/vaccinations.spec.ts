@@ -112,7 +112,7 @@ async function captureDose(
     .fill(opts.catalogSlug);
   await page
     .locator(
-      `[data-slot="vaccination-catalog-option"][data-catalog-slug="${opts.catalogSlug}"]`,
+      `[data-slot="vaccination-catalog-option"][data-option-id="${opts.catalogSlug}"]`,
     )
     .click();
 
