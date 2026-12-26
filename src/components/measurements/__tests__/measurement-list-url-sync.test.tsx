@@ -201,17 +201,17 @@ describe("MeasurementList — mounting with a query string restores the filters"
     expect(barProps!.isFiltered).toBe(true);
   });
 
-  it("keys the list query off the restored facets (TZ-pinned day bounds)", () => {
+  it("keys the list query off the restored facets (the profile's days)", () => {
     render(
       "type=WEIGHT&source=WITHINGS&from=2026-05-01&to=2026-05-31&min=60&max=90",
     );
-    // Suite TZ is pinned to UTC, so the local day bounds are deterministic.
+    // No profile zone is stored here: its stand-in, Berlin, decides the days.
     expect(recordedQueryKeys).toContainEqual(
       queryKeys.measurementsList({
         type: "WEIGHT",
         sourceEq: "WITHINGS",
-        from: "2026-05-01T00:00:00.000Z",
-        to: "2026-05-31T23:59:59.999Z",
+        from: "2026-04-30T22:00:00.000Z",
+        to: "2026-05-31T21:59:59.999Z",
         valueMin: 60,
         valueMax: 90,
         page: 1,

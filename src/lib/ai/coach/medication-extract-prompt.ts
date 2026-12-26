@@ -37,9 +37,11 @@ export const DOSE_UNITS = [
   "ml",
   "iu",
   "tablets",
+  "sachets",
   "drops",
   "puffs",
   "sprays",
+  "pumps",
 ] as const;
 
 /** `CadenceKind` from the wizard types, mirrored as a Zod-friendly enum. */
@@ -107,7 +109,8 @@ export function buildMedicationExtractionSystemPrompt(): string {
     "",
     "  name              — medication brand or active substance, verbatim",
     '  dose              — numeric portion only, as a string: "5", "7.5"',
-    "  doseUnit          — one of: mg | ml | iu | tablets | drops | puffs | sprays",
+    "  doseUnit          — one of: mg | ml | iu | tablets | sachets | drops |",
+    "                      puffs | sprays | pumps",
     "  cadenceKind       — one of: daily | weekdays | everyNWeeks |",
     "                      monthly | everyNMonths | yearly | rolling |",
     "                      oneShot",

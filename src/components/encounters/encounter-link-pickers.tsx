@@ -180,7 +180,8 @@ export function EncounterLinkPickers({
       label: result.analyte,
       dateLabel: dayLabel,
       group: {
-        key: `${result.takenAt.slice(0, 10)}|${result.panel ?? ""}`,
+        // By the day the group is labelled with, not the UTC one.
+        key: `${dayLabel}|${result.panel ?? ""}`,
         label: groupLabel,
       },
     };

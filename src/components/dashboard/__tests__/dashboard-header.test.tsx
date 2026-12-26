@@ -52,7 +52,7 @@ import { DashboardHeader } from "../dashboard-header";
 import {
   CAPTURE_KIND_ORDER,
   visibleCaptureKinds,
-} from "@/components/layout/capture-picker";
+} from "@/components/layout/capture-kinds";
 import { primeLocales } from "@/__tests__/helpers/prime-locales";
 
 primeLocales("de");

@@ -10,6 +10,8 @@ import { listTargetsBySource } from "@/lib/links";
 import { encounterKindEnum } from "@/lib/validations/encounters";
 import { loadEncounterSeriesRefs } from "@/lib/treatment-series/service";
 import type { EncounterSeriesRefDTO } from "@/lib/treatment-series/dto";
+import { localInstant } from "@/lib/mcp/record-day";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { decryptVisitText } from "./shared";
 import { READ_ONLY_ANNOTATIONS, type McpToolDefinition } from "./types";
 
@@ -72,7 +74,7 @@ export const getVisitsTool: McpToolDefinition = {
   name: "get_visits",
   title: "Get past doctor visits",
   description:
-    "Fetch the user's own past doctor visits over a bounded window (default: the last 12 months) so a question like 'when did I last see a cardiologist' is answerable from the record. Each visit carries its id (visit:<id>, which fetch accepts and answers with the visit's linked records), its date, lifecycle status (DONE / CANCELLED / NO_SHOW — a no-show is not a visit that happened), kind, practitioner name + specialty, the visit's own free-text reason and outcome, the body site and side (set on procedures), and the labels of any conditions it was filed against, and the treatment series it is a session of (title, session number, planned count) when it belongs to one, such as a course of physiotherapy or radiation. Optionally narrow to one practitioner by a name substring, or to one kind. kind PROCEDURE is the procedure and surgery history: without a months argument it reads the whole record, because a surgery years ago is still the answer to 'what surgeries have I had'. Newest first, bounded. Returns { present: false } when the user has never recorded a visit — distinct from a filtered read that simply matched none. With the illness module switched off the condition labels are withheld and conditionsReason is \"module_disabled\".",
+    "Fetch the user's own past doctor visits over a bounded window (default: the last 12 months) so a question like 'when did I last see a cardiologist' is answerable from the record. Each visit carries its id (visit:<id>, which fetch accepts and answers with the visit's linked records), its date and time in the user's own time zone with the UTC offset, lifecycle status (DONE / CANCELLED / NO_SHOW — a no-show is not a visit that happened), kind, practitioner name + specialty, the visit's own free-text reason and outcome, the body site and side (set on procedures), and the labels of any conditions it was filed against, and the treatment series it is a session of (title, session number, planned count) when it belongs to one, such as a course of physiotherapy or radiation. Optionally narrow to one practitioner by a name substring, or to one kind. kind PROCEDURE is the procedure and surgery history: without a months argument it reads the whole record, because a surgery years ago is still the answer to 'what surgeries have I had'. Newest first, bounded. Returns { present: false } when the user has never recorded a visit — distinct from a filtered read that simply matched none. With the illness module switched off the condition labels are withheld and conditionsReason is \"module_disabled\".",
   inputShape: {
     months: z
       .number()
@@ -174,6 +176,7 @@ export const getVisitsTool: McpToolDefinition = {
       : new Map<string, Array<{ label: string }>>();
     const seriesRefs = await loadEncounterSeriesRefs(prisma, ctx.userId, rows);
 
+    const timezone = await resolveUserTimezone(ctx.userId);
     const visits = rows.map((r) => {
       const reason = decryptVisitText(r.reasonEncrypted);
       const outcome = decryptVisitText(r.outcomeEncrypted);
@@ -183,7 +186,7 @@ export const getVisitsTool: McpToolDefinition = {
       const seenBy = r.practitioner;
       return {
         id: `visit:${r.id}`,
-        occurredAt: r.occurredAt.toISOString(),
+        occurredAt: localInstant(r.occurredAt, timezone),
         status: r.status,
         kind: r.kind,
         practitioner: seenBy ? scrubFenceMarkers(seenBy.name) : null,

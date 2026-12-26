@@ -952,15 +952,26 @@ describe("doctor-report condition body site", () => {
 // aggregator returns when the leaf is NOT admitted — withholds the page.
 describe("doctor-report emergency first page", () => {
   const EMERGENCY: NonNullable<DoctorReportData["emergency"]> = {
+    fields: [
+      "BLOOD_TYPE",
+      "IMPLANTS",
+      "CONTACTS",
+      "ADVANCE_DIRECTIVE",
+      "ORGAN_DONOR",
+    ],
+    name: null,
     bloodType: "O_NEG",
-    organDonor: "YES",
-    advanceDirective: "EXISTS",
-    contacts: "ICE contact on the recorded number",
-    contactsUnreadable: false,
+    allergies: null,
+    conditions: null,
+    medications: null,
+    pregnancy: null,
     implants: null,
-    implantsUnreadable: false,
+    contacts: "ICE contact on the recorded number",
+    advanceDirective: "EXISTS",
+    organDonor: "YES",
     note: null,
-    noteUnreadable: false,
+    dateOfBirth: null,
+    asOf: "2026-05-03",
   };
 
   it("prints the emergency sheet on page one when emergency data is present", async () => {
