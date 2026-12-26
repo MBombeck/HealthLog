@@ -52,7 +52,10 @@ import {
 import { answerFor, batchCaller } from "@/lib/http/final-reasons";
 import { markNotReplayable, withIdempotency } from "@/lib/idempotency";
 import { withIngestAdmission } from "@/lib/ingest/admission";
-import type { BatchIngestEntry } from "@/lib/measurements/batch-ingest/entries";
+import {
+  heldByAppleHealth,
+  type BatchIngestEntry,
+} from "@/lib/measurements/batch-ingest/entries";
 import { ingestMeasurementBatch } from "@/lib/measurements/batch-ingest/ingest";
 import { HEALTHKIT_REQUEST_SYNC_TRIGGERS } from "@/lib/integrations/healthkit-type-sync";
 import { deviceTypeEnum } from "@/lib/validations/source-priority";
@@ -281,12 +284,15 @@ async function postBatch(request: NextRequest): Promise<Response> {
   }
 
   const entries: BatchIngestEntry[] = parsed.data.entries;
-  // One reason a released iPhone app does not know holds its page of up to 500
-  // readings; these two came with 1.51.
-  const caller = batchCaller(request, [
-    UNWRITABLE_REASON,
-    "malformed_day_total_id",
-  ]);
+  // These two reasons came with 1.51; a released iPhone app sends the page
+  // again for them, then lists every row of it, up to 500, as refused. For a
+  // value from Apple Health `duplicate` spares that and loses nothing: the
+  // value is still there. Any other value may exist only in this request.
+  const caller = batchCaller(
+    request,
+    [UNWRITABLE_REASON, "malformed_day_total_id"],
+    (index) => heldByAppleHealth(entries[index]),
+  );
   const result = await ingestMeasurementBatch({
     user: { id: user.id, timezone: user.timezone },
     scoped,

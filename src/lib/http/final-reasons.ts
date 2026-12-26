@@ -3,15 +3,17 @@
  *
  * The app moves on only when every entry of its page is settled, and it
  * settles a `skipped` entry by its reason. A reason from after its release
- * leaves the page open: it sends the same page again without end, and the
- * entries behind it wait. So such an app hears `duplicate`, which every build
+ * leaves the page open. Workouts and doses are sent again without end, and
+ * those behind the page wait; readings are sent again a few times, then the whole page is
+ * listed as refused. So such an app hears `duplicate`, which every build
  * settles, with the true reason beside it and no id, since nothing is stored.
  *
  * A build that names the reason in {@link FINAL_REASONS_HEADER} hears
  * `skipped`, as every other client does.
  *
  * Only for data the phone still holds. An app counts a `duplicate` as stored,
- * so a dose a person confirmed must never be answered this way.
+ * so a dose a person confirmed or a reading of a paired cuff must never be
+ * answered this way.
  */
 import { namedByClient } from "@/lib/dashboard/widgets/held-kinds";
 import { UNWRITABLE_REASON } from "@/lib/prisma-errors";

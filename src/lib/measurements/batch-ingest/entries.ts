@@ -44,6 +44,26 @@ export interface BatchIngestEntry {
   timeZone?: string;
 }
 
+const HK_SAMPLE_UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/**
+ * Whether the value is surely still in Apple Health. The iPhone app sends no
+ * `source`, so the id tells: `HKSample.uuid` or a `stats:` total comes from
+ * there. A paired cuff (`omron-bpm:…`) is uploaded even when saving it to
+ * Apple Health failed, so an id of any other shape does not count.
+ */
+export function heldByAppleHealth(
+  entry: Pick<BatchIngestEntry, "externalId" | "source"> | undefined,
+): boolean {
+  if (!entry || (entry.source ?? "APPLE_HEALTH") !== "APPLE_HEALTH") {
+    return false;
+  }
+  return (
+    HK_SAMPLE_UUID.test(entry.externalId) ||
+    entry.externalId.startsWith("stats:")
+  );
+}
+
 /** The parsed request: the entries and the client's declared wake reason. */
 export interface BatchIngestInput {
   user: { id: string; timezone: string | null };

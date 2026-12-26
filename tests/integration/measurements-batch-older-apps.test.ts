@@ -26,6 +26,10 @@ vi.mock("@/lib/logging/context", async (importOriginal) => {
 const prisma = getPrismaClient();
 const IPHONE = { "user-agent": "HealthLog-iOS/1.7.4 (dev.healthlog.app)" };
 const REASONS = "x-healthlog-final-reasons";
+/** `HKSample.uuid`, as the app sends it. The database refuses the first. */
+const REFUSED = "0F1E2D3C-0000-4000-8000-000000000001";
+const FINE = "0F1E2D3C-0000-4000-8000-000000000002";
+const HEAVY = "0F1E2D3C-0000-4000-8000-000000000003";
 
 const allow = () =>
   prisma.$executeRawUnsafe(
@@ -42,7 +46,7 @@ beforeEach(async () => {
     CREATE FUNCTION test_refuse_reading() RETURNS trigger
     LANGUAGE plpgsql AS $fn$
     BEGIN
-      IF NEW.external_id = 'hk-refused' THEN
+      IF NEW.external_id LIKE '%${REFUSED}%' THEN
         RAISE EXCEPTION 'refused' USING ERRCODE = '23514';
       END IF;
       RETURN NEW;
@@ -74,10 +78,10 @@ const steps = (day: string) => ({
 });
 /** Refused by the database, fine, no such day, out of range since ever. */
 const page = [
-  weight("hk-refused", 6),
-  weight("hk-fine", 7),
+  weight(REFUSED, 6),
+  weight(FINE, 7),
   steps("2026-02-30"),
-  weight("hk-heavy", 8, 9000),
+  weight(HEAVY, 8, 9000),
 ];
 
 interface Answer {
@@ -208,5 +212,99 @@ describe("a reading that cannot be stored", () => {
       ...figures,
     });
     expect(await audited()).toMatchObject({ skipped: 3, ...figures });
+  });
+});
+
+/** One press of a cuff paired with the phone; the app names no source. */
+const cuff = (part: "sys" | "dia" | "hr", stem = REFUSED) => ({
+  hkIdentifier: {
+    sys: "HKQuantityTypeIdentifierBloodPressureSystolic",
+    dia: "HKQuantityTypeIdentifierBloodPressureDiastolic",
+    hr: "HKQuantityTypeIdentifierHeartRate",
+  }[part],
+  value: { sys: 121, dia: 79, hr: 64 }[part],
+  unit: part === "hr" ? "count/min" : "mmHg",
+  startDate: "2026-05-11T09:00:00.000Z",
+  endDate: "2026-05-11T09:00:00.000Z",
+  externalId: `omron-bpm:${stem}:${part}`,
+});
+
+describe("a refused reading the phone may not hold any more", () => {
+  const send = async (
+    auth: Awaited<ReturnType<typeof makeSession>>,
+    entries: object[],
+    key: string,
+  ) => {
+    const res = await callRoute<Answer>(POST, {
+      method: "POST",
+      route: "/api/measurements/batch",
+      auth,
+      headers: { ...IPHONE, "idempotency-key": key },
+      body: { entries },
+    });
+    expect(res.status).toBe(200);
+    return res.data;
+  };
+  const session = async () => makeSession(await makeUser({ timezone: "UTC" }));
+
+  it.each([
+    ["from a paired cuff", cuff("sys")],
+    ["entered by hand", { ...weight(REFUSED, 6), source: "MANUAL" }],
+    ["with an id of no known origin", weight(`scale:${REFUSED}`, 6)],
+  ])("stays skipped: %s", async (_, entry) => {
+    const data = await send(await session(), [entry, weight(FINE, 7)], "one");
+    expect(data.entries).toMatchObject([
+      { index: 0, status: "skipped", reason: "unwritable" },
+      { index: 1, status: "inserted" },
+    ]);
+    expect(data.skipped).toEqual([{ index: 0, reason: "unwritable" }]);
+    expect(data.duplicates).toBe(0);
+  });
+
+  it("is a duplicate only beside it, from Apple Health", async () => {
+    const page = [cuff("sys"), weight(REFUSED, 6)];
+    const data = await send(await session(), page, "one");
+    expect(data.entries).toEqual([
+      { index: 0, status: "skipped", reason: "unwritable" },
+      { index: 1, status: "duplicate", reason: "unwritable" },
+    ]);
+  });
+
+  it.each([
+    ["from a paired cuff", cuff("sys")],
+    ["entered by hand", { ...weight(REFUSED, 6), source: "MANUAL" }],
+  ])("can be sent again and again: %s", async (_, refused) => {
+    const auth = await session();
+    // The cuff's other two values are fine, under a stem of their own.
+    const page = [
+      refused,
+      cuff("dia", FINE),
+      cuff("hr", FINE),
+      weight(HEAVY, 7),
+    ];
+    const stored = () =>
+      prisma.measurement.findMany({ orderBy: { externalId: "asc" } });
+
+    const first = await send(auth, page, "first");
+    const rows = await stored();
+    expect(first.entries.map((entry) => entry.status)).toEqual([
+      "skipped",
+      "inserted",
+      "inserted",
+      "inserted",
+    ]);
+    expect(rows).toHaveLength(3);
+
+    for (const key of ["second", "third"]) {
+      const again = await send(auth, page, key);
+      expect(again.entries.map((entry) => entry.status)).toEqual([
+        "skipped",
+        "duplicate",
+        "duplicate",
+        "duplicate",
+      ]);
+      expect(again.skipped).toEqual([{ index: 0, reason: "unwritable" }]);
+      expect(await stored()).toEqual(rows);
+    }
   });
 });

@@ -14,7 +14,7 @@ export function finalReasonsHeader(reasons: readonly string[], only = "") {
       .string()
       .optional()
       .describe(
-        `Since v1.51.0. Comma-separated skip reasons the client settles, in any case; names the server does not know are ignored. Released iPhone apps hold a page for a \`skipped\` reason they do not know and send it again without end, so an iPhone app (\`User-Agent: HealthLog-iOS/…\`) that does not name a reason of ${list} here is answered \`duplicate\` with that \`reason\`${only}: nothing is stored, the entry carries no id, and it counts towards \`duplicates\` instead of \`skipped\`. Named here, and for every other client, the entry is \`skipped\`.`,
+        `Since v1.51.0. Comma-separated skip reasons the client settles, in any case; names the server does not know are ignored. Released iPhone apps hold a page for a \`skipped\` reason they do not know and send it again, workouts and doses without end, so an iPhone app (\`User-Agent: HealthLog-iOS/…\`) that does not name a reason of ${list} here is answered \`duplicate\` with that \`reason\`${only}: nothing is stored, the entry carries no id, and it counts towards \`duplicates\` instead of \`skipped\`. Named here, and for every other client, the entry is \`skipped\`.`,
       ),
   });
 }

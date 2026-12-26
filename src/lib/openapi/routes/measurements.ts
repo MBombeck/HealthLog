@@ -1455,7 +1455,10 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
     post: {
       parameters: [idempotencyKeyParameter],
       requestParams: {
-        header: finalReasonsHeader(["unwritable", "malformed_day_total_id"]),
+        header: finalReasonsHeader(
+          ["unwritable", "malformed_day_total_id"],
+          " for a value that is still in Apple Health (`externalId` is a bare UUID or starts with `stats:`, and `source` is absent or `APPLE_HEALTH`; any other entry stays `skipped`)",
+        ),
       },
       tags: ["Measurements"],
       summary: "Apple Health batch ingest",

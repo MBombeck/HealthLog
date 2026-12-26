@@ -6801,17 +6801,21 @@ paths:
           schema:
             description: "Since v1.51.0. Comma-separated skip reasons the client settles, in any case; names the server does not
               know are ignored. Released iPhone apps hold a page for a `skipped` reason they do not know and send it
-              again without end, so an iPhone app (`User-Agent: HealthLog-iOS/…`) that does not name a reason of
-              `unwritable`, `malformed_day_total_id` here is answered `duplicate` with that `reason`: nothing is stored,
-              the entry carries no id, and it counts towards `duplicates` instead of `skipped`. Named here, and for
-              every other client, the entry is `skipped`."
+              again, workouts and doses without end, so an iPhone app (`User-Agent: HealthLog-iOS/…`) that does not name
+              a reason of `unwritable`, `malformed_day_total_id` here is answered `duplicate` with that `reason` for a
+              value that is still in Apple Health (`externalId` is a bare UUID or starts with `stats:`, and `source` is
+              absent or `APPLE_HEALTH`; any other entry stays `skipped`): nothing is stored, the entry carries no id,
+              and it counts towards `duplicates` instead of `skipped`. Named here, and for every other client, the entry
+              is `skipped`."
             type: string
           description: "Since v1.51.0. Comma-separated skip reasons the client settles, in any case; names the server does not
-            know are ignored. Released iPhone apps hold a page for a `skipped` reason they do not know and send it again
-            without end, so an iPhone app (`User-Agent: HealthLog-iOS/…`) that does not name a reason of `unwritable`,
-            `malformed_day_total_id` here is answered `duplicate` with that `reason`: nothing is stored, the entry
-            carries no id, and it counts towards `duplicates` instead of `skipped`. Named here, and for every other
-            client, the entry is `skipped`."
+            know are ignored. Released iPhone apps hold a page for a `skipped` reason they do not know and send it
+            again, workouts and doses without end, so an iPhone app (`User-Agent: HealthLog-iOS/…`) that does not name a
+            reason of `unwritable`, `malformed_day_total_id` here is answered `duplicate` with that `reason` for a value
+            that is still in Apple Health (`externalId` is a bare UUID or starts with `stats:`, and `source` is absent
+            or `APPLE_HEALTH`; any other entry stays `skipped`): nothing is stored, the entry carries no id, and it
+            counts towards `duplicates` instead of `skipped`. Named here, and for every other client, the entry is
+            `skipped`."
         - *a9
       requestBody:
         required: true
@@ -7311,16 +7315,17 @@ paths:
           schema:
             description: "Since v1.51.0. Comma-separated skip reasons the client settles, in any case; names the server does not
               know are ignored. Released iPhone apps hold a page for a `skipped` reason they do not know and send it
-              again without end, so an iPhone app (`User-Agent: HealthLog-iOS/…`) that does not name a reason of
-              `unwritable` here is answered `duplicate` with that `reason`: nothing is stored, the entry carries no id,
-              and it counts towards `duplicates` instead of `skipped`. Named here, and for every other client, the entry
-              is `skipped`."
+              again, workouts and doses without end, so an iPhone app (`User-Agent: HealthLog-iOS/…`) that does not name
+              a reason of `unwritable` here is answered `duplicate` with that `reason`: nothing is stored, the entry
+              carries no id, and it counts towards `duplicates` instead of `skipped`. Named here, and for every other
+              client, the entry is `skipped`."
             type: string
           description: "Since v1.51.0. Comma-separated skip reasons the client settles, in any case; names the server does not
-            know are ignored. Released iPhone apps hold a page for a `skipped` reason they do not know and send it again
-            without end, so an iPhone app (`User-Agent: HealthLog-iOS/…`) that does not name a reason of `unwritable`
-            here is answered `duplicate` with that `reason`: nothing is stored, the entry carries no id, and it counts
-            towards `duplicates` instead of `skipped`. Named here, and for every other client, the entry is `skipped`."
+            know are ignored. Released iPhone apps hold a page for a `skipped` reason they do not know and send it
+            again, workouts and doses without end, so an iPhone app (`User-Agent: HealthLog-iOS/…`) that does not name a
+            reason of `unwritable` here is answered `duplicate` with that `reason`: nothing is stored, the entry carries
+            no id, and it counts towards `duplicates` instead of `skipped`. Named here, and for every other client, the
+            entry is `skipped`."
         - *a9
       requestBody:
         required: true
@@ -9714,18 +9719,19 @@ paths:
           schema:
             description: "Since v1.51.0. Comma-separated skip reasons the client settles, in any case; names the server does not
               know are ignored. Released iPhone apps hold a page for a `skipped` reason they do not know and send it
-              again without end, so an iPhone app (`User-Agent: HealthLog-iOS/…`) that does not name a reason of
-              `unwritable` here is answered `duplicate` with that `reason`, for an entry with `source: APPLE_HEALTH`
-              only (any other dose is `skipped` for every client): nothing is stored, the entry carries no id, and it
-              counts towards `duplicates` instead of `skipped`. Named here, and for every other client, the entry is
-              `skipped`."
+              again, workouts and doses without end, so an iPhone app (`User-Agent: HealthLog-iOS/…`) that does not name
+              a reason of `unwritable` here is answered `duplicate` with that `reason`, for an entry with `source:
+              APPLE_HEALTH` only (any other dose is `skipped` for every client): nothing is stored, the entry carries no
+              id, and it counts towards `duplicates` instead of `skipped`. Named here, and for every other client, the
+              entry is `skipped`."
             type: string
           description: "Since v1.51.0. Comma-separated skip reasons the client settles, in any case; names the server does not
-            know are ignored. Released iPhone apps hold a page for a `skipped` reason they do not know and send it again
-            without end, so an iPhone app (`User-Agent: HealthLog-iOS/…`) that does not name a reason of `unwritable`
-            here is answered `duplicate` with that `reason`, for an entry with `source: APPLE_HEALTH` only (any other
-            dose is `skipped` for every client): nothing is stored, the entry carries no id, and it counts towards
-            `duplicates` instead of `skipped`. Named here, and for every other client, the entry is `skipped`."
+            know are ignored. Released iPhone apps hold a page for a `skipped` reason they do not know and send it
+            again, workouts and doses without end, so an iPhone app (`User-Agent: HealthLog-iOS/…`) that does not name a
+            reason of `unwritable` here is answered `duplicate` with that `reason`, for an entry with `source:
+            APPLE_HEALTH` only (any other dose is `skipped` for every client): nothing is stored, the entry carries no
+            id, and it counts towards `duplicates` instead of `skipped`. Named here, and for every other client, the
+            entry is `skipped`."
         - *a9
       requestBody:
         required: true
