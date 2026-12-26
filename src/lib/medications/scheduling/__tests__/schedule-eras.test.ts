@@ -245,6 +245,33 @@ describe("buildBandsForSchedulesWithEras", () => {
     ).toBe(false);
   });
 
+  it("ends the last dose of an archived plan by no slot that plan never had", () => {
+    // Every other day from 1 May: the plan's last slot is 31 May, 08:00 in
+    // Berlin, and the next one, 2 June, belongs to the plan that followed.
+    const last = buildBandsForSchedulesWithEras({
+      medication,
+      schedules: [liveSchedule],
+      revisions: [
+        {
+          ...oldEraRevision,
+          payload: [
+            entry({ timesOfDay: ["08:00"], rrule: "FREQ=DAILY;INTERVAL=2" }),
+          ],
+        },
+      ],
+      ctx,
+      userTz: TZ,
+      range,
+      now: range.to,
+    })
+      .flatMap((g) => g.bands)
+      .filter((b) => b.at.getTime() < replaceAt.getTime())
+      .at(-1);
+    expect(last?.at).toEqual(new Date("2026-05-31T06:00:00.000Z"));
+    // One day on time, four days late.
+    expect(last?.overdueEnd).toEqual(new Date("2026-06-05T06:00:00.000Z"));
+  });
+
   it("is a pass-through with zero revisions", () => {
     const direct = buildBandsForSchedules({
       medication,

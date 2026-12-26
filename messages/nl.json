@@ -2158,7 +2158,7 @@
     "sideEffectTagHeartburn": "brandend maagzuur",
     "sideEffectTagHeadache": "hoofdpijn",
     "phaseConfig": "Tijden van de herinneringen",
-    "phaseConfigDescription": "Wanneer elke herinnering komt en wanneer een dosis als gemist telt.",
+    "phaseConfigDescription": "Wanneer elke herinnering komt.",
     "phaseGreen": "Aan de beurt",
     "phaseYellow": "Nog aan de beurt",
     "phaseOrange": "Te laat",
@@ -2880,7 +2880,7 @@
     "phaseGreenHint": "Eerste herinnering, zo lang voor het einde van het tijdvenster.",
     "phaseYellowHint": "Nog een herinnering, zo lang voor het einde van het tijdvenster.",
     "phaseOrangeHint": "Een herinnering dat de dosis te laat is, zo lang na het einde van het venster.",
-    "phaseRedHint": "Zo lang na het venster telt de dosis als gemist.",
+    "phaseRedHint": "Een herinnering dat de dosis gemist is, op zijn vroegst zo lang na het venster.",
     "filter": {
       "searchPlaceholder": "Medicijn zoeken",
       "searchLabel": "Medicijnen zoeken",
@@ -8462,7 +8462,6 @@
     "authTokenRefresh": "Token vernieuwd",
     "authTokenRevoke": "Token ingetrokken",
     "medicationReminders": "Medicatieherinneringen",
-    "medicationRemindersDescription": "Drempelwaarden voor de kleurovergangen van het herinneringslabel op medicatiekaarten.",
     "notificationHealth": {
       "title": "Status van meldingen",
       "description": "Afleverresultaten van alle gebruikers over de afgelopen 24 uur.",
@@ -8473,10 +8472,8 @@
       "autoDisabled": "Automatisch uitgeschakelde kanalen",
       "loadError": "De bezorgstatus kon niet worden geladen."
     },
-    "reminderLateMinutes": "Drempelwaarde te laat (minuten)",
-    "reminderLateMinutesDescription": "Minuten na het einde van het tijdvenster tot het label van geel naar oranje gaat.",
-    "reminderMissedMinutes": "Drempelwaarde gemist (minuten)",
-    "reminderMissedMinutesDescription": "Minuten na het einde van het tijdvenster tot de inname als gemist geldt.",
+    "reminderLateMinutes": "Drempelwaarde te laat, iPhone-app (minuten)",
+    "reminderMissedMinutes": "Drempelwaarde gemist, iPhone-app (minuten)",
     "notificationTestSend": "Test versturen",
     "notificationTestSuccess": "Testmelding verstuurd",
     "notificationTestFailed": "Testmelding versturen mislukt",
@@ -9773,10 +9770,6 @@
       "deployFailedBody": "Er is een fout opgetreden bij het deployen van {application} (#{deployment}): {error}. Logs bekijken: {logsUrl}",
       "testNotificationTitle": "Testmelding van HealthLog",
       "testNotificationBody": "Deze testmelding is verstuurd vanuit het beheerpaneel. Zie je hem, dan werkt het kanaal.",
-      "reminderCheckMissedTitle": "Herinnering gemist: {medication}",
-      "reminderCheckMissedBody": "{medication} ({dose}) is niet geregistreerd binnen het tijdvenster {window}.",
-      "reminderCheckOverdueTitle": "Dosis te laat: {medication}",
-      "reminderCheckOverdueBody": "{medication} ({dose}) in het tijdvenster {window} is {minutes, plural, one {# minuut} other {# minuten}} te laat.",
       "offlineGeoUnavailableTitle": "Offline geolocatiedatabases niet geladen",
       "offlineGeoUnavailableBody": "HealthLog bepaalt inloglocaties via de online opzoekdienst op {host}, dus elk IP-adres waarmee wordt ingelogd, verlaat deze server. Wil je ze lokaal bepalen, download dan de databases GeoLite2-City en GeoLite2-ASN met een gratis MaxMind-account, koppel de map aan de container en laat GEOLITE2_DIR ernaar verwijzen. Stappen: {docsUrl}",
       "tlsPinChangedTitle": "TLS-leafcertificaat gewijzigd: {host}",
@@ -10128,11 +10121,11 @@
   },
   "medicationReminders": {
     "phaseGreenTitle": "🟢 Aan de beurt: {medName}",
-    "phaseGreenMessage": "🟢 Aan de beurt:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nHet tijdvenster sluit over {minutes} min.",
+    "phaseGreenMessage": "🟢 Aan de beurt:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nHet tijdvenster sluit over {duration}.",
     "phaseYellowTitle": "🟡 Nog aan de beurt: {medName}",
-    "phaseYellowMessage": "🟡 Nog aan de beurt:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nNog {minutes} min in het tijdvenster.",
+    "phaseYellowMessage": "🟡 Nog aan de beurt:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nNog {duration} in het tijdvenster.",
     "phaseOrangeTitle": "🟠 Te laat: {medName}",
-    "phaseOrangeMessage": "🟠 Te laat:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\n{minutes} min te laat.",
+    "phaseOrangeMessage": "🟠 Te laat:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\n{duration} te laat.",
     "phaseRedTitle": "🔴 Gemist: {medName}",
     "phaseRedMessage": "🔴 Gemist:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nNeem je hem nu, dan telt hij nog, als te laat.",
     "buttonTaken": "✅ Innemen",
@@ -14658,7 +14651,26 @@
       "fahrenheit": "{value} °F",
       "millimetres": "{value} mm",
       "inches": "{value} in",
-      "hectopascals": "{value} hPa"
+      "hectopascals": "{value} hPa",
+      "airEuropean": "Luchtindex EU",
+      "airUs": "Luchtindex VS",
+      "airValue": "{value}, {band}",
+      "europeanBand": {
+        "good": "goed",
+        "fair": "redelijk",
+        "moderate": "matig",
+        "poor": "slecht",
+        "veryPoor": "zeer slecht",
+        "extremelyPoor": "extreem slecht"
+      },
+      "usBand": {
+        "good": "goed",
+        "moderate": "matig",
+        "unhealthySensitive": "ongezond voor gevoelige groepen",
+        "unhealthy": "ongezond",
+        "veryUnhealthy": "zeer ongezond",
+        "hazardous": "gevaarlijk"
+      }
     },
     "nutrients": {
       "micronutrientsOne": "{count} micronutriënt vastgelegd",

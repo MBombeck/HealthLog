@@ -21,6 +21,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildBandsForMedication,
   buildBandsForSchedules,
+  fieldShapeFamily,
   type BandMinterMedication,
 } from "../band-minter";
 import { type CanonicalSchedule, type RecurrenceContext } from "../recurrence";
@@ -177,6 +178,54 @@ describe("fixed weekdays Mon/Thu via legacy daysOfWeek", () => {
     expect(mon.overdueEnd.getTime()).toBeLessThanOrEqual(
       thu.onTimeStart.getTime(),
     );
+  });
+});
+
+describe("a slot's tail does not depend on where the read stops", () => {
+  it.each([
+    ["every other day", { rrule: "FREQ=DAILY;INTERVAL=2" }],
+    ["every third day", { rrule: "FREQ=DAILY;INTERVAL=3" }],
+    ["weekly", { rrule: "FREQ=WEEKLY" }],
+    ["late and early the next day", { timesOfDay: ["00:30", "23:00"] }],
+  ])("%s", (_label, over) => {
+    const m = med({ startsOn: new Date("2026-06-01T00:00:00Z") });
+    const read = (to: string) =>
+      buildBandsForMedication({
+        medication: m,
+        schedule: schedule({ timesOfDay: ["08:00"], ...over }),
+        ctx: ctxFor(m),
+        userTz: TZ,
+        range: { from: new Date("2026-06-01T00:00:00Z"), to: new Date(to) },
+        now: new Date(to),
+      }).bands;
+    const short = read("2026-06-15T21:30:00Z");
+    const long = read("2026-06-30T00:00:00Z");
+    expect(short.length).toBeGreaterThan(1);
+    expect(short.at(-1)!.at.getTime()).toBeLessThanOrEqual(
+      new Date("2026-06-15T21:30:00Z").getTime(),
+    );
+    expect(short).toEqual(long.slice(0, short.length));
+  });
+});
+
+describe("the family read off the fields alone", () => {
+  const family = (over: Partial<CanonicalSchedule>) =>
+    fieldShapeFamily(schedule({ rrule: null, daysOfWeek: null, ...over }));
+
+  it("is day-scale for every plan whose doses lie two days or more apart", () => {
+    expect(family({ rrule: "FREQ=WEEKLY;BYDAY=MO" })).toBe("weekly");
+    expect(family({ rrule: "FREQ=DAILY;INTERVAL=3" })).toBe("weekly");
+    expect(family({ daysOfWeek: "1" })).toBe("weekly");
+    expect(family({ daysOfWeek: "1,4" })).toBe("weekly");
+    // Saturday and Sunday of a fortnightly plan are six days apart.
+    expect(family({ daysOfWeek: "i2;0,6" })).toBe("weekly");
+  });
+
+  it("is minute-scale for a daily one", () => {
+    expect(family({})).toBe("daily");
+    expect(family({ rrule: "FREQ=DAILY" })).toBe("daily");
+    expect(family({ daysOfWeek: "1,2,3,4,5" })).toBe("daily");
+    expect(family({ daysOfWeek: "0,6" })).toBe("daily");
   });
 });
 

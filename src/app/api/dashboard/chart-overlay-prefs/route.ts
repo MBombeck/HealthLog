@@ -60,6 +60,9 @@ const prefsSchema = z
           .array(z.enum(NIGHT_OVERLAY_KINDS))
           .max(MAX_NIGHT_OVERLAY_LINES)
           .optional(),
+        // #1943: the resting line on the pulse page. A client that predates
+        // it sends the slot without it, and the stored choice stays.
+        showRestingHeartRate: z.boolean().optional(),
       })
       .strict(),
   })
@@ -116,11 +119,17 @@ export const PUT = apiHandler(async (request: NextRequest) => {
     });
 
     const current = resolveDashboardLayout(row?.dashboardWidgetsJson);
+    const { chartKey, prefs } = parsed.data;
     const next: DashboardLayout = {
       ...current,
       chartOverlayPrefs: {
         ...(current.chartOverlayPrefs ?? {}),
-        [parsed.data.chartKey]: parsed.data.prefs,
+        [chartKey]: {
+          ...prefs,
+          showRestingHeartRate:
+            prefs.showRestingHeartRate ??
+            current.chartOverlayPrefs?.[chartKey]?.showRestingHeartRate,
+        },
       },
     };
     const normalized = serializeDashboardLayout(next);
