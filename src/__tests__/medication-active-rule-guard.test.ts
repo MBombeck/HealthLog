@@ -61,16 +61,15 @@ const ASKS_THE_RULE = /\b(?:isMedicationActiveAt|medicationActiveWhere)\s*\(/;
  * Shrink this list; never grow it without a reason in review.
  */
 const SWITCH_ONLY = [
-  "src/app/api/admin/notifications/reminder-check/route.ts",
   "src/app/api/insights/presence/route.ts",
   "src/lib/analytics/schedule-anchored-compliance.ts",
   "src/lib/doctor-report/collect-medications.ts",
   "src/lib/insights/derived/adherence-storyline.ts",
   "src/lib/insights/glp1-plateau.ts",
-  "src/lib/jobs/reminder/medication-reminder-check.ts",
   "src/lib/medications/adherence.ts",
   "src/lib/medications/dose-state/resolved-slots.ts",
   "src/lib/medications/scheduling/project-today-intakes.ts",
+  "src/lib/medications/scheduling/remindable-medications.ts",
   "src/lib/navigation/nav-counts.ts",
   "src/lib/push-relay/activity-slot.ts",
   "src/lib/push-relay/capability.ts",

@@ -4,12 +4,6 @@
  * Extracted from reminder-worker.ts, which owns the queue names, cron
  * schedules, and boss.work registrations.
  */
-import {
-  SNOOZE_ANCHOR_INCLUDE,
-  slotsHeldBySnooze,
-  slotsPutOffBySnooze,
-  snoozeAnchor,
-} from "@/lib/medications/snooze-scope";
 import { OWNED_BY_ACTIVE_ACCOUNT } from "@/lib/account-deletion/active-account";
 import { type Job } from "pg-boss";
 import type { Locale } from "@/lib/i18n/config";
@@ -25,6 +19,7 @@ import {
   REMINDER_LOOKBACK_MS,
   reminderSlotKey,
 } from "@/lib/medications/scheduling/reminder-slots";
+import { loadRemindableMedications } from "@/lib/medications/scheduling/remindable-medications";
 import { shouldMintMissedDoseRow } from "@/lib/medications/scheduling/worker-helpers";
 import { DEFAULT_PHASE_CONFIG } from "@/lib/medications/reminder-phase-config";
 import {
@@ -39,77 +34,12 @@ import {
 } from "@/lib/notifications/reminder-dedup";
 import { getWorkerPrisma, parseTimeToMinutes } from "./shared";
 import { cleanupScheduledTelegramDeletions } from "./telegram-deletion-cleanup";
-import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import { sendsMedicationReminders } from "@/lib/medications/auto-mark-taken";
-import { LIVE_ERA_REVISION_ARGS } from "@/lib/medications/scheduling/live-era";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
-import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
 import { resolveSnoozeMinutes } from "@/lib/validations/notification-prefs";
-import { isModuleEnabled } from "@/lib/modules/gate";
-import { getEvent } from "@/lib/logging/context";
 
 export interface ReminderCheckPayload {
   triggeredAt: string;
-}
-
-/**
- * Every medication the tick may remind about, with its schedules, phase
- * config, live-era revisions and the owner's timezone and locale.
- *
- * Active only. As-needed (PRN) medications never remind: they carry zero
- * schedules anyway (the per-schedule loop would be a no-op), but the explicit
- * predicate keeps them out of the tick's per-medication intake reads
- * entirely. A medication with intake tracking off keeps its schedule rows as
- * a record, so it is excluded explicitly: no reminder on any channel and no
- * missed-dose placeholder (#1033). And none whose account is pending
- * deletion: that record is frozen until it is erased or given back.
- *
- * Nor any of a person who switched the Medications module off: no reminder
- * and no missed-dose placeholder while it is off, as the mood reminder does
- * for the Mood module. One module read per owner per tick.
- */
-async function loadRemindableMedications(
-  prisma: ReturnType<typeof getWorkerPrisma>,
-) {
-  const medications = await prisma.medication.findMany({
-    where: {
-      active: true,
-      asNeeded: false,
-      ...TRACKED_INTAKE_WHERE,
-      ...OWNED_BY_ACTIVE_ACCOUNT,
-    },
-    include: {
-      schedules: { orderBy: MEDICATION_SCHEDULE_ORDER },
-      phaseConfig: true,
-      scheduleRevisions: LIVE_ERA_REVISION_ARGS,
-      ...SNOOZE_ANCHOR_INCLUDE,
-      user: {
-        select: {
-          id: true,
-          timezone: true,
-          // Used to localise the reminder title / message / keyboard
-          // labels per user. Null falls back to the app default.
-          locale: true,
-          // How the slot time is spelled (`slotClock`).
-          timeFormat: true,
-          dateFormat: true,
-          // The snooze length the Telegram "Remind me later" button offers.
-          notificationPrefs: true,
-        },
-      },
-    },
-  });
-  const moduleOff = new Set<string>();
-  for (const userId of new Set(medications.map((med) => med.user.id))) {
-    if (!(await isModuleEnabled(userId, "medications"))) moduleOff.add(userId);
-  }
-  if (moduleOff.size > 0) {
-    getEvent()?.addMeta(
-      "medication_reminder.skipped_module_disabled",
-      moduleOff.size,
-    );
-  }
-  return medications.filter((med) => !moduleOff.has(med.user.id));
 }
 
 /**
@@ -130,12 +60,6 @@ export async function handleReminderCheck(
       // Clean up expired scheduled Telegram message deletions
       await cleanupScheduledTelegramDeletions();
 
-      // Clean up expired snoozes
-      await prisma.medication.updateMany({
-        where: { snoozedUntil: { lt: now }, ...OWNED_BY_ACTIVE_ACCOUNT },
-        data: { snoozedUntil: null },
-      });
-
       const medications = await loadRemindableMedications(prisma);
 
       // The per-slot facts the tick already emits as wide-event meta, counted
@@ -146,28 +70,8 @@ export async function handleReminderCheck(
 
       for (const med of medications) {
         const userTz = med.user.timezone || DEFAULT_TIMEZONE;
-        const { slots, remindable, answered } = await loadReminderSlots(
-          prisma,
-          med,
-          userTz,
-          now,
-        );
-        // The doses a snooze can hold, by the today list's own rule.
-        const open = slots.filter((s) => !answered.has(reminderSlotKey(s)));
-        const held = slotsHeldBySnooze({
-          snoozedUntil: med.snoozedUntil,
-          snoozedAt: snoozeAnchor(med),
-          doses: open,
-          now,
-        });
-        // The doses the last snooze put off. Only its own record dates it: the
-        // medication's `updatedAt` moves with every write to the row and
-        // would bring the reminder back for no reason.
-        const snoozedAt = med.snooze?.snoozedAt ?? null;
-        const putOff = snoozedAt
-          ? slotsPutOffBySnooze(open, snoozedAt)
-          : new Set<number>();
-
+        const { remindable, answered, held, putOff, snoozedAt } =
+          await loadReminderSlots(prisma, med, userTz, now);
         const phaseConfig = med.phaseConfig ?? DEFAULT_PHASE_CONFIG;
         const sortedSchedules = [...med.schedules].sort((a, b) =>
           a.windowStart.localeCompare(b.windowStart),
@@ -371,6 +275,13 @@ export async function handleReminderCheck(
           }
         }
       }
+
+      // Clean up expired snoozes, once this tick has brought their doses back:
+      // `loadReminderSlots` reads the end of a snooze off the column.
+      await prisma.medication.updateMany({
+        where: { snoozedUntil: { lte: now }, ...OWNED_BY_ACTIVE_ACCOUNT },
+        data: { snoozedUntil: null },
+      });
 
       return jobDone({
         medications: medications.length,
