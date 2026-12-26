@@ -178,12 +178,9 @@ export function getDayOfWeekInTz(now: Date, tz: string): number {
  * pass different reference instants for the same slot, so a duplicate
  * pending row became reachable on that day.
  *
- * `zonedWallClockToUtc` runs the same two-pass converge as
- * {@link startOfLocalDayInTz}, so `localHmAsUtc(x, tz, 0, 0)` now equals
- * `startOfLocalDayInTz(x, tz)` BY CONSTRUCTION rather than by
- * coincidence — the two used to disagree by an hour on transition days,
- * which opened the one-shot on-time band an hour into the previous
- * local day.
+ * A time the autumn change repeats is its first instant, whatever `now` is
+ * (see `zonedWallClockToUtc`), so `localHmAsUtc(x, tz, 0, 0)` is
+ * `startOfLocalDayInTz(x, tz)` also where midnight itself repeats.
  */
 export function localHmAsUtc(
   now: Date,

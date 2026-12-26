@@ -37,6 +37,7 @@ import {
   buildBandsForSchedulesWithEras,
   type ScheduleRevisionLike,
 } from "@/lib/medications/scheduling/schedule-eras";
+import { nearestAnchorBand } from "@/lib/medications/scheduling/dose-history";
 import {
   buildCanonicalSchedule,
   buildRecurrenceContext,
@@ -247,9 +248,11 @@ export interface ResolveForcedSlotBandInput {
 }
 
 /**
- * The band of the real slot `slotInstant` names (its anchor within a minute),
- * or `null` when the instant is not a slot. The band carries the reach a take
- * still counts for the slot in (`earlyStart` to `overdueEnd`).
+ * The band of the real slot `slotInstant` names (its anchor within a minute,
+ * either pass of a repeated clock time), or `null` when the instant is not a
+ * slot: a client echoes the anchor it read, and its clock may drift. The band
+ * carries the reach a take still counts for the slot in (`earlyStart` to
+ * `overdueEnd`).
  */
 export function resolveForcedSlotBand(
   input: ResolveForcedSlotBandInput,
@@ -265,24 +268,5 @@ export function resolveForcedSlotBand(
   });
   if (!hasExpectedSlots) return null;
 
-  const target = input.slotInstant.getTime();
-  let best: { band: SlotBand; dist: number } | null = null;
-  for (const band of bands) {
-    const dist = Math.abs(band.at.getTime() - target);
-    if (
-      dist <= ANCHOR_MATCH_EPSILON_MS &&
-      (best === null || dist < best.dist)
-    ) {
-      best = { band, dist };
-    }
-  }
-  return best?.band ?? null;
+  return nearestAnchorBand(input.slotInstant, bands);
 }
-
-/**
- * Sub-minute slop for matching a client-supplied force-attribute instant to a
- * real band anchor. The client echoes a slot anchor it read from the
- * dose-history / today endpoints; sub-minute iOS-vs-server drift must still
- * resolve, but an arbitrary off-slot instant must not.
- */
-const ANCHOR_MATCH_EPSILON_MS = 60_000;

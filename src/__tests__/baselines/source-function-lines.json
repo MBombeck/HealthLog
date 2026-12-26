@@ -266,7 +266,7 @@
     "lib/measurements/drain-per-sample-cumulative.ts :: drainPerSampleCumulative": 337,
     "lib/medications/efficacy/build-efficacy.ts :: buildMedicationEfficacy": 264,
     "lib/medications/list-read.ts :: buildMedicationsList": 322,
-    "lib/medications/scheduling/dose-history.ts :: reconstructDoseHistory": 217,
+    "lib/medications/scheduling/dose-history.ts :: reconstructDoseHistory": 203,
     "lib/multipart/stream-to-disk.ts :: streamMultipartToDisk": 241,
     "lib/notifications/dispatcher.ts :: dispatchNotification": 358,
     "lib/notifications/senders/apns.ts :: sendViaApns": 284,
