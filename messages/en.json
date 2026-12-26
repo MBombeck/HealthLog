@@ -2155,7 +2155,7 @@
     "sideEffectTagHeartburn": "heartburn",
     "sideEffectTagHeadache": "headache",
     "phaseConfig": "Reminder timing",
-    "phaseConfigDescription": "When each reminder comes and when a dose counts as missed.",
+    "phaseConfigDescription": "When each reminder comes.",
     "phaseGreen": "Due",
     "phaseYellow": "Still due",
     "phaseOrange": "Overdue",
@@ -2873,7 +2873,7 @@
     "phaseGreenHint": "First reminder, this long before the window ends.",
     "phaseYellowHint": "Another reminder, this long before the window ends.",
     "phaseOrangeHint": "A reminder that the dose is overdue, this long after the window ended.",
-    "phaseRedHint": "After this long past the window, the dose counts as missed.",
+    "phaseRedHint": "A reminder that the dose was missed, at the earliest this long after the window ended.",
     "filter": {
       "searchPlaceholder": "Search medication",
       "searchLabel": "Search medications",
@@ -8412,7 +8412,6 @@
     "authTokenRefresh": "Token refreshed",
     "authTokenRevoke": "Token revoked",
     "medicationReminders": "Medication reminders",
-    "medicationRemindersDescription": "Thresholds for reminder badge color transitions on medication cards.",
     "notificationHealth": {
       "title": "Notification health",
       "description": "Delivery results across all users over the last 24 hours.",
@@ -8423,10 +8422,8 @@
       "autoDisabled": "Auto-disabled channels",
       "loadError": "Delivery health could not be loaded."
     },
-    "reminderLateMinutes": "Late threshold (minutes)",
-    "reminderLateMinutesDescription": "Minutes after window end until the badge changes from yellow to orange.",
-    "reminderMissedMinutes": "Missed threshold (minutes)",
-    "reminderMissedMinutesDescription": "Minutes after window end until the intake is considered missed.",
+    "reminderLateMinutes": "Late threshold, iPhone app (minutes)",
+    "reminderMissedMinutes": "Missed threshold, iPhone app (minutes)",
     "notificationTestSend": "Send test",
     "notificationTestSuccess": "Test notification sent",
     "notificationTestFailed": "Failed to send test notification",
@@ -9719,10 +9716,6 @@
       "deployFailedBody": "An error occurred while deploying {application} (#{deployment}): {error}. View logs: {logsUrl}",
       "testNotificationTitle": "HealthLog test notification",
       "testNotificationBody": "This test notification was triggered from the admin panel. If you can see it, the channel is working.",
-      "reminderCheckMissedTitle": "Reminder missed: {medication}",
-      "reminderCheckMissedBody": "{medication} ({dose}) was not logged in the {window} window.",
-      "reminderCheckOverdueTitle": "Dose overdue: {medication}",
-      "reminderCheckOverdueBody": "{medication} ({dose}) in the {window} window is {minutes, plural, one {# minute} other {# minutes}} overdue.",
       "offlineGeoUnavailableTitle": "Offline geolocation databases not loaded",
       "offlineGeoUnavailableBody": "HealthLog is resolving login locations through the online lookup at {host}, so every login IP address leaves this server. To resolve them locally instead, download the GeoLite2-City and GeoLite2-ASN databases with a free MaxMind account, mount the directory into the container, and point GEOLITE2_DIR at it. Steps: {docsUrl}",
       "tlsPinChangedTitle": "TLS leaf certificate changed: {host}",
@@ -10074,11 +10067,11 @@
   },
   "medicationReminders": {
     "phaseGreenTitle": "🟢 Due: {medName}",
-    "phaseGreenMessage": "🟢 Due:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nThe window closes in {minutes} min.",
+    "phaseGreenMessage": "🟢 Due:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nThe window closes in {duration}.",
     "phaseYellowTitle": "🟡 Still due: {medName}",
-    "phaseYellowMessage": "🟡 Still due:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\n{minutes} min left in the window.",
+    "phaseYellowMessage": "🟡 Still due:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\n{duration} left in the window.",
     "phaseOrangeTitle": "🟠 Overdue: {medName}",
-    "phaseOrangeMessage": "🟠 Overdue:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nOverdue by {minutes} min.",
+    "phaseOrangeMessage": "🟠 Overdue:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nOverdue by {duration}.",
     "phaseRedTitle": "🔴 Missed: {medName}",
     "phaseRedMessage": "🔴 Missed:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nTaking it now still counts, as late.",
     "buttonTaken": "✅ Take",
@@ -14599,7 +14592,26 @@
       "fahrenheit": "{value} °F",
       "millimetres": "{value} mm",
       "inches": "{value} in",
-      "hectopascals": "{value} hPa"
+      "hectopascals": "{value} hPa",
+      "airEuropean": "EU air index",
+      "airUs": "US air index",
+      "airValue": "{value}, {band}",
+      "europeanBand": {
+        "good": "good",
+        "fair": "fair",
+        "moderate": "moderate",
+        "poor": "poor",
+        "veryPoor": "very poor",
+        "extremelyPoor": "extremely poor"
+      },
+      "usBand": {
+        "good": "good",
+        "moderate": "moderate",
+        "unhealthySensitive": "unhealthy for sensitive groups",
+        "unhealthy": "unhealthy",
+        "veryUnhealthy": "very unhealthy",
+        "hazardous": "hazardous"
+      }
     },
     "nutrients": {
       "micronutrientsOne": "{count} micronutrient logged",

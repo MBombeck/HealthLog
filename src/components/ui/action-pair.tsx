@@ -24,9 +24,9 @@ import { cn } from "@/lib/utils";
  * Labels are written to fit half a phone row. Should one not (a long locale
  * on a narrow phone), the two buttons stack, each the full width, the
  * primary last: a last resort, measured rather than guessed from a
- * breakpoint. A stacked label still wider than the row wraps in its button. The row owns the buttons' height: 44 px on a phone, 36 px on a
- * desktop (`desk:`, the standard control tier), the button's own size
- * between the two. A `compact` pair keeps the 32 px compact tier. Guard: `action-pair-guard.test.ts` (two
+ * breakpoint. A stacked label still wider than the row wraps in its button.
+ * The row owns the buttons' height: 44 px on a phone, 36 px on a desktop
+ * (`desk:`, the standard control tier), the button's own size between the two. A `compact` pair keeps the 32 px compact tier. Guard: `action-pair-guard.test.ts` (two
  * buttons per footer).
  */
 function ActionPair({
@@ -79,7 +79,13 @@ function ActionPair({
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(fit);
     observer.observe(row);
-    return () => observer.disconnect();
+    // The app's font can arrive after this measurement: the labels change
+    // width then, the row does not.
+    document.fonts?.addEventListener("loadingdone", fit);
+    return () => {
+      observer.disconnect();
+      document.fonts?.removeEventListener("loadingdone", fit);
+    };
   });
 
   // A footer that brings its own row (a portal host, or an `ActionPair`
@@ -188,8 +194,11 @@ function flatten(children: React.ReactNode): React.ReactNode[] {
 type ActionPairVariant = "footer" | "compact";
 
 const PAIR_CLASS: Record<ActionPairVariant, string> = {
+  // `transition-none`: `fit` toggles the layout and reads it back at once,
+  // and the reduced-motion rule gives every element a 0.01 ms transition,
+  // which would hand it the old width.
   footer:
-    "ml-auto grid w-max shrink-0 auto-cols-fr grid-flow-col gap-2 *:w-full data-[stacked=true]:w-auto data-[stacked=true]:min-w-0 data-[stacked=true]:flex-1 data-[stacked=true]:auto-cols-auto data-[stacked=true]:grid-flow-row data-[stacked=true]:grid-cols-[minmax(0,1fr)] data-[stacked=true]:*:h-auto data-[stacked=true]:*:text-center data-[stacked=true]:*:whitespace-normal max-sm:w-full max-sm:*:min-h-11 desk:*:min-h-control *:data-[variant=outline]:border-transparent *:data-[variant=outline]:bg-muted *:data-[variant=outline]:text-muted-foreground *:data-[variant=outline]:font-normal *:data-[variant=outline]:shadow-none *:data-[variant=outline]:hover:bg-muted/70 *:data-[variant=outline]:hover:text-foreground",
+    "ml-auto grid transition-none w-max shrink-0 auto-cols-fr grid-flow-col gap-2 *:w-full data-[stacked=true]:w-auto data-[stacked=true]:min-w-0 data-[stacked=true]:flex-1 data-[stacked=true]:auto-cols-auto data-[stacked=true]:grid-flow-row data-[stacked=true]:grid-cols-[minmax(0,1fr)] data-[stacked=true]:*:h-auto data-[stacked=true]:*:text-center data-[stacked=true]:*:whitespace-normal max-sm:w-full max-sm:*:min-h-11 desk:*:min-h-control *:data-[variant=outline]:border-transparent *:data-[variant=outline]:bg-muted *:data-[variant=outline]:text-muted-foreground *:data-[variant=outline]:font-normal *:data-[variant=outline]:shadow-none *:data-[variant=outline]:hover:bg-muted/70 *:data-[variant=outline]:hover:text-foreground",
   compact: "grid w-full grid-cols-[1fr_1fr] gap-2 *:w-full *:only:col-start-2",
 };
 
