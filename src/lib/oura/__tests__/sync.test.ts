@@ -523,8 +523,15 @@ describe("syncUserOura", () => {
         measuredAt: new Date("2026-06-10T15:00:00.000Z"),
       },
     ];
-    findManyMock.mockResolvedValue(stored);
+    // No Apple Health copy of either stands by.
+    findManyMock.mockResolvedValueOnce(stored).mockResolvedValue([]);
     updateManyMock.mockResolvedValue({ count: 2 });
+    transactionMock.mockImplementation(async (run: (tx: unknown) => unknown) =>
+      run({
+        $queryRaw: async () => [],
+        measurement: { findMany: findManyMock, updateMany: updateManyMock },
+      }),
+    );
 
     await syncUserOura("u1");
 

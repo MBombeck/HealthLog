@@ -25,16 +25,22 @@ const {
   afterMutation: vi.fn(),
 }));
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    whoopConnection: { findUnique: (...a: unknown[]) => findUnique(...a) },
-    measurement: {
-      updateMany: (...a: unknown[]) => updateMany(...a),
-      findMany: (...a: unknown[]) => findMany(...a),
+vi.mock("@/lib/db", () => {
+  const measurement = {
+    updateMany: (...a: unknown[]) => updateMany(...a),
+    findMany: (...a: unknown[]) => findMany(...a),
+  };
+  return {
+    prisma: {
+      whoopConnection: { findUnique: (...a: unknown[]) => findUnique(...a) },
+      measurement,
+      workout: { deleteMany: (...a: unknown[]) => deleteMany(...a) },
+      // The soft-delete runs under the account's measurement lock.
+      $transaction: (run: (tx: unknown) => unknown) =>
+        run({ measurement, $queryRaw: async () => [] }),
     },
-    workout: { deleteMany: (...a: unknown[]) => deleteMany(...a) },
-  },
-}));
+  };
+});
 
 vi.mock("@/lib/rollups/after-measurement-mutation", () => ({
   afterMeasurementMutation: (...a: unknown[]) => afterMutation(...a),
@@ -136,7 +142,9 @@ describe("processWhoopNotification — fetch-by-id enqueue", () => {
   // the ghost-aggregate bug.
   it("collects the affected (type, measuredAt) pairs before the soft-delete and fires the rollup hook", async () => {
     const measuredAt = new Date("2026-05-10T08:00:00.000Z");
-    findMany.mockResolvedValue([{ type: "SLEEP_DURATION", measuredAt }]);
+    findMany.mockResolvedValue([
+      { id: "m1", type: "SLEEP_DURATION", measuredAt },
+    ]);
     updateMany.mockResolvedValue({ count: 1 });
 
     const res = await processWhoopNotification({
@@ -153,7 +161,7 @@ describe("processWhoopNotification — fetch-by-id enqueue", () => {
     );
     expect(afterMutation).toHaveBeenCalledWith(
       "user-1",
-      [{ type: "SLEEP_DURATION", measuredAt }],
+      [{ id: "m1", type: "SLEEP_DURATION", measuredAt }],
       { source: "sync", label: "whoop.webhook" },
     );
   });
@@ -248,8 +256,11 @@ describe("deletedResourceExternalIdFilter — one night, two resources", () => {
     expect(RECOVERY_IDS.filter((id) => matches(filter, id))).toEqual([]);
   });
 
-  it("a recovery.deleted webhook passes the exact-id match to both reads", async () => {
-    updateMany.mockResolvedValue({ count: 5 });
+  it("a recovery.deleted webhook deletes the rows its exact-id match found", async () => {
+    findMany.mockResolvedValueOnce([
+      { id: "m1", type: "RECOVERY_SCORE", measuredAt: new Date() },
+    ]);
+    updateMany.mockResolvedValue({ count: 1 });
     await processWhoopNotification({
       user_id: 42,
       id: "sleep-uuid",
@@ -259,6 +270,10 @@ describe("deletedResourceExternalIdFilter — one night, two resources", () => {
       in: WHOOP_RECOVERY_FIELD_TAGS.map((t) => `sleep-uuid:${t}`),
     };
     expect(findMany.mock.calls[0][0].where.externalId).toEqual(expected);
-    expect(updateMany.mock.calls[0][0].where.externalId).toEqual(expected);
+    expect(updateMany.mock.calls[0][0].where).toEqual({
+      userId: "user-1",
+      id: { in: ["m1"] },
+      deletedAt: null,
+    });
   });
 });

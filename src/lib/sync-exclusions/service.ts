@@ -11,6 +11,11 @@
  * time takes its day rows, categories and app names included, and a hidden
  * range of steps the hourly profile of the days it touches.
  *
+ * The rule speaks about its source only. Where a hidden reading had replaced
+ * its Apple Health copy, the copy comes back with it
+ * (`measurements/relayed-copies.ts`), and it stays the one that counts when
+ * the rule goes: what a range hid stays deleted.
+ *
  * An account holds at most `MAX_SYNC_EXCLUSIONS` rules, and one rule per
  * source, metric and range (a unique index, migration 0703).
  */
@@ -23,6 +28,7 @@ import { underMeasurementLock } from "@/lib/export/restore-lock";
 import { isP2002 } from "@/lib/prisma-errors";
 import { canonicalDailyTimestamp } from "@/lib/measurements/consolidation-tz";
 import { askAfterExclusion } from "@/lib/health-connect/rereads";
+import { reviveRelayedCopies } from "@/lib/measurements/relayed-copies";
 import { listLiveMeasurementTypes } from "@/lib/measurements/live-types";
 import { collapseToTypeDayKeys } from "@/lib/rollups/measurement-rollups";
 import {
@@ -289,17 +295,26 @@ async function hideStoredReadings(
       take: HIDE_CHUNK,
     });
     if (batch.length === 0) break;
-    for (const key of collapseToTypeDayKeys(
-      batch.map((r) => ({ type, measuredAt: r.measuredAt })),
-    )) {
+    const readings = batch.map((r) => ({ type, measuredAt: r.measuredAt }));
+    const { count, back } = await underMeasurementLock(
+      prisma,
+      userId,
+      async (tx) => {
+        const { count } = await tx.measurement.updateMany({
+          where: {
+            id: { in: batch.map((r) => r.id) },
+            userId,
+            deletedAt: null,
+          },
+          data: { ...deletion, syncVersion: { increment: 1 } },
+        });
+        const back = await reviveRelayedCopies(tx, userId, source, readings);
+        return { count, back };
+      },
+    );
+    for (const key of collapseToTypeDayKeys([...readings, ...back])) {
       touched.set(key.measuredAt.toISOString(), key);
     }
-    const { count } = await underMeasurementLock(prisma, userId, (tx) =>
-      tx.measurement.updateMany({
-        where: { id: { in: batch.map((r) => r.id) }, userId, deletedAt: null },
-        data: { ...deletion, syncVersion: { increment: 1 } },
-      }),
-    );
     hidden += count;
     if (count === 0) break;
   }

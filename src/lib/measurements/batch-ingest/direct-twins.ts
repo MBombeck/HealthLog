@@ -1,7 +1,7 @@
 /**
  * The Apple Health samples of a batch whose reading a direct integration
- * already delivered: found before the write, answered without a row, and
- * retired where the store still holds the copy.
+ * already delivered: found before the write, kept out of sight as its copy,
+ * and retired where the store still shows them.
  */
 import type { MeasurementType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
@@ -10,7 +10,10 @@ import {
   RELAYED_SPOT_TYPES,
   type BundledIntegration,
 } from "@/lib/integrations/direct-integrations";
+import { underMeasurementLock } from "@/lib/export/restore-lock";
+import { refusedAmong } from "@/lib/stored-or-refused";
 import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
+import { replacedCopyDeletion } from "@/lib/sync/tombstone-repost";
 import type { StoredSampleIdentity } from "@/lib/measurements/batch-stored-rows";
 import { originApp } from "@/lib/measurements/reading-origin";
 import {
@@ -23,6 +26,7 @@ import {
   sameShownValue,
 } from "@/lib/measurements/same-reading";
 
+import { desiredFor } from "./desired-row";
 import {
   isStatsExternalId,
   type EntryResult,
@@ -31,6 +35,8 @@ import {
 
 export interface DirectTwin {
   integration: BundledIntegration;
+  /** The direct reading's row. */
+  id: string;
   /** The person deleted the direct reading. */
   deleted: boolean;
 }
@@ -96,11 +102,91 @@ export async function readDirectTwins(
     const deleted = new Set(kept.map(([at]) => at));
     for (const [at, twin] of found) {
       if (twin.deletedAt === null || deleted.has(at)) {
-        twins.set(entries[at]!, { integration, deleted: deleted.has(at) });
+        twins.set(entries[at]!, {
+          integration,
+          id: twin.id,
+          deleted: deleted.has(at),
+        });
       }
     }
   }
   return twins;
+}
+
+/** A sample answered as the copy of a direct reading. */
+export interface ReplacedCopy {
+  p: PreparedEntry;
+  twin: DirectTwin;
+  /** The row at the sample's id, when there is one: never a live one. */
+  stored: StoredSampleIdentity | undefined;
+}
+
+/**
+ * Keep the copy of a reading the integration delivered first, as it would be
+ * kept had the phone been faster: as a tombstone marked replaced. The phone
+ * counts `duplicate` as settled, so without this row nothing could stand in
+ * for the direct reading once the person ignores its range. A copy the
+ * database refuses is not kept; the reading itself is stored.
+ *
+ * `kept`: samples not known before. `alone`: samples whose direct reading
+ * went since the batch was compared; they are written like any other.
+ */
+export async function keepReplacedCopies(
+  userId: string,
+  copies: readonly ReplacedCopy[],
+): Promise<{ kept: Set<PreparedEntry>; alone: PreparedEntry[] }> {
+  const kept = new Set<PreparedEntry>();
+  // Known already, or deleted by the person: nothing to write.
+  const open = copies.filter(
+    ({ stored }) => !stored || (!stored.replaced && !stored.refused),
+  );
+  if (open.length === 0) return { kept, alone: [] };
+  return underMeasurementLock(prisma, userId, async (tx) => {
+    const standing = new Set(
+      (
+        await tx.measurement.findMany({
+          where: { id: { in: open.map((c) => c.twin.id) }, deletedAt: null },
+          select: { id: true },
+        })
+      ).map((row) => row.id),
+    );
+    const beside = open.filter((c) => standing.has(c.twin.id));
+    const deletion = replacedCopyDeletion();
+    await refusedAmong(
+      tx,
+      beside.filter((c) => !c.stored).map((c) => c.p),
+      async (some) => {
+        const rows = await tx.measurement.createManyAndReturn({
+          data: some.map((p) => ({
+            ...desiredFor(userId, p),
+            sleepStage: null,
+            ...deletion,
+          })),
+          skipDuplicates: true,
+          select: { type: true, externalId: true },
+        });
+        const landed = new Set(rows.map((r) => `${r.type}|${r.externalId}`));
+        for (const p of some) {
+          if (landed.has(`${p.row.type}|${p.row.externalId}`)) kept.add(p);
+        }
+      },
+    );
+    // Deleted in Apple Health once and back there now.
+    for (const { p, stored } of beside) {
+      if (!stored || !p.entry.sourceBundleId) continue;
+      await tx.measurement.updateMany({
+        where: { id: stored.id, deletedAt: { not: null } },
+        data: {
+          ...deletion,
+          externalSourceVersion: p.row.externalSourceVersion,
+        },
+      });
+    }
+    return {
+      kept,
+      alone: open.filter((c) => !standing.has(c.twin.id)).map((c) => c.p),
+    };
+  });
 }
 
 /**

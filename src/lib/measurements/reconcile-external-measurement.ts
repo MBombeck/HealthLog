@@ -349,6 +349,7 @@ async function reconcileOne(
         deletedAt: null,
         appleHealthDeletedAt: null,
         deletedByPersonAt: null,
+        replacedByDirectAt: null,
         syncVersion: { increment: 1 },
       },
       select: rowSelect,

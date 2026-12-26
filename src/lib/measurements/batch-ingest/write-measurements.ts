@@ -40,6 +40,7 @@ import {
   findFoldedWindowDuplicates,
 } from "@/lib/measurements/folded-window";
 import { annotate } from "@/lib/logging/context";
+import { logCaught } from "@/lib/logging/signal";
 import { UNWRITABLE_REASON, type WriteFailureKind } from "@/lib/prisma-errors";
 import type {
   MeasurementSource,
@@ -54,10 +55,13 @@ import {
   type PreparedEntry,
 } from "./entries";
 import { completeDuplicates } from "./complete-duplicates";
+import { desiredFor } from "./desired-row";
 import {
+  keepReplacedCopies,
   readDirectTwins,
   retireNamedCopies,
   type DirectTwin,
+  type ReplacedCopy,
 } from "./direct-twins";
 import { DELETED_IN_HEALTHLOG_ENTRY } from "@/lib/sync/tombstone-repost";
 import { SAME_READING_REASON } from "@/lib/measurements/same-reading";
@@ -107,43 +111,6 @@ interface StoredState {
   foldedPrepared: Set<PreparedEntry>;
   /** Samples whose reading a direct integration already delivered. */
   directTwins: Map<PreparedEntry, DirectTwin>;
-}
-
-/** The reconciler's input for one prepared row. */
-function desiredFor(userId: string, p: PreparedEntry) {
-  const statsRow = isStatsExternalId(p.row.externalId as string);
-  return {
-    userId,
-    type: p.row.type as MeasurementType,
-    value: p.row.value as number,
-    valueMin: p.row.valueMin as number | null,
-    valueMax: p.row.valueMax as number | null,
-    unit: p.row.unit as string,
-    source: p.row.source as Prisma.MeasurementUncheckedCreateInput["source"],
-    measuredAt: p.row.measuredAt as Date,
-    externalId: p.row.externalId as string,
-    externalSourceVersion: p.row.externalSourceVersion as string | null,
-    glucoseContext: p.row
-      .glucoseContext as Prisma.MeasurementUncheckedCreateInput["glucoseContext"],
-    sleepStage: p.row
-      .sleepStage as Prisma.MeasurementUncheckedCreateInput["sleepStage"],
-    rhythmClassification: p.row
-      .rhythmClassification as Prisma.MeasurementUncheckedCreateInput["rhythmClassification"],
-    deviceType: p.row.deviceType as string | null,
-    timeZone: p.row.timeZone as string | null,
-    aggregationProvenance: statsRow ? ("HEALTHKIT_STATISTICS" as const) : null,
-    ...(statsRow
-      ? { statsComputedAt: (p.row.statsComputedAt as Date | null) ?? null }
-      : {}),
-    ...(p.row.recordingMethod
-      ? { recordingMethod: p.row.recordingMethod }
-      : {}),
-    // Only a bridge row names its token (#1272); a phone row leaves the
-    // column as it is.
-    ...(p.row.ingestTokenId
-      ? { ingestTokenId: p.row.ingestTokenId as string }
-      : {}),
-  };
 }
 
 /**
@@ -310,6 +277,8 @@ export class MeasurementBatchWriter {
    * see how often the standalone-pair mirror collapses.
    */
   crossSourceMergedCount = 0;
+  /** Copies of direct readings seen for the first time: they did arrive. */
+  readonly keptCopies = new Set<PreparedEntry>();
   /** Subset of `duplicateCount` refused by the `folded_window` guard. */
   foldedWindowCount = 0;
   /** Stored glucose readings this batch gave their meal context. */
@@ -328,6 +297,7 @@ export class MeasurementBatchWriter {
    */
   private readonly inBatchCandidates: MergeCandidate[] = [];
   private readonly pendingInserts: PreparedEntry[] = [];
+  private readonly pendingCopies: ReplacedCopy[] = [];
   /** Rows for the set reconciler, settled once after every other verdict. */
   private readonly pendingReconciles: PreparedEntry[] = [];
   private stored!: StoredState;
@@ -373,6 +343,7 @@ export class MeasurementBatchWriter {
     for (const p of prepared) {
       this.writeRow(p, lastStatsIndexByKey);
     }
+    await this.flushPendingCopies();
     await this.flushPendingInserts();
     await this.flushPendingReconciles();
     ({ contextsFilled: this.contextsFilled } = await completeDuplicates(
@@ -453,6 +424,9 @@ export class MeasurementBatchWriter {
         reason: SAME_READING_REASON,
       };
       this.duplicateCount++;
+      if (!this.stored.foldedPrepared.has(p)) {
+        this.pendingCopies.push({ p, twin, stored: this.storedSample(p) });
+      }
       return;
     }
 
@@ -673,6 +647,26 @@ export class MeasurementBatchWriter {
         return;
     }
     if (candidate) this.pushMergeCandidate(p);
+  }
+
+  /** Keep the copies of direct readings (`keepReplacedCopies`). */
+  private async flushPendingCopies(): Promise<void> {
+    const copies = this.pendingCopies.splice(0, this.pendingCopies.length);
+    try {
+      const { kept, alone } = await keepReplacedCopies(this.userId, copies);
+      for (const p of kept) this.keptCopies.add(p);
+      for (const p of alone) {
+        this.duplicateCount--;
+        this.pendingReconciles.push(p);
+      }
+    } catch (err) {
+      // Not kept, so not settled: the phone sends them again.
+      logCaught("measurement.batch.keep_copies_failed", err);
+      for (const { p } of copies) {
+        this.duplicateCount--;
+        this.applyVerdict(p, { status: "failed" }, false);
+      }
+    }
   }
 
   // Every row that needs the reconciler, settled by the set reconciler in

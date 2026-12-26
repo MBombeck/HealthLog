@@ -58,6 +58,7 @@ import {
 import { reconcileExternalMeasurements } from "@/lib/measurements/reconcile-external-measurement";
 import { MeasurementReconciliationError } from "@/lib/measurements/reconcile-contract";
 import { verdictChangedRows } from "@/lib/measurements/reconcile-rules";
+import { takeBackReadings } from "@/lib/measurements/relayed-copies";
 import {
   fetchCardiovascularAge,
   fetchDailyActivity,
@@ -646,17 +647,14 @@ export async function retireOuraSleepRecords(
       select: { id: true, type: true, measuredAt: true },
     });
     if (rows.length === 0) return 0;
-    const res = await prisma.measurement.updateMany({
-      where: { userId, id: { in: rows.map((r) => r.id) }, deletedAt: null },
-      data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
-    });
-    await afterMeasurementMutation(userId, rows, {
+    const { count, touched } = await takeBackReadings(userId, "OURA", rows);
+    await afterMeasurementMutation(userId, touched, {
       source: "sync",
       label: "oura",
     });
     invalidateUserMeasurements(userId);
-    annotate({ meta: { oura_sleep_retired_rows: res.count } });
-    return res.count;
+    annotate({ meta: { oura_sleep_retired_rows: count } });
+    return count;
   } catch (err) {
     getEvent()?.addWarning(
       `oura: retiring rejected sleep periods failed for ${userId}: ${err}`,

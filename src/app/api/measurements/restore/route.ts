@@ -107,6 +107,7 @@ async function postRestore(request: NextRequest): Promise<Response> {
       data: {
         deletedAt: null,
         deletedByPersonAt: null,
+        replacedByDirectAt: null,
         syncVersion: { increment: 1 },
       },
     });

@@ -241,6 +241,9 @@ function toRestoredMeasurementData(
     deletedByPersonAt: measurement.deletedByPersonAt
       ? new Date(measurement.deletedByPersonAt)
       : null,
+    replacedByDirectAt: measurement.replacedByDirectAt
+      ? new Date(measurement.replacedByDirectAt)
+      : null,
     statsComputedAt: measurement.statsComputedAt
       ? new Date(measurement.statsComputedAt)
       : null,
@@ -388,6 +391,8 @@ async function expiredTombstoneFilter(
   };
   return (measurement: BackupMeasurement) =>
     measurement.deletedAt != null &&
+    // The copy of a direct reading waits for that one, however old.
+    measurement.replacedByDirectAt == null &&
     (new Date(measurement.deletedAt).getTime() < tombstoneHorizonMs ||
       isCompactionTombstone(measurement));
 }

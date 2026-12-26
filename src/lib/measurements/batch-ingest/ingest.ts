@@ -86,6 +86,7 @@ export async function ingestMeasurementBatch(
     results,
     failedCount: writer.failedCount,
     unchangedStatsRows: writer.unchangedStatsRows,
+    keptCopies: writer.keptCopies,
     hourLanded: hours.hourLanded,
     hourChanged: hours.hourChanged,
     deviceToken: input.deviceToken ?? null,

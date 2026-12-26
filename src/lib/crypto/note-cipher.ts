@@ -61,14 +61,17 @@ export function readNote(
 }
 
 /**
- * The tombstone's origins (`appleHealthDeletedAt`, `deletedByPersonAt`) and a
- * `stats:` total's `statsComputedAt` are the server's bookkeeping for the
+ * The tombstone's origins (`appleHealthDeletedAt`, `deletedByPersonAt`,
+ * `replacedByDirectAt`) and a `stats:` total's `statsComputedAt` are the server's bookkeeping for the
  * re-post rules (`src/lib/sync/tombstone-repost.ts`, the batch route): no
  * response carries them, so the shapers every row response passes through
  * drop them.
  */
 type WriteBookkeeping =
-  "appleHealthDeletedAt" | "deletedByPersonAt" | "statsComputedAt";
+  | "appleHealthDeletedAt"
+  | "deletedByPersonAt"
+  | "replacedByDirectAt"
+  | "statsComputedAt";
 
 /**
  * Shape a measurement row for a response/export: surface the decrypted note on
@@ -85,6 +88,7 @@ export function shapeMeasurementNotes<
     notesEncrypted,
     appleHealthDeletedAt: _origin,
     deletedByPersonAt: _byPerson,
+    replacedByDirectAt: _replaced,
     statsComputedAt: _computed,
     ...rest
   } = row as T & Partial<Record<WriteBookkeeping, unknown>>;

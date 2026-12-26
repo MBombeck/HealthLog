@@ -214,16 +214,19 @@ integration that is disconnected, failing or missing one metric leaves no gap:
 what the provider did not deliver stays the Apple Health reading.
 
 A sample from such an app with the same value (as precisely as it is shown)
-within two seconds of the direct reading is answered `duplicate` and not
-stored. When the phone was faster, the provider's reading replaces the copy,
-so one stays in either order. A copy stored before the app named its origin
+within two seconds of the direct reading is answered `duplicate`, and only the
+direct one shows. When the phone was faster, the provider's reading replaces
+the copy, so one stays in either order. The server keeps the replaced copy out
+of sight. A copy stored before the app named its origin
 goes when the phone sends it again with the origin. A note or meal time on the
 copy moves to the direct reading; if that one already has another, both stay.
 A blood pressure counts as one reading: both numbers match, or neither is left
 out. A direct reading you deleted in HealthLog stays deleted: the phone's copy
-is answered `deleted_in_healthlog`. One the provider itself took back is
-stored from the phone again when it sends it, and so is one in a date range you
-ignore for the direct integration. Sleep, day totals, heart rate
+is answered `deleted_in_healthlog`. When the direct reading goes because you
+ignore its date range for the integration, or because the provider took it
+back, the copy shows in its place at once, without the phone sending it again,
+unless it was deleted in Apple Health or you ignore the range there too. Taking
+the range away leaves that copy as the one that counts. Sleep, day totals, heart rate
 and workouts are not matched this way; the source priority and the workout
 duplicate check deal with those.
 

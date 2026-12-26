@@ -2890,6 +2890,8 @@ const PORTABLE_BOOKKEEPING_COLUMNS: Readonly<Record<string, string>> = {
     "who deleted a tombstone; a portable file carries no tombstones",
   deletedByPersonAt:
     "who deleted a tombstone; a portable file carries no tombstones",
+  replacedByDirectAt:
+    "why a copy is a tombstone; a portable file carries no tombstones",
   statsComputedAt:
     "when this host computed a statistics total; sync bookkeeping",
   externalSourceVersion:

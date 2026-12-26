@@ -8,11 +8,13 @@
  * `APPLE_HEALTH` row whose stored origin names that provider's app, at the
  * same time with the same shown value. One row stays, the direct one.
  *
- * The copy is tombstoned as one that may come back (`appleHealthDeletion`),
+ * The copy is tombstoned as one that may come back (`replacedCopyDeletion`),
  * never as the person's deletion. The phone sending it again is answered from
  * the direct reading: `duplicate` while that stands, `deleted_in_healthlog`
- * when the person deleted it. When the provider took the reading back, the
- * copy is the only one left and is written again.
+ * when the person deleted it. It does not have to send it again when the
+ * direct reading goes for another reason, an ignored date range or a record
+ * the provider took back: the copy is live again in the same transaction
+ * (`reviveRelayedCopies`).
  *
  * What the person added to the copy, a note or a meal time, moves to the
  * direct row. Where that row already says something else, both rows stay.
@@ -35,7 +37,12 @@ import {
 } from "@/lib/integrations/direct-integrations";
 import { getEvent } from "@/lib/logging/context";
 import { MEASURED_AT_TOLERANCE_MS } from "@/lib/measurements/cross-source-merge";
-import { appleHealthDeletion } from "@/lib/sync/tombstone-repost";
+import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
+import {
+  deletedByPerson,
+  replacedCopyDeletion,
+  REVIVED_ROW,
+} from "@/lib/sync/tombstone-repost";
 import {
   findSameReadings,
   readingKey,
@@ -60,6 +67,12 @@ type Copy = Prisma.MeasurementGetPayload<{ select: typeof COPY_COLUMNS }>;
 
 /** A copy that went; its day has to be folded again. */
 export type RetiredCopy = ComparableReading & { id: string };
+
+/** Rows written by one of the maker's iOS apps, by their stored origin. */
+const writtenBy = (integration: BundledIntegration) =>
+  integration.bundleIds.map((id) => ({
+    externalSourceVersion: { startsWith: `${id}|` },
+  }));
 
 /**
  * Retire the Apple Health copies of what `integration` holds between `from`
@@ -92,9 +105,7 @@ export async function retireRelayedCopies(
             lte: new Date(written.to.getTime() + MEASURED_AT_TOLERANCE_MS),
           },
           // Named by its app, so a reading from anywhere else never matches.
-          OR: integration.bundleIds.map((id) => ({
-            externalSourceVersion: { startsWith: `${id}|` },
-          })),
+          OR: writtenBy(integration),
         },
         select: COPY_COLUMNS,
         orderBy: { measuredAt: "asc" },
@@ -145,7 +156,7 @@ async function retire(
     }
     await tx.measurement.updateMany({
       where: { id: { in: going.map((c) => c.id) }, deletedAt: null },
-      data: { ...appleHealthDeletion(), syncVersion: { increment: 1 } },
+      data: { ...replacedCopyDeletion(), syncVersion: { increment: 1 } },
     });
   });
   return going;
@@ -226,4 +237,112 @@ export async function retireRelayedCopiesOfAll(
       ...span,
     });
   }
+}
+
+/** Direct readings per read, so one statement carries a bounded number of windows. */
+const REVIVE_READINGS = 500;
+/** One maker's app writes one sample a reading; a few more leave it room. */
+const COPIES_PER_READING = 10;
+
+/**
+ * Bring back the copies `source`'s readings had replaced, now that those
+ * readings are gone without the person having deleted them. Call it in the
+ * transaction that takes them away, under the account's measurement lock.
+ * One copy per reading, the nearest in time, and none the person keeps out of
+ * the Apple Health sync. Answers what came back, for the days to fold again.
+ */
+export async function reviveRelayedCopies(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  source: MeasurementSource,
+  gone: ReadonlyArray<{ type: MeasurementType; measuredAt: Date }>,
+): Promise<RetiredCopy[]> {
+  const integration = INTEGRATION_BUNDLES.find((i) => i.source === source);
+  const readings = gone.filter(({ type }) => RELAYED_SPOT_TYPES.has(type));
+  if (!integration || readings.length === 0) return [];
+  const back = new Map<string, RetiredCopy>();
+  for (let at = 0; at < readings.length; at += REVIVE_READINGS) {
+    const part = readings.slice(at, at + REVIVE_READINGS);
+    const copies = await tx.measurement.findMany({
+      where: {
+        userId,
+        source: "APPLE_HEALTH",
+        deletedAt: { not: null },
+        replacedByDirectAt: { not: null },
+        AND: [
+          { OR: writtenBy(integration) },
+          {
+            OR: part.map(({ type, measuredAt }) => ({
+              type,
+              measuredAt: {
+                gte: new Date(measuredAt.getTime() - MEASURED_AT_TOLERANCE_MS),
+                lte: new Date(measuredAt.getTime() + MEASURED_AT_TOLERANCE_MS),
+              },
+            })),
+          },
+        ],
+      },
+      select: {
+        id: true,
+        type: true,
+        value: true,
+        measuredAt: true,
+        deletedAt: true,
+        deletedByPersonAt: true,
+      },
+      // dense-take: windows of four seconds, ten rows for each reading asked about
+      take: part.length * COPIES_PER_READING,
+    });
+    const byType = Map.groupBy(
+      copies.filter((copy) => !deletedByPerson(copy)),
+      (copy) => copy.type,
+    );
+    for (const { type, measuredAt } of part) {
+      const distance = (copy: RetiredCopy) =>
+        Math.abs(copy.measuredAt.getTime() - measuredAt.getTime());
+      const nearest = (byType.get(type) ?? [])
+        .filter((copy) => distance(copy) <= MEASURED_AT_TOLERANCE_MS)
+        .sort((a, b) => distance(a) - distance(b))[0];
+      if (nearest) back.set(nearest.id, nearest);
+    }
+  }
+  const { kept } = await withoutExcludedReadings(
+    tx,
+    [...back.values()],
+    ({ type, measuredAt }) => ({
+      userId,
+      source: "APPLE_HEALTH",
+      type,
+      measuredAt,
+    }),
+  );
+  if (kept.length === 0) return [];
+  await tx.measurement.updateMany({
+    where: { id: { in: kept.map((copy) => copy.id) } },
+    data: { ...REVIVED_ROW, syncVersion: { increment: 1 } },
+  });
+  return kept;
+}
+
+/**
+ * Tombstone the stored rows of a record the provider took back, as a deletion
+ * that is not the person's, and let the copies they had replaced stand again.
+ */
+export async function takeBackReadings(
+  userId: string,
+  source: MeasurementSource,
+  rows: ReadonlyArray<{ id: string; type: MeasurementType; measuredAt: Date }>,
+): Promise<{
+  count: number;
+  touched: Array<{ type: MeasurementType; measuredAt: Date }>;
+}> {
+  if (rows.length === 0) return { count: 0, touched: [] };
+  return underMeasurementLock(prisma, userId, async (tx) => {
+    const { count } = await tx.measurement.updateMany({
+      where: { userId, id: { in: rows.map((r) => r.id) }, deletedAt: null },
+      data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
+    });
+    const back = await reviveRelayedCopies(tx, userId, source, rows);
+    return { count, touched: [...rows, ...back] };
+  });
 }

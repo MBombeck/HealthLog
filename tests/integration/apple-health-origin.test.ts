@@ -483,7 +483,7 @@ describe("a reading that also came from the direct integration", () => {
     });
   }
 
-  it("answers duplicate and stores nothing when the direct one came first", async () => {
+  it("answers duplicate and shows nothing new when the direct one came first", async () => {
     // The last places differ between the maker's API and its app.
     await direct("WEIGHT", 74.2000004);
     expect(
@@ -683,7 +683,7 @@ describe("a reading that also came from the direct integration", () => {
       where: { userId },
       data: { deletedByPersonAt: null },
     });
-    expect(await post(weight("w-1", SCALE))).toEqual(["inserted"]);
+    expect(await post(weight("w-1", SCALE))).toEqual(["updated"]);
   });
 
   /** Copy first, then the direct reading, which retires the copy. */

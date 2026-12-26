@@ -41,7 +41,8 @@ export function externalKeyOf(
  * A stored row at a sample id. `deleted`: it is a tombstone. `refused`: it
  * was deleted in HealthLog, so a re-post of its sample is refused; a row the
  * phone reported deleted in Apple Health is `deleted` but not `refused`, and
- * its re-post writes it again (`tombstone-repost.ts`). The rest is what a
+ * its re-post writes it again (`tombstone-repost.ts`). `replaced`: it is the
+ * kept copy of a direct integration's reading. The rest is what a
  * re-sent sample may complete (`batch-ingest/complete-duplicates.ts`).
  */
 export interface StoredSampleIdentity {
@@ -49,6 +50,7 @@ export interface StoredSampleIdentity {
   sleepStage: unknown;
   deleted: boolean;
   refused: boolean;
+  replaced: boolean;
   id: string;
   externalSourceVersion: string | null;
   recordingMethod: RecordingMethod | null;
@@ -75,6 +77,7 @@ export async function readStoredSampleIdentities(
       sleepStage: true,
       deletedAt: true,
       appleHealthDeletedAt: true,
+      replacedByDirectAt: true,
       id: true,
       externalSourceVersion: true,
       recordingMethod: true,
@@ -89,6 +92,7 @@ export async function readStoredSampleIdentities(
       sleepStage: row.sleepStage,
       deleted: row.deletedAt !== null,
       refused: deletedInHealthLog(row),
+      replaced: row.replacedByDirectAt !== null,
       id: row.id,
       externalSourceVersion: row.externalSourceVersion,
       recordingMethod: row.recordingMethod,

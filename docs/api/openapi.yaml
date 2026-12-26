@@ -27690,9 +27690,10 @@ paths:
       summary: Switch a metric off, or ignore a date range of it
       description: "Adds a rule for one source and metric. A date range also deletes, as the person's own deletion, the
         readings of that metric already stored from that source in the range: they stay deleted, and no later correction
-        from the provider writes them back. Switching a metric off keeps what is stored. The same rule twice answers the
-        existing one, and a range saved again hides what it holds again. Own record only: a cookie session or a wildcard
-        token."
+        from the provider writes them back. Where such a reading had replaced its copy from the maker's app in Apple
+        Health, the copy is live again (since v1.51.0). Switching a metric off keeps what is stored. The same rule twice
+        answers the existing one, and a range saved again hides what it holds again. Own record only: a cookie session
+        or a wildcard token."
       requestBody:
         required: true
         content:
@@ -27730,8 +27731,9 @@ paths:
       tags:
         - Integrations
       summary: Remove a sync exclusion
-      description: Switches the metric back on, or stops ignoring the range. Readings a range hid stay deleted; what syncs
-        from now on is stored again. Another account's rule answers 404.
+      description: Switches the metric back on, or stops ignoring the range. Readings a range hid stay deleted, and an Apple
+        Health copy that came back for one stays; what syncs from now on is stored again. Another account's rule answers
+        404.
       parameters:
         - in: path
           name: id
@@ -57793,6 +57795,11 @@ components:
                   - type: string
                     minLength: 1
                   - type: "null"
+              replacedByDirectAt:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                  - type: "null"
               statsComputedAt:
                 anyOf:
                   - type: string
@@ -68838,7 +68845,9 @@ components:
             within two seconds; a blood pressure only when both halves agree). Nothing to retry. When the sample came
             first instead, the integration's own write retires it, and so does a re-post that first names the app of a
             stored sample; one row stays in either order, unless both rows carry a note or meal time and the two differ.
-            `hour_bucket_misaligned`, `hour_bucket_unsupported_type`, `hour_bucket_too_old` (since v1.43): an hourly
+            The server keeps the replaced sample out of sight and shows it again by itself when the direct reading goes
+            because its date range is ignored or the provider took it back. `hour_bucket_misaligned`,
+            `hour_bucket_unsupported_type`, `hour_bucket_too_old` (since v1.43): an hourly
             `stats:<HK>:<YYYY-MM-DD>T<HH>` row the server refused, see `externalId`; permanent for the row as sent."
           type: string
         convertedValue:

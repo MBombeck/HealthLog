@@ -30,9 +30,10 @@
         "deletedAt": null,
         "appleHealthDeletedAt": null,
         "deletedByPersonAt": null,
+        "replacedByDirectAt": null,
         "statsComputedAt": null,
-        "createdAt": "2026-05-01T08:25:05.000Z",
-        "updatedAt": "2026-05-01T08:26:05.000Z",
+        "createdAt": "2026-05-01T08:26:05.000Z",
+        "updatedAt": "2026-05-01T08:27:05.000Z",
         "ingestTokenId": null
       },
       {
@@ -60,9 +61,10 @@
         "deletedAt": null,
         "appleHealthDeletedAt": null,
         "deletedByPersonAt": null,
+        "replacedByDirectAt": null,
         "statsComputedAt": null,
-        "createdAt": "2026-05-01T08:25:02.000Z",
-        "updatedAt": "2026-05-01T08:26:02.000Z",
+        "createdAt": "2026-05-01T08:26:02.000Z",
+        "updatedAt": "2026-05-01T08:27:02.000Z",
         "ingestTokenId": null
       },
       {
@@ -90,9 +92,10 @@
         "deletedAt": "<tombstone>",
         "appleHealthDeletedAt": null,
         "deletedByPersonAt": "<tombstone>",
+        "replacedByDirectAt": null,
         "statsComputedAt": null,
-        "createdAt": "2026-05-01T08:25:01.000Z",
-        "updatedAt": "2026-05-01T08:26:01.000Z",
+        "createdAt": "2026-05-01T08:26:01.000Z",
+        "updatedAt": "2026-05-01T08:27:01.000Z",
         "ingestTokenId": null
       },
       {
@@ -120,9 +123,10 @@
         "deletedAt": null,
         "appleHealthDeletedAt": null,
         "deletedByPersonAt": null,
+        "replacedByDirectAt": null,
         "statsComputedAt": null,
-        "createdAt": "2026-05-01T08:25:04.000Z",
-        "updatedAt": "2026-05-01T08:26:04.000Z",
+        "createdAt": "2026-05-01T08:26:04.000Z",
+        "updatedAt": "2026-05-01T08:27:04.000Z",
         "ingestTokenId": null
       },
       {
@@ -150,9 +154,10 @@
         "deletedAt": null,
         "appleHealthDeletedAt": null,
         "deletedByPersonAt": null,
+        "replacedByDirectAt": null,
         "statsComputedAt": null,
-        "createdAt": "2026-05-01T08:25:03.000Z",
-        "updatedAt": "2026-05-01T08:26:03.000Z",
+        "createdAt": "2026-05-01T08:26:03.000Z",
+        "updatedAt": "2026-05-01T08:27:03.000Z",
         "ingestTokenId": null
       },
       {
@@ -180,9 +185,10 @@
         "deletedAt": null,
         "appleHealthDeletedAt": null,
         "deletedByPersonAt": null,
+        "replacedByDirectAt": null,
         "statsComputedAt": null,
-        "createdAt": "2026-05-01T08:25:06.000Z",
-        "updatedAt": "2026-05-01T08:26:06.000Z",
+        "createdAt": "2026-05-01T08:26:06.000Z",
+        "updatedAt": "2026-05-01T08:27:06.000Z",
         "ingestTokenId": null
       },
       {
@@ -210,9 +216,10 @@
         "deletedAt": null,
         "appleHealthDeletedAt": "2026-06-30T12:34:56.789Z",
         "deletedByPersonAt": null,
+        "replacedByDirectAt": "2026-06-30T12:34:56.789Z",
         "statsComputedAt": "2026-06-30T12:34:56.789Z",
-        "createdAt": "2026-05-01T08:25:00.000Z",
-        "updatedAt": "2026-05-01T08:26:00.000Z",
+        "createdAt": "2026-05-01T08:26:00.000Z",
+        "updatedAt": "2026-05-01T08:27:00.000Z",
         "ingestTokenId": null
       }
     ],

@@ -56,6 +56,11 @@ vi.mock("@/lib/rollups/after-measurement-mutation", () => ({
 vi.mock("@/lib/db", () => ({
   prisma: {
     measurement: { updateMany: updateManyMock, findMany: findManyMock },
+    $transaction: (run: (tx: unknown) => unknown) =>
+      run({
+        $queryRaw: async () => [],
+        measurement: { updateMany: updateManyMock, findMany: findManyMock },
+      }),
     whoopConnection: {
       findUnique: vi.fn(async () => ({
         lastSyncedAt: null,

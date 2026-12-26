@@ -32,8 +32,9 @@
  *
  * One delete of the server's own stamps the same: the Apple Health copy of a
  * reading a direct integration delivered (`measurements/relayed-copies.ts`).
- * Its re-post is answered from the direct reading, and may come back once the
- * provider took that one away.
+ * Its re-post is answered from the direct reading. The row is marked as
+ * replaced ({@link replacedCopyDeletion}), so the server brings it back by
+ * itself once the direct reading is hidden or taken back.
  *
  * The memory lasts as long as the tombstone does (the soft-delete retention,
  * `TOMBSTONE_RETENTION_DAYS`).
@@ -67,6 +68,19 @@ export function appleHealthDeletion(now: Date = new Date()): {
   appleHealthDeletedAt: Date;
 } {
   return { deletedAt: now, appleHealthDeletedAt: now };
+}
+
+/**
+ * What the Apple Health copy of a reading a direct integration holds is
+ * written with: Apple Health's tombstone, since the person deleted nothing,
+ * and the mark that tells it from a sample gone from Apple Health.
+ */
+export function replacedCopyDeletion(now: Date = new Date()): {
+  deletedAt: Date;
+  appleHealthDeletedAt: Date;
+  replacedByDirectAt: Date;
+} {
+  return { ...appleHealthDeletion(now), replacedByDirectAt: now };
 }
 
 /**
@@ -131,6 +145,7 @@ export const REVIVED_ROW = {
   deletedAt: null,
   deletedByPersonAt: null,
   appleHealthDeletedAt: null,
+  replacedByDirectAt: null,
 } as const;
 
 /**

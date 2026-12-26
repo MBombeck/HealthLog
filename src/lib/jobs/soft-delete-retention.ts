@@ -108,7 +108,8 @@ export const SOFT_DELETE_RETENTION: Readonly<
 > = {
   // A reading the person deleted (`deletedByPersonAt`) is kept past this
   // horizon: its tombstone is what keeps every sync from writing it back
-  // (`measurement-tombstone-cleanup.ts`).
+  // (`measurement-tombstone-cleanup.ts`). So is the Apple Health copy of a
+  // direct integration's reading (`replacedByDirectAt`).
   Measurement: { kind: "sync-feed", days: TOMBSTONE_RETENTION_DAYS },
   MoodEntry: { kind: "sync-feed", days: TOMBSTONE_RETENTION_DAYS },
   MedicationIntakeEvent: { kind: "sync-feed", days: TOMBSTONE_RETENTION_DAYS },

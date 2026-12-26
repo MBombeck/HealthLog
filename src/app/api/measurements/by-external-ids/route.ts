@@ -139,8 +139,8 @@ async function deleteByExternalIds(request: NextRequest): Promise<Response> {
     select: { type: true, measuredAt: true },
   });
 
-  const result = await underMeasurementLock(prisma, user.id, (tx) =>
-    tx.measurement.updateMany({
+  const result = await underMeasurementLock(prisma, user.id, async (tx) => {
+    const deleted = await tx.measurement.updateMany({
       where: {
         userId: user.id,
         source: APP_MINTED_SOURCE,
@@ -154,8 +154,21 @@ async function deleteByExternalIds(request: NextRequest): Promise<Response> {
         ...appleHealthDeletion(),
         syncVersion: { increment: 1 },
       },
-    }),
-  );
+    });
+    // A copy a direct reading replaced is gone from Apple Health now as well,
+    // so it must not stand in for that reading later. Nothing visible changes,
+    // and it does not count as deleted.
+    await tx.measurement.updateMany({
+      where: {
+        userId: user.id,
+        source: APP_MINTED_SOURCE,
+        externalId: { in: externalIds },
+        replacedByDirectAt: { not: null },
+      },
+      data: { ...appleHealthDeletion(), replacedByDirectAt: null },
+    });
+    return deleted;
+  });
 
   await auditLog("measurement.delete.by_external_ids", {
     userId: user.id,

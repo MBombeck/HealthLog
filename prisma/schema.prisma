@@ -2537,6 +2537,14 @@ model Measurement {
   /// server's own housekeeping retired leaves it null and may be written
   /// again. Cleared with the tombstone when the person restores the row.
   deletedByPersonAt     DateTime?                         @map("deleted_by_person_at")
+  /// Set while this Apple Health row is only the copy of a reading a direct
+  /// integration holds: the same instant as `deletedAt`. The copy comes back
+  /// when the direct reading goes without the person having deleted it: an
+  /// ignored date range of the integration, a record the provider took back
+  /// (`src/lib/measurements/relayed-copies.ts`). No purge removes it.
+  /// Cleared when the row is written again and when the phone reports the
+  /// sample deleted in Apple Health.
+  replacedByDirectAt    DateTime?                         @map("replaced_by_direct_at")
   /// When the phone computed this `stats:` day total (`computedAt` on the
   /// batch entry). A write of the same row carrying an earlier `computedAt`
   /// is refused as `stale`, so an out-of-order replay never replaces a newer
