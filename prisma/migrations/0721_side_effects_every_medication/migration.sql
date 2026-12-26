@@ -8,8 +8,10 @@
 --
 -- A file of its own: a value added with `ALTER TYPE ... ADD VALUE` cannot be
 -- used inside the transaction that adds it, and nothing here uses it.
--- Reversibility: a Postgres enum value cannot be dropped; an older image
--- never writes these.
+-- Reversibility: a Postgres enum value cannot be dropped. An older image never
+-- writes these and cannot read them either: with one such row the
+-- medication's side-effect list and the account's full backup fail there. What
+-- to check before going back is in docs/ops/deploy.md, "v1.51.0 notes".
 --
 -- @retry-on-lock-timeout
 
