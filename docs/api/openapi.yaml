@@ -6796,6 +6796,22 @@ paths:
         native sync checkpoint — `lastSyncedAt` means the CLIENT delivered what it was holding, and a third-party push
         is not that.
       parameters:
+        - in: header
+          name: x-healthlog-final-reasons
+          schema:
+            description: "Since v1.51.0. Comma-separated skip reasons the client settles, in any case; names the server does not
+              know are ignored. Released iPhone apps hold a page for a `skipped` reason they do not know and send it
+              again without end, so an iPhone app (`User-Agent: HealthLog-iOS/…`) that does not name a reason of
+              `unwritable`, `malformed_day_total_id` here is answered `duplicate` with that `reason`: nothing is stored,
+              the entry carries no id, and it counts towards `duplicates` instead of `skipped`. Named here, and for
+              every other client, the entry is `skipped`."
+            type: string
+          description: "Since v1.51.0. Comma-separated skip reasons the client settles, in any case; names the server does not
+            know are ignored. Released iPhone apps hold a page for a `skipped` reason they do not know and send it again
+            without end, so an iPhone app (`User-Agent: HealthLog-iOS/…`) that does not name a reason of `unwritable`,
+            `malformed_day_total_id` here is answered `duplicate` with that `reason`: nothing is stored, the entry
+            carries no id, and it counts towards `duplicates` instead of `skipped`. Named here, and for every other
+            client, the entry is `skipped`."
         - *a9
       requestBody:
         required: true
@@ -68752,10 +68768,11 @@ components:
             - duplicate
             - skipped
             - failed
-          description: "`inserted`/`duplicate` — the row landed (advance the cursor). `updated` — a `stats:` aggregate overwrote
-            an existing row. `skipped` — final for the entry as sent; see `reason` (`unwritable`: the database refused
-            the row). `failed` — retryable database failure that must not advance the entry cursor; the response is not
-            replayed for its `Idempotency-Key`."
+          description: "`inserted`/`duplicate` — the row landed (advance the cursor); a `duplicate` with reason `unwritable` or
+            `malformed_day_total_id` did not, see `X-HealthLog-Final-Reasons`. `updated` — a `stats:` aggregate
+            overwrote an existing row. `skipped` — final for the entry as sent; see `reason` (`unwritable`: the database
+            refused the row). `failed` — retryable database failure that must not advance the entry cursor; the response
+            is not replayed for its `Idempotency-Key`."
         reason:
           description: "Why a row was `skipped` or a `duplicate`. On a `skipped`: `deleted_in_healthlog` (since v1.49.0), an
             immutable sample whose `(type, source, externalId)` names a row the person deleted in HealthLog (web, app or
