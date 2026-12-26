@@ -27,7 +27,7 @@ export interface NutrientCatalogEntryDto {
   code: string;
   unit: string;
   labelKey: string;
-  label: string;
+  label: string | null;
   syncable: boolean;
   /** Whether a supplement's composition may name this code. */
   ingredient: boolean;
@@ -49,6 +49,34 @@ export function useNutrientCatalog(enabled: boolean) {
     enabled,
     staleTime: 60 * 60 * 1000,
   });
+}
+
+/**
+ * The name of a composition line: the server's, else the code as words. The
+ * line is part of what the person takes, so it never goes blank.
+ */
+export function nutrientName(
+  label: string | null | undefined,
+  code: string,
+): string {
+  return label ?? code.replace(/_/g, " ");
+}
+
+/** The nutrients a composition may name, by their name in the reader's language. */
+export function ingredientOptions(
+  entries: ReadonlyArray<NutrientCatalogEntryDto> | undefined,
+  locale: string,
+): NutrientCatalogEntryDto[] {
+  return (entries ?? [])
+    .filter((entry) => entry.ingredient)
+    .sort((a, b) =>
+      // `numeric` puts B2 before B12.
+      nutrientName(a.label, a.code).localeCompare(
+        nutrientName(b.label, b.code),
+        locale,
+        { sensitivity: "base", numeric: true },
+      ),
+    );
 }
 
 export interface CompositionRowInput {

@@ -17,6 +17,7 @@
  * workout was recorded (`manual`, `autodetected`, ...). The person's own name
  * for the workout (`label`) is free text and is not imported.
  */
+import { withSettledSports } from "@/lib/workouts/stored-sport";
 import { withoutDeletedWorkouts } from "@/lib/workouts/tombstones";
 import { prisma } from "@/lib/db";
 import { emitInsertedWorkoutArrival } from "@/lib/arrivals/workout-emit";
@@ -85,8 +86,11 @@ export async function upsertOuraWorkouts(
   rows: readonly OuraWorkoutRow[],
   opts: { emitArrivals?: boolean } = {},
 ): Promise<number> {
+  if (rows.length === 0) return 0;
   // One DATA_CHANGED note for the batch, not one per row.
-  return batchDataChanges(() => storeOuraWorkouts(userId, rows, opts));
+  return batchDataChanges(() =>
+    withSettledSports(userId, () => storeOuraWorkouts(userId, rows, opts)),
+  );
 }
 
 async function storeOuraWorkouts(

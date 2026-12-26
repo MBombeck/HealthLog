@@ -46,6 +46,7 @@ describe("normaliseMeal", () => {
       "value_out_of_range",
     ],
     [{ occurredAt: new Date("2026-12-03T12:00:00.000Z") }, "time_invalid"],
+    [{ occurredAt: new Date("0005-01-01T12:00:00.000Z") }, "time_invalid"],
     [{ endedAt: new Date("2026-12-01T07:00:00.000Z") }, "time_invalid"],
     [{ name: " ", nutrients: {} }, "empty"],
   ])("skips %j as %s", (overrides, reason) => {

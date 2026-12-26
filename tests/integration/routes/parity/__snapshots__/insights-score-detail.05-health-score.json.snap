@@ -26,7 +26,8 @@
           "label": "130/82 mmHg"
         },
         "usual": null,
-        "valuesRoute": "/insights/blood-pressure"
+        "valuesRoute": "/insights/blood-pressure",
+        "label": "Blood pressure"
       },
       {
         "key": "GLYCAEMIA",
@@ -39,7 +40,8 @@
           "label": null
         },
         "usual": null,
-        "valuesRoute": "/insights/blood-glucose"
+        "valuesRoute": "/insights/blood-glucose",
+        "label": "Glycemia"
       },
       {
         "key": "ACTIVITY",
@@ -52,7 +54,8 @@
           "label": null
         },
         "usual": null,
-        "valuesRoute": "/insights/steps"
+        "valuesRoute": "/insights/steps",
+        "label": "Activity"
       },
       {
         "key": "SLEEP",
@@ -65,7 +68,8 @@
           "label": null
         },
         "usual": null,
-        "valuesRoute": "/insights/sleep"
+        "valuesRoute": "/insights/sleep",
+        "label": "Sleep"
       }
     ],
     "days": [
@@ -84,7 +88,8 @@
             "unit": "day",
             "count": 90,
             "against": null
-          }
+          },
+          "label": "Blood pressure"
         },
         {
           "key": "GLYCAEMIA",
@@ -93,7 +98,8 @@
             "unit": "day",
             "count": 90,
             "against": null
-          }
+          },
+          "label": "Glycemia"
         },
         {
           "key": "ACTIVITY",
@@ -102,7 +108,8 @@
             "unit": "day",
             "count": 28,
             "against": null
-          }
+          },
+          "label": "Activity"
         },
         {
           "key": "ACTIVITY_STEPS",
@@ -111,7 +118,8 @@
             "unit": "day",
             "count": 28,
             "against": null
-          }
+          },
+          "label": "Steps"
         },
         {
           "key": "ACTIVITY_EXERCISE",
@@ -120,7 +128,8 @@
             "unit": "day",
             "count": 28,
             "against": null
-          }
+          },
+          "label": "Exercise minutes"
         },
         {
           "key": "SLEEP",
@@ -129,7 +138,8 @@
             "unit": "day",
             "count": 28,
             "against": null
-          }
+          },
+          "label": "Sleep"
         }
       ],
       "criteria": [

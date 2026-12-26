@@ -10,7 +10,10 @@
  * itself stays in `doctor-report-data.ts`.
  */
 
-import { REPORT_MAX_RANGE_DAYS } from "@/lib/doctor-report-range";
+import {
+  pastReportEnd,
+  REPORT_MAX_RANGE_DAYS,
+} from "@/lib/doctor-report-range";
 import type {
   MeasurementSource,
   MeasurementType,
@@ -21,7 +24,7 @@ import {
   keepOneExternalWriterPerHour,
   metricKeyForType,
 } from "@/lib/measurements/cumulative-day-sum";
-import { userDayKey } from "@/lib/tz/resolver";
+import { readingDayKeyIn } from "@/lib/tz/reading-zone";
 import { wallClockInTz, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 import {
   recoveryRank,
@@ -101,8 +104,9 @@ interface RecoveryMeasurementRow {
  * day would average two readings), while the dashboard / insights aggregator
  * already collapse to the ladder-canonical source per day. This routes the rows
  * through the SAME picker (`pickCanonicalSourceRows`, keyed by
- * `metricKeyForType` + the user's day key + source-priority ladder), so the two
- * surfaces report identical numbers.
+ * `metricKeyForType` + the reading's local day + source-priority ladder), so the
+ * two surfaces report identical numbers. The day is read in the reading's own
+ * zone when it has one, as the day view reads it (`reading-zone.ts`).
  *
  * SLEEP_DURATION is passed through untouched: it carries per-stage rows that
  * `reconstructSleepNights` resolves with its own source de-dup downstream, so a
@@ -115,7 +119,7 @@ export function collapseMeasurementsToCanonical<T extends CanonicalCollapseRow>(
   timezone: string,
   sourcePriorityJson: unknown,
 ): T[] {
-  const dayKey = (d: Date) => userDayKey(d, timezone);
+  const dayKey = readingDayKeyIn(timezone);
   const byType = new Map<string, T[]>();
   for (const m of measurements) {
     const slot = byType.get(m.type);
@@ -240,14 +244,23 @@ export function summariseRecoveryBySource(
 }
 
 /**
- * A report's measurement map without RECOVERY_SCORE. Recovery is reported
- * one row per source in the wellness summary (`summariseRecoveryBySource`);
- * as a measurement row, and as its chart, it would average a device's
- * nights with the computed proxy's under one name. Every renderer (PDF,
- * clinician view, FHIR) reads the maps this filters.
+ * A report's measurement map without the rows the report states once
+ * elsewhere. RECOVERY_SCORE is reported one row per source in the wellness
+ * summary (`summariseRecoveryBySource`); as a measurement row, and as its
+ * chart, it would average a device's nights with the computed proxy's under
+ * one name. BODY_MASS_INDEX, the BMI a scale stored with its own height, is
+ * not the report's BMI: that is the latest weight over the profile height
+ * (`DoctorReportData.bmi`), and a second BMI row beside it read as two
+ * values for one figure. It stays where the report has no BMI of its own to
+ * state (`reportBmi`). Every renderer (PDF, clinician view, FHIR) reads the
+ * maps this filters. The stored rows stay in the list, export and backup.
  */
-export function withoutRecovery<T>(map: Record<string, T>): Record<string, T> {
+export function withoutRestatedRows<T>(
+  map: Record<string, T>,
+  keepStoredBmi: boolean,
+): Record<string, T> {
   const { RECOVERY_SCORE: _recovery, ...rest } = map;
+  if (!keepStoredBmi) delete rest.BODY_MASS_INDEX;
   return rest;
 }
 
@@ -421,6 +434,9 @@ function localDaysBefore(end: Date, days: number, tz: string): Date {
  *     730 calendar days back, plus 1 ms, so an end at 23:59:59.999 clamps to
  *     midnight however many clock changes lie between. Counting 730 × 24 h
  *     instead lands an hour off midnight across an odd number of them.
+ *     An end that lies ahead is read as `now` first (`pastReportEnd`), so a
+ *     range up to a coming appointment ends today; one that also starts
+ *     ahead is kept and holds nothing yet.
  *  2. Neither/invalid range, but a valid `days` integer (1..365) is provided
  *     → fall back to "last `days` days ending now".
  *  3. Otherwise fall back to "last 90 days ending now" (the v1.4.14 default).
@@ -440,7 +456,11 @@ export function normaliseDateRange(
       ? (value as Record<string, unknown>)
       : {};
   const startCandidate = parseIsoDate(body.startDate);
-  const endCandidate = parseIsoDate(body.endDate);
+  const askedEnd = parseIsoDate(body.endDate);
+  const endCandidate =
+    startCandidate && askedEnd
+      ? pastReportEnd({ start: startCandidate, end: askedEnd }, now)
+      : askedEnd;
 
   if (startCandidate && endCandidate) {
     const startMs = startCandidate.getTime();

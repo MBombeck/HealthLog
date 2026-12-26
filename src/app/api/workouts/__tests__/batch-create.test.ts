@@ -32,6 +32,7 @@ vi.mock("@/lib/db", () => ({
       findUnique: vi.fn(),
     },
     $queryRaw: vi.fn(async () => []),
+    $executeRawUnsafe: vi.fn(async () => 0),
     $transaction: vi.fn(async (fn: unknown) => {
       // Same shape as the real Prisma client — invoke the supplied
       // callback with the mocked client itself so `tx.workout.createMany`

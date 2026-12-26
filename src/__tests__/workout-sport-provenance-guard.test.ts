@@ -202,8 +202,10 @@ describe("T2 — the set of files writing Workout rows is frozen", () => {
    */
   const NON_MAPPING_WRITERS: Record<string, string> = {
     // The iOS / client batch endpoint (its write, behind
-    // `/api/workouts/batch`). The client sends an enum value and MAY
-    // send its own `metadata`; no server-side label mapping happens here.
+    // `/api/workouts/batch`). The client sends an enum value and MAY send
+    // its own `metadata`. An entry with a HealthKit type is mapped before it
+    // gets here (`batch-ingest/entries.ts`), its identifier kept under
+    // `metadata.activityType` as the export keeps it.
     "lib/workouts/batch-ingest/write.ts": "client-supplied enum",
     // Backup restore replays rows this app previously wrote, provenance and
     // all.
@@ -255,4 +257,41 @@ describe("T3 — every mapping ingest preserves the raw label", () => {
       ).toBe(true);
     },
   );
+});
+
+describe("T4: every write that stores a sport settles the account's sports", () => {
+  /**
+   * Where each writer enters `withSettledSports`. Without it a re-sync after
+   * a sport moved rewrites its own row and leaves the twin another source
+   * stored on the old bucket, and one workout becomes two.
+   */
+  const ENTERS_IN: Record<string, string> = {
+    "lib/garmin/sync-workouts.ts": "lib/garmin/sync-workouts.ts",
+    "lib/google-health/sync-workout.ts": "lib/google-health/sync-workout.ts",
+    "lib/import/health-connect/sink.ts": "lib/import/health-connect/sink.ts",
+    "lib/measurements/import-apple-health-export-writer.ts":
+      "lib/measurements/import-apple-health-export.ts",
+    "lib/oura/sync-workouts.ts": "lib/oura/sync-workouts.ts",
+    "lib/polar/sync-workouts.ts": "lib/polar/sync-workouts.ts",
+    "lib/strava/sync.ts": "lib/strava/sync.ts",
+    "lib/whoop/sync-workout.ts": "lib/whoop/sync-workout.ts",
+    "lib/workouts/batch-ingest/write.ts": "lib/workouts/batch-ingest/ingest.ts",
+  };
+  /** The restore writes first and runs the two passes itself afterwards. */
+  const RESTORE = "lib/export/workouts-backup.ts";
+
+  it("names every file that creates workouts, and each one enters it", () => {
+    const writers = sourceFiles().filter((rel) =>
+      /(?:prisma|tx)\.workout\.(?:create|createMany|createManyAndReturn|upsert)\(/.test(
+        read(rel),
+      ),
+    );
+    expect(writers.length).toBeGreaterThan(5);
+    expect(writers.sort()).toEqual([...Object.keys(ENTERS_IN), RESTORE].sort());
+    for (const file of Object.values(ENTERS_IN)) {
+      expect(read(file), file).toMatch(/withSettledSports\(/);
+    }
+    expect(read(RESTORE)).toMatch(/moveStoredSports\(tx/);
+    expect(read(RESTORE)).toMatch(/settleAppSports\(tx/);
+  });
 });

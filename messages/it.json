@@ -109,14 +109,15 @@
         "notFound": "Account non trovato. Accedi di nuovo."
       },
       "webhook": {
+        "deliveryFailed": "Telegram non riesce a raggiungere questo server: controlla il firewall e il reverse proxy.",
         "hostUnresolved": "Telegram non riesce a risolvere l'host di APP_URL: controlla il record DNS pubblico.",
         "invalidToken": "Telegram non accetta il token del bot: controllalo in BotFather.",
         "localhost": "APP_URL punta a localhost, che Telegram non può raggiungere.",
         "notHttps": "Telegram richiede un indirizzo HTTPS in APP_URL.",
+        "otherServer": "Un altro server riceve le risposte a questo bot: usa un bot diverso per ogni server.",
         "portNotAllowed": "Telegram accetta solo le porte 443, 80, 88 e 8443 in APP_URL.",
         "privateAddress": "L'host di APP_URL punta a un indirizzo privato: controlla il record DNS pubblico.",
         "registrationFailed": "Telegram ha rifiutato l'indirizzo del server: controlla token del bot e APP_URL.",
-        "secretMissing": "Manca TELEGRAM_WEBHOOK_SECRET, quindi questo server non può rispondere a Telegram.",
         "tls": "Telegram rifiuta il certificato HTTPS di APP_URL: controlla la catena dei certificati."
       }
     },
@@ -244,6 +245,11 @@
       },
       "event": {
         "notFound": "Questa voce non esiste più."
+      }
+    },
+    "medication": {
+      "sideEffect": {
+        "noteRequired": "Scrivi una nota per questa voce."
       }
     },
     "medications": {
@@ -401,7 +407,8 @@
     "glp1WeightSummary": "Peso nel periodo del referto: da {start} kg a {end} kg ({delta} kg)",
     "glp1CurrentDose": "Dose attuale:{value} {unit} (since {since})",
     "glp1Compliance": "Aderenza:{taken} / {total} ({rate}%)",
-    "glp1SideEffectsTitle": "Effetti collaterali registrati",
+    "glp1SideEffectsTitle": "Effetti collaterali nelle voci dell'umore",
+    "sideEffectsShowing": "I {shown} più recenti su {total}.",
     "colGlp1Date": "Data",
     "colGlp1Dose": "Dose",
     "colGlp1Note": "Nota",
@@ -541,38 +548,9 @@
     "emergency": {
       "title": "Informazioni di emergenza",
       "subtitle": "Da usare in situazioni acute. Autodichiarato; confermare se possibile.",
-      "none": "Non registrato",
       "unreadable": "Impossibile leggere il valore salvato",
-      "bloodType": "Gruppo sanguigno",
-      "bloodTypeUnknown": "Sconosciuto",
-      "bloodTypeValues": {
-        "A_POS": "A positivo",
-        "A_NEG": "A negativo",
-        "B_POS": "B positivo",
-        "B_NEG": "B negativo",
-        "AB_POS": "AB positivo",
-        "AB_NEG": "AB negativo",
-        "O_POS": "0 positivo",
-        "O_NEG": "0 negativo"
-      },
-      "severeAllergies": "Allergie gravi",
       "activeMedications": "Farmaci attuali",
-      "chronicConditions": "Malattie croniche",
-      "implants": "Impianti e dispositivi",
-      "advanceDirective": "Disposizioni anticipate di trattamento",
-      "advanceDirectiveValues": {
-        "EXISTS": "Presenti",
-        "NONE": "Nessuna",
-        "UNKNOWN": "Non indicato"
-      },
-      "organDonor": "Donatore di organi",
-      "organDonorValues": {
-        "YES": "Sì",
-        "NO": "No",
-        "UNKNOWN": "Non indicato"
-      },
-      "contacts": "Contatti di emergenza",
-      "notes": "Note aggiuntive"
+      "chronicConditions": "Malattie croniche"
     },
     "courseRange": "Ciclo dal {start} al {end}",
     "courseSince": "Ciclo dal {start}",
@@ -955,6 +933,9 @@
     "staleHintMonthsOne": "Ultimo valore 1 mese fa",
     "staleHintMonthsOther": "Ultimo valore {count} mesi fa",
     "staleHintMonthsFew": "Ultimo valore {count} mesi fa",
+    "staleHintYearsOne": "Ultimo valore 1 anno fa",
+    "staleHintYearsOther": "Ultimo valore {count} anni fa",
+    "staleHintYearsFew": "Ultimo valore {count} anni fa",
     "recentWorkouts": {
       "title": "Allenamenti recenti",
       "viewAll": "Vedi tutti"
@@ -1762,10 +1743,10 @@
         "verySevere": "Molto grave"
       },
       "notesLabel": "Note (facoltativo)",
+      "notesLabelRequired": "Note",
       "notesPlaceholder": "Qualcosa che vale la pena ricordare, max 280 caratteri",
       "submitCta": "Salva",
-      "cancelCta": "Annulla",
-      "emptyState": "Nessun effetto collaterale registrato. Tracciarli può aiutare il medico e far emergere schemi nel tempo.",
+      "emptyState": "Nulla di registrato negli ultimi 30 giorni",
       "recentTitle": "Ultimi 30 giorni",
       "loading": "Caricamento…",
       "loadMore": "Carica altri",
@@ -1778,7 +1759,8 @@
         "metabolic": "Metabolico",
         "injectionSite": "Sito di iniezione",
         "cognitive": "Cognitivo",
-        "glp1Specific": "Specifico GLP-1"
+        "glp1Specific": "Specifico GLP-1",
+        "general": "Generale"
       },
       "entries": {
         "nausea": "Nausea",
@@ -1802,7 +1784,9 @@
         "earlySatiety": "Sazietà precoce",
         "gastroparesisLike": "Svuotamento gastrico lento",
         "dysgeusia": "Alterazione del gusto",
-        "gallbladderDiscomfort": "Fastidio alla cistifellea"
+        "gallbladderDiscomfort": "Fastidio alla cistifellea",
+        "skinReaction": "Reazione cutanea",
+        "other": "Altro"
       },
       "deleteConfirmTitle": "Eliminare questa voce?",
       "deleteConfirmBody": "Questa voce di effetto collaterale verrà rimossa definitivamente.",
@@ -1954,9 +1938,11 @@
             "g": "g",
             "tablets": "compressa/e",
             "capsules": "capsula/e",
+            "sachets": "bustina/e",
             "drops": "gocce",
             "puffs": "spruzzo",
             "sprays": "spruzzo",
+            "pumps": "erogazione/i",
             "pieces": "pezzi",
             "other": "altro"
           },
@@ -2155,7 +2141,7 @@
     "sideEffectTagHeartburn": "Bruciore di stomaco",
     "sideEffectTagHeadache": "Mal di testa",
     "phaseConfig": "Tempi dei promemoria",
-    "phaseConfigDescription": "Quando arriva ogni promemoria e quando una dose conta come mancata.",
+    "phaseConfigDescription": "Quando arriva ogni promemoria.",
     "phaseGreen": "Da assumere",
     "phaseYellow": "Ancora da assumere",
     "phaseOrange": "In ritardo",
@@ -2347,7 +2333,7 @@
           "helper": "Rimuove il farmaco e tutti i record correlati.",
           "button": "Elimina",
           "dialogTitle": "Eliminare {name}?",
-          "dialogBody": "Il farmaco, i suoi programmi, lo storico delle assunzioni, i token API, la configurazione delle fasi e i promemoria verranno rimossi definitivamente.",
+          "dialogBody": "Il farmaco, i suoi programmi, lo storico delle assunzioni, gli effetti collaterali, i token API, la configurazione delle fasi e i promemoria verranno rimossi definitivamente.",
           "toast": "Farmaco eliminato",
           "failed": "Impossibile eliminare il farmaco."
         }
@@ -2867,6 +2853,7 @@
       "countsForLate": "Conta per la dose delle {time}, come in ritardo.",
       "countsForEarly": "Conta per la dose delle {time}, assunta in anticipo.",
       "countNearLabel": "Contala per la dose delle {time}",
+      "timeOnDay": "{time} del {date}",
       "skips": "Salta la dose delle {time}.",
       "extraDose": "Non conta per l’aderenza.",
       "scheduleLoading": "Verifica delle dosi previste quel giorno…",
@@ -2877,7 +2864,7 @@
     "phaseGreenHint": "Primo promemoria, questo tempo prima della fine della finestra.",
     "phaseYellowHint": "Un altro promemoria, questo tempo prima della fine della finestra.",
     "phaseOrangeHint": "Un promemoria che la dose è in ritardo, questo tempo dopo la fine della finestra.",
-    "phaseRedHint": "Passato questo tempo dalla finestra, la dose conta come mancata.",
+    "phaseRedHint": "Un promemoria che la dose è mancata, al più presto questo tempo dopo la finestra.",
     "filter": {
       "searchPlaceholder": "Cerca farmaco",
       "searchLabel": "Cerca farmaci",
@@ -3155,7 +3142,11 @@
         "STATE_OF_MIND_VALENCE": "lo stato d'animo registrato",
         "INDOOR_CO2": "la CO2 interna",
         "INDOOR_TEMPERATURE": "la temperatura interna",
-        "INDOOR_HUMIDITY": "l'umidità interna"
+        "INDOOR_HUMIDITY": "l'umidità interna",
+        "SCREEN_TIME": "il tempo schermo",
+        "SCREEN_TIME_EVENING": "il tempo schermo dopo le 21:00",
+        "MOVEMENT_AWAY": "il tempo fuori casa",
+        "MOVEMENT_DISTANCE": "la distanza percorsa"
       },
       "daily": {
         "high": "Quando {behaviour} sale, {outcome} del giorno dopo tende a {direction} nei tuoi dati. È un andamento da osservare, non una causa.",
@@ -3177,7 +3168,7 @@
           "surprising": "I giorni di umore migliore si accompagnano a un polso a riposo più alto nei tuoi dati, il che è sorprendente.",
           "none": "L'umore e il polso a riposo non si muovono insieme in modo marcato in questo periodo."
         },
-        "weightWeekday": "Il peso del {weekday} è {delta} kg {direction} la tua media degli altri giorni, un andamento da osservare."
+        "weightWeekday": "Il peso del {weekday} è {delta} {unit} {direction} la tua media degli altri giorni, un andamento da osservare."
       },
       "dailySameDay": {
         "high": "Più {behaviour} nello stesso giorno e in quello prima tende ad accompagnarsi a {direction} {outcome} nei tuoi dati: uno schema da osservare, non una causa.",
@@ -3839,7 +3830,7 @@
     },
     "bodyTemperature": {
       "title": "Temperatura corporea",
-      "description": "Andamento della temperatura corporea centrale in Celsius. La temperatura cutanea di Withings vive su una metrica separata.",
+      "description": "Andamento della temperatura corporea centrale in {unit}. La temperatura cutanea di Withings vive su una metrica separata.",
       "chartTitle": "Temperatura corporea",
       "emptyState": {
         "title": "Ancora nessuna temperatura corporea",
@@ -4359,7 +4350,7 @@
     },
     "totalBodyWater": {
       "title": "Acqua corporea totale",
-      "description": "La tua acqua corporea totale nel tempo, in chilogrammi.",
+      "description": "La tua acqua corporea totale nel tempo, in {unit}.",
       "chartTitle": "Acqua corporea totale",
       "emptyState": {
         "title": "Nessun dato di acqua corporea"
@@ -4367,7 +4358,7 @@
     },
     "extracellularWater": {
       "title": "Acqua extracellulare",
-      "description": "La tua acqua extracellulare nel tempo, in chilogrammi.",
+      "description": "La tua acqua extracellulare nel tempo, in {unit}.",
       "chartTitle": "Acqua extracellulare",
       "emptyState": {
         "title": "Nessun dato"
@@ -4375,7 +4366,7 @@
     },
     "intracellularWater": {
       "title": "Acqua intracellulare",
-      "description": "La tua acqua intracellulare nel tempo, in chilogrammi.",
+      "description": "La tua acqua intracellulare nel tempo, in {unit}.",
       "chartTitle": "Acqua intracellulare",
       "emptyState": {
         "title": "Nessun dato"
@@ -4395,7 +4386,7 @@
     "navNerveResponseScore": "Punteggio di risposta nervosa",
     "boneMass": {
       "title": "Massa ossea",
-      "description": "La tua massa ossea nel tempo, in chilogrammi.",
+      "description": "La tua massa ossea nel tempo, in {unit}.",
       "chartTitle": "Massa ossea",
       "emptyState": {
         "title": "Nessun dato di massa ossea"
@@ -4413,7 +4404,7 @@
     "navFlightsClimbed": "Piani",
     "walkingRunningDistance": {
       "title": "Distanza camminata + corsa",
-      "description": "Distanza di cammino e corsa percorsa ogni giorno, in chilometri.",
+      "description": "Distanza di cammino e corsa percorsa ogni giorno, in {unit}.",
       "chartTitle": "Distanza al giorno",
       "emptyState": {
         "title": "Nessun dato di distanza"
@@ -4422,7 +4413,7 @@
     "navWalkingRunningDistance": "Distanza",
     "fatFreeMass": {
       "title": "Massa magra",
-      "description": "La tua massa magra nel tempo, in chilogrammi.",
+      "description": "La tua massa magra nel tempo, in {unit}.",
       "chartTitle": "Massa magra",
       "emptyState": {
         "title": "Nessun dato"
@@ -4431,7 +4422,7 @@
     "navFatFreeMass": "Massa magra",
     "fatMass": {
       "title": "Massa grassa",
-      "description": "La tua massa grassa nel tempo, in chilogrammi.",
+      "description": "La tua massa grassa nel tempo, in {unit}.",
       "chartTitle": "Massa grassa",
       "emptyState": {
         "title": "Nessun dato di massa grassa"
@@ -4450,7 +4441,7 @@
     "navBodyFat": "Grasso corporeo",
     "muscleMass": {
       "title": "Massa muscolare",
-      "description": "La tua massa muscolare nel tempo, in chilogrammi.",
+      "description": "La tua massa muscolare nel tempo, in {unit}.",
       "chartTitle": "Massa muscolare",
       "emptyState": {
         "title": "Nessun dato muscolare"
@@ -4459,7 +4450,7 @@
     "navMuscleMass": "Massa muscolare",
     "skinTemperature": {
       "title": "Temperatura cutanea",
-      "description": "La temperatura cutanea del polso nel tempo, in gradi Celsius.",
+      "description": "La temperatura cutanea del polso nel tempo, in {unit}.",
       "chartTitle": "Temperatura cutanea",
       "emptyState": {
         "title": "Nessun dato"
@@ -4549,7 +4540,7 @@
     "navRespiratoryRate": "Frequenza respiratoria",
     "leanBodyMass": {
       "title": "Massa corporea magra",
-      "description": "La tua massa corporea magra nel tempo, in chilogrammi.",
+      "description": "La tua massa corporea magra nel tempo, in {unit}.",
       "chartTitle": "Massa corporea magra",
       "emptyState": {
         "title": "Nessun dato"
@@ -4585,7 +4576,7 @@
     "navWalkingDoubleSupport": "Doppio appoggio",
     "walkingStepLength": {
       "title": "Lunghezza del passo",
-      "description": "La tua lunghezza media del passo nel tempo, in metri.",
+      "description": "La tua lunghezza media del passo nel tempo, in {unit}.",
       "chartTitle": "Lunghezza del passo",
       "emptyState": {
         "title": "Nessun dato"
@@ -4594,7 +4585,7 @@
     "navWalkingStepLength": "Lunghezza del passo",
     "walkingSpeed": {
       "title": "Velocità di cammino",
-      "description": "La tua velocità media di cammino nel tempo, in km/h.",
+      "description": "La tua velocità media di cammino nel tempo, in {unit}.",
       "chartTitle": "Velocità di cammino",
       "emptyState": {
         "title": "Nessun dato"
@@ -4992,7 +4983,7 @@
     "sixMinuteWalk": {
       "title": "Cammino di 6 minuti",
       "description": "La stima di Apple di quanto potresti camminare in sei minuti.",
-      "chartTitle": "Distanza in 6 minuti (m)",
+      "chartTitle": "Distanza in 6 minuti",
       "emptyState": {
         "title": "Nessun dato sul cammino di 6 minuti"
       }
@@ -5001,7 +4992,7 @@
     "stairAscentSpeed": {
       "title": "Velocità in salita scale",
       "description": "Quanto velocemente sali le scale, misurato da iPhone o Watch.",
-      "chartTitle": "Velocità in salita (m/s)",
+      "chartTitle": "Velocità in salita",
       "emptyState": {
         "title": "Nessun dato sulla salita delle scale"
       }
@@ -5010,7 +5001,7 @@
     "stairDescentSpeed": {
       "title": "Velocità in discesa scale",
       "description": "Quanto velocemente scendi le scale, misurato da iPhone o Watch.",
-      "chartTitle": "Velocità in discesa (m/s)",
+      "chartTitle": "Velocità in discesa",
       "emptyState": {
         "title": "Nessun dato sulla discesa delle scale"
       }
@@ -5912,6 +5903,7 @@
               "marker_unit_unset": "il marcatore ha valori senza unità, impostane prima l'unità",
               "text_too_long": "testo troppo lungo",
               "write_failed": "impossibile salvare",
+              "unwritable": "impossibile salvare",
               "over_limit": "oltre il limite dell’archivio",
               "bad_reference": "riferimento al file illeggibile",
               "member_too_large": "file troppo grande",
@@ -6086,6 +6078,7 @@
             "busy": "Per il tuo account è già in corso un'importazione. Attendi che finisca.",
             "rowsSoFar": "{count, plural, one {# valore salvato} other {# valori salvati}} finora",
             "doneNothing": "L'importazione è terminata, ma non c'era nulla di nuovo da aggiungere.",
+            "unsaved": "{count, plural, one {Non è stato possibile salvare # valore.} other {Non è stato possibile salvare # valori.}} Importa di nuovo il file.",
             "workouts": "Allenamenti",
             "leftOutConnected": "{count, plural, one {# dato da app che colleghi già direttamente è stato escluso.} other {# dati da app che colleghi già direttamente sono stati esclusi.}}",
             "nutrientsModuleOff": "I totali di acqua e nutrienti non sono stati importati perché il modulo Nutrienti è disattivato.",
@@ -6540,7 +6533,7 @@
     "telegramStep1": "Crea un bot tramite @BotFather su Telegram e copia il token.",
     "telegramStep2": "Invia /start al tuo bot per attivare la chat.",
     "telegramStep3": "Trova il tuo ID chat tramite @userinfobot o l’API del bot.",
-    "telegramSendOnly": "Solo invio: le risposte richiedono un indirizzo pubblico",
+    "telegramSendOnly": "Solo invio: le risposte non arrivano a questo server",
     "ntfy": "ntfy",
     "ntfyEnable": "Attiva ntfy",
     "ntfyServer": "URL del server",
@@ -8455,7 +8448,6 @@
     "authTokenRefresh": "Token rinnovato",
     "authTokenRevoke": "Token revocato",
     "medicationReminders": "Promemoria dei farmaci",
-    "medicationRemindersDescription": "Soglie per i cambi di colore dei badge di promemoria sulle schede dei farmaci.",
     "notificationHealth": {
       "title": "Stato di consegna",
       "description": "Risultati di consegna di tutti gli utenti nelle ultime 24 ore.",
@@ -8466,10 +8458,8 @@
       "autoDisabled": "Canali disattivati automaticamente",
       "loadError": "Non è stato possibile caricare lo stato dei recapiti."
     },
-    "reminderLateMinutes": "Soglia di ritardo (minuti)",
-    "reminderLateMinutesDescription": "Minuti dopo la fine della finestra prima che il badge passi da giallo ad arancione.",
-    "reminderMissedMinutes": "Soglia di mancata assunzione (minuti)",
-    "reminderMissedMinutesDescription": "Minuti dopo la fine della finestra prima che l'assunzione sia considerata mancata.",
+    "reminderLateMinutes": "Soglia di ritardo, app per iPhone (minuti)",
+    "reminderMissedMinutes": "Soglia di mancata assunzione, app per iPhone (minuti)",
     "notificationTestSend": "Invia test",
     "notificationTestSuccess": "Notifica di prova inviata",
     "notificationTestFailed": "Impossibile inviare la notifica di prova",
@@ -8627,7 +8617,6 @@
       "backups": {
         "title": "Backup",
         "subtitle": "Copie degli account nel database di questo server, per ripristinare un account qui.",
-        "description": "Ogni account ha una copia settimanale, sostituita ogni domenica, più le copie caricate qui e la copia presa prima di «Elimina tutti i dati».",
         "runNow": "Esegui backup ora",
         "runEnqueued": "Processo di backup messo in coda",
         "runFailed": "Impossibile mettere in coda il backup",
@@ -8773,6 +8762,7 @@
         "restoreFailureOwnerMissing": "L'account a cui appartiene questo backup non esiste più.",
         "restoreFailureSectionMissing": "Il file è incompleto: il suo manifesto nomina una sezione che non contiene.",
         "restoreFailureDocument": "Il file contiene documenti senza il loro contenuto, come un’esportazione portabile. Usa invece una delle copie dell’account di questo server o una copia fuori dal server.",
+        "restoreFailureCopy": "Non è stato possibile conservare prima i dati attuali dell’account, quindi nulla è stato modificato. Il registro di audit indica l’errore.",
         "restoreFailureTimeBudget": "Questo backup è troppo grande per essere ripristinato entro il tempo concesso al processo in background.",
         "restoreFailureTransaction": "Il database ha rifiutato il ripristino a metà, quindi tutto è stato annullato. Il log del server indica l'errore.",
         "restoreFailureCauseTimeout": "Il ripristino è durato più di quanto il database consente, quindi tutto è stato annullato. Se l'host del database era sotto carico, riavvialo quando è più tranquillo. Il log del server indica il passaggio.",
@@ -8797,6 +8787,7 @@
         "restoreSkippedVaccinationCiphertext": "Nota di vaccinazione cifrata con una chiave che questo server non possiede (dose mantenuta senza)",
         "restoreSkippedEnvironmentLocationCiphertext": "Luogo di un periodo o giorno ambientale cifrato con una chiave che questo server non possiede (mantenuto cifrato, quei giorni non vengono aggiornati)",
         "typePreWipe": "Prima dell’eliminazione di tutti i dati",
+        "typePreRestore": "Prima di un ripristino",
         "database": {
           "title": "Dump del database",
           "lastGood": "Ultimo dump valido {when}, {size}, {where}.",
@@ -9766,10 +9757,6 @@
       "deployFailedBody": "Si è verificato un errore durante la distribuzione di {application} (#{deployment}): {error}. Vedi log: {logsUrl}",
       "testNotificationTitle": "HealthLog notifica di prova",
       "testNotificationBody": "Questa notifica di prova è stata attivata dal pannello di amministrazione. Se la vedi, il canale funziona.",
-      "reminderCheckMissedTitle": "Promemoria perso: {medication}",
-      "reminderCheckMissedBody": "{medication} ({dose}) non è stato registrato nella finestra {window}.",
-      "reminderCheckOverdueTitle": "Dose in ritardo: {medication}",
-      "reminderCheckOverdueBody": "{medication} ({dose}) nella finestra {window} è in ritardo di {minutes, plural, one {# minuto} other {# minuti}}.",
       "offlineGeoUnavailableTitle": "Database di geolocalizzazione offline non caricati",
       "offlineGeoUnavailableBody": "HealthLog risolve le posizioni di accesso tramite la ricerca online su {host}, quindi ogni IP di accesso lascia questo server. Per risolverle localmente, scarica i database GeoLite2-City e GeoLite2-ASN con un account MaxMind gratuito, monta la directory nel container e fai puntare GEOLITE2_DIR ad essa. Passaggi: {docsUrl}",
       "tlsPinChangedTitle": "Certificato foglia TLS modificato: {host}",
@@ -10121,11 +10108,11 @@
   },
   "medicationReminders": {
     "phaseGreenTitle": "🟢 Da assumere: {medName}",
-    "phaseGreenMessage": "🟢 Da assumere:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nLa finestra si chiude tra {minutes} min.",
+    "phaseGreenMessage": "🟢 Da assumere:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nLa finestra si chiude tra {duration}.",
     "phaseYellowTitle": "🟡 Ancora da assumere: {medName}",
-    "phaseYellowMessage": "🟡 Ancora da assumere:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nRestano {minutes} min nella finestra.",
+    "phaseYellowMessage": "🟡 Ancora da assumere:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nRestano {duration} nella finestra.",
     "phaseOrangeTitle": "🟠 In ritardo: {medName}",
-    "phaseOrangeMessage": "🟠 In ritardo:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nIn ritardo di {minutes} min.",
+    "phaseOrangeMessage": "🟠 In ritardo:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nIn ritardo di {duration}.",
     "phaseRedTitle": "🔴 Mancata: {medName}",
     "phaseRedMessage": "🔴 Mancata:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nSe la assumi ora conta ancora, come in ritardo.",
     "buttonTaken": "✅ Assumi",
@@ -11142,7 +11129,6 @@
       "refLowLabel": "Riferimento inferiore",
       "refHighLabel": "Riferimento superiore",
       "newBiomarker": "Nuovo biomarcatore, verrà creato",
-      "linksExisting": "Collegato a {name} esistente",
       "duplicateWarning": "Esiste già un valore corrispondente",
       "lowConfidence": "Controlla questo valore",
       "lowConfidenceBadge": "Bassa attendibilità",
@@ -11208,6 +11194,7 @@
     },
     "match": {
       "chooseLabel": "Appartiene a",
+      "suggestionsTitle": "Proposte",
       "suggestionOption": "{name} ({unit})",
       "newMarkerOption": "Un nuovo biomarcatore"
     },
@@ -13643,7 +13630,7 @@
     "leafMedicationList": "Elenco dei farmaci",
     "leafMedicationAdministrations": "Ogni dose registrata",
     "leafMedicationCompliance": "Aderenza",
-    "leafGlp1Therapy": "Terapia GLP-1 (storico dosi, effetti collaterali)",
+    "leafGlp1Therapy": "Terapia GLP-1 (storico dosi, peso)",
     "leafAllergies": "Allergie e intolleranze",
     "leafIllnessEpisodes": "Episodi di malattia",
     "leafFamilyHistory": "Anamnesi familiare",
@@ -13661,6 +13648,7 @@
     "leafImmunizations": "Vaccinazioni",
     "leafEmergency": "Informazioni di emergenza (gruppo sanguigno, contatti, disposizioni)",
     "leafMedicationEffect": "Variazione intorno all'inizio di ogni farmaco (richiede l'elenco dei farmaci)",
+    "leafMedicationSideEffects": "Effetti collaterali per farmaco",
     "leafWorkouts": "Allenamenti (riepilogo per sport)",
     "leafSeizures": "Diario delle crisi",
     "leafImagingExams": "Esami di diagnostica per immagini"
@@ -14107,7 +14095,7 @@
       },
       "mind": {
         "label": "Umore e benessere mentale",
-        "detail": "Le voci sull'umore e lo storico dei questionari sulla salute mentale. Un questionario compilato registra anche il suo punteggio totale come una misurazione."
+        "detail": "Le voci sull'umore e lo storico dei questionari sulla salute mentale."
       },
       "cycle": {
         "label": "Ciclo",
@@ -14651,7 +14639,26 @@
       "fahrenheit": "{value} °F",
       "millimetres": "{value} mm",
       "inches": "{value} in",
-      "hectopascals": "{value} hPa"
+      "hectopascals": "{value} hPa",
+      "airEuropean": "Indice dell’aria UE",
+      "airUs": "Indice dell’aria USA",
+      "airValue": "{value}, {band}",
+      "europeanBand": {
+        "good": "buona",
+        "fair": "discreta",
+        "moderate": "moderata",
+        "poor": "scadente",
+        "veryPoor": "molto scadente",
+        "extremelyPoor": "estremamente scadente"
+      },
+      "usBand": {
+        "good": "buona",
+        "moderate": "moderata",
+        "unhealthySensitive": "malsana per gruppi sensibili",
+        "unhealthy": "malsana",
+        "veryUnhealthy": "molto malsana",
+        "hazardous": "pericolosa"
+      }
     },
     "nutrients": {
       "micronutrientsOne": "{count} micronutriente registrato",
@@ -16071,6 +16078,12 @@
       "systolicBloodPressure": "Pressione arteriosa sistolica",
       "diastolicBloodPressure": "Pressione arteriosa diastolica"
     },
+    "bmiStatus": {
+      "noHeight": "Nel profilo manca l’altezza per valutare il BMI.",
+      "pregnancy": "Durante la gravidanza e nelle settimane successive non c’è una valutazione del BMI.",
+      "notAdult": "La valutazione del BMI secondo l’OMS vale solo per gli adulti.",
+      "noDateOfBirth": "Nel profilo manca la data di nascita per valutare il BMI."
+    },
     "efficacyResult": {
       "lower": "Dall'inizio la media è più bassa di {amount}.",
       "higher": "Dall'inizio la media è più alta di {amount}.",
@@ -16222,7 +16235,7 @@
       },
       "data": {
         "title": "Per quanto tempo conservare ogni misurazione?",
-        "body": "Dopo, polso, saturazione di ossigeno e HRV diventano medie orarie.",
+        "body": "Dopo, polso, saturazione di ossigeno, HRV e frequenza respiratoria diventano medie orarie.",
         "forever": "Conserva tutte le misurazioni"
       },
       "recovery": {

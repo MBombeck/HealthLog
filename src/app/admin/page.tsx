@@ -23,10 +23,9 @@ import { ServerSetupNotice } from "@/components/admin/server-setup-notice";
 export default function AdminOverviewPage() {
   const { user } = useAuth();
   const { t } = useTranslations();
-  // Surface admin-settings fetch failures once at the top of the page.
-  // Many sub-sections share `useAdminSettings()` and render defaults
-  // silently on error — the banner makes the failure visible so the
-  // admin knows the toggles below aren't reflecting real state.
+  // The overview holds none of the cards that read `useAdminSettings()`
+  // (each of those shows its own read failure), so a failed read of the
+  // shared settings is said here once, at the top of the console.
   const {
     isError: settingsError,
     error: settingsFailure,

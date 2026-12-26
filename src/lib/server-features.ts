@@ -51,6 +51,7 @@ export const SERVER_FEATURES = [
   "devices.ignored-fields",
   "insights.briefing-glucose",
   "medication.side-effect-headache",
+  "medication.side-effect-taxonomy",
   "medication.low-stock-trigger",
   "medication.intake-backfill",
   "insights.score-origin",
@@ -88,8 +89,17 @@ export const SERVER_FEATURES = [
   "dashboard.hero-rings",
   "dashboard.saved-tile-order",
   "care.treatment-series-conditions",
+  "nutrition.meal-source-deletions",
+  "nutrition.meal-replaces",
+  "measurements.stats-deletion-computed-at",
+  "nutrients.computed-at",
+  "nutrients.replaces",
   "practitioners.suggestions",
   "sleep.night-rating",
+  "labs.ocr-printed-name",
+  "nutrients.meal-codes",
+  "mental-health.wording",
+  "medication.dose-history-earlier-slots",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -185,7 +195,7 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
   "insights.score-activity-parts":
     "The health score's ACTIVITY pillar value (GET /api/analytics healthScore.pillars, GET /api/insights/derived HEALTH_SCORE pillars) carries activityParts: decidedBy (steps | exercise), capped, steps { score, stepsPerDay, plateau } or null, exercise { score, aerobicScore, strengthScore, moderateMinPerWeek, vigorousMinPerWeek, strengthDaysPerWeek } or null. The pillar score is the higher part, exercise held to 50 points above steps; observed and reference are the deciding part's. Show the parts as given, never recompute them.",
   "insights.readiness-night-parts":
-    "READINESS reads resting pulse and HRV from the night (the main sleep session) against the device's own last 60 nights when it has seven, HRV the account's one measure (hrvMeasure: RMSSD whenever it has any, SDNN only without), else the day's value as before. components adds load (7-day against 42-day training load), sleepDebt (five-night balance) and the dampers temperature and spo2 (weight 0, they only take points off). ScoreDetail.method carries references (one row per input with its own study). STRAIN_SCORE counts a workout without a heart-rate series by its rated effort.",
+    "READINESS reads resting pulse and HRV from the night (the main sleep session) against the device's own last 60 nights when it has seven, HRV the account's one measure (hrvMeasure: RMSSD whenever it has any, SDNN only without), else the day's value as before. components adds load (7-day against 42-day training load), sleepDebt (five-night balance) and the dampers temperature and spo2 (weight 0, they only take points off). ScoreDetail.method carries references (one row per input with its own study). STRAIN_SCORE counts a workout without a heart-rate series by its rated effort. Over Bearer the rows of the new parts (load, sleepDebt, temperature, spo2, and effort in the strain method), in GET /api/insights/derived and /derived/batch for READINESS, STRAIN_SCORE and the components of RECOVERY_SCORE, come only when the request names this key in the X-HealthLog-Hero-Item-Kinds header; without it score, coverage counts, minimum and weights stay the true ones, so the weights listed add up to less than 1. Every part and method input carries label, its name in the response language: show it as given, never the key.",
   "dashboard.hero-rings":
     "The start page's score row holds the rings the person chose, in their order: three by default (HEALTH_SCORE, SLEEP_SCORE, READINESS), any number of rings may be chosen, from one up to every ring (no cap on selectedScoreRings or heroRingOrder, each id once; HEALTH_SCORE is in heroRingOrder only when chosen). A layout last saved with heroRingOrder before 1.51 (no heroRingsVersion) that holds HEALTH_SCORE and three rings more shows its first three; a PUT carrying heroRingOrder marks the choice as made under these rules. GET /api/daily/morning heroRings carries chosen (the full choice in order), shown (the chosen rings with a value today, in order, filled to three with the next rings that have one: HEALTH_SCORE, SLEEP_SCORE, READINESS, RECOVERY_SCORE, MED_COMPLIANCE, never CYCLE, which shows only when chosen; so a choice of one or two still shows three; more than three only when chosen) and choices (the rings a picker offers: those with a value, the chosen ones, and CYCLE while the cycle module is on and a cycle profile exists; never CYCLE under the cycle's discreet mode); scores adds recovery (the device's own score of today; ring.band from the vendor's own zones, WHOOP green from 67, yellow 34 to 66, red up to 33, null for other sources), medications (today's doses, line is the tally) and cycle (the CYCLE ring: ring.score the progress through the cycle, band null, line the cycle day, cycle { day, phase, nextStart }). The snapshot's scoreRings keeps resolving at most three known rings for builds that predate this. Draw shown and offer choices as given.",
   "practitioners.suggestions":
@@ -202,6 +212,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "The daily briefing's signalsOfDay and keyFindings rows may carry sourceMetric glucose (blood glucose), its figures and delta in the reader's glucose unit; before it the server dropped every such row.",
   "medication.side-effect-headache":
     "Medication side effects take entry HEADACHE (category COGNITIVE) on POST /api/medications/{id}/side-effects, and the list and the backup carry it.",
+  "medication.side-effect-taxonomy":
+    "GET /api/medications/{id}/side-effects carries data.taxonomy, the side effects this medication offers with their labels (set general or glp1), and entryLabel and notesUnreadable on every row; POST takes the entries SKIN_REACTION and OTHER (category GENERAL), OTHER only with a note (422 medication.sideEffect.noteRequired); the report leaf MEDICATION_SIDE_EFFECTS brings the entries per medication into the PDF, the shared view and the FHIR document.",
   "medication.low-stock-trigger":
     "GET /api/medications and GET /api/medications/{id} (and the create and edit answers) carry lowStockTriggerDays: max(lowStockRunwayDays, reorderLeadDays + one dose-interval) with the medication's own lead over the account default, null when the alert is off or nothing is consumed on a cadence; a row is low on stock when runwayDays <= lowStockTriggerDays.",
   "medication.intake-backfill":
@@ -233,7 +245,9 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
   "health-connect.sync":
     "The Android Health Connect sync: POST /api/health-connect/pairing mints a one-time code (QR healthlog-sync://pair?server=…&code=…), POST /api/health-connect/pair exchanges it for a health-connect:write token bound to a Device, GET /api/health-connect/state answers the wanted types and limits, and POST /api/health-connect/batch takes records, aggregates and deletes with one result per item. Early preview.",
   "health-connect.screen-time":
-    "Screen time from the Android sync: GET /api/health-connect/state lists SCREEN_TIME_DAY in wantedAggregates, and POST /api/health-connect/batch takes one SCREEN_TIME_DAY aggregate per local day (totalMinutes, eveningMinutes, unlocks, categories, partial, computedAt, appLevel, and apps only with appLevel true). The day figures are the measurement types SCREEN_TIME, SCREEN_TIME_EVENING and PHONE_UNLOCKS; GET /api/screen-time?days= serves the days with their categories and, to the record's owner only, the apps.",
+    "Screen time from the Android sync: GET /api/health-connect/state lists SCREEN_TIME_DAY in wantedAggregates, and POST /api/health-connect/batch takes one SCREEN_TIME_DAY aggregate per local day (totalMinutes, eveningMinutes, unlocks, categories, partial, computedAt, appLevel, and apps only with appLevel true). The day figures are the measurement types SCREEN_TIME, SCREEN_TIME_EVENING and PHONE_UNLOCKS; GET /api/screen-time?days= serves the days with their categories and, to the record's owner only, the apps. Over Bearer GET /api/measurements without a type leaves these three types out of its rows, its total and its aggregates, POST /api/measurements/delete-matching out of what it matches, GET /api/insights/correlations out of its pairs, GET /api/timeline out of availableSeries, and POST /api/insights/chat and GET /api/insights/chat/{id} leave screen_time and screen_time_evening out of metricSource.metrics and metricSource.counts, unless the request names this key in the X-HealthLog-Hero-Item-Kinds header; asked for by type they always come.",
+  "nutrients.meal-codes":
+    "The nutrient codes a Health Connect meal or a token can bring since 1.51: chloride (mg), folic_acid (ug), trans_fat (g), unsaturated_fat (g) and energy_from_fat (kcal). Over Bearer GET /api/nutrients sends their rows only when the request names this key in the X-HealthLog-Hero-Item-Kinds header. Every row carries label, the nutrient's name in the response language, or null for a code without one: show it as given, else the app's own name, never the code.",
   "insights.score-detail-v2":
     "GET /api/insights/derived for READINESS, SLEEP_SCORE, HEALTH_SCORE, STRESS_SCORE and STRAIN_SCORE carries detail (ScoreDetail): the day's score, band and coverage, comparison.mean30, the 30-day window's daily values (days), the day's parts (components: key, value, weight, observed { value, unit, asOf, label }, usual { value }, valuesRoute) and the method as criteria rows (method: origin, inputs with weight and window, criteria with range and band, minimum, standard); a day=YYYY-MM-DD within the window picks the day. READINESS components and SLEEP_SCORE subScores carry observed and usual too. Render only these values; the method replaces the explanation prose.",
   "daily.ask-emergency-wallet":
@@ -260,6 +274,22 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "GET /api/insights/intraday?kind=spo2|hrv&date=YYYY-MM-DD answers one local day of SpO2 or HRV readings in ten-minute buckets (hourly outside the dense raw window, resolution says which), from one source, the one the account's source order ranks first, with type and source named. HRV is the measure with more samples that day, the account's measure on a tie, never both; type names it. Draw the series as given.",
   "dashboard.saved-tile-order":
     "GET /api/dashboard/snapshot tiles.order is every switched-on tile in the layout's saved order (widgets[].order), nothing else: no tile moves up for tiles.attention, and widgets[].pinned is gone (never stored or served; a PUT that still sends it has it dropped, and it switches nothing). The chart row follows the same saved order. Show the tiles in tiles.order.",
+  "medication.dose-history-earlier-slots":
+    "GET /api/medications/{id}/dose-history?earlierSlots=true adds earlierSlots: [{ at, timeOfDay }], the scheduled slots in the window from before the medication's createdAt that no recorded row answers, never one before a course began. They stay out of rows and are never missed; a dose logged for one with scheduledFor or forceSlotInstant counts for it. Without the parameter the field is absent.",
   "care.treatment-series-conditions":
-    "A treatment series links any number of conditions: POST and PATCH /api/treatment-series take episodeIds (replace semantics, up to 100, every id a live condition of the caller or a 404), and every series read carries conditions[] in link order. The single episodeId on writes and condition on reads remain for one minor, deprecated, and go in 1.52.",
+    "A treatment series links any number of conditions: POST and PATCH /api/treatment-series take episodeIds (replace semantics, up to 100, every id a live condition of the caller or a 404), and every series read carries conditions[] in link order. The single episodeId on writes and condition on reads are deprecated and stay until 1.53 at the earliest.",
+  "mental-health.wording":
+    "GET /api/mental-health/wording?locale= (an app language, required; 422 otherwise) answers { language, instruments }: the text of PHQ9, GAD7, WHO5 and SCI word for word, each with validated, source (validated entries only), attribution, stems, items, anchors (by group, then by score) and, for PHQ9, functional. language is the language the text is in, not the one asked for: zh-CN answers en. Behind the mentalHealth module, READ on mind for a shared record. Show the text and the attribution as given, and say so beside an entry with validated false. An answer above 0 on PHQ9 items[8] shows the crisis card whatever the total.",
+  "labs.ocr-printed-name":
+    "POST /api/labs/ocr/commit rows take printedName, the name the report prints when analyte was retyped; the marker the row goes to (biomarkerId, or an existing marker analyte names) remembers it as another spelling. PATCH /api/documents/inbound/{id}/facts/{factId} keeps the same name of a retyped OBSERVATION as data.printedLabel (read-only), and the confirm remembers it by the same rule. A printed name is never remembered when it says less than the marker's own name (pH for a marker pH (urine), Bilirubin for Bilirubin, direct), is another marker's own name, is another analyte in the catalog or already reaches another marker through it, or goes to two markers in one save, and neither is one that already answered to a marker when no biomarkerId was chosen; rememberAlias false switches it off per row. The answer does not say whether a name was remembered: read aliases on GET /api/biomarkers.",
+  "nutrition.meal-source-deletions":
+    "A meal deleted through deletes of POST /api/nutrition/meals/batch comes back when the same source sends it again: it answers updated with its old id, instead of skipped deleted. A meal deleted in HealthLog (DELETE /api/nutrition/meals/{id}) still answers skipped deleted for good. Meals deleted through deletes before the server kept the origin come back too where its audit log proves who deleted them.",
+  "nutrition.meal-replaces":
+    "Every result of POST /api/nutrition/meals/batch but skipped carries state, an opaque name for what the meal now holds, and an entry takes an optional replaces: the state this device last got for the meal, a list of up to four when an answer got lost, or null when it holds none. An entry that would take a nutrient or part of one out of the stored meal answers skipped with reason would_lose_nutrients unless it names the stored state; settled for the device, which neither sends it again nor remembers it as sent. Without the field an entry replaces the meal whole and the reason never comes.",
+  "measurements.stats-deletion-computed-at":
+    "DELETE /api/measurements/by-external-ids takes an optional computedAt (ISO 8601): when the phone found the stats: rows of the list empty. A stats: total or heart-rate window sent later with an earlier computedAt answers skipped with reason stale instead of bringing the row back, and a row computed after it is not deleted. Without the key the field is refused with 422.",
+  "nutrients.computed-at":
+    "POST /api/nutrients/batch accepts an optional computedAt (ISO 8601) per entry; a day total computed earlier than the stored one answers skipped with reason stale, and without computedAt the last write wins.",
+  "nutrients.replaces":
+    "POST /api/nutrients/batch accepts an optional replaces per entry: the total this device last sent for the day, a list of up to four when an answer got lost and either may be stored, or null when it never sent one. An entry lower than the stored total answers skipped with reason lower_than_stored unless the stored one equals one of them; settled for the device, which neither sends it again nor remembers it as sent. Without the field the last write wins and the reason never comes.",
 };

@@ -79,7 +79,8 @@
             "unit": "day",
             "count": 1,
             "against": 42
-          }
+          },
+          "label": "Workouts"
         },
         {
           "key": "effort",
@@ -88,7 +89,8 @@
             "unit": "day",
             "count": 1,
             "against": 42
-          }
+          },
+          "label": "Effort"
         },
         {
           "key": "resting_hr",
@@ -97,7 +99,8 @@
             "unit": "day",
             "count": 1,
             "against": null
-          }
+          },
+          "label": "Resting heart rate"
         }
       ],
       "criteria": [],

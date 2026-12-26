@@ -90,7 +90,7 @@ vi.mock("@/lib/withings/credentials", () => ({
   getUserWithingsCredentials: vi.fn(),
 }));
 
-vi.mock("@/lib/withings/sync", () => ({
+vi.mock("@/lib/withings/webhook-subscription", () => ({
   setupWebhook: vi.fn(() => Promise.resolve()),
 }));
 

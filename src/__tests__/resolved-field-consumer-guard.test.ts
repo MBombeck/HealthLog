@@ -72,13 +72,13 @@ const RULES: ResolvedFieldRule[] = [
       "`/api/insights/targets` (BLOOD_PRESSURE range + bpDiastolic.range), resolved for the record on screen with the user's own band first",
     patterns: [
       /\bgetBpTargets\s*\(/,
-      /\bgetBpTargetsByAge\s*\(/,
+      /\bbpTargetsForAge\s*\(/,
       /\bresolveEffectiveBpTargets\s*\(/,
       /\bresolveBpTargetOverride\s*\(/,
     ],
     samples: [
       "const t = getBpTargets(new Date(user.dateOfBirth));",
-      "getBpTargetsByAge(age, sex)",
+      "bpTargetsForAge(age)",
       "resolveEffectiveBpTargets(profile, thresholds)",
       "resolveBpTargetOverride(profile, thresholds)",
     ],

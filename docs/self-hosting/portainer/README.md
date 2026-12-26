@@ -29,7 +29,9 @@ PostgreSQL 18 database as one stack from the project `docker-compose.yml`.
      `http://nas:3000` or `https://healthlog.example.com`.
 3. **Deploy the stack**. The app waits for PostgreSQL, runs database migrations
    on first boot, then starts serving.
-4. Open the app URL. The first registered user becomes the admin.
+4. Open the app URL. The app's log prints the setup token it asks for (the
+   line starting `[setup]`), and the first account you register with it
+   becomes the admin.
 
 Verify the running version:
 

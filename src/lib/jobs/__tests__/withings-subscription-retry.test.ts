@@ -11,9 +11,9 @@ const findMany = vi.hoisted(() => vi.fn().mockResolvedValue([]));
 const addWarning = vi.hoisted(() => vi.fn());
 const isReauthRequired = vi.hoisted(() => vi.fn(async () => false));
 
-vi.mock("@/lib/withings/sync", () => ({
+vi.mock("@/lib/withings/sync", () => ({ syncUserMeasurements }));
+vi.mock("@/lib/withings/webhook-subscription", () => ({
   retryDueWithingsWebhookSubscriptions,
-  syncUserMeasurements,
 }));
 vi.mock("@/lib/withings/sync-activity", () => ({
   syncUserActivity: vi.fn().mockResolvedValue(0),

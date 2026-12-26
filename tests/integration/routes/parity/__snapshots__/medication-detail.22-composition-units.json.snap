@@ -75,7 +75,7 @@
       "canEndCourse": true,
       "stockUnitsRemaining": 3,
       "stockDosesRemaining": 1,
-      "runwayDays": 10,
+      "runwayDays": 7,
       "lowStockTriggerDays": 17,
       "ingredients": [
         {

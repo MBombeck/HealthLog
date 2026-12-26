@@ -28,6 +28,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useTableSort } from "@/hooks/use-table-sort";
 import { apiDelete, apiPatch, apiPost } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { parseDecimalEntry } from "@/lib/measurements/entry-units";
 import { queryKeys } from "@/lib/query-keys";
@@ -71,6 +72,7 @@ export function CustomMetricHistoryList({
   });
 
   const [editingId, setEditingId] = useState<string | null>(null);
+  const timeZone = useFormTimezone(editingId);
   const editFormId = useId();
   const [editValue, setEditValue] = useState("");
   const [editMeasuredAt, setEditMeasuredAt] = useState("");
@@ -87,8 +89,6 @@ export function CustomMetricHistoryList({
     });
   }
 
-  // v1.37.20 — undo parity with every peer entry surface: the
-  // delete tombstones server-side and the toast offers the restore.
   async function restoreEntry(id: string) {
     try {
       await apiPost(`/api/custom-metrics/${customMetricId}/entries/restore`, {
@@ -137,15 +137,14 @@ export function CustomMetricHistoryList({
       toast.success(t("customMetrics.entry.editedToast"));
       closeEdit();
     },
-    onError: (err) => {
-      setEditError(localizedApiError(err, t, "customMetrics.entry.editError"));
-    },
+    onError: (err) =>
+      setEditError(localizedApiError(err, t, "customMetrics.entry.editError")),
   });
 
   function openEdit(entry: CustomMetricEntryDto) {
     setEditingId(entry.id);
     setEditValue(String(entry.value));
-    setEditMeasuredAt(instantFieldValue(entry.measuredAt));
+    setEditMeasuredAt(instantFieldValue(entry.measuredAt, timeZone));
     setEditNote(entry.note ?? "");
     setEditError(null);
   }
@@ -164,7 +163,8 @@ export function CustomMetricHistoryList({
       setEditError(t("customMetrics.entry.valueError"));
       return;
     }
-    const at = instantFromField(editMeasuredAt, timeOf(entries, editingId));
+    const stored = timeOf(entries, editingId);
+    const at = instantFromField(editMeasuredAt, timeZone, stored);
     if (at === null) {
       setEditError(t("customMetrics.entry.timestampError"));
       return;
@@ -310,6 +310,7 @@ export function CustomMetricHistoryList({
                 {t("customMetrics.entry.measuredAt")}
               </Label>
               <DateTimeField
+                timeZone={timeZone}
                 id="custom-metric-edit-measuredAt"
                 value={editMeasuredAt}
                 onChange={setEditMeasuredAt}

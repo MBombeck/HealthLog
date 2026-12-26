@@ -34,6 +34,7 @@ export function HealthChartHeader({
   onRangeChange,
   overlayPrefs,
   showOverlayControls,
+  restingLineToggle,
 }: {
   title: string;
   titleIcon?: ComponentType<{ className?: string }>;
@@ -46,6 +47,7 @@ export function HealthChartHeader({
   onRangeChange: (days: ChartRangePoints) => void;
   overlayPrefs: ReturnType<typeof useChartOverlayPrefs>;
   showOverlayControls: boolean;
+  restingLineToggle: boolean | undefined;
 }) {
   const { t } = useTranslations();
   return (
@@ -121,6 +123,7 @@ export function HealthChartHeader({
             prefs={overlayPrefs.prefs}
             onChange={overlayPrefs.setPrefs}
             hasComparisonData={hasComparisonData}
+            restingLineToggle={restingLineToggle}
           />
         ) : null}
       </div>

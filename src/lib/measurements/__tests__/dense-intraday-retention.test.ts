@@ -188,6 +188,7 @@ describe("runDenseIntradayRetention — retention bound", () => {
     expect(scans).toEqual([
       ...types.map((type) => `APPLE_HEALTH:${type}`),
       ...types.map((type) => `HEALTH_CONNECT:${type}`),
+      "HEALTH_CONNECT:RESPIRATORY_RATE",
       "GOOGLE_HEALTH:PULSE",
       "OURA:PULSE",
       "GARMIN:PULSE",

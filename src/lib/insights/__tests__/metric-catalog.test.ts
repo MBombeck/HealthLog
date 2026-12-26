@@ -1,6 +1,18 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { locales } from "@/lib/i18n/config";
 import { METRIC_CATALOG_ENTRIES } from "../metric-catalog";
+
+function resolves(bundle: unknown, key: string): boolean {
+  let node: unknown = bundle;
+  for (const part of key.split(".")) {
+    if (node === null || typeof node !== "object") return false;
+    node = (node as Record<string, unknown>)[part];
+  }
+  return typeof node === "string";
+}
 
 /**
  * The metric catalog offers "Connect a source" for a metric without readings
@@ -26,5 +38,22 @@ describe("metric catalog", () => {
       expect(entry.manualHref, entry.id).toBeTruthy();
       expect(entry.manualCtaKey, entry.id).toBeTruthy();
     }
+  });
+
+  // A key nobody wrote shows as the key itself (the workouts row did).
+  it("resolves every key it renders in every locale", () => {
+    expect(METRIC_CATALOG_ENTRIES.length).toBeGreaterThan(40);
+    const missing: string[] = [];
+    for (const locale of locales) {
+      const bundle: unknown = JSON.parse(
+        readFileSync(join(process.cwd(), "messages", `${locale}.json`), "utf8"),
+      );
+      for (const entry of METRIC_CATALOG_ENTRIES) {
+        for (const key of [entry.nameKey, entry.manualCtaKey]) {
+          if (key && !resolves(bundle, key)) missing.push(`${locale}: ${key}`);
+        }
+      }
+    }
+    expect(missing).toEqual([]);
   });
 });

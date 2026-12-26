@@ -12,7 +12,10 @@ const { writeNutrientDayTotals } = vi.hoisted(() => ({
     }),
   ),
 }));
-vi.mock("@/lib/nutrients/day-total-write", () => ({ writeNutrientDayTotals }));
+vi.mock("@/lib/nutrients/day-total-write", () => ({
+  writeNutrientDayTotals,
+  confirmTotals: vi.fn(),
+}));
 
 import type { PrismaClient } from "@/generated/prisma/client";
 
@@ -38,7 +41,7 @@ describe("writeHealthConnectDayTotals", () => {
     const outcomes = await writeHealthConnectDayTotals(
       db,
       "user-1",
-      [{ day: "2026-12-01", code: "water", amount }],
+      [{ day: "2026-12-01", code: "water", amount, origin: null }],
       { zeroRemoves: true },
     );
     expect(outcomes).toEqual([{ status: "skipped", reason: "out_of_range" }]);
@@ -47,7 +50,7 @@ describe("writeHealthConnectDayTotals", () => {
 
   it("writes a plausible amount", async () => {
     const outcomes = await writeHealthConnectDayTotals(db, "user-1", [
-      { day: "2026-12-01", code: "water", amount: 1500.0004 },
+      { day: "2026-12-01", code: "water", amount: 1500.0004, origin: null },
     ]);
     expect(outcomes).toEqual([{ status: "inserted" }]);
   });

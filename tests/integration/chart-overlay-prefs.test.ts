@@ -189,6 +189,85 @@ describe("PUT /api/dashboard/chart-overlay-prefs — integration", () => {
     ]);
   });
 
+  it("keeps a hidden resting line through saves that do not name it (#1943)", async () => {
+    await seedUser();
+    const { PUT } =
+      await import("@/app/api/dashboard/chart-overlay-prefs/route");
+    const { GET: getWidgets, PUT: putWidgets } =
+      await import("@/app/api/dashboard/widgets/route");
+    const base = {
+      showTrendIndicator: false,
+      showTrendArrow: false,
+      showTargetRange: false,
+    };
+    const send = async (
+      handler: unknown,
+      path: string,
+      body: unknown,
+    ): Promise<void> => {
+      const res = await (handler as (req: Request) => Promise<Response>)(
+        new Request(`http://localhost${path}`, {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        }),
+      );
+      expect(res.status).toBe(200);
+    };
+    const layout = async () => {
+      const res = await (getWidgets as (req: Request) => Promise<Response>)(
+        new Request("http://localhost/api/dashboard/widgets"),
+      );
+      return (
+        (await res.json()) as {
+          data: {
+            chartOverlayPrefs?: Record<
+              string,
+              { showTrendArrow?: boolean; showRestingHeartRate?: boolean }
+            >;
+          };
+        }
+      ).data;
+    };
+    const overlay = "/api/dashboard/chart-overlay-prefs";
+
+    // Never chosen: nothing is stored.
+    await send(PUT, overlay, { chartKey: "pulse", prefs: base });
+    expect((await layout()).chartOverlayPrefs?.pulse).not.toHaveProperty(
+      "showRestingHeartRate",
+    );
+
+    await send(PUT, overlay, {
+      chartKey: "pulse",
+      prefs: { ...base, showRestingHeartRate: false },
+    });
+    // A client that predates the field flips another switch, then saves the
+    // start page.
+    await send(PUT, overlay, {
+      chartKey: "pulse",
+      prefs: { ...base, showTrendArrow: true },
+    });
+    expect((await layout()).chartOverlayPrefs?.pulse).toMatchObject({
+      showTrendArrow: true,
+      showRestingHeartRate: false,
+    });
+    await send(putWidgets, "/api/dashboard/widgets", {
+      version: 1,
+      chartOverlayPrefs: { pulse: base },
+    });
+    expect(
+      (await layout()).chartOverlayPrefs?.pulse?.showRestingHeartRate,
+    ).toBe(false);
+
+    await send(PUT, overlay, {
+      chartKey: "pulse",
+      prefs: { ...base, showRestingHeartRate: true },
+    });
+    expect(
+      (await layout()).chartOverlayPrefs?.pulse?.showRestingHeartRate,
+    ).toBe(true);
+  });
+
   it("rejects an unknown chart key with 422", async () => {
     await seedUser();
     const { PUT } =

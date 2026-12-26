@@ -21,7 +21,7 @@ import { mfaEnrollmentPayload } from "@/lib/auth/mfa-confinement";
 import { isScopedCredential, type AuthContext } from "@/lib/api-handler";
 import { buildAvatarUrl } from "@/lib/avatar";
 import { prisma } from "@/lib/db";
-import { resolveStoredTimezone } from "@/lib/tz/resolver";
+import { isValidTimezone, resolveStoredTimezone } from "@/lib/tz/resolver";
 import { isCycleEnabled } from "@/lib/cycle/enabled";
 import {
   resolveModuleMap,
@@ -108,10 +108,10 @@ export async function buildAuthMePayload(
     heightCm: user.heightCm,
     dateOfBirth: user.dateOfBirth,
     gender: user.gender,
-    // The zone the server cuts this account's days in: the stored zone, or
-    // the instance default when the stored one is unusable. Clients bucket
-    // by this value, so it must be the resolved one, not the raw column.
+    // The zone the server cuts this account's days in: the stored one, or the
+    // instance default when that is unusable (`timezoneSet` false).
     timezone: (await sidecar).timezone,
+    timezoneSet: isValidTimezone(user.timezone),
     onboardingCompletedAt: user.onboardingCompletedAt,
     onboardingTourCompleted: user.onboardingTourCompleted,
     // The needs-based setup flow, published additively:

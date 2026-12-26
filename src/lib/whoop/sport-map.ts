@@ -38,17 +38,19 @@
  * neither table recognises (a WHOOP-added sport, a malformed value) resolves
  * to `"other"`; the function NEVER returns a `whoop_sport_<n>` placeholder.
  *
- * Bucket choices for sports with no clean 1:1 canonical match are a judgment
- * call, applied consistently:
- *   - combat / interval-format classes (Boxing, Martial Arts, Jiu Jitsu,
- *     Kickboxing, Jumping Rope) → `"hiit"` (typical round-based structure).
- *   - functional / mixed-modal training (Functional Fitness, Gymnastics,
- *     Rock Climbing, Obstacle Course Racing, Parkour, F45, Barry's) →
- *     `"crossTraining"`.
+ * Bucket choices for sports with no clean 1:1 canonical match follow the
+ * other sources (`src/lib/workouts/__tests__/sport-map-parity.test.ts`), so a
+ * session WHOOP also writes to Apple Health lands in the same bucket twice:
+ *   - combat sports (Boxing, Martial Arts, Jiu Jitsu, Kickboxing, Wrestling)
+ *     → `"other"`; interval-format classes (Box Fitness, Jumping Rope) →
+ *     `"hiit"`.
+ *   - functional / mixed-modal training (Functional Fitness, Rock Climbing,
+ *     Obstacle Course Racing, Parkour, F45, Barry's) → `"crossTraining"`;
+ *     Gymnastics → `"other"`.
  *   - paddle sports (Kayaking, Paddleboarding) → `"rowing"` (closest
  *     upper-body cardio bucket).
  *   - racket / paddle-court sports (Squash, Pickleball, Table Tennis,
- *     Badminton, Paddle Tennis, Padel) → `"tennis"`.
+ *     Paddle Tennis, Padel) → `"tennis"`; Badminton has its own bucket.
  *   - multi-discipline endurance events (Duathlon, Triathlon) →
  *     `"mixedCardio"`.
  *   - team / niche sports with no matching bucket (Baseball, Cricket, Ice
@@ -97,8 +99,8 @@ export const WHOOP_SPORT_TABLE: readonly WhoopSportTableRow[] = [
   { id: 35, name: "Track & Field", canonical: "running" },
   { id: 36, name: "Volleyball", canonical: "other" },
   { id: 37, name: "Water Polo", canonical: "swimming" },
-  { id: 38, name: "Wrestling", canonical: "strength" },
-  { id: 39, name: "Boxing", canonical: "hiit" },
+  { id: 38, name: "Wrestling", canonical: "other" },
+  { id: 39, name: "Boxing", canonical: "other" },
   { id: 42, name: "Dance", canonical: "dance" },
   { id: 43, name: "Pilates", canonical: "mindAndBody" },
   { id: 44, name: "Yoga", canonical: "yoga" },
@@ -106,11 +108,11 @@ export const WHOOP_SPORT_TABLE: readonly WhoopSportTableRow[] = [
   { id: 47, name: "Cross Country Skiing", canonical: "other" },
   { id: 48, name: "Functional Fitness", canonical: "crossTraining" },
   { id: 49, name: "Duathlon", canonical: "mixedCardio" },
-  { id: 51, name: "Gymnastics", canonical: "crossTraining" },
+  { id: 51, name: "Gymnastics", canonical: "other" },
   { id: 52, name: "Hiking/Rucking", canonical: "hiking" },
   { id: 53, name: "Horseback Riding", canonical: "other" },
   { id: 55, name: "Kayaking", canonical: "rowing" },
-  { id: 56, name: "Martial Arts", canonical: "hiit" },
+  { id: 56, name: "Martial Arts", canonical: "other" },
   { id: 57, name: "Mountain Biking", canonical: "cycling" },
   { id: 59, name: "Powerlifting", canonical: "strength" },
   { id: 60, name: "Rock Climbing", canonical: "crossTraining" },
@@ -143,7 +145,7 @@ export const WHOOP_SPORT_TABLE: readonly WhoopSportTableRow[] = [
   { id: 95, name: "Motor Racing", canonical: "other" },
   { id: 96, name: "HIIT", canonical: "hiit" },
   { id: 97, name: "Spin", canonical: "cycling" },
-  { id: 98, name: "Jiu Jitsu", canonical: "hiit" },
+  { id: 98, name: "Jiu Jitsu", canonical: "other" },
   { id: 99, name: "Manual Labor", canonical: "other" },
   { id: 100, name: "Cricket", canonical: "other" },
   { id: 101, name: "Pickleball", canonical: "tennis" },
@@ -163,10 +165,10 @@ export const WHOOP_SPORT_TABLE: readonly WhoopSportTableRow[] = [
   { id: 123, name: "Strength Trainer", canonical: "strength" },
   { id: 125, name: "Watching Sports", canonical: "other" },
   { id: 126, name: "Assault Bike", canonical: "cycling" },
-  { id: 127, name: "Kickboxing", canonical: "hiit" },
+  { id: 127, name: "Kickboxing", canonical: "other" },
   { id: 128, name: "Stretching", canonical: "mindAndBody" },
   { id: 230, name: "Table Tennis", canonical: "tennis" },
-  { id: 231, name: "Badminton", canonical: "tennis" },
+  { id: 231, name: "Badminton", canonical: "badminton" },
   { id: 232, name: "Netball", canonical: "basketball" },
   { id: 233, name: "Sauna", canonical: "other" },
   { id: 234, name: "Disc Golf", canonical: "golf" },

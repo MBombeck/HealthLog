@@ -12,48 +12,16 @@ import type {
 } from "@/generated/prisma/client";
 
 /**
- * The dense-tier types. These are the high-frequency intra-day signals that
- * accumulate raw per-sample rows the destructive daily-mean drain never
- * touches:
- *
- *   - `HEART_RATE_VARIABILITY` + `PULSE` — the daytime shape the Stress
- *     engine reads.
- *   - `OXYGEN_SATURATION` — Apple Watch's Blood-Oxygen app samples SpO2
- *     periodically through the day and overnight; the readings map to
- *     `aggregation: "latest"` and sit in NEITHER `CUMULATIVE_HK_TYPES` nor
- *     `HIGH_FREQUENCY_MEAN_TYPES`, so every sample piled up raw forever.
- *     Folded here to hourly-mean rows with the daily min/max preserved on
- *     the rollup tier (the lowest sample is the overnight-desaturation
- *     nadir — clinically the meaningful figure, not the mean).
- *   - `HRV_RMSSD` — Garmin's overnight HRV readings, one every five minutes
- *     of a night. Only Garmin folds it (`DENSE_INTRADAY_FOLD_TYPES_BY_SOURCE`):
- *     Apple Health and Health Connect keep their RMSSD samples as before.
- *
- * Every member is deliberately EXEMPT from the destructive daily-mean drain
- * (`HIGH_FREQUENCY_MEAN_TYPES`); the disjointness from that set is the
- * load-bearing invariant a regression test pins — a type in both would be
- * folded by two drains at once and corrupt the value.
- *
- * `RESPIRATORY_RATE` is deliberately NOT here: it is already a member of
- * `HIGH_FREQUENCY_MEAN_TYPES`, so the nightly mean-consolidation already
- * collapses it to a daily-mean row. Adding it here would double-fold it.
- *
- * One fold grain per tier: every member folds HOURLY. A per-type grain
- * split would fork the write path and the rebuild for no reader benefit.
- */
-export const DENSE_INTRADAY_RETENTION_TYPES: ReadonlySet<MeasurementType> =
-  new Set<MeasurementType>([
-    "HEART_RATE_VARIABILITY",
-    "PULSE",
-    "OXYGEN_SATURATION",
-    "HRV_RMSSD",
-  ]);
-
-/**
  * The dense types a person's own health store writes sample by sample: the
- * set Apple Health and Health Connect fold, and the one the fold repair and
- * the hourly rebuild walk. Its order is load-bearing: the fold repair keys
+ * set Apple Health and Health Connect both fold, and the one the fold repair
+ * and the hourly rebuild walk. Its order is load-bearing: the fold repair keys
  * its resume position on it.
+ *
+ *   - `HEART_RATE_VARIABILITY` + `PULSE`: the daytime shape the Stress engine
+ *     reads.
+ *   - `OXYGEN_SATURATION`: sampled through the day and overnight; folded to
+ *     hourly means with the daily min/max kept on the rollup tier (the lowest
+ *     sample is the overnight nadir, the figure that matters, not the mean).
  */
 export const HEALTH_STORE_DENSE_TYPES: ReadonlySet<MeasurementType> =
   new Set<MeasurementType>([
@@ -69,9 +37,12 @@ export const HEALTH_STORE_DENSE_TYPES: ReadonlySet<MeasurementType> =
  * recovery's HRV) is no intraday stream, and folding that row would only
  * move it to another hour.
  *
- *   - Apple Health and Health Connect: every dense type. Both write the
+ *   - Apple Health and Health Connect: the health-store set. Both write the
  *     samples of an export raw, and without the fold every new export would
- *     add another quarter of minute-by-minute heart rate.
+ *     add another quarter of minute-by-minute heart rate. Health Connect also
+ *     folds `RESPIRATORY_RATE`: a watch writes about a thousand readings a
+ *     day, and the daily-mean drain that takes Apple Health's reads no other
+ *     source.
  *   - Google Health: heart rate, one row per sample from the `heart-rate`
  *     collection (SpO2 comes from the daily collection). A full-history
  *     backfill brought tens of millions of these onto one account (#1297).
@@ -82,6 +53,8 @@ export const HEALTH_STORE_DENSE_TYPES: ReadonlySet<MeasurementType> =
  *     readings (`hrv/{date}`). Garmin also writes one SpO2 and one HRV value
  *     a night under the same types; those are not samples, and only rows
  *     under its sample prefix fold (`DENSE_INTRADAY_SAMPLE_PREFIX`).
+ *     Only Garmin folds `HRV_RMSSD` (a reading every five minutes of a night);
+ *     the health stores keep their RMSSD samples as they came.
  *
  * Fitbit does not sync intraday heart rate, and WHOOP, Withings and Polar
  * write dense types only as one value per recovery, night or spot check, so
@@ -93,7 +66,10 @@ export const HEALTH_STORE_DENSE_TYPES: ReadonlySet<MeasurementType> =
  */
 export const DENSE_INTRADAY_FOLD_TYPES_BY_SOURCE = {
   APPLE_HEALTH: HEALTH_STORE_DENSE_TYPES,
-  HEALTH_CONNECT: HEALTH_STORE_DENSE_TYPES,
+  HEALTH_CONNECT: new Set<MeasurementType>([
+    ...HEALTH_STORE_DENSE_TYPES,
+    "RESPIRATORY_RATE",
+  ]),
   GOOGLE_HEALTH: new Set<MeasurementType>(["PULSE"]),
   OURA: new Set<MeasurementType>(["PULSE"]),
   GARMIN: new Set<MeasurementType>(["PULSE", "OXYGEN_SATURATION", "HRV_RMSSD"]),
@@ -103,6 +79,23 @@ export const DENSE_INTRADAY_FOLD_TYPES_BY_SOURCE = {
 
 export type DenseIntradayFoldSource =
   keyof typeof DENSE_INTRADAY_FOLD_TYPES_BY_SOURCE;
+
+/**
+ * Every type some source folds here. Each folds HOURLY; one grain for the
+ * whole tier.
+ *
+ * A type may sit in the daily-mean drain (`HIGH_FREQUENCY_MEAN_TYPES`) as
+ * well, but never for the same source: two drains over one source's rows
+ * would corrupt the value. `RESPIRATORY_RATE` is the one that does: the
+ * daily drain takes Apple Health's readings and no others, so Health
+ * Connect's fold here. `dense-intraday-drain-exemption.test.ts` holds it.
+ */
+export const DENSE_INTRADAY_RETENTION_TYPES: ReadonlySet<MeasurementType> =
+  new Set<MeasurementType>(
+    Object.values(DENSE_INTRADAY_FOLD_TYPES_BY_SOURCE).flatMap(
+      (types: ReadonlySet<MeasurementType>) => [...types],
+    ),
+  );
 
 /** Every source the fold walks, in walk order. */
 export const DENSE_INTRADAY_FOLD_SOURCES = Object.keys(

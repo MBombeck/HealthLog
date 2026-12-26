@@ -87,17 +87,18 @@ describe("scope-hardened system prompt", () => {
     expect(prompt).toMatch(/MUSS auch\s+im\s+Top-Level/);
   });
 
-  it("English prompt names ESH/ESC 2024 BP guidance generically", () => {
-    const prompt = getStrictInsightsSystemPrompt("en");
-    expect(prompt).toMatch(/ESH\/ESC/);
-    expect(prompt).toMatch(/140\/90/);
-  });
-
-  it("German prompt names ESH/ESC 2024 BP guidance generically", () => {
-    const prompt = getStrictInsightsSystemPrompt("de");
-    expect(prompt).toMatch(/ESH\/ESC/);
-    expect(prompt).toMatch(/140\/90/);
-  });
+  it.each(["en", "de"] as const)(
+    "the %s prompt names the ESH 2023 bands and no joint document",
+    (locale) => {
+      const prompt = getStrictInsightsSystemPrompt(locale);
+      expect(prompt).not.toMatch(/ESH\/ESC/);
+      expect(prompt).toContain("ESH 2023");
+      expect(prompt).toContain("120-129/70-79");
+      expect(prompt).toContain("130-139/70-79");
+      expect(prompt).toContain("context.bpTargets");
+      expect(prompt).not.toMatch(/< 140\/90/);
+    },
+  );
 
   it("English prompt instructs the out-of-scope refusal pattern", () => {
     const prompt = getStrictInsightsSystemPrompt("en");

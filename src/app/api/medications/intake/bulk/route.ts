@@ -33,8 +33,11 @@
  * manual, v1.42.4), diagnostic only: it dates the `MEDICATION_DOSE` entry of
  * the Apple Health per-type arrival record and changes no row.
  *
- * Response (always 200): processed / inserted / duplicates / skipped /
- * entries[] mirroring the measurements + workouts batch envelope.
+ * Response: processed / inserted / duplicates / skipped / entries[],
+ * mirroring the measurements + workouts batch envelope. Every `skipped` is
+ * final. A write that fails for a reason that may pass (a lock, a timeout, a
+ * lost connection) fails the request with a 500; sent again, the doses stored
+ * by then answer `duplicate`.
  *
  * Locked contract with the iOS client.
  */
@@ -223,6 +226,7 @@ async function postBulk(request: NextRequest): Promise<Response> {
     syncTrigger,
     ipAddress: getClientIp(request),
     originDeviceToken: request.headers.get("x-device-id"),
+    requestKey: request.headers.get("idempotency-key"),
   });
   if (outcome.kind === "refused") {
     return apiError(outcome.message, 422, { errorCode: outcome.errorCode });

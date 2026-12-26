@@ -34,6 +34,8 @@ const workoutCreateManyAndReturn = vi.fn();
 const workoutUpdate = vi.fn();
 vi.mock("@/lib/db", () => ({
   prisma: {
+    // No stored workout has a sport left to move or to settle.
+    $queryRaw: vi.fn(async () => []),
     whoopConnection: {
       findUnique: (...a: unknown[]) => whoopConnectionFindUnique(...a),
     },

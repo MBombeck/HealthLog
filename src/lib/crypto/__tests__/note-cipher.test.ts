@@ -118,6 +118,7 @@ describe("v1.25 medication note shapers", () => {
     };
     const shaped = shapeSideEffectNotes(row);
     expect(shaped.notes).toBe("nausea on day 2");
+    expect(shaped.notesUnreadable).toBe(false);
     expect("notesEncrypted" in shaped).toBe(false);
     expect(shaped.entry).toBe("NAUSEA");
     expect(shaped.severity).toBe(3);
@@ -159,11 +160,11 @@ describe("v1.25 medication note shapers", () => {
     ).toBe("legacy");
   });
 
-  it("is fail-closed: a side-effect ciphertext under a rotated key throws", () => {
+  it("marks a side-effect note that does not open, and never serves the plaintext in its place", () => {
     const notesEncrypted = encryptNote("secret note");
     vi.stubEnv("ENCRYPTION_KEY", KEY_B);
-    expect(() =>
-      shapeSideEffectNotes({ id: "se3", notes: null, notesEncrypted }),
-    ).toThrow();
+    expect(
+      shapeSideEffectNotes({ id: "se3", notes: "stale", notesEncrypted }),
+    ).toEqual({ id: "se3", notes: null, notesUnreadable: true });
   });
 });

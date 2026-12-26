@@ -1,13 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
 import { Ruler } from "lucide-react";
 
 import { useAuth } from "@/hooks/use-auth";
-import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
-import { apiGet } from "@/lib/api/api-fetch";
-import { queryKeys } from "@/lib/query-keys";
+import { useRecordHeight } from "@/hooks/use-record-height";
 import { useInsightsAnalytics } from "@/hooks/use-insights-analytics";
 import { useTranslations } from "@/lib/i18n/context";
 import { useInsightsLayoutPrefs } from "@/hooks/use-insights-layout-prefs";
@@ -33,14 +30,6 @@ import { SubPageShell } from "@/components/insights/sub-page-shell";
  * The "height not set" branch keeps its bespoke `<EmptyState>` because
  * the CTA targets `/settings/account`, not the measurement onboarding.
  */
-const BMI_BANDS = [
-  { min: 0, max: 17, color: "var(--destructive)", opacity: 0.16 },
-  { min: 17, max: 18.5, color: "var(--warning)", opacity: 0.18 },
-  { min: 18.5, max: 24.9, color: "var(--success)", opacity: 0.2 },
-  { min: 24.9, max: 29.9, color: "var(--warning)", opacity: 0.18 },
-  { min: 29.9, max: 120, color: "var(--destructive)", opacity: 0.16 },
-];
-
 export default function InsightsBmiPage() {
   const { isAuthenticated, user } = useAuth();
   const { t } = useTranslations();
@@ -48,28 +37,13 @@ export default function InsightsBmiPage() {
 
   const { isEmpty } = useInsightsAnalytics("BMI");
 
-  // `useAuth()` is the person at the keyboard. Inside somebody else's record
-  // the height that decides is the record's, from the route that knows which
-  // record is on screen (the reference panel below reads the same cell).
-  const { inSharedRecord } = useRecordCapabilities();
-  const { data: targets } = useQuery({
-    queryKey: queryKeys.insightsTargets(),
-    queryFn: () =>
-      apiGet<{
-        targets: ReadonlyArray<{ type: string; range: unknown }>;
-        profile?: { heightCm: number | null };
-      }>("/api/insights/targets"),
-    enabled: isAuthenticated,
-  });
-  const heightCm = inSharedRecord
-    ? (targets?.profile?.heightCm ?? null)
-    : (user?.heightCm ?? null);
-  const heightKnown = !inSharedRecord || targets !== undefined;
-  // The adult bands only where the server names the BMI range: it names none
-  // for a child's record, which they do not describe.
-  const bmiBands = targets?.targets.find((entry) => entry.type === "BMI")?.range
-    ? BMI_BANDS
-    : undefined;
+  // The record's height and the BMI bands, which the server names only where
+  // the adult cut-offs describe the record (not a child's, not in a pregnancy).
+  const {
+    heightCm,
+    known: heightKnown,
+    bmiBands,
+  } = useRecordHeight({ enabled: isAuthenticated, bands: true });
 
   // v1.4.27 — BMI is derived from WEIGHT. When no weight readings
   // exist yet, the existing "set your height" branch can never compute

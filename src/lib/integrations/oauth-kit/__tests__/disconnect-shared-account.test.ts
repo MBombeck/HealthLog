@@ -39,9 +39,11 @@ vi.mock("@/lib/integrations/status", () => ({ markDisconnected: vi.fn() }));
 vi.mock("@/lib/withings/client", () => ({
   unsubscribeWebhook: unsubscribeMock,
 }));
-vi.mock("@/lib/withings/sync", () => ({
+vi.mock("@/lib/withings/webhook-subscription", () => ({
   WITHINGS_NOTIFY_APPLIS: [1, 44],
-  getWithingsWebhookCallbackUrl: () => "https://app.example/hook",
+  getWithingsWebhookCallbackUrl: () => "https://app.example/hook/s",
+  getWithingsLegacyWebhookCallbackUrl: () =>
+    "https://app.example/hook?secret=s",
 }));
 vi.mock("@/lib/strava/oauth", () => ({
   stravaOAuth: { deauthorize: deauthorizeMock },
@@ -80,10 +82,15 @@ describe("disconnectOAuth with a shared provider account", () => {
     expect(prismaMock.withingsConnection.delete).toHaveBeenCalled();
   });
 
-  it("unsubscribes every category when no other record holds the account", async () => {
+  it("unsubscribes every category on both callback forms when no other record holds the account", async () => {
     prismaMock.withingsConnection.findMany.mockResolvedValue([]);
     await disconnectOAuth("withings", "profile-1");
-    expect(unsubscribeMock).toHaveBeenCalledTimes(2);
+    expect(unsubscribeMock.mock.calls).toEqual([
+      ["token", "https://app.example/hook/s", 1],
+      ["token", "https://app.example/hook/s", 44],
+      ["token", "https://app.example/hook?secret=s", 1],
+      ["token", "https://app.example/hook?secret=s", 44],
+    ]);
   });
 
   it("keeps the Strava authorisation while another record holds the athlete", async () => {

@@ -1051,11 +1051,10 @@ describe("batch", () => {
     ]);
     // The deleted meal leaves the day's total.
     expect((await totals()).every((t) => t.amount === 0)).toBe(true);
+    // Health Connect deleted it, so Health Connect may bring it back.
     const back = await send(p, { phase: "live", records: [meal] });
-    expect(back.data.results[0]).toMatchObject({
-      status: "skipped",
-      reason: "deleted",
-    });
+    expect(back.data.results[0]).toMatchObject({ status: "updated" });
+    expect(await totals()).toContainEqual({ nutrient: "energy", amount: 350 });
   });
 
   it("puts a day total right on the retry of a batch whose refresh failed", async () => {
@@ -1082,8 +1081,8 @@ describe("batch", () => {
         })),
       }),
     );
-    // The meal lands, the total does not: the batch fails, not a success
-    // over a missing total.
+    // The total cannot be written: the batch fails and the meal goes with it,
+    // so the retry finds the same change to make.
     const failed = await callRoute(postBatch, {
       method: "POST",
       route: "/api/health-connect/batch",
@@ -1093,13 +1092,12 @@ describe("batch", () => {
       contract: { skip: "an injected server failure, which no route declares" },
     });
     expect(failed.status).toBe(500);
-    expect(await db.mealEntry.count({ where: { userId: p.userId } })).toBe(1);
+    expect(await db.mealEntry.count({ where: { userId: p.userId } })).toBe(0);
     expect(
       await db.nutrientIntakeDay.count({ where: { userId: p.userId } }),
     ).toBe(0);
-    // The retry finds the meal unchanged and still derives its day.
     const retry = await send(p, { phase: "live", records: [meal] });
-    expect(retry.data.results[0]).toMatchObject({ status: "unchanged" });
+    expect(retry.data.results[0]).toMatchObject({ status: "inserted" });
     expect(
       await db.nutrientIntakeDay.findMany({
         where: { userId: p.userId, nutrient: "energy" },
@@ -1298,6 +1296,53 @@ describe("batch", () => {
       where: { id: p.deviceId },
     });
     expect(device.healthIngestAt).not.toBeNull();
+  });
+});
+
+describe("batch: an item with rows the server does not take", () => {
+  const start = Date.parse("2026-12-10T08:00:00.000Z");
+  const instant = (n: number) => new Date(start + n * 30_000).toISOString();
+  /** One sample every half minute, from the `from`th on. */
+  const series = (id: string, from: number, ...bpm: number[]) => ({
+    id,
+    type: "HeartRateRecord",
+    start: instant(from),
+    end: instant(from + bpm.length),
+    samples: bpm.map((v, n) => ({ time: instant(from + n), bpm: v })),
+  });
+  const id = (n: number) => `0000000${n}-aaaa-4bbb-8ccc-00000000000${n}`;
+
+  it("counts them beside the item's status, and says nothing when all landed", async () => {
+    const p = await pairDevice();
+    const prisma = getPrismaClient();
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE measurements ADD CONSTRAINT test_refused CHECK (value <> 77)`,
+    );
+    try {
+      const res = await send(p, {
+        phase: "live",
+        records: [series(id(1), 0, 60, 77, 61, 77), series(id(2), 100, 62, 63)],
+      });
+      expect(res.status).toBe(200);
+      expect(res.data.results).toEqual([
+        {
+          kind: "record",
+          index: 0,
+          status: "inserted",
+          refusedRows: { count: 2, reason: "unwritable" },
+        },
+        { kind: "record", index: 1, status: "inserted" },
+      ]);
+    } finally {
+      await prisma.$executeRawUnsafe(
+        `ALTER TABLE measurements DROP CONSTRAINT test_refused`,
+      );
+    }
+    expect(
+      await prisma.measurement.count({
+        where: { userId: p.userId, type: "PULSE" },
+      }),
+    ).toBe(4);
   });
 });
 

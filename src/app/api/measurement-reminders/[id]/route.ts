@@ -16,6 +16,7 @@ import {
   destroyedDetails,
   overwriteDetails,
 } from "@/lib/sharing/audit-details";
+import { actingHiddenMeasurementTypes } from "@/lib/sharing/acting-domains";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import {
   apiSuccess,
@@ -31,6 +32,7 @@ import {
   parseReminderAnchor,
   type ReminderScheduleInput,
 } from "@/lib/measurement-reminders/scheduling";
+import { reminderKindNotIn } from "@/lib/measurement-reminders/kind-where";
 import { toMeasurementReminderDto } from "@/lib/measurement-reminders/dto";
 import { wallClockInTz, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
@@ -49,7 +51,7 @@ async function resolveTimezone(userId: string): Promise<string> {
 
 export const GET = apiHandler(
   async (_request: NextRequest, { params }: RouteParams) => {
-    const { user } = await requireRecordAuth("read", "measurements");
+    const { user, grantId } = await requireRecordAuth("read", "measurements");
     const { id } = await params;
 
     // An appointment reminder is not addressable here. It belongs to a visit,
@@ -58,7 +60,14 @@ export const GET = apiHandler(
     // it. Filtering in the lookup rather than after it is what keeps a write
     // from committing before the refusal.
     const reminder = await prisma.measurementReminder.findFirst({
-      where: { id, deletedAt: null, origin: { not: "ENCOUNTER" } },
+      where: {
+        id,
+        deletedAt: null,
+        origin: { not: "ENCOUNTER" },
+        ...reminderKindNotIn(
+          await actingHiddenMeasurementTypes(prisma, grantId),
+        ),
+      },
     });
     if (!reminder || reminder.userId !== user.id) {
       return apiError("Measurement reminder not found", 404);

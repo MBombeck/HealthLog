@@ -18,7 +18,8 @@ import {
 } from "@/lib/ai/model-exclusions";
 import type { AggregatedFeatures, RawFeatures } from "./features";
 
-const PROFILE_KEYS = ["heightCm", "ageYears", "gender"] as const;
+// `bpTargets` with them: its age default names an age group.
+const PROFILE_KEYS = ["heightCm", "ageYears", "gender", "bpTargets"] as const;
 
 /**
  * The optional blocks an oversized payload sheds before its last try: a size

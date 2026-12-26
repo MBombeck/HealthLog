@@ -21,7 +21,7 @@ import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { apiSuccess } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
 
-import packageJson from "../../../../../package.json";
+import { appVersion } from "@/lib/build-info";
 
 import {
   DERIVED_METRIC_IDS,
@@ -46,7 +46,14 @@ import {
   FHIR_SEARCH_PARAMS,
 } from "@/lib/fhir/rest";
 import { SHARE_LINK_MAX_DAYS } from "@/lib/validations/clinician-share-link";
-import { ALL_LEAF_IDS, SHARE_GROUPS } from "@/lib/report-selection/catalogue";
+import {
+  ALL_LEAF_IDS,
+  leafLabelKey,
+  REPORT_GROUP_LABEL_KEYS,
+  SHARE_GROUPS,
+} from "@/lib/report-selection/catalogue";
+import { resolveServerLocale } from "@/lib/i18n/server-locale";
+import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { RETIRED_ROUTES } from "@/lib/http/retired-routes";
 
 export const dynamic = "force-dynamic";
@@ -63,14 +70,12 @@ function isEventMapping(m: AppleHealthMapping): boolean {
 }
 
 export const GET = apiHandler(async () => {
-  await requireAuth();
+  const { user } = await requireAuth();
   annotate({ action: { name: "meta.capabilities.read" } });
 
-  // Mirror the /api/version source so the contract version cannot drift from
-  // the running build's reported version (build-arg env wins over the
-  // package.json fallback for local dev).
-  const apiContractVersion =
-    process.env.NEXT_PUBLIC_APP_VERSION?.trim() || packageJson.version;
+  // The /api/version source, so the contract version cannot drift from the
+  // running build's reported version.
+  const apiContractVersion = appVersion();
 
   const mappings = Object.values(APPLE_HEALTH_TYPE_MAP);
 
@@ -86,6 +91,12 @@ export const GET = apiHandler(async () => {
   // share one MeasurementType, e.g. the audio-exposure pair).
   const eventTypes = Array.from(
     new Set(mappings.filter(isEventMapping).map((m) => m.measurementType)),
+  );
+
+  // The names the web's selection panel shows, in the reader's language: the
+  // app's on a Bearer request, the account's otherwise.
+  const { t } = getServerTranslator(
+    await resolveServerLocale({ userLocale: user.locale ?? null }),
   );
 
   return apiSuccess({
@@ -140,8 +151,18 @@ export const GET = apiHandler(async () => {
       // tests already enforce, published so the native client can mirror the
       // fence instead of guessing which leaves it may bundle behind one
       // control. `leaves` stays the flat total set for back-compat.
-      groups: SHARE_GROUPS,
+      //
+      // The names stand beside the ids, never in their place: shipped apps
+      // decode both leaf lists as plain strings and read an empty list
+      // otherwise.
+      groups: SHARE_GROUPS.map((group) => ({
+        ...group,
+        label: t(REPORT_GROUP_LABEL_KEYS[group.id]),
+      })),
       leaves: ALL_LEAF_IDS,
+      labels: Object.fromEntries(
+        ALL_LEAF_IDS.map((leaf) => [leaf, t(leafLabelKey(leaf))]),
+      ),
     },
     // Paths this server used to serve and no longer does. A capability that
     // disappears from the lists above is a signal a client can act on without

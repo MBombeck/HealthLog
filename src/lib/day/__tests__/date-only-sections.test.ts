@@ -70,6 +70,7 @@ function frame(day: string): DayFrame {
     dayStart: startOfLocalDayKey(day, TZ),
     dayEnd: startOfLocalDayKey(shiftDateKey(day, 1), TZ),
     documentsReadable: false,
+    hiddenTypes: [],
   };
 }
 

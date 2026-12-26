@@ -12,6 +12,7 @@ import { SettingRows } from "@/components/ui/setting-row";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
+import { CardQueryBody } from "@/components/settings/_card-query-body";
 import { useChannelStatusTone } from "@/components/settings/notification-status-card";
 import { StatusChip } from "@/components/ui/status-chip";
 import { TestConnectionButton } from "@/components/settings/test-connection-button";
@@ -39,13 +40,14 @@ export function EmailCard({ isAuthenticated }: { isAuthenticated: boolean }) {
   const [recipient, setRecipient] = useState("");
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const { data: settings } = useQuery({
+  const settingsQuery = useQuery({
     queryKey: queryKeys.settingsEmail(),
     queryFn: async () => {
       return apiGet<EmailSettings>("/api/settings/email");
     },
     enabled: isAuthenticated,
   });
+  const settings = settingsQuery.data;
 
   // React-recommended sync-from-server pattern (no setState-in-effect).
   const settingsKey = settings ? settings.recipient : null;
@@ -102,70 +104,72 @@ export function EmailCard({ isAuthenticated }: { isAuthenticated: boolean }) {
         status={settings ? <StatusChip tone={statusTone} /> : null}
       />
 
-      <div className="space-y-4">
-        <SettingRows>
-          <SwitchRow
-            label={t("settings.emailEnable")}
-            id="email-toggle"
-            checked={settings?.enabled ?? false}
-            onCheckedChange={(checked) => toggle.mutate(checked)}
-            disabled={!settings || save.isPending || toggle.isPending}
-          />
-        </SettingRows>
+      <CardQueryBody query={settingsQuery} slot="email-settings">
+        <div className="space-y-4">
+          <SettingRows>
+            <SwitchRow
+              label={t("settings.emailEnable")}
+              id="email-toggle"
+              checked={settings?.enabled ?? false}
+              onCheckedChange={(checked) => toggle.mutate(checked)}
+              disabled={!settings || save.isPending || toggle.isPending}
+            />
+          </SettingRows>
 
-        <Disclosure
-          data-fold
-          framed
-          summary={t("settings.integrationCard.setUp")}
-        >
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              save.mutate();
-            }}
-            className="space-y-4"
+          <Disclosure
+            data-fold
+            framed
+            summary={t("settings.integrationCard.setUp")}
           >
-            <div className="space-y-2">
-              <Label htmlFor="email-recipient">
-                {t("settings.emailRecipient")}
-              </Label>
-              <Input
-                id="email-recipient"
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                placeholder="you@example.com"
-                value={recipient}
-                onChange={(e) => setRecipient(e.target.value)}
-              />
-            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                save.mutate();
+              }}
+              className="space-y-4"
+            >
+              <div className="space-y-2">
+                <Label htmlFor="email-recipient">
+                  {t("settings.emailRecipient")}
+                </Label>
+                <Input
+                  id="email-recipient"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  value={recipient}
+                  onChange={(e) => setRecipient(e.target.value)}
+                />
+              </div>
 
-            {saveError && (
-              <p role="alert" className="text-destructive text-sm">
-                {saveError}
-              </p>
-            )}
+              {saveError && (
+                <p role="alert" className="text-destructive text-sm">
+                  {saveError}
+                </p>
+              )}
 
-            <SettingsCardActions>
-              <TestConnectionButton
-                endpoint="/api/settings/email/test"
-                disabled={!settings?.enabled}
-                unsavedChanges={dirty}
-              />
-              <Button
-                size="sm"
-                type="submit"
-                disabled={save.isPending || toggle.isPending}
-              >
-                {save.isPending && (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
-                )}
-                {t("common.save")}
-              </Button>
-            </SettingsCardActions>
-          </form>
-        </Disclosure>
-      </div>
+              <SettingsCardActions>
+                <TestConnectionButton
+                  endpoint="/api/settings/email/test"
+                  disabled={!settings?.enabled}
+                  unsavedChanges={dirty}
+                />
+                <Button
+                  size="sm"
+                  type="submit"
+                  disabled={save.isPending || toggle.isPending}
+                >
+                  {save.isPending && (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+                  )}
+                  {t("common.save")}
+                </Button>
+              </SettingsCardActions>
+            </form>
+          </Disclosure>
+        </div>
+      </CardQueryBody>
     </SettingsCard>
   );
 }

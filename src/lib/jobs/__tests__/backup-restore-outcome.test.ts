@@ -40,6 +40,7 @@ const CODE_TABLE: Record<BackupRestoreFailureCode, true> = {
   "backup.key.missing": true,
   "backup.foreign_reference": true,
   "backup.restore.rows_exist_elsewhere": true,
+  copy_failed: true,
   time_budget: true,
   transaction_failed: true,
   interrupted: true,

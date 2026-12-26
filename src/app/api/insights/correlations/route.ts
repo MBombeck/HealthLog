@@ -26,6 +26,7 @@ import {
   caches,
   type ServerCache,
 } from "@/lib/cache/server-cache";
+import { heldMeasurementTypes } from "@/lib/http/newer-names";
 import { annotate } from "@/lib/logging/context";
 import { checkAnalyticsReadRateLimit } from "@/lib/rate-limit";
 import { MODULE_KEYS, resolveModuleMap } from "@/lib/modules/gate";
@@ -54,10 +55,11 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 /** Trailing window for the discovery scan (days). */
 const WINDOW_DAYS = 180;
 
-export const GET = apiHandler(async () => {
+export const GET = apiHandler(async (request: Request) => {
   // v1.37.0 — MANAGE-level read: computed over the whole record, with no
   // provider anywhere on the path.
-  const { user } = await requireRecordAuth("manage", "record");
+  const auth = await requireRecordAuth("manage", "record");
+  const { user } = auth;
 
   // v1.15.20 — shared analytics-read budget (generous; caps runaway loops).
   const rl = await checkAnalyticsReadRateLimit(user.id);
@@ -104,7 +106,20 @@ export const GET = apiHandler(async () => {
     annotate,
   );
 
-  return apiSuccess(body);
+  // An app that has no word for a channel gets no pair with it. Applied to the
+  // cached body's copy; `pairsTested` stays the scan's true count.
+  const held = new Set<string>(heldMeasurementTypes(auth, request));
+  if (held.size === 0) return apiSuccess(body);
+  const nameable = (pair: { behaviour: string; outcome: string }) =>
+    !held.has(pair.behaviour) && !held.has(pair.outcome);
+  return apiSuccess({
+    ...body,
+    discovered: body.discovered.filter(nameable),
+    emerging: {
+      ...body.emerging,
+      emerging: body.emerging.emerging.filter(nameable),
+    },
+  });
 });
 
 async function buildCorrelationsResponse(

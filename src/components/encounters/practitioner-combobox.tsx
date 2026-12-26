@@ -16,21 +16,12 @@
  * The field is OPTIONAL and says so: a person can log "the emergency room on
  * the 3rd" before they know whose name was on the door.
  */
-import { Check, ChevronsUpDown, Plus, X } from "lucide-react";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SearchSelect } from "@/components/ui/search-select";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePractitioners, type Practitioner } from "@/hooks/use-practitioners";
 import { useTranslations } from "@/lib/i18n/context";
-import { cn } from "@/lib/utils";
 import { PractitionerSheet } from "@/components/practitioners/practitioner-sheet";
 
 export function PractitionerCombobox({
@@ -40,7 +31,7 @@ export function PractitionerCombobox({
   selected,
   disabled,
   label,
-  slot = "encounter-practitioner-trigger",
+  slot = "encounter-practitioner",
 }: {
   value: string | null;
   onChange: (next: Practitioner | null) => void;
@@ -64,117 +55,40 @@ export function PractitionerCombobox({
 
   return (
     <>
-      <div className="flex items-center gap-2">
-        <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              role="combobox"
-              aria-expanded={open}
-              // `role="combobox"` is not a name-from-content role: the visible
-              // placeholder span does not give the trigger an accessible name,
-              // so name it from the field's own label. Applies wherever this
-              // combobox is embedded (the visit form and the immunization form).
-              aria-label={label ?? t("encounters.form.practitioner")}
-              disabled={disabled}
-              data-slot={slot}
-              className="min-h-11 min-w-0 flex-1 justify-between font-normal"
-            >
-              <span
-                className={cn(
-                  "truncate",
-                  selected ? "text-foreground" : "text-muted-foreground",
-                )}
-              >
-                {selected?.name ?? t("encounters.form.practitionerNone")}
-              </span>
-              <ChevronsUpDown
-                className="size-4 shrink-0 opacity-50"
-                aria-hidden
-              />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-(--radix-popover-trigger-width) max-w-none p-2">
-            <Input
-              value={term}
-              onChange={(event) => setTerm(event.target.value)}
-              placeholder={t("encounters.form.practitionerSearch")}
-              aria-label={t("encounters.form.practitionerSearch")}
-              data-slot="encounter-practitioner-search"
-            />
-            <div className="mt-2 max-h-56 space-y-1 overflow-y-auto overscroll-contain">
-              {list.isPending ? (
-                <Skeleton className="h-9 w-full rounded-md" />
-              ) : rows.length === 0 ? (
-                <p className="text-muted-foreground px-2 py-3 text-sm">
-                  {t("encounters.form.practitionerNoMatch")}
-                </p>
-              ) : (
-                rows.map((row) => (
-                  <button
-                    key={row.id}
-                    type="button"
-                    data-slot="encounter-practitioner-option"
-                    onClick={() => {
-                      onChange(row);
-                      setOpen(false);
-                    }}
-                    className="hover:bg-muted/60 flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-left text-sm"
-                  >
-                    <Check
-                      className={cn(
-                        "size-4 shrink-0",
-                        row.id === value ? "opacity-100" : "opacity-0",
-                      )}
-                      aria-hidden
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="text-foreground block truncate">
-                        {row.name}
-                      </span>
-                      {row.practice || row.specialty ? (
-                        <span className="text-muted-foreground block truncate text-xs">
-                          {[row.practice, row.specialty]
-                            .filter(Boolean)
-                            .join(", ")}
-                        </span>
-                      ) : null}
-                    </span>
-                  </button>
-                ))
-              )}
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="mt-2 min-h-11 w-full"
-              onClick={() => {
-                setOpen(false);
-                setAdding(true);
-                setSession((n) => n + 1);
-              }}
-            >
-              <Plus className="size-4" aria-hidden />
-              {t("encounters.form.practitionerAdd")}
-            </Button>
-          </PopoverContent>
-        </Popover>
-
-        {selected ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-11 shrink-0"
-            aria-label={t("encounters.form.practitionerClear")}
-            onClick={() => onChange(null)}
-          >
-            <X className="size-4" aria-hidden />
-          </Button>
-        ) : null}
-      </div>
+      <SearchSelect
+        slot={slot}
+        label={label ?? t("encounters.form.practitioner")}
+        value={value}
+        selected={selected?.name ?? null}
+        placeholder={t("encounters.form.practitionerNone")}
+        term={term}
+        onTermChange={setTerm}
+        searchLabel={t("encounters.form.practitionerSearch")}
+        emptyLabel={t("encounters.form.practitionerNoMatch")}
+        pending={list.isPending}
+        onOpenChange={setOpen}
+        groups={[
+          {
+            options: rows.map((row) => ({
+              id: row.id,
+              label: row.name,
+              meta: [row.practice, row.specialty].filter(Boolean).join(", "),
+            })),
+            onSelect: (id) =>
+              onChange(rows.find((row) => row.id === id) ?? null),
+          },
+        ]}
+        onClear={() => onChange(null)}
+        clearLabel={t("encounters.form.practitionerClear")}
+        action={{
+          label: t("encounters.form.practitionerAdd"),
+          onSelect: () => {
+            setAdding(true);
+            setSession((n) => n + 1);
+          },
+        }}
+        disabled={disabled}
+      />
 
       {/* Nested, so the half-filled visit form behind it stays mounted. */}
       <PractitionerSheet

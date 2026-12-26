@@ -7,8 +7,8 @@
  * version suffix (`kayaking_v2`). The bucket choices follow the Oura, Polar
  * and Strava tables (paddle sports → rowing, racket sports → tennis,
  * functional training → crossTraining, mobility and breath work →
- * mindAndBody, snow sports → other), so one real session lands in one bucket
- * whichever source reported it. An unknown key lands on `"other"`; the row
+ * mindAndBody, snowshoeing → hiking, other snow sports → other), so one real
+ * session lands in one bucket whichever source reported it. An unknown key lands on `"other"`; the row
  * still persists and the raw key travels in `Workout.metadata.garminActivity`.
  */
 import type { WorkoutSportType } from "@/lib/validations/workout";
@@ -42,6 +42,7 @@ const GARMIN_SPORT_TABLE: ReadonlyArray<readonly [string, WorkoutSportType]> = [
   ["indoor_walking", "walking"],
   ["hiking", "hiking"],
   ["mountaineering", "hiking"],
+  ["snow_shoe_ws", "hiking"],
   // water
   ["swimming", "swimming"],
   ["lap_swimming", "swimming"],

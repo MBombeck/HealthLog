@@ -44,6 +44,7 @@ export async function deleteWorkout(args: {
       startedAt: true,
       sportType: true,
       durationSec: true,
+      metadata: true,
     },
   });
   if (!row || row.userId !== userId) {

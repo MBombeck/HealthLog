@@ -20,8 +20,12 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { apiSuccess, returnAllZodIssues } from "@/lib/api-response";
+import { readsNewerNames } from "@/lib/http/newer-names";
+import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import { annotate } from "@/lib/logging/context";
+import { nutrientLabel } from "@/lib/medications/ingredients/composition";
 import { requireModuleEnabled } from "@/lib/modules/gate";
+import { NEWER_NUTRIENT_CODES } from "@/lib/nutrients/catalog";
 import { readNutrientOverview } from "@/lib/nutrients/read";
 import { binaryReferenceSex } from "@/lib/profile/sex";
 import { nutrientOverviewQuerySchema } from "@/lib/validations/nutrients";
@@ -29,6 +33,8 @@ import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { ownRecord } from "@/lib/own-key";
 
 export const dynamic = "force-dynamic";
+
+const NEWER_CODES: ReadonlySet<string> = new Set(NEWER_NUTRIENT_CODES);
 
 /** Highest-count skip reason; ties break on this fixed declaration order. */
 const SKIP_REASON_PRIORITY = [
@@ -95,7 +101,8 @@ function pickTopSkipReason(byReason: Record<string, number>): string | null {
 }
 
 export const GET = apiHandler(async (request: NextRequest) => {
-  const { user } = await requireRecordAuth("read", "measurements");
+  const auth = await requireRecordAuth("read", "measurements");
+  const { user } = auth;
 
   const gate = await requireModuleEnabled(user.id, "nutrients");
   if (!gate.enabled) return gate.response;
@@ -179,9 +186,20 @@ export const GET = apiHandler(async (request: NextRequest) => {
     },
   });
 
+  // Each row with its name in the reader's language; the codes 1.51 added
+  // only for a client that can show them.
+  const locale = await resolveServerLocale({ userLocale: user.locale ?? null });
+  const newer = readsNewerNames(auth, request, "nutrients.meal-codes");
+  const shown = nutrients.filter(
+    (row) => newer || !NEWER_CODES.has(row.nutrient),
+  );
+
   return apiSuccess({
     windowDays: days,
-    nutrients,
+    nutrients: shown.map((row) => ({
+      ...row,
+      label: nutrientLabel(row.nutrient, locale),
+    })),
     energyShares,
     firstDay,
     lastAttempt,

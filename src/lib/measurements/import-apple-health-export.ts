@@ -19,6 +19,7 @@
  */
 
 import type { WorkoutRouteReference } from "@/lib/apple-health/route-import";
+import { withSettledSports } from "@/lib/workouts/stored-sport";
 import { createReadStream } from "node:fs";
 import { StringDecoder } from "node:string_decoder";
 import { Writable } from "node:stream";
@@ -298,6 +299,13 @@ export async function streamParseExportXml(
   let lastProgressEmitAt = 0;
   const PROGRESS_EMIT_INTERVAL_MS = 250;
 
+  // The account's older workouts take today's sports before a batch rewrites
+  // its share of them, and the iPhone's copies take the types it names.
+  const flushWorkouts = async (): Promise<void> => {
+    if (writer.workoutBatch.length === 0) return;
+    await withSettledSports(userId, () => writer.flushWorkoutBatch(), prisma);
+  };
+
   // A read chunk can end mid-way through a multi-byte UTF-8 sequence
   // (umlauts in source names are routine); a bare `toString("utf8")`
   // per chunk would decay those split characters to U+FFFD. The
@@ -322,7 +330,7 @@ export async function streamParseExportXml(
           if (writer.spotBatch.length >= spotBatchSize)
             await writer.flushSpotBatch();
           if (writer.workoutBatch.length >= workoutBatchSize)
-            await writer.flushWorkoutBatch();
+            await flushWorkouts();
           const now = Date.now();
           if (
             (tally.recordsRead > 0 &&
@@ -367,7 +375,7 @@ export async function streamParseExportXml(
   // Drain any partial spot/workout batches that did not hit the flush
   // threshold during the parse.
   await writer.flushSpotBatch();
-  await writer.flushWorkoutBatch();
+  await flushWorkouts();
   await writer.settleMarkedCumulative();
   await writer.flushCumulativeBuckets();
   await cycleWriter.settleMarked();

@@ -17,6 +17,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 vi.mock("@/lib/i18n/context", () => ({
   useTranslations: () => ({ t: (key: string) => key }),
+  useDisplayTimezone: () => "America/New_York",
   useFormatters: () => ({
     dateTime: (value: string | Date) => new Date(value).toISOString(),
   }),
@@ -75,9 +76,8 @@ import { IntakeEditDialog } from "@/components/medications/intake-edit-dialog";
 
 describe("IntakeEditDialog seed (G-1 §9 Q1)", () => {
   it("seeds the datetime-local input from the event's real takenAt", () => {
-    // 2026-03-04T09:30 in local time — the dialog formats to
-    // `YYYY-MM-DDTHH:mm` in the user's timezone.
-    const taken = new Date(2026, 2, 4, 9, 30).toISOString();
+    // 09:30 in New York, the profile's zone above; the suite runs in UTC.
+    const taken = "2026-03-04T14:30:00.000Z";
     const html = renderToStaticMarkup(
       <IntakeEditDialog
         medicationId="med-1"

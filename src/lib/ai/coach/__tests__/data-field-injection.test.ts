@@ -74,7 +74,8 @@ function poisonedRow(payload: {
     panel: "legacy",
     value: 140,
     valueText: null,
-    unit: "legacy",
+    // Stored in the marker's unit, as every write stores it.
+    unit: payload.unit ?? "mg/dL",
     referenceLow: 50,
     referenceHigh: 200,
     takenAt: new Date("2026-06-01T08:00:00.000Z"),

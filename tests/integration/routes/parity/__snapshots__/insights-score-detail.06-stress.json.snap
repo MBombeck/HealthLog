@@ -107,7 +107,8 @@
             "unit": "day",
             "count": 1,
             "against": 7
-          }
+          },
+          "label": "HRV"
         }
       ],
       "criteria": [

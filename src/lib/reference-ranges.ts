@@ -26,6 +26,15 @@
  * resolved.
  */
 import { type CitationId, citationLabel } from "./medical-citations";
+import {
+  BP_HYPERTENSION_FROM,
+  BP_LADDER,
+} from "@/lib/analytics/classifications";
+
+/** Each ladder rung's systolic upper edge, by category. */
+const SYS_BELOW = Object.fromEntries(
+  BP_LADDER.map((rung) => [rung.category, rung.sysBelow]),
+) as Record<(typeof BP_LADDER)[number]["category"], number>;
 
 /**
  * A single named reference band. `low`/`high` are inclusive display
@@ -109,26 +118,31 @@ export const REFERENCE_RANGES: Record<ReferenceMetric, ReferenceRange> = {
   BLOOD_PRESSURE: {
     unit: "mmHg",
     bands: [
-      // ESH grade bands (office, mmHg, systolic anchors shown).
+      // ESH grade bands (office, mmHg, systolic anchors shown), from the
+      // one ladder the categories are graded on.
       {
         label: "Optimal",
-        high: 120,
+        high: SYS_BELOW.optimal,
         citation: "ESH_2023_HYPERTENSION",
         normal: true,
       },
       {
         label: "Normal",
-        low: 120,
-        high: 129,
+        low: SYS_BELOW.optimal,
+        high: SYS_BELOW.normal - 1,
         citation: "ESH_2023_HYPERTENSION",
       },
       {
         label: "High-normal",
-        low: 130,
-        high: 139,
+        low: SYS_BELOW.normal,
+        high: SYS_BELOW.highNormal - 1,
         citation: "ESH_2023_HYPERTENSION",
       },
-      { label: "Hypertension", low: 140, citation: "ESH_2023_HYPERTENSION" },
+      {
+        label: "Hypertension",
+        low: BP_HYPERTENSION_FROM.sys,
+        citation: "ESH_2023_HYPERTENSION",
+      },
     ],
     referenceId: "ESH_2023_HYPERTENSION",
     conflicts: [

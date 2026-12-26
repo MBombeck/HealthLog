@@ -15,6 +15,7 @@ import {
 import type { DashboardLayout } from "@/lib/dashboard-layout";
 import { prisma } from "@/lib/db";
 import { resolveModuleMap, type ModuleKey } from "@/lib/modules/gate";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 
 import { withDefaultTiles } from "./default-tiles";
 import {
@@ -90,7 +91,9 @@ export async function deliveredDefaultTiles(
 ): Promise<TileCapableWidgetId[] | null> {
   const [slice, nutrientTiles, mood, modules] = await Promise.all([
     readSummariesSlice(userId),
-    buildNutrientTileBlocks(prisma, userId),
+    resolveUserTimezone(userId).then((timeZone) =>
+      buildNutrientTileBlocks(prisma, { id: userId }, timeZone),
+    ),
     buildMoodDailySeries(userId, prisma),
     resolveModuleMap(userId),
   ]);

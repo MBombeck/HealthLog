@@ -336,7 +336,7 @@ describe("the Coach half", () => {
 });
 
 describe("the narrative's deterministic text is data", () => {
-  it("serves a deterministic row with the master switch off, and does not re-warm it", async () => {
+  it("serves a stale deterministic row with the master switch off, and re-warms it", async () => {
     await enterState("S1", async (recordId) => {
       const { encryptToBytes } = await import("@/lib/ai/coach/bytes-codec");
       await getPrismaClient().insightNarrative.create({
@@ -353,6 +353,29 @@ describe("the narrative's deterministic text is data", () => {
     });
     const narrative = await readNarrative();
     expect(narrative.data.narrative?.text).toBe("Your week, in numbers.");
+    // Without AI the warm writes the deterministic narrative again, so a
+    // stale one is refreshed rather than served as this week's for good.
+    expect(narrative.data.revalidating).toBe(true);
+    expect(enqueueNarrativeWarm).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not warm over a hidden model-written row with the master switch off", async () => {
+    await enterState("S1", async (recordId) => {
+      const { encryptToBytes } = await import("@/lib/ai/coach/bytes-codec");
+      await getPrismaClient().insightNarrative.create({
+        data: {
+          userId: recordId,
+          period: "week",
+          locale: "en",
+          dateKey: "2026-09-20",
+          encryptedContent: encryptToBytes("Model prose about your week."),
+          providerType: "openai",
+          updatedAt: new Date(Date.now() - 48 * 60 * 60 * 1000),
+        },
+      });
+    });
+    const narrative = await readNarrative();
+    expect(narrative.data.narrative).toBeNull();
     expect(narrative.data.revalidating).toBe(false);
     expect(enqueueNarrativeWarm).not.toHaveBeenCalled();
   });

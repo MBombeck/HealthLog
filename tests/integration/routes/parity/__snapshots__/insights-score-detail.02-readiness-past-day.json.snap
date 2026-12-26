@@ -28,7 +28,8 @@
         "usual": {
           "value": 49
         },
-        "valuesRoute": "/insights/hrv"
+        "valuesRoute": "/insights/hrv",
+        "label": "HRV"
       },
       {
         "key": "rhr",
@@ -43,7 +44,8 @@
         "usual": {
           "value": 60
         },
-        "valuesRoute": "/insights/resting-pulse"
+        "valuesRoute": "/insights/resting-pulse",
+        "label": "Resting heart rate"
       },
       {
         "key": "sleep",
@@ -58,7 +60,8 @@
         "usual": {
           "value": 94
         },
-        "valuesRoute": "/insights/scores/sleep"
+        "valuesRoute": "/insights/scores/sleep",
+        "label": "Sleep"
       },
       {
         "key": "mood",
@@ -71,7 +74,8 @@
           "label": null
         },
         "usual": null,
-        "valuesRoute": "/insights/mood"
+        "valuesRoute": "/insights/mood",
+        "label": "Mood stability"
       },
       {
         "key": "sleepDebt",
@@ -84,7 +88,8 @@
           "label": null
         },
         "usual": null,
-        "valuesRoute": "/insights/sleep"
+        "valuesRoute": "/insights/sleep",
+        "label": "Sleep debt"
       }
     ],
     "days": [
@@ -183,7 +188,8 @@
             "unit": "night",
             "count": 1,
             "against": 60
-          }
+          },
+          "label": "Resting heart rate"
         },
         {
           "key": "hrv",
@@ -192,7 +198,8 @@
             "unit": "night",
             "count": 1,
             "against": 60
-          }
+          },
+          "label": "HRV"
         },
         {
           "key": "sleep",
@@ -201,7 +208,8 @@
             "unit": "night",
             "count": 1,
             "against": null
-          }
+          },
+          "label": "Sleep"
         },
         {
           "key": "mood",
@@ -210,7 +218,8 @@
             "unit": "day",
             "count": 30,
             "against": null
-          }
+          },
+          "label": "Mood stability"
         },
         {
           "key": "respiratory",
@@ -219,7 +228,8 @@
             "unit": "day",
             "count": 1,
             "against": 30
-          }
+          },
+          "label": "Respiratory rate"
         },
         {
           "key": "load",
@@ -228,7 +238,8 @@
             "unit": "day",
             "count": 7,
             "against": 42
-          }
+          },
+          "label": "Training load"
         },
         {
           "key": "sleepDebt",
@@ -237,7 +248,8 @@
             "unit": "night",
             "count": 5,
             "against": null
-          }
+          },
+          "label": "Sleep debt"
         },
         {
           "key": "temperature",
@@ -246,7 +258,8 @@
             "unit": "day",
             "count": 1,
             "against": 30
-          }
+          },
+          "label": "Temperature"
         },
         {
           "key": "spo2",
@@ -255,7 +268,8 @@
             "unit": "day",
             "count": 1,
             "against": 30
-          }
+          },
+          "label": "Blood oxygen"
         }
       ],
       "criteria": [

@@ -87,7 +87,7 @@ const series = z
     condition: linkedTarget.nullable().meta({
       deprecated: true,
       description:
-        "Deprecated since 1.51, removed in 1.52: the first of `conditions`, or null.",
+        "Deprecated since 1.51, removed in 1.53 at the earliest: the first of `conditions`, or null.",
     }),
     note: z.string().nullable(),
     visits: z

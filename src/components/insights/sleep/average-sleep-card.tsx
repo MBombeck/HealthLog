@@ -3,20 +3,11 @@
 import { BedDouble } from "lucide-react";
 
 import { useTranslations } from "@/lib/i18n/context";
+import { splitHoursMinutes } from "@/lib/i18n/duration";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { LearningGate } from "@/components/ui/learning-gate";
 import { TileHeader } from "@/components/insights/tile-header";
 import type { AverageSleepDto } from "./use-sleep-rhythm";
-
-/** Whole hours + minutes from a minute total, for the headline figure. */
-function hoursMinutes(totalMinutes: number): {
-  hours: number;
-  minutes: number;
-} {
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = Math.round(totalMinutes - hours * 60);
-  return { hours, minutes };
-}
 
 /**
  * v1.19.1 — average-sleep-per-night headline.
@@ -53,7 +44,7 @@ export function AverageSleepCard({ average }: { average: AverageSleepDto }) {
     );
   }
 
-  const { hours, minutes } = hoursMinutes(average.averageMinutes);
+  const { hours, minutes } = splitHoursMinutes(average.averageMinutes);
 
   return (
     <Card data-slot="average-sleep-card">

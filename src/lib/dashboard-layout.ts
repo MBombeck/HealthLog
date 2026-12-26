@@ -219,7 +219,7 @@ export interface DashboardWidgetConfig {
   /**
    * Deprecated since 1.51 and never stored: the tiles follow the saved order
    * alone. Dropped on the way in; it never switches a tile on or off.
-   * Removed in 1.52.
+   * Removed in 1.53 at the earliest.
    */
   pinned?: boolean;
 }

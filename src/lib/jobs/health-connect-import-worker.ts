@@ -174,6 +174,13 @@ export async function runHealthConnectImport(
       connectedIntegrations,
       onProgress: (snapshot) =>
         writeProgress(importJobId, snapshot.currentPhase, snapshot),
+      // What landed before the break reads as unchanged in the next import,
+      // so this is the one chance to fold it into the rollups.
+      onBrokenOff: async (partial) => {
+        await afterBulkImport(userId, partial, "health-connect-import").catch(
+          caughtAs("health_connect.import.broken_off_tail_failed"),
+        );
+      },
     });
 
     await prisma.importJob.update({

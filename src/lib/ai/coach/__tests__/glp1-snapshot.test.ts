@@ -7,8 +7,29 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
+vi.mock("@/lib/medications/list-read", () => ({
+  readMedicationsListCached: vi.fn(),
+}));
+
+import { readSourceFolder } from "@/__tests__/helpers/source-files";
 import { buildGlp1SnapshotBlock } from "../glp1-snapshot";
 import { prisma } from "@/lib/db";
+import { readMedicationsListCached } from "@/lib/medications/list-read";
+
+const listMock = readMedicationsListCached as unknown as ReturnType<
+  typeof vi.fn
+>;
+
+/** A once-a-week schedule row on Mondays. */
+const weeklyRow = {
+  daysOfWeek: "1",
+  windowStart: "08:00",
+  windowEnd: "10:00",
+  timesOfDay: ["08:00"],
+  rrule: null,
+  rollingIntervalDays: null,
+  unitsPerDose: null,
+};
 
 const prismaMock = prisma as unknown as {
   medication: { findMany: ReturnType<typeof vi.fn> };
@@ -42,6 +63,7 @@ function fakeMedication(overrides: Partial<Record<string, unknown>> = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   prismaMock.moodEntry.findMany.mockResolvedValue([]);
+  listMock.mockResolvedValue([]);
 });
 
 describe("buildGlp1SnapshotBlock", () => {
@@ -142,6 +164,7 @@ describe("buildGlp1SnapshotBlock", () => {
     prismaMock.medication.findMany.mockResolvedValue([
       fakeMedication({
         unitsPerDose: 2,
+        schedules: [weeklyRow],
         inventoryItems: [
           { state: "IN_USE", unitsTotal: 4, unitsRemaining: 3 },
           { state: "ACTIVE", unitsTotal: 4, unitsRemaining: 4 },
@@ -182,6 +205,7 @@ describe("buildGlp1SnapshotBlock", () => {
     prismaMock.medication.findMany.mockResolvedValue([
       fakeMedication({
         dosesPerUnit: 4,
+        schedules: [weeklyRow],
         inventoryItems: [],
         // +2 purchased, −1 used ⇒ 1 pen ⇒ 4 doses.
         inventoryEvents: [{ delta: 2 }, { delta: -1 }],
@@ -200,6 +224,7 @@ describe("buildGlp1SnapshotBlock", () => {
       fakeMedication({
         dosesPerUnit: 4,
         unitsPerDose: 1,
+        schedules: [weeklyRow],
         inventoryItems: [{ state: "ACTIVE", unitsTotal: 4, unitsRemaining: 4 }],
         // Stale delta history must not override the per-item truth.
         inventoryEvents: [{ delta: 9 }],
@@ -281,18 +306,16 @@ describe("buildGlp1SnapshotBlock side-effect tags across locales", () => {
 });
 
 /**
- * Injection days are the user's calendar days. The snapshot used to cut
- * them on UTC days and compare `getUTCDay()` with the schedule's local
- * weekday, so an evening injection west of UTC was reported on the next
- * day and the projection counted from the wrong day.
+ * Injection days are the user's calendar days, and the next one is the
+ * dose the medication card shows next. The snapshot used to project its
+ * own day from the first `daysOfWeek` entry: a rolling or RRULE plan read
+ * as daily (tomorrow, every day) and an every-second-week plan as weekly.
  */
 describe("buildGlp1SnapshotBlock injection days in the user's zone", () => {
   it("dates a Friday-evening injection in Los Angeles on Friday", async () => {
     prismaMock.medication.findMany.mockResolvedValue([
       fakeMedication({
-        schedules: [
-          { daysOfWeek: "5", windowStart: "19:00", windowEnd: "21:00" },
-        ],
+        schedules: [{ ...weeklyRow, daysOfWeek: "5", windowStart: "19:00" }],
         // Friday 2026-09-25, 20:00 in Los Angeles — Saturday in UTC.
         intakeEvents: [
           {
@@ -301,6 +324,10 @@ describe("buildGlp1SnapshotBlock injection days in the user's zone", () => {
           },
         ],
       }),
+    ]);
+    // The card's next dose: Friday 2026-10-02, 20:00 in Los Angeles.
+    listMock.mockResolvedValue([
+      { id: "med-1", nextDueAt: "2026-10-03T03:00:00.000Z" },
     ]);
     // Monday 2026-09-28, 11:00 in Los Angeles.
     const now = new Date("2026-09-28T18:00:00.000Z");
@@ -311,14 +338,19 @@ describe("buildGlp1SnapshotBlock injection days in the user's zone", () => {
     );
     const med = out?.medications[0];
     expect(med?.lastInjection?.date).toBe("2026-09-25");
-    expect(med?.nextInjection).toEqual({ date: "2026-10-02", daysAway: 4 });
+    expect(med?.nextInjection).toEqual({
+      date: "2026-10-02",
+      daysAway: 4,
+      overdue: false,
+    });
   });
 
-  it("names tomorrow from the local day east of UTC", async () => {
+  it("names the next day from the local day east of UTC", async () => {
     prismaMock.medication.findMany.mockResolvedValue([
-      fakeMedication({
-        schedules: [{ daysOfWeek: null, windowStart: null, windowEnd: null }],
-      }),
+      fakeMedication({ schedules: [weeklyRow] }),
+    ]);
+    listMock.mockResolvedValue([
+      { id: "med-1", nextDueAt: "2026-09-29T20:00:00.000Z" },
     ]);
     // 2026-09-28 12:00 UTC is already 2026-09-29 02:00 on Kiritimati.
     const now = new Date("2026-09-28T12:00:00.000Z");
@@ -330,7 +362,102 @@ describe("buildGlp1SnapshotBlock injection days in the user's zone", () => {
     expect(out?.medications[0].nextInjection).toEqual({
       date: "2026-09-30",
       daysAway: 1,
+      overdue: false,
     });
+  });
+});
+
+describe("buildGlp1SnapshotBlock reads the plan the card reads", () => {
+  const rolling7 = {
+    ...weeklyRow,
+    daysOfWeek: null,
+    rollingIntervalDays: 7,
+  };
+
+  it("takes the next injection from the card's next-due, not a projection", async () => {
+    prismaMock.medication.findMany.mockResolvedValue([
+      fakeMedication({ schedules: [rolling7] }),
+    ]);
+    const nextDueAt = "2026-10-06T06:00:00.000Z";
+    listMock.mockResolvedValue([{ id: "med-1", nextDueAt }]);
+    const now = new Date("2026-09-30T12:00:00.000Z");
+    const out = await buildGlp1SnapshotBlock("user-1", now, "Europe/Berlin");
+    expect(out?.medications[0].nextInjection).toEqual({
+      date: "2026-10-06",
+      daysAway: 6,
+      overdue: false,
+    });
+  });
+
+  it("names an open missed injection as overdue, not as the next one", async () => {
+    prismaMock.medication.findMany.mockResolvedValue([
+      fakeMedication({ schedules: [rolling7] }),
+    ]);
+    listMock.mockResolvedValue([
+      {
+        id: "med-1",
+        nextDueAt: "2026-09-28T06:00:00.000Z",
+        nextDueOverdue: true,
+      },
+    ]);
+    const now = new Date("2026-09-30T12:00:00.000Z");
+    const out = await buildGlp1SnapshotBlock("user-1", now, "Europe/Berlin");
+    expect(out?.medications[0].nextInjection).toEqual({
+      date: "2026-09-28",
+      daysAway: 0,
+      overdue: true,
+    });
+  });
+
+  it("names no next injection when the card has none", async () => {
+    prismaMock.medication.findMany.mockResolvedValue([
+      fakeMedication({ schedules: [rolling7] }),
+    ]);
+    listMock.mockResolvedValue([{ id: "med-1", nextDueAt: null }]);
+    const out = await buildGlp1SnapshotBlock("user-1");
+    expect(out?.medications[0].nextInjection).toBeNull();
+  });
+
+  it("reads a rolling 7-day plan as weekly and its supply in weeks", async () => {
+    prismaMock.medication.findMany.mockResolvedValue([
+      fakeMedication({
+        schedules: [rolling7],
+        unitsPerDose: 1,
+        inventoryItems: [{ state: "ACTIVE", unitsTotal: 4, unitsRemaining: 4 }],
+      }),
+    ]);
+    const out = await buildGlp1SnapshotBlock("user-1");
+    expect(out?.medications[0].schedule?.cadence).toBe("weekly");
+    expect(out?.medications[0].penInventory?.weeksOfSupplyApprox).toBe(4);
+  });
+
+  it("reads an every-second-week plan as custom with its weekday", async () => {
+    prismaMock.medication.findMany.mockResolvedValue([
+      fakeMedication({
+        schedules: [{ ...weeklyRow, daysOfWeek: "i2;1" }],
+        unitsPerDose: 1,
+        inventoryItems: [{ state: "ACTIVE", unitsTotal: 4, unitsRemaining: 4 }],
+      }),
+    ]);
+    const out = await buildGlp1SnapshotBlock("user-1");
+    expect(out?.medications[0].schedule).toMatchObject({
+      cadence: "custom",
+      daysOfWeek: [1],
+    });
+    // Four doses every fourteen days last eight weeks.
+    expect(out?.medications[0].penInventory?.weeksOfSupplyApprox).toBe(8);
+  });
+
+  it("gives no supply span to an as-needed plan", async () => {
+    prismaMock.medication.findMany.mockResolvedValue([
+      fakeMedication({
+        schedules: [{ ...weeklyRow, daysOfWeek: null, scheduleType: "PRN" }],
+        unitsPerDose: 1,
+        inventoryItems: [{ state: "ACTIVE", unitsTotal: 4, unitsRemaining: 4 }],
+      }),
+    ]);
+    const out = await buildGlp1SnapshotBlock("user-1");
+    expect(out?.medications[0].penInventory?.weeksOfSupplyApprox).toBeNull();
   });
 });
 
@@ -394,5 +521,30 @@ describe("buildGlp1SnapshotBlock under the lookback limit", () => {
       days: 30,
     });
     expect(out?.medications[0].doseHistory.map((d) => d.value)).toEqual([7.5]);
+  });
+});
+
+/**
+ * A stored `daysOfWeek` carries the interval prefix ("i2;1,3"); a reader
+ * that splits it on commas drops the interval and garbles the days. The
+ * Coach, the MCP tools and the insights read it through
+ * `parseScheduleRecurrence` only.
+ */
+describe("schedule weekdays are parsed in one place", () => {
+  it("has no local weekday parser under the Coach, MCP or insights trees", () => {
+    const keep = (rel: string) =>
+      /\.tsx?$/.test(rel) &&
+      !/\.test\.tsx?$/.test(rel) &&
+      !rel.includes("__tests__/");
+    const files = [
+      ...readSourceFolder("src/lib/ai", { floor: 250, include: keep }),
+      ...readSourceFolder("src/lib/mcp", { floor: 50, include: keep }),
+      ...readSourceFolder("src/lib/insights", { floor: 150, include: keep }),
+    ];
+    const pattern = /function\s+parseDaysOfWeek|daysOfWeek\)?\s*\.split\(/;
+    const offenders = files
+      .filter(([, text]) => pattern.test(text))
+      .map(([rel]) => rel);
+    expect(offenders).toEqual([]);
   });
 });
