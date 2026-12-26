@@ -20,10 +20,10 @@
  * loaded chunk may still carry zod.
  */
 import { describe, expect, it } from "vitest";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 import ts from "typescript";
-import { readSourceText } from "./helpers/source-files";
+import { readSource, readSourceText } from "./helpers/source-files";
 
 const ROOT = join(__dirname, "..", "..");
 
@@ -194,7 +194,7 @@ describe("the app shell", () => {
       "src/components/day/day-layer.tsx",
       "src/components/monitoring/web-vitals-reporter.tsx",
     ].filter((file) =>
-      readFileSync(join(ROOT, file), "utf8").includes('from "next/dynamic"'),
+      readSource(file, "import(").includes('from "next/dynamic"'),
     );
     expect(offenders).toEqual([]);
   });

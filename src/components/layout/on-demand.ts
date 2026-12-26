@@ -8,8 +8,7 @@ import {
   type ComponentType,
   type ReactNode,
 } from "react";
-import { toast } from "sonner";
-
+import { showErrorToast } from "@/lib/errors/error-toast";
 import { useTranslations } from "@/lib/i18n/context";
 
 /** One component whose code loads apart from the page. */
@@ -87,7 +86,7 @@ export function OnDemandPart<P extends object>({
   useEffect(() => {
     failed.current = (error) => {
       // One toast, however many parts of the same surface were lost.
-      toast.error(t("common.loadFailed"), { id: "on-demand-failed" });
+      showErrorToast(t("common.loadFailed"), { id: "on-demand-failed" });
       const g = window as typeof window & {
         __healthlog_onError?: (err: unknown) => void;
       };

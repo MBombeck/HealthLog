@@ -37,6 +37,7 @@ vi.mock("@/lib/db", () => ({
     },
     medication: { findMany: vi.fn() },
     medicationIntakeEvent: { findMany: vi.fn() },
+    medicationSideEffect: { findMany: vi.fn(async () => []) },
     moodEntry: { findMany: vi.fn() },
     labResult: { findMany: vi.fn() },
     illnessEpisode: { findMany: vi.fn() },
