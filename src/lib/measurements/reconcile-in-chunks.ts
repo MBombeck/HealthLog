@@ -30,7 +30,9 @@ export interface ReconcileInChunksOptions {
    * import does not cost the rest of it. `per-entry` (the phone's batch)
    * settles that chunk's entries again one transaction each, as they were
    * before they were settled in sets, so only an entry that fails on its own
-   * is answered `failed` and every other one lands.
+   * is answered `failed` and every other one lands. It gives up on the rest
+   * of the batch when a statement ran into a lock or its timeout, or when
+   * two entries in a row found no database (`writeFailureKind`). Those entries are `failed` too, and the phone sends them again.
    */
   onChunkFailure?: "fail" | "per-entry";
 }
@@ -64,6 +66,16 @@ export async function reconcileExternalMeasurementsInChunks(
         for (let i = 0; i < slice.length; i++) verdicts.push(failed);
         continue;
       }
+      // P2028 is the chunk's own time limit, not a lock: its entries may well
+      // fit one by one.
+      const kindOf = (v: MeasurementReconciliationVerdict) =>
+        v.status === "failed" ? v.error.kind : undefined;
+      const giveUp = () => {
+        while (verdicts.length < batch.length) verdicts.push(failed);
+        return verdicts;
+      };
+      if (kindOf(failed) === "busy" && code !== "P2028") return giveUp();
+      let unreachable = false;
       for (const desired of slice) {
         const verdict = await db
           .$transaction(
@@ -86,6 +98,10 @@ export async function reconcileExternalMeasurementsInChunks(
               }
             : verdict,
         );
+        const kind = kindOf(verdict);
+        if (kind === "busy") return giveUp();
+        if (kind === "unreachable" && unreachable) return giveUp();
+        unreachable = kind === "unreachable";
       }
     }
   }

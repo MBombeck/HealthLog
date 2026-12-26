@@ -29,6 +29,12 @@ import {
 import { moodDateKey } from "@/lib/mood/date-key";
 import { levelAForWrite, type LevelAInput } from "@/lib/mood/level-a";
 import { persistMoodContext } from "@/lib/mood/context";
+import {
+  isContentRefusal,
+  isP2002,
+  UNWRITABLE_REASON,
+} from "@/lib/prisma-errors";
+import { nextFreeMoodInstant, otherMoodAt } from "@/lib/mood/held-instant";
 import { encryptNote } from "@/lib/crypto/note-cipher";
 import { invalidateUserMood } from "@/lib/cache/invalidate";
 import { recomputeMoodBucketsForEntry } from "@/lib/rollups/mood-rollups";
@@ -36,6 +42,7 @@ import {
   createTagLinks,
   droppedLinkKeysForWire,
   NO_DROPPED_LINK_KEYS,
+  RatedFactorOutOfRangeError,
   type DroppedLinkKeys,
   type RatedFactorInput,
 } from "@/lib/mood/tag-links";
@@ -306,21 +313,57 @@ async function writeEntry(args: {
   });
 }
 
+type EntryWrite = Parameters<typeof writeEntry>[0];
+
+/** How often an entry that lost its place to another write looks again. */
+const MAX_ATTEMPTS = 4;
+
 /**
- * P2002 = a concurrent batch raced the same NULL-distinct
- * `(userId, source, externalId)` key and won. That is the plain duplicate the
- * sequential probe would have classified; reporting it as "skipped" with a
- * raw Prisma message told the client its row was dropped when it is in fact
- * stored. Resolve the winning row's id so the caller's cursor advances,
- * exactly like the intake bulk route.
+ * Write the entry, or name the row that already holds it.
+ *
+ * A unique conflict is one of two things. Another row holds the entry's
+ * instant: the same mood is the same entry under another id, any other mood
+ * is a second entry and moves off that instant (`held-instant.ts`). Or a
+ * concurrent batch wrote the same `(userId, source, externalId)` first: the
+ * plain duplicate the pre-read would have found. The free instant can go to
+ * another batch before this one takes it, so a conflict is read anew, a few
+ * times. What still conflicts then stored nothing, and is thrown like any
+ * other failed write.
  */
-function isRacedDuplicate(err: unknown): boolean {
-  return (
-    typeof err === "object" &&
-    err !== null &&
-    "code" in err &&
-    (err as { code: string }).code === "P2002"
-  );
+async function writeOrFindEntry(
+  args: EntryWrite,
+): Promise<
+  | Awaited<ReturnType<typeof writeEntry>>
+  | { heldBy: { id: string; deleted: boolean } }
+> {
+  const { userId, tz, entry, date } = args;
+  const { moodLoggedAt, externalId } = entry;
+  let next = args;
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await writeEntry(next);
+    } catch (err: unknown) {
+      if (!isP2002(err) || !externalId || attempt >= MAX_ATTEMPTS) throw err;
+    }
+    const own = { userId, source: entry.source, externalId };
+    const [other, stored] = await Promise.all([
+      otherMoodAt(own, { date, moodLoggedAt }),
+      prisma.moodEntry.findFirst({ where: own, select: { id: true } }),
+    ]);
+    if (stored && !other) return { heldBy: { id: stored.id, deleted: false } };
+    if (other && !stored && other.mood === entry.mood) {
+      return { heldBy: { id: other.id, deleted: deletedInHealthLog(other) } };
+    }
+    // Neither: the row it collided with is gone again.
+    const free = other
+      ? await nextFreeMoodInstant(own, moodLoggedAt)
+      : moodLoggedAt;
+    next = {
+      ...args,
+      entry: { ...entry, moodLoggedAt: free },
+      date: moodDateKey(free, tz),
+    };
+  }
 }
 
 async function ingestEntry(args: {
@@ -422,7 +465,7 @@ async function ingestEntry(args: {
       return;
     }
 
-    const written = await writeEntry({
+    const written = await writeOrFindEntry({
       userId,
       tz,
       entry,
@@ -431,6 +474,21 @@ async function ingestEntry(args: {
       context: parsedContext.data,
       revive: existing?.deletedAt != null,
     });
+    if ("heldBy" in written) {
+      const { id, deleted } = written.heldBy;
+      if (deleted) {
+        tally.skipped.push({ index: i, reason: DELETED_IN_HEALTHLOG_REASON });
+      } else {
+        tally.duplicates += 1;
+      }
+      tally.results.push({
+        index: i,
+        ...(deleted ? DELETED_IN_HEALTHLOG_ENTRY : { status: "duplicate" }),
+        id,
+        ...echoExternalId(entry),
+      });
+      return;
+    }
     tally.droppedTagKeyCount += written.droppedKeys.droppedTagKeys.length;
     tally.droppedFactorKeyCount += written.droppedKeys.droppedFactorKeys.length;
 
@@ -446,29 +504,12 @@ async function ingestEntry(args: {
       ...droppedLinkKeysForWire(written.droppedKeys),
     });
   } catch (err: unknown) {
-    if (isRacedDuplicate(err) && entry.externalId) {
-      const winner = await prisma.moodEntry.findFirst({
-        where: {
-          userId,
-          // Same resolution as the upsert key: the schema defaults `source`
-          // to "MANUAL" at parse time.
-          source: entry.source,
-          externalId: entry.externalId,
-        },
-        select: { id: true },
-      });
-      tally.duplicates += 1;
-      tally.results.push({
-        index: i,
-        status: "duplicate",
-        ...(winner ? { id: winner.id } : {}),
-        externalId: entry.externalId,
-      });
+    if (err instanceof RatedFactorOutOfRangeError) {
+      skip(tally, i, entry, err.message.slice(0, 120));
       return;
     }
-    const reason =
-      err instanceof Error ? err.message.slice(0, 120) : "upsert_failed";
-    skip(tally, i, entry, reason);
+    if (!isContentRefusal(err)) throw err;
+    skip(tally, i, entry, UNWRITABLE_REASON);
   }
 }
 
@@ -529,16 +570,23 @@ export async function ingestMoodBulk(input: {
   };
   const existing = await readExistingRows(userId, tz, entries);
 
-  for (let i = 0; i < entries.length; i++) {
-    await ingestEntry({
-      userId,
-      tz,
-      entry: entries[i],
-      index: i,
-      existing,
-      parseDimensions: input.parseDimensions,
-      tally,
-    });
+  // A failure that is not the entry's ends the batch: what landed is settled
+  // below, then the request fails, and the client sends the batch again.
+  let failure: { cause: unknown } | null = null;
+  for (let i = 0; i < entries.length && !failure; i++) {
+    try {
+      await ingestEntry({
+        userId,
+        tz,
+        entry: entries[i],
+        index: i,
+        existing,
+        parseDimensions: input.parseDimensions,
+        tally,
+      });
+    } catch (cause: unknown) {
+      failure = { cause };
+    }
   }
 
   await auditLog("mood.bulk.ingest", {
@@ -577,6 +625,8 @@ export async function ingestMoodBulk(input: {
   if (tally.inserted > 0 || tally.duplicates > 0) {
     await refreshTouchedRollups(userId, tz, entries, tally.results);
   }
+
+  if (failure) throw failure.cause;
 
   // The SyncMode checkpoint belongs to the push that moved the data, not to
   // the `/api/sync/state` handshake that reports it. This endpoint is one of
