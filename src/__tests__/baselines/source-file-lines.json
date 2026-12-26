@@ -1,7 +1,7 @@
 {
   "$comment": "Production files over 800 lines and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 66,
-  "total": 70074,
+  "total": 70031,
   "entries": {
     "components/cycle/log-day-sheet.tsx": 1610,
     "components/insights/coach-panel/coach-conversation.tsx": 1241,
@@ -43,7 +43,7 @@
     "lib/import/health-connect/import.ts": 1289,
     "lib/import/unzip-export-xml.ts": 823,
     "lib/insights/comprehensive-aggregator.ts": 817,
-    "lib/insights/correlation-channel-series.ts": 1133,
+    "lib/insights/correlation-channel-series.ts": 1131,
     "lib/insights/correlation-discovery.ts": 1012,
     "lib/insights/correlations.ts": 1026,
     "lib/insights/features.ts": 1738,
