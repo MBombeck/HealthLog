@@ -36,8 +36,14 @@ import type { MedsTodayBlock } from "@/lib/dashboard/meds-today";
 import { annotate } from "@/lib/logging/context";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import {
+  DOSE_LEDGER_MEDICATION_INCLUDE,
+  loadDoseLedgers,
+} from "@/lib/medications/dose-state/ledger";
+import { OVERDUE_LOOKBACK_MS } from "@/lib/medications/scheduling/next-due";
+import {
   SNOOZE_ANCHOR_INCLUDE,
   slotsHeldBySnooze,
+  snoozableDoses,
   snoozeAnchor,
 } from "@/lib/medications/snooze-scope";
 
@@ -82,35 +88,31 @@ async function readSnoozedDoseKeys(
   if ((await prisma.medication.count({ where })) === 0) return keys;
   const snoozed = await prisma.medication.findMany({
     where,
-    select: {
-      id: true,
-      snoozedUntil: true,
-      updatedAt: true,
-      ...SNOOZE_ANCHOR_INCLUDE,
-      schedules: {
-        select: {
-          windowStart: true,
-          windowEnd: true,
-          timesOfDay: true,
-          reminderGraceMinutes: true,
-          doseWindows: true,
-        },
-      },
-    },
+    include: { ...DOSE_LEDGER_MEDICATION_INCLUDE, ...SNOOZE_ANCHOR_INCLUDE },
+  });
+  // The candidate alone cannot say whether it is the dose the snooze
+  // answered; the medication's doses around it can.
+  const ledgers = await loadDoseLedgers({
+    userId,
+    userTz,
+    now,
+    ledgers: snoozed.map((medication) => ({
+      medication,
+      from: new Date(now.getTime() - OVERDUE_LOOKBACK_MS),
+      to: new Date(now.getTime() + OVERDUE_LOOKBACK_MS),
+    })),
   });
   for (const medication of snoozed) {
+    const held = slotsHeldBySnooze({
+      snoozedUntil: medication.snoozedUntil,
+      snoozedAt: snoozeAnchor(medication),
+      doses: snoozableDoses(ledgers.get(medication.id)),
+      now,
+    });
     for (const candidate of candidates) {
       if (candidate.medicationId !== medication.id) continue;
       const slot = new Date(candidate.dueAt);
       if (Number.isNaN(slot.getTime())) continue;
-      const held = slotsHeldBySnooze({
-        snoozedUntil: medication.snoozedUntil,
-        snoozedAt: snoozeAnchor(medication),
-        schedules: medication.schedules,
-        slotInstants: [slot],
-        tz: userTz,
-        now,
-      });
       if (held.has(slot.getTime())) {
         keys.add(doseWindowItemKey(candidate.medicationId, candidate.dueAt));
       }

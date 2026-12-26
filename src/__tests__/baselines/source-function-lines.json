@@ -4,7 +4,6 @@
   "total": 86746,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 275,
-    "app/api/admin/notifications/reminder-check/route.ts :: apiHandler(arg)": 207,
     "app/api/admin/settings/route.ts :: apiHandler(arg) #2": 211,
     "app/api/auth/login/route.ts :: apiHandler(arg)": 251,
     "app/api/auth/oidc/callback/route.ts :: apiHandler(arg)": 251,
@@ -255,8 +254,8 @@
     "lib/jobs/medication-low-stock.ts :: runMedicationLowStockTick": 283,
     "lib/jobs/oura-backfill.ts :: runOuraBackfillForUser": 234,
     "lib/jobs/reaction-line.ts :: runReactionLine": 337,
-    "lib/jobs/reminder/medication-reminder-check.ts :: handleReminderCheck": 591,
-    "lib/jobs/reminder/medication-reminder-check.ts :: handleReminderCheck > withBackgroundEvent(arg)": 586,
+    "lib/jobs/reminder/medication-reminder-check.ts :: handleReminderCheck": 249,
+    "lib/jobs/reminder/medication-reminder-check.ts :: handleReminderCheck > withBackgroundEvent(arg)": 244,
     "lib/jobs/workout-insight-generate.ts :: runWorkoutInsightGenerate": 310,
     "lib/labs/biomarker-merge.ts :: runMerge": 232,
     "lib/measurements/consolidate-daily-mean.ts :: consolidateDailyMean": 278,

@@ -3,6 +3,7 @@ import { apiHandler, requireAuth, requireRecordAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { apiSuccess } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
+import { DEFAULT_PHASE_CONFIG } from "@/lib/medications/reminder-phase-config";
 import { phaseConfigSchema } from "@/lib/validations/phase-config";
 import { assertMedicationOwnership } from "@/lib/medications/route-guards";
 import { NextRequest } from "next/server";
@@ -31,18 +32,7 @@ export const GET = apiHandler(
     });
 
     // Return config or defaults
-    return apiSuccess(
-      config ?? {
-        greenValue: 60,
-        greenMode: "MINUTES",
-        yellowValue: 30,
-        yellowMode: "MINUTES",
-        orangeValue: 0,
-        orangeMode: "MINUTES",
-        redValue: 240,
-        redMode: "MINUTES",
-      },
-    );
+    return apiSuccess(config ?? DEFAULT_PHASE_CONFIG);
   },
 );
 
