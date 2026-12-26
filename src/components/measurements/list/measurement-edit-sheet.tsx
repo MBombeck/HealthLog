@@ -45,6 +45,7 @@ export function MeasurementEditSheet({
   const { t } = useTranslations();
   const { rowDisplay } = display;
   const {
+    timeZone,
     editing,
     closeEdit,
     setEditFooterEl,
@@ -115,9 +116,10 @@ export function MeasurementEditSheet({
                     }
                   : null
               }
+              timeZone={timeZone}
               measuredAt={editMeasuredAt}
               onMeasuredAtChange={setEditMeasuredAt}
-              maxMeasuredAt={nowFieldValue()}
+              maxMeasuredAt={nowFieldValue(timeZone)}
               notes={editNotes}
               onNotesChange={setEditNotes}
               invalid={!!editError}

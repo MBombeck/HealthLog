@@ -35,6 +35,7 @@ import { parseDecimalEntry } from "@/lib/measurements/entry-units";
 
 import {
   ingredientOptions,
+  nutrientName,
   readSupplementLabel,
   saveComposition,
   useNutrientCatalog,
@@ -343,7 +344,7 @@ function CompositionEditor({
         <ul className="space-y-4" role="list">
           {rows.map((row) => {
             const entry = byCode.get(row.nutrient);
-            const name = entry?.label ?? row.nutrient;
+            const name = nutrientName(entry?.label, row.nutrient);
             return (
               <li
                 key={row.key}
@@ -374,7 +375,7 @@ function CompositionEditor({
                           chosen.has(option.code)
                         }
                       >
-                        {option.label}
+                        {nutrientName(option.label, option.code)}
                       </option>
                     ))}
                   </NativeSelect>
@@ -531,7 +532,9 @@ export function CompositionSection({
                 className="flex items-baseline justify-between gap-3 py-2"
                 data-slot="medication-composition-ingredient"
               >
-                <span>{ingredient.label}</span>
+                <span>
+                  {nutrientName(ingredient.label, ingredient.nutrient)}
+                </span>
                 <IngredientAmount ingredient={ingredient} />
               </li>
             ))}

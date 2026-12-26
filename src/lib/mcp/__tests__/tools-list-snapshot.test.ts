@@ -35,7 +35,7 @@ function context(canWrite: boolean): McpAuthContext {
 }
 
 async function listTools(canWrite: boolean) {
-  const server = createMcpServer(context(canWrite));
+  const server = createMcpServer(context(canWrite), "UTC");
   const client = new Client({ name: "snapshot-test", version: "1.0.0" });
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(serverSide), client.connect(clientSide)]);

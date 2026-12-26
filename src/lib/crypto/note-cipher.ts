@@ -24,7 +24,7 @@
  * when there is NO ciphertext (a legacy row not yet covered by the backfill).
  */
 import { decryptFromBytes, encryptToBytes } from "@/lib/ai/coach/bytes-codec";
-import { readSealedOrLegacy } from "@/lib/crypto/sealed-or-legacy";
+import { readSealedOrLegacy, warnAndDrop } from "@/lib/crypto/sealed-or-legacy";
 
 /**
  * Encrypt a free-text note for the `Bytes` ciphertext column. Returns `null`
@@ -110,15 +110,31 @@ export function shapeMoodNote<
 }
 
 /**
- * v1.25 — shape a medication side-effect row for a response/export: surface
+ * v1.25 — shape a medication side-effect row for a response/report: surface
  * the decrypted note on `notes` and strip the raw `notesEncrypted` ciphertext
  * so it never leaves the server.
+ *
+ * A note that does not open is marked (`notesUnreadable`) instead of thrown:
+ * the log, the list a medication offers and the doctor report hang on the
+ * same read, and one lost key must cost one text, not all of it. The legacy
+ * plaintext is never served in its place.
  */
 export function shapeSideEffectNotes<
   T extends { notes: string | null; notesEncrypted: Uint8Array | null },
->(row: T): Omit<T, "notesEncrypted"> & { notes: string | null } {
+>(
+  row: T,
+): Omit<T, "notesEncrypted"> & {
+  notes: string | null;
+  notesUnreadable: boolean;
+} {
   const { notesEncrypted, ...rest } = row;
-  return { ...rest, notes: readNote(notesEncrypted, rest.notes) };
+  try {
+    const notes = readNote(notesEncrypted, rest.notes);
+    return { ...rest, notes, notesUnreadable: false };
+  } catch (error) {
+    warnAndDrop("side-effect note decrypt failed")(error);
+    return { ...rest, notes: null, notesUnreadable: true };
+  }
 }
 
 /**

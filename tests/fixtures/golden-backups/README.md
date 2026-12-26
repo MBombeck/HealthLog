@@ -41,4 +41,6 @@ to the backup format, and it is decided in the restore code, not by replacing
 the fixture.
 
 A count the restore is documented to drop by age (a measurement tombstone past
-its retention) is listed in `AGES_OUT` in the test and may only go down.
+its retention) is listed in `AGES_OUT` in the test and may only go down. A row
+an older file carried without counting it is listed in `COUNTED_SINCE`, which
+reads the number to add from the file.

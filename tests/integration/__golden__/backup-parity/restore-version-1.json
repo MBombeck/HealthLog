@@ -130,6 +130,7 @@
         "seizureEvents": 0,
         "imagingExams": 0,
         "mealEntries": 0,
+        "mealImportKeys": 0,
         "syncExclusions": 0,
         "screenTimeDays": 0,
         "documentFolderSources": 0
@@ -296,6 +297,7 @@
         "ownerId": "round-trip-owner",
         "ownerUsername": "round-trip-owner",
         "restoreInstanceSettings": true,
+        "preRestoreCopyId": "<id:2>",
         "cleared": {
           "measurements": 1,
           "medications": 0,
@@ -357,6 +359,7 @@
           "seizureEvents": 0,
           "imagingExams": 0,
           "mealEntries": 0,
+          "mealImportKeys": 0,
           "syncExclusions": 0,
           "screenTimeDays": 0,
           "documentFolderSources": 0
@@ -955,11 +958,13 @@
         "unit": "mL",
         "source": "MANUAL",
         "externalSourceVersion": null,
+        "computedAt": null,
         "createdAt": "<now>",
         "updatedAt": "<now>"
       }
     ],
     "MealEntry": [],
+    "MealImportKey": [],
     "SyncExclusion": [],
     "DocumentFolderSource": [],
     "ScreenTimeDay": [],
@@ -991,6 +996,7 @@
     "ConsentReceipt": [],
     "DocumentConditionLink": [],
     "ExtractedFact": [],
+    "DocumentContentIndex": [],
     "DocumentImportKey": [],
     "PersonalRecord": [],
     "UserAchievement": [],
@@ -1976,6 +1982,7 @@
     "medicationDocumentLinks": [],
     "medicationConditionLinks": [],
     "mealEntries": [],
+    "mealImportKeys": [],
     "nutrientDays": [
       {
         "day": "2026-07-04",
@@ -1984,6 +1991,7 @@
         "unit": "mL",
         "source": "MANUAL",
         "externalSourceVersion": null,
+        "computedAt": null,
         "createdAt": "<now>",
         "updatedAt": "<now>"
       }

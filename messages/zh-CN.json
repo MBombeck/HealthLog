@@ -109,14 +109,15 @@
         "notFound": "找不到你的账户，请重新登录。"
       },
       "webhook": {
+        "deliveryFailed": "Telegram 无法连接到此服务器，请检查防火墙和反向代理。",
         "hostUnresolved": "Telegram 无法解析 APP_URL 的主机，请检查其公共 DNS 记录。",
         "invalidToken": "Telegram 不接受该机器人令牌，请在 BotFather 中核对。",
         "localhost": "APP_URL 指向 localhost，Telegram 无法访问。",
         "notHttps": "Telegram 需要 APP_URL 中的 HTTPS 地址。",
+        "otherServer": "另一台服务器正在接收发给此机器人的回复，请为每台服务器使用单独的机器人。",
         "portNotAllowed": "Telegram 在 APP_URL 中只接受端口 443、80、88 和 8443。",
         "privateAddress": "APP_URL 的主机解析到私有地址，请检查其公共 DNS 记录。",
         "registrationFailed": "Telegram 拒绝了服务器地址，请检查机器人令牌和 APP_URL。",
-        "secretMissing": "未设置 TELEGRAM_WEBHOOK_SECRET，此服务器无法响应 Telegram。",
         "tls": "Telegram 拒绝了 APP_URL 的 HTTPS 证书，请检查证书链。"
       }
     },
@@ -244,6 +245,11 @@
       },
       "event": {
         "notFound": "这条记录已不存在。"
+      }
+    },
+    "medication": {
+      "sideEffect": {
+        "noteRequired": "请为这条记录填写备注。"
       }
     },
     "medications": {
@@ -387,38 +393,9 @@
     "emergency": {
       "title": "急救信息",
       "subtitle": "供急性情况下使用。为自我报告，请尽可能核实。",
-      "none": "未记录",
       "unreadable": "存储的值无法读取",
-      "bloodType": "血型",
-      "bloodTypeUnknown": "未知",
-      "bloodTypeValues": {
-        "A_POS": "A 型 RH 阳性",
-        "A_NEG": "A 型 RH 阴性",
-        "B_POS": "B 型 RH 阳性",
-        "B_NEG": "B 型 RH 阴性",
-        "AB_POS": "AB 型 RH 阳性",
-        "AB_NEG": "AB 型 RH 阴性",
-        "O_POS": "O 型 RH 阳性",
-        "O_NEG": "O 型 RH 阴性"
-      },
-      "severeAllergies": "严重过敏",
       "activeMedications": "当前用药",
-      "chronicConditions": "慢性疾病",
-      "implants": "植入物与装置",
-      "advanceDirective": "预立医疗指示",
-      "advanceDirectiveValues": {
-        "EXISTS": "已有",
-        "NONE": "无",
-        "UNKNOWN": "未说明"
-      },
-      "organDonor": "器官捐献者",
-      "organDonorValues": {
-        "YES": "是",
-        "NO": "否",
-        "UNKNOWN": "未说明"
-      },
-      "contacts": "紧急联系人",
-      "notes": "补充说明"
+      "chronicConditions": "慢性疾病"
     },
     "vitalsTitle": "生命体征：汇总",
     "colParameter": "参数",
@@ -437,7 +414,8 @@
     "glp1WeightSummary": "报告期内体重：从 {start} kg 至 {end} kg（{delta} kg）",
     "glp1CurrentDose": "当前剂量：{value} {unit}（自 {since} 起）",
     "glp1Compliance": "依从性：{taken} / {total}（{rate}%）",
-    "glp1SideEffectsTitle": "已记录的副作用",
+    "glp1SideEffectsTitle": "心情记录中标记的副作用",
+    "sideEffectsShowing": "共 {total}条，显示最近 {shown}条。",
     "colGlp1Date": "日期",
     "colGlp1Dose": "剂量",
     "colGlp1Note": "备注",
@@ -1166,7 +1144,7 @@
     "typeAverageHeartRate": "平均心率",
     "typeMaxHeartRate": "最高心率",
     "typeSleepDisturbanceCount": "睡眠中断次数",
-    "typeAnsCharge": "自主神经负荷",
+    "typeAnsCharge": "ANS 恢复",
     "typeCardioLoad": "心肺负荷",
     "typeSleepScore": "睡眠评分",
     "typeBodyTemperatureDeviation": "体温偏差",
@@ -1765,10 +1743,10 @@
         "verySevere": "极重"
       },
       "notesLabel": "备注（可选）",
+      "notesLabelRequired": "备注",
       "notesPlaceholder": "值得记住的内容，最多 280字",
       "submitCta": "保存",
-      "cancelCta": "取消",
-      "emptyState": "还没有记录副作用。持续记录能帮助医生，也能看出规律。",
+      "emptyState": "最近 30天没有记录",
       "recentTitle": "最近 30天",
       "loading": "正在加载……",
       "loadMore": "加载更多",
@@ -1781,7 +1759,8 @@
         "metabolic": "代谢",
         "injectionSite": "注射部位",
         "cognitive": "认知",
-        "glp1Specific": "GLP-1 相关"
+        "glp1Specific": "GLP-1 相关",
+        "general": "一般"
       },
       "entries": {
         "nausea": "恶心",
@@ -1805,7 +1784,9 @@
         "earlySatiety": "早饱",
         "gastroparesisLike": "胃排空延迟",
         "dysgeusia": "味觉改变",
-        "gallbladderDiscomfort": "胆囊不适"
+        "gallbladderDiscomfort": "胆囊不适",
+        "skinReaction": "皮肤反应",
+        "other": "其他"
       },
       "deleteConfirmTitle": "删除这条记录？",
       "deleteConfirmBody": "该副作用记录将被永久删除。",
@@ -1957,9 +1938,11 @@
             "g": "g",
             "tablets": "片",
             "capsules": "粒",
+            "sachets": "袋",
             "drops": "滴",
             "puffs": "喷",
             "sprays": "揿",
+            "pumps": "泵",
             "pieces": "支",
             "other": "其他"
           },
@@ -2350,7 +2333,7 @@
           "helper": "移除该药物及所有相关记录。",
           "button": "删除",
           "dialogTitle": "删除 {name}？",
-          "dialogBody": "该药物、其计划、服药历史、API 令牌、阶段配置和提醒都将被永久移除。",
+          "dialogBody": "该药物、其计划、服药历史、副作用、API 令牌、阶段配置和提醒都将被永久移除。",
           "toast": "药物已删除",
           "failed": "无法删除该药物。"
         }
@@ -2870,6 +2853,7 @@
       "countsForLate": "计入 {time} 那次剂量，算作延迟。",
       "countsForEarly": "计入 {time} 那次剂量，算作提前。",
       "countNearLabel": "计入 {time} 那次剂量",
+      "timeOnDay": "{date} {time}",
       "skips": "跳过 {time} 那次剂量。",
       "extraDose": "不计入依从性。",
       "scheduleLoading": "正在检查那一天有哪些剂量……",
@@ -3158,7 +3142,11 @@
         "STATE_OF_MIND_VALENCE": "记录的心境",
         "INDOOR_CO2": "室内 CO₂",
         "INDOOR_TEMPERATURE": "室温",
-        "INDOOR_HUMIDITY": "室内湿度"
+        "INDOOR_HUMIDITY": "室内湿度",
+        "SCREEN_TIME": "屏幕使用时间",
+        "SCREEN_TIME_EVENING": "21:00 后的屏幕使用时间",
+        "MOVEMENT_AWAY": "离家在外的时间",
+        "MOVEMENT_DISTANCE": "出行距离"
       },
       "daily": {
         "high": "在你的数据中，较高的{behaviour}往往伴随次日{direction}的{outcome}。这是值得留意的规律，不是因果。",
@@ -5634,7 +5622,7 @@
             "dailyBriefing": "每日简报",
             "vitals": "生命体征",
             "trends": "趋势",
-            "periodReview": "经期回顾",
+            "periodReview": "周与月回顾",
             "cycleSummary": "周期总结",
             "signals": "信号",
             "rhythmEvents": "节律事件",
@@ -6090,6 +6078,7 @@
             "busy": "你的账户已有一个导入在进行中，请等它结束。",
             "rowsSoFar": "{count, plural, other {目前已保存 #个值}}",
             "doneNothing": "导入已完成，但没有可新增的内容。",
+            "unsaved": "{count, plural, other {有 #个值未能保存。}}请重新导入该文件。",
             "workouts": "运动",
             "leftOutConnected": "{count, plural, other {#条来自你已直接连接的来源的记录被略过。}}",
             "nutrientsModuleOff": "水分与营养素总量未被导入，因为营养素模块已关闭。",
@@ -6544,7 +6533,7 @@
     "telegramStep1": "在 Telegram 中通过 @BotFather 创建机器人，并复制令牌。",
     "telegramStep2": "向你的机器人发送 /start 以激活会话。",
     "telegramStep3": "通过 @userinfobot 或 Bot API 获取你的 Chat ID。",
-    "telegramSendOnly": "仅发送：接收回复需要公网地址",
+    "telegramSendOnly": "仅发送：回复无法到达此服务器",
     "ntfy": "ntfy",
     "ntfyEnable": "开启 ntfy",
     "ntfyServer": "服务器地址",
@@ -8628,7 +8617,6 @@
       "backups": {
         "title": "备份",
         "subtitle": "保存在此服务器数据库中的账户副本，用于在这台服务器上回滚某个账户。",
-        "description": "每个账户有一份每周副本，每周日替换，外加在此上传的任何副本，以及“删除所有数据”之前取的那一份。",
         "runNow": "立即备份",
         "runEnqueued": "备份任务已入队",
         "runFailed": "无法加入备份任务",
@@ -8774,6 +8762,7 @@
         "restoreFailureOwnerMissing": "该备份所属的账户已不存在。",
         "restoreFailureSectionMissing": "文件不完整：其清单声明的小节并未包含在文件中。",
         "restoreFailureDocument": "该文件包含文档但没有其内容（可移植导出即如此）。请改用本服务器的账户副本或异地副本。",
+        "restoreFailureCopy": "未能先保存该账户的当前数据，因此没有做任何更改。审计日志中写明了错误。",
         "restoreFailureTimeBudget": "该备份过大，无法在后台任务的时间限制内完成恢复。",
         "restoreFailureTransaction": "数据库在恢复中途拒绝，因此全部已回滚。服务器日志会指明错误。",
         "restoreFailureCauseTimeout": "恢复耗时超过数据库允许的范围，因此全部已回滚。若数据库主机当时繁忙，请在空闲时重新开始恢复。服务器日志会指明卡在哪一步。",
@@ -8798,6 +8787,7 @@
         "restoreSkippedVaccinationCiphertext": "疫苗接种备注用本服务器不持有的密钥密封（保留剂量，但不含备注）",
         "restoreSkippedEnvironmentLocationCiphertext": "环境时段或当日的位置用本服务器不持有的密钥密封（保持密封，这些日子不会刷新）",
         "typePreWipe": "删除所有数据之前",
+        "typePreRestore": "恢复之前",
         "database": {
           "title": "数据库转储",
           "lastGood": "上次成功的转储在 {when}，{size}，{where}。",
@@ -11139,7 +11129,6 @@
       "refLowLabel": "参考下限",
       "refHighLabel": "参考上限",
       "newBiomarker": "新的生物标志物，将被创建",
-      "linksExisting": "关联到已有的 {name}",
       "duplicateWarning": "已存在相符的读数",
       "lowConfidence": "请再核对一次这个数值",
       "lowConfidenceBadge": "信度较低",
@@ -11205,6 +11194,7 @@
     },
     "match": {
       "chooseLabel": "归属于",
+      "suggestionsTitle": "建议",
       "suggestionOption": "{name}（{unit}）",
       "newMarkerOption": "新建一项生物标志物"
     },
@@ -13640,7 +13630,7 @@
     "leafMedicationList": "用药清单",
     "leafMedicationAdministrations": "每一次已记录的服药",
     "leafMedicationCompliance": "依从率",
-    "leafGlp1Therapy": "GLP-1 治疗（剂量史、副作用）",
+    "leafGlp1Therapy": "GLP-1 治疗（剂量史、体重）",
     "leafAllergies": "过敏与不耐受",
     "leafIllnessEpisodes": "疾病发作",
     "leafFamilyHistory": "家族史",
@@ -13658,6 +13648,7 @@
     "leafImmunizations": "疫苗接种",
     "leafEmergency": "急救信息（血型、联系人、预立指示）",
     "leafMedicationEffect": "每次用药开始前后的变化（需要用药清单）",
+    "leafMedicationSideEffects": "各药物的副作用",
     "leafWorkouts": "运动（按运动类型汇总）",
     "leafSeizures": "癫痫日记",
     "leafImagingExams": "影像检查"

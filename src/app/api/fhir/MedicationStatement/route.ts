@@ -1,7 +1,8 @@
 /**
  * GET /api/fhir/MedicationStatement — FHIR R4 `searchset` of the caller's own
- * active-medication statements (one per active medication, with additive
- * ATC/RxNorm codings).
+ * medication statements (one per medication of the period, or per course, with
+ * additive ATC/RxNorm codings; a paused one is `on-hold`, a taken one-time
+ * dose `completed`).
  *
  * Read-only. `userId` is narrowed from `requireAuth`; the shared emitters in
  * `@/lib/fhir/resources` are the single source of the coding, so this face and

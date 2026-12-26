@@ -38,7 +38,7 @@ const ctx: McpAuthContext = {
 };
 
 async function listTools() {
-  const server = createMcpServer(ctx);
+  const server = createMcpServer(ctx, "UTC");
   const client = new Client({ name: "dialect-test", version: "1.0.0" });
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(serverSide), client.connect(clientSide)]);

@@ -39,6 +39,29 @@ describe("countBatchResults", () => {
     });
   });
 
+  it("adds up the rows refused inside items that landed", () => {
+    const refusedRows = { count: 3, reason: "unwritable" };
+    const counts = countBatchResults([
+      { ...result("inserted"), refusedRows },
+      { ...result("updated"), refusedRows },
+      result("inserted"),
+    ]);
+    expect(counts.rowsRefused).toBe(6);
+  });
+
+  it("counts the sessions stored without a part", () => {
+    const counts = countBatchResults([
+      {
+        ...result("inserted", "invalid_samples"),
+        omitted: ["samples", "route"],
+      },
+      { ...result("unchanged", "invalid_route"), omitted: ["route"] },
+      result("inserted"),
+    ]);
+    expect(counts.partsOmitted).toBe(2);
+    expect(counts.skippedByReason).toEqual({});
+  });
+
   it("keeps every key at zero for an empty batch", () => {
     const counts = countBatchResults([]);
     expect(Object.keys(counts.byStatus).sort()).toEqual(

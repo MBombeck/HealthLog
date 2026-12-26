@@ -112,6 +112,7 @@ export const RESTORE_CLEARED_KEYS = [
   "seizureEvents",
   "imagingExams",
   "mealEntries",
+  "mealImportKeys",
   "syncExclusions",
   "screenTimeDays",
   "documentFolderSources",
@@ -211,6 +212,12 @@ export interface RestoreOutputs {
    * commit.
    */
   mergedDoseSlots: { medicationId: string; scheduledFor: Date }[];
+  /**
+   * Documents restored without the text they had: a file from before it
+   * travelled, or text this host cannot open. Read again after the commit, on
+   * this server only.
+   */
+  documentsToRead: string[];
 }
 
 export interface RestoreContext {

@@ -15,7 +15,7 @@
 import type { MeasurementType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { dayKeyOfDate } from "@/lib/medications/course-window";
-import { resolveEffectiveTargets } from "@/lib/medications/efficacy/build-efficacy";
+import { resolveEffectiveTargets } from "@/lib/medications/efficacy/effective-targets";
 import {
   EFFECT_MEDICATION_INCLUDE,
   loadSegmentedEffects,
