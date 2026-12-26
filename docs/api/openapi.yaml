@@ -56233,9 +56233,10 @@ components:
             writes nothing. `medication.bulk-already-taken`: POST /api/medications/intake/bulk answers status
             alreadyTaken per entry with intake, takenAt and takenVia. `medication.status-already-taken`: POST
             /api/medications/intake leaves a recorded take alone and answers it with data.alreadyTaken, and keeps the
-            Idempotency-Key of a take or skip on the row, so expectedIdempotencyKey names it.
-            `medication.undo-precondition`: DELETE /api/medications/{id}/intake/{eventId} honours expectedSyncVersion
-            and expectedIdempotencyKey, 409 medications.intake.changedSinceSeen. `medication.edit-precondition`: PUT
+            Idempotency-Key of a take or skip on the row, so expectedIdempotencyKey names it. A dose at a clock time the
+            autumn change repeats is due at the first of its two instants. `medication.undo-precondition`: DELETE
+            /api/medications/{id}/intake/{eventId} honours expectedSyncVersion and expectedIdempotencyKey, 409
+            medications.intake.changedSinceSeen. `medication.edit-precondition`: PUT
             /api/medications/{id}/intake/{eventId} honours expectedSyncVersion in the body, 409
             medications.intake.changedSinceSeen. `sync.medications-last-updated`: GET /api/sync/state carries
             medications.lastUpdatedAt. `medication.live-activity-tokens`: POST /api/devices takes liveActivityTokens;

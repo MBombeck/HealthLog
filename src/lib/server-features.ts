@@ -110,7 +110,7 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
   "medication.bulk-already-taken":
     "POST /api/medications/intake/bulk answers status alreadyTaken per entry with intake, takenAt and takenVia.",
   "medication.status-already-taken":
-    "POST /api/medications/intake leaves a recorded take alone and answers it with data.alreadyTaken, and keeps the Idempotency-Key of a take or skip on the row, so expectedIdempotencyKey names it.",
+    "POST /api/medications/intake leaves a recorded take alone and answers it with data.alreadyTaken, and keeps the Idempotency-Key of a take or skip on the row, so expectedIdempotencyKey names it. A dose at a clock time the autumn change repeats is due at the first of its two instants.",
   "medication.undo-precondition":
     "DELETE /api/medications/{id}/intake/{eventId} honours expectedSyncVersion and expectedIdempotencyKey, 409 medications.intake.changedSinceSeen.",
   "medication.edit-precondition":
