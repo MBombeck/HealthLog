@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import { reportRouterSearch, writeUrlState } from "@/lib/url-state";
@@ -24,6 +23,8 @@ import {
   ShellStrip,
   useLingering,
 } from "@/components/layout/shell-dock";
+import { onDemand, OnDemandPart } from "@/components/layout/on-demand";
+import { SheetLoading } from "@/components/layout/sheet-loading";
 import { ShellSidePanel } from "@/components/layout/shell-side-panel";
 import { SHELL_HEADER_BAND } from "@/components/layout/shell-metrics";
 import { useAuth } from "@/hooks/use-auth";
@@ -56,6 +57,7 @@ import {
 } from "./day-layer-controller";
 import { parseDayParam, stripDayOf } from "./day-url";
 import { useLongDayLabel } from "./day-label";
+import type { DaySheetProps } from "./day-sheet";
 import type { DayViewProps } from "./day-view";
 import { usePrefetchDay } from "./use-day";
 import { useTodayKey } from "./use-today-key";
@@ -99,36 +101,49 @@ export const DAY_PANEL_ID = "day-docked-panel";
  * sections are no part of a page until a day is open. Until it arrives the
  * frame shows its header band and nothing else.
  */
-const loadDayView = () => import("./day-view").then((m) => m.DayView);
-function preloadDayView() {
-  void loadDayView();
-}
-const DayView = dynamic(loadDayView, {
-  ssr: false,
-  loading: () => (
-    <div
-      data-slot="day-view-loading"
-      className={cn(SHELL_HEADER_BAND, "border-border shrink-0")}
+const dayViewPart = onDemand<DayViewProps>(() =>
+  import("./day-view").then((m) => m.DayView),
+);
+
+function DayView(props: DayViewProps) {
+  return (
+    <OnDemandPart
+      part={dayViewPart}
+      props={props}
+      loading={
+        <div
+          data-slot="day-view-loading"
+          className={cn(SHELL_HEADER_BAND, "border-border shrink-0")}
+        />
+      }
+      onFailed={props.onClose}
     />
-  ),
-});
+  );
+}
 
 /**
  * The sheet frame for the widths below the docked column. Loaded once the
  * page is idle, so an opening day finds it; the content is asked for beside
  * it, not after it.
  */
-const importDaySheet = () => import("./day-sheet").then((m) => m.DaySheet);
-const DaySheet = dynamic(
-  () => {
-    preloadDayView();
-    return importDaySheet();
-  },
-  { ssr: false },
+const daySheetPart = onDemand<DaySheetProps>(() =>
+  import("./day-sheet").then((m) => m.DaySheet),
 );
 
+function DaySheet(props: DaySheetProps) {
+  useEffect(() => dayViewPart.preload(), []);
+  return (
+    <OnDemandPart
+      part={daySheetPart}
+      props={props}
+      loading={<SheetLoading />}
+      onFailed={props.onDismiss}
+    />
+  );
+}
+
 export function DayLayerMount() {
-  useIdlePreload(importDaySheet);
+  useIdlePreload(daySheetPart.load);
   // `useSearchParams` suspends a statically rendered route until the client
   // has the URL; the boundary keeps that from blanking the page around it.
   return (
@@ -502,7 +517,7 @@ function DayLayer() {
             }
             icon={CalendarDays}
             onToggle={toggle}
-            onPreload={preloadDayView}
+            onPreload={dayViewPart.preload}
             data={{ "data-day": stripDay }}
           />
         </ShellStrip>

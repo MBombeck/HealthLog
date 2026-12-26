@@ -1,13 +1,6 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
-
-// About 3 KB gz that nine page loads in ten have no use for.
-const WebVitalsBeacon = dynamic(
-  () => import("./web-vitals-beacon").then((m) => m.WebVitalsBeacon),
-  { ssr: false },
-);
+import { useEffect, useState, type ComponentType } from "react";
 
 /**
  * v1.4.28 — client-side mount that pipes Web Vitals measurements
@@ -43,14 +36,23 @@ const WebVitalsBeacon = dynamic(
 const SAMPLE_RATE = 0.1;
 
 export function WebVitalsReporter() {
-  const [sampled, setSampled] = useState(false);
-  // Drawn after hydration: `Math.random()` is impure, and the server and the
-  // first paint have to agree.
+  const [Beacon, setBeacon] = useState<ComponentType | null>(null);
+  // Drawn after hydration: `Math.random()` is impure. The library is about
+  // 3 KB gz that nine page loads in ten have no use for. Not `next/dynamic`:
+  // this sits in the root layout, where a file that does not arrive would
+  // replace the whole app with the error screen. A lost sample is no loss.
   useEffect(() => {
-    const frame = requestAnimationFrame(() =>
-      setSampled(Math.random() < SAMPLE_RATE),
+    if (Math.random() >= SAMPLE_RATE) return;
+    let live = true;
+    import("./web-vitals-beacon").then(
+      (m) => {
+        if (live) setBeacon(() => m.WebVitalsBeacon);
+      },
+      () => undefined,
     );
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      live = false;
+    };
   }, []);
-  return sampled ? <WebVitalsBeacon /> : null;
+  return Beacon ? <Beacon /> : null;
 }

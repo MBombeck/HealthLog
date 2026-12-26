@@ -20,7 +20,7 @@
  * loaded chunk may still carry zod.
  */
 import { describe, expect, it } from "vitest";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 import ts from "typescript";
 import { readSourceText } from "./helpers/source-files";
@@ -182,6 +182,21 @@ describe("the app shell", () => {
     ).toEqual([]);
     // A renamed file would pass above for the wrong reason.
     expect(ON_DEMAND.filter((f) => !existsSync(join(ROOT, f)))).toEqual([]);
+  });
+
+  // `next/dynamic` throws a file that did not arrive into the page, and the
+  // shell has no boundary above it: the whole app became the error screen.
+  // These load through `on-demand.ts` or a caught `import()`.
+  it("survives a part that does not arrive", () => {
+    const offenders = [
+      "src/components/layout/capture-picker.lazy.tsx",
+      "src/components/layout/more-sheet.lazy.tsx",
+      "src/components/day/day-layer.tsx",
+      "src/components/monitoring/web-vitals-reporter.tsx",
+    ].filter((file) =>
+      readFileSync(join(ROOT, file), "utf8").includes('from "next/dynamic"'),
+    );
+    expect(offenders).toEqual([]);
   });
 });
 

@@ -41,6 +41,9 @@ const projectFiles = classifyUnitFiles(
   ).sort(),
 );
 
+/** How often a browser test asked for a file it had refused (`loseFile`). */
+const lost = new Map<string, number>();
+
 /** What the three Node projects share; the browser project sets its own. */
 const nodeTest = {
   globals: true,
@@ -166,6 +169,22 @@ export default defineConfig({
             instances: [{ browser: "chromium" }],
             screenshotFailures: false,
             commands: {
+              // A module file that does not arrive, as after a deploy or with
+              // the connection gone: `loseFile` refuses it on the network,
+              // `findFile` lets it through again and says how often it was
+              // asked for meanwhile. A mock that throws never settles the
+              // `import()` here, so only the network can fail one.
+              async loseFile({ page }, name: string) {
+                lost.set(name, 0);
+                await page.route(`**/${name}*`, (route) => {
+                  lost.set(name, (lost.get(name) ?? 0) + 1);
+                  return route.abort();
+                });
+              },
+              async findFile({ page }, name: string) {
+                await page.unroute(`**/${name}*`);
+                return lost.get(name) ?? 0;
+              },
               // Every test iframe is named "vitest-iframe", and the provider
               // finds the one to act on by that name. When a page runs a
               // second file, the first file's iframe can still be found

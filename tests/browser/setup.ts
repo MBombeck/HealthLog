@@ -27,6 +27,8 @@ document.documentElement.classList.add("dark");
 
 declare module "vitest/browser" {
   interface BrowserCommands {
+    loseFile: (name: string) => Promise<void>;
+    findFile: (name: string) => Promise<number>;
     /** Waits until the provider's frame lookup finds this file's iframe. */
     awaitOwnFrame: () => Promise<void>;
   }
