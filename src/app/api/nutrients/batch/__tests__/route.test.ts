@@ -109,9 +109,20 @@ interface BatchResponse {
 
 /** The insert writes this nutrient's row for yesterday; any other was taken. */
 const insertLandsOnly = (nutrient: string) =>
-  vi
-    .mocked(prisma.nutrientIntakeDay.createManyAndReturn)
-    .mockResolvedValue([{ day: recentDay(), nutrient }] as never);
+  vi.mocked(prisma.nutrientIntakeDay.createManyAndReturn).mockResolvedValue([
+    {
+      userId: "user-1",
+      day: recentDay(),
+      nutrient,
+      amount: 10,
+      unit: "mg",
+      source: "APPLE_HEALTH",
+      externalSourceVersion: null,
+      computedAt: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    },
+  ]);
 
 beforeEach(() => {
   vi.resetAllMocks();
