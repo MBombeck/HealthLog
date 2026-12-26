@@ -308,7 +308,16 @@ function nightKeyRestorer(
           );
     if (externalId === null) return measurement;
     const key = `${measurement.type}|${source}|${externalId}`;
-    if (keyed.has(key)) return measurement;
+    if (keyed.has(key)) {
+      // After a journey two nights can end on days of one name; the store
+      // tells them apart by the instant (`pap-night-store.ts`).
+      return measurement.type === SLEEP_RATING_TYPE
+        ? measurement
+        : {
+            ...measurement,
+            externalId: `${externalId}:${measuredAt.toISOString()}`,
+          };
+    }
     keyed.add(key);
     return { ...measurement, externalId };
   };

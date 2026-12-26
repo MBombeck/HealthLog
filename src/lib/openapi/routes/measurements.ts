@@ -556,6 +556,40 @@ const listMeasurementsMeta = z
   })
   .meta({ id: "ListMeasurementsMeta" });
 
+/**
+ * The answer of `POST /api/measurements`: the written rows and, beside them,
+ * the values of an array that were left out.
+ */
+function writtenReadingsEnvelope<T extends z.ZodType>(payload: T, id: string) {
+  return z
+    .object({
+      data: payload,
+      error: z.null(),
+      meta: z
+        .object({
+          requestId: z.string().optional(),
+          skipped: z
+            .array(
+              z.object({
+                index: z
+                  .number()
+                  .int()
+                  .nonnegative()
+                  .describe("Place of the value in the request array."),
+                type: measurementTypeEnum,
+                reason: z.enum(["deleted_in_healthlog"]),
+              }),
+            )
+            .optional()
+            .describe(
+              "Values of an array body that were not written because the person deleted them in HealthLog (`PAP_*` only). Final: do not send them again. `data` holds the written rows in request order, without these.",
+            ),
+        })
+        .optional(),
+    })
+    .meta({ id });
+}
+
 // ── Sleep night (v1.11.5 hypnogram source) ──────────────────────────
 
 const sleepStageEnum = z.enum([
@@ -1288,7 +1322,7 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       description:
         "Single ingest. The body may also be a bare ARRAY of the same objects — the mode the iOS client uses for a combined blood-pressure + pulse or dual-value glucose write — in which case `data` is the array of created rows in request order. Use `/api/measurements/batch` for Apple Health upload streams.\n\n" +
         "Sleep stages by name (since v1.39.1): an object with `type: SLEEP_DURATION`, a `sleepStage` of `IN_BED`, `ASLEEP`, `AWAKE`, `CORE`, `DEEP` or `REM`, and the segment as `startDate` + `endDate` or as `measuredAt` (its end) + `value` (minutes). It is stored and deduplicated exactly as the batch route stores a HealthKit sleep sample, so a bridge can send stages without the HealthKit codepoints. A segment whose `externalId` names one the person deleted in HealthLog answers 410 (`measurement.deleted_in_healthlog`) and stays deleted. See `NamedSleepStageEntry`.\n\n" +
-        "Sleep apnea nights (since v1.51): `PAP_USAGE` (minutes), `PAP_AHI` (events/h), `PAP_LEAK` (L/min) and `PAP_PRESSURE` (cmH2O) hold one value per night and source. `measuredAt` is the end of the therapy, and its local day, the day of waking, is the night; the row carries it as `externalId` `pap-night:<YYYY-MM-DD>`. Sending the same night again replaces the value and answers 200, not 409. A night that was never sent is unknown, not a night without the mask; send a usage of 0 only when the device reports it.\n\n" +
+        "Sleep apnea nights (since v1.51): `PAP_USAGE` (minutes), `PAP_AHI` (events/h), `PAP_LEAK` (L/min) and `PAP_PRESSURE` (cmH2O) hold one value per night and source. `measuredAt` is the end of the therapy, and its local day, the day of waking, is the night; the row carries it as `externalId` `pap-night:<YYYY-MM-DD>`. Sending the same night again replaces the value and answers 200, not 409. A stored night keeps its key and its day when the account changes its time zone. A note stays unless the entry brings one, and under a `measurements:write` token a stored note is never replaced. A night the person corrected by hand (`recordingMethod` `MANUAL` on an `EXTERNAL` row) is not written over by such a token: the answer is 200 with the row as it stands. A night the person deleted answers 409 to a token; inside an array it is left out, named in `meta.skipped`, and the rest is written, with 409 only when nothing is left. Two sources of one night count once, by the source order `sleepApnea` (a hand entry first by default). A night that was never sent is unknown, not a night without the mask; send a usage of 0 only when the device reports it.\n\n" +
         "Also reachable with a narrow `measurements:write` Bearer, which is the supported way to push readings from a scale, a watch bridge or a home-automation rule. That credential is confined to its owner's own record — a request carrying the account selector is refused 403 before any sharing grant is read, however the record is actually shared — and it may not attribute a source at all: rows it writes carry `source: EXTERNAL`, resolved from the credential, so a bridged reading stays distinguishable from a hand-typed one. A body naming ANY source, `MANUAL` included, is refused 422 (`measurement.create.source_not_permitted`). The GET on this same path, and the PUT and DELETE beside it, name no scope and so refuse it — though the rows themselves stay editable by their owner, unlike a connected provider's.",
       parameters: [idempotencyKeyParameter],
       requestBody: {
@@ -1321,7 +1355,7 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
               // plain row falls through to `measurementResource`, while a
               // union that tried the plain row first would read a named-stage
               // answer as a plain row and drop its `status`.
-              schema: dataEnvelope(
+              schema: writtenReadingsEnvelope(
                 z.union([
                   namedSleepStageResult,
                   measurementResource,
@@ -1334,10 +1368,10 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
         "200": {
           description:
-            "Nothing new was added. For a named sleep-stage body the segment was already stored (`status: duplicate`) or a stored one was corrected in place (`status: updated`). For sleep apnea figures (`PAP_*`) every night in the body was stored before and holds the new value; the answer has the shape of the 201. Every other body answers 201 or an error.",
+            "Nothing new was added. For a named sleep-stage body the segment was already stored (`status: duplicate`) or a stored one was corrected in place (`status: updated`). For sleep apnea figures (`PAP_*`) every night in the body was stored before and holds the new value or, corrected by hand, the value it had; the answer has the shape of the 201. Every other body answers 201 or an error.",
           content: {
             "application/json": {
-              schema: dataEnvelope(
+              schema: writtenReadingsEnvelope(
                 z.union([
                   namedSleepStageResult,
                   measurementResource,
@@ -1401,7 +1435,7 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Measurements"],
       summary: "Update a measurement",
       description:
-        "Edits a row. A value change on a row owned by a connected source is refused with 409 `measurement.update.server_owned_source`; a timestamp collision with an existing row is refused with 409 `measurement.duplicate_timestamp`. `glucoseContext` corrects the meal context of a `BLOOD_GLUCOSE` reading from any source, and `null` clears it; sent for any other type it is refused with 422 `measurement.update.glucose_context_not_glucose`. A `SLEEP_QUALITY_SELF` row (the night rating) takes another whole level only: a fractional value or a new `measuredAt` is refused with 422 `measurement.update.night_rating`; another night is rated through `PUT /api/sleep/rating`.",
+        "Edits a row. A value change on a row owned by a connected source is refused with 409 `measurement.update.server_owned_source`; a timestamp collision with an existing row is refused with 409 `measurement.duplicate_timestamp`. A sleep apnea figure (`PAP_*`) keeps its night until `measuredAt` leaves that day; moved to a night with a live value it is refused with the same 409, and a deleted value gives its night up. A changed value or time on a `PAP_*` row of a script or a file sets `recordingMethod` to `MANUAL`. `glucoseContext` corrects the meal context of a `BLOOD_GLUCOSE` reading from any source, and `null` clears it; sent for any other type it is refused with 422 `measurement.update.glucose_context_not_glucose`. A `SLEEP_QUALITY_SELF` row (the night rating) takes another whole level only: a fractional value or a new `measuredAt` is refused with 422 `measurement.update.night_rating`; another night is rated through `PUT /api/sleep/rating`.",
       requestParams: { path: z.object({ id: z.string() }) },
       requestBody: {
         required: true,

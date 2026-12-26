@@ -25,7 +25,9 @@ import {
 import { isP2002 } from "@/lib/prisma-errors";
 import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
 import { encryptNote } from "@/lib/crypto/note-cipher";
-import { papNightExternalId } from "@/lib/sleep/pap-nights";
+import { lockPapNights, PapNights } from "@/lib/sleep/pap-night-store";
+import { isPapType } from "@/lib/sleep/pap-nights";
+import { DELETED_IN_HEALTHLOG_REASON } from "@/lib/sync/tombstone-repost";
 import { resolveStoredTimezone } from "@/lib/tz/resolver";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { emitInsertedMeasurementArrivals } from "@/lib/arrivals/measurement-emit";
@@ -38,6 +40,7 @@ import type {
   Measurement,
   MeasurementSource,
   MeasurementType,
+  Prisma,
 } from "@/generated/prisma/client";
 
 /** Who the reading is for and how the request authenticated. */
@@ -98,8 +101,6 @@ type ReadingData = {
   deviceType: string | null;
 };
 
-type ReadingClient = Pick<typeof prisma, "measurement">;
-
 /** A stored reading, and the instant it held before when it was replaced. */
 interface WrittenReading {
   row: MeasurementWithMirrorInput;
@@ -108,49 +109,66 @@ interface WrittenReading {
 }
 
 /**
- * One figure of a sleep apnea device for one night (`pap-nights.ts`): one row
- * per night, type and source, so the night sent again replaces its value
- * instead of standing beside it. A night the person deleted comes back only
- * by their own hand; a bridge that sends it again meets the duplicate answer
- * every deleted reading gives it. Null when that is the case.
+ * One figure of a sleep apnea device for one night: one row per night, type
+ * and source (`pap-night-store.ts` says which), so the night sent again
+ * replaces its value instead of standing beside it. What the person did to
+ * the row stays:
+ *
+ *   - a night they deleted comes back only by their own hand; null for a
+ *     bridge that sends it again,
+ *   - a value they corrected is not written over by a bridge; the answer is
+ *     the row as it stands,
+ *   - their note stays unless this entry brings one, and a bridge never
+ *     writes over a note.
  */
 async function writePapNight(
-  client: ReadingClient,
+  tx: Prisma.TransactionClient,
   data: ReadingData,
-  externalId: string,
+  tz: string,
 ): Promise<WrittenReading | null> {
-  const key = {
-    userId: data.userId,
-    type: data.type,
-    source: data.source,
-    externalId,
-  };
-  const before = await client.measurement.findUnique({
-    where: { userId_type_source_externalId: key },
-    select: { deletedAt: true, measuredAt: true },
+  await lockPapNights(tx, data.userId);
+  const nights = await PapNights.load(tx, data.userId, tz, [data]);
+  const { stored, externalId, timeZone } = nights.resolve(data);
+  if (!stored) {
+    const row = await tx.measurement.create({
+      data: { ...data, externalId, timeZone },
+      include: APPLE_HEALTH_MIRROR_INCLUDE,
+    });
+    return { row, replacedAt: null };
+  }
+  const byHand = data.source === "MANUAL";
+  const revived = stored.deletedAt !== null;
+  if (revived && !byHand) return null;
+  const before = await tx.measurement.findUniqueOrThrow({
+    where: { id: stored.id },
+    include: APPLE_HEALTH_MIRROR_INCLUDE,
   });
-  if (before?.deletedAt && data.source !== "MANUAL") return null;
-  const row = await client.measurement.upsert({
-    where: { userId_type_source_externalId: key },
-    update: {
+  if (!byHand && stored.recordingMethod === "MANUAL") {
+    return { row: before, replacedAt: before.measuredAt };
+  }
+  const hasNote = before.notesEncrypted !== null || before.notes !== null;
+  const writesNote =
+    revived || (data.notesEncrypted !== null && (byHand || !hasNote));
+  const row = await tx.measurement.update({
+    where: { id: stored.id },
+    data: {
       value: data.value,
       unit: data.unit,
       measuredAt: data.measuredAt,
       ingestTokenId: data.ingestTokenId,
-      notes: data.notes,
-      notesEncrypted: data.notesEncrypted,
+      ...(writesNote
+        ? { notes: data.notes, notesEncrypted: data.notesEncrypted }
+        : {}),
       deviceType: data.deviceType,
+      externalId,
+      timeZone,
       deletedAt: null,
       deletedByPersonAt: null,
       syncVersion: { increment: 1 },
     },
-    create: { ...data, externalId },
     include: APPLE_HEALTH_MIRROR_INCLUDE,
   });
-  return {
-    row,
-    replacedAt: before && !before.deletedAt ? before.measuredAt : null,
-  };
+  return { row, replacedAt: revived ? null : stored.measuredAt };
 }
 
 /**
@@ -168,12 +186,11 @@ async function writePapNight(
  * hard delete and fresh insert would not tell it.
  */
 async function writeReading(
-  client: ReadingClient,
+  client: Prisma.TransactionClient,
   data: ReadingData,
   tz: string,
 ): Promise<WrittenReading | null> {
-  const papNight = papNightExternalId(data, tz);
-  if (papNight) return writePapNight(client, data, papNight);
+  if (isPapType(data.type)) return writePapNight(client, data, tz);
   if (data.source === "MANUAL") {
     const tombstone = await client.measurement.findFirst({
       where: {
@@ -212,18 +229,27 @@ async function writeReading(
   return { row, replacedAt: null };
 }
 
-/** A deleted night inside an array: rolls the whole array back. */
-class DeletedNight extends Error {}
+/** A value of an array that was not written, by its place in the request. */
+export interface SkippedReading {
+  index: number;
+  type: MeasurementType;
+  reason: typeof DELETED_IN_HEALTHLOG_REASON;
+}
 
 /**
  * The array arm: every reading in one transaction, so a duplicate anywhere
- * in it rolls the rest back.
+ * in it rolls the rest back. A sleep apnea figure the person deleted is left
+ * out and named instead: the other figures of the night are still news.
  */
 export async function createReadings(
   writer: ReadingWriter,
   input: z.output<typeof createBatchMeasurementSchema>,
 ): Promise<
-  | { rows: MeasurementWithMirrorInput[]; replaced: boolean }
+  | {
+      rows: MeasurementWithMirrorInput[];
+      replaced: boolean;
+      skipped: SkippedReading[];
+    }
   | typeof DUPLICATE_READING
   | typeof EXCLUDED_READING
 > {
@@ -263,20 +289,27 @@ export async function createReadings(
   // retries against.
   const tz = await resolveStoredTimezone(user.timezone);
   let written: WrittenReading[];
+  const skipped: SkippedReading[] = [];
   try {
     written = await prisma.$transaction(async (tx) => {
       const out: WrittenReading[] = [];
       for (const row of kept) {
         const one = await writeReading(tx, row, tz);
-        if (!one) throw new DeletedNight();
-        out.push(one);
+        if (one) out.push(one);
+        else
+          skipped.push({
+            index: data.indexOf(row),
+            type: row.type,
+            reason: DELETED_IN_HEALTHLOG_REASON,
+          });
       }
       return out;
     });
   } catch (err) {
-    if (isP2002(err) || err instanceof DeletedNight) return DUPLICATE_READING;
+    if (isP2002(err)) return DUPLICATE_READING;
     throw err;
   }
+  if (written.length === 0) return DUPLICATE_READING;
   const results = written.map((w) => w.row);
 
   await auditLog("measurement.create.batch", {
@@ -284,7 +317,7 @@ export async function createReadings(
     ipAddress: writer.ipAddress,
     details: {
       count: results.length,
-      types: kept.map((m) => m.type),
+      types: results.map((m) => m.type),
     },
   });
 
@@ -292,8 +325,9 @@ export async function createReadings(
     action: { name: "measurement.create.batch" },
     meta: {
       count: results.length,
-      types: kept.map((m) => m.type),
+      types: results.map((m) => m.type),
       excluded: data.length - kept.length,
+      deleted: skipped.length,
     },
   });
 
@@ -303,6 +337,7 @@ export async function createReadings(
   return {
     rows: results,
     replaced: written.every((w) => w.replacedAt !== null),
+    skipped,
   };
 }
 
@@ -359,11 +394,11 @@ export async function createReading(
 
   let written: WrittenReading | null;
   try {
-    written = await writeReading(
-      prisma,
-      data,
-      await resolveStoredTimezone(user.timezone),
-    );
+    const tz = await resolveStoredTimezone(user.timezone);
+    // A night is looked up and written under a lock, so in one transaction.
+    written = isPapType(type)
+      ? await prisma.$transaction((tx) => writeReading(tx, data, tz))
+      : await writeReading(prisma, data, tz);
   } catch (err) {
     // `isP2002` rather than `instanceof Prisma.PrismaClientKnownRequestError`.
     // The helper's own docblock says why it exists: the structural check

@@ -16,7 +16,8 @@ import { classifyExternalId } from "@/lib/validations/external-id";
 import { encryptNote } from "@/lib/crypto/note-cipher";
 import { isP2002, isP2025 } from "@/lib/prisma-errors";
 import { revivalColumns } from "@/lib/sync/tombstone-repost";
-import { isPapType, papNightExternalId } from "@/lib/sleep/pap-nights";
+import { PapNights } from "@/lib/sleep/pap-night-store";
+import { isPapType } from "@/lib/sleep/pap-nights";
 import { isStorableTimeZone } from "@/lib/tz/reading-zone";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { zonesKnownToPostgres } from "@/lib/tz/reading-zone-sql";
@@ -143,17 +144,25 @@ export async function importJsonMeasurements(
     ),
   ]);
   const held = await heldElsewhere(userId, rows);
-  const tz = rows.some((m) => isPapType(m.type))
-    ? await resolveUserTimezone(userId)
+  const readingOf = (m: JsonImportMeasurement) => ({
+    type: m.type,
+    source: "IMPORT",
+    measuredAt: m.measuredAt,
+    timeZone: readingColumns(m, storableZones).timeZone,
+  });
+  const nights = rows.some((m) => isPapType(m.type))
+    ? await PapNights.load(
+        prisma,
+        userId,
+        await resolveUserTimezone(userId),
+        rows.map(readingOf),
+      )
     : null;
   for (const m of rows) {
     // A sleep apnea figure is keyed on its night, whatever id the file gives.
-    const papNight = tz === null ? null : papNightExternalId(m, tz);
-    const externalId = papNight ?? m.externalId;
-    if (
-      (externalId === undefined || papNight !== null) &&
-      held.has(readingKey(m))
-    ) {
+    const night = isPapType(m.type) ? nights?.resolve(readingOf(m)) : undefined;
+    const externalId = night?.externalId ?? m.externalId;
+    if ((externalId === undefined || night) && held.has(readingKey(m))) {
       tally.stats.skipped++;
       continue;
     }
@@ -172,6 +181,10 @@ export async function importJsonMeasurements(
       // `measuredAt` is already a `Date` (validateEntryInstant transform).
       const measuredAt = m.measuredAt;
       const columns = readingColumns(m, storableZones);
+      if (night) {
+        columns.timeZone = night.timeZone;
+        nights?.add(readingOf(m), night);
+      }
       if (externalId) {
         // INSERT ... RETURNING is the only insertion proof. A concurrent
         // importer can win this key after any existence probe, so attempt
@@ -208,7 +221,14 @@ export async function importJsonMeasurements(
               },
               // The person's own file brings a reading they deleted back
               // (`personDeletionHolds`), as every import path does.
-              data: { ...columns, ...revivalColumns("file-import") },
+              data: {
+                ...columns,
+                // A night keeps the person's note when the file has none.
+                ...(night && !m.notes
+                  ? { notes: undefined, notesEncrypted: undefined }
+                  : {}),
+                ...revivalColumns("file-import"),
+              },
             });
           } catch (err) {
             if (isP2025(err)) {
