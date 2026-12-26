@@ -75,6 +75,7 @@ export async function ingestMeasurementBatch(
     results[result.index] = result;
     if (result.status === "inserted") assessmentsInserted += 1;
     if (result.status === "duplicate") writer.duplicateCount += 1;
+    if (result.status === "failed") writer.failedCount += 1;
   }
 
   await stampSyncCheckpoint({

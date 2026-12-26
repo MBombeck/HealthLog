@@ -14,6 +14,7 @@ import { readSource } from "@/__tests__/helpers/source-files";
 import { HC_SKIP_REASONS } from "@/lib/validations/health-connect-sync";
 import { MEAL_SKIP_REASONS } from "@/lib/validations/nutrition-meals";
 import { FOLDED_WINDOW_REASON } from "@/lib/measurements/folded-window";
+import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
 import { SAME_READING_REASON } from "@/lib/measurements/same-reading";
 import { SYNC_EXCLUDED_REASON } from "@/lib/sync-exclusions/filter";
 
@@ -57,6 +58,7 @@ function emittedReasons(): Set<string> {
     FOLDED_WINDOW_REASON,
     SAME_READING_REASON,
     SYNC_EXCLUDED_REASON,
+    UNWRITABLE_REASON,
   ]);
 }
 
