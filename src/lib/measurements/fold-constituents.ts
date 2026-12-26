@@ -88,6 +88,8 @@ import type {
 import { TOMBSTONE_RETENTION_DAYS } from "@/lib/auth/native-client";
 import { denseSampleExternalIdFilter } from "./dense-intraday-sources";
 
+import { tombstoneSamples } from "./fold-sample-writes";
+
 const DAY_MS = 86_400_000;
 
 /**
@@ -348,12 +350,7 @@ export async function absorbIntoFold(
   ids: readonly string[],
   at: Date = new Date(),
 ): Promise<number> {
-  if (ids.length === 0) return 0;
-  const res = await tx.measurement.updateMany({
-    where: { id: { in: [...ids] }, deletedAt: null },
-    data: { deletedAt: at },
-  });
-  return res.count;
+  return tombstoneSamples(tx, ids, at);
 }
 
 /** Arithmetic mean of a non-empty list of values. */

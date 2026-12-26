@@ -25,6 +25,19 @@ import {
 
 import type { CoachSnapshotResult } from "@/lib/ai/coach/snapshot";
 
+// Nothing is kept from models on this record (`model-exclusions.ts`); the
+// exclusion rule has its own guard.
+vi.mock("@/lib/ai/coach/history-reach-read", async (importOriginal) => {
+  const { NO_MODEL_EXCLUSIONS } = await import("@/lib/ai/model-exclusions");
+  return {
+    ...(await importOriginal<
+      typeof import("@/lib/ai/coach/history-reach-read")
+    >()),
+    readCoachExclusions: async () => new Set(),
+    readModelExclusions: async () => NO_MODEL_EXCLUSIONS,
+  };
+});
+
 const buildCoachSnapshot =
   vi.fn<(userId: string, scope?: unknown) => Promise<CoachSnapshotResult>>();
 vi.mock("@/lib/ai/coach/snapshot", () => ({
@@ -141,7 +154,23 @@ function recentRow(type: string, daysAgo: number, now: Date): GroupRow {
 
 const NOW = new Date("2026-07-26T09:00:00Z");
 
-function snapshot(sections: Record<string, unknown>): CoachSnapshotResult {
+/** What the builder always stamps: which areas it let in, and the window. */
+const ALL_ADMITTED = {
+  sources: [
+    "weight",
+    "pulse",
+    "bp",
+    "glucose",
+    "workouts",
+    "sleep",
+    "hrv",
+    "compliance",
+  ],
+  window: "last30days",
+};
+
+function snapshot(given: Record<string, unknown>): CoachSnapshotResult {
+  const sections = { scope: ALL_ADMITTED, ...given };
   return {
     snapshotJson: JSON.stringify(sections),
     sections,
@@ -278,7 +307,9 @@ describe("the reported case: a metric whose whole history is outside the window"
 
   it("does not call rows inside the window 'outside' it", async () => {
     measurementRows = [recentRow("PULSE", 2, NOW)];
-    buildCoachSnapshot.mockResolvedValue(snapshot({}));
+    buildCoachSnapshot.mockResolvedValue(
+      snapshot({ scope: { sources: ["bp"], window: "last30days" } }),
+    );
 
     const result = await executeCoachTool({
       userId: "u1",
@@ -289,9 +320,10 @@ describe("the reported case: a metric whose whole history is outside the window"
     // Rows exist, recent, and the builder did not admit the source (the
     // snapshot's scope does not list it): a module is off or the person
     // excluded it. Widening would not help, and neither would telling the
-    // person they have no pulse readings.
+    // person they have no pulse readings. How many there are, and when,
+    // stays out of the answer.
     expect(result.reason).toBe("unavailable_in_scope");
-    expect(result.available?.count).toBe(42);
+    expect(result.available).toBeUndefined();
   });
 
   it("says no_summary, not a switched-off module, for an admitted source with rows and no block", async () => {
@@ -464,37 +496,44 @@ describe("classifyAvailability", () => {
   const base = { count: 10, firstDate: "2024-01-01", lastDate: "2024-01-31" };
 
   it("splits on whether the searched window already covered the rows", () => {
-    for (const admitted of [true, false]) {
-      expect(
-        classifyAvailability(
-          { ...base, reachableWithWindow: null },
-          "allTime",
-          admitted,
-        ),
-      ).toBe("outside_window");
-      expect(
-        classifyAvailability(
-          { ...base, reachableWithWindow: "lastYear" },
-          "last30days",
-          admitted,
-        ),
-      ).toBe("outside_window");
-    }
     expect(
       classifyAvailability(
-        { ...base, reachableWithWindow: "last7days" },
-        "last30days",
-        false,
+        { ...base, reachableWithWindow: null },
+        "allTime",
+        true,
       ),
-    ).toBe("unavailable_in_scope");
+    ).toBe("outside_window");
+    expect(
+      classifyAvailability(
+        { ...base, reachableWithWindow: "lastYear" },
+        "last30days",
+        true,
+      ),
+    ).toBe("outside_window");
     // `allTime` is capped at a year, so `lastYear` rows are already inside it.
     expect(
       classifyAvailability(
         { ...base, reachableWithWindow: "lastYear" },
         "allTime",
-        false,
+        true,
       ),
-    ).toBe("unavailable_in_scope");
+    ).toBe("no_summary");
+  });
+
+  it("names an area that is not shared as such, however old its rows", () => {
+    for (const reachableWithWindow of [
+      "last7days",
+      "lastYear",
+      null,
+    ] as const) {
+      expect(
+        classifyAvailability(
+          { ...base, reachableWithWindow },
+          "last30days",
+          false,
+        ),
+      ).toBe("unavailable_in_scope");
+    }
   });
 
   it("blames a setting only when the builder did not admit the domain", () => {
@@ -672,9 +711,11 @@ describe("DATA INVENTORY — the manifest the model reads before it fetches", ()
       sources: [],
       window: "last30days",
     });
-    expect(renderDataInventory(inventory)).toContain(
-      "- medication compliance: EXCLUDED [288 readings",
-    );
+    const line = renderDataInventory(inventory)
+      .split("\n")
+      .find((l) => l.startsWith("- medication compliance:"));
+    expect(line).toContain("EXCLUDED");
+    expect(line).not.toMatch(/288|2025-04-10/);
   });
 });
 

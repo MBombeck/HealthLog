@@ -28,12 +28,13 @@
  */
 import { prisma } from "@/lib/db";
 import { readLocalDailyStats } from "@/lib/day/daily-stats";
+import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
 import { binaryReferenceSex } from "@/lib/profile/sex";
 import { dateOfBirthKey } from "@/lib/tz/date-only";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 
-import { foldNutrientDays } from "./day-total";
+import { loggedNutrientDayTotals } from "./period-summary";
 
 export const ENERGY_BALANCE_MIN_DAYS = 7;
 const TREND_DAYS = 7;
@@ -209,7 +210,7 @@ export async function readEnergyBalance(args: {
   const [intakeRows, stats, seed] = await Promise.all([
     prisma.nutrientIntakeDay.findMany({
       where: { userId: args.userId, nutrient: "energy", day: { gte: first } },
-      select: { day: true, amount: true, source: true },
+      select: { nutrient: true, day: true, amount: true, source: true },
     }),
     readLocalDailyStats({
       userId: args.userId,
@@ -219,22 +220,20 @@ export async function readEnergyBalance(args: {
       tz: args.tz,
       priorityJson: args.sourcePriorityJson,
     }),
-    prisma.measurement.findFirst({
-      where: {
-        userId: args.userId,
-        type: "WEIGHT",
-        deletedAt: null,
-        measuredAt: { lt: from },
-      },
-      orderBy: { measuredAt: "desc" },
-      select: { value: true },
-    }),
+    // The weight before the window, read as the weight tile's headline: of
+    // that day, the reading of the source the person's order puts first.
+    readLatestCanonical(
+      args.userId,
+      args.sourcePriorityJson,
+      null,
+      ["WEIGHT"],
+      from,
+    ),
   ]);
 
-  const intake = new Map<string, number>();
-  for (const [day, fold] of foldNutrientDays(intakeRows, (r) => r.day)) {
-    intake.set(day, fold.total);
-  }
+  const intake =
+    loggedNutrientDayTotals(intakeRows).get("energy") ??
+    new Map<string, number>();
   return computeEnergyBalance({
     dayKeys,
     today,
@@ -242,7 +241,7 @@ export async function readEnergyBalance(args: {
     resting: stats.get("BASAL_ENERGY_BURNED") ?? new Map(),
     active: stats.get("ACTIVE_ENERGY_BURNED") ?? new Map(),
     weight: stats.get("WEIGHT") ?? new Map(),
-    seedWeightKg: seed?.value ?? null,
+    seedWeightKg: seed[0]?.value ?? null,
     profile: {
       sex: binaryReferenceSex(args.gender),
       heightCm: args.heightCm,

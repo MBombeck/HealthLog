@@ -39,6 +39,7 @@ import type { User } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { hashToken } from "@/lib/auth/hmac";
 import { TRUSTED_DEVICE_COOKIE } from "@/lib/auth/trusted-device";
+import { readHostCookie } from "@/lib/auth/host-cookie";
 import { checkRateLimit, refundRateLimit } from "@/lib/rate-limit";
 import type { RateLimitSnapshot } from "@/lib/rate-limit-context";
 import { cookies } from "next/headers";
@@ -73,7 +74,7 @@ export async function knownSignInSource(
 
   let deviceToken: string | undefined;
   try {
-    deviceToken = (await cookies()).get(TRUSTED_DEVICE_COOKIE)?.value;
+    deviceToken = readHostCookie(await cookies(), TRUSTED_DEVICE_COOKIE);
   } catch {
     deviceToken = undefined;
   }

@@ -5,6 +5,14 @@ vi.mock("@/lib/db", () => ({
   prisma: { measurement: { findMany: (...a: unknown[]) => findMany(...a) } },
 }));
 
+const readLatestCanonical = vi.fn();
+vi.mock("@/lib/measurements/latest-canonical", () => ({
+  readLatestCanonical: (...a: unknown[]) => readLatestCanonical(...a),
+}));
+vi.mock("@/lib/rollups/measurement-read", () => ({
+  loadUserSourcePriority: vi.fn(async () => null),
+}));
+
 import {
   computeFitnessAge,
   placeVo2Band,
@@ -62,6 +70,9 @@ describe("computeFitnessAge", () => {
       { value: 44 },
       { value: 43 },
     ]);
+    readLatestCanonical.mockResolvedValueOnce([
+      { type: "VO2_MAX", value: 46, measured_at: NOW },
+    ]);
     const r = await computeFitnessAge("u1", MALE_40, { now: NOW });
     expect(r.status).toBe("ok");
     if (r.status === "ok") {
@@ -81,6 +92,9 @@ describe("computeFitnessAge", () => {
 
   it("ok but band/delta null without demographics; trend suppressed under 3 readings", async () => {
     findMany.mockResolvedValueOnce([{ value: 42 }, { value: 40 }]);
+    readLatestCanonical.mockResolvedValueOnce([
+      { type: "VO2_MAX", value: 42, measured_at: NOW },
+    ]);
     const r = await computeFitnessAge("u1", NO_DEMO, { now: NOW });
     expect(r.status).toBe("ok");
     if (r.status === "ok") {
@@ -88,5 +102,16 @@ describe("computeFitnessAge", () => {
       expect(r.value.fitnessAgeDeltaYears).toBeNull();
       expect(r.value.trendDelta).toBeNull();
     }
+  });
+
+  it("takes VO2 max from the tile's headline, not the newest row of any source", async () => {
+    // The newest row is a second device's; the ladder's source read 44.
+    findMany.mockResolvedValueOnce([{ value: 50 }, { value: 44 }]);
+    readLatestCanonical.mockResolvedValueOnce([
+      { type: "VO2_MAX", value: 44, measured_at: NOW },
+    ]);
+    const r = await computeFitnessAge("u1", MALE_40, { now: NOW });
+    expect(r.status).toBe("ok");
+    if (r.status === "ok") expect(r.value.vo2Max).toBe(44);
   });
 });

@@ -7,11 +7,11 @@ import {
   EMPTY_CYCLE_IMPORT_STATS,
   type CycleImportStats,
 } from "@/lib/cycle/import-accumulator";
+import { type ExportImportPrisma } from "@/lib/measurements/import-apple-health-export-writer";
 import {
   tallyReason,
-  type ExportImportPrisma,
   type ImportTally,
-} from "@/lib/measurements/import-apple-health-export-writer";
+} from "@/lib/measurements/import-apple-health-export-tally";
 
 /** A reproductive sample bound for a CYCLE day-log. */
 export interface CycleSample {

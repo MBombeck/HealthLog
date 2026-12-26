@@ -35,9 +35,9 @@ import {
   readSessionCookie,
 } from "@/lib/auth/session-cookie";
 import { mintNativeHandoff } from "@/lib/auth/native-handoff";
+import { expireHostCookie, readHostCookie } from "@/lib/auth/host-cookie";
 import {
   NATIVE_HANDOFF_STATE_COOKIE,
-  NATIVE_HANDOFF_STATE_COOKIE_PATH,
   buildWebHandoffCallbackUrl,
   decodeNativeHandoffState,
   type NativeHandoffErrorReason,
@@ -45,16 +45,9 @@ import {
 
 export const dynamic = "force-dynamic";
 
-/**
- * The state cookie is path-scoped to `/api/auth/native`; RFC 6265 keys cookies
- * by name+domain+path, so the delete must repeat that path or it silently
- * targets `/` and leaves the single-use blob alive.
- */
+/** Expire the single-use state cookie under the attributes it was set with. */
 function deleteStateCookie(response: NextResponse): void {
-  response.cookies.delete({
-    name: NATIVE_HANDOFF_STATE_COOKIE,
-    path: NATIVE_HANDOFF_STATE_COOKIE_PATH,
-  });
+  expireHostCookie(response.cookies, NATIVE_HANDOFF_STATE_COOKIE);
 }
 
 export const GET = apiHandler(async (req: NextRequest) => {
@@ -84,7 +77,7 @@ export const GET = apiHandler(async (req: NextRequest) => {
   // (1) The encrypted, tamper-authenticated state cookie. A missing, forged, or
   // tampered blob (AES-256-GCM auth tag) fails to decode → no mint.
   const state = decodeNativeHandoffState(
-    req.cookies.get(NATIVE_HANDOFF_STATE_COOKIE)?.value,
+    readHostCookie(req.cookies, NATIVE_HANDOFF_STATE_COOKIE),
   );
   if (!state) {
     annotate({ meta: { reason: "invalid_state" } });

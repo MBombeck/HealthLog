@@ -10,9 +10,13 @@
 import { resolveWeekStart } from "@/lib/week-start";
 import { prisma } from "@/lib/db";
 import type { MeasurementType } from "@/generated/prisma/client";
-import { readNewestRowsPerType } from "@/lib/measurements/newest-per-type";
+import {
+  readNewestRowsPerType,
+  type SourceLadder,
+} from "@/lib/measurements/newest-per-type";
 import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
 import { dayValueReadings } from "@/lib/measurements/day-series";
+import { isSourceRankedType } from "@/lib/analytics/source-rank-sql";
 import { parseCoachPrefs } from "@/lib/validations/coach-prefs";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/resolver";
 import { locales, defaultLocale, type Locale } from "@/lib/i18n/config";
@@ -275,14 +279,16 @@ export function resolveSnapshotCutoffs(
  * sparse type's rows out of the read and a single-source build sees exactly
  * the rows the full build gives that source. Oldest first. `glucoseContext`
  * rides along so the glucose block can split fasting / postprandial / random
- * / bedtime without a second query; NULL on every non-glucose row.
+ * / bedtime without a second query; NULL on every non-glucose row. Each day of
+ * a type with a source ladder keeps the rows of the source the person's order
+ * puts first (`ladder`), so the latest reading, the means and the grounding
+ * values are the figures the dashboard shows.
  */
 export async function readSnapshotMeasurementRows(
   userId: string,
   wantedTypes: readonly MeasurementType[],
   cutoff: Date,
-  tz: string,
-  priorityJson: unknown,
+  ladder: SourceLadder,
 ) {
   const { rows, cappedTypes } = await readNewestRowsPerType(
     userId,
@@ -290,6 +296,7 @@ export async function readSnapshotMeasurementRows(
     {
       perTypeCap: SNAPSHOT_MEASUREMENT_ROW_CAP,
       since: cutoff,
+      ladder,
     },
   );
   const out: Array<{
@@ -313,10 +320,13 @@ export async function readSnapshotMeasurementRows(
       glucoseContext: row.glucoseContext,
     });
   }
+  const { priorityJson, timeZone } = ladder;
   for (const [type, list] of summed) {
-    // A type cut by the cap has a partial oldest day; it is left out.
-    for (const day of dayValueReadings(type, list, tz, priorityJson, {
-      capped: cappedTypes.includes(type),
+    // A type cut by the cap has a partial oldest day; it is left out. For a
+    // ranked type the ladder narrowing already dropped that day, and dropping
+    // the oldest again would lose a whole one.
+    for (const day of dayValueReadings(type, list, timeZone, priorityJson, {
+      capped: cappedTypes.includes(type) && !isSourceRankedType(type),
     })) {
       out.push({ type, ...day, glucoseContext: null });
     }

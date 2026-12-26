@@ -91,7 +91,7 @@ const ALLOWED: Record<string, string> = {
     "STRESS_SCORE or STRAIN_SCORE (the `type` argument), the COMPUTED rows the nightly jobs write, one a day, over the history window.",
   "lib/analytics/summaries-slice-passes.ts::(shorthand)":
     "one hourly-mean type (pulse) over one local day, the latest: the same rows the day view reads for that day, bounded by a day, not by the sampling history",
-  "lib/insights/comprehensive-generate.ts::(shorthand)":
+  "lib/insights/comparison-snapshot.ts::(shorthand)":
     'Only reached for SLEEP_DURATION (guarded by `type === "SLEEP_DURATION"`); a few stage rows per night.',
   "lib/insights/derived/vascular-age.ts::VASCULAR_AGE_TYPE":
     "A constant for a type written at most a few times a day.",

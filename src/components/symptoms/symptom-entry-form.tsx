@@ -39,6 +39,7 @@ import {
 import { showEntrySavedToast } from "@/components/forms/entry-saved-toast";
 import { removeSavedSymptomEvents } from "@/components/forms/entry-undo";
 import { localizedApiError } from "@/lib/api/localized-error";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
 import { useTranslations } from "@/lib/i18n/context";
 import {
   SYMPTOM_INTENSITY_MAX,
@@ -60,14 +61,9 @@ import {
   useSymptomDefinitions,
 } from "./use-symptoms";
 import { useQueryClient } from "@tanstack/react-query";
+import { instantFromField, nowFieldValue } from "@/lib/tz/instant-field";
 
 const NOTE_MAX_LENGTH = 500;
-
-function nowLocalValue(): string {
-  const now = new Date();
-  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 16);
-}
 
 interface SymptomEntryFormProps {
   onSuccess?: () => void;
@@ -88,22 +84,21 @@ export function SymptomEntryForm({
   defaultDate,
 }: SymptomEntryFormProps) {
   const { t } = useTranslations();
+  const timeZone = useFormTimezone();
   const recordName = useActiveRecordName();
   const { canManageDomain } = useRecordCapabilities();
   const canDefine = canManageDomain("illness");
   const definitions = useSymptomDefinitions(false);
-  // Resolved ones too: a backdated occurrence may belong to an illness that
-  // has since ended, as long as it happened while that one ran.
+  // Resolved ones too: a backdated occurrence may belong to one of them.
   const episodes = useIllnessEpisodes(true);
   const log = useLogSymptomEvents();
   const queryClient = useQueryClient();
   // Each symptom's last intensity: a picked symptom's slider starts there.
   const latest = useLatestSymptomIntensities();
-
   const picks = useSymptomPicks();
   const { picked } = picks;
   const [occurredAt, setOccurredAt] = useState(() =>
-    localDateTimeValue(defaultDate),
+    localDateTimeValue(timeZone, defaultDate),
   );
   const [note, setNote] = useState("");
   const [episodeId, setEpisodeId] = useState<string | null>(null);
@@ -114,7 +109,6 @@ export function SymptomEntryForm({
 
   const formId = useId();
   const errorId = useId();
-
   const list = definitions.data?.definitions ?? [];
   const limit = definitions.data?.limit ?? 0;
   // Only symptoms the person named hold a slot, not Apple Health's built-ins.
@@ -123,7 +117,8 @@ export function SymptomEntryForm({
   const labelById = new Map(list.map((d) => [d.id, d.label]));
   const busy = log.isPending;
   // Exactly the episodes the server admits at the chosen time.
-  const episodeOptions = linkableEpisodes(episodes.data ?? [], occurredAt);
+  const instant = instantFromField(occurredAt, timeZone);
+  const episodeOptions = linkableEpisodes(episodes.data ?? [], instant);
   const linkedEpisodeId = effectiveEpisodeId(episodeId, episodeOptions);
 
   function togglePick(id: string) {
@@ -134,7 +129,7 @@ export function SymptomEntryForm({
   function resetForm() {
     picks.reset();
     setPickerKey((k) => k + 1);
-    setOccurredAt(localDateTimeValue(defaultDate));
+    setOccurredAt(localDateTimeValue(timeZone, defaultDate));
     setNote("");
     setEpisodeId(null);
     setSymptomError(null);
@@ -147,16 +142,16 @@ export function SymptomEntryForm({
     if (picked.length === 0) {
       setSymptomError(t("symptoms.entry.symptomRequired"));
     }
-    if (!picks.validate()) return;
+    if (instant === null) setError(t("symptoms.saveError"));
+    if (!picks.validate() || instant === null) return;
 
-    const occurredAtIso = new Date(occurredAt).toISOString();
     let events: Array<{ id: string }>;
     try {
       events = await log.mutateAsync(
         picked.map((definitionId) => ({
           definitionId,
           intensity: picks.intensities[definitionId] ?? 0,
-          occurredAt: occurredAtIso,
+          occurredAt: instant,
           note: note.trim() ? note.trim() : undefined,
           episodeId: linkedEpisodeId ?? undefined,
         })),
@@ -258,10 +253,11 @@ export function SymptomEntryForm({
         hint={t("symptoms.entry.whenHint")}
       >
         <DateTimeField
+          timeZone={timeZone}
           id={`${formId}-occurred-at`}
           value={occurredAt}
           onChange={setOccurredAt}
-          max={nowLocalValue()}
+          max={nowFieldValue(timeZone)}
           required
           aria-required="true"
         />

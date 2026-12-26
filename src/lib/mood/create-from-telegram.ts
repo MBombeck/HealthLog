@@ -20,7 +20,6 @@ import { MOOD_ENUM_BY_SCORE } from "@/lib/mood/labels";
 import { getScoreForMood } from "@/lib/validations/mood";
 import { deriveA1 } from "@/lib/mood/level-a";
 import { moodDateKey } from "@/lib/mood/date-key";
-import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { encryptNote } from "@/lib/crypto/note-cipher";
 import { invalidateUserMood } from "@/lib/cache/invalidate";
 import { recomputeMoodBucketsForEntry } from "@/lib/rollups/mood-rollups";
@@ -47,7 +46,8 @@ export interface TelegramMoodResult {
 export async function logTelegramMood(input: {
   userId: string;
   score: number;
-  tz: string | null;
+  /** The account's zone: the day and the stored `tz` of the entry. */
+  tz: string;
   /** Stable per-tap id for Telegram redelivery dedup. */
   externalId: string;
   note?: string | null;
@@ -63,8 +63,7 @@ export async function logTelegramMood(input: {
   }
   const score = getScoreForMood(mood);
   const moodLoggedAt = new Date();
-  const tz = input.tz ?? DEFAULT_TIMEZONE;
-  const date = moodDateKey(moodLoggedAt, tz);
+  const date = moodDateKey(moodLoggedAt, input.tz);
 
   const existing = await prisma.moodEntry.findUnique({
     where: {
@@ -85,7 +84,7 @@ export async function logTelegramMood(input: {
     data: {
       userId: input.userId,
       date,
-      tz,
+      tz: input.tz,
       mood,
       score,
       // v1.37 — pleasantness derived from the same label the score comes

@@ -66,6 +66,16 @@ describe("dashboard summary reads — latest reading per type", () => {
 });
 
 describe("dashboard summary reads — sparkline rollup buckets", () => {
+  it("keeps one bucket per day, the source the person's order puts first", () => {
+    const sql = code(READS);
+    const spark = sql.slice(sql.indexOf("export function readSparkBuckets"));
+    expect(spark).toMatch(/buildSourceRankCase\(\s*priorityJson,/);
+    expect(spark).toMatch(
+      /PARTITION\s+BY\s+r\."type",\s*r\."bucket_start"\s+ORDER\s+BY\s+\(\$\{rank\}\)/,
+    );
+    expect(spark).toMatch(/WHERE\s+day\.source_rn\s*=\s*1/);
+  });
+
   it("carries a type predicate so the rollup key can drive the read", () => {
     const sql = code(READS);
     // `measurement_rollups` is keyed (user_id, type, granularity,
@@ -98,9 +108,13 @@ describe("dashboard summary reads — sparkline rollup buckets", () => {
 describe("dashboard summary reads — the route keeps using them", () => {
   it("calls the shared readers instead of inlining its own SQL", () => {
     const route = code(ROUTE);
-    expect(route).toMatch(/readLatestEver\(prisma, userId, measurementTypes\b/);
+    // Both with the person's source order: the cards' headline and the
+    // sparkline's day points are the ladder's source.
     expect(route).toMatch(
-      /readSparkBuckets\(\s*prisma,\s*userId,\s*measurementTypes,/,
+      /readLatestEver\(\s*prisma,\s*userId,\s*measurementTypes,\s*null,\s*\{\s*priorityJson\s*\}\s*\)/,
+    );
+    expect(route).toMatch(
+      /readSparkBuckets\(\s*prisma,\s*userId,\s*measurementTypes,\s*SPARK_DAYS,\s*priorityJson,?\s*\)/,
     );
     expect(route).toMatch(/readActivityDayKeys\(\s*prisma,\s*userId,/);
     // No second copy of a read can drift out of the guarded module.

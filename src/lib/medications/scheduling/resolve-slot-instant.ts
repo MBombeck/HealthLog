@@ -113,8 +113,8 @@ export interface ResolveSlotInput {
    * simply not a candidate, so the write either snaps to a past/current
    * slot within tolerance or falls through to `null` (standalone row).
    *
-   * Defaults to `false` so read-only / projection callers (UI display,
-   * pending-row dedup) keep snapping to future slots as before.
+   * Defaults to `false` so callers that do not record a take keep
+   * snapping to future slots as before.
    */
   isTakenWrite?: boolean;
   /**

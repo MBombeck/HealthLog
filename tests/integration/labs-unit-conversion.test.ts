@@ -16,7 +16,10 @@
  *     (the stored number is converted, so the printed one is what matches);
  *   - changing the value of a converted reading clears the conversion record,
  *     and an edit that sends the value back unchanged keeps it;
- *   - the list returns the fields.
+ *   - the list returns the fields;
+ *   - an older reading linked under another unit than its marker's is read in
+ *     the marker's unit when the pair converts (in its own, without the
+ *     marker's band, when it does not), and an edit writes it as it is read.
  */
 import { NextRequest } from "next/server";
 import { beforeAll, describe, expect, it, vi } from "vitest";
@@ -371,6 +374,95 @@ describe("lab unit conversion, one record", { shuffle: false }, () => {
       }
       const one = await call<Dto>("one", "GET", undefined, converted[0].id);
       expect(one.json.data!.converted).toBe(true);
+    });
+  });
+
+  describe("an older reading in another unit than its marker's", () => {
+    async function legacyRow(id: string, value: number, unit: string) {
+      await prisma.biomarker.upsert({
+        where: { id: "bm-legacy" },
+        update: {},
+        create: {
+          id: "bm-legacy",
+          userId: USER,
+          name: "Fasting glucose",
+          unit: "mg/dL",
+          lowerBound: 70,
+          upperBound: 99,
+          analyteKey: "fasting-glucose",
+        },
+      });
+      // Written straight to the table: no write path stores this any more.
+      await prisma.labResult.create({
+        data: {
+          id,
+          userId: USER,
+          biomarkerId: "bm-legacy",
+          analyte: "Glucose",
+          value,
+          unit,
+          takenAt: new Date("2024-03-01T08:00:00.000Z"),
+          source: "MANUAL",
+        },
+      });
+    }
+
+    it("is read in the marker's unit and judged against its band", async () => {
+      await legacyRow("lr-legacy-1", 5, "mmol/L");
+      const one = await call<Dto>("one", "GET", undefined, "lr-legacy-1");
+      expect(one.json.data!.unit).toBe("mg/dL");
+      expect(one.json.data!.value).toBeCloseTo(5 * MGDL_PER_MMOL, 6);
+      expect(one.json.data!.rangeStatus).toBe("in-range");
+      expect(one.json.data!.converted).toBe(true);
+      expect(one.json.data!.sourceValue).toBe(5);
+      expect(one.json.data!.sourceUnit).toBe("mmol/L");
+    });
+
+    it("is written in the marker's unit when its value is edited", async () => {
+      await legacyRow("lr-legacy-2", 5, "mmol/L");
+      const edited = await call<Dto>(
+        "one",
+        "PUT",
+        { value: 120 },
+        "lr-legacy-2",
+      );
+      expect(edited.status).toBe(200);
+      expect(edited.json.data!.value).toBe(120);
+      expect(edited.json.data!.unit).toBe("mg/dL");
+      expect(edited.json.data!.rangeStatus).toBe("above");
+      const row = await prisma.labResult.findUnique({
+        where: { id: "lr-legacy-2" },
+      });
+      expect(row!.unit).toBe("mg/dL");
+      expect(row!.sourceValue).toBeNull();
+    });
+
+    it("keeps what was printed when the value comes back unchanged", async () => {
+      await legacyRow("lr-legacy-3", 5, "mmol/L");
+      const shown = await call<Dto>("one", "GET", undefined, "lr-legacy-3");
+      const edited = await call<Dto>(
+        "one",
+        "PUT",
+        { value: shown.json.data!.value, note: "fasting" },
+        "lr-legacy-3",
+      );
+      expect(edited.status).toBe(200);
+      expect(edited.json.data!.value).toBe(shown.json.data!.value);
+      expect(edited.json.data!.converted).toBe(true);
+      const row = await prisma.labResult.findUnique({
+        where: { id: "lr-legacy-3" },
+      });
+      expect(row!.unit).toBe("mg/dL");
+      expect(row!.sourceValue).toBe(5);
+      expect(row!.sourceUnit).toBe("mmol/L");
+    });
+
+    it("keeps its own unit and no band when the pair does not convert", async () => {
+      await legacyRow("lr-legacy-4", 5, "IU/L");
+      const one = await call<Dto>("one", "GET", undefined, "lr-legacy-4");
+      expect(one.json.data!.unit).toBe("IU/L");
+      expect(one.json.data!.value).toBe(5);
+      expect(one.json.data!.rangeStatus).toBe("unknown");
     });
   });
 });

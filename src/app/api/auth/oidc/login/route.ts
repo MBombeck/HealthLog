@@ -5,6 +5,7 @@ import { annotate, getEvent } from "@/lib/logging/context";
 import { checkAuthSurfaceRateLimit } from "@/lib/rate-limit";
 import { encrypt } from "@/lib/crypto";
 import { shouldEmitSecureCookie } from "@/lib/auth/secure-cookie";
+import { readHostCookie, setHostCookie } from "@/lib/auth/host-cookie";
 import { transportVerdict } from "@/lib/auth/client-transport";
 import { s256Challenge, isValidChallenge } from "@/lib/mcp/oauth/pkce";
 import { apiError } from "@/lib/api-response";
@@ -21,11 +22,7 @@ import {
   oidcAppUrl,
   sanitizeOidcNextPath,
 } from "@/lib/auth/oidc";
-import {
-  OIDC_STATE_COOKIE,
-  OIDC_STATE_COOKIE_PATH,
-  OIDC_STATE_TTL_MS,
-} from "@/lib/auth/oidc-cookie";
+import { OIDC_STATE_COOKIE, OIDC_STATE_TTL_MS } from "@/lib/auth/oidc-cookie";
 import {
   CLAIM_COOKIE,
   CLAIM_ERROR_PATH,
@@ -145,7 +142,7 @@ export const GET = apiHandler(async (req: NextRequest) => {
   // to the provider; the callback checks both again.
   let claimBinding: string | null = null;
   if (isClaim) {
-    const claim = readClaimCookie(req.cookies.get(CLAIM_COOKIE)?.value);
+    const claim = readClaimCookie(readHostCookie(req.cookies, CLAIM_COOKIE));
     if (!claim || !(await isHandoverUsable(claim.handoverId))) {
       annotate({ meta: { reason: "claim_expired" } });
       return loginError("claim_expired");
@@ -214,16 +211,9 @@ export const GET = apiHandler(async (req: NextRequest) => {
         : {}),
     }),
   );
-  response.cookies.set(OIDC_STATE_COOKIE, cookiePayload, {
-    httpOnly: true,
-    secure: shouldEmitSecureCookie(),
-    // Cross-site top-level redirect back from the IdP, same reasoning as
-    // the session cookie and the Withings OAuth state cookie.
-    sameSite: "lax",
+  // Lax: the browser comes back on the IdP's cross-site top-level redirect.
+  setHostCookie(response.cookies, OIDC_STATE_COOKIE, cookiePayload, {
     maxAge: Math.floor(OIDC_STATE_TTL_MS / 1000),
-    // Shared constant — the callback's delete must repeat this exact path
-    // (RFC 6265 keys cookies by name+domain+path).
-    path: OIDC_STATE_COOKIE_PATH,
   });
 
   return response;

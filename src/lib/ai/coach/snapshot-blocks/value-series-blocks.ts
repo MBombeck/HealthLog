@@ -4,6 +4,7 @@ import {
 } from "@/lib/measurements/display-transform";
 import type { IsoWeekday } from "@/lib/week-start";
 import type { ReferenceMetric } from "@/lib/reference-ranges";
+import type { GroundingValues } from "../reference-grounding";
 import { HRV_MEASURES } from "@/lib/measurements/hrv-measure";
 import {
   bucketWeekly,
@@ -271,13 +272,17 @@ export const VALUE_SERIES_SOURCES: ReadonlySet<CoachScopeSource> = new Set(
   VALUE_BLOCKS.map((block) => block.source),
 );
 
-const TYPE_TO_REFERENCE_METRIC: Readonly<Record<string, ReferenceMetric>> = {
+// No BODY_MASS_INDEX: the BMI the grounding names is the latest weight over
+// the profile height (`features.weight.bmi`, none where the adult cut-offs do
+// not grade the record), never the value a scale stored with its own height.
+export const TYPE_TO_REFERENCE_METRIC: Readonly<
+  Record<string, ReferenceMetric>
+> = {
   RESTING_HEART_RATE: "RESTING_HEART_RATE",
   OXYGEN_SATURATION: "OXYGEN_SATURATION",
   RESPIRATORY_RATE: "RESPIRATORY_RATE",
   PULSE_WAVE_VELOCITY: "PULSE_WAVE_VELOCITY",
   BODY_TEMPERATURE: "BODY_TEMPERATURE",
-  BODY_MASS_INDEX: "BMI",
   VISCERAL_FAT: "VISCERAL_FAT",
   ACTIVITY_STEPS: "STEPS",
 };
@@ -298,7 +303,7 @@ interface ValueSeriesBlocksContext {
   metrics: Set<CoachProvenanceMetric>;
   counts: NonNullable<CoachProvenance["counts"]>;
   registerBlock: RegisterBlock;
-  groundingValues: Map<ReferenceMetric, number>;
+  groundingValues: GroundingValues;
   /** The reader's units; every block is stated and labelled in them. */
   units: UnitPreferences;
 }

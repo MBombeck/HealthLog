@@ -44,11 +44,17 @@ const DELIVERY_FORM_KEYS: readonly MedicationDeliveryForm[] = [
 const COUNT_UNITS = new Set([
   "tablets",
   "capsules",
+  "sachets",
   "drops",
   "puffs",
   "sprays",
+  "pumps",
   "pieces",
 ]);
+
+/** Text after the amount that is none of the offered units. */
+const isOwnUnit = (unit: string): boolean =>
+  unit !== "" && !DOSE_UNIT_KEYS.some((key) => key === unit);
 
 /** The units a counted dose takes from the supply, or null when unreadable. */
 function countedUnits(amount: string, unit: string): string | null {
@@ -78,6 +84,8 @@ export function Step3Dose({ payload, applyPartial }: StepProps) {
   const askUnitsPerDose =
     counted === null ||
     parseUnitsPerDoseInput(payload.unitsPerDose) !== Number(counted);
+
+  const ownUnit = payload.optional?.words || payload.doseUnit;
 
   function toggleAllowedSite(site: InjectionSiteKey, checked: boolean) {
     const current = new Set(payload.allowedInjectionSites);
@@ -135,6 +143,11 @@ export function Step3Dose({ payload, applyPartial }: StepProps) {
                   {t(`medications.wizard.steps.step3.unit.${u}`)}
                 </SelectItem>
               ))}
+              {/* A stored dose in its own words shows them as its unit, and
+                  still offers them after another one was picked. */}
+              {isOwnUnit(ownUnit) && (
+                <SelectItem value={ownUnit}>{ownUnit}</SelectItem>
+              )}
             </SelectContent>
           </Select>
         </div>

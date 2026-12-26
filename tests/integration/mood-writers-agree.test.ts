@@ -149,7 +149,6 @@ describe("mood writers agree on the derived level-A value", () => {
     const mcp = await logMcpMood({
       userId: USER,
       score: 4,
-      tz: "Europe/Berlin",
       idempotencyKey: "writer-mcp-1",
     });
     expect(mcp.status).toBe("written");

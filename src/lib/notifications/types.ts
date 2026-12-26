@@ -46,8 +46,8 @@ export const EVENT_TYPES = [
   // emotionally-loaded surface.
   "MOOD_REMINDER",
   // v1.15 — cycle reminders. Both default OFF (see EVENT_DEFAULT_ENABLED)
-  // and are gated again on `CycleProfile.cycleTrackingEnabled`, so a user
-  // opts in twice before the server nudges about an intent-revealing,
+  // and are gated again on the resolved cycle module, so nobody is nudged
+  // without having switched the event on for an intent-revealing,
   // privacy-sensitive surface. `CYCLE_PERIOD_SOON` fires a couple of days
   // before the predicted next-period start; `CYCLE_PERIOD_CONFIRM` is a
   // gentle "did your period start?" on/after the predicted start while no
@@ -200,7 +200,7 @@ export const EVENT_DEFAULT_ENABLED: Record<EventType, boolean> = {
   // flipped on before the dispatcher will surface the channel.
   MOOD_REMINDER: false,
   // v1.15 — cycle reminders default OFF. Even if a future surface forgets
-  // to gate on `CycleProfile.cycleTrackingEnabled`, this per-event default
+  // to gate on the cycle module, this per-event default
   // also has to be flipped on before the dispatcher surfaces the channel.
   CYCLE_PERIOD_SOON: false,
   CYCLE_PERIOD_CONFIRM: false,

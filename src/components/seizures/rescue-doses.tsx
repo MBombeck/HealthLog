@@ -15,6 +15,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { FieldGroup } from "@/components/ui/field-group";
 import { NativeSelect } from "@/components/ui/native-select";
 import { localizedApiError } from "@/lib/api/localized-error";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import {
   SEIZURE_RESCUE_EFFECTS,
@@ -22,8 +23,12 @@ import {
   type SeizureEventDTO,
 } from "@/lib/seizures/shared";
 
-import { nowLocalValue, toLocalValue } from "./seizure-format";
 import { useRescueDoseMutations, useRescueMedications } from "./use-seizures";
+import {
+  instantFieldValue,
+  instantFromField,
+  nowFieldValue,
+} from "@/lib/tz/instant-field";
 
 /** The doses given for a recorded seizure, with their effect, editable. */
 export function RescueDoses({
@@ -35,21 +40,31 @@ export function RescueDoses({
 }) {
   const { t } = useTranslations();
   const fmt = useFormatters();
+  const timeZone = useFormTimezone();
   const { create, update, remove } = useRescueDoseMutations();
   const meds = useRescueMedications();
   const [medicationId, setMedicationId] = useState("");
-  const [givenAt, setGivenAt] = useState(() => toLocalValue(event.onsetAt));
+  const [givenAt, setGivenAt] = useState(() =>
+    instantFieldValue(event.onsetAt, timeZone),
+  );
   const [route, setRoute] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   async function add() {
     setError(null);
+    // The offered time is the onset itself, to the second: cut to the minute
+    // it put the dose before the seizure it was given for.
+    const at = instantFromField(givenAt, timeZone, event.onsetAt);
+    if (at === null) {
+      setError(t("seizures.saveError"));
+      return;
+    }
     try {
       await create.mutateAsync({
         eventId: event.id,
         body: {
           medicationId,
-          givenAt: new Date(givenAt).toISOString(),
+          givenAt: at,
           route: route || null,
         },
       });
@@ -155,10 +170,11 @@ export function RescueDoses({
             label={t("seizures.rescue.givenAt")}
           >
             <DateTimeField
+              timeZone={timeZone}
               id="rescue-add-given-at"
               value={givenAt}
               onChange={setGivenAt}
-              max={nowLocalValue()}
+              max={nowFieldValue(timeZone)}
             />
           </FieldGroup>
           <FieldGroup

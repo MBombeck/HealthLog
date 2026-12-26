@@ -12,7 +12,11 @@ import { annotate } from "@/lib/logging/context";
 export const dynamic = "force-dynamic";
 
 export const GET = apiHandler(async () => {
-  const { user } = await requireAuth();
+  const { user, actor } = await requireAuth();
   annotate({ action: { name: "integrations.overview" } });
-  return apiSuccess(await loadIntegrationOverview(user.id));
+  return apiSuccess(
+    await loadIntegrationOverview(user.id, {
+      actingForAnother: actor.id !== user.id,
+    }),
+  );
 });

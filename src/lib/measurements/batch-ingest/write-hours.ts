@@ -3,10 +3,15 @@
  * measurements. One write per slot: the last entry for one start wins (an
  * earlier one in the same batch is a superseded duplicate), and the two
  * starts of the hour a fall-back day repeats are summed
- * (`combineHourWrites`).
+ * (`combineHourWrites`). An hour of a metric the person keeps out of the
+ * sync is left out first.
  */
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
+import {
+  SYNC_EXCLUDED_REASON,
+  withoutExcludedReadings,
+} from "@/lib/sync-exclusions/filter";
 import {
   combineHourWrites,
   writeHourBuckets,
@@ -46,7 +51,26 @@ export async function writeBatchHours(args: {
   };
   if (!(hourWrites.length > 0 && accountTz)) return outcome;
 
-  const { writes, superseded } = combineHourWrites(hourWrites);
+  // An hour of a metric the person keeps out of the Apple Health sync is
+  // answered `skipped`, as the metric's readings are, before the hours of
+  // one slot are summed, and never reaches the profile.
+  const { kept, excluded } = await withoutExcludedReadings(
+    prisma,
+    hourWrites,
+    (hour) => ({
+      userId,
+      source: "APPLE_HEALTH",
+      type: hour.type,
+      measuredAt: new Date(hour.startMs),
+    }),
+  );
+  for (const i of excluded) {
+    const { index } = hourWrites[i]!;
+    results[index] = { index, status: "skipped", reason: SYNC_EXCLUDED_REASON };
+  }
+  if (kept.length === 0) return outcome;
+
+  const { writes, superseded } = combineHourWrites(kept);
   for (const index of superseded) {
     results[index] = {
       index,

@@ -26,6 +26,8 @@ export interface Relation {
 
 export interface ModelShape {
   scalars: string[];
+  /** The scalars declared optional (`String?`); a subset of `scalars`. */
+  optionalScalars: string[];
   relations: Relation[];
 }
 
@@ -49,6 +51,7 @@ export function parseWipeSchema(
   const out = new Map<string, ModelShape>();
   for (const block of blocks) {
     const scalars: string[] = [];
+    const optionalScalars: string[] = [];
     const relations: Relation[] = [];
     for (const rawLine of block.body.split("\n")) {
       const line = rawLine.trim();
@@ -72,8 +75,9 @@ export function parseWipeSchema(
         continue;
       }
       scalars.push(field);
+      if (isOptional) optionalScalars.push(field);
     }
-    out.set(block.name, { scalars, relations });
+    out.set(block.name, { scalars, optionalScalars, relations });
   }
   return out;
 }

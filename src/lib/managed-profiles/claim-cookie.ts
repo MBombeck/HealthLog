@@ -10,9 +10,9 @@
  *   - AES-256-GCM with the at-rest key (`encrypt`), so it can be neither read
  *     nor forged, and it carries its own expiry on top of `Max-Age`.
  *   - `HttpOnly`, `SameSite=Lax` (the browser returns from the provider on a
- *     cross-site top-level GET and must carry it), `Secure` through
- *     `shouldEmitSecureCookie()`.
- *   - Scoped to `/api/auth/oidc`, the only two routes that read it.
+ *     cross-site top-level GET and must carry it), and `__Host-` with `Secure`
+ *     wherever cookies are `Secure` (`host-cookie.ts`), so a sibling host
+ *     cannot plant one.
  *   - `binding` is a fresh random value per start. The login copies it into
  *     the encrypted OIDC state, and the callback admits the claim only when
  *     the cookie and the state carry the same one, so a claim cookie from a
@@ -23,10 +23,9 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { NextResponse } from "next/server";
 
 import { decrypt, encrypt } from "@/lib/crypto";
-import { shouldEmitSecureCookie } from "@/lib/auth/secure-cookie";
+import { expireHostCookie, setHostCookie } from "@/lib/auth/host-cookie";
 
 export const CLAIM_COOKIE = "hl_claim";
-export const CLAIM_COOKIE_PATH = "/api/auth/oidc";
 export const CLAIM_COOKIE_TTL_MS = 10 * 60 * 1000;
 
 /**
@@ -59,12 +58,8 @@ export function setClaimCookie(
       e: now + CLAIM_COOKIE_TTL_MS,
     }),
   );
-  response.cookies.set(CLAIM_COOKIE, sealed, {
-    httpOnly: true,
-    secure: shouldEmitSecureCookie(),
-    sameSite: "lax",
+  setHostCookie(response.cookies, CLAIM_COOKIE, sealed, {
     maxAge: Math.floor(CLAIM_COOKIE_TTL_MS / 1000),
-    path: CLAIM_COOKIE_PATH,
   });
   return { ...claim, binding };
 }
@@ -105,7 +100,7 @@ export function claimMatchesBinding(
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** Expire the claim cookie on a response; the path must repeat the set's. */
+/** Expire the claim cookie on a response. */
 export function clearClaimCookie(response: NextResponse): void {
-  response.cookies.delete({ name: CLAIM_COOKIE, path: CLAIM_COOKIE_PATH });
+  expireHostCookie(response.cookies, CLAIM_COOKIE);
 }

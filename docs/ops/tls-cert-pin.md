@@ -65,8 +65,9 @@ persisted "last-seen" row:
 - A persisted last-seen baseline would silently adopt the first rotated pin
   and suppress the very alarm the pinned client needs.
 - When the env var is unset, the monitor fails **loud, not open**: it logs
-  the served pin (so you can seed the baseline) and warns "not configured",
-  but never auto-adopts what it observed.
+  the served pin on every pass (so you can seed the baseline) and warns "not
+  configured" on the first pass after a start, but never auto-adopts what it
+  observed.
 
 ## Setting the baseline
 

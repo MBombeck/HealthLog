@@ -36,6 +36,7 @@ import {
   HC_EXERCISE_TYPE_SCHEME_KEY,
   decisiveHealthConnectCodes,
   decisiveHealthConnectScheme,
+  legacyWrittenHealthConnectSport,
   mapHealthConnectSportType,
 } from "@/lib/import/health-connect/exercise-types";
 import { getGlobalBoss } from "@/lib/jobs/boss-instance";
@@ -54,13 +55,14 @@ const MAX_BATCHES = 40;
 
 /**
  * One rule per decided code: the numbering it came in, the sport the old
- * table wrote for it (it read every code as a platform one), and the sport it
- * stands for. A closed list built from the tables, bound as parameters.
+ * table wrote for it (the frozen `legacyWrittenHealthConnectSport`, never
+ * today's table, whose buckets move), and the sport it stands for. A closed
+ * list built from the tables, bound as parameters.
  */
 function rulesSql(): Prisma.Sql {
   const rows = decisiveHealthConnectCodes().map((code) => {
     const scheme = decisiveHealthConnectScheme(code)!;
-    return Prisma.sql`(${code}::int, ${scheme}::text, ${mapHealthConnectSportType(code, "platform")}::text, ${mapHealthConnectSportType(code, scheme)}::text)`;
+    return Prisma.sql`(${code}::int, ${scheme}::text, ${legacyWrittenHealthConnectSport(code)}::text, ${mapHealthConnectSportType(code, scheme)}::text)`;
   });
   return Prisma.sql`"rules" ("code", "scheme", "written", "sport") AS (VALUES ${Prisma.join(rows)})`;
 }

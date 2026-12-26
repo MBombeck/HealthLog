@@ -21,6 +21,17 @@ const annotations: Array<{ action: string; tool: unknown; reason: unknown }> =
   [];
 
 vi.mock("@/lib/db", () => ({ prisma: {} }));
+// Nothing is kept from models on this record (`model-exclusions.ts`).
+vi.mock("@/lib/ai/coach/history-reach-read", async (importOriginal) => {
+  const { NO_MODEL_EXCLUSIONS } = await import("@/lib/ai/model-exclusions");
+  return {
+    ...(await importOriginal<
+      typeof import("@/lib/ai/coach/history-reach-read")
+    >()),
+    readCoachExclusions: async () => new Set(),
+    readModelExclusions: async () => NO_MODEL_EXCLUSIONS,
+  };
+});
 vi.mock("@/lib/logging/context", () => ({
   annotate: (event: {
     action?: { name?: string };

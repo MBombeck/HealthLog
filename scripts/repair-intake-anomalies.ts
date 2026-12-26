@@ -155,13 +155,9 @@ interface IntakeRow {
 /**
  * Rank a row for the slot-winner pick: pinned take (3) > taken (2) >
  * skipped (1) > pending (0). `takenAt` set and `skipped` together still
- * counts as taken — the recorded dose dominates. The USER_PIN rung
- * (v1.16.0) mirrors the dedup worker's rank
- * (`src/lib/medications/intake-slot-dedup.ts`). The worker additionally
- * excludes USER_PIN rows from its SNAP clusters (the snap could move a
- * user-fixed anchor); this script needs no such exclusion — its groups
- * are exact-instant, so a USER_PIN row in a group already sits ON its
- * fixed anchor and the rank keeps it as the dose of record there.
+ * counts as taken — the recorded dose dominates. The groups are
+ * exact-instant, so a USER_PIN row in one already sits ON the anchor the
+ * user fixed and the rank keeps it as the dose of record there.
  */
 function rowRank(row: IntakeRow): number {
   if (row.takenAt !== null) {
@@ -174,11 +170,10 @@ function rowRank(row: IntakeRow): number {
 /**
  * Pick the winner among the live rows sharing one exact slot.
  *
- * H1 precedence — neither in-tree helper is exported, so the rule is
+ * H1 precedence — the in-tree helper is not exported, so the rule is
  * rebuilt here; see `pickSlotRow` in
  * `src/lib/medications/scheduling/slot-upsert.ts` (actioned > pending,
- * deterministic `createdAt asc, id asc` tie-break) and `pickWinner` in
- * `src/lib/medications/intake-slot-dedup.ts` (taken > skipped > pending):
+ * deterministic `createdAt asc, id asc` tie-break):
  *
  *   1. actioned beats pending (never resurrect a phantom pending row;
  *      deleting a recorded dose would under-report adherence — the

@@ -48,6 +48,15 @@ vi.mock("@/lib/ai/capabilities/gate", () => ({
 // The worker's insights handlers (loaded to check the queue's binding) also
 // import the nightly status batch; stub it so its card table never reads the
 // stubbed generators above.
+// What the person keeps from models; nothing unless a test deselects.
+const excluded = vi.hoisted(() => ({ tokens: [] as string[] }));
+vi.mock("@/lib/ai/coach/history-reach-read", async () => {
+  const { modelExclusionsFor } = await import("@/lib/ai/model-exclusions");
+  return {
+    readModelExclusions: async () => modelExclusionsFor(excluded.tokens),
+  };
+});
+
 vi.mock("@/lib/insights/status-batch", () => ({
   generateStatusBatchForUser: vi.fn(),
 }));
@@ -158,6 +167,26 @@ describe("runInsightStatusGenerate", () => {
       });
     },
   );
+
+  it("gathers nothing for the note of a deselected measure", async () => {
+    excluded.tokens = ["weight"];
+    try {
+      const generators = allGenerators();
+      const run = (metric: "weight" | "bmi" | "pulse") =>
+        runInsightStatusGenerate(
+          { userId: "u1", metric, locale: "en", authority: OWNER_AUTHORITY },
+          generators,
+        );
+      await run("weight");
+      await run("bmi");
+      expect(generators.weight).not.toHaveBeenCalled();
+      expect(generators.bmi).not.toHaveBeenCalled();
+      await run("pulse");
+      expect(generators.pulse).toHaveBeenCalledTimes(1);
+    } finally {
+      excluded.tokens = [];
+    }
+  });
 
   it("skips (does not throw) an unknown metric", async () => {
     await expect(

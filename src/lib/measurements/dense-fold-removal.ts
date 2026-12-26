@@ -33,6 +33,7 @@ import { stampSyncReset } from "@/lib/sync/reset";
 
 import { SERVER_PULLED_FOLD_SOURCES } from "./dense-intraday-sources";
 import { absorbIntoFold } from "./fold-constituents";
+import { deleteSamples } from "./fold-sample-writes";
 
 /** Days past the retention boundary that still count as the nightly fold. */
 const FOLD_FEED_TOMBSTONE_DAYS = 7;
@@ -70,20 +71,16 @@ export async function removeFoldedSamples(
     keep: readonly string[];
   },
 ): Promise<{ removed: number; resetFeed: boolean }> {
+  // `keep` is a day's hourly rows, 24 at most; filtered out here, so the
+  // statements carry the samples alone, a chunk at a time (#2224).
+  const keep = new Set(input.keep);
+  const ids = input.ids.filter((id) => !keep.has(id));
   if (input.removal === "tombstone") {
-    const removed = await absorbIntoFold(
-      tx,
-      input.ids.filter((id) => !input.keep.includes(id)),
-    );
+    const removed = await absorbIntoFold(tx, ids);
     return { removed, resetFeed: false };
   }
-  const del = await tx.measurement.deleteMany({
-    where: {
-      id: { in: [...input.ids], notIn: [...input.keep] },
-      deletedAt: null,
-    },
-  });
-  const resetFeed = input.removal === "delete-and-reset" && del.count > 0;
+  const deleted = await deleteSamples(tx, ids);
+  const resetFeed = input.removal === "delete-and-reset" && deleted > 0;
   if (resetFeed) await stampSyncReset(tx, input.userId);
-  return { removed: del.count, resetFeed };
+  return { removed: deleted, resetFeed };
 }

@@ -31,6 +31,7 @@ vi.mock("@/lib/db", () => ({
     moodTag: { findMany: vi.fn() },
     nutrientIntakeDay: { findMany: vi.fn().mockResolvedValue([]) },
     mealEntry: { findMany: vi.fn().mockResolvedValue([]) },
+    mealImportKey: { findMany: vi.fn().mockResolvedValue([]) },
     syncExclusion: { findMany: async () => [] },
     documentFolderSource: { findMany: async () => [] },
     screenTimeDay: { findMany: vi.fn().mockResolvedValue([]) },
@@ -162,6 +163,7 @@ beforeEach(() => {
   // builder reads these unconditionally.
   vi.mocked(prisma.nutrientIntakeDay.findMany).mockResolvedValue([] as never);
   vi.mocked(prisma.mealEntry.findMany).mockResolvedValue([]);
+  vi.mocked(prisma.mealImportKey.findMany).mockResolvedValue([]);
   vi.mocked(prisma.screenTimeDay.findMany).mockResolvedValue([]);
   vi.mocked(prisma.biomarkerAlias.findMany).mockResolvedValue([] as never);
   vi.mocked(prisma.biomarkerMerge.findMany).mockResolvedValue([] as never);

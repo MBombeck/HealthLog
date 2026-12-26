@@ -387,7 +387,7 @@ describe("GET /api/auth/oidc/callback", () => {
     const setCookie = res.headers.get("set-cookie") ?? "";
     expect(setCookie).toContain("hl_oidc_link=");
     expect(setCookie.toLowerCase()).toContain("httponly");
-    expect(setCookie).toContain("Path=/api/auth");
+    expect(setCookie).toContain("Path=/;");
   });
 
   it("rejects a login whose email matches an account bound to a DIFFERENT identity", async () => {
@@ -542,7 +542,11 @@ describe("GET /api/auth/oidc/callback", () => {
       "auth.setup.claimed",
       expect.objectContaining({ userId: "user-new" }),
     );
-    expect(cookieStore.delete).toHaveBeenCalledWith(SETUP_PROOF_COOKIE);
+    expect(cookieStore.set).toHaveBeenCalledWith(
+      SETUP_PROOF_COOKIE,
+      "",
+      expect.objectContaining({ maxAge: 0 }),
+    );
   });
 
   it("refuses the first account to a browser that did not prove the setup token", async () => {
@@ -655,14 +659,14 @@ describe("GET /api/auth/oidc/callback", () => {
   });
 
   it("deletes the state cookie with the exact path it was set under", async () => {
-    // RFC 6265 keys cookies by (name, domain, path) — a deletion without
-    // `Path=/api/auth/oidc` would target a `/`-scoped cookie that does not
-    // exist and leave the real single-use blob alive.
+    // RFC 6265 keys cookies by (name, domain, path), and a `__Host-` cookie
+    // lives at `Path=/`: the deletion must repeat it or the single-use blob
+    // stays alive.
     const errorRes = await GET(makeRequest({ query: "?error=access_denied" }));
     const errorCookie = errorRes.headers
       .getSetCookie()
       .find((c) => c.startsWith("oidc_auth_state="))!;
-    expect(errorCookie.toLowerCase()).toContain("path=/api/auth/oidc");
+    expect(errorCookie.toLowerCase()).toContain("path=/;");
 
     mockIdentity();
     mockUserLookups({
@@ -672,7 +676,7 @@ describe("GET /api/auth/oidc/callback", () => {
     const successCookie = successRes.headers
       .getSetCookie()
       .find((c) => c.startsWith("oidc_auth_state="))!;
-    expect(successCookie.toLowerCase()).toContain("path=/api/auth/oidc");
+    expect(successCookie.toLowerCase()).toContain("path=/;");
   });
 });
 

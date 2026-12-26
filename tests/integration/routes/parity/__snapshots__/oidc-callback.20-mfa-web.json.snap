@@ -2,7 +2,7 @@
   "status": 307,
   "location": "http://localhost:3000/auth/login?next=%2Fmedications",
   "setCookies": [
-    "oidc_auth_state=; Path=/api/auth/oidc; Expires=<date>",
+    "oidc_auth_state=; Path=/; Max-Age=0; HttpOnly; SameSite=lax",
     "oidc_mfa_handoff=<value>; Path=/auth/login; Expires=<date>; Max-Age=300; SameSite=lax"
   ],
   "events": [

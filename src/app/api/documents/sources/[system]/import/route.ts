@@ -41,7 +41,7 @@ import { Buffer } from "node:buffer";
 
 import { NextRequest, NextResponse } from "next/server";
 
-import { apiHandler, requireAuth } from "@/lib/api-handler";
+import { apiHandler, requireSelfAuth } from "@/lib/api-handler";
 import { apiError, getClientIp } from "@/lib/api-response";
 import { auditLog } from "@/lib/auth/audit";
 import { parseJsonBody } from "@/lib/api/body";
@@ -237,7 +237,7 @@ async function restoreFromPicker(
 
 export const POST = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
-    const auth = await requireAuth();
+    const auth = await requireSelfAuth();
     const refused = await admitDocumentSourceCaller(auth);
     if (refused) return refused;
     const system = await systemParam(params);

@@ -40,8 +40,8 @@ vi.mock("@/lib/analytics/resting-pulse-read", () => ({
 }));
 // The verdict's basis: the dashboard's seven-day means. Empty here, so every
 // item is placed with its newest reading, else its own value.
-vi.mock("@/lib/analytics/seven-day-means", () => ({
-  readSevenDayMeans: vi.fn(async () => ({})),
+vi.mock("@/lib/analytics/window-means", () => ({
+  readWindowMeans: vi.fn(async () => ({})),
 }));
 
 vi.mock("@/lib/db", () => ({
@@ -99,6 +99,7 @@ import {
   readGlucoseTargetSummaries,
 } from "@/lib/targets/glucose-read";
 import { readRestingPulseProxy } from "@/lib/analytics/resting-pulse-read";
+import { readWindowMeans } from "@/lib/analytics/window-means";
 
 const SESSION_USER = {
   id: "user-targets-1",
@@ -316,37 +317,81 @@ describe("GET /api/insights/targets — mood-rollup tier swap", () => {
     expect(moodTarget).toBeUndefined();
   });
 
-  it("reads latest-ever-per-type one index probe per type, floored at one year", async () => {
-    // The read is floored at 365 days. It is the shared `readLatestEver`:
-    // driven from the type list, one LIMIT 1 probe
-    // per type, so a dense type never sorts a year of raw rows to keep one.
+  it("reads each card's headline as the dashboard tile does, floored at one year", async () => {
+    // The headline is the tile's (`readLatestCanonical`): of the latest day,
+    // the reading of the source the ladder puts first. The newest row of any
+    // source named a different figure than the tile whenever a second device
+    // reported the same day. Driven from the type list, floored at 365 days.
     await callGet(makeReq());
 
-    const rawCalls = (prisma.$queryRaw as ReturnType<typeof vi.fn>).mock.calls;
-    const latestCall = rawCalls.find(
+    const unsafeCalls = (prisma.$queryRawUnsafe as ReturnType<typeof vi.fn>)
+      .mock.calls;
+    const latestCall = unsafeCalls.find(
       (c) =>
-        Array.isArray(c[0]) &&
-        (c[0] as string[]).join("?").includes("CROSS JOIN LATERAL"),
+        typeof c[0] === "string" &&
+        (c[0] as string).includes("last_day") &&
+        (c[0] as string).includes("ORDER BY ("),
     );
     expect(latestCall).toBeDefined();
-    const [strings, ...values] = latestCall as [string[], ...unknown[]];
-    expect(strings.join("?")).not.toContain("DISTINCT ON");
-    // The probe's WHERE is the shared live-index descent, a nested fragment
-    // that carries the account and the floor.
-    const descent = values.find(
-      (v): v is { values: unknown[] } =>
-        typeof v === "object" && v !== null && !Array.isArray(v),
-    );
-    expect(descent?.values).toContain("user-targets-1");
-    const flooredAt = descent?.values.find((v) => v instanceof Date);
+    const [sql, account, types, flooredAt] = latestCall as [
+      string,
+      string,
+      string[],
+      Date,
+    ];
+    expect(sql).not.toContain("DISTINCT ON");
+    expect(account).toBe("user-targets-1");
+    expect(types).toContain("BLOOD_PRESSURE_SYS");
     expect(flooredAt).toBeInstanceOf(Date);
     const oneYearMs = 365 * 24 * 60 * 60 * 1000;
-    const ageMs = Date.now() - (flooredAt as Date).getTime();
+    const ageMs = Date.now() - flooredAt.getTime();
     // Floor is somewhere around one year ago — give a ±1-hour window
     // for clock drift between the route's `Date.now()` and the test
     // assertion.
     expect(ageMs).toBeGreaterThan(oneYearMs - 3_600_000);
     expect(ageMs).toBeLessThan(oneYearMs + 3_600_000);
+    // No newest-of-any-source probe is left beside it.
+    const rawCalls = (prisma.$queryRaw as ReturnType<typeof vi.fn>).mock.calls;
+    expect(
+      rawCalls.some(
+        (c) =>
+          Array.isArray(c[0]) &&
+          (c[0] as string[]).join("?").includes("CROSS JOIN LATERAL"),
+      ),
+    ).toBe(false);
+  });
+
+  it("takes the cards' thirty-day average from the tile's window means", async () => {
+    // Two devices for one metric: the rows average to 130, the tile's
+    // canonical thirty-day mean is 124. The card names the tile's figure.
+    vi.mocked(readWindowMeans).mockResolvedValueOnce({
+      BLOOD_PRESSURE_SYS: { avg7: 124, avg30: 124 },
+      BLOOD_PRESSURE_DIA: { avg7: 79, avg30: 79 },
+    });
+    const at = new Date(Date.now() - 86_400_000);
+    (prisma.measurement.findMany as ReturnType<typeof vi.fn>).mockResolvedValue(
+      [
+        { type: "BLOOD_PRESSURE_SYS", value: 124, measuredAt: at },
+        { type: "BLOOD_PRESSURE_SYS", value: 136, measuredAt: at },
+        { type: "BLOOD_PRESSURE_DIA", value: 79, measuredAt: at },
+        { type: "BLOOD_PRESSURE_DIA", value: 85, measuredAt: at },
+      ],
+    );
+    (prisma.$queryRawUnsafe as ReturnType<typeof vi.fn>).mockImplementation(
+      async (sql: string) =>
+        sql.includes("last_day")
+          ? [
+              { type: "BLOOD_PRESSURE_SYS", value: 124, measured_at: at },
+              { type: "BLOOD_PRESSURE_DIA", value: 79, measured_at: at },
+            ]
+          : [],
+    );
+
+    const res = await callGet(makeReq());
+    const body = (await res.json()) as TargetsBody;
+    const bp = body.data.targets.find((t) => t.type === "BLOOD_PRESSURE");
+    expect(bp?.current).toBe(124);
+    expect(bp?.average30).toBe(124);
   });
 
   it("bounds the glucose read with the same one-year floor (v1.16.8)", async () => {
@@ -446,14 +491,22 @@ describe("GET /api/insights/targets — mood-rollup tier swap", () => {
             timeZone,
           ),
       );
-      (prisma.$queryRaw as ReturnType<typeof vi.fn>).mockResolvedValue([
+      const headline = [
         { type: "WEIGHT", value: 70 },
         { type: "BLOOD_PRESSURE_SYS", value: 125 },
         { type: "BLOOD_PRESSURE_DIA", value: 75 },
         { type: "RESTING_HEART_RATE", value: 60 },
         { type: "BODY_FAT", value: 18 },
         { type: "ACTIVITY_STEPS", value: 10_000 },
-      ]);
+      ];
+      (prisma.$queryRawUnsafe as ReturnType<typeof vi.fn>).mockImplementation(
+        async (sql: string) => (sql.includes("last_day") ? headline : []),
+      );
+      vi.mocked(readWindowMeans).mockResolvedValue(
+        Object.fromEntries(
+          headline.map((row) => [row.type, { avg7: null, avg30: row.value }]),
+        ),
+      );
       (
         prisma.moodEntryRollup.findMany as ReturnType<typeof vi.fn>
       ).mockResolvedValue(

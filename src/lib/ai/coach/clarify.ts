@@ -58,11 +58,10 @@ import {
 } from "@/lib/ai/coach/dialog-keys";
 import { screenCoachReply } from "@/lib/ai/coach/outbound-guard";
 import { detectRefusal } from "@/lib/ai/coach/refusal";
+import { cutCoachBlock } from "@/lib/ai/coach/sentinel-block";
 import { COACH_SOURCE_DOMAIN_LABEL } from "@/lib/ai/coach/tools/source-keys";
 import type { InventoryEntry } from "@/lib/ai/coach/tools/inventory";
 
-const OPEN_SENTINEL = "---CLARIFY---";
-const CLOSE_SENTINEL = "---END---";
 /** Block body cap in bytes, after the opening marker. */
 export const CLARIFY_BYTE_CAP = 512;
 /** At most this many choices on a card. */
@@ -154,26 +153,16 @@ interface RawBlock {
  * block, or a drop reason when a block was there but unusable. A reply with
  * no marker comes back untouched with `block: null` and no reason.
  */
-function extractBlock(prose: string): {
+function extractBlock(raw: string): {
   prose: string;
   block: RawBlock | null;
   dropped: ClarifyDropReason | null;
 } {
-  const open = prose.indexOf(OPEN_SENTINEL);
-  if (open === -1) return { prose, block: null, dropped: null };
-  const before = prose.slice(0, open);
-  const afterOpen = prose.slice(open + OPEN_SENTINEL.length);
-  const close = afterOpen.indexOf(CLOSE_SENTINEL);
-  if (close === -1) {
-    // No closing marker: everything after the opening one is the block.
-    // Never show the raw marker; drop the whole tail.
-    return { prose: before.trimEnd(), block: null, dropped: "malformed" };
-  }
-  const body = afterOpen.slice(0, close);
-  const after = afterOpen.slice(close + CLOSE_SENTINEL.length);
-  const stripped = `${before.trimEnd()}${after.trim() ? `\n\n${after.trim()}` : ""}`;
+  const { prose, body, closed } = cutCoachBlock(raw, "CLARIFY");
+  if (body === null) return { prose, block: null, dropped: null };
+  if (!closed) return { prose, block: null, dropped: "malformed" };
   if (Buffer.byteLength(body, "utf8") > CLARIFY_BYTE_CAP) {
-    return { prose: stripped, block: null, dropped: "byte_overflow" };
+    return { prose, block: null, dropped: "byte_overflow" };
   }
   let kind: string | null = null;
   let choices: string[] = [];
@@ -190,7 +179,7 @@ function extractBlock(prose: string): {
         .filter((c) => c.length > 0);
     }
   }
-  return { prose: stripped, block: { kind, choices }, dropped: null };
+  return { prose, block: { kind, choices }, dropped: null };
 }
 
 function isKind(value: string | null): value is ClarifyKind {

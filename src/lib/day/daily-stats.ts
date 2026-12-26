@@ -24,6 +24,7 @@ import {
 import { prisma } from "@/lib/db";
 import { isCumulativeDaySumType } from "@/lib/measurements/cumulative-day-sum";
 import { oneExternalWriterPerHourSql } from "@/lib/analytics/source-rank-sql";
+import { withoutReadinessSql } from "@/lib/measurements/computed-readiness";
 import { combineHourCells } from "@/lib/measurements/day-mean";
 import { HOURLY_MEAN_DAY_TYPES } from "@/lib/measurements/day-statistic";
 import { dateOnlyAtNoonUtc, dateOnlyKey } from "@/lib/tz/date-only";
@@ -70,6 +71,8 @@ export async function readLocalDailyStats(args: {
   to: Date;
   tz: string;
   priorityJson: unknown;
+  /** The caller's grant does not open the stored readiness. */
+  withoutReadiness?: boolean;
 }): Promise<DailyStats> {
   return valuesOnly(await readLocalDailyCells(args));
 }
@@ -85,6 +88,8 @@ export async function readLocalDailyCells(args: {
   to: Date;
   tz: string;
   priorityJson: unknown;
+  /** The caller's grant does not open the stored readiness. */
+  withoutReadiness?: boolean;
 }): Promise<DailyCells> {
   const out: DailyCells = new Map();
   if (args.types.length === 0 || args.from >= args.to) return out;
@@ -111,6 +116,7 @@ export async function readLocalDailyCells(args: {
       AND "type" = ANY(${[...args.types]}::"measurement_type"[])
       AND "measured_at" >= ${args.from}
       AND "measured_at" < ${args.to}
+      ${withoutReadinessSql(args.withoutReadiness)}
       AND ${oneExternalWriterPerHourSql({
         alias: "m",
         scope: Prisma.sql`m."user_id" = ${args.userId}
@@ -219,6 +225,8 @@ export async function readLocalDaysWithReadings(args: {
   to: Date;
   tz: string;
   shiftHours?: number;
+  /** The caller's grant does not open the stored readiness. */
+  withoutReadiness?: boolean;
 }): Promise<Set<string>> {
   const out = new Set<string>();
   if (args.types.length === 0 || args.from >= args.to) return out;
@@ -226,10 +234,11 @@ export async function readLocalDaysWithReadings(args: {
   const shift = `${shiftHours} hours`;
   const rows = await prisma.$queryRaw<Array<{ day: string }>>`
     SELECT DISTINCT to_char((("measured_at" + ${shift}::interval) AT TIME ZONE 'UTC') AT TIME ZONE COALESCE("time_zone", ${args.tz}), 'YYYY-MM-DD') AS "day"
-    FROM "measurements"
+    FROM "measurements" m
     WHERE "user_id" = ${args.userId}
       AND "deleted_at" IS NULL
       AND "type" = ANY(${[...args.types]}::"measurement_type"[])
+      ${withoutReadinessSql(args.withoutReadiness)}
       AND "measured_at" >= ${new Date(args.from.getTime() - shiftHours * 3_600_000)}
       AND "measured_at" < ${new Date(args.to.getTime() - shiftHours * 3_600_000)}
   `;

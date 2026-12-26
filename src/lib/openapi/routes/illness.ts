@@ -37,6 +37,7 @@ import {
   recordRefusal,
   stdResponses,
   listEnvelope,
+  notFoundResponse,
 } from "./shared";
 
 // Zod 4's `.meta()` returns a NEW instance carrying the id rather than
@@ -336,6 +337,10 @@ export const illnessPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         ...stdResponses,
+        ...notFoundResponse(
+          "The parent condition",
+          "illness.episode.parent-not-found",
+        ),
       },
     },
   },

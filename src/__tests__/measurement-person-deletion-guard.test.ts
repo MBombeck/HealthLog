@@ -52,8 +52,6 @@ const EXEMPT: Readonly<Record<string, string>> = {
     "the person rating the night again by hand; no sync writes this row",
   "src/lib/measurements/consolidate-daily-mean.ts":
     "folds live samples into the server's own day mean; a day the person deleted has no live samples left to fold",
-  "src/lib/measurements/consolidate-legacy-steps.ts":
-    "folds live step samples into the server's own day total; a deleted day has none left",
   "src/lib/measurements/drain-per-sample-cumulative.ts":
     "folds live cumulative samples into the server's own day total; a deleted day has none left",
   "src/lib/measurements/dense-intraday-retention.ts":

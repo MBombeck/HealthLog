@@ -7,7 +7,9 @@
  * hours' means, and everything else is the mean of the day's readings.
  * Correlations, the mood and cycle crosstabs, the Coach snapshot and the
  * doctor report all read their day values here, so one metric gives one
- * number for one day on every surface (`day-series-guard.test.ts`).
+ * number for one day on every surface (`day-series-guard.test.ts`). A
+ * reading's day is its own zone's when it carries one (`reading-zone.ts`),
+ * the day the day view files it under.
  */
 import type {
   MeasurementSource,
@@ -26,8 +28,8 @@ import {
   pickMainNightAndNaps,
   type SleepStageRow,
 } from "@/lib/analytics/sleep-night";
-import { dayValueRows } from "@/lib/measurements/day-mean";
-import { userDayKey } from "@/lib/tz/format";
+import { dayValue, type DayReading } from "@/lib/measurements/day-mean";
+import { readingDayKey, readingDayKeyIn } from "@/lib/tz/reading-zone";
 
 /**
  * Collapse rows to per-day MEANS keyed in the user's tz. This is
@@ -42,13 +44,13 @@ import { userDayKey } from "@/lib/tz/format";
  * one file and not the other.
  */
 export function toDailyMeans(
-  rows: Array<{ value: number; at: Date }>,
+  rows: Array<{ value: number; at: Date; timeZone?: string | null }>,
   tz: string,
 ): DailySeriesPoint[] {
   const byDay = new Map<string, { sum: number; count: number }>();
   for (const r of rows) {
     if (!Number.isFinite(r.value)) continue;
-    const day = userDayKey(r.at, tz);
+    const day = readingDayKey(r.at, r.timeZone, tz);
     const acc = byDay.get(day) ?? { sum: 0, count: 0 };
     acc.sum += r.value;
     acc.count += 1;
@@ -70,6 +72,11 @@ export interface MeasurementSeriesRow {
   sleepStage: SleepStageRow["sleepStage"] | null;
   /** The sleep session mark, and a day total's `stats:` id (#1940). */
   externalId: string | null;
+  /**
+   * The reading's own zone; null reads it in the profile zone. Required, so a
+   * reader that drops the column fails to compile instead of moving the day.
+   */
+  timeZone: string | null;
 }
 
 /**
@@ -105,17 +112,19 @@ export function buildMeasurementDailySeries(
   if (CUMULATIVE_HK_TYPES.has(type)) {
     return buildCumulativeDailySeries(type, rows, tz, priorityJson);
   }
-  // A day of pulse is the weighted mean of its local hours' means
-  // (`day-mean.ts`): collapse each local day to that value first, so the daily
-  // mean below passes it through. Every other type passes through unchanged.
-  return toDailyMeans(
-    dayValueRows(
-      type,
-      rows.map((r) => ({ value: r.value, measuredAt: r.at })),
-      tz,
-    ).map((r) => ({ value: r.value, at: r.measuredAt })),
-    tz,
-  );
+  // A day of pulse is the weighted mean of its local hours' means, any other
+  // type the mean of its readings (`day-mean.ts`).
+  const byDay = new Map<string, DayReading[]>();
+  for (const r of rows) {
+    if (!Number.isFinite(r.value)) continue;
+    const day = readingDayKey(r.at, r.timeZone, tz);
+    const list = byDay.get(day) ?? [];
+    list.push({ value: r.value, measuredAt: r.at });
+    byDay.set(day, list);
+  }
+  return [...byDay.entries()]
+    .map(([day, list]) => ({ day, value: dayValue(type, list, tz) as number }))
+    .sort((a, b) => (a.day < b.day ? -1 : 1));
 }
 
 function buildSleepDailySeries(
@@ -155,7 +164,7 @@ function buildCumulativeDailySeries(
 ): DailySeriesPoint[] {
   const metricKey = metricKeyForType(type);
   const picked = rows.map((r) => ({ ...r, measuredAt: r.at, type }));
-  const dayOf = (d: Date) => userDayKey(d, tz);
+  const dayOf = readingDayKeyIn(tz);
   // No ladder: every source counts, one EXTERNAL token an hour (#1940).
   const canonicalRows = metricKey
     ? pickCanonicalSourceRows(picked, metricKey, priorityJson, dayOf)
@@ -165,7 +174,7 @@ function buildCumulativeDailySeries(
   const byDay = new Map<string, number>();
   for (const row of canonicalRows) {
     if (!Number.isFinite(row.value)) continue;
-    const key = dayOf(row.measuredAt);
+    const key = dayOf(row.measuredAt, row);
     byDay.set(key, (byDay.get(key) ?? 0) + row.value);
   }
   return [...byDay.entries()]
@@ -182,6 +191,8 @@ export interface DayValueSourceRow {
   ingestTokenId: string | null;
   externalId: string | null;
   sleepStage?: SleepStageRow["sleepStage"] | null;
+  /** The reading's own zone; null reads it in the profile zone. */
+  timeZone: string | null;
 }
 
 /**
@@ -202,11 +213,10 @@ export function dayValueReadings(
   priorityJson: unknown,
   { capped = false }: { capped?: boolean } = {},
 ): Array<{ value: number; measuredAt: Date }> {
-  const dayOf = (d: Date) => userDayKey(d, tz);
   const lastAt = new Map<string, Date>();
   let oldest: string | null = null;
   for (const row of rows) {
-    const day = dayOf(row.measuredAt);
+    const day = readingDayKey(row.measuredAt, row.timeZone, tz);
     const seen = lastAt.get(day);
     if (!seen || row.measuredAt > seen) lastAt.set(day, row.measuredAt);
     if (oldest === null || day < oldest) oldest = day;
@@ -222,6 +232,7 @@ export function dayValueReadings(
       ingestTokenId: row.ingestTokenId,
       sleepStage: row.sleepStage ?? null,
       externalId: row.externalId,
+      timeZone: row.timeZone ?? null,
     })),
     tz,
     priorityJson,

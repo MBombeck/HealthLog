@@ -41,6 +41,7 @@ import {
 import {
   dataEnvelope,
   errorEnvelope,
+  notFoundResponse,
   recordRefusal,
   stdResponses,
 } from "./shared";
@@ -325,6 +326,10 @@ export const onboardingPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           content: { "application/json": { schema: errorEnvelope } },
         },
         ...stdResponses,
+        ...notFoundResponse(
+          "Managed record",
+          "onboarding.complete.recordNotFound",
+        ),
         "422": {
           description:
             "The body did not validate. `meta.errorCode` = `onboarding.answers.invalid`, with every issue on the wire.",

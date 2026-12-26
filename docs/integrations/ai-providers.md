@@ -465,7 +465,10 @@ provider instead; their own entries always resolve first.
   HealthLog assembles per generation (recent metrics, target ranges,
   Coach conversation history). No raw row exports leave the app, but
   values themselves are visible to the provider for the request's
-  duration. Provider retention policy applies.
+  duration. Provider retention policy applies. **Detailed history in the
+  briefing** (Settings > AI) adds daily, weekly and monthly averages to
+  the briefing only; status notes and the Coach send dated daily values
+  either way, and the lab note sends single results with their dates.
 - **LOCAL** keeps everything on your network. Snapshots reach only
   the endpoint you configured. With Ollama on the same host as
   HealthLog, nothing leaves the host at all.

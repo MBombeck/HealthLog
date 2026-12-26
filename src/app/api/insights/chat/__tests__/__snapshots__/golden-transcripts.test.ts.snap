@@ -3254,24 +3254,6 @@ exports[`coach chat golden transcripts > 12a SUGGEST-REMINDER surfaced 1`] = `
       "reserved": 2287,
     },
     {
-      "call": "prisma.user.update",
-      "data": {
-        "coachPrefsJson": {
-          "defaultWindow": "allTime",
-          "excludeMetrics": [],
-          "reminderSuggestions": {
-            "dismissedCadences": [],
-            "enabled": true,
-            "lastSuggestedAt": "2026-09-26T09:30:00.000Z",
-            "stopped": false,
-          },
-          "showEvidenceByDefault": false,
-          "tone": "warm",
-          "verbosity": "default",
-        },
-      },
-    },
-    {
       "call": "annotate",
       "metaKeys": [
         "cadenceId",
@@ -3324,6 +3306,24 @@ exports[`coach chat golden transcripts > 12a SUGGEST-REMINDER surfaced 1`] = `
       "providerType": "anthropic",
       "role": "assistant",
       "tokensUsed": 80,
+    },
+    {
+      "call": "prisma.user.update",
+      "data": {
+        "coachPrefsJson": {
+          "defaultWindow": "allTime",
+          "excludeMetrics": [],
+          "reminderSuggestions": {
+            "dismissedCadences": [],
+            "enabled": true,
+            "lastSuggestedAt": "2026-09-26T09:30:00.000Z",
+            "stopped": false,
+          },
+          "showEvidenceByDefault": false,
+          "tone": "warm",
+          "verbosity": "default",
+        },
+      },
     },
     {
       "call": "annotate",

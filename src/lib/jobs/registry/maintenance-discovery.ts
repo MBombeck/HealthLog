@@ -104,6 +104,15 @@ export const MAINTENANCE_DISCOVERY: readonly BootDiscovery[] = [
         await import("@/lib/jobs/health-connect-exercise-type-repair")
       ).enqueueBootTimeHealthConnectExerciseTypeRepair(),
   },
+  // Workouts still filed under a sport their source has moved since; a boot
+  // with none costs two queries.
+  {
+    name: "workout-sport-repair",
+    run: async () =>
+      (
+        await import("@/lib/jobs/workout-sport-repair")
+      ).enqueueBootTimeWorkoutSportRepair(),
+  },
   // Demo deploys only: a refresh the worker missed at its hour (a deploy, a
   // restart). Anywhere else it returns before its first query.
   {

@@ -1,11 +1,9 @@
-import { cookies } from "next/headers";
-
 import { prisma } from "@/lib/db";
 import { apiSuccess } from "@/lib/api-response";
 import { apiHandler } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { shouldEmitSecureCookie } from "@/lib/auth/secure-cookie";
-import { isSetupProof, SETUP_PROOF_COOKIE } from "@/lib/auth/setup-token";
+import { hasSetupProofCookie } from "@/lib/auth/setup-token";
 
 export const dynamic = "force-dynamic";
 
@@ -17,9 +15,7 @@ export const GET = apiHandler(async () => {
       prisma.user.count(),
     ]);
     const setupRequired = userCount === 0;
-    const proof = setupRequired
-      ? (await cookies()).get(SETUP_PROOF_COOKIE)?.value
-      : undefined;
+    const proven = setupRequired && (await hasSetupProofCookie());
 
     return apiSuccess({
       registrationEnabled: settings?.registrationEnabled ?? true,
@@ -30,7 +26,7 @@ export const GET = apiHandler(async () => {
       // (`@/lib/auth/setup-token`), and `setupProven` says this browser has
       // already shown it.
       setupRequired,
-      setupProven: setupRequired && isSetupProof(proof),
+      setupProven: proven,
     });
   } catch {
     // Fail closed on backend errors.

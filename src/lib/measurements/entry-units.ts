@@ -81,3 +81,8 @@ export function parseDecimalEntry(raw: string): number | null {
   const parsed = Number(trimmed);
   return Number.isFinite(parsed) ? parsed : null;
 }
+
+/** Text that is there and is no number: not the same as an empty field. */
+export function isUnreadableEntry(raw: string): boolean {
+  return raw.trim() !== "" && parseDecimalEntry(raw) === null;
+}

@@ -10,7 +10,7 @@
  */
 import { NextRequest } from "next/server";
 
-import { apiHandler, requireAuth } from "@/lib/api-handler";
+import { apiHandler, requireSelfAuth } from "@/lib/api-handler";
 import { apiSuccess } from "@/lib/api-response";
 import {
   markVerified,
@@ -33,7 +33,7 @@ type RouteParams = { params: Promise<{ system: string }> };
 
 export const POST = apiHandler(
   async (_request: NextRequest, { params }: RouteParams) => {
-    const auth = await requireAuth();
+    const auth = await requireSelfAuth();
     const refused = await admitDocumentSourceCaller(auth);
     if (refused) return refused;
     const system = await systemParam(params);

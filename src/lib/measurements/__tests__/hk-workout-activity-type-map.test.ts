@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   HK_WORKOUT_ACTIVITY_TYPE_MAP,
+  hkActivityTypeIdentifier,
   resolveHkWorkoutSportType,
 } from "../hk-workout-activity-type-map";
 import { workoutSportTypeEnum } from "@/lib/validations/workout";
@@ -54,5 +55,28 @@ describe("resolveHkWorkoutSportType", () => {
     const out = resolveHkWorkoutSportType("HKWorkoutActivityTypeFutureTypeXYZ");
     expect(out.sportType).toBe("other");
     expect(out.known).toBe(false);
+  });
+});
+
+describe("hkActivityTypeIdentifier", () => {
+  it("names every type of the map under exactly one raw value", () => {
+    const named = Array.from({ length: 3001 }, (_, raw) =>
+      hkActivityTypeIdentifier(raw),
+    ).filter((name) => name !== null);
+    expect([...named].sort()).toEqual(
+      Object.keys(HK_WORKOUT_ACTIVITY_TYPE_MAP).sort(),
+    );
+  });
+
+  it("follows Apple's numbering", () => {
+    // From HKWorkoutActivityType.h; 81 was never assigned.
+    expect(hkActivityTypeIdentifier(9)).toBe("HKWorkoutActivityTypeClimbing");
+    expect(hkActivityTypeIdentifier(43)).toBe("HKWorkoutActivityTypeSquash");
+    expect(hkActivityTypeIdentifier(82)).toBe(
+      "HKWorkoutActivityTypeSwimBikeRun",
+    );
+    expect(hkActivityTypeIdentifier(3000)).toBe("HKWorkoutActivityTypeOther");
+    expect(hkActivityTypeIdentifier(81)).toBeNull();
+    expect(hkActivityTypeIdentifier(0)).toBeNull();
   });
 });

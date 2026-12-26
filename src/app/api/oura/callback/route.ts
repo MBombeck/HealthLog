@@ -1,3 +1,4 @@
+import { expireHostCookie, readHostCookie } from "@/lib/auth/host-cookie";
 import { prisma } from "@/lib/db";
 import { Prisma } from "@/generated/prisma/client";
 import { apiHandler } from "@/lib/api-handler";
@@ -65,7 +66,10 @@ export const GET = apiHandler(async (request: NextRequest) => {
   annotate({ action: { name: "oura.callback" } });
 
   const state = new URL(request.url).searchParams.get("state");
-  const cookieState = request.cookies.get(oauthStateCookieName("oura"))?.value;
+  const cookieState = readHostCookie(
+    request.cookies,
+    oauthStateCookieName("oura"),
+  );
 
   if (!stateMatchesCookie(state, cookieState)) {
     annotate({ meta: { reason: "csrf1" } });
@@ -208,7 +212,7 @@ async function completeCallback(
         process.env.NEXT_PUBLIC_APP_URL!,
       ),
     );
-    response.cookies.delete(oauthStateCookieName("oura"));
+    expireHostCookie(response.cookies, oauthStateCookieName("oura"));
     return response;
   } catch (err) {
     getEvent()?.setError(err);

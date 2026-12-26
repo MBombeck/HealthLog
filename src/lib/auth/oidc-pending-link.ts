@@ -16,8 +16,10 @@
  * local sign-in proves the account is theirs. Neither alone links anything.
  *
  * The cookie is AES-256-GCM sealed with the at-rest key (`encrypt`), so it can
- * be neither read nor forged, and it carries its own expiry. It is scoped to
- * `/api/auth`, the only place that reads it.
+ * be neither read nor forged, and it carries its own expiry. It is issued as
+ * `__Host-` wherever cookies are `Secure` (`host-cookie.ts`): a cookie of
+ * this name planted by a sibling host would name the account an identity
+ * gets linked to.
  */
 import type { NextResponse } from "next/server";
 import { cookies } from "next/headers";
@@ -25,10 +27,13 @@ import { prisma } from "@/lib/db";
 import { decrypt, encrypt } from "@/lib/crypto";
 import { auditLog } from "@/lib/auth/audit";
 import { annotate } from "@/lib/logging/context";
-import { shouldEmitSecureCookie } from "@/lib/auth/secure-cookie";
+import {
+  expireHostCookie,
+  readHostCookie,
+  setHostCookie,
+} from "@/lib/auth/host-cookie";
 
 export const OIDC_LINK_COOKIE = "hl_oidc_link";
-export const OIDC_LINK_COOKIE_PATH = "/api/auth";
 export const OIDC_LINK_TTL_MS = 10 * 60 * 1000;
 
 export interface PendingOidcLink {
@@ -50,15 +55,11 @@ export function setPendingLinkCookie(
       e: Date.now() + OIDC_LINK_TTL_MS,
     }),
   );
-  response.cookies.set(OIDC_LINK_COOKIE, sealed, {
-    httpOnly: true,
-    secure: shouldEmitSecureCookie(),
-    // Lax, not Strict: the browser arrives here from the IdP's redirect and
-    // must carry it on the sign-in that follows. A cross-site POST cannot
-    // carry it, and every reader is a JSON POST besides.
-    sameSite: "lax",
+  // Lax, not Strict: the browser arrives here from the IdP's redirect and
+  // must carry it on the sign-in that follows. A cross-site POST cannot
+  // carry it, and every reader is a JSON POST besides.
+  setHostCookie(response.cookies, OIDC_LINK_COOKIE, sealed, {
     maxAge: Math.floor(OIDC_LINK_TTL_MS / 1000),
-    path: OIDC_LINK_COOKIE_PATH,
   });
 }
 
@@ -66,7 +67,7 @@ export function setPendingLinkCookie(
 export async function readPendingLink(): Promise<PendingOidcLink | null> {
   let raw: string | undefined;
   try {
-    raw = (await cookies()).get(OIDC_LINK_COOKIE)?.value;
+    raw = readHostCookie(await cookies(), OIDC_LINK_COOKIE);
   } catch {
     return null;
   }
@@ -90,13 +91,7 @@ export async function readPendingLink(): Promise<PendingOidcLink | null> {
 
 async function clearPendingLinkCookie(): Promise<void> {
   try {
-    (await cookies()).set(OIDC_LINK_COOKIE, "", {
-      httpOnly: true,
-      secure: shouldEmitSecureCookie(),
-      sameSite: "lax",
-      maxAge: 0,
-      path: OIDC_LINK_COOKIE_PATH,
-    });
+    expireHostCookie(await cookies(), OIDC_LINK_COOKIE);
   } catch {
     // Outside a request scope there is no cookie to clear.
   }

@@ -13,7 +13,12 @@ import {
   searchResponseSchema,
 } from "@/lib/search/wire-schemas";
 
-import { dataEnvelope, recordRefusal, stdResponses } from "./shared";
+import {
+  dataEnvelope,
+  errorEnvelope,
+  recordRefusal,
+  stdResponses,
+} from "./shared";
 
 export const searchPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   "/api/search": {
@@ -37,6 +42,11 @@ export const searchPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
         ...stdResponses,
         ...recordRefusal(),
+        "409": {
+          description:
+            "A newer search from the same caller replaced this one before it finished. Drop the result rather than showing an error. `meta.errorCode` = `search.superseded`.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
       },
     },
   },

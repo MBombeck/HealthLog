@@ -328,6 +328,15 @@ describe("screen time over the Android sync", () => {
       });
       expect(on, purpose).toMatchObject({ ok: true });
       expect(await withApps(), purpose).toBe(1);
+      // The restore asks the phone for what it sent since the backup.
+      const asked = await getPrismaClient().healthConnectReread.findUnique({
+        where: {
+          userId_kind: { userId: p.userId, kind: "STEPS_COUNT_TOTAL" },
+        },
+      });
+      expect(asked?.fromAt?.getTime(), purpose).toBeLessThan(
+        Date.now() - 86_000_000,
+      );
     }
   });
 

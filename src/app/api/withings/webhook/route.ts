@@ -28,17 +28,12 @@ import {
  * while users re-subscribe (which also happens organically when they
  * reconnect for the new `user.activity` OAuth scope shipped in W5d).
  *
- * Removal target: a future release once all live subscriptions have
- * rotated to the path-segment form. The warning is still emitted on the
- * legacy path so an operator watching the access log knows what to
- * migrate to.
- *
- * v1.4.47 — dropped the in-memory `legacy_form_total` counter (was per-
- * process, useless on a multi-container deploy; the access-log warning
- * already covers the signal it provided).
+ * A subscription that still delivers here is moved, not merely warned
+ * about: the delivery queues its category, and the hourly subscription
+ * repair subscribes it on the path form and revokes the query form at
+ * Withings (`markWithingsLegacySubscription`). Removal target: a future
+ * release once no delivery arrives here any more.
  */
-const MIGRATION_URL = "/api/withings/webhook/[token]" as const;
-
 function hasValidWebhookSecret(
   request: NextRequest,
 ): Promise<{ ok: boolean; via: "header" | "query" | "none" }> {
@@ -57,21 +52,6 @@ function hasValidWebhookSecret(
   return timingSafeStringEqual(expected, received).then((ok) => ({ ok, via }));
 }
 
-async function checkAndWarn(
-  request: NextRequest,
-): Promise<NextResponse | null> {
-  const auth = await hasValidWebhookSecret(request);
-  if (!auth.ok) {
-    return NextResponse.json({ status: "unauthorized" }, { status: 401 });
-  }
-  if (auth.via === "query") {
-    getEvent()?.addWarning(
-      `withings webhook secret received via legacy URL query. Migrate to ${MIGRATION_URL} (re-subscribe with the path-segment token form)`,
-    );
-  }
-  return null;
-}
-
 /**
  * Withings webhook notification endpoint (legacy form).
  * Withings sends a POST when new measurements are available.
@@ -83,10 +63,17 @@ export const POST = apiHandler(async (request: NextRequest) => {
   const limited = await applyWebhookRateLimit(request);
   if (limited) return limited;
 
-  const unauth = await checkAndWarn(request);
-  if (unauth) return unauth;
-
-  return processWithingsNotification(request);
+  const auth = await hasValidWebhookSecret(request);
+  if (!auth.ok) {
+    return NextResponse.json({ status: "unauthorized" }, { status: 401 });
+  }
+  // A query-form delivery queues its category for the hourly repair, which
+  // moves it onto the path form and revokes this URL at Withings. The meta
+  // field shows when none arrive here any more and the route can go.
+  annotate({ meta: { withings_webhook_via: auth.via } });
+  return processWithingsNotification(request, {
+    viaLegacyQuery: auth.via === "query",
+  });
 });
 
 /**

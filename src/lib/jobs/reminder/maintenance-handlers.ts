@@ -84,11 +84,10 @@ export async function handleMedicationIntakeImportJobs(
 }
 
 /**
- * The duplicate dose-slot cleanup. A job with a `userId` keeps one account's
- * winner per slot, soft-deletes the losers and recomputes the affected
- * compliance days; the daily tick (no `userId`) runs the same discovery
- * fan-out as the boot pass, so slots duplicated between deploys collapse
- * within a day.
+ * The duplicate dose-slot cleanup. A job with a `userId` soft-deletes that
+ * account's open rows whose slot another row holds, and never a dose that was
+ * taken or skipped; the daily tick (no `userId`) runs the same discovery
+ * fan-out as the boot pass.
  */
 export async function handleIntakeSlotDedup(
   jobs: Job<Partial<IntakeSlotDedupPayload>>[],
@@ -99,10 +98,7 @@ export async function handleIntakeSlotDedup(
   // The discovery helper returns its error instead of throwing, so a failed
   // fan-out would otherwise leave no trace on the job at all.
   let discoveryFailed = 0;
-  let slotsCollapsed = 0;
   let rowsSoftDeleted = 0;
-  let rowsNormalised = 0;
-  let daysRecomputed = 0;
   for (const job of jobs) {
     const { userId } = job.data;
     if (!userId) {
@@ -119,13 +115,10 @@ export async function handleIntakeSlotDedup(
     try {
       const summary = await dedupeUserIntakeSlots(userId);
       users++;
-      slotsCollapsed += summary.slotsCollapsed;
       rowsSoftDeleted += summary.rowsSoftDeleted;
-      rowsNormalised += summary.rowsNormalised;
-      daysRecomputed += summary.daysRecomputed;
       workerLog(
         "info",
-        `[intake-slot-dedup] user=${userId} slotsCollapsed=${summary.slotsCollapsed} rowsSoftDeleted=${summary.rowsSoftDeleted} rowsNormalised=${summary.rowsNormalised} daysRecomputed=${summary.daysRecomputed}`,
+        `[intake-slot-dedup] user=${userId} rowsSoftDeleted=${summary.rowsSoftDeleted}`,
       );
     } catch (err) {
       recordError();
@@ -139,10 +132,7 @@ export async function handleIntakeSlotDedup(
     discovery_enqueued: discoveryEnqueued,
     discovery_skipped: discoverySkipped,
     discovery_failed: discoveryFailed,
-    slots_collapsed: slotsCollapsed,
     rows_soft_deleted: rowsSoftDeleted,
-    rows_normalised: rowsNormalised,
-    days_recomputed: daysRecomputed,
   });
 }
 

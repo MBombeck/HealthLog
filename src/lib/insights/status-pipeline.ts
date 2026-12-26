@@ -21,6 +21,8 @@
  * card and the biomarker card compose the same stages themselves, because
  * each puts an empty-data gate between the cache read and the read-only path.
  */
+import { withoutExcludedData } from "@/lib/ai/model-exclusions";
+import { readModelExclusions } from "@/lib/ai/coach/history-reach-read";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { openerArchetypeHint } from "@/lib/ai/prompts/opener-archetype";
 import { statusSnapshotCharsForRecord } from "@/lib/ai/capabilities/usage";
@@ -315,17 +317,24 @@ export async function gateUnchangedInputs(
  */
 export async function sealStatusSnapshot(
   ctx: StatusCardContext,
-  snapshot: object,
+  built: object,
 ): Promise<{ snapshotJson: string; snapshotHash: string }> {
+  // Without what the person keeps from models (`model-exclusions.ts`): the
+  // overview carries every metric, a single card its neighbours.
+  const snapshot =
+    withoutExcludedData(built, await readModelExclusions(ctx.userId)).value ??
+    {};
   const shed = degradeStatusSnapshotToBudget(
     snapshot as unknown as Record<string, unknown>,
     { maxChars: await statusSnapshotCharsForRecord(ctx.userId) },
   );
   const snapshotJson = JSON.stringify(snapshot);
 
+  // The note's key is meta, never the event's name: the event stays the
+  // route's or the job's own.
   annotate({
-    action: { name: ctx.cacheAction },
     meta: {
+      cache_action: ctx.cacheAction,
       payload_size_bytes: snapshotJson.length,
       ...(shed.length > 0 ? { snapshot_shed: shed } : {}),
     },
@@ -482,7 +491,7 @@ export function pendingStatusCard<R extends StatusCardResult, I>(
       if (!screened.ok) {
         annotate({
           action: { name: "insights.status.outbound_blocked" },
-          meta: { cacheAction: ctx.cacheAction, reason: screened.reason },
+          meta: { cache_action: ctx.cacheAction, reason: screened.reason },
         });
         return codec.fallback(ctx, "screened", spec.fallbackText, spec.detail);
       }

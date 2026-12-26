@@ -148,15 +148,15 @@ export const PUT = apiHandler(
     if (data.a3 !== undefined) updateData.energyA3 = data.a3;
     if (data.a4 !== undefined) updateData.connectionA4 = data.a4;
     if (data.a5 !== undefined) updateData.stabilityA5 = data.a5;
-    if (data.moodLoggedAt !== undefined) {
-      // v1.4.25 — re-anchor the row's `date` to the user's current
-      // displayTimezone. Also refresh the `tz` column so the row's
-      // attribution stays consistent with the new `date`. Legacy rows
-      // promoted via this PUT therefore migrate to per-row tz without
-      // a separate backfill.
+    const loggedAt = data.moodLoggedAt;
+    if (loggedAt && loggedAt.getTime() !== existing.moodLoggedAt.getTime()) {
+      // A new time is read in the user's current zone, and `tz` follows so
+      // the row's attribution stays consistent with the new `date`. The same
+      // time sent back is not one: an entry logged abroad keeps the day and
+      // the zone it was written in.
       const tz = user.timezone ?? DEFAULT_TIMEZONE;
-      updateData.moodLoggedAt = data.moodLoggedAt;
-      updateData.date = moodDateKey(data.moodLoggedAt, tz);
+      updateData.moodLoggedAt = loggedAt;
+      updateData.date = moodDateKey(loggedAt, tz);
       updateData.tz = tz;
     }
     if (data.tags !== undefined) {

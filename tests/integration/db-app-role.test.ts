@@ -493,8 +493,67 @@ describe("the restricted role (Postgres 17+)", () => {
         [probe],
       );
       expect(erased.rows[0].n).toBe(2);
+
+      // The whole log, rows without an account included, only while every
+      // account is marked for deletion.
+      await owner.query(
+        `INSERT INTO audit_logs (id, user_id, action, created_at)
+         VALUES ('al-nobody', NULL, 'auth.login.failed', now() AT TIME ZONE 'UTC')`,
+      );
+      await app.query(
+        `UPDATE users SET deletion_requested_at = NULL WHERE id = $1`,
+        [probe],
+      );
+      expect(await sqlState(app, `SELECT audit_logs_erase_all()`)).toBe(
+        "42501",
+      );
+      await app.query(`BEGIN`);
+      try {
+        await app.query(
+          `UPDATE users SET deletion_requested_at = now()
+            WHERE deletion_requested_at IS NULL`,
+        );
+        const all = await app.query<{ n: number }>(
+          `SELECT audit_logs_erase_all() AS n`,
+        );
+        expect(all.rows[0].n).toBeGreaterThanOrEqual(1);
+
+        // The role can produce the condition itself, so the function leaves a
+        // trace the role cannot take away: one row naming the count and the
+        // caller.
+        const trace = await app.query<{
+          user_id: string | null;
+          action: string;
+          details: string;
+        }>(`SELECT user_id, action, details FROM audit_logs`);
+        expect(trace.rows).toHaveLength(1);
+        expect(trace.rows[0].user_id).toBeNull();
+        expect(trace.rows[0].action).toBe("audit_log.erased");
+        expect(JSON.parse(trace.rows[0].details)).toEqual({
+          count: all.rows[0].n,
+          role: roleA(),
+        });
+        expect(await sqlState(app, `DELETE FROM audit_logs`)).toBe("42501");
+      } finally {
+        await app.query(`ROLLBACK`);
+      }
+
+      // With no account at all, "every account is marked" holds vacuously;
+      // the function refuses rather than read it as permission.
+      await app.query(`BEGIN`);
+      try {
+        await app.query(`DELETE FROM users`);
+        expect(await sqlState(app, `SELECT audit_logs_erase_all()`)).toBe(
+          "42501",
+        );
+      } finally {
+        await app.query(`ROLLBACK`);
+      }
     } finally {
-      await owner.query(`DELETE FROM audit_logs WHERE user_id = $1`, [probe]);
+      await owner.query(
+        `DELETE FROM audit_logs WHERE user_id = $1 OR id = 'al-nobody'`,
+        [probe],
+      );
       await owner.query(`DELETE FROM users WHERE id = $1`, [probe]);
     }
   });

@@ -11,15 +11,19 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    measurement: {
-      findMany: vi.fn(),
-      updateMany: vi.fn(),
+vi.mock("@/lib/db", () => {
+  const measurement = { findMany: vi.fn(), updateMany: vi.fn() };
+  return {
+    prisma: {
+      measurement,
+      auditLog: { create: vi.fn() },
+      // The soft-delete runs in a transaction that first takes the account's
+      // measurement lock. Not a mock, so a reset leaves it alone.
+      $transaction: (run: (tx: unknown) => unknown) =>
+        run({ measurement, $queryRaw: async () => [] }),
     },
-    auditLog: { create: vi.fn() },
-  },
-}));
+  };
+});
 
 vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }));
 vi.mock("@/lib/auth/audit", () => ({

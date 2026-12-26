@@ -29,6 +29,7 @@
  * vitals success saw the workouts leg still failing and kept the connection in
  * error, however healthy the exercises read had become.
  */
+import { withSettledSports } from "@/lib/workouts/stored-sport";
 import { withoutDeletedWorkouts } from "@/lib/workouts/tombstones";
 import { prisma } from "@/lib/db";
 import { emitInsertedWorkoutArrival } from "@/lib/arrivals/workout-emit";
@@ -145,8 +146,11 @@ export async function upsertPolarWorkouts(
   userId: string,
   rows: readonly PolarWorkoutRow[],
 ): Promise<number> {
+  if (rows.length === 0) return 0;
   // One DATA_CHANGED note for the batch, not one per row.
-  return batchDataChanges(() => writePolarWorkouts(userId, rows));
+  return batchDataChanges(() =>
+    withSettledSports(userId, () => writePolarWorkouts(userId, rows)),
+  );
 }
 
 async function writePolarWorkouts(

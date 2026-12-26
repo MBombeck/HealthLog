@@ -48,7 +48,9 @@ describe("GET /api/strava/connect", () => {
   it("redirects to the consent screen and sets the state cookie", async () => {
     const res = await run();
     expect(res.headers.get("location")).toContain("www.strava.com");
-    expect(res.cookies.get("strava_oauth_state")?.value).toBe("signed-state");
+    expect(res.cookies.get("__Host-strava_oauth_state")?.value).toBe(
+      "signed-state",
+    );
   });
 
   it("redirects to an error when the bucket is exhausted", async () => {

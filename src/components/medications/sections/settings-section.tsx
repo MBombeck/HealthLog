@@ -36,27 +36,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
-import { parseScheduleRecurrence } from "@/lib/medication-schedule";
+import {
+  scheduleInputFrom,
+  type StoredSchedule,
+} from "@/lib/medications/schedule-input";
 import { invalidateKeys, medicationDependentKeys } from "@/lib/query-keys";
 import { apiPut } from "@/lib/api/api-fetch";
-import type { DoseWindowEntry } from "@/components/medications/scheduling/dose-window";
-
-/** The schedule fields the grace save round-trips on a wholesale PUT. */
-export interface GraceScheduleSnapshot {
-  windowStart: string;
-  windowEnd: string;
-  label: string | null;
-  dose: string | null;
-  daysOfWeek: string | null;
-  timesOfDay?: string[];
-  rrule?: string | null;
-  rollingIntervalDays?: number | null;
-  reminderGraceMinutes?: number | null;
-  scheduleType?: string | null;
-  cyclicOnWeeks?: number | null;
-  cyclicOffWeeks?: number | null;
-  doseWindows?: DoseWindowEntry[] | null;
-}
 
 /**
  * v1.7.0 — reminder-window (grace) row. Self-saves via
@@ -65,9 +50,9 @@ export interface GraceScheduleSnapshot {
  * v1.15.20 — a single-schedule medication keeps the cheap top-level
  * `reminderGraceMinutes` write (the server applies it to the primary
  * schedule). A multi-schedule medication round-trips the FULL schedules
- * array with the same grace on every schedule — every field is preserved
- * verbatim from the snapshot, only `reminderGraceMinutes` changes — so
- * the value can no longer drift apart per schedule.
+ * array with the same grace on every schedule (`scheduleInputFrom`, only
+ * `reminderGraceMinutes` changes), so the value can no longer drift apart
+ * per schedule.
  *
  * The row saves on choice, like the switches beside it in the reminder
  * card: one way to save there, no mid-card Save button. A preset list keeps
@@ -87,7 +72,7 @@ export function GraceRow({
   compact = false,
 }: {
   medicationId: string;
-  schedules: GraceScheduleSnapshot[];
+  schedules: StoredSchedule[];
   /** One line: the name left, the choice right, no helper. */
   compact?: boolean;
 }) {
@@ -111,42 +96,12 @@ export function GraceRow({
     try {
       const body = multiSchedule
         ? {
-            // Wholesale schedules replace (the PUT contract): preserve
-            // every cadence field from the snapshot, set the SAME grace
-            // on every schedule.
-            schedules: schedules.map((s) => {
-              const recurrence = parseScheduleRecurrence(s.daysOfWeek);
-              return {
-                windowStart: s.windowStart,
-                windowEnd: s.windowEnd,
-                label: s.label ?? undefined,
-                dose: s.dose ?? undefined,
-                timesOfDay:
-                  s.timesOfDay && s.timesOfDay.length > 0
-                    ? s.timesOfDay
-                    : [s.windowStart],
-                daysOfWeek: recurrence.daysOfWeek,
-                intervalWeeks: recurrence.intervalWeeks,
-                ...(s.rrule ? { rrule: s.rrule } : {}),
-                ...(typeof s.rollingIntervalDays === "number"
-                  ? { rollingIntervalDays: s.rollingIntervalDays }
-                  : {}),
-                reminderGraceMinutes: next,
-                ...(s.scheduleType
-                  ? {
-                      scheduleType: s.scheduleType as
-                        "SCHEDULED" | "PRN" | "CYCLIC",
-                    }
-                  : {}),
-                ...(typeof s.cyclicOnWeeks === "number"
-                  ? { cyclicOnWeeks: s.cyclicOnWeeks }
-                  : {}),
-                ...(typeof s.cyclicOffWeeks === "number"
-                  ? { cyclicOffWeeks: s.cyclicOffWeeks }
-                  : {}),
-                ...(s.doseWindows ? { doseWindows: s.doseWindows } : {}),
-              };
-            }),
+            // The PUT replaces every schedule: each goes back as stored,
+            // with the SAME grace on all of them.
+            schedules: schedules.map((s) => ({
+              ...scheduleInputFrom(s),
+              reminderGraceMinutes: next,
+            })),
           }
         : { reminderGraceMinutes: next };
       await apiPut(`/api/medications/${medicationId}`, body);

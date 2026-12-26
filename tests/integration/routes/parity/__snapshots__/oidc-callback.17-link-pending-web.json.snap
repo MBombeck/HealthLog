@@ -2,8 +2,8 @@
   "status": 307,
   "location": "http://localhost:3000/auth/login?error=oidc_link_required",
   "setCookies": [
-    "hl_oidc_link=<value>; Path=/api/auth; Expires=<date>; Max-Age=600; HttpOnly; SameSite=lax",
-    "oidc_auth_state=; Path=/api/auth/oidc; Expires=<date>"
+    "hl_oidc_link=<value>; Path=/; Expires=<date>; Max-Age=600; HttpOnly; SameSite=lax",
+    "oidc_auth_state=; Path=/; Max-Age=0; HttpOnly; SameSite=lax"
   ],
   "events": [
     {

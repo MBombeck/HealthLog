@@ -66,6 +66,7 @@ describe("a measurement type's day value has one definition", () => {
       ingestTokenId: null,
       externalId: null,
       sleepStage: stage,
+      timeZone: null,
     });
     const points = buildMeasurementDailySeries(
       "SLEEP_DURATION",
@@ -94,6 +95,7 @@ describe("a measurement type's day value has one definition", () => {
       deviceType: null,
       ingestTokenId: null,
       externalId: null,
+      timeZone: null,
     });
     expect(
       dayValueReadings(
@@ -133,6 +135,57 @@ describe("a measurement type's day value has one definition", () => {
         new Date("2026-06-02T09:00:00Z"),
       ),
     ).toEqual([{ dayOffset: 1, value: 82.5 }]);
+  });
+
+  it("files a reading on its own zone's day", () => {
+    // 23:30 UTC is the evening in New York and past midnight in Berlin: the
+    // day view files it under 1 June, so every day value does too.
+    const row = (
+      value: number,
+      timeZone: string | null,
+      source: "APPLE_HEALTH" | "GARMIN" = "APPLE_HEALTH",
+    ) => ({
+      value,
+      measuredAt: new Date("2026-06-01T23:30:00Z"),
+      at: new Date("2026-06-01T23:30:00Z"),
+      source,
+      deviceType: null,
+      ingestTokenId: null,
+      externalId: null,
+      sleepStage: null,
+      timeZone,
+    });
+    const days = (type: "WEIGHT" | "PULSE" | "ACTIVITY_STEPS") =>
+      buildMeasurementDailySeries(
+        type,
+        [row(80, "America/New_York")],
+        "Europe/Berlin",
+        null,
+      ).map((p) => p.day);
+    expect(days("WEIGHT")).toEqual(["2026-06-01"]);
+    expect(days("PULSE")).toEqual(["2026-06-01"]);
+    expect(days("ACTIVITY_STEPS")).toEqual(["2026-06-01"]);
+    // Without a zone the profile zone decides, as before.
+    expect(
+      buildMeasurementDailySeries(
+        "WEIGHT",
+        [row(80, null)],
+        "Europe/Berlin",
+        null,
+      ).map((p) => p.day),
+    ).toEqual(["2026-06-02"]);
+    // The canonical pick weighs two sources on that same day.
+    expect(
+      dayValueReadings(
+        "ACTIVITY_STEPS",
+        [
+          row(9000, "America/New_York", "GARMIN"),
+          { ...row(3000, null), measuredAt: new Date("2026-06-01T12:00:00Z") },
+        ],
+        "Europe/Berlin",
+        { steps: ["GARMIN", "APPLE_HEALTH"] },
+      ),
+    ).toEqual([{ value: 9000, measuredAt: new Date("2026-06-01T23:30:00Z") }]);
   });
 
   it.each(DAY_VALUE_READERS)(

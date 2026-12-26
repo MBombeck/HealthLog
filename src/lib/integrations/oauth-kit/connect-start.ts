@@ -13,7 +13,7 @@
  */
 import type { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { shouldEmitSecureCookie } from "@/lib/auth/secure-cookie";
+import { setHostCookie } from "@/lib/auth/host-cookie";
 import { getEvent } from "@/lib/logging/context";
 import {
   OAUTH_STATE_TTL_MS,
@@ -307,12 +307,8 @@ export function setConnectStateCookie(
   response: NextResponse,
   cookie: ConnectStateCookie,
 ): NextResponse {
-  response.cookies.set(cookie.name, cookie.value, {
-    httpOnly: true,
-    secure: shouldEmitSecureCookie(),
-    sameSite: "lax",
+  setHostCookie(response.cookies, cookie.name, cookie.value, {
     maxAge: cookie.maxAgeSeconds,
-    path: "/",
   });
   return response;
 }

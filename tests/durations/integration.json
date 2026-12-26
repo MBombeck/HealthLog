@@ -155,7 +155,6 @@
     "tests/integration/compaction-tombstones.test.ts": 14.2,
     "tests/integration/consent-withdrawal-purge.test.ts": 4,
     "tests/integration/consolidate-daily-mean.test.ts": 2,
-    "tests/integration/consolidate-legacy-steps.test.ts": 2.7,
     "tests/integration/correlation-extended-channels.test.ts": 3.2,
     "tests/integration/correlation-findings-before-seasonal-adjustment.test.ts": 4.4,
     "tests/integration/correlations-rollup-swap.test.ts": 1.1,

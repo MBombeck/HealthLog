@@ -1,3 +1,4 @@
+import { expireHostCookie, readHostCookie } from "@/lib/auth/host-cookie";
 import { prisma } from "@/lib/db";
 import {
   ALREADY_LINKED_REASON,
@@ -97,9 +98,10 @@ export const GET = apiHandler(async (request: NextRequest) => {
   const { searchParams } = new URL(request.url);
   const code = searchParams.get("code");
   const state = searchParams.get("state");
-  const storedState = request.cookies.get(
+  const storedState = readHostCookie(
+    request.cookies,
     GOOGLE_HEALTH_OAUTH_STATE_COOKIE,
-  )?.value;
+  );
 
   // CSRF leg 1: URL state must match the cookie state byte-for-byte
   // (timing-safe). Runs BEFORE the atomic delete so a probe with arbitrary
@@ -274,7 +276,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
           process.env.NEXT_PUBLIC_APP_URL!,
         ),
       );
-      response.cookies.delete(GOOGLE_HEALTH_OAUTH_STATE_COOKIE);
+      expireHostCookie(response.cookies, GOOGLE_HEALTH_OAUTH_STATE_COOKIE);
       return response;
     } catch (err) {
       return ERR(exchangeFailureReason(err));

@@ -21,7 +21,6 @@ import { NextRequest } from "next/server";
 
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import { withUserRowLock } from "@/lib/user-row-lock";
 import { auditLog } from "@/lib/auth/audit";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { apiHandler, requireAuth } from "@/lib/api-handler";
@@ -29,10 +28,7 @@ import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { annotate } from "@/lib/logging/context";
 import { requireModuleEnabled } from "@/lib/modules/gate";
-import {
-  parseCoachPrefs,
-  DEFAULT_REMINDER_SUGGESTION_PREFS,
-} from "@/lib/validations/coach-prefs";
+import { patchReminderSuggestionPrefs } from "@/lib/ai/coach/reminder-suggestion-prefs";
 import { coachReminderSuggestionActionSchema } from "@/lib/validations/coach-reminder-suggestion";
 import { CADENCE_CATALOG } from "@/lib/ai/coach/suggest-reminder";
 import {
@@ -81,32 +77,12 @@ async function postAction(request: NextRequest): Promise<Response> {
   });
 
   // ── dismiss / stop: prefs-only writes ────────────────────────
-  // The whole Coach preferences document is written back, so it is read and
-  // written under the row lock: merged into an earlier read, a dismissal
-  // would put back preferences saved from another tab or device in between.
   if (action === "dismiss" || action === "stop") {
-    await withUserRowLock(user.id, async (tx) => {
-      const stored = await tx.user.findUnique({
-        where: { id: user.id },
-        select: { coachPrefsJson: true },
-      });
-      const prefs = parseCoachPrefs(stored?.coachPrefsJson);
-      const current =
-        prefs.reminderSuggestions ?? DEFAULT_REMINDER_SUGGESTION_PREFS;
-      const next = {
-        ...current,
-        ...(action === "stop" ? { stopped: true } : {}),
-        dismissedCadences:
-          action === "dismiss" && !current.dismissedCadences.includes(cadenceId)
-            ? [...current.dismissedCadences, cadenceId].slice(0, 32)
-            : current.dismissedCadences,
-      };
-      await tx.user.update({
-        where: { id: user.id },
-        data: {
-          coachPrefsJson: { ...prefs, reminderSuggestions: next },
-        },
-      });
+    await patchReminderSuggestionPrefs(user.id, ({ dismissedCadences }) => {
+      if (action === "stop") return { stopped: true };
+      return dismissedCadences.includes(cadenceId)
+        ? {}
+        : { dismissedCadences: [...dismissedCadences, cadenceId].slice(0, 32) };
     });
     annotate({
       action: { name: `coach.reminder.${action}` },

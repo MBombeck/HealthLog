@@ -37,7 +37,10 @@ const FACT = {
   dataEncrypted: new Uint8Array(),
 } as unknown as ExtractedFact;
 
-function stated(unit: string | null): void {
+function stated(
+  unit: string | null,
+  over: Partial<ObservationFactData> = {},
+): void {
   const data: ObservationFactData = {
     label: "Cholesterol/HDL ratio",
     code: null,
@@ -49,6 +52,7 @@ function stated(unit: string | null): void {
     referenceHigh: null,
     referenceText: "< 5.0",
     effectiveDate: "2026-08-01",
+    ...over,
   };
   vi.mocked(decryptFactData).mockReturnValue(data);
 }
@@ -95,6 +99,18 @@ describe("commitApprovedFact — a value without a unit", () => {
       marker("1");
       await expect(commitApprovedFact("user-1", FACT)).rejects.toMatchObject({
         code: "observation.unitRequired",
+      });
+      expect(prisma.labResult.create).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([null, "", "  "])(
+    "refuses a reading with neither a number nor a text (%j)",
+    async (valueText) => {
+      stated("1", { value: null, valueText });
+      marker("1");
+      await expect(commitApprovedFact("user-1", FACT)).rejects.toMatchObject({
+        code: "observation.valueRequired",
       });
       expect(prisma.labResult.create).not.toHaveBeenCalled();
     },

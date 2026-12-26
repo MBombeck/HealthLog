@@ -13,7 +13,7 @@
  * rows still stored, so they can be deleted) rather than 404, because this is
  * the one read the client makes to decide what to show.
  */
-import { apiHandler, requireAuth } from "@/lib/api-handler";
+import { apiHandler, requireSelfAuth } from "@/lib/api-handler";
 import { apiSuccess } from "@/lib/api-response";
 import {
   listConnections,
@@ -30,7 +30,7 @@ import { annotate } from "@/lib/logging/context";
 export const dynamic = "force-dynamic";
 
 export const GET = apiHandler(async () => {
-  const auth = await requireAuth();
+  const auth = await requireSelfAuth();
   const refused = await admitDocumentSourceCaller(auth, {
     needsList: false,
     needsModule: false,

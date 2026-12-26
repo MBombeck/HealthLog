@@ -1,4 +1,3 @@
-import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 
 import { prisma } from "@/lib/db";
@@ -9,12 +8,7 @@ import { setupTokenSchema } from "@/lib/validations/auth";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
 import { checkAuthSurfaceRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
-import {
-  isSetupToken,
-  mintSetupProof,
-  SETUP_PROOF_COOKIE,
-  setupProofCookieOptions,
-} from "@/lib/auth/setup-token";
+import { isSetupToken, setSetupProofCookie } from "@/lib/auth/setup-token";
 
 /**
  * Prove the setup token of an instance without an account
@@ -57,11 +51,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
     });
   }
 
-  (await cookies()).set(
-    SETUP_PROOF_COOKIE,
-    mintSetupProof(),
-    setupProofCookieOptions(),
-  );
+  await setSetupProofCookie();
   await auditLog("auth.setup.proven", { ipAddress: ip });
   annotate({ action: { name: "auth.setup.proven" } });
   return apiSuccess({ proven: true });

@@ -7,8 +7,9 @@
  * parent side) + `endsOn` (date picker with a "No end date" Switch).
  *
  * When `lockEndsToStart` is true (one-shot context), both pickers
- * show the same date and the second is read-only with a "(one-time
- * dose)" caption.
+ * show the start date and the second is read-only with a "(one-time
+ * dose)" caption. The caller's own `endsOn` is left alone, so a change of
+ * mind back to a recurring plan finds the end the person had chosen.
  *
  * Validation: `endsOn >= startsOn`. When violated the component
  * renders an error caption below the row; the form layer enforces
@@ -34,7 +35,7 @@ export interface CourseWindowRowProps {
   startsOn: Date | null;
   endsOn: Date | null;
   onChange: (next: { startsOn: Date | null; endsOn: Date | null }) => void;
-  /** When true, endsOn is forced to equal startsOn (one-shot case). */
+  /** When true, the end shows the start (one-shot case); `endsOn` is kept. */
   lockEndsToStart?: boolean;
   disabled?: boolean;
   /** Translation namespace prefix. */
@@ -89,23 +90,21 @@ export function CourseWindowRow({
   const endId = useId();
 
   const startsIso = useMemo(() => dateToIsoString(startsOn), [startsOn]);
-  const endsIso = useMemo(() => dateToIsoString(endsOn), [endsOn]);
+  const endsIso = useMemo(
+    () => dateToIsoString(lockEndsToStart ? startsOn : endsOn),
+    [endsOn, lockEndsToStart, startsOn],
+  );
   const noEndDate = endsOn === null && !lockEndsToStart;
   const valid = useMemo(
-    () => isRangeValid(startsOn, endsOn),
-    [startsOn, endsOn],
+    () => lockEndsToStart || isRangeValid(startsOn, endsOn),
+    [endsOn, lockEndsToStart, startsOn],
   );
 
   const onStartsChange = useCallback(
     (iso: string) => {
-      const next = isoStringToDate(iso);
-      if (lockEndsToStart) {
-        onChange({ startsOn: next, endsOn: next });
-        return;
-      }
-      onChange({ startsOn: next, endsOn });
+      onChange({ startsOn: isoStringToDate(iso), endsOn });
     },
-    [endsOn, lockEndsToStart, onChange],
+    [endsOn, onChange],
   );
 
   const onEndsChange = useCallback(

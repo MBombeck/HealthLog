@@ -2,10 +2,19 @@
 
 import { Fragment, type ReactNode } from "react";
 
+import { useTranslations } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { stripChartTokens } from "@/lib/insights/chart-tokens";
 import { learnUrl } from "@/lib/learn-links";
 import { InlineLearnLink } from "@/components/ui/learn-more-link";
+
+import {
+  BOLD_SPAN_RE,
+  BULLET_LINE_RE,
+  proseRuns,
+  splitParagraphs,
+  type ProseTable,
+} from "./prose-runs";
 
 /**
  * v1.22 — shared paragraph renderer for every trusted-as-text AI
@@ -26,13 +35,11 @@ import { InlineLearnLink } from "@/components/ui/learn-more-link";
  *     post-filtered server-side) render as a real, safe `<a>` via
  *     `InlineLearnLink` — a closed-set linkifier, never model HTML.
  *
- * Everything is `String.prototype.split` + React children — no parser, no
- * markdown dependency, no injected markup. The chart-token strip
- * (`stripChartTokens`) runs PER LINE (not on the whole string): it
- * normalises intra-line whitespace, so running it on the full text would
- * collapse the `\n\n` paragraph breaks before they can be split on. Splitting
- * paragraphs first, then stripping each line, keeps the structure intact
- * while still ensuring a stray `metric:<TYPE>` token never surfaces.
+ * Everything is `String.prototype.split` + React children — no markdown
+ * dependency, no injected markup. The one parser reads a bounded pipe table
+ * for the Coach (`tables`), and its cells are React text like the rest. The
+ * chart-token strip (`stripChartTokens`) runs per rendered line and cell, so a
+ * stray `metric:<TYPE>` token never surfaces.
  */
 
 /** Default paragraph styling shared by every prose surface + the Coach
@@ -42,18 +49,6 @@ export const PROSE_PARAGRAPH_CLASS =
   // 12px paragraph step made short assessments look like separate cards on
   // mobile, especially directly below a status pill or tile heading.
   "leading-relaxed break-words [&:not(:first-child)]:mt-2";
-
-/**
- * Split a trusted-as-text string into real paragraphs on blank lines.
- * Whitespace-only fragments are dropped. Exported for the streaming
- * paragraph-aware renderer + unit tests.
- */
-export function splitParagraphs(text: string): string[] {
-  return text
-    .split(/\n{2,}/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
 
 /**
  * Catalog-whitelisted `/learn/<slug>` matcher. Mirrors the post-filter's
@@ -106,14 +101,6 @@ function linkifyLearnLinks(line: string): ReactNode {
 }
 
 /**
- * `**bold**` span matcher. The ONLY inline emphasis the formatting contract
- * allows the models; anything else (headings, underscores, backticks) stays
- * literal text. No `*` or `\n` inside the span, so an unclosed `**` or a
- * stray asterisk falls through verbatim — fail-closed, never swallowed.
- */
-const BOLD_SPAN_RE = /\*\*([^*\n]+)\*\*/g;
-
-/**
  * Render one line's inline content: closed-set `**bold**` spans become
  * `<strong>`, and each plain/bold fragment runs through the catalog-
  * whitelisted Learn linkifier. Pure `matchAll` + slicing over the trusted
@@ -151,8 +138,7 @@ function renderInline(line: string, linkify: boolean): ReactNode {
  * Render one paragraph's inner text: each single `\n` becomes a `<br/>`, each
  * line is (optionally) chart-token-stripped, then run through the closed-set
  * inline renderer (`**bold**` + the catalog-whitelisted Learn linkifier).
- * Stripping per LINE preserves the `\n` breaks that a whole-string strip
- * would collapse. Exported so the Coach streaming renderer can settle
+ * Exported so the Coach streaming renderer can settle
  * completed paragraphs with the same markup the non-streaming path produces.
  */
 export function ParagraphText({
@@ -180,8 +166,92 @@ export function ParagraphText({
   );
 }
 
-/** `- ` / `– ` / `• ` list-item marker (leading whitespace tolerated). */
-const BULLET_LINE_RE = /^\s*[-–•]\s+/;
+/** Longest right-aligned cell that is kept on one line. */
+const ONE_LINE_CELL = 24;
+
+/**
+ * Text alignment of a column. In a right-aligned one a number stays on one
+ * line with its unit and the table scrolls instead; a sentence wraps.
+ */
+function alignmentClass(
+  alignment: ProseTable["alignments"][number],
+  cell: string,
+): string {
+  if (alignment === "center") return "text-center";
+  if (alignment === "left") return "text-left";
+  return cn(
+    "text-right tabular-nums",
+    cell.length <= ONE_LINE_CELL && "whitespace-nowrap",
+  );
+}
+
+/** A Markdown table, in the anatomy of the Coach's own result table. */
+function ProseTableView({
+  table,
+  className,
+  strip,
+  linkify,
+}: {
+  table: ProseTable;
+  className: string;
+  strip: boolean;
+  linkify: boolean;
+}) {
+  const { t } = useTranslations();
+  return (
+    <div
+      role="region"
+      aria-label={t("coach.result.viewTable")}
+      tabIndex={0}
+      className={cn(
+        className,
+        "focus-visible:ring-input-focus relative overflow-x-auto rounded-md outline-none focus-visible:ring-2",
+      )}
+    >
+      <table className="w-full text-sm">
+        <thead data-slot="table-header" className="[&_tr]:border-b">
+          <tr data-slot="table-row" className="border-b hover:bg-transparent">
+            {table.header.map((cell, j) => (
+              <th
+                key={j}
+                data-slot="table-head"
+                scope="col"
+                className={cn(
+                  "text-foreground h-9 px-3 align-middle font-medium break-words whitespace-normal",
+                  alignmentClass(table.alignments[j], cell),
+                )}
+              >
+                <ParagraphText text={cell} strip={strip} linkify={linkify} />
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody data-slot="table-body" className="[&_tr:last-child]:border-0">
+          {table.rows.map((row, j) => (
+            <tr
+              key={j}
+              data-slot="table-row"
+              className="hover:bg-muted/50 border-b transition-colors"
+            >
+              {row.map((cell, k) => (
+                <td
+                  key={k}
+                  data-slot="table-cell"
+                  className={cn(
+                    "px-3 py-1.5 align-middle break-words whitespace-normal",
+                    alignmentClass(table.alignments[k], cell),
+                  )}
+                >
+                  <ParagraphText text={cell} strip={strip} linkify={linkify} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 /**
  * Render ONE blank-line-delimited block: consecutive `- ` lines group into a
@@ -196,25 +266,38 @@ export function ProseBlock({
   strip = false,
   linkify = true,
   paragraphClassName,
+  tables = false,
+  streaming = false,
 }: {
   text: string;
   strip?: boolean;
   linkify?: boolean;
   paragraphClassName?: string;
+  tables?: boolean;
+  streaming?: boolean;
 }) {
   const blockClass = cn(paragraphClassName ?? PROSE_PARAGRAPH_CLASS);
-  const lines = text.split("\n");
-  const runs: Array<{ bullets: boolean; lines: string[] }> = [];
-  for (const line of lines) {
-    const bullets = BULLET_LINE_RE.test(line);
-    const last = runs[runs.length - 1];
-    if (last && last.bullets === bullets) last.lines.push(line);
-    else runs.push({ bullets, lines: [line] });
+  const runs = proseRuns(text, { tables, streaming });
+  if (!runs) {
+    // Keep the entire block visible when its table exceeds a limit.
+    return (
+      <p className={blockClass}>
+        <ParagraphText text={text} strip={strip} linkify={linkify} />
+      </p>
+    );
   }
   return (
     <>
       {runs.map((run, i) =>
-        run.bullets ? (
+        run.kind === "table" ? (
+          <ProseTableView
+            key={i}
+            table={run.table}
+            className={blockClass}
+            strip={strip}
+            linkify={linkify}
+          />
+        ) : run.kind === "list" ? (
           <ul key={i} className={cn(blockClass, "list-disc space-y-1 pl-5")}>
             {run.lines.map((line, j) => (
               <li key={j}>
@@ -253,6 +336,8 @@ export interface ProseBlocksProps {
   linkify?: boolean;
   /** Per-paragraph class override (defaults to `PROSE_PARAGRAPH_CLASS`). */
   paragraphClassName?: string;
+  /** Enable simple Markdown tables for Coach answers. */
+  tables?: boolean;
 }
 
 export function ProseBlocks({
@@ -260,9 +345,8 @@ export function ProseBlocks({
   strip = true,
   linkify = true,
   paragraphClassName,
+  tables = false,
 }: ProseBlocksProps) {
-  // Split on blank lines FIRST (raw text), then strip per line inside
-  // `ParagraphText` — a whole-string strip would collapse the breaks.
   // Drop a paragraph that is empty once its tokens are stripped (a rare
   // token-only line), so no hollow `<p>` renders.
   const paras = splitParagraphs(text).filter(
@@ -277,6 +361,7 @@ export function ProseBlocks({
           strip={strip}
           linkify={linkify}
           paragraphClassName={paragraphClassName}
+          tables={tables}
         />
       ))}
     </>

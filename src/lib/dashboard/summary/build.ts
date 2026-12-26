@@ -50,10 +50,6 @@ import { summaryLookups, type SummaryLookups } from "./lookups";
 import { measurementCards } from "./measurement-cards";
 
 const STREAK_WINDOW_DAYS = 365;
-const PULSE_TILE_TYPES: readonly MeasurementType[] = [
-  "RESTING_HEART_RATE",
-  "PULSE",
-];
 
 export interface SummaryBuilderContext {
   greetingName: string;
@@ -150,7 +146,7 @@ async function readSummaryInputs(
     now.getTime() - STREAK_WINDOW_DAYS * 86_400_000,
   );
   const profile = loadBaselineProfile(prisma, userId);
-  // The source order, first: the latest read ranks the pulse card's day by it.
+  // The source order, first: the latest read ranks each card's day by it.
   const priorityJson = await loadUserSourcePriority(userId);
   // Derived from the canonical enum so a new measurement type is
   // auto-included. The card builders decide which types render as cards.
@@ -177,16 +173,20 @@ async function readSummaryInputs(
     // Short version: PostgreSQL 16 has no index skip scan, so "one row per
     // type" has to be driven FROM the type list or it degrades to a full
     // pass over the account.
-    // The pulse card's types read as the web tile's headline, in the same
-    // statement (`readLatestEver`'s canonical arm).
+    // Every card reads its type as the web tile's headline, in the same
+    // statement (`readLatestEver`'s canonical arm). Pulse is the exception:
+    // its tile then shows the latest day's value, the card the reading.
     time("latestEver", () =>
-      readLatestEver(prisma, userId, measurementTypes, null, {
-        types: PULSE_TILE_TYPES,
-        priorityJson,
-      }),
+      readLatestEver(prisma, userId, measurementTypes, null, { priorityJson }),
     ),
     time("sparkline", () =>
-      readSparkBuckets(prisma, userId, measurementTypes, SPARK_DAYS),
+      readSparkBuckets(
+        prisma,
+        userId,
+        measurementTypes,
+        SPARK_DAYS,
+        priorityJson,
+      ),
     ),
     // Counted from the DAY rollups where they cover the days, not by one
     // index entry per reading (see `readAllTimeCounts`).

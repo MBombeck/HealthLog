@@ -27,7 +27,7 @@ const SRC = join(process.cwd(), "src");
  * not hide a site.
  */
 const WRITE_RE =
-  /\.\s*measurement\s*\.\s*(?:create|createMany|createManyAndReturn|upsert|update|updateMany|delete|deleteMany)\s*\(/g;
+  /\.\s*measurement\s*\.\s*(?:create|createMany|createManyAndReturn|upsert|update|updateMany|delete|deleteMany)\s*\(|\b(?:deleteSamples|tombstoneSamples)\s*\(/g;
 
 /** Runs `afterMeasurementMutation` on the rows it wrote. */
 const TAIL = "runs afterMeasurementMutation";
@@ -107,8 +107,10 @@ const WRITE_SITES: Record<string, string> = {
     "the Apple export import's natural-key rescue, inside the import; its worker runs both legs once over the whole import",
   "lib/import/health-connect/sink.ts":
     "the shared Health Connect write path: the export import's worker refolds the import's span and re-warms every imported type, and the live batch runs the tail over the rows it wrote",
-  "lib/health-connect/batch.ts":
-    "runs afterMeasurementMutation over every row the batch wrote or deleted",
+  "lib/health-connect/batch-deletes.ts":
+    "hands every row it deletes to the batch (batch.ts), which runs afterMeasurementMutation over all it wrote or deleted",
+  "lib/health-connect/emptied-days.ts":
+    "answers `updated` for the day total it takes back, which the batch (lib/health-connect/batch.ts) hands to afterMeasurementMutation",
   "lib/import/file-import/write-measurements.ts":
     "the record-file import worker refolds the import's span and re-warms every imported type (afterBulkImport)",
   "lib/export/measurements-restore.ts":
@@ -117,8 +119,6 @@ const WRITE_SITES: Record<string, string> = {
   // rows. The rollups are refolded; the figures an assessment reads do not
   // change, so re-warming would only re-bill the same text.
   "lib/measurements/consolidate-daily-mean.ts":
-    "value-preserving consolidation; refolds the touched days",
-  "lib/measurements/consolidate-legacy-steps.ts":
     "value-preserving consolidation; refolds the touched days",
   "lib/measurements/drain-per-sample-cumulative.ts":
     "value-preserving consolidation; refolds the touched days",
@@ -143,6 +143,10 @@ const WRITE_SITES: Record<string, string> = {
     "hard-deletes compaction tombstones, rows already soft-deleted and read nowhere",
   "lib/jobs/measurement-fold-repair.ts":
     "corrects the value of a folded stats: mean in place, takes the window's live samples into it, and refolds the DAY rollup of a touched daily mean itself; no instant or type changes",
+  // The folds' sample writes (#2224); a call of one counts as a write in the
+  // caller too, so each pass stays listed with its own reason.
+  "lib/measurements/fold-sample-writes.ts":
+    "deletes or tombstones the samples a consolidation pass has just folded, inside its transaction; the pass refolds the touched days",
   "lib/measurements/fold-constituents.ts":
     "soft-deletes the samples a fold or the fold repair has just taken into a recomputed stats: mean, which accounts for them from then on",
 };

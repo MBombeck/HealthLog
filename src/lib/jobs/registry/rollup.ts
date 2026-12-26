@@ -38,10 +38,6 @@ import {
 import { cronIsTheRetry } from "@/lib/jobs/reminder/registrar-shared";
 import { BOOT_BACKFILL_STAGGER_SECONDS } from "@/lib/jobs/reminder/shared";
 import {
-  STEP_CONSOLIDATION_CONCURRENCY,
-  STEP_CONSOLIDATION_QUEUE,
-} from "@/lib/jobs/step-consolidation";
-import {
   STEP_CONSOLIDATION_REPAIR_CONCURRENCY,
   STEP_CONSOLIDATION_REPAIR_QUEUE,
 } from "@/lib/jobs/step-consolidation-repair";
@@ -77,10 +73,18 @@ import {
 } from "./define-job";
 
 /**
- * The boot backfill of the per-day medication-compliance rollup, whose table
- * had no reader left and was dropped. Its queue is removed where it exists.
+ * Queues whose job is gone; each is removed where it exists.
+ *
+ *   - `medication-compliance-full-backfill`: the boot backfill of the per-day
+ *     compliance rollup, whose table had no reader left and was dropped.
+ *   - `step-consolidation`: the v1.5.6 boot pass that folded legacy step rows
+ *     into a `MANUAL` daily total. Its raw-sample work is the nightly
+ *     cumulative drain's; the rest rewrote imported daily totals.
  */
-const RETIRED_ROLLUP_QUEUES = ["medication-compliance-full-backfill"] as const;
+const RETIRED_ROLLUP_QUEUES = [
+  "medication-compliance-full-backfill",
+  "step-consolidation",
+] as const;
 
 const handlers = () => import("@/lib/jobs/reminder/rollup-handlers");
 
@@ -129,16 +133,6 @@ const jobs: readonly JobDefinition[] = [
     },
     work: { localConcurrency: MOOD_ROLLUP_FULL_BACKFILL_CONCURRENCY },
     load: async () => (await handlers()).handleMoodRollupFullBackfill,
-  }),
-  defineJob({
-    queue: STEP_CONSOLIDATION_QUEUE,
-    policy: {
-      policy: "exclusive",
-      reason:
-        "Per-user legacy step consolidation; discovery drops the user once no live granular rows remain.",
-    },
-    work: { localConcurrency: STEP_CONSOLIDATION_CONCURRENCY },
-    load: async () => (await handlers()).handleStepConsolidation,
   }),
   defineJob({
     queue: STEP_CONSOLIDATION_REPAIR_QUEUE,
@@ -217,13 +211,6 @@ const discovery: readonly BootDiscovery[] = [
       (
         await import("@/lib/rollups/full-backfill")
       ).enqueueBootTimeRollupBackfill(BOOT_BACKFILL_STAGGER_SECONDS * 0),
-  },
-  {
-    name: "step-consolidation",
-    run: async () =>
-      (
-        await import("@/lib/jobs/step-consolidation")
-      ).enqueueBootTimeStepConsolidation(BOOT_BACKFILL_STAGGER_SECONDS * 1),
   },
   {
     name: "mean-consolidation",

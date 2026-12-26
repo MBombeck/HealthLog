@@ -52,7 +52,7 @@ export const aiRunAccepted = {
   },
   "503": {
     description:
-      "`aiRuns.workerUnavailable`: the run could not be handed to the background worker. Nothing was read and nothing was charged; try again.",
+      "`aiRuns.workerUnavailable`: the run could not be handed to the background worker. Nothing was read and nothing was charged; try again. `aiRuns.readerBusy`, only without `Prefer: respond-async`: the document reader is busy; ask again in a minute.",
     content: { "application/json": { schema: errorEnvelope } },
   },
 };

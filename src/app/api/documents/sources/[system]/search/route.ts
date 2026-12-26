@@ -18,7 +18,7 @@
  */
 import { NextRequest } from "next/server";
 
-import { apiHandler, requireAuth } from "@/lib/api-handler";
+import { apiHandler, requireSelfAuth } from "@/lib/api-handler";
 import {
   apiSuccess,
   apiValidationError,
@@ -52,7 +52,7 @@ type RouteParams = { params: Promise<{ system: string }> };
 
 export const GET = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
-    const auth = await requireAuth();
+    const auth = await requireSelfAuth();
     const refused = await admitDocumentSourceCaller(auth);
     if (refused) return refused;
     const system = await systemParam(params);

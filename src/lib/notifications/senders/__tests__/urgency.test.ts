@@ -210,7 +210,7 @@ describe("web-push urgent mapping", () => {
     safeFetchMock.mockResolvedValue({ ok: true, status: 201 });
     await sendViaWebPush("user-1", payload());
     const [, body, options] = generateRequestDetailsMock.mock.calls[0];
-    expect(options).toBeUndefined();
+    expect(options).toEqual({});
     expect(JSON.parse(body as string).requireInteraction).toBe(false);
   });
 });

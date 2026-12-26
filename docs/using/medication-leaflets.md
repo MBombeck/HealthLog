@@ -2,8 +2,8 @@
 
 Every medication has an official leaflet: the patient information that comes
 in the pack, published by the national medicine registry of the country it is
-sold in. HealthLog helps you find it and keep the link with the medication. It
-does not download, store or read the leaflet.
+sold in. HealthLog helps you find it and keep the link, or the PDF, with the
+medication. It never downloads or reads the leaflet itself.
 
 ## Find a leaflet
 
@@ -60,6 +60,15 @@ Only `https://` addresses are accepted. The saved link appears as
 **Remove link** clears it. The link is included in backups, restores and the
 data export, and goes with the medication when you delete it or wipe your
 data.
+
+## Save the leaflet as a PDF
+
+Save the PDF from the registry page the search opened, then choose **Save a
+leaflet PDF to Documents** beside the leaflet link and pick the file. Your
+browser uploads it to Documents, filed against the medication, so it is there
+offline and beside the medication's other papers. A PDF Documents already
+holds is filed, not stored twice. This needs the Documents module and the
+right to edit the medication, and is not offered in a shared record.
 
 ## For the iOS app and other clients
 

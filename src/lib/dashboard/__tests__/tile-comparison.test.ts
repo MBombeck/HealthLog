@@ -27,6 +27,7 @@ const bands = {
     heightCm: 180,
     thresholdsJson: null,
     timezone: "Europe/Berlin",
+    weightFraming: { whoBands: true, pregnancy: false },
   }),
   weightRange: RANGE,
   bpSysRange: { greenMin: 110, greenMax: 130, orangeMin: 104, orangeMax: 136 },

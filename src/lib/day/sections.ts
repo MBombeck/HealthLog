@@ -24,6 +24,7 @@ import { resolveModuleMap } from "@/lib/modules/gate";
 import { moduleForMeasurementType } from "@/lib/modules/measurement-scope";
 import type { ModuleKey } from "@/lib/modules/registry";
 import { surfaceModule } from "@/lib/modules/surface";
+import { measurementTypesOutside } from "@/lib/sharing/acting-domains";
 import { ENTIRE_RECORD, type ShareScope } from "@/lib/sharing/scope";
 
 /**
@@ -85,6 +86,12 @@ export interface DayAccess {
   modules: Readonly<Record<ModuleKey, boolean>>;
   /** Sections hidden because their module is off (not sent on the web wire). */
   moduleOff: readonly DaySectionKey[];
+  /**
+   * Kinds of measurement of a section the grant does not open. They sit among
+   * the values and the check-ups, which are readings, so the section mask
+   * alone would let them through.
+   */
+  hiddenTypes: readonly MeasurementType[];
 }
 
 /**
@@ -115,7 +122,13 @@ export function resolveDayAccessFrom(args: {
     if (shared) readable.add(section);
     else notShared.push(section);
   }
-  return { readable, notShared, modules: args.modules, moduleOff };
+  return {
+    readable,
+    notShared,
+    modules: args.modules,
+    moduleOff,
+    hiddenTypes: measurementTypesOutside(args.domainVisible),
+  };
 }
 
 /** {@link resolveDayAccessFrom} with the module map read for the record. */
@@ -140,4 +153,15 @@ export function measurementTypeVisible(
 ): boolean {
   const owner = moduleForMeasurementType(type);
   return owner === null || modules[owner] !== false;
+}
+
+/** {@link measurementTypeVisible}, and the grant opens the kind's section. */
+export function dayReadingVisible(
+  type: MeasurementType,
+  access: Pick<DayAccess, "modules" | "hiddenTypes">,
+): boolean {
+  return (
+    measurementTypeVisible(type, access.modules) &&
+    !access.hiddenTypes.includes(type)
+  );
 }

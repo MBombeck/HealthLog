@@ -27,11 +27,14 @@
  *     red.
  *   - drop `selected.size === 0` from the Generate `disabled` expression →
  *     "disables Generate while the scope is empty" goes red.
+ *   - drop `range === null` from it → "disables Generate while a custom period
+ *     lacks a date" goes red.
  */
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { AuthUser } from "@/hooks/use-auth";
+import type { ReportPeriod } from "@/lib/report-selection/report-period";
 
 const authSpy = vi.fn<() => { user: AuthUser | null }>();
 // The presence read is the picker's data floor; these tests are about the
@@ -59,6 +62,18 @@ vi.mock("@tanstack/react-query", () => ({
   // an offer in the markup every assertion below would have to know about.
   useQuery: () => ({ data: undefined, isPending: true, isError: false }),
 }));
+
+const savedPeriod = vi.fn<() => ReportPeriod | null>(() => null);
+vi.mock("@/lib/report-selection/report-period", async () => {
+  const actual = await vi.importActual<
+    typeof import("@/lib/report-selection/report-period")
+  >("@/lib/report-selection/report-period");
+  return {
+    ...actual,
+    periodFromSavedDays: (days: number, today: string) =>
+      savedPeriod() ?? actual.periodFromSavedDays(days, today),
+  };
+});
 
 import { I18nProvider } from "@/lib/i18n/context";
 import { HealthRecordExportPanel } from "../report-selection/selection-panel";
@@ -205,7 +220,7 @@ describe("<HealthRecordExportPanel> — the first run", () => {
     expect(groupChip(html, "labs")).toBe("0/1");
     // Imaging is its own group beside the labs, not a condition.
     expect(groupChip(html, "imaging")).toBe("0/1");
-    expect(groupChip(html, "medications")).toBe("0/5");
+    expect(groupChip(html, "medications")).toBe("0/6");
     // ALLERGIES, ILLNESS_EPISODES, SEIZURES, VISITS, SURGICAL_HISTORY,
     // IMMUNIZATIONS.
     expect(groupChip(html, "history")).toBe("0/6");
@@ -276,6 +291,45 @@ describe("<HealthRecordExportPanel> — a repeat run", () => {
     // FHIR was saved, so the practice-name line (PDF only) is not rendered.
     expect(practiceInputValue(html)).toBeNull();
     expect(html).toContain('<option value="180" selected=""');
+  });
+
+  it("shows a saved length that is no preset as the custom period it sends", () => {
+    // An export of a custom period saves its length. With no option for 43
+    // days the select fell back to "Last 30 days" while 43 were sent.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-05-09T10:00:00.000Z"));
+    try {
+      const user = withSavedSelection(buildUser(null), ["WEIGHT"]);
+      const html = renderPanel({
+        ...user,
+        reportSelection: { ...(user.reportSelection as object), rangeDays: 43 },
+      } as AuthUser);
+      expect(html).toContain('<option value="custom" selected=""');
+      expect(html).toMatch(
+        /id="hr-range-start"[^>]*type="hidden"[^>]*value="2026-03-28"/,
+      );
+      expect(html).toMatch(
+        /id="hr-range-end"[^>]*type="hidden"[^>]*value="2026-05-09"/,
+      );
+      expect(generateDisabled(html)).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("disables Generate while a custom period lacks a date", () => {
+    const user = withSavedSelection(buildUser(null), ["WEIGHT"]);
+    for (const [from, to, disabled] of [
+      ["", "2026-05-09", true],
+      ["2026-05-01", "", true],
+      ["2026-05-01", "2026-05-09", false],
+    ] as const) {
+      savedPeriod.mockReturnValue({ kind: "custom", from, to });
+      expect(generateDisabled(renderPanel(user)), `${from} to ${to}`).toBe(
+        disabled,
+      );
+    }
+    savedPeriod.mockReturnValue(null);
   });
 
   it("falls back to an empty scope when the saved blob cannot be read", () => {

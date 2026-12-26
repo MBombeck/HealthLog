@@ -14,7 +14,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { getPrismaClient, truncateAllTables } from "./setup";
 import type { Prisma } from "@/generated/prisma/client";
 import { probeCoachAvailability } from "@/lib/ai/coach/tools/availability";
-import { hourlyMeanWindowAverage } from "@/lib/insights/comprehensive-generate";
+import { canonicalWindowAverage } from "@/lib/insights/comprehensive-generate";
 import { invalidateUserTimezone } from "@/lib/tz/resolver";
 
 const prisma = getPrismaClient();
@@ -60,11 +60,11 @@ describe("pulse window means on a real database", () => {
   });
 
   it("the comparison snapshot's window average is the mean of the days", async () => {
-    const avg = await hourlyMeanWindowAverage(USER, "PULSE", {
+    const avg = await canonicalWindowAverage(USER, "PULSE", {
       gt: new Date(Date.now() - 30 * DAY),
     });
     expect(avg).toBeCloseTo(DAY_MEAN, 9);
-    const empty = await hourlyMeanWindowAverage(USER, "PULSE", {
+    const empty = await canonicalWindowAverage(USER, "PULSE", {
       gt: new Date(Date.now() - 60 * DAY),
       lte: new Date(Date.now() - 30 * DAY),
     });

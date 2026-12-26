@@ -60,7 +60,6 @@ import { trackAiJob } from "@/lib/ai/job-failure/report";
 import { aiCapabilityForJob } from "@/lib/ai/capabilities/gate";
 import { userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
-import { buildWorkoutHrSeries } from "@/lib/workouts/hr-series";
 import {
   buildWorkoutInsightEvidence,
   OWN_HISTORY_LOOKBACK_DAYS,
@@ -72,8 +71,8 @@ import {
   workoutInsightInputHash,
 } from "@/lib/workouts/insight-gates";
 import { ageInYears } from "@/lib/tz/date-only";
+import { workoutHrEvidence } from "@/lib/workouts/model-hr-evidence";
 import { computeZones, parseWhoopZoneDurations } from "@/lib/workouts/zones";
-import { userHrMax } from "@/lib/workouts/measured-hr-max";
 
 import {
   WORKOUT_INSIGHT_GENERATE_CONCURRENCY,
@@ -367,17 +366,11 @@ export async function runWorkoutInsightGenerate(
       select: PROFILE_SELECT,
     });
 
-    const hrSeries = await buildWorkoutHrSeries({
-      userId,
-      startedAt: row.startedAt,
-      endedAt: row.endedAt,
-      durationSec: row.durationSec,
-      storedSamples: row.samples?.samples ?? null,
-      now,
-    });
-
+    const { hrSeries, hrMax } = await workoutHrEvidence(userId, row, now, () =>
+      ageInYears(profile?.dateOfBirth, tz),
+    );
     const zones = computeZones({
-      hrMax: await userHrMax(userId, ageInYears(profile?.dateOfBirth, tz)),
+      hrMax,
       series: hrSeries?.points ?? [],
       bucketSec: hrSeries?.bucketSec ?? 0,
       whoopZoneDurations: parseWhoopZoneDurations(row.metadata),

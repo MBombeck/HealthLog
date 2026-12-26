@@ -2,28 +2,23 @@
  * The medication's free-standing extras in the wizard: the person's own note
  * (#1371) and the official leaflet link they saved (#1430).
  *
- * Neither shapes the schedule, so they share one rule: a create sends a value
- * only when there is one, and an edit names a field only when it changed, so
- * an unrelated save never clears it. A blank value on an edit clears it.
+ * Neither shapes the schedule. The body names a value only when there is one;
+ * an edit compares it with the one it opened with (`buildEditBody`).
  */
 
 /** The draft fields, on `WizardPayload`. */
 export interface WizardExtras {
   /** #1371 — the medication's own note; empty = none. */
   note: string;
-  /** #1371 — the note an edit hydrated to; absent on create. */
-  initialNote?: string;
   /** #1430 — the saved leaflet link; empty = none. */
   leafletUrl: string;
-  /** #1430 — the link an edit hydrated to; absent on create. */
-  initialLeafletUrl?: string;
 }
 
 /** The request fields, on `CreateMedicationBody`. */
 export interface ExtrasBody {
-  /** #1371 — trimmed; sent only when set (create) or changed (edit). */
+  /** #1371 — trimmed; sent only when set. */
   note?: string;
-  /** #1430 — trimmed; sent only when set (create) or changed (edit). */
+  /** #1430 — trimmed; sent only when set. */
   leafletUrl?: string;
 }
 
@@ -40,26 +35,12 @@ export const EMPTY_EXTRAS: WizardExtras = { note: "", leafletUrl: "" };
 export function hydrateExtras(initial: ExtrasInitial): WizardExtras {
   return {
     note: initial.note ?? "",
-    initialNote: initial.note ?? "",
     leafletUrl: initial.leafletUrl ?? "",
-    initialLeafletUrl: initial.leafletUrl ?? "",
   };
 }
 
-export function extrasBody(
-  committed: WizardExtras,
-  forMode: "create" | "edit",
-): ExtrasBody {
-  const edit = forMode === "edit";
+export function extrasBody(committed: WizardExtras): ExtrasBody {
   const note = committed.note.trim();
   const leafletUrl = committed.leafletUrl.trim();
-  return {
-    ...(note !== (edit ? (committed.initialNote ?? "").trim() : "") && {
-      note,
-    }),
-    ...(leafletUrl !==
-      (edit ? (committed.initialLeafletUrl ?? "").trim() : "") && {
-      leafletUrl,
-    }),
-  };
+  return { ...(note && { note }), ...(leafletUrl && { leafletUrl }) };
 }

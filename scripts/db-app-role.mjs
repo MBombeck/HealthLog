@@ -178,6 +178,7 @@ export const AUDIT_FUNCTIONS = Object.freeze([
   "audit_logs_purge(text[], timestamp)",
   "audit_logs_erase_account(text)",
   "audit_logs_erase_cycle(text)",
+  "audit_logs_erase_all()",
 ]);
 
 /** The label the password is derived under. A new label is a new password. */

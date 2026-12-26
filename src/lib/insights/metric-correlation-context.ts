@@ -26,6 +26,8 @@
  * rollup-tiered) measurement read.
  */
 import type { MeasurementType } from "@/generated/prisma/client";
+import { readModelExclusions } from "@/lib/ai/coach/history-reach-read";
+import { withoutExcludedData } from "@/lib/ai/model-exclusions";
 import { prisma } from "@/lib/db";
 import type { Locale } from "@/lib/i18n/config";
 import { discoverCorrelations } from "@/lib/insights/correlation-discovery";
@@ -110,6 +112,7 @@ export async function getRelevantCorrelationsForMetric(
       modules: await resolveModuleMap(userId),
     });
 
+    const exclusions = await readModelExclusions(userId);
     const result = discoverCorrelations(series, { locale });
     const decisions = await syncAcceptedPatterns({
       userId,
@@ -137,6 +140,8 @@ export async function getRelevantCorrelationsForMetric(
         // The card's prompt is model input: a pair on a fenced channel stays
         // on the correlations page.
         .filter((d) => withoutModelFencedPairs([d]).length === 1)
+        // Nor does a pair on a measure the person keeps from models.
+        .filter((d) => withoutExcludedData(d, exclusions).value !== undefined)
         .filter((d) => {
           const decision = decisionForEvidence(decisions, {
             factorKey: d.behaviour,

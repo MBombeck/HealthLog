@@ -1,3 +1,4 @@
+import { expireHostCookie, readHostCookie } from "@/lib/auth/host-cookie";
 import { prisma } from "@/lib/db";
 import { ALREADY_LINKED_REASON } from "@/lib/integrations/oauth-kit/account-link";
 import { apiHandler } from "@/lib/api-handler";
@@ -102,7 +103,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
   const { searchParams } = new URL(request.url);
   const code = searchParams.get("code");
   const state = searchParams.get("state");
-  const storedState = request.cookies.get(WHOOP_OAUTH_STATE_COOKIE)?.value;
+  const storedState = readHostCookie(request.cookies, WHOOP_OAUTH_STATE_COOKIE);
 
   // CSRF leg 1: URL state must match the cookie state byte-for-byte
   // (timing-safe). Runs BEFORE the atomic delete so a probe with arbitrary
@@ -275,7 +276,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
       });
 
       const response = outcomeRedirect(returnScheme, "connected");
-      response.cookies.delete(WHOOP_OAUTH_STATE_COOKIE);
+      expireHostCookie(response.cookies, WHOOP_OAUTH_STATE_COOKIE);
       return response;
     } catch (err) {
       getEvent()?.setError(err);

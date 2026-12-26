@@ -19,10 +19,9 @@ import { apiHandler } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { checkAuthSurfaceRateLimit } from "@/lib/rate-limit";
 import { isValidChallenge } from "@/lib/mcp/oauth/pkce";
-import { shouldEmitSecureCookie } from "@/lib/auth/secure-cookie";
+import { setHostCookie } from "@/lib/auth/host-cookie";
 import {
   NATIVE_HANDOFF_STATE_COOKIE,
-  NATIVE_HANDOFF_STATE_COOKIE_PATH,
   NATIVE_HANDOFF_STATE_TTL_MS,
   buildWebHandoffCallbackUrl,
   encodeNativeHandoffState,
@@ -60,22 +59,16 @@ export const GET = apiHandler(async (req: NextRequest) => {
   const startedAt = await nativeHandoffDbNow();
 
   const response = relativeRedirect("/auth/login?flow=native");
-  response.cookies.set(
+  // The completion is a top-level GET navigated by the page after login;
+  // Lax carries the cookie on that same-site top-level navigation.
+  setHostCookie(
+    response.cookies,
     NATIVE_HANDOFF_STATE_COOKIE,
     encodeNativeHandoffState({
       appCodeChallenge,
       startedAt: startedAt.toISOString(),
     }),
-    {
-      httpOnly: true,
-      secure: shouldEmitSecureCookie(),
-      // The completion is a top-level GET navigated by the page after login;
-      // Lax carries the cookie on that same-site top-level navigation.
-      sameSite: "lax",
-      maxAge: Math.floor(NATIVE_HANDOFF_STATE_TTL_MS / 1000),
-      // Only the completion endpoint ever reads it — the delete repeats this path.
-      path: NATIVE_HANDOFF_STATE_COOKIE_PATH,
-    },
+    { maxAge: Math.floor(NATIVE_HANDOFF_STATE_TTL_MS / 1000) },
   );
   return response;
 });

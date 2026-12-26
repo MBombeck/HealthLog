@@ -75,7 +75,7 @@
       "canEndCourse": true,
       "stockUnitsRemaining": 3,
       "stockDosesRemaining": 1,
-      "runwayDays": 10,
+      "runwayDays": 7,
       "lowStockTriggerDays": 17,
       "ingredients": [
         {
@@ -1033,9 +1033,11 @@
         "details": {
           "medicationId": "<id:5>",
           "fields": [
-            "endsOn"
+            "endsOn",
+            "startsOn"
           ],
           "previous": {
+            "startsOn": null,
             "endsOn": null
           },
           "replacedCadence": "09:00 FREQ=DAILY",

@@ -66,6 +66,16 @@ vi.mock("@/lib/arrivals/emit-shared", () => ({
   emitDataArrival: async () => undefined,
 }));
 
+// The setup file's pass-through filter is a `vi.fn`, which would keep every
+// flush's rows in its call log. The fake has no rules, so let every row by.
+vi.mock("@/lib/sync-exclusions/filter", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/sync-exclusions/filter")>()),
+  withoutExcludedReadings: async (_db: unknown, rows: readonly unknown[]) => ({
+    kept: [...rows],
+    excluded: new Set<number>(),
+  }),
+}));
+
 import type { PrismaClient } from "@/generated/prisma/client";
 import { extractExportXml } from "@/lib/import/unzip-export-xml";
 import { streamParseExportXml } from "../import-apple-health-export";

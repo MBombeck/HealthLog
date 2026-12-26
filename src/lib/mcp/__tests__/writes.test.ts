@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const { measurement, moodEntry, $transaction } = vi.hoisted(() => ({
+const { measurement, moodEntry, user, $transaction } = vi.hoisted(() => ({
+  user: { findUnique: vi.fn() },
   measurement: {
     findUnique: vi.fn(),
     create: vi.fn(),
@@ -13,7 +14,7 @@ const { measurement, moodEntry, $transaction } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/db", () => ({
-  prisma: { measurement, moodEntry, $transaction },
+  prisma: { measurement, moodEntry, user, $transaction },
 }));
 
 vi.mock("@/lib/cache/invalidate", () => ({
@@ -244,6 +245,20 @@ describe("logMcpMood", () => {
       "mcp.write.mood",
       expect.objectContaining({ userId: "u-1" }),
     );
+  });
+
+  it("files the entry under the account's own day and zone", async () => {
+    // 01:00 UTC is still the evening before in New York.
+    vi.useFakeTimers({ now: new Date("2026-06-28T01:00:00Z") });
+    try {
+      user.findUnique.mockResolvedValue({ timezone: "America/New_York" });
+      await logMcpMood({ userId: "u-ny", score: 4, idempotencyKey: "mood-ny" });
+      const { data } = moodEntry.create.mock.calls[0][0];
+      expect(data.tz).toBe("America/New_York");
+      expect(data.date).toBe("2026-06-27");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("rejects an out-of-band score without writing", async () => {

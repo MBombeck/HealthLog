@@ -65,6 +65,8 @@ import type { Locale } from "@/lib/i18n/config";
 import { resolveJobLocale } from "@/lib/i18n/job-locale";
 import { openerArchetypeHint } from "@/lib/ai/prompts/opener-archetype";
 import { loadDailyDigest } from "@/lib/daily/load-digest";
+import { isExcludedFromModels } from "@/lib/ai/model-exclusions";
+import { readModelExclusions } from "@/lib/ai/coach/history-reach-read";
 import { buildEvidence } from "@/lib/jobs/reaction-line-evidence";
 import type { DailyDigest } from "@/lib/daily/digest";
 import {
@@ -111,6 +113,21 @@ export const REACTION_LINE_CLAIM_LEASE_MS = 2 * 60_000;
 
 export type ReactionLineOutcome =
   { status: "skipped"; reason: string } | { status: "generated" };
+
+/**
+ * The capability for the line, and what the person keeps from models
+ * (`model-exclusions.ts`). A line about a reading they keep back is not
+ * written: it reads as their own choice, and the deterministic floor stands.
+ * The exclusions also filter the evidence around the new datum.
+ */
+async function reactionLineGate(job: { userId: string; kind: string }) {
+  const exclusions = await readModelExclusions(job.userId);
+  const capability: { available: boolean; reason: string | null } =
+    isExcludedFromModels(job.kind, exclusions)
+      ? { available: false, reason: "user_disabled" }
+      : await aiCapabilityForJob(job.userId, "reactionLines");
+  return { capability, exclusions };
+}
 
 /**
  * Normalise the model's output into a shippable sentence, or null.
@@ -432,8 +449,8 @@ export async function runReactionLine(
   // The `reactionLines` capability before the digest is built or a chain is
   // resolved: the operator's switches (the master included, which this job
   // never read before), the person's AI analysis switch, provider presence and
-  // consent in one answer. The marker itself is data and stays.
-  const capability = await aiCapabilityForJob(job.userId, "reactionLines");
+  // consent in one answer, and the person's exclusions (`reactionLineGate`).
+  const { capability, exclusions } = await reactionLineGate(job);
   if (!capability.available) {
     annotate({
       action: { name: "arrival.reaction.skipped" },
@@ -602,7 +619,7 @@ export async function runReactionLine(
     return { status: "skipped", reason: "claim_lost" };
   }
 
-  const evidence = buildEvidence(arrived, digest);
+  const evidence = buildEvidence(arrived, digest, exclusions);
   let result: CompletionResult;
   try {
     result = await chain[0].instance.generateCompletion(

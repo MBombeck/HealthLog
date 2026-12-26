@@ -30,6 +30,8 @@
  */
 import type { MeasurementType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
+import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import {
   buildInsufficient,
   buildOk,
@@ -154,16 +156,13 @@ export async function computeSixMinuteWalkBand(
   const weightSince = new Date(
     now.getTime() - WEIGHT_WINDOW_DAYS * 24 * 60 * 60 * 1000,
   );
-  const weightRow = await prisma.measurement.findFirst({
-    where: {
-      userId,
-      type: WEIGHT_TYPE,
-      deletedAt: null,
-      measuredAt: { gte: weightSince },
-    },
-    orderBy: { measuredAt: "desc" },
-    select: { value: true },
-  });
+  // The weight tile's headline (`readLatestCanonical`).
+  const [weightRow] = await readLatestCanonical(
+    userId,
+    await loadUserSourcePriority(userId),
+    weightSince,
+    [WEIGHT_TYPE],
+  );
 
   const predictedM = predictSixMinuteWalkDistance(
     profile.ageYears,

@@ -75,6 +75,7 @@ import {
   type DayWriteOutcome,
 } from "./consolidation-base";
 import { type PerSampleRow } from "./drain-per-sample-cumulative";
+import { deleteSamples } from "./fold-sample-writes";
 import { recomputeBucketsForMeasurement } from "@/lib/rollups/measurement-rollups";
 import { localDayWindow } from "@/lib/tz/local-day";
 import {
@@ -122,6 +123,8 @@ export interface MeanConsolidationSummary {
    * first day this one did not reach.
    */
   stoppedEarly: boolean;
+  /** Why the first failed day failed (`failedDayCode`); null when none did. */
+  firstFailureCode?: string | null;
   buckets: MeanConsolidationBucket[];
   totals: {
     usersScanned: number;
@@ -327,6 +330,7 @@ export async function consolidateDailyMean(
   };
 
   const walk = await runConsolidation<MeasurementType>({
+    pass: "mean_consolidation",
     prismaClient,
     options,
     types: HIGH_FREQUENCY_MEAN_TYPES,
@@ -507,10 +511,8 @@ export async function consolidateDailyMean(
         // 75-day retention. No client ever pulled them; the tombstone only
         // held a re-upload of a folded sample off, which the `folded_window`
         // ingest guard (`folded-window.ts`) now does from the live daily row.
-        const del = await tx.measurement.deleteMany({
-          where: { id: { in: sourceRowIds }, deletedAt: null },
-        });
-        outcome = { kind: "written", sourceRowsRemoved: del.count };
+        const removed = await deleteSamples(tx, sourceRowIds);
+        outcome = { kind: "written", sourceRowsRemoved: removed };
       }, FOLD_TRANSACTION_OPTIONS);
       if (outcome.kind === "left-as-stored") return outcome;
 
@@ -577,6 +579,7 @@ export async function consolidateDailyMean(
   summary.totals.usersScanned = walk.usersScanned;
   summary.stoppedEarly = walk.stoppedEarly;
   summary.totals.daysFailed = walk.daysFailed;
+  summary.firstFailureCode = walk.firstFailureCode;
 
   log(
     `[mean-consolidation] done — usersScanned=${summary.totals.usersScanned} daysConsolidated=${summary.totals.daysConsolidated} perSampleRowsSoftDeleted=${summary.totals.perSampleRowsSoftDeleted} dailyRowsUpserted=${summary.totals.dailyRowsUpserted} daysLeftAsStored=${summary.totals.daysLeftAsStored} daysFailed=${summary.totals.daysFailed}${options.dryRun ? " (dry-run)" : ""}`,

@@ -60,8 +60,8 @@ export interface TreatmentSeriesDTO {
    */
   conditions: EncounterLinkDTO[];
   /**
-   * Deprecated since 1.51, removed in 1.52: the first of `conditions`, for a
-   * client that reads one condition per series.
+   * Deprecated since 1.51, removed in 1.53 at the earliest: the first of
+   * `conditions`, for a client that reads one condition per series.
    */
   condition: EncounterLinkDTO | null;
   note: string | null;

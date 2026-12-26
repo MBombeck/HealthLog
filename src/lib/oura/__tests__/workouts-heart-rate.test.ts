@@ -10,6 +10,8 @@ const { createManyAndReturnMock, findFirstMock, updateMock, safeFetchMock } =
 
 vi.mock("@/lib/db", () => ({
   prisma: {
+    // No stored workout has a sport left to move or to settle.
+    $queryRaw: vi.fn(async () => []),
     measurement: {
       createManyAndReturn: createManyAndReturnMock,
       findFirst: findFirstMock,

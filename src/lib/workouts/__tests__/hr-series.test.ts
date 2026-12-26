@@ -127,6 +127,23 @@ describe("buildWorkoutHrSeries", () => {
     expect(result!.source).toBe("pulse_window");
   });
 
+  it("reads no pulse rows when pulse is kept from models", async () => {
+    findMany.mockResolvedValue(
+      Array.from({ length: 60 }, (_, i) => ({
+        value: 130 + (i % 7),
+        measuredAt: new Date(startMs + i * 10_000),
+        externalId: null,
+      })),
+    );
+    const result = await buildWorkoutHrSeries({
+      ...base,
+      storedSamples: null,
+      pulseWindow: false,
+    });
+    expect(result).toBeNull();
+    expect(findMany).not.toHaveBeenCalled();
+  });
+
   it("hides (returns null) when the window has too few samples", async () => {
     findMany.mockResolvedValue([
       { value: 120, measuredAt: new Date(startMs + 1000), externalId: null },

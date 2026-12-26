@@ -1,11 +1,8 @@
 /**
  * v1.15.20 — user-authored "about me" self-description for the AI surfaces.
- * v1.16.0 — extended into a structured self-context: alongside the free
- * text the user can answer three short questions (chronic conditions,
- * allergies/intolerances, what the Coach should watch). Age and gender
- * are NOT stored here — they live on the User profile and are merged
- * into the composed prompt text at assembly time, so the questionnaire
- * never duplicates profile data.
+ * v1.16.0 — chronic conditions, allergies/intolerances and the Coach's focus
+ * beside it. Age and gender are NOT stored here: they live on the User profile
+ * and are merged into the composed prompt text at assembly time.
  *
  * Storage: every field is encrypted at rest
  * (`UserHealthProfile.*Encrypted`, the shared Bytes codec) and injected
@@ -31,6 +28,7 @@ import { ageInYears } from "@/lib/tz/date-only";
 import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 import { getEvent } from "@/lib/logging/context";
 import { decryptFromBytes, encryptToBytes } from "@/lib/ai/coach/bytes-codec";
+import { readModelExclusions } from "@/lib/ai/coach/history-reach-read";
 import {
   SELF_REPORT_FENCE_START,
   SELF_REPORT_FENCE_END,
@@ -625,11 +623,13 @@ export function composeLifeCircumstancesText(
  * The newest AUDIT-C entry for a prompt: only when the alcohol section is
  * released. "Newest" is the newest entry whose answers open, the same entry
  * the read route shows as the result (`audit-c-entries.ts`). The profile sex
- * for the cut-off is read only when there is an entry to judge.
+ * for the cut-off is read only when there is an entry to judge, and not at
+ * all when the profile is kept from models: the cut-off tells the sex.
  */
 async function loadAuditCForPrompt(
   userId: string,
   included: ReadonlySet<string>,
+  profileKept: boolean,
 ): Promise<AuditCForPrompt | null> {
   if (!included.has("ALCOHOL_PATTERN")) return null;
   const audit = await loadNewestReadableAuditC(userId);
@@ -640,7 +640,7 @@ async function loadAuditCForPrompt(
   });
   const cutoff = auditCCutoff(
     audit.locale,
-    user?.gender ?? null,
+    profileKept ? (user?.gender ?? null) : null,
     user?.locale ?? "en",
   );
   return {
@@ -656,8 +656,7 @@ async function loadAuditCForPrompt(
  * Compose the merged self-context text the prompt block quotes: profile
  * facts first (age/gender from the User row — the single source, never
  * duplicated into the questionnaire), then the structured answers, then
- * the free text. Returns `null` when there is nothing to say — the
- * prompt assembly skips the whole block in that case.
+ * the free text. `null` when there is nothing to say.
  *
  * Labels follow the de/en split of the surrounding block builders; the
  * quoted values themselves stay in whatever language the user wrote.
@@ -709,9 +708,8 @@ export function composeSelfContextText(
     lines.push(ctx.aboutMe);
   }
 
-  // Profile facts alone are not a self-description — without at least
-  // one user-authored field the block stays absent, exactly like before
-  // the structured fields existed.
+  // Profile facts alone are not a self-description: without at least one
+  // user-authored field the block stays absent.
   const hasUserContent =
     ctx.aboutMe !== null ||
     ctx.conditions !== null ||
@@ -723,10 +721,9 @@ export function composeSelfContextText(
 }
 
 /**
- * One-call variant for the prompt-assembly paths: load the structured
- * context + the profile facts and return the composed text (or `null`
- * when the user never wrote anything). Replaces the v1.15.20
- * the read path.
+ * The prompt-assembly read: the structured context and the profile facts as
+ * one text, or `null` when the user never wrote anything. Age and gender stay
+ * out when the profile is kept from models (`model-exclusions.ts`).
  */
 export async function getSelfContextTextForUser(
   userId: string,
@@ -756,10 +753,13 @@ export async function getSelfContextTextForUser(
       ),
     );
 
+    const profileKept = !(await readModelExclusions(userId)).tokens.has(
+      "anthropometrics",
+    );
     const [ctx, user, allergyRows, familyRows, factRows, auditC] =
       await Promise.all([
         getSelfContextForUser(userId, prisma, included),
-        included.has("ABOUT_ME")
+        profileKept && included.has("ABOUT_ME")
           ? prisma.user.findUnique({
               where: { id: userId },
               select: { dateOfBirth: true, gender: true, timezone: true },
@@ -797,7 +797,7 @@ export async function getSelfContextTextForUser(
               select: { kind: true, valueEncrypted: true, validFrom: true },
             })
           : Promise.resolve([]),
-        loadAuditCForPrompt(userId, includedStored),
+        loadAuditCForPrompt(userId, includedStored, profileKept),
       ]);
 
     const selfText = composeSelfContextText(

@@ -26,7 +26,11 @@ import { cookies } from "next/headers";
 
 import { apiError } from "@/lib/api-response";
 import { auditLog } from "@/lib/auth/audit";
-import { shouldEmitSecureCookie } from "@/lib/auth/secure-cookie";
+import {
+  expireHostCookie,
+  readHostCookie,
+  setHostCookie,
+} from "@/lib/auth/host-cookie";
 import { annotate } from "@/lib/logging/context";
 import { operatorLine } from "@/lib/logging/operator-line";
 
@@ -99,15 +103,16 @@ export function isSetupProof(value: string | undefined | null): boolean {
   return sameSecret(match[2], proofSignature(expiresAtMs));
 }
 
-/** Cookie options for the proof: httpOnly, Lax so the SSO return carries it. */
-export function setupProofCookieOptions() {
-  return {
-    httpOnly: true,
-    secure: shouldEmitSecureCookie(),
-    sameSite: "lax" as const,
+/** Hand this browser a fresh proof; Lax so the SSO return carries it. */
+export async function setSetupProofCookie(): Promise<void> {
+  setHostCookie(await cookies(), SETUP_PROOF_COOKIE, mintSetupProof(), {
     maxAge: SETUP_PROOF_MAX_AGE_S,
-    path: "/",
-  };
+  });
+}
+
+/** Whether this browser carries a valid proof. */
+export async function hasSetupProofCookie(): Promise<boolean> {
+  return isSetupProof(readHostCookie(await cookies(), SETUP_PROOF_COOKIE));
 }
 
 /**
@@ -154,7 +159,7 @@ export class SetupRequired extends Error {
 export async function isProven(bodyToken: unknown): Promise<boolean> {
   if (isSetupToken(bodyToken)) return true;
   try {
-    return isSetupProof((await cookies()).get(SETUP_PROOF_COOKIE)?.value);
+    return await hasSetupProofCookie();
   } catch {
     // No request scope, so no cookie to read: not proven.
     return false;
@@ -178,6 +183,6 @@ export function claimIfFirst(priorUsers: number, setupProven: boolean): void {
 
 /** After the first account exists: the proof is spent, and the claim audited. */
 export async function afterClaim(userId: string, ip: string): Promise<void> {
-  (await cookies()).delete(SETUP_PROOF_COOKIE);
+  expireHostCookie(await cookies(), SETUP_PROOF_COOKIE);
   await auditLog("auth.setup.claimed", { userId, ipAddress: ip });
 }

@@ -109,14 +109,15 @@
         "notFound": "找不到你的账户，请重新登录。"
       },
       "webhook": {
+        "deliveryFailed": "Telegram 无法连接到此服务器，请检查防火墙和反向代理。",
         "hostUnresolved": "Telegram 无法解析 APP_URL 的主机，请检查其公共 DNS 记录。",
         "invalidToken": "Telegram 不接受该机器人令牌，请在 BotFather 中核对。",
         "localhost": "APP_URL 指向 localhost，Telegram 无法访问。",
         "notHttps": "Telegram 需要 APP_URL 中的 HTTPS 地址。",
+        "otherServer": "另一台服务器正在接收发给此机器人的回复，请为每台服务器使用单独的机器人。",
         "portNotAllowed": "Telegram 在 APP_URL 中只接受端口 443、80、88 和 8443。",
         "privateAddress": "APP_URL 的主机解析到私有地址，请检查其公共 DNS 记录。",
         "registrationFailed": "Telegram 拒绝了服务器地址，请检查机器人令牌和 APP_URL。",
-        "secretMissing": "未设置 TELEGRAM_WEBHOOK_SECRET，此服务器无法响应 Telegram。",
         "tls": "Telegram 拒绝了 APP_URL 的 HTTPS 证书，请检查证书链。"
       }
     },
@@ -244,6 +245,11 @@
       },
       "event": {
         "notFound": "这条记录已不存在。"
+      }
+    },
+    "medication": {
+      "sideEffect": {
+        "noteRequired": "请为这条记录填写备注。"
       }
     },
     "medications": {
@@ -387,38 +393,9 @@
     "emergency": {
       "title": "急救信息",
       "subtitle": "供急性情况下使用。为自我报告，请尽可能核实。",
-      "none": "未记录",
       "unreadable": "存储的值无法读取",
-      "bloodType": "血型",
-      "bloodTypeUnknown": "未知",
-      "bloodTypeValues": {
-        "A_POS": "A 型 RH 阳性",
-        "A_NEG": "A 型 RH 阴性",
-        "B_POS": "B 型 RH 阳性",
-        "B_NEG": "B 型 RH 阴性",
-        "AB_POS": "AB 型 RH 阳性",
-        "AB_NEG": "AB 型 RH 阴性",
-        "O_POS": "O 型 RH 阳性",
-        "O_NEG": "O 型 RH 阴性"
-      },
-      "severeAllergies": "严重过敏",
       "activeMedications": "当前用药",
-      "chronicConditions": "慢性疾病",
-      "implants": "植入物与装置",
-      "advanceDirective": "预立医疗指示",
-      "advanceDirectiveValues": {
-        "EXISTS": "已有",
-        "NONE": "无",
-        "UNKNOWN": "未说明"
-      },
-      "organDonor": "器官捐献者",
-      "organDonorValues": {
-        "YES": "是",
-        "NO": "否",
-        "UNKNOWN": "未说明"
-      },
-      "contacts": "紧急联系人",
-      "notes": "补充说明"
+      "chronicConditions": "慢性疾病"
     },
     "vitalsTitle": "生命体征：汇总",
     "colParameter": "参数",
@@ -437,7 +414,8 @@
     "glp1WeightSummary": "报告期内体重：从 {start} kg 至 {end} kg（{delta} kg）",
     "glp1CurrentDose": "当前剂量：{value} {unit}（自 {since} 起）",
     "glp1Compliance": "依从性：{taken} / {total}（{rate}%）",
-    "glp1SideEffectsTitle": "已记录的副作用",
+    "glp1SideEffectsTitle": "心情记录中标记的副作用",
+    "sideEffectsShowing": "共 {total}条，显示最近 {shown}条。",
     "colGlp1Date": "日期",
     "colGlp1Dose": "剂量",
     "colGlp1Note": "备注",
@@ -955,6 +933,9 @@
     "staleHintMonthsOne": "上次读数在 1个月前",
     "staleHintMonthsOther": "上次读数在 {count}个月前",
     "staleHintMonthsFew": "上次读数在 {count}个月前",
+    "staleHintYearsOne": "上次读数在 1年前",
+    "staleHintYearsOther": "上次读数在 {count}年前",
+    "staleHintYearsFew": "上次读数在 {count}年前",
     "recentWorkouts": {
       "title": "最近的运动",
       "viewAll": "查看全部"
@@ -1163,7 +1144,7 @@
     "typeAverageHeartRate": "平均心率",
     "typeMaxHeartRate": "最高心率",
     "typeSleepDisturbanceCount": "睡眠中断次数",
-    "typeAnsCharge": "自主神经负荷",
+    "typeAnsCharge": "ANS 恢复",
     "typeCardioLoad": "心肺负荷",
     "typeSleepScore": "睡眠评分",
     "typeBodyTemperatureDeviation": "体温偏差",
@@ -1762,10 +1743,10 @@
         "verySevere": "极重"
       },
       "notesLabel": "备注（可选）",
+      "notesLabelRequired": "备注",
       "notesPlaceholder": "值得记住的内容，最多 280字",
       "submitCta": "保存",
-      "cancelCta": "取消",
-      "emptyState": "还没有记录副作用。持续记录能帮助医生，也能看出规律。",
+      "emptyState": "最近 30天没有记录",
       "recentTitle": "最近 30天",
       "loading": "正在加载……",
       "loadMore": "加载更多",
@@ -1778,7 +1759,8 @@
         "metabolic": "代谢",
         "injectionSite": "注射部位",
         "cognitive": "认知",
-        "glp1Specific": "GLP-1 相关"
+        "glp1Specific": "GLP-1 相关",
+        "general": "一般"
       },
       "entries": {
         "nausea": "恶心",
@@ -1802,7 +1784,9 @@
         "earlySatiety": "早饱",
         "gastroparesisLike": "胃排空延迟",
         "dysgeusia": "味觉改变",
-        "gallbladderDiscomfort": "胆囊不适"
+        "gallbladderDiscomfort": "胆囊不适",
+        "skinReaction": "皮肤反应",
+        "other": "其他"
       },
       "deleteConfirmTitle": "删除这条记录？",
       "deleteConfirmBody": "该副作用记录将被永久删除。",
@@ -1954,9 +1938,11 @@
             "g": "g",
             "tablets": "片",
             "capsules": "粒",
+            "sachets": "袋",
             "drops": "滴",
             "puffs": "喷",
             "sprays": "揿",
+            "pumps": "泵",
             "pieces": "支",
             "other": "其他"
           },
@@ -2155,7 +2141,7 @@
     "sideEffectTagHeartburn": "烧心",
     "sideEffectTagHeadache": "头痛",
     "phaseConfig": "提醒时间",
-    "phaseConfigDescription": "每次提醒何时发出，以及何时算作漏服。",
+    "phaseConfigDescription": "每次提醒何时发出。",
     "phaseGreen": "到期",
     "phaseYellow": "到期未过",
     "phaseOrange": "已逾期",
@@ -2347,7 +2333,7 @@
           "helper": "移除该药物及所有相关记录。",
           "button": "删除",
           "dialogTitle": "删除 {name}？",
-          "dialogBody": "该药物、其计划、服药历史、API 令牌、阶段配置和提醒都将被永久移除。",
+          "dialogBody": "该药物、其计划、服药历史、副作用、API 令牌、阶段配置和提醒都将被永久移除。",
           "toast": "药物已删除",
           "failed": "无法删除该药物。"
         }
@@ -2867,6 +2853,7 @@
       "countsForLate": "计入 {time} 那次剂量，算作延迟。",
       "countsForEarly": "计入 {time} 那次剂量，算作提前。",
       "countNearLabel": "计入 {time} 那次剂量",
+      "timeOnDay": "{date} {time}",
       "skips": "跳过 {time} 那次剂量。",
       "extraDose": "不计入依从性。",
       "scheduleLoading": "正在检查那一天有哪些剂量……",
@@ -2877,7 +2864,7 @@
     "phaseGreenHint": "第一次提醒，在窗口结束前这么久发出。",
     "phaseYellowHint": "第二次提醒，在窗口结束前这么久发出。",
     "phaseOrangeHint": "提醒这次服药已逾期，即窗口结束后这么久。",
-    "phaseRedHint": "超过窗口这么久之后，这次服药算作漏服。",
+    "phaseRedHint": "提醒这次服药已漏服，最早在窗口结束后这么久发出。",
     "filter": {
       "searchPlaceholder": "搜索药物",
       "searchLabel": "搜索药物",
@@ -3155,7 +3142,11 @@
         "STATE_OF_MIND_VALENCE": "记录的心境",
         "INDOOR_CO2": "室内 CO₂",
         "INDOOR_TEMPERATURE": "室温",
-        "INDOOR_HUMIDITY": "室内湿度"
+        "INDOOR_HUMIDITY": "室内湿度",
+        "SCREEN_TIME": "屏幕使用时间",
+        "SCREEN_TIME_EVENING": "21:00 后的屏幕使用时间",
+        "MOVEMENT_AWAY": "离家在外的时间",
+        "MOVEMENT_DISTANCE": "出行距离"
       },
       "daily": {
         "high": "在你的数据中，较高的{behaviour}往往伴随次日{direction}的{outcome}。这是值得留意的规律，不是因果。",
@@ -3177,7 +3168,7 @@
           "surprising": "在你的数据中，心情较好的日子与更高的静息脉搏相吻合，这有些出乎意料。",
           "none": "在此窗口内，心情与静息脉搏没有明显的同向变动。"
         },
-        "weightWeekday": "{weekday}的体重比其他日子的平均{direction} {delta} kg，值得留意。"
+        "weightWeekday": "{weekday}的体重比其他日子的平均{direction} {delta} {unit}，值得留意。"
       },
       "dailySameDay": {
         "high": "当天与前一天的较高{behaviour}往往伴随{direction}的{outcome}。这是值得留意的规律，不是因果。",
@@ -3832,7 +3823,7 @@
     },
     "bodyTemperature": {
       "title": "体温",
-      "description": "核心体温趋势，单位为摄氏度。Withings 的皮肤温度读数属于另一个独立指标。",
+      "description": "核心体温趋势，单位为 {unit}。Withings 的皮肤温度读数属于另一个独立指标。",
       "chartTitle": "体温",
       "emptyState": {
         "title": "还没有体温",
@@ -4352,7 +4343,7 @@
     },
     "totalBodyWater": {
       "title": "总体水分",
-      "description": "你的总体水分随时间的变化，单位为千克。",
+      "description": "你的总体水分随时间的变化，单位为 {unit}。",
       "chartTitle": "总体水分",
       "emptyState": {
         "title": "还没有体水分数据"
@@ -4360,7 +4351,7 @@
     },
     "extracellularWater": {
       "title": "细胞外水分",
-      "description": "你的细胞外水分随时间的变化，单位为千克。",
+      "description": "你的细胞外水分随时间的变化，单位为 {unit}。",
       "chartTitle": "细胞外水分",
       "emptyState": {
         "title": "还没有细胞外水分数据"
@@ -4368,7 +4359,7 @@
     },
     "intracellularWater": {
       "title": "细胞内水分",
-      "description": "你的细胞内水分随时间的变化，单位为千克。",
+      "description": "你的细胞内水分随时间的变化，单位为 {unit}。",
       "chartTitle": "细胞内水分",
       "emptyState": {
         "title": "还没有细胞内水分数据"
@@ -4388,7 +4379,7 @@
     "navNerveResponseScore": "神经反应评分",
     "boneMass": {
       "title": "骨量",
-      "description": "你的骨量随时间的变化，单位为千克。",
+      "description": "你的骨量随时间的变化，单位为 {unit}。",
       "chartTitle": "骨量",
       "emptyState": {
         "title": "还没有骨量数据"
@@ -4406,7 +4397,7 @@
     "navFlightsClimbed": "爬楼",
     "walkingRunningDistance": {
       "title": "步行与跑步距离",
-      "description": "你每天走过的步行与跑步距离，单位为公里。",
+      "description": "你每天走过的步行与跑步距离，单位为 {unit}。",
       "chartTitle": "每日距离",
       "emptyState": {
         "title": "还没有距离数据"
@@ -4415,7 +4406,7 @@
     "navWalkingRunningDistance": "距离",
     "fatFreeMass": {
       "title": "去脂体重",
-      "description": "你的去脂体重随时间的变化，单位为千克。",
+      "description": "你的去脂体重随时间的变化，单位为 {unit}。",
       "chartTitle": "去脂体重",
       "emptyState": {
         "title": "还没有去脂体重数据"
@@ -4424,7 +4415,7 @@
     "navFatFreeMass": "去脂体重",
     "fatMass": {
       "title": "脂肪量",
-      "description": "你的脂肪量随时间的变化，单位为千克。",
+      "description": "你的脂肪量随时间的变化，单位为 {unit}。",
       "chartTitle": "脂肪量",
       "emptyState": {
         "title": "还没有脂肪量数据"
@@ -4443,7 +4434,7 @@
     "navBodyFat": "体脂",
     "muscleMass": {
       "title": "肌肉量",
-      "description": "你的肌肉量随时间的变化，单位为千克。",
+      "description": "你的肌肉量随时间的变化，单位为 {unit}。",
       "chartTitle": "肌肉量",
       "emptyState": {
         "title": "还没有肌肉量数据"
@@ -4452,7 +4443,7 @@
     "navMuscleMass": "肌肉量",
     "skinTemperature": {
       "title": "皮肤温度",
-      "description": "你的手腕皮肤温度随时间的变化，单位为摄氏度。",
+      "description": "你的手腕皮肤温度随时间的变化，单位为 {unit}。",
       "chartTitle": "皮肤温度",
       "emptyState": {
         "title": "还没有皮肤温度数据"
@@ -4542,7 +4533,7 @@
     "navRespiratoryRate": "呼吸频率",
     "leanBodyMass": {
       "title": "瘦体重",
-      "description": "你的瘦体重随时间的变化，单位为千克。",
+      "description": "你的瘦体重随时间的变化，单位为 {unit}。",
       "chartTitle": "瘦体重",
       "emptyState": {
         "title": "还没有瘦体重数据"
@@ -4578,7 +4569,7 @@
     "navWalkingDoubleSupport": "双支撑时间",
     "walkingStepLength": {
       "title": "步长",
-      "description": "你的平均步长随时间的变化，单位为米。",
+      "description": "你的平均步长随时间的变化，单位为 {unit}。",
       "chartTitle": "步长",
       "emptyState": {
         "title": "还没有步长数据"
@@ -4587,7 +4578,7 @@
     "navWalkingStepLength": "步长",
     "walkingSpeed": {
       "title": "步行速度",
-      "description": "你的平均步行速度随时间的变化，单位为 km/h。",
+      "description": "你的平均步行速度随时间的变化，单位为 {unit}。",
       "chartTitle": "步行速度",
       "emptyState": {
         "title": "还没有步行速度数据"
@@ -4985,7 +4976,7 @@
     "sixMinuteWalk": {
       "title": "六分钟步行",
       "description": "Apple 对你六分钟内能走多远的估算。",
-      "chartTitle": "六分钟步行距离（m）",
+      "chartTitle": "六分钟步行距离",
       "emptyState": {
         "title": "还没有六分钟步行数据"
       }
@@ -4994,7 +4985,7 @@
     "stairAscentSpeed": {
       "title": "上楼速度",
       "description": "你爬楼梯的快慢，由 iPhone 或 Watch 测量。",
-      "chartTitle": "上楼速度（m/s）",
+      "chartTitle": "上楼速度",
       "emptyState": {
         "title": "还没有上楼速度数据"
       }
@@ -5003,7 +4994,7 @@
     "stairDescentSpeed": {
       "title": "下楼速度",
       "description": "你下楼梯的快慢，由 iPhone 或 Watch 测量。",
-      "chartTitle": "下楼速度（m/s）",
+      "chartTitle": "下楼速度",
       "emptyState": {
         "title": "还没有下楼速度数据"
       }
@@ -5621,7 +5612,7 @@
             "dailyBriefing": "每日简报",
             "vitals": "生命体征",
             "trends": "趋势",
-            "periodReview": "经期回顾",
+            "periodReview": "周与月回顾",
             "cycleSummary": "周期总结",
             "signals": "信号",
             "rhythmEvents": "节律事件",
@@ -5900,6 +5891,7 @@
               "marker_unit_unset": "该指标存在无单位的数值，请先设置其单位",
               "text_too_long": "文本过长",
               "write_failed": "无法保存",
+              "unwritable": "无法保存",
               "over_limit": "超出归档上限",
               "bad_reference": "无法解析的文件引用",
               "member_too_large": "文件过大",
@@ -6074,6 +6066,7 @@
             "busy": "你的账户已有一个导入在进行中，请等它结束。",
             "rowsSoFar": "{count, plural, other {目前已保存 #个值}}",
             "doneNothing": "导入已完成，但没有可新增的内容。",
+            "unsaved": "{count, plural, other {有 #个值未能保存。}}请重新导入该文件。",
             "workouts": "运动",
             "leftOutConnected": "{count, plural, other {#条来自你已直接连接的来源的记录被略过。}}",
             "nutrientsModuleOff": "水分与营养素总量未被导入，因为营养素模块已关闭。",
@@ -6528,7 +6521,7 @@
     "telegramStep1": "在 Telegram 中通过 @BotFather 创建机器人，并复制令牌。",
     "telegramStep2": "向你的机器人发送 /start 以激活会话。",
     "telegramStep3": "通过 @userinfobot 或 Bot API 获取你的 Chat ID。",
-    "telegramSendOnly": "仅发送：接收回复需要公网地址",
+    "telegramSendOnly": "仅发送：回复无法到达此服务器",
     "ntfy": "ntfy",
     "ntfyEnable": "开启 ntfy",
     "ntfyServer": "服务器地址",
@@ -6562,9 +6555,9 @@
     "codexConnected": "已成功连接 ChatGPT！洞察功能现已启用。",
     "codexDisconnected": "已移除 ChatGPT 连接。",
     "codexConnectionFailed": "连接 ChatGPT 失败，请重试。",
-    "rawData": "发送详细历史",
-    "rawDataOnDescription": "还会发送按日、按周、按月的平均值。不发送单条读数、姓名与邮箱。",
-    "rawDataOffDescription": "只发送摘要：最新值、平均值、趋势。不发送读数序列。",
+    "rawData": "在简报中使用详细历史",
+    "rawDataOnDescription": "简报还会收到按日、按周、按月的平均值。不发送姓名与邮箱。",
+    "rawDataOffDescription": "简报只收到摘要。状态笔记和教练仍会发送每日数值。",
     "regenerateInsights": "重新生成报告",
     "regenerateSuccess": "报告已成功重新生成",
     "regenerateRateLimit": "请稍候：已达到每小时的分析次数上限。",
@@ -6675,10 +6668,6 @@
         "modelOptionCustom": "自定义标识……",
         "modelCustomLabel": "自定义模型标识",
         "modelCustomPlaceholder": "gpt-5",
-        "baseUrlLabel": "基础 URL（高级）",
-        "baseUrlPlaceholder": "https://api.openai.com/v1",
-        "showAdvanced": "显示高级选项",
-        "hideAdvanced": "隐藏高级选项",
         "apiKey": "API 密钥",
         "apiKeyPlaceholder": "sk-……"
       },
@@ -8447,7 +8436,6 @@
     "authTokenRefresh": "令牌已刷新",
     "authTokenRevoke": "令牌已撤销",
     "medicationReminders": "用药提醒",
-    "medicationRemindersDescription": "用药卡片上提醒徽标变色阈值的设定。",
     "notificationHealth": {
       "title": "通知健康",
       "description": "最近 24小时内所有用户的投递结果。",
@@ -8458,10 +8446,8 @@
       "autoDisabled": "已自动停用的渠道",
       "loadError": "无法加载投递健康状况。"
     },
-    "reminderLateMinutes": "迟服阈值（分钟）",
-    "reminderLateMinutesDescription": "时段结束后多少分钟，徽标由黄色变为橙色。",
-    "reminderMissedMinutes": "遗漏阈值（分钟）",
-    "reminderMissedMinutesDescription": "时段结束后多少分钟，该次服药视为遗漏。",
+    "reminderLateMinutes": "iPhone 应用的迟服阈值（分钟）",
+    "reminderMissedMinutes": "iPhone 应用的遗漏阈值（分钟）",
     "notificationTestSend": "发送测试",
     "notificationTestSuccess": "测试通知已发送",
     "notificationTestFailed": "无法发送测试通知",
@@ -8619,7 +8605,6 @@
       "backups": {
         "title": "备份",
         "subtitle": "保存在此服务器数据库中的账户副本，用于在这台服务器上回滚某个账户。",
-        "description": "每个账户有一份每周副本，每周日替换，外加在此上传的任何副本，以及“删除所有数据”之前取的那一份。",
         "runNow": "立即备份",
         "runEnqueued": "备份任务已入队",
         "runFailed": "无法加入备份任务",
@@ -8659,7 +8644,7 @@
         "restore": "恢复",
         "restoreAria": "从备份恢复 {username}",
         "restoreTitle": "从备份恢复",
-        "restoreDescription": "这会用 {when} 的快照替换 {username} 的全部现有数据。现有的测量、用药、服药事件、心情记录、通知渠道、推送订阅与排队中的 Telegram 删除都会被删除。",
+        "restoreDescription": "这会用 {when} 的快照替换 {username} 的全部现有数据。现有的测量、用药、服药事件与心情记录都会被删除。",
         "restoreInstanceSettingsLabel": "同时恢复实例设置",
         "restoreInstanceSettingsHint": "从快照中读取注册、MFA 要求、默认语言区域、模块可用性、通知与 AI 配置，并应用到本安装的所有人。保持未勾选则只恢复该账户。",
         "restorePromptLabel": "输入 RESTORE 以继续",
@@ -8765,6 +8750,7 @@
         "restoreFailureOwnerMissing": "该备份所属的账户已不存在。",
         "restoreFailureSectionMissing": "文件不完整：其清单声明的小节并未包含在文件中。",
         "restoreFailureDocument": "该文件包含文档但没有其内容（可移植导出即如此）。请改用本服务器的账户副本或异地副本。",
+        "restoreFailureCopy": "未能先保存该账户的当前数据，因此没有做任何更改。审计日志中写明了错误。",
         "restoreFailureTimeBudget": "该备份过大，无法在后台任务的时间限制内完成恢复。",
         "restoreFailureTransaction": "数据库在恢复中途拒绝，因此全部已回滚。服务器日志会指明错误。",
         "restoreFailureCauseTimeout": "恢复耗时超过数据库允许的范围，因此全部已回滚。若数据库主机当时繁忙，请在空闲时重新开始恢复。服务器日志会指明卡在哪一步。",
@@ -8789,6 +8775,7 @@
         "restoreSkippedVaccinationCiphertext": "疫苗接种备注用本服务器不持有的密钥密封（保留剂量，但不含备注）",
         "restoreSkippedEnvironmentLocationCiphertext": "环境时段或当日的位置用本服务器不持有的密钥密封（保持密封，这些日子不会刷新）",
         "typePreWipe": "删除所有数据之前",
+        "typePreRestore": "恢复之前",
         "database": {
           "title": "数据库转储",
           "lastGood": "上次成功的转储在 {when}，{size}，{where}。",
@@ -9758,10 +9745,6 @@
       "deployFailedBody": "部署 {application}（#{deployment}）时出错：{error}。查看日志：{logsUrl}",
       "testNotificationTitle": "HealthLog 测试通知",
       "testNotificationBody": "此测试通知由管理面板触发。如果你能看到它，说明该渠道工作正常。",
-      "reminderCheckMissedTitle": "漏掉提醒：{medication}",
-      "reminderCheckMissedBody": "{medication}（{dose}）未在 {window}时段内记录。",
-      "reminderCheckOverdueTitle": "服药逾期：{medication}",
-      "reminderCheckOverdueBody": "{medication}（{dose}）在 {window}时段内已逾期 {minutes, plural, other {#分钟}}。",
       "offlineGeoUnavailableTitle": "离线地理定位数据库未加载",
       "offlineGeoUnavailableBody": "HealthLog 正在通过 {host} 的在线查询解析登录位置，因此每个登录 IP 地址都会离开这台服务器。若要改为本地解析，请用免费的 MaxMind 账户下载 GeoLite2-City 与 GeoLite2-ASN 数据库，把该目录挂载到容器中，并将 GEOLITE2_DIR 指向它。步骤：{docsUrl}",
       "tlsPinChangedTitle": "TLS 叶证书已变更：{host}",
@@ -10113,11 +10096,11 @@
   },
   "medicationReminders": {
     "phaseGreenTitle": "🟢 到期：{medName}",
-    "phaseGreenMessage": "🟢 到期：\n<b>{medName}</b>（{doseInfo}，{timeWindow}）\n时段将在 {minutes}分钟后结束。",
+    "phaseGreenMessage": "🟢 到期：\n<b>{medName}</b>（{doseInfo}，{timeWindow}）\n时段将在 {duration}后结束。",
     "phaseYellowTitle": "🟡 到期未过：{medName}",
-    "phaseYellowMessage": "🟡 到期未过：\n<b>{medName}</b>（{doseInfo}，{timeWindow}）\n时段还剩 {minutes}分钟。",
+    "phaseYellowMessage": "🟡 到期未过：\n<b>{medName}</b>（{doseInfo}，{timeWindow}）\n时段还剩 {duration}。",
     "phaseOrangeTitle": "🟠 已逾期：{medName}",
-    "phaseOrangeMessage": "🟠 已逾期：\n<b>{medName}</b>（{doseInfo}，{timeWindow}）\n已逾期 {minutes}分钟。",
+    "phaseOrangeMessage": "🟠 已逾期：\n<b>{medName}</b>（{doseInfo}，{timeWindow}）\n已逾期 {duration}。",
     "phaseRedTitle": "🔴 漏服：{medName}",
     "phaseRedMessage": "🔴 漏服：\n<b>{medName}</b>（{doseInfo}，{timeWindow}）\n现在服用仍会计入，算作迟服。",
     "buttonTaken": "✅ 服用",
@@ -11134,7 +11117,6 @@
       "refLowLabel": "参考下限",
       "refHighLabel": "参考上限",
       "newBiomarker": "新的生物标志物，将被创建",
-      "linksExisting": "关联到已有的 {name}",
       "duplicateWarning": "已存在相符的读数",
       "lowConfidence": "请再核对一次这个数值",
       "lowConfidenceBadge": "信度较低",
@@ -11200,6 +11182,7 @@
     },
     "match": {
       "chooseLabel": "归属于",
+      "suggestionsTitle": "建议",
       "suggestionOption": "{name}（{unit}）",
       "newMarkerOption": "新建一项生物标志物"
     },
@@ -13635,7 +13618,7 @@
     "leafMedicationList": "用药清单",
     "leafMedicationAdministrations": "每一次已记录的服药",
     "leafMedicationCompliance": "依从率",
-    "leafGlp1Therapy": "GLP-1 治疗（剂量史、副作用）",
+    "leafGlp1Therapy": "GLP-1 治疗（剂量史、体重）",
     "leafAllergies": "过敏与不耐受",
     "leafIllnessEpisodes": "疾病发作",
     "leafFamilyHistory": "家族史",
@@ -13653,6 +13636,7 @@
     "leafImmunizations": "疫苗接种",
     "leafEmergency": "急救信息（血型、联系人、预立指示）",
     "leafMedicationEffect": "每次用药开始前后的变化（需要用药清单）",
+    "leafMedicationSideEffects": "各药物的副作用",
     "leafWorkouts": "运动（按运动类型汇总）",
     "leafSeizures": "癫痫日记",
     "leafImagingExams": "影像检查"
@@ -13957,6 +13941,7 @@
       "medicationEfficacyTargetSet": "{name} 选择了如何衡量该药物的效果",
       "medicationEfficacyTargetClear": "{name} 重置了该药物效果的衡量方式",
       "medicationDelete": "{name} 删除了一种药物",
+      "medicationArchive": "{name} 归档了一种药物",
       "medicationGlp1Update": "{name} 修改了一个 GLP-1 疗程",
       "medicationGlp1DoseChangeDelete": "{name} 删除了一个 GLP-1 剂量台阶",
       "medicationScheduleCreate": "{name} 添加了一个给药方案",
@@ -14098,7 +14083,7 @@
       },
       "mind": {
         "label": "心情与心理",
-        "detail": "心情记录与心理健康问卷的历史。完成一份问卷还会把它的总分作为一条读数归档。"
+        "detail": "心情记录与心理健康问卷的历史。"
       },
       "cycle": {
         "label": "周期",
@@ -14642,7 +14627,26 @@
       "fahrenheit": "{value} °F",
       "millimetres": "{value} mm",
       "inches": "{value} in",
-      "hectopascals": "{value} hPa"
+      "hectopascals": "{value} hPa",
+      "airEuropean": "欧盟空气指数",
+      "airUs": "美国空气指数",
+      "airValue": "{value}，{band}",
+      "europeanBand": {
+        "good": "良好",
+        "fair": "尚可",
+        "moderate": "中等",
+        "poor": "差",
+        "veryPoor": "极差",
+        "extremelyPoor": "极端恶劣"
+      },
+      "usBand": {
+        "good": "良好",
+        "moderate": "中等",
+        "unhealthySensitive": "对敏感人群不健康",
+        "unhealthy": "不健康",
+        "veryUnhealthy": "非常不健康",
+        "hazardous": "危险"
+      }
     },
     "nutrients": {
       "micronutrientsOne": "记录了 {count} 种微量营养素",
@@ -16062,6 +16066,12 @@
       "systolicBloodPressure": "收缩压",
       "diastolicBloodPressure": "舒张压"
     },
+    "bmiStatus": {
+      "noHeight": "个人资料中缺少身高，无法评估 BMI。",
+      "pregnancy": "孕期及之后几周不评估 BMI。",
+      "notAdult": "世界卫生组织的 BMI 评估仅适用于成年人。",
+      "noDateOfBirth": "个人资料中缺少出生日期，无法评估 BMI。"
+    },
     "efficacyResult": {
       "lower": "自开始以来，平均值降低了 {amount}。",
       "higher": "自开始以来，平均值升高了 {amount}。",
@@ -16213,7 +16223,7 @@
       },
       "data": {
         "title": "每个测量值保留多久？",
-        "body": "超过后，脉搏、血氧饱和度和 HRV 会变为每小时平均值。",
+        "body": "超过后，脉搏、血氧饱和度、HRV 和呼吸频率会变为每小时平均值。",
         "forever": "保留所有测量值"
       },
       "recovery": {

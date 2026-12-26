@@ -176,7 +176,7 @@ describe("WHOOP-written HealthKit records remain source-agnostic", () => {
       /const createData: NewMeasurementRow\[\] = chunk\.map\(\(row\) => \(\{[^}]*source:\s*"APPLE_HEALTH"/,
     );
     expect(appleImporterSource).toMatch(
-      /insertNewMeasurementRows\(prisma, createData\)/,
+      /insertNewMeasurementRows\(prisma, createData[,)]/,
     );
     expect(appleImporterSource).not.toMatch(
       /source:\s*attrs\.(?:sourceName|device)/,

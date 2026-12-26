@@ -188,6 +188,7 @@ describe("runDenseIntradayRetention — retention bound", () => {
     expect(scans).toEqual([
       ...types.map((type) => `APPLE_HEALTH:${type}`),
       ...types.map((type) => `HEALTH_CONNECT:${type}`),
+      "HEALTH_CONNECT:RESPIRATORY_RATE",
       "GOOGLE_HEALTH:PULSE",
       "OURA:PULSE",
       "GARMIN:PULSE",
@@ -312,11 +313,12 @@ describe("runDenseIntradayRetention — hourly fold flow", () => {
     );
     expect(updateArg.data.deletedAt).toBeNull();
 
-    // The delete excludes the adopted canonical row ids.
+    // The delete takes the folded samples and never the adopted row.
     const delArg = deleteMany.mock.calls[0]?.[0] as {
-      where: { id: { notIn: string[] } };
+      where: { id: { in: string[] } };
     };
-    expect(delArg.where.id.notIn).toContain("existing-canonical-row");
+    expect(delArg.where.id.in).toEqual(["a"]);
+    expect(delArg.where.id.in).not.toContain("existing-canonical-row");
   });
 
   it("retires a live pre-hourly DAILY stats row in the same fold transaction", async () => {

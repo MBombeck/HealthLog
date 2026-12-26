@@ -1,7 +1,6 @@
 "use client";
 
 import { encodeCadence } from "@/components/medications/scheduling/cadence-picker";
-import type { CadenceKind } from "@/components/medications/scheduling/types";
 import { useTranslations } from "@/lib/i18n/context";
 
 import type { WizardPayload } from "../wizard-payload";
@@ -60,7 +59,11 @@ export function Step5Cadence({ payload, applyPartial }: StepProps) {
       className="space-y-2"
       data-slot="wizard-step5"
     >
-      {STEP5_ROWS.map((row) => {
+      {STEP5_ROWS.filter(
+        // A one-time dose is the whole medication: picked beside another
+        // schedule it would drop that one on save.
+        (row) => row !== "oneShot" || payload.schedules.length === 1,
+      ).map((row) => {
         const selected = current === row;
         const label = t(`medications.wizard.cadence.${row}.label`);
         const description = t(`medications.wizard.cadence.${row}.description`);
@@ -82,7 +85,7 @@ export function Step5Cadence({ payload, applyPartial }: StepProps) {
               name="wizard-cadence"
               value={row}
               checked={selected}
-              onChange={() => applyRowPick(row, payload, applyPartial)}
+              onChange={() => applyPartial(rowPick(row, payload))}
               className="sr-only"
               aria-label={label}
             />
@@ -100,31 +103,21 @@ export function Step5Cadence({ payload, applyPartial }: StepProps) {
   );
 }
 
-function applyRowPick(
+/**
+ * What picking a row changes on the draft. The end date is not part of it: a
+ * one-time dose ends on its start date in the body and on the screen, and the
+ * end the person chose is still there when they pick another row after it.
+ */
+export function rowPick(
   row: Step5Row,
   payload: WizardPayload,
-  applyPartial: (partial: Partial<WizardPayload>) => void,
-) {
-  if (row === "oneShot") {
-    applyPartial({
-      mode: "oneShot",
-      cadence: encodeCadence("oneShot", payload.subControls),
-      // One-shot pins endsOn to startsOn; the route enforces the
-      // same invariant on the server side.
-      endsOn: payload.startsOn,
-    });
-    return;
-  }
-  if (row === "asNeeded") {
-    // v1.16.11 — as-needed clears schedule configuration: the wizard
-    // emits an empty `schedules` array on save (`buildCreateBody`), so
-    // the cadence value left on the draft is inert.
-    applyPartial({ mode: "asNeeded" });
-    return;
-  }
-  const cadenceKind: CadenceKind = row;
-  applyPartial({
-    mode: "recurring",
-    cadence: encodeCadence(cadenceKind, payload.subControls),
-  });
+): Partial<WizardPayload> {
+  // v1.16.11 — as-needed clears schedule configuration: the wizard emits an
+  // empty `schedules` array on save (`buildCreateBody`), so the cadence value
+  // left on the draft is inert.
+  if (row === "asNeeded") return { mode: "asNeeded" };
+  return {
+    mode: row === "oneShot" ? "oneShot" : "recurring",
+    cadence: encodeCadence(row, payload.subControls),
+  };
 }

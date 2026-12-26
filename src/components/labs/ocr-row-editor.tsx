@@ -30,7 +30,7 @@ import {
   labUnitLabel,
   markerHasNoUnit,
 } from "@/lib/labs/dimensionless";
-import type { MarkerUnitFactor } from "@/lib/labs/unit-conversion/convert";
+import type { MarkerIndex } from "@/lib/labs/marker-name-match";
 import {
   OCR_ANALYTE_MAX,
   OCR_UNIT_MAX,
@@ -38,8 +38,14 @@ import {
 } from "@/lib/validations/labs-ocr";
 
 import { LabUnitInput } from "./lab-unit-input";
+import { MARKERS_LOADING, type MarkerIndexRead } from "./marker-index";
 import { MarkerMatchField } from "./marker-match-field";
-import { chooseMarker, type OcrReviewRow } from "./ocr-review-types";
+import {
+  chooseMarker,
+  duplicateStands,
+  renameReviewRow,
+  type OcrReviewRow,
+} from "./ocr-review-types";
 import { filedUnder } from "./use-ocr-marker-units";
 import {
   readingConversion,
@@ -109,26 +115,30 @@ function rangeReview(row: OcrReviewRow): {
   };
 }
 
+/** A marker of the account by id; null until the markers have loaded. */
+function markerOf(index: MarkerIndex | null, id: string) {
+  return index?.markers.find((m) => m.id === id) ?? null;
+}
+
+/** The marker the row's name resolved to, by the printed name while loading. */
+function matchedMarker(index: MarkerIndex | null, row: OcrReviewRow) {
+  const id = row.biomarkerId;
+  if (id === null) return null;
+  return { id, name: markerOf(index, id)?.name ?? row.analyte };
+}
+
 export function OcrRowEditor({
   row,
   onChange,
   errors,
-  markerLookup = () => null,
+  markers = MARKERS_LOADING,
   factor = null,
   onFactor = () => {},
 }: {
   row: OcrReviewRow;
   onChange: (next: OcrReviewRow) => void;
-  /**
-   * The account's marker by id, for the matched marker's name and the
-   * analyte a chosen suggestion converts with. Absent: names fall back to the
-   * printed analyte.
-   */
-  markerLookup?: (biomarkerId: string) => {
-    name: string;
-    analyteKey: string | null;
-    units: readonly MarkerUnitFactor[];
-  } | null;
+  /** The account's markers, for names, analytes and a retyped name. */
+  markers?: MarkerIndexRead;
   /** The blocking fields of this row, once a save has been attempted. */
   errors?: OcrRowErrors;
   /** The factor typed for the row's unit under its marker, as typed. */
@@ -204,7 +214,9 @@ export function OcrRowEditor({
           <div className="min-w-0 flex-1 space-y-1">
             <Input
               value={row.analyte}
-              onChange={(e) => onChange({ ...row, analyte: e.target.value })}
+              onChange={(e) =>
+                onChange(renameReviewRow(row, e.target.value, markers.index))
+              }
               aria-label={t("labs.ocr.analyteLabel")}
               {...invalidProps(
                 errors?.analyteTooLong ? "analyteTooLong" : "analyte",
@@ -215,27 +227,24 @@ export function OcrRowEditor({
             {fieldError("analyteTooLong", "labs.ocr.errorTooLong", {
               max: String(OCR_ANALYTE_MAX),
             })}
-            {/* v1.43 — the marker this value goes to: the server's
-                match, or a choice between its suggestions and a new one. */}
             <MarkerMatchField
-              matchedName={
-                row.biomarkerId !== null
-                  ? (markerLookup(row.biomarkerId)?.name ?? row.analyte)
-                  : null
-              }
+              matched={matchedMarker(markers.index, row)}
               analyte={row.analyte}
               suggestions={row.suggestions}
+              markers={markers}
               chosenId={row.chosenBiomarkerId}
-              onChoose={(suggestion) =>
+              onChoose={(choice) =>
                 onChange(
-                  chooseMarker(row, suggestion, (id) => markerLookup(id)),
+                  chooseMarker(row, choice, (id) =>
+                    markerOf(markers.index, id),
+                  ),
                 )
               }
               slot="ocr-row-marker"
             />
             <RowUnitLines row={row} factor={factor} onFactor={onFactor} />
             <div className="flex flex-wrap items-center gap-1.5">
-              {row.duplicateOf ? (
+              {duplicateStands(row) ? (
                 <Badge variant="secondary">
                   <TriangleAlert aria-hidden />
                   {t("labs.ocr.duplicateWarning")}

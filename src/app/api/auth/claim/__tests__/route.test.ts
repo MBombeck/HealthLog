@@ -407,13 +407,16 @@ describe("POST /api/auth/claim/sso", () => {
       redirectTo: "/api/auth/oidc/login?intent=claim",
     });
     const cookie = res.headers.get("set-cookie") ?? "";
-    expect(cookie).toMatch(/^hl_claim=/);
-    expect(cookie).toMatch(/Path=\/api\/auth\/oidc/);
+    // A `Secure` install: only this host can have set it.
+    expect(cookie).toMatch(/^__Host-hl_claim=/);
+    expect(cookie).toMatch(/Path=\/;/);
     expect(cookie).toMatch(/HttpOnly/i);
     expect(cookie).toMatch(/Secure/i);
     expect(cookie).toMatch(/SameSite=lax/i);
     expect(cookie).toMatch(/Max-Age=600/);
-    const sealed = decodeURIComponent(cookie.split(";")[0]!.slice(9));
+    const sealed = decodeURIComponent(
+      cookie.split(";")[0]!.slice("__Host-hl_claim=".length),
+    );
     const payload = JSON.parse(sealed.replace(/^sealed\(/, "").slice(0, -1));
     expect(payload.h).toBe("h1");
     expect(payload.u).toBe("alex");

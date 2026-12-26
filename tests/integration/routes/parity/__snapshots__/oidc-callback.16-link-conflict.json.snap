@@ -2,7 +2,7 @@
   "status": 307,
   "location": "http://localhost:3000/auth/login?error=oidc_identity_conflict",
   "setCookies": [
-    "oidc_auth_state=; Path=/api/auth/oidc; Expires=<date>"
+    "oidc_auth_state=; Path=/; Max-Age=0; HttpOnly; SameSite=lax"
   ],
   "events": [
     {

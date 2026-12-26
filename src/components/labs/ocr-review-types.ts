@@ -5,6 +5,15 @@
  * extract DTO seeds it; the review screen mutates it; only confirmed rows are
  * mapped back to the commit payload.
  */
+import { foldForMatch } from "@/lib/i18n/fold-for-match";
+import {
+  BIOMARKER_SUGGESTION_LIMIT,
+  resolveByOwnNames,
+  similarMarkers,
+  type IndexedMarker,
+  type MarkerIndex,
+  type MarkerMatch,
+} from "@/lib/labs/marker-name-match";
 import type { MarkerUnitFactor } from "@/lib/labs/unit-conversion/convert";
 import type { OcrExtractedRowDto } from "@/lib/validations/labs-ocr";
 
@@ -38,7 +47,10 @@ export interface OcrReviewRow {
    * person set into `markerUnit` (#1785). A row in one of them converts by it.
    */
   markerUnits: readonly MarkerUnitFactor[];
-  /** Non-null when the server flagged a likely duplicate of a live reading. */
+  /**
+   * Non-null when the server flagged a likely duplicate of a live reading,
+   * under the marker the scan matched (see `duplicateStands`).
+   */
   duplicateOf: string | null;
   /**
    * v1.43 — the marker the server matched the name to (its name, an
@@ -50,6 +62,14 @@ export interface OcrReviewRow {
   suggestions: OcrExtractedRowDto["suggestions"];
   /** The suggestion the person picked; null keeps the automatic outcome. */
   chosenBiomarkerId: string | null;
+  /**
+   * What the scan found for the printed name, kept by the first rename and
+   * restored when the printed name is typed back.
+   */
+  scanned?: Pick<
+    OcrReviewRow,
+    "analyte" | "biomarkerId" | "matchKind" | "suggestions"
+  >;
   /** Whether the row is selected for saving. Defaults false for duplicates. */
   confirmed: boolean;
 }
@@ -100,6 +120,30 @@ export function seedReviewRows(
 }
 
 /**
+ * Whether the row still repeats the reading the scan flagged. The scan looked
+ * under the marker it matched, so a value moved to another one is a reading of
+ * its own; the save checks it there. A name nothing matched was compared by
+ * its spelling alone, which a choice does not change.
+ */
+export function duplicateStands(row: OcrReviewRow): boolean {
+  if (row.duplicateOf === null) return false;
+  const scannedId = row.scanned ? row.scanned.biomarkerId : row.biomarkerId;
+  return (
+    row.chosenBiomarkerId === null ||
+    scannedId === null ||
+    row.chosenBiomarkerId === scannedId
+  );
+}
+
+/** A moved row starts ticked or not as a scanned one does. */
+function reticked(before: OcrReviewRow, after: OcrReviewRow): OcrReviewRow {
+  const stands = duplicateStands(after);
+  return duplicateStands(before) === stands
+    ? after
+    : { ...after, confirmed: !stands && !readingUnitBlocked(after) };
+}
+
+/**
  * Point a row at a suggestion the person picked, or back at a new marker. The
  * marker's unit, analyte and further units come with the choice, so the unit
  * check and the conversion badge judge the row against the marker it will be
@@ -108,27 +152,97 @@ export function seedReviewRows(
 export function chooseMarker(
   row: OcrReviewRow,
   choice: { biomarkerId: string; unit: string } | null,
-  markerOf: (biomarkerId: string) => {
-    analyteKey: string | null;
-    units: readonly MarkerUnitFactor[];
-  } | null,
+  markerOf: (
+    biomarkerId: string,
+  ) => Pick<IndexedMarker, "analyteKey" | "units"> | null,
 ): OcrReviewRow {
   if (choice === null) {
-    return {
+    return reticked(row, {
       ...row,
       chosenBiomarkerId: null,
       biomarkerMatch: "new",
       markerUnit: null,
       markerAnalyteKey: null,
       markerUnits: [],
-    };
+    });
   }
-  return {
+  return reticked(row, {
     ...row,
     chosenBiomarkerId: choice.biomarkerId,
     biomarkerMatch: "existing",
     markerUnit: choice.unit,
     markerAnalyteKey: markerOf(choice.biomarkerId)?.analyteKey ?? null,
     markerUnits: markerOf(choice.biomarkerId)?.units ?? [],
+  });
+}
+
+/**
+ * The person retyped a row's name. The marker it goes to follows the new
+ * name by the account's own names and aliases, the steps the commit applies
+ * first, and the suggestions are the account's markers alike to it; the
+ * printed name brings back what the scan found. A choice made for the old name
+ * no longer applies. Without the account's markers only the text changes, and
+ * what the scan printed is kept.
+ */
+export function renameReviewRow(
+  row: OcrReviewRow,
+  analyte: string,
+  index: MarkerIndex | null,
+): OcrReviewRow {
+  // A choice leaves these four as the scan set them, so they are the scan's
+  // even when the first rename comes after one.
+  const scanned = row.scanned ?? {
+    analyte: row.analyte,
+    biomarkerId: row.biomarkerId,
+    matchKind: row.matchKind,
+    suggestions: row.suggestions,
   };
+  if (index === null) return { ...row, scanned, analyte };
+  const printed =
+    foldForMatch(analyte.trim()) === foldForMatch(scanned.analyte.trim());
+  const match = printed
+    ? scannedMatch(index, scanned)
+    : resolveByOwnNames(index, analyte);
+  const base = { ...row, scanned, analyte, chosenBiomarkerId: null };
+  if (match) {
+    return {
+      ...base,
+      biomarkerMatch: "existing",
+      markerUnit: match.marker.unit,
+      markerAnalyteKey: match.marker.analyteKey,
+      markerUnits: match.marker.units ?? [],
+      biomarkerId: match.marker.id,
+      matchKind: match.matchKind,
+      suggestions: [],
+    };
+  }
+  return {
+    ...base,
+    biomarkerMatch: "new",
+    markerUnit: null,
+    markerAnalyteKey: null,
+    markerUnits: [],
+    biomarkerId: null,
+    matchKind: null,
+    suggestions: printed
+      ? scanned.suggestions
+      : similarMarkers(index, analyte)
+          .slice(0, BIOMARKER_SUGGESTION_LIMIT)
+          .map((m) => ({
+            biomarkerId: m.id,
+            name: m.name,
+            unit: m.unit,
+            matchKind: "similar" as const,
+          })),
+  };
+}
+
+/** The scan's own match, looked up again in the account's markers. */
+function scannedMatch(
+  index: MarkerIndex,
+  scanned: { biomarkerId: string | null; matchKind: OcrReviewRow["matchKind"] },
+): MarkerMatch | null {
+  if (scanned.biomarkerId === null || scanned.matchKind === null) return null;
+  const marker = index.markers.find((m) => m.id === scanned.biomarkerId);
+  return marker ? { marker, matchKind: scanned.matchKind } : null;
 }

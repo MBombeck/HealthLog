@@ -895,9 +895,11 @@
         "details": {
           "medicationId": "<id:3>",
           "fields": [
-            "endsOn"
+            "endsOn",
+            "startsOn"
           ],
           "previous": {
+            "startsOn": null,
             "endsOn": null
           },
           "replacedCadence": "09:00 FREQ=DAILY",

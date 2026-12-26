@@ -29,6 +29,8 @@
  */
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { prisma } from "@/lib/db";
+import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
+import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import type { NextRequest } from "next/server";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
@@ -41,11 +43,12 @@ import {
 import { toProfileSex } from "@/lib/profile/sex";
 import { apiListSuccess } from "@/lib/api/list-cap";
 import { listPage } from "@/lib/http/list-query";
+import { actingHiddenMeasurementTypes } from "@/lib/sharing/acting-domains";
 
 export const dynamic = "force-dynamic";
 
 export const GET = apiHandler(async (request: NextRequest) => {
-  const { user } = await requireRecordAuth("read", "measurements");
+  const { user, grantId } = await requireRecordAuth("read", "measurements");
   annotate({ action: { name: "personalRecords.list" } });
 
   const parsed = listPersonalRecordsSchema.safeParse(
@@ -64,12 +67,16 @@ export const GET = apiHandler(async (request: NextRequest) => {
     });
   }
   const { metricType, limit } = parsed.data;
+  const hidden = await actingHiddenMeasurementTypes(prisma, grantId);
 
   const { rows: records, cap } = await listPage(limit, (take) =>
     prisma.personalRecord.findMany({
       where: {
         userId: user.id,
         ...(metricType ? { metricType } : {}),
+        ...(hidden.length > 0 && {
+          NOT: { metricType: { in: [...hidden] } },
+        }),
       },
       orderBy: [{ achievedAt: "desc" }, { id: "desc" }],
       take,
@@ -88,15 +95,17 @@ export const GET = apiHandler(async (request: NextRequest) => {
         },
       })
     : null;
-  // Only the six-minute-walk equation needs a weight.
-  const weight =
+  // Only the six-minute-walk equation needs a weight: the weight tile's
+  // headline, as the six-minute-walk card reads it.
+  const [weight] =
     profile && records.some((r) => r.metricType === "SIX_MINUTE_WALK_DISTANCE")
-      ? await prisma.measurement.findFirst({
-          where: { userId: user.id, type: "WEIGHT", deletedAt: null },
-          orderBy: { measuredAt: "desc" },
-          select: { value: true },
-        })
-      : null;
+      ? await readLatestCanonical(
+          user.id,
+          await loadUserSourcePriority(user.id),
+          null,
+          ["WEIGHT"],
+        )
+      : [];
   const benchmarkProfile = {
     dateOfBirth: profile?.dateOfBirth ?? null,
     sex: toProfileSex(profile?.gender) ?? undefined,

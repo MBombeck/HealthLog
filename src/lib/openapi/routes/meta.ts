@@ -120,6 +120,12 @@ const capabilitiesResponse = z
           .array(
             z.object({
               id: z.string().describe("Group id."),
+              label: z
+                .string()
+                .optional()
+                .describe(
+                  "1.51: the group's name in the response language. Show it as given, never `id`.",
+                ),
               leaves: z
                 .array(z.string())
                 .describe(
@@ -140,6 +146,12 @@ const capabilitiesResponse = z
           .array(z.string())
           .describe(
             "Every leaf id a report selection may carry. Membership is inclusion; absence is exclusion.",
+          ),
+        labels: z
+          .record(z.string(), z.string())
+          .optional()
+          .describe(
+            "1.51: the name of every id in `leaves`, keyed by that id, in the response language (`Accept-Language` on a Bearer request, else the account's language), worded as the web's selection panel words it. Show it as given, never the id. A cache of this answer has to key on the language.",
           ),
       })
       .describe("Clinician share-link surface descriptor."),

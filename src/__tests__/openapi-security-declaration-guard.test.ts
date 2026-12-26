@@ -103,6 +103,30 @@ const UNAUTHENTICATED: Readonly<Record<string, string>> = {
     "Turns a managed profile into the claimant's own account and creates their first credential; the one-time token in the body authorises it.",
   "/api/auth/claim/sso":
     "Starts claiming a managed profile through the identity provider; the claimant has no credential yet, and the one-time token in the body authorises it.",
+  "/api/auth/native/login":
+    "Starts the native web-handoff login; the app has no credential yet, and the PKCE challenge in the query binds the flow.",
+  "/api/auth/native/token":
+    "Exchanges a one-time handoff code for the native bundle; the code in the body is the credential, and a session cookie is refused.",
+  "/api/auth/oidc/native/token":
+    "Exchanges a one-time single sign-on handoff code for the native bundle; the code in the body is the credential, and a session cookie is refused.",
+  "/api/auth/mfa/verify":
+    "Completes a sign-in with a second factor; the one-time ticket in the body is the credential.",
+  "/api/auth/mfa/webauthn/verify/options":
+    "The security-key challenge of that second step; the ticket in the body is the credential.",
+  "/api/auth/mfa/webauthn/verify":
+    "Completes a sign-in with a security key; the ticket in the body is the credential.",
+  "/api/auth/refresh":
+    "Rotates a refresh token; the token in the body is the credential, and the access token beside it may have expired.",
+  "/c/{token}/d/{id}":
+    "Serves a document of a share link to a reader without an account; the hls_ token in the path is the credential.",
+  "/c/{token}/report.pdf":
+    "Serves a share link's report to a reader without an account; the hls_ token in the path is the credential.",
+  "/c/{token}/fhir":
+    "Serves a share link's record as FHIR to a reader without an account; the hls_ token in the path is the credential.",
+  "/api/c/{token}/unlock":
+    "Unlocks a protected share link for a clinician without an account; the path token and the passphrase are the credentials.",
+  "/api/notifications/action/{token}":
+    "Logs a quick answer tapped in a notification app; the signed path token is the only credential.",
   // The tombstones, sourced from the registry rather than restated one by one.
   // A retired path answers 410 from the proxy before any handler runs, and that
   // answer never reads the request's cookies or Authorization header — so it is
@@ -151,7 +175,9 @@ describe("the contract says how each operation is authenticated", () => {
         const operation = item[method] as { security?: unknown[] } | undefined;
         if (!operation) continue;
         // No `security` key at all means the document-level default applies,
-        // which is the authenticated case and needs nothing here.
+        // which is the authenticated case and needs nothing here. That the
+        // handler does authenticate is proved from the handlers in
+        // `openapi-transport-guard.test.ts`.
         if (operation.security === undefined) continue;
         if (
           Array.isArray(operation.security) &&

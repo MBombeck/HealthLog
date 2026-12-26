@@ -2,8 +2,7 @@
 
 import { ClampedText } from "@/components/ui/clamped-text";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
-import { useId, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
+import { useMemo, useState } from "react";
 import {
   useInfiniteQuery,
   useMutation,
@@ -12,9 +11,7 @@ import {
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 
-import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
-import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import {
   AlertDialog,
@@ -26,96 +23,40 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
-import { useRovingRadioGroup } from "@/hooks/use-roving-radio-group";
-import type {
-  MedicationSideEffectCategory,
-  MedicationSideEffectEntry,
-} from "@/generated/prisma/client";
+import type { MedicationSideEffectCategory } from "@/generated/prisma/client";
 import {
-  SIDE_EFFECT_CATEGORY_ORDER,
-  SIDE_EFFECT_SEVERITY_LADDER,
-  categoryForEntry,
-  entriesByCategory,
-  severityLikertLabel,
-} from "@/lib/medications/side-effects/taxonomy";
+  SIDE_EFFECT_CATEGORY_LABEL_KEYS,
+  type SideEffectTaxonomy,
+} from "@/lib/medications/side-effects/resolve-taxonomy";
 import { MedicationDetailSection } from "@/components/medications/medication-detail-section";
-import { apiDelete, apiGetList, apiPost } from "@/lib/api/api-fetch";
-import { localizedApiError } from "@/lib/api/localized-error";
+import { SideEffectLogSheet } from "@/components/medications/side-effect-log-sheet";
+import { apiDelete, apiGetList } from "@/lib/api/api-fetch";
 import { queryKeys } from "@/lib/query-keys";
 import { EmptyState } from "@/components/ui/empty-state";
 
 /**
- * v1.4.25 — GLP-1 side-effect section for the medication detail
- * page. Sits below the drug-level chart and above the intake history
- * timeline. Mounted only for `treatmentClass === "GLP1"` rows.
- *
- * UX shape:
- *   - Section header + "Log side effect" CTA opens a modal dialog.
- *   - Inside the dialog: category picker → entry chip-picker (filtered
- *     by category) → 5-Likert severity ladder → optional notes.
- *   - Below the header: timeline of the last 30 days, newest first,
- *     each row showing category badge + entry label + severity chip +
- *     timestamp + delete button + collapsed notes.
- *
- * v1.4.25 — wraps the shared `<MedicationDetailSection>` so
- * the three sibling sections share one chrome contract, and swaps the
- * native `<select>` for the shadcn-radix `<Select>` so the picker
- * matches the rest of the form library (focus rings, keyboard nav,
- * theme tokens).
- *
- * Component-tests cover: empty state, category → entry filtering,
- * submit-and-refetch flow, severity-label translation lookup.
+ * The side-effect log on the detail page of every medication: the entries of
+ * the last 30 days, newest first, each with its name, severity, day and note,
+ * and the sheet that adds one ({@link SideEffectLogSheet}). The category
+ * shows on a GLP-1 medication only: there it is a group of the picker.
+ * What the medication offers and every entry's name come from the server.
  */
 
 interface SideEffectRow {
   id: string;
   category: MedicationSideEffectCategory;
-  entry: MedicationSideEffectEntry;
+  entryLabel: string;
   severity: number;
   occurredAt: string;
   notes: string | null;
-  createdAt: string;
+  /** A note is stored and the server could not open it. */
+  notesUnreadable: boolean;
 }
 
 interface SideEffectsSectionProps {
   medicationId: string;
-}
-
-const NOTES_MAX = 280;
-
-function categoryI18nKey(category: MedicationSideEffectCategory): string {
-  // GI → gi, METABOLIC → metabolic, INJECTION_SITE → injectionSite,
-  // COGNITIVE → cognitive, GLP1_SPECIFIC → glp1Specific.
-  switch (category) {
-    case "GI":
-      return "gi";
-    case "METABOLIC":
-      return "metabolic";
-    case "INJECTION_SITE":
-      return "injectionSite";
-    case "COGNITIVE":
-      return "cognitive";
-    case "GLP1_SPECIFIC":
-      return "glp1Specific";
-  }
-}
-
-function entryI18nKey(entry: MedicationSideEffectEntry): string {
-  // SCREAMING_SNAKE → camelCase.
-  return entry
-    .toLowerCase()
-    .replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
 }
 
 /** Entries per page of the side-effect list. */
@@ -129,7 +70,7 @@ interface SideEffectPageParam {
 }
 
 export function SideEffectsSection({ medicationId }: SideEffectsSectionProps) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const { canWriteDomain, canManageDomain } = useRecordCapabilities();
   const canAddSideEffect = canWriteDomain("medications");
   const canManageMedications = canManageDomain("medications");
@@ -137,19 +78,8 @@ export function SideEffectsSection({ medicationId }: SideEffectsSectionProps) {
   const queryClient = useQueryClient();
 
   const [open, setOpen] = useState(false);
-  const [category, setCategory] = useState<MedicationSideEffectCategory>("GI");
-  const [entry, setEntry] = useState<MedicationSideEffectEntry | null>(null);
-  const [severity, setSeverity] = useState<1 | 2 | 3 | 4 | 5 | null>(null);
-  const [notes, setNotes] = useState<string>("");
-  const [formError, setFormError] = useState<string | null>(null);
-  // v1.4.27 — sticky-pin the Save / Cancel row by portalling it
-  // into the `<ResponsiveSheet>` footer slot. The submit button keeps
-  // its `<form>` association via the HTML `form` attribute.
-  const [footerEl, setFooterEl] = useState<HTMLDivElement | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
-  const formId = useId();
-
-  const listKey = queryKeys.medicationSideEffects(medicationId);
+  const listKey = queryKeys.medicationSideEffects(medicationId, locale);
 
   // The last 30 days, newest first, one page at a time. The window is fixed
   // when the first page loads; each further page asks for the entries before
@@ -175,7 +105,7 @@ export function SideEffectsSection({ medicationId }: SideEffectsSectionProps) {
       const range = `from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`;
       const { data: payload, cap } = await apiGetList<{
         items: SideEffectRow[];
-        meta: { total: number };
+        taxonomy: SideEffectTaxonomy;
       }>(
         `/api/medications/${medicationId}/side-effects?${range}&limit=${SIDE_EFFECTS_PAGE_SIZE}`,
       );
@@ -194,33 +124,15 @@ export function SideEffectsSection({ medicationId }: SideEffectsSectionProps) {
     staleTime: 30 * 1000,
   });
 
-  const createMutation = useMutation({
-    mutationFn: async (payload: {
-      entry: MedicationSideEffectEntry;
-      severity: number;
-      notes: string | null;
-    }) => {
-      // v1.4.25 (code-M6) — drop client-side `category`
-      // from the wire payload. The server derives it from the entry
-      // via `categoryForEntry`. Backwards-compatible with older
-      // clients during the cut window (route accepts both shapes).
-      return apiPost<SideEffectRow>(
-        `/api/medications/${medicationId}/side-effects`,
-        payload,
-      );
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: listKey });
-    },
-  });
-
   const deleteMutation = useMutation({
     mutationFn: async (logId: string) => {
       await apiDelete(`/api/medications/${medicationId}/side-effects/${logId}`);
       return true;
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: listKey });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.medicationSideEffects(medicationId),
+      });
     },
     // v1.16.4 — a failed delete used to fail silently, leaving the row
     // in place with no signal that the request was rejected.
@@ -244,94 +156,41 @@ export function SideEffectsSection({ medicationId }: SideEffectsSectionProps) {
     return out;
   }, [data]);
 
-  const filteredEntries = useMemo(
-    () => entriesByCategory(category),
-    [category],
-  );
+  // The newest answer names what the medication offers.
+  const taxonomy = data?.pages[0]?.taxonomy;
 
-  const { getRadioProps: getEntryRadioProps } = useRovingRadioGroup({
-    count: filteredEntries.length,
-    selectedIndex: entry ? filteredEntries.indexOf(entry) : -1,
-    onSelect: (index) => setEntry(filteredEntries[index]!),
-  });
-  const { getRadioProps: getSeverityRadioProps } = useRovingRadioGroup({
-    count: SIDE_EFFECT_SEVERITY_LADDER.length,
-    selectedIndex: severity !== null ? severity - 1 : -1,
-    onSelect: (index) => setSeverity((index + 1) as 1 | 2 | 3 | 4 | 5),
-  });
+  // Nothing noted, and nobody here who could note something.
+  if (!canAddSideEffect && data && items.length === 0) return null;
 
-  function resetForm() {
-    setCategory("GI");
-    setEntry(null);
-    setSeverity(null);
-    setNotes("");
-    setFormError(null);
-  }
-
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setFormError(null);
-    if (!entry) {
-      setFormError(t("medications.sideEffects.errorEntry"));
-      return;
-    }
-    if (!severity) {
-      setFormError(t("medications.sideEffects.errorSeverity"));
-      return;
-    }
-    // Sanity-check the entry still belongs to the picked category;
-    // the server derives the category authoritatively from `entry`.
-    void categoryForEntry(entry);
-    createMutation.mutate(
-      {
-        entry,
-        severity,
-        notes: notes.trim() ? notes.trim().slice(0, NOTES_MAX) : null,
-      },
-      {
-        onSuccess: () => {
-          resetForm();
-          setOpen(false);
-        },
-        onError: (err) => {
-          setFormError(
-            localizedApiError(err, t, "medications.sideEffects.saveError"),
-          );
-        },
-      },
-    );
-  }
-
-  const headerExtras = (
-    <>
-      {items.length > 0 && (
-        <span className="text-muted-foreground mr-2 font-normal">
-          ({items.length})
-        </span>
-      )}
-      {/* v1.36.x — noting a side effect is an admitted delegated write.
-          Removing one that is already noted is not. */}
-      {canAddSideEffect && (
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            resetForm();
-            setOpen(true);
-          }}
-        >
-          <Plus className="h-3.5 w-3.5" />
-          {t("medications.sideEffects.addCta")}
-        </Button>
-      )}
-    </>
+  // Noting a side effect is an admitted delegated write.
+  // Removing one that is already noted is not.
+  const headerExtras = canAddSideEffect && (
+    <Button
+      size="sm"
+      variant="outline"
+      disabled={!taxonomy}
+      onClick={() => setOpen(true)}
+    >
+      <Plus className="h-3.5 w-3.5" />
+      {t("medications.sideEffects.addCta")}
+    </Button>
   );
 
   return (
     <MedicationDetailSection
       titleId="side-effects-heading"
-      title={t("medications.sideEffects.section")}
+      title={
+        <>
+          {t("medications.sideEffects.section")}
+          {items.length > 0 && (
+            <span className="text-muted-foreground ml-2 font-normal">
+              ({items.length})
+            </span>
+          )}
+        </>
+      }
       headerExtras={headerExtras}
+      dataSlot="medication-side-effects"
     >
       {isLoading && (
         <div className="text-muted-foreground flex items-center gap-2">
@@ -360,7 +219,7 @@ export function SideEffectsSection({ medicationId }: SideEffectsSectionProps) {
             {items.map((row) => (
               <li
                 key={row.id}
-                className="bg-muted/30 flex items-start justify-between gap-2 rounded-md px-2.5 py-2"
+                className="bg-muted/30 flex items-center justify-between gap-2 rounded-md px-2.5 py-2"
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   {/* v1.4.28 — fixed-width date slot pinned to
@@ -368,38 +227,36 @@ export function SideEffectsSection({ medicationId }: SideEffectsSectionProps) {
                       its column across rows. The category badge +
                       entry label + severity chip share the left-most
                       slot; the date claims a 4ch-wide right column. */}
-                  <div className="flex items-start gap-2">
+                  <div className="flex items-baseline gap-2">
                     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-                      <Badge variant="outline" className="text-xs">
-                        {t(
-                          `medications.sideEffects.categories.${categoryI18nKey(row.category)}`,
-                        )}
-                      </Badge>
+                      {taxonomy?.set === "glp1" && (
+                        <Badge variant="outline" className="text-xs">
+                          {t(SIDE_EFFECT_CATEGORY_LABEL_KEYS[row.category])}
+                        </Badge>
+                      )}
                       <span className="text-foreground truncate text-sm font-medium">
-                        {t(
-                          `medications.sideEffects.entries.${entryI18nKey(row.entry)}`,
-                        )}
+                        {row.entryLabel}
                       </span>
                       <Badge variant="secondary" className="text-xs">
-                        {t(
-                          `medications.sideEffects.severity.${severityLikertLabel(row.severity as 1 | 2 | 3 | 4 | 5)}`,
-                        )}
+                        {taxonomy?.severity.find(
+                          (step) => step.value === row.severity,
+                        )?.label ?? row.severity}
                       </Badge>
                     </div>
                     <p
-                      // Narrowed from `w-[5.5rem]` (88 px) to
-                      // `w-14` (56 px). The longest short-date variant
-                      // ("15. Mai") fits inside 56 px with slack;
-                      // recovering 32 px relieves the left slot's
-                      // wrap rhythm at 320 px so the category badge +
-                      // entry label + severity chip stop pushing the
-                      // free-text notes off-screen.
+                      // `w-14` holds the longest short date ("15. Mai") and leaves
+                      // the name and the badges the rest of a 320 px row.
                       className="text-muted-foreground w-14 shrink-0 text-right text-xs tabular-nums"
                       data-slot="side-effect-row-date"
                     >
                       {fmt.dateShortSmart(new Date(row.occurredAt))}
                     </p>
                   </div>
+                  {row.notesUnreadable && (
+                    <p className="text-muted-foreground text-sm">
+                      {t("doctorReport.anamnesisUnreadable")}
+                    </p>
+                  )}
                   {row.notes && (
                     <ClampedText
                       text={row.notes}
@@ -478,170 +335,14 @@ export function SideEffectsSection({ medicationId }: SideEffectsSectionProps) {
         </AlertDialogContent>
       </AlertDialog>
 
-      <ResponsiveSheet
-        open={open}
-        onOpenChange={setOpen}
-        title={t("medications.sideEffects.sheetTitle")}
-        footer={<div ref={setFooterEl} className="flex w-full" />}
-      >
-        <form
-          id={formId}
-          onSubmit={handleSubmit}
-          className="space-y-4"
-          aria-label={t("medications.sideEffects.sheetTitle")}
-        >
-          <div className="space-y-1.5">
-            <Label htmlFor="side-effect-category">
-              {t("medications.sideEffects.categoryLabel")}
-            </Label>
-            <Select
-              value={category}
-              onValueChange={(next) => {
-                setCategory(next as MedicationSideEffectCategory);
-                // Reset entry — the previously-selected entry probably
-                // doesn't belong to the new category.
-                setEntry(null);
-              }}
-            >
-              <SelectTrigger
-                id="side-effect-category"
-                className="w-full"
-                data-slot="side-effect-category-trigger"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {SIDE_EFFECT_CATEGORY_ORDER.map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {t(
-                      `medications.sideEffects.categories.${categoryI18nKey(c)}`,
-                    )}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label>{t("medications.sideEffects.entryLabel")}</Label>
-            <div
-              className="flex flex-wrap gap-1.5"
-              role="radiogroup"
-              aria-label={t("medications.sideEffects.entryLabel")}
-            >
-              {filteredEntries.map((candidate, index) => {
-                const selected = candidate === entry;
-                return (
-                  <button
-                    type="button"
-                    key={candidate}
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() => setEntry(candidate)}
-                    {...getEntryRadioProps(index)}
-                    className={`flex min-h-11 items-center justify-center rounded-full border px-2.5 py-1 text-xs transition-colors sm:min-h-9 ${
-                      selected
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-background text-foreground hover:bg-muted"
-                    }`}
-                  >
-                    {t(
-                      `medications.sideEffects.entries.${entryI18nKey(candidate)}`,
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label>{t("medications.sideEffects.severityLabel")}</Label>
-            <div
-              className="flex flex-wrap gap-1.5"
-              role="radiogroup"
-              aria-label={t("medications.sideEffects.severityLabel")}
-            >
-              {SIDE_EFFECT_SEVERITY_LADDER.map((label, idx) => {
-                const value = (idx + 1) as 1 | 2 | 3 | 4 | 5;
-                const selected = severity === value;
-                return (
-                  <button
-                    type="button"
-                    key={label}
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() => setSeverity(value)}
-                    {...getSeverityRadioProps(idx)}
-                    className={`min-w-[2.5rem] rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                      selected
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-background text-foreground hover:bg-muted"
-                    }`}
-                  >
-                    <span aria-hidden className="block text-sm">
-                      {value}
-                    </span>
-                    <span className="block text-xs opacity-80">
-                      {t(`medications.sideEffects.severity.${label}`)}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="side-effect-notes">
-              {t("medications.sideEffects.notesLabel")}
-            </Label>
-            <Textarea
-              id="side-effect-notes"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value.slice(0, NOTES_MAX))}
-              placeholder={t("medications.sideEffects.notesPlaceholder")}
-              rows={3}
-              maxLength={NOTES_MAX}
-              enterKeyHint="done"
-              // Compact notes-row padding override; primitive's
-              // px-3 py-2 is too tall inside the side-effect modal.
-              className="px-2 py-1.5"
-            />
-            <p className="text-muted-foreground text-right text-xs">
-              {notes.length} / {NOTES_MAX}
-            </p>
-          </div>
-
-          {formError && (
-            <p className="text-destructive text-sm" role="alert">
-              {formError}
-            </p>
-          )}
-        </form>
-        {footerEl
-          ? createPortal(
-              <ActionPair>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setOpen(false)}
-                >
-                  {t("medications.sideEffects.cancelCta")}
-                </Button>
-                <Button
-                  type="submit"
-                  form={formId}
-                  disabled={createMutation.isPending}
-                >
-                  {createMutation.isPending && (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
-                  )}
-                  {t("medications.sideEffects.submitCta")}
-                </Button>
-              </ActionPair>,
-              footerEl,
-            )
-          : null}
-      </ResponsiveSheet>
+      {open && taxonomy && (
+        <SideEffectLogSheet
+          medicationId={medicationId}
+          taxonomy={taxonomy}
+          open={open}
+          onOpenChange={setOpen}
+        />
+      )}
     </MedicationDetailSection>
   );
 }

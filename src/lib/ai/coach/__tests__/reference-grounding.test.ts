@@ -113,6 +113,20 @@ describe("buildReferenceGroundingBlock", () => {
     expect(outOfGoal).toContain("outside the typical diabetes management goal");
   });
 
+  it.each([false, true])(
+    "cites the glucose band but places nothing without a fasting value (diabetes: %s)",
+    (hasDiabetes) => {
+      const block = buildReferenceGroundingBlock({
+        metrics: [{ metric: "BLOOD_GLUCOSE", value: null }],
+        hasDiabetes,
+      })!;
+      const line = block.split("\n").find((l) => l.startsWith("- fasting"));
+      expect(line).toContain(hasDiabetes ? "80–130 mg/dL" : "≤100 mg/dL");
+      expect(line).toContain("No fasting reading among the readings used here");
+      expect(line).not.toMatch(/Yours|sits|inside|outside|fixed population/);
+    },
+  );
+
   it("states the glucose bands in the reader's glucose unit and still places on mg/dL", () => {
     const units = { system: "metric", glucoseUnit: "mmol/L" } as const;
     const general = buildReferenceGroundingBlock({

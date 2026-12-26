@@ -87,6 +87,9 @@ export interface AppleHealthSkipSummary {
   breakdown: AppleHealthSkipEntry[];
 }
 
+/** The tally suffix for `SYNC_EXCLUDED_REASON` (`@/lib/sync-exclusions/filter`). */
+const SYNC_EXCLUDED_SUFFIX = "::excluded";
+
 /**
  * Fold the worker's drop counters into the three numbers the card renders.
  *
@@ -95,7 +98,9 @@ export interface AppleHealthSkipSummary {
  * tagged refusal (`::unparseable`, `::out_of_range`, `::upsert_failed`, …)
  * means a sample that SHOULD have landed did not, and that is what tips the
  * outcome tone. `element::` counters are structural XML elements, not
- * samples, and are excluded entirely. Exported for the unit contract.
+ * samples, and are excluded entirely. A `::excluded` counter is a reading
+ * the person keeps out of the Apple Health sync: it is listed in the
+ * breakdown and counts as neither. Exported for the unit contract.
  */
 export function summarizeAppleHealthSkips(
   result: JobStatus["result"],
@@ -108,6 +113,10 @@ export function summarizeAppleHealthSkips(
   for (const [key, count] of Object.entries(unknown)) {
     if (typeof count !== "number" || count <= 0) continue;
     if (key.startsWith("element::")) continue;
+    if (key.endsWith(SYNC_EXCLUDED_SUFFIX)) {
+      breakdown.push({ key, count });
+      continue;
+    }
     if (key.includes("::")) refused += count;
     else unsupported += count;
     breakdown.push({ key, count });
@@ -181,6 +190,7 @@ export function AppleHealthSkipLines({
   const cycleModuleOff = cycle?.samplesSkippedModuleDisabled ?? 0;
   const cycleFailed = cycle?.daysFailed ?? 0;
   const hasAnything =
+    skips.breakdown.length > 0 ||
     skips.unsupported > 0 ||
     skips.refused > 0 ||
     cycleDays > 0 ||

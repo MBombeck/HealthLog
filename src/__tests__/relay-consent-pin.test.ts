@@ -155,6 +155,13 @@ const PINS: ReadonlyArray<{
     covered:
       "The silent sync that activates a new binding goes over the relay also on a server with its own APNs key, and the Live Activity pass sends it again, at most every half hour, while no push for the binding was accepted, instead of a start the relay refuses. Same kind, class and lifetime: the sync the texts already name (`seesWhen`, a silent push and when), sent to the person's own device that consented to the relay and to its Live Activities, at the moment it bound or would have got a start. The pass reaches it through `binding-activation.ts`, and a refused or dropped activation is not owed over this server's key. The docs say so where they list the sync.",
   },
+  {
+    version: "2026-11-22",
+    fingerprint:
+      "94dac723bace8aa4c92f4f217d89cdef77f14617f7acf774d94806ae6dfd0caf",
+    covered:
+      "Check-up, appointment, treatment-series and cycle reminders travel over the relay; only the mood reminder stays off it, because it is the only one of them the app plans itself. No new class, lifetime, sender file or occasion: each is an alert to the person's own device, which `seesWhen` names (an alert, when and of which kind), sealed, so neither the relay nor Apple can tell a cycle reminder from a check-up. They go out at an hour the person or the server set, so their timing says less than the medication reminder's, which `seesTiming` describes. The docs named these reminders as staying on the phone and say now that they travel.",
+  },
 ];
 
 /**

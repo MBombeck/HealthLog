@@ -5,9 +5,9 @@
  * factor, so the recent-proof gate (token minting, exports, share links, the
  * admin data actions) had nothing to ask it for. This is the proof such an
  * account can give: the browser goes back to the provider with
- * `prompt=login` and `max_age=0`, and the callback counts the round trip only
- * when the ID token says the provider authenticated the person inside the
- * gate's own window and names the identity linked to the signed-in account.
+ * `prompt=login` and a short `max_age`, and the callback counts the round
+ * trip only when the ID token says the provider authenticated the person
+ * inside that window and names the identity linked to the signed-in account.
  *
  * It records the proof exactly as a password re-proof does, `Session.reproofAt`
  * and nothing else, so it never stands in for a second factor. It creates no
@@ -35,27 +35,45 @@ export type OidcReproofResult = "done" | "failed";
 export const OIDC_REPROOF_STAGE = "oidc_reproof";
 
 /**
- * How far in the future `auth_time` may sit and still count: the clock
- * tolerance `verifyIdToken` already grants `iat` and `exp`, for an identity
- * provider on another box whose clock runs a little ahead.
+ * How far `auth_time` may sit outside the round trip and still count: the
+ * clock tolerance `verifyIdToken` already grants `iat` and `exp`, for an
+ * identity provider on another box whose clock runs a little off.
  */
-const AUTH_TIME_FUTURE_TOLERANCE_MS = 60_000;
+const AUTH_TIME_CLOCK_TOLERANCE_MS = 60_000;
 
 /**
- * Did the provider authenticate the person inside the gate's window (the five
- * minutes every recent-proof surface uses)? A token
- * without `auth_time` is refused: with `max_age` in the request the provider
- * owes the claim (OpenID Connect Core 2), and without it nothing says the
- * person signed in now rather than an hour ago.
+ * The `max_age` the round trip asks for: the same tolerance, so a provider
+ * that honours `max_age` but skips `prompt=login` can only answer with a
+ * sign-in the callback accepts. Never 0, which Authelia up to 4.39.28 can
+ * never satisfy.
+ */
+export const OIDC_REPROOF_MAX_AGE_SECONDS = AUTH_TIME_CLOCK_TOLERANCE_MS / 1000;
+
+/**
+ * Did the provider authenticate the person during this round trip? The
+ * sign-in must be no earlier than the moment the re-proof started (less the
+ * clock tolerance), so a provider session that was already open, however
+ * recent, never counts beyond the clock tolerance. `max_age` alone would let
+ * a provider skip the prompt for a session younger than it; `prompt=login`
+ * asks it not to, and this is where that is held. It must also sit inside the
+ * gate's window (the five minutes every recent-proof surface uses) and not in
+ * the future. A token without `auth_time` is refused: with `max_age` in the
+ * request the provider owes the claim (OpenID Connect Core 2), and without it
+ * nothing says when the person signed in.
  */
 export function isFreshAuthTime(
   authTime: number | null,
-  nowMs: number,
+  window: { startedAtMs: number; nowMs: number },
   maxAgeMs: number = RECENT_PROOF_MAX_AGE_MS,
 ): boolean {
   if (authTime === null) return false;
   const at = authTime * 1000;
-  return nowMs - at <= maxAgeMs && at - nowMs <= AUTH_TIME_FUTURE_TOLERANCE_MS;
+  const { startedAtMs, nowMs } = window;
+  return (
+    at >= startedAtMs - AUTH_TIME_CLOCK_TOLERANCE_MS &&
+    nowMs - at <= maxAgeMs &&
+    at - nowMs <= AUTH_TIME_CLOCK_TOLERANCE_MS
+  );
 }
 
 /**
@@ -114,9 +132,11 @@ export async function recordOidcReproof(args: {
   issuer: string;
   identity: Pick<OidcIdentity, "sub" | "authTime">;
   ipAddress: string | null;
+  /** When the re-proof started, sealed into the state blob. */
+  startedAtMs: number;
   nowMs?: number;
 }): Promise<OidcReproofOutcome> {
-  const { userId, sessionId, issuer, identity, ipAddress } = args;
+  const { userId, sessionId, issuer, identity, ipAddress, startedAtMs } = args;
   const nowMs = args.nowMs ?? Date.now();
 
   const account = await prisma.user.findUnique({
@@ -126,7 +146,7 @@ export async function recordOidcReproof(args: {
   let refusal: "identity_mismatch" | "stale_auth_time" | null = null;
   if (!account || !isLinkedIdentity(account, issuer, identity.sub)) {
     refusal = "identity_mismatch";
-  } else if (!isFreshAuthTime(identity.authTime, nowMs)) {
+  } else if (!isFreshAuthTime(identity.authTime, { startedAtMs, nowMs })) {
     refusal = "stale_auth_time";
   }
   if (refusal) {

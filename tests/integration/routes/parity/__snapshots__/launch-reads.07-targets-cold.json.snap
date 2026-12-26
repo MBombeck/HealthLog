@@ -54,8 +54,8 @@
             "max": 129
           },
           "classification": {
-            "category": "Normal",
-            "color": "var(--info)"
+            "category": "High-normal",
+            "color": "var(--dracula-yellow)"
           },
           "source": "ESH 2023",
           "daysInRange7d": 1,
@@ -318,8 +318,8 @@
         {
           "type": "MEDICATION_COMPLIANCE",
           "label": "Medication compliance",
-          "current": 64.3,
-          "average30": 60,
+          "current": 64,
+          "average30": 64,
           "trend": null,
           "unit": "%",
           "range": {
@@ -345,20 +345,20 @@
               }
             ]
           },
-          "daysInRange7d": 6,
+          "daysInRange7d": 3,
           "daysLogged7d": 7,
-          "daysInRange30d": 22,
-          "daysLogged30d": 27,
-          "lastMetGoalAt": "day-1",
+          "daysInRange30d": 13,
+          "daysLogged30d": 30,
+          "lastMetGoalAt": "day-2",
           "streakDays": 0,
           "insufficientData": false,
           "consistency7d": [
             "in",
+            "near",
             "in",
+            "near",
             "in",
-            "in",
-            "in",
-            "in",
+            "near",
             "out"
           ],
           "direction": {
@@ -565,7 +565,7 @@
         }
       ],
       "pageSummary": {
-        "targetsMetThisWeek": 4,
+        "targetsMetThisWeek": 3,
         "totalTargets": 14,
         "streakHighlight": {
           "metric": "BLOOD_GLUCOSE_FASTING",

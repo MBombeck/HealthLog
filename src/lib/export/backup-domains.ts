@@ -68,7 +68,6 @@ import {
   clearMoodRollups,
   restoreMood,
 } from "@/lib/export/mood-restore";
-import { clearNotificationChannels } from "@/lib/export/notification-channels-backup";
 import {
   clearMealEntries,
   clearNutrientDays,
@@ -112,6 +111,10 @@ export interface RestoreStep {
  * same transaction. Child rows either go first for counts or cascade from
  * their serialized parent. The sections not named here clear their own
  * tables as their restore step begins.
+ *
+ * Only what the file carries is emptied. The notification channels, their
+ * per-event choices and the push subscriptions are in no copy, so the ones
+ * here are this server's own and still valid: they stay.
  */
 export const RESTORE_CLEAR_STEPS: readonly RestoreStep[] = [
   { name: "intake events", run: clearIntakeEvents },
@@ -120,7 +123,6 @@ export const RESTORE_CLEAR_STEPS: readonly RestoreStep[] = [
   { name: "mood entries", run: clearMoodEntries },
   { name: "mood rollups", run: clearMoodRollups },
   { name: "measurement rollups", run: clearMeasurementRollups },
-  { name: "notification channels", run: clearNotificationChannels },
   { name: "documents", run: clearDocuments },
   { name: "workouts", run: clearWorkouts },
   { name: "family history", run: clearFamilyHistory },

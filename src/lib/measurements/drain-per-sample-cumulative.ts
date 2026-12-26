@@ -51,6 +51,7 @@ import {
   hkIdentifierForType,
 } from "./apple-health-mapping";
 import { runConsolidation, type DayWriteOutcome } from "./consolidation-base";
+import { deleteSamples, readSamples } from "./fold-sample-writes";
 import {
   CONSOLIDATION_GRACE_CUTOFF_HOURS,
   canonicalDailyTimestamp,
@@ -120,6 +121,8 @@ export interface DrainSummary {
    * first day this one did not reach.
    */
   stoppedEarly: boolean;
+  /** Why the first failed day failed (`failedDayCode`); null when none did. */
+  firstFailureCode?: string | null;
   /** Per-user-day buckets the drain rewrote (or would rewrite). */
   buckets: DrainBucket[];
   /** Aggregate counts across the run. */
@@ -216,6 +219,7 @@ export async function drainPerSampleCumulative(
   let beforeDailyUpserted = 0;
 
   const walk = await runConsolidation<MeasurementType>({
+    pass: "drain_per_sample_cumulative",
     prismaClient,
     options,
     types: CUMULATIVE_HK_TYPES,
@@ -333,16 +337,7 @@ export async function drainPerSampleCumulative(
           // and, below, contributes nothing to the day's stored shape either.
           // One read serves both: the sum the canonical row needs and the
           // timestamps the hourly fold needs.
-          const liveRows = await tx.measurement.findMany({
-            where: { id: { in: sourceRowIds } },
-            select: {
-              id: true,
-              type: true,
-              value: true,
-              measuredAt: true,
-              externalId: true,
-            },
-          });
+          const liveRows = await readSamples(tx, sourceRowIds);
           const liveIncrement =
             eidRow !== null && !protectedAggregate
               ? liveRows.reduce((sum, row) => sum + row.value, 0)
@@ -415,12 +410,12 @@ export async function drainPerSampleCumulative(
           // Hard-delete the per-sample rows that contributed to the sum.
           // EXCLUDE the adopted canonical row: a per-sample row that fell on
           // local-noon may be the row we just adopted as the daily total, so
-          // deleting it would erase the fold. `id IN (...)` is bounded by the
-          // per-bucket cap (largest real bucket is a ~1 440-row stepCount day).
-          const del = await tx.measurement.deleteMany({
-            where: { id: { in: sourceRowIds, not: canonicalRowId } },
-          });
-          removed = del.count;
+          // deleting it would erase the fold.
+          removed = await deleteSamples(
+            tx,
+            sourceRowIds.filter((id) => id !== canonicalRowId),
+            { liveOnly: false },
+          );
         });
         return removed;
       };
@@ -511,6 +506,7 @@ export async function drainPerSampleCumulative(
 
   summary.totals.usersScanned = walk.usersScanned;
   summary.stoppedEarly = walk.stoppedEarly;
+  summary.firstFailureCode = walk.firstFailureCode;
 
   // v1.34.0 — bound the profile sidecar. One indexed range delete per run,
   // across every account, on the same nightly tick that writes the profiles.

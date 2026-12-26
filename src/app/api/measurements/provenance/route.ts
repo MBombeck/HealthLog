@@ -8,14 +8,16 @@ import { NextRequest } from "next/server";
 
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { apiSuccess, returnAllZodIssues } from "@/lib/api-response";
+import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import { readDayProvenance } from "@/lib/provenance/source-provenance";
+import { actingHiddenMeasurements } from "@/lib/sharing/acting-domains";
 import { dayProvenanceQuerySchema } from "@/lib/validations/source-provenance";
 
 export const dynamic = "force-dynamic";
 
 export const GET = apiHandler(async (request: NextRequest) => {
-  const { user } = await requireRecordAuth("read", "measurements");
+  const { user, grantId } = await requireRecordAuth("read", "measurements");
   annotate({ action: { name: "measurement.provenance.day" } });
   const params = new URL(request.url).searchParams;
   const parsed = dayProvenanceQuerySchema.safeParse({
@@ -28,6 +30,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
     userId: user.id,
     type: parsed.data.type,
     date: parsed.data.date,
+    hidden: await actingHiddenMeasurements(prisma, grantId),
   });
   annotate({
     meta: {

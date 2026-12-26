@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import type { CoachSuggestion } from "@/lib/ai/coach/types";
 import { gateSuggestion } from "@/lib/ai/coach/suggest-gate";
+import { patchReminderSuggestionPrefs } from "@/lib/ai/coach/reminder-suggestion-prefs";
 import type { CoachSuggestedAction } from "@/lib/ai/coach/suggest-action";
 import {
   DEFAULT_REMINDER_SUGGESTION_PREFS,
@@ -43,23 +44,12 @@ export async function surfaceCards(args: {
         measurementType: cadence.measurementType,
         label: cadence.labelKey,
       };
-      // Stamp the cooldown anchor (frequency cap) onto the prefs blob.
-      const nextSuggestionPrefs = {
-        ...(coachPrefs.reminderSuggestions ??
-          DEFAULT_REMINDER_SUGGESTION_PREFS),
-        lastSuggestedAt: new Date().toISOString(),
-      };
+      // Stamp the cooldown anchor (frequency cap).
       fireAndForget(
         () =>
-          prisma.user.update({
-            where: { id: userId },
-            data: {
-              coachPrefsJson: {
-                ...coachPrefs,
-                reminderSuggestions: nextSuggestionPrefs,
-              },
-            },
-          }),
+          patchReminderSuggestionPrefs(userId, () => ({
+            lastSuggestedAt: new Date().toISOString(),
+          })),
         { action: "coach.card_seen.mark" },
       );
       annotate({

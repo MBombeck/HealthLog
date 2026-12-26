@@ -85,7 +85,7 @@ describe("logTelegramMood", () => {
     const result = await logTelegramMood({
       userId: "user-1",
       score: 2,
-      tz: null,
+      tz: "Europe/Berlin",
       externalId: "telegram:mood:7777:555:2",
     });
     expect(result.created).toBe(false);
@@ -98,7 +98,7 @@ describe("logTelegramMood", () => {
       logTelegramMood({
         userId: "user-1",
         score: 7,
-        tz: null,
+        tz: "Europe/Berlin",
         externalId: "x",
       }),
     ).rejects.toThrow(/Invalid mood score/);

@@ -13,7 +13,8 @@
  * after how long:
  *
  * - `sync-feed`: the three dense sync domains, purged by the nightly
- *   `measurement-tombstone-cleanup` job after `TOMBSTONE_RETENTION_DAYS`.
+ *   `measurement-tombstone-cleanup` job after `TOMBSTONE_RETENTION_DAYS`
+ *   (a taken or skipped dose after `LOGGED_DOSE_TOMBSTONE_DAYS`).
  * - `document-grace`: the document vault, purged by `document-tombstone-purge`
  *   after its 30-day undo grace (it also carries the import keys over).
  * - `purge`: everything else, purged here by `soft-delete-purge`. The horizon
@@ -39,6 +40,7 @@ import { TOMBSTONE_RETENTION_DAYS } from "@/lib/auth/native-client";
 import { getCoachMessageRetentionDays } from "@/lib/jobs/coach-message-cleanup";
 import { DOCUMENT_PURGE_GRACE_DAYS } from "@/lib/jobs/document-purge-queue";
 import { retireLabImportKeys } from "@/lib/labs/fhir-import/import-keys";
+import { retireMealKeys } from "@/lib/nutrition/meals/import-keys";
 import {
   purgeTombstonesByAccount,
   type TombstonePurgeOutcome,
@@ -184,7 +186,13 @@ export const SOFT_DELETE_RETENTION: Readonly<
     live("vaccination_records", "custom_vaccine_id"),
   ]),
   LifeEvent: standard("life_events"),
-  MealEntry: standard("meal_entries"),
+  MealEntry: {
+    kind: "purge",
+    table: "meal_entries",
+    days: () => TOMBSTONE_RETENTION_DAYS,
+    beforePurge: retireMealKeys,
+    why: "A meal the person deleted is refused by its tombstone when its source sends it again; the purge moves its key into the import ledger (`MealImportKey`) before the row goes. A meal the source deleted leaves none.",
+  },
 };
 
 const TABLE = /^[a-z_]+$/;

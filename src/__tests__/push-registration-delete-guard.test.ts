@@ -53,8 +53,6 @@ const DELETERS: Record<string, string> = {
     "device registration: takeover, duplicate install, unregister",
   "app/api/notifications/web-push/route.ts":
     "the browser unsubscribes its own subscription",
-  "lib/export/notification-channels-backup.ts":
-    "a restore replaces the channels it restores",
   "lib/notifications/live-activity-answered.ts":
     "an ended Activity's token addresses nothing; an end answered gone ended it too",
   "lib/push-relay/live-activity-relay-end.ts":

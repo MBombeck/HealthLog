@@ -37,6 +37,19 @@ import type {
 } from "@/lib/ai/coach/types";
 import type { CoachHistoryReach } from "@/lib/ai/coach/history-reach";
 
+// Nothing is kept from models on this record (`model-exclusions.ts`); the
+// exclusion rule has its own guard.
+vi.mock("@/lib/ai/coach/history-reach-read", async (importOriginal) => {
+  const { NO_MODEL_EXCLUSIONS } = await import("@/lib/ai/model-exclusions");
+  return {
+    ...(await importOriginal<
+      typeof import("@/lib/ai/coach/history-reach-read")
+    >()),
+    readCoachExclusions: async () => new Set(),
+    readModelExclusions: async () => NO_MODEL_EXCLUSIONS,
+  };
+});
+
 const NOW = new Date("2026-10-04T12:00:00Z");
 const LIMIT_DAYS = 30;
 const FLOOR = NOW.getTime() - LIMIT_DAYS * 86_400_000;

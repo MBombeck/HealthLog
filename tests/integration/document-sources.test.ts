@@ -452,6 +452,73 @@ describe("only the owner's browser session", () => {
     expect(fake.calls).toHaveLength(0);
     expect(await getPrismaClient().inboundDocument.count()).toBe(0);
   });
+
+  it("refuses a guardian acting for a managed profile", async () => {
+    const guardian = await makeUser("guardian");
+    const { createManagedProfile } =
+      await import("@/lib/managed-profiles/create");
+    const { profile } = await createManagedProfile({
+      creatorId: guardian.id,
+      displayName: "Managed record",
+      dateOfBirth: null,
+      locale: "en",
+      timezone: "UTC",
+    });
+    await getPrismaClient().user.update({
+      where: { id: profile.id },
+      data: { modulePreferencesJson: { inboundDocuments: true } },
+    });
+    const session = await signIn(guardian.id);
+    const switched = await getPrismaClient().session.update({
+      where: { id: session.id },
+      data: { actingAsUserId: profile.id },
+    });
+    asCookie(session.id);
+    headerJar.set("x-healthlog-record-epoch", String(switched.recordEpoch));
+    headerJar.set("x-healthlog-record-scope", profile.id);
+    fake.acceptToken = TOKEN;
+    fake.calls.length = 0;
+
+    for (const res of [
+      await status(),
+      await save({ baseUrl: ORIGIN, token: TOKEN }),
+      await search("q=blood"),
+      await importDoc({ sourceId: "41" }),
+      await disconnect(),
+    ]) {
+      expect(res.status).toBe(403);
+      expect((await res.json()).meta.errorCode).toBe("sharing.not_permitted");
+    }
+    expect(fake.calls).toHaveLength(0);
+    expect(await getPrismaClient().documentSourceConnection.count()).toBe(0);
+
+    // The integrations list follows the routes: a connection stored on the
+    // profile before the refusal is neither offered nor shown as set up,
+    // while the guardian's own record still offers the row.
+    await getPrismaClient().documentSourceConnection.create({
+      data: {
+        userId: profile.id,
+        system: "PAPERLESS",
+        baseUrl: ORIGIN,
+        tokenEncrypted: "stored-before-the-refusal",
+      },
+    });
+    const { GET: overview } =
+      await import("@/app/api/integrations/overview/route");
+    const row = async () => {
+      const res = await (overview as unknown as () => Promise<Response>)();
+      expect(res.status).toBe(200);
+      const items = (await res.json()).data.items as Array<{
+        key: string;
+        offered: boolean;
+        setUp: boolean;
+      }>;
+      return items.find((item) => item.key === "document-sources");
+    };
+    expect(await row()).toMatchObject({ offered: false, setUp: false });
+    asCookie((await signIn(guardian.id)).id);
+    expect(await row()).toMatchObject({ offered: true, setUp: false });
+  });
 });
 
 describe("search and import", () => {

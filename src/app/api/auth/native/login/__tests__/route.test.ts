@@ -59,7 +59,7 @@ describe("GET /api/auth/native/login", () => {
 
     const cookie = res.cookies.get(NATIVE_HANDOFF_STATE_COOKIE);
     expect(cookie?.value).toBeTruthy();
-    expect(cookie?.path).toBe("/api/auth/native");
+    expect(cookie?.path).toBe("/");
     expect(cookie?.httpOnly).toBe(true);
 
     // The state round-trips: challenge bound, startedAt is the DB clock.

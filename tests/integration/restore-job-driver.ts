@@ -17,8 +17,18 @@ import type { PgBoss } from "pg-boss";
 
 import { POST as queueRestore } from "@/app/api/admin/backups/[id]/restore/route";
 import { getGlobalBoss, setGlobalBoss } from "@/lib/jobs/boss-instance";
-import { runBackupRestoreJob } from "@/lib/jobs/backup-restore";
+import {
+  admitBackupRestore,
+  backupDigest,
+  runBackupRestoreJob,
+} from "@/lib/jobs/backup-restore";
 import { readBackupRestoreJob } from "@/lib/jobs/backup-restore-view";
+import {
+  STORED_BACKUP_SELECT,
+  storedBackupIdentity,
+} from "@/lib/export/stored-backup";
+
+import { getPrismaClient } from "./setup";
 
 /** The status the synchronous route answered each refusal with. */
 const LEGACY_STATUS: Record<string, number> = {
@@ -86,4 +96,28 @@ export async function POST(
     },
     { status: LEGACY_STATUS[failure.code] ?? 500 },
   );
+}
+
+/**
+ * Admit a restore of `ownerId` from a stored backup and start its job without
+ * waiting for it: `done` settles when the run is over.
+ */
+export async function startRestoreJob(ownerId: string, backupId: string) {
+  const backup = await getPrismaClient().dataBackup.findUniqueOrThrow({
+    where: { id: backupId },
+    select: STORED_BACKUP_SELECT,
+  });
+  const admitted = await admitBackupRestore({
+    userId: ownerId,
+    actorUserId: ownerId,
+    backupId,
+    backupDigest: backupDigest(storedBackupIdentity(backup)),
+    restoreInstanceSettings: false,
+    boss: acceptingBoss,
+  });
+  if (!admitted.admitted) throw new Error("restore not admitted");
+  return {
+    jobId: admitted.jobId,
+    done: runBackupRestoreJob(admitted.jobId),
+  };
 }

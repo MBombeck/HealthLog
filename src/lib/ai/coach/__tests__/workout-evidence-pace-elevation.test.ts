@@ -5,6 +5,8 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
+import { NO_MODEL_EXCLUSIONS } from "@/lib/ai/model-exclusions";
+
 import { createWorkoutEvidenceBuilder } from "../workout-evidence-builder";
 import { buildWorkoutEvidence } from "../workout-evidence";
 import { formatPace } from "@/components/insights/workout-detail/format";
@@ -44,10 +46,12 @@ function builderFor(unitPreference: string, row: RowOverrides = {}) {
       timezone: "America/Chicago",
       unitPreference,
     })),
-    buildHrSeries: vi.fn(async () => null),
+    readHrEvidence: vi.fn(async () => ({
+      hrSeries: null,
+      hrMax: null,
+      exclusions: NO_MODEL_EXCLUSIONS,
+    })),
     computeZones: vi.fn(() => null),
-    findMeasuredHrMax: vi.fn(async () => null),
-    resolveHrMax: vi.fn(() => null),
     ageInYears: vi.fn(() => null),
     parseWhoopZoneDurations: vi.fn(() => null),
     buildSportContext: vi.fn(async () => null),

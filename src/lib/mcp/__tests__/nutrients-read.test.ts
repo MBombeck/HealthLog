@@ -1,13 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/modules/gate", () => ({ isModuleEnabled: vi.fn() }));
-const { nutrientIntakeDay, user, measurement } = vi.hoisted(() => ({
+const { nutrientIntakeDay, user } = vi.hoisted(() => ({
   nutrientIntakeDay: { findMany: vi.fn(), findFirst: vi.fn() },
   user: { findUnique: vi.fn() },
-  measurement: { findFirst: vi.fn() },
 }));
 vi.mock("@/lib/db", () => ({
-  prisma: { nutrientIntakeDay, user, measurement },
+  prisma: { nutrientIntakeDay, user },
+}));
+vi.mock("@/lib/measurements/latest-canonical", () => ({
+  readLatestCanonical: vi.fn(async () => []),
 }));
 
 import {
@@ -47,7 +49,6 @@ beforeEach(() => {
   });
   vi.mocked(nutrientIntakeDay.findMany).mockResolvedValue([]);
   vi.mocked(nutrientIntakeDay.findFirst).mockResolvedValue(null);
-  vi.mocked(measurement.findFirst).mockResolvedValue(null);
 });
 
 describe("resolveNutrientCode", () => {
@@ -326,5 +327,31 @@ describe("getNutrients — per-nutrient mode", () => {
       direction: "upperGuidance",
       value: 400,
     });
+  });
+});
+
+describe("the app behind a Health Connect day", () => {
+  const row = (source: string, amount: number, origin: string | null) => ({
+    nutrient: "energy",
+    day: new Date().toISOString().slice(0, 10),
+    amount,
+    source,
+    externalSourceVersion: origin,
+  });
+
+  it("is named when its total counted, and not when another source won", async () => {
+    vi.mocked(nutrientIntakeDay.findMany).mockResolvedValue([
+      row("HEALTH_CONNECT", 2100, "com.sbs.diet|"),
+      row("APPLE_HEALTH", 900, "17.4"),
+    ]);
+    const won = daily(await getNutrients("u1", { nutrient: "energy" }));
+    expect(won.days?.at(-1)?.sourceApp).toBe("MacroFactor");
+
+    vi.mocked(nutrientIntakeDay.findMany).mockResolvedValue([
+      row("HEALTH_CONNECT", 2100, "com.sbs.diet|"),
+      row("APPLE_HEALTH", 2400, "17.4"),
+    ]);
+    const lost = daily(await getNutrients("u1", { nutrient: "energy" }));
+    expect(lost.days?.at(-1)?.sourceApp).toBeNull();
   });
 });

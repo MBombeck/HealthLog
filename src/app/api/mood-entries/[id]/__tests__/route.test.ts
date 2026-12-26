@@ -398,3 +398,40 @@ describe("PUT /api/mood-entries/[id] — split tag replacement", () => {
     },
   );
 });
+
+describe("PUT /api/mood-entries/[id] — the day an entry belongs to", () => {
+  const ABROAD = {
+    ...EXISTING_ENTRY,
+    // 22:30 on 1 June in New York, already 2 June in Berlin.
+    date: "2026-06-01",
+    tz: "America/New_York",
+    moodLoggedAt: new Date("2026-06-02T02:30:12.345Z"),
+  };
+
+  beforeEach(() => {
+    vi.mocked(prisma.moodEntry.findFirst).mockResolvedValue(
+      ABROAD as Awaited<ReturnType<typeof prisma.moodEntry.findFirst>>,
+    );
+  });
+
+  const written = () => txClient.moodEntry.update.mock.calls[0][0].data;
+
+  it("keeps the day and the zone when the time comes back unchanged", async () => {
+    const res = await PUT(
+      putReq({ mood: "GUT", moodLoggedAt: "2026-06-02T02:30:12.345Z" }),
+      ROUTE_CTX,
+    );
+    expect(res.status).toBe(200);
+    expect(written()).not.toHaveProperty("date");
+    expect(written()).not.toHaveProperty("tz");
+    expect(written()).not.toHaveProperty("moodLoggedAt");
+  });
+
+  it("reads a new time in the zone the person is in now", async () => {
+    await PUT(putReq({ moodLoggedAt: "2026-06-02T22:30:00.000Z" }), ROUTE_CTX);
+    expect(written()).toMatchObject({
+      date: "2026-06-03",
+      tz: "Europe/Berlin",
+    });
+  });
+});

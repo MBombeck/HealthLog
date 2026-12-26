@@ -56,16 +56,35 @@ chosen when the invitation is written:
 | Lab results       | Lab results and the analytes behind them                                                                                     |
 | Health background | Allergies, family history, the facts in the health profile, visits and the practices behind them, and the vaccination record |
 | Illness           | Illness episodes and the day logs kept under them                                                                            |
-| Mood and mind     | Mood entries and the mental-health questionnaire history                                                                     |
-| Cycle             | Cycle tracking                                                                                                               |
+| Mood and mind     | Mood entries, the mental-health questionnaire history and the values listed below                                            |
+| Cycle             | Cycle tracking and the values listed below                                                                                   |
 | Documents         | Everything in the document vault                                                                                             |
 
 A section that was not shared is refused exactly the way a record nobody
 shared is, so the shape of what was held back is not readable from
-outside. Sections are route families and nothing finer: there is no row
-filtering, no field filtering and no redaction inside a section that WAS
-shared. The invitation screen says this in as many words, because a note
-or a document name inside one section can be about any other.
+outside. Inside a section that WAS shared nothing is redacted. The
+invitation screen says this in as many words, because a note or a document
+name inside one section can be about any other.
+
+Some values are stored among the readings and belong to another section.
+They are shared with that section, not with Readings:
+
+| Value                                                                              | Shared with   |
+| ---------------------------------------------------------------------------------- | ------------- |
+| Questionnaire totals (PHQ-9, GAD-7, WHO-5, SCI), State of Mind and mindful minutes | Mood and mind |
+| Menopausal state and bleeding after menopause                                      | Cycle         |
+
+Somebody who was given Readings alone does not find them in the list, the
+charts, the day, the personal records or the source comparison, does not see
+a check-up that watches one of them, and cannot add one. To see them the
+other person needs both sections, Readings and the one in the table. Before
+1.50.3 Readings alone opened them too; a grant written then follows the table
+as well, with nothing to change.
+
+The readiness HealthLog computes each night is stored among the readings too.
+It blends the mood with resting pulse, HRV and sleep, so only somebody who
+was given the entire record sees it. The recovery a device measured (WHOOP,
+Oura, Polar) is a reading and is shared with Readings.
 
 Aggregate surfaces (the dashboard overview, the health score, the daily
 digest, every insight) read across sections, so a grant naming sections

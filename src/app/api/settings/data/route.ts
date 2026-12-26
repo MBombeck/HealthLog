@@ -33,6 +33,7 @@ import {
   accountDeletionPurgeAt,
 } from "@/lib/account-deletion/grace";
 import { takePreWipeCopy } from "@/lib/account-deletion/pre-wipe-copy";
+import { lockAccountReadings } from "@/lib/export/restore-lock";
 import { logCaught } from "@/lib/logging/signal";
 import { ownRecord } from "@/lib/own-key";
 
@@ -129,6 +130,7 @@ export const DELETE = apiHandler(async (request: NextRequest) => {
   try {
     counts = await prisma.$transaction(
       async (tx) => {
+        await lockAccountReadings(tx, userId);
         // This precedes every data delete and holds the managed-record locks
         // through AccountGrant removal. A queued Guardian egress claim thus
         // rechecks after this wipe commits instead of sending from a grant

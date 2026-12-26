@@ -7,7 +7,9 @@
  *
  * Swept over every measurement type. The types whose day mean moves with the
  * hour (glucose) are placed by their day mean instead, on purpose; they are
- * named here so a new one cannot slip out of the sweep unnoticed.
+ * named here so a new one cannot slip out of the sweep unnoticed. Sleep and
+ * the step-like totals are placed by night or by day
+ * (`coach-read-period.test.ts`).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
@@ -43,6 +45,7 @@ vi.mock("@/lib/insights/derived/baseline", async (importOriginal) => ({
 import { measurementTypeEnum } from "@/lib/validations/measurement";
 import { SAME_HOURS_TYPES } from "@/lib/insights/derived/coincident-deviation";
 import { buildCoachReadStrip } from "@/lib/insights/derived/coach-read";
+import { periodKindOf } from "@/lib/analytics/period-values";
 import type { MeasurementType } from "@/generated/prisma/client";
 
 const NOW = new Date("2026-06-02T10:00:00Z");
@@ -55,7 +58,9 @@ describe("coach read: the latest reading is the dashboard's", () => {
   });
 
   const types = measurementTypeEnum.options.filter(
-    (type) => !SAME_HOURS_TYPES.has(type as MeasurementType),
+    (type) =>
+      !SAME_HOURS_TYPES.has(type as MeasurementType) &&
+      periodKindOf(type) === null,
   );
 
   it.each(types)("%s places the canonical latest reading", async (type) => {

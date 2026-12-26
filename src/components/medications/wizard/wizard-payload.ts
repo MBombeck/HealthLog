@@ -46,24 +46,28 @@
 import { encodeCadence } from "@/components/medications/scheduling/cadence-picker";
 import { dateToIsoString } from "@/components/medications/scheduling/course-window-row";
 import {
-  type CadenceKind,
   type CadenceSubControls,
   type CadenceValue,
   DEFAULT_SUB_CONTROLS,
 } from "@/components/medications/scheduling/types";
-import {
-  inferCadenceFromLegacy,
-  legacyPairFromCadence,
-} from "@/components/medications/scheduling/legacy-bridge";
 import {
   type MedicationTreatmentClass,
   type MedicationCategoryValue,
   type MedicationDeliveryForm,
 } from "@/lib/validations/medication";
 import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
+import type { ScheduleInput } from "@/lib/medications/schedule-input";
 import { parseUnitsPerDoseInput } from "@/lib/medications/units-per-dose";
 
-import { TIME_RE, validateStep } from "./wizard-step-gate";
+import { validateStep } from "./wizard-step-gate";
+import {
+  draftTimes,
+  encodeScheduleDraft,
+  hydrateScheduleDraft,
+  rruleInterval,
+  sortTimes,
+  type StoredDraft,
+} from "./wizard-schedule";
 import {
   EMPTY_EXTRAS,
   extrasBody,
@@ -72,10 +76,8 @@ import {
   type ExtrasInitial,
   type WizardExtras,
 } from "./wizard-extras";
-import {
-  isExplicitRange,
-  type DoseWindowEntry,
-} from "@/components/medications/scheduling/dose-window";
+import type { DoseWindowEntry } from "@/components/medications/scheduling/dose-window";
+import { changedFields } from "@/lib/api/changed-fields";
 import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 
@@ -208,18 +210,13 @@ export function rowFromTreatment(
  * v1.40 (#1041) — the custom category an edit hydrates to. A GLP-1
  * medication is the GLP-1 row whatever its category says, as above.
  */
-function customCategoryFields(
+function customCategoryKeyOf(
   treatmentClass: string | undefined,
   category: string | undefined,
-): {
-  customCategoryKey: string | null;
-  initialCustomCategoryKey: string | null;
-} {
-  const key =
-    treatmentClass !== "GLP1" && category?.startsWith("custom:")
-      ? category
-      : null;
-  return { customCategoryKey: key, initialCustomCategoryKey: key };
+): string | null {
+  return treatmentClass !== "GLP1" && category?.startsWith("custom:")
+    ? category
+    : null;
 }
 
 // ────────────────────────────────────────────────────────────────────
@@ -229,12 +226,9 @@ function customCategoryFields(
 /**
  * One schedule under construction inside the wizard. A medication can
  * hold N parallel drafts (e.g. short-acting insulin to meals + a
- * long-acting evening dose on the same medication). The `id` is
- * present on edit hydrate so the round-trip preserves identity for
- * the API layer; create drafts leave it undefined.
+ * long-acting evening dose on the same medication).
  */
 export interface ScheduleDraft {
-  id?: string;
   mode: "oneShot" | "recurring" | "asNeeded" | null;
   cadence: CadenceValue;
   subControls: CadenceSubControls;
@@ -260,6 +254,8 @@ export interface ScheduleDraft {
    * default (the wire then omits / sends `[]`, leaving the column NULL).
    */
   doseWindows?: DoseWindowEntry[];
+  /** The stored schedule an edit opened this draft from; absent on create. */
+  stored?: StoredDraft;
 }
 
 /**
@@ -280,22 +276,12 @@ export interface WizardPayload extends WizardExtras {
   doseUnit: string;
   treatmentRow: WizardTreatmentRow | null;
   /**
-   * v1.39.4 — the row the edit hydrated to. An edit sends `category` and
-   * `treatmentClass` only when `treatmentRow` differs from it, so a stored
-   * category the wizard has no row for (a value a newer server or another
-   * client wrote) is never overwritten by saving an unrelated change.
-   * Absent on create.
-   */
-  initialTreatmentRow?: WizardTreatmentRow | null;
-  /**
    * v1.40 (#1041) — one of the person's own categories, picked from the
    * custom rows under the built-in ones. Set together with `treatmentRow:
    * "other"` (the treatment class a custom category files under); null when
    * a built-in row is picked.
    */
   customCategoryKey?: string | null;
-  /** v1.40 — the custom category the edit hydrated to, for the same reason. */
-  initialCustomCategoryKey?: string | null;
   /**
    * v1.6.0 — route of administration. Drives the injection-site
    * rotation preview (shown when `INJECTION`) and, paired with
@@ -351,6 +337,15 @@ export interface WizardPayload extends WizardExtras {
    */
   doseWindows: DoseWindowEntry[];
   startsOn: Date | null;
+  /**
+   * What the stored medication does not name, so an edit may leave it so: a
+   * start date (of a one-time dose too), a plan, an amount beside these words.
+   */
+  optional?: { start: boolean; date: boolean; plan: boolean; words: string };
+  /**
+   * The end the person chose. A one-time dose ends on its start date, which
+   * the body says (`buildCreateBody`); this value then waits unused.
+   */
   endsOn: Date | null;
   notificationsEnabled: boolean;
   /**
@@ -475,19 +470,8 @@ export function setActiveSchedule(
  */
 export function addSchedule(payload: WizardPayload): WizardPayload {
   const committed = commitActiveDraft(payload);
-  const draft = emptyScheduleDraft();
-  const schedules = [...committed.schedules, draft];
-  return {
-    ...committed,
-    schedules,
-    activeScheduleIndex: schedules.length - 1,
-    mode: draft.mode,
-    cadence: draft.cadence,
-    subControls: draft.subControls,
-    timesOfDay: draft.timesOfDay,
-    scheduleDose: draft.dose ?? "",
-    scheduleUnitsPerDose: draft.unitsPerDose ?? "",
-  };
+  const schedules = [...committed.schedules, emptyScheduleDraft()];
+  return setActiveSchedule({ ...committed, schedules }, schedules.length - 1);
 }
 
 /**
@@ -502,19 +486,10 @@ export function removeSchedule(
   if (payload.schedules.length <= 1) return payload;
   if (index < 0 || index >= payload.schedules.length) return payload;
   const schedules = payload.schedules.filter((_, i) => i !== index);
-  const nextIndex = Math.min(payload.activeScheduleIndex, schedules.length - 1);
-  const draft = schedules[nextIndex];
-  return {
-    ...payload,
-    schedules,
-    activeScheduleIndex: nextIndex,
-    mode: draft.mode,
-    cadence: draft.cadence,
-    subControls: draft.subControls,
-    timesOfDay: draft.timesOfDay,
-    scheduleDose: draft.dose ?? "",
-    scheduleUnitsPerDose: draft.unitsPerDose ?? "",
-  };
+  return setActiveSchedule(
+    { ...payload, schedules },
+    Math.min(payload.activeScheduleIndex, schedules.length - 1),
+  );
 }
 
 // ────────────────────────────────────────────────────────────────────
@@ -531,23 +506,35 @@ const ONE_SHOT_PATH: readonly number[] = [1, 2, 3, 4, 8];
  */
 const AS_NEEDED_PATH: readonly number[] = [1, 2, 3, 4, 8];
 const DAILY_PATH: readonly number[] = [1, 2, 3, 4, 5, 7, 8];
+/** No plan stored and none picked: Step 5 offers one, nothing has a time. */
+const NO_PLAN_PATH: readonly number[] = [1, 2, 3, 4, 5, 8];
 const RECURRING_PATH: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8];
+/** Cadences Step 6 has nothing to ask about. */
+const WITHOUT_DETAIL: ReadonlySet<CadenceValue["kind"]> = new Set([
+  "daily",
+  "everyNMonths",
+  "yearly",
+  "custom",
+]);
 
 /**
- * The ordered list of raw step numbers for the active mode + cadence.
- * Mirrors v1.5.3's `progressIndices` shape so the visible counter
- * tracks the path the user actually walks.
+ * The ordered list of raw step numbers for the active mode + cadence: the
+ * path the user actually walks.
  *
  * The mode is set in Step 5. Before that, the wizard renders the
  * recurring path so the displayed counter stays monotone.
  */
 export function progressIndices(
   mode: WizardPayload["mode"],
-  cadenceKind: CadenceKind,
+  cadenceKind: CadenceValue["kind"],
+  planOptional = false,
 ): readonly number[] {
+  if (mode === null && planOptional) return NO_PLAN_PATH;
   if (mode === "oneShot") return ONE_SHOT_PATH;
   if (mode === "asNeeded") return AS_NEEDED_PATH;
-  if (mode === "recurring" && cadenceKind === "daily") return DAILY_PATH;
+  if (mode === "recurring" && WITHOUT_DETAIL.has(cadenceKind)) {
+    return DAILY_PATH;
+  }
   return RECURRING_PATH;
 }
 
@@ -591,13 +578,9 @@ export function firstInvalidIndex(
 export interface CreateMedicationBody extends ExtrasBody {
   name: string;
   dose: string;
-  /**
-   * Omitted on an edit that left the category row untouched (v1.39.4). A
-   * built-in value or, since v1.40, the key of one of the person's own
-   * categories.
-   */
-  category?: MedicationCategoryValue | `custom:${string}`;
-  treatmentClass?: MedicationTreatmentClass;
+  /** A built-in value or the key of one of the person's own categories. */
+  category: MedicationCategoryValue | `custom:${string}`;
+  treatmentClass: MedicationTreatmentClass;
   /** v1.6.0 — route of administration (ORAL | INJECTION | OTHER). */
   deliveryForm: MedicationDeliveryForm;
   /** v1.6.0 — doses per pen / vial. Omitted when inventory is off. */
@@ -606,17 +589,9 @@ export interface CreateMedicationBody extends ExtrasBody {
   unitsPerDose?: number;
   /** v1.8.5 — injection-site tracking opt-in. Omitted for non-injections. */
   trackInjectionSites?: boolean;
-  /** v1.8.5 — per-medication allowed sites. Omitted when tracking is off. */
+  /** v1.8.5 — per-medication allowed sites. Omitted for non-injections. */
   allowedInjectionSites?: InjectionSiteKey[];
-  /**
-   * v1.5.5 D-3 §10 invariant 16 — the wizard owns the create-time
-   * default for `notificationsEnabled` but never overwrites it on
-   * edit. The detail page's notifications switch is the single source
-   * of truth post-create; the wizard PUT body omits the field so a
-   * user-toggled value never round-trips back to the wizard default.
-   * `buildCreateBody(payload, "edit")` returns `undefined` here.
-   */
-  notificationsEnabled?: boolean;
+  notificationsEnabled: boolean;
   startsOn?: string;
   endsOn?: string;
   oneShot: boolean;
@@ -626,40 +601,15 @@ export interface CreateMedicationBody extends ExtrasBody {
    */
   asNeeded: boolean;
   /**
-   * v1.39.1 (#1033) — intake tracking, sent on every create and edit (the
-   * wizard hydrates it from the stored value). An as-needed medication
-   * always tracks intake.
+   * v1.39.1 (#1033) — intake tracking. An as-needed medication always
+   * tracks intake.
    */
   trackIntake: boolean;
   /**
-   * v1.42.2 — auto-mark-taken, sent on every create and edit (hydrated from
-   * the stored value). The server stamps its floor only on an off→on flip,
-   * so re-sending the stored value never moves it. Off for as-needed.
+   * v1.42.2 — auto-mark-taken. Off for as-needed.
    */
   autoMarkTaken: boolean;
-  schedules: Array<{
-    id?: string;
-    windowStart: string;
-    windowEnd: string;
-    timesOfDay: string[];
-    rrule?: string;
-    rollingIntervalDays?: number;
-    daysOfWeek?: number[];
-    intervalWeeks?: number;
-    /** #219 — per-schedule dose override. Omitted = inherit `dose`. */
-    dose?: string;
-    /** #219 — per-schedule units per dose. Omitted = inherit `unitsPerDose`. */
-    unitsPerDose?: number;
-    /**
-     * #219 — schedule type. PRN routes a per-draft as-needed slot onto the
-     * SAME medication (an as-needed extra dose alongside scheduled ones)
-     * instead of flipping the whole-medication `asNeeded` flag. Omitted =
-     * SCHEDULED.
-     */
-    scheduleType?: "SCHEDULED" | "PRN";
-    /** v1.15.18 — per-dose explicit on-time windows. Omitted when none. */
-    doseWindows?: DoseWindowEntry[];
-  }>;
+  schedules: ScheduleInput[];
 }
 
 function composeDose(amount: string, unit: string): string {
@@ -668,93 +618,6 @@ function composeDose(amount: string, unit: string): string {
   if (!a) return u;
   if (!u) return a;
   return `${a} ${u}`;
-}
-
-export function sortTimes(times: string[]): string[] {
-  return [...times]
-    .filter((t) => TIME_RE.test(t))
-    .sort((a, b) => a.localeCompare(b));
-}
-
-function deriveWindow(sortedTimes: string[]): [string, string] {
-  if (sortedTimes.length === 0) return ["08:00", "09:00"];
-  const start = sortedTimes[0];
-  if (sortedTimes.length === 1) return [start, addOneHour(start)];
-  return [start, sortedTimes[sortedTimes.length - 1]];
-}
-
-function addOneHour(hhmm: string): string {
-  const m = TIME_RE.exec(hhmm);
-  if (!m) return hhmm;
-  const h = Number(m[1]);
-  const mm = m[2];
-  const next = (h + 1) % 24;
-  return `${String(next).padStart(2, "0")}:${mm}`;
-}
-
-/**
- * Encode a single `ScheduleDraft` into the request-body schedule
- * entry. Mirrors the legacy bridge so each schedule dual-writes
- * `(daysOfWeek, intervalWeeks, rrule, rollingIntervalDays,
- * timesOfDay)` correctly. The `oneShotMedication` flag suppresses
- * recurrence on every schedule — the route enforces the
- * one-schedule-per-one-shot invariant on top.
- */
-export function encodeScheduleDraft(
-  draft: ScheduleDraft,
-  oneShotMedication: boolean,
-): CreateMedicationBody["schedules"][number] {
-  const isOneShot = oneShotMedication || draft.mode === "oneShot";
-  // #219 — a per-draft as-needed slot rides the SAME medication as a PRN
-  // schedule (never due / reminded / scored), so an as-needed extra dose
-  // sits alongside the scheduled ones instead of splitting into a second
-  // drug. A PRN slot carries no cadence.
-  const isPrn = draft.mode === "asNeeded";
-  const times = sortTimes(
-    isOneShot ? draft.timesOfDay.slice(0, 1) : draft.timesOfDay,
-  );
-  const [windowStart, windowEnd] = deriveWindow(times);
-  const legacyPair = legacyPairFromCadence(draft.cadence, draft.subControls);
-
-  const out: CreateMedicationBody["schedules"][number] = {
-    windowStart,
-    windowEnd,
-    timesOfDay: times,
-  };
-  if (draft.id) out.id = draft.id;
-  // #219 — per-slot dose + units overrides. Empty / whitespace collapses to
-  // omitted so the schedule inherits the medication-level value.
-  if (draft.dose && draft.dose.trim() !== "") out.dose = draft.dose.trim();
-  if (draft.unitsPerDose && draft.unitsPerDose.trim() !== "") {
-    const parsed = parseUnitsPerDoseInput(draft.unitsPerDose);
-    if (parsed !== null) out.unitsPerDose = parsed;
-  }
-  if (isPrn) out.scheduleType = "PRN";
-  // v1.15.18 — emit only the explicit windows that still name a live dose
-  // time and actually differ from the default ±1h band (a point-equivalent
-  // window leaves the column on the default derivation).
-  if (draft.doseWindows && draft.doseWindows.length > 0) {
-    const liveTimes = new Set(times);
-    const windows = draft.doseWindows.filter(
-      (w) => liveTimes.has(w.timeOfDay) && isExplicitRange(w),
-    );
-    if (windows.length > 0) out.doseWindows = windows;
-  }
-  // #219 — a PRN slot carries no cadence (the schedule validator rejects a
-  // PRN with rrule / rollingIntervalDays), so suppress the recurrence block
-  // exactly as the one-shot path does.
-  if (!isOneShot && !isPrn) {
-    if (draft.cadence.rrule !== null) {
-      out.rrule = draft.cadence.rrule;
-    } else if (draft.cadence.rollingIntervalDays !== null) {
-      out.rollingIntervalDays = draft.cadence.rollingIntervalDays;
-    }
-    if (legacyPair.daysOfWeek.length > 0) {
-      out.daysOfWeek = legacyPair.daysOfWeek;
-    }
-    out.intervalWeeks = legacyPair.intervalWeeks;
-  }
-  return out;
 }
 
 /**
@@ -772,11 +635,12 @@ export function encodeScheduleDraft(
  * For one-shot medications the wizard collapses to a single schedule;
  * recurrence fields are suppressed across the board and the route
  * normalises `endsOn` to equal `startsOn`.
+ *
+ * A draft with no mode picked is not a plan, so it is never an entry. A stored
+ * as-needed slot stays a slot when nothing scheduled is left beside it: an
+ * as-needed medication has none, and the slot's own dose and label would go.
  */
-export function buildCreateBody(
-  payload: WizardPayload,
-  forMode: "create" | "edit" = "create",
-): CreateMedicationBody {
+export function buildCreateBody(payload: WizardPayload): CreateMedicationBody {
   const committed = commitActiveDraft(payload);
   const dose = composeDose(committed.doseAmount, committed.doseUnit);
   const mapping =
@@ -798,7 +662,10 @@ export function buildCreateBody(
   const hasScheduledDraft = committed.schedules.some(
     (d) => d.mode !== "asNeeded",
   );
-  const isAsNeeded = !isOneShot && !hasScheduledDraft;
+  const keepsStoredSlot = committed.schedules.some(
+    (d) => d.stored?.mode === "asNeeded",
+  );
+  const isAsNeeded = !isOneShot && !hasScheduledDraft && !keepsStoredSlot;
   const draftsToEmit = isAsNeeded
     ? []
     : isOneShot
@@ -806,32 +673,22 @@ export function buildCreateBody(
           committed.schedules[committed.activeScheduleIndex] ??
             committed.schedules[0],
         ]
-      : committed.schedules;
+      : committed.schedules.filter((d) => d.mode !== null);
 
   const parsedDosesPerUnit = Number.parseInt(committed.dosesPerUnit, 10);
   // #1034 — the shared reader, not `parseFloat`: "1,5" is 1.5 (parseFloat
   // reads 1), "1 1/2" and "1½" are 1.5, and a value the server would
   // refuse is null. Step 3 cannot be left while it is null.
   const parsedUnitsPerDose = parseUnitsPerDoseInput(committed.unitsPerDose);
-  // v1.39.4 — an edit that did not touch the category row leaves the stored
-  // category (and treatment class) alone rather than re-deriving them from
-  // the row, which cannot represent every stored value.
+  // v1.40 — a custom row files under the person's own category with the
+  // generic treatment class, like the built-in Other row.
   const customCategoryKey = committed.customCategoryKey ?? null;
-  const keepStoredCategory =
-    forMode === "edit" &&
-    committed.initialTreatmentRow !== undefined &&
-    committed.treatmentRow === committed.initialTreatmentRow &&
-    customCategoryKey === (committed.initialCustomCategoryKey ?? null);
   const body: CreateMedicationBody = {
     name: committed.name.trim(),
     dose,
-    ...(!keepStoredCategory && {
-      // v1.40 — a custom row files under the person's own category with the
-      // generic treatment class, like the built-in Other row.
-      category: (customCategoryKey ??
-        mapping.category) as CreateMedicationBody["category"],
-      treatmentClass: customCategoryKey ? "GENERIC" : mapping.treatmentClass,
-    }),
+    category: (customCategoryKey ??
+      mapping.category) as CreateMedicationBody["category"],
+    treatmentClass: customCategoryKey ? "GENERIC" : mapping.treatmentClass,
     deliveryForm: committed.deliveryForm,
     ...(Number.isFinite(parsedDosesPerUnit) &&
       parsedDosesPerUnit >= 1 && {
@@ -843,31 +700,21 @@ export function buildCreateBody(
       unitsPerDose: parsedUnitsPerDose,
     }),
     // v1.8.5 — injection-site tracking is only meaningful for an
-    // INJECTION delivery form. Always send the boolean for an injection
-    // (so edits can deactivate it); send the allowed list only when
-    // tracking is on. Non-injections omit both (server keeps defaults).
+    // INJECTION delivery form. The list goes with the switch: switching
+    // tracking off empties it (Step 3), and an edit has to say so.
     ...(committed.deliveryForm === "INJECTION" && {
       trackInjectionSites: committed.trackInjectionSites,
-      ...(committed.trackInjectionSites && {
-        allowedInjectionSites: committed.allowedInjectionSites,
-      }),
+      allowedInjectionSites: committed.allowedInjectionSites,
     }),
-    // v1.5.5 D-3 §10 invariant 16 — `notificationsEnabled` only on
-    // create. Edits never round-trip the wizard's default because the
-    // detail page's notifications switch is the single source of
-    // truth post-create.
-    ...(forMode === "create" && {
-      notificationsEnabled: committed.notificationsEnabled,
-    }),
+    notificationsEnabled: committed.notificationsEnabled,
     oneShot: isOneShot,
     asNeeded: isAsNeeded,
-    // Always named, so the server applies this schedule even to a
-    // medication kept as a record. Turning a medication into an as-needed
-    // one means doses will be logged, so it tracks intake again.
+    // Turning a medication into an as-needed one means doses will be
+    // logged, so it tracks intake again.
     trackIntake: isAsNeeded ? true : committed.trackIntake,
     // An as-needed medication has no slot to record.
     autoMarkTaken: isAsNeeded ? false : committed.autoMarkTaken,
-    ...extrasBody(committed, forMode),
+    ...extrasBody(committed),
     schedules: draftsToEmit.map((draft) =>
       encodeScheduleDraft(draft, isOneShot),
     ),
@@ -883,9 +730,63 @@ export function buildCreateBody(
   return body;
 }
 
+/** What an edit can empty: the update takes `null` for these. */
+const CLEARABLE = ["endsOn", "dosesPerUnit", "note", "leafletUrl"] as const;
+
+export type EditMedicationBody = ReturnType<
+  typeof changedFields<CreateMedicationBody, (typeof CLEARABLE)[number]>
+>;
+
+/**
+ * The `PUT` body of an edit: what the person changed since the wizard opened
+ * with `seed`. A stored value the wizard shows in its own terms (a dose
+ * without a unit, a category it has no row for, a medication with no start
+ * date) is therefore only written when the person changed it. Fields that
+ * mean something only together go together:
+ *
+ *  - the category and the treatment class are one choice;
+ *  - a plan (schedules, one-time, as needed) names `trackIntake`, or the
+ *    server keeps the schedule of a medication kept as a record;
+ *  - `oneShot` needs its start date.
+ */
+export function buildEditBody(
+  seed: WizardPayload,
+  payload: WizardPayload,
+): EditMedicationBody {
+  const after = buildCreateBody(payload);
+  const body = changedFields(buildCreateBody(seed), after, CLEARABLE);
+  if (body.category !== undefined || body.treatmentClass !== undefined) {
+    body.category = after.category;
+    body.treatmentClass = after.treatmentClass;
+  }
+  if (body.oneShot && after.startsOn) body.startsOn = after.startsOn;
+  if (
+    body.schedules !== undefined ||
+    body.oneShot !== undefined ||
+    body.asNeeded !== undefined
+  ) {
+    body.trackIntake = after.trackIntake;
+  }
+  return body;
+}
+
 // ────────────────────────────────────────────────────────────────────
 // summariseCadence — plain-language Step 8 line
 // ────────────────────────────────────────────────────────────────────
+
+const EVERY_N_DAYS_RE = /^FREQ=DAILY(;INTERVAL=\d+)?$/;
+
+/** The phrase of a stored rule the wizard's own cadences cannot say. */
+function customCadencePhrase(
+  rrule: string,
+  t: (key: string, params?: Record<string, string | number>) => string,
+): string {
+  return EVERY_N_DAYS_RE.test(rrule)
+    ? t("measurementReminders.cadence.everyNDays", {
+        days: rruleInterval(rrule),
+      })
+    : t("measurementReminders.cadence.custom");
+}
 
 function summaryKeyForDraft(
   mode: WizardPayload["mode"],
@@ -909,7 +810,7 @@ function summaryKeyForDraft(
       return "yearly";
     case "rolling":
       return "rolling";
-    case "oneShot":
+    default:
       return "oneShot";
   }
 }
@@ -939,13 +840,15 @@ type CadenceShape = Pick<ScheduleDraft, "mode" | "cadence" | "subControls">;
 
 /**
  * The interpolation count the cadence summary keys read. `everyNWeeks`
- * surfaces the week interval; `rolling` the day interval; everything else
- * leaves it at zero. Extracted so the medication-wide and per-schedule
- * summaries can't drift apart.
+ * surfaces the week interval, `everyNMonths` the month interval, `rolling`
+ * the day interval; everything else leaves it at zero. Extracted so the
+ * medication-wide and per-schedule summaries can't drift apart.
  */
 function cadenceInterpolationN(shape: CadenceShape): number {
   if (shape.cadence.kind === "everyNWeeks")
     return shape.subControls.intervalWeeks;
+  if (shape.cadence.kind === "everyNMonths")
+    return shape.subControls.intervalMonths;
   if (shape.cadence.kind === "rolling")
     return shape.cadence.rollingIntervalDays ?? 0;
   return 0;
@@ -985,20 +888,36 @@ export function cadenceLineFor(
   shape: CadenceShape,
   t: (key: string, params?: Record<string, string | number>) => string,
 ): string {
-  const cadenceKey = summaryKeyForDraft(
-    shape.mode,
-    shape.cadence,
-    shape.subControls,
-  );
+  const { cadence } = shape;
+  if (shape.mode === null) return t("medications.detail.cadence.noSchedule");
+  if (
+    cadence.kind === "custom" &&
+    shape.mode !== "oneShot" &&
+    shape.mode !== "asNeeded"
+  ) {
+    return customCadencePhrase(cadence.rrule ?? "", t);
+  }
+  const cadenceKey = summaryKeyForDraft(shape.mode, cadence, shape.subControls);
   const cadencePhrase = t(`medications.wizard.summary.cadence.${cadenceKey}`, {
     n: cadenceInterpolationN(shape),
   });
   return cadencePhrase + cadenceDetailPhrase(shape, t);
 }
 
+/** The times a recurring plan is due at; nothing for any other. */
+function timesPhraseFor(
+  draft: CadenceShape & Pick<ScheduleDraft, "timesOfDay">,
+  t: (key: string, params?: Record<string, string | number>) => string,
+  wallTime: (hhmm: string) => string,
+): string {
+  if (draft.mode !== "recurring" || draft.timesOfDay.length === 0) return "";
+  return t("medications.wizard.summary.times", {
+    times: draftTimes(draft).map(wallTime).join(", "),
+  });
+}
+
 /**
- * Plain-language summary for Step 8. Mirrors v1.5.3's helper shape so
- * the test surface stays familiar. The `t` callback is passed in so
+ * Plain-language summary for Step 8. The `t` callback is passed in so
  * the helper stays pure (no React hook coupling).
  */
 export function summariseCadence(
@@ -1010,14 +929,8 @@ export function summariseCadence(
   wallTime: (hhmm: string) => string = (hhmm) => hhmm,
 ): string {
   const cadenceLine = cadenceLineFor(payload, t);
-  const timesPhrase =
-    payload.mode !== "oneShot" &&
-    payload.mode !== "asNeeded" &&
-    payload.timesOfDay.length > 0
-      ? t("medications.wizard.summary.times", {
-          times: sortTimes(payload.timesOfDay).map(wallTime).join(", "),
-        })
-      : "";
+  if (payload.mode === null) return cadenceLine;
+  const timesPhrase = timesPhraseFor(payload, t, wallTime);
   const startPhrase = payload.startsOn
     ? t("medications.wizard.summary.startsOn", {
         date: formatDate(payload.startsOn),
@@ -1046,16 +959,9 @@ export function summariseScheduleDraft(
   t: (key: string, params?: Record<string, string | number>) => string,
   wallTime: (hhmm: string) => string = (hhmm) => hhmm,
 ): string {
-  const cadenceLine = cadenceLineFor(draft, t);
-  const timesPhrase =
-    draft.mode !== "oneShot" &&
-    draft.mode !== "asNeeded" &&
-    draft.timesOfDay.length > 0
-      ? t("medications.wizard.summary.times", {
-          times: sortTimes(draft.timesOfDay).map(wallTime).join(", "),
-        })
-      : "";
-  return [cadenceLine, timesPhrase].filter(Boolean).join(", ");
+  return [cadenceLineFor(draft, t), timesPhraseFor(draft, t, wallTime)]
+    .filter(Boolean)
+    .join(", ");
 }
 
 // ────────────────────────────────────────────────────────────────────
@@ -1096,24 +1002,7 @@ export interface MedicationPayload extends ExtrasInitial {
   trackIntake?: boolean;
   /** v1.42.2 — auto-mark-taken; absent = off. */
   autoMarkTaken?: boolean;
-  schedules: Array<{
-    id?: string;
-    windowStart: string;
-    windowEnd: string;
-    label?: string | null;
-    dose?: string | null;
-    /** #219 — per-schedule units per dose (edit-hydrate). NULL = inherit. */
-    unitsPerDose?: number | null;
-    daysOfWeek?: number[];
-    intervalWeeks?: number;
-    timesOfDay?: string[];
-    rrule?: string | null;
-    rollingIntervalDays?: number | null;
-    /** #219 — per-schedule as-needed slot (PRN) round-trips as a mode. */
-    scheduleType?: string | null;
-    /** v1.15.18 — per-dose explicit on-time windows (edit-hydrate). */
-    doseWindows?: DoseWindowEntry[] | null;
-  }>;
+  schedules: ScheduleInput[];
 }
 
 /** Coerce a persisted `deliveryForm` string onto the closed enum. */
@@ -1134,57 +1023,6 @@ function parseDoseExpression(input: string): { amount: string; unit: string } {
   return { amount, unit };
 }
 
-interface MedicationScheduleSnapshot {
-  id?: string;
-  windowStart: string;
-  windowEnd: string;
-  dose?: string | null;
-  unitsPerDose?: number | null;
-  scheduleType?: string | null;
-  daysOfWeek?: number[];
-  intervalWeeks?: number;
-  timesOfDay?: string[];
-  rrule?: string | null;
-  rollingIntervalDays?: number | null;
-  doseWindows?: DoseWindowEntry[] | null;
-}
-
-function hydrateScheduleDraft(
-  schedule: MedicationScheduleSnapshot,
-  oneShot: boolean,
-): ScheduleDraft {
-  const cadence = deriveCadenceFromSchedule(schedule, oneShot);
-  const times =
-    schedule.timesOfDay && schedule.timesOfDay.length > 0
-      ? [...schedule.timesOfDay]
-      : schedule.windowStart
-        ? [schedule.windowStart]
-        : ["08:00"];
-  // #219 — a PRN schedule round-trips as an as-needed draft; every other
-  // type hydrates as recurring (one-shot is driven by the medication flag).
-  const isPrn = !oneShot && schedule.scheduleType === "PRN";
-  const draft: ScheduleDraft = {
-    mode: oneShot ? "oneShot" : isPrn ? "asNeeded" : "recurring",
-    cadence: cadence.value,
-    subControls: cadence.subControls,
-    timesOfDay: times,
-  };
-  if (schedule.id) draft.id = schedule.id;
-  // #219 — round-trip the per-slot dose + units so an edit keeps the split.
-  if (typeof schedule.dose === "string" && schedule.dose.trim() !== "") {
-    draft.dose = schedule.dose;
-  }
-  if (typeof schedule.unitsPerDose === "number" && schedule.unitsPerDose > 0) {
-    draft.unitsPerDose = String(schedule.unitsPerDose);
-  }
-  // v1.15.18 — round-trip the persisted per-dose windows so an edit keeps
-  // the user's explicit ranges instead of resetting them to the default.
-  if (schedule.doseWindows && schedule.doseWindows.length > 0) {
-    draft.doseWindows = schedule.doseWindows;
-  }
-  return draft;
-}
-
 /**
  * Hydrate a `WizardPayload` from a medication snapshot. Every schedule
  * on the snapshot lands as its own `ScheduleDraft` so compose-mode
@@ -1201,31 +1039,33 @@ export function hydrateWizardPayload(
 ): WizardPayload {
   const base = emptyWizardPayload(tz);
   const parsedDose = parseDoseExpression(initial.dose ?? "");
+  const customCategoryKey = customCategoryKeyOf(
+    initial.treatmentClass,
+    initial.category,
+  );
 
-  // v1.16.11 — an as-needed medication persists ZERO schedules; hydrate
-  // one placeholder draft carrying the asNeeded mode so the flat mirror
-  // and Step-5 selection round-trip (the encode path emits no schedule).
+  // An as-needed medication stores no schedule, a one-time dose may have none:
+  // a placeholder draft carries the mode, so Step 5 and the body know it.
   const asNeeded = initial.asNeeded === true;
-  const drafts: ScheduleDraft[] = asNeeded
-    ? [{ ...emptyScheduleDraft(), mode: "asNeeded" }]
-    : initial.schedules.length > 0
-      ? initial.schedules.map((schedule) =>
-          hydrateScheduleDraft(schedule, initial.oneShot),
-        )
-      : [emptyScheduleDraft()];
+  const placeholder: ScheduleDraft = {
+    ...emptyScheduleDraft(),
+    ...(asNeeded
+      ? { mode: "asNeeded" }
+      : initial.oneShot && { mode: "oneShot", timesOfDay: [] }),
+  };
+  const drafts =
+    asNeeded || initial.schedules.length === 0
+      ? [placeholder]
+      : initial.schedules.map((s) => hydrateScheduleDraft(s, initial.oneShot));
   const first = drafts[0];
 
   return {
     ...base,
     name: initial.name ?? "",
     doseAmount: parsedDose.amount,
-    doseUnit: parsedDose.unit || base.doseUnit,
+    doseUnit: parsedDose.unit,
     treatmentRow: rowFromTreatment(initial.treatmentClass, initial.category),
-    initialTreatmentRow: rowFromTreatment(
-      initial.treatmentClass,
-      initial.category,
-    ),
-    ...customCategoryFields(initial.treatmentClass, initial.category),
+    customCategoryKey,
     deliveryForm: normaliseDeliveryForm(initial.deliveryForm),
     dosesPerUnit:
       typeof initial.dosesPerUnit === "number" && initial.dosesPerUnit >= 1
@@ -1245,8 +1085,17 @@ export function hydrateWizardPayload(
     scheduleDose: first.dose ?? "",
     scheduleUnitsPerDose: first.unitsPerDose ?? "",
     doseWindows: first.doseWindows ?? [],
-    startsOn: initial.startsOn ?? base.startsOn,
-    endsOn: initial.endsOn,
+    // What is not stored stays empty: a default here would be saved as the
+    // person's own answer.
+    startsOn: initial.startsOn,
+    optional: {
+      start: initial.startsOn === null,
+      date: initial.oneShot && initial.startsOn === null,
+      plan: first.mode === null,
+      words: parsedDose.amount === "" ? parsedDose.unit : "",
+    },
+    // A one-time dose's stored end is its start date, not a chosen end.
+    endsOn: initial.oneShot ? null : initial.endsOn,
     notificationsEnabled: initial.notificationsEnabled ?? true,
     trackIntake: initial.trackIntake !== false,
     autoMarkTaken: initial.autoMarkTaken === true,
@@ -1266,82 +1115,5 @@ export function landingStepForEdit(payload: WizardPayload): number {
   return payload.schedules.length > 1 ? 8 : 1;
 }
 
-function deriveCadenceFromSchedule(
-  schedule: MedicationPayload["schedules"][number],
-  oneShot: boolean,
-): { value: CadenceValue; subControls: CadenceSubControls } {
-  if (oneShot) {
-    const sub = { ...DEFAULT_SUB_CONTROLS };
-    return { value: encodeCadence("oneShot", sub), subControls: sub };
-  }
-  if (typeof schedule.rollingIntervalDays === "number") {
-    const sub: CadenceSubControls = {
-      ...DEFAULT_SUB_CONTROLS,
-      rollingDays: schedule.rollingIntervalDays,
-    };
-    return { value: encodeCadence("rolling", sub), subControls: sub };
-  }
-  if (typeof schedule.rrule === "string" && schedule.rrule.length > 0) {
-    const sub = subControlsFromRrule(schedule.rrule);
-    const kind = kindFromRrule(schedule.rrule);
-    return { value: encodeCadence(kind, sub), subControls: sub };
-  }
-  // Legacy fallback — infer from daysOfWeek + intervalWeeks.
-  return inferCadenceFromLegacy({
-    daysOfWeek: schedule.daysOfWeek ?? [],
-    intervalWeeks: schedule.intervalWeeks ?? 1,
-  });
-}
-
-function kindFromRrule(rrule: string): CadenceKind {
-  // Lightweight inspection — the picker re-encodes the RRULE on every
-  // change so the wizard never relies on a perfect parse here.
-  if (rrule.includes("FREQ=DAILY")) return "daily";
-  if (rrule.includes("FREQ=WEEKLY")) {
-    return /INTERVAL=([2-9]|[1-9]\d)/.test(rrule) ? "everyNWeeks" : "weekdays";
-  }
-  if (rrule.includes("FREQ=MONTHLY")) {
-    return /INTERVAL=([2-9]|[1-9]\d)/.test(rrule) ? "everyNMonths" : "monthly";
-  }
-  if (rrule.includes("FREQ=YEARLY")) return "yearly";
-  return "daily";
-}
-
-function subControlsFromRrule(rrule: string): CadenceSubControls {
-  const sub: CadenceSubControls = { ...DEFAULT_SUB_CONTROLS };
-  const byday = /BYDAY=([A-Z,]+)/.exec(rrule);
-  if (byday) {
-    const tokens = byday[1]
-      .split(",")
-      .filter((t) => ["MO", "TU", "WE", "TH", "FR", "SA", "SU"].includes(t));
-    if (tokens.length > 0) {
-      sub.weekdays = tokens as CadenceSubControls["weekdays"];
-    }
-  }
-  const interval = /INTERVAL=(\d{1,3})/.exec(rrule);
-  if (interval) {
-    const n = Number(interval[1]);
-    if (rrule.includes("FREQ=WEEKLY")) sub.intervalWeeks = n;
-    else if (rrule.includes("FREQ=MONTHLY")) sub.intervalMonths = n;
-  }
-  const bymonthday = /BYMONTHDAY=(-?\d{1,2})/.exec(rrule);
-  if (bymonthday) {
-    const n = Number(bymonthday[1]);
-    if (n >= 1 && n <= 31) sub.dayOfMonth = n;
-  }
-  const bymonth = /BYMONTH=(\d{1,2})/.exec(rrule);
-  if (bymonth && bymonthday) {
-    const month = Number(bymonth[1]);
-    const day = Number(bymonthday[1]);
-    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
-      sub.yearlyDate = `${new Date().getUTCFullYear()}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-    }
-  }
-  return sub;
-}
-
-// ────────────────────────────────────────────────────────────────────
-// Re-exports — convenience for the dialog and tests
-// ────────────────────────────────────────────────────────────────────
-
-export { dateToIsoString };
+// For the dialog and tests.
+export { dateToIsoString, sortTimes };

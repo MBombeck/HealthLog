@@ -34,6 +34,7 @@ import { readLocalDailyStats, type DailyStats } from "@/lib/day/daily-stats";
 import { closedBlockKeyPart } from "@/lib/cache/closed-block";
 import { caches, type ServerCache } from "@/lib/cache/server-cache";
 import { prisma } from "@/lib/db";
+import { withoutReadinessSql } from "@/lib/measurements/computed-readiness";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 import { daysBetweenDateKeys, shiftDateKey, userDayKey } from "@/lib/tz/format";
 
@@ -206,6 +207,8 @@ function seriesOf(
 export async function readFirstReadings(
   userId: string,
   types: readonly MeasurementType[],
+  /** The caller's grant does not open the stored readiness. */
+  withoutReadiness = false,
 ): Promise<Map<MeasurementType, Date>> {
   const out = new Map<MeasurementType, Date>();
   if (types.length === 0) return out;
@@ -216,6 +219,7 @@ export async function readFirstReadings(
       (SELECT m."measured_at" FROM "measurements" m
         WHERE m."user_id" = ${userId} AND m."type" = wanted."type"
           AND m."deleted_at" IS NULL
+          ${withoutReadinessSql(withoutReadiness)}
         ORDER BY m."measured_at" ASC LIMIT 1) AS "first"
     FROM unnest(${[...types]}::"measurement_type"[]) AS wanted("type")
   `;
@@ -400,6 +404,8 @@ export async function loadNotableRange(args: {
   /** Types to report first readings for (the extreme types by default). */
   firstValueTypes?: readonly MeasurementType[];
   floor?: Date | null;
+  /** The caller's grant does not open the stored readiness. */
+  withoutReadiness?: boolean;
 }): Promise<DatedNotable[]> {
   const wanted = args.extremeTypes
     ? new Set<MeasurementType>(args.extremeTypes)
@@ -420,7 +426,7 @@ export async function loadNotableRange(args: {
           priorityJson: args.priorityJson,
           floor: args.floor ?? null,
         }),
-    readFirstReadings(args.userId, firstTypes),
+    readFirstReadings(args.userId, firstTypes, args.withoutReadiness),
   ]);
 
   const out: DatedNotable[] = [];

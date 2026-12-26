@@ -44,10 +44,17 @@ import {
 import { BodySiteFields } from "@/components/body-sites/body-site-fields";
 import { PractitionerCombobox } from "./practitioner-combobox";
 import { EncounterLinkPickers } from "./encounter-link-pickers";
+import {
+  instantFieldValue,
+  instantFromField,
+  nowFieldValue,
+} from "@/lib/tz/instant-field";
 
 export interface EncounterDraft {
   /** Local `yyyy-MM-ddTHH:mm`, the `DateTimeField` contract. */
   occurredAt: string;
+  /** The instant the edited visit carries; absent on a new one. */
+  storedOccurredAt?: string;
   status: "PLANNED" | "DONE" | "CANCELLED" | "NO_SHOW";
   kind: string;
   practitioner: Practitioner | null;
@@ -73,28 +80,12 @@ export interface EncounterDraft {
   links: EncounterLinksDTO | null;
 }
 
-function localValue(instant: Date): string {
-  const offset = instant.getTimezoneOffset();
-  return new Date(instant.getTime() - offset * 60_000)
-    .toISOString()
-    .slice(0, 16);
-}
-
-export function nowLocalValue(): string {
-  return localValue(new Date());
-}
-
-/** A local `yyyy-MM-ddTHH:mm` back to the wire's ISO-8601 instant, or null. */
-export function draftInstant(value: string): string | null {
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
-}
-
 export function emptyDraft(
+  timeZone: string,
   overrides?: Partial<EncounterDraft>,
 ): EncounterDraft {
   return {
-    occurredAt: nowLocalValue(),
+    occurredAt: nowFieldValue(timeZone),
     status: "DONE",
     kind: "OTHER",
     practitioner: null,
@@ -110,9 +101,13 @@ export function emptyDraft(
   };
 }
 
-export function draftFromEncounter(row: Encounter): EncounterDraft {
+export function draftFromEncounter(
+  row: Encounter,
+  timeZone: string,
+): EncounterDraft {
   return {
-    occurredAt: localValue(new Date(row.occurredAt)),
+    occurredAt: instantFieldValue(row.occurredAt, timeZone),
+    storedOccurredAt: row.occurredAt,
     status: row.status,
     kind: row.kind,
     practitioner: row.practitioner,
@@ -136,22 +131,33 @@ export function draftFromEncounter(row: Encounter): EncounterDraft {
  */
 export function derivedStatus(
   occurredAt: string,
+  timeZone: string,
   now = Date.now(),
 ): "PLANNED" | "DONE" {
-  const parsed = new Date(occurredAt).getTime();
-  return Number.isFinite(parsed) && parsed > now ? "PLANNED" : "DONE";
+  const instant = instantFromField(occurredAt, timeZone);
+  return instant !== null && Date.parse(instant) > now ? "PLANNED" : "DONE";
 }
 
 /** The body a draft becomes, with the empty strings turned into absences. */
 export function draftToBody(
   draft: EncounterDraft,
-  options: { isEdit: boolean; reminderId?: string | null },
+  options: {
+    isEdit: boolean;
+    timeZone: string;
+    reminderId?: string | null;
+  },
 ): EncounterWriteBody | null {
-  const occurredAt = draftInstant(draft.occurredAt);
+  const occurredAt = instantFromField(
+    draft.occurredAt,
+    options.timeZone,
+    draft.storedOccurredAt,
+  );
   if (!occurredAt) return null;
   return {
     occurredAt,
-    status: options.isEdit ? draft.status : derivedStatus(draft.occurredAt),
+    status: options.isEdit
+      ? draft.status
+      : derivedStatus(draft.occurredAt, options.timeZone),
     kind: draft.kind,
     practitionerId: draft.practitioner?.id ?? null,
     reason: draft.reason.trim() || null,
@@ -170,10 +176,13 @@ export function EncounterForm({
   draft,
   onChange,
   isEdit,
+  timeZone,
 }: {
   draft: EncounterDraft;
   onChange: (next: EncounterDraft) => void;
   isEdit: boolean;
+  /** The zone the draft's text is written in. */
+  timeZone: string;
 }) {
   const { t } = useTranslations();
   const { user } = useAuth();
@@ -184,24 +193,16 @@ export function EncounterForm({
     () =>
       isEdit
         ? draft.status === "PLANNED"
-        : derivedStatus(draft.occurredAt) === "PLANNED",
-    [isEdit, draft.status, draft.occurredAt],
+        : derivedStatus(draft.occurredAt, timeZone) === "PLANNED",
+    [isEdit, draft.status, draft.occurredAt, timeZone],
   );
 
-  // The outcome field starts collapsed on a planned visit: there is nothing to
-  // write about a thing that has not happened. Derived rather than
-  // synchronised — a visit that already carries an outcome is never collapsed
-  // over it, and expressing that as an effect would be a second source of
-  // truth for something the draft already knows.
+  // The outcome field starts collapsed on a planned visit, never over an
+  // outcome it already carries. Derived from the draft, not synchronised.
   const [revealed, setRevealed] = useState(false);
   const outcomeOpen = revealed || !planned || draft.outcome.length > 0;
 
-  // The body site belongs to a procedure, so that is where it is offered. A
-  // visit that already carries one keeps the fields in view whatever its kind:
-  // switching the kind away must not hide text the person typed, and the
-  // server keeps it either way.
-  // The series field shows once there is a series to pick, or when
-  // this visit already belongs to one.
+  // Shown once there is a series to pick or this visit belongs to one.
   const seriesList = useTreatmentSeriesList();
   const seriesOptions = (seriesList.data ?? []).filter(
     (s) =>
@@ -211,6 +212,7 @@ export function EncounterForm({
   );
   const showSeries = seriesOptions.length > 0 || Boolean(draft.seriesId);
 
+  // Offered for a procedure; text already typed stays in view for any kind.
   const showBodySite =
     draft.kind === "PROCEDURE" ||
     draft.bodySite.trim().length > 0 ||
@@ -224,6 +226,7 @@ export function EncounterForm({
         hint={isEdit ? undefined : t("encounters.form.dateDerivesStatusHint")}
       >
         <DateTimeField
+          timeZone={timeZone}
           id="encounter-occurred-at"
           range="span"
           value={draft.occurredAt}
@@ -355,7 +358,11 @@ export function EncounterForm({
 
       <EncounterLinkPickers
         modules={user?.modules}
-        anchor={draft.occurredAt || null}
+        anchor={instantFromField(
+          draft.occurredAt,
+          timeZone,
+          draft.storedOccurredAt,
+        )}
         links={draft.links}
         documentIds={draft.documentIds}
         labResultIds={draft.labResultIds}

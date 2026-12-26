@@ -88,6 +88,7 @@ import {
 } from "@/lib/export/mood-backup-schema";
 import {
   mealEntryBackupSchema,
+  mealImportKeyBackupSchema,
   nutrientDaySchema,
 } from "@/lib/export/nutrients-backup-schema";
 import { screenTimeDayBackupSchema } from "@/lib/export/screen-time-backup-schema";
@@ -231,6 +232,9 @@ export const backupPayloadSchema = z
     nutrientDays: z.array(nutrientDaySchema).default([]),
     // Meal entries (#1116). Defaulted: a file from before v1.50 carries no key.
     mealEntries: z.array(mealEntryBackupSchema).default([]),
+    // The keys of meals the person deleted, their tombstones purged. Defaulted:
+    // a file from before v1.51 carries no key.
+    mealImportKeys: z.array(mealImportKeyBackupSchema).default([]),
     // What each integration keeps out of the sync (#1814). Defaulted: an
     // older file carries no key.
     syncExclusions: syncExclusionBackupListSchema.default([]),
@@ -350,30 +354,6 @@ export const backupPayloadSchema = z
   })
   .passthrough()
   .superRefine((payload, ctx) => {
-    // A marker without a unit is a qualitative one. A numeric reading filed
-    // under it would restore as a number with no unit, so the file is refused
-    // naming the marker rather than restored into that.
-    const numericByMarker = new Set<string>();
-    for (const reading of payload.labResults) {
-      if (reading.value === null || reading.value === undefined) continue;
-      if (reading.biomarkerId) numericByMarker.add(`id:${reading.biomarkerId}`);
-      if (reading.biomarkerName) {
-        numericByMarker.add(`name:${reading.biomarkerName}`);
-      }
-    }
-    payload.biomarkers.forEach((marker, index) => {
-      if (marker.unit.length > 0) return;
-      if (
-        (marker.id && numericByMarker.has(`id:${marker.id}`)) ||
-        numericByMarker.has(`name:${marker.name}`)
-      ) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["biomarkers", index, "unit"],
-          message: `Biomarker "${marker.name}" has numeric readings and needs its unit`,
-        });
-      }
-    });
     if (payload.schemaVersion !== BACKUP_SCHEMA_VERSION) return;
     payload.measurements.forEach((measurement, index) => {
       if (!measurement.id) {

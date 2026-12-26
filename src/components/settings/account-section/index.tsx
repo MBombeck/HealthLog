@@ -23,14 +23,16 @@ import { useMounted } from "@/hooks/use-mounted";
 import { useUnitDisplay } from "@/hooks/use-unit-display";
 import {
   EMPTY_HEIGHT_DRAFT,
+  heightInUnit,
+  heightPatch,
   resolveHeightUnitAdapter,
   type HeightDraft,
 } from "@/lib/profile/height-unit-display";
 import { locales, localeLabels, type Locale } from "@/lib/i18n/config";
-import { useTranslations } from "@/lib/i18n/context";
+import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
-import { ThemeSegmented } from "@/components/layout/theme-choice";
+import { ThemeSegmented } from "@/components/layout/theme-segmented";
 import { TimezoneSelect } from "@/components/settings/timezone-select";
 import { TimeFormatSelect } from "@/components/settings/time-format-select";
 import { DateFormatSelect } from "@/components/settings/date-format-select";
@@ -38,7 +40,7 @@ import { WeekStartSelect } from "@/components/settings/week-start-select";
 import { UnitPreferenceSelect } from "@/components/settings/unit-preference-select";
 import { GlucoseUnitSelect } from "@/components/settings/glucose-unit-select";
 import { NavCountsSwitch } from "@/components/settings/nav-counts-switch";
-import { detectBrowserTimezone, userDayKey } from "@/lib/tz/format";
+import { todayFieldValue } from "@/lib/tz/instant-field";
 import { apiFetchRaw, apiGet } from "@/lib/api/api-fetch";
 import {
   recentProofErrorMessage,
@@ -69,10 +71,10 @@ export { resolveInitialTimezone } from "./account-section-utils";
 
 export function AccountSection() {
   const { t, locale } = useTranslations();
+  const timeZone = useDisplayTimezone();
   const { user, isLoading, isAuthenticated, refetch } = useAuth();
-  // v1.16.4 — see `useMounted`: keeps the hydration render identical to
-  // the SSR HTML when this boundary hydrates after `/api/auth/me`
-  // settled (React #418 family).
+  // See `useMounted`: the hydration render has to match the server's HTML
+  // when `/api/auth/me` settled first.
   const mounted = useMounted();
   // v1.32.30 — height follows the metric/imperial preference like every
   // other value the app shows. Storage stays canonical centimetres; the
@@ -152,6 +154,23 @@ export function AccountSection() {
     }
   }, [isLoading, isAuthenticated, router]);
 
+  // The unit select sits on this very card, so the preference can flip while
+  // the form is open: the height draft is said in the new unit. Ahead of the
+  // seed below, which has to win when both run at once.
+  const [seededPreference, setSeededPreference] = useState(preference);
+  if (preference !== seededPreference) {
+    const next = heightInUnit(
+      resolveHeightUnitAdapter(seededPreference),
+      heightAdapter,
+      height,
+      profileSeed.height,
+      user?.heightCm,
+    );
+    setSeededPreference(preference);
+    setHeight(next.draft);
+    setProfileSeed((prev) => ({ ...prev, height: next.opened }));
+  }
+
   // Hydrate the form draft once the auth payload arrives. Using the
   // React-recommended "store-the-prop-id alongside the state" pattern (no
   // setState-in-effect); never from the server-rendered seed, whose withheld
@@ -182,23 +201,6 @@ export function AccountSection() {
     setInsuranceCountry(seed.insuranceCountry);
     setInsuranceGroupNumber(seed.insuranceGroupNumber);
     setProfileSeed(seed);
-  }
-
-  // The unit select sits on this very card, so the preference can flip
-  // while the form is open. Re-express the height draft through the new
-  // branch (round-tripped via canonical centimetres) instead of
-  // stranding an empty field; every other slot keeps its in-flight edit.
-  // Functional updaters so this composes with the seed block above when
-  // both run in the same render.
-  const [seededPreference, setSeededPreference] = useState(preference);
-  if (preference !== seededPreference) {
-    const previous = resolveHeightUnitAdapter(seededPreference);
-    setSeededPreference(preference);
-    setHeight((prev) => heightAdapter.toDraft(previous.toCanonicalCm(prev)));
-    setProfileSeed((prev) => ({
-      ...prev,
-      height: heightAdapter.toDraft(previous.toCanonicalCm(prev.height)),
-    }));
   }
 
   const profileDismissal = useSeededFormDismissal({
@@ -297,7 +299,7 @@ export function AccountSection() {
           ...(emailChanged && emailPassword
             ? { currentPassword: emailPassword }
             : {}),
-          heightCm: heightAdapter.toCanonicalCm(savedProfile.height),
+          ...heightPatch(heightAdapter, height, profileSeed.height),
           dateOfBirth: savedProfile.dateOfBirth || null,
           gender: savedProfile.gender || null,
           fullName: savedProfile.fullName || null,
@@ -563,7 +565,7 @@ export function AccountSection() {
                   setDateOfBirth(next);
                   clearFieldError("dateOfBirth");
                 }}
-                max={userDayKey(new Date(), detectBrowserTimezone())}
+                max={todayFieldValue(timeZone)}
                 aria-invalid={fieldErrors.dateOfBirth ? true : undefined}
                 aria-describedby={
                   fieldErrors.dateOfBirth ? "dob-error" : undefined

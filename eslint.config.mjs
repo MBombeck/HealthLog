@@ -215,7 +215,7 @@ const eslintConfig = defineConfig([
             "src/components/insights/coach-panel/sources-rail.tsx": 1,
             // The chart's own popover: compact 12 px rows that belong to the
             // chart frame, not to a card.
-            "src/components/charts/chart-overlay-controls.tsx": 3,
+            "src/components/charts/chart-overlay-controls.tsx": 1,
             // A name that carries a FieldInfo button beside it; a button
             // cannot sit inside the label SwitchRow renders.
             "src/components/cycle/log-day-sheet.tsx": 3,

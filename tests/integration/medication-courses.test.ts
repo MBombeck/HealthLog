@@ -396,6 +396,23 @@ describe("course writes keep the projection", () => {
     ).toEqual([shift(-18)]);
   });
 
+  it("moves a one-time dose whole when a client sends its new date alone", async () => {
+    const once = await makeMedication({
+      startsOn: "2026-03-01",
+      oneShot: true,
+    });
+    const { PUT } = await import("@/app/api/medications/[id]/route");
+    const res = await PUT(
+      req("PUT", `/api/medications/${once.id}`, { startsOn: "2026-04-01" }),
+      { params: Promise.resolve({ id: once.id }) },
+    );
+    expect(res.status).toBe(200);
+    expect(await window(once.id)).toEqual({
+      startsOn: "2026-04-01",
+      endsOn: "2026-04-01",
+    });
+  });
+
   it("lets the medication's own PUT edit the latest course", async () => {
     const med = await makeMedication({
       startsOn: "2026-03-01",

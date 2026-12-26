@@ -12,21 +12,18 @@ import { Label } from "@/components/ui/label";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError, apiPatch } from "@/lib/api/api-fetch";
+import { changedFields } from "@/lib/api/changed-fields";
 import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { useTranslations } from "@/lib/i18n/context";
+import {
+  isUnreadableEntry,
+  parseDecimalEntry,
+} from "@/lib/measurements/entry-units";
 
 import type { CustomMetricDto } from "./types";
 
 const DESCRIPTION_MAX_LENGTH = 2000;
-
-/** Parse a free-text decimal that may use a comma separator. */
-function parseDecimal(raw: string): number | null {
-  const trimmed = raw.trim().replace(",", ".");
-  if (trimmed === "") return null;
-  const n = Number(trimmed);
-  return Number.isFinite(n) ? n : null;
-}
 
 /** Parse a free-text non-negative integer (display decimals). */
 function parseInteger(raw: string): number | null {
@@ -64,7 +61,7 @@ interface CustomMetricFormProps {
 }
 
 /** What the form opens with: the edited metric, or an empty definition. */
-function metricFields(existing: CustomMetricDto | undefined) {
+export function metricFields(existing: CustomMetricDto | undefined) {
   const text = (n: number | null | undefined) => (n != null ? String(n) : "");
   return {
     name: existing?.name ?? "",
@@ -75,6 +72,53 @@ function metricFields(existing: CustomMetricDto | undefined) {
     description: existing?.description ?? "",
     correlationEnabled: existing?.correlationEnabled ?? false,
   };
+}
+
+type MetricFields = ReturnType<typeof metricFields>;
+
+/** The create body of the fields; an empty optional field is left out. */
+function metricBody(fields: MetricFields) {
+  const targetLow = parseDecimalEntry(fields.low);
+  const targetHigh = parseDecimalEntry(fields.high);
+  const decimals = parseInteger(fields.decimals);
+  const description = fields.description.trim();
+  return {
+    name: fields.name.trim(),
+    unit: fields.unit.trim(),
+    ...(targetLow !== null && { targetLow }),
+    ...(targetHigh !== null && { targetHigh }),
+    ...(decimals !== null && { decimals }),
+    ...(description && { description }),
+    correlationEnabled: fields.correlationEnabled,
+  };
+}
+
+/**
+ * What a save sends: the whole definition for a new metric, and for an edit
+ * what changed, with `null` for an optional field the person emptied.
+ */
+export function metricSaveBody(
+  seed: MetricFields,
+  fields: MetricFields,
+  editing: boolean,
+) {
+  const body = metricBody(fields);
+  return editing
+    ? changedFields(metricBody(seed), body, [
+        "targetLow",
+        "targetHigh",
+        "decimals",
+        "description",
+      ])
+    : body;
+}
+
+function hasUnreadableNumber({ low, high, decimals }: MetricFields): boolean {
+  return (
+    isUnreadableEntry(low) ||
+    isUnreadableEntry(high) ||
+    (decimals.trim() !== "" && parseInteger(decimals) === null)
+  );
 }
 
 /**
@@ -115,9 +159,16 @@ export function CustomMetricForm({
   const [correlationEnabled, setCorrelationEnabled] = useState(
     seed.correlationEnabled,
   );
-  const fields = { name, unit, low, high, decimals, description };
-  const dirty =
-    JSON.stringify({ ...fields, correlationEnabled }) !== JSON.stringify(seed);
+  const fields: MetricFields = {
+    name,
+    unit,
+    low,
+    high,
+    decimals,
+    description,
+    correlationEnabled,
+  };
+  const dirty = JSON.stringify(fields) !== JSON.stringify(seed);
   useEffect(() => {
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
@@ -134,27 +185,20 @@ export function CustomMetricForm({
       return;
     }
 
-    const lowVal = parseDecimal(low);
-    const highVal = parseDecimal(high);
+    if (hasUnreadableNumber(fields)) {
+      setError(t("customMetrics.entry.valueError"));
+      return;
+    }
+    const lowVal = parseDecimalEntry(low);
+    const highVal = parseDecimalEntry(high);
     if (lowVal !== null && highVal !== null && lowVal > highVal) {
       setError(t("customMetrics.form.rangeOrderError"));
       return;
     }
-    const decimalsVal = parseInteger(decimals);
-
-    const body = {
-      name: name.trim(),
-      unit: unit.trim(),
-      ...(lowVal !== null ? { targetLow: lowVal } : {}),
-      ...(highVal !== null ? { targetHigh: highVal } : {}),
-      ...(decimalsVal !== null ? { decimals: decimalsVal } : {}),
-      ...(description.trim() ? { description: description.trim() } : {}),
-      correlationEnabled,
-    };
 
     setSubmitting(true);
     try {
-      const saved = await save(body);
+      const saved = await save(metricSaveBody(seed, fields, Boolean(existing)));
       toast.success(
         existing
           ? t("customMetrics.form.updatedToast")

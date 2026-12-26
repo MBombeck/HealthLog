@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { UnitsPerDoseField } from "@/components/medications/units-per-dose-field";
 import { useTranslations } from "@/lib/i18n/context";
 
+import { draftTimes } from "../wizard-schedule";
 import type { StepProps } from "./step1-name";
 
 /**
@@ -59,17 +60,18 @@ export function Step7Times({ payload, applyPartial }: StepProps) {
     payload.scheduleDose.trim() !== "" ||
       payload.scheduleUnitsPerDose.trim() !== "",
   );
+  // An interval counted from the last dose has one time, as the server asks.
+  const single = payload.cadence.kind === "rolling";
+  const times = single ? draftTimes(payload) : payload.timesOfDay;
   function togglePreset(time: string) {
-    const has = payload.timesOfDay.includes(time);
+    const has = times.includes(time);
     if (has) {
-      applyPartial({
-        timesOfDay: payload.timesOfDay.filter((x) => x !== time),
-      });
+      applyPartial({ timesOfDay: times.filter((x) => x !== time) });
     } else {
       applyPartial({
-        timesOfDay: [...payload.timesOfDay, time].sort((a, b) =>
-          a.localeCompare(b),
-        ),
+        timesOfDay: single
+          ? [time]
+          : [...times, time].sort((a, b) => a.localeCompare(b)),
       });
     }
   }
@@ -82,7 +84,7 @@ export function Step7Times({ payload, applyPartial }: StepProps) {
         data-slot="wizard-preset-row"
       >
         {PRESETS.map(({ time, icon: Icon, key }) => {
-          const isOn = payload.timesOfDay.includes(time);
+          const isOn = times.includes(time);
           const label = t(`medications.wizard.steps.step7.presets.${key}`);
           return (
             <button
@@ -108,9 +110,9 @@ export function Step7Times({ payload, applyPartial }: StepProps) {
         })}
       </div>
       <TimesOfDayChips
-        value={payload.timesOfDay}
+        value={times}
         onChange={(timesOfDay) => applyPartial({ timesOfDay })}
-        maxChips={8}
+        maxChips={single ? 1 : 8}
         // The icon-based preset row above already offers the four
         // suggested times; suppress the chips' own labelled preset row so
         // each suggestion isn't shown twice.
@@ -120,7 +122,7 @@ export function Step7Times({ payload, applyPartial }: StepProps) {
       {/* v1.15.18 — the SAME per-dose window editor the Zeitplan tab uses,
           so a new med sets windows with identical semantics to an edit. */}
       <DoseWindowEditor
-        timesOfDay={payload.timesOfDay}
+        timesOfDay={times}
         value={payload.doseWindows}
         onChange={(doseWindows) => applyPartial({ doseWindows })}
         scale={scaleForCadence(payload)}

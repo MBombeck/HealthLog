@@ -191,6 +191,22 @@ describe("readFailingQueues", () => {
     );
     // Not a failure of the queue: the repeated-failure streak steps over it.
     expect(await readConsecutiveRunFailures(PARTIAL_QUEUE)).toBe(1);
+
+    // A run that names why its first item failed says so (#2224).
+    await completeOne({
+      items_attempted: 3,
+      items_failed: 2,
+      partial_failed: true,
+      failure_cause: "prisma_p2029",
+    });
+    const named = (await readFailingQueues())?.find(
+      (e) => e.queue === PARTIAL_QUEUE,
+    );
+    expect(named?.lastError).toBe(
+      "The run completed, but 2 of 3 items it attempted failed. " +
+        "First cause: prisma_p2029. " +
+        "It carried on past each one; the app log has a warning per item.",
+    );
   });
 
   it("ignores a failure older than the window", async () => {

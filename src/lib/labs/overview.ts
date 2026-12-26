@@ -12,7 +12,12 @@
  * legacy unlinked row case-insensitively by its analyte name.
  */
 import { prisma } from "@/lib/db";
-import { serialiseLabResult } from "@/lib/labs/serialise";
+import { unitsByMarker, withMarkerUnits } from "@/lib/labs/biomarker-units";
+import {
+  labValueOnMarkerScale,
+  serialiseLabResult,
+} from "@/lib/labs/serialise";
+import { sameLabUnit } from "@/lib/labs/unit-normalise";
 
 /**
  * Readings per marker that feed the trend sparkline, newest kept. The
@@ -26,7 +31,10 @@ export interface LabOverviewMarker {
   key: string;
   /** Every live reading of this marker. */
   count: number;
-  /** Values of the newest readings, oldest first; null for a qualitative one. */
+  /**
+   * Values of the newest readings, oldest first, in the marker's unit; null for
+   * a qualitative one. A reading whose unit does not convert is left out.
+   */
   trend: (number | null)[];
   /** The newest reading, as the list endpoint serialises a row. */
   latest: ReturnType<typeof serialiseLabResult>;
@@ -48,30 +56,50 @@ export async function loadLabOverview(
       id: string;
       grp: string;
       value: number | null;
+      unit: string;
+      marker_unit: string | null;
+      analyte_key: string | null;
       rn: number;
       n: number;
     }>
   >`
-    SELECT r."id", r."grp", r."value", r."rn"::int AS "rn", r."n"::int AS "n"
+    SELECT r."id", r."grp", r."value", r."unit", r."marker_unit",
+      r."analyte_key", r."rn"::int AS "rn", r."n"::int AS "n"
     FROM (
-      SELECT g."id", g."grp", g."value",
+      SELECT g."id", g."grp", g."value", g."unit", g."marker_unit",
+        g."analyte_key",
         row_number() OVER (
           PARTITION BY g."grp" ORDER BY g."taken_at" DESC, g."id" DESC
         ) AS "rn",
         count(*) OVER (PARTITION BY g."grp") AS "n"
       FROM (
-        SELECT l."id", l."value", l."taken_at",
+        SELECT l."id", l."value", l."unit", l."taken_at",
+          b."unit" AS "marker_unit", b."analyte_key",
           CASE
             WHEN l."biomarker_id" IS NOT NULL THEN 'bm:' || l."biomarker_id"
             ELSE 'analyte:' || lower(l."analyte")
           END AS "grp"
         FROM "lab_results" l
+        LEFT JOIN "biomarkers" b ON b."id" = l."biomarker_id"
         WHERE l."user_id" = ${userId} AND l."deleted_at" IS NULL
       ) g
     ) r
     WHERE r."rn" <= ${LAB_OVERVIEW_TREND_POINTS}
   `;
   if (ranked.length === 0) return [];
+  // Only a reading stored in another unit than its marker's needs the factors
+  // the person gave that marker.
+  const factors = await unitsByMarker(prisma, userId, [
+    ...new Set(
+      ranked.flatMap((row) =>
+        row.value !== null &&
+        row.marker_unit !== null &&
+        !sameLabUnit(row.unit, row.marker_unit)
+          ? [row.grp.slice("bm:".length)]
+          : [],
+      ),
+    ),
+  ]);
 
   const groups = new Map<
     string,
@@ -88,7 +116,17 @@ export async function loadLabOverview(
       groups.set(row.grp, group);
     }
     if (row.rn === 1) group.latestId = row.id;
-    group.points.push([row.rn, row.value]);
+    // The trend is drawn on the marker's scale, the one `latest` is shown in.
+    const value =
+      row.value === null || row.marker_unit === null
+        ? row.value
+        : labValueOnMarkerScale(row.value, row.unit, {
+            unit: row.marker_unit,
+            analyteKey: row.analyte_key,
+            units: factors.get(row.grp.slice("bm:".length)),
+          });
+    if (row.value !== null && value === null) continue;
+    group.points.push([row.rn, value]);
   }
 
   const latestIds = [...groups.values()]
@@ -105,11 +143,14 @@ export async function loadLabOverview(
           lowerBound: true,
           upperBound: true,
           panel: true,
+          analyteKey: true,
         },
       },
     },
   });
-  const byId = new Map(rows.map((row) => [row.id, row]));
+  const byId = new Map(
+    (await withMarkerUnits(prisma, userId, rows)).map((row) => [row.id, row]),
+  );
 
   const markers: LabOverviewMarker[] = [];
   for (const [key, group] of groups) {

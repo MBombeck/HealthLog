@@ -11,6 +11,7 @@
 import { readDayMovement } from "@/lib/dawarich/movement";
 import type { DayResponse } from "@/lib/day/contract";
 import { prisma } from "@/lib/db";
+import { europeanAirBand, usAirBand } from "@/lib/environment/air-index-bands";
 import { highPollenKinds, isVeryPoorAir } from "@/lib/environment/day-flags";
 import { isHotNightOn } from "@/lib/environment/hot-nights";
 import { isAirQualityActive } from "@/lib/environment/open-meteo-air-quality";
@@ -64,6 +65,7 @@ export async function readDayEnvironment(
         precipSum: true,
         pressureDelta: true,
         eaqiMax: true,
+        usaqiMax: true,
         aqFetchedAt: true,
         pollenAlderMax: true,
         pollenBirchMax: true,
@@ -98,6 +100,18 @@ export async function readDayEnvironment(
       row.pressureDelta === null
         ? null
         : Math.round(row.pressureDelta * 10) / 10,
+    ...(air && {
+      airQuality: {
+        european:
+          row.eaqiMax === null
+            ? null
+            : { value: row.eaqiMax, band: europeanAirBand(row.eaqiMax) },
+        us:
+          row.usaqiMax === null
+            ? null
+            : { value: row.usaqiMax, band: usAirBand(row.usaqiMax) },
+      },
+    }),
     flags: {
       hotNight,
       veryPoorAir: air && isVeryPoorAir(row.eaqiMax),

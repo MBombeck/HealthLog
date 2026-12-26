@@ -115,7 +115,6 @@
     "rollup-recompute",
     "sleep-timeline-backfill",
     "soft-delete-purge",
-    "step-consolidation",
     "step-consolidation-repair",
     "step-up-elevation-cleanup",
     "strain-score-compute",
@@ -142,7 +141,8 @@
     "withings-oauth-state-cleanup",
     "withings-sleep-sync",
     "workout-insight-claim-cleanup",
-    "workout-insight-generate"
+    "workout-insight-generate",
+    "workout-sport-repair"
   ],
   "queues": [
     {
@@ -1860,21 +1860,6 @@
       "deletion_seconds": 604800,
       "expire_seconds": 900,
       "heartbeat_seconds": null,
-      "name": "step-consolidation",
-      "notify": true,
-      "partition": false,
-      "policy": "exclusive",
-      "retention_seconds": 1209600,
-      "retry_backoff": false,
-      "retry_delay": 0,
-      "retry_delay_max": null,
-      "retry_limit": 2
-    },
-    {
-      "dead_letter": null,
-      "deletion_seconds": 604800,
-      "expire_seconds": 900,
-      "heartbeat_seconds": null,
       "name": "step-consolidation-repair",
       "notify": true,
       "partition": false,
@@ -2269,6 +2254,21 @@
       "notify": true,
       "partition": false,
       "policy": "standard",
+      "retention_seconds": 1209600,
+      "retry_backoff": false,
+      "retry_delay": 0,
+      "retry_delay_max": null,
+      "retry_limit": 2
+    },
+    {
+      "dead_letter": null,
+      "deletion_seconds": 604800,
+      "expire_seconds": 900,
+      "heartbeat_seconds": null,
+      "name": "workout-sport-repair",
+      "notify": true,
+      "partition": false,
+      "policy": "short",
       "retention_seconds": 1209600,
       "retry_backoff": false,
       "retry_delay": 0,
@@ -4100,12 +4100,6 @@
       }
     },
     {
-      "queue": "step-consolidation",
-      "options": {
-        "localConcurrency": 1
-      }
-    },
-    {
       "queue": "step-consolidation-repair",
       "options": {
         "localConcurrency": 1
@@ -4275,6 +4269,12 @@
     },
     {
       "queue": "workout-insight-generate",
+      "options": {
+        "localConcurrency": 1
+      }
+    },
+    {
+      "queue": "workout-sport-repair",
       "options": {
         "localConcurrency": 1
       }

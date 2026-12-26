@@ -15,6 +15,7 @@
  * The activity's name and description are the person's own free text and are
  * not imported; neither are its start coordinates.
  */
+import { withSettledSports } from "@/lib/workouts/stored-sport";
 import { withoutDeletedWorkouts } from "@/lib/workouts/tombstones";
 import { prisma } from "@/lib/db";
 import { emitInsertedWorkoutArrival } from "@/lib/arrivals/workout-emit";
@@ -114,8 +115,11 @@ export async function upsertGarminWorkouts(
   rows: readonly GarminWorkoutRow[],
   opts: { emitArrivals?: boolean } = {},
 ): Promise<number> {
+  if (rows.length === 0) return 0;
   // One DATA_CHANGED note for the batch, not one per row.
-  return batchDataChanges(() => writeGarminWorkouts(userId, rows, opts));
+  return batchDataChanges(() =>
+    withSettledSports(userId, () => writeGarminWorkouts(userId, rows, opts)),
+  );
 }
 
 async function writeGarminWorkouts(

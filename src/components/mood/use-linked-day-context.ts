@@ -8,11 +8,11 @@
  *
  * **Which zone that day is read in depends on which surface is asking, and the
  * two are genuinely different questions.** The capture sheet is about to write
- * a new entry, and that entry will be anchored to the zone the browser is in,
- * so the browser's zone is the right one and the figures it shows are the
+ * a new entry, and the server anchors it to the zone of the profile, so
+ * the profile's zone is the right one and the figures it shows are the
  * figures the saved row will sit beside. The edit dialog is looking at an
  * entry that already decided which day it belongs to and stored the zone it
- * decided in: reading that entry's day under the corrector's browser zone
+ * decided in: reading that entry's day under the profile's present zone
  * would show a night from an entry logged in another country shifted by
  * several hours, and nothing on the screen would say so. So the caller passes
  * the entry's stored `tz` and the hook does not guess.
@@ -29,22 +29,10 @@ import { useQuery } from "@tanstack/react-query";
 
 import { apiGet } from "@/lib/api/api-fetch";
 import { queryKeys } from "@/lib/query-keys";
-import type { LinkedDayContext } from "@/lib/mood/linked-context";
 import { userDayKey } from "@/lib/tz/format";
-
-/**
- * The browser's own zone — the right answer for an entry that does not exist
- * yet, and the wrong one for an entry that already stored its own.
- */
-export function browserTimezone(): string {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone;
-}
-
-/** `YYYY-MM-DD` for a `datetime-local` value, or today when it is empty. */
-export function dayOfLocalInput(value: string): string {
-  if (value.length >= 10) return value.slice(0, 10);
-  return userDayKey(new Date(), browserTimezone());
-}
+import { instantFromField, todayFieldValue } from "@/lib/tz/instant-field";
+import type { LinkedDayContext } from "@/lib/mood/linked-context";
+import { useDisplayTimezone } from "@/lib/i18n/context";
 
 /**
  * @param day the local day to read, `YYYY-MM-DD`
@@ -58,22 +46,20 @@ export function dayOfLocalInput(value: string): string {
  *
  * Pure and exported so the decision can be tested without a renderer: the
  * whole finding this answers was a doc comment claiming the edit dialog passed
- * the entry's zone while the code always sent the browser's, and a claim like
+ * the entry's zone while the code always sent another, and a claim like
  * that is only worth as much as the assertion under it.
  *
  * A stored zone wins. Absent — a legacy row with `tz IS NULL`, or an entry
- * that does not exist yet — falls back to the browser's, which is honest about
- * being an assumption and is what the capture sheet means anyway. It does NOT
- * fall back to Europe/Berlin: the server owns that legacy rule, and sending a
- * guess would override the one place it is written down.
+ * that does not exist yet — falls back to the profile's, the zone the field
+ * beside it is read in and the one a new entry is stored with.
  */
 export function linkedDayRequest(
   day: string,
   storedTimezone: string | null | undefined,
-  browserTz: string,
+  profileZone: string,
 ): { tz: string; url: string } {
   const tz =
-    storedTimezone && storedTimezone.length > 0 ? storedTimezone : browserTz;
+    storedTimezone && storedTimezone.length > 0 ? storedTimezone : profileZone;
   return {
     tz,
     url: `/api/mood/linked-context?date=${encodeURIComponent(day)}&tz=${encodeURIComponent(tz)}`,
@@ -85,7 +71,7 @@ export function useLinkedDayContext(
   enabled = true,
   timezone?: string | null,
 ) {
-  const { tz, url } = linkedDayRequest(day, timezone, browserTimezone());
+  const { tz, url } = linkedDayRequest(day, timezone, useDisplayTimezone());
   const query = useQuery({
     queryKey: queryKeys.moodLinkedContext(day, tz),
     queryFn: () => apiGet<LinkedDayContext>(url),
@@ -96,4 +82,29 @@ export function useLinkedDayContext(
     staleTime: 60_000,
   });
   return query.data ?? null;
+}
+
+/**
+ * The linked figures for an entry being edited, read for its own local day;
+ * none while no entry is open. `fieldText` is the edit's time field.
+ *
+ * The entry's OWN zone, not the profile's: an entry logged abroad decided
+ * which day it belongs to when it was written, and re-reading that day under
+ * another zone would shift the night beside it by hours with nothing on
+ * screen saying so.
+ */
+export function useEntryLinkedDay(
+  entry: { moodLoggedAt: string; tz?: string | null } | null,
+  fieldText: string,
+  /** The zone the field is written in. */
+  timeZone: string,
+) {
+  const at = instantFromField(fieldText, timeZone, entry?.moodLoggedAt);
+  return useLinkedDayContext(
+    at
+      ? userDayKey(new Date(at), entry?.tz || timeZone)
+      : todayFieldValue(timeZone),
+    entry !== null,
+    entry?.tz ?? null,
+  );
 }

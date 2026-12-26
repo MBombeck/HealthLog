@@ -7,8 +7,15 @@ vi.mock("@/lib/db", () => ({
       findMany: vi.fn(),
     },
     user: { findUnique: vi.fn() },
-    measurement: { findFirst: vi.fn() },
   },
+}));
+
+// The six-minute-walk weight is the weight tile's headline.
+vi.mock("@/lib/measurements/latest-canonical", () => ({
+  readLatestCanonical: vi.fn(async () => []),
+}));
+vi.mock("@/lib/rollups/measurement-read", () => ({
+  loadUserSourcePriority: vi.fn(async () => null),
 }));
 
 vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }));
@@ -31,6 +38,8 @@ vi.mock("next/headers", () => ({
 import { GET } from "../route";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
+import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
+import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 
 const SESSION_OK = {
   session: { id: "sess-1", expiresAt: new Date(Date.now() + 3_600_000) },
@@ -306,6 +315,41 @@ describe("GET /api/personal-records", () => {
     // A step record has no cited norm.
     expect(body.data[1].benchmark).toBeNull();
     // No six-minute walk on the page, so no weight read.
-    expect(prisma.measurement.findFirst).not.toHaveBeenCalled();
+    expect(readLatestCanonical).not.toHaveBeenCalled();
+  });
+
+  it("reads the six-minute-walk weight as the weight tile's headline", async () => {
+    const mocked = (fn: unknown) => fn as ReturnType<typeof vi.fn>;
+    mocked(getSession).mockResolvedValue(SESSION_OK);
+    mocked(prisma.personalRecord.findMany).mockResolvedValue([
+      {
+        id: "pr-1",
+        userId: "user-1",
+        metricType: "SIX_MINUTE_WALK_DISTANCE",
+        metricSlot: null,
+        direction: "MAX",
+        value: 600,
+        unit: "m",
+        achievedAt: new Date("2026-05-01T07:00:00.000Z"),
+        sourceMeasurementId: null,
+        source: "APPLE_HEALTH",
+        externalId: null,
+        createdAt: new Date("2026-05-02T00:00:00.000Z"),
+      },
+    ]);
+    mocked(prisma.user.findUnique).mockResolvedValue({
+      dateOfBirth: new Date("1981-03-10T00:00:00.000Z"),
+      gender: "MALE",
+      heightCm: 180,
+    });
+    vi.mocked(loadUserSourcePriority).mockResolvedValue(null);
+    vi.mocked(readLatestCanonical).mockResolvedValue([
+      { type: "WEIGHT", value: 80, measured_at: new Date() },
+    ]);
+    const res = await GET(req("http://localhost/api/personal-records"));
+    expect(res.status).toBe(200);
+    expect(readLatestCanonical).toHaveBeenCalledWith("user-1", null, null, [
+      "WEIGHT",
+    ]);
   });
 });

@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { ArrowDown, ArrowRight, ArrowUp, Minus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTranslations, useFormatters } from "@/lib/i18n/context";
+import { formatStaleHint } from "@/lib/i18n/relative-time";
 import {
   getTrendSentiment,
   sentimentColorClass,
@@ -128,7 +129,7 @@ export function SparklineDeltaTile({
   footer,
   className,
 }: SparklineDeltaTileProps) {
-  const { t } = useTranslations();
+  const { t, tCount } = useTranslations();
   const fmt = useFormatters();
 
   const arrowSentiment = getTrendSentiment(delta ?? null, directionSentiment);
@@ -287,7 +288,7 @@ export function SparklineDeltaTile({
           data-slot="sparkline-delta-tile-stale"
           data-stale-days={staleDays}
         >
-          {t("dashboard.staleHint", { count: staleDays })}
+          {formatStaleHint(staleDays, t, tCount)}
         </span>
       )}
 

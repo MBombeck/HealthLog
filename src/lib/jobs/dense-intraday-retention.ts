@@ -85,6 +85,8 @@ export async function runDenseIntradayRetentionForUser(
   derivedRestingRowsUpserted: number;
   /** Days whose fold threw and were stepped over; retried next run. */
   daysFailed: number;
+  /** Why the first of them failed (`failedDayCode`); null when none did. */
+  firstFailureCode: string | null;
   /** The job's budget ran out first; the next run continues from here. */
   stoppedEarly: boolean;
 }> {
@@ -97,6 +99,7 @@ export async function runDenseIntradayRetentionForUser(
       perSampleRowsSoftDeleted: 0,
       derivedRestingRowsUpserted: 0,
       daysFailed: 0,
+      firstFailureCode: null,
       stoppedEarly: false,
     };
   }
@@ -134,6 +137,7 @@ export async function runDenseIntradayRetentionForUser(
     perSampleRowsSoftDeleted: summary.totals.perSampleRowsSoftDeleted,
     derivedRestingRowsUpserted: summary.totals.derivedRestingRowsUpserted,
     daysFailed: summary.totals.daysFailed,
+    firstFailureCode: summary.firstFailureCode ?? null,
     stoppedEarly: summary.stoppedEarly,
   };
 }

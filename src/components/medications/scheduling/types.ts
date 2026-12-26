@@ -39,11 +39,16 @@ export type CadenceKind =
   | "oneShot";
 
 export interface CadenceValue {
-  kind: CadenceKind;
+  /**
+   * `"custom"` is a stored rule none of the eight kinds can say (every second
+   * day, the last day of the month, a `COUNT`). The editors carry its `rrule`
+   * as it is until the person picks another cadence.
+   */
+  kind: CadenceKind | "custom";
   /**
    * RRULE string when the kind is calendar-anchored (daily / weekdays
-   * / everyNWeeks / monthly / everyNMonths / yearly). NULL for rolling
-   * and oneShot.
+   * / everyNWeeks / monthly / everyNMonths / yearly) or custom. NULL for
+   * rolling and oneShot.
    */
   rrule: string | null;
   /** Rolling interval in days when the kind is rolling. NULL otherwise. */

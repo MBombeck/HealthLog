@@ -1,3 +1,4 @@
+import { expireHostCookie, readHostCookie } from "@/lib/auth/host-cookie";
 import { prisma } from "@/lib/db";
 import {
   ALREADY_LINKED_REASON,
@@ -12,7 +13,7 @@ import { encrypt } from "@/lib/crypto";
 import { WITHINGS_OAUTH_SCOPE, withingsOAuth } from "@/lib/withings/oauth";
 import { getUserWithingsCredentials } from "@/lib/withings/credentials";
 import { WITHINGS_OAUTH_STATE_COOKIE } from "@/lib/withings/oauth-state";
-import { setupWebhook } from "@/lib/withings/sync";
+import { setupWebhook } from "@/lib/withings/webhook-subscription";
 import { markReconnected } from "@/lib/integrations/status";
 import { Prisma } from "@/generated/prisma/client";
 import {
@@ -23,6 +24,11 @@ import {
 import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
+
+/** The connect state this browser carries. */
+function storedStateOf(request: NextRequest): string | undefined {
+  return readHostCookie(request.cookies, WITHINGS_OAUTH_STATE_COOKIE);
+}
 
 /**
  * OAuth callback from Withings. Exchanges code for tokens and stores them.
@@ -73,7 +79,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
   const { searchParams } = new URL(request.url);
   const code = searchParams.get("code");
   const state = searchParams.get("state");
-  const storedState = request.cookies.get(WITHINGS_OAUTH_STATE_COOKIE)?.value;
+  const storedState = storedStateOf(request);
 
   // CSRF check, leg 1: URL state must match the cookie state byte-for-byte.
   // Timing-safe comparison so a probe can't recover the cookie bytes via
@@ -292,7 +298,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
           process.env.NEXT_PUBLIC_APP_URL!,
         ),
       );
-      response.cookies.delete(WITHINGS_OAUTH_STATE_COOKIE);
+      expireHostCookie(response.cookies, WITHINGS_OAUTH_STATE_COOKIE);
       return response;
     } catch {
       getEvent()?.setError(new Error("Withings callback failed"));

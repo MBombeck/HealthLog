@@ -37,9 +37,10 @@ export interface CoachReadBaseline {
   sampleDays: number;
   /**
    * `"sameHours"` when today is still in progress for a type whose day mean
-   * moves with the hour (glucose): `latest` is today's mean so far and
-   * `low` / `high` are the usual range for the same hours of the earlier
-   * days, not the whole-day band. A surface naming the range says so.
+   * moves with the hour (glucose) or a step-like total (steps, active
+   * energy, distance, flights): `latest` is today's mean or running total
+   * so far and `low` / `high` are the usual range for the same hours of the
+   * earlier days, not the whole-day band. A surface naming the range says so.
    * Absent for the whole-day comparison.
    */
   basis?: "sameHours";

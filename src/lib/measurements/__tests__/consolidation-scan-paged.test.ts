@@ -262,6 +262,7 @@ describe("runConsolidation — streamed walk", () => {
       measurement: { findMany },
     } as unknown as PrismaClient;
     return {
+      pass: "test_pass",
       prismaClient: client,
       options: { shouldStop },
       types: ["ACTIVITY_STEPS"] as MeasurementType[],

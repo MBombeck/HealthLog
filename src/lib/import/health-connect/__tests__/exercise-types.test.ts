@@ -2,11 +2,14 @@
  * Health Connect exercise types in both numberings: the Jetpack constants the
  * Android sync sends and the platform codes the export database stores.
  */
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
   decisiveHealthConnectCodes,
   decisiveHealthConnectScheme,
+  legacyWrittenHealthConnectSport,
   mapHealthConnectSportType,
 } from "../exercise-types";
 
@@ -79,9 +82,64 @@ describe("platform ExerciseSessionType (the export database)", () => {
     expect(mapHealthConnectSportType(21, "platform")).toBe("hiking");
   });
 
-  it("resolves every platform code exactly as the export import always did", () => {
-    // The table the export import used, which was keyed on platform codes.
+  it("resolves every platform code to its Jetpack twin's sport", () => {
+    // The table the export import used, which was keyed on platform codes,
+    // plus the sports it used to leave on "other" that every other source
+    // buckets (paddling, racket sports, climbing, snowshoeing, water polo).
     const exportTable: Record<number, string> = {
+      1: "badminton",
+      3: "basketball",
+      4: "cycling",
+      5: "cycling",
+      6: "crossTraining",
+      8: "strength",
+      10: "dance",
+      11: "mixedCardio",
+      16: "golf",
+      17: "mindAndBody",
+      20: "hiit",
+      21: "hiking",
+      25: "rowing", // PADDLING
+      27: "mindAndBody",
+      28: "tennis", // RACQUETBALL
+      29: "crossTraining", // ROCK_CLIMBING
+      31: "rowing",
+      33: "running",
+      34: "running",
+      40: "hiking", // SNOWSHOEING
+      41: "soccer",
+      43: "tennis", // SQUASH
+      44: "stairClimber",
+      45: "strength",
+      46: "mindAndBody",
+      48: "swimming",
+      49: "swimming",
+      50: "tennis", // TABLE_TENNIS
+      51: "tennis",
+      53: "walking",
+      54: "swimming", // WATER_POLO
+      55: "strength",
+      57: "yoga",
+      58: "other",
+      59: "stairClimber",
+      60: "elliptical",
+      61: "rowing",
+    };
+    for (let code = -1; code <= 120; code++) {
+      expect(mapHealthConnectSportType(code, "platform"), String(code)).toBe(
+        exportTable[code] ?? "other",
+      );
+    }
+  });
+});
+
+describe("what the old table wrote (unstamped rows)", () => {
+  it("stays the table that read every code as a platform one", () => {
+    // Rows stored before the numbering was recorded hold these values. The
+    // current table files some of these codes differently (platform 25
+    // paddling is rowing now), so a repair asking whether a row still holds
+    // "what the old table wrote" must ask this frozen copy.
+    const written: Record<number, string> = {
       1: "badminton",
       3: "basketball",
       4: "cycling",
@@ -114,10 +172,50 @@ describe("platform ExerciseSessionType (the export database)", () => {
       61: "rowing",
     };
     for (let code = -1; code <= 120; code++) {
-      expect(mapHealthConnectSportType(code, "platform"), String(code)).toBe(
-        exportTable[code] ?? "other",
+      expect(legacyWrittenHealthConnectSport(code), String(code)).toBe(
+        written[code] ?? "other",
       );
     }
+    // A synced elliptical (25), racquetball (50) and rowing machine (54) were
+    // written as "other"; the current platform table answers something else.
+    for (const code of [25, 50, 54]) {
+      expect(legacyWrittenHealthConnectSport(code)).toBe("other");
+      expect(mapHealthConnectSportType(code, "platform")).not.toBe("other");
+    }
+  });
+
+  it("is the only reference for it: no source fixes the numbering by hand", () => {
+    // A call with a literal numbering is how "what was stored before" gets
+    // read from the current table, whose buckets move. Every live caller
+    // passes the numbering the code arrived in.
+    const root = join(__dirname, "..", "..", "..", "..");
+    const files: string[] = [];
+    const walk = (dir: string): void => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) {
+          if (entry.name === "__tests__" || entry.name === "generated")
+            continue;
+          walk(path);
+        } else if (
+          /\.tsx?$/.test(entry.name) &&
+          !/\.test\.tsx?$/.test(entry.name)
+        ) {
+          files.push(path);
+        }
+      }
+    };
+    walk(root);
+    const callers = files.filter((f) =>
+      /mapHealthConnectSportType\s*\(/.test(readFileSync(f, "utf8")),
+    );
+    expect(callers.length).toBeGreaterThan(1);
+    const literal =
+      /mapHealthConnectSportType\s*\([^()]*,\s*["'`](?:platform|androidx)["'`]\s*\)/;
+    const offenders = callers
+      .filter((f) => literal.test(readFileSync(f, "utf8")))
+      .map((f) => relative(root, f));
+    expect(offenders).toEqual([]);
   });
 });
 

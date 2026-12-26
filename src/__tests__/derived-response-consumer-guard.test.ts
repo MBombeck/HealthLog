@@ -1050,6 +1050,8 @@ const WIRE_ONLY_DETAIL_ECHO =
   "The score id echoes the request for programmatic and native callers; the web page already knows which score it asked for.";
 const WIRE_ONLY_DETAIL_WEIGHT =
   "A part's weight on the day is served for native callers that list it beside the part; the web page shows the weights once, in the Calculation sheet, from `detail.method.inputs`.";
+const WIRE_ONLY_DETAIL_LABEL =
+  "The name of a part is served for native callers, which ship no word for a part added after them; the web reads the same table (`part-labels.ts`) by key.";
 const WIRE_ONLY_DETAIL_AS_OF =
   "When a part's reading was taken is served for native callers; the web page names the day once, in its day picker, and every part on it belongs to that day.";
 
@@ -1070,6 +1072,8 @@ const EXCEPTIONS: Readonly<Record<string, string>> = {
   "assessment.updatedAt": WIRE_ONLY_ASSESSMENT_PROSE,
   "detail.metric": WIRE_ONLY_DETAIL_ECHO,
   "detail.components.weight": WIRE_ONLY_DETAIL_WEIGHT,
+  "detail.components.label": WIRE_ONLY_DETAIL_LABEL,
+  "detail.method.inputs.label": WIRE_ONLY_DETAIL_LABEL,
   "detail.components.observed.asOf": WIRE_ONLY_DETAIL_AS_OF,
 };
 
@@ -1117,12 +1121,12 @@ describe("derived response consumer guard", () => {
     }
     const expectedLineage: Record<string, string[]> = {
       metric: ["metric"],
-      status: ["derived.status"],
-      value: ["derived.status", "derived.value"],
-      coverage: ["derived.coverage"],
-      confidence: ["derived.confidence", "derived.status"],
-      provenance: ["derived.provenance"],
-      reason: ["derived.reason", "derived.status"],
+      status: ["shown.status"],
+      value: ["shown.status", "shown.value"],
+      coverage: ["shown.coverage"],
+      confidence: ["shown.confidence", "shown.status"],
+      provenance: ["shown.provenance"],
+      reason: ["shown.reason", "shown.status"],
       assessment: ["assessment"],
       ai: ["ai"],
       shortLabel: ["shortLabel"],
@@ -1136,6 +1140,11 @@ describe("derived response consumer guard", () => {
         `derived apiSuccess branch ${index + 1} must preserve producer lineage`,
       ).toEqual(expectedLineage);
     }
+    // 1.51 — what is served is the derived answer as this client gets it.
+    expect(variableCall(ROUTE_FILE, "shown")).toBe("derivedForClient");
+    expect(readFileSync(ROUTE_FILE, "utf8")).toContain(
+      "derivedForClient(metric, derived, client)",
+    );
     // v1.42 — the single read goes through the derived cache; the value is
     // still the compute's, built inside the cache's builder. Since 1.50 that
     // read is `readDerivedSingle`, shared with the score history's newest

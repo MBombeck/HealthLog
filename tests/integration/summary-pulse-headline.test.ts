@@ -1,5 +1,5 @@
 /**
- * The dashboard summary's pulse card reads the web tile's headline in the
+ * The dashboard summary's cards read the web tile's headline in the
  * summary's one latest-reading statement: of the latest day, the reading of
  * the source the person's ladder puts first, not the newest of any source.
  */
@@ -55,10 +55,9 @@ beforeAll(async () => {
 });
 
 describe("the summary's latest read with the canonical arm", () => {
-  it("reads the pulse card's type as the web tile does, every other type as before", async () => {
+  it("reads each card's type as the web tile does", async () => {
     const types = ["RESTING_HEART_RATE", "PULSE", "WEIGHT"] as const;
     const rows = await readLatestEver(prisma, USER, types, null, {
-      types: ["RESTING_HEART_RATE", "PULSE"],
       priorityJson: PRIORITY,
     });
     const by = new Map(rows.map((r) => [r.type, Number(r.value)]));
@@ -82,7 +81,7 @@ describe("the summary's latest read with the canonical arm", () => {
       USER,
       ["RESTING_HEART_RATE", "WEIGHT"],
       tomorrow,
-      { types: ["RESTING_HEART_RATE"], priorityJson: PRIORITY },
+      { priorityJson: PRIORITY },
     );
     expect(rows).toEqual([]);
   });

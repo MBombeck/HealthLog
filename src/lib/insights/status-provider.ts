@@ -35,6 +35,9 @@ import {
   statusNoteCoolingDown,
 } from "./status-negative-window";
 import { plainSeparators } from "@/lib/ai/plain-separators";
+import { isExcludedFromModels } from "@/lib/ai/model-exclusions";
+import { readModelExclusions } from "@/lib/ai/coach/history-reach-read";
+import { statusCacheKey } from "./status-cache";
 
 /**
  * v1.41 — the fallback ceiling for a status-path call that reasons. Thinking
@@ -144,6 +147,26 @@ export async function hasUsableStatusProvider(
 }
 
 /**
+ * The capability for one note. A note about a single metric the person keeps
+ * from models is not written (`model-exclusions.ts`): it reads as their own
+ * choice, and the card serves its deterministic line. A note over several
+ * metrics loses the excluded ones when its snapshot is sealed.
+ */
+async function statusCapability(
+  userId: string,
+  { capability, cacheAction }: RunStatusCompletionArgs,
+): Promise<{ available: boolean; reason: AiUnavailableReason | null }> {
+  const subject = statusCacheKey(cacheAction)?.metric;
+  if (
+    subject !== undefined &&
+    isExcludedFromModels(subject, await readModelExclusions(userId))
+  ) {
+    return { available: false, reason: "user_disabled" };
+  }
+  return aiCapabilityForRecord(userId, capability);
+}
+
+/**
  * Run a status generation across the user's provider chain, bounded by the
  * per-user response-timeout setting (falling back to `STATUS_PROVIDER_TIMEOUT_MS`
  * when unset) for each call the run may make (`statusRunBoundMs`). The result discriminates between
@@ -159,13 +182,10 @@ export async function runStatusCompletion(
   // The capability, re-checked at the wire. Every caller resolved it earlier
   // (a worker before building its snapshot, a route before enqueueing), but
   // switches, opt-outs and consent can change between the enqueue and here.
-  const capability = await aiCapabilityForRecord(userId, args.capability);
+  const capability = await statusCapability(userId, args);
   if (!capability.available) {
     const reason = capability.reason ?? "check_failed";
-    annotate({
-      action: { name: "insights.status.capability_unavailable" },
-      meta: { cacheAction, capability: args.capability, reason },
-    });
+    annotateUnavailable(cacheAction, args.capability, reason);
     return { kind: "none", reason };
   }
 
@@ -180,7 +200,7 @@ export async function runStatusCompletion(
   if (await statusNoteCoolingDown(userId, cacheAction)) {
     annotate({
       action: { name: "insights.status.cooling_down" },
-      meta: { cacheAction },
+      meta: { cache_action: cacheAction },
     });
     return { kind: "error" };
   }
@@ -197,15 +217,7 @@ export async function runStatusCompletion(
     chain.map((entry) => entry.providerType),
   );
   if (refusal) {
-    annotate({
-      action: { name: "insights.status.capability_unavailable" },
-      meta: {
-        cacheAction,
-        capability: args.capability,
-        reason: refusal.reason,
-        at: "wire",
-      },
-    });
+    annotateUnavailable(cacheAction, args.capability, refusal.reason, "wire");
     return { kind: "none", reason: refusal.reason };
   }
 
@@ -331,7 +343,10 @@ export async function runStatusCompletion(
   if (typeof content !== "string" || content.trim().length === 0) {
     annotate({
       action: { name: "insights.status.empty_content" },
-      meta: { cacheAction, providerType: workingProvider.providerType },
+      meta: {
+        cache_action: cacheAction,
+        providerType: workingProvider.providerType,
+      },
     });
     return { kind: "error" };
   }
@@ -346,15 +361,7 @@ export async function runStatusCompletion(
     workingProvider.providerType,
   ]);
   if (late) {
-    annotate({
-      action: { name: "insights.status.capability_unavailable" },
-      meta: {
-        cacheAction,
-        capability: args.capability,
-        reason: late.reason,
-        at: "reply",
-      },
-    });
+    annotateUnavailable(cacheAction, args.capability, late.reason, "reply");
     return { kind: "none", reason: late.reason };
   }
 
@@ -405,6 +412,18 @@ async function failedRun(
   return { kind: raced.timedOut ? "timeout" : "error" };
 }
 
+function annotateUnavailable(
+  cacheAction: string,
+  capability: AiCapabilityKey,
+  reason: string,
+  at?: "wire" | "reply",
+): void {
+  annotate({
+    action: { name: "insights.status.capability_unavailable" },
+    meta: { cache_action: cacheAction, capability, reason, ...(at && { at }) },
+  });
+}
+
 /**
  * Over the day's ceiling. Reported as `error` — a TRANSIENT miss the caller
  * serves the fallback for without persisting it — deliberately NOT `none`,
@@ -426,7 +445,7 @@ function annotateBudgetRefusal(
   annotate({
     action: { name: "insights.status.budget_exceeded" },
     meta: {
-      cacheAction,
+      cache_action: cacheAction,
       owner: reservation.owner,
       surface: "job",
       limit: reservation.limit,

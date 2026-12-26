@@ -42,10 +42,12 @@ export interface StoredOidcState {
    * signed-in account and the session row the round trip confirms. The
    * callback stamps nothing unless the browser still carries exactly this
    * session and the provider names exactly this account's linked identity.
-   * Web only, like the claim.
+   * Web only, like the claim. `reproofStartedAt` (epoch ms) is when the
+   * round trip began: the provider's `auth_time` must not be earlier.
    */
   reproofUserId?: string;
   reproofSessionId?: string;
+  reproofStartedAt?: number;
 }
 
 function isStoredOidcState(value: unknown): value is StoredOidcState {
@@ -81,6 +83,8 @@ function isStoredOidcState(value: unknown): value is StoredOidcState {
         v.reproofUserId.length === 0 ||
         typeof v.reproofSessionId !== "string" ||
         v.reproofSessionId.length === 0 ||
+        typeof v.reproofStartedAt !== "number" ||
+        !Number.isFinite(v.reproofStartedAt) ||
         v.claimBinding !== undefined
       ) {
         return false;

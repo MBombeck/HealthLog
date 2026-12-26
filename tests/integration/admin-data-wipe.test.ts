@@ -19,6 +19,8 @@
  *   - the exempt sets still hold their rows, so the "kept" half of the
  *     confirmation copy is true;
  *   - the instance-scoped tables are untouched;
+ *   - the built-in rows of a wiped table (mood tags, their groups, cycle
+ *     symptoms), which belong to no account, are all still there;
  *   - every `User` row survives with `USER_RESET` applied;
  *   - the audit history goes and exactly one receipt row replaces it.
  *
@@ -28,8 +30,10 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+// First: it points the app at its own database role before the client is built.
+import { ownerClient } from "./as-app-role";
 import { cookieJar, headerJar } from "./mock-next-headers";
-import { getPrismaClient, truncateAllTables } from "./setup";
+import { truncateAllTables } from "./setup";
 import { countRows, modelTableMap, seedEveryTable } from "./wipe-seeder";
 import {
   ADMIN_WIPE_EXEMPT,
@@ -37,6 +41,7 @@ import {
   INSTANCE_SCOPED,
   USER_KEPT_FIELDS,
   USER_RESET,
+  WIPE_CATALOGUE_MODELS,
   WIPE_EXEMPT,
 } from "@/lib/data-wipe/wipe-plan";
 
@@ -67,7 +72,7 @@ vi.mock("next/headers", async () => {
 });
 
 beforeEach(async () => {
-  await truncateAllTables(getPrismaClient());
+  await truncateAllTables(ownerClient);
   cookieJar.clear();
   headerJar.clear();
 });
@@ -87,7 +92,7 @@ async function runWipe(): Promise<Response> {
 
 describe("DELETE /api/admin/data leaves nothing it promised to delete", () => {
   it("empties every in-scope table for every account and keeps exactly the declared set", async () => {
-    const prisma = getPrismaClient();
+    const prisma = ownerClient;
     const tables = modelTableMap();
 
     const admin = await prisma.user.create({
@@ -150,6 +155,21 @@ describe("DELETE /api/admin/data leaves nothing it promised to delete", () => {
       },
     });
 
+    // A row that names no account, such as a sign-in for an unknown name.
+    await prisma.auditLog.create({ data: { action: "auth.login.failed" } });
+
+    // The catalogue rows the migrations seed, before anything is wiped.
+    const catalogue = async (model: string) =>
+      prisma.$queryRawUnsafe<unknown[]>(
+        `SELECT * FROM "${tables.get(model)!}" WHERE "user_id" IS NULL ORDER BY "id"`,
+      );
+    const catalogueBefore = new Map<string, unknown[]>();
+    for (const model of WIPE_CATALOGUE_MODELS) {
+      const rows = await catalogue(model);
+      expect(rows.length, `${model} is seeded`).toBeGreaterThan(0);
+      catalogueBefore.set(model, rows);
+    }
+
     const seeded = await seedEveryTable(prisma, admin.id);
     expect(
       seeded.length,
@@ -181,9 +201,10 @@ describe("DELETE /api/admin/data leaves nothing it promised to delete", () => {
     const survivors: string[] = [];
     for (const model of ADMIN_WIPE_MODELS) {
       const table = tables.get(model)!;
-      // `AuditLog` is wiped inside the transaction and then receives exactly
-      // one new row after it commits: the receipt for the wipe itself.
-      const expected = model === "AuditLog" ? 1 : 0;
+      // `AuditLog` is wiped inside the transaction and keeps exactly two
+      // rows: the erasure's own trace and the receipt written after the commit.
+      const expected =
+        model === "AuditLog" ? 2 : (catalogueBefore.get(model)?.length ?? 0);
       if ((await countRows(prisma, table)) > expected) {
         survivors.push(`${model} (${table})`);
       }
@@ -193,10 +214,18 @@ describe("DELETE /api/admin/data leaves nothing it promised to delete", () => {
       `rows survived a wipe that told the operator everything was deleted:\n${survivors.join("\n")}`,
     ).toEqual([]);
 
+    // ── assert: what belongs to every account is still there ──
+    for (const [model, before] of catalogueBefore) {
+      expect(await catalogue(model), `${model}: built-in rows`).toEqual(before);
+    }
+
     const auditRows = await prisma.auditLog.findMany({
       select: { action: true },
     });
-    expect(auditRows.map((r) => r.action)).toEqual(["admin.data.clear"]);
+    expect(auditRows.map((r) => r.action).sort()).toEqual([
+      "admin.data.clear",
+      "audit_log.erased",
+    ]);
 
     // ── assert: the kept set is exactly what the copy promises ──
     const missing: string[] = [];
@@ -253,6 +282,8 @@ describe("DELETE /api/admin/data leaves nothing it promised to delete", () => {
 
     for (const row of rows) {
       const record = row as unknown as Record<string, unknown>;
+      // The mark the audit log's erasure asks for does not outlive the wipe.
+      expect(record.deletionRequestedAt).toBeNull();
       expect(record.passwordHash).toBe("argon2-placeholder");
       for (const column of Object.keys(USER_KEPT_FIELDS)) {
         expect(record).toHaveProperty(column);
@@ -287,7 +318,7 @@ describe("DELETE /api/admin/data leaves nothing it promised to delete", () => {
   });
 
   it("refuses a wipe without the typed confirmation", async () => {
-    const prisma = getPrismaClient();
+    const prisma = ownerClient;
     const admin = await prisma.user.create({
       data: {
         username: "wipe-admin-unconfirmed",

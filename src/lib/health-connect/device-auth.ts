@@ -19,6 +19,10 @@ export type PairedDeviceAuth =
       tokenId: string;
       tokenExpiresAt: Date | null;
       deviceId: string;
+      /** Its model, as it named itself at pairing. */
+      model: string | null;
+      /** When the phone was paired first. */
+      pairedAt: Date;
     }
   | { ok: false; response: Response };
 
@@ -48,6 +52,8 @@ export async function requirePairedDevice(): Promise<PairedDeviceAuth> {
       id: true,
       userId: true,
       platform: true,
+      model: true,
+      createdAt: true,
       apiToken: { select: { expiresAt: true } },
     },
   });
@@ -71,5 +77,7 @@ export async function requirePairedDevice(): Promise<PairedDeviceAuth> {
     tokenId,
     tokenExpiresAt: device.apiToken?.expiresAt ?? null,
     deviceId: device.id,
+    model: device.model,
+    pairedAt: device.createdAt,
   };
 }

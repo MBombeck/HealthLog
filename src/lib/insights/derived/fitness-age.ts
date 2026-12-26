@@ -29,6 +29,8 @@
  */
 import type { MeasurementType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
+import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import {
   buildInsufficient,
   buildOk,
@@ -158,7 +160,15 @@ export async function computeFitnessAge(
     });
   }
 
-  const vo2Max = rows[0].value;
+  // The value is the VO2 max tile's headline (`readLatestCanonical`): of the
+  // latest day, the reading of the source the person's order puts first.
+  const [headline] = await readLatestCanonical(
+    userId,
+    await loadUserSourcePriority(userId),
+    since,
+    [VO2_MAX_TYPE],
+  );
+  const vo2Max = headline?.value ?? rows[0].value;
   const reference = lookupNormalRange("VO2_MAX", profile.ageYears, profile.sex);
   const band = placeVo2Band(vo2Max, reference);
   const deltaYears = fitnessAgeDeltaYears(vo2Max, reference);

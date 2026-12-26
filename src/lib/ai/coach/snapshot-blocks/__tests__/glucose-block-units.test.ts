@@ -8,6 +8,7 @@ vi.mock("@/lib/logging/context", () => ({ annotate: vi.fn() }));
 
 import { buildGlucoseBlock } from "../glucose-block";
 import type { GlucoseUnit } from "@/lib/glucose";
+import type { GroundingValues } from "../../reference-grounding";
 
 const NOW = new Date("2026-06-14T12:00:00Z");
 const DAY = 24 * 60 * 60 * 1000;
@@ -16,14 +17,18 @@ const VALUES = [
   115, 125, 135, 145,
 ];
 
-function build(glucoseUnit: GlucoseUnit) {
+function build(
+  glucoseUnit: GlucoseUnit,
+  contextOf = (_i: number): string | null => null,
+) {
   const rows = VALUES.map((value, i) => ({
     type: "BLOOD_GLUCOSE",
     value,
     measuredAt: new Date(NOW.getTime() - (VALUES.length - 1 - i) * DAY),
-    glucoseContext: null,
+    glucoseContext: contextOf(i),
   }));
   const snapshot: Record<string, unknown> = {};
+  const groundingValues: GroundingValues = new Map();
   buildGlucoseBlock({
     measurementRows: rows,
     glucoseCutoff: new Date(NOW.getTime() - 60 * DAY),
@@ -40,11 +45,14 @@ function build(glucoseUnit: GlucoseUnit) {
     metrics: new Set(),
     counts: {},
     registerBlock: () => {},
-    groundingValues: new Map(),
+    groundingValues,
   });
-  return snapshot.glucose as {
-    unit: string;
-    clinical: { stillLearning: boolean; tirRange?: unknown };
+  return {
+    ...(snapshot.glucose as {
+      unit: string;
+      clinical: { stillLearning: boolean; tirRange?: unknown };
+    }),
+    grounded: groundingValues.get("BLOOD_GLUCOSE"),
   };
 }
 
@@ -60,4 +68,19 @@ describe("buildGlucoseBlock — time-in-range band", () => {
     const block = build("mg/dL");
     expect(block.clinical.tirRange).toEqual({ low: 70, high: 180 });
   });
+});
+
+describe("buildGlucoseBlock: the value placed on the fasting band", () => {
+  it("is the mean of the fasting readings alone", () => {
+    // The first two readings are 60 and 90; every other one is after a meal.
+    const { grounded } = build("mg/dL", (i) => (i < 2 ? "FASTING" : "RANDOM"));
+    expect(grounded).toBe(75);
+  });
+
+  it.each([null, "RANDOM", "POSTPRANDIAL", "BEDTIME"])(
+    "is none when every reading is %s",
+    (context) => {
+      expect(build("mg/dL", () => context).grounded).toBeNull();
+    },
+  );
 });

@@ -29,6 +29,7 @@ function renderCalendar(
         selected={selected}
         onSelect={() => {}}
         disabled={undefined}
+        today={NOW}
         defaultMonth={selected}
         span={span}
       />

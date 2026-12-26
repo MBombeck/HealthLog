@@ -2,8 +2,11 @@
  * Recovery (backup) codes — the lost-authenticator fallback for the TOTP
  * second factor.
  *
- * - **10 single-use codes**, each ~64+ bits of CSPRNG entropy, rendered as
- *   two Base32 groups for legibility (`XXXXX-XXXXX`).
+ * - **10 single-use codes**, each about 73.6 bits of CSPRNG entropy (15
+ *   symbols of a 30-symbol alphabet; NIST SP 800-63B asks for at least 64),
+ *   rendered as three groups for legibility (`XXXXX-XXXXX-XXXXX`). Codes
+ *   issued before carry two groups and keep verifying: only hashes are
+ *   stored, and verification compares whatever was issued.
  * - **Argon2id-hashed at rest** (the same primitive and cost parameters as
  *   the account password) — OWASP cautions that recovery-code keyspaces are
  *   small, so a slow hash is what makes the at-rest storage meaningful.
@@ -22,12 +25,16 @@ import { prisma } from "@/lib/db";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 
 export const RECOVERY_CODE_COUNT = 10;
-/** Crockford-ish Base32 alphabet minus easily-confused glyphs (0/O, 1/I/L). */
+/** 30 symbols: A-Z and 2-9 without the easily confused 0/O, 1/I/L and U. */
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTVWXYZ23456789";
 const GROUP_LENGTH = 5;
-const GROUPS = 2; // 10 chars over a 29-symbol alphabet ≈ 49 bits/group pair → ~64+ bits set-wide guard below
+const GROUPS = 3;
 
-/** A single high-entropy code, e.g. `7QF3K-MZ2WP`. */
+/** The entropy of one code, in bits. */
+export const RECOVERY_CODE_ENTROPY_BITS =
+  GROUPS * GROUP_LENGTH * Math.log2(CODE_ALPHABET.length);
+
+/** A single high-entropy code, e.g. `7QF3K-MZ2WP-4HXRT`. */
 function generateRecoveryCode(): string {
   const groups: string[] = [];
   for (let g = 0; g < GROUPS; g++) {

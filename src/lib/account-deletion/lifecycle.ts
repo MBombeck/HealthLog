@@ -19,6 +19,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { auditLog } from "@/lib/auth/audit";
 import { credentialRevocations } from "@/lib/auth/credential-revocations";
+import { eraseAccountAuditLog } from "@/lib/account-deletion/audit-erasure";
 import { voidWalletPassesWhere } from "@/lib/emergency-card/wallet-pass/void";
 import { stripSignedOutDevicePush } from "@/lib/devices/signed-out-push";
 import { remainingGuardianWhere } from "@/lib/managed-profiles/guardian-where";
@@ -103,15 +104,9 @@ export async function eraseAccount(
 ): Promise<void> {
   if (reason === "account_deleted") {
     await tx.session.deleteMany({ where: { userId } });
-    // The audit log is append-only for the app (migration 0569): its rows go
-    // through the owner's function, which erases only an account marked as
-    // being deleted. A deletion without a grace window marks it here, in the
-    // transaction that removes the row a moment later.
-    await tx.user.updateMany({
-      where: { id: userId, deletionRequestedAt: null },
-      data: { deletionRequestedAt: new Date() },
-    });
-    await tx.$queryRaw`SELECT "audit_logs_erase_account"(${userId}) AS n`;
+    // The audit log is append-only for the app: its rows go through the
+    // owner's function (see `audit-erasure.ts`).
+    await eraseAccountAuditLog(tx, userId);
   }
   // The nightly off-host copies go with the account. The request commits
   // with the deletion; the purge job deletes the objects.

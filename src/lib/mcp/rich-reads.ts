@@ -11,7 +11,9 @@
  *                            the `/api/insights/correlations` route run).
  *   2. compare_metric      — two trailing-window or two-metric rollup snapshots
  *                            side by side (`readBestGranularityRollups` +
- *                            `aggregateWmyBuckets`) with structured deltas.
+ *                            `aggregateWmyBuckets`) with structured deltas;
+ *                            sleep by night and step-like totals by completed
+ *                            day (`readWindowSeries`).
  *   3. get_metric_baseline — the metric's personal usual range (median ± k·MAD)
  *                            + today's placement, via `buildCoachReadStrip`
  *                            (the same engine the metric-page "Coach read" strip
@@ -28,12 +30,14 @@
  * the session-narrowed id passed by the caller, never a tool argument
  * (REQ-SEC-5). All reads are read-only.
  */
-import { textContains } from "@/lib/db-like";
 import type { MeasurementType } from "@/generated/prisma/client";
 
 import { prisma } from "@/lib/db";
-import { resolveMarkerForRead } from "@/lib/labs/biomarker-resolve";
-import { windowWeighting } from "@/lib/measurements/day-statistic";
+import { withMarkerUnits } from "@/lib/labs/biomarker-units";
+import {
+  resolveLabReadScope,
+  type LabReadScope,
+} from "@/lib/labs/lab-read-scope";
 import {
   HRV_MEASURE_DISPLAY_NAME,
   isHrvMeasure,
@@ -54,21 +58,16 @@ import {
 } from "@/lib/i18n/localised-label-index";
 import { MEASUREMENT_TYPE_LABEL_KEYS } from "@/lib/measurements/type-label-keys";
 import {
-  readBestGranularityRollups,
-  aggregateWmyBuckets,
-  type RollupBucketRow,
-} from "@/lib/rollups/measurement-read-wmy";
-import {
   getMetricStatusMeta,
   METRIC_STATUS_IDS,
   type MetricStatusMetricId,
 } from "@/lib/insights/metric-status-registry";
 import { allSignals, getSignal } from "@/lib/signals/registry";
-import { classifyAgainstEffectiveRange } from "@/lib/labs/reference-range";
-import { resolveLabFields } from "@/lib/labs/serialise";
+import { LAB_READING_SELECT, resolveLabReading } from "@/lib/labs/serialise";
 import { sanitizeValueText } from "@/lib/ai/coach/labs-snapshot";
 import { scrubFenceMarkers } from "@/lib/ai/coach/data-fence";
 import { encodeOffsetCursor } from "@/lib/mcp/pagination";
+import { withWeightFraming } from "@/lib/mcp/weight-framing";
 import type { CoachScopeWindow } from "@/lib/ai/coach/types";
 import {
   detectLevelShifts,
@@ -76,41 +75,19 @@ import {
   type DetectLevelShiftOptions,
 } from "@/lib/insights/derived/changepoint";
 import { ownValue } from "@/lib/own-key";
+import {
+  readDayRange,
+  readWindowSeries,
+  type WindowSeries,
+} from "@/lib/analytics/period-values";
+import {
+  rangeRead,
+  resolveRangeDays,
+  type DateRange,
+  type RangeDays,
+} from "@/lib/mcp/date-range";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-/**
- * An explicit, arbitrary ISO date range the rich reads can take in place of one
- * of the five fixed trailing windows. Bounds are inclusive. The range is served
- * over the SAME rollup tier the trailing windows use: the reader fetches the
- * trailing buckets reaching back to `from` (the largest granularity that still
- * resolves that span) and the rich read filters them to `[from, to]` — no new
- * persisted analytics, no recompute. A coarse granularity (WEEK / MONTH /
- * YEAR) is selected automatically for a range that reaches far into the past,
- * and the resolved granularity is reported on the result.
- */
-export interface DateRange {
-  /** Inclusive lower bound (ISO-8601 instant). */
-  from: string;
-  /** Inclusive upper bound (ISO-8601 instant). */
-  to: string;
-}
-
-/**
- * Validate + normalise an explicit `{from,to}` range to millisecond bounds.
- * Returns `null` for a missing, unparseable, or inverted range so the caller
- * falls back to the trailing-window path rather than reading a nonsense span.
- */
-function resolveRangeMs(
-  range: DateRange | undefined,
-): { fromMs: number; toMs: number } | null {
-  if (!range) return null;
-  const fromMs = Date.parse(range.from);
-  const toMs = Date.parse(range.to);
-  if (!Number.isFinite(fromMs) || !Number.isFinite(toMs)) return null;
-  if (toMs <= fromMs) return null;
-  return { fromMs, toMs };
-}
 
 /** Trailing-day count for each window the rich reads accept. */
 const WINDOW_DAYS: Record<CoachScopeWindow, number> = {
@@ -151,11 +128,10 @@ function windowToDays(window: CoachScopeWindow | undefined): number {
 
 // ── Metric resolution ────────────────────────────────────────────────
 //
-// A scalar metric the rich reads can place on a single rollup series, carrying
-// its canonical unit + population reference band (when a broadly-accepted one
-// exists). Most entries are derived straight from the single-source
-// `metric-status-registry`; a small explicit supplement covers the headline
-// specialised metrics (weight / pulse / BMI) the registry intentionally omits.
+// A scalar metric the rich reads can place on a single rollup series, with its
+// canonical unit and its population reference band where one is broadly
+// accepted. Most entries come from `metric-status-registry`; a small supplement
+// covers the headline metrics (weight, pulse, BMI) the registry leaves out.
 
 export interface RichMetric {
   /** The DB `MeasurementType` the rollup tier + baseline engine read against. */
@@ -686,7 +662,7 @@ async function resolveRichMetricForUser(
       return { ok: false, reason: "module_disabled" };
     }
   }
-  return { ok: true, metric };
+  return { ok: true, metric: await withWeightFraming(userId, metric) };
 }
 
 /** The miss reasons the module-gated resolver can produce. */
@@ -819,9 +795,9 @@ interface MetricWindowSnapshot {
   mean: number | null;
   min: number | null;
   max: number | null;
-  /** Lower bound when the side was an explicit `{from,to}` range. */
+  /** Start of the first day read, when the side was an explicit range. */
   from?: string;
-  /** Upper bound when the side was an explicit `{from,to}` range. */
+  /** End of the last day read, when the side was an explicit range. */
   to?: string;
 }
 
@@ -841,79 +817,57 @@ interface SideSpec {
   range?: DateRange;
 }
 
+/** One side of a comparison from the window or range read for it. */
+function snapshotOf(
+  metric: RichMetric,
+  read: WindowSeries | null,
+  windowDays: number,
+): MetricWindowSnapshot | null {
+  if (!read || read.aggregate.count === 0) return null;
+  return {
+    label: metric.label,
+    unit: metric.unit,
+    band: metric.band,
+    windowDays,
+    granularity: read.granularity,
+    count: read.aggregate.count,
+    mean: read.aggregate.mean,
+    min: read.aggregate.min,
+    max: read.aggregate.max,
+  };
+}
+
+/** Snapshot a metric over one of the fixed trailing windows. */
 async function snapshotMetricWindow(
   userId: string,
   metric: RichMetric,
   windowDays: number,
 ): Promise<MetricWindowSnapshot | null> {
-  const read = await readBestGranularityRollups(
+  const now = Date.now();
+  const read = await readWindowSeries(
     userId,
     metric.measurementType,
-    windowDays,
+    now - windowDays * DAY_MS,
+    now,
   );
-  if (!read || read.rows.length === 0) return null;
-  const agg = aggregateWmyBuckets(
-    read.rows,
-    windowWeighting(metric.measurementType),
-  );
-  if (agg.count === 0) return null;
-  return {
-    label: metric.label,
-    unit: metric.unit,
-    band: metric.band,
-    windowDays,
-    granularity: read.granularity,
-    count: agg.count,
-    mean: agg.mean,
-    min: agg.min,
-    max: agg.max,
-  };
+  return snapshotOf(metric, read, windowDays);
 }
 
-/**
- * Snapshot a metric over an explicit `{from,to}` range. Reuses the SAME rollup
- * reader the trailing-window path uses: it fetches the trailing buckets reaching
- * back to `from` (so the largest granularity that still resolves that reach is
- * picked) and filters them to `[from, to]`. No new persisted analytics.
- */
+/** Snapshot a metric over the calendar days of an explicit range. */
 async function snapshotMetricRange(
   userId: string,
   metric: RichMetric,
-  fromMs: number,
-  toMs: number,
+  range: RangeDays,
 ): Promise<MetricWindowSnapshot | null> {
-  // Reach back far enough to cover `from`; the upper bound is applied below.
-  const reachDays = Math.ceil((Date.now() - fromMs) / DAY_MS);
-  if (!Number.isFinite(reachDays) || reachDays <= 0) return null;
-  const read = await readBestGranularityRollups(
+  const read = await readDayRange(
     userId,
     metric.measurementType,
-    reachDays,
+    range.fromKey,
+    range.toKey,
   );
-  if (!read) return null;
-  const rows = read.rows.filter((r) => {
-    const t = r.bucketStart.getTime();
-    return t >= fromMs && t <= toMs;
-  });
-  if (rows.length === 0) return null;
-  const agg = aggregateWmyBuckets(
-    rows,
-    windowWeighting(metric.measurementType),
-  );
-  if (agg.count === 0) return null;
-  return {
-    label: metric.label,
-    unit: metric.unit,
-    band: metric.band,
-    windowDays: Math.max(1, Math.round((toMs - fromMs) / DAY_MS)),
-    granularity: read.granularity,
-    count: agg.count,
-    mean: agg.mean,
-    min: agg.min,
-    max: agg.max,
-    from: new Date(fromMs).toISOString(),
-    to: new Date(toMs).toISOString(),
-  };
+  const { windowDays, from, to } = rangeRead(range, read?.fromMs);
+  const snap = snapshotOf(metric, read, windowDays);
+  return snap ? { ...snap, from, to } : null;
 }
 
 /** Snapshot one comparison side — an explicit range wins over a window. */
@@ -922,10 +876,8 @@ function snapshotSide(
   metric: RichMetric,
   spec: SideSpec,
 ): Promise<MetricWindowSnapshot | null> {
-  const range = resolveRangeMs(spec.range);
-  if (range) {
-    return snapshotMetricRange(userId, metric, range.fromMs, range.toMs);
-  }
+  const range = resolveRangeDays(spec.range);
+  if (range) return snapshotMetricRange(userId, metric, range);
   return snapshotMetricWindow(userId, metric, windowToDays(spec.window));
 }
 
@@ -1045,8 +997,9 @@ export interface MetricBaselineResult {
   placement?: "within" | "above" | "below";
   /**
    * `"sameHours"` when today is still in progress for a metric whose day
-   * mean moves with the hour (glucose): `latest` is today's mean so far and
-   * the band is the usual range for the same hours of earlier days.
+   * mean moves with the hour (glucose) or a step-like total (steps, active
+   * energy, distance, flights): `latest` is today's mean or running total so
+   * far and the band is the usual range for the same hours of earlier days.
    */
   basis?: "sameHours";
   /** Population reference band, or `null` when none exists for the metric. */
@@ -1120,7 +1073,7 @@ export async function getMetricBaseline(
 // ── 4. detect_changepoints ───────────────────────────────────────────
 
 export interface Changepoint {
-  /** Bucket-start ISO timestamp of the first bucket of the new regime. */
+  /** The first day of the new regime: a UTC day, for a daily total the local day, for sleep the wake day. */
   at: string;
   direction: "increase" | "decrease";
   beforeMean: number;
@@ -1159,7 +1112,10 @@ function changepointOptions(type: MeasurementType): DetectLevelShiftOptions {
 /**
  * Surface level shifts in a metric over the rollup tier. Reads the trailing
  * window's rollup buckets (`readBestGranularityRollups` — DAY for ≤90 days,
- * coarser for longer windows; the resolved granularity is reported) and runs
+ * coarser for longer windows; the resolved granularity is reported), or for
+ * sleep its nights and for a step-like total its completed days
+ * (`readWindowSeries`, granularity `night` / `DAY`), an explicit range by its
+ * own days (`readDayRange`), and runs
  * the insights level-shift detector over the bucket means by binary
  * segmentation (`detectLevelShifts`): the same robust bar, per-metric floors
  * and drift rejection as the health-status scan. Returns `{ present: false }`
@@ -1177,41 +1133,31 @@ export async function detectChangepoints(
   }
   const metric = resolved.metric;
 
-  // Either an explicit `{from,to}` range (reach-back + filter) or one of the
-  // five fixed trailing windows — both land on the same rollup reader.
-  const rangeMs = resolveRangeMs(args.range);
-  let windowDays: number;
-  let rangeRows: RollupBucketRow[] | null = null;
-  let read: Awaited<ReturnType<typeof readBestGranularityRollups>> = null;
-
-  if (rangeMs) {
-    windowDays = Math.max(
-      1,
-      Math.round((rangeMs.toMs - rangeMs.fromMs) / DAY_MS),
-    );
-    const reachDays = Math.ceil((Date.now() - rangeMs.fromMs) / DAY_MS);
-    read =
-      Number.isFinite(reachDays) && reachDays > 0
-        ? await readBestGranularityRollups(
-            userId,
-            metric.measurementType,
-            reachDays,
-          )
-        : null;
-    rangeRows =
-      read?.rows.filter((r) => {
-        const t = r.bucketStart.getTime();
-        return t >= rangeMs.fromMs && t <= rangeMs.toMs;
-      }) ?? null;
-  } else {
-    windowDays = windowToDays(args.window ?? "last90days");
-    read = await readBestGranularityRollups(
-      userId,
-      metric.measurementType,
-      windowDays,
-    );
-    rangeRows = read?.rows ?? null;
-  }
+  // An explicit `{from,to}` range reads its own days, a fixed trailing
+  // window the router's buckets.
+  const range = resolveRangeDays(args.range);
+  const trailingDays = windowToDays(args.window ?? "last90days");
+  const now = Date.now();
+  const read = range
+    ? await readDayRange(
+        userId,
+        metric.measurementType,
+        range.fromKey,
+        range.toKey,
+        now,
+      )
+    : await readWindowSeries(
+        userId,
+        metric.measurementType,
+        now - trailingDays * DAY_MS,
+        now,
+      );
+  // A range reports the days read (sleep is read over at most a year).
+  const windowDays = range
+    ? rangeRead(range, read?.fromMs).windowDays
+    : trailingDays;
+  const points = read?.points ?? null;
+  const granularity = read?.granularity ?? null;
 
   const miss = (reason: string): ChangepointsResult => {
     annotate({
@@ -1227,12 +1173,11 @@ export async function detectChangepoints(
     };
   };
 
-  if (!read || !rangeRows || rangeRows.length < 2 * MIN_SEGMENT) {
+  if (!points || granularity === null || points.length < 2 * MIN_SEGMENT) {
     return miss("insufficient_data");
   }
 
-  const rows = rangeRows;
-  const values = rows.map((r) => r.mean);
+  const values = points.map((p) => p.value);
   const found = detectLevelShifts(
     values,
     changepointOptions(metric.measurementType),
@@ -1246,7 +1191,7 @@ export async function detectChangepoints(
   if (found.length === 0) {
     return {
       ...miss("no_changepoint"),
-      granularity: read.granularity,
+      granularity,
       bucketsAnalysed: values.length,
     };
   }
@@ -1259,7 +1204,7 @@ export async function detectChangepoints(
     )
     .slice(0, MAX_CHANGEPOINTS)
     .map((cp) => ({
-      at: rows[cp.index].bucketStart.toISOString(),
+      at: points[cp.index].day,
       direction:
         cp.afterMean >= cp.beforeMean
           ? ("increase" as const)
@@ -1278,7 +1223,7 @@ export async function detectChangepoints(
     present: true,
     metric: metric.label,
     unit: metric.unit,
-    granularity: read.granularity,
+    granularity,
     windowDays,
     bucketsAnalysed: values.length,
     changepoints,
@@ -1322,11 +1267,18 @@ export const LAB_HISTORY_MAX_LIMIT = 50;
  * ONE analyte's reading trajectory (newest first), through the resolver and
  * range classifier the labs snapshot and the Labs API use. Paginated by
  * `offset` (at most `limit` readings, `nextCursor` when more exist); never
- * selects `noteEncrypted`. `{ present: false }` when nothing matches.
+ * selects `noteEncrypted`. `{ present: false }` when nothing matches, with
+ * reason `ambiguous_analyte` when the text is part of several markers' names.
  */
 export async function getLabHistory(
   userId: string,
-  args: { analyte: string; offset?: number; limit?: number },
+  args: {
+    analyte: string;
+    offset?: number;
+    limit?: number;
+    /** The marker, when the caller has resolved it already. */
+    scope?: LabReadScope;
+  },
 ): Promise<LabHistoryResult> {
   const needle = args.analyte.trim();
   if (!needle) {
@@ -1346,61 +1298,34 @@ export async function getLabHistory(
       : LAB_HISTORY_MAX_LIMIT;
   const limit = Math.min(LAB_HISTORY_MAX_LIMIT, rawLimit);
 
-  // A name that resolves to one marker (its name, an alias of the account, a
-  // catalog abbreviation) reads that marker's whole series, merged spellings
-  // included (v1.43). Anything else matches the analyte either on the
-  // LabResult's own `analyte` column, on the linked Biomarker's canonical name
-  // or on one of its aliases. `take: limit + 1` peeks one row past the page to
-  // decide whether a `nextCursor` is warranted. Field-by-field `where`.
-  const marker = await resolveMarkerForRead(userId, needle);
-  const rows = await prisma.labResult.findMany({
-    where: marker
-      ? { userId, deletedAt: null, biomarkerId: marker.id }
-      : {
-          userId,
-          deletedAt: null,
-          OR: [
-            { analyte: textContains(needle) },
-            { biomarker: { name: textContains(needle) } },
-            {
-              biomarker: {
-                aliases: {
-                  some: { name: textContains(needle) },
-                },
-              },
-            },
-          ],
-        },
-    orderBy: { takenAt: "desc" },
-    skip: offset,
-    take: limit + 1,
-    select: {
-      id: true,
-      analyte: true,
-      panel: true,
-      value: true,
-      valueText: true,
-      unit: true,
-      referenceLow: true,
-      referenceHigh: true,
-      sourceReferenceLow: true,
-      sourceReferenceHigh: true,
-      sourceReferenceText: true,
-      sourceUnit: true,
-      takenAt: true,
-      biomarkerId: true,
-      biomarker: {
-        select: {
-          id: true,
-          name: true,
-          unit: true,
-          lowerBound: true,
-          upperBound: true,
-          panel: true,
-        },
-      },
-    },
-  });
+  // The readings of exactly one marker (`lab-read-scope.ts`): a trajectory
+  // that mixed two would carry two reference ranges under one name. The whole
+  // match is decided before the page, so a cursor cannot change the answer.
+  // `take: limit + 1` peeks one row past the page to decide whether a
+  // `nextCursor` is warranted. Field-by-field `where`.
+  const scope = args.scope ?? (await resolveLabReadScope(userId, needle));
+  if (scope.kind === "ambiguous") {
+    annotate({
+      action: { name: "mcp.tool.invoked" },
+      meta: { tool: "get_labs", present: false },
+    });
+    return { present: false, reason: "ambiguous_analyte" };
+  }
+  const rows =
+    scope.kind === "none"
+      ? []
+      : await prisma.labResult.findMany({
+          where: { userId, deletedAt: null, ...scope.where },
+          orderBy: [{ takenAt: "desc" }, { id: "desc" }],
+          skip: offset,
+          take: limit + 1,
+          select: {
+            ...LAB_READING_SELECT,
+            id: true,
+            valueText: true,
+            takenAt: true,
+          },
+        });
 
   if (rows.length === 0) {
     annotate({
@@ -1411,20 +1336,17 @@ export async function getLabHistory(
   }
 
   const hasMore = rows.length > limit;
-  const page = hasMore ? rows.slice(0, limit) : rows;
+  const page = await withMarkerUnits(prisma, userId, rows.slice(0, limit));
 
   const readings: LabHistoryReading[] = page.map((row) => {
-    const resolved = resolveLabFields(row, row.biomarker);
+    const resolved = resolveLabReading(row, row.biomarker);
     return {
-      value: row.value,
+      value: resolved.value,
       valueText: row.valueText ? sanitizeValueText(row.valueText) : null,
       unit: resolved.unit,
       referenceLow: resolved.referenceLow,
       referenceHigh: resolved.referenceHigh,
-      rangeStatus: classifyAgainstEffectiveRange(
-        row.value,
-        resolved.effectiveRange,
-      ),
+      rangeStatus: resolved.rangeStatus,
       takenAt: row.takenAt.toISOString(),
       id: row.id,
     };
@@ -1435,7 +1357,7 @@ export async function getLabHistory(
   // the sibling fields already defend against) and sanitize control chars,
   // exactly like the default get_labs path treats the same name.
   const canonical = scrubFenceMarkers(
-    sanitizeValueText(resolveLabFields(page[0], page[0].biomarker).analyte),
+    sanitizeValueText(resolveLabReading(page[0], page[0].biomarker).analyte),
   );
 
   annotate({

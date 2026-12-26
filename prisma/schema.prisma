@@ -351,8 +351,9 @@ model User {
   garminBackfillProgress    Json?     @map("garmin_backfill_progress")
   /// v1.47 — the Garmin history backfill finished (discovery predicate `garmin_backfill_completed_at IS NULL`). Cleared on connect.
   garminBackfillCompletedAt DateTime? @map("garmin_backfill_completed_at")
-  /// The app switch of the Android sync's screen time as its last send
-  /// stated it; null before any send. A restore drops a file's per-app names
+  /// Whether every Android phone of the account sends app names with its
+  /// screen time (`Device.screenTimeAppLevel`), as of the last send; null
+  /// before any send. A restore drops a file's per-app names
   /// while it is false (`src/lib/export/screen-time-backup.ts`).
   /// @internal: the phone's switch, not the person's data; no backup carries it.
   screenTimeAppLevel        Boolean?  @map("screen_time_app_level")
@@ -1227,8 +1228,11 @@ model User {
   // by default; the ingest route refuses while the module is off.
   nutrientIntakeDays                        NutrientIntakeDay[]
   mealEntries                               MealEntry[]
+  mealImportKeys                            MealImportKey[]
   syncExclusions                            SyncExclusion[]
   screenTimeDays                            ScreenTimeDay[]
+  healthConnectPhoneFigures                 HealthConnectPhoneFigure[]
+  healthConnectRereads                      HealthConnectReread[]
   // v1.25 (W-DOCS-IN) — inbound clinical documents (doctor reports /
   // discharge letters) the user uploads. The raw document is encrypted at
   // rest; extracted facts land in a review-then-confirm staging area
@@ -3922,8 +3926,8 @@ enum IntakeSource {
 /// an attribution the user fixed by hand (widened in v1.16.0): either a
 /// deliberate "diesem Slot zuordnen" pin onto a named slot, or its released
 /// ("Zuordnung lösen") counterpart that stays a standalone ad-hoc take
-/// (`scheduledFor === takenAt`). The nightly slot dedup never folds a
-/// USER_PIN row into a snap cluster, so neither decision is reverted.
+/// (`scheduledFor === takenAt`). The nightly slot dedup never reads a
+/// USER_PIN row as the answer to an open slot, so a released slot stays open.
 /// Where a take was recorded: the web app, a Bearer client (the iOS app),
 /// the ingest hook (a pill box, home automation), a Telegram button, the
 /// Apple Health medication sync, a file import, or the server's auto-take.
@@ -4325,13 +4329,11 @@ model MedicationInventoryItem {
   @@map("medication_inventory_items")
 }
 
-/// v1.4.25 — structured GLP-1 side-effect log.
+/// v1.4.25 — structured side-effect log, for every medication.
 ///
-/// Categorical 21-entry × 5-category taxonomy derived from EMA EPAR
-/// §4.8 ("Undesirable effects") clustered into the five surfaces the
-/// HealthLog UI uses (GI / METABOLIC / INJECTION_SITE / COGNITIVE /
-/// GLP1_SPECIFIC). Severity is a 1-5 Likert — chosen over the EMA
-/// 3-level (mild / moderate / severe) convention to give the user
+/// Categorical taxonomy derived from EMA EPAR §4.8 ("Undesirable
+/// effects"), plus GENERAL for what no other category holds. Severity
+/// is a 1-5 Likert — chosen over the EMA 3-level (mild / moderate / severe) convention to give the user
 /// finer-grained signal for trend charting; the UI maps each integer
 /// to a translated semantic label (mild → moderate → significant →
 /// severe → very-severe).
@@ -4343,11 +4345,9 @@ model MedicationInventoryItem {
 /// to surface patterns ("nausea has clustered around day 2-3 post-shot
 /// for the last 4 weeks") without making a clinical claim.
 ///
-/// Surface gating: the medication detail page mounts the logbook only
-/// for `Medication.treatmentClass = GLP1`. The schema deliberately
-/// allows non-GLP-1 medications to carry side-effect rows for future
-/// drug classes (e.g. insulin hypoglycaemia symptoms) without a
-/// migration; UI gating keeps the v1.4.25 release scope tight.
+/// Every medication has the log. Which entries it offers follows its
+/// treatment class and delivery form (`resolveSideEffectTaxonomy`); the
+/// POST takes every entry for every medication.
 ///
 /// Indexes:
 ///   - (userId, medicationId, occurredAt DESC) — drug-detail timeline
@@ -4390,7 +4390,7 @@ model MedicationSideEffect {
   @@map("medication_side_effects")
 }
 
-/// Five rolled-up surface categories. The pure-mapping helper at
+/// Six rolled-up surface categories. The pure-mapping helper at
 /// src/lib/medications/side-effects/taxonomy.ts is the single source
 /// of truth for which `MedicationSideEffectEntry` belongs to which
 /// `MedicationSideEffectCategory`; the DB stores the category
@@ -4401,13 +4401,16 @@ enum MedicationSideEffectCategory {
   INJECTION_SITE
   COGNITIVE
   GLP1_SPECIFIC
+  // Appended in v1.51: what belongs to no organ system.
+  GENERAL
 
   @@map("medication_side_effect_category")
 }
 
-/// 22 entries grouped by surface category: 21 derived from EMA EPAR §4.8,
-/// plus HEADACHE (v1.50, under COGNITIVE). The picker order lives in the
-/// taxonomy module; rename / reorder here is a breaking change for
+/// 24 entries grouped by surface category: 21 derived from EMA EPAR §4.8,
+/// plus HEADACHE (v1.50, under COGNITIVE), SKIN_REACTION and OTHER (v1.51,
+/// under GENERAL). Which medication offers which entry, and the picker order,
+/// live in the taxonomy module; rename / reorder here is a breaking change for
 /// serialised rows. New entries append.
 enum MedicationSideEffectEntry {
   // GI (5)
@@ -4438,6 +4441,9 @@ enum MedicationSideEffectEntry {
   GALLBLADDER_DISCOMFORT
   // Appended in v1.50 (category COGNITIVE)
   HEADACHE
+  // Appended in v1.51 (category GENERAL); OTHER carries its text in the note.
+  SKIN_REACTION
+  OTHER
 
   @@map("medication_side_effect_entry")
 }
@@ -6193,12 +6199,12 @@ model NotificationChannel {
   // this channel after a transient failure. NULL = no cooldown.
   // Hard rejects flip `enabled=false` instead of writing this.
   nextRetryAt              DateTime? @map("next_retry_at")
-  // Telegram only: when registering the webhook last failed, so the bot
-  // sends but nothing comes back (no buttons, no replies). NULL = the webhook
-  // is registered. Set and cleared by `src/lib/telegram-webhook-state.ts`.
+  // Telegram only: when the webhook last failed, at registration or at
+  // delivery, so the bot sends but nothing comes back (no buttons, no
+  // replies). NULL = the webhook works. Set and cleared by `src/lib/telegram-webhook-state.ts`.
   webhookUnreachableAt     DateTime? @map("webhook_unreachable_at")
-  // Why: the `apiErrors` code of the address or secret this server checked,
-  // or of Telegram's refusal. Read by the admin status and support report.
+  // Why: the `apiErrors` code of the address this server checked, of
+  // Telegram's refusal, of failing deliveries, or of another server holding the bot. Read by the admin status and support report.
   webhookUnreachableReason String?   @map("webhook_unreachable_reason")
 
   user        User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -6997,6 +7003,11 @@ model Device {
   pushWakes                  PushWake[]
   /// The DATA_CHANGED wake owed to the device (`push-relay/data-changed.ts`).
   pushDataChange             PushDataChange?
+  /// Whether this phone sends single app names with its screen time, as its
+  /// last send said; null for a device that never sent any. Reader: the
+  /// screen-time write, which keeps `User.screenTimeAppLevel` false while any
+  /// phone of the account has its switch off.
+  screenTimeAppLevel         Boolean?                 @map("screen_time_app_level")
   /// When this device last delivered Apple Health data of a type iOS hands
   /// over in the background (`STALL_LIVENESS_TYPES`: steps, sleep, heart and
   /// the other vitals), from the batch ingest that carried its `X-Device-Id`.
@@ -7311,9 +7322,11 @@ model LabResult {
   unit          String
   /// Reference-range bounds stamped onto the row at write time. Despite the
   /// name these are NOT the lab's printed range: since v1.18.1 every write
-  /// path copies the linked `Biomarker`'s `lowerBound` / `upperBound` here as
-  /// historical truth, so a later catalog edit does not silently rewrite a
-  /// past reading. The range the LAB printed lives in `sourceReference*`.
+  /// path copies the linked `Biomarker`'s `lowerBound` / `upperBound` here.
+  /// The copy is not what a reading is judged against: every read resolves
+  /// the range through `resolveLabFields` (the lab's printed range in
+  /// `sourceReference*`, else the marker's current bounds), and this copy
+  /// only stands in for a row with no linked marker.
   referenceLow  Float?  @map("reference_low")
   referenceHigh Float?  @map("reference_high")
 
@@ -11171,7 +11184,7 @@ model DocumentThumbnailFailure {
 // (refuse-ingest-when-off).
 
 model NutrientIntakeDay {
-  userId                String   @map("user_id")
+  userId                String    @map("user_id")
   /// YYYY-MM-DD anchored to the user's IANA timezone (iOS-computed —
   /// the same day-key contract as the `stats:` externalIds).
   day                   String
@@ -11190,11 +11203,16 @@ model NutrientIntakeDay {
   /// next Apple last-writer-wins sync. Apple owns its row (LWW on
   /// re-post); manual owns its row (increment/set via
   /// `POST /api/nutrients/water`); reads SUM across sources per day.
-  source                String   @default("APPLE_HEALTH")
-  externalSourceVersion String?  @map("external_source_version")
-  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
-  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source                String    @default("APPLE_HEALTH")
+  externalSourceVersion String?   @map("external_source_version")
+  /// When the client computed the total (`computedAt` on the batch entry); an
+  /// entry computed earlier is refused (`stale`). Null for a total sent
+  /// without one, which the next write replaces whatever it carries. Reader:
+  /// `writeNutrientDayTotals`.
+  computedAt            DateTime? @map("computed_at") @db.Timestamptz(3)
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, day, nutrient, source])
   @@index([userId, nutrient, day(sort: Desc)])
@@ -11210,44 +11228,73 @@ model NutrientIntakeDay {
 /// derived from its meals (`@/lib/nutrition/meals/day-totals`), one app per
 /// day, and the reads count the largest day total across sources.
 model MealEntry {
-  id            String    @id @default(cuid())
-  userId        String    @map("user_id")
+  id                String    @id @default(cuid())
+  userId            String    @map("user_id")
   /// When the meal was eaten (HealthKit `startDate`, Health Connect
   /// `startTime`).
-  occurredAt    DateTime  @map("occurred_at")
+  occurredAt        DateTime  @map("occurred_at")
   /// The end of the meal where the source records one later than the start.
-  endedAt       DateTime? @map("ended_at")
+  endedAt           DateTime? @map("ended_at")
   /// The food or meal name as the tracker wrote it, sealed at rest.
-  nameEncrypted Bytes?    @map("name_encrypted")
+  nameEncrypted     Bytes?    @map("name_encrypted")
   /// "breakfast" | "lunch" | "dinner" | "snack" | "unknown" (closed set in
   /// `@/lib/nutrition/meals/shared`, not a DB enum).
-  mealType      String    @default("unknown") @map("meal_type")
+  mealType          String    @default("unknown") @map("meal_type")
   /// The app that logged the meal, where the source names it (the Health
   /// Connect `dataOrigin` package). The Android sync derives the day totals
   /// from one app per day, as the export import does, so two apps mirroring
   /// the same meals are not added up.
-  sourceApp     String?   @map("source_app")
+  sourceApp         String?   @map("source_app")
   /// "APPLE_HEALTH" | "HEALTH_CONNECT" | "EXTERNAL", resolved from the
   /// credential, never from the body.
-  source        String
+  source            String
   /// The source's own id: the HealthKit sample or correlation UUID, `hc:<uuid>`
   /// for Health Connect, a bridge's own key. Unique per user and source; a
   /// re-post of the same id updates the row.
-  externalId    String    @map("external_id")
+  externalId        String    @map("external_id")
   /// `{ "<catalog code>": amount }` in the catalog's canonical unit
   /// (`@/lib/nutrients/catalog`), syncable codes only.
-  nutrients     Json
+  nutrients         Json
   /// Deleted in HealthLog, or deleted at the source. A tombstone: a re-post
-  /// of the same id does not bring a meal back.
-  deletedAt     DateTime? @map("deleted_at")
-  createdAt     DateTime  @default(now()) @map("created_at")
-  updatedAt     DateTime  @updatedAt @map("updated_at")
+  /// of the same id brings the meal back only when the source deleted it.
+  deletedAt         DateTime? @map("deleted_at")
+  /// The same instant as `deletedAt` when the source reported the deletion
+  /// (the batch's `deletes`, the Health Connect sync); null or unequal when
+  /// the person deleted the meal in HealthLog. Reader: `writeMeals`, which
+  /// lets the source bring back only its own deletions (`deletedAtSource`).
+  sourceDeletedAt   DateTime? @map("source_deleted_at")
+  /// The same instant as `deletedAt` when the person deleted the meal in
+  /// HealthLog. Reader: the tombstone purge, which moves the key of such a
+  /// meal into `MealImportKey` before the row goes. A tombstone with neither
+  /// column is refused while it stands, and forgotten with it.
+  deletedByPersonAt DateTime? @map("deleted_by_person_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, source, externalId])
   @@index([userId, occurredAt])
   @@map("meal_entries")
+}
+
+/// The key of a meal the person deleted, kept once its row is gone: the purge
+/// of an old tombstone would otherwise take the only memory of the deletion,
+/// and the tracker's next full send would write the meal again. No name, no
+/// amounts. A file the person imports takes the key out again. Backed up with
+/// the meals. The lab results' ledger is `LabResultImportKey`.
+model MealImportKey {
+  userId     String   @map("user_id")
+  /// As on `MealEntry`.
+  source     String
+  externalId String   @map("external_id")
+  /// When the person deleted the meal.
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, source, externalId])
+  @@map("meal_import_keys")
 }
 
 // ─── Visits: encounters and practitioners (v1.38.0) ────────────────
@@ -12790,11 +12837,63 @@ model ScreenTimeDay {
   appsEncrypted Bytes?   @map("apps_encrypted")
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
+  /// The `Device` whose day this is: with several phones on the account, the
+  /// one with the most screen time that day (`phone-figures.ts`). Its app
+  /// switch and its removal clear the app names, another phone's do not. Null
+  /// on a day no known phone wrote or one restored from a backup; not a
+  /// relation, because a day stays when its phone is removed.
+  deviceId      String?  @map("device_id")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, day])
   @@map("screen_time_days")
+}
+
+/// What each paired Android phone last counted for a day. Two
+/// phones on one account each send a total of their own for the same day;
+/// the shown row holds the largest, and this is where the others stay, so a
+/// phone's correction or its 0 changes its own count only
+/// (`src/lib/health-connect/phone-figures.ts`).
+model HealthConnectPhoneFigure {
+  userId     String    @map("user_id")
+  /// The measurement type of the figure, or `water`.
+  figure     String
+  /// The local day `YYYY-MM-DD`.
+  slot       String
+  /// The sending `Device`. Not a relation: what a removed phone counted
+  /// still stands against the other phones' figures of the same day.
+  deviceId   String    @map("device_id")
+  /// The phone's model, as `Device.model`: the app installed again on the same
+  /// phone is a new device and replaces what the earlier install counted.
+  model      String?
+  amount     Float
+  /// When the phone computed the figure; an earlier computation of the same
+  /// phone never replaces a later one.
+  computedAt DateTime? @map("computed_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, figure, slot, deviceId])
+  @@map("health_connect_phone_figures")
+}
+
+/// What the server asks the account's Android phones to read again from
+/// Health Connect: a record type or day total whose readings it turned away
+/// or lost (`src/lib/health-connect/rereads.ts`). One row per kind, the
+/// latest request; `GET /api/health-connect/state` hands it out.
+model HealthConnectReread {
+  userId  String    @map("user_id")
+  /// A record type or aggregate metric, as `state` lists them.
+  kind    String
+  askedAt DateTime  @map("asked_at")
+  /// From when on to read; null for the whole history.
+  fromAt  DateTime? @map("from_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, kind])
+  @@map("health_connect_rereads")
 }
 
 /// #1437: the instance's SMART Health Card signing keys (ES256, P-256). The

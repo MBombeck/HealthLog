@@ -26,6 +26,10 @@ vi.mock("@tanstack/react-query", () => ({
                 taken7: 7,
                 skipped7: 0,
                 missed7: 0,
+                expected30: 21,
+                taken30: 20,
+                skipped30: 2,
+                missed30: 1,
               },
             ],
           },
@@ -77,5 +81,21 @@ describe("/insights/medications on entry", () => {
     expect(html).toContain("Ramipril");
     expect(html).toContain('data-deferred-section="medication-efficacy"');
     expect(html).not.toContain("efficacy-summary-mounted");
+  });
+
+  it("shows the counts of the 30-day rate under it, never the 7-day ones", () => {
+    const html = renderToStaticMarkup(
+      <I18nProvider initialLocale="en">
+        <InsightsMedikamentePage />
+      </I18nProvider>,
+    );
+
+    const rows = html.split('data-slot="medication-rate-counts"');
+    expect(rows).toHaveLength(2);
+    const counts = rows[1].slice(0, rows[1].indexOf("</div>"));
+    expect(counts).toContain(">20</span> taken");
+    expect(counts).toContain(">2</span> skipped");
+    expect(counts).toContain(">1</span> missed");
+    expect(html).not.toContain(">7</span> taken");
   });
 });

@@ -28,6 +28,15 @@ vi.mock("@/lib/ai/coach/bytes-codec", () => ({
 
 vi.mock("@/lib/logging/context", () => ({ getEvent: vi.fn(() => null) }));
 
+// What the person keeps from models; nothing unless a test deselects.
+const excluded = vi.hoisted(() => ({ tokens: [] as string[] }));
+vi.mock("@/lib/ai/coach/history-reach-read", async () => {
+  const { modelExclusionsFor } = await import("@/lib/ai/model-exclusions");
+  return {
+    readModelExclusions: async () => modelExclusionsFor(excluded.tokens),
+  };
+});
+
 import {
   buildAboutMeInsightBlock,
   getSelfContextTextForUser,
@@ -264,6 +273,37 @@ describe("profile section access in AI prompt paths", () => {
       mockIncluded(["GOALS"]);
       await getSelfContextTextForUser("user-1", "de");
       expect(mocks.auditFindMany).not.toHaveBeenCalled();
+    });
+
+    it("keeps age, gender and the cut-off that tells the sex back with the profile", async () => {
+      mocks.auditFindMany.mockResolvedValue([
+        {
+          id: "audit-1",
+          totalScore: 5,
+          takenAt: new Date("2026-10-01T09:00:00.000Z"),
+          locale: "de",
+          tz: null,
+          responsesEncrypted: new Uint8Array([6]),
+        },
+      ]);
+      mocks.userFindUnique.mockResolvedValue({
+        dateOfBirth: new Date("1980-03-04T00:00:00.000Z"),
+        gender: "MALE",
+        locale: "de",
+      });
+      mockIncluded(["ABOUT_ME", "ALCOHOL_PATTERN"]);
+      const before = await getSelfContextTextForUser("user-1", "de");
+      expect(before).toMatch(/Profil: Alter: \d+ . Geschlecht: männlich/);
+      expect(before).toContain("Screening-Grenzwert 5");
+
+      excluded.tokens = ["anthropometrics"];
+      try {
+        const text = await getSelfContextTextForUser("user-1", "de");
+        expect(text).toContain("5 von 12 am 2026-10-01");
+        expect(text).not.toMatch(/Alter|Geschlecht|Grenzwert/);
+      } finally {
+        excluded.tokens = [];
+      }
     });
 
     it("drops the old alcohol pattern once an AUDIT-C entry exists", async () => {

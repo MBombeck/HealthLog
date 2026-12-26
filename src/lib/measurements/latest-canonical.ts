@@ -13,7 +13,8 @@ export interface LatestCanonicalRow {
  * first, then the source ladder (the canonical source wins), then the latest
  * reading of that source, so a tile's headline matches its chart. `since`
  * drops a type whose latest reading is older than it; `types` narrows the read
- * to the types a caller needs (every type by default).
+ * to the types a caller needs (every type by default); `before` reads the
+ * headline as it stood before that instant (no reading at or after it counts).
  *
  * This is the one definition of a metric's headline value: the dashboard
  * tiles read it through the summaries slice, and the "Usual range" strip on a
@@ -49,7 +50,9 @@ export function readLatestCanonical(
   priorityJson: unknown,
   since: Date | null = null,
   types: readonly string[] = measurementTypeEnum.options,
+  before: Date | null = null,
 ): Promise<LatestCanonicalRow[]> {
+  const beforeParam = since ? "$4" : "$3";
   const rank = buildSourceRankCase(
     priorityJson,
     'day_rows."type"',
@@ -70,6 +73,7 @@ export function readLatestCanonical(
         AND d."type" <= mt."type"
         AND d."deleted_at" IS NULL
         ${since ? `AND d."measured_at" >= $3` : ""}
+        ${before ? `AND d."measured_at" < ${beforeParam}` : ""}
       ORDER BY d."type" ASC, d."measured_at" DESC
       LIMIT 1
     ) last_day
@@ -89,6 +93,7 @@ export function readLatestCanonical(
           AND m."deleted_at" IS NULL
           AND m."measured_at" >= last_day.day
           AND m."measured_at" < last_day.day + INTERVAL '1 day'
+          ${before ? `AND m."measured_at" < ${beforeParam}` : ""}
         ORDER BY m."type" ASC, m."measured_at" DESC
       ) day_rows
       ORDER BY (${rank}), day_rows.measured_at DESC, day_rows.id DESC
@@ -96,6 +101,6 @@ export function readLatestCanonical(
     ) l
     ORDER BY mt."type"
   `,
-    ...[userId, types, ...(since ? [since] : [])],
+    ...[userId, types, ...(since ? [since] : []), ...(before ? [before] : [])],
   );
 }

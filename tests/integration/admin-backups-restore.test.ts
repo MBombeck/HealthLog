@@ -3,7 +3,8 @@
  *
  * Round-trip:
  *   1. Seed a user with measurements + medications + intake events +
- *      mood entries + notification channel + push subscription.
+ *      mood entries, and the notification channels, per-event choices and
+ *      push subscriptions the restore must leave alone.
  *   2. Snapshot the data into a `DataBackup` row using the same shape
  *      the worker writes.
  *   3. Mutate the user's data (delete some, add others, change some).
@@ -191,8 +192,23 @@ describe("POST /api/admin/backups/[id]/restore", () => {
         moodLoggedAt: new Date("2026-05-01T20:00:00.000Z"),
       },
     });
-    await prisma.notificationChannel.create({
-      data: { userId: admin.id, type: "TELEGRAM", config: "encrypted:test" },
+    // How this server reaches the person. No copy carries any of it, so the
+    // restore has nothing to put in its place and must leave it alone.
+    const iphone = await prisma.notificationChannel.create({
+      data: { userId: admin.id, type: "APNS", config: "encrypted:apns" },
+    });
+    const ntfy = await prisma.notificationChannel.create({
+      data: {
+        userId: admin.id,
+        type: "NTFY",
+        config: "encrypted:ntfy",
+        preferences: {
+          create: {
+            eventType: "MEDICATION_REMINDER",
+            enabled: false,
+          },
+        },
+      },
     });
     await prisma.pushSubscription.create({
       data: {
@@ -200,6 +216,14 @@ describe("POST /api/admin/backups/[id]/restore", () => {
         endpoint: "https://push.example/abc",
         p256dh: "p",
         auth: "a",
+      },
+    });
+    await prisma.telegramScheduledDeletion.create({
+      data: {
+        userId: admin.id,
+        chatId: "1",
+        messageId: 7,
+        deleteAfter: new Date("2026-05-10T10:00:00.000Z"),
       },
     });
 
@@ -256,14 +280,29 @@ describe("POST /api/admin/backups/[id]/restore", () => {
     expect(moods[0]!.mood).toBe("GUT");
     expect(moods[0]!.score).toBe(4);
 
-    const channels = await prisma.notificationChannel.count({
+    const channels = await prisma.notificationChannel.findMany({
       where: { userId: admin.id },
+      select: {
+        id: true,
+        preferences: { select: { eventType: true, enabled: true } },
+      },
+      orderBy: { type: "asc" },
     });
-    expect(channels).toBe(0);
-    const subs = await prisma.pushSubscription.count({
-      where: { userId: admin.id },
-    });
-    expect(subs).toBe(0);
+    expect(channels).toEqual([
+      { id: iphone.id, preferences: [] },
+      {
+        id: ntfy.id,
+        preferences: [{ eventType: "MEDICATION_REMINDER", enabled: false }],
+      },
+    ]);
+    expect(
+      await prisma.pushSubscription.count({ where: { userId: admin.id } }),
+    ).toBe(1);
+    expect(
+      await prisma.telegramScheduledDeletion.count({
+        where: { userId: admin.id },
+      }),
+    ).toBe(1);
 
     // ── assert: audit trail captures start + success ──
     const start = await prisma.auditLog.count({

@@ -46,7 +46,7 @@ import { dropImplausibleMeasurements } from "@/lib/measurements/plausibility-gat
 import { withoutFoldedSamples } from "@/lib/measurements/folded-window";
 import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
 import { DENSE_INTRADAY_SAMPLE_PREFIX } from "@/lib/measurements/dense-intraday-sources";
-import { lockMeasurementUser } from "@/lib/measurements/reconcile-external-measurement";
+import { underMeasurementLock } from "@/lib/export/restore-lock";
 import { afterProviderWrite } from "@/lib/integrations/sync-kit/after-write";
 import { collapseToTypeDayKeys } from "@/lib/rollups/measurement-rollups";
 import { shiftDateKey } from "@/lib/tz/format";
@@ -391,11 +391,10 @@ export async function writeGarminIntraday(
   }> = [];
   for (let i = 0; i < kept.length; i += GARMIN_INTRADAY_WRITE_CHUNK) {
     const chunk = kept.slice(i, i + GARMIN_INTRADAY_WRITE_CHUNK);
-    const rows = await prisma.$transaction(async (tx) => {
-      // The reconciler's per-account lock, so a summary write of the same
-      // account and this insert serialise like two reconcilers.
-      await lockMeasurementUser(tx, userId);
-      return tx.measurement.createManyAndReturn({
+    // The reconciler's per-account lock, so a summary write of the same
+    // account and this insert serialise like two reconcilers.
+    const rows = await underMeasurementLock(prisma, userId, (tx) =>
+      tx.measurement.createManyAndReturn({
         data: chunk.map((r) => ({
           userId,
           type: r.type as MeasurementType,
@@ -408,8 +407,8 @@ export async function writeGarminIntraday(
         })),
         skipDuplicates: true,
         select: { id: true, type: true, measuredAt: true },
-      });
-    });
+      }),
+    );
     inserted.push(...rows);
   }
   if (inserted.length > 0) {

@@ -28,8 +28,10 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+// First: it points the app at its own database role before the client is built.
+import { ownerClient } from "./as-app-role";
 import { cookieJar, headerJar } from "./mock-next-headers";
-import { getPrismaClient, truncateAllTables } from "./setup";
+import { truncateAllTables } from "./setup";
 import { countRows, modelTableMap, seedEveryTable } from "./wipe-seeder";
 import {
   INSTANCE_SCOPED,
@@ -79,13 +81,13 @@ async function managedProfileLockIsHeld(
 
 describe("DELETE /api/settings/data leaves nothing it promised to delete", () => {
   beforeEach(async () => {
-    await truncateAllTables(getPrismaClient());
+    await truncateAllTables(ownerClient);
     cookieJar.clear();
     headerJar.clear();
   });
 
   it("wipes every in-scope table and keeps exactly the declared set", async () => {
-    const prisma = getPrismaClient();
+    const prisma = ownerClient;
     const tables = modelTableMap();
 
     const user = await prisma.user.create({
@@ -242,7 +244,7 @@ describe("DELETE /api/settings/data leaves nothing it promised to delete", () =>
   });
 
   it("refuses a wipe that would remove a managed profile's last Guardian", async () => {
-    const prisma = getPrismaClient();
+    const prisma = ownerClient;
     const [guardian, profile] = await Promise.all([
       prisma.user.create({
         data: {
@@ -300,7 +302,7 @@ describe("DELETE /api/settings/data leaves nothing it promised to delete", () =>
   });
 
   it("makes a queued Guardian claim observe a completed data wipe", async () => {
-    const prisma = getPrismaClient();
+    const prisma = ownerClient;
     const [guardian, reserveGuardian, profile] = await Promise.all([
       prisma.user.create({
         data: {
@@ -418,7 +420,7 @@ describe("DELETE /api/settings/data leaves nothing it promised to delete", () =>
   });
 
   it("refuses without the typed confirmation and leaves the record alone", async () => {
-    const prisma = getPrismaClient();
+    const prisma = ownerClient;
 
     const user = await prisma.user.create({
       data: { username: "wipe-refused", email: "wipe-refused@example.test" },
@@ -452,7 +454,7 @@ describe("DELETE /api/settings/data leaves nothing it promised to delete", () =>
   });
 
   it("revokes a clinician share link so the token resolves to nothing", async () => {
-    const prisma = getPrismaClient();
+    const prisma = ownerClient;
 
     const user = await prisma.user.create({
       data: { username: "wipe-sharer", email: "wipe-sharer@example.test" },

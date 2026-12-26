@@ -37,7 +37,9 @@ import { formatLabReading } from "@/lib/labs/format-value";
 import { LabConvertedNote } from "./lab-converted-note";
 import { resolveNoteForUpdate } from "@/lib/labs/note-update";
 import { resolveValueForUpdate, valueEditSeed } from "@/lib/labs/value-update";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
 import { useTranslations } from "@/lib/i18n/context";
+import { parseDecimalEntry } from "@/lib/measurements/entry-units";
 import { invalidateKeys, labDependentKeys, queryKeys } from "@/lib/query-keys";
 
 import { ReferenceRangeBadge } from "./reference-range-badge";
@@ -51,6 +53,7 @@ import {
 import type { LabResultDto } from "./types";
 import { LabDayLink, useLabDate, useLabNumber } from "./use-lab-format";
 import { labUnitDisplay } from "@/lib/labs/dimensionless";
+import { instantFieldValue, instantFromField } from "@/lib/tz/instant-field";
 
 const NOTE_MAX_LENGTH = 2000;
 
@@ -66,20 +69,6 @@ const RANGE_RANK: Record<string, number> = {
   above: 2,
   unknown: 3,
 };
-
-function toDateTimeLocal(iso: string): string {
-  const d = new Date(iso);
-  const offset = d.getTimezoneOffset();
-  const local = new Date(d.getTime() - offset * 60 * 1000);
-  return local.toISOString().slice(0, 16);
-}
-
-function parseDecimal(raw: string): number | null {
-  const trimmed = raw.trim().replace(",", ".");
-  if (trimmed === "") return null;
-  const n = Number(trimmed);
-  return Number.isFinite(n) ? n : null;
-}
 
 /**
  * v1.18.1 — reverse-chronological reading history for one biomarker, with
@@ -128,10 +117,10 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
   });
 
   const [editingId, setEditingId] = useState<string | null>(null);
+  const timeZone = useFormTimezone(editingId);
   const editFormId = useId();
   const [editValue, setEditValue] = useState("");
-  // v1.18.9 — true when the row being edited is a qualitative reading; the
-  // editor then shows a text field and the PUT carries `valueText`.
+  // A qualitative reading: a text field, and the PUT carries `valueText`.
   const [editIsQualitative, setEditIsQualitative] = useState(false);
   const [editValueText, setEditValueText] = useState("");
   const [editTakenAt, setEditTakenAt] = useState("");
@@ -228,7 +217,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
     const seed = {
       value: reading.value !== null ? valueEditSeed(reading.value) : "",
       valueText: reading.valueText ?? "",
-      takenAt: toDateTimeLocal(reading.takenAt),
+      takenAt: instantFieldValue(reading.takenAt, timeZone),
       note: "",
     };
     setEditingId(reading.id);
@@ -253,9 +242,8 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
       setEditNote(detail.note ?? "");
       setEditSeed({ ...seed, note: detail.note ?? "" });
     } catch {
-      // The note couldn't be loaded. Flag it so the submit path omits `note`
-      // (preserving the stored ciphertext) rather than sending `null` and
-      // wiping a note we just failed to read.
+      // Flag it so the submit omits `note` and keeps the stored text, rather
+      // than wiping a note that just failed to load.
       setNoteLoadFailed(true);
     } finally {
       setEditLoading(false);
@@ -284,7 +272,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
       }
       qualitativeValue = trimmed;
     } else {
-      const parsed = parseDecimal(editValue);
+      const parsed = parseDecimalEntry(editValue);
       if (parsed === null) {
         setEditError(t("labs.form.requiredError"));
         return;
@@ -299,8 +287,8 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
           parsed,
         }) ?? null;
     }
-    const takenDate = new Date(editTakenAt);
-    if (Number.isNaN(takenDate.getTime())) {
+    const takenAt = instantFromField(editTakenAt, timeZone, editingTakenAt);
+    if (takenAt === null) {
       setEditError(t("labs.editTimestampError"));
       return;
     }
@@ -308,7 +296,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
       id: editingId,
       value: numericValue,
       valueText: qualitativeValue,
-      takenAt: takenDate.toISOString(),
+      takenAt,
       // `undefined` → omit `note` (server preserves the stored note when its
       // decrypted load failed); `null` → clear; text → set.
       note: resolveNoteForUpdate({
@@ -568,6 +556,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
             <div className="space-y-1.5">
               <Label htmlFor="lab-edit-takenAt">{t("labs.form.takenAt")}</Label>
               <DateTimeField
+                timeZone={timeZone}
                 id="lab-edit-takenAt"
                 range="past"
                 value={editTakenAt}

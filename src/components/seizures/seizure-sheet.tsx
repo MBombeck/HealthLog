@@ -24,6 +24,7 @@ import { SheetSection } from "@/components/ui/sheet-section";
 import { Textarea } from "@/components/ui/textarea";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import { localizedApiError } from "@/lib/api/localized-error";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
 import { useTranslations } from "@/lib/i18n/context";
 import { ilaeLabelKey, SEIZURE_ILAE_TYPES } from "@/lib/seizures/ilae";
 import {
@@ -43,11 +44,16 @@ import {
 import { cn } from "@/lib/utils";
 
 import { RescueDoses } from "./rescue-doses";
-import { nowLocalValue, toLocalValue, typeName } from "./seizure-format";
+import { typeName } from "./seizure-format";
 import {
   useSeizureEventMutations,
   type SeizureEventBody,
 } from "./use-seizures";
+import {
+  instantFieldValue,
+  instantFromField,
+  nowFieldValue,
+} from "@/lib/tz/instant-field";
 
 type Draft = {
   typeProfileId: string;
@@ -81,12 +87,15 @@ type Draft = {
 function draftOf(
   event: SeizureEventDTO | null,
   defaultType: string | null,
+  timeZone: string,
 ): Draft {
   const d = event?.durationSec ?? null;
   return {
     typeProfileId: event ? (event.typeProfileId ?? "") : (defaultType ?? ""),
     ilaeType: event?.ilaeType ?? "",
-    onsetAt: event ? toLocalValue(event.onsetAt) : nowLocalValue(),
+    onsetAt: event
+      ? instantFieldValue(event.onsetAt, timeZone)
+      : nowFieldValue(timeZone),
     onsetPrecision: event?.onsetPrecision ?? "APPROX",
     minutes: d === null ? "" : String(Math.floor(d / 60)),
     seconds: d === null ? "" : String(d % 60),
@@ -121,8 +130,18 @@ function toggle(list: string[], value: string): string[] {
     : [...list, value];
 }
 
-/** The body the draft stands for; text that was emptied clears its field. */
-export function bodyOf(draft: Draft): SeizureEventBody {
+/**
+ * The body the draft stands for; text that was emptied clears its field. An
+ * edit passes the onset the seizure is stored with. Throws on an onset that
+ * does not read, which the save shows as its error.
+ */
+export function bodyOf(
+  draft: Draft,
+  timeZone: string,
+  storedOnsetAt?: string,
+): SeizureEventBody {
+  const onsetAt = instantFromField(draft.onsetAt, timeZone, storedOnsetAt);
+  if (onsetAt === null) throw new RangeError("Invalid onset");
   const min = draft.minutes.trim() === "" ? null : Number(draft.minutes);
   const sec = draft.seconds.trim() === "" ? null : Number(draft.seconds);
   const durationSec =
@@ -131,7 +150,7 @@ export function bodyOf(draft: Draft): SeizureEventBody {
   return {
     typeProfileId: draft.typeProfileId || null,
     ilaeType: draft.ilaeType || null,
-    onsetAt: new Date(draft.onsetAt).toISOString(),
+    onsetAt,
     onsetPrecision: draft.onsetPrecision,
     durationSec,
     durationSource: durationSec === null ? "UNKNOWN" : draft.durationSource,
@@ -179,11 +198,12 @@ export function SeizureSheet({
 }) {
   const { t } = useTranslations();
   const { create, update, remove } = useSeizureEventMutations();
+  const timeZone = useFormTimezone();
   const [draft, setDraft] = useState<Draft>(() =>
-    draftOf(event, defaultTypeId),
+    draftOf(event, defaultTypeId, timeZone),
   );
   const [initial] = useState(() =>
-    JSON.stringify(draftOf(event, defaultTypeId)),
+    JSON.stringify(draftOf(event, defaultTypeId, timeZone)),
   );
   const [error, setError] = useState<string | null>(null);
   const editing = event !== null;
@@ -197,9 +217,12 @@ export function SeizureSheet({
     setError(null);
     try {
       if (editing) {
-        await update.mutateAsync({ id: event.id, body: bodyOf(draft) });
+        await update.mutateAsync({
+          id: event.id,
+          body: bodyOf(draft, timeZone, event.onsetAt),
+        });
       } else {
-        await create.mutateAsync(bodyOf(draft));
+        await create.mutateAsync(bodyOf(draft, timeZone));
       }
       toastWrittenOutcome(
         "success",
@@ -242,7 +265,7 @@ export function SeizureSheet({
       }
     >
       <div className="space-y-4">
-        <CoreFields {...dp} types={types} />
+        <CoreFields {...dp} types={types} timeZone={timeZone} />
         <DetailSections {...dp} />
 
         <FieldGroup htmlFor="seizure-note" label={t("seizures.sheet.note")}>
@@ -328,7 +351,8 @@ function CoreFields({
   set,
   readOnly,
   types,
-}: DraftProps & { types: SeizureTypeDTO[] }) {
+  timeZone,
+}: DraftProps & { types: SeizureTypeDTO[]; timeZone: string }) {
   const { t } = useTranslations();
   const dp = { draft, set, readOnly };
   return (
@@ -349,10 +373,11 @@ function CoreFields({
       />
       <FieldGroup htmlFor="seizure-onset" label={t("seizures.sheet.onset")}>
         <DateTimeField
+          timeZone={timeZone}
           id="seizure-onset"
           value={draft.onsetAt}
           onChange={(v) => set("onsetAt", v)}
-          max={nowLocalValue()}
+          max={nowFieldValue(timeZone)}
           required
           disabled={readOnly}
         />

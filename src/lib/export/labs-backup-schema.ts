@@ -27,9 +27,10 @@ export const labResultBackupSchema = z
     analyte: z.string().min(1),
     value: z.number().nullable().optional(),
     valueText: z.string().nullable().optional(),
-    // A qualitative reading ("positive", "trace") has no unit and is stored
-    // under its marker's empty one (`POST /api/labs`); the refine below keeps
-    // the unit required for every numeric reading.
+    // Empty under a marker nobody has given a unit yet: a qualitative reading
+    // ("positive", "trace"), and a number saved under the same marker
+    // (`POST /api/labs` keeps it, the marker editor gives both their unit
+    // later). The app writes all of these, so a restore takes all of them.
     unit: z.string(),
     referenceLow: z.number().nullable().optional(),
     referenceHigh: z.number().nullable().optional(),
@@ -55,27 +56,12 @@ export const labResultBackupSchema = z
     deletedAt: isoDateTime.nullable().optional(),
     updatedAt: isoDateTime.optional(),
   })
-  .passthrough()
-  .superRefine((reading, ctx) => {
-    const qualitative =
-      (reading.value === null || reading.value === undefined) &&
-      typeof reading.valueText === "string" &&
-      reading.valueText.length > 0;
-    if (reading.unit.length === 0 && !qualitative) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["unit"],
-        message: "A numeric lab reading needs its unit",
-      });
-    }
-  });
+  .passthrough();
 export const biomarkerBackupSchema = z
   .object({
     id: z.string().min(1).optional(),
     name: z.string().min(1),
-    // Empty for a qualitative marker, minted from a reading with no unit. The
-    // payload refine below refuses an empty unit on a marker a numeric
-    // reading is filed under.
+    // Empty for a marker minted from a reading with no unit.
     unit: z.string(),
     lowerBound: z.number().nullable().optional(),
     upperBound: z.number().nullable().optional(),

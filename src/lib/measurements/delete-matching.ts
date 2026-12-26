@@ -27,6 +27,7 @@ import type {
   Prisma,
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import { underMeasurementLock } from "@/lib/export/restore-lock";
 import { bloodPressureSiblings } from "@/lib/measurements/blood-pressure-reading";
 import {
   measurementFilterWhere,
@@ -122,24 +123,28 @@ export async function deleteMatching(
   // bound only stops a pass that tombstoned nothing from looping forever.
   const maxPasses = Math.ceil(count / DELETE_MATCHING_CHUNK) + 2;
   for (let pass = 0; pass < maxPasses; pass += 1) {
-    const { rows, tombstoned } = await prisma.$transaction(async (tx) => {
-      const batch = await tx.measurement.findMany({
-        where,
-        select: { id: true, type: true, source: true, measuredAt: true },
-        orderBy: { id: "asc" },
-        // dense-take: one chunk of the delete; each pass tombstones what it
-        // read, and the loop reads the next chunk until none is left.
-        take: DELETE_MATCHING_CHUNK,
-      });
-      if (batch.length === 0) return { rows: [], tombstoned: 0 };
-      const siblings = await bloodPressureSiblings(tx, userId, batch, "live");
-      const ids = [...batch, ...siblings].map((r) => r.id);
-      const result = await tx.measurement.updateMany({
-        where: { id: { in: ids }, userId, deletedAt: null },
-        data: { ...deletion, syncVersion: { increment: 1 } },
-      });
-      return { rows: [...batch, ...siblings], tombstoned: result.count };
-    });
+    const { rows, tombstoned } = await underMeasurementLock(
+      prisma,
+      userId,
+      async (tx) => {
+        const batch = await tx.measurement.findMany({
+          where,
+          select: { id: true, type: true, source: true, measuredAt: true },
+          orderBy: { id: "asc" },
+          // dense-take: one chunk of the delete; each pass tombstones what it
+          // read, and the loop reads the next chunk until none is left.
+          take: DELETE_MATCHING_CHUNK,
+        });
+        if (batch.length === 0) return { rows: [], tombstoned: 0 };
+        const siblings = await bloodPressureSiblings(tx, userId, batch, "live");
+        const ids = [...batch, ...siblings].map((r) => r.id);
+        const result = await tx.measurement.updateMany({
+          where: { id: { in: ids }, userId, deletedAt: null },
+          data: { ...deletion, syncVersion: { increment: 1 } },
+        });
+        return { rows: [...batch, ...siblings], tombstoned: result.count };
+      },
+    );
     if (rows.length === 0) break;
     deleted += tombstoned;
     for (const key of collapseToTypeDayKeys(

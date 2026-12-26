@@ -1,7 +1,9 @@
 "use client";
 
 /* ────────────────────────────────────────────────────────────────
- * OpenAI form — API key + model select + collapsed Base URL override.
+ * OpenAI form — API key + model select. No base URL: OpenAI is pinned to
+ * api.openai.com, and the `baseUrl` field of the wire is the Local
+ * provider's address, which a save here used to clear.
  * Save mutation flips both `aiProvider` (for the legacy single-result
  * resolver) and `aiOpenaiKeyEncrypted` (the user's key) so an OPENAI
  * pick is visible to every code path that reads the row.
@@ -31,7 +33,6 @@ import {
   uiToLegacyProviderEnum,
   type UserAIProvider,
 } from "./shared";
-import { InlineAction } from "@/components/ui/inline-action";
 
 export function OpenAIProviderForm({
   userProvider,
@@ -44,15 +45,13 @@ export function OpenAIProviderForm({
   const [apiKey, setApiKey] = useState("");
   const [modelChoice, setModelChoice] = useState<string>("");
   const [customModel, setCustomModel] = useState("");
-  const [baseUrl, setBaseUrl] = useState("");
-  const [showAdvanced, setShowAdvanced] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
   const submitInFlightRef = useRef(false);
 
   const seededKey =
     userProvider != null
-      ? `${userProvider.provider ?? ""}|${userProvider.model ?? ""}|${userProvider.baseUrl ?? ""}`
+      ? `${userProvider.provider ?? ""}|${userProvider.model ?? ""}`
       : null;
   const [previousSeed, setPreviousSeed] = useState<string | null>(null);
   if (seededKey && seededKey !== previousSeed) {
@@ -69,7 +68,6 @@ export function OpenAIProviderForm({
         setModelChoice(CUSTOM_MODEL_SENTINEL);
         setCustomModel(saved);
       }
-      setBaseUrl(userProvider.baseUrl ?? "");
     }
   }
 
@@ -85,7 +83,6 @@ export function OpenAIProviderForm({
       const body: Record<string, unknown> = {
         provider: uiToLegacyProviderEnum("openai"),
         model: effectiveModel || null,
-        baseUrl: baseUrl.trim() || null,
       };
       if (apiKey.trim()) body.openaiKey = apiKey.trim();
       await apiPatch("/api/user/ai-provider", body);
@@ -181,31 +178,6 @@ export function OpenAIProviderForm({
           />
         </div>
       )}
-
-      <div>
-        <InlineAction
-          tone="muted"
-          className="underline"
-          onClick={() => setShowAdvanced((v) => !v)}
-        >
-          {showAdvanced
-            ? t("settings.ai.openai.hideAdvanced")
-            : t("settings.ai.openai.showAdvanced")}
-        </InlineAction>
-        {showAdvanced && (
-          <div className="mt-2 space-y-1">
-            <Label htmlFor="ai-openai-base-url">
-              {t("settings.ai.openai.baseUrlLabel")}
-            </Label>
-            <Input
-              id="ai-openai-base-url"
-              value={baseUrl}
-              onChange={(e) => setBaseUrl(e.target.value)}
-              placeholder={t("settings.ai.openai.baseUrlPlaceholder")}
-            />
-          </div>
-        )}
-      </div>
 
       {msg && (
         <p className={`text-xs ${ok ? "text-success" : "text-destructive"}`}>

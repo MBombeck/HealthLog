@@ -3,7 +3,7 @@
  * daily-mean consolidation of high-frequency spot HealthKit metrics
  * (walking speed/step length, respiratory rate, audio exposure).
  *
- * Modelled on `step-consolidation.ts`: a discovery query enqueues one
+ * A boot-time converging backfill: a discovery query enqueues one
  * job per user still holding live per-sample mean-type rows, the
  * per-user handler runs `consolidateDailyMean`, and the pass is
  * idempotent across reboots (consolidated rows are deleted, before v1.42
@@ -51,6 +51,8 @@ export async function runMeanConsolidationForUser(
   perSampleRowsSoftDeleted: number;
   /** Days whose fold threw and were stepped over; retried next run. */
   daysFailed: number;
+  /** Why the first of them failed (`failedDayCode`); null when none did. */
+  firstFailureCode: string | null;
   stoppedEarly: boolean;
 }> {
   const summary = await consolidateDailyMean(prisma, {
@@ -78,6 +80,7 @@ export async function runMeanConsolidationForUser(
     daysConsolidated: summary.totals.daysConsolidated,
     perSampleRowsSoftDeleted: summary.totals.perSampleRowsSoftDeleted,
     daysFailed: summary.totals.daysFailed,
+    firstFailureCode: summary.firstFailureCode ?? null,
     stoppedEarly: summary.stoppedEarly,
   };
 }

@@ -38,11 +38,10 @@
  *      with no rounding and no re-derivation, so a metric account's
  *      stored height is bit-for-bit unchanged by this release.
  *
- * A height first entered in centimetres and then read on the imperial
- * branch snaps to the nearest whole inch (180 cm reads as 5 ft 11 in)
- * and re-canonicalises to 180.34 cm on the next save. That single snap
- * is inherent to changing the entry granularity; every save after it is
- * stable.
+ * A height first entered in centimetres reads on the imperial branch as
+ * the nearest whole inch (180 cm as 5 ft 11 in). A save that leaves the
+ * fields as they opened keeps the stored 180 cm (`heightPatch`); only a
+ * height the person typed is written in the inch grid.
  */
 import type { UnitPreference } from "@/lib/measurements/display-transform";
 
@@ -126,6 +125,39 @@ export interface HeightUnitAdapter {
   toCanonicalCm(draft: HeightDraft): number | null;
   /** Input limits for the slots this branch renders. */
   bounds: typeof ENTRY_BOUNDS;
+}
+
+/** What a profile save says about the height: nothing while it is untouched. */
+export function heightPatch(
+  adapter: HeightUnitAdapter,
+  draft: HeightDraft,
+  opened: HeightDraft,
+): { heightCm?: number | null } {
+  const slots = ["cm", "feet", "inches"] as const;
+  return slots.every((slot) => draft[slot] === opened[slot])
+    ? {}
+    : { heightCm: adapter.toCanonicalCm(draft) };
+}
+
+/**
+ * The draft and what it opened with, said in another unit. An untouched height
+ * is read from the stored centimetres again, so switching there and back shows
+ * 180, not the 180.34 its inches stand for. A height the person edited keeps
+ * its opening text in the old unit: 180 and 181 cm are both 5 ft 11 in, and
+ * converted together the edit would read as untouched.
+ */
+export function heightInUnit(
+  from: HeightUnitAdapter,
+  to: HeightUnitAdapter,
+  draft: HeightDraft,
+  opened: HeightDraft,
+  storedCm: number | null | undefined,
+): { draft: HeightDraft; opened: HeightDraft } {
+  if ("heightCm" in heightPatch(from, draft, opened)) {
+    return { draft: to.toDraft(from.toCanonicalCm(draft)), opened };
+  }
+  const untouched = to.toDraft(storedCm);
+  return { draft: untouched, opened: untouched };
 }
 
 function roundTo(value: number, decimals: number): number {

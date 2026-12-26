@@ -7,16 +7,38 @@
 import { describe, expect, it, vi } from "vitest";
 
 const rows = vi.hoisted(() => ({
-  value: [] as unknown[],
+  value: [] as NewestPerTypeRow[],
   capped: [] as string[],
 }));
-vi.mock("@/lib/measurements/newest-per-type", () => ({
-  readNewestRowsPerType: vi.fn(async () => ({
-    rows: rows.value,
-    cappedTypes: rows.capped,
-  })),
-}));
+// The read narrows each day to the ladder's source, as the real one does; only
+// its statement is replaced by the fixture rows.
+vi.mock("@/lib/measurements/newest-per-type", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/measurements/newest-per-type")>();
+  return {
+    ...actual,
+    readNewestRowsPerType: vi.fn(
+      async (
+        _userId: string,
+        _types: unknown,
+        { ladder }: { ladder: SourceLadder },
+      ) => ({
+        rows: actual.narrowToSourceLadder(
+          rows.value,
+          ladder.priorityJson,
+          ladder.timeZone,
+          new Set(rows.capped),
+        ),
+        cappedTypes: rows.capped,
+      }),
+    ),
+  };
+});
 
+import type {
+  NewestPerTypeRow,
+  SourceLadder,
+} from "@/lib/measurements/newest-per-type";
 import { readSnapshotMeasurementRows } from "../snapshot-prelude";
 
 const base = {
@@ -25,6 +47,7 @@ const base = {
   externalId: null,
   sleepStage: null,
   glucoseContext: null,
+  timeZone: null,
 };
 
 describe("readSnapshotMeasurementRows", () => {
@@ -64,13 +87,17 @@ describe("readSnapshotMeasurementRows", () => {
       "u1",
       ["ACTIVITY_STEPS", "WEIGHT"],
       new Date("2026-05-01T00:00:00Z"),
-      "UTC",
-      { steps: ["APPLE_HEALTH", "GARMIN"] },
+      {
+        priorityJson: {
+          metricPriority: { steps: ["APPLE_HEALTH", "GARMIN"] },
+        },
+        timeZone: "UTC",
+      },
     );
     const steps = out.filter((r) => r.type === "ACTIVITY_STEPS");
     expect(steps).toHaveLength(1);
     expect(steps[0]!.value).toBe(8000);
-    expect(steps[0]!.measuredAt.toISOString()).toBe("2026-06-01T20:00:00.000Z");
+    expect(steps[0]!.measuredAt.toISOString()).toBe("2026-06-01T18:00:00.000Z");
     expect(out.filter((r) => r.type === "WEIGHT").map((r) => r.value)).toEqual([
       80,
     ]);
@@ -78,7 +105,7 @@ describe("readSnapshotMeasurementRows", () => {
 
   it("leaves out the oldest day of a type the row cap cut", async () => {
     // Newest first up to the cap: the first day kept only its evening.
-    const step = (at: string, value: number) => ({
+    const step = (at: string, value: number): NewestPerTypeRow => ({
       ...base,
       type: "ACTIVITY_STEPS",
       value,
@@ -95,8 +122,7 @@ describe("readSnapshotMeasurementRows", () => {
       "u1",
       ["ACTIVITY_STEPS"],
       new Date("2026-05-01T00:00:00Z"),
-      "UTC",
-      null,
+      { priorityJson: null, timeZone: "UTC" },
     );
     expect(out.map((r) => [r.measuredAt.toISOString(), r.value])).toEqual([
       ["2026-06-02T18:00:00.000Z", 8000],
@@ -107,8 +133,7 @@ describe("readSnapshotMeasurementRows", () => {
       "u1",
       ["ACTIVITY_STEPS"],
       new Date("2026-05-01T00:00:00Z"),
-      "UTC",
-      null,
+      { priorityJson: null, timeZone: "UTC" },
     );
     expect(whole.map((r) => r.value)).toEqual([400, 8000]);
   });

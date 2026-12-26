@@ -62,7 +62,8 @@ import {
 const MOOD_DESC_COLUMNS: ReadonlySet<string> = new Set(["moodLoggedAt"]);
 import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
-import { useTranslations, useFormatters } from "@/lib/i18n/context";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { MOOD_LABEL_KEYS, MOOD_SCORE_BY_ENUM } from "@/lib/mood/labels";
 import {
   invalidateKeys,
@@ -100,7 +101,7 @@ import {
   moodContextPayload,
   type MoodContextState,
 } from "./mood-context-fields";
-import { dayOfLocalInput, useLinkedDayContext } from "./use-linked-day-context";
+import { useEntryLinkedDay } from "./use-linked-day-context";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api/api-fetch";
 import { MOOD_LIST_PAGE_SIZE as PAGE_SIZE } from "@/lib/mood/list-page-size";
 import { localizedApiError } from "@/lib/api/localized-error";
@@ -108,6 +109,11 @@ import {
   droppedAnyLinkKeys,
   type DroppedLinkKeysWire,
 } from "@/lib/mood/dropped-link-keys";
+import {
+  instantFieldValue,
+  instantFromField,
+  nowFieldValue,
+} from "@/lib/tz/instant-field";
 
 // The score map under its local name; `@/lib/mood/labels` owns it.
 const MOOD_SCORES = MOOD_SCORE_BY_ENUM as Record<string, number>;
@@ -119,13 +125,6 @@ const MOOD_LEVELS_LIST = [
   "SCHLECHT",
   "LAUSIG",
 ] as const;
-
-function toDateTimeLocalValue(isoString: string): string {
-  const date = new Date(isoString);
-  const offset = date.getTimezoneOffset();
-  const local = new Date(date.getTime() - offset * 60 * 1000);
-  return local.toISOString().slice(0, 16);
-}
 
 interface MoodListProps {
   /**
@@ -179,9 +178,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
   // v1.15.13 — page-scoped multi-select selection (current page ids only).
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
 
-  // v1.16.8 — per-entry note expansion. Notes were readable in full only
-  // through the edit sheet (desktop hover tooltip aside); the row now
-  // toggles between the clamped preview and the complete text.
+  // The rows whose note is shown in full instead of clamped.
   const [expandedNoteIds, setExpandedNoteIds] = useState<Set<string>>(
     () => new Set(),
   );
@@ -189,6 +186,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
     setExpandedNoteIds((prev) => toggleId(prev, id));
 
   const [editing, setEditing] = useState<MoodEntry | null>(null);
+  const timeZone = useFormTimezone(editing);
   const [editMood, setEditMood] = useState("");
   const { getRadioProps: getEditMoodRadioProps } = useRovingRadioGroup({
     count: MOOD_LEVELS_LIST.length,
@@ -444,7 +442,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
       tagKeys: string[];
       ratedFactors: RatedFactor[];
       levelA: LevelAState;
-      context: MoodContextState;
+      context: ReturnType<typeof moodContextPayload>;
       note: string | null;
       moodLoggedAt: string;
     }) => {
@@ -460,7 +458,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
         // Always stated on this path, and `null` when every section is empty:
         // the dialog shows the whole context, so an omission here would leave
         // a context the person just cleared sitting on the row.
-        context: moodContextPayload(context),
+        context,
         note,
         moodLoggedAt,
       });
@@ -509,15 +507,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
   // v1.38 — the linked figures for the entry being edited, read for its own
   // local day. Only while a dialog is open: a list of fifty rows must not cost
   // fifty module reads.
-  const editLinked = useLinkedDayContext(
-    dayOfLocalInput(editMoodLoggedAt),
-    editing !== null,
-    // The entry's OWN zone, not the browser's. An entry logged abroad decided
-    // which day it belongs to when it was written; re-reading that day under
-    // whichever zone the correction is being made from would shift the night
-    // beside it by hours with nothing on screen saying so.
-    editing?.tz ?? null,
-  );
+  const editLinked = useEntryLinkedDay(editing, editMoodLoggedAt, timeZone);
 
   const totalPages = data ? Math.ceil(data.meta.total / PAGE_SIZE) : 0;
 
@@ -530,9 +520,9 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
         a.key.localeCompare(b.key),
       ),
       levelA: levelAFromEntry(entry),
-      context: moodContextFromEntry(entry.context),
+      context: moodContextFromEntry(entry.context, timeZone),
       note: entry.note ?? "",
-      moodLoggedAt: toDateTimeLocalValue(entry.moodLoggedAt),
+      moodLoggedAt: instantFieldValue(entry.moodLoggedAt, timeZone),
     };
     setEditing(entry);
     setEditMood(seed.mood);
@@ -573,8 +563,9 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
     e.preventDefault();
     if (!editing || !editMood) return;
 
-    const measuredDate = new Date(editMoodLoggedAt);
-    if (Number.isNaN(measuredDate.getTime())) {
+    const stored = editing.moodLoggedAt;
+    const at = instantFromField(editMoodLoggedAt, timeZone, stored);
+    if (at === null) {
       setEditError(t("mood.invalidTimestamp"));
       return;
     }
@@ -594,9 +585,13 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
       tagKeys: editTagKeys,
       ratedFactors: editRatedFactors,
       levelA: editLevelA,
-      context: editContext,
+      context: moodContextPayload(
+        editContext,
+        timeZone,
+        editing.context?.eventAt,
+      ),
       note: trimmedNote.length > 0 ? trimmedNote : null,
-      moodLoggedAt: measuredDate.toISOString(),
+      moodLoggedAt: at,
     });
   }
 
@@ -902,11 +897,12 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
             <div className="space-y-2">
               <Label htmlFor="edit-mood-logged-at">{t("mood.timestamp")}</Label>
               <DateTimeField
+                timeZone={timeZone}
                 id="edit-mood-logged-at"
                 value={editMoodLoggedAt}
                 onChange={setEditMoodLoggedAt}
                 // v1.17 — match the server bound: no future instant.
-                max={toDateTimeLocalValue(new Date().toISOString())}
+                max={nowFieldValue(timeZone)}
                 required
               />
             </div>
@@ -937,6 +933,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
 
             {/* v1.38 — the day context, seeded from the entry. */}
             <MoodContextSections
+              timeZone={timeZone}
               value={editContext}
               onChange={setEditContext}
             />

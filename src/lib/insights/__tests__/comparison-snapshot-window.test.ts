@@ -1,23 +1,24 @@
 /**
  * v1.20.1 — the comparison-snapshot builder must bound its per-type
- * measurement read instead of scanning a user's entire history. v1.28.46
- * perf — it now computes the two means it actually reads (avg30 + one
- * baseline mean) as DB-side AVG aggregates over the exact windows, instead
- * of pulling every raw row into JS and averaging there. The snapshot only
- * feeds summarize()'s avg30 / avg30LastMonth / avg30LastYear, and only two
- * of those are read per call.
+ * measurement read instead of scanning a user's entire history: it computes
+ * the two means it reads (avg30 and one baseline mean) in the database over
+ * the exact windows.
  *
  * These tests pin:
- *   - non-sleep types compute via `measurement.aggregate({ _avg })`, never a
- *     raw row read, over the exact half-open windows summarize() uses,
+ *   - non-sleep types compute via `canonicalWindowAverage`, never a raw row
+ *     read nor an aggregate over every source, over the exact half-open
+ *     windows summarize() uses,
  *   - SLEEP_DURATION stays on the raw ~400-day findMany path (per-night
  *     reconstruction cannot be a bare SQL AVG),
- *   - OUTPUT-EQUIVALENCE: the aggregate path produces byte-identical
- *     currentAvg / baselineAvg / delta / deltaPercent to the previous
- *     raw-findMany-then-summarize() implementation, for a fixture dataset.
+ *   - OUTPUT-EQUIVALENCE: with one source the path produces byte-identical
+ *     currentAvg / baselineAvg / delta / deltaPercent to
+ *     raw-findMany-then-summarize(), for a fixture dataset.
+ * Which source a day keeps is the database's work:
+ * `tests/integration/point-value-source-ladder.test.ts`.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+import { Prisma } from "@/generated/prisma/client";
 import { summarize, type DataPoint } from "@/lib/analytics/trends";
 
 const findUnique = vi.fn();
@@ -71,6 +72,32 @@ function avgWindow(
   return slice.reduce((s, r) => s + r.value, 0) / slice.length;
 }
 
+/** The type and window one window-average statement binds. */
+function windowOf(call: unknown[]): {
+  type: string;
+  gt: Date;
+  lte?: Date;
+} {
+  const [strings, ...values] = call as [TemplateStringsArray, ...unknown[]];
+  const bound = Prisma.sql(strings, ...(values as string[])).values;
+  // The whole-day bounds of the source pick come first, then the window.
+  const dates = bound.filter((v): v is Date => v instanceof Date);
+  const [gt, lte] = dates.slice(dates.length / 2);
+  return { type: String(bound[1]), gt, lte };
+}
+
+const windows = () => queryRaw.mock.calls.map(windowOf);
+
+/** Answer each window-average statement from `mean`. */
+function answerWindows(
+  mean: (w: ReturnType<typeof windowOf>) => number | null,
+) {
+  queryRaw.mockImplementation(async (...call: unknown[]) => {
+    const value = mean(windowOf(call));
+    return value === null ? [] : [{ mean: value }];
+  });
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   // Comparison toggle ON → the builder runs its per-type reads. The baseline
@@ -85,13 +112,11 @@ beforeEach(() => {
   // No sleep rows by default; the raw findMany path only serves SLEEP_DURATION.
   measurementFindMany.mockResolvedValue([]);
   // No measurements by default; individual tests override per call.
-  measurementAggregate.mockResolvedValue({ _avg: { value: null } });
-  // Pulse reads its day-weighted window mean through one raw query per window.
-  queryRaw.mockResolvedValue([]);
+  answerWindows(() => null);
 });
 
-describe("buildComparisonSnapshotForUser — aggregate windows", () => {
-  it("computes non-sleep means via aggregate with the exact half-open windows", async () => {
+describe("buildComparisonSnapshotForUser — windows", () => {
+  it("computes non-sleep means in the database with the exact half-open windows", async () => {
     findUnique.mockResolvedValue({
       dashboardWidgetsJson: {
         version: 1,
@@ -103,42 +128,26 @@ describe("buildComparisonSnapshotForUser — aggregate windows", () => {
     await buildComparisonSnapshotForUser("u1");
     const after = Date.now();
 
-    // Every non-sleep type issues exactly two aggregate reads (current +
-    // baseline). None issues a raw non-sleep findMany.
-    expect(measurementAggregate).toHaveBeenCalled();
-    const currentCalls: { gt: Date }[] = [];
-    const baselineCalls: { gt: Date; lte: Date }[] = [];
-    for (const call of measurementAggregate.mock.calls) {
-      const where = (call[0] as { where: Record<string, unknown> }).where;
-      expect(where).toMatchObject({ userId: "u1", deletedAt: null });
-      const measuredAt = where.measuredAt as {
-        gt: Date;
-        lte?: Date;
-      };
-      expect(measuredAt.gt).toBeInstanceOf(Date);
-      if (measuredAt.lte)
-        baselineCalls.push(measuredAt as { gt: Date; lte: Date });
-      else currentCalls.push(measuredAt as { gt: Date });
-    }
+    // An aggregate over every source blends a second device in.
+    expect(measurementAggregate).not.toHaveBeenCalled();
+    const current = windows().filter((w) => !w.lte);
+    const baseline = windows().filter((w) => w.lte);
     // current window: measuredAt > now - 30d (no upper bound).
-    for (const w of currentCalls) {
-      const gtMs = w.gt.getTime();
-      expect(gtMs).toBeGreaterThanOrEqual(before - 30 * DAY);
-      expect(gtMs).toBeLessThanOrEqual(after - 30 * DAY);
+    for (const w of current) {
+      expect(w.gt.getTime()).toBeGreaterThanOrEqual(before - 30 * DAY);
+      expect(w.gt.getTime()).toBeLessThanOrEqual(after - 30 * DAY);
     }
     // lastMonth baseline window: (now - 60d, now - 30d].
-    for (const w of baselineCalls) {
-      const gtMs = w.gt.getTime();
-      const lteMs = w.lte.getTime();
-      expect(gtMs).toBeGreaterThanOrEqual(before - 60 * DAY);
-      expect(gtMs).toBeLessThanOrEqual(after - 60 * DAY);
-      expect(lteMs).toBeGreaterThanOrEqual(before - 30 * DAY);
-      expect(lteMs).toBeLessThanOrEqual(after - 30 * DAY);
+    for (const w of baseline) {
+      expect(w.gt.getTime()).toBeGreaterThanOrEqual(before - 60 * DAY);
+      expect(w.gt.getTime()).toBeLessThanOrEqual(after - 60 * DAY);
+      expect(w.lte!.getTime()).toBeGreaterThanOrEqual(before - 30 * DAY);
+      expect(w.lte!.getTime()).toBeLessThanOrEqual(after - 30 * DAY);
     }
-    // Five non-sleep, non-pulse types × 2 windows = 10 aggregate reads; no raw
-    // non-sleep read. Pulse reads its day-weighted mean instead (below).
-    expect(currentCalls.length).toBe(5);
-    expect(baselineCalls.length).toBe(5);
+    // Six non-sleep types, one read per window.
+    expect(new Set(current.map((w) => w.type)).size).toBe(6);
+    expect(current).toHaveLength(6);
+    expect(baseline).toHaveLength(6);
   });
 
   it("reads SLEEP_DURATION through the raw ~400-day findMany, never aggregate", async () => {
@@ -161,43 +170,32 @@ describe("buildComparisonSnapshotForUser — aggregate windows", () => {
     const before = Date.now();
     await buildComparisonSnapshotForUser("u1"); // default baseline = lastYear
     const after = Date.now();
-    const baselineCalls = measurementAggregate.mock.calls
-      .map(
-        (c) =>
-          (c[0] as { where: { measuredAt: { gt: Date; lte?: Date } } }).where
-            .measuredAt,
-      )
-      .filter((m): m is { gt: Date; lte: Date } => m.lte != null);
-    expect(baselineCalls.length).toBe(5);
-    for (const w of baselineCalls) {
-      const gtMs = w.gt.getTime();
-      const lteMs = w.lte.getTime();
-      expect(gtMs).toBeGreaterThanOrEqual(before - 395 * DAY);
-      expect(gtMs).toBeLessThanOrEqual(after - 395 * DAY);
-      expect(lteMs).toBeGreaterThanOrEqual(before - 365 * DAY);
-      expect(lteMs).toBeLessThanOrEqual(after - 365 * DAY);
+    const baseline = windows().filter((w) => w.lte);
+    expect(baseline).toHaveLength(6);
+    for (const w of baseline) {
+      expect(w.gt.getTime()).toBeGreaterThanOrEqual(before - 395 * DAY);
+      expect(w.gt.getTime()).toBeLessThanOrEqual(after - 395 * DAY);
+      expect(w.lte!.getTime()).toBeGreaterThanOrEqual(before - 365 * DAY);
+      expect(w.lte!.getTime()).toBeLessThanOrEqual(after - 365 * DAY);
     }
   });
 });
 
 describe("buildComparisonSnapshotForUser — pulse", () => {
   // A pulse window average is the mean of its days, each the mean of its
-  // hours' means, so a workout's dense readings do not decide the delta. A
-  // bare AVG cannot express it, so pulse never goes through the aggregate.
+  // hours' means, so a workout's dense readings do not decide the delta.
   it("reads pulse through the day-weighted query, never the reading AVG", async () => {
-    queryRaw
-      .mockResolvedValueOnce([{ mean: 64 }])
-      .mockResolvedValueOnce([{ mean: 60 }]);
+    answerWindows((w) => (w.type === "PULSE" ? (w.lte ? 60 : 64) : null));
     const snapshot = await buildComparisonSnapshotForUser("u1");
-    const pulseAggregates = measurementAggregate.mock.calls.filter(
-      (c) => (c[0] as { where: { type: string } }).where.type === "PULSE",
-    );
-    expect(pulseAggregates).toHaveLength(0);
-    expect(queryRaw).toHaveBeenCalledTimes(2);
-    expect(JSON.stringify(queryRaw.mock.calls[0])).toContain("day_weight");
+    for (const [strings, ...values] of queryRaw.mock.calls) {
+      expect(Prisma.sql(strings, ...values).sql).toContain("day_weight");
+    }
     const pulse = snapshot!.metrics.find((m) => m.type === "pulse");
-    expect(pulse).toMatchObject({ unit: "bpm" });
-    expect([pulse!.currentAvg, pulse!.baselineAvg].sort()).toEqual([60, 64]);
+    expect(pulse).toMatchObject({
+      unit: "bpm",
+      currentAvg: 64,
+      baselineAvg: 60,
+    });
   });
 });
 
@@ -225,17 +223,10 @@ describe("buildComparisonSnapshotForUser — output-equivalence to the raw-avera
       { measuredAt: new Date(now - 120 * DAY), value: 99.0 },
     ];
 
-    // The aggregate mock is the "database": it applies the builder's window
-    // and averages the fixture rows.
-    measurementAggregate.mockImplementation(
-      async (args: {
-        where: { type: string; measuredAt: { gt?: Date; lte?: Date } };
-      }) => {
-        if (args.where.type !== "WEIGHT") return { _avg: { value: null } };
-        return {
-          _avg: { value: avgWindow(weightRows, args.where.measuredAt) },
-        };
-      },
+    // The mock is the "database": it averages the fixture rows of the window
+    // the statement binds.
+    answerWindows((w) =>
+      w.type === "WEIGHT" ? avgWindow(weightRows, w) : null,
     );
 
     const snapshot = await buildComparisonSnapshotForUser("u1");
@@ -269,7 +260,7 @@ describe("buildComparisonSnapshotForUser — output-equivalence to the raw-avera
   });
 
   it("drops a metric with no data in either window (parity with the old filter)", async () => {
-    // Default aggregate mock returns null for every window → every non-sleep
+    // The default answer is empty for every window → every non-sleep
     // metric is null/null and filtered out; sleep has no rows too.
     const snapshot = await buildComparisonSnapshotForUser("u1");
     expect(snapshot).not.toBeNull();
@@ -286,7 +277,7 @@ describe("buildComparisonSnapshotForUser — output-equivalence to the raw-avera
     });
     const snapshot = await buildComparisonSnapshotForUser("u1");
     expect(snapshot).toBeNull();
-    expect(measurementAggregate).not.toHaveBeenCalled();
+    expect(queryRaw).not.toHaveBeenCalled();
     expect(measurementFindMany).not.toHaveBeenCalled();
   });
 
@@ -299,12 +290,7 @@ describe("buildComparisonSnapshotForUser — output-equivalence to the raw-avera
       },
       unitPreference: "imperial",
     });
-    measurementAggregate.mockImplementation(
-      async (args: { where: { type: string; measuredAt: { lte?: Date } } }) =>
-        args.where.type === "WEIGHT"
-          ? { _avg: { value: args.where.measuredAt.lte ? 82 : 80 } }
-          : { _avg: { value: null } },
-    );
+    answerWindows((w) => (w.type === "WEIGHT" ? (w.lte ? 82 : 80) : null));
     // Seven-hour nights, stored in minutes. Each at midday UTC of its own
     // calendar day: `now - n * DAY` keeps the wall-clock hour only between
     // two clock changes, and run late in the evening across one, two of the

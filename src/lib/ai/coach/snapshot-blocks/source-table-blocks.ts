@@ -8,7 +8,7 @@ import type { IsoWeekday } from "@/lib/week-start";
 import type { SleepStageRow } from "@/lib/analytics/sleep-night";
 import { loadNativeSleepDebt } from "@/lib/insights/derived/native-sleep-debt";
 import { loadFreeWeekdaySpansForPrompt } from "@/lib/profile/life-circumstances";
-import type { ReferenceMetric } from "@/lib/reference-ranges";
+import type { GroundingValues } from "../reference-grounding";
 import type { RegisterBlock } from "../series-condense";
 import type { CoachProvenance, CoachScopeSource } from "../types";
 import type { CoachProvenanceMetric } from "../provenance-metric";
@@ -47,7 +47,7 @@ interface SourceTableBlocksContext {
   metrics: Set<CoachProvenanceMetric>;
   counts: NonNullable<CoachProvenance["counts"]>;
   registerBlock: RegisterBlock;
-  groundingValues: Map<ReferenceMetric, number>;
+  groundingValues: GroundingValues;
 }
 
 export async function buildSourceTableBlocks(

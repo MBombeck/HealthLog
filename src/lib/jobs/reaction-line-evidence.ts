@@ -2,6 +2,11 @@
  * The evidence block of the arrival line (`reaction-line.ts`): the exact new
  * datum first, then the context the digest already computed.
  */
+import {
+  isExcludedFromModels,
+  withoutExcludedData,
+  type ModelExclusions,
+} from "@/lib/ai/model-exclusions";
 import { countsModelExcludedPillar } from "@/lib/analytics/score/model-bound";
 
 /**
@@ -13,10 +18,16 @@ import { countsModelExcludedPillar } from "@/lib/analytics/score/model-bound";
  * may not see: the digest holds the live composite, not its pillars, so a
  * score built on the questionnaires (or on a composition it does not name)
  * is left out rather than recomposed.
+ *
+ * The context passes the person's exclusions (`model-exclusions.ts`): the
+ * leading signal goes only when it is not about an excluded metric, and the
+ * health score, built from every metric, goes only when no measure is
+ * deselected. The briefing's lead goes only then too: the stored briefing may
+ * have been written before the person deselected the measure it speaks of.
  */
 export function buildEvidence(
   arrived: string,
-  digest: {
+  unfiltered: {
     score: {
       value: number;
       band: string;
@@ -29,7 +40,15 @@ export function buildEvidence(
     topSignal: { headline: string; delta: string | null } | null;
     briefingLead: string | null;
   },
+  exclusions: ModelExclusions,
 ): string {
+  const kept = !isExcludedFromModels("healthScore", exclusions);
+  const digest = {
+    score: kept ? unfiltered.score : null,
+    topSignal:
+      withoutExcludedData(unfiltered.topSignal, exclusions).value ?? null,
+    briefingLead: kept ? unfiltered.briefingLead : null,
+  };
   const parts: string[] = [arrived];
   if (
     digest.score &&

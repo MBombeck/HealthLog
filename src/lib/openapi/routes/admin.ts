@@ -441,6 +441,15 @@ export const adminDiagnosticPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           content: { "application/json": { schema: errorEnvelope } },
         },
         ...stdResponses,
+        "400": {
+          description: "The body is not parseable JSON. Nothing was queued.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "413": {
+          description:
+            "The body is larger than the route accepts. Nothing was queued.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
       },
     },
   },

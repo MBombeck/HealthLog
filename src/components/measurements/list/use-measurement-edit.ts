@@ -8,6 +8,7 @@ import { useSeededFormDismissal } from "@/components/forms/use-seeded-form-dismi
 import { ApiError, apiPut } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { toCanonicalMgdl } from "@/lib/glucose";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { transformRescales } from "@/lib/measurements/display-transform";
 import { getUnitForType } from "@/lib/measurements/unit-map";
@@ -26,13 +27,10 @@ import {
   type GlucoseContextValue,
 } from "../glucose-context-select";
 
-import {
-  MAX_COMMENT_LENGTH,
-  toDateTimeLocalValue,
-  type Measurement,
-} from "./list-model";
+import { MAX_COMMENT_LENGTH, type Measurement } from "./list-model";
 import type { MeasurementListData } from "./use-measurement-list-data";
 import type { MeasurementRowDisplay } from "./use-measurement-row-display";
+import { instantFieldValue, instantFromField } from "@/lib/tz/instant-field";
 
 /**
  * The edit input's seed: the number the row shows, in the unit the label
@@ -148,10 +146,11 @@ function editDraftFor(
     "unitDisplay" | "editsConvertedGlucose" | "rowDisplay"
   >,
   measurement: Measurement,
+  timeZone: string,
 ): EditDraft {
   return {
     value: String(editSeedValue(display, measurement)),
-    measuredAt: toDateTimeLocalValue(measurement.measuredAt),
+    measuredAt: instantFieldValue(measurement.measuredAt, timeZone),
     notes: (measurement.notes ?? "").slice(0, MAX_COMMENT_LENGTH),
     glucoseContext: toGlucoseContextValue(measurement.glucoseContext),
   };
@@ -192,6 +191,7 @@ export function useMeasurementEdit({
   const fmt = useFormatters();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<Measurement | null>(null);
+  const timeZone = useFormTimezone(editing);
   const [editValue, setEditValue] = useState("");
   const [editMeasuredAt, setEditMeasuredAt] = useState("");
   const [editNotes, setEditNotes] = useState("");
@@ -208,8 +208,7 @@ export function useMeasurementEdit({
   // A refused value is said under the value input, not in the banner.
   const [editValueError, setEditValueError] = useState<string | null>(null);
   const [editDeleteDialogOpen, setEditDeleteDialogOpen] = useState(false);
-  // The error banner is linked to the inputs through `aria-describedby`, so a
-  // screen reader announces why a submit was refused.
+  // Links the banner to the inputs, so a refused submit is announced.
   const editErrorId = useId();
   // The sheet's footer is a slot the form portals its buttons into.
   const editFormId = useId();
@@ -270,7 +269,7 @@ export function useMeasurementEdit({
       return;
     }
 
-    const seed = editDraftFor(display, measurement);
+    const seed = editDraftFor(display, measurement, timeZone);
     setEditing(measurement);
     setEditValue(seed.value);
     setEditMeasuredAt(seed.measuredAt);
@@ -317,15 +316,18 @@ export function useMeasurementEdit({
       return;
     }
 
-    const measuredDate = new Date(editMeasuredAt);
-    if (Number.isNaN(measuredDate.getTime())) {
+    const measuredAt = instantFromField(
+      editMeasuredAt,
+      timeZone,
+      editing.measuredAt,
+    );
+    if (measuredAt === null) {
       setEditError(t("measurements.invalidTimestamp"));
       return;
     }
 
     const canonicalValue = storedValueFor(display, editing, parsedValue);
-    // The server refuses a changed value outside the type's band; say so at
-    // the field before sending, in the unit the input shows.
+    // The server refuses a changed value outside the band; say so up front.
     if (
       editValue !== editSeed.value &&
       validateMeasurementRange(editing.type, canonicalValue) !== null
@@ -336,11 +338,10 @@ export function useMeasurementEdit({
 
     updateMutation.mutate({
       id: editing.id,
-      // An untouched value is not sent: converted back from mmol/L or pounds
-      // it can land a rounding step off the stored one, which a connected
-      // source's row would refuse as a value edit.
+      // An untouched value is not sent: converted back it can land a rounding
+      // step off, which a connected source's row refuses as a value edit.
       ...(editValue !== editSeed.value && { value: canonicalValue }),
-      measuredAt: measuredDate.toISOString(),
+      measuredAt,
       notes: editNotes.trim() ? editNotes.trim() : null,
       ...(editing.type === "BLOOD_GLUCOSE" && {
         glucoseContext: editGlucoseContext,
@@ -349,6 +350,7 @@ export function useMeasurementEdit({
   }
 
   return {
+    timeZone,
     editing,
     editValue,
     setEditValue,

@@ -1,7 +1,7 @@
 import { apiHandler } from "@/lib/api-handler";
 import { apiSuccess } from "@/lib/api-response";
 import { offlineGeoReady, resolveGeoProviderHost } from "@/lib/geo";
-import packageJson from "../../../../package.json";
+import { appBuildSha, appBuiltAt, appVersion } from "@/lib/build-info";
 import { resolveUpdateChannel } from "@/lib/admin/update-channel";
 import { SERVER_FEATURES } from "@/lib/server-features";
 
@@ -52,10 +52,9 @@ export const GET = apiHandler(async () => {
   // BuildKit-layer cache hit on `pnpm build` can never re-ship the
   // prior release's version string. Local `pnpm dev` (env unset) falls
   // through to package.json as before.
-  const version =
-    process.env.NEXT_PUBLIC_APP_VERSION?.trim() || packageJson.version;
-  const buildSha = process.env.NEXT_PUBLIC_APP_BUILD_SHA?.trim() || null;
-  const builtAt = process.env.NEXT_PUBLIC_APP_BUILT_AT?.trim() || null;
+  const version = appVersion();
+  const buildSha = appBuildSha();
+  const builtAt = appBuiltAt();
   // release, edge, nightly or development: the image line the build came
   // from, resolved here so no client reads it off the version string.
   const channel = resolveUpdateChannel(

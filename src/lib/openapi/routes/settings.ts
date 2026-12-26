@@ -416,7 +416,7 @@ const telegramSettingsResponse = z
       .enum(["active", "unreachable"])
       .nullable()
       .describe(
-        "Whether the bot's webhook is registered. `active`: Telegram accepted this server's webhook address, so messages carry buttons; it does not prove that updates get through a firewall. `unreachable`: the webhook could not be registered (an `APP_URL` Telegram cannot reach, typically a LAN-only instance, or no `TELEGRAM_WEBHOOK_SECRET`), so the channel is send only and its messages carry no buttons. Registration is retried on every save that keeps the channel on and once a day. Null while the channel is off.",
+        "Whether the bot's webhook is registered. `active`: Telegram accepted this server's webhook address and reported no failing deliveries, so messages carry buttons. `unreachable`: the webhook could not be registered (an `APP_URL` Telegram cannot reach, typically a LAN-only instance) or its deliveries fail (a firewall, a sign-in in front of the server) or another server holds the same bot, so the channel is send only and its messages carry no buttons. Registration is refreshed on every save that keeps the channel on, at server start and every hour. Null while the channel is off.",
       ),
   })
   .meta({
@@ -530,7 +530,7 @@ export const settingsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Notifications"],
       summary: "Update the caller's Telegram channel config",
       description:
-        'Accepts either the toggle-only body or the full config, then registers (on enable) or deletes (on disable) the Telegram webhook for the bot before persisting. Webhook deletion is best-effort and its failure does not fail the write. A registration that fails because Telegram cannot reach `APP_URL`, or because `TELEGRAM_WEBHOOK_SECRET` is not set, still switches the channel on, as send only: `GET` then reads `webhook: "unreachable"`. Only a bot token Telegram refuses aborts the call (422, `telegram.webhook.invalidToken`) and stores nothing. The response is `{ updated: true }` with no config echo. Auth via cookie or Bearer.\n\n' +
+        'Accepts either the toggle-only body or the full config. An enable registers the Telegram webhook of the bot before persisting; a disable deletes it, unless the channel of another account uses the same bot or the webhook stands at the address of another server. Webhook deletion is best-effort and its failure does not fail the write. A registration that fails because Telegram cannot reach `APP_URL` still switches the channel on, as send only: `GET` then reads `webhook: "unreachable"`. Only a bot token Telegram refuses aborts the call (422, `telegram.webhook.invalidToken`) and stores nothing. The response is `{ updated: true }` with no config echo. Auth via cookie or Bearer.\n\n' +
         "An operator can switch Telegram off for the whole instance. While that switch is off, a body that sets `enabled` to true is refused with 403 before any webhook call and nothing is stored. Disabling the channel keeps working either way. Read the switch from `GET /api/settings/global-services`.",
       requestBody: {
         required: true,
@@ -806,6 +806,11 @@ export const settingsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
             "The send failed in a way the server could not name. An internal fault, not a statement about the mail server.",
           content: { "application/json": { schema: errorEnvelope } },
         },
+        "400": {
+          description:
+            "The instance has no SMTP transport, the account has no email channel, or the channel has no recipient. Nothing was sent.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
       },
     },
   },
@@ -839,6 +844,11 @@ export const settingsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         "422": {
           description:
             "The saved server is on a private network the operator has not approved (`meta.errorCode` = `private_origin_not_approved`), or is a link-local, metadata or unspecified address that no grant can open (`private_origin_not_grantable`). The resolved address is never echoed.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "400": {
+          description:
+            "The account has no ntfy channel, or the channel lacks the server URL or the topic. Nothing was sent.",
           content: { "application/json": { schema: errorEnvelope } },
         },
       },
@@ -895,6 +905,11 @@ export const settingsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         "422": {
           description:
             "The saved URL is on a private network the operator has not approved (`meta.errorCode` = `private_origin_not_approved`), or is a link-local, metadata or unspecified address that no grant can open (`private_origin_not_grantable`). The resolved address is never echoed.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "400": {
+          description:
+            "The account has no webhook channel, or the channel has no URL. Nothing was sent.",
           content: { "application/json": { schema: errorEnvelope } },
         },
       },

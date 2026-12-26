@@ -38,10 +38,11 @@ const TZ = "Europe/Berlin";
  * Statements per request, measured on this fixture: the session, the user
  * and the instance settings, the module gate (two reads), then the read's own
  * statements: the rows, the targets and the record's first day (the daily
- * read 8), and the overview also the latest weight (9). Fixed whatever the
- * range or the number of rows.
+ * read 8), and the overview also the latest weight and, for the names of its
+ * rows, the instance's language, which this account without one of its own
+ * falls back to (10). Fixed whatever the range or the number of rows.
  */
-const BUDGET = { overview: 9, daily: 8 } as const;
+const BUDGET = { overview: 10, daily: 8 } as const;
 
 beforeEach(async () => {
   await truncateAllTables(getPrismaClient());

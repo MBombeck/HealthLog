@@ -503,14 +503,19 @@ describe("PUT /api/medications/[id] — schedule replace migrates open slots", (
 });
 
 describe("PUT /api/medications/[id] — window / timesOfDay consistency", () => {
-  beforeEach(() => {
-    vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
+  function storeMedication(oneShot = false) {
     vi.mocked(prisma.medication.findUnique).mockResolvedValue({
       schedules: [],
       id: "m1",
       userId: "user-1",
       active: true,
+      oneShot,
     } as never);
+  }
+
+  beforeEach(() => {
+    vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
+    storeMedication();
     vi.mocked(prisma.medication.update).mockResolvedValue({
       id: "m1",
       userId: "user-1",
@@ -590,6 +595,30 @@ describe("PUT /api/medications/[id] — window / timesOfDay consistency", () => 
     expect(created.windowStart).toBe("22:00");
     expect(created.windowEnd).toBe("02:00");
   });
+
+  it.each([
+    [true, undefined],
+    [false, "FREQ=DAILY"],
+  ])(
+    "a new time on a medication stored with oneShot %s gets the rhythm %s",
+    async (oneShot, rrule) => {
+      storeMedication(oneShot);
+      const res = await PUT(
+        putReq({
+          schedules: [
+            {
+              windowStart: "10:00",
+              windowEnd: "11:00",
+              timesOfDay: ["10:00"],
+            },
+          ],
+        }),
+        ROUTE_CTX,
+      );
+      expect(res.status).toBe(200);
+      expect(createdSchedule().rrule).toBe(rrule);
+    },
+  );
 });
 
 describe("PUT /api/medications/[id] — primary-schedule grace bridge", () => {
